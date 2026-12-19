@@ -29,6 +29,7 @@ from totum.certificates import (
     _made_of,
     _power,
     _times,
+    _total_integral,
     _vanishes,
     _window_parts,
 )
@@ -301,7 +302,8 @@ class _Table:
         if with_e or any(name.trig is not None for name in _names_in(one.antiderivative)):
             wide = Unknown(one.antiderivative, {}, _PLAIN)
             for ends in (one.at_from, one.at_to):
-                self.polynomial(_replaced(wide, ends, with_e).top)
+                if ends:
+                    self.polynomial(_replaced(wide, ends, with_e).top)
         for at_end in one.at_ends:
             # Each log, root, and division at an end, also where they cancel in the value.
             self.polynomial(at_end)
@@ -535,7 +537,11 @@ class _Table:
                     "antiderivative": _data(atom.antiderivative),
                     "rates": [[n, _data(of)] for n, of in sorted(atom.rates.items())],
                     "at_from": [[n, _data(of)] for n, of in sorted(atom.at_from.items())],
-                    "at_to": [[n, _data(of)] for n, of in sorted(atom.at_to.items())],
+                    "at_to": (
+                        [[n, _data(of)] for n, of in sorted(atom.at_to.items())]
+                        if atom.at_to
+                        else None
+                    ),
                 }
                 if atom.against is not None:
                     written["against"] = atom.against
@@ -1237,13 +1243,17 @@ class _Writer:
         given: Sequence[Claim],
     ) -> list[Any]:
         """For each atom there, what stands for it here."""
-        wanted, waiting = set(), [atom for one in needed for atom in _atoms_in(one)]
-        wanted |= {n for n, atom in enumerate(table.atoms) if atom.above is not None}
+        wanted: set[int] = set()
+        waiting = [atom for one in needed for atom in _atoms_in(one)]
+        waiting.extend(n for n, atom in enumerate(table.atoms) if atom.above is not None)
         while waiting:
             atom = waiting.pop()
-            if atom not in wanted or table.atoms[atom].of:
-                wanted.add(atom)
-                waiting += _atoms_in(table.atoms[atom].of)
+            if atom in wanted:
+                continue
+            wanted.add(atom)
+            one = table.atoms[atom]
+            parts = one.value if one.kind == "integral" and _total_integral(one) else one.of
+            waiting.extend(_atoms_in(parts))
         found: list[Any] = []
         for atom, made_of in enumerate(table.made_of):
             if atom not in wanted:
@@ -1570,7 +1580,34 @@ def _proofs(shown: Shown) -> list[Proof]:
 
 def _write_numbers(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     whole = _one_of(shown.given)
-    return {"proofs": [_Writer(book, table, whole).end(proof) for proof in _proofs(shown)]}
+    proofs = _proofs(shown)
+    rank = shown.matrix_rank
+    if rank is None:
+        return {"proofs": [_Writer(book, table, whole).end(proof) for proof in proofs]}
+
+    needed: set[int] = set()
+
+    def matrix(rows: tuple[tuple[Unknown, ...], ...]) -> list[list[Any]]:
+        written = []
+        for row in rows:
+            formulas = [table.formula(entry) for entry in row]
+            needed.update(atom for formula in formulas for atom in _atoms_in(formula))
+            written.append([_data(formula) for formula in formulas])
+        return written
+
+    record = {
+        "matrix": matrix(rank.matrix),
+        "pivots": list(rank.pivots),
+        "left_inverse": matrix(rank.left_inverse),
+        "null_vectors": matrix(rank.null_vectors),
+    }
+    return {
+        "matrix_rank": record,
+        "proofs": [
+            _Writer(book, table, whole).end(proof, needed if i == 0 else None)
+            for i, proof in enumerate(proofs)
+        ],
+    }
 
 
 def _write_point(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
@@ -1858,6 +1895,35 @@ def _write_settles(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     ]
     margin = table.name(_names[told.margin])
     return {**data, "margin": margin, "bound": _data(bound), "falls": told.falls, "proofs": proofs}
+
+
+def _write_settles_at(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """Write the closed-box invariant and the Lyapunov arguments in the same atom table."""
+    told = shown.convergence
+    assert told is not None
+    _, data = _motion(table, shown)
+    invariant = _write_lasts(book, table, told.invariant)
+    whole = _one_of(shown.given)
+    return {
+        **data,
+        "box": [
+            [table.name(_names[n]), _data(table.formula(low)), _data(table.formula(high))]
+            for n, (low, high) in told.box.items()
+        ],
+        "point": [
+            [table.name(_names[n]), _data(table.formula(value))] for n, value in told.point.items()
+        ],
+        "formula": _data(table.formula(told.formula)),
+        "margin": table.name(_names[told.margin]),
+        "lyapunov": _data(table.formula(told.lyapunov)),
+        "order": told.order,
+        "at_limit": [table.claim(claim) for claim in told.at_limit],
+        "invariant": invariant["proofs"],
+        "proofs": [
+            _Writer(book, table, whole, frozenset(shown.rates or {})).end(proof)
+            for proof in _proofs(shown)
+        ],
+    }
 
 
 def _write_repeats(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
@@ -2245,6 +2311,7 @@ _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "hits": _write_hits,
     "root": _write_root,
     "settles": _write_settles,
+    "settles_at": _write_settles_at,
     "repeats": _write_repeats,
     "joined": _write_joined,
     "reaches": _write_reaches,
