@@ -180,7 +180,7 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `holevo_bound` | `limits` | A nonempty ensemble of exact qubit density matrices and a complete qubit measurement. |
 | `strong_subadditivity` | `limits` | An exact density matrix of three qubits in A, B, C order. |
 | `_pure_unitary_fisher_information` | `limits` | The generator variance is nonnegative. |
-| `_normalized_phase_information_bound` | `limits` | The squared bias and the second moment about one half are at most one quarter. |
+| `_normalized_phase_information_bound` | `limits` | The squared bias is nonnegative and at most the second moment about one half. That second moment is at most one quarter. |
 | `standard_quantum_limit` | `limits` | A nonempty list of exact probabilities for the 1 state of independent pure qubits. |
 | `heisenberg_limit` | `limits` | A positive integer probe count and exact probabilities on weights from zero to that count. |
 | `lieb_robinson_bound` | `limits` | Nonnegative plain norms and coupling, a positive integer distance, and signed plain time. |

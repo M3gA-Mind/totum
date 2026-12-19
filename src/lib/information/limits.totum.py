@@ -240,7 +240,9 @@ def _pure_unitary_fisher_information(variance, information):
 
 
 def _normalized_moments(bias_squared, centered_second, information):
-    """The squared bias and the second moment about one half are at most one quarter."""
+    """The squared bias is nonnegative and at most the second moment about one half.
+    That second moment is at most one quarter.
+    """
     return bias_squared >= 0, bias_squared <= centered_second, centered_second <= 1 / 4
 
 
