@@ -845,12 +845,21 @@ def test_refuses_a_knockout_that_differs_from_the_intact_network_without_the_del
             assert message in _refusals(data)
 
 
-def test_refuses_a_fake_farkas_ray_for_a_knockout() -> None:
+@pytest.mark.parametrize(
+    ("fake", "message"),
+    [
+        (lambda ray: ["0"] * len(ray), "does not contradict the bounds"),
+        (lambda ray: [str(-Fraction(weight)) for weight in ray], "weight is negative"),
+        (lambda ray: [str(Fraction(ray[0]) + 1), *ray[1:]], "negative coefficient"),
+    ],
+    ids=["zeros", "negated", "grown"],
+)
+def test_refuses_a_fake_farkas_ray_for_a_knockout(fake: Any, message: str) -> None:
     data = _essentiality('essential(model, feed, "c", flux_bounds={3: (u, u)})')
     program = _proof(data)["knockout"]["program"]
     assert program["kind"] == "infeasible"
-    program["ray"] = ["0"] * len(program["ray"])
-    assert "Farkas ray" in _refusals(data)
+    program["ray"] = fake(program["ray"])
+    assert message in _refusals(data)
 
 
 @pytest.mark.parametrize(
