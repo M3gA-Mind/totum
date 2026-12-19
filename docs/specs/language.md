@@ -42,7 +42,7 @@ remain part of the proof:
 ```python totum
 gravity = measured("6.67430(15)e-11 m^3 kg^-1 s^-2", "nist-codata-2022")
 G = measured_unknown("G", gravity)
-assert G >= quantity("6.67425e-11 m^3 kg^-1 s^-2")
+assert G >= quantity("6.6738e-11 m^3 kg^-1 s^-2")
 ```
 
 The interval uses the uncertainty rule documented for [`measured`](language/numbers.md). Both
