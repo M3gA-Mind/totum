@@ -83,6 +83,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - molecules up to naphthalene from the density of their electrons (density functional theory), and
   the gas of electrons behind it; orbitals alone up to anthracene, with the small pushes left out
   and counted in the bound
+- fluorescence and triplet arrival probabilities from fixed-rate excited-state ladders,
+  with checked Kasha and El-Sayed bounds and the observed 1,2-benzazulene exception
 - the weak attraction between molecules, from two hydrogen atoms with a proven bound, to three atoms
   at once, to pairs of molecules from the density of their electrons, and any number of atoms that sway
   together, each as one charge on a spring
