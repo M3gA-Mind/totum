@@ -10,8 +10,10 @@ import sys
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from fractions import Fraction
+from functools import partial
+from inspect import CO_VARARGS
 from time import perf_counter
-from types import CodeType
+from types import CodeType, FunctionType, MethodType
 
 from totum.errors import ChemError
 from totum.evidence import gather, note
@@ -25,24 +27,51 @@ _LOOSEST = Fraction(1, 10)
 Formula = Callable[..., Quantity | Fraction | int]
 
 
-def _formula_codes(formula: Formula) -> frozenset[CodeType]:
-    """The Python callables that make up a formula, including wrapped functions."""
-    codes: set[CodeType] = set()
-    seen: set[int] = set()
-    current: object = formula
-    while id(current) not in seen:
-        seen.add(id(current))
-        code = getattr(current, "__code__", None)
-        if isinstance(code, CodeType):
-            codes.add(code)
-        current = getattr(current, "__wrapped__", None)
-        if current is None:
-            break
-    return frozenset(codes)
+def _formula_codes(formula: Formula) -> dict[CodeType, object | None]:
+    """Code and receiver identity for a formula and its common Python wrappers."""
+    codes: dict[CodeType, object | None] = {}
+    seen: set[tuple[int, ...]] = set()
+    pending: list[object] = [formula]
+    while pending:
+        current = pending.pop()
+        identity = (
+            (id(current.__func__), id(current.__self__))
+            if isinstance(current, MethodType)
+            else (id(current),)
+        )
+        if identity in seen:
+            continue
+        seen.add(identity)
+        if isinstance(current, FunctionType):
+            codes[current.__code__] = None
+            # Function attributes live in its own dictionary, so this does not run a descriptor.
+            wrapped = current.__dict__.get("__wrapped__")
+            if wrapped is not None:
+                pending.append(wrapped)
+        elif isinstance(current, MethodType):
+            codes[current.__func__.__code__] = current.__self__
+            wrapped = current.__func__.__dict__.get("__wrapped__")
+            if wrapped is not None:
+                if isinstance(wrapped, FunctionType):
+                    bound = MethodType(wrapped, current.__self__)
+                else:
+                    bound = wrapped
+                pending.append(bound)
+        elif isinstance(current, partial):
+            # functools.partial exposes .func as a real stored attribute, unlike arbitrary
+            # callables that may define a .func descriptor with side effects. Its target has no
+            # Python frame for the partial itself, so uses of that same target are conservative.
+            pending.append(current.func)
+        elif callable(current) and not isinstance(current, type):
+            call = type(current).__call__
+            if isinstance(call, FunctionType):
+                codes[call.__code__] = current
+    return codes
 
 
 def _watch_formula(formula: Formula) -> Callable[[], bool]:
     """Monitor only starts of this formula's Python callables and return a live call flag."""
+    receivers = _formula_codes(formula)
     monitoring = sys.monitoring
     tool_id = next((number for number in range(6) if monitoring.get_tool(number) is None), None)
     if tool_id is None:
@@ -53,13 +82,26 @@ def _watch_formula(formula: Formula) -> Callable[[], bool]:
 
     def started(code: CodeType, _offset: int) -> None:
         nonlocal called
-        called = True
+        receiver = receivers[code]
+        if receiver is None:
+            called = True
+            return
+        frame_locals = sys._getframe(1).f_locals
+        if code.co_argcount:
+            argument = frame_locals.get(code.co_varnames[0])
+        elif code.co_flags & CO_VARARGS:
+            arguments = frame_locals.get(code.co_varnames[code.co_kwonlyargcount], ())
+            argument = arguments[0] if arguments else None
+        else:
+            return
+        if argument is receiver:
+            called = True
 
     event = monitoring.events.PY_START
     active = True
     try:
         monitoring.register_callback(tool_id, event, started)
-        for code in _formula_codes(formula):
+        for code in receivers:
             monitoring.set_local_events(tool_id, code, event)
             enabled.append(code)
     except Exception:
