@@ -1,5 +1,7 @@
 """Motion, force, and gravity, for things much slower than light."""
 
+from totum.units import as_quantity
+
 _constants = use("constants")
 _force = unknown("force", unit="N")
 _opposite_force = unknown("opposite_force", unit="N")
@@ -275,10 +277,20 @@ def virial_balance(kinetic, surface, boundary):
 
 
 def _virial_range(kinetic, potential, exponent, surface, boundary):
-    """The mean kinetic energy is nonnegative, and the other terms have matching units."""
-    return kinetic >= 0 * _energy and all(
-        isinstance(value, Quantity) and value.dimension == _energy.dimension
-        for value in (potential, surface, boundary)
+    """Mean kinetic energy is nonnegative, all energies have matching units, and the degree
+    is dimensionless.
+    """
+    degree = as_quantity(exponent)
+    return (
+        degree is not None
+        and degree.dimension == as_quantity(1).dimension
+        and isinstance(kinetic, Quantity)
+        and kinetic.dimension == _energy.dimension
+        and kinetic >= 0 * _energy
+        and all(
+            isinstance(value, Quantity) and value.dimension == _energy.dimension
+            for value in (potential, surface, boundary)
+        )
     )
 
 

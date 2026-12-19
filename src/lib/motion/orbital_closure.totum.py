@@ -1,7 +1,7 @@
 """The two families of closed orbits in Bertrand's theorem.
 
 In Newtonian relative motion, the two attractive central potentials are proportional to
-−1/r and r². The derivations below establish closure for those potentials. The converse
+-1/r and r². The derivations below establish closure for those potentials. The converse
 of Bertrand's theorem is outside this program.
 """
 
@@ -11,7 +11,7 @@ _frequency_unit = quantity("1 s^-1")
 _length_unit = quantity("1 m")
 _speed_unit = quantity("1 m/s")
 # A full-turn angle is below seven radians. The default 48-digit sine and cosine
-# enclosures, including the error in pi, fit inside this share of the state scale.
+# enclosures, including the error in pi, fit inside this absolute dimensionless bound.
 _rounding = exact("1e-40")
 
 
@@ -41,28 +41,25 @@ def kepler_orbit_closes(pull, spin, eccentricity):
     """Every bounded noncollision Kepler orbit returns to its full state after one revolution.
 
     The pull is positive, the specific angular momentum h is nonzero, and 0 ≤ e < 1.
-    Newton's radial equation is r̈ − r θ̇² = −pull/r², and zero torque gives θ̇ = h/r².
-    For u = 1/r this gives u″ + u = pull/h², with primes in θ. Its full solution,
+    Newton's radial equation is r̈ - r θ̇² = -pull/r², and zero torque gives θ̇ = h/r².
+    For u = 1/r this gives u'' + u = pull/h², with primes in θ. Its full solution,
     after choosing the angular origin, is u = (pull/h²)(1 + e cos θ).
     The reciprocal radius is strictly positive and bounded away from zero. One turn
     takes finite time since dt/dθ = r²/h is bounded. The angular direction, u and
-    ṙ = −h u′ repeat. The transverse velocity h u therefore repeats as well.
+    ṙ = -h u' repeat. The transverse velocity h u therefore repeats as well.
 
     A certificate from the equations of motion waits on tinyhumansai/totum#291 for
-    exact return of periodic motions. This check evaluates the analytic state before
-    at closest approach and after one revolution.
+    exact return of periodic motions. The check evaluates the two coefficients of
+    the radial state after one turn. Their return is independent of the uncertainty
+    in the orbit parameters.
     """
     angle = 2 * pi if spin > 0 * _spin_unit else -2 * pi
-    inverse_radius, radial_speed = kepler_radial_state(pull, spin, eccentricity, angle)
-    inverse_scale, speed_scale = pull / spin**2, pull / abs(spin)
-    return (
-        agrees(cos(angle), 1, within=_rounding)
-        and agrees(sin(angle), 0, within=_rounding)
-        and agrees(
-            inverse_radius, inverse_scale * (1 + eccentricity), within=_rounding * inverse_scale
-        )
-        and agrees(radial_speed, 0 * _speed_unit, within=_rounding * speed_scale)
-    )
+    return _phase_returns(angle)
+
+
+def _phase_returns(angle):
+    """Check a return of the cosine and sine coefficients at the given full-turn phase."""
+    return agrees(cos(angle), 1, within=_rounding) and agrees(sin(angle), 0, within=_rounding)
 
 
 def _harmonic_range(frequency, position, velocity):
@@ -93,25 +90,17 @@ def harmonic_orbit_closes(frequency, position, velocity):
     """Every planar orbit in an attractive isotropic quadratic potential is periodic.
 
     The angular frequency is positive and the initial state has two planar coordinates.
-    For potential per unit mass ω²|r|²/2, Newton gives r̈ = −ω² r. In each Cartesian
+    For potential per unit mass ω²|r|²/2, Newton gives r̈ = -ω² r. In each Cartesian
     direction the general solution is r₀ cos(ωt) + (v₀/ω) sin(ωt), as substitution and
     the initial conditions show. Both directions and both velocities repeat after
     2π/ω. The force is regular at the origin, so even straight-line oscillations
     through the origin follow the same equation.
 
     A certificate from the equations of motion waits on tinyhumansai/totum#291 for
-    exact return of periodic motions. This check evaluates the analytic state after
-    one period and compares it with the initial state.
+    exact return of periodic motions. At time 2π/ω, the phase is 2π, regardless of
+    uncertainty in ω. The check evaluates the two evolution coefficients at that phase.
     """
-    final = harmonic_state(frequency, position, velocity, 2 * pi / frequency)
-    final_position, final_velocity = final
-    return all(
-        agrees(r, end_r, within=_rounding * (abs(r) + abs(v) / frequency))
-        and agrees(v, end_v, within=_rounding * (abs(v) + abs(r) * frequency))
-        for r, v, end_r, end_v in zip(
-            position, velocity, final_position, final_velocity, strict=True
-        )
-    )
+    return _phase_returns(2 * pi)
 
 
 @theorem

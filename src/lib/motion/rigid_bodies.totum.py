@@ -80,15 +80,16 @@ _euler_at_rest = [
     agreement=True,
 )
 def euler_axis(i, j, k, y, z, a):
-    """The free-body Euler equation about one axis is I₁ α₁ = (I₂ − I₃) ω₂ ω₃.
+    """The free-body Euler equation about one axis is I₁ α₁ = (I₂ - I₃) ω₂ ω₃.
 
     The first axis and its two cyclic successors form a right-handed principal frame. The
     principal moments are positive and each is at most the sum of the other two. The body
     is rigid, the origin is its centre of mass, and the total torque there vanishes.
 
-    For a particle at r, acceleration relative to the centre is α × r + ω × (ω × r).
+    For a particle at r, the acceleration relative to the centre is
+    `alpha cross r + omega cross (omega cross r)`.
     Newton's second law gives Σ y F_z = S_yy (α₁ + ω₂ ω₃) and
-    Σ z F_y = S_zz (−α₁ + ω₂ ω₃), where S_yy = Σ m y² and S_zz = Σ m z². Mixed second
+    Σ z F_y = S_zz (-α₁ + ω₂ ω₃), where S_yy = Σ m y² and S_zz = Σ m z². Mixed second
     moments vanish in the principal frame. The force times length sums are equal because the
     first component of torque is zero. The two named Newton premises express those weighted
     sums after dividing each side by one metre.
@@ -104,17 +105,15 @@ def _rotation_range(i, j, k, x, y, z, a, b, c):
 _rotation = (_i, _j, _k, _x, _y, _z, _a, _b, _c)
 
 
-def _euler_premise(i, j, k, y, z, a):
+def _weighted_force_for(i, j, k, y, z, a):
     """Bind the common weighted force using its first Newton expression."""
-    force = (i + k - j) * (a + y * z) / (2 * _length)
-    return euler_axis, (i, j, k, y, z, a, force)
+    return (i + k - j) * (a + y * z) / (2 * _length)
 
 
-_euler_equations = [
-    _euler_premise(_i, _j, _k, _y, _z, _a),
-    _euler_premise(_j, _k, _i, _z, _x, _b),
-    _euler_premise(_k, _i, _j, _x, _y, _c),
-]
+_first_axis = (euler_axis, (_i, _j, _k, _y, _z, _a, _weighted_force_for(_i, _j, _k, _y, _z, _a)))
+_second_axis = (euler_axis, (_j, _k, _i, _z, _x, _b, _weighted_force_for(_j, _k, _i, _z, _x, _b)))
+_third_axis = (euler_axis, (_k, _i, _j, _x, _y, _c, _weighted_force_for(_k, _i, _j, _x, _y, _c)))
+_euler_equations = [_first_axis, _second_axis, _third_axis]
 _rotation_at_rest = [*_euler_at_rest[:-1], _x == 0, _b == 0, _c == 0]
 
 
@@ -131,7 +130,7 @@ def rotational_energy_is_constant(i, j, k, x, y, z, a, b, c):
 @law(
     when=_euler_range,
     over=(_i, _j, _k, _y, _z, _a),
-    from_=[_euler_equations[0]],
+    from_=[_first_axis],
     example=_euler_at_rest[:-1],
 )
 def spatial_angular_momentum_is_constant(i, j, k, y, z, a):
@@ -139,7 +138,7 @@ def spatial_angular_momentum_is_constant(i, j, k, y, z, a):
 
     The principal moments are positive and each is at most the sum of the other two.
     The derivative has a body-frame term I₁ α₁ and a basis-rotation term
-    ω₂ (I₃ ω₃) − ω₃ (I₂ ω₂). Applying this law about each cyclic axis makes the
+    ω₂ (I₃ ω₃) - ω₃ (I₂ ω₂). Applying this law about each cyclic axis makes the
     entire derivative zero in space.
     """
     return i * a + y * (k * z) - z * (j * y) == 0
@@ -164,8 +163,14 @@ _middle_example = [
     when=_middle_axis_range,
     over=(_i, _j, _k, _y, _a, _c),
     from_=[
-        _euler_premise(_i, _j, _k, _y, _frequency, _a),
-        _euler_premise(_k, _i, _j, _frequency, _y, _c),
+        (
+            euler_axis,
+            (_i, _j, _k, _y, _frequency, _a, _weighted_force_for(_i, _j, _k, _y, _frequency, _a)),
+        ),
+        (
+            euler_axis,
+            (_k, _i, _j, _frequency, _y, _c, _weighted_force_for(_k, _i, _j, _frequency, _y, _c)),
+        ),
     ],
     example=_middle_example,
 )
@@ -235,8 +240,10 @@ def an_irrational_growth_rate_still_makes_the_middle_axis_unstable():
     i, j, k = (n * _inertia for n in (2, 3, 4))
     a, c = -(_frequency**2) / 2, -(_frequency**2) / 4
     return (
-        intermediate_axis_is_unstable(i, j, k, _frequency, a, c)
+        transverse_slope_product(i, j, k, _frequency, a, c)
+        and intermediate_axis_is_unstable(i, j, k, _frequency, a, c)
         and intermediate_axis_growth_squared(i, j, k, _frequency) == _frequency**2 / 8
+        and not transverse_slope_product.applies(i, j, k, 0 * _frequency, a, c)
         and not intermediate_axis_is_unstable.applies(i, j, k, 0 * _frequency, a, c)
         and not intermediate_axis_is_unstable.applies(j, j, k, _frequency, a, c)
     )

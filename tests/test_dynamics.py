@@ -272,3 +272,4 @@ def test_power_law_virial_keeps_surface_and_finite_time_terms() -> None:
     assert mechanics.power_law_virial(3 * energy, 2 * energy, 2, energy, energy)
     assert not mechanics.power_law_virial(3 * energy, -4 * energy, -1, 0 * energy, 0 * energy)
     assert not mechanics.power_law_virial.applies(-energy, energy, 2, 0 * energy, 0 * energy)
+    assert not mechanics.power_law_virial.applies(energy, energy, energy, 0 * energy, 0 * energy)
