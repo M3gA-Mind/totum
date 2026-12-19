@@ -24,6 +24,7 @@ from totum.prover import (
     _PLAIN,
     Claim,
     Guard,
+    Placed,
     Unknown,
     _all_names_in,
     _alone,
@@ -275,7 +276,7 @@ def reduction(
     when: Callable[..., object] | None = None,
     over: Sequence[Unknown] = (),
     model: Model | None = None,
-    proof: Theorem | None = None,
+    proof: Theorem | Placed | None = None,
 ) -> Callable[[Formula], Reduction]:
     """State a formula that replaces a simulation, and check it against that simulation.
 
@@ -320,7 +321,7 @@ def reduction(
             raise ChemError(f"reduction '{name}' was never tried against its raw physics")
         bound = None
         if proof is not None or model is not None or over:
-            if not isinstance(proof, Theorem) or model is None or not over:
+            if not isinstance(proof, Theorem | Placed) or model is None or not over:
                 raise ChemError(f"reduction '{name}' needs over=, model= and a checked proof=")
             try:
                 bound = _prove_bound(formula, when, over, model, proof, Fraction(within), cases[0])
@@ -384,7 +385,7 @@ def _prove_bound(
     when: Callable[..., object] | None,
     over: Sequence[Unknown],
     model: Model,
-    proof: Theorem,
+    proof: Theorem | Placed,
     within: Fraction,
     first_case: tuple[object, ...],
 ) -> _Bound:
@@ -392,11 +393,13 @@ def _prove_bound(
     inputs = {number for number, _ in parameters}
     if len(inputs) != len(over):
         raise ChemError("use distinct inputs in over=")
-    if proof.evidence.sorry:
-        raise ChemError("the proof leaves a step open")
+    placed = proof if isinstance(proof, Placed) else Placed(proof)
+    source = placed.of
+    if not isinstance(source, Theorem) or source.evidence.sorry:
+        raise ChemError("the proof must be a theorem with no open steps")
     invariants = tuple(
         claim
-        for statement in proof.shown
+        for statement in source.shown
         if isinstance(statement, Shown) and statement.rates is not None and not statement.goal
         for claim in statement.always
     )
@@ -446,7 +449,7 @@ def _prove_bound(
             raise ChemError("declare the exact formula, model and range without taking cases")
         start = tuple(state == value for state, value in initial)
         time_domain = (clock >= 0 * clock, clock <= end)
-        values = _Bound(parameters, domain, short, proof).bind(first_case)
+        values = _Bound(parameters, domain, short, source).bind(first_case)
         example = tuple(parameter == values[number] for number, parameter in parameters)
         start_example = (
             *example,
@@ -464,10 +467,11 @@ def _prove_bound(
                 ):
                     raise ChemError("the range must give all formulas and rates a value")
                 show(end >= 0 * end)
+                placed_invariants = tuple(_put_into(claim, placed.by) for claim in invariants)
                 joined(
-                    [proof],
+                    [placed],
                     rates,
-                    always=invariants,
+                    always=placed_invariants,
                     start=start,
                     throughout=time_domain,
                     example=start_example,
@@ -475,7 +479,7 @@ def _prove_bound(
                 motion_bound = shown_here()[-1]
                 if not isinstance(motion_bound, Shown) or not motion_bound.at_once:
                     raise ChemError("the motion proof must establish its invariants from the start")
-                with given(*invariants, clock == end):
+                with given(*placed_invariants, clock == end):
                     return (
                         show(raw > 0 * raw)
                         and show(short - raw <= within * raw)

@@ -683,6 +683,14 @@ def test_a_reduction_proves_its_formula_against_the_exact_model() -> None:
     )
 
 
+def test_a_reduction_proof_can_substitute_its_parameters() -> None:
+    source = _PROVED.replace("proof=unchanged", "proof=unchanged.where([(n, n + 1)])")
+    source = source.replace("[(y, n), (clock, 0)]", "[(y, n + 1), (clock, 0)]")
+    source = source.replace("return n\n", "return n + 1\n")
+    result = check(source.replace("OFFSET", "1").replace("short(4) == 4", "short(4) == 5"))
+    assert result.ok, result.problems
+
+
 def test_the_command_distinguishes_proved_bounds_and_trials(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
