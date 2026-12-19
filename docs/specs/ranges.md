@@ -4,16 +4,11 @@ description: How far each formula and law in the library can be trusted, and how
 
 # Shortcuts and ranges
 
-- Status: accepted. A test keeps every line here the same as the code.
-
 The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail.
 
 ## Shortcuts that were compared
 
-A formula spares us a simulation. Each was compared with the raw physics it replaces, where things interact one by
-one, and differed by at most the share under "Within". The comparison runs again whenever the library is checked,
-and a test keeps each line the same as the code. While a reduction is checked, its raw physics may not call the
-formula it checks, even through another function.
+A reduction is compared with its raw model whenever the library is checked. The raw model uses a deeper theory, such as Newton for hard balls, and may never call the reduction. The difference must stay within the share under “Within”. Tests keep this table aligned with the code.
 
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |
@@ -166,12 +161,6 @@ formula it checks, even through another function.
 | `share_sent_along` | `rough_surfaces` | Photons leave a hole in a box that is full of light going every way, equally. | 0.01 | The sideways travel is at most 6 times the downward one, which is within 80.6 degrees. |
 | `exitance_over_straight_on` | `rough_surfaces` | Add up what leaves a hole in a box, over rings of equal solid angle. | 0.01 | There are at least 4 rings, a whole number of them. |
 | `polarized_share` | `rough_surfaces` | The share of the light that comes out polarized, found by throwing photons at grains. | 0.05 | The chances are above 0 and below 1; at least 1/30 bounce off the top; each bounce inside ends the walk with a chance of at least 1/4; and the first touch polarizes by a share up to 1. |
-
-The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey Newton, and the wave
-in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind them yet, and are taken as
-given or checked against another formula. Nothing is simulated for particles, nuclei, or the universe as a whole.
-Molecules with one atom in the middle find their lengths, angles, and swings, but larger ones do not yet. The next
-ones to add are those whose raw physics is already in the library.
 
 ## Ranges that are checked
 
@@ -468,6 +457,16 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `logistic_growth_rate` | `populations` | Population is nonnegative, and capacity and the growth coefficient are positive. |
 | `length_contraction` | `spacetime` | The frame speed is below light speed. |
 | `time_dilation` | `spacetime` | The frame speed is below light speed. |
+| `fermi_golden_rule` | `perturbation` | The state density per energy is positive and the proposed rate is nonnegative. |
+| `dyson_remainder` | `time_evolution` | Give a nonempty list or tuple of square matrices of the same size with durations. The durations are nonnegative and hbar is positive. The centre of each segment turns by at most 400 radians. |
+| `follows_the_lower_level` | `time_evolution` | The link is positive, the sweep speed nonnegative, and the transition chance from zero to one. Use hbar = 1. |
+| `landau_zener` | `time_evolution` | The link and sweep speed are positive and the transition chance is from zero to one. Use hbar = 1. |
+| `optical_bloch` | `driven_atoms` | The Bloch vector has length at most one and the spontaneous decay rate is nonnegative. |
+| `steady_scattering` | `driven_atoms` | The spontaneous decay rate is positive. |
+| `power_broadening` | `driven_atoms` | The spontaneous decay rate is positive and the drive is nonzero. |
+| `light_shift` | `driven_atoms` | The detuning is nonzero and the drive magnitude is at most the detuning magnitude. |
+| `ramsey_fringe` | `driven_atoms` | The dark time is nonnegative. |
+| `ramsey_linewidth` | `driven_atoms` | The dark time is positive. |
 
 ## Laws with no narrower range
 
@@ -498,3 +497,4 @@ These laws declare why their claim holds throughout the model they describe. The
 - `atoms_are_conserved` (`conservation`): Chemical reactions rearrange existing atoms and keep each element's identity.
 - `charge_is_conserved` (`conservation`): Every chemical reaction preserves net electric charge.
 - `mass_is_conserved` (`conservation`): In this chemistry model, atom counts are conserved and masses sum fixed atomic masses; the mass defect from chemical binding energy is omitted.
+- `probability_rate` (`schrodinger`): The product rule for squared amplitude holds for every solution of the equation.

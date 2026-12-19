@@ -8,6 +8,7 @@ Quantum mechanics: amplitudes, matter waves, the Schroedinger and Dirac equation
 | [`cold_atoms`](cold_atoms.totum.py) | Cold bosons condense when counted levels run out, laser cooling has a Doppler and a recoil floor, and a fluid whose excitations cost more than speed times momentum flows without friction, with whirls in steps of h / m. |
 | [`decoherence`](decoherence.totum.py) | Interference that fades: records in the surroundings, stripes against knowledge of the path, and a trembling phase. |
 | [`dirac`](dirac.totum.py) | The electron at any speed: the Clifford rule, the Dirac equation, antiparticles, and spin. |
+| [`driven_atoms`](driven_atoms.totum.py) | Optical Bloch rates, steady scattering, power broadening, the light shift, and Ramsey fringes compared with a cesium fountain. |
 | [`energy_slopes`](energy_slopes.totum.py) | The slope of a level with a setting of H is the average of the slope of H in its state (Hellmann and Feynman), shown for matrices, hydrogen, a swing, a box, and the force on a proton in H2+, with where it fails: a wrong state, crossing levels, and orbitals that move with the nuclei. |
 | [`geometric_phase`](geometric_phase.totum.py) | Phases that depend on the way taken: a spin led around a loop (Berry), and a charge that passes a hidden field (Aharonov and Bohm). |
 | [`identical_particles`](identical_particles.totum.py) | Fermions and bosons: exclusion, how many particles fill each state, and the area of two identical particles from their two waves. |
@@ -27,7 +28,7 @@ Quantum mechanics: amplitudes, matter waves, the Schroedinger and Dirac equation
 | [`spin_chains`](spin_chains.totum.py) | Small magnets solved: flips that travel, and the order that is lost in a strong field. |
 | [`spin`](spin.totum.py) | Spin one half: measuring along any axis, the half-angle rule, and the local limit (CHSH) against the quantum limit. |
 | [`superposition`](superposition.totum.py) | The central rule: amplitudes add unless something records the alternative, then chances add. |
-| [`time_evolution`](time_evolution.totum.py) | States that change in time, with a proven error: commutators as rates, the golden rule, and levels swept past each other. |
+| [`time_evolution`](time_evolution.totum.py) | States that change in time, with a proven error: constant Hamiltonians, ordered Dyson terms, the golden rule, and adiabatic sweeps. |
 | [`wells`](wells.totum.py) | A particle in a box, a flat well, a harmonic well, or a spike, or at a barrier, in one dimension: energy levels, how many a well holds, tunnelling, and levels from the area that a swing goes around. |
 
 ## How to check

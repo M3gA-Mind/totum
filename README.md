@@ -355,9 +355,7 @@ come out 8 to 32% too fast, and those of
 
 ### Qubits
 
-The usual gates are kept exactly, so a chance of 1 means never anything else. A ball is in
-one of four boxes. Opening them one by one can take three looks, but a quantum computer needs only one
-([Grover's search](https://github.com/tinyhumansai/totum/blob/main/src/lib/information/quantum_algorithms.totum.py)):
+Totum keeps the usual gates exact. With [Grover's search](https://github.com/tinyhumansai/totum/blob/main/src/lib/information/quantum_algorithms.totum.py), one look finds which of four boxes holds a ball:
 
 ```python totum
 q, tricks = use("qubits"), use("quantum_algorithms")
@@ -372,14 +370,11 @@ for box, chance in q.chances(q.run(state, *mix)).items():
     print(box, float(chance))  # (1, 0) 1.0
 ```
 
-This works out what a perfect machine would do, for up to 12 qubits with every outcome in play.
-[Learn](https://tinyhumansai.github.io/totum/learn/) has a program that entangles two.
+This models a perfect machine with up to 12 qubits. [Learn](https://tinyhumansai.github.io/totum/learn/) entangles two. In [driven atoms](https://github.com/tinyhumansai/totum/blob/main/src/lib/quantum/driven_atoms.totum.py), `use("driven_atoms").ramsey_width(quantity("2 s"))` gives 0.25 Hz for two ideal pulses with 2 seconds between them.
 
 ### Laws that a search found
 
-One search looked at every way to link up to 14 carbon atoms in a flat molecule, and at the levels
-of their shared electrons. Another made up forces, and asked which give two bodies a rhythm. An AI
-wrote the proofs, and no mathematician has checked them:
+One search looked at every way to link up to 14 carbon atoms in a flat molecule, and at the levels of their shared electrons. Another made up forces, and asked which give two bodies a rhythm. An AI wrote the proofs, and no mathematician has checked them:
 
 ```python totum
 flat, forces = use("flat_molecules"), use("invented_forces")
