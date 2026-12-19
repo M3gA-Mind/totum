@@ -28,6 +28,9 @@ def they_meet():
     )
 ```
 
+To run one exact start, give the theorem an [example and a duration](../language.md#examples-of-motion).
+The run checks the endpoint goal for `happens` or the bound and direction for `settles`.
+
 ## What `happens` needs
 
 `counts_down` is a formula of your choice. While the goal is not met, it has to be at least zero and to fall at a
