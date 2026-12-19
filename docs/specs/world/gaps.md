@@ -17,12 +17,6 @@ programs each proposal will need. Library tests do not require planned programs 
 | --- | --- | --- | --- | --- | --- |
 | `random_worlds` | physical states subject to random kicks and correlated errors | stochastic motion and shared error sources | stated noise distribution and range | `errors` | planned |
 
-### `particles`
-
-| Program | Things and state | Laws | Holds when | Deeper theory | Status |
-| --- | --- | --- | --- | --- | --- |
-| `massless_limits` | massless helicity states and elastic matrix elements | Weinberg–Witten bounds from exact rotation phases | finite helicity, covariant conserved current or stress tensor, and the spacelike forward normalization | - | planned |
-
 ### `quantum`
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
