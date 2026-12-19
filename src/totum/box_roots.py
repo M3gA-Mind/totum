@@ -1,5 +1,6 @@
 """Exact Krawczyk witnesses for roots of finite systems of polynomials."""
 
+import json
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
@@ -7,7 +8,7 @@ from typing import Any
 
 from totum.certificates import check_krawczyk_certificate as check_krawczyk_certificate
 from totum.errors import ChemError
-from totum.prover import _PLAIN, Unknown, _is_ordinary_name, _names
+from totum.prover import _PLAIN, Unknown, _BoxRoot, _is_ordinary_name, _itself, _named, _names
 
 Interval = tuple[Fraction, Fraction]
 Monomial = tuple[tuple[int, int], ...]
@@ -17,10 +18,11 @@ _MAX_DIMENSION = 6
 
 @dataclass(frozen=True)
 class RootBox:
-    """A certified box containing the unique common root of a polynomial system."""
+    """A certified box with exact symbolic coordinates in the supplied variable order."""
 
     bounds: tuple[Interval, ...]
     certificate: dict[str, Any]
+    coordinates: tuple[Unknown, ...]
 
 
 def root_in(
@@ -31,8 +33,9 @@ def root_in(
     """Prove a unique root in a rational box by finding and checking a Krawczyk witness.
 
     Equations must be rational polynomials in exactly the listed dimensionless variables. A
-    nonsingular inverse of the Jacobian at the box midpoint is the preconditioner. Failure to find
-    a strict Krawczyk inclusion raises `ChemError`.
+    rational rescaling of the inverse Jacobian at the box midpoint is the preconditioner.
+    Use the returned `coordinates` in formulas and proofs. Failure to find a strict Krawczyk
+    inclusion raises `ChemError`.
     """
     names = _variables(variables)
     polynomials = _equations(equations, names)
@@ -55,7 +58,19 @@ def root_in(
             "preconditioner": [[str(value) for value in row] for row in candidate],
         }
         if check_krawczyk_certificate(certificate):
-            return RootBox(bounds, certificate)
+            coordinates = tuple(_named(f"root of {_names[n].text}", _PLAIN) for n in names)
+            numbers = tuple(name.number for name in coordinates)
+            equations_at_root = tuple(
+                {
+                    tuple((numbers[i], power) for i, power in term): value
+                    for term, value in poly.items()
+                }
+                for poly in polynomials
+            )
+            root = _BoxRoot(json.dumps(certificate), numbers, equations_at_root, bounds)
+            for name in coordinates:
+                name.box_root = root
+            return RootBox(bounds, certificate, tuple(_itself(name) for name in coordinates))
     raise ChemError("no scaled Jacobian inverse gives a strict Krawczyk inclusion")
 
 

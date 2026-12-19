@@ -60,6 +60,79 @@ def test_every_library_program_is_tested_by_theorems() -> None:
         assert check_once(path).theorems, path.name
 
 
+@pytest.mark.xdist_group("library")
+@pytest.mark.parametrize(
+    ("path", "names"),
+    [
+        ("bulk/diffusion", {"the_cloud_solves_the_diffusion_equation_everywhere"}),
+        (
+            "chemistry/kinetics",
+            {
+                "zero_order_concentration_is_linear",
+                "first_and_second_order_concentrations_obey_their_rates",
+                "third_order_concentration_obeys_its_rate",
+                "a_fixed_partner_gives_the_bimolecular_rate_at_every_time",
+            },
+        ),
+        ("nuclei/decay", {"exponential_decay_has_its_rate_at_every_time"}),
+        (
+            "chemistry/electrochemistry",
+            {
+                "cell_voltage_falls_as_the_reaction_quotient_rises",
+                "cell_voltage_is_zero_exactly_at_equilibrium",
+            },
+        ),
+        ("genetics/dna_melting", {"more_strands_melt_higher"}),
+        ("genetics/jukes_cantor", {"transition_probabilities_obey_the_forward_equation"}),
+        (
+            "life/membrane_transport",
+            {
+                "gates_stay_between_zero_and_one",
+                "ghk_voltage_follows_the_weighted_concentrations",
+            },
+        ),
+    ],
+)
+def test_library_models_have_replayable_universal_proofs(path: str, names: set[str]) -> None:
+    result = check_once(LIBRARY / f"{path}.totum.py")
+    assert not result.problems
+    book = Book()
+    for theorem in result.theorems:
+        if theorem.name in names:
+            assert book.add(theorem), theorem.name
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert {name for name, _ in checked.theorems} == names
+
+
+def test_one_layer_greenhouse_at_most_doubles_t4() -> None:
+    result = check_file(LIBRARY / "earth" / "greenhouse.totum.py")
+    assert not result.problems
+    [proved] = [
+        theorem
+        for theorem in result.theorems
+        if theorem.name == "one_layer_greenhouse_at_most_doubles_t4"
+    ]
+    book = Book()
+    assert book.add(proved), "the one-layer bound must have a proof for every case"
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    [(name, statements)] = checked.theorems
+    assert name == proved.name
+
+    given_range = "given: emission >= 0 and absorptivity >= 0 and -absorptivity + 1 >= 0"
+    # Replay the two nonnegative gaps, ground minus emission and twice emission minus ground.
+    assert [
+        given_range,
+        "so: (1/2) * emission * absorptivity * (1 / (-(1/2) * absorptivity + 1)) >= 0",
+    ] in statements
+    assert [
+        given_range,
+        "so: -emission * absorptivity * (1 / (-(1/2) * absorptivity + 1))"
+        " + emission * (1 / (-(1/2) * absorptivity + 1)) >= 0",
+    ] in statements
+
+
 def _library_replay_partitions(profile_path: Path, count: int) -> list[list[str]]:
     """Balance replay roots by the measured cost of each root's complete `use` closure."""
     profile: dict[str, Any] = json.loads(profile_path.read_text(encoding="utf-8"))
