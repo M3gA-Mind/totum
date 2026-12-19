@@ -230,9 +230,12 @@ def the_positive_fifth_root_solves_the_normalization():
     turn = log(fifth) / 5
     root = _fifth_root(fifth)
     twice, four, five = exp(2 * turn), exp(4 * turn), exp(5 * turn)
-    return show(root > 0) and show(
-        root**5 == fifth,
-        using=[root * root == twice, twice * twice == four, four * root == five, five == fifth],
+    return (
+        show(root > 0)
+        and show(root * root == twice)
+        and show(twice * twice == four)
+        and show(four * root == five)
+        and show(five == fifth)
     )
 
 
