@@ -191,7 +191,9 @@ invariant. The result of `indexed` is a `repeats` theorem about every finite pre
   inputs equal the corresponding powers for one index `n`. The word has no numeric `n` or whole-number exponent
   proof to join them. For `n = 0` the defaults are `1`, `C`, and `1`; this is the zero-index case, not a proof
   for an arbitrary index. Whole-number unknowns and powers with an unknown exponent exist in the language, but
-  this series rule does not currently write that proof.
+  this series rule does not currently write that proof. Formula construction replay checks
+  comparisons within the recurrence proof. The shared starting index would need a separate
+  equality linking all three inputs to one `n`.
 - **The result is a claim about steps.** `show` and `joined` can use the bound with the starting inputs
   substituted and zero further steps taken. To reuse the bound through further steps, use a
   [same-step induction](every-case/steps.md#what-an-earlier-induction-has-to-be).

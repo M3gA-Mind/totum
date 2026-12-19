@@ -4029,6 +4029,16 @@ def _wave_atoms(key: tuple[object, ...], share: Fraction) -> tuple[Unknown, Unkn
     )
 
 
+def _wave_base(share: Fraction, apart: bool, plain: bool) -> tuple[Fraction, int]:
+    """The base angle's share and its signed whole multiplier."""
+    if plain:
+        return share, 1
+    size = abs(share)
+    if apart:
+        return Fraction(1, size.denominator), share.numerator
+    return size, -1 if share < 0 else 1
+
+
 def _wave_of_share(
     key: tuple[object, ...], share: Fraction, apart: bool, /
 ) -> tuple[Unknown, Unknown]:
@@ -4042,20 +4052,15 @@ def _wave_of_share(
     The second checker makes the wave of an end of an interval as one atom of that end, and an
     end is often a number.
     """
-    if key == ("const",):
-        return _wave_atoms(key, share)
-    size = abs(share)
-    if size.numerator == 1 or not apart:
-        sine, cosine = _wave_atoms(key, size)
-    else:
-        of_part = _wave_atoms(key, Fraction(1, size.denominator))
-        sine, cosine = of_part
-        for _ in range(size.numerator - 1):
-            sine, cosine = (
-                sine * of_part[1] + cosine * of_part[0],
-                cosine * of_part[1] - sine * of_part[0],
-            )
-    return (-sine if share < 0 else sine), cosine
+    base, multiple = _wave_base(share, apart, key == ("const",))
+    of_part = _wave_atoms(key, base)
+    sine, cosine = of_part
+    for _ in range(abs(multiple) - 1):
+        sine, cosine = (
+            sine * of_part[1] + cosine * of_part[0],
+            cosine * of_part[1] - sine * of_part[0],
+        )
+    return (-sine if multiple < 0 else sine), cosine
 
 
 def _wave_terms(
@@ -4104,8 +4109,9 @@ def wave(value: object, kind: str) -> Unknown | None:
         for key, share in terms
         if _exact_wave("sin", key, share) is None
     )
-    result = copy(_wave_terms(kind, terms, parts <= _MAX_WAVE_TERMS))
-    result._construction = ("wave", formula)
+    apart = parts <= _MAX_WAVE_TERMS
+    result = copy(_wave_terms(kind, terms, apart))
+    result._construction = ("wave", kind, formula, terms, apart)
     return result
 
 

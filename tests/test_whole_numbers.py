@@ -7,6 +7,7 @@ refuse every one that does not follow.
 from typing import Any
 
 import pytest
+from conftest import add_normalized_construction
 
 from totum import certificates
 from totum.certificates import Checked
@@ -15,7 +16,9 @@ from totum.certificates import Checked
 def by_hand(rule: str = "numbers", **parts: Any) -> dict[str, Any]:
     """A file with one statement, for proofs that the prover would never write."""
     theorem = {"name": "it", "file": "", "shows": [0]}
-    return {"format": 1, "theorems": [theorem], "statements": [{"rule": rule, **parts}]}
+    return add_normalized_construction(
+        {"format": 2, "theorems": [theorem], "statements": [{"rule": rule, **parts}]}
+    )
 
 
 def why(data: dict[str, Any]) -> str:
@@ -43,8 +46,10 @@ def ok(data: dict[str, Any]) -> Checked:
 
 
 def with_given(data: dict[str, Any], *given: Any) -> dict[str, Any]:
-    data["statements"][0]["given"] = list(given)
-    return data
+    [statement] = data["statements"]
+    statement["given"] = list(given)
+    del statement["construction"]
+    return add_normalized_construction(data)
 
 
 WHOLE = [{"whole": "n"}]
@@ -229,17 +234,20 @@ def test_a_statement_about_whole_numbers_is_used_only_for_whole_numbers() -> Non
         "proofs": [use_two_m],
     }
     data = {
-        "format": 1,
+        "format": 2,
         "theorems": [{"name": "it", "file": "", "shows": [0, 1]}],
         "statements": [first, second],
     }
+    add_normalized_construction(data)
     ok(data)
     # Put x, which may be 1/2, in for the whole number.
     other = dict(second, proofs=[[use_two_m[0], ["use", 0, 0, [X], [0], []]]])
     other["given"] = [[">", X]]
     other["always"] = [[">=", N_MINUS_1]]
     other["proofs"] = [[["given", ">", X, False], ["use", 0, 0, [X], [0], []]]]
+    del other["construction"]
     data["statements"] = [first, other]
+    add_normalized_construction(data)
     assert "only for a whole number" in why(data)
 
 
@@ -259,10 +267,11 @@ def test_a_floor_is_not_put_in_for_another_value() -> None:
         "proofs": [[["use", 0, 0, [X, X], [], []]]],
     }
     data = {
-        "format": 1,
+        "format": 2,
         "theorems": [{"name": "it", "file": "", "shows": [1]}],
         "statements": [first, second],
     }
+    add_normalized_construction(data)
     assert "a floor is not put in" in why(data)
 
 
@@ -319,10 +328,11 @@ def test_a_whole_number_that_a_whole_turn_counts_is_not_put_in_for_another() -> 
         "proofs": [[["given", ">", m, False], ["use", 0, 0, [m, wave], [0], []]]],
     }
     data = {
-        "format": 1,
+        "format": 2,
         "theorems": [{"name": "it", "file": "", "shows": [0, 1]}],
         "statements": [first, second],
     }
+    add_normalized_construction(data)
     assert "may stand only for itself" in why(data)
     # The same use with the count put in for itself is not refused for that.
     second["proofs"] = [[["given", ">", m, False], ["use", 0, 0, [N, wave], [0], []]]]

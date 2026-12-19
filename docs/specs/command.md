@@ -177,6 +177,9 @@ them, and adds a line:
 proofs.json: ok (1 theorems about every case, checked again)
 ```
 
+The proof reader requires format 2, which records the construction of each covered claim.
+Run `totum --proofs` on the program again to regenerate a format 1 file.
+
 Certificates also carry [existential witnesses and refutations](language/claims.md#existential-claims-and-refutations).
 The proof reader displays the chosen terms or point values and whether the comparison holds or fails.
 

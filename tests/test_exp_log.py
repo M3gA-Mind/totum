@@ -10,6 +10,7 @@ from textwrap import dedent
 from typing import Any
 
 import pytest
+from conftest import add_normalized_construction
 
 from totum import certificates
 from totum.certificates import Checked
@@ -19,7 +20,9 @@ from totum.witness import Book
 
 def by_hand(rule: str = "numbers", **parts: Any) -> dict[str, Any]:
     theorem = {"name": "it", "file": "", "shows": [0]}
-    return {"format": 1, "theorems": [theorem], "statements": [{"rule": rule, **parts}]}
+    return add_normalized_construction(
+        {"format": 2, "theorems": [theorem], "statements": [{"rule": rule, **parts}]}
+    )
 
 
 def why(data: dict[str, Any]) -> str:
@@ -409,7 +412,8 @@ def test_refuses_the_number_one_in_for_e_to_a_power() -> None:
         "proofs": [[["use", 0, 0, [None, ONE], [], []]]],
     }
     theorem = {"name": "it", "file": "", "shows": [1]}
-    data = {"format": 1, "theorems": [theorem], "statements": [first, second]}
+    data = {"format": 2, "theorems": [theorem], "statements": [first, second]}
+    add_normalized_construction(data)
     assert why(data) == "it: e to a power may stand only for e to a power, by itself"
 
 
