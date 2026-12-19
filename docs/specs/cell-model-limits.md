@@ -63,27 +63,33 @@ species = {
     "NADH": metabolites.nadh,
     "proton": metabolites.proton,
 }
+names = {molecule: name for name, molecule in species.items()}
 sides = tuple(
-    {name: side.amounts[molecule] for name, molecule in species.items()
-     if molecule in side.amounts}
+    {names[molecule]: count for molecule, count in side.amounts.items()}
     for side in (oxidation.reactants, oxidation.products)
 )
 limit = quantity("1 mmol/s")
-bath = medium("ethanol feed without NAD+", [
-    exchange("ethanol", taken_up=limit),
-    exchange("NAD+", taken_up=quantity("0 mmol/s")),
-    exchange("acetaldehyde", given_off=limit),
-    exchange("NADH", given_off=limit),
-    exchange("proton", given_off=limit),
-])
+bath = medium(
+    "ethanol feed without NAD+",
+    [
+        exchange("ethanol", taken_up=limit),
+        exchange("NAD+", taken_up=quantity("0 mmol/s")),
+        exchange("acetaldehyde", given_off=limit),
+        exchange("NADH", given_off=limit),
+        exchange("proton", given_off=limit),
+    ],
+)
 model = network([sides], composition=species, medium=bath)
 
 
 @theorem
-def enabled_oxidation_cannot_sustain_acetaldehyde_output():
-    return show_gene_reaction(gene_evidence, enabled=True) and cannot_make(
-        model, bath, "acetaldehyde"
-    )
+def adh1_enables_ethanol_oxidation():
+    return show_gene_reaction(gene_evidence, enabled=True)
+
+
+@theorem
+def oxidation_cannot_sustain_acetaldehyde_output():
+    return cannot_make(model, bath, "acetaldehyde")
 ```
 
 1. **Exact translation and formula.** Under the standard genetic code, the RefSeq coding

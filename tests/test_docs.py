@@ -235,12 +235,9 @@ def test_the_cell_walkthrough_replays_gene_enablement_and_the_network_claim(
     assert main(["--no-sorry", "--certified", "--proofs", str(proofs), str(program)]) == 0
     proof = certificates.check_file(proofs)
     assert not proof.problems
-    (theorem,) = [
-        claims
-        for name, claims in proof.theorems
-        if name == "enabled_oxidation_cannot_sustain_acetaldehyde_output"
-    ]
-    gene, production = theorem
+    theorems = dict(proof.theorems)
+    (gene,) = theorems["adh1_enables_ethanol_oxidation"]
+    (production,) = theorems["oxidation_cannot_sustain_acetaldehyde_output"]
     assert any(step.startswith("exact translation: the 'ADH1' coding sequence") for step in gene)
     assert any(step.startswith("exact Boolean rule: ") and "enabled" in step for step in gene)
     assert any(step.startswith("cited: 'Saccharomyces cerevisiae") for step in gene)
