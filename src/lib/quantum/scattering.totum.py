@@ -338,7 +338,20 @@ def breit_wigner(detuning, separation, real, imaginary):
 
 
 def breit_wigner_fraction(energy, center, width, separation):
-    """The fraction of the unitarity area for a pure pole, inside the Breit-Wigner window."""
+    """The fraction of the unitarity area for a pure pole, inside the Breit-Wigner window.
+
+    Use exact numbers on one scale, or quantities with matching dimensions. The
+    ratios also work with frequencies because the common conversion to energy cancels.
+    """
+    values = (energy, center, width, separation)
+    if isinstance(energy, Quantity):
+        compatible = all(
+            isinstance(value, Quantity) and value.dimension == energy.dimension for value in values
+        )
+    else:
+        compatible = all(_plain(value) and not isinstance(value, Quantity) for value in values)
+    if not compatible:
+        raise ChemError("give the pole inputs as exact numbers or quantities with matching units")
     _need(width=width)
     detuning, clearance = 2 * (energy - center) / width, 2 * separation / width
     if not (_plain(detuning) and _plain(clearance) and all(_isolated_pole(detuning, clearance))):
@@ -1275,9 +1288,10 @@ def the_natural_rubidium_pole_underpredicts_the_trapped_atoms_wing():
     Read the lowest blue marker at 35.4 MHz to set the center and 10.0% extinction scale, then
     compare with a separate blue marker at 38.9 MHz. Values are read from markers and error bars.
     The natural-width prediction misses by about 1.36 percentage points at that marker; the
-    probe linewidth and trapping field can broaden the line. The paper's Lorentzian fit is
-    unused. The bounds overlap after propagating the plotted uncertainties. Only the wing
-    tests the shape, since the peak sets the normalization.
+    probe linewidth and trapping field can broaden the line. The peak sets the normalization,
+    and the wing tests the shape. Neither value comes from the paper's Lorentzian fit.
+    The plotted bars mark one standard deviation. The propagated Totum measurement bounds,
+    which use three standard deviations as input, overlap.
     """
     decay = measured("26.24(4) ns", "Volz and Schmoranzer, doi:10.1088/0031-8949/1996/T65/007")
     trace = "Tey et al., doi:10.1038/nphys1096, Fig. 4, blue markers"

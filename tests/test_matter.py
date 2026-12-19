@@ -441,6 +441,14 @@ def test_breit_wigner_keeps_the_wavenumber_factor_and_refuses_nearby_channels() 
         )
 
 
+def test_breit_wigner_fraction_rejects_boolean_or_mixed_units() -> None:
+    fraction = use("scattering").breit_wigner_fraction
+    with pytest.raises(ChemError, match="exact numbers or quantities with matching units"):
+        fraction(True, 1, 2, 4)
+    with pytest.raises(ChemError, match="exact numbers or quantities with matching units"):
+        fraction(100 * EV, 100 * EV, 2 * NM, 4 * EV)
+
+
 def test_square_well_phase_retains_bound_state_turns_and_half_bound_thresholds() -> None:
     scattering = use("scattering")
     k = exact("1/100000")
