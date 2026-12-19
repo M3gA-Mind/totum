@@ -445,7 +445,7 @@ def test_a_closed_space_is_refused_where_its_sine_wraps_round() -> None:
 @pytest.mark.parametrize("shift", ["-2", "-1/2", "1", "3/2"])
 def test_the_first_peak_shift_is_a_share_from_0_to_1(shift: str) -> None:
     o = use("oldest_light")
-    with pytest.raises(ChemError, match="share from 0 to 1"):
+    with pytest.raises(ChemError, match=r"first_peak.*share from 0 to 1"):
         o.first_peak(o.first_peak_measured, o.angle_measured, exact(shift))
 
 

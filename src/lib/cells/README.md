@@ -4,14 +4,10 @@ Gene-to-reaction rules with cited enzyme assignments, mathematical models of met
 The model assumptions determine the claims in this folder. See the [limits of cell models](../../../docs/specs/cell-model-limits.md)
 for how to read those claims and for the [walkthrough from ADH1 to a network certificate](../../../docs/specs/cell-model-limits.md#gene-rules-and-their-evidence).
 
-The tumour equations use a shared capacity and equal per-cell growth as assumptions. Mathematical
-oncology studies related competition models with distinct growth rates and competition
-coefficients. [McGehee and Mori 2024](https://doi.org/10.1038/s41540-024-00461-2).
-
 | Program | What it claims |
 | --- | --- |
 | [`cells_gene_reactions`](cells_gene_reactions.totum.py) | The public baker’s yeast ADH1 coding sequence spells the cited protein. Given the cited enzyme activity, the gene enables ethanol oxidation in the model. |
-| [`tumour_populations`](tumour_populations.totum.py) | Positive populations that start below capacity stay positive and bounded; the less affected population’s share cannot fall under unequal losses; growth without losses approaches capacity from below; a later onset reduces the integral of a constant signal up to the same observation time. |
+| [`tumour_populations`](tumour_populations.totum.py) | Under unequal losses the resistant share cannot fall. A seeded, balanced substrate vessel preserves the conditions for recovery after treatment stops. A later onset reduces the integral of a constant signal up to the same observation time. |
 | [`cells_metabolism`](cells_metabolism.totum.py) | Every flux of the glycolysis network conserves the adenylate pool, the NAD pool, and total phosphorus when only glucose and pyruvate cross the boundary. Glucose uptake and pyruvate secretion account for the carbon flux. An ATP exchange lets the adenylate pool shrink during a transient and is blocked at steady state. The lactate fermentation network can supply at most two ATP per glucose. |
 | [`core_metabolites`](core_metabolites.totum.py) | Draws the species in the archived E. coli core and checks their formulas and charges. |
 | [`ecoli_core`](ecoli_core.totum.py) | Reuses the glycolysis reactions in a cited E. coli K-12 core. It proves conserved pools and a D-lactate yield ceiling. Removing ammonium uptake blocks net L-glutamate production. |
@@ -104,3 +100,46 @@ coefficients. The Gompertz coefficients have inter-animal coefficients of variat
 18.4% and 26.4%. The logistic capacity and growth coefficient have coefficients of variation
 of 31.4% and 10.2%. The logistic model fit these data poorly and the authors excluded it
 from forecasting. Neither curve has a prediction error bound. [Benzekry et al. 2014, equations 2 and 4 and Table 4](https://doi.org/10.1371/journal.pcbi.1003800).
+
+## Mixed populations under treatment
+
+```python totum
+mixed = use("tumour_populations")
+assert mixed.mixed_medium_rates(1, 1, 3, 5, 1, 1, 1, 3, 2) == (-2, -1, 3)
+assert mixed.mixed_medium_rates(1, 1, 3, 5, 1, 1, 1, 0, 0) == (1, 1, -2)
+```
+
+Pass sensitive biomass, resistant biomass, substrate, feed, uptake, basal death, dilution,
+and the extra death rates for sensitive and resistant cells in that order. The result
+lists the rates of change for the two biomasses and the substrate. Both lines use the
+same vessel state. The first uses extra deaths of 3 and 2 per unit time, and the second
+sets both extra deaths to zero as at a treatment stop.
+
+Each population grows at the same per-cell rate from the shared substrate. The model
+starts with both types present and uses equal baseline growth and death, so resistance
+carries no baseline fitness cost. There is no mutation or switching between types. This
+is a deterministic model of selection among pre-existing cells. Strobl and colleagues
+also use two competing cell types and study how an optional resistance cost changes the
+dynamics. McGehee and Mori model treatment as an added loss to sensitive cells.
+[Strobl et al.](https://pmc.ncbi.nlm.nih.gov/articles/PMC8455086/),
+[McGehee and Mori](https://doi.org/10.1038/s41540-024-00461-2).
+
+Deaths recycle biomass into the substrate. The total of the three pools stays equal to
+the feed if it starts there. While extra losses are on, the common growth term cancels
+from the change in resistant share. The resistant share cannot fall if the sensitive
+extra loss is at least as large, even while both biomasses are falling.
+
+Every finite stop preserves positive populations and the balanced resource total from
+the start of treatment. The three pools carry through the switch unchanged in value.
+With both extra losses removed, total biomass approaches the untreated equilibrium,
+feed minus (basal death + dilution) / uptake, if feed is above break-even. The proof
+follows the total biomass and reconstructs all three pools using the balanced feed
+total and the resistant share at the switch, which stays fixed during recovery. If biomass started
+below the untreated equilibrium, treatment preserves that deficit and the return is
+regrowth from below. The existing fixed-capacity model uses a normalized logistic
+equation with no substrate state.
+
+The timing theorem integrates a positive constant signal from each onset through the
+same observation time. The earlier onset adds exactly the signal level times the delay.
+These statements concern a hypothetical vessel and signal. See the
+[limits of cell models](../../../docs/specs/cell-model-limits.md).
