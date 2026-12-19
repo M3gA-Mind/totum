@@ -403,7 +403,7 @@ We do not know whether they are new. The stories of [the molecules](https://gith
 
 ### Stars, planets, and black holes
 
-The same laws reach the sky. A white dwarf, the rest of a star like the Sun, is held up only by electrons that refuse to share a state, and comes out about as large as the Earth. Light that comes too close to a black hole is caught, which gives the shadow in the pictures of 2019 and 2022. A star like the Sun gets 94% of the real power, once one number is set to give it the right size:
+The same laws reach the sky. A [fixed vacuum dipole](https://tinyhumansai.github.io/totum/library/neutron_stars/#vacuum_dipole_braking_index) has braking index 3. For the Crab pulsar, `use("neutron_stars").crab_braking_index` gives the independent timing result of 2.519(2) for the six years up to the 1975 glitch. A white dwarf, the rest of a star like the Sun, is held up only by electrons that refuse to share a state, and comes out about as large as the Earth. Light that comes too close to a black hole is caught, which gives the shadow in the pictures of 2019 and 2022. A star like the Sun gets 94% of the real power, once one number is set to give it the right size:
 
 ```python totum
 dead_stars, paths, stars = use("compact_stars"), use("black_hole_paths"), use("ageing_stars")
