@@ -1,12 +1,14 @@
 """What counts as a number of things: 0 and 1 do, and `False` and `True` do not.
 
 Python takes `True` for 1 and `False` for 0, so a formula with a count in it answers for them too.
-Such an answer looks right, and hides a slip: `energy(n == 1)` was meant to be `energy(1)`. Programs
-with a count, an index, a charge, or a quantum number call `no_truth_values` first.
+Such an answer looks right, and hides a slip: `energy(n == 1)` was meant to be `energy(1)`. The library checks scalar arguments on entry. Use `no_truth_values` when
+unpacking counts, indices, charges, or quantum numbers from a collection.
 
 It looks for nothing else. How large a count may be, and whether it has to be a whole number, is for
 each program to say.
 """
+
+from totum.library_inputs import check_numbers as _check_numbers
 
 
 def no_truth_values(**numbers):
@@ -15,9 +17,7 @@ def no_truth_values(**numbers):
     Write it as the first line of a function: `_counting.no_truth_values(n=n, protons=protons)`.
     Everything else passes, also a quantity and the unknown number of a proof.
     """
-    for name, given in numbers.items():
-        if isinstance(given, bool):
-            raise ChemError(f"`{name}` must be a number, not {given!r}")
+    _check_numbers(**numbers)
 
 
 def _refuses(**numbers):

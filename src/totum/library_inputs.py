@@ -28,26 +28,34 @@ def allows_truth(parameter: Parameter) -> bool:
 
 
 def check_case(function: Callable[..., object], case: tuple[object, ...]) -> None:
-    """Check library law arguments before an independent range or frozen formula runs."""
+    """Refuse Boolean numbers before a library range or frozen formula runs."""
+    if (bad := boolean_number(function, case)) is not None:
+        name, value = bad
+        check_numbers(**{name: value})
+
+
+def boolean_number(
+    function: Callable[..., object], case: tuple[object, ...]
+) -> tuple[str, bool] | None:
+    """Find the first Boolean supplied to a positional library parameter that forbids it."""
     if not any(isinstance(value, bool) for value in case):
-        return
+        return None
     if not isinstance(function, FunctionType) or "__library_numbers__" not in function.__globals__:
-        return
-    parameters = signature(function).parameters.values()
-    position = 0
-    for parameter in parameters:
-        if position == len(case):
-            break
+        return None
+    for position, (parameter, value) in enumerate(
+        zip(signature(function).parameters.values(), case, strict=False)
+    ):
         if parameter.kind is Parameter.VAR_POSITIONAL:
             if not allows_truth(parameter):
-                for value in case[position:]:
-                    check_numbers(**{parameter.name: value})
+                for item in case[position:]:
+                    if isinstance(item, bool):
+                        return parameter.name, item
             break
         if parameter.kind not in (Parameter.POSITIONAL_ONLY, Parameter.POSITIONAL_OR_KEYWORD):
             break
-        if isinstance(case[position], bool) and not allows_truth(parameter):
-            check_numbers(**{parameter.name: case[position]})
-        position += 1
+        if isinstance(value, bool) and not allows_truth(parameter):
+            return parameter.name, value
+    return None
 
 
 def guard_arguments(function: ast.FunctionDef) -> None:

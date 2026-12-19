@@ -400,7 +400,7 @@ def _uncorrelated(ensemble, q, who, force, mass_, alike):
 
 
 @law(when=_uncorrelated)
-def mean_field_closure(ensemble, q, who, force, mass_, alike):
+def mean_field_closure(ensemble, q, who, force, mass_, alike: bool):
     """With no correlation of the other particles with `who`, the equation closes on `who` alone.
 
     The distribution of `who` with one more particle is the product of the two, so the rate needs

@@ -262,8 +262,9 @@ def test_matter_maxwell_refuses_boolean_scalars(parameter: str, truth: bool) -> 
 def test_law_refuses_boolean_numbers_before_its_range() -> None:
     law = use("compressible_flow").area_mach
     message = r"`mach` must be a number, not True"
+    assert not law.applies(exact("1.4"), True, 1)
     with pytest.raises(ChemError, match=message):
-        law.applies(exact("1.4"), True, 1)
+        law(exact("1.4"), True, 1)
 
 
 def test_family_formula_refuses_boolean_number_passed_by_keyword() -> None:
