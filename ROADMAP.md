@@ -149,6 +149,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [steady-state production proofs](docs/specs/networks.md#production-at-steady-state) using
   conservation, exact production ceilings, and infeasibility witnesses
 
+- molecular dispersion with Tkatchenko-Scheffler pairs, D3(BJ), or finite coupled oscillators
+  in the [chemistry library](docs/specs/world.md#chemistry)
+
 ## Next
 
 - [core cell models](docs/specs/world/gaps.md#planned-cell-programs) with claims about what

@@ -6,6 +6,18 @@ description: How far each formula and law in the library can be trusted, and how
 
 The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail. For the hypotheses of the exact Gaussian and two-species Fourier-mode theorems, see [Matter in bulk](world.md#matter-in-bulk). The exact rotating proofs in [`einstein_equations`](world.md#the-cosmos) use the exterior chart with `-1 < u < 1` and `r > M` with `Δ > 0`. Kerr has `M > 0`, `a² < M²`, and `Δ = r² - 2 M r + a²`. Kerr–Newman has `M > 0`, `a² + Q² < M²`, and `Δ = r² - 2 M r + a² + Q²`. The axis and horizon are outside this chart.
 
+## Molecular dispersion
+
+`cloud_attraction.hold` compares two finite neutral, closed-shell fragments of H, C, N, and O
+using PBE or PBE0. Its MBD@TS option uses the density from rich orbitals, one isotropic oscillator
+per atom, and Fermi damping with the published range parameter. The calculation requires all
+squared mode frequencies to be strictly positive. Its numerical bounds cover the oscillator
+matrix calculation. The S22 comparisons in the program report errors against CCSD(T).
+
+D3(BJ) uses finite geometries and distinct positions, with coordination-dependent two-body
+C6 and C8 terms. The comparison with simple-dftd3 uses the same pair terms and reference data.
+Periodic lattices and overlap or exchange corrections are outside the oscillator model.
+
 ## Shortcuts that were compared
 
 Each reduction was compared with the raw physics it replaces and differed by at most the share under "Within". The library checks these comparisons again each time it runs. The raw physics may not call the formula it checks, even through another function.
