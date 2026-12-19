@@ -26,8 +26,8 @@ def kolmogorov_four_fifths(moment, dissipation, separation, homogeneous, isotrop
     """The longitudinal velocity increment cubed, ensemble averaged, is -4 epsilon r/5.
 
     In three-dimensional incompressible Navier-Stokes turbulence, take the stationary inertial
-    limit: the separation lies far above the viscous scale and far below the forcing scale,
-    with a finite positive limiting dissipation. The flow is statistically homogeneous and
+    limit where separation lies far above the viscous scale and far below the forcing scale,
+    with finite positive limiting dissipation. The flow is statistically homogeneous and
     isotropic. The caller attests those statistical and limit hypotheses.
     With those hypotheses the Kármán-Howarth balance gives
     d(r^4 S_3)/dr = -4 epsilon r^4, with the integration constant zero by regularity.

@@ -54,8 +54,8 @@ def prandtl_streamwise_pressure_gradient(aspect, laminar_attached, viscosity, ve
     length and both velocity components divided by the same outer speed. Thus viscosity is the
     inverse Reynolds number and pressure is divided by density times the squared outer speed.
     For the included local velocity field, compare the two pressure gradients at x = 1 and
-    y = aspect. The trials bound the two relative errors by 6%; the cutoff on aspect and
-    viscosity is a screen for using the leading-order model, not a uniform error estimate.
+    y = aspect. The trials bound the two relative errors by 6%. The aspect and viscosity
+    cutoffs screen for the leading-order model. A uniform error bound needs a separate proof.
     """
     x, y = _calculus.variables(x, y, order=2)
     u, v = (0 * x + speed for speed in velocity(x, y))
@@ -84,8 +84,8 @@ def prandtl_boundary_layer(aspect, laminar_attached, viscosity, velocity, pressu
     inverse Reynolds number of order epsilon squared, and bounded scaled derivatives,
     streamwise diffusion is order epsilon squared relative to transverse diffusion. Normal
     momentum makes the leading-order pressure constant across the layer. The thickness and
-    Reynolds cutoffs screen for this approximation; they do not ensure attached flow or bound
-    the solution error. The checked PDE limit awaits support for differential laws and limits
+    Reynolds cutoffs screen for this approximation. The range requires attachment as a stated
+    hypothesis. The checked PDE limit awaits support for differential laws and limits
     of parameterized flows (tinyhumansai/totum#321). See Bastankhah, L4 Fluid Mechanics, §4.3.
     https://majidbastankhah.github.io/l4-fluid-mechanics/notes/ch4.html
     """
@@ -198,7 +198,7 @@ def blasius_shot_has_a_limit():
 
     On the tail f'' is positive and bounded by 5 * (ceiling - floor) / 2. Since f' is
     bounded, f grows at most linearly on each finite interval. The polynomial vector field
-    can therefore be continued at every finite time; the limit is at infinity.
+    can therefore be continued at every finite time, so the limit applies at infinity.
     """
     return joined(
         [
@@ -220,7 +220,7 @@ def blasius_rescaled_shear_is_bounded():
     For a solution F, f(eta) = a F(a eta) has nth derivative a^(n+1) F^(n)(a eta).
     Both terms of the ODE scale by a^4, so a = 1 / sqrt(lim F') gives f'(infinity) = 1.
     ODE uniqueness identifies all positive wall curvatures as rescalings of the shot.
-    Starting with zero curvature gives the zero solution; starting with negative curvature
+    Starting with zero curvature gives the zero solution. Starting with negative curvature
     keeps it negative by the integrating factor for f'', and f' cannot approach one.
     Thus f''(0) = (1/3) / (lim F')^(3/2) is unique. Square the two positive comparisons
     to use exact rational arithmetic.
