@@ -44,6 +44,28 @@ def fundamental_differential(s, v, n, t, p, mu, ds, dv, dn, dt, dp, dmu, du):
     return du == t * ds - p * dv + mu * dn
 
 
+_u = unknown("U", "J")
+
+
+def _extensive_phase(s, v, n, t, p, mu, u):
+    """Temperature, volume, and amount are positive."""
+    return t > 0, v > 0, n > 0
+
+
+@law(
+    when=_extensive_phase,
+    over=(_s, _v, _n, _t, _p, _mu, _u),
+    from_=[(fundamental_differential, (_s, _v, _n, _t, _p, _mu, _s, _v, _n, 0, 0, 0, _u))],
+)
+def euler_energy(s, v, n, t, p, mu, u):
+    """For an extensive phase, U = TS - PV + μN.
+
+    Scale S, V, and N together. Homogeneity of degree one makes the
+    energy derivative along that scaling equal to U.
+    """
+    return u == t * s - p * v + mu * n
+
+
 @law(when=_positive_phase, over=_phase, source=_SOURCE, example=_case)
 def euler_differential(s, v, n, t, p, mu, ds, dv, dn, dt, dp, dmu, du):
     """Differentiate U = TS - PV + μN, the Euler relation of an extensive phase."""
@@ -85,8 +107,11 @@ def two_differentials_agree_for_a_phase():
     )
     invalid = (*valid[:1], quantity("0 m^3"), *valid[2:])
     laws = [fundamental_differential, euler_differential, gibbs_duhem]
-    return all(item.applies(*valid) and item(*valid) for item in laws) and all(
-        not item.applies(*invalid) for item in laws
+    return (
+        all(item.applies(*valid) and item(*valid) for item in laws)
+        and all(not item.applies(*invalid) for item in laws)
+        and euler_energy(*valid[:6], valid[-1])
+        and not euler_energy.applies(*invalid[:6], invalid[-1])
     )
 
 

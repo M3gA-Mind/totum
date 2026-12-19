@@ -220,6 +220,7 @@ A test keeps each line the same as the code, and checks that the library tries e
 | `ising_decimation` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
 | `clausius_clapeyron` | `phases` | The temperature is within 5% of the boiling point at one atmosphere. |
 | `fundamental_differential` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
+| `euler_energy` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
 | `euler_differential` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
 | `gibbs_duhem` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
 | `phase_field_count` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
