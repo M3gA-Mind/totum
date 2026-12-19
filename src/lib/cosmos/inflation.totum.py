@@ -1,0 +1,194 @@
+"""Slow roll of one homogeneous canonical scalar field with a quadratic potential.
+
+The potential is a hypothesis about the inflaton. This example uses a spatially flat
+background dominated by the field and reduced Planck units (c = hbar = 8 pi G = 1).
+The positive-field branch rolls towards smaller field values. The potential slow-roll
+parameters diagnose where the approximation is plausible. The e-fold count is exact
+in the leading-order slow-roll equations, which drop the field's kinetic energy in
+Friedmann's equation and its acceleration in the field equation.
+
+Source: David Tong, Cosmology, chapter 1, "Slow Roll Solutions".
+https://www.damtp.cam.ac.uk/user/tong/cosmo/cosmohtml/S1.html
+"""
+
+_expansion = use("expansion")
+_SOURCE = "David Tong, Cosmology, chapter 1, Slow Roll Solutions"
+_field, _mass_squared, _energy = unknown("field"), unknown("mass_squared"), unknown("energy")
+_rate, _speed, _force = unknown("H"), unknown("field_speed"), unknown("potential_gradient")
+_parameter, _curvature = unknown("slow_roll_parameter"), unknown("potential_curvature")
+
+
+def _potential(field, mass_squared):
+    return mass_squared * field**2 / 2
+
+
+def _mass_is_positive(energy, field, mass_squared):
+    """The squared inflaton mass is positive."""
+    return mass_squared > 0
+
+
+@law(
+    when=_mass_is_positive,
+    over=(_energy, _field, _mass_squared),
+    source="Hypothesis: quadratic inflaton potential. " + _SOURCE,
+)
+def quadratic_potential(energy, field, mass_squared):
+    """Hypothesis: the energy density is one half the squared mass times the squared field."""
+    return energy == _potential(field, mass_squared)
+
+
+def _positive_energy(parameter, energy, curvature):
+    """The potential energy density is positive."""
+    return energy > 0
+
+
+@law(when=_positive_energy, over=(_parameter, _energy, _curvature), source=_SOURCE)
+def potential_eta(parameter, energy, curvature):
+    """Eta is the second derivative of the potential divided by the potential."""
+    return parameter * energy == curvature
+
+
+def _nonzero_field(parameter, field, mass_squared):
+    """The field is nonzero and its squared mass is positive."""
+    return field != 0, mass_squared > 0
+
+
+_quadratic_premise = quadratic_potential, (_energy, _field, _mass_squared)
+
+
+@law(
+    when=_nonzero_field,
+    over=(_parameter, _field, _mass_squared),
+    context=(_energy,),
+    assuming=lambda parameter, field, mass_squared, energy: energy > 0,
+    from_=[
+        _quadratic_premise,
+        (potential_eta, (_parameter, _energy, _mass_squared)),
+    ],
+    example=[_parameter == 1 / 2, _field == 2, _mass_squared == 1, _energy == 2],
+)
+def quadratic_slow_roll(parameter, field, mass_squared):
+    """Both potential slow-roll parameters equal 2 divided by the squared field.
+
+    Eta is V''/V. Epsilon is (V'/V)^2/2, which equals eta here because (V')^2 = 2 V V''.
+    Both must be much below one for leading-order slow roll.
+    """
+    return parameter * field**2 == 2
+
+
+def _expanding_with_potential(rate, energy):
+    """The universe expands and the potential energy density is positive."""
+    return rate > 0, energy > 0
+
+
+@law(
+    when=_expanding_with_potential,
+    over=(_rate, _energy),
+    from_=[(_expansion.friedmann_constraint, (_rate**2, 1, 0, 0, 0, _energy / 3))],
+    example=[_rate == 1, _energy == 3],
+)
+def slow_roll_friedmann(rate, energy):
+    """At leading order in slow roll, the potential sets the squared expansion rate.
+
+    The background is flat and field dominated. Evaluate the constraint at an
+    instant where the scale factor is normalized to one, using a reference rate
+    of one in reduced Planck units. Dropping the kinetic energy leaves V/3 in
+    the vacuum slot and gives 3 H^2 = V.
+    """
+    return 3 * rate**2 == energy
+
+
+def _expanding(rate, speed, force):
+    """The universe expands."""
+    return rate > 0
+
+
+@law(when=_expanding, over=(_rate, _speed, _force), source=_SOURCE)
+def slow_roll_friction(rate, speed, force):
+    """At leading order in slow roll, Hubble friction balances the potential gradient.
+
+    Dropping the field acceleration from the canonical scalar equation gives 3 H φ̇ = -V'.
+    """
+    return 3 * rate * speed == -force
+
+
+def _rolling_down(rate, speed, field, mass_squared):
+    """The universe expands on the positive-field branch with positive squared mass."""
+    return rate > 0, field > 0, mass_squared > 0
+
+
+@law(
+    when=_rolling_down,
+    over=(_rate, _speed, _field, _mass_squared),
+    context=(_energy,),
+    assuming=lambda rate, speed, field, mass_squared, energy: energy > 0,
+    from_=[
+        _quadratic_premise,
+        (slow_roll_friedmann, (_rate, _energy)),
+        (slow_roll_friction, (_rate, _speed, _mass_squared * _field)),
+    ],
+    example=[_rate == 1, _speed == -1, _field == 2, _mass_squared == 3 / 2, _energy == 3],
+)
+def quadratic_roll_rate(rate, speed, field, mass_squared):
+    """In the leading-order equations, the field times its speed is minus twice H."""
+    return field * speed == -2 * rate
+
+
+def _within_slow_roll(folds, start, end, tolerance):
+    """The positive field rolls downhill and both diagnostics stay within the stated tolerance.
+
+    The tolerance is positive and below one. The diagnostics are largest at the end.
+    """
+    return 0 < tolerance < 1 and start >= end > 0 and tolerance * end**2 >= 2
+
+
+@law(when=_within_slow_roll)
+def efolds(folds, start, end, tolerance):
+    """The leading-order logarithmic growth between two positive field values.
+
+    From the roll rate, dN/dφ = H/φ̇ = -φ/2. Integrating from start to end
+    gives N = (start^2 - end^2)/4. The tolerance limits the potential diagnostics,
+    and does not bound the error against the exact field evolution. The named-law
+    derivation waits on tinyhumansai/totum#321 for integrating a named premise
+    along a trajectory.
+    """
+    return 4 * folds == start**2 - end**2
+
+
+@theorem
+def the_roll_integral_counts_the_e_folds():
+    """Integrating minus half the field gives the e-fold formula for every downhill interval."""
+    start, end = unknown("start"), unknown("end")
+    with given(start >= end, end > 0, example=[start == 17, end == 7]):
+        total = integral(-(_field**2) / 4, [(_field, 1)], by=_field, start=start, end=end)
+        return show(4 * total == start**2 - end**2)
+
+
+@theorem
+def the_quadratic_diagnostics_agree():
+    """Differentiate the hypothesis to check (V')^2 = 2 V V'' and the value of V''."""
+    potential = _potential(_field, _mass_squared)
+    slope = change(potential, [(_field, 1)])
+    curvature = change(slope, [(_field, 1)])
+    return show(slope**2 == 2 * potential * curvature) and show(curvature == _mass_squared)
+
+
+@theorem
+def sixty_e_folds_on_the_positive_branch():
+    """From 17 to 7 gives sixty e-folds; the motion cannot end outside the requested range."""
+    return (
+        quadratic_potential(2, -2, 1)
+        and not quadratic_potential.applies(2, 2, 0)
+        and quadratic_slow_roll(1 / 2, -2, 1)
+        and not quadratic_slow_roll.applies(1 / 2, 0, 1)
+        and potential_eta(1 / 2, 2, 1)
+        and not potential_eta.applies(0, 0, 1)
+        and slow_roll_friedmann(1, 3)
+        and not slow_roll_friedmann.applies(1, 0)
+        and slow_roll_friction(1, -1, 3)
+        and not slow_roll_friction.applies(0, -1, 3)
+        and quadratic_roll_rate(1, -1, 2, 3 / 2)
+        and not quadratic_roll_rate.applies(1, -1, -2, 3 / 2)
+        and efolds(60, 17, 7, 1 / 20)
+        and not efolds.applies(60, 17, 7, 1 / 30)
+    )
