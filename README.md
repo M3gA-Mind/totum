@@ -165,34 +165,26 @@ checker says so and does not guess.
 
 ## The laws of nature
 
-They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib)
-describes the world in the language itself. There is a folder each for particles, quantum
-mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk,
-fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
+The [library](https://github.com/tinyhumansai/totum/blob/main/src/lib) describes nature in Totum.
+Use `use` to bring in a program. The [derivation graph](https://tinyhumansai.github.io/totum/derivations/) shows the premises of each derived law.
 
 ```python totum
 gases = use("gases")
 phases = use("phases")
-# The two-state binding equations give half occupancy at unit activity.
 assert use("catalysts").hill_occupancy(1, 1 / 2, 1 / 2)
 
 # How much room does a mole of gas take, at freezing point and normal pressure?
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
 assert quantity("22.7 L") < volume < quantity("22.8 L")
 
-# Is it a liquid or a gas in an ordinary room?
 assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
+assert use("landau_order").landau_curie_weiss(2, 3, 5, 4, 1 / 2)
 ```
 
-Most laws only hold within a range. Where the range can be computed, using a law outside it is an
-error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
-lists every program, where its laws stop holding, which theory takes over there, and what is still
-missing.
+The [world map](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists the library's claims, where they hold, and the theories they build on.
 
-Some programs go down to the equations. One checks a field against Maxwell's equations. Another
-works out the curvature of spacetime around a black hole, and finds that Einstein's equation holds
-exactly.
+Using a law outside a computable range raises an error. The library checks Maxwell's equations for fields and Einstein's equation for the curvature around a black hole.
 
 ### Formulas, compared with the real thing
 
