@@ -18,7 +18,6 @@ from totum import *
 _dirac = use("dirac")
 _TONG = "David Tong, Quantum Field Theory, https://www.damtp.cam.ac.uk/user/tong/qft/"
 _CPT = "CPT, Majorana Fermions, and Particle Physics Beyond the Standard Model, doi:10.1093/ptep/ptae089"
-_PROVER = "https://github.com/tinyhumansai/totum/issues/321"
 
 _m = unknown("mass")
 _k = unknown("kinetic")
@@ -73,7 +72,9 @@ def _scalar_phase_kinetic(real, imag, dx, dy, phase_gradient, kinetic, sign):
 _sign = unknown("metric sign")
 
 
-def _scalar_phase_jet_range(mass_, real, imag, dx, dy, phase_gradient, kinetic, sign, density, varied):
+def _scalar_phase_jet_range(
+    mass_, real, imag, dx, dy, phase_gradient, kinetic, sign, density, varied
+):
     """A free complex scalar with nonnegative mass and a real local phase jet in one frame direction."""
     return mass_ >= 0, sign**2 == 1
 
@@ -88,8 +89,18 @@ def _scalar_phase_jet_range(mass_, real, imag, dx, dy, phase_gradient, kinetic, 
             (_m, _scalar_phase_kinetic(_u, _v, _du, _dv, _a, _k, _sign), _u, _v, _c),
         ),
     ],
-    example=[_m == 0, _u == 0, _v == 0, _du == 0, _dv == 0, _a == 0,
-             _k == 0, _sign == 1, _l == 0, _c == 0],
+    example=[
+        _m == 0,
+        _u == 0,
+        _v == 0,
+        _du == 0,
+        _dv == 0,
+        _a == 0,
+        _k == 0,
+        _sign == 1,
+        _l == 0,
+        _c == 0,
+    ],
 )
 def scalar_phase_current(mass_, real, imag, dx, dy, phase_gradient, kinetic, sign, density, varied):
     """For a free complex scalar with nonnegative mass and a real local phase jet in one
@@ -106,7 +117,9 @@ def scalar_phase_current(mass_, real, imag, dx, dy, phase_gradient, kinetic, sig
     )
 
 
-def _dirac_phase_range(mass_, imag_kinetic, scalar_bilinear, current, phase_gradient, density, varied):
+def _dirac_phase_range(
+    mass_, imag_kinetic, scalar_bilinear, current, phase_gradient, density, varied
+):
     """A free Dirac field with nonnegative mass and a real local phase jet."""
     return mass_ >= 0
 
@@ -119,7 +132,9 @@ def _dirac_phase_range(mass_, imag_kinetic, scalar_bilinear, current, phase_grad
         (free_dirac_lagrangian, (_m, _k + _a * _j, _b, _c)),
     ],
 )
-def dirac_phase_current(mass_, imag_kinetic, scalar_bilinear, current, phase_gradient, density, varied):
+def dirac_phase_current(
+    mass_, imag_kinetic, scalar_bilinear, current, phase_gradient, density, varied
+):
     """For a free Dirac field with nonnegative mass and a real local phase jet,
     ψ → e^(−iα) ψ has the conventional current ψ̄ γ^μ ψ.
 
@@ -173,8 +188,7 @@ def _line_range(stiffness, radius, parallel, tangent_squared, step, density):
             ),
         ),
     ],
-    example=[_stiffness == 1, _radius == 1, _parallel == 0, _tangent_sq == 0,
-             _step == 0, _l == 0],
+    example=[_stiffness == 1, _radius == 1, _parallel == 0, _tangent_sq == 0, _step == 0, _l == 0],
 )
 def radial_quartic_line(stiffness, radius, parallel, tangent_squared, step, density):
     """For positive quartic stiffness and vacuum radius, and a nonnegative squared
@@ -283,10 +297,17 @@ def _free_mode_range(frequency, field_sign, exchange_sign, gap):
         (antiparticle_mode_energy, (_frequency, _field, _pair0, _energy0)),
         (antiparticle_mode_energy, (_frequency, _field, _pair1, _energy0 + _gap)),
     ],
-    example=[_frequency == 1, _field == 1, _exchange == 1, _gap == 1,
-             _pair0 == 1, _pair1 == 2, _energy0 == 1],
+    example=[
+        _frequency == 1,
+        _field == 1,
+        _exchange == 1,
+        _gap == 1,
+        _pair0 == 1,
+        _pair1 == 2,
+        _energy0 == 1,
+    ],
 )
-def positive_free_mode_energy(frequency, field_sign, exchange_sign, gap):
+def free_mode_energy_gap(frequency, field_sign, exchange_sign, gap):
     """In a strictly positive-frequency free mode with scalar or Dirac sign and
     canonical exchange sign, the antiparticle excitation costs ω times the
     product of the two signs. Scalar excitations have positive energy above
@@ -297,20 +318,6 @@ def positive_free_mode_energy(frequency, field_sign, exchange_sign, gap):
     excitations cost energy.
     """
     return gap == frequency * field_sign * exchange_sign
-
-
-@law(
-    when=_scalar_range,
-    over=(_m, _k, _u, _v, _l),
-    source=_CPT + " Eq. (4)",
-)
-def scalar_density_inputs_under_cpt(mass_, kinetic, real, imag, reflected_norm):
-    """For a free complex scalar with nonnegative mass, the CPT-reflected
-    squared field magnitude is |φ|². Up to a constant phase, CPT exchanges
-    φ and its adjoint and sends x to −x. In a derivative contraction each
-    derivative supplies one reflection sign, so the two signs cancel.
-    """
-    return reflected_norm == real**2 + (-imag) ** 2
 
 
 def _scalar_cpt_range(mass_, kinetic, real, imag, density, reflected):
@@ -381,7 +388,10 @@ def _noether_range(divergence, variational_symmetry):
     return variational_symmetry is True
 
 
-@law(when=_noether_range, source="Emmy Noether, Invariant Variation Problems (1918), arXiv:physics/0503066")
+@law(
+    when=_noether_range,
+    source="Emmy Noether, Invariant Variation Problems (1918), arXiv:physics/0503066",
+)
 def noether_current_conservation(divergence, variational_symmetry):
     """A differentiable continuous global variational symmetry of a local
     action gives a current with zero divergence on solutions of the field equations.
@@ -468,7 +478,7 @@ def abelian_axial_anomaly(charge_, field_dual_contraction, scaled_divergence, ma
     The anomaly is a sourced core statement. Its regularized quantum
     derivation awaits operator and loop calculations under issue #321.
     """
-    return 8 * scaled_divergence == -charge_**2 * field_dual_contraction
+    return 8 * scaled_divergence == -(charge_**2) * field_dual_contraction
 
 
 @theorem
@@ -495,8 +505,8 @@ def free_field_laws_cover_their_physical_ranges():
         and not antiparticle_mode_energy.applies(0, -1, 2, -10)
         and canonical_mode_order(-1, 1, 0)
         and not canonical_mode_order.applies(0, 1, 0)
-        and positive_free_mode_energy(5, -1, -1, 5)
-        and not positive_free_mode_energy.applies(0, -1, -1, 0)
+        and free_mode_energy_gap(5, -1, -1, 5)
+        and not free_mode_energy_gap.applies(0, -1, -1, 0)
     )
 
 

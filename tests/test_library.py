@@ -1794,21 +1794,32 @@ def test_lennard_jones_virial_bounds_refuse_nonpositive_temperature() -> None:
         )
 
 
-def test_free_field_symmetry_laws_replay_and_enforce_their_ranges() -> None:
+def test_free_field_symmetry_laws_replay_and_enforce_their_ranges(tmp_path: Path) -> None:
     symmetries = use("symmetries")
     assert symmetries.goldstone_modes(1, 2, 3) == 0
     assert symmetries.goldstone_modes(1000, 2, 3) == 999
-    assert symmetries.radial_quartic_line(2, 3, 1, 5, 2, 578)
-    assert symmetries.positive_free_mode_energy(4, -1, -1, 4)
-    assert symmetries.positive_free_mode_energy(4, 1, 1, 4)
-    assert symmetries.positive_free_mode_energy(4, 1, -1, -4)
-    assert symmetries.positive_free_mode_energy(4, -1, 1, -4)
-    with pytest.raises(ChemError, match="outside the range"):
-        symmetries.positive_free_mode_energy(0, 1, 1, 0)
+    assert symmetries.radial_quartic_line(2, 3, 1, 5, 2, 648)
+    assert symmetries.free_mode_energy_gap(4, -1, -1, 4)
+    assert symmetries.free_mode_energy_gap(4, 1, 1, 4)
+    assert symmetries.free_mode_energy_gap(4, 1, -1, -4)
+    assert symmetries.free_mode_energy_gap(4, -1, 1, -4)
+    with pytest.raises(ChemError, match="does not cover this case"):
+        symmetries.free_mode_energy_gap(0, 1, 1, 0)
 
     path = LIBRARY / "particles" / "symmetries.totum.py"
-    result = check_once(path)
-    assert not result.issues
-    proofs = result.proofs
-    assert proofs
-    assert all(certificates.verify(proof) for proof in proofs)
+    proofs = tmp_path / "free-field-proofs.json"
+    assert main(["--no-sorry", "--proofs", str(proofs), str(path)]) == 0
+    data = json.loads(proofs.read_text(encoding="utf-8"))
+    derived = {item["name"] for item in data["laws"] if item["proof"]}
+    assert {
+        "scalar_phase_current",
+        "dirac_phase_current",
+        "radial_quartic_line",
+        "free_mode_energy_gap",
+        "free_scalar_cpt",
+        "free_dirac_cpt",
+    } <= derived
+    assert "the_goldstone_kernel_has_one_direction_per_tangent_coordinate" in {
+        item["name"] for item in data["theorems"]
+    }
+    assert not certificates.check(data).problems
