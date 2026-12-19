@@ -1,3 +1,7 @@
+---
+description: Assumptions for field symmetries, conserved currents, and relativistic field laws.
+---
+
 # Field symmetry ranges
 
 | Law | Program | Holds when |
