@@ -2,13 +2,20 @@
 
 **A formal programming language to understand our entire world, with the laws of nature built in.**
 
-In Totum you write down something you believe about the world, and the computer checks it. You can say that a reaction balances, that a satellite at 9 km/s stays in orbit, that liquid oxygen sticks to a magnet, or that changing one letter of a gene changes the protein. If a claim is false, the checker names the line and says what is wrong.
+In Totum you write down something you believe about the world, and the computer checks it. You can
+say that a reaction balances, that a satellite at 9 km/s stays in orbit, that liquid oxygen sticks
+to a magnet, or that changing one letter of a gene changes the protein. If a claim is false, the
+checker names the line and says what is wrong.
 
-The laws of nature come with it, written in the language itself: over 180 programs, from quarks to the expansion of the universe. Your own programs can build on any of them.
+The laws of nature come with it, written in the language itself: over 180 programs, from quarks to
+the expansion of the universe. Your own programs can build on any of them.
 
-For a mathematical tumour model, `use("tumour_populations")` checks claims about the populations under stated assumptions. See the [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
+For a mathematical tumour model, `use("tumour_populations")` checks claims about
+the populations under stated assumptions. See the
+[limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
 
-Totum is written inside Python, so a little Python is enough to read it. Programs are files whose names end in `.totum.py`.
+Totum is written inside Python, so a little Python is enough to read it. Programs are files whose
+names end in `.totum.py`.
 
 Euclidean points use exact coordinates too: the squared distance from `(0, 0)` to `(3, 4)` is exactly `25`.
 
@@ -97,8 +104,7 @@ uv tool install totum   # the `totum` command, on its own
 pip install totum       # or into a Python 3.14 or later environment
 ```
 
-It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename
-`x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line.
+It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename `x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line.
 
 Give it a file or a folder:
 
@@ -113,8 +119,7 @@ Checking a program runs it as Python, so only check programs you trust.
 
 ### Molecules with bonds
 
-A formula is enough to balance a reaction or weigh something. But drinking alcohol and an old
-anaesthetic have the same formula, and only their bonds tell them apart. Draw bonds with `-`:
+A formula is enough to balance a reaction or weigh something. But drinking alcohol and an old anaesthetic have the same formula, and only their bonds tell them apart. Draw bonds with `-`:
 
 ```python totum
 # Brackets hang atoms from another atom, so `C(H * 3)` is a carbon with three hydrogens.
@@ -133,13 +138,9 @@ assert drinking_alcohol == read_smiles("OCC")
 
 ### Numbers with units
 
-Units follow along in every step. Adding joules to kelvin is an error. Dividing whole numbers is
-exact: `1 / 10` is one tenth, and not the nearest number a computer can store. Use `//` to count
-whole things.
+Units follow along in every step. Adding joules to kelvin is an error. Dividing whole numbers is exact: `1 / 10` is one tenth, and not the nearest number a computer can store. Use `//` to count whole things.
 
-Some units also name a kind: hertz is frequency, becquerel is activity, and joule is energy. Totum keeps
-those separate even where their dimensions match; write `quantity("1 N m", kind="torque")` for torque and
-use `.as_kind(...)` when a change of interpretation is intended.
+Some units also name a kind: hertz is frequency, becquerel is activity, and joule is energy. Totum keeps those separate even where their dimensions match; write `quantity("1 N m", kind="torque")` for torque and use `.as_kind(...)` when a change of interpretation is intended.
 
 ```python totum
 # How long does a kettle take to heat a mug of water from 20 to 100 degrees?
@@ -153,8 +154,7 @@ time = water_in_mug * heat_needed * quantity("80 K") / kettle
 assert quantity("41 s") < time < quantity("42 s")
 ```
 
-Measured numbers carry their error with them. If the error is too large to decide a claim, the
-checker says so and does not guess.
+Measured numbers carry their error with them. If the error is too large to decide a claim, the checker says so and does not guess.
 
 ## The laws of nature
 
@@ -184,7 +184,10 @@ growth_squared = rigid.intermediate_axis_growth_squared(2 * inertia, 3 * inertia
 assert growth_squared == spin**2 / 8
 ```
 
-Most laws only hold within a range. Where the range can be computed, using a law outside it is an error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists every program, where its laws stop holding, which theory takes over there, and what is still missing.
+Most laws only hold within a range. Where the range can be computed, using a law outside it is an
+error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
+lists every program, where its laws stop holding, which theory takes over there, and what is still
+missing.
 
 Some programs go down to the equations. One checks a field against Maxwell's equations. Another
 works out the curvature of spacetime around a black hole, and finds that Einstein's equation holds
@@ -212,8 +215,7 @@ year = orbits.two_body_period(*stars)
 assert orbits.two_body_period.gap(*stars) < exact("0.0001")
 ```
 
-A single motion from an exact start can be shown to exist, to be the only one, and to stay in boxes
-for a whole time. `encloses` follows it in steps, and the checker works every box out again.
+A single motion from an exact start can be shown to exist, to be the only one, and to stay in boxes for a whole time. `encloses` follows it in steps, and the checker works every box out again.
 
 ```python totum
 # Where a weight on a spring is, and how fast it moves.
@@ -303,14 +305,7 @@ apart = 2 * orbitals.alone(N, unpaired=3)
 assert apart - dodging.energy > 3 * (apart - nitrogen.energy)
 ```
 
-Benzene has 24 million billion ways to arrange its electrons, but `coupled_clusters` only needs each
-separate event. [`benzene`](https://github.com/tinyhumansai/totum/blob/main/examples/benzene.totum.py)
-finds how much stronger benzene is than its bonds, and
-[`carbon_monoxide_and_steam`](https://github.com/tinyhumansai/totum/blob/main/examples/carbon_monoxide_and_steam.totum.py)
-works out a heat of reaction where bond energies fail (five such heats were 4 to 14 kJ/mol off).
-[`bond_strengths`](https://github.com/tinyhumansai/totum/blob/main/examples/bond_strengths.totum.py)
-compares three density functionals: nitrogen comes out at 994 kJ/mol, where 958 is measured, and the
-library refuses them for bonds that are pulled apart.
+Benzene has 24 million billion ways to arrange its electrons, but `coupled_clusters` only needs each separate event. [`benzene`](https://github.com/tinyhumansai/totum/blob/main/examples/benzene.totum.py) finds how much stronger benzene is than its bonds, and [`carbon_monoxide_and_steam`](https://github.com/tinyhumansai/totum/blob/main/examples/carbon_monoxide_and_steam.totum.py) works out a heat of reaction where bond energies fail (five such heats were 4 to 14 kJ/mol off). [`bond_strengths`](https://github.com/tinyhumansai/totum/blob/main/examples/bond_strengths.totum.py) compares three density functionals: nitrogen comes out at 994 kJ/mol, where 958 is measured, and the library refuses them for bonds that are pulled apart.
 
 Two molecules that share no bond still pull on each other, because their electrons sway together. For two
 hydrogen atoms far apart, at a distance R, the pull is C / R^6. The Schrodinger equation alone puts C
@@ -322,9 +317,7 @@ low, high = use("far_atoms").london_constant()
 assert exact("6.4990") < low < high < exact("6.4992")
 ```
 
-This leaves out terms that are 10% at 14 Bohr radii (0.74 nm), and the pull falls faster beyond some
-hundred. For real molecules it is added to density functional theory
-([example](https://github.com/tinyhumansai/totum/blob/main/examples/why_methane_condenses.totum.py)).
+This leaves out terms that are 10% at 14 Bohr radii (0.74 nm), and the pull falls faster beyond some hundred. For real molecules it is added to density functional theory ([example](https://github.com/tinyhumansai/totum/blob/main/examples/why_methane_condenses.totum.py)).
 
 Molecules also find their own shape. Put the nuclei of ammonia down unevenly, and their electrons
 push them into a low pyramid. Chemists get nearly the same angle by counting groups of electrons,
@@ -479,7 +472,9 @@ The [language limits](https://github.com/tinyhumansai/totum/blob/main/docs/specs
 
 ## Use it with an agent
 
-The whole language fits on one page, published as plain text at [`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt). Give that to your agent. The checker prints `file:line: error: message`, exits with code 1, and reports every false claim in one run.
+The whole language fits on one page, published as plain text at
+[`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt). Give that to your agent. The checker
+prints `file:line: error: message`, exits with code 1, and reports every false claim in one run.
 
 ## Work on Totum
 
@@ -491,7 +486,11 @@ uv run totum examples                      # every program in a folder
 uv run totum examples/combustion.totum.py   # one program
 ```
 
-The [language reference](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md) lists everything a program can say, [values](https://github.com/tinyhumansai/totum/blob/main/docs/specs/values.md) what each word gives back, and [the command](https://github.com/tinyhumansai/totum/blob/main/docs/specs/command.md) every option. [`examples/`](https://github.com/tinyhumansai/totum/blob/main/examples) has complete programs. [CONTRIBUTING.md](https://github.com/tinyhumansai/totum/blob/main/CONTRIBUTING.md) explains how to send a change.
+The [language reference](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md)
+lists everything a program can say, [values](https://github.com/tinyhumansai/totum/blob/main/docs/specs/values.md)
+what each word gives back, and [the command](https://github.com/tinyhumansai/totum/blob/main/docs/specs/command.md)
+every option. [`examples/`](https://github.com/tinyhumansai/totum/blob/main/examples) has complete programs.
+[CONTRIBUTING.md](https://github.com/tinyhumansai/totum/blob/main/CONTRIBUTING.md) explains how to send a change.
 
 ## License
 
