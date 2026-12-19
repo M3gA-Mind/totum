@@ -7197,13 +7197,16 @@ def _transpose_rational_matrix(matrix: Sequence[Sequence[Fraction]]) -> list[lis
     return [list(column) for column in zip(*matrix, strict=True)]
 
 
-# --- A rational Taylor or nilpotent matrix exponential. ---
+# --- Matrix exponentials at exact or symbolic time. ---
 
 
 def check_exponential_certificate(data: object) -> bool:
-    """Check a Taylor polynomial for a matrix exponential and its rational remainder bound."""
+    """Check a matrix exponential's Taylor bound or its symbolic differential equation."""
     try:
-        _check_exponential_certificate(data)
+        if isinstance(data, dict) and set(data) == {"generator", "terms"}:
+            _check_symbolic_exponential(data)
+        else:
+            _check_exponential_certificate(data)
     except Refused, TypeError, ValueError, KeyError, ZeroDivisionError:
         return False
     return True
@@ -7255,6 +7258,62 @@ def _check_exponential_certificate(data: object) -> None:
     _ask(argument < 1, "the Taylor remainder bound requires ||A||∞ times |time| below one")
     required = argument ** (degree + 1) / (factorial(degree + 1) * (1 - argument))
     _ask(bound >= required, "the written bound covers the Taylor remainder")
+
+
+def _check_symbolic_exponential(data: dict[str, Json]) -> None:
+    """Check M(0) = I and M' = AM coefficient by coefficient for polynomial-exponential M."""
+    raw_generator = data["generator"]
+    _ask(
+        isinstance(raw_generator, list) and 1 <= len(raw_generator) <= 6,
+        "a generator is 1 to 6 square",
+    )
+    assert isinstance(raw_generator, list)
+    size = len(raw_generator)
+    generator = _read_rational_matrix(raw_generator, size, "generator")
+    raw_terms = data["terms"]
+    _ask(isinstance(raw_terms, list) and 1 <= len(raw_terms) <= size, "one term per distinct rate")
+    assert isinstance(raw_terms, list)
+    zero = [[Fraction(0)] * size for _ in range(size)]
+    initial = [row[:] for row in zero]
+    seen: set[Fraction] = set()
+    remaining = size
+    for term in raw_terms:
+        _ask(
+            isinstance(term, dict) and set(term) == {"rate", "coefficients"},
+            "a symbolic exponential term lists its rate and polynomial coefficients",
+        )
+        assert isinstance(term, dict)
+        rate = _fraction(term["rate"], "the rate is an exact rational")
+        _ask(rate not in seen, "symbolic exponential rates are distinct")
+        seen.add(rate)
+        raw_coefficients = term["coefficients"]
+        _ask(
+            isinstance(raw_coefficients, list) and 1 <= len(raw_coefficients) <= remaining,
+            "the total number of coefficients is at most the matrix size",
+        )
+        assert isinstance(raw_coefficients, list)
+        remaining -= len(raw_coefficients)
+        coefficients = [
+            _read_rational_matrix(item, size, "polynomial coefficient") for item in raw_coefficients
+        ]
+        for i in range(size):
+            for j in range(size):
+                initial[i][j] += coefficients[0][i][j]
+        pairs = zip(coefficients, [*coefficients[1:], zero], strict=True)
+        for degree, (current, following) in enumerate(pairs):
+            product = _multiply_rational_matrices(generator, current)
+            _ask(
+                all(
+                    (degree + 1) * following[i][j] + rate * current[i][j] == product[i][j]
+                    for i in range(size)
+                    for j in range(size)
+                ),
+                "the derivative and the generator product agree at each degree",
+            )
+    _ask(
+        all(initial[i][j] == int(i == j) for i in range(size) for j in range(size)),
+        "the symbolic exponential starts at the identity",
+    )
 
 
 def check_linear_motion_certificate(data: object) -> bool:
