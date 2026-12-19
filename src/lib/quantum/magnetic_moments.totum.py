@@ -63,7 +63,12 @@ def resonance(g, unit, field):
     return abs(g) * unit * field / _planck
 
 
-@law
+def _a_gap_between_levels(gap, g, unit, field):
+    """The unit and the field are not below zero."""
+    return unit >= 0 * unit and field >= 0 * field
+
+
+@law(when=_a_gap_between_levels)
 def levels_split_evenly(gap, g, unit, field):
     """A magnetic field splits the levels of a spin into equal steps (Zeeman)."""
     return agrees(gap, abs(g) * unit * field)

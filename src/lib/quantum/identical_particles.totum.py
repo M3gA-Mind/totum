@@ -84,7 +84,15 @@ def both_found(first_in_a, first_in_b, second_in_a, second_in_b, fermions):
     return _superposition.chance(ways) / 2
 
 
-@law(source="W. Pauli, Exclusion principle and quantum mechanics, Nobel Lecture (1946)")
+def _occupation_numbers(occupation):
+    """Each occupation is a whole number, not below zero."""
+    return all(isinstance(number, int) and number >= 0 for number in occupation)
+
+
+@law(
+    when=_occupation_numbers,
+    source="W. Pauli, Exclusion principle and quantum mechanics, Nobel Lecture (1946)",
+)
 def exclusion(occupation):
     """No two identical fermions share a state (Pauli). The case lists how many fill each."""
     return all(number in (0, 1) for number in occupation)

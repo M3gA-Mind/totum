@@ -121,7 +121,18 @@ def companions(number_chances):
     return sum(n * (n - 1) * chance for n, chance in number_chances.items()) / mean**2
 
 
-@law
+def _chances_of_some_light(number_chances):
+    """The chances are not below zero, they add up to 1, and some light is there."""
+    given = number_chances.values()
+    mean = sum(n * chance for n, chance in number_chances.items())
+    return (
+        abs(sum(given) - 1) < exact("1e-25")
+        and all(chance >= 0 for chance in given)
+        and not agrees(mean, 0)
+    )
+
+
+@law(when=_chances_of_some_light)
 def could_be_a_wave(number_chances):
     """Light whose strength only varies, like any classical wave, never has g2 below 1.
 

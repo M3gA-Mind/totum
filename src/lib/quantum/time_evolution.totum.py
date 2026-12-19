@@ -371,7 +371,12 @@ def changing(observable, energy, hbar=1):
     return _m.commutator(energy, observable) * (amplitude(0, 1) / hbar)
 
 
-@law
+def _a_state_and_the_energy_that_moves_it(observable, energy, state, time, hbar):
+    """The observable and the energy are matrices, the state is a matrix, and hbar is above zero."""
+    return all(isinstance(x, _m.Matrix) for x in (observable, energy, state)) and hbar > 0 * hbar
+
+
+@law(when=_a_state_and_the_energy_that_moves_it)
 def averages_change_by_commutators(observable, energy, state, time, hbar):
     """The average of A changes at the rate of the average of i [H, A] / hbar (Ehrenfest).
 
@@ -395,7 +400,16 @@ def _moves_with(observable, rate_of_it, energy, state, time, hbar):
     return agrees(gap / (2 * moment) + missing, rate, within=exact("1e-3"))
 
 
-@law
+def _an_observable_and_an_energy_of_one_size(observable, energy):
+    """The observable and the energy are square matrices of one size."""
+    return (
+        all(isinstance(x, _m.Matrix) for x in (observable, energy))
+        and observable.shape == energy.shape
+        and observable.shape[0] == observable.shape[1]
+    )
+
+
+@law(when=_an_observable_and_an_energy_of_one_size)
 def stays_the_same(observable, energy):
     """What commutes with the energy never changes its average, in any state."""
     nothing = observable * 0

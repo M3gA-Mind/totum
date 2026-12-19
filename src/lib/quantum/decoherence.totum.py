@@ -52,7 +52,12 @@ def chance_with_surroundings(amplitudes, records):
     )
 
 
-@law
+def _one_record_for_each_way(probability, amplitudes, records):
+    """There is at least one way, and one record for each."""
+    return len(amplitudes) > 0 and len(amplitudes) == len(records)
+
+
+@law(when=_one_record_for_each_way)
 def overlap_is_coherence(probability, amplitudes, records):
     """Two ways interfere as much as their records are alike: by the overlap of the two."""
     # The chances added, plus the interference of each pair of ways, weighted by
@@ -69,7 +74,12 @@ def visibility(brightest, darkest):
     return (brightest - darkest) / (brightest + darkest)
 
 
-@law
+def _visibility_and_knowledge_as_shares(visibility_, knowledge):
+    """The visibility and the knowledge are each from 0 to 1."""
+    return 0 <= visibility_ <= 1 and 0 <= knowledge <= 1
+
+
+@law(when=_visibility_and_knowledge_as_shares)
 def stripes_or_path(visibility_, knowledge):
     """Clear stripes and knowledge of the path exclude each other (Englert, 1996).
 
@@ -117,7 +127,12 @@ def coherence_left(time, coherence_time):
     return exp(-time / coherence_time)
 
 
-@law
+def _times_above_zero(coherence_time, life_time):
+    """Both times are above zero."""
+    return coherence_time > 0 * coherence_time and life_time > 0 * life_time
+
+
+@law(when=_times_above_zero)
 def coherence_dies_first(coherence_time, life_time):
     """Coherence lasts at most twice as long as the excited state itself (T2 <= 2 T1).
 

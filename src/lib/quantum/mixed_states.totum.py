@@ -70,7 +70,12 @@ def none_negative(a):
     return all(agrees(x, 0) or x > 0 for x in sums_of_products(a))
 
 
-@law
+def _a_matrix(rho):
+    """The argument is a matrix."""
+    return isinstance(rho, _m.Matrix)
+
+
+@law(when=_a_matrix)
 def is_state(rho):
     """The matrix of a state equals its own dagger, has trace 1, and gives no negative chance."""
     rows, columns = rho.shape
@@ -204,7 +209,12 @@ def entropy(rho):
     return sum(_surprise(chance) for chance in spectrum(rho))
 
 
-@law
+def _entropies(whole, first, second):
+    """The three entropies are not below zero."""
+    return all(entropy >= 0 for entropy in (whole, first, second))
+
+
+@law(when=_entropies)
 def whole_and_parts(whole, first, second):
     """The entropy of a whole is at most the sum of that of its two parts, and at least their gap.
 

@@ -120,7 +120,12 @@ def phase_space_density(density, mass_, temperature):
     return density * thermal_wavelength(mass_, temperature) ** 3
 
 
-@law
+def _a_gas_with_density_and_temperature(condensed, density, mass_, temperature):
+    """The density, the mass, and the temperature are above zero."""
+    return density > 0 * density and mass_ > 0 * mass_ and temperature > 0 * temperature
+
+
+@law(when=_a_gas_with_density_and_temperature)
 def degenerate_gas_condenses(condensed, density, mass_, temperature):
     """A uniform ideal Bose gas condenses once that number is 2.612 or more.
 
@@ -273,17 +278,18 @@ def trap_condensate_fraction(share, number, temperature, critical):
     return abs(share - condensed_share(temperature, critical)) < exact("0.02")
 
 
-@law
+def _a_flow_past_excitations(speed, spectrum, loses_energy):
+    """The spectrum lists at least one excitation, and the speed is not below zero."""
+    return len(spectrum) > 0 and speed >= 0 * speed
+
+
+@law(when=_a_flow_past_excitations)
 def landau_criterion(speed, spectrum, loses_energy):
     """An object slows down only if it can create an excitation: speed x momentum >= energy.
 
     `spectrum` lists the momentum and energy of excitations. At lower speeds, energy and
     momentum cannot both be kept, so the flow is free of friction (Landau).
     """
-    if not spectrum:
-        raise ChemError("a spectrum needs at least one excitation")
-    if speed < 0 * speed:
-        raise ChemError(f"the speed cannot be below zero: it is {speed}")
     return loses_energy == any(speed * p >= energy for p, energy in spectrum)
 
 
