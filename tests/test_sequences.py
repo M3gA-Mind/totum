@@ -194,7 +194,7 @@ def test_a_gene_set_refuses_a_file_with_no_stated_build(tmp_path: Path, build: s
 @pytest.mark.parametrize(
     ("data", "message"),
     [
-        (GENE_COLUMNS + GENE_ROW.replace("ATGGCCTAA", "ATNGCCTAA"), "more than one base"),
+        (GENE_COLUMNS + GENE_ROW.replace("ATGGCCTAA", "ATNGCCTAA"), "use a source that states every base"),
         (GENE_COLUMNS + GENE_ROW.replace("\tMA", "\tMX"), "letter 2 of protein"),
         (GENE_COLUMNS + GENE_ROW.replace("\t-", "\t."), "write + or -"),
         (GENE_COLUMNS + GENE_ROW.replace("\t10", "\t0"), "positive whole numbers"),
@@ -218,6 +218,11 @@ def test_refuses_a_gene_set_it_cannot_read(tmp_path: Path, data: str, message: s
 def test_a_gene_set_requires_the_caller_to_state_dna(tmp_path: Path) -> None:
     with pytest.raises(ChemError, match=re.escape("read_gene_set(path, dna)")):
         read_gene_set(tmp_path / "genes.tsv", rna)
+
+
+def test_a_gene_set_refuses_a_path_with_a_null_character() -> None:
+    with pytest.raises(ChemError, match="give a file path without a null character"):
+        read_gene_set("bad\x00.tsv", dna)
 
 
 def test_refuses_files_it_cannot_open_or_that_are_not_text(tmp_path: Path) -> None:

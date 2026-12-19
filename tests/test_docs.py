@@ -67,6 +67,27 @@ def test_every_option_of_the_command_is_in_its_reference(
     assert not [option for option in options if f"| `{option}" not in reference]
 
 
+def test_the_command_reads_the_documented_gene_set(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    reference = (DOCS / "specs/sequences.md").read_text(encoding="utf-8")
+    section = reference.split("## Annotated gene sets", 1)[1].split("## Genomes", 1)[0]
+    (table,) = re.findall(r"```tsv\n(.*?)```", section, re.S)
+    (source,) = re.findall(r"```python totum\n(.*?)```", section, re.S)
+    data = tmp_path / "genes.tsv"
+    data.write_text(table, encoding="utf-8")
+    program = tmp_path / "program.totum.py"
+    program.write_text(source, encoding="utf-8")
+    assert main([str(program)]) == 0
+    capsys.readouterr()
+
+    data.write_text(table.replace("# build: demo-v1\n", ""), encoding="utf-8")
+    assert main([str(program)]) == 1
+    assert capsys.readouterr().err == (
+        f"{program}:1: error: genes.tsv:2: state the reference build with '# build: BUILD'\n"
+    )
+
+
 def test_every_program_is_found() -> None:
     assert len(PROGRAMS) == LEARN.count("```python")
     assert len(README_PROGRAMS) == README.count("```python")
