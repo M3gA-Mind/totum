@@ -18,13 +18,13 @@ from totum import (
     Reduction,
     S,
     agrees,
+    certificates,
     exact,
     quantity,
     reduction,
     sqrt,
     use,
 )
-from totum import certificates
 from totum.checker import check
 from totum.cli import main
 from totum.library import LIBRARY, check_once
