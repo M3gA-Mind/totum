@@ -221,6 +221,9 @@ checks that the library tries every law here both inside its range and outside i
 | `stokes_drag` | `viscous_flow` | The fluid must flow far more smoothly than in a tap: a Reynolds number below 0.1. |
 | `faxen_force` | `uneven_flow` | The ball creeps: the Reynolds number of its speed against the fluid is below 0.1. |
 | `faxen_torque` | `uneven_flow` | The ball turns slowly against the fluid: the Reynolds number of its rim is below 0.1. |
+| `euler_streamline_momentum` | `ideal_flow` | The density along the streamline is positive. |
+| `isentropic_enthalpy_gradient` | `ideal_flow` | The density along the streamline is positive. |
+| `bernoulli_streamline_differential` | `ideal_flow` | The density along the streamline is positive. |
 | `brownian_motion` | `diffusion` | The time is over a thousand times as long as a grain remembers its last push. |
 | `blast_wave` | `blast_waves` | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
 | `currents_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
