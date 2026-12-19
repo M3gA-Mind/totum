@@ -7,14 +7,13 @@ This map describes what each [library program](../../src/lib) claims, where it h
 deeper theory it builds on. Add a [planned row](world/gaps.md#planned-programs) before writing a
 program. The [December coverage audit](world-audit-gaps.md) lists topics and their core laws.
 
-The [law derivation graph](https://tinyhumansai.github.io/totum/derivations/) follows individual
-proofs and lists laws awaiting classification. In `effusion`, `maxwell_mean_speed` and
-`flux_to_a_hole` give `effusive_flux`, which gives `graham` when applied to two gases at the
-same temperature and density.
+The [law derivation graph](https://tinyhumansai.github.io/totum/derivations/) follows proofs
+and lists laws awaiting classification. In `effusion`, `maxwell_mean_speed` and `flux_to_a_hole`
+give `effusive_flux`, which gives `graham` for two gases at the same temperature and density.
 
 ## How to read it
 
-Each row describes one program and the range in which its theory holds.
+Each row describes one program and its range.
 
 - **Things and state:** what exists at this level, and what you must know to describe it.
 - **Laws:** what the program claims.
