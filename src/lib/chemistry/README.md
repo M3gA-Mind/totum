@@ -48,6 +48,16 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`swaying_together`](swaying_together.totum.py) | All atoms swaying at once, as coupled dipoles with a certain bound on the energy: London's pairs and the triples of Axilrod and Teller as its first two orders, and what is left for argon in a line, a triangle, a needle, and a plane. |
 | [`weak_attractions`](weak_attractions.totum.py) | The weak pulls between molecules (dipole-dipole, Keesom, Debye, London) held against raw sums, with argon's pair, the Lennard-Jones shape, and a crude comparison that leaves water boiling 100 K later than its weak pulls suggest. |
 
+## Fluorescence yield
+
+With assumed decay rates, `glowing_molecules` computes the exact photon yield of an excited state.
+
+```python totum
+glow = use("glowing_molecules")
+rung = glow.state(quantity("0 s^-1"), quantity("2 s^-1"), quantity("1 s^-1"))
+assert glow.fluorescence_yield(glow.ladder(rung)) == exact("2/3")
+```
+
 ## How to check
 
 ```sh
