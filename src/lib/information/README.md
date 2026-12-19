@@ -17,7 +17,7 @@ algorithms, and the correction of errors. It builds on `foundations` (`constants
 | [`physical_qubits`](physical_qubits.totum.py) | Real things as qubits: levels from spin, charge, mass, and g, and the pulses that make each gate. |
 | [`quantum_algorithms`](quantum_algorithms.totum.py) | Asking once about everything: a hidden sum, a search, the Fourier circuit, phases, and the factors of 15. |
 | [`quantum_information`](quantum_information.totum.py) | What can be copied, moved, hidden, and told apart: teleportation, two bits in one qubit, and keys that show who listened. |
-| [`qubits`](qubits.totum.py) | Systems with two states: gates, circuits and how to undo them, and measuring some of the qubits. |
+| [`qubits`](qubits.totum.py) | Systems with two states: gates, circuits, measurements, and OpenQASM export. |
 | [`stabilizers`](stabilizers.totum.py) | Hundreds of qubits in a short table, and where that stops. |
 
 ## Writing a circuit
@@ -63,7 +63,7 @@ export only initialization and gates. When included, measurement stores the resu
 Export accepts H, X, Z, S, T, inverse S and T, CNOT, SWAP, and Toffoli. It recognizes
 an exact matrix regardless of its name and refuses other matrices, including general
 rotations and gates with a bound on their error. The toolchain maps the circuit to the
-target machine. [OpenQASM standard gates](https://openqasm.com/versions/3.0/language/standard_library.html)
+target machine. [OpenQASM standard gates](https://github.com/openqasm/openqasm/blob/main/examples/stdgates.inc)
 
 ## How to check
 
