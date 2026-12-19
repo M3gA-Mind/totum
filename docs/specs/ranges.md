@@ -8,9 +8,7 @@ The [map of the world](world.md) says what each program of the library claims. T
 
 ## Shortcuts that were compared
 
-Each reduction was compared with the raw physics it replaces and differed by at most the share under "Within". The library checks these comparisons again each time it runs. The raw physics may not call the formula it checks, even through another function.
-
-The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membrane transport state their assumptions in the [map of the world](world.md). The Michaelis–Menten reduction below has a separate range for agreement with mass action.
+Each reduction was compared with the raw physics it replaces and differed by at most the share under "Within". The library checks these comparisons again each time it runs. The raw physics may not call the formula it checks, even through another function. The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membrane transport state their assumptions in the [map of the world](world.md). The Michaelis–Menten reduction below has a separate range for agreement with mass action.
 
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |
@@ -469,7 +467,7 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 
 ## Laws with no narrower range
 
-These laws declare why their claim holds throughout the model they describe. The reason is explanatory, not a proof.
+These laws declare why their claim holds throughout the model they describe.
 
 - `interval_is_the_same_in_every_frame` (`spacetime`): Lorentz transformations preserve the interval for every permitted speed.
 - `independent_errors_add_as_squares` (`errors`): For independent errors with finite variances, the variance of their sum is the sum of their variances.

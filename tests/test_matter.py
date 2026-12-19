@@ -421,7 +421,7 @@ def test_a_plasma_range_decides_when_a_bound_straddles_its_limit() -> None:
 
 def test_breit_wigner_keeps_the_wavenumber_factor_and_refuses_nearby_channels() -> None:
     scattering = use("scattering")
-    center, width, clearance = 100 * EV, 2 * EV, 10 * EV
+    center, width, clearance = 100 * EV, 2 * EV, 4 * EV
     peak_scale = 4 * pi * NM**2
     assert agrees(
         scattering.breit_wigner_cross_section(center, center, width, clearance, peak_scale),

@@ -175,8 +175,7 @@ assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
 ```
 
-The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists each program, its range, and what takes over there. The checker enforces computed ranges.
-The library certifies Michaelis–Menten saturation, DNA melting and membrane voltage monotonicity, Hodgkin–Huxley gate bounds, and the Jukes–Cantor forward equation. It also checks Maxwell's equations and works out the exact curvature of spacetime around a black hole.
+The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists each program, its range, and what takes over there. The checker enforces computed ranges. The library certifies Michaelis–Menten saturation, DNA melting and membrane voltage monotonicity, Hodgkin–Huxley gate bounds, and the Jukes–Cantor forward equation. It also checks Maxwell's equations and works out the exact curvature of spacetime around a black hole.
 
 ### Formulas, compared with the real thing
 
@@ -186,8 +185,7 @@ A formula is a shortcut for something that happens step by step. The library che
 orbits = use("orbits")
 sun = orbits.sun
 
-# Two stars as heavy as the Sun, three times as far apart as the Earth and the Sun,
-# on an orbit that is stretched a little (0.3, where 0 is a circle).
+# Two stars as heavy as the Sun, three Earth–Sun distances apart, with eccentricity 0.3.
 stars = quantity("3 au"), exact("0.3"), sun.pull, sun.pull
 
 # How long one round takes, by the formula.
