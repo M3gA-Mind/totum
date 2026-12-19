@@ -43,8 +43,9 @@ measurement source. `Table.sources` lists the registered sources that actually c
 its measured cells.
 
 The library's nuclide data is the first large table read this way. It keeps AME2020 masses separate
-from NUBASE2020 half-lives, and preserves unknown values as empty cells. The original isotope
-records still decide which properties are known and how each decay mode is represented.
+from NUBASE2020 half-lives, cites their 2021 editions separately, and preserves unknown values as
+empty cells. The original isotope records still decide which properties are known and how each
+decay mode is represented.
 In three fresh Python 3.14 processes, checking `src/lib/nuclei/nuclides.totum.py` and its imports
 took about 0.19 seconds with the inline data and 0.75 seconds with typed CSV cells on the development
 machine. Both checks ran the same seven theorems.

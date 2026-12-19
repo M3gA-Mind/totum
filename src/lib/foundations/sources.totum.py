@@ -20,6 +20,22 @@ planck_2018_vi = source(
     doi="10.1051/0004-6361/201833910",
 )
 
+ame_2020 = source(
+    "ame-2020",
+    "Atomic mass evaluation",
+    edition="AME2020",
+    year=2021,
+    doi="10.1088/1674-1137/abddaf",
+)
+
+nubase_2020 = source(
+    "nubase-2020",
+    "NUBASE nuclear data evaluation",
+    edition="NUBASE2020",
+    year=2021,
+    doi="10.1088/1674-1137/abddae",
+)
+
 
 @theorem
 def codata_key_keeps_its_edition():

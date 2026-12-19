@@ -27,6 +27,20 @@ def test_sources_exports_separate_editions_with_retrievable_details() -> None:
         year=2020,
         doi="10.1051/0004-6361/201833910",
     )
+    assert references.ame_2020 == Source(
+        "ame-2020",
+        "Atomic mass evaluation",
+        edition="AME2020",
+        year=2021,
+        doi="10.1088/1674-1137/abddaf",
+    )
+    assert references.nubase_2020 == Source(
+        "nubase-2020",
+        "NUBASE nuclear data evaluation",
+        edition="NUBASE2020",
+        year=2021,
+        doi="10.1088/1674-1137/abddae",
+    )
 
 
 def test_a_library_source_key_refuses_another_edition() -> None:

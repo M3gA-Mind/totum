@@ -13,8 +13,9 @@ Use `isotopes` to look one up by its element, such as `isotope(C, 14)`.
 _counting = use("counting")
 
 # The two tables that every number below comes from.
-_AME = "AME2020"
-_NUBASE = "NUBASE2020"
+_sources = use("sources")
+_AME = _sources.ame_2020
+_NUBASE = _sources.nubase_2020
 
 
 def _fraction_of(text):

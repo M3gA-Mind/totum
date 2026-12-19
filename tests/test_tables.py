@@ -66,8 +66,28 @@ def test_nuclides_from_the_data_file_match_the_old_table() -> None:
     neutron = nuclides.nuclide(0, 1)
     assert neutron.name == "n-1"
     assert neutron.half_life.show("s") == "609.8 ± 1.9 s"
-    assert neutron.half_life.sources == frozenset({Source("legacy:NUBASE2020", "NUBASE2020")})
+    assert neutron.half_life.sources == frozenset(
+        {
+            Source(
+                "nubase-2020",
+                "NUBASE nuclear data evaluation",
+                edition="NUBASE2020",
+                year=2021,
+                doi="10.1088/1674-1137/abddae",
+            )
+        }
+    )
     hydrogen = nuclides.nuclide(1, 1)
     assert hydrogen.daltons.show("") == "1.007825032 ± 1.5e-10"
-    assert hydrogen.daltons.sources == frozenset({Source("legacy:AME2020", "AME2020")})
+    assert hydrogen.daltons.sources == frozenset(
+        {
+            Source(
+                "ame-2020",
+                "Atomic mass evaluation",
+                edition="AME2020",
+                year=2021,
+                doi="10.1088/1674-1137/abddaf",
+            )
+        }
+    )
     assert nuclides.nuclide(6, 12).daltons == 12
