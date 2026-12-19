@@ -13,12 +13,14 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from fractions import Fraction
 
-    from totum.prover import Claim, InProportion, Proof, Unknown, _Case, _Name
+    from totum.prover_core import Claim, Unknown, _Case, _Name
+    from totum.prover_motions import InProportion
+    from totum.prover_proofs import Proof
 
 
 def _given_witness() -> _Case | None:
     """Capture the checked assignment of the active premise block."""
-    from totum.prover import _now
+    from totum.prover_core import _now
 
     return _now.given_case
 
@@ -76,6 +78,8 @@ class Shown:
     """For "hits", if it says when: the clock, and the deadline that it is not past at the hit."""
     steps: Steps | None = None
     links: tuple[Link, ...] = ()
+    initial: tuple[Claim, ...] = ()
+    """For "repeats": the claims proved at step zero, with the initial formulas substituted."""
     path: object = None
     """For "reaches": the steps in which `orbits.py` followed the motion."""
     events: tuple[Jump, ...] = ()
@@ -111,12 +115,27 @@ class Shown:
     """The candidate checked against the given assumptions."""
     witness_case: Mapping[int, Fraction] | None = None
     """An exact point that meets the givens and meets or refutes the conclusion."""
+    witness_terms: Mapping[int, Unknown] = field(default_factory=dict)
+    """Simultaneous polynomial witnesses for the bound unknowns of an existential claim."""
     refuted: Shown | None = None
     """For a refutation, the earlier statement the point makes false."""
+
+    def witness_assignments(self) -> list[str]:
+        """Show each choice made by a witness, in the prover's notation."""
+        from totum.prover import _names
+
+        if self.witness_case is not None:
+            return [f"{_names[n].text} = {value}" for n, value in self.witness_case.items()]
+        return [f"{_names[n].text} = {term}" for n, term in self.witness_terms.items()]
 
 
 ABOUT_NUMBERS = ("numbers", "cases")
 """The rules for what is so whatever the numbers are: `show`, and two of those put together."""
+
+
+type Indexed = tuple[
+    Unknown, tuple[tuple[Unknown, Unknown, Unknown], ...], tuple[tuple[str, Unknown, Unknown], ...]
+]
 
 
 @dataclass(frozen=True)
@@ -126,6 +145,7 @@ class Steps:
     first: Mapping[int, Unknown]
     after: Mapping[int, Unknown]
     fresh: tuple[int, ...]
+    indexed: Indexed | None = None
 
 
 @dataclass(frozen=True)

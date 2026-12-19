@@ -124,7 +124,7 @@ def test_the_programs_on_the_pages_of_the_language_pass(
             r"^```python totum\n(.*?)^```", page.read_text(encoding="utf-8"), re.M | re.S
         )
     ]
-    assert len(sources) == 6
+    assert len(sources) == 7
     for source in sources:
         result = check(source)
         assert not result.problems, result.problems
@@ -207,6 +207,23 @@ def test_each_program_in_the_readme_works_on_its_own(
         assert line in source
 
 
+def test_the_readme_switch_proves_reachability_and_the_attractor(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    programs = [source for source in README_PROGRAMS if "finite_states(" in source]
+    assert programs, "the README needs a runnable finite-state example"
+    (source,) = programs
+    monkeypatch.chdir(tmp_path)
+    Path("switch.totum.py").write_text(source, encoding="utf-8")
+    assert main(["--proofs", "switch.json", "switch.totum.py"]) == 0
+    proof = certificates.check_file("switch.json")
+    assert not proof.problems
+    assert [claim[-1] for _, claims in proof.theorems for claim in claims] == [
+        "1 can be reached from {0}",
+        "the attractors are {1}",
+    ]
+
+
 def test_the_readme_shows_what_the_checker_says(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
@@ -224,7 +241,7 @@ def test_the_readme_shows_what_the_checker_says(
         assert f"```text\n{(printed.out + printed.err).rstrip()}\n```" in README
 
 
-@pytest.mark.parametrize(("page", "programs"), [("values", 4), ("command", 1)])
+@pytest.mark.parametrize(("page", "programs"), [("values", 4), ("command", 2)])
 def test_the_programs_that_specify_values_and_the_command_pass(page: str, programs: int) -> None:
     text = (DOCS / f"specs/{page}.md").read_text(encoding="utf-8")
     sources = re.findall(r"^```python totum\n(.*?)^```", text, re.M | re.S)
@@ -375,6 +392,10 @@ def test_the_command_prints_the_guide_for_agents_and_checks_nothing(
     assert printed.startswith("# Totum, in full")
     assert "totum --llms" in printed
     assert "### acids" in printed
+    assert (
+        "- theorem `aggregate_moments_give_exact_normal_equations`\n"
+        "  - parameter `count`: number of observations"
+    ) in printed
 
 
 def test_the_guide_for_agents_says_what_to_do_when_the_package_has_no_copy_and_no_pages(

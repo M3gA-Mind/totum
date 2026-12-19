@@ -4,16 +4,11 @@ description: How far each formula and law in the library can be trusted, and how
 
 # Shortcuts and ranges
 
-- Status: accepted. A test keeps every line here the same as the code.
-
-The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail.
+The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail. For the hypotheses of the exact Gaussian and two-species Fourier-mode theorems, see [Matter in bulk](world.md#matter-in-bulk).
 
 ## Shortcuts that were compared
 
-A formula spares us a simulation. Each was compared with the raw physics it replaces, where things interact one by
-one, and differed by at most the share under "Within". The comparison runs again whenever the library is checked,
-and a test keeps each line the same as the code. While a reduction is checked, its raw physics may not call the
-formula it checks, even through another function.
+Each reduction was compared with the raw physics it replaces and differed by at most the share under "Within". The library checks these comparisons again each time it runs. The raw physics may not call the formula it checks, even through another function. The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membrane transport state their assumptions in the [map of the world](world.md). The Michaelis–Menten reduction below has a separate range for agreement with mass action.
 
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |
@@ -167,19 +162,15 @@ formula it checks, even through another function.
 | `exitance_over_straight_on` | `rough_surfaces` | Add up what leaves a hole in a box, over rings of equal solid angle. | 0.01 | There are at least 4 rings, a whole number of them. |
 | `polarized_share` | `rough_surfaces` | The share of the light that comes out polarized, found by throwing photons at grains. | 0.05 | The chances are above 0 and below 1; at least 1/30 bounce off the top; each bounce inside ends the walk with a chance of at least 1/4; and the first touch polarizes by a share up to 1. |
 
-The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey Newton, and the wave
-in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind them yet, and are taken as
-given or checked against another formula. Nothing is simulated for particles, nuclei, or the universe as a whole.
-Molecules with one atom in the middle find their lengths, angles, and swings, but larger ones do not yet. The next
-ones to add are those whose raw physics is already in the library.
+The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind them yet, and are taken as given or checked against another formula. Nothing is simulated for particles, nuclei, or the universe as a whole. Molecules with one atom in the middle find their lengths, angles, and swings, but larger ones do not yet. The next ones to add are those whose raw physics is already in the library.
 
 ## Ranges that are checked
 
-"Holds when" on the [map](world.md) describes a whole program. These laws also compute their own range and refuse any case outside it.
-A test keeps each line the same as the code, and checks that the library tries every law here both inside its range and outside it.
+These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range.
 
 | Law | Program | Holds when |
 | --- | --- | --- |
+| `crystallographic_restriction` | `crystals` | The integer transform has determinant one and preserves a matching 2D or 3D positive definite rational Gram matrix. The proposed order is a positive integer. |
 | `line_satisfies_normal_equations` | `statistics` | At least two points have different x values, so the least-squares line is unique. |
 | `binomial_test_is_a_chance` | `statistics` | The observed and total counts are whole numbers with 0 ≤ observed ≤ total, the exact null chance is from 0 to 1, and the alternative is `less`, `greater`, or `two-sided`. The two-sided p-value sums outcomes no more likely than the observation, including ties. |
 | `quarks_come_in_three_colors` | `strong_force` | The energy is between 5 and 40 GeV, well below the Z boson, so that only photons matter. |
@@ -219,13 +210,38 @@ A test keeps each line the same as the code, and checks that the library tries e
 | `ising_pair_weight` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
 | `ising_decimation` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
 | `clausius_clapeyron` | `phases` | The temperature is within 5% of the boiling point at one atmosphere. |
+| `heat_at_fixed_volume_or_pressure` | `thermodynamics` | The heat capacity is positive. |
+| `ideal_gas_adiabatic_temperature` | `thermodynamics` | Temperatures and both volume factors are positive. |
+| `otto_efficiency` | `thermodynamics` | The adiabatic compression temperature factor is greater than one. |
+| `diesel_temperature_after_heat_input` | `thermodynamics` | Temperatures are positive, and the compression factor and cutoff ratio exceed one. |
+| `diesel_temperature_after_expansion` | `thermodynamics` | Temperatures are positive, the cutoff ratio exceeds one, and the compression factor exceeds the cutoff factor, which exceeds one. |
+| `diesel_heat_input` | `thermodynamics` | The thermal energy scale is positive, and compression, cutoff and gamma exceed one. |
+| `diesel_heat_rejection` | `thermodynamics` | The thermal energy scale is positive, the cutoff ratio exceeds one, and the compression factor exceeds the cutoff factor, which exceeds one. |
+| `diesel_efficiency` | `thermodynamics` | The cutoff ratio, cutoff volume factor and heat capacity ratio exceed one, and the compression volume factor exceeds the cutoff volume factor. |
+| `reservoir_entropy` | `thermodynamics` | The reservoir temperature is positive. |
+| `refrigerator_carnot_limit` | `thermodynamics` | COP is nonnegative, the hot reservoir is warmer than the cold one, and the cold reservoir is above 0 K. |
 | `fundamental_differential` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
+| `euler_energy` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
 | `euler_differential` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
 | `gibbs_duhem` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
 | `phase_field_count` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
 | `one_constraint_per_phase` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
 | `freedom_after_constraints` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
 | `gibbs_phase_rule` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
+| `maxwell_internal_energy` | `fundamental_thermodynamics` | A twice continuously differentiable energy formula at positive amount. |
+| `maxwell_enthalpy` | `fundamental_thermodynamics` | A smooth energy formula at positive amount with P_V nonzero at fixed S. |
+| `maxwell_helmholtz` | `fundamental_thermodynamics` | A smooth energy formula at positive amount with T_S nonzero at fixed V. |
+| `maxwell_gibbs` | `fundamental_thermodynamics` | A twice continuously differentiable energy formula at positive amount with a nonsingular (T, P) Jacobian. |
+| `constant_volume_response` | `fundamental_thermodynamics` | Positive temperature. |
+| `constant_pressure_response` | `fundamental_thermodynamics` | Positive temperature. |
+| `heat_capacity_difference` | `fundamental_thermodynamics` | Positive temperature, nonzero U_SS, and a nonsingular fixed-amount energy Hessian. |
+| `thermal_stability` | `fundamental_thermodynamics` | Positive temperature and positive entropy curvature at fixed volume and amount. |
+| `mechanical_stability` | `fundamental_thermodynamics` | Positive volume and a positive definite fixed-amount energy Hessian. |
+| `isothermal_enthalpy_response` | `fundamental_thermodynamics` | Positive volume, amount, and temperature. |
+| `joule_thomson_coefficient` | `fundamental_thermodynamics` | Positive volume, amount, temperature, and isobaric heat capacity. |
+| `ideal_gas_throttling` | `fundamental_thermodynamics` | Positive pressure, volume, amount, temperature, heat capacity, and isobaric volume slope. |
+| `van_der_waals_inversion_numerator` | `fundamental_thermodynamics` | Positive T, a and b, and molar density from zero up to but below 1/b. |
+| `dilute_van_der_waals_inversion` | `fundamental_thermodynamics` | Positive temperature and positive van der Waals constants a and b. |
 | `van_t_hoff` | `heat_and_pressure` | The change in heat capacity times the temperature span is under a tenth of the heat. |
 | `ideal_mixture_balance` | `heat_and_pressure` | The total pressure is at most 100 bar. |
 | `hooke` | `solids` | The solid stretches by less than a thousandth. |
@@ -298,6 +314,7 @@ A test keeps each line the same as the code, and checks that the library tries e
 | `a_planet_hides_its_share_of_the_star` | `exoplanets` | The planet is smaller than the star. |
 | `light_bends` | `curved_spacetime` | Light passes over 1000 times further out than pull / c^2. |
 | `orbits_turn` | `curved_spacetime` | The closest point of the orbit is over 1000 times further out than pull / c^2. |
+| `edges_never_shrink` | `rotating_black_holes` | Every hole has a mass above zero and a turn of at most its mass. |
 | `orbits_shrink` | `gravitational_waves` | The masses move slowly: one orbit takes over 10,000 times G M / c^3. |
 | `friedmann` | `expansion` | Distances were over a hundredth of what they are today. |
 | `hubble_law` | `expansion` | The galaxy moves away at less than a tenth of the speed of light. |
@@ -474,12 +491,10 @@ A test keeps each line the same as the code, and checks that the library tries e
 | `umov` | `rough_surfaces` | The albedos are within a quarter, and all four numbers are above 0 and at most 1. |
 | `slope_albedo` | `rough_surfaces` | The slope is from 0.04 to 0.31 per cent per degree, as for the asteroids it was fitted to. |
 | `global_mean_energy_balance` | `energy_balance` | Global radiative balance has nonnegative fluxes and an albedo from 0 to 1. |
-| `one_layer_greenhouse_bound` | `greenhouse` | Emission is nonnegative and grey absorptivity is from 0 to 1. |
+| `one_layer_greenhouse_bound` | `greenhouse` | Emission T^4 is nonnegative and grey absorptivity is from 0 to 1. |
 | `opaque_layers_greenhouse_law` | `greenhouse` | Outgoing and ground fluxes are nonnegative, and layer count is a whole number from 0 up. |
 | `logistic_growth_rate` | `populations` | Population is nonnegative, and capacity and the growth coefficient are positive. |
 | `length_contraction` | `spacetime` | The frame speed is below light speed. |
 | `time_dilation` | `spacetime` | The frame speed is below light speed. |
 
-## Laws with no narrower range
-
-See the [laws that hold throughout their model](ranges/always.md).
+See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions.

@@ -18,7 +18,7 @@ so does a test such as `isinstance(x, Quantity)`.
 | `LogReading` | `ph`, `decibels` | a bounded value on a named logarithmic scale, not a dimensionless quantity |
 | `Algebraic` | `turn` | an exact number made of turns, which may be complex |
 | `Amplitude` | `amplitude`, `phase` | a complex number whose two parts are quantities |
-| `Unknown` | `unknown`, `angle`, `integer`, `integral`, and arithmetic with them | a formula in numbers that nobody has chosen |
+| `Unknown` | `unknown`, `angle`, `integer`, `integral`, indexed family members and prefixes, and arithmetic with them | a formula in numbers that nobody has chosen |
 | `Motion` | `motion`, `+` | immutable state and rate pairs; addition sums rates of shared states; `model.equilibrium(state)` derives a coordinate of a nonsingular affine system of up to six states |
 | `Vector`, `Matrix` | `vector`, `matrix`, `cross`, `transpose`, `@` | a fixed list or grid of numbers or formulas; vectors also admit exact algebraic entries for Hermitian dot products |
 | `Structure` | `H * 2 + O` | a formula: which atoms, and not how they are joined |
@@ -37,11 +37,11 @@ so does a test such as `isinstance(x, Quantity)`.
 | `FiniteStates` | `finite_states` | explicit Boolean states and permitted transitions |
 | `MarkovChain`, `ContinuousMarkovChain` | `markov_chain`, `continuous_markov_chain` | exact finite transition probabilities or rates, with checked absorption probabilities and expected hitting times |
 | `OptimumCertificate`, `FarkasCertificate` | `optimum`, `infeasible` | a primal point and dual weights for an optimum, or nonnegative weights that prove infeasibility |
-| `RootBox` | `root_in` | an exact box containing the unique common root certified by the Krawczyk operator |
+| `RootBox` | `root_in` | the exact `bounds`, a Krawczyk `certificate`, and symbolic `coordinates` for the unique common root in variable order |
 | `StableEquilibrium` | `stable_at` | an exact polynomial equilibrium with a checked supplied or discovered quadratic Lyapunov witness and reusable Routh–Hurwitz evidence |
 | `RouthHurwitzEvidence` | `stable_at` | the exact Jacobian, characteristic coefficients, and leading Hurwitz determinants, with a certificate the independent checker can replay |
 | `UnstableEquilibrium` | `unstable_at` | an exact polynomial equilibrium with a positive rational eigenvalue and a nonzero rational eigenvector checked against its Jacobian |
-| `CrystallographicRotation` | `crystallographic_restriction` | a checked integer isometry of a planar lattice and its only possible rotation order |
+| `CrystallographicRotation` | `crystallographic_restriction` | an integer rotation of a 2D or 3D lattice, with its matrix trace, exact order, and certificate |
 | `MatrixExponential`, `LinearMotion`, `MotionState` | `expm`, `linear_motion` | a matrix exponential with a checked bound or an exact formula, a linear system, and its state at a rational time. At symbolic time, `LinearMotion.at` returns a `Vector` of scalar formulas |
 | `Question`, `Verdict`, `Record` | `@question`, `judge`, `record` | the cases of a search, and the fate of a guess |
 | `ChemError`, `TheoremError` | any word, and the checker | what is wrong with a program |
@@ -136,9 +136,13 @@ number as a fraction, or `None` if it is not one. `.rounded()` is a `Quantity` o
 An `Amplitude` has `.re` and `.im`, which are quantities, and `.conjugate` and `.probability`. It adds,
 subtracts, multiplies, and divides. It has no order, so `<` is an error.
 
+Inside an [indexed invariant](series.md#indexed-families-sums-and-products), the index exposes
+its `position`, a `family` member and the current `sum` or `product`. Each is an `Unknown` and
+can take part in a comparison. The bound index interprets those formulas during induction.
+
 An `Unknown` is a formula. Arithmetic on it gives another formula, and nothing is worked out until a claim
-is asked. `sqrt`, `exp`, `log`, `sin`, `cos`, `abs`, and `change` take one and give one. It prints as it would
-be written: `x**2 + 1` prints as `1 + x^2`. `**` takes a whole number, another exact number, or a formula as
+is asked. `sqrt`, `exp`, `log`, `sin`, `cos`, `abs`, `change`, `partial`, and the
+[other real functions](language/functions.md) take and return formulas. It prints as it would be written: `x**2 + 1` prints as `1 + x^2`. `**` takes a whole number, another exact number, or a formula as
 the power, and [a power that is not whole](exp-log/powers.md) is a root, or e to a
 log: `p ** y` prints as `exp(y log(p))`.
 

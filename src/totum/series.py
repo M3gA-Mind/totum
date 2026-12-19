@@ -97,8 +97,8 @@ def geometric_sum(
     meaning with a ratio of 1 or more: `(1 - ratio) S <= first` is then true and says nothing.
     The two unknowns that this makes are `geometric_sum_so_far` and `geometric_next_term`.
 
-    The sum is not for a given n: this has no whole numbers. It is for every n at once, as the
-    claim of `repeats` is, and it cannot be used by `show`. `using` and `example` are as in
+    The sum is for every step count, as the claim of `repeats` is. A scalar `show` can use
+    the claims at step zero. `using` and `example` are as in
     `repeats`, but for the unknowns that the theorem has: the state at the start is worked out from
     those numbers, as the two unknowns that this makes cannot be named. Without it, a state that
     meets the claims is looked for, which is found for most facts that are given.
@@ -139,7 +139,7 @@ def counted_geometric_sum(
     The last is the bound, written without a division. The theorem has to be given `ratio >= 0`
     and `first >= 0`, and `ratio < 1`, which the word asks for itself: without it the bound
     says nothing. The unknowns that it makes are `counted_sum_so_far`, `counted_next_term`, and
-    `counted_power`. It is for every n at once, as `repeats` is, and `show` cannot use it.
+    `counted_power`. It is for every n at once, as `repeats` is. A scalar `show` uses step zero.
     `using` and `example` are as in `geometric_sum`.
     """
     r, a = _mine("ratio", ratio), _mine("first", first)
