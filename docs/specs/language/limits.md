@@ -122,6 +122,9 @@ enough pivots that are provably nonzero and a kernel basis valid throughout the 
 time formula and require the full rational spectrum of a rational matrix of size one to six.
 A nilpotent matrix uses rate zero by default.
 
+[`two_state_relaxation`](../markov.md#two-state-relaxation) needs nonnegative rates whose sum is
+provably positive. Rates share a unit and are unitless or in inverse time.
+
 These limits are about what the prover can show for numbers that nobody has chosen. The prover also refuses a
 claim that it cannot show, with a case if it finds one.
 

@@ -256,7 +256,7 @@ Each page below is a part of this reference. Start with the one that matches wha
   explains each limit.
 
 - [Finite state graphs](finite-states.md) describes explicit Boolean states, paths, and attractors.
-- [Finite Markov processes](markov.md) describes exact finite transition matrices and a checked escape bound from supplied outward-rate bounds.
+- [Finite Markov processes](markov.md) describes exact finite transition matrices, two-state relaxation, and checked escape bounds.
 
 [Values](values.md) says what kind of value each word gives back.
 The reusable `Motion` value and the exact affine equilibria it can derive are described under

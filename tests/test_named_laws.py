@@ -110,3 +110,29 @@ def test_what_makes_no_sense_is_refused(
 ) -> None:
     with pytest.raises(ChemError, match=message):
         call(use(program))
+
+
+def test_spin_buildup_scales_with_energy_and_curvature() -> None:
+    beam = use("self_polarizing_beams")
+    energy, radius = quantity("6 GeV"), quantity("20 m")
+    time = beam.build_up_time(energy, radius)
+    assert agrees(beam.build_up_time(2 * energy, radius), time / 32)
+    assert agrees(beam.build_up_time(energy, 2 * radius), 8 * time)
+    assert beam.polarization_after(energy, radius, quantity("0 s")) == 0
+    assert beam.sokolov_ternov(beam.polarization_limit, time, energy, radius)
+
+
+@pytest.mark.parametrize(
+    ("radius", "message"),
+    [
+        ("20 m", "bending radius must be a quantity in m"),
+        (None, "bending radius must be a quantity in m"),
+        (True, "bending radius must be a quantity in m"),
+        (quantity("20 s"), "bending radius must be a quantity in m"),
+        (quantity("0 m"), "bending radius must be above zero"),
+        (quantity("-20 m"), "bending radius must be above zero"),
+    ],
+)
+def test_spin_buildup_refuses_a_bad_bending_radius(radius: object, message: str) -> None:
+    with pytest.raises(ChemError, match=message):
+        use("self_polarizing_beams").build_up_time(quantity("6 GeV"), radius)

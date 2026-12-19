@@ -25,6 +25,7 @@ _ROUND = Quantity.bounded(exact(1), pi.dimension, exact("1e-45"))
 _root_3 = sqrt(3)
 _GEV, _KM, _HOUR = quantity("1 GeV"), quantity("1 km"), quantity("1 h")
 
+
 def _polarization_limit(root):
     """The fractional excess in the favored spin state."""
     return 8 / (5 * root)
@@ -320,9 +321,8 @@ def the_spin_flip_limit_and_time_hold_throughout_the_range():
     scale = _rate_scale(gamma, radius, coefficient)
     toward, away = _rates(scale, root)
     limit, rate = two_state_relaxation(toward, away)
-    return (
-        show(2 * limit - 1 == _polarization_limit(root))
-        and show(1 / rate == _time_from_scale(scale, root))
+    return show(2 * limit - 1 == _polarization_limit(root)) and show(
+        1 / rate == _time_from_scale(scale, root)
     )
 
 
