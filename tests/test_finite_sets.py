@@ -834,18 +834,18 @@ def test_the_product_of_gaps_is_not_built_for_a_least_of_many_members(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Above the member limit the product is skipped before it is built, not only left out."""
-    from totum import prover
+    from totum import prover_finite_sets
+    from totum.prover_core import _multiply
 
-    names = [f"v{n}" for n in range(prover._ATTAINED + 6)]
+    names = [f"v{n}" for n in range(prover_finite_sets._ATTAINED + 6)]
     sizes: list[int] = []
-    original = prover._multiply
 
     def counting(left: Any, right: Any) -> Any:
-        made = original(left, right)
+        made = _multiply(left, right)
         sizes.append(len(made))
         return made
 
-    monkeypatch.setattr(prover, "_multiply", counting)
+    monkeypatch.setattr(prover_finite_sets, "_multiply", counting)
     result = program(f"""
         @theorem
         def it():

@@ -13,12 +13,14 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from fractions import Fraction
 
-    from totum.prover import Claim, InProportion, Proof, Unknown, _Case, _Name
+    from totum.prover_core import Claim, Unknown, _Case, _Name
+    from totum.prover_motions import InProportion
+    from totum.prover_proofs import Proof
 
 
 def _given_witness() -> _Case | None:
     """Capture the checked assignment of the active premise block."""
-    from totum.prover import _now
+    from totum.prover_core import _now
 
     return _now.given_case
 

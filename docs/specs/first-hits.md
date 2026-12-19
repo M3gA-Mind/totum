@@ -101,6 +101,6 @@ the value that leans on `level < 0` are all refused.
 
 ## Where it lives
 
-The prover is `hits` in `src/totum/prover.py`. The checker is `_check_hits` in
+The prover is [`hits`](../../src/totum/prover_motions.py#L1581). The checker is `_check_hits` in
 [the certificate file](certificates.md). The decision, and what was decided against, is
 [ADR 41](../adr/0041-first-hits.md).

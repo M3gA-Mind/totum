@@ -60,7 +60,7 @@ Then the change of `p = a E + W - g` is `K p` plus `(K g + c - g') - (c (E - 1) 
 share of [what never runs out](every-case/never-runs-out.md). The rest is at least 0, from `throughout` and
 from what is kept. So `p` stays above 0. It is the proof of Gronwall, with `p e^(-K t)` as the thing that never falls.
 
-The constructor is [`gronwall`](../../src/totum/prover.py#L5723). It passes the auxiliary unknowns and their rates
+The constructor is [`gronwall`](../../src/totum/prover_motions.py#L694). It passes the auxiliary unknowns and their rates
 to `lasts`; the certificate contains those rates and the formula for `p`, not an exponential expression. The
 independent checker verifies the changes of the formulas it is given, including `E' = K E` and `W' = c E`.
 It does not derive `E = e^(K t)`: that equality would require showing the initial values and uniqueness of the

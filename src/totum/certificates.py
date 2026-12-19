@@ -2917,7 +2917,7 @@ class Ending:
 class Statement:
     """What was shown: whatever the unknowns are, if what is needed is so, then so is the rest.
 
-    See `Shown` in `prover.py` for what each part means. Here it is read again by itself:
+    See `Shown` in `prover_motion.py` for what each part means. Here it is read again by itself:
 
     - "numbers", "cases": if all of `given` is true, so is all of `always`.
     - "lasts", "happens", "hits", "settles", "settles_at", "joined": for each motion obeying
@@ -4344,8 +4344,8 @@ def _integral_over_cycle(rate: Polynomial, cycle: int, upper: int) -> Polynomial
 def _check_returns(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     """A formula is back where it began after a cycle, because its net change over one is zero.
 
-    See `returns` in `prover.py`. The cycle variable counts down to zero from `by` at the rate
-    -1, so the net change of the formula is the integral of its rate over that variable, from
+    See `returns` in `prover_motions.py`. The cycle variable counts down to zero from `by` at
+    rate -1, so the net change of the formula is the integral of its rate over that variable, from
     zero to `by`. Both the rate and the integral are worked out again here from the rates of the
     motion, so nothing rests on what the search found.
     """
