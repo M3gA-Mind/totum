@@ -267,6 +267,14 @@ _STATEMENT_CASES = [
         "primal",
     ),
     (
+        "network_production",
+        "model = network([({'A': 1}, {'B': 1})])\n"
+        "@theorem\ndef it():\n    return cannot_make(model, medium('empty', []), 'B')\n",
+        ("production", "nutrients"),
+        ["A"],
+        "zero at nutrients",
+    ),
+    (
         "there_is",
         "x = unknown('x')\n@theorem\ndef it():\n    return there_is(x > 2)\n",
         ("witness", 0, 1),
