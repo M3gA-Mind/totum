@@ -22,6 +22,7 @@ from totum.joins import joined
 from totum.language import Theorem, in_range, theorem
 from totum.prover import (
     _PLAIN,
+    NUMBER_PREMISES,
     Claim,
     Guard,
     Placed,
@@ -405,6 +406,12 @@ def _prove_bound(
     )
     if not invariants:
         raise ChemError("proof= must show invariants from the start of the motion")
+    numbers = tuple(
+        statement
+        for statement in source.shown
+        if isinstance(statement, Shown) and statement.rule in NUMBER_PREMISES
+    )
+    endpoint_lemmas = [Placed(replace(source, shown=numbers), placed.by)] if numbers else []
     with left_out(), set_aside() as choices, gather("reduction model") as evidence:
         answer = () if when is None else when(*over)
         domain = (answer,) if isinstance(answer, Claim) else answer
@@ -482,9 +489,9 @@ def _prove_bound(
                     raise ChemError("the motion proof must establish its invariants from the start")
                 with given(*placed_invariants, clock == end):
                     return (
-                        show(raw > 0 * raw)
-                        and show(short - raw <= within * raw)
-                        and show(raw - short <= within * raw)
+                        show(raw > 0 * raw, using=endpoint_lemmas)
+                        and show(short - raw <= within * raw, using=endpoint_lemmas)
+                        and show(raw - short <= within * raw, using=endpoint_lemmas)
                     )
 
         error_bound = replace(error_bound, name=f"{formula.__name__}_error_bound")
