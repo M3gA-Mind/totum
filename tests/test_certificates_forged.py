@@ -83,6 +83,141 @@ def test_rejects_a_changed_proof_step_in_a_valid_return_certificate() -> None:
     assert certificates.check(data).problems
 
 
+@pytest.mark.parametrize(
+    ("rule", "source", "field", "replacement", "expected"),
+    [
+        (
+            "numbers",
+            "x = unknown('x')\n@theorem\ndef it():\n    return show(x**2 >= 0)\n",
+            "proofs",
+            [],
+            "each claim needs a proof",
+        ),
+        (
+            "cases",
+            "x = unknown('x')\n@theorem\ndef it():\n"
+            "    if x >= 0:\n        return show(x**4 >= 0)\n    return show(x**4 >= 0)\n",
+            "on",
+            [">", [["1", [[0, 1]]]]],
+            "a proof assumes what it may not",
+        ),
+        (
+            "each_n",
+            "from totum import *\nG, c = unknown('G'), unknown('c')\nN = unknown('2^n', above=0)\n"
+            "@theorem\ndef it():\n"
+            "    if G > 0:\n"
+            "        return for_each_n(N, G <= 0, each=[G * N <= c], large=[G * N - 2 * c >= 0])\n"
+            "    return show(G <= 0)\n",
+            "large",
+            [],
+            "a proof assumes what it may not",
+        ),
+        (
+            "eventually",
+            "x = unknown('x')\n@theorem\ndef it():\n"
+            "    return eventually(x >= 0, [(x, 1)], by=1)\n",
+            "counts",
+            [[], []],
+            "distance",
+        ),
+        (
+            "happens",
+            "x = unknown('x')\n@theorem\ndef it():\n"
+            "    return happens(x >= 0, [(x, 1)], counts_down=-x, by=1)\n",
+            "counts",
+            [[], []],
+            "a proof shows something else",
+        ),
+        (
+            "repeats",
+            "from totum import *\nx = unknown('x')\n"
+            "@theorem\ndef it():\n    return repeats([(x, x + 1)], [(x, 0)], keeps=[x >= 0])\n",
+            "after",
+            [[0, [["-1", []], ["1", [[0, 1]]]]]],
+            "a step is another one",
+        ),
+        (
+            "root",
+            "from totum import *\nu, r = unknown('u'), unknown('r')\n"
+            "@theorem\ndef it():\n"
+            "    return root_between(u**3 + u - 2, by=u, start=0, end=2, rising_by=1, at=r)\n",
+            "low",
+            [["1", []]],
+            "a root says something else than it shows",
+        ),
+        (
+            "joined",
+            "x = unknown('x')\nmotion = [(x, 1)]\n"
+            "@theorem\ndef stays():\n    return lasts(motion, always=[x > 0])\n"
+            "@theorem\ndef it():\n"
+            "    return joined([stays], motion, start=[x > 0], always=[x > 0])\n",
+            "links",
+            [],
+            "a proof assumes what it may not",
+        ),
+        (
+            "comes_back",
+            "x, t = unknown('x'), unknown('t')\nmotion = [(x, 0), (t, 1)]\n"
+            "@theorem\ndef stays():\n"
+            "    return lasts(motion, always=[], never_falls=[x >= 0, x <= 0])\n"
+            "@theorem\ndef later():\n"
+            "    return happens(t >= 1, motion, counts_down=1 - t, by=1)\n"
+            "@theorem\ndef from_rest():\n"
+            "    return joined([stays, later], motion, start=[x == 0, t == 0], "
+            "once=[x == 0, t > 0])\n"
+            "@theorem\ndef it():\n    return comes_back(from_rest, motion, clock=t)\n",
+            "back",
+            -1,
+            "no such statement yet",
+        ),
+        (
+            "tells",
+            "x, a = unknown('x'), unknown('a')\nmotion = [(x, 1)]\n"
+            "far = ending('gets there', says(once=[x >= 0]))\n"
+            "@theorem\ndef arrives():\n"
+            "    return happens(x >= 0, motion, counts_down=-x, by=1)\n"
+            "@theorem\ndef it():\n"
+            "    return tells(motion, start=[x == a], endings=[far], "
+            "method=answers(far, [arrives]))\n",
+            "endings",
+            [],
+            "ending",
+        ),
+        (
+            "no_closed_orbit",
+            "x, y = unknown('x'), unknown('y')\n@theorem\ndef it():\n"
+            "    return no_closed_orbit([(x, y), (y, -x - y)])\n",
+            "weight",
+            [],
+            "divergence",
+        ),
+    ],
+    ids=[
+        "numbers",
+        "cases",
+        "each_n",
+        "eventually",
+        "happens",
+        "repeats",
+        "root",
+        "joined",
+        "comes_back",
+        "tells",
+        "no_closed_orbit",
+    ],
+)
+def test_refuses_forged_writer_certificates(
+    rule: str, source: str, field: str, replacement: Any, expected: str
+) -> None:
+    """Each serialized mutant starts from a certificate accepted from the writer."""
+    data = _written(source)
+    [statement] = [one for one in data["statements"] if one["rule"] == rule]
+    assert statement[field] != replacement
+    statement[field] = replacement
+    [problem] = certificates.check(data).problems
+    assert expected in problem
+
+
 @pytest.mark.parametrize("rule", ["lasts", "hits", "settles", "reaches", "encloses"])
 def test_constant_rate_certificates_agree_with_exact_trajectories_and_reject_a_reversal(
     rule: str,

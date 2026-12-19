@@ -110,33 +110,30 @@ theorem could be used for `p = -2`. So it was "shown" that a thing which falls s
 
 ## Adversarial coverage
 
-The checker is tested with altered proof files as well as files written by the prover. This table points to the
-tests that exercise each statement rule. A listed suite may test an invalid proof made by the prover or mutate a
-serialized certificate; the table does not claim that every proof shape for that rule has its own mutation test.
-The focused mutations in `tests/test_certificates_forged.py` alter a valid `returns` rate and a valid `returns`
-proof step, and alter the rates in valid constant-rate certificates. The simulation column names tests that check
-certified motions against exact starts or exact arithmetic; a dash means the rule has no independent motion
-simulation.
+The [forgery tests](../../tests/test_certificates_forged.py) write and check a real certificate for each
+statement rule, then change one field and require the checker to refuse it. The table gives those mutations
+and the motion rules checked against exact trajectories. Mutations of individual primitive proof steps are
+covered in part, including the `sum` for a return equality.
 
 | Rule | Forged-certificate tests | Exact simulation |
 | --- | --- | --- |
-| `numbers` | `tests/test_certificates.py`, `tests/test_whole_numbers.py` | — |
-| `cases` | `tests/test_certificates.py`, `tests/test_branches.py` | — |
-| `each_n` | `tests/test_each_n.py` | — |
-| `eventually` | `tests/test_certificates.py` | — |
-| `lasts` | `tests/test_certificates.py`, `tests/test_values_that_last.py`, `tests/test_certificates_forged.py` | `tests/test_certificates_forged.py` |
-| `happens` | `tests/test_certificates.py` | — |
-| `returns` | `tests/test_returns.py`, `tests/test_certificates_forged.py` | `tests/test_certificates_forged.py` |
-| `hits` | `tests/test_hits.py`, `tests/test_certificates_forged.py` | `tests/test_certificates_forged.py` |
-| `settles` | `tests/test_limits.py`, `tests/test_certificates.py`, `tests/test_certificates_forged.py` | `tests/test_certificates_forged.py` |
-| `repeats` | `tests/test_certificates.py` | — |
-| `joined` | `tests/test_certificates.py` | — |
-| `reaches` | `tests/test_orbits.py`, `tests/test_certificates_forged.py` | `tests/test_certificates_forged.py` |
-| `encloses` | `tests/test_flows.py`, `tests/test_certificates_forged.py` | `tests/test_certificates_forged.py` |
-| `comes_back` | `tests/test_comes_back.py` | — |
-| `tells` | `tests/test_methods.py` | — |
-| `root` | `tests/test_roots.py` | — |
-| `no_closed_orbit` | `tests/test_no_closed_orbit.py` | — |
+| `numbers` | Remove its proof | — |
+| `cases` | Change the split to leave out equality | — |
+| `each_n` | Remove the claim for large n | — |
+| `eventually` | Replace its distance and rate with zero | — |
+| `lasts` | Reverse the rate | Constant rate |
+| `happens` | Replace its count and rate with zero | — |
+| `returns` | Change the rate or the equality proof | Affine rate |
+| `hits` | Reverse the rate | Constant rate |
+| `settles` | Reverse the rate | Reciprocal of an affine path |
+| `repeats` | Change the step from adding one to subtracting one | — |
+| `joined` | Remove its links | — |
+| `reaches` | Reverse the rate | Constant rate |
+| `encloses` | Reverse the rate | Constant rate |
+| `comes_back` | Refer to a missing return statement | — |
+| `tells` | Remove the possible endings | — |
+| `root` | Change the lower bound | — |
+| `no_closed_orbit` | Replace the weight with zero | — |
 
 The exact-cycle test samples rational durations, rates, and starting values. Since the return rate is affine in the
 cycle coordinate, midpoint integration computes its net change exactly. It also changes the written rate and asks
@@ -221,20 +218,23 @@ What the file says is printed, so the checker reads all of it first. It refuses:
 
 ## Arithmetic construction records
 
-For `numbers` and `cases`, a statement may include a `construction` record for a `given` or `always`
-claim. The writer records the arithmetic shape retained on `Unknown` formulas in
+A statement may include a `construction` record for a `given`, `always`, `start`, `throughout`, or
+`goal` claim. An `each_n` statement can also record its `each` and `large` claims. The writer records the
+arithmetic shape retained on `Unknown` formulas in
 [`prover.py`](../../src/totum/prover.py#L408) and writes it in
 [`witness.py`](../../src/totum/witness.py#L408). The independent checker rebuilds the recorded polynomial
-using exact numbers, unknown atoms, addition, multiplication, negation, and nonnegative whole powers, then
-compares it with the polynomial printed for that claim. A changed polynomial with its original record is
-refused.
+using exact numbers, unknown atoms, addition, multiplication, negation, nonnegative whole powers,
+cross product components, and determinants of up to six rows. It compares the result with the polynomial
+printed for that claim. A changed polynomial with its original record is refused.
 
 This record has a limited domain. It does not encode division or partial functions, and it is omitted when a
-formula has no supported retained shape. The field is optional: removing a record also removes this comparison.
+formula has no supported retained shape. Motion and iteration records are also omitted if simplifying a
+formula removed an unknown that the certificate otherwise never names. The field is optional: removing a
+record also removes this comparison.
 The trace checks consistency between two parts of a certificate; it does not prove that the Python source
 program made the claim or authenticate the code that performed an operation. The writer and the Python
-constructors remain trusted for that provenance. In particular, the checker verifies a polynomial produced by
-`cross` or `det`, but does not verify those implementations against the vector definitions; see
+constructors remain trusted for that provenance. The trace for `cross` or `det` is checked directly from its
+recorded operands; see
 [`vectors`](vectors.md#what-is-read-and-not-checked).
 
 The relevant construction and translation sites are:
@@ -254,9 +254,9 @@ The relevant construction and translation sites are:
 - [`_Table.formula`](../../src/totum/witness.py#L380) translates a prover formula into certificate
   polynomials and atoms; [`_data`](../../src/totum/witness.py#L102) writes the polynomial terms. These are the
   formulas the checker reads and verifies, whether or not a construction record is present.
-- [`cross`](../../src/totum/vectors.py#L311) and [`det`](../../src/totum/vectors.py#L346) implement vector
-  operations before the certificate is made. Their definitions are not represented as certificate operations.
-  The series and Gronwall translations have separate limits described below and in their own pages.
+- [`cross`](../../src/totum/vectors.py#L310) and [`det`](../../src/totum/vectors.py#L355) retain vector
+  operands before the certificate is made. The series and Gronwall translations have separate limits
+  described below and in their own pages.
 
 Other translations remain explicit assumptions at the API boundary. The `repeats` certificate for
 [`power_series_tail`](series.md#power_series_tailpoint-size-shrink-majorant-coefficient-power1-power_size1)

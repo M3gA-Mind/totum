@@ -75,6 +75,23 @@ def test_records_direct_imports_of_integer_math_without_an_outside_label() -> No
     assert mixed.outside_imports == {"math"}
 
 
+def test_records_qualified_imports_from_an_allowed_package() -> None:
+    result = check("import collections.abc\nfrom collections import abc, defaultdict")
+    assert result.ok
+    assert result.imports == {"collections", "collections.abc"}
+    assert not result.outside_imports
+
+
+def test_records_an_outside_module_reexported_by_an_allowed_package(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setitem(vars(sys.modules["collections"]), "extra", ModuleType("outside"))
+    result = check("from collections import extra")
+    assert result.ok
+    assert result.imports == {"collections", "outside"}
+    assert result.outside_imports == {"outside"}
+
+
 def test_certified_replay_rejects_a_proof_mixed_with_python_logic(tmp_path: Path) -> None:
     source = (
         "x = unknown('x')\n"

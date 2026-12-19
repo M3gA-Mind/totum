@@ -525,6 +525,43 @@ def test_refuses_a_simplification_that_changes_the_constructed_polynomial() -> N
     assert "construction does not match the written polynomial" in why(data)
 
 
+def test_refuses_changed_arithmetic_in_a_motion_claim() -> None:
+    data = written(
+        HEAD
+        + """
+@theorem
+def it():
+    return lasts([(x, 1)], always=[], never_falls=[x + x**0 >= 1])
+"""
+    )
+    [statement] = data["statements"]
+    assert not certificates.check(data).problems
+    _, _, operations = next(record for record in statement["construction"] if record[0] == "always")
+    assert any(step[0] == "^" and step[2] == 0 for step in operations)
+    operations[-1] = ["number", "1"]
+    assert "construction does not match the written polynomial" in why(data)
+
+
+@pytest.mark.parametrize(
+    ("claim", "operation"),
+    [
+        ("show(cross(vector(0, x, 0), vector(0, 0, 1))[0] == x)", "cross"),
+        ("show(det(matrix([x, 2], [3, 4])) == 4 * x - 6)", "det"),
+    ],
+)
+def test_refuses_a_changed_vector_operation(claim: str, operation: str) -> None:
+    data = one(claim)
+    [statement] = data["statements"]
+    [record] = statement["construction"]
+    [step] = [step for step in record[2] if step[0] == operation]
+    assert not certificates.check(data).problems
+    if operation == "cross":
+        step[1] = 1
+    else:
+        step[1].reverse()
+    assert "construction does not match the written polynomial" in why(data)
+
+
 def test_verifies_a_rational_root_in_a_given_from_the_witness() -> None:
     data = written(
         HEAD

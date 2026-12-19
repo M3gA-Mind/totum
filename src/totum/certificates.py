@@ -35,7 +35,7 @@ import unicodedata
 from collections.abc import Container, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
-from itertools import product
+from itertools import permutations, product
 from math import comb, isqrt
 from pathlib import Path
 from typing import Any
@@ -2637,12 +2637,13 @@ def _ask_unknowns(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
         _ask(atoms[atom].kind == "unknown", "only an unknown changes or is fixed by itself")
 
 
-_CLAIMS = frozenset(("rule", "atoms", "given", "always", "start", "throughout", "goal", "witness"))
+_CLAIM_FIELDS = ("given", "always", "start", "throughout", "goal")
+_CLAIMS = frozenset(("rule", "atoms", "witness", "construction", *_CLAIM_FIELDS))
 _MOTION = frozenset(("rates", "fixed"))
 _GATED = _MOTION | {"at_once", "limits", "time", "back", "each", "large", "varies", "grows"}
 _FIELDS = {
-    "numbers": {"proofs", "construction"},
-    "cases": {"on", "proofs", "construction"},
+    "numbers": {"proofs"},
+    "cases": {"on", "proofs"},
     "each_n": {"each", "large", "varies", "grows", "proofs"},
     "eventually": {*_MOTION, "counts", "proofs"},
     "lasts": {*_MOTION, "events", "values", "proofs"},
@@ -2758,6 +2759,10 @@ def _read_construction(
         )
         return known[index]
 
+    def entries(known: list[Polynomial], row: Json, size: int) -> list[Polynomial]:
+        _ask(isinstance(row, list) and len(row) == size, "a construction row has the wrong size")
+        return [earlier(known, entry) for entry in row]
+
     for record in records:
         _ask(isinstance(record, list) and len(record) == 3, "a construction names one claim")
         field, index, operations = record
@@ -2792,6 +2797,19 @@ def _read_construction(
                         "a construction power is nonnegative and whole",
                     )
                     result = _power(earlier(known, part), power)
+                case ["cross", axis, left, right]:
+                    _ask(type(axis) is int and 0 <= axis < 3, "a cross product has three axes")
+                    u, v = entries(known, left, 3), entries(known, right, 3)
+                    j, k = (axis + 1) % 3, (axis + 2) % 3
+                    result = _add(_times(u[j], v[k]), _times(u[k], v[j]), -1)
+                case ["det", rows]:
+                    _ask(
+                        isinstance(rows, list) and 1 <= len(rows) <= 6,
+                        "a construction determinant has one to six rows",
+                    )
+                    size = len(rows)
+                    matrix = [entries(known, row, size) for row in rows]
+                    result = _determinant_construction(matrix)
                 case _:
                     raise Refused("there is no such polynomial construction operation")
             known.append(result)
@@ -2799,6 +2817,19 @@ def _read_construction(
             known[-1] == claims[field][index][1],
             "the construction does not match the written polynomial",
         )
+
+
+def _determinant_construction(matrix: list[list[Polynomial]]) -> Polynomial:
+    """Multiply along each permutation of the columns and add with its parity."""
+    size = len(matrix)
+    total: Polynomial = {}
+    for columns in permutations(range(size)):
+        inversions = sum(columns[i] > columns[j] for i in range(size) for j in range(i + 1, size))
+        term = _number(Fraction(1))
+        for row, column in zip(matrix, columns, strict=True):
+            term = _times(term, row[column])
+        total = _add(total, term, -1 if inversions % 2 else 1)
+    return total
 
 
 def _read_statement(data: Json) -> Statement:
@@ -2815,9 +2846,8 @@ def _read_statement(data: Json) -> Statement:
         _ask(all(kind in _KINDS for kind, _ in found), "a claim is of no known kind")
         return found
 
-    given, always = claims("given"), claims("always")
-    if "construction" in data:
-        _read_construction(atoms, data["construction"], {"given": given, "always": always})
+    stated = {field: claims(field) for field in _CLAIM_FIELDS}
+    each, large = claims("each"), claims("large")
     rates = {atom: _polynomial(of, n) for atom, of in data.get("rates", [])}
     fixed = set(data.get("fixed", []))
     _ask(
@@ -2850,7 +2880,6 @@ def _read_statement(data: Json) -> Statement:
         _ask(time > 0, "the time is not above zero")
     else:
         _ask("time" not in data, "only what is enclosed has a time")
-    each, large = claims("each"), claims("large")
     varies = data.get("varies", [])
     grows = data.get("grows")
     _ask(
@@ -2865,11 +2894,11 @@ def _read_statement(data: Json) -> Statement:
     statement = Statement(
         data["rule"],
         atoms,
-        given=given,
-        always=always,
-        start=claims("start"),
-        throughout=claims("throughout"),
-        goal=claims("goal"),
+        given=stated["given"],
+        always=stated["always"],
+        start=stated["start"],
+        throughout=stated["throughout"],
+        goal=stated["goal"],
         rates=rates,
         fixed=fixed,
         witness=_read_witness(data.get("witness", [])),
@@ -5496,6 +5525,11 @@ def check(data: Json) -> Checked:
                     cited = _Cited(statements)
                     _check(statement, one, cited)
                     rest = frozenset().union(*(rests[n] for n in cited.read))
+                if "construction" in one:
+                    claims = {field: getattr(statement, field) for field in _CLAIM_FIELDS}
+                    if statement.rule == "each_n":
+                        claims.update(each=statement.each, large=statement.large)
+                    _read_construction(statement.atoms, one["construction"], claims)
             except Exception as error:  # A file that cannot be read is refused, whatever is wrong.
                 why = error if isinstance(error, Refused) else f"it cannot be read: {error!r}"
                 problems.append(f"{names.get(number, 'a step')}: {why}")

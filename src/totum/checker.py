@@ -9,7 +9,7 @@ import builtins
 from dataclasses import dataclass, field
 from functools import cache, cached_property
 from pathlib import Path
-from types import SimpleNamespace
+from types import ModuleType, SimpleNamespace
 from typing import Any
 
 import totum
@@ -68,7 +68,7 @@ class Result:
     """The comparisons whose answers made the formulas that this program defines. A program that
     uses it takes them on, so that a motion of its own asks them again."""
     imports: set[str] = field(default_factory=set)
-    """Every top-level module imported by this program or one it uses."""
+    """The qualified module names imported by this program or one it uses."""
     outside_imports: set[str] = field(default_factory=set)
     """The imports outside the documented subset of helpers."""
     direct_proofs: dict[int, Theorem] = field(default_factory=dict)
@@ -170,15 +170,25 @@ def check(source: str, filename: str = "<totum>") -> Result:
         level: int = 0,
     ) -> object:
         """Record imports made by the program, including dynamic `__import__` calls."""
-        if name:
-            root = name.split(".", 1)[0]
-            imported.add(root)
-            exact_math = (
-                name == "math" and fromlist and all(word in _EXACT_MATH for word in fromlist)
+        module = original_import(name, globals, locals, fromlist, level)
+        qualified = module.__name__ if level else name
+        modules = {qualified}
+        if isinstance(module, ModuleType):
+            modules.update(
+                value.__name__
+                for word in fromlist or ()
+                if isinstance(value := vars(module).get(word), ModuleType)
             )
-            if root not in _ALLOWED_IMPORTS and not exact_math:
-                outside.add(root)
-        return original_import(name, globals, locals, fromlist, level)
+        exact_math = (
+            qualified == "math" and fromlist and all(word in _EXACT_MATH for word in fromlist)
+        )
+        imported.update(modules)
+        outside.update(
+            name
+            for name in modules
+            if name.split(".", 1)[0] not in _ALLOWED_IMPORTS and not (name == "math" and exact_math)
+        )
+        return module
 
     safe_builtins["__import__"] = record_import
     namespace["__builtins__"] = safe_builtins

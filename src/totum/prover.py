@@ -322,6 +322,7 @@ class Unknown(OwnArithmetic):
     """
 
     __slots__ = (
+        "_construction",
         "below",
         "dimension",
         "everywhere",
@@ -374,6 +375,8 @@ class Unknown(OwnArithmetic):
         """How it was written, as a guide for `monotone.py`. A formula's meaning is its top and
         what it is divided by. A shape decides nothing, and a search that follows a wrong one
         only loses time: everything that it finds is shown from the top and the bottom."""
+        self._construction: Shape | None = None
+        """An operation whose inputs the certificate can replay directly."""
 
     def as_quantity(self) -> Quantity | None:
         """There is no one number to give."""
@@ -548,7 +551,9 @@ class Unknown(OwnArithmetic):
             top = constant(1)
             for key, n in self.below.items():
                 top = _multiply(top, _power(key.base, n))
-            return Unknown(top, dict(self.below), dimension, good, None, everywhere, self.needs)
+            result = Unknown(top, dict(self.below), dimension, good, None, everywhere, self.needs)
+            result.shape = ("^", self, power)
+            return result
         below = {key: n * power for key, n in self.below.items()}
         pieces: _Pieces = {frozenset(): constant(1)}
         for _ in range(power):

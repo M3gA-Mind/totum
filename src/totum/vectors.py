@@ -3,9 +3,8 @@
 A vector or a matrix here is a fixed list of numbers or formulas. Every operation on one is worked
 out at once, entry by entry, with the scalar arithmetic that already exists. `dot` is a sum of
 products, `cross` is three differences of products, and `det` is a cofactor sum. What comes out is
-an ordinary formula, or a list of them. So a claim about vectors is a claim about formulas, and the
-prover and the checker see nothing new. A mistake in this file can make a program say the wrong
-thing. It cannot make a wrong proof pass, because every proof is still of a scalar claim.
+an ordinary formula, or a list of them. The certificate records the operands of a symbolic
+cross product or determinant when it can also record the arithmetic that formed its entries.
 
 The sizes are fixed when a vector is made, and a mismatch is an error. There is no
 broadcasting, and no float entry.
@@ -17,7 +16,7 @@ from functools import reduce
 from typing import Any, overload
 
 from totum.errors import ChemError
-from totum.prover import Scaled, Unknown
+from totum.prover import Scaled, Unknown, _formula
 from totum.units import Quantity
 
 _LARGEST_DETERMINANT = 6
@@ -317,7 +316,15 @@ def cross(u: Vector, v: Vector) -> Vector:
     if len(u) != 3 or len(v) != 3:
         raise ChemError(f"cross is only for vectors of size 3, not {len(u)} and {len(v)}")
     (a, b, c), (d, e, f) = u.entries, v.entries
-    return Vector([b * f - c * e, c * d - a * f, a * e - b * d])
+    entries = (b * f - c * e, c * d - a * f, a * e - b * d)
+    exact = all(not isinstance(entry, Quantity) or entry.ball is None for entry in (*u, *v))
+    if exact and any(isinstance(entry, Unknown) for entry in entries):
+        left = tuple(_formula(entry) for entry in u.entries)
+        right = tuple(_formula(entry) for entry in v.entries)
+        for axis, entry in enumerate(entries):
+            if isinstance(entry, Unknown):
+                entry._construction = ("cross", axis, left, right)
+    return Vector(entries)
 
 
 def norm_squared(u: Vector) -> Any:
@@ -353,4 +360,14 @@ def det(m: Matrix) -> Any:
         raise ChemError(
             f"det is only for matrices up to {_LARGEST_DETERMINANT} by {_LARGEST_DETERMINANT}"
         )
-    return _cofactor_sum(m.rows)
+    value = _cofactor_sum(m.rows)
+    if (
+        n > 1
+        and isinstance(value, Unknown)
+        and all(
+            not isinstance(entry, Quantity) or entry.ball is None for row in m.rows for entry in row
+        )
+    ):
+        rows = tuple(tuple(_formula(entry) for entry in row) for row in m.rows)
+        value._construction = ("det", rows)
+    return value

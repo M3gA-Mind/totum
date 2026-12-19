@@ -408,10 +408,18 @@ class _Table:
         """A claim as `json` can write it."""
         return [claim.kind, _data(self.formula(claim.of))]
 
-    def construction(self, formula: Unknown) -> list[list[Any]]:
+    def construction(self, formula: Unknown, *, new_atoms: bool) -> list[list[Any]]:
         """Write the arithmetic operations retained from the construction of a polynomial."""
         nodes: list[list[Any]] = []
         known: dict[int, int] = {}
+
+        def entries(values: tuple[object, ...]) -> list[int]:
+            written = []
+            for value in values:
+                if not isinstance(value, Unknown):
+                    raise NotWritten("a construction entry must have an exact formula")
+                written.append(visit(value))
+            return written
 
         def visit(one: Unknown) -> int:
             if id(one) in known:
@@ -419,13 +427,17 @@ class _Table:
             if one.below or one.needs:
                 raise NotWritten("this construction uses division or a partial function")
             step: list[Any]
-            match one.shape:
+            match one._construction or one.shape:
                 case (("+" | "*") as op, Unknown() as a, Unknown() as b):
                     step = [op, visit(a), visit(b)]
                 case ("neg", Unknown() as a):
                     step = ["neg", visit(a)]
                 case ("^", Unknown() as a, int() as power) if power >= 0:
                     step = ["^", visit(a), power]
+                case ("cross", axis, tuple() as left, tuple() as right):
+                    step = ["cross", axis, entries(left), entries(right)]
+                case ("det", tuple() as rows):
+                    step = ["det", [entries(row) for row in rows]]
                 case None if not one.top or set(one.top) == {()}:
                     step = ["number", str(one.top.get((), Fraction(0)))]
                 case None if (name := _alone_in(one)) is not None and _is_unknown(name):
@@ -437,11 +449,15 @@ class _Table:
             known[id(one)] = index
             return index
 
-        if formula.shape is None:
+        if formula.shape is None and formula._construction is None:
             return []
         try:
             visit(formula)
         except NotWritten:
+            return []
+        if not new_atoms and any(
+            step[1].number not in self._names for step in nodes if step[0] == "atom"
+        ):
             return []
         for step in nodes:
             if step[0] == "atom":
@@ -1354,17 +1370,23 @@ class Book:
                 statement = {"rule": shown.rule, "open": shown.open, **_stated(table, shown)}
             else:
                 statement = {"rule": shown.rule, **_WRITE[shown.rule](self, table, shown)}
-            for word in ("given", "always", "start", "throughout", "goal"):
+            words: tuple[str, ...] = ("given", "always", "start", "throughout", "goal")
+            for word in words:
                 statement[word] = [table.claim(claim) for claim in getattr(shown, word)]
-            if shown.rule in ("numbers", "cases"):
-                construction = [
-                    [word, index, steps]
-                    for word, claims in (("given", shown.given), ("always", shown.always))
-                    for index, claim in enumerate(claims)
-                    if (steps := table.construction(claim.of))
-                ]
-                if construction:
-                    statement["construction"] = construction
+            if shown.rule == "each_n":
+                words += ("each", "large")
+            construction = [
+                [word, index, steps]
+                for word in words
+                for index, claim in enumerate(getattr(shown, word))
+                if (
+                    steps := table.construction(
+                        claim.of, new_atoms=shown.rule in ("numbers", "cases")
+                    )
+                )
+            ]
+            if construction:
+                statement["construction"] = construction
             given_names = _witness_names(shown.given)
             witness = shown.given_case
             required = {name.number for name in given_names}
