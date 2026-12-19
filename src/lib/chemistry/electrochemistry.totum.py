@@ -170,11 +170,11 @@ def cell_voltage_is_zero_exactly_at_equilibrium():
 
 @theorem
 def one_electron_current_is_zero_exactly_at_nernst_voltage():
-    """Butler–Volmer balances at the thermodynamic Nernst voltage, and only there.
+    """Butler-Volmer balances at the thermodynamic Nernst voltage, and only there.
 
     Fix positive temperature and quotient Q = a_red/a_ox. Divide both activity
     terms by a_ox, absorbing it into the positive current scale. The oxidation
-    bias is exp(−u) with u = F(E°−E)/(RT). Positive RT/F lets u span every voltage.
+    bias is exp(-u) with u = F(E°-E)/(RT). Positive RT/F lets u span every voltage.
     """
     standard = unknown("standard", "V")
     u = unknown("u")
@@ -201,10 +201,16 @@ def one_electron_current_is_zero_exactly_at_nernst_voltage():
             from_current = show(balance)
             with given(balance, example=example):
                 inverse = show(quotient == exp(u))
+        log_inverse = show(log(exp(u)) == u)
         with given(quotient == exp(u), example=example):
+            same_log = show(log(quotient) == log(exp(u)))
+        with given(log(quotient) == log(exp(u)), log(exp(u)) == u, example=example):
             exponent = show(u == log(quotient))
         with given(u == log(quotient), example=example):
             at_nernst = show(voltage == equilibrium)
+            same_exp = show(exp(u) == exp(log(quotient)))
+        exp_inverse = show(exp(log(quotient)) == quotient)
+        with given(exp(u) == exp(log(quotient)), exp(log(quotient)) == quotient, example=example):
             at_inverse = show(quotient == exp(u))
         with given(voltage == equilibrium, example=example):
             at_exponent = show(u == log(quotient))
@@ -215,8 +221,12 @@ def one_electron_current_is_zero_exactly_at_nernst_voltage():
         return (
             from_current
             and inverse
+            and log_inverse
+            and same_log
             and exponent
             and at_nernst
+            and same_exp
+            and exp_inverse
             and at_inverse
             and at_exponent
             and at_balance

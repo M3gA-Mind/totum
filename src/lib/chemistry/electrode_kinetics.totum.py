@@ -29,14 +29,17 @@ def _net_current(scale, reduced, oxidized, bias):
     when=_current_range,
     over=(_current, *_electrode),
     agreement=True,
-    source="COMSOL 6.3, Modeling Electrochemical Reactions, Electroanalytical Butler–Volmer Equation, https://doc.comsol.com/6.3/doc/com.comsol.help.edecm/edecm_ug_modeling.05.08.html",
+    source=(
+        "COMSOL 6.3, Electroanalytical Butler-Volmer Equation, "
+        "https://doc.comsol.com/6.3/doc/com.comsol.help.edecm/edecm_ug_modeling.05.08.html"
+    ),
 )
 def butler_volmer(current, scale, reduced, oxidized, bias):
     """One elementary one-electron step gives anodic current minus cathodic current.
 
     Surface activities, standard current density and absolute temperature are positive.
-    With u = F(E−E°)/(RT), bias is exp(u) and scale is the standard current density
-    times exp(−(1−alpha)u). The anodic transfer coefficient alpha is between 0 and 1.
+    With u = F(E-E°)/(RT), bias is exp(u) and scale is the standard current density
+    times exp(-(1-alpha)u). The anodic transfer coefficient alpha is between 0 and 1.
     This is the charge-transfer model at fixed surface activities, with no side currents.
     """
     return current, _net_current(scale, reduced, oxidized, bias)
@@ -53,7 +56,7 @@ def nernst_zero_current(scale, reduced, oxidized, bias):
     """At zero net current the reduced activity times the bias equals the oxidized activity.
 
     The scale, activities and bias are positive. Taking the logarithm gives
-    E = E° − (RT/F) ln(a_red/a_ox).
+    E = E° - (RT/F) ln(a_red/a_ox).
     """
     return reduced * bias, oxidized
 
@@ -83,7 +86,7 @@ def _voltage_scale(temperature):
 
 
 def current_density(voltage, standard, temperature, standard_current, alpha, reduced, oxidized):
-    """Net current density, positive for oxidation, for the Butler–Volmer model."""
+    """Net current density, positive for oxidation, for the Butler-Volmer model."""
     if not (standard_current > _zero and reduced > 0 and oxidized > 0 and 0 < alpha < 1):
         raise ChemError("give positive current scale and activities, and alpha between 0 and 1")
     u = (voltage - standard) / _voltage_scale(temperature)
@@ -121,7 +124,7 @@ def anodic_tafel(current, scale, reduced, oxidized, bias):
     """Dropping reduction overestimates anodic current by at most 1% of the retained branch.
 
     The positive cathodic branch is at most one hundredth of the anodic branch, or
-    E−E_eq is at least (RT/F) ln(100).
+    E-E_eq is at least (RT/F) ln(100).
     """
     dominant = scale * reduced * bias
     return (dominant - current) * (100 * current - 99 * dominant) >= 0
@@ -134,10 +137,10 @@ def anodic_tafel(current, scale, reduced, oxidized, bias):
     example=[_current == -99 * _unit, _scale == _unit, _red == 1, _ox == 100, _bias == 1],
 )
 def cathodic_tafel(current, scale, reduced, oxidized, bias):
-    """Dropping oxidation overestimates cathodic current magnitude by at most 1% of the retained branch.
+    """Dropping oxidation overestimates cathodic current by at most 1% of the retained magnitude.
 
     The positive anodic branch is at most one hundredth of the cathodic branch, or
-    E_eq−E is at least (RT/F) ln(100).
+    E_eq-E is at least (RT/F) ln(100).
     """
     dominant = scale * oxidized
     magnitude = -current
@@ -145,9 +148,9 @@ def cathodic_tafel(current, scale, reduced, oxidized, bias):
 
 
 def tafel_slope(temperature, transfer):
-    """Positive volts per decade of the retained branch of Butler–Volmer.
+    """Positive volts per decade of the retained branch of Butler-Volmer.
 
-    Use alpha for oxidation and 1−alpha for reduction. For a tenfold increase
+    Use alpha for oxidation and 1-alpha for reduction. For a tenfold increase
     the branch exponent grows by ln(10), hence the voltage changes by RT ln(10)/(F transfer).
     This is the limiting slope as the opposing current becomes negligible.
     """
@@ -157,7 +160,7 @@ def tafel_slope(temperature, transfer):
 
 
 def _tafel_slope_range(slope, temperature, transfer):
-    """Absolute temperature is positive and the directional transfer coefficient is between zero and one."""
+    """Temperature is positive and the directional transfer coefficient is between zero and one."""
     return temperature > quantity("0 K") and 0 < transfer < 1
 
 
@@ -168,7 +171,7 @@ def limiting_tafel_slope(slope, temperature, transfer):
     At positive temperature, use the anodic coefficient for oxidation and its
     complement for reduction. The directional coefficient is between zero and one.
     The theorem below certifies branch scaling. The named analytic derivation from
-    Butler–Volmer waits on nonpolynomial law declarations tracked in #321.
+    Butler-Volmer waits on nonpolynomial law declarations tracked in #321.
     """
     return agrees(slope, tafel_slope(temperature, transfer))
 
@@ -261,7 +264,7 @@ _other_driving = unknown("other_driving")
 
 
 def _inverted_range(energy, lower, reorganization, driving, milder):
-    """At positive λ, both normalized driving energies are below −1 and strictly ordered."""
+    """At positive λ, both normalized driving energies are below -1 and strictly ordered."""
     return reorganization > 0, driving < milder, milder < -1
 
 
@@ -281,10 +284,10 @@ def _inverted_range(energy, lower, reorganization, driving, milder):
     ],
 )
 def marcus_inverted(energy, lower, reorganization, driving, milder):
-    """Beyond ΔG° = −λ a more exergonic transfer has a higher barrier.
+    """Beyond ΔG° = -λ a more exergonic transfer has a higher barrier.
 
     At fixed temperature and prefactor this lowers the rate. Both transfers use the same
-    positive λ, and both normalized driving energies are below −1.
+    positive λ, and both normalized driving energies are below -1.
     """
     return energy > lower
 
@@ -298,7 +301,7 @@ def _linear_range(energy, reorganization, driving):
 def bell_evans_polanyi(energy, reorganization, driving):
     """Near thermoneutrality the barrier rises by half the change in reaction free energy.
 
-    With |ΔG°| at most λ/5 and λ positive, the free-energy version of the Bell–Evans–Polanyi
+    With |ΔG°| at most λ/5 and λ positive, the free-energy version of the Bell-Evans-Polanyi
     line is λ/4 + ΔG°/2. Its exact shortfall is (ΔG°)²/(4λ), at most λ/100.
     An enthalpy line requires the entropy terms to stay fixed across the series.
     """
@@ -348,7 +351,7 @@ def hammond_endergonic(energy, reorganization, coordinate, driving):
 
 @law(when=_exothermic_crossing, over=_crossing, from_=[marcus_crossing])
 def hammond_exergonic(energy, reorganization, coordinate, driving):
-    """For −λ ≤ ΔG° < 0 the Marcus crossing is closer to the reactant minimum."""
+    """For -λ ≤ ΔG° < 0 the Marcus crossing is closer to the reactant minimum."""
     return coordinate**2 < (coordinate - 1) ** 2
 
 
@@ -359,7 +362,7 @@ _HER = "Brülle, Schneider & Stimming (2012), Fig. 2, https://doi.org/10.1524/zp
 def platinum_hydrogen_evolution_slope_is_about_two_millivolts_above_the_model():
     """At 297 K the Pt(111) slope is reported as about 120 mV/dec, against 117.9 predicted.
 
-    Figure 2 reports slopes from current–potential measurements in concentrated perchloric
+    Figure 2 reports slopes from current-potential measurements in concentrated perchloric
     acid. The overall hydrogen evolution branch gives about 120 mV/dec at larger cathodic
     overpotentials. A symmetric one-electron barrier (transfer coefficient 1/2) is assumed
     independently of the measured slope. The nominal gap is 2.1 mV/dec. The paper gives
@@ -407,7 +410,7 @@ def tafel_error_is_bounded_in_both_directions():
 
 @theorem
 def the_marcus_crossing_moves_and_the_barrier_turns_back_up():
-    """A fixed λ of 100 kJ/mol gives a barrierless transfer at ΔG° = −λ."""
+    """A fixed λ of 100 kJ/mol gives a barrierless transfer at ΔG° = -λ."""
     scale = quantity("100 kJ/mol")
     downhill, uphill = -scale / 2, scale / 2
     early = crossing_coordinate(scale, downhill)
