@@ -253,7 +253,7 @@ def the_crust_has_two_layers_in_the_supported_range():
 def the_published_star_has_both_crust_boundaries():
     """Compare with the 1.4-solar-mass SLy4 calculation of Lander and Gourgouliatos (2019).
 
-    Section 4.1 of https://doi.org/10.1093/mnras/stz1042 gives radii of 10.8, 11.3 and 11.7 km.
+    Section 2.4 of https://doi.org/10.1093/mnras/stz1042 gives radii of 10.8, 11.3 and 11.7 km.
     The check allows one unit in the last place (0.1 km) for the rounded comparison and their
     slightly different density contours. The density here picks a star near the published mass.
     This compares two calculations using the same underlying equation of state.
