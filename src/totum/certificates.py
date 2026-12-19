@@ -9798,7 +9798,7 @@ def check_network_certificate(data: Json) -> None:
     complexes, then verifies each answer with exact arithmetic and graph traversal.
     """
     _ask(type(data) is dict, "a network certificate is not written as its fields")
-    fields = (
+    fields: tuple[str, ...] = (
         "species",
         "reactions",
         "stoichiometry",
