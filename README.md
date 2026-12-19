@@ -58,8 +58,7 @@ CH4 + 2 O2 -> CO2 + 2 H2O
 burn.totum.py: ok (1 assertions, 1 theorems)
 ```
 
-Now forget the two numbers in the reaction, and write
-`burn = reaction(methane + oxygen >> carbon_dioxide + water)`. The checker counts the atoms and tells you which ones do not add up:
+Now forget the two numbers in the reaction, and write `burn = reaction(methane + oxygen >> carbon_dioxide + water)`. The checker counts the atoms and tells you which ones do not add up:
 
 ```text
 burn.totum.py:9: error: not balanced: CH4 + O2 -> CO2 + H2O
@@ -85,8 +84,7 @@ pip install totum       # or into a Python 3.14 or later environment
 
 It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename `x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line.
 
-Run it on a file with `totum burn.totum.py` or a folder with `totum my_programs`.
-Checking a program runs it as Python, so only check programs you trust.
+Run it on a file with `totum burn.totum.py` or a folder with `totum my_programs`. Checking a program runs it as Python, so only check programs you trust.
 
 ## What you can write
 
@@ -109,34 +107,29 @@ A formula is enough to balance a reaction or weigh something. But drinking alcoh
 # Brackets hang atoms from another atom, so `C(H * 3)` is a carbon with three hydrogens.
 drinking_alcohol = molecule(C(H * 3) - C(H * 2) - O - H)
 anaesthetic = molecule(C(H * 3) - O - C(H * 3))
-
 # The same atoms, joined differently.
 assert formula(drinking_alcohol) == formula(anaesthetic)
 assert drinking_alcohol != anaesthetic
-
 # SMILES is how chemists write molecules as text. It can be read too.
 assert drinking_alcohol == read_smiles("OCC")
 ```
 
-`network([({"A": 1}, {"B": 1})])` gives the exact stoichiometry, conserved pools, and mass-action rates of a [formal reaction network](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md).
-With `use("cells_gene_reactions")`, the public baker’s yeast ADH1 coding sequence enables ethanol oxidation under a [cited enzyme assignment](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cell-model-limits.md#gene-rules-and-their-evidence).
+`network([({"A": 1}, {"B": 1})])` gives the exact stoichiometry, conserved pools, and mass-action rates of a [formal reaction network](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md). With `use("cells_gene_reactions")`, the public baker’s yeast ADH1 coding sequence enables ethanol oxidation under a [cited enzyme assignment](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cell-model-limits.md#gene-rules-and-their-evidence).
 
 ```python totum
 cells = use("cells_gene_reactions")
 assert cells.the_adh1_gene_enables_ethanol_oxidation()
 ```
 
-A network can also declare what crosses its boundary. For example, `exchange("feed", taken_up=quantity("2 mmol/s"))` caps uptake at 2 mmol/s. A named [medium](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md#a-network-with-a-boundary) groups these bounds.
+For local input, `read_gene_set("genes.tsv", dna)["demo"]` reads the coding DNA, position, and annotated protein for a named gene from a [table with a reference build](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sequences.md#annotated-gene-sets). A network can also declare what crosses its boundary. For example, `exchange("feed", taken_up=quantity("2 mmol/s"))` caps uptake at 2 mmol/s. A named [medium](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md#a-network-with-a-boundary) groups these bounds.
 
-With `model = network([({"A": 1}, {"B": 1})])`, `cannot_make(model, medium("empty", []), "B")` proves that the empty medium cannot supply B. The [network reference](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md#production-at-steady-state) covers stoichiometry, conserved pools, mass-action rates, and exchange limits such as `exchange("A", taken_up=quantity("2 mmol/s"))`.
+With `model = network([({"A": 1}, {"B": 1})])`, `cannot_make(model, medium("empty", []), "B")` proves that the empty medium cannot supply B. The [network reference](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md#production-at-steady-state) covers stoichiometry, conserved pools, mass-action rates, and exchange limits such as `exchange("A", taken_up=quantity("2 mmol/s"))`. For example, `consistent(network([({"A": 2}, {"B": 1})]))` gives weights 1 and 2. Totum also checks chemical balance and certifies [whether a closed network can sustain ATP hydrolysis](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md#check-what-a-network-conserves).
 
 ### Numbers with units
 
-Units follow every step. Adding joules to kelvin is an error. Division is exact for whole numbers, so `1 / 10` is one tenth. Use `//` to count whole things.
-Very large exact results can hit the [size limit](https://tinyhumansai.github.io/totum/specs/language/numbers/#size-of-exact-results).
+Units follow every step. Adding joules to kelvin is an error. Division is exact for whole numbers, so `1 / 10` is one tenth. Use `//` to count whole things. Very large exact results can hit the [size limit](https://tinyhumansai.github.io/totum/specs/language/numbers/#size-of-exact-results).
 
-Some units name a kind. Hertz is frequency, becquerel is activity, and joule is energy. Kinds stay distinct when dimensions match.
-Write `quantity("1 N m", kind="torque")` for torque and use `.as_kind(...)` to change the interpretation.
+Some units name a kind. Hertz is frequency, becquerel is activity, and joule is energy. Kinds stay distinct when dimensions match. Write `quantity("1 N m", kind="torque")` for torque and use `.as_kind(...)` to change the interpretation.
 
 ```python totum
 # How long does a kettle take to heat a mug of water from 20 to 100 degrees?
@@ -145,7 +138,6 @@ heat_needed = quantity("4.184 J/g/K")  # to warm one gram by one degree
 kettle = quantity("2 kW")
 
 time = water_in_mug * heat_needed * quantity("80 K") / kettle
-
 # Grams and degrees cancel, and watts are joules per second, so a time is left.
 assert quantity("41 s") < time < quantity("42 s")
 ```
@@ -154,7 +146,7 @@ Measured numbers carry their error with them. If the error is too large to decid
 
 ## The laws of nature
 
-They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib) describes the world in the language itself. There is a folder each for particles, quantum mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk, fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
+They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib) describes the world in the language itself. There is a folder each for particles, quantum mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk, fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/). [Guided waves](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/guided_waves.totum.py) covers transmission lines, rectangular guides and cavities, and Gaussian beams.
 
 ```python totum
 gases = use("gases")
@@ -164,31 +156,51 @@ assert catalysts.hill_occupancy(1, 1 / 2, 1 / 2)
 assert catalysts.saturation(1, 1, 2, 1) == 1  # Half speed at the Michaelis constant.
 # A square lattice returns after four quarter turns.
 assert use("crystals").crystallographic_restriction(((0, -1), (1, 0)), ((1, 0), (0, 1)), 4)
-
+assert use("membranes").sphere_minimizes_bending(1, 0, True)  # Round sphere: W / (4 pi) = 1.
+assert use("foams").minimum_faces_in_lattice_foam((14,), True, True)  # One Kelvin cell per period.
+assert use("klein_gordon").schrodinger_limit(42 / 440, 2 / 440)  # Free scalar wave at low momentum.
 # How much room does a mole of gas take, at freezing point and normal pressure?
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
 assert quantity("22.7 L") < volume < quantity("22.8 L")
-
 # Is it a liquid or a gas in an ordinary room?
 phases = use("phases")
 assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
-
+assert use("guided_waves").characteristic_impedance(
+    quantity("2 ohm"), quantity("4 H/m"), quantity("1 F/m")
+)
+# Isotropic elasticity gives the tensile stress under a small uniform dilation.
+assert use("elasticity").bulk_modulus(quantity("90 MPa"), quantity("90 GPa"), exact("1/1000"))
 # A refrigerator can remove at most one joule per joule of work at these temperatures.
 assert use("thermodynamics").refrigerator_carnot_limit(1, quantity("600 K"), quantity("300 K"))
-
+# At Mach 2, ideal air heats by a factor of 9/5 when brought to rest.
+assert use("compressible_flow").stagnation_temperature_ratio(exact("7/5"), 2, exact("9/5"))
 # A free rigid body spinning about its middle principal axis is unstable.
 rigid = use("rigid_bodies")
 inertia, spin = quantity("1 kg m^2"), quantity("1 s^-1")
 growth_squared = rigid.intermediate_axis_growth_squared(2 * inertia, 3 * inertia, 4 * inertia, spin)
 assert growth_squared == spin**2 / 8
+# Opening ATP secretion lets the ATP, ADP, and AMP pool shrink.
+pools = use("cells_metabolism")
+assert pools.atp_open_network.medium.allows("atp", quantity("1 mmol/s"))
 ```
 
-The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists each program, its range, and what takes over there. The checker enforces computed ranges. Two zero-energy states have a partition sum of two, as `use("canonical_ensemble").partition([quantity("0 J")] * 2, quantity("300 K"))` finds.
+The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists each program, its range, and what takes over there. The checker enforces computed ranges. The geometry calls take stated assumptions about a smooth closed membrane and a dry equal-pressure Plateau foam. Two zero-energy states have a partition sum of two, as `use("canonical_ensemble").partition([quantity("0 J")] * 2, quantity("300 K"))` finds.
 
-For a bounded glass index, use `use("optics").fused_silica_index(quantity("550 nm"))`. See the [refraction example](https://github.com/tinyhumansai/totum/tree/main/src/lib/fields#bounded-refraction).
-The library certifies Michaelis–Menten saturation, DNA melting and membrane voltage monotonicity, Hodgkin–Huxley gate bounds, and the Jukes–Cantor forward equation. It also checks Maxwell's equations and works out the exact curvature of spacetime around a black hole, at one event or for every event at once, with the coordinates as unknowns. It also proves that Kerr is empty and that Kerr–Newman solves Einstein and Maxwell at every event in the subextremal exterior chart. Use `use("einstein_equations").kerr_newman(2, 1, -1)` for the metric of a black hole with mass 2, spin parameter 1, and charge −1.
-For a Morse well 8 J deep with a 4 J harmonic step, `use("semiclassical").morse_level(3, quantity("8 J"), quantity("4 J"))` gives 7.875 J above the bottom.
+For a bounded glass index, use `use("optics").fused_silica_index(quantity("550 nm"))`. See the [refraction example](https://github.com/tinyhumansai/totum/tree/main/src/lib/fields#bounded-refraction). The library certifies Michaelis–Menten saturation, DNA melting and membrane voltage monotonicity, Hodgkin–Huxley gate bounds, and the Jukes–Cantor forward equation. It also checks Maxwell's equations and works out the exact curvature of spacetime around a black hole, at one event or for every event at once, with the coordinates as unknowns. It also proves that Kerr is empty and that Kerr–Newman solves Einstein and Maxwell at every event in the subextremal exterior chart. Use `use("einstein_equations").kerr_newman(2, 1, -1)` for the metric of a black hole with mass 2, spin parameter 1, and charge −1. The [glycolysis network](https://github.com/tinyhumansai/totum/blob/main/src/lib/cells/cells_metabolism.totum.py) certifies conserved pools for every flux when only glucose and pyruvate cross the boundary. For a Morse well 8 J deep with a 4 J harmonic step, `use("semiclassical").morse_level(3, quantity("8 J"), quantity("4 J"))` gives 7.875 J above the bottom.
+
+### Waves in a conducting plasma
+
+A small shear wave travels along a uniform magnetic field. Totum derives its speed from the ideal plasma momentum and induction equations.
+
+```python totum
+waves = use("plasma_waves")
+assert waves.alfven_dispersion(
+    quantity("3 m/s"), quantity("3 T"), quantity("1 kg/m^3"), quantity("1 N/A^2")
+)
+```
+
+The example uses exact model inputs. For context and the ranges of the other plasma and radiation laws, see the [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md).
 
 ### Formulas, compared with the real thing
 
@@ -197,14 +209,11 @@ A formula is a shortcut for something that happens step by step. The library che
 ```python totum
 orbits = use("orbits")
 sun = orbits.sun
-
 # Two stars as heavy as the Sun, three times as far apart as the Earth and the Sun,
 # on an orbit that is stretched a little (0.3, where 0 is a circle).
 stars = quantity("3 au"), exact("0.3"), sun.pull, sun.pull
-
 # How long one round takes, by the formula.
 year = orbits.two_body_period(*stars)
-
 # `gap` also moves the stars step by step, and says how far the formula is off.
 assert orbits.two_body_period.gap(*stars) < exact("0.0001")
 ```
@@ -230,14 +239,18 @@ def the_spring_after_one_unit():
     )
 ```
 
-`encloses([(x, exp(-x))], start=[x == 0], time=1, steps=32, goal=[x > 2/3])` checks an exponential rate. Division and log work where their domains can be established, in boxes and in tubes.
-[`comes_back`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/rounds.md) shows from one turn that a stiff spring goes round forever. And [`tells`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/methods.md) shows that one method says, for every exact start, whether a ball thrown up from a planet comes back, and that it always stops.
-### Landau phase transitions
+`encloses([(x, exp(-x))], start=[x == 0], time=1, steps=32, goal=[x > 2/3])`
+checks an exponential rate. Division and log work where their domains can be established, in boxes and in tubes.
+[`comes_back`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/rounds.md) shows from one turn that a stiff spring goes round forever. And
+[`tells`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/methods.md) shows that one method says, for
+every exact start, whether a ball thrown up from a planet comes back, and that it always stops.
+### Phase transitions and magnetic order
 
-The Landau model gives a zero-field susceptibility of 1/2 one degree above the critical temperature when the slope is 2.
+The Landau model gives a zero-field susceptibility of 1/2 one degree above the critical temperature when the slope is 2. The square Ising model at zero field with an all-plus boundary has a [two-spin correlation bound](https://tinyhumansai.github.io/totum/specs/ranges/) of 1/2 at sufficiently low temperature.
 
 ```python totum
 assert use("landau_order").landau_curie_weiss(2, 3, 5, 4, 1 / 2)
+assert use("statistical_mechanics").ising_low_temp_correlation(exact("1/2"), quantity("10 meV"), quantity("140 K"))
 ```
 
 A [return map](https://github.com/tinyhumansai/totum/blob/main/docs/specs/rounds.md#a-return-map-on-a-section) certifies a Brusselator orbit at fixed feeds. [`hopf_at`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/hopf.md) certifies small attracting or repelling orbits near a bifurcation.
@@ -253,25 +266,14 @@ def a_supercritical_hopf():
     return hopf_at(rates, [x, y], mu, [0, 0, 0], kind="supercritical", crossing="increasing")
 ```
 
-### Ising order
-
-In a cold square Ising sheet with its exterior spins fixed at +1, the average product of any pair of spins is at least 1/2. The [Peierls bound](https://tinyhumansai.github.io/totum/specs/ranges/) applies to uniform nearest-neighbour coupling and zero field.
-
-```python totum
-ising = use("statistical_mechanics")
-assert ising.ising_low_temp_correlation(exact("1/2"), quantity("10 meV"), quantity("140 K"))
-```
-
 ### Let time run
 
 Some things have no formula. Put them into a world, say which rules act on them, and go to any moment, forwards or backwards:
 
 ```python totum
 bodies = use("moving_bodies")
-
 # A ball of 1 kg, 20 metres up, not moving yet.
 ball = bodies.body(quantity("1 kg"), [quantity("20 m")], [quantity("0 m/s")])
-
 # Two rules act on it: it moves, and it falls.
 start = world().add("ball", ball).let(bodies.moves, bodies.falls)
 
@@ -285,9 +287,7 @@ assert later.before(quantity("2 s")) == start
 
 Other rules tie bodies together with springs, drag them through the air, or [steer a charge with a magnet](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/charges_in_fields.totum.py).
 
-[Sand sinks through whirling water](https://github.com/tinyhumansai/totum/blob/main/examples/world_in_time.totum.py) in a cell-by-cell Navier–Stokes model with checked drag.
-The [logistic growth example](https://tinyhumansai.github.io/totum/play/?program=logistic_growth) uses
-`settles_at` to prove convergence from a positive starting interval to carrying capacity.
+[Sand sinks through whirling water](https://github.com/tinyhumansai/totum/blob/main/examples/world_in_time.totum.py) in a cell-by-cell Navier–Stokes model with checked drag. The [logistic growth example](https://tinyhumansai.github.io/totum/play/?program=logistic_growth) uses `settles_at` to prove convergence from a positive starting interval to carrying capacity. The [life-model library](https://github.com/tinyhumansai/totum/tree/main/src/lib/life) also certifies SIR thresholds and conservation, Lotka–Volterra conservation, and Hardy–Weinberg frequencies. For a shared gamete pool where one allele has frequency 1/4, `use("populations").hardy_weinberg_heterozygote_frequency(3 / 8, 1 / 4)` checks the mixed-pair frequency.
 
 ### Finite state graphs
 
@@ -405,7 +405,6 @@ The same laws reach the sky. A white dwarf, the rest of a star like the Sun, is 
 
 ```python totum
 dead_stars, paths, stars = use("compact_stars"), use("black_hole_paths"), use("ageing_stars")
-
 # This one weighs 0.573 suns, as much as 40 Eridani B, a white dwarf near us.
 dwarf = dead_stars.white_dwarf_of(exact("0.573") * use("stars").solar_mass)
 assert abs(dwarf.radius / use("orbits").sun.radius - exact("0.0130")) < exact("0.0003")
@@ -418,7 +417,15 @@ for star in (young, stars.older(young, stars.sun_age)):  # at birth, and today
     print(stars.look(star).power, "suns")  # 0.6716474599 suns, and then 0.9395577095 suns
 ```
 
-With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5 to 2.1 suns. The [planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.totum.py) turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein. [Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.totum.py) leave the young universe with the helium that is seen, and three times too much lithium.
+With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5 to 2.1 suns. The [planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.totum.py) turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein. [Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.totum.py) leave the young universe with the helium that is seen, and three times too much lithium. The [Friedmann constraint](https://tinyhumansai.github.io/totum/library/expansion/#friedmann_constraint) counts matter, radiation, curvature, and vacuum energy. For radiation alone at half today's size, `use("expansion").friedmann_constraint(1, exact("1/2"), 0, 1, 0, 0)` checks that a⁴(H/H₀)² is one.
+
+The [Schwarzschild metric](https://tinyhumansai.github.io/totum/derivations/) gives the still-clock
+rate and the radii of the photon sphere and marginally stable orbit, in units with G = c = 1.
+```python totum
+curved = use("curved_spacetime")
+assert curved.photon_sphere_radius(2) == 6
+assert curved.last_stable_orbit_radius(2) == 12
+```
 
 ## Famous experiments
 
@@ -473,12 +480,7 @@ Both slits open, 3000 electrons
 
 ## What a checked claim means
 
-Totum checks claims by exact computation or with guaranteed error bounds. A theorem can cover [every mass, distance, or speed](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), [split into cases at an `if`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cases.md), or [every motion from a box](https://github.com/tinyhumansai/totum/blob/main/docs/specs/orbits.md), and a [second checker](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md) can replay its proof. For example, `rank(matrix([unknown("x"), 1]))` is 1 for every `x`. See [ranks and kernels of formula matrices](https://github.com/tinyhumansai/totum/blob/main/docs/specs/vectors.md#rank-and-kernels-of-formula-matrices).
-The proof reader also replays recorded formula construction. For example, it checks the double-angle expansion in `show(sin(2 * x) == 2 * sin(x) * cos(x))` for an unknown `x`. The comparison `show(exact_log(2) > 69 / 100)` uses a [checked logarithm bound](https://tinyhumansai.github.io/totum/specs/exp-log/exact-log/). Another: `(r,) = root_in([x**3 - 2], [x], [(1, 2)]).coordinates` with `x = unknown("x")` lets a theorem prove `show(r**3 == 2)`. See [certified roots](https://github.com/tinyhumansai/totum/blob/main/docs/specs/roots.md).
-
-Use `linear_motion([[-2]], [1]).at(t, rates=[-2])` with an unknown `t` to put an [exact state formula](https://github.com/tinyhumansai/totum/blob/main/docs/specs/linear-motions.md) in a theorem. Use `@theorem(example=[x == 0], example_time=2)` on a `happens` theorem to [follow one exact start](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md#examples-of-motion) for two time units and check the goal at the endpoint. For example, `show(x > 3 / 2, using=[bounded], rates=rates, start=[x == 1])` proves a comparison at the endpoint certified by `bounded`. [Joining theorems](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case/joining.md#what-each-proof-contributes) has the full program. Use `partial(u, t)` for the derivative of a field in time and `partial(partial(u, x), x)` for its curvature in space. The written [Gaussian heat equation proof](https://github.com/tinyhumansai/totum/blob/main/src/lib/bulk/diffusion.totum.py) replays both. In a theorem, `return there_is(y > x, witness=[(y, x + 1)])` exhibits a larger number for any `x`; a numerical claim can also be [refuted with an exact point](https://tinyhumansai.github.io/totum/specs/language/claims/#existential-claims-and-refutations).
-
-Totum checks reaction balance and derived laws. Programs can [search for laws](https://github.com/tinyhumansai/totum/blob/main/docs/prove.md#search-and-keep-every-guess). See [how to leave a proof step open](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sorry.md). Install `totum[sos]` to [find an exact sum of squares](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md#finding-a-sum-of-squares) with `show(x**4 + y**4 - x**2 * y**2 >= 0, sos=True)`. The [language limits](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language/limits.md) describe what a proof covers, and the [roadmap](https://github.com/tinyhumansai/totum/blob/main/ROADMAP.md) lists what is missing.
+Totum checks claims by exact computation or with guaranteed error bounds. A theorem can cover [every mass, distance, or speed](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), [split into cases at an `if`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cases.md), or [every motion from a box](https://github.com/tinyhumansai/totum/blob/main/docs/specs/orbits.md), and a [second checker](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md) can replay its proof. For example, `rank(matrix([unknown("x"), 1]))` is 1 for every `x`. See [ranks and kernels of formula matrices](https://github.com/tinyhumansai/totum/blob/main/docs/specs/vectors.md#rank-and-kernels-of-formula-matrices). The proof reader also replays recorded formula construction. For example, it checks the double-angle expansion in `show(sin(2 * x) == 2 * sin(x) * cos(x))` for an unknown `x`. The comparison `show(exact_log(2) > 69 / 100)` uses a [checked logarithm bound](https://tinyhumansai.github.io/totum/specs/exp-log/exact-log/). Another: `(r,) = root_in([x**3 - 2], [x], [(1, 2)]).coordinates` with `x = unknown("x")` lets a theorem prove `show(r**3 == 2)`. See [certified roots](https://github.com/tinyhumansai/totum/blob/main/docs/specs/roots.md). Use `linear_motion([[-2]], [1]).at(t, rates=[-2])` with an unknown `t` to put an [exact state formula](https://github.com/tinyhumansai/totum/blob/main/docs/specs/linear-motions.md) in a theorem. Use `@theorem(example=[x == 0], example_time=2)` on a `happens` theorem to [follow one exact start](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md#examples-of-motion) for two time units and check the goal at the endpoint. For example, `show(x > 3 / 2, using=[bounded], rates=rates, start=[x == 1])` proves a comparison at the endpoint certified by `bounded`. [Joining theorems](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case/joining.md#what-each-proof-contributes) has the full program. Use `partial(u, t)` for the derivative of a field in time and `partial(partial(u, x), x)` for its curvature in space. The written [Gaussian heat equation proof](https://github.com/tinyhumansai/totum/blob/main/src/lib/bulk/diffusion.totum.py) replays both. In a theorem, `return there_is(y > x, witness=[(y, x + 1)])` exhibits a larger number for any `x`; a numerical claim can also be [refuted with an exact point](https://tinyhumansai.github.io/totum/specs/language/claims/#existential-claims-and-refutations). Totum checks reaction balance and derived laws. Programs can [search for laws](https://github.com/tinyhumansai/totum/blob/main/docs/prove.md#search-and-keep-every-guess). See [how to leave a proof step open](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sorry.md). Install `totum[sos]` to [find an exact sum of squares](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md#finding-a-sum-of-squares) with `show(x**4 + y**4 - x**2 * y**2 >= 0, sos=True)`. The [language limits](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language/limits.md) describe what a proof covers, and the [roadmap](https://github.com/tinyhumansai/totum/blob/main/ROADMAP.md) lists what is missing.
 
 ## Use it with an agent
 
@@ -494,7 +496,6 @@ uv run totum examples                      # every program in a folder
 uv run totum examples/combustion.totum.py   # one program
 ```
 
-See the [language](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md), [value](https://github.com/tinyhumansai/totum/blob/main/docs/specs/values.md), and [command](https://github.com/tinyhumansai/totum/blob/main/docs/specs/command.md) references.
-Find full programs in [`examples/`](https://github.com/tinyhumansai/totum/blob/main/examples) and contribution steps in [CONTRIBUTING.md](https://github.com/tinyhumansai/totum/blob/main/CONTRIBUTING.md).
+See the [language](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md), [value](https://github.com/tinyhumansai/totum/blob/main/docs/specs/values.md), and [command](https://github.com/tinyhumansai/totum/blob/main/docs/specs/command.md) references. Find full programs in [`examples/`](https://github.com/tinyhumansai/totum/blob/main/examples) and contribution steps in [CONTRIBUTING.md](https://github.com/tinyhumansai/totum/blob/main/CONTRIBUTING.md).
 
 GPL-3.0-only. See [LICENSE](https://github.com/tinyhumansai/totum/blob/main/LICENSE).

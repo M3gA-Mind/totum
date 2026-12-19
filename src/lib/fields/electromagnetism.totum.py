@@ -98,9 +98,122 @@ def intensity(wave):
     return wave.electric * wave.magnetic / (2 * _mu)
 
 
+_stress, _electric_pull, _magnetic_pull, _diagonal_energy = (
+    unknown(name, "Pa") for name in ("stress", "electric_pull", "magnetic_pull", "diagonal_energy")
+)
+
+
+def _field_energy_range(stress, electric_pull, magnetic_pull, diagonal_energy):
+    """The diagonal energy term is nonnegative, or zero for an off-diagonal entry."""
+    return diagonal_energy >= 0
+
+
+def _stress_entry(electric_pull, magnetic_pull, diagonal_energy):
+    """Electric and magnetic tension minus the isotropic energy term."""
+    return electric_pull + magnetic_pull - diagonal_energy
+
+
+@law(
+    when=_field_energy_range,
+    over=(_stress, _electric_pull, _magnetic_pull, _diagonal_energy),
+    source="Jackson, Classical Electrodynamics, 3rd ed., §6.7",
+    agreement=True,
+)
+def maxwell_stress_component(stress, electric_pull, magnetic_pull, diagonal_energy):
+    """One vacuum Maxwell stress entry is ε₀ Eᵢ Eⱼ + Bᵢ Bⱼ/μ₀ - δᵢⱼ u.
+
+    Supply the two signed tension products and the field energy density for a
+    diagonal entry, or zero there for an off-diagonal entry. The divergence of
+    this stress gives the force density plus the change of field momentum.
+    Certification of that local balance from Maxwell's equations waits on #321
+    for linking differentiated field products in a named law.
+    """
+    return stress, _stress_entry(electric_pull, magnetic_pull, diagonal_energy)
+
+
+def maxwell_stress(electric, magnetic):
+    """Return the three-by-three vacuum Maxwell stress in pascals in Cartesian coordinates."""
+    for field, unit in ((electric, "V/m"), (magnetic, "T")):
+        if (
+            not isinstance(field, (list, tuple))
+            or len(field) != 3
+            or any(
+                not isinstance(x, Quantity) or x.dimension != quantity(f"1 {unit}").dimension
+                for x in field
+            )
+        ):
+            raise ChemError(f"the field needs three components in {unit}")
+    energy = sum(energy_density(e, b) for e, b in zip(electric, magnetic, strict=True))
+    return tuple(
+        tuple(
+            _stress_entry(
+                _eps * electric[i] * electric[j],
+                magnetic[i] * magnetic[j] / _mu,
+                energy if i == j else 0 * energy,
+            )
+            for j in range(3)
+        )
+        for i in range(3)
+    )
+
+
+_pressure, _flux = unknown("pressure", "Pa"), unknown("intensity", "W/m^2")
+
+
+def _nonnegative_intensity(pressure, intensity_):
+    """The intensity of the incident wave is nonnegative."""
+    return intensity_ >= 0
+
+
 def light_pressure(intensity_):
     """The push per area of light on a surface that absorbs it. A mirror feels twice this."""
     return intensity_ / _c
+
+
+def _nonnegative_wave_energy(intensity_, energy):
+    """The cycle-averaged energy density is nonnegative."""
+    return energy >= 0
+
+
+@law(
+    when=_nonnegative_wave_energy,
+    over=(_flux, _diagonal_energy),
+    source="Jackson, Classical Electrodynamics, 3rd ed., §7.1",
+    agreement=True,
+)
+def plane_wave_energy_flux(intensity_, energy):
+    """A vacuum plane wave carries its cycle-averaged field energy at c."""
+    return intensity_, _c * energy
+
+
+def _radiation_context(pressure, intensity_, energy):
+    """The vacuum wave has nonnegative energy density."""
+    return energy >= 0
+
+
+@law(
+    when=_nonnegative_intensity,
+    over=(_pressure, _flux),
+    context=(_diagonal_energy,),
+    assuming=_radiation_context,
+    from_=[
+        (maxwell_stress_component, (-_pressure, 0, 0, _diagonal_energy)),
+        (plane_wave_energy_flux, (_flux, _diagonal_energy)),
+    ],
+    example=[
+        _pressure == quantity("1 Pa"),
+        _flux == _c * quantity("1 Pa"),
+        _diagonal_energy == quantity("1 Pa"),
+    ],
+    agreement=True,
+)
+def radiation_pressure(pressure, intensity_):
+    """A normally incident plane wave in vacuum pushes a perfect absorber with pressure I/c.
+
+    Both fields are transverse, so the negative normal stress is the cycle-averaged
+    energy density. A perfect mirror gets twice this pressure from the returned wave.
+    """
+    return pressure, light_pressure(intensity_)
 
 
 # Green light, 500 nm long, with an electric field that peaks at 100 V/m.
@@ -192,4 +305,23 @@ def a_filling_capacitor_acts_like_a_current():
     # a growing flux.
     return ampere_maxwell_law(around, current, quantity("0 V m/s")) and ampere_maxwell_law(
         around, none, current / _eps
+    )
+
+
+@theorem
+def normal_wave_stress_gives_the_pressure_on_an_absorber():
+    """A transverse wave has negative normal stress and positive absorber pressure."""
+    electric, magnetic = _wave.electric, _wave.magnetic
+    zero_e, zero_b, zero = 0 * electric, 0 * magnetic, quantity("0 Pa")
+    stress = maxwell_stress((electric, zero_e, zero_e), (zero_b, magnetic, zero_b))
+    energy = energy_density(electric, magnetic)
+    intensity_ = intensity(_wave)
+    pressure = -stress[2][2] / 2
+    return (
+        maxwell_stress_component(stress[2][2], zero, zero, energy)
+        and not maxwell_stress_component.applies(stress[2][2], zero, zero, -energy)
+        and plane_wave_energy_flux(intensity_, energy / 2)
+        and not plane_wave_energy_flux.applies(intensity_, -energy)
+        and radiation_pressure(pressure, intensity_)
+        and not radiation_pressure.applies(pressure, -intensity_)
     )
