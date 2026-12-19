@@ -2515,6 +2515,11 @@ def _write_finite_states(_book: Book, _table: _Table, shown: Shown) -> dict[str,
     return {"graph": graph, "finite_claim": claim}
 
 
+def _write_production(_book: Book, _table: _Table, shown: Shown) -> dict[str, Any]:
+    assert shown.production is not None
+    return {"production": shown.production}
+
+
 def _write_linear_program(_book: Book, _table: _Table, shown: Shown) -> dict[str, Any]:
     """Write the LP and its rational witness."""
     assert shown.linear_program is not None
@@ -2524,6 +2529,7 @@ def _write_linear_program(_book: Book, _table: _Table, shown: Shown) -> dict[str
 _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "finite_states": _write_finite_states,
     "linear_program": _write_linear_program,
+    "network_production": _write_production,
     "numbers": _write_numbers,
     "there_is": _write_point,
     "there_is_by": _write_witness_terms,

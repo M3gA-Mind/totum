@@ -109,6 +109,8 @@ These names are available to every program:
 `check_instability_certificate`, `check_partial_derivative_certificate`, `check_rank_certificate`, `check_routh_hurwitz_certificate`, `check_stability_certificate`,
 `check_state_certificate`.
 `celsius`, `decibels`, `fit`, `network`, `ph`, `read_csv_table`, `source`.
+`cannot_make` and `weakly_producible` give checked production claims for
+[reaction networks](networks.md#production-at-steady-state).
 
 ### Types and errors
 

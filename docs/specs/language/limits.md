@@ -193,6 +193,11 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
   optionally per mass. They constrain individual boundary columns. They give neither reaction
   rates nor the fluxes that can occur together at steady state.
 
+- [Steady-state production proofs](../networks.md#production-at-steady-state) speak about the
+  given matrix and limits. Ordinary reactions in `cannot_make` run forward. Use
+  `weakly_producible` for the reversible, bound-free question. The exact search is for small
+  networks and gives no performance guarantee at genome scale.
+
 - A molecular drawing has no coordinate data, so it cannot report a molecule's distances or angles. Exact Euclidean
   points, squared distances, and cosines are available separately in [geometry](../geometry.md). A drawing cannot
   show a bond shared by three atoms, as in diborane, or handedness other than at an atom with four neighbours or

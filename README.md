@@ -124,6 +124,17 @@ assert drinking_alcohol == read_smiles("OCC")
 `network([({"A": 1}, {"B": 1})])` gives the exact stoichiometry, conserved pools, and mass-action rates of a [formal reaction network](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md).
 A network can also declare what crosses its boundary. For example, `exchange("feed", taken_up=quantity("2 mmol/s"))` caps uptake at 2 mmol/s. A named [medium](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md#a-network-with-a-boundary) groups these bounds.
 
+For a formal network that turns feed into product, the [production proof](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md#production-at-steady-state) can rule out production in an empty medium.
+
+```python totum
+model = network([({"feed": 1}, {"product": 1})])
+
+
+@theorem
+def no_product_without_feed():
+    return cannot_make(model, medium("empty", []), "product")
+```
+
 ### Numbers with units
 
 Units follow every step. Adding joules to kelvin is an error. Division is exact for whole numbers, so `1 / 10` is one tenth. Use `//` to count whole things.

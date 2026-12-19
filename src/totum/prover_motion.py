@@ -62,6 +62,8 @@ class Shown:
     """For a finite-state theorem, the graph and proposition checked on it."""
     linear_program: dict[str, object] | None = field(default=None, kw_only=True)
     """An independently checked primal/dual or Farkas witness."""
+    production: dict[str, Any] | None = field(default=None, kw_only=True)
+    """An independently checked network production witness."""
     matrix_rank: MatrixRank | None = field(default=None, kw_only=True)
     always: tuple[Claim, ...] = ()
     rates: Mapping[int, Unknown] | None = None

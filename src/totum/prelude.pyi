@@ -192,6 +192,7 @@ from totum import bromine as bromine
 from totum import butane as butane
 from totum import by_parts as by_parts
 from totum import caffeine as caffeine
+from totum import cannot_make as cannot_make
 from totum import carbon_dioxide as carbon_dioxide
 from totum import carbon_monoxide as carbon_monoxide
 from totum import carbonic_acid as carbonic_acid
@@ -385,6 +386,7 @@ from totum import urea as urea
 from totum import use as use
 from totum import vector as vector
 from totum import water as water
+from totum import weakly_producible as weakly_producible
 from totum import whole_turn as whole_turn
 from totum import world as world
 from totum import write_smiles as write_smiles

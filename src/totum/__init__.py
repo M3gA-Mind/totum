@@ -46,6 +46,7 @@ from totum.language import (
     amount,
     balance,
     balanced,
+    cannot_make,
     charge,
     conserved,
     count,
@@ -70,6 +71,7 @@ from totum.language import (
     stated,
     theorem,
     thing,
+    weakly_producible,
 )
 from totum.library import use
 from totum.linear_motions import (
@@ -253,6 +255,7 @@ __all__ = [
     "balanced",
     "bond",
     "by_parts",
+    "cannot_make",
     "celsius",
     "change",
     "char_poly",
@@ -412,6 +415,7 @@ __all__ = [
     "unstable_at",
     "use",
     "vector",
+    "weakly_producible",
     "whole_turn",
     "world",
     "write_smiles",
