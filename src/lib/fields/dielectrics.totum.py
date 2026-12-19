@@ -242,9 +242,10 @@ def _ac_range(omega_tau, plasma_tau, real, imaginary):
     return omega_tau > 0, plasma_tau > 0
 
 
+_drude_oscillator = (-(_x**2), _x, _y**2, _real, _imaginary)
 _drude_premises = [
-    (item, (-(_x**2), _x, _y**2, _real, _imaginary))
-    for item in (lorentz_in_phase, lorentz_in_quadrature)
+    (lorentz_in_phase, _drude_oscillator),
+    (lorentz_in_quadrature, _drude_oscillator),
 ]
 _drude_case = [_x == 1, _y == 2, _real == -2, _imaginary == 2]
 
@@ -285,9 +286,10 @@ def _debye_range(omega_tau, strength, real, imaginary):
     return omega_tau >= 0, strength >= 0
 
 
+_debye_oscillator = (1, _b, _strength, _real, _imaginary)
 _debye_premises = [
-    (item, (1, _b, _strength, _real, _imaginary))
-    for item in (lorentz_in_phase, lorentz_in_quadrature)
+    (lorentz_in_phase, _debye_oscillator),
+    (lorentz_in_quadrature, _debye_oscillator),
 ]
 _debye_case = [_b == 1, _strength == 2, _real == 1, _imaginary == 1]
 

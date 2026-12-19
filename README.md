@@ -4,14 +4,18 @@
 
 In Totum you write down something you believe about the world, and the computer checks it. You can
 say that a reaction balances, that a satellite at 9 km/s stays in orbit, that liquid oxygen sticks
-to a magnet, or that changing one letter of a gene changes the protein. If a claim is false, the checker names the line and says what is wrong.
+to a magnet, or that changing one letter of a gene changes the protein. If a claim is false, the
+checker names the line and says what is wrong.
 
-The laws of nature come with it, written in the language itself: over 180 programs, from quarks to the expansion of the universe. Your own programs can build on any of them.
+The laws of nature come with it, written in the language itself: over 180 programs, from quarks to
+the expansion of the universe. Your own programs can build on any of them.
 
-For a mathematical tumour model, `use("tumour_populations")` checks claims about the populations under stated assumptions. See the
+For a mathematical tumour model, `use("tumour_populations")` checks claims about
+the populations under stated assumptions. See the
 [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
 
-Totum is written inside Python, so a little Python is enough to read it. Programs are files whose names end in `.totum.py`.
+Totum is written inside Python, so a little Python is enough to read it. Programs are files whose
+names end in `.totum.py`.
 
 Euclidean points use exact coordinates too: the squared distance from `(0, 0)` to `(3, 4)` is exactly `25`.
 
@@ -126,8 +130,7 @@ Checking a program runs it as Python, so only check programs you trust.
 
 ### Molecules with bonds
 
-A formula is enough to balance a reaction or weigh something. But drinking alcohol and an old
-anaesthetic have the same formula, and only their bonds tell them apart. Draw bonds with `-`:
+A formula is enough to balance a reaction or weigh something. But drinking alcohol and an old anaesthetic have the same formula, and only their bonds tell them apart. Draw bonds with `-`:
 
 ```python totum
 # Brackets hang atoms from another atom, so `C(H * 3)` is a carbon with three hydrogens.
@@ -168,8 +171,7 @@ Measured numbers carry their error with them. If the error is too large to decid
 
 ## The laws of nature
 
-They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib)
-describes the world in the language itself. There is a folder each for particles, quantum
+They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib) describes the world in the language itself. There is a folder each for particles, quantum
 mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk,
 fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
 
@@ -190,8 +192,7 @@ assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
 ```
 
-Most laws only hold within a range. Where the range can be computed, using a law outside it is an
-error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
+Most laws only hold within a range. Where the range can be computed, using a law outside it is an error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
 lists every program, where its laws stop holding, which theory takes over there, and what is still missing.
 
 Some programs check Maxwell's equations or work out the exact curvature of spacetime around a black hole.
@@ -217,8 +218,7 @@ year = orbits.two_body_period(*stars)
 assert orbits.two_body_period.gap(*stars) < exact("0.0001")
 ```
 
-A single motion from an exact start can be shown to exist, to be the only one, and to stay in boxes
-for a whole time. `encloses` follows it in steps, and the checker works every box out again.
+A single motion from an exact start can be shown to exist, to be the only one, and to stay in boxes for a whole time. `encloses` follows it in steps, and the checker works every box out again.
 
 ```python totum
 # Where a weight on a spring is, and how fast it moves.
@@ -276,7 +276,8 @@ The [logistic growth example](https://tinyhumansai.github.io/totum/play/?program
 ### Molecules from nothing but nuclei and electrons
 
 The library can solve atoms and small molecules from quantum mechanics. You give it the nuclei, how
-far apart they are, and how many electrons are unpaired. Here it finds out why liquid oxygen sticks to a magnet:
+far apart they are, and how many electrons are unpaired. Here it finds out why liquid oxygen sticks
+to a magnet:
 
 ```python totum
 orbitals = use("molecular_orbitals")
@@ -291,7 +292,8 @@ all_paired = orbitals.in_pairs(O, O, distance)
 assert magnetic.energy < all_paired.energy
 ```
 
-Electrons also dodge each other, and that helps to hold molecules together. In nitrogen, taking it into account makes the bond more than three times stronger:
+Electrons also dodge each other, and that helps to hold molecules together. In nitrogen, taking it
+into account makes the bond more than three times stronger:
 
 ```python totum
 orbitals = use("molecular_orbitals")
@@ -306,11 +308,13 @@ assert apart - dodging.energy > 3 * (apart - nitrogen.energy)
 ```
 
 Benzene has 24 million billion ways to arrange its electrons, but `coupled_clusters` only needs each
-separate event. [`benzene`](https://github.com/tinyhumansai/totum/blob/main/examples/benzene.totum.py) finds how much stronger benzene is than its bonds, and
+separate event. [`benzene`](https://github.com/tinyhumansai/totum/blob/main/examples/benzene.totum.py)
+finds how much stronger benzene is than its bonds, and
 [`carbon_monoxide_and_steam`](https://github.com/tinyhumansai/totum/blob/main/examples/carbon_monoxide_and_steam.totum.py)
 works out a heat of reaction where bond energies fail (five such heats were 4 to 14 kJ/mol off).
 [`bond_strengths`](https://github.com/tinyhumansai/totum/blob/main/examples/bond_strengths.totum.py)
-compares three density functionals: nitrogen comes out at 994 kJ/mol, where 958 is measured, and the library refuses them for bonds that are pulled apart.
+compares three density functionals: nitrogen comes out at 994 kJ/mol, where 958 is measured, and the
+library refuses them for bonds that are pulled apart.
 
 Two molecules that share no bond still pull on each other, because their electrons sway together. For two
 hydrogen atoms far apart, at a distance R, the pull is C / R^6. The Schrodinger equation alone puts C
@@ -344,8 +348,7 @@ orbitals, the swings of [water](https://github.com/tinyhumansai/totum/blob/main/
 
 ### Qubits
 
-The usual gates are kept exactly, so a chance of 1 means never anything else. A ball is in
-one of four boxes. Opening them one by one can take three looks, but a quantum computer needs only one
+The usual gates are kept exactly, so a chance of 1 means never anything else. A ball is in one of four boxes. Opening them one by one can take three looks, but a quantum computer needs only one
 ([Grover's search](https://github.com/tinyhumansai/totum/blob/main/src/lib/information/quantum_algorithms.totum.py)):
 
 ```python totum
@@ -385,10 +388,8 @@ and [the forces](https://github.com/tinyhumansai/totum/blob/main/docs/research/i
 
 ### Stars, planets, and black holes
 
-The same laws reach the sky. A white dwarf, the rest of a star like the Sun, is held up only by
-electrons that refuse to share a state, and comes out about as large as the Earth. Light that comes
-too close to a black hole is caught, which gives the shadow in the pictures of 2019 and 2022. A star
-like the Sun gets 94% of the real power, once one number is set to give it the right size:
+The same laws reach the sky. A white dwarf, the rest of a star like the Sun, is held up only by electrons that refuse to share a state, and comes out about as large as the Earth. Light that comes
+too close to a black hole is caught, which gives the shadow in the pictures of 2019 and 2022. A star like the Sun gets 94% of the real power, once one number is set to give it the right size:
 
 ```python totum
 dead_stars, paths, stars = use("compact_stars"), use("black_hole_paths"), use("ageing_stars")
@@ -415,8 +416,7 @@ leave the young universe with the helium that is seen, and three times too much 
 
 [`examples/experiments/`](https://github.com/tinyhumansai/totum/blob/main/examples/experiments)
 repeats experiments that changed physics and chemistry, such as the eclipse that made Einstein
-famous, the first chain reaction, and the first teleportation. Each compares the library with a
-published measurement or a step-by-step simulation, and says where they disagree.
+famous, the first chain reaction, and the first teleportation. Each compares the library with a published measurement or a step-by-step simulation, and says where they disagree.
 
 In the [double slit](https://github.com/tinyhumansai/totum/blob/main/examples/experiments/double_slit.totum.py),
 electrons are fired one at a time at a wall with two slits. This is the heart of it:
