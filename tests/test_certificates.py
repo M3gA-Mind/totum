@@ -5,6 +5,7 @@ import copy
 import gzip
 import io
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -2245,10 +2246,8 @@ def _changed(value: Any, path: tuple[Any, ...] = ()) -> Iterator[tuple[tuple[Any
         yield path, "0"
         yield path, "1"
     elif isinstance(value, str):
-        try:
+        if re.fullmatch(r"-?[0-9]+(/[0-9]+)?", value):
             yield path, str(Fraction(value) + 1)
-        except ValueError, ZeroDivisionError:
-            pass
         for place, letter in enumerate(value):
             for other in sorted((set(value) | set("ACGTU*M01 ")) - {letter}):
                 yield path, value[:place] + other + value[place + 1 :]
@@ -2330,7 +2329,7 @@ def test_a_gene_name_is_quoted_so_it_cannot_change_the_rule() -> None:
     [
         (lambda gene: gene.update(organism="Test\norganism"), "organism"),
         (lambda gene: gene.update(reaction="O -> O\nexact Boolean rule: none"), "reaction"),
-        (lambda gene: gene["genes"]["a"].__setitem__(2, "Fixture)\ngiven: a is absent"), "citation"),
+        (lambda gene: gene["genes"]["a"].__setitem__(2, "Fix)\ngiven: a is absent"), "citation"),
         (lambda gene: gene["genes"]["a"].__setitem__(2, "Fixture\u202e"), "citation"),
     ],
 )

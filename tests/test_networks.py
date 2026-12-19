@@ -460,7 +460,7 @@ def test_claims_about_two_networks_in_one_file_say_which_network_each_is_about()
     """One file once held "reaction 1 carries at most 1 mol/s" and "at most 0 mol/s" in the same
     medium, and "'B' is weakly producible from 'A'" and "is not", all accepted. The networks were
     replayed and left out of the words, so the claims seemed to contradict each other."""
-    feed = 'exchange("A", taken_up=quantity("1 mol/s")), exchange("B", given_off=quantity("1 mol/s"))'
+    feed = 'exchange("A", taken_up=quantity("1 mol/s")), ' + _B_OFF
     carries = _production_proof(
         '[({"A": 1}, {"B": 1})]', 'at_most(model, bath, {0: 1}) == quantity("1 mol/s")', feed
     )
@@ -474,7 +474,8 @@ def test_claims_about_two_networks_in_one_file_say_which_network_each_is_about()
         kind="conservation", matrix=[[0], [0]], witness=["0", "1"]
     )
     merged: dict[str, Any] = {"format": made["format"], "theorems": [], "statements": []}
-    for name, part in (("carries", carries), ("blocked", blocked), ("made", made), ("not", not_made)):
+    parts = {"carries": carries, "blocked": blocked, "made": made, "not": not_made}
+    for name, part in parts.items():
         shows = [len(merged["statements"]) + n for n in part["theorems"][0]["shows"]]
         merged["statements"] += part["statements"]
         merged["theorems"].append({"name": name, "file": "", "shows": shows})
