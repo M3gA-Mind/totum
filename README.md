@@ -91,10 +91,8 @@ uv tool install totum   # the `totum` command, on its own
 pip install totum       # or into a Python 3.14 or later environment
 ```
 
-It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename
-`x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line.
-
-Give it a file or a folder:
+Totum has no runtime dependencies. To move a Chemlean program, rename `x.chem.py` to `x.totum.py`
+and delete its `from chemlean import *` line. Give Totum a file or a folder.
 
 ```sh
 totum burn.totum.py
@@ -482,8 +480,7 @@ Both slits open, 3000 electrons
 
 Totum checks claims by exact computation or with guaranteed error bounds. A reading such as
 `measured("9.1093837139(28)e-31 kg", "nist-codata-2022")` keeps its citation through arithmetic.
-Run `totum --evidence` with a program to see which sources each theorem uses.
-A theorem can cover [every mass, distance, or speed](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), [split into cases at an `if`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cases.md), or [every motion from a box](https://github.com/tinyhumansai/totum/blob/main/docs/specs/orbits.md), and a [second checker](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md) can replay its proof. For example, `rank(matrix([unknown("x"), 1]))` is 1 for every `x`. See [ranks and kernels of formula matrices](https://github.com/tinyhumansai/totum/blob/main/docs/specs/vectors.md#rank-and-kernels-of-formula-matrices).
+Run `totum --evidence` to see each theorem’s sources. A theorem can cover [every mass, distance, or speed](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), [split into cases at an `if`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cases.md), or [every motion from a box](https://github.com/tinyhumansai/totum/blob/main/docs/specs/orbits.md), and a [second checker](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md) can replay its proof. For example, `rank(matrix([unknown("x"), 1]))` is 1 for every `x`. See [ranks and kernels of formula matrices](https://github.com/tinyhumansai/totum/blob/main/docs/specs/vectors.md#rank-and-kernels-of-formula-matrices).
 Use `linear_motion([[-2]], [1]).at(t, rates=[-2])` with an unknown `t` to put an [exact state formula](https://github.com/tinyhumansai/totum/blob/main/docs/specs/linear-motions.md) in a theorem. Use `@theorem(example=[x == 0], example_time=2)` on a `happens` theorem to [follow one exact start](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md#examples-of-motion) for two time units and check the goal at the endpoint.
 In a theorem, `return there_is(y > x, witness=[(y, x + 1)])` exhibits a larger number for any `x`; a numerical claim can also be [refuted with an exact point](https://tinyhumansai.github.io/totum/specs/language/claims/#existential-claims-and-refutations).
 Totum checks reaction balance and derived laws. Programs can [search for laws](https://github.com/tinyhumansai/totum/blob/main/docs/prove.md#search-and-keep-every-guess). See [how to leave a proof step open](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sorry.md). Install `totum[sos]` to [find an exact sum of squares](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md#finding-a-sum-of-squares) with `show(x**4 + y**4 - x**2 * y**2 >= 0, sos=True)`. The [language limits](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language/limits.md) describe what a proof covers, and the [roadmap](https://github.com/tinyhumansai/totum/blob/main/ROADMAP.md) lists what is missing.

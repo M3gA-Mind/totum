@@ -177,7 +177,7 @@ export function Outcome({
                 )}
                 {contexts && contexts.length > 0 && (
                   <span className="opacity-70">
-                    , measured at {contexts.join(", ")}
+                    , conditions ({contexts.join(", ")})
                   </span>
                 )}
               </div>

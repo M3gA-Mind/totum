@@ -4,15 +4,12 @@ description: A fifteen minute tour of Totum, from balancing a reaction to units,
 
 # Learn Totum
 
-This fifteen-minute tour needs only a little Python and the fact that water is H2O. You can edit and
-check each program in your browser. A test runs them all as written.
-For editor completion, import the names you use, for example `from totum.prelude import mass, water`.
-Follow the [Ruff and mypy setup](specs/command.md#let-your-editor-know-the-names) to check your files.
+Edit and check each program in your browser. The tour needs a little Python and the fact that water is H2O.
+For editor completion and local checks, follow the [editor setup](specs/command.md#let-your-editor-know-the-names).
 
 ## Balance a reaction
 
-A reaction moves atoms around. It never makes or destroys them, so both sides must have the same
-atoms. This one does not balance. Check it, read what is off, and fix the numbers:
+A reaction moves atoms around, so both sides must have the same atoms. Check this one and fix the numbers.
 
 ```python totum fails
 burn = reaction(methane + oxygen >> carbon_dioxide + water)
@@ -24,11 +21,8 @@ def burn_methane():
     print(burn)
 ```
 
-Methane needs two molecules of oxygen, and gives two of water. Write `2 * oxygen` and `2 * water`,
-and the error goes away.
-
-`methane` and `water` are ready to use, like other common molecules. `@main` marks where the
-program starts. It runs last, and only if everything else holds.
+Write `2 * oxygen` and `2 * water`. Common molecules such as these are ready to use.
+`@main` runs after all the claims pass.
 
 ## Let it find the numbers
 
@@ -48,8 +42,7 @@ gives a formula, and `molecule` makes a substance of it.
 
 ## Claim something
 
-An `assert` is a claim on one line. A theorem is a claim with a name, and can take several steps.
-The checker reports every claim that is false:
+An `assert` is a one-line claim. A theorem names a claim and can take several steps.
 
 ```python totum fails
 assert mass(water) == exact("18.015")
@@ -260,14 +253,11 @@ def weigh_an_electron():
     print(energy.show("keV"))
 ```
 
-The result says that this theorem rests on a measurement. If the measurement is wrong, so may the
-theorem be.
+Run `totum --evidence` to see the citation. The theorem depends on the reported measurement bound.
 
 ## Repeat a measurement
 
-A bound is the worst case, so repeating a measurement does not shrink it. What chance does is
-another question, and `errors` answers it. Some errors differ each time and average out. Others, such
-as a ruler that is too short, are the same every time:
+Repeating a measurement can reduce its random spread. A short ruler adds the same error each time.
 
 ```python totum
 errors = use("errors")
@@ -503,10 +493,7 @@ Try `100 km/s`, which is slow enough. For the fast ball, use `relativity`, the d
 
 ## Where next
 
-- Go on to [Prove things](prove.md): let a program search for claims, leave a step of a proof open,
-  and prove a claim for every number at once.
-- Read [the language reference](specs/language.md). It is one page, and beside it are
-  [the values](specs/values.md) that its words give back, and [the command](specs/command.md).
-- Open an experiment, such as the
-  [double slit](../examples/experiments/double_slit.totum.py), and change it.
+- [Prove things](prove.md) covers claim search, open proof steps and proofs for every number.
+- Read the [language](specs/language.md), [values](specs/values.md) and [command](specs/command.md) references.
+- Try editing the [double slit experiment](../examples/experiments/double_slit.totum.py).
 - Ask on [Discord](https://discord.tinyhumans.ai/) when something is unclear.
