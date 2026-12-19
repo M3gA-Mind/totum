@@ -6,6 +6,8 @@ description: How far each formula and law in the library can be trusted, and how
 
 The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail. For the hypotheses of the exact Gaussian and two-species Fourier-mode theorems, see [Matter in bulk](world.md#matter-in-bulk).
 
+See [Ranges in cosmology](ranges/cosmology.md) for expansion, inflation, and the oldest light.
+
 ## Shortcuts that were compared
 
 Each reduction was compared with the raw physics it replaces and differed by at most the share under "Within". The library checks these comparisons again each time it runs. The raw physics may not call the formula it checks, even through another function.
@@ -172,7 +174,7 @@ ones to add are those whose raw physics is already in the library. The trial inp
 
 ## Ranges that are checked
 
-These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also the ranges for [phase transitions](ranges/phase-transitions.md), [rates in chemistry](ranges/chemical-rates.md), and [cosmology](ranges/cosmology.md).
+These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also the ranges for [phase transitions](ranges/phase-transitions.md) and [rates in chemistry](ranges/chemical-rates.md).
 
 | Law | Program | Holds when |
 | --- | --- | --- |
