@@ -42,7 +42,7 @@ src/totum/
 ├── amplitudes.py   # complex quantum amplitudes
 ├── turns.py        # exact amplitudes, made of turns around a circle
 ├── functions.py    # roots, exponentials, logarithms, and waves
-├── prover.py       # unknown numbers, and proofs of what holds for every one of them
+├── prover.py       # unknowns, partial derivatives, and proofs for every case
 ├── prover_proofs.py # records of how a proof was found, used by the prover
 ├── prover_events.py # events that interrupt a motion
 ├── prover_iterations.py # proof from claims for each natural number and one large enough
@@ -52,7 +52,7 @@ src/totum/
 ├── monotone.py     # bigger term by term: shows the parts of a claim, and gives them to its proof
 ├── witness.py      # writes proofs down, step by step
 ├── certificates.py # checks written proofs, and shares no code with what found them
-├── box_roots.py    # brackets a unique root of a rational polynomial system
+├── box_roots.py    # certifies and names the unique root of a rational polynomial system
 ├── vectors.py     # exact vectors and matrices, with checked rank and kernel witnesses
 ├── geometry.py    # Euclidean coordinates and checked planar and spatial lattice rotations
 ├── linear_motions.py # checked symbolic matrix exponentials, Taylor bounds, and linear states
@@ -60,7 +60,7 @@ src/totum/
 ├── markov.py      # exact transition probabilities and rates on finite states
 ├── stability.py   # checks a quadratic Lyapunov witness at an exact equilibrium
 ├── states.py      # explicit Boolean transition graphs and checked graph claims
-├── sums.py        # checks closed forms for prefixes of indexed sums and products
+├── sums.py        # checks identities and closed forms for indexed sums and products
 ├── joins.py        # puts theorems about one motion together, and says when it goes round
 ├── methods.py      # shows that one method tells how a motion ends, for every exact start
 ├── discovery.py    # looks for what a motion never changes, and for why something lasts

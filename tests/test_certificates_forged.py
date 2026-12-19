@@ -119,6 +119,15 @@ _STATEMENT_CASES = [
         "a proof assumes what it may not",
     ),
     (
+        "partials",
+        "@theorem\ndef it():\n"
+        "    x, y = unknown('x'), unknown('y')\n"
+        "    return show(partial(x*y, x) == y)\n",
+        "residuals",
+        [],
+        "needs a residual with partial derivatives",
+    ),
+    (
         "each_n",
         "from totum import *\nG, c = unknown('G'), unknown('c')\nN = unknown('2^n', above=0)\n"
         "@theorem\ndef it():\n"
@@ -333,6 +342,12 @@ def it():
         return show(inner <= outer)
 """
 
+_BOX_ROOT = """\
+x, y = unknown("x"), unknown("y")
+box = root_in([x * y - 2, x - 1], [y, x], [(19/10, 21/10), (9/10, 11/10)])
+r, s = box.coordinates
+"""
+
 # Source, path to the operand (empty removes the step), forged value, and replay error.
 _WRITER_STEPS: dict[str, tuple[str, tuple[int, ...], Any, str]] = {
     "given": (
@@ -465,11 +480,65 @@ _WRITER_STEPS: dict[str, tuple[str, tuple[int, ...], Any, str]] = {
         0,
         "only for an atom of the kind exp",
     ),
+    "exp_strict": (
+        _theorem_source(_XY, "show(exp(x) > 1 + x)", "y > 0, x > 0"),
+        (2,),
+        0,
+        "the power is not shown to differ from zero",
+    ),
+    "exp_quadratic": (
+        _theorem_source(_XY, "show(exp(x) >= 1 + x + x**2 / 2)", "y >= 0, x >= 0"),
+        (2,),
+        0,
+        "the power is not shown to be nonnegative",
+    ),
+    "exp_midpoint": (
+        _theorem_source(_XY, "show((exp(x) + exp(y)) / 2 >= exp((x + y) / 2))"),
+        (1,),
+        2,
+        "the third power is not the midpoint",
+    ),
+    "log_enclosure": (
+        _theorem_source("", "show(exact_log(2) > 69 / 100)"),
+        (3,),
+        "7/10",
+        "the series does not verify this log endpoint",
+    ),
+    "pi_positive": (
+        _theorem_source(_X, "show(pi_angle + x > 0)", "x >= 0"),
+        (1,),
+        0,
+        "only for an atom of the kind pi",
+    ),
+    "gamma_positive": (
+        _theorem_source(_X, "show(gamma(x) > 0)", "x > 0"),
+        (1,),
+        0,
+        "only for an atom of the kind gamma",
+    ),
+    "gamma_prime_sign": (
+        _theorem_source(_X, "show(change(gamma(x), [(x, 1)]) > 0)", "x >= 2"),
+        (3,),
+        False,
+        "wrong gamma argument range",
+    ),
     "log_bound": (
         _theorem_source(_X, "show(log(x) <= x - 1)", "x > 0"),
         (1,),
         0,
         "only for an atom of the kind log",
+    ),
+    "box_bound": (
+        _BOX_ROOT + "@theorem\ndef it():\n    return show(s < 11/10)\n",
+        (2,),
+        "upper",
+        "expected a box coordinate and a side",
+    ),
+    "box_equation": (
+        _BOX_ROOT + "@theorem\ndef it():\n    return show(r * s == 2)\n",
+        (2,),
+        5,
+        "no such box equation",
     ),
 }
 

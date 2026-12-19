@@ -89,7 +89,7 @@ stands for that formula in the proof.
 With `example_time=2`, the checker follows the motion for two time units and checks the endpoint goal.
 
 ```python totum
-x = unknown("x")
+x = unknown("x", role="state", description="position of the moving point")
 
 
 @theorem(example=[x == 0], example_time=2)
@@ -98,7 +98,7 @@ def passes_one():
 ```
 
 A `settles` example checks the bound and direction of change. See [motion examples](specs/language.md#examples-of-motion).
-Give unknowns a `role` and `description` to explain them in `--evidence`.
+Give unknowns a `role` and `description` for `--evidence`. For a library example, find `aggregate_moments_give_exact_normal_equations` in `totum --llms`. A formula can also use [the exact log of a number](specs/exp-log/exact-log.md) and compare it with a fraction.
 
 ## Reuse a motion and derive its equilibrium
 
@@ -491,10 +491,9 @@ Try `100 km/s`, which is slow enough. For the fast ball, use `relativity`, the d
 
 ## Where next
 
-- Go on to [Prove things](prove.md): let a program search for claims, leave a step of a proof open,
-  and prove a claim for every number at once.
-- Read [the language reference](specs/language.md). It is one page, and beside it are
-  [the values](specs/values.md) that its words give back, and [the command](specs/command.md).
+- [Prove things](prove.md) shows how to prove a claim for every number, search for claims, and leave steps open.
+- [Join theorems](specs/every-case/joining.md) to use the result of one proof in another.
+- Read the [language reference](specs/language.md), [values](specs/values.md), and [command reference](specs/command.md).
 - Open an experiment, such as the
   [double slit](../examples/experiments/double_slit.totum.py), and change it.
 - Ask on [Discord](https://discord.tinyhumans.ai/) when something is unclear.

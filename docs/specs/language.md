@@ -6,8 +6,8 @@ description: The language reference. How a program is written and run, with a ma
 
 Totum programs are Python files that check science. This page says how a program is written and started. The
 other pages, listed at the end, cover chemistry, numbers, claims, laws, and the limits.
-The [vocabulary](language/vocabulary.md) includes numeric `atan`, bounded-domain `erf` and `gamma`, and real
-`tan`, `sinh`, `cosh`, and `tanh` formulas made from the checked sine, cosine, and exponential operations.
+The [real functions](language/functions.md) include `atan`, `erf`, `gamma`, `tan`, `sinh`, `cosh`,
+and `tanh`, with numeric bounds and derivative rules for formulas.
 
 [Integrals](integrals.md) can change variables by a polynomial map, or extend to positive infinity
 when the antiderivative has a checked exponential tail.
@@ -111,6 +111,25 @@ establish a comparison from its boxes, it refuses the example. For a theorem usi
 or `reaches` directly, the already verified path supplies the check and the example must meet
 its exact start or starting box. Other motion goals have no bounded example check.
 
+## Partial derivatives
+
+Give each coordinate its own real `unknown`, then build a formula from them. `partial(f, x)`
+differentiates `f` in `x`, holding the other unknowns fixed. The result is a formula with the
+unit of `f` divided by the unit of `x`. To take another derivative, apply `partial` again.
+
+```python totum
+@theorem
+def a_polynomial_solves_the_heat_equation():
+    x, t = unknown("x"), unknown("t")
+    u = x**2 + 2 * t
+    return show(partial(u, t) == partial(partial(u, x), x))
+```
+
+The theorem holds for every real `x` and `t`. A [written proof](certificates.md) retains the
+derivatives and checks them along with the equation. Give domain conditions before
+differentiating, for example a strictly positive time for the heat kernel. See the
+[limits](language/limits.md) for what formulas and claims can be used.
+
 ## Named limits of motions
 
 Use [`settles_at`](every-case/in-the-end.md#approach-a-named-equilibrium) to prove that a
@@ -176,13 +195,18 @@ Each page below is a part of this reference. Start with the one that matches wha
   returns. Look here when you meet a word.
 - [Numbers](language/numbers.md): quantities with units, numbers with a bound on their error, and exact
   amplitudes made of turns, affine temperature points, and logarithmic readings.
+- [Real functions with bounds](language/functions.md): numeric domains and exact derivative rules.
 - [Vectors and matrices](vectors.md): fixed-size exact vectors and matrices, including ranks and kernels of formula matrices with replayable proof identities.
 - [Exact geometry](geometry.md): squared distances, cosines, and checked rotation orders of 2D and 3D lattices.
 - [Matrix exponentials and linear motions](linear-motions.md): exact state formulas for theorems and Taylor bounds at rational times.
 - [Tables](tables.md): read CSV columns as quantities, with their units, bounds, and sources.
-- [Claims](language/claims.md): unit tests with `assert`, and the seven things that a passing claim can rest on.
+- [Claims](language/claims.md): unit tests with `assert`, and the things that a passing claim can rest on.
+  [Joining theorems](every-case/joining.md#what-each-proof-contributes) explains what `show` and
+  `joined` can use from earlier proofs.
 - [Laws, searches, and worlds](language/laws.md): a law and its range, a reduction that replaces a simulation,
   a search for new laws, and a world with a clock.
+- [Indexed sums and products](series.md#indexed-families-sums-and-products): prove a comparison
+  for every finite prefix of a family.
 - [Limits](language/limits.md): what the language does not do, in groups by topic, with a link to the page that
   explains each limit.
 

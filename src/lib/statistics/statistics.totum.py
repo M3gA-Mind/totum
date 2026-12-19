@@ -73,12 +73,12 @@ def line_satisfies_normal_equations(points, intercept, slope):
 
 @theorem
 def aggregate_moments_give_exact_normal_equations():
-    """With positive count and determinant, the moment coefficients satisfy both equations."""
-    count = unknown("count")
-    sum_x = unknown("sum_x")
-    sum_y = unknown("sum_y")
-    sum_xx = unknown("sum_xx")
-    sum_xy = unknown("sum_xy")
+    """The aggregate moments give both normal equations when count and determinant are positive."""
+    count = unknown("count", description="number of observations")
+    sum_x = unknown("sum_x", description="sum of the input coordinates")
+    sum_y = unknown("sum_y", description="sum of the observed outputs")
+    sum_xx = unknown("sum_xx", description="sum of squared input coordinates")
+    sum_xy = unknown("sum_xy", description="sum of input and output products")
     determinant = count * sum_xx - sum_x * sum_x
     with given(count > 0, determinant > 0):
         intercept, slope = _line_from_moments(count, sum_x, sum_y, sum_xx, sum_xy, determinant)

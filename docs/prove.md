@@ -9,6 +9,21 @@ page is about claims that nobody has checked yet. A program can guess them, you 
 a proof before every step is done, and a claim about a number that nobody has chosen gets a proof
 that holds for every value.
 
+## Use a root in a proof
+
+A [certified root](specs/roots.md#use-the-root-in-a-later-theorem) is an exact symbolic number.
+Get it from `root_in` and use it in `show`.
+
+```python totum
+x = unknown("x")
+(r,) = root_in([x**3 - 2], [x], [(1, 2)]).coordinates
+
+
+@theorem
+def cube_root_of_two():
+    return show(r**3 == 2)
+```
+
 ## Search, and keep every guess
 
 To look for something nobody told you, let a program guess. Guesses are cheap, so what counts is a
@@ -112,6 +127,34 @@ The second theorem has to hold on both runs, and then it holds in every case.
 [Proofs for every case](specs/every-case.md) shows how to say that something lasts for ever.
 If you do not want to trust the prover, `totum --proofs FILE` writes each proof down, and
 [a small program](specs/certificates.md) checks it step by step.
+
+## Check a differential equation
+
+A formula can use more than one coordinate. To check that it solves a differential equation,
+differentiate in each coordinate that the equation names.
+
+```python totum
+@theorem
+def a_polynomial_solves_the_heat_equation():
+    x, t = unknown("x"), unknown("t")
+    u = x**2 + 2 * t
+    return show(partial(u, t) == partial(partial(u, x), x))
+```
+
+In this example the diffusivity is 1 and both sides are 2. The proof covers every real position
+and time. The [heat kernel](../src/lib/bulk/diffusion.totum.py) uses the same equation, with a
+positive diffusivity and positive time. See [partial derivatives](specs/language.md#partial-derivatives).
+
+For two reacting species on unbounded space, the Turing condition says when diffusion can
+make a Fourier mode grow around a stable uniform equilibrium. The library finds an exact
+squared wave number for one growing mode, when there is one.
+
+```python totum
+modes = use("reaction_diffusion")
+jacobian = ((1, 2), (-2, -3))
+assert modes.turing_mode(jacobian, (1, 10)) == exact("7/20")
+assert modes.turing_mode(jacobian, (1, 9)) is None
+```
 
 ## Where next
 
