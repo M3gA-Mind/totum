@@ -1,6 +1,7 @@
 """Following all motions that start in a box, and the rule that checks it."""
 
 import copy
+import gzip
 import json
 import random
 from dataclasses import replace
@@ -71,6 +72,39 @@ def between(claims: list[Claim]) -> tuple[Fraction, Fraction]:
 
 
 # --- What is shown is so. ---
+
+
+@pytest.mark.parametrize("rate", ["exp(x)", "log(2 + x)", "1 / (2 + x)"])
+def test_reaches_follows_elementary_rates_from_a_box(rate: str) -> None:
+    result = ran(
+        f'reaches([(x, {rate})], [x >= 0, x <= exact("0.01")], '
+        'goal=x > exact("0.02"), within=exact("0.1"), digits=6)',
+        "2 + x > 0",
+    )
+    assert not certificates.check(written(result)).problems
+
+
+@pytest.mark.parametrize("rate", ["exp(x)", "log(2 + x)"])
+def test_replay_rejects_an_understated_elementary_tube_width(rate: str) -> None:
+    data = written(
+        ran(
+            f'reaches([(x, {rate})], [x >= 0, x <= exact("0.01")], '
+            'goal=x > exact("0.02"), within=exact("0.1"), digits=6)',
+            "2 + x > 0",
+        )
+    )
+    [motion] = data["statements"]
+    kind = "exp" if rate.startswith("exp") else "log"
+    atom = next(n for n, spec in enumerate(motion["atoms"]) if kind in spec)
+    motion["steps"][0]["tubes"][atom][1] = 0
+    assert "a tube misses what it is for" in why(data)
+
+
+@pytest.mark.parametrize("rate", ["-exp(x / x - 1)", "log(x / x) - 1", "0 * (1 / (1 / x)) - 1"])
+def test_reaches_keeps_a_reciprocal_domain_after_simplification(rate: str) -> None:
+    claim = f"reaches([(x, {rate})], [x == 1], goal=x == {{goal}}, within=2, digits=4)"
+    assert ran(claim.format(goal="1 / 2"), "x > 0").ok
+    assert "lost track" in problem(claim.format(goal=-1), "x > 0")
 
 
 def test_finds_when_a_spring_is_back_at_its_middle() -> None:
@@ -235,6 +269,30 @@ def test_it_is_only_of_use_for_what_starts_in_its_box() -> None:
 )
 def test_says_what_is_wrong(claim: str, message: str) -> None:
     assert message in problem(claim)
+
+
+def test_streams_motion_steps_and_still_refuses_a_forgery(tmp_path: Any) -> None:
+    data = written(ran("reaches([(t, 1)], start=[t == 0], goal=t == 1, within=2)"))
+    path = tmp_path / "motion.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    assert certificates.check_file(path) == certificates.check(data)
+    compressed = tmp_path / "motion.json.gz"
+    compressed.write_bytes(gzip.compress(path.read_bytes()))
+    assert certificates.check_file(compressed) == certificates.check(data)
+
+    data["statements"][0]["steps"][0]["time"] = "0"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    assert certificates.check_file(path).problems
+
+    data = written(ran("reaches([(t, 1)], start=[t == 0], goal=t == 1, within=2)"))
+    data["unread"] = True
+    path.write_text(json.dumps(data), encoding="utf-8")
+    assert "field that is not read" in certificates.check_file(path).problems[0]
+
+    source = json.dumps(data).replace('"format": 1', '"format": 1, "format": 1', 1)
+    path.write_text(source, encoding="utf-8")
+    assert "key repeated" in certificates.check_file(path).problems[0]
 
 
 def test_says_that_it_went_past_the_moment_that_was_asked_for() -> None:

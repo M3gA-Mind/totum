@@ -183,7 +183,7 @@ def _stays_within(viscosity_, temperature, liquid):
     return abs(log(viscosity_ / viscosity(temperature, liquid))) < liquid.deviation * log(10)
 
 
-@law(when=_inside_the_fit)
+@law(when=_inside_the_fit, fitted_on=_LAUGHLIN + "; " + _ZANOTTO)
 def vogel_fulcher_tammann(viscosity_, temperature, liquid):
     """The viscosity of a supercooled liquid grows as 10^(a + b / (T - T0)), with T0 above 0 K.
 
@@ -196,7 +196,7 @@ def vogel_fulcher_tammann(viscosity_, temperature, liquid):
     return _stays_within(viscosity_, temperature, liquid)
 
 
-@law(when=_inside_the_fit)
+@law(when=_inside_the_fit, fitted_on=_DOREMUS + "; " + _ZANOTTO)
 def arrhenius_flow(viscosity_, temperature, liquid):
     """The viscosity grows as 10^(a + b / T), which is thermally activated flow over one barrier.
 

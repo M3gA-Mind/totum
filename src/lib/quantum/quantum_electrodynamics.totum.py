@@ -34,7 +34,8 @@ alpha_from_rubidium = 1 / measured("137.035999206(11)", "Morel et al., Nature 58
 # How much the magnetism of the electron exceeds g = 2, as (g - 2) / 2, and the
 # same for the muon.
 measured_anomaly = measured("1.15965218059(13)e-3", "Fan et al., PRL 130, 071801 (2023)")
-muon_anomaly = measured("1.16592062(41)e-3", "CODATA 2022")
+_CODATA_2022 = use("sources").codata_2022
+muon_anomaly = measured("1.16592062(41)e-3", _CODATA_2022)
 
 # What each order in alpha / pi adds. The first three are known exactly, by Schwinger, by
 # Petermann and Sommerfield, and by Laporta and Remiddi. The fourth has 891 diagrams (Laporta
@@ -286,7 +287,7 @@ def adding_up_every_angle_gives_the_whole_area():
 def the_thomson_area_matches_its_published_value():
     """The area of Thomson, from alpha and the mass of the electron, matches
     CODATA's."""
-    return agrees(thomson_area, measured("6.6524587051(62)e-29 m^2", "CODATA 2022"))
+    return agrees(thomson_area, measured("6.6524587051(62)e-29 m^2", _CODATA_2022))
 
 
 @theorem

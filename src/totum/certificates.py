@@ -28,17 +28,26 @@ And that the formulas written down are those of the program, which is up to `wit
 says nothing of units, as the prover has checked those.
 """
 
+import gzip
+import hashlib
+import io
 import json
+import os
 import re
 import sys
+import tempfile
 import unicodedata
-from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass, field
+from collections.abc import Container, Iterable, Mapping, Sequence
+from contextlib import ExitStack, suppress
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
-from itertools import product
-from math import comb, isqrt
+from graphlib import CycleError, TopologicalSorter
+from itertools import permutations, product
+from math import ceil, comb, factorial, floor, gcd, isqrt
 from pathlib import Path
 from typing import Any
+from zlib import ZLIB_RUNTIME_VERSION, ZLIB_VERSION
+from zlib import error as ZlibError
 
 Monomial = tuple[tuple[int, int], ...]
 Polynomial = dict[Monomial, Fraction]
@@ -48,13 +57,202 @@ Json = Any
 
 FORMAT = 1
 _KINDS = (">", ">=", "==", "!=")
-_NUMBERS = ("numbers", "cases")
+_UNIVERSAL_NUMBERS = ("numbers", "cases")
+_NUMBERS = (*_UNIVERSAL_NUMBERS, "there_is", "there_is_by", "refutes")
 _OPPOSITE = {">": ">=", ">=": ">"}
-_MOTIONS = ("lasts", "happens", "hits", "settles", "joined", "reaches", "eventually")
+_MOTIONS = ("lasts", "happens", "hits", "settles", "settles_at", "joined", "reaches", "eventually")
 
 
 class Refused(Exception):
     """A proof that does not show what it says, or that cannot be read."""
+
+
+@dataclass
+class _StreamSteps:
+    """A statement's motion steps, stored one JSON object per line outside memory."""
+
+    source: Any
+    start: int
+    count: int
+
+    def __iter__(self) -> Iterable[Json]:
+        self.source.seek(self.start)
+        for _ in range(self.count):
+            line = self.source.readline()
+            if not line:
+                raise Refused("a streamed step is missing")
+            yield json.loads(line)
+
+    def __bool__(self) -> bool:
+        return self.count > 0
+
+    def __len__(self) -> int:
+        return self.count
+
+
+class _JsonStream:
+    """Read JSON recursively, spooling each statement's motion-step array."""
+
+    def __init__(self, source: Any, spool: Any) -> None:
+        self.source = source
+        self.spool = spool
+        self.buffer = ""
+        self.position = 0
+
+    def _fill(self) -> bool:
+        if self.position:
+            self.buffer = self.buffer[self.position :]
+            self.position = 0
+        chunk = self.source.read(65536)
+        self.buffer += chunk
+        return bool(chunk)
+
+    def _peek(self) -> str:
+        while self.position >= len(self.buffer):
+            if not self._fill():
+                return ""
+        return self.buffer[self.position]
+
+    def _take(self) -> str:
+        char = self._peek()
+        if char:
+            self.position += 1
+        return char
+
+    def _space(self) -> None:
+        while self._peek() and self._peek() in " \t\r\n":
+            self.position += 1
+
+    def _value(
+        self, *, statement: bool = False, statement_list: bool = False, steps: bool = False
+    ) -> Json:
+        self._space()
+        char = self._peek()
+        if char == "{":
+            self._take()
+            found: dict[str, Json] = {}
+            self._space()
+            if self._peek() == "}":
+                self._take()
+                return found
+            while True:
+                self._space()
+                key = self._scalar()
+                if type(key) is not str:
+                    raise ValueError("object key is not text")
+                if key in found:
+                    raise ValueError(f"object key repeated: {key!r}")
+                self._space()
+                if self._take() != ":":
+                    raise ValueError("expected ':'")
+                value = self._value(
+                    statement=key == "statements" and not statement,
+                    statement_list=key == "statements" and not statement,
+                    steps=statement and key == "steps",
+                )
+                found[key] = value
+                self._space()
+                separator = self._take()
+                if separator == "}":
+                    return found
+                if separator != ",":
+                    raise ValueError("expected ',' or '}'")
+        if char == "[":
+            self._take()
+            self._space()
+            if steps:
+                start = self.spool.tell()
+                count = 0
+                if self._peek() != "]":
+                    while True:
+                        item = self._value(statement=statement_list)
+                        self.spool.write(json.dumps(item, separators=(",", ":")) + "\n")
+                        count += 1
+                        self._space()
+                        separator = self._take()
+                        if separator == "]":
+                            break
+                        if separator != ",":
+                            raise ValueError("expected ',' or ']'")
+                else:
+                    self._take()
+                return _StreamSteps(self.spool, start, count)
+            found_list: list[Json] = []
+            if self._peek() == "]":
+                self._take()
+                return found_list
+            while True:
+                found_list.append(self._value(statement=statement_list))
+                self._space()
+                separator = self._take()
+                if separator == "]":
+                    return found_list
+                if separator != ",":
+                    raise ValueError("expected ',' or ']'")
+        return self._scalar()
+
+    def _scalar(self) -> Json:
+        self._space()
+        char = self._peek()
+        if char == '"':
+            return self._string()
+        if char and char in "tfn":
+            literals = {"t": "true", "f": "false", "n": "null"}
+            literal = literals[char]
+            for expected in literal:
+                if self._take() != expected:
+                    raise ValueError("invalid JSON literal")
+            self._delimiter()
+            return {"true": True, "false": False, "null": None}[literal]
+        if char != "-" and not char.isdigit():
+            raise ValueError("expected a JSON value")
+        token = []
+        while (char := self._peek()) and char in "-+0123456789.eE":
+            token.append(self._take())
+        text = "".join(token)
+        if _JSON_NUMBER.fullmatch(text) is None:
+            raise ValueError("invalid JSON number")
+        self._delimiter()
+        return json.loads(text)
+
+    def _string(self) -> str:
+        """Read one quoted JSON string without buffering the rest of the document."""
+        raw = [self._take()]
+        while True:
+            char = self._take()
+            if not char:
+                raise ValueError("unterminated JSON string")
+            raw.append(char)
+            if char == '"':
+                value = json.loads("".join(raw))
+                assert type(value) is str
+                return value
+            if ord(char) < 0x20:
+                raise ValueError("a JSON string has an unescaped control character")
+            if char == "\\":
+                escaped = self._take()
+                if escaped not in '"\\/bfnrtu':
+                    raise ValueError("invalid JSON string escape")
+                raw.append(escaped)
+                if escaped == "u":
+                    for _ in range(4):
+                        digit = self._take()
+                        if not digit or digit not in "0123456789abcdefABCDEF":
+                            raise ValueError("invalid JSON unicode escape")
+                        raw.append(digit)
+
+    def _delimiter(self) -> None:
+        """Require a token boundary before accepting a primitive value."""
+        char = self._peek()
+        if char and char not in " \t\r\n,]}":
+            raise ValueError("invalid character after a JSON value")
+
+    def read(self) -> Json:
+        value = self._value()
+        self._space()
+        if self._peek():
+            raise ValueError("extra data after JSON value")
+        return value
 
 
 def _ask(true: bool, why: str) -> None:
@@ -63,6 +261,7 @@ def _ask(true: bool, why: str) -> None:
 
 
 _NAME = re.compile(r"(?=[^A-Za-z]*[A-Za-z])[A-Za-z0-9_'^|#]+(?: [A-Za-z0-9_'^|#]+)*")
+_JSON_NUMBER = re.compile(r"-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?")
 
 
 def _plain_name(name: object) -> bool:
@@ -143,6 +342,21 @@ def _atom(number: int) -> Polynomial:
     return {((number, 1),): Fraction(1)}
 
 
+def _partial_derivative(polynomial: Polynomial, axis: int) -> Polynomial:
+    """Differentiate a rational polynomial with respect to one variable index."""
+    result: Polynomial = {}
+    for monomial, coefficient in polynomial.items():
+        powers = dict(monomial)
+        power = powers.pop(axis, 0)
+        if power:
+            if power > 1:
+                powers[axis] = power - 1
+            reduced = tuple(sorted(powers.items()))
+            term = {reduced: coefficient * power}
+            result = _add(result, term)
+    return result
+
+
 def _by_power(a: Polynomial, atom: int) -> dict[int, Polynomial]:
     """What each power of an atom is multiplied by."""
     found: dict[int, Polynomial] = {}
@@ -169,6 +383,14 @@ def _whole_valued(atoms: Sequence[Atom], a: Polynomial) -> bool:
 
 
 # --- Atoms. ---
+
+
+@dataclass(frozen=True)
+class _CheckedBox:
+    """The equations and bounds of a system whose Krawczyk witness passed."""
+
+    equations: tuple[Polynomial, ...]
+    bounds: tuple[Interval, ...]
 
 
 @dataclass(frozen=True)
@@ -199,6 +421,7 @@ class Atom:
     kind: str
     name: str = ""
     above: Fraction | None = None
+    below: Fraction | None = None
     of: Polynomial = field(default_factory=dict)
     value: Polynomial = field(default_factory=dict)
     by: int | None = None
@@ -216,6 +439,9 @@ class Atom:
     between: bool = False
     """An integral that has its value only by a proof for each point between its ends."""
     members: tuple[Polynomial, ...] = ()
+    range: tuple[Fraction, Fraction] | None = None
+    box_root: _CheckedBox | None = None
+    coordinate: int = 0
 
 
 def _read_atoms(data: Json) -> list[Atom]:
@@ -226,17 +452,65 @@ def _read_atoms(data: Json) -> list[Atom]:
         _ask(isinstance(one, dict), "an atom is not written as its kind")
         # A whole unknown and a floor say why, below, if they have more.
         _ask(
-            len(one) == 1 or set(one) == {"name", "above"} or {"whole", "floor"} & one.keys(),
+            len(one) == 1
+            or set(one) <= {"name", "above", "below", "between"}
+            or {"whole", "floor"} & one.keys(),
             "an atom has a field that is not read",
         )
         if "name" in one:
-            _ask(set(one) <= {"name", "above"}, "an atom has a field that is not read")
-            name, above = one["name"], one.get("above")
+            _ask(
+                set(one) <= {"name", "above", "below", "between"},
+                "an atom has a field that is not read",
+            )
+            name, above, below, between = (
+                one["name"],
+                one.get("above"),
+                one.get("below"),
+                one.get("between"),
+            )
             _ask(_plain_name(name), "the name of an unknown is a plain word")
             _ask(name not in names, "two unknowns have the same name")
             _ask(above is None or isinstance(above, str), "a bound is inexact")
+            _ask(below is None or isinstance(below, str), "a bound is inexact")
+            _ask(
+                between is None
+                or (
+                    isinstance(between, list)
+                    and len(between) == 2
+                    and all(isinstance(n, str) for n in between)
+                ),
+                "a range is inexact",
+            )
             names.add(name)
-            atoms.append(Atom("unknown", name, None if above is None else Fraction(above)))
+            interval = None if between is None else (Fraction(between[0]), Fraction(between[1]))
+            _ask(interval is None or interval[0] <= interval[1], "an unknown has an empty range")
+            lower = None if above is None else (Fraction(above), False)
+            upper = None if below is None else (Fraction(below), False)
+            if interval is not None:
+                low, high = interval
+                lower = (low, True) if lower is None or low > lower[0] else lower
+                upper = (high, True) if upper is None or high < upper[0] else upper
+            _ask(
+                lower is None
+                or upper is None
+                or lower[0] < upper[0]
+                or (lower[0] == upper[0] and lower[1] and upper[1]),
+                "an unknown has an empty range",
+            )
+            atoms.append(
+                Atom(
+                    "unknown",
+                    name,
+                    above=None if above is None else Fraction(above),
+                    below=None if below is None else Fraction(below),
+                    range=interval,
+                )
+            )
+        elif "box_root" in one:
+            root = _read_box_root(one["box_root"], atoms)
+            _ask(root.name not in names, "two atoms have the same name")
+            names.add(root.name)
+            atoms.append(root)
         elif "integral" in one:
             atoms.append(_read_integral(one["integral"], atoms))
         elif "open_integral" in one:
@@ -278,6 +552,24 @@ def _read_atoms(data: Json) -> list[Atom]:
     return atoms
 
 
+def _read_box_root(data: Json, atoms: Sequence[Atom]) -> Atom:
+    """Read a root coordinate and check its system, or refer to an earlier checked system."""
+    _ask(isinstance(data, list) and len(data) == 3, "a box root has a name, system and coordinate")
+    name, source, coordinate = data
+    _ask(_plain_name(name), "a box root has a plain name")
+    if type(source) is int:
+        _ask(0 <= source < len(atoms), "the box root system must come first")
+        root = atoms[source].box_root
+        _ask(root is not None and atoms[source].coordinate == 0, "expected the first coordinate")
+        assert root is not None
+        _ask(type(coordinate) is int and coordinate > 0, "expected a later box coordinate")
+    else:
+        root = _check_krawczyk_certificate(source)
+        _ask(type(coordinate) is int and coordinate == 0, "expected the first box coordinate")
+    _ask(coordinate < len(root.bounds), "no such box coordinate")
+    return Atom("box_root", name, box_root=root, coordinate=coordinate)
+
+
 def _read_ends(data: Json, atoms: Sequence[Atom]) -> dict[int, Polynomial]:
     """The value of each named atom at one end of an integral."""
     _ask(isinstance(data, list), "the ends of an integral are not a list")
@@ -296,6 +588,14 @@ def _is_wave_integral_atom(atoms: Sequence[Atom], atom: int, by: int) -> bool:
     if one.kind == "unknown":
         return True
     return one.kind in ("sin", "cos") and one.of == _atom(by)
+
+
+def _is_exp_wave_integral_atom(atoms: Sequence[Atom], atom: int, by: int) -> bool:
+    """Whether an atom is allowed in waves times e to a polynomial in the parameter."""
+    one = atoms[atom]
+    if _is_wave_integral_atom(atoms, atom, by):
+        return True
+    return one.kind == "exp" and all(atoms[inner].kind == "unknown" for inner in _atoms_in(one.of))
 
 
 def _is_wave_integral_end(atoms: Sequence[Atom], end: Polynomial, by: int) -> bool:
@@ -331,22 +631,53 @@ def _is_wave_integral_end(atoms: Sequence[Atom], end: Polynomial, by: int) -> bo
     )
 
 
+def _tail_limit(atoms: Sequence[Atom], formula: Polynomial, by: int) -> Polynomial:
+    """Verify the limit at positive infinity using an inverse-linear bound per term.
+
+    For t >= 1 and degree d, the polynomial and wave factors grow at most as C*t**d.
+    For a negative net slope -c, exp(c*t) >= (c*t)**(d+1)/(d+1)!.
+    """
+    limit: Polynomial = {}
+    for term, coefficient in formula.items():
+        if by not in _unknowns(atoms, {term: coefficient}):
+            limit[term] = coefficient
+            continue
+        slope = Fraction(0)
+        for atom, power in term:
+            one = atoms[atom]
+            if one.kind != "exp":
+                continue
+            for monomial, factor in one.of.items():
+                if monomial == ((by, 1),):
+                    slope += power * factor
+                else:
+                    _ask(
+                        by not in _unknowns(atoms, {monomial: factor}),
+                        "an integral to infinity has no decaying exponential tail",
+                    )
+        _ask(slope < 0, "an integral to infinity has no decaying exponential tail")
+    return limit
+
+
 def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
     """Read a definite integral, and check that it is one by the fundamental theorem.
 
     The original path accepts polynomials in the parameter and fixed ordinary unknowns. It also
     takes e to a power of these, with exactly the rate map t' = 1: e to a polynomial has a value
     and a rate at every number, as a polynomial has, so the theorem holds on every interval. A
-    separate path accepts only polynomials in t, sin(t), cos(t), and fixed ordinary coefficients,
-    with exactly the rate map t' = 1 and zero, fixed ordinary-angle, or direct whole-turn ends.
-    Neither takes a root, inverse, nested integral, or nested wave. The only end values in the
+    separate path accepts polynomials in t, sin(t), cos(t), and fixed ordinary coefficients, also
+    multiplied by exponentials of polynomials in t and fixed ordinary names. It has exactly the
+    rate map t' = 1 and zero, fixed ordinary-angle, or direct whole-turn ends. Neither takes a
+    root, inverse, nested integral, or nested wave. The only end values in the
     certificate are the parameter's. The rate of the antiderivative is checked against the
     integrand, and the value is recomputed as `F(end) - F(start)`, including semantic endpoint
     waves and e to a power at each end (FTC part 2).
     """
     n = len(atoms)
     _ask(isinstance(data, dict), "an integral is not written as a list of its parts")
+    infinite = data["at_to"] is None
     if data.get("against") is not None:
+        _ask(not infinite, "integration by parts needs finite ends")
         _ask("wave" not in data, "an integral by parts is not of the size of a wave")
         return _read_closing_integral(data, atoms)
     of = _polynomial(data["of"], n)
@@ -361,30 +692,41 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
         _ask(atom not in rates, "an unknown has two rates")
         rates[atom] = _polynomial(rate, n)
     at_from = _read_ends(data["at_from"], atoms)
-    at_to = _read_ends(data["at_to"], atoms)
+    at_to = {} if infinite else _read_ends(data["at_to"], atoms)
     _ask(
         rates.get(by, {}) == _number(1),
         "an integral is over a parameter that changes at the rate 1",
     )
     changing = {atom for atom, rate in rates.items() if rate}
     _ask(set(at_from) == {by}, "an integral has only the parameter's value at the start")
-    _ask(set(at_to) == {by}, "an integral has only the parameter's value at the end")
+    _ask(infinite or set(at_to) == {by}, "an integral has only the parameter's value at the end")
     if "wave" in data:
+        _ask(not infinite, "an absolute wave integral needs finite ends")
         return _read_abs_integral(data, atoms, of, antiderivative, by, rates, at_from, at_to)
     wave_aware = any(atoms[atom].kind in ("sin", "cos") for atom in _atoms_in(antiderivative))
+    exp_wave = wave_aware and any(atoms[atom].kind == "exp" for atom in _atoms_in(antiderivative))
     with_e = False
     if wave_aware:
         _ask(set(rates) == {by}, "a wave integral has exactly the rate of its parameter")
         for one in (of, antiderivative):
             _ask(
-                all(_is_wave_integral_atom(atoms, atom, by) for atom in _atoms_in(one)),
-                "a wave integral is only a polynomial in t, sin(t), cos(t), and fixed unknowns",
+                all(
+                    (
+                        _is_exp_wave_integral_atom(atoms, atom, by)
+                        if exp_wave
+                        else _is_wave_integral_atom(atoms, atom, by)
+                    )
+                    for atom in _atoms_in(one)
+                ),
+                "a wave integral is only a polynomial in t, sin(t), cos(t), allowed e powers, "
+                "and fixed unknowns",
             )
         for one in (*at_from.values(), *at_to.values()):
             _ask(
                 _is_wave_integral_end(atoms, one, by),
                 "a wave integral end is only 0, one fixed ordinary angle, or whole_turn(k)",
             )
+        with_e = exp_wave
     else:
         for one in rates.values():
             _ask(
@@ -398,6 +740,7 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
             )
         made_of = _made_of(atoms, of, antiderivative)
         if any(atoms[atom].kind in ("log", "inverse", "root") for atom in made_of):
+            _ask(not infinite, "an integral to infinity needs an entire exponential antiderivative")
             return _read_integral_between(atoms, of, antiderivative, by, rates, at_from, at_to)
         _ask(
             all(atoms[atom].kind in ("unknown", "exp") for atom in made_of),
@@ -426,9 +769,16 @@ def _read_integral(data: Json, atoms: Sequence[Atom]) -> Atom:
         _vanishes(atoms, _add(change, of, -1)),
         "the antiderivative does not change at the integrand",
     )
-    if wave_aware:
+    if infinite:
+        _ask(with_e, "an integral to infinity needs an entire exponential antiderivative")
+        at_end = _tail_limit(atoms, antiderivative, by)
+        at_start = _at(atoms, antiderivative, by, at_from[by])
+    elif wave_aware and not with_e:
         at_end = _put_wave_end(atoms, antiderivative, by, at_to[by])
         at_start = _put_wave_end(atoms, antiderivative, by, at_from[by])
+    elif wave_aware:
+        at_end = _at(atoms, antiderivative, by, at_to[by])
+        at_start = _at(atoms, antiderivative, by, at_from[by])
     elif with_e:
         # e to a power is made again at each end, from an atom that is in the list before this one.
         at_end = _at(atoms, antiderivative, by, at_to[by])
@@ -1289,7 +1639,7 @@ def _ask_held_still(
             _change(atoms, _atom(atom), rates, set())
 
 
-_VALUED = ("unknown", "pi", "whole", "whole_turn", "open")
+_VALUED = ("unknown", "pi", "whole", "whole_turn", "open", "box_root")
 """The kinds of atom that have a value with nothing known: an open integral is any number."""
 
 
@@ -1604,6 +1954,41 @@ class Run:
         """A motion obeys its rates, so all that is in them has a value at every moment."""
         self._let_exist(self.moves)
 
+    def _box_bound(self, atom: Json, upper: Json) -> None:
+        """A coordinate lies strictly between its certified box ends."""
+        _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such box coordinate")
+        one = self.atoms[atom]
+        root = one.box_root
+        _ask(root is not None and type(upper) is bool, "expected a box coordinate and a side")
+        assert root is not None
+        low, high = root.bounds[one.coordinate]
+        gap = _add(_number(high), _atom(atom), -1) if upper else _add(_atom(atom), _number(low), -1)
+        self.facts.append((">", gap))
+
+    def _box_equation(self, coordinates: Json, index: Json) -> None:
+        """An equation of the certified system vanishes at its ordered coordinates."""
+        _ask(isinstance(coordinates, list) and bool(coordinates), "expected box coordinates")
+        _ask(
+            all(type(n) is int and 0 <= n < len(self.atoms) for n in coordinates),
+            "there is no such box coordinate",
+        )
+        root = self.atoms[coordinates[0]].box_root
+        _ask(root is not None, "expected a certified box system")
+        assert root is not None
+        _ask(
+            len(coordinates) == len(root.bounds)
+            and all(
+                self.atoms[atom].box_root is root and self.atoms[atom].coordinate == column
+                for column, atom in enumerate(coordinates)
+            ),
+            "expected all coordinates from the same box in order",
+        )
+        _ask(type(index) is int and 0 <= index < len(root.equations), "no such box equation")
+        equation = _put_atoms(
+            root.equations[index], {i: _atom(n) for i, n in enumerate(coordinates)}
+        )
+        self.facts.append(("==", equation))
+
     def _above(self, atom: Json) -> None:
         """An unknown is above its bound."""
         _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such unknown")
@@ -1612,6 +1997,33 @@ class Run:
         assert bound is not None
         self.bounds.add(atom)
         self.facts.append((">", _add(_atom(atom), _number(bound), -1)))
+
+    def _below(self, atom: Json) -> None:
+        """An unknown is below its strict upper bound."""
+        _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such unknown")
+        bound = self.atoms[atom].below
+        _ask(bound is not None, "an unknown has no upper bound")
+        assert bound is not None
+        self.bounds.add(atom)
+        self.facts.append((">", _add(_number(bound), _atom(atom), -1)))
+
+    def _between_bound(self, atom: Json, side: Json) -> None:
+        """One closed end of an unknown's declared range."""
+        _ask(type(atom) is int and 0 <= atom < len(self.atoms), "there is no such unknown")
+        interval = self.atoms[atom].range
+        _ask(
+            interval is not None and type(side) is int and side in (0, 1),
+            "an unknown has no such range end",
+        )
+        assert interval is not None
+        self.bounds.add(atom)
+        bound = interval[side]
+        gap = (
+            _add(_atom(atom), _number(bound), -1)
+            if side == 0
+            else _add(_number(bound), _atom(atom), -1)
+        )
+        self.facts.append((">=", gap))
 
     def _exists(self, atom: Json, why: Json) -> None:
         """The root of what is not below zero, one over what is not zero, or a log of what is above.
@@ -2049,7 +2461,14 @@ class Run:
         self.facts.append((kind, shown))
 
     def _increases(
-        self, by: Json, start: Json, end: Json, of: Json, ordered: Json, steps: Json
+        self,
+        by: Json,
+        start: Json,
+        end: Json,
+        of: Json,
+        ordered: Json,
+        steps: Json,
+        strict: Json = False,
     ) -> None:
         """A polynomial does not fall as its unknown `by` runs from `start` to `end`, if its rate
         is not below zero at each point between.
@@ -2073,6 +2492,7 @@ class Run:
         bound, as it has to be any number from `start` to `end`.
         """
         n = len(self.atoms)
+        _ask(type(strict) is bool, "strict is neither True nor False")
         _ask(type(by) is int and 0 <= by < n, "an increase is over no such atom")
         _ask(self.atoms[by].kind == "unknown", "an increase is only over an unknown")
         _ask(self.atoms[by].above is None, "an unknown with a bound may not run")
@@ -2087,14 +2507,20 @@ class Run:
             "polynomial of these, e to a power, and logs",
         )
         kind, shown = self.fact(ordered)
-        _ask(kind in (">", ">=", "=="), "that the start is not above the end is not shown")
+        _ask(
+            kind in ((">",) if strict else (">", ">=", "==")),
+            "that the start is not above the end is not shown",
+        )
         _ask(self.same(shown, _add(high, low, -1)), "what is shown of the ends is another thing")
         needed: set[int] = set()
         rate = _change(self.atoms, poly, {by: _number(1)}, needed)
         inside = self._between(by, low, high, steps)
         _ask(not inside.whole and not inside.taken, "an increase takes nothing for true inside")
         found, last = inside.last()
-        _ask(found == ">=" and inside.same(last, rate), "the proof inside shows another rate")
+        _ask(
+            found == (">" if strict else ">=") and inside.same(last, rate),
+            "the proof inside shows another rate",
+        )
         # Every atom of the polynomial, and of the rate, has a value at each point between the
         # ends, and is differentiable there: a root and one over something only where the proof
         # inside showed that it is not zero, and so that what is under a root is above zero. A log
@@ -2105,19 +2531,26 @@ class Run:
         gap = _add(_at(self.atoms, poly, by, high), _at(self.atoms, poly, by, low), -1)
         # The same atoms at the two ends, which are not points that the proof inside spoke of.
         _ask(_atoms_in(gap) <= self.exist, "the polynomial may have no value at an end")
-        self.facts.append((">=", gap))
+        self.facts.append((">" if strict else ">=", gap))
         self.increased.append((by, low, high, poly))
 
     def _use(self, number: Json, which: Json, into: Json, given: Json, bounds: Json) -> None:
-        """What another statement about numbers says, for other formulas."""
+        """What another statement shows about numbers, a row member, or an initial state."""
         _ask(type(number) is int and 0 <= number < len(self.statements), "no such statement yet")
         other = self.statements[number]
-        _ask(other.rule in _NUMBERS, "only what is about numbers can be used at one moment")
-        _ask(type(which) is int and 0 <= which < len(other.always), "it says no such thing")
+        _ask(
+            other.rule in (*_UNIVERSAL_NUMBERS, "each_n", "repeats"),
+            "only a claim about every number or a checked row or start can be used at one moment",
+        )
+        claims = other.initial if other.rule == "repeats" else other.always
+        _ask(type(which) is int and 0 <= which < len(claims), "it says no such thing")
         placed = Placed(self, other, into)
-        placed.ask_for(other.given, given)
+        needed = (
+            [*other.given, *other.each, *other.large] if other.rule == "each_n" else other.given
+        )
+        placed.ask_for(needed, given)
         placed.ask_for_bounds(bounds)
-        kind, shown = other.always[which]
+        kind, shown = claims[which]
         self.facts.append((kind, placed.put(shown)))
 
     def _kept(
@@ -2238,14 +2671,27 @@ def _put_atoms(a: Polynomial, by: dict[int, Polynomial], keep: bool = False) -> 
     return total
 
 
-_STEPS = {"given", "moving", "above", "exists", "sum", "absurd", "equal", "nonzero", "factors"}
+_STEPS = {
+    "given",
+    "moving",
+    "above",
+    "below",
+    "between_bound",
+    "exists",
+    "sum",
+    "absurd",
+    "equal",
+    "nonzero",
+    "factors",
+}
 _STEPS |= {"square", "integral", "least", "lower", "use", "kept", "window"}
 _STEPS |= {"import", "increases", "floor", "whole", "multiple"}
 _STEPS |= {"exp", "exp_zero", "exp_add", "exp_log", "log_exp", "exp_mono", "log_mono"}
-_STEPS |= {"exp_bound", "log_bound"}
+_STEPS |= {"exp_bound", "log_bound", "box_bound", "box_equation"}
 
-_FIXED_ATOMS = frozenset(("pi", "whole", "whole_turn", "sin", "cos"))
+_FIXED_ATOMS = frozenset(("pi", "whole", "whole_turn", "sin", "cos", "box_root"))
 _KIND_WORDS = {
+    "box_root": "certified root coordinate",
     "pi": "angle pi",
     "whole": "whole number",
     "whole_turn": "whole turn",
@@ -2311,6 +2757,10 @@ def _atom_key(atoms: Sequence[Atom], atom: int, known: dict[int, Key] | None = N
                 )
             )
         found = (one.kind, *parts)
+    elif one.box_root is not None:
+        root = one.box_root
+        equations = tuple(tuple(sorted(poly.items())) for poly in root.equations)
+        found = (one.kind, root.bounds, equations, one.coordinate)
     elif one.kind == "least":
         found = (one.kind, tuple(_formula_key(atoms, m, known) for m in one.members))
     else:
@@ -2383,6 +2833,11 @@ def _wave_angle_atoms(atoms: Sequence[Atom]) -> set[int]:
     return found
 
 
+def _total_integral(atom: Atom) -> bool:
+    """Whether the endpoint value needs no hypotheses about the integration domain."""
+    return not atom.between and not atom.opaque and atom.against is None
+
+
 class Placed:
     """Another statement, with formulas in for its unknowns.
 
@@ -2397,7 +2852,8 @@ class Placed:
     log of what is put in, and for nothing else: not for 2 times it, nor its square, nor a plain
     unknown, nor the other kind. The entry is read with `Run.read`, so it has a value here: a log
     has one by `exists`, by being taken for true with a value, or by being in the rates of a
-    motion. An integral, a least, and a floor are still refused.
+    motion. A total integral stands for its checked value after substitution. A domain-dependent
+    integral, an open integral, a least, and a floor are refused.
 
     A sine, a cosine, pi, a whole number, and a whole turn are not free: each may stand only for
     the same one, and never for a formula that merely has the same kind. Nor may an angle that a
@@ -2419,7 +2875,8 @@ class Placed:
                 self.by.append(None)
                 continue
             _ask(
-                atom.kind not in ("integral", "open", "least"),
+                atom.kind not in ("open", "least")
+                and (atom.kind != "integral" or _total_integral(atom)),
                 "an integral or a least is not put in for another value yet",
             )
             _ask(atom.kind != "floor", "a floor is not put in for another value yet")
@@ -2434,6 +2891,12 @@ class Placed:
             elif atom.kind == "whole":
                 value = run.read(entry)
                 _ask(_whole_valued(run.atoms, value), "a whole number is only for a whole number")
+            elif atom.kind == "integral":
+                value = run.read(entry)
+                _ask(
+                    run.same(value, self.put(atom.value)),
+                    "an integral must stand for its checked endpoint value",
+                )
             elif atom.kind in ("exp", "log"):
                 # It stands for e to a power, or a log, of what it is of here, and for nothing
                 # else: not 2 times it, nor its square, nor a plain unknown, nor the other kind.
@@ -2534,8 +2997,8 @@ class Statement:
     See `Shown` in `prover.py` for what each part means. Here it is read again by itself:
 
     - "numbers", "cases": if all of `given` is true, so is all of `always`.
-    - "lasts", "happens", "hits", "settles", "joined": for each motion that obeys `rates`, in
-      which the unknowns in `fixed` never change, and `given` and `throughout` are true at each
+    - "lasts", "happens", "hits", "settles", "settles_at", "joined": for each motion obeying
+      `rates`, where the unknowns in `fixed` never change and `given` and `throughout` hold at each
       moment. If `start` is true at a moment, there is a later one, or the same, at which all of
       `goal` is true, or the motion ends first. From that moment on, `always` is true. Without a
       `goal`, it is the first moment.
@@ -2545,6 +3008,8 @@ class Statement:
       its formula settles in this motion: the greatest floor of what never rises from some moment
       on, or the least ceiling of what never falls. That there is such a number rests on no claim
       that is about it, or about one that comes after it in `limits`.
+      "settles_at" proves existence for all forward time and two-sided convergence to the
+      checked point. Its `goal` is reached on the maximal solution and `always` holds thereafter.
     - "each_n": if there are numbers that meet `each` for each n, with `grows` as large as you like
       and the unknowns in `varies` other for each n, then all of `always` is true. `given` and
       `always` are about no unknown in `varies`. Each claim in `large` is `grows * a + b >= 0`,
@@ -2587,11 +3052,15 @@ class Statement:
     goal: list[Claim]
     rates: dict[int, Polynomial]
     fixed: set[int]
+    witness: dict[int, Fraction] = field(default_factory=dict)
+    """An exact assignment that meets every given claim."""
     bounds: set[int] = field(default_factory=set)
     at_once: bool = False
     """For "joined": that `goal` is true at the first moment, and not only at some later one."""
     steps: dict[int, tuple[Polynomial, Polynomial]] = field(default_factory=dict)
     """For "repeats": what each unknown starts at, and what a step makes it."""
+    initial: list[Claim] = field(default_factory=list)
+    """For "repeats": the claims proved at the initial state."""
     fresh: set[int] = field(default_factory=set)
     """For "repeats": the unknowns that are other numbers at each step."""
     events: list[tuple[dict[int, Polynomial], list[Claim]]] = field(default_factory=list)
@@ -2627,6 +3096,16 @@ class Statement:
     the statement that it builds on, and has no `throughout` that ends it. What is given is about
     nothing that moves, in each of the three. Without `sure`, they say only that the motion gets
     there, or ends first."""
+    point_witness: dict[int, Fraction] = field(default_factory=dict)
+    """An exact assignment used by a point witness for `there_is` or `refutes`."""
+    witness_terms: dict[int, Polynomial] = field(default_factory=dict)
+    """Terms substituted simultaneously for bound unknowns."""
+    refuted: int | None = None
+    """The earlier statement whose one claim a refutation makes false."""
+    explicit_words: list[str] = field(default_factory=list)
+    """The checked statement of a rule whose input is separate from scalar claims."""
+    matrix_rank: tuple[list[list[Polynomial]], int] | None = None
+    """The verified matrix and rank for a scalar statement with matrix products."""
 
 
 def _ask_unknowns(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
@@ -2635,11 +3114,14 @@ def _ask_unknowns(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
         _ask(atoms[atom].kind == "unknown", "only an unknown changes or is fixed by itself")
 
 
-_CLAIMS = frozenset(("rule", "atoms", "given", "always", "start", "throughout", "goal"))
+_CLAIM_FIELDS = ("given", "always", "start", "throughout", "goal")
+_CLAIMS = frozenset(("rule", "atoms", "witness", "construction", *_CLAIM_FIELDS))
 _MOTION = frozenset(("rates", "fixed"))
 _GATED = _MOTION | {"at_once", "limits", "time", "back", "each", "large", "varies", "grows"}
 _FIELDS = {
-    "numbers": {"proofs"},
+    "finite_states": {"graph", "finite_claim"},
+    "linear_program": {"linear_program"},
+    "numbers": {"proofs", "matrix_rank"},
     "cases": {"on", "proofs"},
     "each_n": {"each", "large", "varies", "grows", "proofs"},
     "eventually": {*_MOTION, "counts", "proofs"},
@@ -2648,6 +3130,18 @@ _FIELDS = {
     "returns": {*_MOTION, "counts", "proofs"},
     "hits": {*_MOTION, "counts", "clocked", "proofs"},
     "settles": {*_MOTION, "limits", "margin", "bound", "falls", "proofs"},
+    "settles_at": {
+        *_MOTION,
+        "box",
+        "point",
+        "formula",
+        "margin",
+        "lyapunov",
+        "order",
+        "at_limit",
+        "invariant",
+        "proofs",
+    },
     "root": {"by", "at", "of", "low", "high", "rise", "proofs"},
     "repeats": {"first", "after", "new", "proofs"},
     "joined": {*_MOTION, "limits", "at_once", "links", "proofs"},
@@ -2656,13 +3150,16 @@ _FIELDS = {
     "comes_back": {*_MOTION, "back"},
     "tells": {*_MOTION, "endings", "method"},
     "no_closed_orbit": {*_MOTION, "weight", "proofs"},
+    "there_is": {"witness"},
+    "there_is_by": {"terms", "proofs"},
+    "refutes": {"witness", "of"},
 }
 """The fields of a statement that each rule reads, beside those in `_CLAIMS` and `_GATED`."""
-_OPEN = {"numbers": frozenset({"proofs"}), "tells": frozenset({"method"})}
+_OPEN = {"numbers": frozenset({"proofs", "matrix_rank"}), "tells": frozenset({"method"})}
 """The rules whose statements can be open (`stated`), with the fields of their proofs, which an
 open one is without."""
 _PARTS = {
-    "lasts": ("events", {"steps", "when", "proofs"}),
+    "lasts": ("events", {"steps", "when", "proofs", "witness"}),
     "joined": (
         "links",
         {
@@ -2727,6 +3224,209 @@ def _read_fields(data: Json) -> None:
                     _only(proof, ("steps", "into"), "a proof has a field that is not read")
 
 
+def _read_given_witness(witness_data: Json) -> dict[int, Fraction]:
+    """Read a list of exact assignments, without duplicate atoms."""
+    _ask(isinstance(witness_data, list), "a witness is a list of exact values")
+    witness: dict[int, Fraction] = {}
+    for pair in witness_data:
+        _ask(
+            isinstance(pair, list) and len(pair) == 2 and type(pair[0]) is int,
+            "a witness gives each unknown one exact value",
+        )
+        atom, value = pair
+        _ask(atom not in witness, "a witness gives each unknown only once")
+        witness[atom] = _fraction(value, "a witness value is not exact")
+    return witness
+
+
+def _positive_simple_unknown(atoms: Sequence[Atom], divisor: Polynomial) -> int | None:
+    """Whether a divisor is one declared unknown whose bound proves it is positive."""
+    if len(divisor) != 1:
+        return None
+    ((monomial, coefficient),) = divisor.items()
+    if coefficient != 1 or len(monomial) != 1:
+        return None
+    atom, power = monomial[0]
+    if power != 1 or not 0 <= atom < len(atoms) or atoms[atom].kind != "unknown":
+        return None
+    above = atoms[atom].above
+    return atom if above is not None and above >= 0 else None
+
+
+def _read_construction(
+    atoms: Sequence[Atom], records: Json, claims: dict[str, list[Claim]], *, variable_inverses: bool
+) -> set[int]:
+    """Rebuild recorded polynomials from exact arithmetic operations in dependency order."""
+    bounds: set[int] = set()
+    _ask(isinstance(records, list), "construction records must be a list")
+    seen: set[tuple[str, int]] = set()
+
+    def earlier(known: list[Polynomial], index: Json) -> Polynomial:
+        _ask(
+            type(index) is int and 0 <= index < len(known),
+            "a construction reads an earlier operation",
+        )
+        return known[index]
+
+    def entries(known: list[Polynomial], row: Json, size: int) -> list[Polynomial]:
+        _ask(isinstance(row, list) and len(row) == size, "a construction row has the wrong size")
+        return [earlier(known, entry) for entry in row]
+
+    for record in records:
+        _ask(isinstance(record, list) and len(record) == 3, "a construction names one claim")
+        field, index, operations = record
+        _ask(type(field) is str and field in claims, "a construction names a given or result")
+        _ask(type(index) is int and 0 <= index < len(claims[field]), "there is no such claim")
+        _ask((field, index) not in seen, "a claim has two constructions")
+        seen.add((field, index))
+        _ask(isinstance(operations, list) and bool(operations), "a construction has operations")
+        known: list[Polynomial] = []
+
+        for operation in operations:
+            match operation:
+                case ["number", value]:
+                    result = _number(_fraction(value, "a construction number has to be exact"))
+                case ["atom", atom]:
+                    _ask(
+                        type(atom) is int
+                        and 0 <= atom < len(atoms)
+                        and atoms[atom].kind in ("unknown", "whole"),
+                        "a construction atom is an unknown",
+                    )
+                    result = _atom(atom)
+                case ["+", left, right]:
+                    result = _add(earlier(known, left), earlier(known, right))
+                case ["*", left, right]:
+                    result = _times(earlier(known, left), earlier(known, right))
+                case ["neg", part]:
+                    result = _add({}, earlier(known, part), -1)
+                case ["^", part, power]:
+                    _ask(
+                        type(power) is int and power >= 0,
+                        "a construction power is nonnegative and whole",
+                    )
+                    result = _power(earlier(known, part), power)
+                case ["inv", part]:
+                    divisor = earlier(known, part)
+                    _ask(set(divisor) == {()}, "a construction divisor must be a nonzero number")
+                    result = _number(1 / divisor[()])
+                case ["inv", part, atom]:
+                    divisor = earlier(known, part)
+                    _ask(
+                        type(atom) is int
+                        and 0 <= atom < len(atoms)
+                        and atoms[atom].kind == "inverse"
+                        and atoms[atom].of == divisor,
+                        "the construction does not match the reciprocal argument",
+                    )
+                    _ask(variable_inverses, "a variable reciprocal construction is for numbers")
+                    positive = _positive_simple_unknown(atoms, divisor)
+                    _ask(
+                        positive is not None,
+                        "a variable reciprocal needs a declared positive unknown",
+                    )
+                    assert positive is not None
+                    bounds.add(positive)
+                    result = _atom(atom)
+                case ["sqrt", part]:  # Older proof files record only an exact rational root.
+                    root = _exact_square_root(earlier(known, part))
+                    _ask(root is not None, "a construction square root must be an exact number")
+                    assert root is not None
+                    result = _number(root)
+                case ["sqrt", part, atom]:
+                    argument = earlier(known, part)
+                    if atom is None:
+                        root = _exact_square_root(argument)
+                        _ask(root is not None, "a construction square root must be an exact number")
+                        assert root is not None
+                        result = _number(root)
+                    else:
+                        _ask(
+                            type(atom) is int
+                            and 0 <= atom < len(atoms)
+                            and atoms[atom].kind == "root"
+                            and bool(argument)
+                            and atoms[atom].of == argument,
+                            "the construction does not match the square root argument",
+                        )
+                        result = _atom(atom)
+                case ["log", part, atom]:
+                    argument = earlier(known, part)
+                    if atom is None:
+                        _ask(argument == _number(1), "a construction log without an atom is log(1)")
+                        result = {}
+                    else:
+                        _ask(
+                            type(atom) is int
+                            and 0 <= atom < len(atoms)
+                            and atoms[atom].kind == "log"
+                            and atoms[atom].of == argument,
+                            "the construction does not match the logarithm argument",
+                        )
+                        result = _atom(atom)
+                case ["exp", part, atom]:
+                    argument = earlier(known, part)
+                    _ask(
+                        (atom is None and not argument)
+                        or (
+                            type(atom) is int
+                            and 0 <= atom < len(atoms)
+                            and atoms[atom].kind == "exp"
+                            and bool(argument)
+                            and atoms[atom].of == argument
+                        ),
+                        "the construction does not match the exponential argument",
+                    )
+                    result = _number(Fraction(1)) if atom is None else _atom(atom)
+                case ["cross", axis, left, right]:
+                    _ask(type(axis) is int and 0 <= axis < 3, "a cross product has three axes")
+                    u, v = entries(known, left, 3), entries(known, right, 3)
+                    j, k = (axis + 1) % 3, (axis + 2) % 3
+                    result = _add(_times(u[j], v[k]), _times(u[k], v[j]), -1)
+                case ["det", rows]:
+                    _ask(
+                        isinstance(rows, list) and 1 <= len(rows) <= 6,
+                        "a construction determinant has one to six rows",
+                    )
+                    size = len(rows)
+                    matrix = [entries(known, row, size) for row in rows]
+                    result = _determinant_construction(matrix)
+                case _:
+                    raise Refused("there is no such polynomial construction operation")
+            known.append(result)
+        difference = _add(known[-1], claims[field][index][1], -1)
+        _ask(
+            known[-1] == claims[field][index][1]
+            or (
+                variable_inverses
+                and all(
+                    atoms[atom].kind in ("unknown", "whole", "inverse")
+                    and (
+                        atoms[atom].kind != "inverse"
+                        or _positive_simple_unknown(atoms, atoms[atom].of) in bounds
+                    )
+                    for atom in _atoms_in(difference)
+                )
+                and _vanishes(atoms, difference)
+            ),
+            "the construction does not match the written polynomial",
+        )
+    return bounds
+
+
+def _determinant_construction(matrix: list[list[Polynomial]]) -> Polynomial:
+    """Multiply along each permutation of the columns and add with its parity."""
+    size = len(matrix)
+    total: Polynomial = {}
+    for columns in permutations(range(size)):
+        inversions = sum(columns[i] > columns[j] for i in range(size) for j in range(i + 1, size))
+        term = _number(Fraction(1))
+        for row, column in zip(matrix, columns, strict=True):
+            term = _times(term, row[column])
+        total = _add(total, term, -1 if inversions % 2 else 1)
+    return total
+
+
 def _read_statement(data: Json) -> Statement:
     _read_fields(data)
     atoms = _read_atoms(data["atoms"])
@@ -2741,6 +3441,8 @@ def _read_statement(data: Json) -> Statement:
         _ask(all(kind in _KINDS for kind, _ in found), "a claim is of no known kind")
         return found
 
+    stated = {field: claims(field) for field in _CLAIM_FIELDS}
+    each, large = claims("each"), claims("large")
     rates = {atom: _polynomial(of, n) for atom, of in data.get("rates", [])}
     fixed = set(data.get("fixed", []))
     _ask(
@@ -2773,7 +3475,6 @@ def _read_statement(data: Json) -> Statement:
         _ask(time > 0, "the time is not above zero")
     else:
         _ask("time" not in data, "only what is enclosed has a time")
-    each, large = claims("each"), claims("large")
     varies = data.get("varies", [])
     grows = data.get("grows")
     _ask(
@@ -2785,16 +3486,19 @@ def _read_statement(data: Json) -> Statement:
         _ask(type(grows) is int, "it is not said which number grows")
         _ask_unknowns(atoms, {*varies, grows})
         _ask(grows in varies, "the number that grows changes with n")
+    point_rule = data["rule"] in ("there_is", "refutes")
+    serialized_witness = data.get("witness", [])
     statement = Statement(
         data["rule"],
         atoms,
-        given=claims("given"),
-        always=claims("always"),
-        start=claims("start"),
-        throughout=claims("throughout"),
-        goal=claims("goal"),
+        given=stated["given"],
+        always=stated["always"],
+        start=stated["start"],
+        throughout=stated["throughout"],
+        goal=stated["goal"],
         rates=rates,
         fixed=fixed,
+        witness={} if point_rule else _read_given_witness(serialized_witness),
         at_once=at_once,
         limits=limits,
         each=each,
@@ -2806,10 +3510,46 @@ def _read_statement(data: Json) -> Statement:
         endings=_read_endings(data["endings"], atoms) if data["rule"] == "tells" else [],
         open=" ".join(data["open"].split()) if "open" in data else "",
         weight=_polynomial(data["weight"], n) if data["rule"] == "no_closed_orbit" else None,
+        point_witness=_read_point_witness(serialized_witness) if point_rule else {},
+        refuted=data.get("of") if data["rule"] == "refutes" else None,
     )
     if statement.rule == "tells":
         _ask_what_it_tells(statement)
+    if statement.rule == "there_is_by":
+        statement.witness_terms = _read_witness_terms(data["terms"], atoms)
+    if statement.rule in ("there_is", "refutes"):
+        _ask(
+            not statement.start and not statement.throughout and not statement.goal,
+            "a point witness is only about numbers",
+        )
+    if statement.rule == "refutes":
+        _ask(type(statement.refuted) is int, "a refutation names its statement")
     return statement
+
+
+def _read_witness_terms(data: Json, atoms: Sequence[Atom]) -> dict[int, Polynomial]:
+    _ask(isinstance(data, list) and bool(data), "a witness binds at least one unknown")
+    terms: dict[int, Polynomial] = {}
+    for pair in data:
+        _ask(isinstance(pair, list) and len(pair) == 2, "a witness gives an atom and a term")
+        atom, term = pair
+        _ask(type(atom) is int and 0 <= atom < len(atoms), "a witness names no such unknown")
+        _ask(atom not in terms, "a witness binds an unknown twice")
+        terms[atom] = _polynomial(term, len(atoms))
+    return terms
+
+
+def _read_point_witness(data: Json) -> dict[int, Fraction]:
+    """Read exact values for a point witness."""
+    _ask(isinstance(data, list), "a witness is a list of exact values")
+    found: dict[int, Fraction] = {}
+    for pair in data:
+        _ask(isinstance(pair, list) and len(pair) == 2, "a witness gives an atom and a value")
+        atom, value = pair
+        _ask(type(atom) is int and atom >= 0, "a witness names no such unknown")
+        _ask(atom not in found, "a witness gives each unknown only once")
+        found[atom] = _fraction(value, "a witness value is not exact")
+    return found
 
 
 _ENDING = re.compile(r"[A-Za-z][A-Za-z0-9]*( [A-Za-z0-9]+)*", re.ASCII)
@@ -2899,6 +3639,8 @@ def _ask_what_it_tells(s: Statement) -> None:
 def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> None:
     """Check one statement with its proofs, and note which bounds it used."""
     rules = {
+        "finite_states": _check_finite_statement,
+        "linear_program": _check_linear_statement,
         "numbers": _check_numbers,
         "cases": _check_cases,
         "each_n": _check_each_n,
@@ -2908,6 +3650,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "returns": _check_returns,
         "hits": _check_hits,
         "settles": _check_settles,
+        "settles_at": _check_settles_at,
         "root": _check_root,
         "repeats": _check_repeats,
         "joined": _check_joined,
@@ -2916,16 +3659,114 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "comes_back": _check_comes_back,
         "tells": _check_tells,
         "no_closed_orbit": _check_no_closed_orbit,
+        "there_is": _check_point,
+        "there_is_by": _check_witness_terms,
+        "refutes": _check_point,
     }
     _ask(statement.rule in rules, f"there is no rule {statement.rule!r}")
+    if statement.rule not in ("there_is", "refutes") and (statement.given or statement.witness):
+        _check_witness(statement.atoms, statement.given, statement.witness)
     rules[statement.rule](statement, data, before)
     # The least that a statement says: a claim, or, for "encloses", that the motion goes on, or, for
     # "tells", an ending.
     _ask(
         bool(statement.always or statement.goal or statement.endings)
-        or statement.rule == "encloses",
+        or statement.rule in ("encloses", "finite_states", "linear_program"),
         "it says nothing",
     )
+
+
+def _in_declared_bounds(atom: Atom, value: Fraction) -> bool:
+    return (
+        (atom.above is None or atom.above < value)
+        and (atom.below is None or value < atom.below)
+        and (atom.range is None or atom.range[0] <= value <= atom.range[1])
+    )
+
+
+def _check_witness(
+    atoms: Sequence[Atom],
+    claims: Sequence[Claim],
+    witness: dict[int, Fraction],
+    moving: Container[int] = (),
+) -> None:
+    """Check an exact rational assignment against every given claim."""
+    reachable = _reachable(atoms, *(of for _, of in claims))
+    _ask(
+        set(witness) == {atom for atom in reachable if atoms[atom].kind in ("unknown", "whole")},
+        "the witness gives a value for every unknown in the givens, and no others",
+    )
+    for atom, value in witness.items():
+        name = atoms[atom]
+        _ask(
+            atom in moving or name.above is None or value > name.above,
+            "the witness is at or below the declared bound",
+        )
+        _ask(
+            atom in moving or _in_declared_bounds(name, value),
+            "the witness is outside a declared bound",
+        )
+        _ask(name.kind != "whole" or value.denominator == 1, "the witness must give a whole number")
+    values = {atom: (value, value) for atom, value in witness.items()}
+
+    def evaluate(formula: Polynomial) -> Interval:
+        return _interval_of(formula, values, most_power=None)
+
+    for atom in sorted(reachable - values.keys()):
+        one = atoms[atom]
+        if one.kind == "integral" and _total_integral(one):
+            values[atom] = evaluate(one.value)
+            continue
+        if one.kind in ("pi", "whole_turn"):
+            # A unit circle lies between the inscribed hexagon and circumscribed square.
+            # Their perimeters give 3 < pi < 4.
+            values[atom] = (
+                (Fraction(3), Fraction(4))
+                if one.kind == "pi"
+                else _times_interval((Fraction(6), Fraction(8)), evaluate(one.of))
+            )
+            continue
+        if one.kind == "least":
+            members = [evaluate(member) for member in one.members]
+            values[atom] = (min(low for low, _ in members), min(high for _, high in members))
+            continue
+        _ask(
+            one.kind in ("inverse", "root", "floor", "sin", "cos", "exp", "log"),
+            "the checker cannot evaluate an atom in this witness exactly",
+        )
+        low, high = evaluate(one.of)
+        if one.kind == "inverse":
+            _ask(high < 0 or low > 0, "an inverse may divide by zero in a witness")
+            values[atom] = (1 / high, 1 / low)
+        elif one.kind == "root":
+            _ask(low >= 0, "a root may be below zero in a witness")
+            values[atom] = (_witness_root(low)[0], _witness_root(high)[1])
+        elif one.kind == "floor":
+            values[atom] = (Fraction(low.__floor__()), Fraction(high.__floor__()))
+        else:
+            _ask(
+                low == high == (1 if one.kind == "log" else 0),
+                "the witness gives an inexact function value",
+            )
+            value = Fraction(one.kind in ("exp", "cos"))
+            values[atom] = (value, value)
+
+    for kind, formula in claims:
+        low, high = evaluate(formula)
+        holds = {">": low > 0, ">=": low >= 0, "==": low == high == 0, "!=": low > 0 or high < 0}
+        _ask(holds[kind], "the witness does not meet every given")
+
+
+def _witness_root(value: Fraction) -> Interval:
+    """Enclose a nonnegative rational's square root with integer arithmetic."""
+    exact = _exact_square_root({(): value})
+    if exact is not None:
+        return exact, exact
+    # Scale small inputs too, so a positive root always has a positive lower endpoint.
+    size = max(0, value.denominator.bit_length() - value.numerator.bit_length())
+    scale = 1 << (96 + (size + 1) // 2)
+    low = isqrt(value.numerator * scale**2 // value.denominator)
+    return Fraction(low, scale), Fraction(low + 1, scale)
 
 
 def _check_open(s: Statement) -> None:
@@ -2942,7 +3783,10 @@ def _check_open(s: Statement) -> None:
         _ask(not any(motion), "what is said of numbers is not about a motion")
     _ask(bool(s.always or s.endings), "it says nothing")
     s.bounds = {
-        n for n, atom in enumerate(s.atoms) if atom.kind == "unknown" and atom.above is not None
+        n
+        for n, atom in enumerate(s.atoms)
+        if atom.kind == "unknown"
+        and (atom.above is not None or atom.below is not None or atom.range is not None)
     }
     if s.rule == "tells":
         # A proof of a method takes only bounds of the exact numbers of the start (`_check_tells`):
@@ -2978,18 +3822,96 @@ def _check_numbers(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     motion = (s.rates, s.fixed, s.start, s.throughout, s.goal)
     _ask(not any(motion), "what is said of numbers is not about a motion")
     _ask(len(data["proofs"]) == len(s.always), "each claim needs a proof")
-    for (kind, goal), steps in zip(s.always, data["proofs"], strict=True):
+    rank_goals: list[Polynomial] = []
+    needed: set[int] = set()
+    if "matrix_rank" in data:
+        s.matrix_rank, rank_goals, needed = _matrix_rank_goals(s.atoms, data["matrix_rank"])
+    _ask(not rank_goals or len(rank_goals) == len(s.always), "each matrix product needs a proof")
+    for i, ((kind, goal), steps) in enumerate(zip(s.always, data["proofs"], strict=True)):
         run = _run(s, steps, before)
         _ask("moving" not in {step[0] for step in steps}, "nothing moves here")
         _allow(run, s.given)
         _shows(run, kind, goal)
+        if rank_goals:
+            if i == 0:
+                _ask(needed <= run.exist, "a matrix rank operand may have no value")
+            _ask(
+                kind == "==" and run.same(goal, rank_goals[i]),
+                "a proof shows another matrix product",
+            )
+
+
+def _matrix_rank_goals(
+    atoms: Sequence[Atom], data: Json
+) -> tuple[tuple[list[list[Polynomial]], int], list[Polynomial], set[int]]:
+    """Rebuild the left-inverse and kernel identities without doing row reduction."""
+    _ask(
+        isinstance(data, dict)
+        and set(data) == {"matrix", "pivots", "left_inverse", "null_vectors"},
+        "a formula rank witness has four fields",
+    )
+    source = data["matrix"]
+    _ask(isinstance(source, list) and bool(source), "a matrix has at least one row")
+    height = len(source)
+    _ask(isinstance(source[0], list) and bool(source[0]), "a matrix has at least one column")
+    width = len(source[0])
+    needed: set[int] = set()
+
+    def matrix(raw: Json, rows: int, columns: int) -> list[list[Polynomial]]:
+        _ask(isinstance(raw, list) and len(raw) == rows, "a rank witness has the right row count")
+        result = []
+        for row in raw:
+            _ask(
+                isinstance(row, list) and len(row) == columns,
+                "a rank witness has the right column count",
+            )
+            formulas = [_polynomial(entry, len(atoms)) for entry in row]
+            needed.update(atom for formula in formulas for atom in _atoms_in(formula))
+            result.append(formulas)
+        return result
+
+    pivots = data["pivots"]
+    _ask(
+        isinstance(pivots, list)
+        and len(pivots) <= height
+        and all(type(j) is int and 0 <= j < width for j in pivots)
+        and len(set(pivots)) == len(pivots),
+        "the pivot columns are distinct valid indices",
+    )
+    rank = len(pivots)
+    source = matrix(source, height, width)
+    left = matrix(data["left_inverse"], rank, height)
+    basis = matrix(data["null_vectors"], width - rank, width)
+    free = [j for j in range(width) if j not in pivots]
+    _ask(
+        all(
+            v[column] == _number(int(i == j))
+            for i, v in enumerate(basis)
+            for j, column in enumerate(free)
+        ),
+        "the null vectors have identity coordinates and are independent",
+    )
+
+    def dot(a: list[Polynomial], b: list[Polynomial]) -> Polynomial:
+        total: Polynomial = {}
+        for x, y in zip(a, b, strict=True):
+            total = _add(total, _times(x, y))
+        return total
+
+    goals = [
+        _add(dot(row, [values[column] for values in source]), _number(-int(i == j)))
+        for i, row in enumerate(left)
+        for j, column in enumerate(pivots)
+    ]
+    goals.extend(dot(row, v) for v in basis for row in source)
+    return (source, rank), goals, needed
 
 
 @dataclass(frozen=True)
 class _LawFormula:
     parameters: tuple[int, ...]
     range: list[Claim]
-    claim: Claim
+    claim: Claim | None
 
 
 def _law_claim(data: Json, atoms: Sequence[Atom]) -> Claim:
@@ -3023,6 +3945,8 @@ def _law_applications(
             for atom, of in zip(law.parameters, binding, strict=True)
         }
         ranges.extend((kind, _put_atoms(of, by)) for kind, of in law.range)
+        _ask(law.claim is not None, "a law without a symbolic declaration cannot be a premise")
+        assert law.claim is not None
         kind, of = law.claim
         claims.append((kind, _put_atoms(of, by)))
     return ranges, claims
@@ -3044,6 +3968,8 @@ def _check_laws(data: Json) -> list[tuple[str, str]]:
                 "source",
                 "atoms",
                 "parameters",
+                "arguments",
+                "caller_ranges",
                 "range",
                 "claim",
                 "uses",
@@ -3069,14 +3995,40 @@ def _check_laws(data: Json) -> list[tuple[str, str]]:
             "law parameters must list each unknown exactly once",
         )
         valid = [_law_claim(condition, atoms) for condition in one["range"]]
-        claim = _law_claim(one["claim"], atoms)
+        raw_claim = one["claim"]
+        claim = _law_claim(raw_claim, atoms) if raw_claim is not None else None
+        arguments = one.get("arguments", len(parameters))
+        caller = one.get("caller_ranges", len(valid))
+        _ask(
+            type(arguments) is int
+            and 0 <= arguments <= len(parameters)
+            and type(caller) is int
+            and 0 <= caller <= len(valid),
+            "invalid law arity or caller range",
+        )
+        public = set(parameters[:arguments])
+        if claim is None:
+            _ask(not atoms and not valid, "a concrete declaration has no symbolic formulas")
+        else:
+            _ask(
+                all(_atoms_in(of) <= public for _, of in [claim, *valid[:caller]]),
+                "a caller claim or range cannot depend on proof context",
+            )
+            _ask(
+                all(_atoms_in(of).isdisjoint(public) for _, of in valid[caller:]),
+                "a proof context cannot constrain a public argument",
+            )
         uses, range_proofs, proof = one["uses"], one["ranges"], one["proof"]
         _ask(
             all(isinstance(part, list) for part in (uses, range_proofs, proof)),
             "law proof fields must be lists",
         )
         if standing == "derived":
-            _ask(bool(uses) and source == "", "a derived law names the laws it uses")
+            _ask(
+                claim is not None and bool(uses) and source == "",
+                "a derived law needs a claim and premises",
+            )
+            assert claim is not None
             ranges, premises = _law_applications(uses, atoms, earlier)
             _ask(len(range_proofs) == len(ranges), "each dependency range needs its own proof")
             for steps, needed in zip(range_proofs, ranges, strict=True):
@@ -3084,12 +4036,133 @@ def _check_laws(data: Json) -> list[tuple[str, str]]:
             _law_proof(atoms, proof, [*valid, *premises], claim)
         else:
             _ask(
-                bool(source.strip()) and not uses and not range_proofs and not proof,
+                bool(source.strip())
+                and not uses
+                and not range_proofs
+                and not proof
+                and arguments == len(parameters)
+                and caller == len(valid),
                 "a core or empirical law needs a source and no proof",
             )
         earlier.append(_LawFormula(tuple(parameters), valid, claim))
         checked.append((name, standing))
     return checked
+
+
+def _witness_bound_claims(atom: Atom, term: Polynomial) -> Iterable[Claim]:
+    if atom.above is not None:
+        yield ">", _add(term, _number(atom.above), -1)
+    if atom.below is not None:
+        yield ">", _add(_number(atom.below), term, -1)
+    if atom.range is not None:
+        low, high = atom.range
+        yield ">=", _add(term, _number(low), -1)
+        yield ">=", _add(_number(high), term, -1)
+
+
+def _check_witness_terms(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """Rebuild the substituted comparisons and check their proofs."""
+    _ask(
+        not any((s.start, s.throughout, s.goal, s.rates, s.fixed)),
+        "a witness term is only about numbers",
+    )
+    _ask(len(s.always) == 1, "a witness term shows one claim")
+    terms = s.witness_terms
+    bound = terms.keys()
+    used = {atom for _, of in [*s.given, *s.always] for atom in _atoms_in(of)}
+    inputs = {atom for of in terms.values() for atom in _atoms_in(of)}
+    _ask(bound <= used, "a witness binds an unknown outside the givens and claim")
+    _ask(not bound & inputs, "a witness term depends on a bound unknown")
+    _ask(
+        all(s.atoms[n].kind in ("unknown", "whole") for n in used | inputs),
+        "a witness term needs plain polynomial comparisons and terms",
+    )
+
+    def substituted(claim: Claim) -> Claim:
+        kind, of = claim
+        return kind, _put_atoms(of, terms, keep=True)
+
+    assumptions, obligations = [], []
+    for claim in s.given:
+        if bound & set(_atoms_in(claim[1])):
+            obligations.append(substituted(claim))
+        else:
+            assumptions.append(claim)
+    for n, term in terms.items():
+        atom = s.atoms[n]
+        _ask(
+            atom.kind != "whole"
+            or (set(term) <= {()} and term.get((), Fraction(0)).denominator == 1),
+            "a whole unknown needs a whole constant as its witness",
+        )
+        obligations.extend(_witness_bound_claims(atom, term))
+    obligations.append(substituted(s.always[0]))
+    _ask(len(data["proofs"]) == len(obligations), "each witness obligation needs a proof")
+    for (kind, of), steps in zip(obligations, data["proofs"], strict=True):
+        run = _run(s, steps, before)
+        _ask(all(step[0] != "moving" for step in steps), "nothing moves here")
+        _allow(run, assumptions)
+        _shows(run, kind, of)
+
+
+def _check_point(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """Check an existential point or a refutation by exact rational evaluation."""
+    if s.rule == "refutes":
+        _ask(
+            s.refuted is not None and 0 <= s.refuted < len(before),
+            "a refutation names an earlier statement",
+        )
+        assert s.refuted is not None
+        earlier = before.statement(s.refuted) if isinstance(before, _Cited) else before[s.refuted]
+        _ask(
+            earlier.rule in _UNIVERSAL_NUMBERS
+            and earlier.given == s.given
+            and earlier.always == s.always
+            and all(
+                0 <= atom < min(len(s.atoms), len(earlier.atoms))
+                and s.atoms[atom] == earlier.atoms[atom]
+                for atom in s.point_witness
+            ),
+            "a refutation names a different statement",
+        )
+    else:
+        _ask(s.refuted is None, "only a refutation names another statement")
+    _ask(
+        not s.start and not s.throughout and not s.goal and not s.rates,
+        "a point witness is only about numbers",
+    )
+    _ask(len(s.always) == 1, "a point witness says one claim")
+    _ask(
+        all(atom.kind in ("unknown", "whole") for atom in s.atoms),
+        "a point witness uses an atom that is not rational",
+    )
+    used = {atom for kind, of in [*s.given, *s.always] for atom in _atoms_in(of)}
+    _ask(set(s.point_witness) == used, "the witness gives each unknown a value, and no others")
+    for number, case_value in s.point_witness.items():
+        atom = s.atoms[number]
+        _ask(_in_declared_bounds(atom, case_value), "the witness is outside a declared bound")
+        _ask(
+            atom.kind != "whole" or case_value.denominator == 1,
+            "the witness must give a whole number",
+        )
+
+    def evaluate(of: Polynomial) -> Fraction:
+        total = Fraction(0)
+        for monomial, coefficient in of.items():
+            term = coefficient
+            for atom, power in monomial:
+                term *= s.point_witness[atom] ** power
+            total += term
+        return total
+
+    def holds(claim: Claim) -> bool:
+        kind, of = claim
+        number = evaluate(of)
+        return {">": number > 0, ">=": number >= 0, "==": number == 0, "!=": number != 0}[kind]
+
+    _ask(all(holds(claim) for claim in s.given), "the witness does not meet every given")
+    actual = holds(s.always[0])
+    _ask(actual is (s.rule == "there_is"), "the witness does not meet the claim")
 
 
 def _other_side(claim: Claim) -> Claim:
@@ -3132,6 +4205,8 @@ def _check_each_n(s: Statement, data: Json, before: Sequence[Statement]) -> None
     changes with n.
 
     Nothing here relies on how `grows` is made large: only that it is, for as large as you like.
+    The same proofs give an implication at one set of values: `given`, `each`, and `large`
+    together imply `always`. A "use" step can apply that implication directly.
     """
     motion = (s.rates, s.fixed, s.start, s.throughout, s.goal)
     _ask(not any(motion), "what is said of numbers is not about a motion")
@@ -3321,6 +4396,12 @@ def _check_event(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     _ask(bool(steps) and steps.keys() <= s.rates.keys(), "only what has a rate jumps at an event")
     when = [(kind, _polynomial(of, n)) for kind, of in data["when"]]
     _ask(all(kind in _KINDS for kind, _ in when), "a claim is of no known kind")
+    _check_witness(
+        s.atoms,
+        [*s.given, *s.throughout, *s.start, *when],
+        _read_given_witness(data.get("witness", [])),
+        s.rates,
+    )
     s.events.append((steps, when))
     proofs = data["proofs"]
     _ask(len(proofs) == len(s.start), "each claim needs a proof that the event keeps it")
@@ -3432,22 +4513,39 @@ def _check_returns(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     zero to `by`. Both the rate and the integral are worked out again here from the rates of the
     motion, so nothing rests on what the search found.
     """
-    _ask(len(s.goal) == 1 and not s.always and not s.start, "one formula comes back to its start")
-    [(kind, goal)] = s.goal
+    _ask(len(s.goal) == 2 and not s.always, "one formula comes back at the end of the cycle")
+    cycle_end, (kind, goal) = s.goal
     _ask(kind == "==", "a formula that comes back is equal to what it was")
     cycle, by = (_polynomial(one, len(s.atoms)) for one in data["counts"])
     turning, length = _only_atom(cycle, "cycles"), _only_atom(by, "by")
     _ask(turning in s.rates, "the cycle variable has to change")
     _ask(s.rates[turning] == {(): Fraction(-1)}, "the cycle variable counts down at the rate -1")
-    _ask(length not in s.rates, "the length of the cycle has to be fixed")
+    _ask(
+        s.atoms[length].kind == "unknown" and length not in s.rates,
+        "the cycle length is a fixed unknown",
+    )
     _ask(turning != length, "the cycle variable is not its own length")
+    _ask(
+        s.start == [("==", _add(cycle, by, -1)), (">=", by), (kind, goal)],
+        "the cycle starts at its length, with the goal equal to its starting value",
+    )
+    _ask(cycle_end == ("==", cycle), "the cycle ends at zero")
     needed: set[int] = set()
-    net = _integral_over_cycle(_change(s.atoms, goal, s.rates, needed), turning, length)
+    rate = _change(s.atoms, goal, s.rates, needed)
+    coefficients = _atoms_in(rate) - {turning}
+    fixed_dependencies = _unknowns(s.atoms, *(_atom(atom) for atom in coefficients))
+    _ask(turning not in fixed_dependencies, "the rate is a polynomial in the cycle variable")
+    _ask(
+        not any(s.rates.get(atom) for atom in fixed_dependencies),
+        "the rate depends on another moving unknown",
+    )
+    _check_fixed(s, goal, by, rate)
+    net = _integral_over_cycle(rate, turning, length)
     _ask(len(data["proofs"]) == 1, "one thing has to be shown")
     [steps] = data["proofs"]
     run = _run(s, steps, before)
     _allow(run, [*s.given, *s.throughout], [])
-    _shows(run, "==", net, needed)
+    _shows(run, "==", net, needed | _atoms_in(rate))
 
 
 def _check_hits(s: Statement, data: Json, before: Sequence[Statement]) -> None:
@@ -3655,6 +4753,104 @@ def _check_settles(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     _check_fixed(s, of, bound, _atom(limit), _atom(margin))
 
 
+def _check_settles_at(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """Every maximal forward solution stays in a compact box and tends to the named point.
+
+    Replay `lasts` without any conditions on the evolution besides the autonomous polynomial
+    rates. Its closed box bounds every moving coordinate, so local existence and uniqueness
+    for smooth fields extends the solution to every finite forward time. Its omega-limit set
+    is nonempty, compact and invariant. The Lyapunov polynomial decreases to a finite value
+    and is constant at that value on the omega-limit set. Consequently its first derivative
+    and each successive derivative vanish there. The checked zero conditions force every
+    point of this set to be the named point. Compactness then gives convergence to that point.
+
+    Each comparison of `at_limit` holds along the solution and defines a closed set, so it holds
+    at the limit as well. No assertion about an exact finite time or a strict limiting inequality
+    follows from this passage to the limit.
+    """
+    n = len(s.atoms)
+    margin, order = data["margin"], data["order"]
+    _ask_unknowns(s.atoms, [margin])
+    atom = s.atoms[margin]
+    _ask(
+        atom.above == 0 and atom.below is None and atom.range is None,
+        "the margin must range over every positive number",
+    )
+    _ask(type(order) is int and 0 <= order <= 4, "the derivative order must be from 0 through 4")
+    _ask(bool(s.rates) and not s.throughout, "convergence needs an autonomous motion")
+    box = {a: (_polynomial(lo, n), _polynomial(hi, n)) for a, lo, hi in data["box"]}
+    point = {a: _polynomial(of, n) for a, of in data["point"]}
+    _ask_unknowns(s.atoms, [*box, *point])
+    _ask(
+        box.keys() == point.keys() == s.rates.keys()
+        and len(box) == len(data["box"])
+        and len(point) == len(data["point"]),
+        "the box and point must cover each moving coordinate exactly once",
+    )
+    formula = _polynomial(data["formula"], n)
+    energy = _polynomial(data["lyapunov"], n)
+    closed = [(kind, _polynomial(of, n)) for kind, of in data["at_limit"]]
+    _ask(
+        all(kind in (">=", "==") for kind, _ in closed), "only closed comparisons pass to the limit"
+    )
+    endpoints = [*point.values(), *(bound for pair in box.values() for bound in pair)]
+    _ask(
+        not {a for of in endpoints for a in _atoms_in(of)} & s.rates.keys(),
+        "bounds and targets must be fixed",
+    )
+    polynomials = [
+        *s.rates.values(),
+        *endpoints,
+        formula,
+        energy,
+        *(of for _, of in [*s.given, *s.start, *closed]),
+    ]
+    atoms = {a for of in polynomials for a in _atoms_in(of)}
+    _ask_unknowns(s.atoms, atoms)
+    _ask(margin not in atoms and margin not in s.rates, "the margin must be fresh")
+    faces = [
+        face
+        for a in s.rates
+        for face in ((">=", _add(_atom(a), box[a][0], -1)), (">=", _add(box[a][1], _atom(a), -1)))
+    ]
+    for steps in data["invariant"]:
+        _only(steps, ("lasts", "share", "rest", "value"), "an invariant proof has an unread field")
+    invariant = replace(s, rule="lasts", always=[*s.start, *faces, *closed], goal=[])
+    _check_lasts(invariant, {"proofs": data["invariant"]}, before)
+    s.bounds |= invariant.bounds
+
+    def at_point(of: Polynomial) -> Polynomial:
+        return _put_atoms(of, point, keep=True)
+
+    rate = _change(s.atoms, energy, s.rates, set())
+    decrease = (">=", _add({}, rate, -1))
+    zeros = [("==", rate)]
+    for _ in range(order):
+        rate = _change(s.atoms, rate, s.rates, set())
+        zeros.append(("==", rate))
+    in_box = [*s.given, *faces]
+    obligations = [
+        *((("==", at_point(rate)), s.given) for rate in s.rates.values()),
+        ((">=", _add(energy, at_point(energy), -1)), in_box),
+        (decrease, in_box),
+        *((("==", _add(_atom(a), point[a], -1)), [*in_box, *zeros]) for a in s.rates),
+    ]
+    _ask(len(data["proofs"]) == len(obligations), "each convergence claim needs a proof")
+    for steps, ((kind, of), premises) in zip(data["proofs"], obligations, strict=True):
+        run = _run(s, steps, before)
+        _allow(run, premises)
+        _shows(run, kind, of)
+    delta = _add(formula, at_point(formula), -1)
+    near = [(">", _add(_atom(margin), delta, sign)) for sign in (-1, 1)]
+    _ask(
+        s.goal == near and s.always == [*near, *((kind, at_point(of)) for kind, of in closed)],
+        "it says something other than convergence to the named value",
+    )
+    s.bounds.add(margin)
+    _check_fixed(s, *polynomials, _atom(margin))
+    s.sure = True
+
+
 def _check_no_closed_orbit(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     """No path of the motion closes inside the region: Bendixson and Dulac, with Green's theorem.
 
@@ -3728,7 +4924,11 @@ def _check_no_closed_orbit(s: Statement, data: Json, before: Sequence[Statement]
 
 
 def _check_repeats(s: Statement, data: Json, before: Sequence[Statement]) -> None:
-    """Each claim is so for what each unknown starts at, and is kept by one step of them all."""
+    """Each claim is so for what each unknown starts at, and is kept by one step of them all.
+
+    A "use" step reuses the checked initial claim. It has only the premises of the initial
+    proof, so it does not treat what is assumed at each step as a fact about ordinary numbers.
+    """
     n = len(s.atoms)
     first = {atom: _polynomial(of, n) for atom, of in data["first"]}
     after = {atom: _polynomial(of, n) for atom, of in data["after"]}
@@ -3753,19 +4953,21 @@ def _check_repeats(s: Statement, data: Json, before: Sequence[Statement]) -> Non
         for atom in _unknowns(s.atoms, goal):
             _ask(placed.by[atom] == values.get(atom, _atom(atom)), "a step is another one")
         # All of them need a value, and not only those that this claim is about.
-        _shows(run, kind, placed.put(goal), {a for one in values.values() for a in _atoms_in(one)})
+        result = placed.put(goal)
+        _shows(run, kind, result, {a for one in values.values() for a in _atoms_in(one)})
+        if begins:
+            s.initial.append((kind, result))
     _ask(not s.bounds & after.keys(), "a bound is used of what changes")
 
 
 def _carried(s: Statement, followed: set[int]) -> bool:
     """Whether each unknown that moves here is sure to go on up to the goal of one link.
 
-    `followed` holds the unknowns that the link follows: each is, as one atom with the number 1 and
-    the power 1, what was put in for an unknown with a rate there. Then the statement that it
-    builds on shows that this unknown goes on up to the goal. It is the unknown in the tubes of
-    `reaches`, or one of a `joined` that is `sure` itself, and what is put in for it moves by the
-    rate there (checked in `_check_joined`), so by the theorem of Picard and Lindelof it is that
-    path as long as this motion goes on, and a motion that stays in a tube has not ended.
+    `followed` holds target coordinates mapped directly from source coordinates with a rate.
+    The source shows that those coordinates continue to the goal. On their common interval,
+    the joined proof equates their rates, so uniqueness identifies their paths. Their ambient
+    rates must be polynomials in moving or fixed coordinates: an equality of rates on their
+    common domain does not rule out a division that loses its value before the source goal.
 
     Any other unknown here is carried if its rate is a polynomial of plain unknowns each of which
     is carried or fixed, and which has no atom of itself in it: no root, no division, no `exp`, no
@@ -3779,6 +4981,9 @@ def _carried(s: Statement, followed: set[int]) -> bool:
     answer: `w' = w` goes on for ever, and is still left over.
     """
     carried = followed & s.rates.keys()
+    state_and_parameters = s.rates.keys() | s.fixed
+    if any(not _atoms_in(s.rates[atom]) <= state_and_parameters for atom in carried):
+        return False
     more = True
     while more:
         more = False
@@ -3790,6 +4995,27 @@ def _carried(s: Statement, followed: set[int]) -> bool:
                 carried.add(atom)
                 more = True
     return carried >= s.rates.keys()
+
+
+def _common_starting_claims(s: Statement) -> list[Claim]:
+    """What every ending of a method says from the start, without its chosen numbers."""
+    common: list[Claim] = []
+    names = s.fixed | s.rates.keys()
+    for number, ending in enumerate(s.endings):
+        here = [
+            (kind, of)
+            for part in ending.says
+            if not part.goal
+            for kind, of in part.always
+            if _unknowns(s.atoms, of) <= names
+        ]
+        if number == 0:
+            for claim in here:
+                if claim not in common:
+                    common.append(claim)
+        else:
+            common = [claim for claim in common if claim in here]
+    return common
 
 
 def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None:
@@ -3805,6 +5031,9 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
 
     What is taken for true of a limit does not count until a statement has shown that there is one.
     `settled` holds those that are there, each for the formula that settles at it.
+
+    A method only answers for rational starts. With constant rational parameters and its start
+    shown, a claim that holds from the start in every ending is true from the current moment on.
     """
     whole = [*s.given, *s.throughout]
     ever: list[Claim] = []
@@ -3814,6 +5043,7 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
     waits = False
     sure = True
     settled: dict[int, Polynomial] = {}
+    advanced = False
 
     def at(steps: Json, moment: bool) -> Run:
         run = _run(s, steps, before)
@@ -3827,9 +5057,20 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
         number = link["statement"]
         _ask(type(number) is int and 0 <= number < len(before), "no such statement yet")
         other = before[number]
-        _ask(other.rule in _MOTIONS, "it is not about a motion")
+        _ask(
+            other.rule in (*_MOTIONS, "encloses", "comes_back", "tells"),
+            "it is not about a motion",
+        )
         run = at(link["fits"], False)
         placed = Placed(run, other, link["into"])
+        always = other.always
+        if other.rule == "tells":
+            always = _common_starting_claims(other)
+            _ask(bool(always), "the endings share no claim from the start")
+            _ask(
+                all(set(placed.put(_atom(atom))) <= {()} for atom in other.fixed),
+                "the method needs exact rational constants",
+            )
         changes = dict(link["changes"])
         following: set[int] = set()  # What this link follows as it is: see `_carried`.
         for atom in {*other.rates, *other.fixed}:
@@ -3849,7 +5090,7 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
         placed.ask_for_bounds(link["bounds"])
         placed.ask_for(other.start, link["start"], at(link["begins"], True))
         says: dict[str, list[Claim]] = {}
-        for word, claims in (("goal", other.goal), ("always", other.always)):
+        for word, claims in (("goal", other.goal), ("always", always)):
             says[word] = [(kind, _polynomial(of, len(s.atoms))) for kind, of in link[word]]
             _ask(len(says[word]) == len(claims), "it says something else")
             for (kind, here), (known, of) in zip(says[word], claims, strict=True):
@@ -3864,8 +5105,18 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
             _ask(_atoms_in(known) <= run.exist, "what settles may have no value")
             _ask(run.same(here, known), "a limit is where something else settles")
             settled[limit] = known
+        if other.rule == "encloses":
+            _ask(not advanced, "an enclosure has to start at the exact start of the joined motion")
+            # `always` is proved on the closed time interval, so it holds at the endpoint. It
+            # cannot be carried past that point. The exact endpoint facts are available only to
+            # the next link's start checks.
+            begun, now = [], [*says["goal"], *says["always"]]
+            waits = advanced = True
+            sure = sure and other.sure and _carried(s, following)
+            continue
         if other.goal and not other.at_once:
             begun, now, waits = [], [], True
+            advanced = True
             # The motion gets to the moment that this waits for only if it gets to each of them,
             # and if each unknown here goes on as long: each link has to show that by itself.
             sure = sure and other.sure and _carried(s, following)
@@ -4445,8 +5696,8 @@ def _read_tubes(data: Json, one: int, many: int, atoms: int, most: Sequence[int]
 def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     """Follow every motion that starts in a box, in steps of time.
 
-    Each atom, also a root or one over something, is a number that changes with time, at a rate
-    that is a polynomial in all of them. Each step has a polynomial P for each, and a width.
+    Each atom, including roots, reciprocals, exponentials, and logs, changes at a rate
+    that is a polynomial in the atoms. Each step has a polynomial P for each, and a width.
 
     **Why a step is right.** Let d be how far an atom is from its P, at most `off` at the start of
     the step. For all numbers within `off + grow` of their polynomials, the rate of d is shown to be
@@ -4466,7 +5717,7 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     one = 1 << bits
     n = len(s.atoms)
     _ask(
-        all(what.kind in ("unknown", "root", "inverse") for what in s.atoms),
+        all(what.kind in ("unknown", "root", "inverse", "exp", "log") for what in s.atoms),
         "a reach has no whole number, exact angle, or wave",
     )
     unknowns = {atom for atom, what in enumerate(s.atoms) if what.kind == "unknown"}
@@ -4476,7 +5727,10 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     close = _read_gaps(s, data, changes)
     ready: list[Tube] | None = None
     tubes: list[Tube] = []
-    _ask(bool(data["steps"]), "there are no steps")
+    _ask(
+        isinstance(data["steps"], (list, _StreamSteps)) and bool(data["steps"]),
+        "there are no steps",
+    )
     for step in data["steps"]:
         tubes = _read_tubes(step["tubes"], one, many, n, most)
         starts = [tube.at(0) for tube in tubes]
@@ -4494,6 +5748,7 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
         wide = [Tube(t.terms, t.off + more, one) for t, more in zip(tubes, grow, strict=True)]
         made: dict[tuple[int, ...], Tube] = {}
         around = close.beside(wide, most)
+        _check_log_tubes(s.atoms, close.of, around, most)
         for change, tube, more in zip(close.changes, tubes, grow, strict=True):
             rate = _times(_number(lasting), change)
             if rate or any(powers[0] and number for powers, number in tube.terms.items()):
@@ -4600,7 +5855,7 @@ def _turned(
     - Each e is from -1 to 1.
     - x is as near to A + B e as its tube says. That is w - B C w, so it is small if C undoes B.
 
-    A root, or one over something, then has to solve its equation nearly, as at the start.
+    Each derived atom then needs a fresh bound, as at the start.
     """
     one, first = old[0].one, 1 + most[2]
     moving = sorted(s.rates)
@@ -4642,23 +5897,137 @@ def _turned(
         _ask(missed <= new[atom].off * one * one, "a tube does not hold the one before it")
     beside = close.beside(new, most)
     for atom, what in enumerate(s.atoms):
-        _ask(what.kind in ("unknown", "root", "inverse"), "a reach has no wave")
+        _ask(what.kind in ("unknown", "root", "inverse", "exp", "log"), "a reach has no wave")
         if what.kind != "unknown":
             _solves(what.kind, close.of[atom], new[atom], beside, most)
+
+
+def _check_log_tubes(
+    atoms: Sequence[Atom],
+    formulas: Sequence[Polynomial],
+    tubes: Sequence[Tube],
+    most: Sequence[int],
+) -> None:
+    for atom, of in zip(atoms, formulas, strict=True):
+        if atom.kind == "log":
+            _ask(_value(of, tubes, most).least() > 0, "a log argument may be zero or negative")
+
+
+def _dyadic_interval(low: Fraction, high: Fraction, one: int) -> Interval:
+    return Fraction(floor(low * one), one), Fraction(ceil(high * one), one)
+
+
+def _exp_point(x: Fraction, one: int) -> Interval:
+    """Enclose exp(x) using its positive Taylor series on [0, 1/2], then square."""
+    _ask(x <= 1024, "an exponential argument is too large to follow")
+    if x <= -one.bit_length():
+        # e > 2, so this is smaller than one grid unit.
+        return Fraction(0), Fraction(1, one)
+    y = abs(x)
+    shifts = max(0, y.numerator.bit_length() - y.denominator.bit_length() + 2)
+    y /= 1 << shifts
+    fine = one << (shifts + 8)
+    a, b = _dyadic_interval(y, y, fine)
+    low = high = term_low = term_high = Fraction(1)
+    n = 0
+    while term_high > Fraction(1, fine):
+        n += 1
+        term_low, term_high = _dyadic_interval(term_low * a / n, term_high * b / n, fine)
+        low, high = low + term_low, high + term_high
+    # The next term and the rest sum to at most the last term: b <= 1/2.
+    high += term_high
+    for _ in range(shifts):
+        low, high = _dyadic_interval(low * low, high * high, fine)
+    if x < 0:
+        low, high = 1 / high, 1 / low
+    return _dyadic_interval(low, high, one)
+
+
+def _log_unit(x: Fraction, one: int) -> Interval:
+    """Enclose log(x) for 1 <= x <= 2 by the odd series in (x - 1)/(x + 1)."""
+    z = (x - 1) / (x + 1)
+    a, b = _dyadic_interval(z, z, one)
+    low = high = Fraction(0)
+    power_low, power_high = a, b
+    n = 1
+    while power_high > Fraction(1, one):
+        low, high = low + 2 * power_low / n, high + 2 * power_high / n
+        power_low, power_high = _dyadic_interval(power_low * a * a, power_high * b * b, one)
+        n += 2
+    # b <= 1/2, so 2 times the first omitted power times 4/3 bounds the tail.
+    return low, high + 3 * power_high
+
+
+def _log_point(x: Fraction, one: int) -> Interval:
+    """Enclose log(x) by scaling to [1, 2] and bounding log(2) by the same series."""
+    _ask(x > 0, "a log argument may be zero or negative")
+    shift = x.numerator.bit_length() - x.denominator.bit_length()
+    y = x / (1 << shift) if shift >= 0 else x * (1 << -shift)
+    if y < 1:
+        shift, y = shift - 1, 2 * y
+    fine = one << (abs(shift).bit_length() + 8)
+    low, high = _log_unit(y, fine)
+    if shift:
+        a, b = _scaled(_log_unit(Fraction(2), fine), Fraction(shift))
+        low, high = low + a, high + b
+    return _dyadic_interval(low, high, one)
+
+
+def _elementary_tube(kind: str, of: Tube, most: Sequence[int]) -> Tube:
+    """Compose a tube with exp or log using Taylor at its polynomial's constant term.
+
+    The argument's width propagates through tube arithmetic. Ignored powers, coefficient
+    intervals and rounding add to the width, as does a Lagrange bound on the Taylor tail.
+    """
+    one = of.one
+    zero = (0,) * len(_any(of))
+    middle = Fraction(of.terms.get(zero, 0), one)
+    delta = of.plus(Tube({zero: -of.terms.get(zero, 0)}, 0, one))
+    low = min(middle, Fraction(of.least(), one))
+    high = max(middle, Fraction(-Tube({}, 0, one).plus(of, -1).least(), one))
+    radius = max(middle - low, high - middle)
+    degree = min(most[1], 10)
+    if kind == "exp":
+        at = _exp_point(middle, one)
+        coefficients = [_scaled(at, Fraction(1, factorial(n))) for n in range(degree + 1)]
+        tail = _exp_point(high, one)[1] * radius ** (degree + 1) / factorial(degree + 1)
+    else:
+        _ask(low > 0, "a log argument may be zero or negative")
+        # On a positive interval the log is increasing. A constant model is tighter when
+        # the Taylor tail around the polynomial's center covers the entire range many times.
+        if radius >= low:
+            a, b = _log_point(low, one)[0], _log_point(high, one)[1]
+            center = round((a + b) * one / 2)
+            return Tube({zero: center}, ceil(max(center - a * one, b * one - center)), one)
+        coefficients = [_log_point(middle, one)]
+        for n in range(1, degree + 1):
+            c = Fraction((-1) ** (n - 1), n) / middle**n
+            coefficients.append((c, c))
+        tail = (radius / low) ** (degree + 1) / (degree + 1)
+    result = Tube({zero: 0}, 0, one)
+    for a, b in reversed(coefficients):
+        center = round((a + b) * one / 2)
+        width = ceil(max(center - a * one, b * one - center))
+        result = result.times(delta, most).plus(Tube({zero: center}, width, one))
+    return Tube(result.terms, result.off + ceil(tail * one), one)
 
 
 def _solves(
     kind: str, formula: Polynomial, tube: Tube, tubes: Sequence[Tube], most: Sequence[int]
 ) -> None:
-    """Whether the tube of a root, or of one over something, holds it, if the others are right.
+    """Whether the tube of a derived atom holds it, if the others are right.
 
     It has to solve its equation nearly, and then is near the right number: for i = 1 / D and a
     guess g, |i - g| is |1 - g D| / |D|. For r = sqrt(p) and a guess g > 0, |r - g| is |p - g^2|
     over r + g.
     """
     one = tube.one
-    _ask(kind in ("root", "inverse"), "a tube is only for a root or one over something")
     guess, of = Tube(tube.terms, 0, one), _value(formula, tubes, most)
+    if kind in ("exp", "log"):
+        gap = _elementary_tube(kind, of, most).plus(guess, -1)
+        _ask(gap.size() + gap.off <= tube.off, "a tube misses what it is for")
+        return
+    _ask(kind in ("root", "inverse"), "an unsupported atom has a tube")
     if kind == "inverse":
         below = max(of.least(), Tube({}, 0, one).plus(of, -1).least())
         gap = guess.times(of, most).plus(Tube({(0,) * len(_any(tube)): one}, 0, one), -1)
@@ -4674,7 +6043,7 @@ def _check_start(s: Statement, tubes: Sequence[Tube], close: _Gaps, most: Sequen
     """Whether the tubes hold all that the start allows.
 
     Each unknown is between two numbers, with an s of its own for where, or is said to be equal to a
-    formula in others. See `_solves` for a root, or one over something.
+    formula in others. See `_solves` for derived atoms.
     """
     known = [*s.given, *s.start]
     beside = close.beside(tubes, most)
@@ -4685,7 +6054,7 @@ def _check_start(s: Statement, tubes: Sequence[Tube], close: _Gaps, most: Sequen
         left = []
         for atom in waiting:
             what, tube = s.atoms[atom], tubes[atom]
-            _ask(what.kind in ("unknown", "root", "inverse"), "a reach has no wave")
+            _ask(what.kind in ("unknown", "root", "inverse", "exp", "log"), "a reach has no wave")
             if what.kind != "unknown":
                 if not close.made_of(atom) <= settled:
                     left.append(atom)
@@ -4783,13 +6152,15 @@ def _power_interval(a: Interval, power: int) -> Interval:
     return (low, high)
 
 
-def _interval_of(a: Polynomial, box: dict[int, Interval]) -> Interval:
+def _interval_of(
+    a: Polynomial, box: dict[int, Interval], *, most_power: int | None = _MOST_POWER
+) -> Interval:
     """An interval that holds the formula at every point of the box. It may be wider than needed."""
     low = high = Fraction(0)
     for monomial, number in a.items():
         part: Interval = (Fraction(1), Fraction(1))
         for atom, power in monomial:
-            _ask(power <= _MOST_POWER, "a power is too high to be followed")
+            _ask(most_power is None or power <= most_power, "a power is too high to be followed")
             part = _times_interval(part, _power_interval(box[atom], power))
         part = _scaled(part, number)
         low, high = low + part[0], high + part[1]
@@ -4808,13 +6179,43 @@ def _derivative(a: Polynomial, atom: int) -> Polynomial:
     return {monomial: number for monomial, number in found.items() if number}
 
 
+def _flow_derivatives(
+    atoms: Sequence[Atom], rates: dict[int, Polynomial]
+) -> tuple[dict[int, dict[int, Polynomial]], dict[int, Polynomial]]:
+    """The Jacobian and the derivative of each rate along the solution."""
+    partials = {
+        n: {k: _change(atoms, rate, {k: _number(1)}, set()) for k in rates}
+        for n, rate in rates.items()
+    }
+    second = {n: _change(atoms, rate, rates, set()) for n, rate in rates.items()}
+    return partials, second
+
+
+def _flow_box(atoms: Sequence[Atom], box: dict[int, Interval]) -> dict[int, Interval]:
+    """Extend a state box with independent bounds on its derived atoms."""
+    found = dict(box)
+    for n, atom in enumerate(atoms):
+        if atom.kind == "unknown":
+            continue
+        low, high = _interval_of(atom.of, found, most_power=_MOST_POWER)
+        if atom.kind == "inverse":
+            _ask(low > 0 or high < 0, "a denominator may be zero")
+            found[n] = (1 / high, 1 / low)
+        else:
+            _ask(atom.kind in ("exp", "log"), "a rate uses an unsupported function")
+            point = _exp_point if atom.kind == "exp" else _log_point
+            found[n] = (point(low, 1 << 96)[0], point(high, 1 << 96)[1])
+    return found
+
+
 def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     """A motion from an exact start, in boxes that are shown to hold it: Picard and Lindelof.
 
-    Every unknown is a plain unknown. It has a rate that is a polynomial, or never changes, and
-    begins at one exact number. Each step has a time h above 0 and a box B, with a part for each
-    unknown that changes. Let S be where the step begins: the start at the first step, and the end
-    of the step before after that. Let F hold each rate at every point of B, and L be the greatest,
+    Every state variable begins at one exact number. Rates are smooth where their exp, log and
+    reciprocal atoms have values. Each step has a time h above 0 and a box B, with a part for
+    each unknown that changes. Derived atoms must be defined throughout B. Let S be where the
+    step begins: the exact start for the first step, and the previous step's end after that.
+    Let F hold each rate at every point of B, and L be the greatest,
     over the unknowns, of the sum over the unknowns that change of the largest size of the slope of
     its rate in that one, as far as B goes. All of it is worked out here, with whole numbers, by
     intervals. The checker asks:
@@ -4823,32 +6224,60 @@ def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> No
     2. For each unknown, S plus h times F, and S itself, are in B. So the map that takes a path x
        in B to `y + integral of the rates of x`, from 0 to t, takes it to a path in B, for each
        place y in S and each t from 0 to h.
-    3. h L is below 1. A rate is a polynomial and B is a box, so by the mean value theorem it
+    3. h L is below 1. Each rate is smooth on B, so by the mean value theorem it
        changes by at most L times the largest change of a place. So that map shrinks the distance
        between paths, in the largest distance of a place, by h L, and by Banach it has one fixed
        path. That path is a solution from y that is in B for all of the step.
-    4. A polynomial is smooth, so two solutions that meet are one from there on, and no other
-       solution begins at y. The solutions of the steps join, as the end of one is in the S of the
-       next. So there is one solution from the start, for the sum of the times, which has to be
+    4. The rates are smooth on their domain, so two solutions that meet are one from there on,
+       and no other solution begins at y. The solutions of the steps join, as each step ends
+       in the S of the next. So there is one solution from the start, for the sum of the times,
+       which has to be
        the `time` that is said. At the end of a step it is in S plus h F, and in B: that is its end.
 
     `goal` is each claim true of the last end, and `always` each claim true of all of the boxes
     together, each as far as an interval for its formula shows. Nothing is said of the time
-    between, or of the place at it, but that it is in the box of its step. `_MOTIONS` has no
-    "encloses", so `joined` does not take it.
+    between, or of the place at it, but that it is in the box of its step. `joined` may use an
+    enclosure as its first temporal link: its `goal` and `always` are known at the certified
+    endpoint, but `always` is not carried beyond that endpoint.
     """
     _ask(not (s.given or s.throughout or s.limits or s.each or s.large or s.varies), "not for this")
-    _ask(all(a.kind == "unknown" and a.above is None for a in s.atoms), "only plain unknowns")
+    _ask(
+        all(a.kind in ("unknown", "inverse", "exp", "log") for a in s.atoms),
+        "a rate uses an unsupported function",
+    )
+    unknowns = {n for n, atom in enumerate(s.atoms) if atom.kind == "unknown"}
     moving = sorted(s.rates)
+    _ask(
+        all(
+            s.atoms[atom].above is None
+            and s.atoms[atom].below is None
+            and s.atoms[atom].range is None
+            for atom in moving
+        ),
+        "a moving unknown has no bound of its own",
+    )
     _ask(bool(moving), "nothing moves")
-    _ask(set(range(len(s.atoms))) == s.fixed | s.rates.keys(), "an unknown has no rate or start")
+    _ask(unknowns == s.fixed | s.rates.keys(), "an unknown has no rate or start")
     value = _starts(s)
+    for atom in s.fixed:
+        one = s.atoms[atom]
+        start = value[atom]
+        _ask(one.above is None or start > one.above, "a fixed start is not above its bound")
+        _ask(one.below is None or start < one.below, "a fixed start is not below its bound")
+        _ask(
+            one.range is None or one.range[0] <= start <= one.range[1],
+            "a fixed start is outside its range",
+        )
     for polynomial in [*s.rates.values(), *(of for _, of in [*s.goal, *s.always])]:
         _ask(all(p <= _MOST_POWER for m in polynomial for _, p in m), "a power is too high")
     _ask(all(kind in (">", ">=") for kind, _ in [*s.goal, *s.always]), "a claim is not a bound")
+    _ask(
+        all(_atoms_in(of) <= unknowns for _, of in [*s.goal, *s.always]),
+        "a bound needs a polynomial",
+    )
     steps = data["steps"]
-    _ask(isinstance(steps, list) and bool(steps), "there are no steps")
-    second = _second_changes(s.rates)
+    _ask(isinstance(steps, (list, _StreamSteps)) and bool(steps), "there are no steps")
+    partials, second = _flow_derivatives(s.atoms, s.rates)
     place: dict[int, Interval] = {atom: (value[atom], value[atom]) for atom in value}
     hull = dict(place)
     elapsed = Fraction(0)
@@ -4864,7 +6293,8 @@ def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> No
             high = _fraction(pair[1], "a bound is not an exact number")
             _ask(low <= high, "a box has its ends the wrong way round")
             box[atom] = (low, high)
-        rates = {atom: _interval_of(s.rates[atom], box) for atom in moving}
+        extended = _flow_box(s.atoms, box)
+        rates = {atom: _interval_of(s.rates[atom], extended) for atom in moving}
         for atom in moving:
             low, high = place[atom]
             _ask(box[atom][0] <= low and high <= box[atom][1], "a step does not begin in its box")
@@ -4875,13 +6305,13 @@ def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> No
             )
         most = max(
             sum(
-                max(abs(end) for end in _interval_of(_derivative(s.rates[one], other), box))
+                max(abs(end) for end in _interval_of(partials[one][other], extended))
                 for other in moving
             )
             for one in moving
         )
         _ask(h * most < 1, "the step is too long for the law to be followed with the box")
-        worked = _end_of_step(s.rates, second, place, box, rates, h)
+        worked = _end_of_step(s.rates, second, place, box, rates, h, atoms=s.atoms)
         _ask(worked is not None, "a step ends in no place")
         assert worked is not None
         ends = step["end"]
@@ -4901,18 +6331,7 @@ def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> No
         for kind, of in claims:
             low = _interval_of(of, where)[0]
             _ask(low > 0 or (kind == ">=" and low >= 0), "a claim is not shown by the boxes")
-
-
-def _second_changes(rates: dict[int, Polynomial]) -> dict[int, Polynomial]:
-    """How fast each rate changes along the motion: the sum of its slopes times the other rates."""
-    found: Polynomial
-    changes: dict[int, Polynomial] = {}
-    for atom, rate in rates.items():
-        found = {}
-        for other, speed in rates.items():
-            found = _add(found, _times(_derivative(rate, other), speed))
-        changes[atom] = found
-    return changes
+    s.sure = True
 
 
 def _end_of_step(
@@ -4922,6 +6341,8 @@ def _end_of_step(
     box: dict[int, Interval],
     speeds: dict[int, Interval],
     h: Fraction,
+    *,
+    atoms: Sequence[Atom] = (),
 ) -> dict[int, Interval] | None:
     """Where a step ends, if it begins in `place` and the path is in `box`. None if nowhere.
 
@@ -4933,11 +6354,12 @@ def _end_of_step(
     times the change. Each is shown by an interval, and x(h) is in all of them and in `box`.
     """
     end = dict(place)
+    initial, extended = _flow_box(atoms, place), _flow_box(atoms, box)
     for atom in rates:
         low = max(box[atom][0], place[atom][0] + h * speeds[atom][0])
         high = min(box[atom][1], place[atom][1] + h * speeds[atom][1])
-        here = _interval_of(rates[atom], place)
-        bend = _interval_of(second[atom], box)
+        here = _interval_of(rates[atom], initial)
+        bend = _interval_of(second[atom], extended)
         low = max(low, place[atom][0] + h * here[0] + h * h / 2 * bend[0])
         high = min(high, place[atom][1] + h * here[1] + h * h / 2 * bend[1])
         if low > high:
@@ -4957,7 +6379,10 @@ def _starts(s: Statement) -> dict[int, Fraction]:
         _ask(set(of) <= {(), alone}, "the start is not one number for each unknown")
         _ask(atom not in found, "an unknown begins at two numbers")
         found[atom] = -of.get((), Fraction(0)) / of[alone]
-    _ask(found.keys() == set(range(len(s.atoms))), "an unknown has no start")
+    _ask(
+        found.keys() == {n for n, atom in enumerate(s.atoms) if atom.kind == "unknown"},
+        "an unknown has no start",
+    )
     return found
 
 
@@ -4988,9 +6413,15 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
             assert one.by is not None
             by = _formula_in_words(atoms, _atom(one.by))
             start = _formula_in_words(atoms, one.at_from.get(one.by, {}))
-            end = _formula_in_words(atoms, one.at_to.get(one.by, {}))
+            end = (
+                _formula_in_words(atoms, one.at_to.get(one.by, {}))
+                if one.at_to or one.kind == "open"
+                else "positive infinity"
+            )
             word = "open_integral" if one.kind == "open" else "integral"
             word += f"({inside} d{by} from {start} to {end}{_path_in_words(atoms, one)})"
+        elif one.kind == "box_root":
+            word = _shown_name(one.name)
         elif one.kind == "least":
             word = "least(" + ", ".join(_formula_in_words(atoms, m) for m in one.members) + ")"
         elif one.kind == "pi":
@@ -5073,10 +6504,44 @@ def _free(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
 
 def in_words(s: Statement) -> list[str]:
     """What a statement says, made from the formulas that were checked and from nothing else."""
+    if s.explicit_words:
+        return s.explicit_words
 
     def claims(found: Sequence[Claim]) -> str:
         texts = [f"{_formula_in_words(s.atoms, of)} {kind} 0" for kind, of in found]
         return " and ".join(dict.fromkeys(texts))
+
+    if s.rule == "there_is_by":
+        terms = s.witness_terms
+        choices = ", ".join(
+            f"{s.atoms[n].name} = {_formula_in_words(s.atoms, of)}" for n, of in terms.items()
+        )
+        assumptions: list[Claim] = []
+        requirements: list[Claim] = []
+        for claim in s.given:
+            target = requirements if terms.keys() & set(_atoms_in(claim[1])) else assumptions
+            target.append(claim)
+        used = {n for _, of in [*s.given, *s.always] for n in _atoms_in(of)}
+        used |= {n for of in terms.values() for n in _atoms_in(of)}
+        for n in sorted(used):
+            target = requirements if n in terms else assumptions
+            target.extend(_witness_bound_claims(s.atoms[n], _atom(n)))
+        requirements += s.always
+        whole = [s.atoms[n].name for n in sorted(used) if s.atoms[n].kind == "whole"]
+        lines = [f"whole numbers: {', '.join(whole)}"] if whole else []
+        if assumptions:
+            lines.append(f"given: {claims(assumptions)}")
+        lines.append(
+            f"there are values for {', '.join(s.atoms[n].name for n in terms)} with "
+            f"{claims(requirements)}"
+        )
+        return [*lines, f"witness: {choices}"]
+
+    if s.rule in ("there_is", "refutes"):
+        assignments = ", ".join(f"{s.atoms[n].name} = {v}" for n, v in s.point_witness.items())
+        givens = [f"the point meets: {claims(s.given)}"] if s.given else []
+        result = "holds" if s.rule == "there_is" else "fails"
+        return [f"at the point {assignments}", *givens, f"{claims(s.always)} {result}"]
 
     def names(found: Iterable[int]) -> str:
         return ", ".join(s.atoms[atom].name for atom in sorted(found))
@@ -5099,6 +6564,9 @@ def in_words(s: Statement) -> list[str]:
     said += [of for pair in s.steps.values() for of in pair]
     said += [of for one in s.endings for part in one.says for _, of in [*part.goal, *part.always]]
     said += [_atom(atom) for atom in s.bounds]
+    if s.matrix_rank is not None:
+        source, _ = s.matrix_rank
+        said += [entry for row in source for entry in row]
     # What never changes is said only of a name that stands for one number in what is printed.
     still = (s.fixed - s.limits.keys()) & _free(s.atoms, *said)
     if still and s.rule == "tells":
@@ -5157,6 +6625,7 @@ def in_words(s: Statement) -> list[str]:
         "repeats": "so, after any number of steps",
         "lasts": "so, from then on",
         "settles": "so, from that moment on",
+        "settles_at": "so, from that moment on",
         "eventually": "so, from that moment on",
         "joined": "so, from that moment on" if waits else "so, from then on",
     }
@@ -5185,10 +6654,20 @@ def in_words(s: Statement) -> list[str]:
         ),
         ("at first", s.start),
         (goal, s.goal),
-        (f"so, at every moment up to {s.time}" if encloses else words.get(s.rule, "so"), s.always),
+        (
+            f"so, at every moment up to {s.time}" if encloses else words.get(s.rule, "so"),
+            s.always if s.matrix_rank is None else [],
+        ),
     ):
+        if word == goal and s.rule == "settles_at":
+            lines.append("the unique forward solution from each such start continues for all time")
         if found:
             lines.append(f"{word}: {claims(found)}")
+    if s.matrix_rank is not None:
+        source, rank = s.matrix_rank
+        rows = [", ".join(_formula_in_words(s.atoms, entry) for entry in row) for row in source]
+        matrix = ", ".join(f"[{row}]" for row in rows)
+        lines.append(f"so, matrix({matrix}) has rank {rank}")
     if s.rule == "tells":
         lines.append(
             "there is one method of exact steps, the same for every such start, that always stops"
@@ -5235,6 +6714,448 @@ def in_words(s: Statement) -> list[str]:
     return lines
 
 
+# --- Finite graphs. ---
+
+
+_FiniteState = tuple[bool, ...]
+
+
+def check_state_certificate(data: object) -> bool:
+    """Check a Boolean graph's reachable states and strongly connected components."""
+    try:
+        _check_state_graph(data)
+    except Refused, CycleError:
+        return False
+    return True
+
+
+def check_markov_certificate(data: object) -> bool:
+    """Check finite Markov equations or a finite-state projection flux bound exactly."""
+    try:
+        _check_markov_certificate(data)
+    except Refused, CycleError, TypeError, ValueError, ZeroDivisionError:
+        return False
+    return True
+
+
+def check_rank_certificate(data: object) -> bool:
+    """Check an exact rational matrix rank from a nonzero minor and a kernel basis."""
+    try:
+        _check_rank_certificate(data)
+    except Refused, TypeError, ValueError, KeyError, IndexError, ZeroDivisionError:
+        return False
+    return True
+
+
+def _check_rank_certificate(data: object) -> None:
+    """Replay both bounds on rank using the supplied minor and independent kernel vectors."""
+    fields = {
+        "kind",
+        "matrix",
+        "rank",
+        "minor_rows",
+        "minor_columns",
+        "null_vectors",
+        "free_columns",
+    }
+    _ask(isinstance(data, dict) and set(data) == fields, "a rank certificate has seven fields")
+    assert isinstance(data, dict)
+    _ask(data["kind"] == "rational_matrix_rank", "the rank certificate has a known kind")
+    raw_matrix = data["matrix"]
+    _ask(
+        isinstance(raw_matrix, list) and 1 <= len(raw_matrix) <= 32,
+        "a rank certificate has 1 to 32 rows",
+    )
+    assert isinstance(raw_matrix, list)
+    _ask(
+        all(isinstance(row, list) and 1 <= len(row) <= 32 for row in raw_matrix),
+        "a rank certificate has 1 to 32 columns",
+    )
+    assert all(isinstance(row, list) for row in raw_matrix)
+    columns = len(raw_matrix[0])
+    _ask(all(len(row) == columns for row in raw_matrix), "a rank certificate matrix is rectangular")
+    matrix = [
+        [_fraction(entry, "matrix entries are exact rationals") for entry in row]
+        for row in raw_matrix
+    ]
+    rows = len(matrix)
+    rank = data["rank"]
+    _ask(type(rank) is int and 0 <= rank <= min(rows, columns), "the claimed rank fits the matrix")
+    _ask(rank <= 32, "a rank certificate has rank at most 32")
+    minor_rows = data["minor_rows"]
+    minor_columns = data["minor_columns"]
+    _ask(
+        isinstance(minor_rows, list)
+        and len(minor_rows) == rank
+        and all(type(index) is int and 0 <= index < rows for index in minor_rows)
+        and len(set(minor_rows)) == rank,
+        "the minor has distinct valid row indices",
+    )
+    _ask(
+        isinstance(minor_columns, list)
+        and len(minor_columns) == rank
+        and all(type(index) is int and 0 <= index < columns for index in minor_columns)
+        and len(set(minor_columns)) == rank,
+        "the minor has distinct valid column indices",
+    )
+    assert isinstance(minor_rows, list) and isinstance(minor_columns, list)
+    minor = [[matrix[row][column] for column in minor_columns] for row in minor_rows]
+    _ask(rank == 0 or _determinant(minor) != 0, "the supplied rank minor is nonzero")
+
+    null_vectors = data["null_vectors"]
+    _ask(
+        isinstance(null_vectors, list) and len(null_vectors) == columns - rank,
+        "there are columns minus rank independent null vectors",
+    )
+    assert isinstance(null_vectors, list)
+    vectors = [_read_rational_list(vector, columns, "a null vector") for vector in null_vectors]
+    _ask(
+        all(
+            all(
+                sum((entry * value for entry, value in zip(row, vector, strict=True)), Fraction())
+                == 0
+                for row in matrix
+            )
+            for vector in vectors
+        ),
+        "each supplied vector is in the matrix null space",
+    )
+    free_columns = data["free_columns"]
+    _ask(
+        isinstance(free_columns, list)
+        and len(free_columns) == columns - rank
+        and all(type(index) is int and 0 <= index < columns for index in free_columns)
+        and len(set(free_columns)) == len(free_columns),
+        "the identity witness has distinct valid free coordinates",
+    )
+    assert isinstance(free_columns, list)
+    _ask(
+        all(
+            vectors[basis][coordinate] == int(basis == position)
+            for position, coordinate in enumerate(free_columns)
+            for basis in range(len(vectors))
+        ),
+        "the null vectors have identity coordinates and are independent",
+    )
+
+
+def check_partial_derivative_certificate(data: object) -> bool:
+    """Replay an exact formal partial derivative of one rational polynomial."""
+    try:
+        _check_partial_derivative_certificate(data)
+    except Refused, TypeError, ValueError, KeyError, IndexError, ZeroDivisionError:
+        return False
+    return True
+
+
+def _check_partial_derivative_certificate(data: object) -> None:
+    """Check the source, ordered variable names, selected axis, and derivative polynomial."""
+    fields = {"kind", "variables", "axis", "source", "derivative"}
+    _ask(
+        isinstance(data, dict) and set(data) == fields,
+        "a partial derivative record has five fields",
+    )
+    assert isinstance(data, dict)
+    _ask(data["kind"] == "polynomial_partial_derivative", "the derivative record has a known kind")
+    variables = data["variables"]
+    _ask(
+        isinstance(variables, list) and 1 <= len(variables) <= 4096,
+        "a partial derivative has 1 to 4096 ordered variables",
+    )
+    assert isinstance(variables, list)
+    _ask(all(_plain_name(name) for name in variables), "each variable is a plain name")
+    _ask(len(set(variables)) == len(variables), "the ordered variable names are distinct")
+    axis = data["axis"]
+    _ask(
+        type(axis) is int and 0 <= axis < len(variables),
+        "the derivative axis is a valid variable index",
+    )
+    source = _polynomial(data["source"], len(variables))
+    derivative = _polynomial(data["derivative"], len(variables))
+    _ask(
+        derivative == _partial_derivative(source, axis),
+        "the recorded polynomial is the selected partial derivative",
+    )
+
+
+def _read_rationals(data: object, what: str) -> tuple[Fraction, ...]:
+    _ask(isinstance(data, list), f"{what} is a list")
+    assert isinstance(data, list)
+    values: list[Fraction] = []
+    for value in data:
+        _ask(isinstance(value, str), f"each {what} value is written as a rational")
+        assert isinstance(value, str)
+        exact = Fraction(value)
+        _ask(str(exact) == value, f"each {what} value is in reduced form")
+        values.append(exact)
+    return tuple(values)
+
+
+def _check_markov_certificate(data: object) -> None:
+    """Check a finite Markov solution or a finite-state projection flux bound."""
+    if isinstance(data, dict) and data.get("kind") == "finite_state_projection":
+        _check_finite_state_projection_certificate(data)
+        return
+    fields = {"kind", "transition", "targets", "values"}
+    _ask(isinstance(data, dict) and set(data) == fields, "a Markov certificate has four fields")
+    assert isinstance(data, dict)
+    _ask(
+        data["kind"] in ("absorption", "hitting_time", "stationary"),
+        "the Markov claim has a known kind",
+    )
+    raw_rows = data["transition"]
+    _ask(isinstance(raw_rows, list) and 1 <= len(raw_rows) <= 4096, "a chain has 1 to 4096 states")
+    assert isinstance(raw_rows, list)
+    rows: list[tuple[Fraction, ...]] = []
+    for raw in raw_rows:
+        values = _read_rationals(raw, "transition row")
+        _ask(len(values) == len(raw_rows), "the transition matrix is square")
+        _ask(all(value >= 0 for value in values), "transition probabilities are nonnegative")
+        _ask(sum(values, Fraction()) == 1, "each transition row sums to one")
+        rows.append(values)
+    targets = data["targets"]
+    _ask(isinstance(targets, list), "a Markov claim has a target list")
+    assert isinstance(targets, list)
+    _ask(
+        (data["kind"] == "stationary" and not targets)
+        or (data["kind"] != "stationary" and bool(targets)),
+        "stationarity has no targets; other Markov claims have targets",
+    )
+    _ask(
+        all(type(target) is int and 0 <= target < len(rows) for target in targets)
+        and len(set(targets)) == len(targets),
+        "targets are distinct valid state indices",
+    )
+    boundary = set(targets)
+    values = _read_rationals(data["values"], "solution")
+    _ask(len(values) == len(rows), "the solution has one value per state")
+    if data["kind"] == "stationary":
+        _ask(all(value >= 0 for value in values), "stationary probabilities are nonnegative")
+        _ask(sum(values, Fraction()) == 1, "stationary probabilities sum to one")
+        _ask(
+            all(
+                values[target]
+                == sum(
+                    (values[state] * rows[state][target] for state in range(len(rows))), Fraction()
+                )
+                for target in range(len(rows))
+            ),
+            "the distribution is unchanged by one transition",
+        )
+        return
+    reached = set(boundary)
+    while True:
+        grown = {
+            state
+            for state, row in enumerate(rows)
+            if state not in reached
+            and any(p > 0 and target in reached for target, p in enumerate(row))
+        }
+        if not grown:
+            break
+        reached.update(grown)
+    if data["kind"] == "absorption":
+        _ask(
+            all(values[state] == 0 for state in set(range(len(rows))) - reached),
+            "states that cannot reach a target have zero absorption probability",
+        )
+        _ask(
+            all(Fraction(0) <= value <= 1 for value in values),
+            "absorption probabilities are between zero and one",
+        )
+        _ask(
+            all(values[state] == 1 for state in boundary),
+            "target states have absorption probability one",
+        )
+        _ask(
+            all(
+                values[state]
+                == sum((p * values[target] for target, p in enumerate(row)), Fraction())
+                for state, row in enumerate(rows)
+                if state not in boundary
+            ),
+            "absorption probabilities satisfy the first-step equations",
+        )
+    else:
+        _ask(
+            reached == set(range(len(rows))),
+            "every state can reach a target with positive probability",
+        )
+        _ask(all(value >= 0 for value in values), "expected hitting times are nonnegative")
+        _ask(all(values[state] == 0 for state in boundary), "target states have hitting time zero")
+        _ask(
+            all(
+                values[state]
+                == 1 + sum((p * values[target] for target, p in enumerate(row)), Fraction())
+                for state, row in enumerate(rows)
+                if state not in boundary
+            ),
+            "expected hitting times satisfy the first-step equations",
+        )
+
+
+def _check_finite_state_projection_certificate(data: dict[object, object]) -> None:
+    """Check a supplied outward-rate premise and its exact integrated flux bound."""
+    fields = {"kind", "outward_rates", "initial", "duration", "bound"}
+    _ask(set(data) == fields, "a finite-state projection certificate has five fields")
+    rates = _read_rationals(data["outward_rates"], "outward rate bounds")
+    _ask(1 <= len(rates) <= 4096, "a projection certificate has 1 to 4096 retained states")
+    _ask(all(rate >= 0 for rate in rates), "outward rate bounds are nonnegative")
+    initial = _read_rationals(data["initial"], "initial distribution")
+    _ask(len(initial) == len(rates), "the initial distribution matches the retained states")
+    _ask(all(value >= 0 for value in initial), "initial probabilities are nonnegative")
+    _ask(sum(initial, Fraction()) == 1, "initial probabilities sum to one")
+    duration = _fraction(data["duration"], "duration")
+    _ask(duration >= 0, "duration is nonnegative")
+    bound = _fraction(data["bound"], "bound")
+    _ask(bound == min(Fraction(1), max(rates) * duration), "the outward flux bound is exact")
+
+
+def _state_bits(data: object) -> _FiniteState:
+    """Read a bounded list of Boolean state coordinates from the file."""
+    _ask(
+        isinstance(data, list) and 1 <= len(data) <= 64 and all(type(bit) is bool for bit in data),
+        "a state has from one to 64 Boolean coordinates",
+    )
+    assert isinstance(data, list)
+    return tuple(data)
+
+
+def _graph_visit(
+    graph: Mapping[_FiniteState, set[_FiniteState]],
+    starts: set[_FiniteState],
+    within: set[_FiniteState],
+) -> set[_FiniteState]:
+    """Every vertex reached by following the permitted edges."""
+    found = starts.copy()
+    waiting = list(starts)
+    while waiting:
+        neighbors = (graph[waiting.pop()] & within) - found
+        found.update(neighbors)
+        waiting.extend(neighbors)
+    return found
+
+
+def _check_state_graph(data: Json) -> tuple[set[_FiniteState], set[frozenset[_FiniteState]]]:
+    """Check complete reachability and an SCC partition from independently verified criteria."""
+    words = {"states", "transitions", "starts", "reachable", "components", "asynchronous"}
+    _ask(isinstance(data, dict) and set(data) == words, "a finite graph has a complete state table")
+    _ask(type(data["asynchronous"]) is bool, "a graph is asynchronous or synchronous")
+    for name in words - {"asynchronous"}:
+        _ask(isinstance(data[name], list), f"{name!r} has to be a list")
+    _ask(1 <= len(data["states"]) <= 4096, "a graph has from one to 4096 states")
+    states = {_state_bits(state) for state in data["states"]}
+    _ask(len(states) == len(data["states"]), "a state is listed twice")
+    _ask(
+        len({len(state) for state in states}) == 1, "all states have the same number of coordinates"
+    )
+    starts = {_state_bits(state) for state in data["starts"]}
+    _ask(starts <= states and len(starts) == len(data["starts"]), "each start names one state")
+    forward: dict[_FiniteState, set[_FiniteState]] = {state: set() for state in states}
+    reverse: dict[_FiniteState, set[_FiniteState]] = {state: set() for state in states}
+    for pair in data["transitions"]:
+        _ask(isinstance(pair, list) and len(pair) == 2, "a transition joins two states")
+        left, right = (_state_bits(state) for state in pair)
+        _ask(left in states and right in states, "a transition names an unknown state")
+        _ask(right not in forward[left], "a transition is listed twice")
+        if data["asynchronous"]:
+            _ask(
+                sum(a != b for a, b in zip(left, right, strict=True)) <= 1,
+                "an asynchronous step changes at most one coordinate",
+            )
+        forward[left].add(right)
+        reverse[right].add(left)
+    reachable = _graph_visit(forward, starts, states)
+    recorded = {_state_bits(state) for state in data["reachable"]}
+    _ask(
+        reachable == recorded and len(recorded) == len(data["reachable"]),
+        "the written reachable states disagree with the transitions",
+    )
+
+    membership: dict[_FiniteState, int] = {}
+    parts: list[set[_FiniteState]] = []
+    for index, listed in enumerate(data["components"]):
+        _ask(isinstance(listed, list) and bool(listed), "every component has states")
+        part = {_state_bits(state) for state in listed}
+        _ask(
+            len(part) == len(listed) and part <= states and not part & membership.keys(),
+            "a component partition lists each state exactly once",
+        )
+        representative = {next(iter(part))}
+        _ask(
+            _graph_visit(forward, representative, part)
+            == _graph_visit(reverse, representative, part)
+            == part,
+            "each component is connected in both directions",
+        )
+        membership.update(dict.fromkeys(part, index))
+        parts.append(part)
+    _ask(membership.keys() == states, "the components must cover every state")
+    ordered = TopologicalSorter[int]()
+    attractors = []
+    for index, part in enumerate(parts):
+        outgoing = {membership[target] for state in part for target in forward[state] - part}
+        ordered.add(index, *outgoing)
+        if not outgoing:
+            attractors.append(frozenset(part))
+    ordered.prepare()  # Any cycle means its components should have been one component.
+    return reachable, set(attractors)
+
+
+def _check_finite_statement(s: Statement, data: Json, _before: Sequence[Statement]) -> None:
+    """Check a claim in one fixed graph, with its entire state space and transitions."""
+    _ask(
+        not any((s.atoms, s.given, s.start, s.throughout, s.goal, s.always, s.rates, s.fixed)),
+        "a finite graph claim uses the explicit graph alone",
+    )
+    graph = data["graph"]
+    reachable, attractors = _check_state_graph(graph)
+    states = {_state_bits(state) for state in graph["states"]}
+    starts = {_state_bits(state) for state in graph["starts"]}
+
+    def bits(state: _FiniteState) -> str:
+        return "".join("1" if value else "0" for value in state)
+
+    def table(states: Iterable[_FiniteState]) -> str:
+        return "{" + ", ".join(bits(state) for state in sorted(states)) + "}"
+
+    match data["finite_claim"]:
+        case ["reachable" | "unreachable" as kind, target]:
+            target = _state_bits(target)
+            _ask(bool(starts), "a reachability claim needs starting states")
+            _ask(target in states, "the target must be in the state table")
+            is_reached = kind == "reachable"
+            _ask((target in reachable) == is_reached, "the claim contradicts the reachable states")
+            verb = "can" if is_reached else "cannot"
+            conclusion = f"{bits(target)} {verb} be reached from {table(starts)}"
+        case ["invariant", list() as allowed]:
+            accepted = {_state_bits(state) for state in allowed}
+            _ask(len(accepted) == len(allowed) and accepted <= states, "the predicate lists states")
+            _ask(starts == states and states <= accepted, "the predicate is false in a state")
+            conclusion = f"every state satisfies the predicate with true states {table(accepted)}"
+        case ["attractors", list() as claimed]:
+            _ask(
+                all(isinstance(part, list) and part for part in claimed), "an attractor has states"
+            )
+            parts = {frozenset(_state_bits(state) for state in part) for part in claimed}
+            _ask(
+                parts == attractors and len(parts) == len(claimed), "the terminal components differ"
+            )
+            shown = ", ".join(sorted(table(part) for part in attractors))
+            conclusion = f"the attractors are {shown}"
+        case _:
+            raise Refused("there is no such claim about a finite graph")
+    edges = sorted(
+        f"{bits(_state_bits(a))} -> {bits(_state_bits(b))}" for a, b in graph["transitions"]
+    )
+    mode = "asynchronous" if graph["asynchronous"] else "synchronous"
+    s.explicit_words = [
+        f"{mode} states: {table(states)}",
+        f"transitions: {', '.join(edges) if edges else 'none'}",
+        conclusion,
+    ]
+
+
 # --- Files. ---
 
 
@@ -5265,13 +7186,14 @@ class Checked:
     laws: list[tuple[str, str]] = field(default_factory=list)
     """For each theorem of the file, in its order, whether it rests on an open statement: so the
     file's theorems that are in `theorems`, and those in `resting`, are known one by one."""
+    reused: bool = False
 
 
 class _Cited(Sequence["Statement"]):
     """The statements before one, which notes each that its proof reads.
 
-    A proof can build on an earlier statement only by reading it here, so what it reads is all
-    that it rests on. Reading one that it does not use is only safe: it then rests on more.
+    A proof imports a premise by indexing this sequence. A refutation reads the statement it is
+    disproving by `statement`, which does not take that claim as a premise.
     """
 
     def __init__(self, statements: Sequence[Statement]) -> None:
@@ -5284,9 +7206,13 @@ class _Cited(Sequence["Statement"]):
 
     def __getitem__(self, number: Any) -> Any:
         _ask(type(number) is int, "a statement is named by its number")
-        found = self.statements[number]
+        found = self.statement(number)
         self.read.add(number % len(self.statements))
         return found
+
+    def statement(self, number: int) -> Statement:
+        """Read a statement to identify its terms without assuming that they hold."""
+        return self.statements[number]
 
 
 def check(data: Json) -> Checked:
@@ -5328,6 +7254,16 @@ def check(data: Json) -> Checked:
                     cited = _Cited(statements)
                     _check(statement, one, cited)
                     rest = frozenset().union(*(rests[n] for n in cited.read))
+                if "construction" in one:
+                    claims = {field: getattr(statement, field) for field in _CLAIM_FIELDS}
+                    if statement.rule == "each_n":
+                        claims.update(each=statement.each, large=statement.large)
+                    statement.bounds |= _read_construction(
+                        statement.atoms,
+                        one["construction"],
+                        claims,
+                        variable_inverses=statement.rule == "numbers",
+                    )
             except Exception as error:  # A file that cannot be read is refused, whatever is wrong.
                 why = error if isinstance(error, Refused) else f"it cannot be read: {error!r}"
                 problems.append(f"{names.get(number, 'a step')}: {why}")
@@ -5357,11 +7293,1029 @@ def check(data: Json) -> Checked:
     return checked
 
 
+# --- A multidimensional polynomial root in a box. ---
+
+
+def check_krawczyk_certificate(data: object) -> bool:
+    """Independently check that an exact Krawczyk image lies strictly inside its box."""
+    try:
+        _check_krawczyk_certificate(data)
+    except Refused, TypeError, ValueError, KeyError, ZeroDivisionError:
+        return False
+    return True
+
+
+def _check_krawczyk_certificate(data: object) -> _CheckedBox:
+    """Check a strict Krawczyk inclusion by exact interval arithmetic.
+
+    The image encloses the preconditioned Newton map. Each centered offset is symmetric, so
+    the image radius in a row is the sum of the absolute bounds on the derivative entries
+    times the corresponding box radii. Strict inclusion makes this sum smaller than that
+    row's box radius. The map is therefore a contraction in the weighted maximum norm and
+    has one fixed point inside the box. Nonsingularity makes it a zero of the system.
+    """
+    words = {"polynomials", "box", "preconditioner"}
+    _ask(isinstance(data, dict) and set(data) == words, "a Krawczyk witness has three fields")
+    assert isinstance(data, dict)
+    raw_polynomials, raw_box, raw_preconditioner = (
+        data["polynomials"],
+        data["box"],
+        data["preconditioner"],
+    )
+    _ask(isinstance(raw_polynomials, list), "the equations are listed")
+    assert isinstance(raw_polynomials, list)
+    size = len(raw_polynomials)
+    _ask(1 <= size <= 6, "a root system has 1 to 6 equations")
+    _ask(
+        isinstance(raw_box, list) and len(raw_box) == size, "the box has one interval per variable"
+    )
+    _ask(
+        isinstance(raw_preconditioner, list) and len(raw_preconditioner) == size,
+        "the preconditioner is square",
+    )
+    assert isinstance(raw_box, list) and isinstance(raw_preconditioner, list)
+    polynomials = [_read_box_polynomial(raw, size) for raw in raw_polynomials]
+    box: list[Interval] = []
+    for raw in raw_box:
+        _ask(isinstance(raw, list) and len(raw) == 2, "each box interval has two ends")
+        assert isinstance(raw, list)
+        low, high = (_fraction(value, "box ends are exact rational numbers") for value in raw)
+        _ask(low < high, "each box interval has positive width")
+        box.append((low, high))
+    preconditioner: list[list[Fraction]] = []
+    for raw in raw_preconditioner:
+        _ask(isinstance(raw, list) and len(raw) == size, "the preconditioner is square")
+        assert isinstance(raw, list)
+        preconditioner.append(
+            [_fraction(value, "preconditioner entries are exact rationals") for value in raw]
+        )
+    _ask(_nonsingular_rational_matrix(preconditioner), "the preconditioner is nonsingular")
+
+    center = [(low + high) / 2 for low, high in box]
+    jacobian = [
+        [_interval_of(_derivative(poly, column), dict(enumerate(box))) for column in range(size)]
+        for poly in polynomials
+    ]
+    values = [
+        _interval_of(poly, {index: (value, value) for index, value in enumerate(center)})[0]
+        for poly in polynomials
+    ]
+    image: list[Interval] = []
+    for row in range(size):
+        base = center[row] - sum(
+            (preconditioner[row][column] * values[column] for column in range(size)), Fraction()
+        )
+        correction: Interval = (Fraction(0), Fraction(0))
+        for column in range(size):
+            product: Interval = (Fraction(0), Fraction(0))
+            for inner in range(size):
+                term = jacobian[inner][column]
+                scaled = _scaled(term, preconditioner[row][inner])
+                product = (product[0] + scaled[0], product[1] + scaled[1])
+            factor = (
+                Fraction(int(row == column)) - product[1],
+                Fraction(int(row == column)) - product[0],
+            )
+            offset = (box[column][0] - center[column], box[column][1] - center[column])
+            term = _times_interval(factor, offset)
+            correction = (correction[0] + term[0], correction[1] + term[1])
+        image.append((base + correction[0], base + correction[1]))
+    _ask(
+        all(box[i][0] < image[i][0] and image[i][1] < box[i][1] for i in range(size)),
+        "the Krawczyk image lies strictly inside the box",
+    )
+    return _CheckedBox(tuple(polynomials), tuple(box))
+
+
+def _read_box_polynomial(data: object, size: int) -> Polynomial:
+    """Read a sparse polynomial over local variable indices."""
+    _ask(isinstance(data, list), "a polynomial is a list of terms")
+    assert isinstance(data, list)
+    result: Polynomial = {}
+    for term in data:
+        _ask(
+            isinstance(term, list) and len(term) == 2,
+            "a polynomial term has a coefficient and powers",
+        )
+        assert isinstance(term, list)
+        coefficient = _fraction(term[0], "a coefficient is an exact rational")
+        powers = term[1]
+        _ask(isinstance(powers, list), "powers are a list")
+        assert isinstance(powers, list)
+        monomial: list[tuple[int, int]] = []
+        for pair in powers:
+            _ask(
+                isinstance(pair, list)
+                and len(pair) == 2
+                and type(pair[0]) is int
+                and 0 <= pair[0] < size
+                and type(pair[1]) is int
+                and 1 <= pair[1] <= _MOST_POWER,
+                "a power names a variable and a positive bounded exponent",
+            )
+            assert isinstance(pair, list)
+            monomial.append((pair[0], pair[1]))
+        _ask(
+            monomial == sorted(monomial) and len({name for name, _ in monomial}) == len(monomial),
+            "powers are sorted and distinct",
+        )
+        key = tuple(monomial)
+        _ask(coefficient != 0 and key not in result, "a nonzero term is listed only once")
+        result[key] = coefficient
+    return result
+
+
+def _nonsingular_rational_matrix(rows: Sequence[Sequence[Fraction]]) -> bool:
+    """Whether exact row reduction finds a pivot in every column."""
+    size = len(rows)
+    table = [list(row) for row in rows]
+    for column in range(size):
+        pivot = next((row for row in range(column, size) if table[row][column]), None)
+        if pivot is None:
+            return False
+        table[column], table[pivot] = table[pivot], table[column]
+        scale = table[column][column]
+        table[column] = [value / scale for value in table[column]]
+        for row in range(column + 1, size):
+            scale = table[row][column]
+            table[row] = [a - scale * b for a, b in zip(table[row], table[column], strict=True)]
+    return True
+
+
+# --- A rational Lyapunov certificate for a polynomial equilibrium. ---
+
+
+def check_stability_certificate(data: object) -> bool:
+    """Check an exact equilibrium and a strict quadratic Lyapunov witness."""
+    try:
+        _check_stability_certificate(data)
+    except Refused, TypeError, ValueError, KeyError, ZeroDivisionError:
+        return False
+    return True
+
+
+def check_routh_hurwitz_certificate(data: object) -> bool:
+    """Check exact Routh-Hurwitz evidence for a rational matrix using only exact arithmetic."""
+    try:
+        _check_routh_hurwitz_certificate(data)
+    except Refused, TypeError, ValueError, KeyError, ZeroDivisionError:
+        return False
+    return True
+
+
+def check_instability_certificate(data: object) -> bool:
+    """Check an exact positive-eigenpair witness for a polynomial equilibrium."""
+    try:
+        _check_instability_certificate(data)
+    except Refused, TypeError, ValueError, KeyError, IndexError, ZeroDivisionError:
+        return False
+    return True
+
+
+def check_linear_program_certificate(data: object) -> bool:
+    """Check a serialized primal/dual or Farkas witness using only exact arithmetic."""
+    try:
+        _check_linear_program_certificate(data)
+    except Refused, ValueError, TypeError, KeyError, IndexError, ZeroDivisionError:
+        return False
+    return True
+
+
+def _check_linear_statement(s: Statement, data: Json, _before: Sequence[Statement]) -> None:
+    _ask(
+        not any((s.atoms, s.given, s.start, s.throughout, s.goal, s.always, s.rates, s.fixed)),
+        "a linear-program claim uses its listed constraints alone",
+    )
+    objective, constraints, variables, value = _check_linear_program_certificate(
+        data["linear_program"]
+    )
+
+    def coefficients(row: Sequence[Fraction]) -> str:
+        return "(" + ", ".join(map(str, row)) + ")"
+
+    s.explicit_words = [
+        f"linear program with {variables} nonnegative variables",
+        *(f"constraint: {coefficients(row)} dot x <= {bound}" for row, bound in constraints),
+        "so, no point meets the constraints"
+        if value is None
+        else f"so, the maximum of {coefficients(objective)} dot x is {value}",
+    ]
+
+
+def _check_linear_program_certificate(
+    data: object,
+) -> tuple[tuple[Fraction, ...], list[tuple[tuple[Fraction, ...], Fraction]], int, Fraction | None]:
+    _ask(isinstance(data, dict), "an LP certificate is an object")
+    assert isinstance(data, dict)
+    kind = data.get("kind")
+    _ask(kind in ("optimum", "infeasible"), "an LP certificate has an unknown kind")
+    words = (
+        {"kind", "constraints", "primal", "dual", "objective"}
+        if kind == "optimum"
+        else {"kind", "constraints", "ray", "variables"}
+    )
+    _ask(set(data) == words, "an LP certificate has missing or unknown fields")
+    constraints = data["constraints"]
+    _ask(isinstance(constraints, list), "constraints are a list")
+
+    def number(value: object) -> Fraction:
+        _ask(type(value) is int or isinstance(value, str), "an LP number is exact")
+        if isinstance(value, str):
+            try:
+                return Fraction(value)
+            except ValueError, ZeroDivisionError:
+                _ask(False, "an LP number is exact")
+        assert type(value) is int
+        return Fraction(value)
+
+    def vector(value: object, length: int | None = None) -> tuple[Fraction, ...]:
+        _ask(isinstance(value, list), "an LP vector is a list")
+        assert isinstance(value, list)
+        result = tuple(number(part) for part in value)
+        _ask(length is None or len(result) == length, "an LP vector has the wrong length")
+        return result
+
+    objective = vector(data["objective"]) if kind == "optimum" else ()
+    variables = len(objective) if kind == "optimum" else data["variables"]
+    _ask(type(variables) is int and variables >= 0, "the variable count is nonnegative")
+    rows: list[tuple[Fraction, ...]] = []
+    bounds: list[Fraction] = []
+    for row in constraints:
+        _ask(isinstance(row, list) and len(row) == 2, "a constraint has coefficients and a bound")
+        assert isinstance(row, list)
+        rows.append(vector(row[0], variables))
+        bounds.append(number(row[1]))
+    if kind == "optimum":
+        primal, dual = vector(data["primal"], variables), vector(data["dual"], len(rows))
+        _ask(all(v >= 0 for v in (*primal, *dual)), "a primal or dual value is negative")
+        _ask(
+            all(
+                sum((a * x for a, x in zip(row, primal, strict=True)), Fraction()) <= b
+                for row, b in zip(rows, bounds, strict=True)
+            ),
+            "the primal point violates a constraint",
+        )
+        _ask(
+            all(
+                sum((dual[i] * rows[i][j] for i in range(len(rows))), Fraction()) >= objective[j]
+                for j in range(variables)
+            ),
+            "the dual does not bound the objective",
+        )
+        value = sum((a * x for a, x in zip(objective, primal, strict=True)), Fraction())
+        _ask(
+            value == sum((y * b for y, b in zip(dual, bounds, strict=True)), Fraction()),
+            "the primal and dual values differ",
+        )
+    else:
+        ray = vector(data["ray"], len(rows))
+        _ask(all(v >= 0 for v in ray), "a Farkas weight is negative")
+        _ask(
+            all(
+                sum((ray[i] * rows[i][j] for i in range(len(rows))), Fraction()) >= 0
+                for j in range(variables)
+            ),
+            "the Farkas ray has a negative coefficient",
+        )
+        _ask(
+            sum((y * b for y, b in zip(ray, bounds, strict=True)), Fraction()) < 0,
+            "the Farkas ray does not contradict the bounds",
+        )
+        value = None
+    return objective, list(zip(rows, bounds, strict=True)), variables, value
+
+
+def _check_stability_certificate(data: object) -> None:
+    """Recompute the vector field, Jacobian, and Sylvester tests without the stability search."""
+    words = {"polynomials", "point", "lyapunov"}
+    _ask(isinstance(data, dict) and set(data) == words, "a stability witness has three fields")
+    assert isinstance(data, dict)
+    raw_polynomials, raw_point, raw_lyapunov = (
+        data["polynomials"],
+        data["point"],
+        data["lyapunov"],
+    )
+    _ask(isinstance(raw_polynomials, list), "the rates are listed")
+    assert isinstance(raw_polynomials, list)
+    size = len(raw_polynomials)
+    _ask(1 <= size <= 6, "a stability system has 1 to 6 variables")
+    polynomials = [_read_box_polynomial(raw, size) for raw in raw_polynomials]
+    point = _read_rational_list(raw_point, size, "the equilibrium point")
+    lyapunov = _read_rational_matrix(raw_lyapunov, size, "the Lyapunov matrix")
+    _ask(
+        all(value == 0 for value in _evaluate_vector_field(polynomials, point)),
+        "the point is an equilibrium",
+    )
+    _ask(_symmetric(lyapunov), "the Lyapunov matrix is symmetric")
+    _ask(_positive_definite(lyapunov), "the Lyapunov matrix is positive definite")
+    jacobian = [
+        [_evaluate_box_polynomial(_derivative(poly, column), point) for column in range(size)]
+        for poly in polynomials
+    ]
+    product = _multiply_rational_matrices(lyapunov, jacobian)
+    transpose_product = _multiply_rational_matrices(_transpose_rational_matrix(jacobian), lyapunov)
+    symmetric = [
+        [product[i][j] + transpose_product[i][j] for j in range(size)] for i in range(size)
+    ]
+    _ask(_symmetric(symmetric), "the Lyapunov derivative matrix is symmetric")
+    negative = [[-value for value in row] for row in symmetric]
+    _ask(_positive_definite(negative), "the Lyapunov derivative is negative definite")
+
+
+def _check_instability_certificate(data: object) -> None:
+    """Recompute the equilibrium Jacobian and check its positive rational eigenpair."""
+    fields = {"polynomials", "point", "eigenvalue", "eigenvector"}
+    _ask(isinstance(data, dict) and set(data) == fields, "an instability witness has four fields")
+    assert isinstance(data, dict)
+    raw_polynomials = data["polynomials"]
+    _ask(isinstance(raw_polynomials, list), "the rates are listed")
+    assert isinstance(raw_polynomials, list)
+    size = len(raw_polynomials)
+    _ask(1 <= size <= 6, "an instability system has 1 to 6 variables")
+    polynomials = [_read_box_polynomial(raw, size) for raw in raw_polynomials]
+    point = _read_rational_list(data["point"], size, "the equilibrium point")
+    eigenvalue = _fraction(data["eigenvalue"], "the eigenvalue is rational")
+    eigenvector = _read_rational_list(data["eigenvector"], size, "the eigenvector")
+    _ask(eigenvalue > 0, "the eigenvalue is positive")
+    _ask(any(eigenvector), "the eigenvector is nonzero")
+    _ask(
+        all(value == 0 for value in _evaluate_vector_field(polynomials, point)),
+        "the point is an equilibrium",
+    )
+    jacobian = [
+        [_evaluate_box_polynomial(_derivative(poly, column), point) for column in range(size)]
+        for poly in polynomials
+    ]
+    image = [
+        sum((jacobian[row][column] * eigenvector[column] for column in range(size)), Fraction())
+        for row in range(size)
+    ]
+    _ask(
+        image == [eigenvalue * value for value in eigenvector],
+        "the vector is not an eigenvector for the stated eigenvalue",
+    )
+
+
+def _check_routh_hurwitz_certificate(data: object) -> None:
+    """Recompute characteristic coefficients and all leading Hurwitz determinants."""
+    fields = {"jacobian", "characteristic", "determinants"}
+    _ask(isinstance(data, dict) and set(data) == fields, "Routh-Hurwitz evidence has three fields")
+    assert isinstance(data, dict)
+    raw_jacobian = data["jacobian"]
+    _ask(isinstance(raw_jacobian, list), "the Jacobian is a listed square matrix")
+    assert isinstance(raw_jacobian, list)
+    size = len(raw_jacobian)
+    _ask(1 <= size <= 6, "a Routh-Hurwitz matrix has 1 to 6 rows")
+    jacobian = _read_rational_matrix(raw_jacobian, size, "the Jacobian")
+    characteristic = _read_rational_list(
+        data["characteristic"], size, "characteristic coefficients"
+    )
+    determinants = _read_rational_list(data["determinants"], size, "Hurwitz determinants")
+    found = _characteristic_coefficients(jacobian)
+    _ask(characteristic == found, "the characteristic coefficients do not match the Jacobian")
+    coefficients = [Fraction(1), *found]
+    hurwitz = [
+        [
+            coefficients[index] if 0 <= index < len(coefficients) else Fraction(0)
+            for index in (2 * column - row + 1 for column in range(size))
+        ]
+        for row in range(size)
+    ]
+    expected = [
+        _determinant([row[:minor] for row in hurwitz[:minor]]) for minor in range(1, size + 1)
+    ]
+    _ask(determinants == expected, "the Hurwitz determinants do not match the coefficients")
+    _ask(all(value > 0 for value in determinants), "a Hurwitz determinant is not positive")
+
+
+def _characteristic_coefficients(
+    matrix: Sequence[Sequence[Fraction]],
+) -> list[Fraction]:
+    """The exact coefficients after the leading one in det(lambda I - matrix)."""
+    size = len(matrix)
+    current = [[Fraction(int(row == column)) for column in range(size)] for row in range(size)]
+    coefficients: list[Fraction] = []
+    for order in range(1, size + 1):
+        product = _multiply_rational_matrices(matrix, current)
+        coefficient = -sum((product[i][i] for i in range(size)), Fraction()) / order
+        coefficients.append(coefficient)
+        for diagonal in range(size):
+            product[diagonal][diagonal] += coefficient
+        current = product
+    return coefficients
+
+
+def _read_rational_list(data: object, size: int, what: str) -> list[Fraction]:
+    _ask(isinstance(data, list) and len(data) == size, f"{what} has one entry per variable")
+    assert isinstance(data, list)
+    return [_fraction(value, f"{what} uses exact rationals") for value in data]
+
+
+def _read_rational_matrix(data: object, size: int, what: str) -> list[list[Fraction]]:
+    _ask(isinstance(data, list) and len(data) == size, f"{what} is square")
+    assert isinstance(data, list)
+    return [_read_rational_list(row, size, what) for row in data]
+
+
+def _evaluate_box_polynomial(poly: Polynomial, point: Sequence[Fraction]) -> Fraction:
+    return _interval_of(poly, {index: (value, value) for index, value in enumerate(point)})[0]
+
+
+def _evaluate_vector_field(
+    polynomials: Sequence[Polynomial], point: Sequence[Fraction]
+) -> list[Fraction]:
+    return [_evaluate_box_polynomial(poly, point) for poly in polynomials]
+
+
+def _symmetric(matrix: Sequence[Sequence[Fraction]]) -> bool:
+    return all(
+        matrix[row][column] == matrix[column][row]
+        for row in range(len(matrix))
+        for column in range(row)
+    )
+
+
+def _positive_definite(matrix: Sequence[Sequence[Fraction]]) -> bool:
+    return all(
+        _determinant([row[:size] for row in matrix[:size]]) > 0
+        for size in range(1, len(matrix) + 1)
+    )
+
+
+def _determinant(rows: Sequence[Sequence[Fraction]]) -> Fraction:
+    """Compute a rational determinant by elimination, including row-swap signs."""
+    size = len(rows)
+    table = [list(row) for row in rows]
+    result = Fraction(1)
+    for column in range(size):
+        pivot = next((row for row in range(column, size) if table[row][column]), None)
+        if pivot is None:
+            return Fraction(0)
+        if pivot != column:
+            table[column], table[pivot] = table[pivot], table[column]
+            result = -result
+        value = table[column][column]
+        result *= value
+        for row in range(column + 1, size):
+            scale = table[row][column] / value
+            for index in range(column + 1, size):
+                table[row][index] -= scale * table[column][index]
+    return result
+
+
+def _multiply_rational_matrices(
+    left: Sequence[Sequence[Fraction]], right: Sequence[Sequence[Fraction]]
+) -> list[list[Fraction]]:
+    size = len(left)
+    return [
+        [sum((left[i][k] * right[k][j] for k in range(size)), Fraction()) for j in range(size)]
+        for i in range(size)
+    ]
+
+
+def _transpose_rational_matrix(matrix: Sequence[Sequence[Fraction]]) -> list[list[Fraction]]:
+    return [list(column) for column in zip(*matrix, strict=True)]
+
+
+# --- Matrix exponentials at exact or symbolic time. ---
+
+
+def check_exponential_certificate(data: object) -> bool:
+    """Check a matrix exponential's Taylor bound or its symbolic differential equation."""
+    try:
+        if isinstance(data, dict) and set(data) == {"generator", "terms"}:
+            _check_symbolic_exponential(data)
+        else:
+            _check_exponential_certificate(data)
+    except Refused, TypeError, ValueError, KeyError, ZeroDivisionError:
+        return False
+    return True
+
+
+def _check_exponential_certificate(data: object) -> None:
+    """Recompute `sum (At)^k/k!` and independently bound its omitted tail."""
+    fields = {"generator", "time", "degree", "value", "exact", "error_bound"}
+    _ask(
+        isinstance(data, dict) and set(data) == fields, "an exponential certificate has six fields"
+    )
+    assert isinstance(data, dict)
+    raw_generator = data["generator"]
+    _ask(isinstance(raw_generator, list), "the generator matrix is written as rows")
+    assert isinstance(raw_generator, list)
+    size = len(raw_generator)
+    _ask(1 <= size <= 6, "a generator is 1 to 6 square")
+    generator = _read_rational_matrix(raw_generator, size, "generator")
+    value = _read_rational_matrix(data["value"], size, "exponential value")
+    time = _fraction(data["time"], "time is an exact rational")
+    degree = data["degree"]
+    _ask(type(degree) is int and 0 <= degree <= 64, "the Taylor degree is from 0 to 64")
+    exact = data["exact"]
+    _ask(type(exact) is bool, "the result is exact or bounded")
+    bound = _fraction(data["error_bound"], "the error bound is an exact rational")
+    _ask(bound >= 0, "the error bound is nonnegative")
+
+    identity = [[Fraction(int(row == column)) for column in range(size)] for row in range(size)]
+    total = [row[:] for row in identity]
+    term = [row[:] for row in identity]
+    for order in range(1, degree + 1):
+        product = _multiply_rational_matrices(term, generator)
+        term = [[entry * time / order for entry in row] for row in product]
+        total = [[total[i][j] + term[i][j] for j in range(size)] for i in range(size)]
+    _ask(value == total, "the written value is the exact rational Taylor sum")
+
+    next_product = _multiply_rational_matrices(term, generator)
+    next_term = [[entry * time / (degree + 1) for entry in row] for row in next_product]
+    nilpotent_through_degree = time == 0 or all(entry == 0 for row in next_term for entry in row)
+    _ask(exact is nilpotent_through_degree, "exactness agrees with a zero next Taylor term")
+    if exact:
+        _ask(bound == 0, "an exact exponential has zero error")
+        return
+    norm = max(
+        (sum((abs(value) for value in row), Fraction()) for row in generator),
+        default=Fraction(0),
+    )
+    argument = norm * abs(time)
+    _ask(argument < 1, "the Taylor remainder bound requires ||A||∞ times |time| below one")
+    required = argument ** (degree + 1) / (factorial(degree + 1) * (1 - argument))
+    _ask(bound >= required, "the written bound covers the Taylor remainder")
+
+
+def _check_symbolic_exponential(data: dict[str, Json]) -> None:
+    """Check M(0) = I and M' = AM coefficient by coefficient for polynomial-exponential M."""
+    raw_generator = data["generator"]
+    _ask(
+        isinstance(raw_generator, list) and 1 <= len(raw_generator) <= 6,
+        "a generator is 1 to 6 square",
+    )
+    assert isinstance(raw_generator, list)
+    size = len(raw_generator)
+    generator = _read_rational_matrix(raw_generator, size, "generator")
+    raw_terms = data["terms"]
+    _ask(isinstance(raw_terms, list) and 1 <= len(raw_terms) <= size, "one term per distinct rate")
+    assert isinstance(raw_terms, list)
+    zero = [[Fraction(0)] * size for _ in range(size)]
+    initial = [row[:] for row in zero]
+    seen: set[Fraction] = set()
+    remaining = size
+    for term in raw_terms:
+        _ask(
+            isinstance(term, dict) and set(term) == {"rate", "coefficients"},
+            "a symbolic exponential term lists its rate and polynomial coefficients",
+        )
+        assert isinstance(term, dict)
+        rate = _fraction(term["rate"], "the rate is an exact rational")
+        _ask(rate not in seen, "symbolic exponential rates are distinct")
+        seen.add(rate)
+        raw_coefficients = term["coefficients"]
+        _ask(
+            isinstance(raw_coefficients, list) and 1 <= len(raw_coefficients) <= remaining,
+            "the total number of coefficients is at most the matrix size",
+        )
+        assert isinstance(raw_coefficients, list)
+        remaining -= len(raw_coefficients)
+        coefficients = [
+            _read_rational_matrix(item, size, "polynomial coefficient") for item in raw_coefficients
+        ]
+        for i in range(size):
+            for j in range(size):
+                initial[i][j] += coefficients[0][i][j]
+        pairs = zip(coefficients, [*coefficients[1:], zero], strict=True)
+        for degree, (current, following) in enumerate(pairs):
+            product = _multiply_rational_matrices(generator, current)
+            _ask(
+                all(
+                    (degree + 1) * following[i][j] + rate * current[i][j] == product[i][j]
+                    for i in range(size)
+                    for j in range(size)
+                ),
+                "the derivative and the generator product agree at each degree",
+            )
+    _ask(
+        all(initial[i][j] == int(i == j) for i in range(size) for j in range(size)),
+        "the symbolic exponential starts at the identity",
+    )
+
+
+def check_linear_motion_certificate(data: object) -> bool:
+    """Check a linear-motion state against its exponential and initial vector."""
+    try:
+        _check_linear_motion_certificate(data)
+    except Refused, TypeError, ValueError, KeyError, ZeroDivisionError:
+        return False
+    return True
+
+
+def _check_linear_motion_certificate(data: object) -> None:
+    """Verify the matrix exponential, its action on the start, and the propagated error."""
+    fields = {"exponential", "initial", "values", "error_bound"}
+    _ask(
+        isinstance(data, dict) and set(data) == fields, "a motion-state certificate has four fields"
+    )
+    assert isinstance(data, dict)
+    exponential = data["exponential"]
+    _check_exponential_certificate(exponential)
+    assert isinstance(exponential, dict)
+    raw_value = exponential["value"]
+    assert isinstance(raw_value, list)
+    size = len(raw_value)
+    matrix_value = _read_rational_matrix(raw_value, size, "exponential value")
+    initial = _read_rational_list(data["initial"], size, "initial state")
+    state = _read_rational_list(data["values"], size, "motion state")
+    expected = [
+        sum((matrix_value[row][column] * initial[column] for column in range(size)), Fraction())
+        for row in range(size)
+    ]
+    _ask(state == expected, "the motion state is the exponential times its initial state")
+    matrix_error = _fraction(exponential["error_bound"], "the matrix error is rational")
+    state_error = _fraction(data["error_bound"], "the state error is rational")
+    initial_norm = max((abs(value) for value in initial), default=Fraction(0))
+    _ask(
+        state_error >= initial_norm * matrix_error,
+        "the state error covers the propagated matrix error",
+    )
+
+
+# --- The integer trace of a planar or spatial lattice isometry. ---
+
+
+def check_crystallographic_certificate(data: object) -> bool:
+    """Check the hypotheses and trace-derived order of a 2D or 3D lattice rotation."""
+    try:
+        _check_crystallographic_certificate(data)
+    except Refused, TypeError, ValueError, KeyError, ZeroDivisionError:
+        return False
+    return True
+
+
+def _check_crystallographic_certificate(data: object) -> None:
+    """Check an integer isometry in a positive rational metric and its trace-derived order."""
+    fields = {"transform", "metric", "trace", "order"}
+    _ask(isinstance(data, dict) and set(data) == fields, "a lattice certificate has four fields")
+    assert isinstance(data, dict)
+    transform = data["transform"]
+    _ask(
+        isinstance(transform, list)
+        and len(transform) in (2, 3)
+        and all(isinstance(row, list) and len(row) == len(transform) for row in transform),
+        "a lattice transform is a 2 by 2 or 3 by 3 matrix",
+    )
+    assert isinstance(transform, list)
+    size = len(transform)
+    _ask(
+        all(type(value) is int for row in transform for value in row),
+        "lattice transform entries are integers",
+    )
+    transform_q = [[Fraction(value) for value in row] for row in transform]
+    metric = _read_rational_matrix(data["metric"], size, "lattice metric")
+    _ask(_symmetric(metric), "the lattice metric is symmetric")
+    _ask(_positive_definite(metric), "the lattice metric is positive definite")
+    _ask(_determinant(transform_q) == 1, "the lattice isometry preserves orientation")
+    gram_after = _multiply_rational_matrices(
+        _multiply_rational_matrices(_transpose_rational_matrix(transform_q), metric),
+        transform_q,
+    )
+    _ask(gram_after == metric, "the transform preserves the lattice metric")
+    trace = sum(row[index] for index, row in enumerate(transform))
+    _ask(
+        type(data["trace"]) is int and data["trace"] == trace,
+        "the trace is the integer matrix trace",
+    )
+    orders = {-2: 2, -1: 3, 0: 4, 1: 6, 2: 1}
+    # In odd dimension the conjugate eigenvalue pairs leave a real eigenvalue.
+    # A metric-preserving real eigenvalue is ±1, and determinant one guarantees a +1.
+    planar_trace = trace - (size - 2)
+    _ask(planar_trace in orders, "the rotating plane has integer trace from -2 to 2")
+    _ask(
+        type(data["order"]) is int and data["order"] == orders[planar_trace],
+        "the trace gives the only possible rotation order",
+    )
+
+
+def _network_rank(rows: Sequence[Sequence[Fraction]]) -> int:
+    """Find a matrix rank with exact row reduction, without using the network solver."""
+    matrix = [list(row) for row in rows]
+    if not matrix:
+        return 0
+    rank = 0
+    for column in range(len(matrix[0])):
+        pivot = next((row for row in range(rank, len(matrix)) if matrix[row][column]), None)
+        if pivot is None:
+            continue
+        matrix[rank], matrix[pivot] = matrix[pivot], matrix[rank]
+        divisor = matrix[rank][column]
+        matrix[rank] = [value / divisor for value in matrix[rank]]
+        for row in range(len(matrix)):
+            if row == rank:
+                continue
+            factor = matrix[row][column]
+            matrix[row] = [
+                value - factor * pivot_value
+                for value, pivot_value in zip(matrix[row], matrix[rank], strict=True)
+            ]
+        rank += 1
+        if rank == len(matrix):
+            break
+    return rank
+
+
+def check_network_certificate(data: Json) -> None:
+    """Rebuild a formal network's matrix, conservation basis, deficiency, and reversibility.
+
+    The payload contains only species names and reactant/product complexes, plus the answers that
+    `networks.py` returned. This checker derives the stoichiometric matrix and graph from those
+    complexes, then verifies each answer with exact arithmetic and graph traversal.
+    """
+    _ask(type(data) is dict, "a network certificate is not written as its fields")
+    fields = (
+        "species",
+        "reactions",
+        "stoichiometry",
+        "conservation",
+        "deficiency",
+        "weakly_reversible",
+    )
+    _only(
+        data,
+        fields,
+        "a network certificate has a field that is not read",
+    )
+    _ask(set(data) == set(fields), "a network certificate is missing a field")
+    species = data["species"]
+    _ask(
+        type(species) is list
+        and bool(species)
+        and all(type(name) is str and name.strip() for name in species)
+        and len(set(species)) == len(species),
+        "network species are not distinct names",
+    )
+    reactions = data["reactions"]
+    _ask(type(reactions) is list and bool(reactions), "a network certificate has no reactions")
+    complexes: set[tuple[int, ...]] = set()
+    checked: list[tuple[tuple[int, ...], tuple[int, ...]]] = []
+    for pair in reactions:
+        _ask(
+            type(pair) is list and len(pair) == 2, "a certified reaction is not a pair of complexes"
+        )
+        sides = []
+        for side in pair:
+            _ask(
+                type(side) is list
+                and len(side) == len(species)
+                and all(type(coefficient) is int and coefficient >= 0 for coefficient in side),
+                "a certified complex has invalid coefficients",
+            )
+            sides.append(tuple(side))
+        left, right = sides
+        _ask(left != right, "a certified reaction does not change its complex")
+        checked.append((left, right))
+        complexes.update((left, right))
+    _ask(
+        all(
+            any(left[index] or right[index] for left, right in checked)
+            for index in range(len(species))
+        ),
+        "a certified species does not occur in any complex",
+    )
+
+    matrix = [[right[row] - left[row] for left, right in checked] for row in range(len(species))]
+    written_matrix = data["stoichiometry"]
+    _ask(
+        type(written_matrix) is list
+        and len(written_matrix) == len(matrix)
+        and all(
+            type(row) is list
+            and len(row) == len(checked)
+            and all(type(value) is int for value in row)
+            for row in written_matrix
+        )
+        and written_matrix == matrix,
+        "the stoichiometric matrix does not follow from the formal complexes",
+    )
+    rank = _network_rank([[Fraction(value) for value in row] for row in matrix])
+
+    links: dict[tuple[int, ...], set[tuple[int, ...]]] = {}
+    edges: dict[tuple[int, ...], set[tuple[int, ...]]] = {}
+    for left, right in checked:
+        links.setdefault(left, set()).add(right)
+        links.setdefault(right, set()).add(left)
+        edges.setdefault(left, set()).add(right)
+
+    def reachable(
+        graph: Mapping[tuple[int, ...], set[tuple[int, ...]]], start: tuple[int, ...]
+    ) -> set[tuple[int, ...]]:
+        found = {start}
+        waiting = [start]
+        while waiting:
+            for neighbor in graph.get(waiting.pop(), set()) - found:
+                found.add(neighbor)
+                waiting.append(neighbor)
+        return found
+
+    components = 0
+    unseen = set(links)
+    while unseen:
+        one = next(iter(unseen))
+        unseen.difference_update(reachable(links, one))
+        components += 1
+    deficiency = len(complexes) - components - rank
+    _ask(
+        type(data["deficiency"]) is int and data["deficiency"] == deficiency,
+        "network deficiency does not follow from its complexes and stoichiometry",
+    )
+    weakly_reversible = all(left in reachable(edges, right) for left, right in checked)
+    _ask(
+        type(data["weakly_reversible"]) is bool and data["weakly_reversible"] == weakly_reversible,
+        "network weak reversibility does not follow from its directed reactions",
+    )
+
+    forms = data["conservation"]
+    _ask(type(forms) is list, "network conservation forms are not a list")
+    vectors: list[list[Fraction]] = []
+    for form in forms:
+        _ask(type(form) is list and len(form) == len(species), "a conservation form has wrong size")
+        vector = []
+        for pair in form:
+            _ask(
+                type(pair) is list
+                and len(pair) == 2
+                and type(pair[0]) is int
+                and type(pair[1]) is int
+                and pair[1] > 0
+                and gcd(abs(pair[0]), pair[1]) == 1,
+                "a conservation coefficient is not a reduced exact fraction",
+            )
+            vector.append(Fraction(pair[0], pair[1]))
+        _ask(
+            all(
+                sum(weight * change for weight, change in zip(vector, column, strict=True)) == 0
+                for column in zip(*matrix, strict=True)
+            ),
+            "a returned conservation form changes in a reaction",
+        )
+        vectors.append(vector)
+    _ask(
+        len(vectors) == len(species) - rank and _network_rank(vectors) == len(vectors),
+        "returned conservation forms do not span the complete left kernel",
+    )
+
+
+def read(path: str | Path) -> Json:
+    """Read a proof file, whether it is plain JSON or gzip-compressed JSON.
+
+    Gzip keeps the proof's JSON representation unchanged. The magic bytes distinguish it from
+    plain JSON proof files. The decoded JSON is loaded in memory in both cases.
+    """
+    with Path(path).open("rb") as source:
+        compressed = source.read(2) == b"\x1f\x8b"
+    if compressed:
+        with gzip.open(path, "rt", encoding="utf-8") as source:
+            return json.load(source)
+    with Path(path).open("rt", encoding="utf-8") as source:
+        return json.load(source)
+
+
+def _check_stream(raw: Any) -> Checked:
+    """Check a proof stream, spooling motion steps so a long path need not fit in memory."""
+    try:
+        with ExitStack() as stack:
+            spool = stack.enter_context(
+                tempfile.SpooledTemporaryFile(max_size=1_048_576, mode="w+t", encoding="utf-8")
+            )
+            compressed = raw.read(2) == b"\x1f\x8b"
+            raw.seek(0)
+            source = stack.enter_context(
+                io.TextIOWrapper(
+                    gzip.GzipFile(fileobj=raw, mode="rb") if compressed else raw,
+                    encoding="utf-8",
+                )
+            )
+            data = _JsonStream(source, spool).read()
+            return check(data)
+    except (EOFError, OSError, RecursionError, ValueError, ZlibError) as error:
+        return Checked(problems=[f"cannot read proof file: {error}"])
+
+
+def _cache_identity() -> str:
+    """Name every implementation detail that can change replay of a certificate."""
+    checker = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    identity = {
+        "format": FORMAT,
+        "checker": checker,
+        "python": [sys.implementation.name, sys.version, sys.platform],
+        "python_limits": [sys.get_int_max_str_digits(), sys.getrecursionlimit()],
+        "zlib": [ZLIB_VERSION, ZLIB_RUNTIME_VERSION],
+    }
+    return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+
+
+def _cached_report(path: Path) -> Checked | None:
+    """Read a successful report, refusing every cache shape not written below."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or set(data) != {
+            "format",
+            "theorems",
+            "resting",
+            "rests",
+            "laws",
+        }:
+            return None
+        if data["format"] != 1:
+            return None
+        theorems = data["theorems"]
+        resting = data["resting"]
+        rests = data["rests"]
+        laws = data["laws"]
+        if not isinstance(theorems, list) or not isinstance(resting, list):
+            return None
+        if not isinstance(rests, list) or not all(type(one) is bool for one in rests):
+            return None
+        if not isinstance(laws, list):
+            return None
+        report = Checked(
+            theorems=[(name, [list(lines) for lines in shown]) for name, shown in theorems],
+            resting=[
+                (name, list(shown), [tuple(entry) for entry in openings])
+                for name, shown, openings in resting
+            ],
+            rests=rests,
+            laws=[tuple(law) for law in laws],
+            reused=True,
+        )
+        if any(
+            type(name) is not str or not all(type(line) is str for lines in shown for line in lines)
+            for name, shown in report.theorems
+        ):
+            return None
+        if any(type(name) is not str for name, _ in report.laws):
+            return None
+        return report
+    except OSError, ValueError, TypeError, KeyError, IndexError:
+        return None
+
+
+def _write_cached_report(path: Path, report: Checked) -> None:
+    """Atomically write a passing report; concurrent checkers may race safely."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "format": 1,
+        "theorems": report.theorems,
+        "resting": report.resting,
+        "rests": report.rests,
+        "laws": report.laws,
+    }
+    temporary: str | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=path.parent, prefix=".totum-verdict-", delete=False
+        ) as target:
+            temporary = target.name
+            json.dump(payload, target, separators=(",", ":"))
+            target.write("\n")
+        os.replace(temporary, path)
+    except OSError:
+        if temporary is not None:
+            with suppress(OSError):
+                os.unlink(temporary)
+
+
+def check_file(path: str | Path, *, cache_dir: str | Path | None = None) -> Checked:
+    """Check a proof file, optionally reusing its exact, successful certificate verdict.
+
+    The opt-in disk cache keys on every input to standalone replay: the exact compressed or plain
+    bytes, proof format, this checker source, and the Python implementation and version. Only a
+    successful replay is stored. A miss is checked from the same byte snapshot that was hashed.
+    """
+    try:
+        if cache_dir is None:
+            with Path(path).open("rb") as source:
+                return _check_stream(source)
+        with tempfile.SpooledTemporaryFile(max_size=1_048_576, mode="w+b") as snapshot:
+            digest = hashlib.sha256()
+            with Path(path).open("rb") as source:
+                while chunk := source.read(1_048_576):
+                    digest.update(chunk)
+                    snapshot.write(chunk)
+            key = hashlib.sha256(f"{_cache_identity()}:{digest.hexdigest()}".encode()).hexdigest()
+            cache_path = Path(cache_dir) / f"{key}.json"
+            cached = _cached_report(cache_path)
+            if cached is not None:
+                return cached
+            snapshot.seek(0)
+            report = _check_stream(snapshot)
+            if not report.problems:
+                with suppress(OSError):
+                    _write_cached_report(cache_path, report)
+            return report
+    except OSError as error:
+        return Checked(problems=[f"cannot read proof file: {error}"])
+
+
 def main(arguments: Sequence[str] | None = None) -> int:
     """Check files of proofs, say what each theorem shows, and return 1 if anything is wrong."""
     failed = False
     for name in sys.argv[1:] if arguments is None else arguments:
-        checked = check(json.loads(Path(name).read_text(encoding="utf-8")))
+        checked = check_file(name)
         for problem in checked.problems:
             print(f"{name}: error: {problem}", file=sys.stderr)
         if not checked.problems:

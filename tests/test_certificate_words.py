@@ -273,6 +273,7 @@ def test_a_join_that_takes_more_for_true_at_every_moment_may_end_first() -> None
 def test_a_reach_with_something_given_of_what_moves_is_refused() -> None:
     data = written(REACHES)
     data["statements"][-1]["given"] = [[">=", [["1", [[0, 1]]], ["1", []]]]]
+    data["statements"][-1]["witness"] = [[0, "0"]]
     assert why(data) == "it: it moves"
 
 
@@ -431,6 +432,7 @@ def test_refuses_an_unknown_named_pi_beside_the_angle() -> None:
                 "rule": "numbers",
                 "atoms": atoms,
                 "given": [["==", root]],
+                "witness": [[0, "3"]],
                 "always": [["==", root]],
                 "proofs": [[["given", "==", root, True]]],
             }
@@ -440,6 +442,7 @@ def test_refuses_an_unknown_named_pi_beside_the_angle() -> None:
     assert why(data) == "an unknown is named pi, and so is the angle"
     data["statements"][0]["atoms"][0] = {"whole": "pi"}
     data["statements"][0]["given"], data["statements"][0]["always"] = [], [[">=", [["1", []]]]]
+    data["statements"][0]["witness"] = []
     data["statements"][0]["proofs"] = [[["sum", ">=", [["1", []]], [["1", [], []]]]]]
     assert why(data) == "an unknown is named pi, and so is the angle"
 

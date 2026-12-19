@@ -36,6 +36,36 @@ another is checked as well, and prints its terms in its own.
 A polynomial is a list of terms, each a fraction with powers of atoms: `[["-1/2", [[0, 2], [1, 1]]]]` is
 `-(1/2) x^2 y`. A claim is `[">", P]`, which says that P is above zero. The others are `>=`, `==`, and `!=`.
 
+Each checked statement with `given` claims carries a `witness`, a list of pairs
+`[atom, "fraction"]`. It gives each unknown in those claims one exact value that meets its
+declared bound and whole-number constraint. The checker evaluates the claims with rational
+arithmetic. It computes reciprocals and encloses square roots with outward-rounded rational bounds
+when the result is irrational. It accepts a comparison when it holds throughout the resulting interval.
+An equality requires a single value of zero.
+
+An event has a separate `witness` for its guard together with the motion's givens, invariants,
+and assumptions throughout the flight. An initial bound on a moving state does not constrain
+that state's value at the event.
+
+Statements may include polynomial `construction` records of the form
+`[field, index, operations]`. The field is `given`, `always`, `start`, `throughout`, or `goal`.
+For `each_n`, it can also be `each` or `large`. Each operation yields a polynomial.
+`["number", "3/4"]` yields a constant and `["atom", n]` an unknown. `["+", i, j]`,
+`["*", i, j]`, `["neg", i]`, and `["^", i, k]` use the results of earlier operations, and
+`k` is a nonnegative whole power. `["inv", i]` asks for a nonzero rational constant;
+`["inv", i, atom]` names one over a single unknown declared strictly above a nonnegative bound
+in a claim about numbers. The checker verifies the argument and records the bound as a premise.
+`["sqrt", i]` remains a rational square root for older proof files. `["sqrt", i, atom]` is a
+rational square root when `atom` is `null`; otherwise `atom` names a root
+whose recorded argument equals the result of operation `i`. `["log", i, atom]` similarly names a
+logarithm atom whose argument matches operation `i`; with `atom` `null`, it is `log(1) = 0`. The
+proof still has to show that each root or logarithm atom has a value wherever it is used.
+`["cross", axis, left, right]` gives one component of the
+cross product. Each operand is a list of three earlier results, and the axis is numbered from 0.
+`["det", rows]` gives the determinant, with one to six square rows of earlier results.
+The last result must equal the polynomial of the named claim. The operation list describes
+arithmetic inside the file and carries no source code or fingerprint of its program.
+
 ## The waves
 
 A sine and a cosine of the same angle are the two waves of that angle. Their squares add to one, and at a whole
@@ -63,6 +93,9 @@ angle.
 ## Steps
 
 A proof is a list of steps. Each adds one fact, apart from `moving`, and can use the facts before it by number.
+Motion statements keep the same JSON shape: their `steps` are still a list. When the file checker reads one, it
+spools those step objects as it parses the file, then checks them in order, so the full path need not stay in memory.
+The Python `read()` function and `check(data)` still return and check ordinary in-memory JSON values.
 
 | Step | What it adds |
 | --- | --- |
@@ -99,6 +132,26 @@ A proof is a list of steps. Each adds one fact, apart from `moving`, and can use
 | `whole`, P, fact | that `P - 1 >= 0`, from the fact that `P > 0`, where P is a whole number |
 | `multiple`, a, b, k, fact, fact | that `b - a >= 0`, from `a > 0` and `b > 0`, where `b` is `a * k` and all three are whole numbers |
 
+## Point witnesses
+
+`there_is` and `refutes` statements carry a `witness` list of `[atom, value]` pairs. Each value is an exact rational
+string. The checker requires one value for every atom in the givens and claim, then evaluates the polynomials at
+those values. `there_is` requires the claim to hold; `refutes` requires it to fail. Both check the declared
+bounds and whole-number domains. A refutation names the earlier statement in `of`.
+
+## Witness terms
+
+A `there_is_by` statement carries `terms`, a nonempty list of `[atom, polynomial]` pairs. Targets are distinct
+unknowns in `given` or `always`. Term polynomials refer only to unbound ordinary or whole unknowns. A term
+for a bound whole unknown is a whole constant. The original comparisons in `given` and the single
+comparison in `always` are polynomials in ordinary or whole unknowns.
+
+The `witness` field gives a point meeting the original givens, as for numerical statements. The `proofs`
+field contains one proof per obligation. In order, these are the substituted givens that mention a target,
+then each target's declared bounds in term order (strict lower, strict upper, closed lower, closed upper
+where present), then the substituted claim. Proofs may assume only the givens that mention no target,
+along with declared domains. The checker rebuilds the obligations from the original polynomials and terms.
+
 ## Whole numbers
 
 A formula is a whole number if each number in it is whole and each atom in it is a `whole` unknown or a `floor`.
@@ -130,3 +183,14 @@ law index and one polynomial per parameter of that earlier law. The `ranges`
 contain one list of proof steps for each instantiated dependency condition, in order.
 The `proof` contains the steps for the declared conclusion. Both kinds of proof
 use the current law's atom table.
+
+With proof context, `arguments` is the length of the public prefix of `parameters`
+and `caller_ranges` is the length of the public prefix of `range`. The checker
+requires the declared proposition and public range to use only the public arguments.
+The remaining range comparisons must use only context variables. They still enter
+the implication. A bounded agreement call tests observed values against the declared
+equality. Its results are concrete checks and do not enter the derivation certificate.
+
+A classified concrete law with no symbolic declaration has `claim: null` and no
+atoms, range formulas, dependencies, or proofs. This records its provenance.
+A dependency reference must point to an earlier law with a symbolic proposition.

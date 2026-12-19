@@ -11,10 +11,24 @@ sys.path.insert(0, "/totum/src")
 
 from totum import checker
 from totum.evidence import Evidence
+from totum.prover_motion import Shown
 
 FILENAME = "/programs/program.totum.py"
 # The paths of a claim that took cases are how it was shown, and nothing that it rests on.
-MARKS = [field.name for field in fields(Evidence) if field.name not in ("claim", "paths")]
+MARKS = [
+    field.name
+    for field in fields(Evidence)
+    if field.name
+    not in (
+        "claim",
+        "paths",
+        "unknowns",
+        "fixed_unknowns",
+        "outside_modules",
+        "sources",
+        "contexts",
+    )
+]
 
 
 def _claim(kind, name, about="", evidence=None):
@@ -22,7 +36,37 @@ def _claim(kind, name, about="", evidence=None):
     found = {"kind": kind, "name": name, "about": about, "rests": rests}
     if evidence is not None and evidence.paths:
         found["paths"] = len(evidence.paths)
+    if evidence is not None and evidence.unknowns:
+        found["unknowns"] = [
+            {
+                "name": one.name,
+                "role": one.role,
+                "description": one.description,
+                "fixed": one.fixed,
+                "unused": one.unused,
+            }
+            for one in evidence.unknowns
+        ]
+    if evidence is not None and evidence.outside_modules:
+        found["outside_modules"] = sorted(evidence.outside_modules)
+    if evidence is not None and evidence.sources:
+        found["sources"] = sorted({str(source) for source in evidence.sources})
+    if evidence is not None and evidence.contexts:
+        found["contexts"] = sorted({str(context) for context in evidence.contexts})
     return found
+
+
+def _theorem(theorem):
+    """Describe a theorem and any exhibited assignments."""
+    claim = _claim("theorem", theorem.name, theorem.statement, theorem.evidence)
+    witnesses = [
+        ", ".join(assignments)
+        for statement in theorem.shown
+        if isinstance(statement, Shown) and (assignments := statement.witness_assignments())
+    ]
+    if witnesses:
+        claim["witnesses"] = list(dict.fromkeys(witnesses))
+    return claim
 
 
 def check_program(source):
@@ -40,7 +84,7 @@ def check_program(source):
         *(_claim("law", law.name) for law in result.laws),
         *(_claim("reduction", reduction.name) for reduction in result.reductions),
         *(_claim("question", q.name, q.statement, q.evidence) for q in result.questions),
-        *(_claim("theorem", t.name, t.statement, t.evidence) for t in result.theorems),
+        *(_theorem(t) for t in result.theorems),
     ]
     return json.dumps(
         {

@@ -6,16 +6,14 @@ description: How far each formula and law in the library can be trusted, and how
 
 - Status: accepted. A test keeps every line here the same as the code.
 
-The [map of the world](world.md) says what each program of the library claims. This page says how far
-two kinds of claims can be trusted: formulas that were compared with the physics they replace, and
-laws that refuse to be used where they do not hold.
+The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail.
 
 ## Shortcuts that were compared
 
-A formula spares us a simulation. Each of these was compared with the raw physics it replaces, in
-which things interact one by one, and differed by at most the share under "Within". The comparison
-runs again whenever the library is checked, and a test keeps each line the same as the one in the
-code.
+A formula spares us a simulation. Each was compared with the raw physics it replaces, where things interact one by
+one, and differed by at most the share under "Within". The comparison runs again whenever the library is checked,
+and a test keeps each line the same as the code. While a reduction is checked, its raw physics may not call the
+formula it checks, even through another function.
 
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |
@@ -27,8 +25,8 @@ code.
 | `visibility_left` | `decoherence` | Let 4000 waves meet, each with a phase of its own, and compare bright with dark stripes. | 0.05 | The phase trembles by at most 1 radian, beyond which chance swamps what is left. |
 | `spread_of_counts` | `noise` | Let events happen at random times, and count them in 2000 stretches of time. | 0.07 | Always. |
 | `flat_flicker` | `flicker_noise` | Add the Lorentzian of each of 41 traps, each twice as slow as the one before it. | 0.02 | The frequency is far from both corners: at least 100 over the slowest, at most 1/100 of the fastest. |
-| `chance_of_quanta` | `statistical_mechanics` | Give 500 particles the same energy, let them trade it at random, and count who has what. | 0.03 | Always. |
-| `halves_at_rest` | `kinetics` | Follow 1000 pairs of molecules that fall apart, while halves that meet join up again. | 0.02 | Always. |
+| `chance_of_quanta` | `statistical_mechanics` | Count how 500 particles can share their quanta when each trade is reversible. | 0.03 | Always. |
+| `halves_at_rest` | `kinetics` | Compute the stationary half-concentration of a 1000-pair birth/death chain exactly. | 0.02 | Always. |
 | `bond_length` | `moving_nuclei` | Solve the electrons for one length after another, until the nuclei are not pushed. | 0.06 | The bond joins C, N, or O to another of them or to H, and is single, double, or triple. |
 | `swing_time` | `moving_nuclei` | Pull two nuclei apart, let go, and move them as their electrons push, until they turn back. | 0.01 | The atoms are H, He, Li, C, N, or O, and the molecule is not O2, so its electrons pair up. |
 | `bond_angle` | `bond_angles` | Put the nuclei down unevenly, and let their electrons push them until they rest. | 0.1 | C, N, or O has two or more bonds, a charge of 0 or 1, and no lone pair near a double bond. |
@@ -102,7 +100,7 @@ code.
 | `current_peak` | `coils` | Switch on a source of peak `voltage` and follow the loop, at least 400 steps to a cycle. | 0.001 | The resistance is between half and twice sqrt(L / C), and the frequency between half and four times that of the swing, all in their units and above zero. |
 | `spin_moment` | `magnetic_materials` | Weigh each of the 2S + 1 levels of one spin by its Boltzmann chance and average m. | 0.001 | The magnetic energy g mu_B S B is at least 1e-5 of k T, so the level sum keeps its digits. |
 | `curie_weiss_susceptibility` | `magnetic_materials` | 1600 spins of 1/2, each pulling on all others, counted state by state. | 0.01 | The temperature is at least 3/2 of the Curie temperature, and all are above zero. |
-| `switching_field` | `remembering_magnets` | Raise the field against a moment in steps, and let the moment roll downhill after each. | 0.01 | The anisotropy and the saturation are above zero, and the angle is from 0 to 88.2 degrees, not including either. |
+| `switching_field` | `remembering_magnets` | Bracket where the raw energy slope loses its positive interval before the hard axis, using exact Bernstein signs on the half-angle variable. | 0.01 | The anisotropy and the saturation are above zero, and the angle is from 0 to 88.2 degrees, not including either. |
 | `antiferromagnet_susceptibility` | `opposite_spins` | Go through all 65,536 states of a 4 by 4 sheet that wraps around, unlike ones preferred. | 0.01 | The temperature is at least five times the Weiss temperature, and all are above zero. |
 | `pauli_magnetization` | `opposite_spins` | Fill one sphere of waves for each spin, up to E_F + mu_B B and E_F - mu_B B, and count. | 0.001 | The magnetic energy mu_B B is from 1e-5 to 1e-3 of the Fermi energy. |
 | `chain_pair` | `lined_up_spins` | Go through all 16,384 states of a ring of 14 spins and average s0 times s_distance. | 0.005 | The spacing is at most 3, and tanh(K) to the 8th is under 1/250. |
@@ -142,7 +140,7 @@ code.
 | `lattice_excess` | `alloys` | Go through all 65,536 ways to place A and B atoms on a 4 by 4 sheet that wraps around. | 0.1 | The share is a multiple of 1/16 above 0 and below 1, and u is from 61/100 to 99/100: kT is at least 1.01 times zw/2, the critical temperature that the formula itself gives. |
 | `mean_field_speed_change` | `crowd_correlations` | Follow every member of a crowd that starts independent, in 8 steps, and average one speed. | 0.03 | The step is under a sixtieth of the time to cross the spread at the highest speed, its square under a fiftieth of mass / (others * stiffness * spread^2), the square of the time in which the pull swings a particle across the spread, and 25 times the largest change of the pull in the step is below the average pull (which must not nearly cancel). |
 | `one_path_is_enough` | `least_time` | Add the waves of all paths off a mirror that reaches 30 wavelengths past both ends. | 0.05 | The ends of the mirror add under 4%, the zone of agreeing waves is small, and light is far. |
-| `space_charge_limit` | `photocurrents` | Step Poisson's equation across the gap, to find the current that gives the anode its voltage. | 0.003 | The voltage is above zero and at most 10 kV, so the electrons are slow enough for Newton. |
+| `space_charge_limit` | `photocurrents` | Integrate relativistic Poisson flow between the cathode and the anode. | 0.003 | The voltage is above zero and at most 10 kV, so the electrons are slow enough for Newton. |
 | `photocurrent_by_counting` | `photocurrents` | Send 40000 photons, one at a time. Each frees an electron with the chance of the yield. | 0.02 | The photons carry more than the work function, and the yield is a share of 1/2 to 1. |
 | `freezing_drop` | `solutions` | Find where ice and a counted solution have the same chemical potential. | 0.03 | The solute is under 2% of the molecules. |
 | `osmotic_pressure` | `solutions` | Push pure water until its chemical potential matches the counted solution's. | 0.012 | The solute is under 2% of the molecules: under 1.1 mol per litre of water. |
@@ -155,7 +153,7 @@ code.
 | `coulomb_energy` | `ionic_crystals` | Build a crystal of rock salt as a cube of ions, and add up the push on its centre ion. | 0.0003 | Always. |
 | `field_splitting` | `metal_complexes` | The gap between the e-type and t-type d orbitals, by adding up the push of each point charge. | 1e-06 | The d electron stays inside the ligands: its mean r^4 is below distance^4, and the numbers are those of an electron, with a ligand charge above zero and mean r^2 squared under mean r^4. |
 | `rotation_left` | `reaction_kinds` | Let iodide replace iodide in 400 steps, and count both hands after each. | 0.0002 | A rate above zero in 1/s, a time above zero in s, and at most 2 exchanges a molecule. |
-| `inverted_share` | `carbon_cations` | Release 5000 nucleophiles on a box round a flat cation and see which face they reach. | 0.04 | The box is two or three sites each way, the sizes that were run. |
+| `inverted_share` | `carbon_cations` | Count the expected face reached by a random walk, to a bounded remainder. | 1.1e-08 | The box is two or three sites each way, the sizes that were run. |
 | `chain_product` | `radical_chains` | Follow every amount in a chain, step by step, and say how much product was made. | 0.06 | Everything is above zero; chains are long and settled; little is used; pairs end them. |
 | `kinetic_ratio` | `competing_products` | Follow a start A that turns to B and to C, each way able to go back, in steps of time. | 0.05 | Time is above zero, under a twenty-fifth of the life of the faster way back, at least a millionth of the start has gone to each product, and the raw run takes at most 20,000 steps. |
 | `thermodynamic_ratio` | `competing_products` | Follow a start A that turns to B and to C, each way able to go back, in steps of time. | 0.0001 | Time is above zero, over twenty lives of the slowest of the four rates, and the raw run takes at most 20,000 steps. |
@@ -169,21 +167,21 @@ code.
 | `exitance_over_straight_on` | `rough_surfaces` | Add up what leaves a hole in a box, over rings of equal solid angle. | 0.01 | There are at least 4 rings, a whole number of them. |
 | `polarized_share` | `rough_surfaces` | The share of the light that comes out polarized, found by throwing photons at grains. | 0.05 | The chances are above 0 and below 1; at least 1/30 bounce off the top; each bounce inside ends the walk with a chance of at least 1/4; and the first touch polarizes by a share up to 1. |
 
-The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey
-Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw
-physics behind them yet, and are taken as given or checked against another formula. Nothing is
-simulated for particles, nuclei, or the universe as a whole. Molecules with one atom in the middle
-find their lengths, angles, and swings, but larger ones do not yet. The next ones to add are those
-whose raw physics is already in the library.
+The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey Newton, and the wave
+in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind them yet, and are taken as
+given or checked against another formula. Nothing is simulated for particles, nuclei, or the universe as a whole.
+Molecules with one atom in the middle find their lengths, angles, and swings, but larger ones do not yet. The next
+ones to add are those whose raw physics is already in the library.
 
 ## Ranges that are checked
 
-"Holds when" on the [map](world.md) describes a whole program. These laws also compute their own
-range and refuse any case outside it. A test keeps each line the same as the one in the code, and
-checks that the library tries every law here both inside its range and outside it.
+These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range.
 
 | Law | Program | Holds when |
 | --- | --- | --- |
+| `crystallographic_restriction` | `crystals` | The integer transform has determinant one and preserves a matching 2D or 3D positive definite rational Gram matrix. The proposed order is a positive integer. |
+| `line_satisfies_normal_equations` | `statistics` | At least two points have different x values, so the least-squares line is unique. |
+| `binomial_test_is_a_chance` | `statistics` | The observed and total counts are whole numbers with 0 ≤ observed ≤ total, the exact null chance is from 0 to 1, and the alternative is `less`, `greater`, or `two-sided`. The two-sided p-value sums outcomes no more likely than the observation, including ties. |
 | `quarks_come_in_three_colors` | `strong_force` | The energy is between 5 and 40 GeV, well below the Z boson, so that only photons matter. |
 | `flips_travel` | `spin_chains` | The ring has at least three spins, so each has two neighbours. |
 | `copies_only_what_can_be_told_apart` | `quantum_information` | The circuit copies both states. |
@@ -196,6 +194,9 @@ checks that the library tries every law here both inside its range and outside i
 | `fermi_rule` | `beta_spectrum` | The nucleus has at most 10 protons, so that its pull on the electron is gentle. |
 | `weisskopf_estimate` | `gamma_decay` | The photon has over 10 keV; below that, electrons of the atom take the energy. |
 | `fine_structure_rule` | `fine_structure` | The nucleus has at most 10 protons. |
+| `spin_projection` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
+| `magnetic_projection` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
+| `lande_relation` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
 | `harder_to_ionize_to_the_right` | `periodic_trends` | The two atoms are in the same row of the table. |
 | `smaller_to_the_right` | `periodic_trends` | The two atoms are in the same row of the table. |
 | `larger_and_looser_below` | `periodic_trends` | The two atoms have the same number of outer electrons, in different rows. |
@@ -212,19 +213,39 @@ checks that the library tries every law here both inside its range and outside i
 | `levels_at_zero_cost_double_bonds` | `flat_molecules` | Every atom can be reached from every other along links, and has at most three. |
 | `outer_levels_need_double_bonds` | `flat_molecules` | No atom has more than three links, as for carbon in a flat molecule. |
 | `one_ratio_for_all` | `superconductivity` | The attraction is weak: the gap is below 2 k T_c, which leaves out lead and mercury. |
+| `landau_stationarity` | `landau_order` | The quartic coefficient is positive. |
+| `critical_isotherm` | `landau_order` | The quartic coefficient is positive and the quadratic coefficient vanishes. |
+| `ordered_zero_field` | `landau_order` | Positive quartic coefficient, zero field, and nonzero order. |
+| `ising_pair_weight` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
+| `ising_decimation` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
 | `clausius_clapeyron` | `phases` | The temperature is within 5% of the boiling point at one atmosphere. |
+| `fundamental_differential` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
+| `euler_differential` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
+| `gibbs_duhem` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
+| `phase_field_count` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
+| `one_constraint_per_phase` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
+| `freedom_after_constraints` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
+| `gibbs_phase_rule` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
 | `van_t_hoff` | `heat_and_pressure` | The change in heat capacity times the temperature span is under a tenth of the heat. |
 | `ideal_mixture_balance` | `heat_and_pressure` | The total pressure is at most 100 bar. |
 | `hooke` | `solids` | The solid stretches by less than a thousandth. |
 | `dulong_petit` | `solids` | The solid is warmer than its Einstein temperature. |
 | `matches_simulation` | `electron_gas` | The spacing is at most 100 Bohr radii. At about that, electrons settle into a crystal. |
 | `stokes_drag` | `viscous_flow` | The fluid must flow far more smoothly than in a tap: a Reynolds number below 0.1. |
+| `helmholtz_ideal_pressure` | `gases` | Pressure, volume, amount, and temperature are positive. |
+| `ideal_gas` | `gases` | Pressure, volume, amount, and temperature are positive. |
+| `boyle` | `gases` | The pressures and volumes of both states are positive. |
+| `charles` | `gases` | The volumes and absolute temperatures of both states are positive. |
 | `faxen_force` | `uneven_flow` | The ball creeps: the Reynolds number of its speed against the fluid is below 0.1. |
 | `faxen_torque` | `uneven_flow` | The ball turns slowly against the fluid: the Reynolds number of its rim is below 0.1. |
 | `euler_streamline_momentum` | `ideal_flow` | The density along the streamline is positive. |
 | `isentropic_enthalpy_gradient` | `ideal_flow` | The density along the streamline is positive. |
 | `bernoulli_streamline_differential` | `ideal_flow` | The density along the streamline is positive. |
 | `brownian_motion` | `diffusion` | The time is over a thousand times as long as a grain remembers its last push. |
+| `smoluchowski_flux` | `equilibrium_diffusion` | Density, mobility, and thermal energy are positive. |
+| `boltzmann_density_gradient` | `equilibrium_diffusion` | Density, mobility, and thermal energy are positive. |
+| `equilibrium_flux_balance` | `equilibrium_diffusion` | Positive density, mobility, and thermal energy, with zero flux and nonzero density gradient. |
+| `einstein_diffusion` | `equilibrium_diffusion` | Positive density, mobility, and thermal energy, with zero flux and nonzero density gradient. |
 | `blast_wave` | `blast_waves` | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
 | `currents_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
 | `voltages_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
@@ -232,6 +253,14 @@ checks that the library tries every law here both inside its range and outside i
 | `hooge` | `flicker_noise` | The frequency is from 10 Hz to 30 kHz, and the sample has carriers (more than none). |
 | `rayleigh` | `photon_scattering` | The particle is at most a tenth of a wavelength across. |
 | `thin_lens` | `optics` | The opening is over 100 wavelengths wide, so light can be drawn as rays. |
+| `coulomb_law` | `electrostatics` | Two point charges are at a positive separation. |
+| `wave_speed` | `light` | A vacuum wave has positive wavelength and frequency. |
+| `photoelectric` | `light` | One photon has enough energy to free an electron from a metal with positive work function. |
+| `tangential_electric_is_continuous` | `polarization` | Both wave admittances are positive. |
+| `tangential_magnetic_is_continuous` | `polarization` | Both wave admittances are positive. |
+| `fresnel_reflection` | `polarization` | Both wave admittances are positive. |
+| `fresnel_transmission` | `polarization` | Both wave admittances are positive. |
+| `fresnel_preserves_power` | `polarization` | Both wave admittances are positive. |
 | `fermat` | `least_time` | The nearest the light comes to a surface or an edge is over 100 wavelengths. |
 | `equal_times` | `least_time` | The nearest the light comes to a surface or an edge is over 100 wavelengths. |
 | `stoletov` | `photocurrents` | The current is below the Child and Langmuir limit of a flat gap, so no cloud forms. |
@@ -282,6 +311,7 @@ checks that the library tries every law here both inside its range and outside i
 | `linear_expansion` | `heat_flow` | The temperature changes by at most 30 K: a metal's coefficient then moves by under 5%. |
 | `kirchhoff` | `heat_flow` | Both are for the same wavelength of light (and the same direction and polarization). |
 | `convection_onset` | `heat_flow` | The layer is warmer below and at least ten times wider than deep, so sides hardly matter. |
+| `counterflow_effectiveness` | `stream_exchange` | The exchanger has positive length and conductance, so its NTU is positive. |
 | `laminar_plate` | `convection` | The flow stays smooth along the plate: a Reynolds number below 500,000 (from the length), and motion spreads in the fluid at least 0.6 times as fast as heat does: a Prandtl number of at least 0.6. |
 | `zuber` | `convection` | The surface is at least ten times as wide as the capillary length, so the vapour leaves by waves and not by one bubble. The heat of boiling, the densities, and the tension are above zero, and the liquid is denser than its vapour. |
 | `laplace` | `surfaces` | The smaller radius of the surface is at least 1 nm, and the tension is above zero. |
@@ -294,6 +324,7 @@ checks that the library tries every law here both inside its range and outside i
 | `drift_law` | `charges_in_fields` | The electric field is across the magnetic one, and E / B is below a tenth of light's. |
 | `velocity_filter` | `charges_in_fields` | The speed is below a tenth of the speed of light, and the magnetic field is not zero. |
 | `magnetic_mirror` | `charges_in_fields` | The circle is under a twentieth of the bottle, and the pitch sine is 3/5 up to below 1. |
+| `induction` | `magnetism` | The number of turns and the elapsed time are positive. |
 | `long_coil` | `coils` | The coil is at least ten times as long as it is wide. |
 | `curie_law` | `magnetic_materials` | The magnetic energy g mu_B S B is below a tenth of k T. |
 | `curie_weiss` | `magnetic_materials` | The Weiss temperature is above zero, and the sample is at 3/2 of it or warmer. |
@@ -313,6 +344,9 @@ checks that the library tries every law here both inside its range and outside i
 | `order_at_least_peierls_floor` | `peierls_order` | The sheet is cold: u = e^(-2J/kT) is at most 1/5, so kT is at most 1.24 J. |
 | `mean_field_magnetization` | `lined_up_spins` | Mean field has a magnetic solution only when zJ is above kT. |
 | `drude` | `conduction` | The field changes less than once in a tenth of a turn per collision: 2 pi f time < 1/10. |
+| `relaxation_momentum` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
+| `carrier_current` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
+| `steady_drude_response` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
 | `hall` | `conduction` | An electron turns by less than a tenth of a radian between collisions: e B time / mass. |
 | `wiedemann_franz` | `conduction` | The temperature is within 1 K of 273 K, and k T < E_Fermi / 10. The 30% is the spread of the table that it is tested on, and predicts nothing for metals outside that table. |
 | `quantum_hall` | `conduction` | The filling is a whole number, and the level spacing is over ten times k T. |
@@ -429,3 +463,39 @@ checks that the library tries every law here both inside its range and outside i
 | `lambert_cosine` | `rough_surfaces` | The angle is less than a quarter turn from the normal, so the patch can be seen at all. |
 | `umov` | `rough_surfaces` | The albedos are within a quarter, and all four numbers are above 0 and at most 1. |
 | `slope_albedo` | `rough_surfaces` | The slope is from 0.04 to 0.31 per cent per degree, as for the asteroids it was fitted to. |
+| `global_mean_energy_balance` | `energy_balance` | Global radiative balance has nonnegative fluxes and an albedo from 0 to 1. |
+| `one_layer_greenhouse_bound` | `greenhouse` | Emission is nonnegative and grey absorptivity is from 0 to 1. |
+| `opaque_layers_greenhouse_law` | `greenhouse` | Outgoing and ground fluxes are nonnegative, and layer count is a whole number from 0 up. |
+| `logistic_growth_rate` | `populations` | Population is nonnegative, and capacity and the growth coefficient are positive. |
+| `length_contraction` | `spacetime` | The frame speed is below light speed. |
+| `time_dilation` | `spacetime` | The frame speed is below light speed. |
+
+## Laws with no narrower range
+
+These laws declare why their claim holds throughout the model they describe. The reason is explanatory, not a proof.
+
+- `interval_is_the_same_in_every_frame` (`spacetime`): Lorentz transformations preserve the interval for every permitted speed.
+- `independent_errors_add_as_squares` (`errors`): For independent errors with finite variances, the variance of their sum is the sum of their variances.
+- `readings_are_consistent` (`errors`): The three-sigma chi-square cutoff defines this test of consistency for readings with stated spreads.
+- `product_rule` (`calculus`): The product rule is an exact identity wherever both derivatives exist.
+- `fundamental_theorem` (`calculus`): The fundamental theorem equates the integral of a derivative with the endpoint change when that integral exists.
+- `observable` (`matrices`): A Hermitian matrix is exactly the condition for an operator to be observable.
+- `unitary` (`matrices`): A unitary matrix is exactly a square transformation that preserves inner products and total probability.
+- `chances_add_to_one` (`probability`): A probability distribution assigns shares between 0 and 1 that sum to one by definition.
+- `independent` (`probability`): Independence is defined by the product rule for joint probability.
+- `either` (`probability`): The probability of a union is the sum of both chances less their intersection.
+- `no_state_is_below_the_lowest` (`variation`): For a Hermitian Hamiltonian, positive-definite overlaps, and a nonzero state, the Rayleigh quotient is at least the least energy.
+- `conserved` (`least_action`): A quantity is conserved along a motion exactly when its time derivative is zero.
+- `newton_second` (`mechanics`): In Newtonian mechanics, net force is defined as mass times acceleration.
+- `newton_third` (`mechanics`): For a pairwise Newtonian interaction, the two forces are equal and opposite.
+- `equal_areas` (`orbits`): Angular momentum is conserved under a central force, so radius times transverse speed is constant along the orbit.
+- `energy_momentum` (`relativity`): A free body's energy, momentum, and rest mass obey the exact mass-shell identity in special relativity.
+- `torque_spins_up` (`turning_bodies`): For rotation about a fixed axis with constant moment of inertia, torque is inertia times angular acceleration.
+- `angular_momentum_kept` (`turning_bodies`): With zero external torque, angular momentum conservation keeps the sum of inertia times spin unchanged.
+- `parallel_axes` (`turning_bodies`): For parallel axes, the moment of inertia differs by the body's mass times the square of the distance between them.
+- `allowed_transition` (`hydrogen`): The electric-dipole selection rule requires the orbital quantum number to change by one and the magnetic quantum number by at most one.
+- `respects_exclusion` (`shells`): The Pauli exclusion principle limits each subshell to its number of available states.
+- `beats` (`waves`): The envelope of two tones has a beat frequency equal to the absolute difference of their frequencies.
+- `atoms_are_conserved` (`conservation`): Chemical reactions rearrange existing atoms and keep each element's identity.
+- `charge_is_conserved` (`conservation`): Every chemical reaction preserves net electric charge.
+- `mass_is_conserved` (`conservation`): In this chemistry model, atom counts are conserved and masses sum fixed atomic masses; the mass defect from chemical binding energy is omitted.

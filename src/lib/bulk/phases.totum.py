@@ -99,7 +99,7 @@ def clausius_clapeyron(pressure, temperature, substance):
     return abs(pressure - expected) < expected / 50
 
 
-@law
+@law(source="OpenStax Physics, §11.3, Phase Change and Latent Heat")
 def latent_heat(heat, sample_mass, heat_per_mass):
     """Melting or boiling takes heat in proportion to mass, and the temperature stays put."""
     return agrees(heat, sample_mass * heat_per_mass)

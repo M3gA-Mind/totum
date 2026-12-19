@@ -1,19 +1,25 @@
 # The world
 
-- **Status:** Accepted. Every row is defined. That does not make the map complete: see
-  [What is still missing](#what-is-still-missing).
+- **Status:** Accepted. Defined rows describe programs in the library. Planned rows record missing
+  programs before anyone writes them. See [What is still missing](#what-is-still-missing).
 
 This is the map of the physical world that [`src/lib/`](../../src/lib) describes. It says what
 exists, what each theory claims, where each theory stops working, and which deeper theory
-takes over there. The map comes first: a program is added here before it is written.
+takes over there. Give a proposed program a row in the
+[planned-program map](world/gaps.md#planned-programs) before writing it.
 
 The [December coverage audit gaps](world-audit-gaps.md) list the textbook topics and
 the core laws each group would use.
 
+The [law derivation graph](https://tinyhumansai.github.io/totum/derivations/) follows
+individual proofs. For example, in `effusion`, `maxwell_mean_speed` and `flux_to_a_hole`
+give `effusive_flux`, which gives `graham` when applied to two gases at the same
+temperature and density. The graph also lists laws still awaiting classification.
+
 ## How to read it
 
 Physics is not one set of rules. It is a set of theories, each good within a range. So each
-row below is one program in the library, and has:
+row on the map describes one program and gives the following information.
 
 - **Things and state:** what exists at this level, and what you must know to describe it.
 - **Laws:** what the program claims.
@@ -38,9 +44,12 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `constants` | the exact SI constants, the gas and Faraday constants, gravity, and measured constants such as the fine-structure constant | how the constants fix one another | always | - | defined |
+| `constants` | the exact SI constants, the gas and Faraday constants, gravity, measured constants, and distinct sourced Earth radii | how the constants fix one another | always | `sources` | defined |
+| `sources` | registered publications and editions used for measurements, including CODATA, Planck, AME, and NUBASE | one stable citation for each referenced edition | sources are registered when the library is checked | - | defined |
 | `counting` | numbers of things | 0 and 1 are numbers, and `False` and `True` are not, though Python takes them for such | always; how large a number may be is for each program to say | - | defined |
+| `crystals` | a rotation in the basis of a two- or three-dimensional periodic lattice, with its Gram matrix and a proposed order | the exact rotation has order 1, 2, 3, 4, or 6 | an integer transform of determinant one preserving a matching positive definite rational Gram matrix, with a positive integer proposed order | - | defined |
 | `probability` | outcomes and their chances | chances add to 1; independent chances multiply; mean and spread | always | - | defined |
+| `statistics` | exact observations, finite hypotheses, and event counts | least-squares lines checked by their normal equations, proved for named aggregate moments with positive count and determinant; finite Bayesian updates; exact one- and two-sided binomial tests; binomial and Poisson tail chances | exact finite data and stated sampling models; Poisson answers carry the error bound of `exp` | `probability` | defined |
 | `errors` | readings, each off by a scatter of its own and an offset that all share | independent errors add as squares; repeating shrinks the scatter and not the offset; errors pass through a formula by its slope, refused where the slope bends over the spread; the best mean; readings that disagree | the spreads are known, and say how errors are spread, not how far off one can be | `probability` | defined |
 | `calculus` | functions as series around a point | slopes and areas of any formula, with guaranteed bounds | smooth functions | - | defined |
 | `columns` | many numbers at once, one for each place, with the steps that led to them | any formula of them, and how fast its result changes with each number that went in | rounded to 2^-160, with no bound kept, so for searches and estimates | `calculus` | defined |
@@ -130,6 +139,7 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 | `hydrogen` | one electron around a nucleus, with quantum numbers n, l, and m | energy levels; the Rydberg formula; allowed transitions | one electron and at most 13 protons, ignoring fine structure | `schrodinger` | defined |
 | `fine_structure` | the small splittings of hydrogen | spin and orbit; the Lamb shift; the 21 cm line; splitting in a field | light atoms with one electron | `dirac` | defined |
 | `shells` | the electron configuration of each element | exclusion; filling order; Hund's rule | neutral atoms in their lowest state, with listed exceptions | `identical_particles`, `many_electrons` | defined |
+| `atomic_terms` | configurations of occupied subshells | exact LS term multiplicities, Hund ordering against H through Kr, and the weak-field Landé factor | nonrelativistic LS coupling, with specified occupations of distinct subshells; weak field and positive total angular momentum for the Landé factor | `angular_momentum` | defined |
 | `periodic_trends` | ionization energy, electronegativity, and radius | trends along periods and groups | as a tendency, with exceptions | `shells`, `many_electrons` | defined |
 | `two_electrons` | helium and the hydride ion, with the distance between the two electrons | the energy from above, to a part in 100,000 for helium | a still nucleus, and electrons much slower than light | `identical_particles` | defined |
 | `far_atoms` | two or three hydrogen atoms far apart | the constant of the pull C / R^6 between two exact fractions, 0.0002% apart; how easily hydrogen leans, 9/2 exactly; the constant of three atoms | the clouds do not touch, and light crosses the gap faster than the electrons sway, so up to some hundred Bohr radii; the next term is 10% at 14 | `hydrogen` | defined |
@@ -162,7 +172,7 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 | `acids` | acids, bases, and water; concentrations | pH; the ionization of water; buffers | dilute solutions | `equilibrium` | defined |
 | `titrations` | an acid with one to three protons, or several acids in one flask, a strong acid or base added, and salts in water | the charge balance with the balances of mass, of each proton, and of water, solved as an enclosure of H+; titration curves and their equivalence points; the pH of phosphate and carbonate buffers; the one charge balance of a mixture of acids; activity coefficients by the extended law of Debye and Hueckel and by Davies | 25 C; ions of single charge up to 0.1 mol/kg (extended) or 0.2 mol/kg (Davies); H+ from pH -1 to 15; no complexes or ion pairs (those are in `ion_pairs`); neutral molecules have activity 1 | `acids`, `solutions` | defined |
 | `ion_pairs` | magnesium sulfate in water, sodium alkyl sulfates in water, and the water dimer | Bjerrum's distance and integral for the constant of an ion pair, with a bound; the share of ions that pair and the coefficient of the whole salt, by Davies' law on the free ions; the critical micelle concentration of sodium alkyl sulfates (Klevens) and the tension above it; two dipoles for a hydrogen bond | 25 C; charge two on both ions and 0.25 to 0.5 mol/kg of salt, held for MgSO4 only, two measured coefficients; the contact distance is fitted to the measured constant, not predicted; chains of 8 to 14 carbon atoms, even, with no salt added; the tension is one preprint's plateau; the dimer is electrostatics only, without repulsion, induction, dispersion, or zero-point energy | `titrations`, `solutions`, `surfaces`, `weak_attractions`, `calculus` | defined |
-| `kinetics` | reactions with a rate | rate laws; integrated rates through third order and pseudo-first-order loss at fixed partner concentration; half-life; the Arrhenius equation | a fixed single-reactant rate for the integrated formulas; zero order through depletion; unchanged mechanism for Arrhenius | `statistical_mechanics` | defined |
+| `kinetics` | reactions with a rate | mass-action rates as reusable motions; rate laws; integrated rates through third order and pseudo-first-order loss at fixed partner concentration; half-life; the Arrhenius equation | mass-action motion is for an elementary reversible step; integrated formulas use a fixed single-reactant rate, and first- and second-order solutions hold for positive starts and rate constants; zero-order holds through depletion; the mechanism does not change with temperature for Arrhenius | `statistical_mechanics` | defined |
 | `equilibrium` | reversible reactions and concentrations | the reaction quotient; mass action | dilute mixtures | `thermodynamics` | defined |
 | `electrochemistry` | electrodes, cells, and charge passed | Faraday's law of electrolysis; cell energy; the Nernst equation | no side reactions | `thermodynamics` | defined |
 | `swaying_together` | any number of atoms, each one charge on a spring, that pull on each other as dipoles do | the energy of all swings at once from the eigenvalues of a 3N by 3N matrix (Tkatchenko and others), each with a bound that is certain; to second order London's pairs, to third Axilrod and Teller's triples, held against the series of Willby and others; the many-body part of argon in a line, a triangle, a needle and a plane | the atoms do not touch: pairs and triples hold to 4% where no atom is coupled by more than 1/4, and the matrix has no spring left below 2.8 Bohr radii for argon; one frequency for each atom, no overlap or exchange, no light delay; argon only, from a calculation of its pair (Lang and others), and no published number of the many-body energy was read, only the signs of Gatica and others | `weak_attractions`, `far_atoms`, `matrices` | defined |
@@ -207,13 +217,21 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 | --- | --- | --- | --- | --- | --- |
 | `tumour_populations` | two hypothetical tumour cell populations with shared density-dependent growth | initially positive populations below capacity stay positive and bounded; the less affected population's share cannot fall; the untreated total approaches capacity from below; delayed onset changes exposure within a fixed window | equal density-dependent growth and nonnegative losses, ordered for the share claim; exposure is a constant signal until observation | - | defined |
 
+## Life
+
+| Program | Things and state | Laws | Holds when | Deeper theory | Status |
+| --- | --- | --- | --- | --- | --- |
+| `populations` | an abstract population, its positive carrying capacity, and a positive growth coefficient | the polynomial logistic rate; a population that starts between zero and its capacity stays there | the exact logistic model with positive capacity and growth coefficient; no population data or fitted rates | - | defined |
+
 ## Matter in bulk
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `gases` | pressure, volume, amount, and temperature | the ideal gas law, Boyle, Charles, and Dalton; gases that react in small whole volumes (Gay-Lussac); the van der Waals correction | low pressure and high temperature | `statistical_mechanics` | defined |
+| `canonical_ensemble` | finite lists of microstate energies and particle counts | canonical and grand-canonical sums, Helmholtz and grand potentials, mean energy, and entropy | supplied discrete microstates at positive absolute temperature | `statistical_mechanics` | defined |
+| `gases` | pressure, volume, amount, and temperature | the ideal gas law from Helmholtz energy, then Boyle and Charles, and Dalton; gases that react in small whole volumes (Gay-Lussac); the van der Waals correction | low pressure and high temperature | `statistical_mechanics` | defined |
 | `colliding_molecules` | equal hard balls in a box, each with a place and a velocity | none of its own: they fly, collide, and bounce off the walls, and pressure comes out | molecules do not attract each other, and keep their shape | `mechanics` | defined |
-| `thermodynamics` | heat, work, energy, and entropy | the first and second laws; Gibbs energy; Hess's law; the Carnot limit | there are many particles | `statistical_mechanics` | defined |
+| `thermodynamics` | heat, work, energy, and entropy | energy conservation and the second law of thermodynamics; Gibbs energy; Hess's law; the Carnot limit | there are many particles | `statistical_mechanics` | defined |
+| `fundamental_thermodynamics` | differential changes of a one-component extensive phase | fundamental and Euler differentials imply Gibbs–Duhem; the Gibbs phase rule follows from the independent constraint count | homogeneous phases with positive temperature, volume and amount; equilibrium phase constraints are independent | - | defined |
 | `statistical_mechanics` | energy levels and how likely each is | the Boltzmann distribution; entropy from counting; molecular speeds; blackbody radiation | thermal equilibrium | `identical_particles` | defined |
 | `superconductivity` | electrons in pairs that share one state | the gap against the critical temperature; fields stay outside; steps of flux; junctions | weak attraction between electrons; lead and mercury are refused | `superposition` | defined |
 | `phases` | solid, liquid, gas, and the lines between them | latent heat; Clausius-Clapeyron | a vapour near its boiling point, acting as an ideal gas | `thermodynamics` | defined |
@@ -222,14 +240,17 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 | `fluids` | pressure, density, speed, and viscosity | hydrostatics; a push passed on through a closed fluid (Pascal); buoyancy; continuity; Bernoulli; the Reynolds number | steady flow, with no friction for Bernoulli | `viscous_flow` | defined |
 | `blast_waves` | a ball of hot gas that grows into still air | the radius grows as time to the power 2/5; the energy from radius and time; the flow inside, checked against the equations of a moving gas | far more air swept up than the bomb or star weighed, far more pressure than outside, and no light lost | `mechanics` | defined |
 | `moving_gas` | an explosion as shells of gas that push each other | the second law of Newton for each shell, and heat from work; a front that forms by itself | round explosions; no light lost; an error from the width of the shells | `mechanics` | defined |
+| `equilibrium_diffusion` | an overdamped density and its spatial gradient | zero flux with the Boltzmann gradient implies the Einstein relation | positive density, mobility, thermal energy, and nonzero gradient for the deduction | - | defined |
 | `diffusion` | small grains in a liquid, kicked by its molecules | the spread from temperature and friction (Einstein); the diffusion equation; blind steps | times far longer than a grain remembers a push; grains on their own | `statistical_mechanics` | defined |
 | `polymers` | long chains of units, as walks of bonds; rubber as a net of such chains; chains that grow by joining | the size N b^2 of a freely-jointed chain, held against every lattice walk; the freely-rotating chain, and the measured ratio of polyethylene; self-avoiding walks counted on a sheet, and Flory's exponent 3/(d+2); the pull of a stretched chain (entropy), G = n k T, and a stress of a stretched rubber; Carothers' length 1/(1 - p) and Flory's most probable lengths | one kind of chain: no branches, rings, or two kinds of unit; the pull of a chain checked on a line, to a quarter of its length; Flory's exponent is exact in 1, 2, and 4 dimensions and 2% high in 3; rubber under a stretch that leaves its strands slack, with no entanglements (natural rubber is 6.7% stiffer than the count of joins gives); Carothers for units with two ends and no rings | `statistical_mechanics` | defined |
+| `landau_order` | a scalar order parameter in a quartic free energy | stationary equation, critical isotherm, ordered minima at zero field, and exact Ising-chain decimation | positive quartic coefficient for the mean-field model; nearest-neighbour Ising chain at zero field | - | defined |
 | `glasses` | supercooled liquids with a fitted viscosity (Arrhenius or Vogel-Fulcher-Tammann) and a range; the excess entropy of a liquid over its crystal; a glass as a spring and a dashpot | Arrhenius and VFT viscosity, each only over the range fitted; Angell's fragility; the glass transition at 10^12 Pa s and how it moves with the cooling rate (Moynihan); the Kauzmann temperature of o-terphenyl from its heat capacity, under its glass transition; Maxwell's time eta / G and the cathedral-glass myth; viscosity from a falling ball | a fit is for one liquid and the viscosities it was made on, the fits are empirical and nobody has derived them, and the room-temperature viscosity of glass is an extrapolation | `thermodynamics`, `viscous_flow` | defined |
 | `flowing_fluid` | a flat sheet of fluid in square cells, in a world with a clock, with walls or without | none of its own: each cell follows Navier and Stokes; whirls that fade, flow between plates, and a box under a sliding lid come out | slower than sound, the same at every depth, so without real turbulence; no whirl smaller than a few cells | `viscous_flow` | defined |
 | `crowd_correlations` | a crowd of particles on a line that pull on each other in pairs | the BBGKY equation for one and two particles; what is lost when correlations are dropped | the extra particle is not correlated with the rest; a short step | `interacting_bodies` | defined |
 | `viscous_flow` | pressure and velocity at each point of a fluid with friction | the equations of Navier and Stokes, checked against known flows; pipes; creeping drag, and how air slips past tiny drops | the fluid is not squeezed; exact flows are few | `mechanics` | defined |
 | `uneven_flow` | a small ball in slow, uneven flow; its speed and its spin | Faxén's force and torque, from the flows of Stokes; a free ball in a pipe lags the water | creeping flow, no wall near the ball | `viscous_flow` | defined |
 | `heat_flow` | slabs, rods, and layers with a temperature; warm bodies; a fluid layer | Fourier; the heat equation; layers in a row; Newton cooling; linear expansion; Wiedemann-Franz (a check); Kirchhoff; Rayleigh onset 1708 | the slab is thick, the body is within a sixtieth of its surroundings' temperature, the change is under 30 K, the layer is wide and between rigid plates | `thermodynamics` | defined |
+| `stream_exchange` | two ideal streams exchanging heat | exact counterflow effectiveness for equal heat-capacity rates | equal constant heat-capacity rates, constant conductance, steady flow, and no heat exchange with the surroundings | - | defined |
 | `convection` | a layer warmed from below; a body in a flow; a boiling pool | the least Rayleigh number of a layer between free surfaces, 27 pi^4 / 4, proved to be the least; a bound on it for rigid plates; a Nusselt number for a smooth plate (Pohlhausen); Newton cooling with that coefficient; Nukiyama's regimes; Zuber's largest heat flux | the plate is smooth and laminar (Reynolds number under 500,000, Prandtl at least 0.6); the surface is over ten capillary lengths wide; the body has a Biot number of at most 1/10 | `heat_flow`, `phases`, `surfaces` | defined |
 | `surfaces` | the surface of a liquid, as energy per area; drops, bubbles, tubes, and jets | surface tension as energy per area; Young and Laplace; Jurin; the capillary length; Plateau and Rayleigh; Kelvin | drops over 1 nm; tubes under two ninths of the capillary length, with liquids that wet at up to 60 degrees; small ripples that are not near the neutral wavelength; vapour over radii of at least 9 nm | - | defined |
 | `magnetic_materials` | spins and electron orbits in matter, and the field they add | Curie's law; the Brillouin function; Curie-Weiss; Langevin diamagnetism; B = mu0 (H + M) | weak field and warm for Curie (the level sum is compared from g mu_B S B = 1e-5 k T; the Brillouin series covers below); from 3/2 of the Weiss temperature up for Curie-Weiss; no net angular momentum for Langevin | `statistical_mechanics` | defined |
@@ -240,7 +261,7 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 | `order_in_three_dimensions` | spins of +1 or -1 on a cube; its critical coupling and exponents; fluids that share them | two proved walls on K_c (Fisher's walks, 0.2027; the sheet's 0.4407); the high-temperature series of the susceptibility, counted from small boxes to v^7 and equal to the published terms; the ratio estimate of K_c against Monte Carlo; exponents from the conformal bootstrap against Monte Carlo, xenon, SF6 and CO2, and two lattices | nearest-neighbour spins on a simple cubic lattice; K_c is bracketed and estimated, not found exactly; the exponents are quoted, and the fluid values are one fit of 1976 with an assumed bound | `lined_up_spins` | defined |
 | `remembering_magnets` | a single-domain grain with one easy axis in a field at an angle; a Bloch wall; a sphere that may split into domains | the switching field H_K / (cos^(2/3) + sin^(2/3))^(3/2) and the astroid; a field swept down and up in a world with a clock, so that the state depends on history; wall width pi sqrt(A/K) and energy 4 sqrt(AK); the single-domain radius 9 gamma / (mu0 Ms^2); why a real coercive field is far below H_K (Brown's paradox) | grain: spins turn together, one easy axis, no heat, a field from the easy axis to the hard one, the sweep checked from 0 to 88.2 degrees; wall: one easy axis, not iron, whose measured wall is 5 times the formula; size: an order of magnitude | `magnetic_materials`, `magnetic_moments` | defined |
 | `opposite_spins` | spins whose neighbours prefer the other way (antiferromagnets), and free electrons in a metal | mean-field Neel point and Curie-Weiss with a plus sign, held against a counted 4 by 4 sheet; the Neel point of a sheet from Onsager, and why theta exceeds T_N (MnO, MnF2); Pauli paramagnetism and Landau diamagnetism of free electrons, Pauli held against split spheres of waves, compared with sodium and potassium | Curie-Weiss: from 5 theta up, spin 1/2 on 4 neighbours counted; Pauli: kT under a hundredth of the Fermi energy, mu_B B between 1e-5 and 1e-3 of it; free electrons fall short of sodium and potassium (62% and 73%), and Landau is not held against counted levels | `magnetic_materials`, `lined_up_spins`, `electron_gas` | defined |
-| `conduction` | electrons that collide; field; temperature | Drude conductivity; Hall coefficient 1/(nq); Wiedemann-Franz pi^2/3 (k/e)^2; quantum Hall h/(n e^2) | field slow against collisions; weak field; Wiedemann-Franz at 273 K only, the one temperature of its table, with kT under a tenth of Fermi energy; whole filling and Landau gap over 10 kT | `identical_particles` | defined |
+| `conduction` | electrons that collide; field; temperature | Drude (including the certified steady response) conductivity; Hall coefficient 1/(nq); Wiedemann-Franz pi^2/3 (k/e)^2; quantum Hall h/(n e^2) | field slow against collisions; weak field; Wiedemann-Franz at 273 K only, the one temperature of its table, with kT under a tenth of Fermi energy; whole filling and Landau gap over 10 kT | `identical_particles` | defined |
 | `bands` | bands of a crystal, carriers in silicon, a p-n junction | Bloch's theorem; tight-binding band; effective mass; counting electrons; mass action; built-in step; Shockley's diode equation | nearest-atom hops, wave number inside the first zone and below a quarter of 1/a; carriers below a twentieth of the band's states; doping above 500 n_i; forward voltage below the built-in step | `schrodinger` | defined |
 | `crystal_bands` | the reciprocal lattice and Brillouin zone of the fcc lattice; silicon and germanium as plane waves with a fitted potential | the reciprocal lattice is body-centred cubic and the zone a truncated octahedron; the bands of silicon and germanium from three fitted form factors (Cohen and Bergstresser), with bounds on each level; indirect gaps, the silicon valley near 0.85 of the way to X, valley masses held against cyclotron resonance; where the fit misses, said so | plane waves cut off at energy 12 (at most 64): gaps not converged, no spin-orbit coupling; form factors fitted to measured energies, so the gaps are no prediction | `matrices` | defined |
 | `semiconductors` | silicon, germanium, and gallium arsenide as bands of states; a p-n junction as a diode and as a capacitor; a field-effect transistor (MOSFET) | carriers from the gap and the masses, held against the printed figures; Einstein's D = mu kT / e; the depletion layer, held against Poisson's equation with Boltzmann carriers; the saturation current of a diode, held against the continuity equation of the minority carriers; a series diode and resistor, and a transistor with a load, by Kirchhoff's law; threshold voltage from the doping; the square law of the channel, and where velocity saturation ends it | parabolic bands, one mass each, Varshni's gap, sparse carriers; layer: each side emptied over at least 2 Debye lengths and doped above 500 n_i, field within 5% (1% seen); diode: regions of 1/5 to 8 diffusion lengths, no recombination in the layer and low injection; square law: 10 kT/e above threshold, no drain below the source, a velocity limit under 5%; no transistor is compared with a measurement, and weak inversion is missing | `bands`, `circuits` | defined |
@@ -254,15 +275,15 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `electrostatics` | charges at rest, fields, and potentials | Coulomb's law; superposition; Gauss's law for a sphere | charges at rest | `electromagnetism` | defined |
-| `magnetism` | currents and magnetic fields | the field of a wire; the Lorentz force; induction | steady or slowly changing currents | `electromagnetism` | defined |
+| `magnetism` | currents and magnetic fields | the field of a wire; the Lorentz force; coil induction from the change of linked flux | steady or slowly changing currents | `electromagnetism` | defined |
 | `circuits` | voltage, current, resistance, and capacitance | Ohm's law; Kirchhoff's laws; power; the heat of a current (Joule) | a circuit much smaller than the wavelength of its signals | `electromagnetism` | defined |
 | `noise` | a resistor at a temperature, a current of separate charges, and a steady hum | thermal noise (Johnson and Nyquist); shot noise; the spread of a count; signal against noise; a hum cancels over whole periods | noise as strong at every frequency that matters, and charges that arrive on their own | `statistical_mechanics` | defined |
 | `flicker_noise` | traps that flip at random, each with its own speed; a homogeneous sample with N carriers | the Lorentzian of one trap; traps spread evenly in log tau make 1/f between their two corners, with the error near the corners bounded; the 1/f spectrum cannot reach zero frequency (every decade has the same power); Hooge's S_V / V^2 = alpha / (N f), with alpha about 2e-3, checked against gold films | 1/f only between the corners of the traps, and for the Hooge law from 10 Hz to 30 kHz in a uniform sample with good contacts; alpha is a fit, with a spread of a factor of three, and its origin is not known in general | `noise`, `calculus`, `probability` | defined |
-| `electromagnetism` | electric and magnetic fields in space | Maxwell's equations for plane waves; the energy and pressure of light | many photons | `maxwell` | defined |
+| `electromagnetism` | electric and magnetic fields in space | Maxwell's equations for plane waves; average voltage from Faraday’s integral; the energy and pressure of light | many photons | `maxwell` | defined |
 | `maxwell` | fields from any potential, at any event | all four equations by differentiating; moving charges; flow of energy; gauge symmetry | fields far weaker than 1.3e18 V/m, and many photons | `quantum_electrodynamics` | defined |
 | `light` | waves and photons | wave speed; photon energy; matter waves; the photoelectric effect | in a vacuum | `electromagnetism` | defined |
-| `photocurrents` | a metal, light of a power and a wavelength, and a plate that collects | Stoletov's law; the threshold; the Child-Langmuir limit | one photon for each electron, below the space-charge limit of a flat gap | `light` | defined |
-| `polarization` | which way light shakes, and filters and plates | Malus; wave plates; glare; the spin of a photon | light that does not change its color | `angular_momentum` | defined |
+| `photocurrents` | a metal, light of a power and a wavelength, and a plate that collects | Stoletov's law; the threshold; the Child-Langmuir limit compared with a bounded relativistic Poisson integral | one photon for each electron, below the space-charge limit of a flat gap; the current comparison runs from 1 V to 10 kV | `light` | defined |
+| `polarization` | which way light shakes, and filters and plates | Malus; wave plates; glare; the spin of a photon; Maxwell interface matching, Fresnel amplitudes, and power balance | light that does not change its color; Fresnel amplitudes: positive real admittances at a lossless interface | `angular_momentum` | defined |
 | `photon_scattering` | photons that bounce off electrons and atoms | the Compton shift; Klein and Nishina; Rayleigh; making pairs | free electrons, or particles far smaller than the wavelength | `quantum_electrodynamics` | defined |
 | `attenuation` | light through a medium that takes it in, slab by slab | the share left is e to the minus the optical depth; depths and magnitudes add; each slab removes the same share, for every depth | scattered light does not come back into the beam; the medium does not depend on the light | - | defined |
 | `lasers` | atoms that give out and take in light | glow rates; light that makes more light; gain and width of a line | one strong transition | `light` | defined |
@@ -336,11 +357,17 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 | `first_atoms` | electrons, protons, and hydrogen atoms in their first two levels, from redshift 1800 to 200 | none of its own: electrons are caught, torn loose, and stuck until light loses its pitch or two photons leave at once; when the light got out | the higher levels are in balance with the second; helium has its electrons; gas as warm as the light | `oldest_light`, `hydrogen` | defined |
 | `galaxies` | rotation speeds of stars and gas, clusters, gas clouds, lumps, lenses | circular speed from enclosed mass; visible matter against measured speed; mass inside grows in a flat curve; cluster mass from galaxy speeds; Tully-Fisher; Einstein ring; Jeans collapse; free fall; growth of lumps | round mass; Tully-Fisher above 50 km/s; Jeans ripples are linear and 1.1 Jeans lengths or more; growth is in the matter era; rings are small angles | `curved_spacetime` | defined |
 
+## Earth
+
+| Program | Things and state | Laws | Holds when | Deeper theory | Status |
+| --- | --- | --- | --- | --- | --- |
+| `energy_balance` | global mean sunlight, reflected light, and outgoing heat | spherical averaging, albedo, and blackbody emission temperature | global means, with no regional heat transport or storage | `constants` | defined |
+| `greenhouse` | global mean emission and idealized atmospheric layers | one grey layer raises ground T^4 by at most a factor of two; n opaque longwave layers give ground flux (n + 1) times outgoing flux by exact radiative balance | both models use isothermal radiative layers with prescribed sunlight absorption at the surface. The multilayer formula uses fully opaque longwave layers | `energy_balance` | defined |
+
 ## Experiments
 
-Each is a program in [`examples/experiments/`](../../examples/experiments), and uses what is
-listed here. No experiment was written before every program on this map was `defined`, and a
-test keeps it that way.
+Each program in [`examples/experiments/`](../../examples/experiments) uses the programs listed
+for it here. Tests require the programs in the library tables to be defined.
 
 | Experiment | Needs |
 | --- | --- |
@@ -383,9 +410,9 @@ test keeps it that way.
 
 ## What is still missing
 
-The [gaps in the library](world-gaps.md) describe what science knows and the library covers
-only in part. The [coverage audit](../research/coverage/README.md) proposes an order for
-filling those gaps.
+The [planned-program map](world/gaps.md#planned-programs) lists proposals by library layer and
+gives the theories they need. The [gaps in the library](world-gaps.md) explain the limits of
+existing programs. The [coverage audit](../research/coverage/README.md) proposes what to build first.
 
 ## What nobody knows
 
@@ -428,7 +455,7 @@ that can be computed. They help to find where biology is misunderstood, not to p
 
 ## Outside this map
 
-Whole-cell physiology, organisms, ecology, geology, weather, and engineering need maps of their
-own. The cells layer here covers only hypothetical populations with stated equations. Of a
-person's genome, only the variants with a measured effect on a molecule are in scope
-([ADR 51](../adr/0051-describe-the-chemistry-of-life.md)).
+The map covers specific models of living systems and the Earth. Whole-cell predictions and
+personal health predictions remain outside its scope. For a person's genome, the library covers
+variants with a measured effect on a molecule. See [ADR 51](../adr/0051-describe-the-chemistry-of-life.md)
+and [ADR 79](../adr/0079-map-life-earth-and-statistics.md).

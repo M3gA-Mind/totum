@@ -85,3 +85,65 @@ and each is refused. [ADR 80](../adr/0080-one-root-between-two-ends.md) says why
 
 The first law that uses it is [`collinear_orbits`](../../src/lib/motion/collinear_orbits.totum.py): three masses
 on a line keep their shape for exactly one ratio of the gaps, for any three masses above zero.
+
+## A unique root in a box
+
+A root box proves both existence and uniqueness by strict inclusion. A
+[polynomial witness term](language/claims.md#existential-claims-and-refutations) exhibits a particular
+value and proves its comparison by substitution. A root box can enclose an irrational root without
+expressing that value as a polynomial term.
+
+`root_in` checks whether a square system of rational polynomials has exactly one common root in a
+box. It uses the Krawczyk operator: an interval enclosure of the Newton map, preconditioned by a
+rational rescaling of the inverse Jacobian at the box center. A strict inclusion of that image
+inside the box proves existence and uniqueness. Each image interval has half-width smaller than
+the corresponding box half-width. The interval Jacobian therefore bounds the preconditioned
+map's derivative norm below one when each coordinate is scaled by its box half-width. The map
+has a unique fixed point by the contraction mapping theorem, and the nonsingular preconditioner
+makes that fixed point a root of the original system.
+
+```python
+from fractions import Fraction
+from totum import root_in, unknown
+
+x, y = unknown("x"), unknown("y")
+root = root_in([x**3 - 2, y - 1], [x, y], [(1, 2), (0, 2)])
+print(root.bounds)
+```
+
+The bounds are `((Fraction(1, 1), Fraction(2, 1)), (Fraction(0, 1), Fraction(2, 1)))`. They
+enclose the unique common root. The certificate is `root.certificate`; pass it to
+`check_krawczyk_certificate` to recheck it using only exact rational arithmetic. The checker reads
+the polynomial coefficients, recomputes the interval Jacobian and Krawczyk image, checks the
+preconditioner is nonsingular, and requires strict inclusion.
+
+The variables must be distinct, dimensionless plain unknowns. The system must have the same number
+of equations as variables, and may have at most six variables. Equations may use only those
+variables, with powers no higher than 64. Box ends must be exact integers or fractions with positive width. The Jacobian at the
+center must be invertible, and a rational rescaling of its inverse must give a Krawczyk image
+strictly inside every interval; the search tries the inverse and eleven successive halvings. If
+none gives a strict inclusion, `root_in` raises `ChemError`.
+
+## Use the root in a later theorem
+
+Unpack `root.coordinates` in the order of the supplied variables. Each coordinate is an exact
+symbolic number. The prover can use the strict box bounds and the original equations at that root.
+
+```python totum
+x = unknown("x")
+(r,) = root_in([x**3 - 2], [x], [(1, 2)]).coordinates
+
+
+@theorem
+def cube_root_of_two():
+    return show(r**3 == 2) and show(r > 1)
+```
+
+The proof file includes the system's Krawczyk certificate. The checker verifies it again and
+reconstructs the equations and bounds used by the proof. A theorem that uses a coordinate can
+be cited by later theorems. Its coordinate is fixed, so `where` refuses to replace it.
+
+`root_in` works on fixed rational systems, including one polynomial in one variable. It locates
+the root only inside the supplied box. `root_between` states the scalar existence and uniqueness
+claim even for symbolic parameters and ends. The `at` in that claim is local to the statement.
+Proofs that need a rational point witness cannot sample a box coordinate.

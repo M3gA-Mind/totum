@@ -9,7 +9,12 @@ _matter_waves = use("matter_waves")
 caesium_hold, platinum_hold = quantity("1.95 eV"), quantity("5.12 eV")
 
 
-@law
+def _positive_wave(wavelength, frequency):
+    """A vacuum wave has positive wavelength and frequency."""
+    return wavelength > 0 * wavelength and frequency > 0 * frequency
+
+
+@law(when=_positive_wave)
 def wave_speed(wavelength, frequency):
     """In a vacuum, wavelength times frequency is the speed of light."""
     return wavelength * frequency == _constants.speed_of_light
@@ -35,6 +40,11 @@ def threshold(hold):
     return _constants.planck * _constants.speed_of_light / hold
 
 
+def _above_threshold(_electron_energy, wavelength, hold):
+    """One photon has enough energy to free an electron from a metal with positive work function."""
+    return wavelength > 0 * wavelength and hold > 0 * hold and photon_energy(wavelength) >= hold
+
+
 def freed_electron_energy(wavelength, hold):
     """The most energy that a freed electron can carry. `hold` is the metal's work function."""
     left = photon_energy(wavelength) - hold
@@ -43,7 +53,7 @@ def freed_electron_energy(wavelength, hold):
     return left
 
 
-@law
+@law(when=_above_threshold)
 def photoelectric(electron_energy, wavelength, hold):
     """One photon frees one electron, and what is left of its energy moves the electron.
 
@@ -61,6 +71,23 @@ def a_metre_wave():
     defines the metre.
     """
     return wave_speed(quantity("1 m"), quantity("299792458 Hz"))
+
+
+@theorem
+def the_vacuum_wave_law_takes_positive_wavelengths_and_frequencies():
+    """A vacuum wave needs both a positive wavelength and positive frequency."""
+    return wave_speed.applies(quantity("1 m"), quantity("299792458 Hz")) and not (
+        wave_speed.applies(quantity("0 m"), quantity("299792458 Hz"))
+        or wave_speed.applies(quantity("1 m"), quantity("0 Hz"))
+    )
+
+
+@theorem
+def the_single_photon_law_checks_its_threshold():
+    """A photon at threshold can free an electron; one below it cannot."""
+    return photoelectric.applies(
+        quantity("0 eV"), threshold(caesium_hold), caesium_hold
+    ) and not photoelectric.applies(quantity("0 eV"), 2 * threshold(caesium_hold), caesium_hold)
 
 
 @theorem

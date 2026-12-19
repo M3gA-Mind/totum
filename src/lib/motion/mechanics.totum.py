@@ -10,13 +10,19 @@ def _slow(speed):
     return abs(speed) * 10 < _constants.speed_of_light
 
 
-@law
+@law(
+    source="Newton, Principia (1687), Axioms or Laws of Motion, Law II",
+    always="In Newtonian mechanics, net force is defined as mass times acceleration.",
+)
 def newton_second(force, mass_, acceleration):
     """Force equals mass times acceleration."""
     return agrees(force, mass_ * acceleration)
 
 
-@law
+@law(
+    source="Newton, Principia (1687), Axioms or Laws of Motion, Law III",
+    always="For a pairwise Newtonian interaction, the two forces are equal and opposite.",
+)
 def newton_third(force_on_a, force_on_b):
     """When two things push on each other, the forces are equal and opposite."""
     return agrees(force_on_a, -force_on_b)
@@ -128,7 +134,7 @@ def earth_pulls_with_about_9_8_newtons_per_kilogram():
     """
     # Earth's mass, and its mean radius: a kilogram on the ground is that far
     # from the centre.
-    pull = gravity(quantity("5.972e24 kg"), quantity("1 kg"), quantity("6371 km"))
+    pull = gravity(quantity("5.972e24 kg"), quantity("1 kg"), _constants.earth_mean_radius)
     return abs(pull - quantity("9.82 N")) < quantity("0.01 N")
 
 

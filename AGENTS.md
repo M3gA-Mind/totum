@@ -15,7 +15,9 @@ src/totum/
 ├── __init__.py     # everything a program is given, without importing it
 ├── language.py     # that vocabulary: molecule, reaction, theorem, mass, ...
 ├── law_derivations.py  # frozen law declarations and proofs from named premises
+├── law_values.py  # evaluates certified comparisons on bounded quantities
 ├── chemistry.py    # Structure, Species, Mixture, Reaction, and what they conserve
+├── networks.py     # formal species, stoichiometry, and mass-action rates
 ├── bonding.py      # drawing molecules with bonds, and which bonds atoms can form
 ├── graphs.py       # molecules as graphs, and when two are the same
 ├── drawings.py     # every standard way to draw one molecule, for mechanisms to look at
@@ -32,30 +34,48 @@ src/totum/
 ├── checker.py      # runs a program and collects its problems
 ├── exactness.py    # keeps whole-number division exact, and floats out of comparisons
 ├── units.py        # quantities with units, and bounds on their error
+├── fitting.py      # records the data an already fitted formula used
+├── tables.py       # reads tabular measurements, their units, and their sources
+├── prelude.pyi     # editor types for the names supplied to every program
 ├── evidence.py     # what each claim rests on: measurements, agreement, steps in time, ...
 ├── balls.py        # whole-number arithmetic on those bounds
 ├── amplitudes.py   # complex quantum amplitudes
 ├── turns.py        # exact amplitudes, made of turns around a circle
 ├── functions.py    # roots, exponentials, logarithms, and waves
 ├── prover.py       # unknown numbers, and proofs of what holds for every one of them
+├── prover_proofs.py # records of how a proof was found, used by the prover
+├── prover_events.py # events that interrupt a motion
+├── prover_iterations.py # proof from claims for each natural number and one large enough
+├── prover_motion.py # records of motion claims, including convergence to a named equilibrium
 ├── branches.py     # taking cases: each way through an `if` on unknowns, run by itself
 ├── outside.py      # what a claim can reach outside itself, and whether it changed it
 ├── monotone.py     # bigger term by term: shows the parts of a claim, and gives them to its proof
 ├── witness.py      # writes proofs down, step by step
 ├── certificates.py # checks written proofs, and shares no code with what found them
+├── box_roots.py    # certifies and names the unique root of a rational polynomial system
+├── vectors.py     # exact vectors and matrices, with checked rank and kernel witnesses
+├── geometry.py    # Euclidean coordinates and checked planar and spatial lattice rotations
+├── linear_motions.py # checked symbolic matrix exponentials, Taylor bounds, and linear states
+├── linear_programs.py # finds and checks rational optimum and infeasibility witnesses
+├── markov.py      # exact transition probabilities and rates on finite states
+├── stability.py   # checks a quadratic Lyapunov witness at an exact equilibrium
+├── states.py      # explicit Boolean transition graphs and checked graph claims
+├── sums.py        # checks closed forms for prefixes of indexed sums and products
 ├── joins.py        # puts theorems about one motion together, and says when it goes round
 ├── methods.py      # shows that one method tells how a motion ends, for every exact start
 ├── discovery.py    # looks for what a motion never changes, and for why something lasts
 ├── orbits.py       # follows every motion from a box, for `certificates.py` to check each step
 ├── gaps.py         # writes the rates of a motion with the gaps between unknowns, such as x - y
-├── flows.py        # follows one motion from an exact start in boxes, for `encloses` to check
+├── flows.py        # follows one motion with elementary rates from an exact start in boxes
 ├── roots.py        # `root_between`: one root between two ends, from a sign change and a rise
 ├── polynomials.py  # exact polynomials, and the search for proofs with them
+├── sos.py         # optional search for polynomial squares, checked by the prover
 ├── reductions.py   # formulas that stand in for raw physics, once compared with it
 ├── claims.py       # what a search may guess: comparisons that cannot run code
 ├── questions.py    # cases that judge each guess, once they give the known answers
 ├── records.py      # keeps every guess and its fate in a file, and judges it again
 ├── worlds.py       # things with state, rules for how it changes, and a clock
+├── states.py       # finite Boolean state tables, reachability, and attractors
 ├── library.py      # `use`: one program building on another
 ├── cli.py          # the `totum` command
 └── errors.py       # ChemError and TheoremError
@@ -97,11 +117,15 @@ The parts are made as alike in time as `tests/durations.json` says. A file of te
 stays in one part, so that a part checks each library program it needs once. When a test becomes
 much slower or faster, write the times again with `uv run pytest -n 4 --dist loadgroup
 --write-durations`. Old times only make the parts less even: every test still runs in one of them.
+Use `--write-library-profile FILE` to record each checked library program's own time and the library
+programs it reached through `use`. The collected dependencies describe that test run.
 The `library` group cannot be split, so its part takes as long as checking the whole library. That
 is the least that CI takes, so keep the programs of the library quick.
 
 The site is a Vite app. It imports `docs/`, `examples/`, and `src/lib/` directly, so edit those
 rather than copying them. Pages for laws and theorems are made from their names and docstrings.
+The site build uses Python 3 to read declarations with `site/scripts/law_graph.py`.
+The library tests compare its links with the laws in the checked programs.
 Programs on the site are checked in the browser by Totum itself, on Pyodide. The build writes
 each page as HTML, with its Open Graph tags and the picture that a shared link shows, which
 `site/scripts/card.mjs` draws. The front page shows answers of the checker that
@@ -153,9 +177,10 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
 - **Laws belong in `src/lib/`,** not in `src/totum/`. Each has a docstring that says what it claims
   and, if it is an approximation, when it holds. Each program proves a theorem or two
   against known values, and says where measured numbers come from.
-- **Map first.** A library program has a row in `docs/specs/world.md` before it is written.
-  Update its status in the change that writes it. Experiments wait until every program they
-  need is `defined`.
+- **Map first.** Give a proposed library program a row under its layer in
+  [the planned-program map](docs/specs/world/gaps.md#planned-programs) before writing it.
+  Move the row to `docs/specs/world.md` and mark it `defined` in the change that writes it.
+  Experiments wait until every program they need is `defined`.
 - **A range is never optional.** Give a law its range with `@law(when=...)` if it can be
   computed. List it in `docs/specs/ranges.md` in the words of its docstring, and show the library
   a case on each side of it. Never add a way to switch a range off or turn it into a warning.
@@ -167,7 +192,8 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
 - **Hold a shortcut against what it replaces.** If a formula stands in for things that interact, and
   they can be simulated in about a second, state it with `@reduction`. The raw physics must not use
   the formula it checks. List it in `docs/specs/ranges.md` in the words of the code.
-- **No runtime dependencies.** Adding one is a design decision that needs an ADR.
+- **No required runtime dependencies.** Adding a dependency needs an ADR. The `sos` extra finds
+  candidates for exact checking, as described in [ADR 89](docs/adr/0089-search-for-sums-of-squares.md).
 - A new word in the language goes in `language.py`, `__init__.py`, and
   `docs/specs/language.md` in the same change, with tests.
 

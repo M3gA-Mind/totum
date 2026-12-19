@@ -13,6 +13,7 @@ from totum import (
     certificates,
     change,
     cos,
+    exp,
     integer,
     integral,
     quantity,
@@ -104,6 +105,31 @@ def it():
 """
     )
     assert not certificates.check(data).problems
+
+
+def test_integral_of_exp_times_sine() -> None:
+    data = _written(
+        """
+t, a = angle("t"), angle("a")
+antiderivative = -exp(-t) * (sin(t) + cos(t)) / 2
+area = integral(antiderivative, [(t, 1)], by=t, start=0, end=a)
+
+@theorem
+def it():
+    show(change(antiderivative, [(t, 1)]) == exp(-t) * sin(t))
+    return show(area == (1 - exp(-a) * (sin(a) + cos(a))) / 2)
+"""
+    )
+    assert not certificates.check(data).problems
+
+    statement = next(
+        statement
+        for statement in data["statements"]
+        if any("integral" in atom for atom in statement["atoms"])
+    )
+    integral_atom = next(atom["integral"] for atom in statement["atoms"] if "integral" in atom)
+    integral_atom["of"] = integral_atom["antiderivative"]
+    assert "does not change at the integrand" in _why(data)
 
 
 def test_certificates_check_the_k7_quadratic_and_cubic_wave_integrals() -> None:
@@ -200,6 +226,7 @@ def it():
         lambda t, a: sin(t + a),
         lambda t, a: sin(sin(t)),
         lambda t, a: t * sin(a),
+        lambda t, a: exp(sin(t)) * sin(t),
     ],
 )
 def test_prover_refuses_waves_outside_the_exact_parameter_angle(
@@ -501,3 +528,18 @@ def it():
     statement, _, _ = _parts(data)
     # The cosine of the angle in the antiderivative, and the cosine at the ends.
     assert sum("cos" in atom for atom in statement["atoms"]) == 2
+
+
+def test_adjacent_integrals_of_exp_times_sine_add() -> None:
+    data = _written("""
+t, a, b = angle("t"), angle("a"), angle("b")
+F = -exp(-t) * (sin(t) + cos(t)) / 2
+whole = integral(F, [(t, 1)], by=t, start=0, end=b)
+left = integral(F, [(t, 1)], by=t, start=0, end=a)
+right = integral(F, [(t, 1)], by=t, start=a, end=b)
+
+@theorem
+def it():
+    return show(whole == left + right)
+""")
+    assert not certificates.check(data).problems

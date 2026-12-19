@@ -15,11 +15,12 @@ import sys
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from types import CodeType
 
 from totum.errors import ChemError
 from totum.evidence import assume, keep_shown, settle, use_theorem
 from totum.prover import (
-    ABOUT_NUMBERS,
+    NUMBER_PREMISES,
     Claim,
     Link,
     Placed,
@@ -49,6 +50,7 @@ from totum.prover import (
     _names,
     _need,
     _now,
+    _number_alone,
     _put_into,
     _rates,
     _replaced,
@@ -122,8 +124,9 @@ def joined(
     """Put theorems together to one about a motion, and check that each builds on those before it.
 
     `rates` says how the unknowns change, as in `lasts`. `theorems` are gone through in the order
-    given. Each may be one that used `show`, `lasts`, `happens`, `settles`, or `joined`, and
-    `theorem.where([(x, r - a)])` puts formulas in for its unknowns. For each, this shows that:
+    given. Each uses `show`, `lasts`, `happens`, `settles`, `settles_at`, `joined`, or `encloses`.
+    Use `theorem.where([(x, r - a)])` to put formulas in for its unknowns. For each motion
+    theorem, this shows that:
 
     - its unknowns change here as they do there, and what it takes as fixed is fixed here,
     - what it was given, and what it says is true at every moment, is true at every moment here,
@@ -132,6 +135,15 @@ def joined(
     Then what it says is known from here on. After one that used `happens`, we have come to the
     moment at which its goal is met. What was true at each moment is still so, and what was
     only true at the moment before is forgotten.
+
+    An `encloses` theorem may be the first link that waits. Its exact `goal` and its `always`
+    claims are available at the certified end time. The `always` claims are not known after that
+    instant. Put the enclosure before any link that waits. A `comes_back` theorem supplies its
+    goal at the moment of return. A `tells` theorem supplies claims shared by every ending from
+    the start onward, with exact rational constants in for its fixed unknowns.
+
+    Numeric premises apply wherever their hypotheses hold. For `for_each_n`, show `given`,
+    `each`, and `large` at the chosen values. For `repeats`, the claim is about the initial state.
 
     `always` is what is then to be shown for every moment from the last one on, and `once` for that
     moment itself. `start` is what is true at the start, and `throughout` at every moment. **Both
@@ -152,7 +164,23 @@ def joined(
     As with `happens`, the motion may end before the moment comes. The evidence says what it waits
     for.
     """
-    caller = sys._getframe(1).f_code
+    return _joined(
+        sys._getframe(1).f_code, theorems, rates, always, once, start, throughout, using, example
+    )
+
+
+def _joined(
+    caller: CodeType,
+    theorems: Sequence[object],
+    rates: object,
+    always: Sequence[object],
+    once: Sequence[object],
+    start: Sequence[object],
+    throughout: Sequence[object],
+    using: Sequence[object],
+    example: Sequence[object],
+) -> bool:
+    """Join a chain for the caller of either public proof word."""
     changing = _rates(rates)
     if not changing:
         raise ChemError("`joined` is about a motion; for numbers, use `show(..., using=[...])`")
@@ -308,7 +336,7 @@ def comes_back(theorem: object, rates: object, clock: object) -> bool:
     polynomials (Picard and Lindelof). So what follows is what followed before. `certificates.py`
     has the rule, and reads no proof for it: it asks only that the theorem says all of this.
 
-    It takes for true all that the theorem does. Nothing builds on it yet.
+    It takes for true all that the theorem does. A chain can use its goal at the return moment.
     """
     caller = sys._getframe(1).f_code
     if isinstance(theorem, Placed) and theorem.by:
@@ -568,12 +596,25 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
     waited: list[Claim] = []
 
     def one(shown: Shown) -> list[Claim]:
-        if shown.rule in ABOUT_NUMBERS:
+        if shown.rule in NUMBER_PREMISES:
             return _about_numbers(told, placed, shown)
+        if shown.rule == "encloses" and told.later:
+            raise ChemError(
+                f"theorem '{placed.of.name}' encloses a motion from its exact start, so put "
+                "it before any theorem that waits for a later moment"
+            )
         try:
             goal, always = _about_this_motion(told, placed, shown)
         except ChemError as error:
             raise ChemError(f"{error}{_why_so_early(told, placed, shown)}") from error
+        if shown.rule == "encloses":
+            told.now.clear()
+            told.later = True
+            waited.extend(goal)
+            # `always` includes the certified endpoint, but says nothing after it. Keep these
+            # claims only at this moment so a following theorem may use them in its start.
+            told.now += [*goal, *always]
+            return [*goal, *always]
         if shown.goal and not shown.at_once:
             told.now.clear()  # That was true at an earlier moment.
             told.later = True
@@ -583,31 +624,7 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
         told.ever += always
         return [*goal, *always]
 
-    about = [
-        one
-        for one in placed.of.shown
-        if isinstance(one, Shown)
-        and one.rule not in ("repeats", "each_n", "encloses", "comes_back", "tells")
-    ]
-    if not about and any(
-        isinstance(one, Shown) and one.rule == "encloses" for one in placed.of.shown
-    ):
-        raise ChemError(
-            f"theorem '{placed.of.name}' is an enclosure of one motion from one start, which "
-            "`joined` does not take: it says nothing of other starts"
-        )
-    if not about and any(
-        isinstance(one, Shown) and one.rule == "comes_back" for one in placed.of.shown
-    ):
-        raise ChemError(
-            f"theorem '{placed.of.name}' says that a motion goes round, which `joined` does not "
-            "take yet: build on the theorem that it was made from"
-        )
-    if not about and any(isinstance(one, Shown) and one.rule == "tells" for one in placed.of.shown):
-        raise ChemError(
-            f"theorem '{placed.of.name}' says that a method tells how a motion ends, which "
-            "`joined` does not take: build on the theorems that it was made from"
-        )
+    about = [one for one in placed.of.shown if isinstance(one, Shown)]
     if not about:
         raise ChemError(
             f"theorem '{placed.of.name}' keeps nothing to build on; "
@@ -646,13 +663,42 @@ def _about_numbers(told: _Told, placed: Placed, shown: Shown) -> list[Claim]:
     raise why
 
 
+def _method_initial_claims(shown: Shown) -> list[Claim]:
+    """The claims that every ending gives from the start, in the motion's own unknowns."""
+    allowed = (shown.rates or {}).keys() | shown.fixed
+    endings: list[dict[object, Claim]] = []
+    for ending in shown.endings:
+        claims: dict[object, Claim] = {}
+        for part in ending.parts:
+            if part.once:
+                continue
+            for claim in part.always:
+                if all(name.number in allowed for name in _unknowns_in([claim.of])):
+                    key = (
+                        claim.kind,
+                        frozenset(claim.of.top.items()),
+                        frozenset(claim.of.below.items()),
+                    )
+                    claims.setdefault(key, claim)
+        endings.append(claims)
+    first, *others = endings
+    return [claim for key, claim in first.items() if all(key in other for other in others)]
+
+
 def _about_this_motion(
     told: _Told, placed: Placed, shown: Shown
 ) -> tuple[list[Claim], list[Claim]]:
     """What a theorem about a motion says of this one: its goal, and what is true from then on."""
     _check_placement(placed, shown)
     rates, known = shown.rates or {}, tuple(told.known(False))
-    claims = (*shown.given, *shown.start, *shown.throughout, *shown.always, *shown.goal)
+    lasting: Sequence[Claim] = shown.always
+    if shown.rule == "tells":
+        lasting = _method_initial_claims(shown)
+        if not lasting:
+            raise ChemError("the method's endings have no common claim that holds from the start")
+        if any(_number_alone(_in_place_of(_names[n], placed)) is None for n in shown.fixed):
+            raise ChemError("put an exact fraction in for each fixed unknown of the method")
+    claims = (*shown.given, *shown.start, *shown.throughout, *lasting, *shown.goal)
     inside = _unknowns_in([*rates.values(), *(claim.of for claim in claims)])
     names = {name.number: name for name in (*inside, *(_names[x] for x in (*rates, *shown.fixed)))}
     followed, changes = [], {}
@@ -673,8 +719,14 @@ def _about_this_motion(
     throughout = [told.need(claim, placed, every) for claim in shown.throughout]
     begins = "it has to be true when that begins"
     start = [told.need(claim, placed, begins, moment=True) for claim in shown.start]
-    goal = _known_from_then_on(told, placed, shown.goal)
-    always = _known_from_then_on(told, placed, shown.always)
+    if shown.rule == "encloses":
+        # The independent enclosure checker proves these at the exact endpoint; they need not
+        # already follow from facts at the start of the trajectory.
+        goal = [_put_into(claim, placed.by) for claim in shown.goal]
+        always = [_put_into(claim, placed.by) for claim in shown.always]
+    else:
+        goal = _known_from_then_on(told, placed, shown.goal)
+        always = _known_from_then_on(told, placed, lasting)
     with told.at(False):
         limits = _settled(told, placed, shown.limits)
     told.limits = limits

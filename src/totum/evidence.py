@@ -7,12 +7,18 @@ yet, or use another claim that has one. Otherwise it follows from the numbers
 written in the program, though nothing here can tell whether those are right.
 """
 
+from __future__ import annotations
+
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from types import CodeType, FunctionType
+from typing import TYPE_CHECKING
 
 from totum.errors import ChemError
+
+if TYPE_CHECKING:
+    from totum.units import MeasurementContext, Source
 
 
 @dataclass(frozen=True)
@@ -36,6 +42,17 @@ class Limit:
     """What the formula is, so that two can be compared."""
 
 
+@dataclass(frozen=True)
+class UnknownEvidence:
+    """An unknown that a theorem declares or refers to."""
+
+    name: str
+    role: str
+    description: str
+    fixed: bool = False
+    unused: bool = False
+
+
 @dataclass
 class Evidence:
     """What the checks behind one claim relied on."""
@@ -48,6 +65,9 @@ class Evidence:
 
     reduction: bool = False
     """A formula stood in for raw physics that it was compared with in a few cases only."""
+
+    law: bool = False
+    """The claim used a stated law of nature."""
 
     steps: bool = False
     """A world was followed in steps of time, whose error has no bound."""
@@ -67,15 +87,34 @@ class Evidence:
     paths: list[str] = field(default_factory=list)
     """Each way through a claim that took cases, by the sides it took. They are every case."""
 
+    unknowns: list[UnknownEvidence] = field(default_factory=list)
+    """Unknowns named by this theorem, with the role and meaning given at declaration."""
+
+    fixed_unknowns: set[str] = field(default_factory=set)
+    """Names fixed by a given linear equality, and therefore candidates for a definition."""
+    outside_modules: set[str] = field(default_factory=set)
+    """Imported modules outside the exact standard-library allowlist."""
+
+    sources: set[Source] = field(default_factory=set)
+    """The bibliographic sources whose measured values the claim uses."""
+
+    contexts: set[MeasurementContext] = field(default_factory=set)
+    """Exact conditions and sample labels recorded with measured values used by the claim."""
+
     def __str__(self) -> str:
         relied = ["measurements"] * self.measured + ["agreement"] * self.agreement
         relied += ["reductions"] * self.reduction
+        relied += ["laws"] * self.law
         relied += ["steps in time"] * self.steps
         relied += ["the trig circle"] * self.trig
         relied += ["sorry"] * bool(self.sorry)
         relied += ["assumptions"] * bool(self.assumed)
         text = f"{self.claim}: rests on {_listed(relied) or 'nothing but its own numbers'}"
-        return "\n    ".join([text, *self.assumed, *(f"path: {path}" for path in self.paths)])
+        sources = [f"source: {one}" for one in sorted(self.sources, key=str)]
+        contexts = [f"context: {one}" for one in sorted(self.contexts, key=str)]
+        return "\n    ".join(
+            [text, *sources, *contexts, *self.assumed, *(f"path: {path}" for path in self.paths)]
+        )
 
 
 def _listed(words: list[str]) -> str:
@@ -92,6 +131,7 @@ class _Claim:
     """What proofs for every case showed here, each in full, for other claims to build on."""
     stated: str = ""
     """Inside `stated`: what is still to be shown. What is said here then is stated, not shown."""
+    declarations: list[object] = field(default_factory=list)
 
 
 _open: list[_Claim] = []
@@ -136,6 +176,9 @@ def note(
     reduction: bool = False,
     steps: bool = False,
     trig: bool = False,
+    law: bool = False,
+    sources: frozenset[Source] = frozenset(),
+    contexts: frozenset[MeasurementContext] = frozenset(),
 ) -> None:
     """Record what a step relied on, if a claim is being checked."""
     # Only the innermost claim is credited: an outer one does not rest on what an inner one tried.
@@ -146,6 +189,16 @@ def note(
         evidence.reduction |= reduction
         evidence.steps |= steps
         evidence.trig |= trig
+        evidence.law |= law
+        evidence.sources.update(sources)
+        evidence.contexts.update(contexts)
+        evidence.measured |= bool(sources)
+
+
+def mark_fixed_unknown(name: str) -> None:
+    """Remember that a given equation fixes one unknown in the current claim."""
+    if _open:
+        _open[-1].evidence.fixed_unknowns.add(name)
 
 
 @contextmanager
@@ -223,6 +276,17 @@ def shown_here() -> tuple[object, ...]:
     return tuple(_open[-1].shown) if _open else ()
 
 
+def keep_declaration(value: object) -> None:
+    """Record an unknown declared while a theorem runs."""
+    if _open:
+        _open[-1].declarations.append(value)
+
+
+def declarations_here() -> tuple[object, ...]:
+    """The unknowns that the active theorem declared while running."""
+    return tuple(_open[-1].declarations) if _open else ()
+
+
 def forget_shown(after: int) -> None:
     """Keep only the first `after` of what was shown, as the rest was only shown once more."""
     if _open:
@@ -257,8 +321,12 @@ def rest_on(other: Evidence, assumed: bool = True) -> None:
         reduction=other.reduction,
         steps=other.steps,
         trig=other.trig,
+        law=other.law,
+        sources=frozenset(other.sources),
+        contexts=frozenset(other.contexts),
     )
     if _open:
+        _open[-1].evidence.outside_modules.update(other.outside_modules)
         _add(other.sorry, _open[-1].evidence.sorry)
         _add(other.assumed if assumed else [], _open[-1].evidence.assumed)
         settle(other.limits if assumed else {})
@@ -269,13 +337,13 @@ def assume(what: list[str], caller: CodeType) -> None:
     if not _open:
         # A True that rests on it could be kept, and used later without its mark.
         raise ChemError(
-            "write `given`, `lasts`, `gronwall`, `happens`, `settles`, `repeats`, `joined`, and "
-            "`reaches` "
+            "write `given`, `lasts`, `gronwall`, `happens`, `settles`, `settles_at`, "
+            "`repeats`, `joined`, and `reaches` "
             "inside a theorem or an assert"
         )
     _refuse_helper(
-        "`given`, `lasts`, `gronwall`, `happens`, `settles`, `repeats`, `joined`, `reaches`, "
-        "and `encloses` say what one claim assumes",
+        "`given`, `lasts`, `gronwall`, `happens`, `settles`, `settles_at`, "
+        "`repeats`, `joined`, `reaches`, and `encloses` say what one claim assumes",
         caller,
     )
     _add(what, _open[-1].evidence.assumed)

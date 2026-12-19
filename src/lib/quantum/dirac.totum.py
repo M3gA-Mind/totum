@@ -101,7 +101,7 @@ def electron_state(momentum, mass_, spin):
     return _m.column(up * size, down * size, low[0] * (size / scale), low[1] * (size / scale))
 
 
-@law
+@law(source="Dirac, The quantum theory of the electron (1928), doi:10.1098/rspa.1928.0023")
 def dirac_equation(state, energy, momentum, mass_):
     """(gamma . p - m) psi = 0: the energy matrix gives back the same state, times its energy."""
     return _m.same((slash((energy, *momentum)) - _unit * mass_) @ state, state * amplitude(0))

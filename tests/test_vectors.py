@@ -3,6 +3,7 @@
 import copy
 import itertools
 import random
+from collections.abc import Callable
 from fractions import Fraction
 from typing import Any
 
@@ -13,11 +14,16 @@ from totum import (
     Matrix,
     Vector,
     certificates,
+    char_poly,
     cross,
     det,
     dot,
+    inverse,
+    left_kernel,
     matrix,
     norm_squared,
+    null_space,
+    rank,
     sqrt,
     transpose,
     turn,
@@ -121,6 +127,270 @@ def test_matrix_products_agree_with_the_textbook_on_numbers() -> None:
             tuple(sum(r[k] * other[k][j] for k in range(3)) for j in range(2)) for r in rows
         )
         assert transpose(matrix(*rows)).rows == tuple(zip(*rows, strict=True))
+
+
+def test_inverse_is_checked_by_multiplying_back() -> None:
+    """The independently written product verifies the exact inverse row reduction returned."""
+    a = matrix([2, 1, 0], [1, 2, 1], [0, 1, 2])
+    found = inverse(a)
+    identity = matrix([1, 0, 0], [0, 1, 0], [0, 0, 1])
+    assert a @ found == identity
+    assert found @ a == identity
+    program = """\
+from totum import *
+a = matrix([2, 1, 0], [1, 2, 1], [0, 1, 2])
+inverse_a = inverse(a)
+x = vector(unknown("x"), unknown("y"), unknown("z"))
+@theorem
+def inverse_works():
+    return show(a @ inverse_a @ x == x)
+"""
+    result = check(program, "inverse.totum.py")
+    assert result.ok, result.problems
+    book = Book()
+    for theorem in result.theorems:
+        assert book.add(theorem)
+    assert not certificates.check(book.data()).problems
+
+
+def test_symbolic_inverse_is_proved_from_a_nonzero_determinant() -> None:
+    """The adjugate formula makes every entry identity a scalar certificate claim."""
+    program = """\
+from totum import *
+a, b, c, d = (unknown(n) for n in "abcd")
+m = matrix([a, b], [c, d])
+@theorem
+def inverse_works_when_nonsingular():
+    with given(det(m) != 0):
+        found = inverse(m)
+        product = m @ found
+        reverse = found @ m
+        for i in range(2):
+            for j in range(2):
+                show(product.rows[i][j] == int(i == j))
+                show(reverse.rows[i][j] == int(i == j))
+        return show(reverse.rows[1][1] == 1)
+"""
+    result = check(program, "symbolic_inverse.totum.py")
+    assert result.ok, result.problems
+    book = Book()
+    for theorem in result.theorems:
+        assert book.add(theorem)
+    assert not certificates.check(book.data()).problems
+
+
+def test_symbolic_inverse_requires_a_nonzero_determinant() -> None:
+    program = """\
+from totum import *
+x = unknown("x")
+@theorem
+def inverse_without_range():
+    found = inverse(matrix([x]))
+    return show(found[0][0] != 0)
+"""
+    result = check(program, "symbolic_inverse_without_range.totum.py")
+    assert not result.ok
+    assert "could be zero" in result.problems[0].message
+
+
+def test_null_space_and_rank_of_a_stoichiometric_matrix() -> None:
+    """A one-dimensional balancing space gives the exact water formation coefficients."""
+    stoichiometry = matrix([1, 0, -2], [0, 2, -1])
+    basis = null_space(stoichiometry)
+    assert rank(stoichiometry) == 2
+    assert basis == (vector(2, Fraction(1, 2), 1),)
+    assert stoichiometry @ basis[0] == vector(0, 0)
+    assert left_kernel(stoichiometry) == ()
+    dependent_rows = matrix([1, 2], [2, 4])
+    left = left_kernel(dependent_rows)
+    assert len(left) == 1
+    assert transpose(dependent_rows) @ left[0] == vector(0, 0)
+
+
+def test_null_space_of_a_symbolic_stoichiometric_matrix() -> None:
+    certified(
+        """\
+m = matrix([a, b, -2], [2 * a, 2 * b, -4], [0, 2, -1])
+
+@theorem
+def stoichiometric_balance():
+    with given(a != 0):
+        assert rank(m) == 2
+        right, = null_space(m)
+        left, = left_kernel(m)
+        assert right[2] == 1
+        assert left[1] == 1
+        assert m @ right == vector(0, 0, 0)
+        assert transpose(m) @ left == vector(0, 0, 0)
+        return show(right[0] * a == 2 - b / 2)
+"""
+    )
+
+
+def test_symbolic_rank_and_kernel_skip_a_pivot_that_may_vanish() -> None:
+    x = unknown("x")
+    m = matrix([x, 1])
+    assert rank(m) == 1
+    assert null_space(m) == (vector(1, -x),)
+    assert left_kernel(m) == ()
+
+
+def test_later_symbolic_pivots_can_expose_previously_skipped_columns() -> None:
+    x = unknown("x")
+    m = matrix([x, 1], [x + 1, 1])
+    assert rank(m) == 2
+    assert null_space(m) == ()
+
+
+@pytest.mark.parametrize(
+    ("field", "row", "column", "replacement", "message"),
+    [
+        ("left_inverse", 0, 0, [], "another matrix product"),
+        ("null_vectors", 0, 0, [], "another matrix product"),
+        ("null_vectors", 0, 1, [], "identity coordinates"),
+        ("matrix", 0, 1, [["3", []]], "another matrix product"),
+    ],
+)
+def test_symbolic_rank_certificate_recomputes_the_products(
+    field: str, row: int, column: int, replacement: list[Any], message: str
+) -> None:
+    data = certified(
+        """\
+@theorem
+def rank_one():
+    with given(x != 0):
+        return rank(matrix([x, 2])) == 1
+"""
+    )
+    (statement,) = data["statements"]
+    statement["matrix_rank"][field][row][column] = replacement
+    assert any(message in problem for problem in certificates.check(data).problems)
+
+
+def test_symbolic_rank_certificate_requires_the_pivot_inverse_to_exist() -> None:
+    data = certified(
+        """\
+@theorem
+def rank_one():
+    with given(x != 0):
+        return rank(matrix([x, 2])) == 1
+"""
+    )
+    (statement,) = data["statements"]
+    [(_, [words])] = certificates.check(data).theorems
+    assert words == ["given: x != 0", "so, matrix([x, 2]) has rank 1"]
+    # The first simplified scalar claim is 0 == 0 even at x = 0.
+    statement["proofs"][0] = [["sum", "==", [], []]]
+    assert any(
+        "operand may have no value" in problem for problem in certificates.check(data).problems
+    )
+
+
+def test_symbolic_rank_can_be_zero_under_a_given() -> None:
+    certified(
+        """\
+@theorem
+def zero_map():
+    with given(x == 0):
+        m = matrix([x, 0])
+        assert rank(m) == 0
+        assert null_space(m) == (vector(1, 0), vector(0, 1))
+        return show(x == 0)
+"""
+    )
+
+
+def test_rank_and_null_space_handle_zero_rows_and_full_rank() -> None:
+    assert rank(matrix([0, 0, 0], [1, 2, 3])) == 1
+    assert null_space(matrix([1, 0], [0, 1])) == ()
+    assert null_space(matrix([0, 0])) == (vector(1, 0), vector(0, 1))
+
+
+def test_rank_and_null_space_obey_rank_nullity_for_rational_matrices() -> None:
+    rng = random.Random(2800)
+    for rows_count, columns_count in ((1, 4), (2, 3), (3, 2), (4, 4)):
+        for _ in range(12):
+            m = matrix(
+                *(
+                    [Fraction(rng.randint(-3, 3)) for _ in range(columns_count)]
+                    for _ in range(rows_count)
+                )
+            )
+            basis = null_space(m)
+            assert len(basis) + rank(m) == columns_count
+            assert all(m @ vector_ == vector(*([0] * rows_count)) for vector_ in basis)
+
+
+def test_char_poly_has_exact_numeric_and_symbolic_coefficients() -> None:
+    assert char_poly(matrix([1, 2], [3, 4])) == (1, -5, -2)
+    a, b, c, d = (unknown(n) for n in "abcd")
+    assert char_poly(matrix([a, b], [c, d])) == (1, -a - d, a * d - b * c)
+    assert certified(
+        """\
+a, b, c, d = (unknown(n) for n in "abcd")
+m = matrix([a, b], [c, d])
+one, trace, constant = char_poly(m)
+assert one == 1
+@theorem
+def cayley_hamilton():
+    return show(m @ m + trace * m + constant * matrix([1, 0], [0, 1]) == matrix([0, 0], [0, 0]))
+"""
+    )
+
+
+def test_symbolic_characteristic_polynomial_matches_the_determinant_identity() -> None:
+    assert certified(
+        """\
+a, b, c, d, x = (unknown(n) for n in "abcdx")
+m = matrix([a, b], [c, d])
+one, linear, constant = char_poly(m)
+shifted = matrix([x - a, -b], [-c, x - d])
+@theorem
+def determinant_polynomial():
+    return show(det(shifted) == one * x**2 + linear * x + constant)
+"""
+    )
+
+
+def test_char_poly_matches_determinant_at_exact_inputs() -> None:
+    rng = random.Random(280)
+    for size in range(1, 5):
+        for _ in range(8):
+            rows = [numbers(size, rng) for _ in range(size)]
+            m = matrix(*rows)
+            coefficients = char_poly(m)
+            for value in range(-2, 3):
+                polynomial = Fraction(0)
+                for coefficient in coefficients:
+                    polynomial = polynomial * value + coefficient
+                shifted = matrix(
+                    *(
+                        [
+                            (Fraction(value) if i == j else Fraction(0)) - rows[i][j]
+                            for j in range(size)
+                        ]
+                        for i in range(size)
+                    )
+                )
+                assert polynomial == det(shifted)
+
+
+@pytest.mark.parametrize(
+    ("operation", "value", "message"),
+    [
+        (inverse, matrix([1, 2], [2, 4]), "nonsingular"),
+        (rank, matrix([unknown("x")]), "cannot certify a fixed rank"),
+        (null_space, matrix([unknown("x")]), "cannot certify a fixed rank"),
+        (left_kernel, matrix([unknown("x")]), "cannot certify a fixed rank"),
+        (rank, matrix([quantity("1 m")]), "exact numbers or formulas"),
+        (char_poly, matrix([quantity("1 m")]), "exact numbers or formulas"),
+    ],
+)
+def test_linear_algebra_refuses_unsupported_matrices(
+    operation: Callable[[Matrix], object], value: Matrix, message: str
+) -> None:
+    with pytest.raises(ChemError, match=message):
+        operation(value)
 
 
 # --- What is shown about vectors, in every case. ---
@@ -306,17 +576,30 @@ def test_refuses_what_does_not_fit(action: Any) -> None:
         action()
 
 
-def test_a_complex_entry_is_refused_so_no_squared_length_is_negative() -> None:
+def test_hermitian_norm_of_a_complex_vector_is_nonnegative() -> None:
     i = turn(Fraction(1, 4))
-    assert i * i == -1  # the scalar fact is true. Only a vector entry must be real.
-    for build in (lambda: vector(i, 0), lambda: vector(1, i), lambda: matrix([i, 0], [0, 1])):
-        with pytest.raises(ChemError):
-            build()
-    body = (
-        "i = turn(Fraction(1, 4))\n@theorem\ndef t():\n    return norm_squared(vector(i, 0)) < 0\n"
-    )
-    result = check("from fractions import Fraction\nfrom totum import *\n" + body, "c.totum.py")
-    assert not result.ok
+    assert i * i == -1
+    assert dot(vector(i), vector(i)) == 1
+    assert norm_squared(vector(i, 0)) == 1
+    assert vector(i) + vector(i) == vector(2 * i)
+    with pytest.raises(ChemError):
+        matrix([i, 0], [0, 1])
+
+
+def test_hermitian_dot_conjugates_exact_algebraic_entries() -> None:
+    i = turn(Fraction(1, 4))
+    u = vector(i, 1)
+    assert dot(u, u) == 2
+    assert norm_squared(u) == 2
+    assert dot(vector(i), vector(1)) == i.conjugate
+    assert dot(vector(1), vector(i)) == i
+    assert vector(i) + vector(i) == vector(2 * i)
+    with pytest.raises(ChemError, match="real vectors"):
+        cross(vector(i, 0, 0), vector(0, 1, 0))
+    with pytest.raises(ChemError, match="cannot mix"):
+        vector(i, unknown("x"))
+    with pytest.raises(ChemError, match="cannot mix"):
+        dot(vector(i), vector(quantity("1 m")))
 
 
 def test_a_complex_number_wrapped_in_a_quantity_is_not_a_real_entry() -> None:
@@ -338,15 +621,13 @@ def test_a_complex_number_wrapped_in_a_quantity_is_not_a_real_entry() -> None:
         assert not check(program, "w.totum.py").ok
 
 
-def test_an_operation_refuses_an_entry_that_slipped_in_complex() -> None:
+def test_real_vector_operations_refuse_a_complex_entry_that_slipped_in() -> None:
     i = turn(Fraction(1, 4))
     real = vector(1, 2)
     sneaked = Vector(real.entries)
-    object.__setattr__(sneaked, "entries", (i, 0))  # a vector built round its constructor
-    with pytest.raises(ChemError):
-        norm_squared(sneaked)
-    with pytest.raises(ChemError):
-        dot(sneaked, real)
+    object.__setattr__(sneaked, "entries", (i, 0))  # a complex vector built round its constructor
+    assert norm_squared(sneaked) == 1
+    assert dot(sneaked, real) == i.conjugate
     grid = matrix([1, 0], [0, 1])
     object.__setattr__(grid, "rows", ((i, 0), (0, i)))
     with pytest.raises(ChemError):

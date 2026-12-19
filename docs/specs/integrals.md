@@ -17,6 +17,12 @@ do not change along the integral. Every other name is held fixed. The value is `
 The language does not search for an antiderivative. You exhibit one. It checks that `F` changes at the
 integrand along `rates`, and gives the integral the value `F(b) - F(a)`.
 
+When adjacent definite integrals use the same antiderivative and rates, their endpoint formulas
+also show additivity: the value over `[a, c]` is the value over `[a, b]` plus the value over `[b, c]`.
+The checker substitutes each integral's endpoints and cancels the shared middle value in exact
+algebra. This also works for waves times exponentials. Each piece must meet the rules for its
+formula, ends, and domain.
+
 ```python totum
 # u^2 / 2 changes at the rate u, so the integral of u from 0 to 3 is 9/2 - 0.
 u = unknown("u")
@@ -41,8 +47,24 @@ assert area == t
 `t`.
 
 A second, narrow path takes waves: polynomials in `t`, `sin(t)`, and `cos(t)`, with fixed ordinary unknown
-coefficients. Its rate map is exactly `t' = 1`, and its ends are only zero, one fixed ordinary angle, or
-`whole_turn(k)`. The parts of this topic are on their own pages:
+coefficients. It also takes products with `exp(P)`, where `P` is a polynomial in the parameter and fixed
+ordinary names. The antiderivative is supplied explicitly; the checker differentiates it independently. Its
+rate map is exactly `t' = 1`, and its ends are only zero, one fixed ordinary angle, or `whole_turn(k)`. For example,
+the antiderivative below certifies the integral of `exp(-t) * sin(t)`:
+
+```python totum
+t, a = angle("t"), angle("a")
+antiderivative = -exp(-t) * (sin(t) + cos(t)) / 2
+area = integral(antiderivative, [(t, 1)], by=t, start=0, end=a)
+
+
+@theorem
+def damped_sine_area():
+    return show(area == (1 - exp(-a) * (sin(a) + cos(a))) / 2)
+```
+
+This follows from the exact derivative of the displayed antiderivative. The same rate and end limits apply. The
+parts of this topic are on their own pages:
 
 - [The size of a wave](integrals/waves.md): `abs_wave_integral`, and windows that compare integrals.
 - [Integration by parts](integrals/by-parts.md): `by_parts`, with the boundary term worked out exactly.
@@ -67,6 +89,56 @@ The integrand is `k * exp(-k * x)`. No order of 0 and `b` is given, as the value
 to a power the rate map is exactly `x' = 1`, and the ends are polynomials in unknowns, as before. The
 checker makes each `exp` again at each end, from an atom that is in the list before the integral, or as 1
 for the power 0. In a motion such an integral moves as its value does.
+
+## Change variables
+
+Use `integral_substitution` to build two integrals for the same signed area. In the example, the
+old variable is `x` and the new variable is `u`, with `x = u**2`.
+
+```python totum
+x, u = unknown("x"), unknown("u")
+original, changed = integral_substitution(x**2 / 2, by=x, via=(u, u**2), start=2, end=1)
+
+
+@theorem
+def the_change_of_variable():
+    return show(original == changed)
+```
+
+The original integrates `x` from 4 to 1. The transformed one integrates `2*u**3` from 2 to 1.
+Composing the antiderivative with `u**2` supplies the derivative factor `2*u` by the chain rule.
+The checker differentiates both antiderivatives and evaluates both sets of ends. This applies to
+polynomial maps and polynomial or exponential antiderivatives. The signed identity holds for
+reversed ends and maps that change direction.
+
+## Integrate to positive infinity
+
+Use `end=None` for an upper end at positive infinity.
+
+```python totum
+t = unknown("t")
+
+
+@theorem
+def exponential_area():
+    return show(integral(-exp(-t), [(t, 1)], by=t, start=0, end=None) == 1)
+```
+
+The checker considers the antiderivative one term at a time. Each term that depends on `t` must
+have a negative rational net slope in its exponential factors. For example, `exp(-2*t + k)`
+has slope -2 for any fixed `k`. The remaining factors may be powers of `t`, fixed coefficients,
+or bounded sine and cosine factors. If their polynomial degree is `d`, the exponential series
+gives `exp(c*t) >= (c*t)**(d+1)/(d+1)!` for `c > 0` and `t >= 1`. Thus each decaying
+term has absolute value at most a fixed constant divided by `t`. The finite integral tends to
+the sum of the fixed terms of the antiderivative less its value at the start. The checker
+refuses a term with a non-affine parameter-dependent exponent or a nonnegative net slope.
+
+## Reuse an integral in another theorem
+
+Use a theorem about a total integral with `using`. With `where`, a total integral can stand
+for an ordinary unknown, and a parameter in the earlier theorem can change the integral's
+checked endpoint value. A total integral has its value without assumptions about the interval.
+The restrictions on substituting wave angles still apply.
 
 ## A log, a division, or a root
 
@@ -129,8 +201,9 @@ The atom is a certificate, not an axiom. The checker reads all of these:
   the integral. A name that changes along the integral may not be in `F`: its path would change
   the value.
 - On the wave path, the complete rate map is exactly `by' = 1`. Every wave in `F` and in its
-  derivative is a sine or cosine of exactly `by`, not of a scaled, shifted, or nested angle. Every
-  other atom is a fixed ordinary unknown coefficient. A wave of a whole multiple of `by`, up to
+  derivative is a sine or cosine of exactly `by`, not of a scaled, shifted, or nested angle. An
+  exponential may be of a polynomial in `by` and fixed ordinary unknowns. Every other atom is a
+  fixed ordinary unknown coefficient. A wave of a whole multiple of `by`, up to
   ten, is taken, since `sin(2 * t)` is made as `2 * sin(t) * cos(t)`
   ([ADR 57](../adr/0057-a-wave-of-a-multiple-is-made-of-the-waves-of-the-angle.md)). A share
   such as `sin(t / 2)` is not.
@@ -174,15 +247,14 @@ wrong step.
 - **It does not admit an arbitrary changing name or wave.** Only the listed sine and cosine pair of
   the parameter itself can change in the antiderivative. A fixed wave used as a coefficient is also
   outside this fragment.
-- **It does not add intervals, change variables, or perform generic substitution.**
-  Those would need separate rules. [Integration by parts](integrals/by-parts.md) has its own rule, and
-  [the window rule](integrals/waves.md#a-window) is the one comparison of integrals.
-- **It does not mix waves with e to a power, logs, division, or roots.** `exp(-t) * sin(t)` has no path
-  yet. Nor does `abs_wave_integral` or `by_parts` take any of them.
-- **An end is a polynomial in unknowns.** `end=exp(k)` and `end=exact_log(2) / k` are refused, so an
-  integral does not end at a half-life yet. No end is at infinity.
-- **It does not put an integral in for another name, or use it in another theorem.** A formula may compare
-  an integral with other formulas, and the fundamental theorem gives its value wherever it is used.
+- Change of variables takes polynomial maps and finite ends. [Integration by parts](integrals/by-parts.md)
+  and [absolute-wave windows](integrals/waves.md#a-window) have their own rules.
+- **It does not mix waves with logs, division, or roots.** The signed integral path can mix waves
+  with e to a polynomial, but `abs_wave_integral` and `by_parts` do not take that combination.
+- Non-wave finite ends are polynomials in unknowns. `end=exp(k)` and
+  `end=exact_log(2) / k` are refused.
+- Theorem placement of an integral's value requires a total integral. Integrals with domain
+  conditions, open integrals, and integrals by parts cannot be placed this way.
 
 ## The parts
 
@@ -198,3 +270,4 @@ The atom and the `integral` step are in [the certificate file](certificates/inte
 The original polynomial rule is [ADR 33](../adr/0033-definite-integrals-and-ftc.md). The conservative
 wave composition is [ADR 35](../adr/0035-wave-aware-ftc-composition.md). e to a power, logs, division, and
 roots are [ADR 60](../adr/0060-integrals-of-e-logs-division-and-roots.md).
+[ADR 88](../adr/0088-check-exponential-tails-of-integrals.md) describes the limit and placement checks.

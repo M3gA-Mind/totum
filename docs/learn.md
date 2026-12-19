@@ -4,10 +4,10 @@ description: A fifteen minute tour of Totum, from balancing a reaction to units,
 
 # Learn Totum
 
-This tour takes about fifteen minutes. Every program in it is complete. On the website, you can
-change each one and check it in your browser. A test runs them all, so they work as written.
-
-You need no chemistry beyond knowing that water is H2O, and only a little Python.
+This fifteen-minute tour needs only a little Python and the fact that water is H2O. You can edit and
+check each program in your browser. A test runs them all as written.
+For editor completion, import the names you use, for example `from totum.prelude import mass, water`.
+Follow the [Ruff and mypy setup](specs/command.md#let-your-editor-know-the-names) to check your files.
 
 ## Balance a reaction
 
@@ -67,8 +67,82 @@ def the_oxygen_runs_out():
 
 One of these is wrong, as ethanol is heavier than water. Turn its `<` around.
 
-Numbers are exact. `18.015` would be rounded by the computer, so write `exact("18.015")`, and
-`1 / 10 + 2 / 10 == 3 / 10` is simply true.
+An open theorem about unknowns needs an exact example. It checks the givens and goal at those values.
+A witness can instead prove that a suitable value exists for every input:
+
+```python totum
+x = unknown("x")
+
+
+@theorem(example=[x == 2])
+def x_is_positive():
+    with stated("x is positive"):
+        return show(x > 0)
+
+
+@theorem
+def every_number_has_a_larger_one():
+    y = unknown("y")
+    return there_is(y > x, witness=[(y, x + 1)])
+```
+
+Write `exact("18.015")` to keep the decimal exact. Whole-number division is exact too.
+An example for `encloses` or `reaches` must meet the verified path's starting conditions.
+`--evidence` lists unknowns by role. An unknown declared with `role="derived"` and `definition=formula`
+stands for that formula in the proof.
+With `example_time=2`, the checker follows the motion for two time units and checks the endpoint goal.
+
+```python totum
+x = unknown("x", role="state", description="position of the moving point")
+
+
+@theorem(example=[x == 0], example_time=2)
+def passes_one():
+    return happens(x > 1, [(x, 1)], counts_down=1 - x, by=1)
+```
+
+A `settles` example checks the bound and direction of change. See [motion examples](specs/language.md#examples-of-motion).
+Give unknowns a `role` and `description` for `--evidence`. For a library example, find `aggregate_moments_give_exact_normal_equations` in `totum --llms`.
+## Reuse a motion and derive its equilibrium
+
+This model has five unknowns with an inline rate and a separate equilibrium coordinate. Put the rate
+in a `motion`, then derive the equilibrium coordinate from where the rate is zero. This leaves four
+unknowns because `limit` is a formula.
+
+```python totum
+# Before: amount, total, forward, reverse, and a separately declared limit (5 unknowns).
+# rates = [(amount, forward * (total - amount) - reverse * amount)]
+# limit = unknown("limit", "mol/L")
+
+# After: four unknowns, with the limit derived from the motion.
+amount = unknown("amount", "mol/L", above=0)
+total = unknown("total", "mol/L", above=0)
+forward = unknown("forward", "s^-1", above=0)
+reverse = unknown("reverse", "s^-1", above=0)
+source = motion([(amount, forward * total)])
+sink = motion([(amount, -(forward + reverse) * amount)])
+mixing = source + sink
+limit = mixing.equilibrium(amount)
+
+
+@theorem
+def the_derived_equilibrium_stops_the_rate():
+    """At the derived equilibrium, the amount no longer changes."""
+    return forward * (total - limit) - reverse * limit == 0
+```
+
+`equilibrium` exactly solves affine rates in up to six changing states when the rate matrix is
+provably nonsingular. It refuses nonlinear rates or a matrix that may be singular. The same motion
+can be passed to `lasts`, `settles_at`, `happens`, or `reaches` in place of the inline rate pairs.
+The [logistic growth example](specs/every-case/in-the-end.md#approach-a-named-equilibrium) proves that
+a motion approaches its equilibrium. The exact solve also handles coupled nonsingular rates:
+
+```python totum
+x, y = unknown("x"), unknown("y")
+coupled = motion([(x, 1 - 2 * x + y), (y, x - 2 * y)])
+assert coupled.equilibrium(x) == exact("2/3")
+assert coupled.equilibrium(y) == exact("1/3")
+```
 
 ## Draw a molecule
 
@@ -225,8 +299,7 @@ path, and `noise` how much a reading trembles from heat and from counting.
 
 ## Build on the laws of nature
 
-The library describes the physical world, from quarks to the expansion of the universe. `use` brings
-in one part of it:
+Use `use` to bring in a part of the library:
 
 ```python totum
 hydrogen_atom = use("hydrogen")
@@ -249,7 +322,8 @@ def look_at_a_hydrogen_lamp():
     print(red.show("nm"))
 ```
 
-The [map of the library](specs/world.md) shows every part and what it rests on.
+The [map of the library](specs/world.md) shows every part and what it rests on. To check the order of
+a rotation of a square or cubic lattice, see [exact geometry](specs/geometry.md#rotations-of-periodic-lattices).
 
 ## Make a black hole
 
@@ -428,10 +502,9 @@ Try `100 km/s`, which is slow enough. For the fast ball, use `relativity`, the d
 
 ## Where next
 
-- Go on to [Prove things](prove.md): let a program search for claims, leave a step of a proof open,
-  and prove a claim for every number at once.
-- Read [the language reference](specs/language.md). It is one page, and beside it are
-  [the values](specs/values.md) that its words give back, and [the command](specs/command.md).
+- [Prove things](prove.md) shows how to prove a claim for every number, search for claims, and leave steps open.
+- [Join theorems](specs/every-case/joining.md) to use the result of one proof in another.
+- Read the [language reference](specs/language.md), [values](specs/values.md), and [command reference](specs/command.md).
 - Open an experiment, such as the
   [double slit](../examples/experiments/double_slit.totum.py), and change it.
 - Ask on [Discord](https://discord.tinyhumans.ai/) when something is unclear.

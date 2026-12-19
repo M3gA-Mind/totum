@@ -61,7 +61,7 @@ def _planet(name, together, radius, year, tilt, longitude, closest, crossing):
         "planet",
         together=whole,
         pull=whole - sum((one.pull for one in _moons.get(name, ())), start=0 * whole),
-        radius=quantity(f"{radius} km"),
+        radius=(radius if isinstance(radius, Quantity) else quantity(f"{radius} km")),
         path=getattr(_orbits, f"{name}_orbit"),
         year=quantity(f"{year} yr"),
         **{name: exact(angle) for name, angle in angles.items()},
@@ -74,18 +74,27 @@ def _planet(name, together, radius, year, tilt, longitude, closest, crossing):
 # are from https://ssd.jpl.nasa.gov/planets/approx_pos.html: the tilt of the orbit against that of
 # the Earth, and the directions of the planet, of its closest point, and of the place where it
 # crosses that plane on the way up. "Earth" is there the middle of the Earth and Moon together.
+_planet_data = {
+    "mercury": "22031.868551 2439.4 0.2408467 7.00497902 252.25032350 77.45779628 48.33076593",
+    "venus": "324858.592 6051.8 0.61519726 3.39467605 181.97909950 131.60246718 76.67984255",
+    "earth": (
+        "403503.235625",
+        _constants.earth_mean_radius,
+        "1.0000174",
+        "-0.00001531",
+        "100.46457166",
+        "102.93768193",
+        "0",
+    ),
+    "mars": "42828.375816 3389.5 1.8808476 1.84969142 -4.55343205 -23.94362959 49.55953891",
+    "jupiter": "126712764.1 69911 11.862615 1.30439695 34.39644051 14.72847983 100.47390909",
+    "saturn": "37940584.8418 58232 29.447498 2.48599187 49.95424423 92.59887831 113.66242448",
+    "uranus": "5794556.4 25362 84.016846 0.77263783 313.23810451 170.95427630 74.01692503",
+    "neptune": "6836527.10058 24622 164.79132 1.77004347 -55.12002969 44.96476227 131.78422574",
+}
 planets = {
-    name: _planet(name, *numbers.split())
-    for name, numbers in {
-        "mercury": "22031.868551 2439.4 0.2408467 7.00497902 252.25032350 77.45779628 48.33076593",
-        "venus": "324858.592 6051.8 0.61519726 3.39467605 181.97909950 131.60246718 76.67984255",
-        "earth": "403503.235625 6371.0084 1.0000174 -0.00001531 100.46457166 102.93768193 0",
-        "mars": "42828.375816 3389.5 1.8808476 1.84969142 -4.55343205 -23.94362959 49.55953891",
-        "jupiter": "126712764.1 69911 11.862615 1.30439695 34.39644051 14.72847983 100.47390909",
-        "saturn": "37940584.8418 58232 29.447498 2.48599187 49.95424423 92.59887831 113.66242448",
-        "uranus": "5794556.4 25362 84.016846 0.77263783 313.23810451 170.95427630 74.01692503",
-        "neptune": "6836527.10058 24622 164.79132 1.77004347 -55.12002969 44.96476227 131.78422574",
-    }.items()
+    name: _planet(name, *(numbers.split() if isinstance(numbers, str) else numbers))
+    for name, numbers in _planet_data.items()
 }
 
 

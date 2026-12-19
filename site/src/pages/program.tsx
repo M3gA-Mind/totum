@@ -1,5 +1,6 @@
 import { type ReactNode, useState } from "react"
 import index from "virtual:claims"
+import lawGraph from "virtual:law-graph"
 import repository from "virtual:repository"
 
 import { highlight } from "@/components/code"
@@ -65,6 +66,11 @@ function Facts({ facts }: { facts: [string, ReactNode][] }) {
 }
 
 function Stated({ claim, file }: { claim: Claim; file: string }) {
+  const id = file.split("/").at(-1)?.replace(".totum.py", "") + "." + claim.name
+  const law =
+    file.startsWith("src/lib/") && claim.kind === "law"
+      ? lawGraph[id]
+      : undefined
   const reduction = reductions.get(claim.name)
   const range = reduction?.holds ?? ranges.get(claim.name)
   return (
@@ -94,6 +100,13 @@ function Stated({ claim, file }: { claim: Claim; file: string }) {
             claim.kind === "theorem" && "text-[0.9375rem] text-muted-foreground"
           )}
         />
+      )}
+      {law && (
+        <p className="mt-2 text-sm">
+          <a className="link" href={to(`/derivations/#${id}`)}>
+            {capital(law.standing)} · View derivations
+          </a>
+        </p>
       )}
       {reduction && (
         <p className="mt-2 leading-relaxed">

@@ -5,12 +5,13 @@ import subprocess
 import sys
 from pathlib import Path
 from textwrap import dedent
+from types import ModuleType
 
 import pytest
 
 from totum import certificates
 from totum.checker import check, check_file, run
-from totum.cli import main
+from totum.cli import _certified, main
 from totum.exactness import without_floats
 from totum.records import frozen
 from totum.witness import Book
@@ -47,6 +48,170 @@ def test_a_program_that_imports_totum_is_checked_as_one_that_does_not() -> None:
     assert "Fe" in given.names["atoms"]
 
 
+def test_evidence_says_a_theorem_rests_on_an_outside_module(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = (
+        "import fractions\nimport random\n"
+        "@theorem\ndef a_number_is_positive():\n    return fractions.Fraction(1) > 0\n"
+    )
+    path = tmp_path / "outside.totum.py"
+    path.write_text(source, encoding="utf-8")
+    result = check(source)
+    assert result.ok
+    assert result.imports == {"fractions", "random"}
+    [evidence] = result.evidence
+    assert evidence.outside_modules == {"random"}
+    assert main(["--evidence", str(path)]) == 0
+    assert "[computed, outside; outside modules: random]" in capsys.readouterr().out
+
+
+def test_records_direct_imports_of_integer_math_without_an_outside_label() -> None:
+    result = check("from math import comb as choose\nassert choose(4, 2) == 6")
+    assert result.ok
+    assert result.imports == {"math"}
+    assert not result.outside_imports
+    mixed = check("from math import comb, sqrt\nassert comb(4, 2) == 6")
+    assert mixed.outside_imports == {"math"}
+
+
+def test_records_qualified_imports_from_an_allowed_package() -> None:
+    result = check("import collections.abc\nfrom collections import abc, defaultdict")
+    assert result.ok
+    assert result.imports == {"collections", "collections.abc"}
+    assert not result.outside_imports
+
+
+def test_records_an_outside_module_reexported_by_an_allowed_package(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setitem(vars(sys.modules["collections"]), "extra", ModuleType("outside"))
+    result = check("from collections import extra")
+    assert result.ok
+    assert result.imports == {"collections", "outside"}
+    assert result.outside_imports == {"outside"}
+
+
+def test_strict_flag_refuses_numpy_through_cached_library_dependencies(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setitem(sys.modules, "numpy", ModuleType("numpy"))
+    (tmp_path / "helper.totum.py").write_text("import numpy\n", encoding="utf-8")
+    (tmp_path / "bridge.totum.py").write_text('_helper = use("helper")\n', encoding="utf-8")
+    path = tmp_path / "checked.totum.py"
+    path.write_text(
+        dedent(
+            """
+            _bridge = use("bridge")
+            x = unknown("x")
+
+            @theorem
+            def a_positive_number_stays_positive_after_adding_one():
+                with given(x > 0):
+                    return show(x + 1 > 0)
+            """
+        ),
+        encoding="utf-8",
+    )
+
+    # The helper and bridge can come from the in-process cache on the second check.
+    for _ in range(2):
+        result = check_file(path)
+        assert result.ok
+        assert result.imports == {"numpy"}
+        assert result.outside_imports == {"numpy"}
+        [theorem] = result.theorems
+        assert _certified(theorem, result, path)
+
+    assert main(["--certified", str(path)]) == 1
+    message = capsys.readouterr().err
+    assert "is not certified" in message
+    assert "numpy" in message
+
+
+def test_certified_replay_rejects_a_proof_mixed_with_python_logic(tmp_path: Path) -> None:
+    source = (
+        "x = unknown('x')\n"
+        "@theorem\ndef mixed():\n"
+        "    with given(x > 0):\n"
+        "        return show(x > 0) and True\n"
+    )
+    path = tmp_path / "mixed.totum.py"
+    path.write_text(source, encoding="utf-8")
+    result = check(source, str(path))
+    assert result.ok
+    [theorem] = result.theorems
+    assert not _certified(theorem, result, path)
+
+
+def test_certifies_a_direct_proof_with_an_exact_decorator_example(tmp_path: Path) -> None:
+    source = (
+        'distance = unknown("distance", "m")\n'
+        'sample = [distance == quantity("1 m")]\n'
+        "@theorem(example=sample)\n"
+        "def positive_after_a_step():\n"
+        '    with given(distance > quantity("0 m")):\n'
+        '        return show(distance + quantity("1 m") > quantity("0 m"))\n'
+    )
+    path = tmp_path / "decorated.totum.py"
+    path.write_text(source, encoding="utf-8")
+    result = check(source, str(path))
+    assert result.ok
+    [theorem] = result.theorems
+    assert result.direct_proofs.get(id(theorem)) is theorem
+    assert _certified(theorem, result, path)
+
+
+def test_certified_mode_rejects_a_rebound_proof_word(tmp_path: Path) -> None:
+    path = tmp_path / "rebound.totum.py"
+    path.write_text(
+        dedent(
+            """
+            x = unknown("x")
+            prove = show
+
+            def show(claim):
+                return prove(x**2 >= 0)
+
+            @theorem
+            def unrelated():
+                return show(x < x)
+            """
+        ),
+        encoding="utf-8",
+    )
+    assert main(["--certified", str(path)]) == 1
+
+
+def test_strict_flag_refuses_a_theorem_that_rests_on_numpy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setitem(sys.modules, "numpy", ModuleType("numpy"))
+    (tmp_path / "search.totum.py").write_text("search = __import__('numpy')\n", encoding="utf-8")
+    path = tmp_path / "claim.totum.py"
+    path.write_text(
+        "search = use('search')\nx = unknown('x')\n"
+        "@theorem\ndef nonnegative():\n    return show(x**2 >= 0)\n",
+        encoding="utf-8",
+    )
+    assert main(["--certified", str(path)]) == 1
+    assert "theorem 'nonnegative' is not certified and imports numpy" in capsys.readouterr().err
+
+
+def test_evidence_labels_a_claim_that_uses_a_law(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / "claim.totum.py"
+    path.write_text(
+        '@law\ndef positive(case):\n    """Check that the input is above zero."""\n'
+        "    return case > 0\n"
+        "@theorem\ndef positive_here():\n    return positive(1)\n",
+        encoding="utf-8",
+    )
+    assert main(["--evidence", str(path)]) == 0
+    assert "theorem 'positive_here': rests on laws [computed, law]" in capsys.readouterr().out
+
+
 def test_a_name_a_program_defines_takes_the_place_of_the_one_it_was_given() -> None:
     result = check(
         "water = 3\nassert water == 3\n\ndef mass(x):\n    return x\n\nassert mass(2) == 2\n"
@@ -80,6 +245,60 @@ def test_reports_every_false_assertion() -> None:
         (4, "this is false: H == O"),
     ]
     assert len(result.assertions) == 1
+
+
+def test_a_program_whose_only_theorem_is_sorry_fails_with_what_to_add(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    program = tmp_path / "unfinished.totum.py"
+    program.write_text(HEADER + "@theorem\ndef unfinished():\n    return sorry('a proof')\n")
+    assert main([str(program)]) == 1
+    assert capsys.readouterr().err == (
+        f"{program}:4: error: this program checks no claim; add a checked instance, a lemma, "
+        "or an assertion\n"
+    )
+
+
+def test_a_program_whose_theorems_only_inherit_or_leave_gaps_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    program = tmp_path / "unfinished.totum.py"
+    program.write_text(
+        HEADER + "@theorem\ndef unfinished():\n    return sorry('a proof')\n"
+        "@theorem\ndef conclusion():\n    return unfinished()\n"
+    )
+    assert main([str(program)]) == 1
+    assert capsys.readouterr().err == (
+        f"{program}:4: error: this program checks no claim; add a checked instance, a lemma, "
+        "or an assertion\n"
+    )
+    assert main(["--sorries", str(program)]) == 0
+    assert "waiting for it: theorem 'conclusion'" in capsys.readouterr().out
+
+
+def test_a_sorry_plan_with_one_checked_step_still_passes(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    program = tmp_path / "plan.totum.py"
+    program.write_text(
+        HEADER + "assert mass(water) > 18\n"
+        "@theorem\ndef unfinished():\n    return sorry('a proof')\n"
+        "@theorem\ndef conclusion():\n    return unfinished()\n"
+    )
+    assert main([str(program)]) == 0
+    assert capsys.readouterr().out == (
+        f"{program}: not finished (1 assertions, 2 theorems; resting 2 on sorry)\n"
+    )
+
+
+def test_a_goal_in_an_uncalled_function_is_reported() -> None:
+    result = check(
+        HEADER + "def claim_goal():\n    return mass(water) > 18\n"
+        "@theorem\ndef unfinished():\n    return sorry('a proof')\n"
+    )
+    assert [(problem.line, problem.message) for problem in result.problems] == [
+        (2, "goal 'claim_goal' is never called by a theorem; call it from a theorem")
+    ]
 
 
 def test_an_assertion_must_be_true_or_false() -> None:

@@ -21,7 +21,6 @@ heats from electrons are at absolute zero. `carbon_monoxide_and_steam` does this
 """
 
 from functools import cache
-from math import ceil
 
 # Library programs: average bond energies, and heats of reaction from heats of
 # formation.
@@ -356,7 +355,9 @@ def show(start):
         known = all(s in formation for side in (start, found.end) for s in side.amounts)
         if known:
             seen = measured_heat(start, found.end) / _kj
-            print(f", measured: {round(seen.value)} within {ceil(seen.error)}")
+            error = seen.error
+            within = -((-error.numerator) // error.denominator)
+            print(f", measured: {round(seen.value)} within {within}")
         else:
             print(", measured: not known here")
     if found.unknown:

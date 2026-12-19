@@ -19,6 +19,7 @@ _constants = use("constants")
 _counting = use("counting")
 _hydrogen = use("hydrogen")
 _matter_waves = use("matter_waves")
+_particles = use("particles")
 _wells = use("wells")
 
 
@@ -32,7 +33,7 @@ def energy_here(psi, potential):
     return potential - laplacian(psi).value / (2 * psi.value)
 
 
-@law
+@law(source="Schrödinger, Quantisierung als Eigenwertproblem I, doi:10.1002/andp.19263840404")
 def stationary(wave, potential, energy, points):
     """A state of definite energy solves the equation at every point. The case names a few.
 
@@ -52,7 +53,7 @@ def ends_at_walls(wave, walls):
     return all(agrees(wave(*_calculus.variables(*at)).value, 0) for at in walls)
 
 
-@law
+@law(source="Schrödinger, Quantisierung als Eigenwertproblem IV, doi:10.1002/andp.19263861802")
 def moves_as_schrodinger_says(real, imaginary, potential, points):
     """The equation for a wave that changes in time, split into its two parts.
 
@@ -375,7 +376,7 @@ def the_packet_spreads_as_matter_waves_says():
     length = quantity("1 nm")
 
     # The mass of an electron, which is 1 in the units of `packet`.
-    mass_ = quantity("9.109e-31 kg")
+    mass_ = _particles.electron.mass
     unit = mass_ * length**2 / _constants.reduced_planck
     start = length / sqrt(2)
     spread = _matter_waves.spread_after(start, mass_, 3 * unit)

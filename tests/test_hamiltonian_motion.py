@@ -1,11 +1,11 @@
 """Motion in phase space: false versions of its claims are refused, and its proofs say something."""
 
-import json
 from pathlib import Path
 
 import pytest
 
 from totum import ChemError, exact, show, unknown, use
+from totum.certificates import read
 from totum.checker import check
 from totum.cli import main as totum
 from totum.library import LIBRARY
@@ -115,7 +115,7 @@ def test_the_proofs_about_areas_hold_the_motion_and_not_only_zero(tmp_path: Path
     nothing is checked again. So each claim that something stays is made with `lasts`."""
     file = tmp_path / "proofs.json"
     assert totum(["--no-sorry", "--proofs", str(file), str(PROGRAM)]) == 0
-    book = json.loads(file.read_text(encoding="utf-8"))
+    book = read(file)
     shows = {one["name"]: one["shows"] for one in book["theorems"]}
     for name in (
         "a_patch_keeps_its_area_for_ever_under_any_energy",

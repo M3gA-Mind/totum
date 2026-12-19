@@ -2,11 +2,14 @@
 
 import ast
 import copy
+import gzip
+import io
 import json
 import shutil
 import subprocess
 import sys
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from textwrap import dedent, indent
 from typing import Any
@@ -91,6 +94,224 @@ ONE = [["1", []]]
 )
 def test_takes_what_the_prover_finds(given: str, claim: str) -> None:
     assert not certificates.check(one(claim, given)).problems
+
+
+def test_there_is_a_start_shown_by_a_witness() -> None:
+    data = written("""
+        @theorem
+        def it():
+            return there_is(x > 2)
+        """)
+    assert not certificates.check(data).problems
+    [statement] = [one for one in data["statements"] if one["rule"] == "there_is"]
+    statement["witness"][0][1] = "1"
+    assert "witness does not meet the claim" in why(data)
+
+
+def test_there_is_a_start_shown_by_a_formula_of_another_unknown() -> None:
+    data = written("""
+        @theorem(example=[x == 1])
+        def it():
+            with given(x > 0):
+                return there_is(y > 0, witness=[(y, x)])
+        """)
+    assert not certificates.check(data).problems
+    [statement] = [one for one in data["statements"] if one["rule"] == "there_is_by"]
+    [[_, formula]] = statement["terms"]
+    formula[0][0] = "-1"
+    assert why(data)
+
+
+def test_witness_terms_can_bind_multiple_quantities_in_declared_ranges() -> None:
+    data = written("""
+        short = unknown("short", "m", between=(quantity("1 m"), quantity("2 m")))
+        long = unknown("long", "m", above=quantity("2 m"), below=quantity("5 m"))
+
+        @theorem
+        def it():
+            with given(r >= quantity("1 m"), r <= quantity("2 m")):
+                return there_is(long > short, witness=[(long, r + quantity("2 m")), (short, r)])
+        """)
+    assert not certificates.check(data).problems
+
+
+def test_replay_checks_the_declared_bounds_of_a_witness_in_the_givens() -> None:
+    data = written("""
+        @theorem
+        def it():
+            with given(x == 1):
+                return there_is(y > 0, witness=[(x, 1), (y, 1)])
+        """)
+    assert not certificates.check(data).problems
+    [statement] = [one for one in data["statements"] if one["rule"] == "there_is_by"]
+    [atom] = [one for one in statement["atoms"] if one["name"] == "x"]
+    atom["below"] = "1"
+    assert "the witness is outside a declared bound" in why(data)
+
+
+@pytest.mark.parametrize(
+    ("givens", "goal", "witness"),
+    [
+        ("x > 0", "y > 0", "[(y, x - 1)]"),
+        ("x > 0, y > x", "y > 0", "[(y, x)]"),
+        ("x < 0", "a < 1", "[(a, x)]"),
+    ],
+)
+def test_a_formula_witness_must_meet_the_claim_givens_and_bounds(
+    givens: str, goal: str, witness: str
+) -> None:
+    result = check(
+        HEAD
+        + f"""
+@theorem
+def it():
+    with given({givens}):
+        return there_is({goal}, witness={witness})
+"""
+    )
+    assert not result.ok
+    assert "witness" in result.problems[0].message
+
+
+def test_explicit_refutation_writes_without_searching_for_another_point() -> None:
+    data = written("""
+        @theorem(example=[x == 1234567])
+        def open_goal():
+            with stated("x is positive"):
+                with given(x**2 == 1234567**2, example=[x == 1234567]):
+                    return show(x > 0)
+
+        @theorem
+        def refutation():
+            return refutes(open_goal, witness=[(x, -1234567)])
+        """)
+    assert not certificates.check(data).problems
+
+
+def test_a_point_witness_cannot_be_used_as_a_universal_fact() -> None:
+    data = written("""
+        @theorem
+        def positive_example():
+            return there_is(x > 0)
+        """)
+    data["statements"].append(
+        {
+            "rule": "numbers",
+            "atoms": [{"name": "x"}],
+            "always": [[">", X]],
+            "proofs": [[["use", 0, 0, [X], [], []]]],
+        }
+    )
+    data["theorems"].append({"name": "all_numbers_are_positive", "file": "", "shows": [1]})
+    assert "only a claim about every number or a checked row or start" in why(data)
+
+
+def test_an_induction_import_uses_the_start_instead_of_an_arbitrary_state() -> None:
+    data = one("repeats([(x, x + 1)], [(x, 0)], keeps=[x >= 0])")
+    data["statements"].append(
+        {
+            "rule": "numbers",
+            "atoms": [{"name": "x"}],
+            "always": [[">=", []]],
+            "proofs": [[["use", 0, 0, [X], [], []]]],
+        }
+    )
+    data["theorems"].append({"name": "the_initial_state", "file": "", "shows": [1]})
+    assert not certificates.check(data).problems
+    data["statements"][1]["always"] = [[">=", X]]
+    assert "a proof shows something else" in why(data)
+
+
+def test_a_row_import_requires_both_the_row_and_size_facts() -> None:
+    data = one("for_each_n(x, y >= 1, each=[y >= x], large=[x >= 1])")
+    data["statements"].append(
+        {
+            "rule": "numbers",
+            "atoms": [],
+            "always": [[">=", []]],
+            "proofs": [[["sum", ">=", [], []], ["use", 0, 0, [ONE, ONE], [0, 0], []]]],
+        }
+    )
+    data["theorems"].append({"name": "one_row_member", "file": "", "shows": [1]})
+    assert not certificates.check(data).problems
+    data["statements"][1]["proofs"][0][-1][4] = [0]
+    assert "each claim that is needed has to be shown" in why(data)
+
+
+def test_a_false_point_cannot_refute_an_existential_claim() -> None:
+    result = check(
+        HEAD
+        + """
+@theorem
+def positive_example():
+    return there_is(x > 0)
+
+@theorem
+def it_is_impossible():
+    return refutes(positive_example)
+"""
+    )
+    assert "refutes takes a theorem with one claim about every number" in result.problems[0].message
+
+
+def test_a_refutation_is_checked_at_its_witness() -> None:
+    data = written("""
+        @theorem(example=[x == 1])
+        def open_goal():
+            with stated("x is at least one"):
+                with given(x > 0):
+                    return show(x >= 1)
+
+        @theorem
+        def refutation():
+            return refutes(open_goal)
+        """)
+    checked = certificates.check(data)
+    assert not checked.problems
+    assert [name for name, _ in checked.theorems] == ["refutation"]
+    [statement] = [one for one in data["statements"] if one["rule"] == "refutes"]
+    statement["witness"][0][1] = "2"
+    assert "witness does not meet the claim" in why(data)
+    statement["witness"][0][1] = "1/2"
+    statement["of"] = 1
+    assert "refutation names an earlier statement" in why(data)
+
+
+def test_a_refutation_can_exhibit_its_exact_witness() -> None:
+    data = written("""
+        @theorem(example=[x == 1, y == 1])
+        def open_goal():
+            with stated("x and y add up to at least two"):
+                with given(x > 0, y > 0):
+                    return show(x + y >= 2)
+
+        @theorem
+        def refutation():
+            return refutes(open_goal, witness=[(x, 1 / 7), (y, 1 / 11)])
+        """)
+    assert not certificates.check(data).problems
+    [statement] = [one for one in data["statements"] if one["rule"] == "refutes"]
+    assert {value for _, value in statement["witness"]} == {"1/7", "1/11"}
+
+
+def test_a_refutation_cannot_exhibit_a_point_outside_the_declared_range() -> None:
+    result = check(
+        HEAD
+        + """
+bounded = unknown("bounded", below=2)
+
+@theorem(example=[bounded == 1])
+def open_goal():
+    with stated("bounded is less than one and a half"):
+        return show(bounded < 3 / 2)
+
+@theorem
+def refutation():
+    return refutes(open_goal, witness=[(bounded, 2)])
+"""
+    )
+    [problem] = result.problems
+    assert "the witness is outside a declared bound" in problem.message
 
 
 def test_what_a_formula_is_divided_by_is_not_shown_with_that_formula() -> None:
@@ -432,6 +653,16 @@ def test_a_side_is_taken_only_where_it_has_a_value() -> None:
     assert not certificates.check(data).problems
 
 
+def change_the_result_and_its_construction(cases: dict[str, Any]) -> None:
+    """Change the polynomial consistently with its construction while keeping the old proof."""
+    cases["always"][0][1].append(["-1", []])
+    [_, _, operations] = next(
+        entry for entry in cases["construction"] if entry[:2] == ["always", 0]
+    )
+    last = len(operations) - 1
+    operations.extend([["number", "-1"], ["+", last, last + 1]])
+
+
 @pytest.mark.parametrize(
     ("change", "message"),
     [
@@ -440,7 +671,7 @@ def test_a_side_is_taken_only_where_it_has_a_value() -> None:
         (lambda cases: cases["always"].append(cases["always"][0]), "one claim is shown on two"),
         (lambda cases: cases.update(rates=[[0, ONE]]), "is not about a motion"),
         (lambda cases: cases.update(on=["<", X]), "a claim is of no known kind"),
-        (lambda cases: cases["always"][0][1].append(["-1", []]), "a proof shows something else"),
+        (change_the_result_and_its_construction, "a proof shows something else"),
     ],
 )
 def test_refuses_another_statement_by_the_same_cases(
@@ -471,7 +702,226 @@ def test_refuses_a_proof_that_takes_its_claim_for_true() -> None:
     data = by_hand(atoms=[{"name": "x"}], always=[[">", X]], proofs=[[["given", ">", X, True]]])
     assert why(data) == "it: a proof assumes what it may not"
     data["statements"][0]["given"] = [[">", X]]
+    data["statements"][0]["witness"] = [[0, "1"]]
     assert not certificates.check(data).problems
+
+
+def test_checker_refuses_a_theorem_whose_givens_contradict_each_other() -> None:
+    data = one("show(x > 0)", "x > 0")
+    statement = data["statements"][0]
+    statement["given"] = [[">", X], [">=", [["-1", [[0, 1]]]]]]
+    assert why(data) == "it: the witness does not meet every given"
+
+
+def test_checker_refuses_a_witness_that_misses_one_given() -> None:
+    data = one("show(x > 0)", "x > 0")
+    data["statements"][0]["witness"] = [[0, "-1"]]
+    assert why(data) == "it: the witness does not meet every given"
+
+
+def test_checker_refuses_a_witness_below_the_unknowns_bound() -> None:
+    data = one("show(x > 0)", "x > 0")
+    statement = data["statements"][0]
+    statement["atoms"][0]["above"] = "2"
+    statement["witness"] = [[0, "1"]]
+    assert "below the declared bound" in why(data)
+
+
+def test_writes_the_exact_instance_supplied_with_the_givens() -> None:
+    data = one("show(x > 0)", "x > 0, example=[x == 17]")
+    assert data["statements"][0]["witness"] == [[0, "17"]]
+    assert not certificates.check(data).problems
+
+
+def test_refuses_a_simplification_that_changes_the_constructed_polynomial() -> None:
+    data = one("show((x - x) == 0)")
+    [statement] = data["statements"]
+    [construction] = statement["construction"]
+    word, index, operations = construction
+    assert (word, index) == ("always", 0)
+    assert any(operation[0] == "atom" for operation in operations)
+    assert not certificates.check(data).problems
+    # Leave the normalized claim and its proof untouched. Change only what was built.
+    operations[-1] = ["number", "1"]
+    assert "construction does not match the written polynomial" in why(data)
+
+
+def test_checks_a_reciprocal_of_a_declared_positive_unknown() -> None:
+    data = one("show(a / a == 1)")
+    [statement] = data["statements"]
+    assert not certificates.check(data).problems
+    [record] = statement["construction"]
+    operations = record[2]
+    assert any(step[0] == "inv" and len(step) == 3 for step in operations)
+
+    # The source formula cancels its denominator, but its construction keeps the reciprocal
+    # and the certificate's declared x > 0 guard. A weaker bound cannot justify that cancellation.
+    statement["atoms"][0]["above"] = "-1"
+    assert "declared positive unknown" in why(data)
+
+
+def test_does_not_record_a_reciprocal_of_a_compound_divisor() -> None:
+    data = one("show(1 / (a + 1) > 0)")
+    assert "construction" not in data["statements"][0]
+
+
+def test_does_not_infer_a_reciprocal_guard_from_a_premise() -> None:
+    data = one("show(x / x == 1)", "x > 0")
+    statement = data["statements"][0]
+    assert all(
+        not any(step[0] == "inv" and len(step) == 3 for step in record[2])
+        for record in statement.get("construction", [])
+    )
+
+
+def test_refuses_changed_arithmetic_in_a_motion_claim() -> None:
+    data = written(
+        HEAD
+        + """
+@theorem
+def it():
+    return lasts([(x, 1)], always=[], never_falls=[x + x**0 >= 1])
+"""
+    )
+    [statement] = data["statements"]
+    assert not certificates.check(data).problems
+    _, _, operations = next(record for record in statement["construction"] if record[0] == "always")
+    assert any(step[0] == "^" and step[2] == 0 for step in operations)
+    operations[-1] = ["number", "1"]
+    assert "construction does not match the written polynomial" in why(data)
+
+
+@pytest.mark.parametrize(
+    ("claim", "operation"),
+    [
+        ("show(cross(vector(0, x, 0), vector(0, 0, 1))[0] == x)", "cross"),
+        ("show(det(matrix([x, 2], [3, 4])) == 4 * x - 6)", "det"),
+    ],
+)
+def test_refuses_a_changed_vector_operation(claim: str, operation: str) -> None:
+    data = one(claim)
+    [statement] = data["statements"]
+    [record] = statement["construction"]
+    [step] = [step for step in record[2] if step[0] == operation]
+    assert not certificates.check(data).problems
+    if operation == "cross":
+        step[1] = 1
+    else:
+        step[1].reverse()
+    assert "construction does not match the written polynomial" in why(data)
+
+
+@pytest.mark.parametrize(
+    ("claim", "operation", "substitute"),
+    [
+        ("show(x / (x - x + 2) == x / 2)", "inv", "4"),
+        ("show(sqrt(x - x + 4) == 2)", "sqrt", "9"),
+    ],
+)
+def test_refuses_a_changed_exact_function_operand(
+    claim: str, operation: str, substitute: str
+) -> None:
+    data = one(claim)
+    [statement] = data["statements"]
+    [record] = statement["construction"]
+    steps = record[2]
+    step = next(step for step in steps if step[0] == operation)
+    assert not certificates.check(data).problems
+    steps[step[1]] = ["number", substitute]
+    assert "construction does not match the written polynomial" in why(data)
+
+
+@pytest.mark.parametrize("argument", ["x + 1", "x - x"])
+def test_refuses_a_changed_exponential_construction(argument: str) -> None:
+    data = one(f"show(exp({argument}) >= 0)")
+    [statement] = data["statements"]
+    [record] = statement["construction"]
+    steps = record[2]
+    step = next(step for step in steps if step[0] == "exp")
+    assert not certificates.check(data).problems
+    steps[step[1]] = ["number", "2"]
+    assert "construction does not match the exponential argument" in why(data)
+
+
+@pytest.mark.parametrize(
+    ("expression", "kind", "expected", "missing_domain"),
+    [
+        (
+            "sqrt(x + 1) >= 1",
+            "sqrt",
+            "construction does not match the square root argument",
+            "uses what may have no value",
+        ),
+        (
+            "log(x + 1) <= x",
+            "log",
+            "construction does not match the logarithm argument",
+            "an atom may have no value",
+        ),
+    ],
+)
+def test_refuses_a_changed_symbolic_partial_function_argument(
+    expression: str, kind: str, expected: str, missing_domain: str
+) -> None:
+    """Replay a root or log argument without taking away its separate existence proof."""
+    data = one(f"show({expression})", "x > 0")
+    [statement] = data["statements"]
+    assert not certificates.check(data).problems
+    [record] = [one for one in statement["construction"] if one[0] == "always"]
+    operation = next(step for step in record[2] if step[0] == kind)
+    assert any(step[0] == "exists" for proof in statement["proofs"] for step in proof)
+    assert operation[1] != 0
+
+    without_domain_proof = copy.deepcopy(data)
+    [without_statement] = without_domain_proof["statements"]
+    [partial_atom] = [
+        number
+        for number, atom in enumerate(without_statement["atoms"])
+        if ("root" if kind == "sqrt" else "log") in atom
+    ]
+    for proof in without_statement["proofs"]:
+        proof[:] = [step for step in proof if not (step[0] == "exists" and step[1] == partial_atom)]
+    assert missing_domain in why(without_domain_proof)
+
+    operation[1] = 0
+
+    assert expected in why(data)
+
+
+def test_verifies_a_rational_root_in_a_given_from_the_witness() -> None:
+    data = written(
+        HEAD
+        + """
+@theorem
+def it():
+    with given(x >= 0):
+        with given(sqrt(x) == 2, example=[x == 4]):
+            return show(sqrt(x) >= 2)
+"""
+    )
+    [statement] = data["statements"]
+    assert statement["witness"] == [[0, "4"]]
+    assert not certificates.check(data).problems
+    statement["witness"] = [[0, "9"]]
+    assert "the witness does not meet every given" in why(data)
+
+
+def test_verifies_an_irrational_root_inequality_from_an_exact_witness() -> None:
+    data = written(
+        HEAD
+        + """
+@theorem
+def it():
+    with given(x >= 0):
+        with given(sqrt(x) > 1, example=[x == 2]):
+            return show(sqrt(x) > 1)
+"""
+    )
+    [statement] = data["statements"]
+    assert statement["witness"] == [[0, "2"]]
+    assert not certificates.check(data).problems
+    statement["witness"] = [[0, "1/2"]]
+    assert "the witness does not meet every given" in why(data)
 
 
 @pytest.mark.parametrize(
@@ -650,6 +1100,15 @@ def test_says_what_an_event_does_and_what_follows() -> None:
     lines = words(certificates.check(bounce()))
     assert "at each event, if r == 0 just before it: v becomes -v" in lines
     assert lines[-1] == "so, from then on: -2 * r * g - v**2 + 2 * g * far >= 0 and -r + far >= 0"
+
+
+def test_checker_refuses_an_event_witness_away_from_its_guard() -> None:
+    data = bounce()
+    [statement] = data["statements"]
+    [event] = statement["events"]
+    r = next(index for index, atom in enumerate(statement["atoms"]) if atom.get("name") == "r")
+    event["witness"] = [[index, "1" if index == r else value] for index, value in event["witness"]]
+    assert "the witness does not meet every given" in why(data)
 
 
 def flip_the_step(one: dict[str, Any]) -> None:
@@ -866,6 +1325,9 @@ def test_runs_where_totum_is_not_installed(tmp_path: Path) -> None:
     run = [sys.executable, "-I", "-S", str(alone), str(proofs)]
     done = subprocess.run(run, capture_output=True, text=True, check=True)
     assert "ok (1 theorems)" in done.stdout
+    proofs.write_bytes(gzip.compress(json.dumps(one("show(x**2 >= 0)")).encode()))
+    done = subprocess.run(run, capture_output=True, text=True, check=True)
+    assert "ok (1 theorems)" in done.stdout
 
 
 def test_writes_proofs_and_checks_the_file(
@@ -879,11 +1341,143 @@ def test_writes_proofs_and_checks_the_file(
     printed = capsys.readouterr().out
     assert "proofs.json: ok (3 theorems)" in printed
     assert "\ngets_there\n  r changes at the rate v\n" in printed
-    data = json.loads(proofs.read_text(encoding="utf-8"))
+    data = certificates.read(proofs)
+    assert proofs.read_bytes().startswith(b"{")
     data["statements"][0]["proofs"] = []
     proofs.write_text(json.dumps(data), encoding="utf-8")
     assert main([str(proofs)]) == 1
     assert "error: stays_fast: each claim needs a proof" in capsys.readouterr().err
+
+
+def test_verdict_cache_reuses_only_identical_bytes_and_checker_identity(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    proofs = tmp_path / "proofs.json"
+    cache = tmp_path / "cache"
+    proofs.write_text(json.dumps(one("show(x**2 >= 0)")), encoding="utf-8")
+
+    first = certificates.check_file(proofs, cache_dir=cache)
+    assert first.theorems
+    original = certificates._check_stream
+
+    def unexpected_replay(_: Any) -> Checked:
+        pytest.fail("the unchanged certificate should use its stored verdict")
+
+    monkeypatch.setattr(certificates, "_check_stream", unexpected_replay)
+    cached = certificates.check_file(proofs, cache_dir=cache)
+    assert cached.theorems == first.theorems
+    assert cached.reused
+
+    proofs.write_text(proofs.read_text(encoding="utf-8") + " ", encoding="utf-8")
+    replayed: list[bool] = []
+    monkeypatch.setattr(certificates, "_check_stream", original)
+
+    def count_replay(source: Any) -> Checked:
+        replayed.append(True)
+        return original(source)
+
+    monkeypatch.setattr(certificates, "_check_stream", count_replay)
+    assert certificates.check_file(proofs, cache_dir=cache).theorems
+    assert replayed == [True]
+
+    replayed.clear()
+    monkeypatch.setattr(certificates, "_cache_identity", lambda: "changed checker")
+    assert certificates.check_file(proofs, cache_dir=cache).theorems
+    assert replayed == [True]
+
+
+def test_verdict_cache_ignores_a_corrupt_entry_and_writes_concurrently(
+    tmp_path: Path,
+) -> None:
+    proofs = tmp_path / "proofs.json"
+    cache = tmp_path / "cache"
+    proofs.write_text(json.dumps(one("show(x**2 >= 0)")), encoding="utf-8")
+
+    with ThreadPoolExecutor(max_workers=4) as workers:
+        reports = list(
+            workers.map(lambda _: certificates.check_file(proofs, cache_dir=cache), range(4))
+        )
+    assert all(report.theorems == reports[0].theorems for report in reports)
+
+    [entry] = list(cache.glob("*.json"))
+    entry.write_text("not a report", encoding="utf-8")
+    report = certificates.check_file(proofs, cache_dir=cache)
+    assert report.theorems
+
+
+def test_verdict_cache_never_stores_a_refused_certificate(tmp_path: Path) -> None:
+    proofs = tmp_path / "proofs.json"
+    cache = tmp_path / "cache"
+    data = one("show(x**2 >= 0)")
+    data["statements"][0]["proofs"] = []
+    proofs.write_text(json.dumps(data), encoding="utf-8")
+
+    assert certificates.check_file(proofs, cache_dir=cache).problems
+    assert not list(cache.glob("*.json"))
+
+
+def test_cli_uses_an_opt_in_verdict_cache(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    program = tmp_path / "a.totum.py"
+    proofs = tmp_path / "proofs.json"
+    cache = tmp_path / "cache"
+    program.write_text('x = unknown("x")\n@theorem\ndef square():\n return show(x**2 >= 0)\n')
+
+    args = ["--proofs", str(proofs), "--cache-verdicts", str(cache), str(program)]
+    assert totum(args) == 0
+    assert "proofs.json: ok (1 theorems about every case, checked again)" in capsys.readouterr().out
+    assert totum(args) == 0
+    assert (
+        "proofs.json: ok (1 theorems about every case, cached verdict)" in capsys.readouterr().out
+    )
+
+
+def test_writes_gzip_proofs_when_the_destination_ends_in_gz(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    program, proofs = tmp_path / "a.totum.py", tmp_path / "proofs.json.gz"
+    program.write_text('x = unknown("x")\n\n@theorem\ndef square():\n    return show(x**2 >= 0)\n')
+    assert totum(["--proofs", str(proofs), str(program)]) == 0
+    assert (
+        "proofs.json.gz: ok (1 theorems about every case, checked again)" in capsys.readouterr().out
+    )
+    assert proofs.read_bytes().startswith(b"\x1f\x8b")
+    assert certificates.read(proofs)["format"] == 1
+    assert main([str(proofs)]) == 0
+    assert "proofs.json.gz: ok (1 theorems)" in capsys.readouterr().out
+
+
+def test_refuses_a_truncated_compressed_file_and_checks_the_next_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    first = tmp_path / "truncated.json.gz"
+    second = tmp_path / "complete.json"
+    contents = json.dumps(one("show(x**2 >= 0)")).encode()
+    first.write_bytes(gzip.compress(contents)[:-4])
+    second.write_bytes(contents)
+    assert main([str(first), str(second)]) == 1
+    printed = capsys.readouterr()
+    assert "truncated.json.gz: error: cannot read proof file" in printed.err
+    assert "complete.json: ok (1 theorems)" in printed.out
+
+
+def test_stream_parser_handles_chunked_tokens_and_rejects_bad_numbers_early() -> None:
+    class ShortReads(io.StringIO):
+        def read(self, size: int | None = -1) -> str:
+            return super().read(1 if size is None or size < 0 else min(size, 1))
+
+    with io.StringIO() as spool:
+        assert certificates._JsonStream(ShortReads("[1.25e+2, true, null]"), spool).read() == [
+            125.0,
+            True,
+            None,
+        ]
+
+    source = ShortReads("[1e " + " " * 10_000 + "]")
+    with io.StringIO() as spool, pytest.raises(ValueError, match="invalid JSON number"):
+        certificates._JsonStream(source, spool).read()
+    assert source.tell() < 10
 
 
 def test_says_which_proof_could_not_be_written(
@@ -1011,6 +1605,19 @@ def test_takes_a_definite_integral_from_the_fundamental_theorem() -> None:
             u = unknown("u")
             area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
             return show(area == exact("9/2"))
+        """)
+    assert not certificates.check(data).problems
+
+
+def test_adds_adjacent_integrals_with_a_common_antiderivative() -> None:
+    data = written("""
+        @theorem
+        def it():
+            u, a, b, c = (unknown(name) for name in ("u", "a", "b", "c"))
+            left = integral(u**2 / 2, [(u, 1)], by=u, start=a, end=b)
+            right = integral(u**2 / 2, [(u, 1)], by=u, start=b, end=c)
+            whole = integral(u**2 / 2, [(u, 1)], by=u, start=a, end=c)
+            return show(whole == left + right)
         """)
     assert not certificates.check(data).problems
 

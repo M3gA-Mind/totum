@@ -17,19 +17,30 @@ Programs can describe molecules, reactions, sequences, and quantities with units
 measured values with bounds, define laws and their ranges, compare formulas with simulations, and
 build one program on another.
 
+Programs can read typed CSV tables, carry source citations through quantity calculations, define
+formal mass-action networks, and use Celsius points and pH or decibel readings.
+
 The prover can show exact claims about unknown numbers. Its rules cover polynomial and rational
 inequalities, cases, induction, integrals, exponentials and logarithms, waves, Taylor bounds, and
-motions. The independent certificate checker rechecks written proofs using only the Python standard
-library.
+motions. It also checks roots in rational polynomial boxes, explicit Boolean graphs, linear program
+witnesses, and exact numerical models of linear stability, finite Markov chains, and linear motions.
+Points and vectors can be used in scalar proofs of distance and angle relations. The independent
+certificate checker rechecks written proofs using only the Python standard library. Theorems can
+[use earlier proofs](every-case/joining.md#what-each-proof-contributes) about numbers, steps, and
+motions under the premises of each rule.
+The [optional sum-of-squares search](every-case.md#finding-a-sum-of-squares) finds candidates for
+polynomial nonnegativity proofs.
 
 ## What remains outside the language
 
-The language has no general table or CSV value, no offset or logarithmic units, and no general
-reaction network value. The prover can show existence and uniqueness of a root between two ends for a function of one
-variable, and can rule out closed orbits in planar motions. It has no general rule for roots in
-several variables, stability, linear
-algebra, probability, finite-state systems, partial differential equations, or geometry. The
-library does not yet have dedicated layers for life science, Earth science, or statistics.
+The prover shows existence and uniqueness of a root between two ends for a one-variable function,
+and rules out closed orbits in planar motions. The box root checker also handles square polynomial
+systems under a strict interval contraction. Stability certificates use a rational quadratic
+witness at a fixed equilibrium. These rules do not cover general roots in several variables,
+symbolic rank, arbitrary probability distributions, partial differential equations, or general
+geometric constructions. Tables, offset and logarithmic units, reaction networks, life science,
+Earth science, and statistics have only the specific forms described in their reference pages;
+they do not make those topics general features of the language.
 
 See [the language reference](language.md), [the values](values.md), and [the gaps audit](../research/gaps/README.md)
 for the full vocabulary and detailed limits.
@@ -50,17 +61,19 @@ These names are available to every program:
 
 `formula`, `geometric_sum`, `given`, `goes_by`, `goes_on`, `greatest`, `gronwall`, `happens`.
 
-`hits`, `increases`, `integer`, `integral`, `ion`, `joined`, `kept`, `lasts`.
+`hits`, `increases`, `integer`, `integral`, `integral_substitution`, `ion`, `joined`, `kept`, `lasts`.
 
 `law`, `least`, `lift_angle`, `log`, `main`, `mass`, `matrix`, `mean_value`.
 
-`measured`, `mechanism`, `molecule`, `no_closed_orbit`, `norm_squared`, `phase`, `pi`, `pi_angle`, `power_series_tail`.
+`measured`, `measured_unknown`, `mechanism`, `molecule`, `motion`, `no_closed_orbit`, `norm_squared`, `phase`.
+
+`pi`, `pi_angle`, `power_series_tail`.
 
 `protein`, `quantity`, `question`, `reaches`, `reaction`, `read_fasta`, `read_genotypes`, `read_inchi`.
 
 `read_smiles`, `reasons`, `record`, `reduction`, `repeats`, `returns`, `ring`, `rising`, `root_between`.
 
-`rna`, `rule`, `same_bonds`, `sample`, `says`, `settles`, `show`, `simulate`.
+`rna`, `rule`, `same_bonds`, `sample`, `says`, `settles`, `settles_at`, `show`, `simulate`.
 
 `sin`, `single`, `site`, `sorry`, `sqrt`, `stated`, `taylor_bound`, `tells`.
 
@@ -78,12 +91,34 @@ These names are available to every program:
 
 `sucrose`, `sulfur_dioxide`, `sulfur_trioxide`, `sulfuric_acid`, `urea`, `water`.
 
+`char_poly`, `continuous_markov_chain`, `cosine`, `crystallographic_restriction`, `distance_squared`, `expectation`.
+
+`expm`, `finite_state_projection_bound`, `finite_state_projection_certificate`, `finite_states`, `infeasible`, `inverse`, `left_kernel`, `linear_motion`.
+
+`markov_chain`, `null_space`, `optimum`, `point`, `rank`, `rank_certificate`, `refutes`, `root_in`, `stable_at`,
+`there_is`, `unstable_at`.
+
+`sum_prefix`, `product_prefix`, `atan`, `tan`, `sinh`, `cosh`, `tanh`, `erf`, `gamma`.
+
+`check_crystallographic_certificate`, `check_exponential_certificate`, `check_krawczyk_certificate`.
+
+`check_linear_motion_certificate`, `check_linear_program_certificate`, `check_markov_certificate`.
+
+`check_instability_certificate`, `check_partial_derivative_certificate`, `check_rank_certificate`, `check_routh_hurwitz_certificate`, `check_stability_certificate`,
+`check_state_certificate`.
+`celsius`, `decibels`, `fit`, `network`, `ph`, `read_csv_table`, `source`.
+
 ### Types and errors
 
 `Algebraic`, `Amplitude`, `ChemError`, `Genotype`, `Genotypes`, `Law`, `Main`, `Matrix`,
-`Mechanism`, `Mixture`, `Quantity`, `Question`, `Reaction`, `Record`, `Reduction`, `Rule`,
+`Mechanism`, `Mixture`, `Motion`, `Quantity`, `Question`, `Reaction`, `Record`, `Reduction`, `Rule`,
 `Sequence`, `Species`, `Structure`, `Theorem`, `TheoremError`, `Thing`, `Unknown`, `Vector`,
 `Verdict`, `World`.
+
+`ContinuousMarkovChain`, `CrystallographicRotation`, `FarkasCertificate`, `FiniteStates`,
+`LinearMotion`, `MarkovChain`, `MatrixExponential`, `MotionState`, `OptimumCertificate`,
+`RootBox`, `RouthHurwitzEvidence`, `StableEquilibrium`, `UnstableEquilibrium`.
+`Column`, `LogReading`, `MeasurementContext`, `ReactionNetwork`, `Source`, `Table`, `TemperaturePoint`.
 
 ### Elements
 

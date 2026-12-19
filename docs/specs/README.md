@@ -25,6 +25,8 @@ A page that grows past about 250 lines becomes a short parent page with parts in
 
 - [`language.md`](language.md): the language, with its parts in `language/`.
 - [`values.md`](values.md): the kinds of value that its words give back.
+- [`tables.md`](tables.md): CSV tables with units, measurement bounds, and sources.
+- [`networks.md`](networks.md): formal reactions, mass-action rates, and conserved combinations.
 - [`command.md`](command.md): what the `totum` command does, its options, and how the Python in a program
   differs from Python elsewhere.
 - [`world.md`](world.md): the map of what the library covers.
@@ -52,9 +54,13 @@ A page that grows past about 250 lines becomes a short parent page with parts in
 - [`roots.md`](roots.md): how to show that a formula has exactly one root between two ends.
 - [`vectors.md`](vectors.md): how a vector or a small matrix is written out as scalar formulas, so that every
   claim about one is an ordinary claim.
+- [`linear-motions.md`](linear-motions.md) gives checked matrix exponentials and state formulas.
+- [`geometry.md`](geometry.md): exact points, squared distances, cosines, and the crystallographic trace restriction in two and three dimensions.
 - [`discovery.md`](discovery.md): how Totum looks for what a motion never changes, and for why something lasts.
 - [`orbits.md`](orbits.md): how every motion from a box is followed in steps, with a bound on each error.
 - [`rounds.md`](rounds.md): how a motion that is back where it began is shown to go round for ever.
 - [`methods.md`](methods.md): how one method is shown to say how a motion ends, for every exact start, and to always stop.
 - [`certificates.md`](certificates.md): how a proof is written down and checked by a program that shares no code
   with the prover.
+- [Causal structure](../adr/0087-causal-structure.md) sets the scope of claims along light
+  rays and in spherical symmetry.
