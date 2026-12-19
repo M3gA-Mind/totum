@@ -174,7 +174,7 @@ ones to add are those whose raw physics is already in the library. The trial inp
 
 ## Ranges that are checked
 
-These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md).
+These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [fundamental thermodynamics ranges](ranges/fundamental-thermodynamics.md) and [phase-transition ranges](ranges/phase-transitions.md).
 
 | Law | Program | Holds when |
 | --- | --- | --- |
@@ -228,28 +228,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `diesel_efficiency` | `thermodynamics` | The cutoff ratio, cutoff volume factor and heat capacity ratio exceed one, and the compression volume factor exceeds the cutoff volume factor. |
 | `reservoir_entropy` | `thermodynamics` | The reservoir temperature is positive. |
 | `refrigerator_carnot_limit` | `thermodynamics` | COP is nonnegative, the hot reservoir is warmer than the cold one, and the cold reservoir is above 0 K. |
-| `fundamental_differential` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
-| `euler_energy` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
-| `euler_differential` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
-| `gibbs_duhem` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
-| `phase_field_count` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
-| `one_constraint_per_phase` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
-| `freedom_after_constraints` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
-| `gibbs_phase_rule` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
-| `maxwell_internal_energy` | `fundamental_thermodynamics` | A twice continuously differentiable energy formula at positive amount. |
-| `maxwell_enthalpy` | `fundamental_thermodynamics` | A smooth energy formula at positive amount with P_V nonzero at fixed S. |
-| `maxwell_helmholtz` | `fundamental_thermodynamics` | A smooth energy formula at positive amount with T_S nonzero at fixed V. |
-| `maxwell_gibbs` | `fundamental_thermodynamics` | A twice continuously differentiable energy formula at positive amount with a nonsingular (T, P) Jacobian. |
-| `constant_volume_response` | `fundamental_thermodynamics` | Positive temperature. |
-| `constant_pressure_response` | `fundamental_thermodynamics` | Positive temperature. |
-| `heat_capacity_difference` | `fundamental_thermodynamics` | Positive temperature, nonzero U_SS, and a nonsingular fixed-amount energy Hessian. |
-| `thermal_stability` | `fundamental_thermodynamics` | Positive temperature and positive entropy curvature at fixed volume and amount. |
-| `mechanical_stability` | `fundamental_thermodynamics` | Positive volume and a positive definite fixed-amount energy Hessian. |
-| `isothermal_enthalpy_response` | `fundamental_thermodynamics` | Positive volume, amount, and temperature. |
-| `joule_thomson_coefficient` | `fundamental_thermodynamics` | Positive volume, amount, temperature, and isobaric heat capacity. |
-| `ideal_gas_throttling` | `fundamental_thermodynamics` | Positive pressure, volume, amount, temperature, heat capacity, and isobaric volume slope. |
-| `van_der_waals_inversion_numerator` | `fundamental_thermodynamics` | Positive T, a and b, and molar density from zero up to but below 1/b. |
-| `dilute_van_der_waals_inversion` | `fundamental_thermodynamics` | Positive temperature and positive van der Waals constants a and b. |
 | `van_t_hoff` | `heat_and_pressure` | The change in heat capacity times the temperature span is under a tenth of the heat. |
 | `ideal_mixture_balance` | `heat_and_pressure` | The total pressure is at most 100 bar. |
 | `hooke` | `solids` | The solid stretches by less than a thousandth. |
