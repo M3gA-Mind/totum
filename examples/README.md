@@ -26,6 +26,7 @@ program and fails if that comment is out of date.
 | [`series_bounds.totum.py`](series_bounds.totum.py) | A geometric sum, and the tail of a power series, are bounded after any number of terms, with a bound on the coefficients. |
 | [`bond_strengths.totum.py`](bond_strengths.totum.py) | How strongly four small molecules hold together, found in four ways and measured. Takes about a minute. |
 | [`nothing_runs_out.totum.py`](nothing_runs_out.totum.py) | A reaction never uses up all of what it runs on, no part of an epidemic goes below zero, and a cup of coffee never cools past the room, for every rate. |
+| [`prey_with_a_refuge.totum.py`](prey_with_a_refuge.totum.py) | A refuge and the carrying capacity bound an abstract prey population, with a proof for every case and a checked sample trajectory. |
 | [`common_molecules.totum.py`](common_molecules.totum.py) | Unit tests for common molecules, one claim per line. |
 | [`counting_levels.totum.py`](counting_levels.totum.py) | A search for laws about how many levels a flat molecule can have: which were proved, which are open, and which needed a large molecule to break. It keeps a [record](counting_levels.jsonl). |
 | [`find_what_lasts.totum.py`](find_what_lasts.totum.py) | From the law of gravity alone, what never changes as a planet goes round, and why a body that is fast enough never comes back. Both are found, and then proved. |
