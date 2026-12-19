@@ -47,13 +47,17 @@ An event has a separate `witness` for its guard together with the motion's given
 and assumptions throughout the flight. An initial bound on a moving state does not constrain
 that state's value at the event.
 
-`numbers` and `cases` may include polynomial `construction` records of the form
-`["always", 0, operations]` or `["given", 0, operations]`. Each operation yields a polynomial.
+Statements may include polynomial `construction` records of the form
+`[field, index, operations]`. The field is `given`, `always`, `start`, `throughout`, or `goal`.
+For `each_n`, it can also be `each` or `large`. Each operation yields a polynomial.
 `["number", "3/4"]` yields a constant and `["atom", n]` an unknown. `["+", i, j]`,
 `["*", i, j]`, `["neg", i]`, and `["^", i, k]` use the results of earlier operations, and
-`k` is a nonnegative whole power. The checker's result for the last operation must equal the
-polynomial of the named claim. An operation list records arithmetic inside the file. It carries
-no source code or fingerprint of the program that produced the file.
+`k` is a nonnegative whole power. `["inv", i]` asks for a nonzero rational constant and
+`["sqrt", i]` for a rational square. `["cross", axis, left, right]` gives one component of the
+cross product. Each operand is a list of three earlier results, and the axis is numbered from 0.
+`["det", rows]` gives the determinant, with one to six square rows of earlier results.
+The last result must equal the polynomial of the named claim. The operation list describes
+arithmetic inside the file and carries no source code or fingerprint of its program.
 
 ## The waves
 
