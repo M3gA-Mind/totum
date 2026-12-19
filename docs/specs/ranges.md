@@ -199,6 +199,10 @@ See the [gravity ranges](ranges/gravity.md) for Schwarzschild and the null focus
 | `crystallographic_restriction` | `crystals` | The integer transform has determinant one and preserves a matching 2D or 3D positive definite rational Gram matrix. The proposed order is a positive integer. |
 | `line_satisfies_normal_equations` | `statistics` | At least two points have different x values, so the least-squares line is unique. |
 | `binomial_test_is_a_chance` | `statistics` | The observed and total counts are whole numbers with 0 ≤ observed ≤ total, the exact null chance is from 0 to 1, and the alternative is `less`, `greater`, or `two-sided`. The two-sided p-value sums outcomes no more likely than the observation, including ties. |
+| `charge_needs_helicity_up_to_half` | `massless_limits` | An exactly massless positive-energy finite-helicity state with a Lorentz-covariant conserved current whose spacelike forward normalization gives the charge. |
+| `momentum_needs_helicity_up_to_one` | `massless_limits` | An exactly massless positive-energy finite-helicity state with a Lorentz-covariant conserved stress tensor whose spacelike forward normalization gives the momentum. |
+| `quarks_come_in_three_colors` | `strong_force` | The energy is between 5 and 40 GeV, well below the Z boson, so that only photons matter. |
+| `flips_travel` | `spin_chains` | The ring has at least three spins, so each has two neighbours. |
 | `copies_only_what_can_be_told_apart` | `quantum_information` | The circuit copies both states. |
 | `holevo_bound` | `limits` | A nonempty ensemble of exact qubit density matrices and a complete qubit measurement. |
 | `strong_subadditivity` | `limits` | An exact density matrix of three qubits in A, B, C order. |
@@ -207,6 +211,7 @@ See the [gravity ranges](ranges/gravity.md) for Schwarzschild and the null focus
 | `standard_quantum_limit` | `limits` | A nonempty list of exact probabilities for the 1 state of independent pure qubits. |
 | `heisenberg_limit` | `limits` | A positive integer probe count and exact probabilities on weights from zero to that count. |
 | `lieb_robinson_bound` | `limits` | Nonnegative plain norms and coupling, a positive integer distance, and signed plain time. |
+| `box_levels` | `wells` | The particle's energy is below a thousandth of its rest energy. |
 | `cold_star_has_two_crust_layers` | `neutron_star_crust` | The exact central mass density is from 6e17 to 1.2e18 kg per cubic metre. |
 | `displaced_levels` | `stripped_atoms` | A listed 3s through 4f configuration of a sodium-like spectrum with core charge 1 to 4. |
 | `coulomb_charge_scaling` | `stripped_atoms` | The core charge and Rydberg energy are positive, and n is at least one. |
@@ -294,6 +299,10 @@ See the [gravity ranges](ranges/gravity.md) for Schwarzschild and the null focus
 | `wave_speed` | `light` | A vacuum wave has positive wavelength and frequency. |
 | `photoelectric` | `light` | One photon has enough energy to free an electron from a metal with positive work function. |
 | `stoletov` | `photocurrents` | The current is below the Child and Langmuir limit of a flat gap, so no cloud forms. |
+| `wkb_transmission` | `semiclassical` | The barrier action is in units of angular momentum and exceeds hbar. |
+| `bohr_sommerfeld` | `semiclassical` | The level is a nonnegative integer and the one-way action is positive, in J s. |
+| `quantum_virial` | `semiclassical` | Rational power and energy averages in J or exact atomic units, with T >= 0. |
+| `hellmann_feynman` | `energy_slopes` | H and dH are real symmetric matrices of one size at x, `index` counts a level of H from 0 at the bottom, and no other level touches it at x or a thousandth to either side. |
 | `mean_field_closure` | `crowd_correlations` | Every other particle is distributed as a product with the particles in `who`, so each distribution of `who` with one more is the product of the two. |
 | `momentum_is_conserved` | `mechanics` | Every speed is below a tenth of the speed of light. |
 | `boosted_light_frequency` | `relativity` | The boost is subluminal with its positive Lorentz factor, positive frequencies, and cosines in [-1, 1]. |
@@ -388,6 +397,18 @@ See the [gravity ranges](ranges/gravity.md) for Schwarzschild and the null focus
 | `gap_between_branches` | `waves_of_atoms` | The two masses differ. |
 | `cold_solid` | `waves_of_atoms` | The temperature is below a fortieth of the Debye temperature. |
 | `debye` | `waves_of_atoms` | The temperature is at least a quarter of the Debye temperature. |
+| `low_energy_area` | `scattering` | The wave is slow: k times the scattering length is below 1/20 and k times the reach is below 1/10, and the length is not far below the reach: at least 50 k^2 reach^3. |
+| `born_shift` | `scattering` | The well is shallow: k0 a is below 1/2. |
+| `rutherford` | `scattering` | The two particles differ, the screen is wide (q L above 20), and Born holds: C / (hbar v) is below 1/10. |
+| `mott` | `scattering` | The spin is 0, 1/2, 1, ...; the speed is under a fifth of light; both screens are wide (q L above 20, for the angle and for pi - angle); and Born holds: C / (hbar v) is below 1/10. |
+| `trap_condensate_fraction` | `cold_atoms` | The temperature is at or below the transition temperature that counting gives, which is `transition_temperature` and not the large-N `critical_temperature`, and there are at least 10,000 atoms. |
+| `doppler_floor` | `cold_atoms` | The atom has two levels: one ground state, so that `ground_sublevels` is 1. |
+| `quantized_whirls` | `cold_atoms` | The phase of the condensate turns a whole number of times around the loop. |
+| `sokolov_ternov` | `self_polarizing_beams` | The Lorentz factor exceeds 100 and the critical photon energy is below 1% of beam energy. |
+| `against_or_along` | `self_polarizing_beams` | The charge is -1 for an electron or +1 for a positron. |
+| `bogoliubov_keeps_commutators` | `paired_excitations` | The matrix has even square size, exact rational entries, and preserves the symplectic form. |
+| `bogoliubov_spectrum` | `paired_excitations` | The uniform condensate has positive mass, density and scattering length, n a^3 below 1/1000, at most a tenth of its atoms thermally depleted, and 0 <= p a < hbar/10. The comparison takes an energy. |
+| `bogoliubov_sound` | `paired_excitations` | The uniform condensate has positive mass, density and scattering length, n a^3 below 1/1000, and at most a tenth of its atoms thermally depleted. The comparison takes a speed. |
 | `larmor` | `radiating_charges` | The charge moves at under a fortieth of the speed of light. |
 | `raoult` | `solutions` | The solvent is more than nine tenths of the molecules, and at most all of them. |
 | `henry` | `solutions` | The dissolved gas is under 0.1 mol/L, which is under 0.2% of the molecules. |
