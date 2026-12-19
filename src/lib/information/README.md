@@ -12,6 +12,7 @@ algorithms, and the correction of errors. It builds on `foundations` (`constants
 | [`entanglement`](entanglement.totum.py) | When a whole is known and its parts are not: shared bits, a state as matched pairs, noisy pairs, cats, and swapping. |
 | [`error_correction`](error_correction.totum.py) | How checks mend a qubit without looking at it, in codes of three to nine qubits. |
 | [`faulty_mending`](faulty_mending.totum.py) | Mending when gates and readings fail too: the loss of a bit summed over every fault, and the size that a target asks for. |
+| [`fault_tolerant_surface_code`](fault_tolerant_surface_code.totum.py) | Logical bit and phase loss under Pauli faults and wrong readings, with exact sums or bounds for any one-qubit stabilizer code. |
 | [`limits`](limits.totum.py) | How much a measurement learns, how three parts share information, how precisely probes resolve a phase, and how fast observables can spread along a chain. |
 | [`nonlocality`](nonlocality.totum.py) | The quantum limit on correlations, two proofs that answers are not waiting to be found, and why no message gets through. |
 | [`physical_qubits`](physical_qubits.totum.py) | Real things as qubits: levels from spin, charge, mass, and g, and the pulses that make each gate. |
@@ -64,6 +65,47 @@ Export accepts H, X, Z, S, T, inverse S and T, CNOT, SWAP, and Toffoli. It recog
 an exact matrix regardless of its name and refuses other matrices, including general
 rotations and gates with a bound on their error. The toolchain maps the circuit to the
 target machine. [OpenQASM standard gates](https://github.com/openqasm/openqasm/blob/main/examples/stdgates.inc)
+
+## Faulty stabilizer memories
+
+```python totum
+memory = use("fault_tolerant_surface_code")
+line = use("error_correction").three_copies
+losses = memory.independent_failures(line, 1, 1 / 10, 1 / 10, 1 / 10)
+assert losses["best"] == {"Z": (7 / 250, 7 / 250), "X": (61 / 250, 61 / 250)}
+```
+
+`Z` gives the chance of losing a stored bit. `X` gives the chance of losing a stored phase.
+Replace `line` with `memory.surface_3` or `memory.surface_5`. The last three chances are
+independent bit, phase, and reading faults. Use `logical_failures` to give separate, mutually
+exclusive X, Z, and Y fault chances instead. A final noiseless syndrome follows all faulty rounds.
+
+Both decoders return exact rational endpoints. With `most=3`, for example, a history is kept if
+at most three locations fault. A Y counts as one fault. The interval width is the exact probability
+of every omitted history. Omitting the cutoff sums every history within the work limits, giving
+equal endpoints. The program caps each case at 256 fault locations and 200,000 retained histories.
+
+The best decoder uses all readings and chooses the more probable parity for each stored basis.
+The final-only decoder uses the lightest net error seen for the final syndrome among the kept
+histories. Ties use the smallest packed Pauli mask, with X bits below Z bits. In the two-round
+repetition trial with X, Z, Y, and wrong readings each at 1/20, the best bit-loss interval lies
+below 0.078 and the final-only interval lies above 0.084.
+
+For both rotated patches, the one-round trial sets the independent bit, phase, and reading
+chances to 1/10,000 and keeps histories through three faults. The best-decoder bit and phase
+intervals are equal in each patch. Rounded outward, they are 1.79929–1.79931 × 10⁻⁷ at distance 3
+and 2.90021–3.98126 × 10⁻¹⁰ at distance 5. The simulator checks the retained success probability
+for each decoder and basis by applying the faults to stabilizer tables. A second distance-5 trial
+uses two rounds and a cutoff of two faults.
+
+For this example the model's distance-3 to distance-5 loss ratio is between 451 and 621,
+against about 1.04 on Sycamore and 2.18 ± 0.09 with offline neural decoding on Willow.
+The reported ratios are fits to per-cycle logical loss on actual circuits. The chips have
+correlated gate errors, data idling, leakage, and errors in measurement and reset. Willow's
+neural decoder uses device data. The model's fault chances were chosen independently of both
+experiments and its one-round result includes a perfect final syndrome.
+[Sycamore, Fig. 3](https://www.nature.com/articles/s41586-022-05434-1)
+[Willow, Fig. 4d](https://www.nature.com/articles/s41586-024-08449-y)
 
 ## How to check
 
