@@ -23,6 +23,7 @@ from totum.certificates import (
 )
 from totum.chemistry import Mixture, Reaction, Species, Structure, electron
 from totum.errors import ChemError, TheoremError
+from totum.fitting import fit
 from totum.flows import encloses, enclosure
 from totum.functions import atan, cos, cosh, erf, exp, gamma, log, pi, sin, sinh, sqrt, tan, tanh
 from totum.genotypes import Genotype, Genotypes, read_genotypes
@@ -92,6 +93,7 @@ from totum.markov import (
 from totum.mechanisms import Mechanism, arrow, mechanism, site
 from totum.methods import answers, asks, ending, goes_by, goes_on, says, tells
 from totum.molecules import *
+from totum.networks import ReactionNetwork, network
 from totum.orbits import arrival, reaches
 from totum.prover import (
     Motion,
@@ -144,8 +146,23 @@ from totum.stability import (
 )
 from totum.states import FiniteStates, check_state_certificate, finite_states
 from totum.sums import product_prefix, sum_prefix
+from totum.tables import Column, Table, read_csv_table
 from totum.turns import Algebraic, turn
-from totum.units import Quantity, agrees, digits, measured, quantity
+from totum.units import (
+    LogReading,
+    MeasurementContext,
+    Quantity,
+    Source,
+    TemperaturePoint,
+    agrees,
+    celsius,
+    decibels,
+    digits,
+    measured,
+    ph,
+    quantity,
+    source,
+)
 from totum.vectors import (
     Matrix,
     Vector,
@@ -169,6 +186,7 @@ __all__ = [
     "Algebraic",
     "Amplitude",
     "ChemError",
+    "Column",
     "ContinuousMarkovChain",
     "CrystallographicRotation",
     "FarkasCertificate",
@@ -177,10 +195,12 @@ __all__ = [
     "Genotypes",
     "Law",
     "LinearMotion",
+    "LogReading",
     "Main",
     "MarkovChain",
     "Matrix",
     "MatrixExponential",
+    "MeasurementContext",
     "Mechanism",
     "Mixture",
     "Motion",
@@ -189,15 +209,19 @@ __all__ = [
     "Quantity",
     "Question",
     "Reaction",
+    "ReactionNetwork",
     "Record",
     "Reduction",
     "RootBox",
     "RouthHurwitzEvidence",
     "Rule",
     "Sequence",
+    "Source",
     "Species",
     "StableEquilibrium",
     "Structure",
+    "Table",
+    "TemperaturePoint",
     "Theorem",
     "TheoremError",
     "Thing",
@@ -222,6 +246,7 @@ __all__ = [
     "balanced",
     "bond",
     "by_parts",
+    "celsius",
     "change",
     "char_poly",
     "charge",
@@ -248,6 +273,7 @@ __all__ = [
     "counted_geometric_sum",
     "cross",
     "crystallographic_restriction",
+    "decibels",
     "describe",
     "det",
     "digits",
@@ -270,6 +296,7 @@ __all__ = [
     "finite_state_projection_bound",
     "finite_state_projection_certificate",
     "finite_states",
+    "fit",
     "for_each_n",
     "formula",
     "gamma",
@@ -306,10 +333,12 @@ __all__ = [
     "mechanism",
     "molecule",
     "motion",
+    "network",
     "no_closed_orbit",
     "norm_squared",
     "null_space",
     "optimum",
+    "ph",
     "phase",
     "pi",
     "pi_angle",
@@ -323,6 +352,7 @@ __all__ = [
     "rank_certificate",
     "reaches",
     "reaction",
+    "read_csv_table",
     "read_fasta",
     "read_genotypes",
     "read_inchi",
@@ -350,6 +380,7 @@ __all__ = [
     "sinh",
     "site",
     "sorry",
+    "source",
     "sqrt",
     "stable_at",
     "stated",

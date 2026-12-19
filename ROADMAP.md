@@ -9,7 +9,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - stoichiometric simulation
 - theorems and assertions checked by exact computation
 - classified laws with named premises and [checked derivations](docs/specs/language/laws.md#core-derived-and-empirical-laws)
-- quantities with checked units, and programs that build on other programs
+- quantities with checked dimensions and named kinds, and programs that build on other programs
 - measured numbers, roots, exponentials, and waves, with guaranteed error bounds, to 48 digits or up
   to 3000
 - proofs with steps still missing, and a list of what is left to show
@@ -112,8 +112,11 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - the rest of astronomy and the cosmos: the flash of helium itself and the later shells of giants, why
   0.35 suns is where stars stop boiling all through, what dust between the stars is made of (its dimming is in `dust`), inflation and the heights of
   the peaks in the oldest light, and the crust of a neutron star
-- the library's rates, equilibria, and decay proved for every case: the language has exponentials and
-  logarithms of an unknown now, and these programs do not use them yet
+- the library's rates, equilibria, and decay proved for every case. Diffusion's Gaussian equation
+  and the exact first-order decay identity now have universal proofs. The measured decay function
+  still computes `log(2)` with a bounded value. First- and second-order mass-action solutions also
+  have universal proofs; general fitted orders, Michaelis–Menten, DNA melting, Jukes–Cantor,
+  Hodgkin–Huxley, and Nernst/GHK still need universal proofs or rules the prover does not yet have
 - the rest of matter and heat: a Nusselt number worked out and not quoted, heat carried through pipes,
   bubbling boiling, wet and rolling friction, branched and ring polymers, three-dimensional bands of crystals other than silicon and germanium, and
   magnets with many grains that talk to each other
@@ -140,10 +143,8 @@ lists the decisions each step needs. Its recommendations are proposals, not comm
 ## Out of scope for now
 
 - proving statements for all reactions at once.
-  One exception is worth noting: structural results about reaction networks — conservation
-  invariants and deficiency — hold for every initial state and every rate constant and come
-  from one finite exact computation, no kernel involved. See
-  [`docs/research/reaction-networks/`](docs/research/reaction-networks/README.md).
+  [Formal reaction networks](docs/specs/networks.md) now give exact stoichiometry,
+  conservation, deficiency, and mass-action rates from a finite list of reactions.
 - saying what will happen in any flask, and how much a reaction yields in a laboratory. A kind of reaction
   can be described, and a law can say which of its products wins where that was measured
   ([ADR 15](docs/adr/0015-describe-kinds-of-reactions.md)). Average bond energies get even the direction

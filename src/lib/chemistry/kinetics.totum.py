@@ -82,6 +82,40 @@ def half_life_second_order(constant, start):
     return 1 / (constant * start)
 
 
+@theorem
+def first_order_mass_action_holds_at_every_time():
+    """For every positive start, rate constant, and time, the first-order solution starts at the
+    given concentration and its slope is the mass-action rate.
+
+    This proves the ideal rate equation for a single first-order step; the measured examples below
+    still check particular substances and constants.
+    """
+    start = unknown("start", "mol/L", above=0)
+    constant = unknown("constant", "s^-1", above=0)
+    time = unknown("time", "s", above=0)
+    left = left_first_order(start, constant, time)
+    return show(left_first_order(start, constant, quantity("0 s")) == start) and show(
+        change(left, [(time, 1)]) == -rate(constant, [left], [1])
+    )
+
+
+@theorem
+def second_order_mass_action_holds_at_every_time():
+    """For every positive start, rate constant, and time, the second-order solution starts at the
+    given concentration and its slope is the mass-action rate.
+
+    This proves the ideal rate equation for two identical reactants; the measured examples below
+    still check particular substances and constants.
+    """
+    start = unknown("start", "mol/L", above=0)
+    constant = unknown("constant", "L/mol/s", above=0)
+    time = unknown("time", "s", above=0)
+    left = left_second_order(start, constant, time)
+    return show(left_second_order(start, constant, quantity("0 s")) == start) and show(
+        change(left, [(time, 1)]) == -rate(constant, [left], [2])
+    )
+
+
 def activation_energy(cold, cold_constant, hot, hot_constant):
     """The energy barrier per mole, from rate constants at two temperatures."""
     return _R * log(hot_constant / cold_constant) / (1 / cold - 1 / hot)

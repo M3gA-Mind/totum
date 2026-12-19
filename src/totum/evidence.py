@@ -7,12 +7,18 @@ yet, or use another claim that has one. Otherwise it follows from the numbers
 written in the program, though nothing here can tell whether those are right.
 """
 
+from __future__ import annotations
+
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from types import CodeType, FunctionType
+from typing import TYPE_CHECKING
 
 from totum.errors import ChemError
+
+if TYPE_CHECKING:
+    from totum.units import MeasurementContext, Source
 
 
 @dataclass(frozen=True)
@@ -89,6 +95,12 @@ class Evidence:
     outside_modules: set[str] = field(default_factory=set)
     """Imported modules outside the exact standard-library allowlist."""
 
+    sources: set[Source] = field(default_factory=set)
+    """The bibliographic sources whose measured values the claim uses."""
+
+    contexts: set[MeasurementContext] = field(default_factory=set)
+    """Exact conditions and sample labels recorded with measured values used by the claim."""
+
     def __str__(self) -> str:
         relied = ["measurements"] * self.measured + ["agreement"] * self.agreement
         relied += ["reductions"] * self.reduction
@@ -98,7 +110,11 @@ class Evidence:
         relied += ["sorry"] * bool(self.sorry)
         relied += ["assumptions"] * bool(self.assumed)
         text = f"{self.claim}: rests on {_listed(relied) or 'nothing but its own numbers'}"
-        return "\n    ".join([text, *self.assumed, *(f"path: {path}" for path in self.paths)])
+        sources = [f"source: {one}" for one in sorted(self.sources, key=str)]
+        contexts = [f"context: {one}" for one in sorted(self.contexts, key=str)]
+        return "\n    ".join(
+            [text, *sources, *contexts, *self.assumed, *(f"path: {path}" for path in self.paths)]
+        )
 
 
 def _listed(words: list[str]) -> str:
@@ -161,6 +177,8 @@ def note(
     steps: bool = False,
     trig: bool = False,
     law: bool = False,
+    sources: frozenset[Source] = frozenset(),
+    contexts: frozenset[MeasurementContext] = frozenset(),
 ) -> None:
     """Record what a step relied on, if a claim is being checked."""
     # Only the innermost claim is credited: an outer one does not rest on what an inner one tried.
@@ -172,6 +190,9 @@ def note(
         evidence.steps |= steps
         evidence.trig |= trig
         evidence.law |= law
+        evidence.sources.update(sources)
+        evidence.contexts.update(contexts)
+        evidence.measured |= bool(sources)
 
 
 def mark_fixed_unknown(name: str) -> None:
@@ -301,6 +322,8 @@ def rest_on(other: Evidence, assumed: bool = True) -> None:
         steps=other.steps,
         trig=other.trig,
         law=other.law,
+        sources=frozenset(other.sources),
+        contexts=frozenset(other.contexts),
     )
     if _open:
         _open[-1].evidence.outside_modules.update(other.outside_modules)

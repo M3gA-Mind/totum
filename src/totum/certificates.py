@@ -28,18 +28,26 @@ And that the formulas written down are those of the program, which is up to `wit
 says nothing of units, as the prover has checked those.
 """
 
+import gzip
+import hashlib
+import io
 import json
+import os
 import re
 import sys
+import tempfile
 import unicodedata
 from collections.abc import Container, Iterable, Mapping, Sequence
+from contextlib import ExitStack, suppress
 from dataclasses import dataclass, field
 from fractions import Fraction
 from graphlib import CycleError, TopologicalSorter
 from itertools import permutations, product
-from math import comb, factorial, isqrt
+from math import comb, factorial, gcd, isqrt
 from pathlib import Path
 from typing import Any
+from zlib import ZLIB_RUNTIME_VERSION, ZLIB_VERSION
+from zlib import error as ZlibError
 
 Monomial = tuple[tuple[int, int], ...]
 Polynomial = dict[Monomial, Fraction]
@@ -59,12 +67,201 @@ class Refused(Exception):
     """A proof that does not show what it says, or that cannot be read."""
 
 
+@dataclass
+class _StreamSteps:
+    """A statement's motion steps, stored one JSON object per line outside memory."""
+
+    source: Any
+    start: int
+    count: int
+
+    def __iter__(self) -> Iterable[Json]:
+        self.source.seek(self.start)
+        for _ in range(self.count):
+            line = self.source.readline()
+            if not line:
+                raise Refused("a streamed step is missing")
+            yield json.loads(line)
+
+    def __bool__(self) -> bool:
+        return self.count > 0
+
+    def __len__(self) -> int:
+        return self.count
+
+
+class _JsonStream:
+    """Read JSON recursively, spooling each statement's motion-step array."""
+
+    def __init__(self, source: Any, spool: Any) -> None:
+        self.source = source
+        self.spool = spool
+        self.buffer = ""
+        self.position = 0
+
+    def _fill(self) -> bool:
+        if self.position:
+            self.buffer = self.buffer[self.position :]
+            self.position = 0
+        chunk = self.source.read(65536)
+        self.buffer += chunk
+        return bool(chunk)
+
+    def _peek(self) -> str:
+        while self.position >= len(self.buffer):
+            if not self._fill():
+                return ""
+        return self.buffer[self.position]
+
+    def _take(self) -> str:
+        char = self._peek()
+        if char:
+            self.position += 1
+        return char
+
+    def _space(self) -> None:
+        while self._peek() and self._peek() in " \t\r\n":
+            self.position += 1
+
+    def _value(
+        self, *, statement: bool = False, statement_list: bool = False, steps: bool = False
+    ) -> Json:
+        self._space()
+        char = self._peek()
+        if char == "{":
+            self._take()
+            found: dict[str, Json] = {}
+            self._space()
+            if self._peek() == "}":
+                self._take()
+                return found
+            while True:
+                self._space()
+                key = self._scalar()
+                if type(key) is not str:
+                    raise ValueError("object key is not text")
+                if key in found:
+                    raise ValueError(f"object key repeated: {key!r}")
+                self._space()
+                if self._take() != ":":
+                    raise ValueError("expected ':'")
+                value = self._value(
+                    statement=key == "statements" and not statement,
+                    statement_list=key == "statements" and not statement,
+                    steps=statement and key == "steps",
+                )
+                found[key] = value
+                self._space()
+                separator = self._take()
+                if separator == "}":
+                    return found
+                if separator != ",":
+                    raise ValueError("expected ',' or '}'")
+        if char == "[":
+            self._take()
+            self._space()
+            if steps:
+                start = self.spool.tell()
+                count = 0
+                if self._peek() != "]":
+                    while True:
+                        item = self._value(statement=statement_list)
+                        self.spool.write(json.dumps(item, separators=(",", ":")) + "\n")
+                        count += 1
+                        self._space()
+                        separator = self._take()
+                        if separator == "]":
+                            break
+                        if separator != ",":
+                            raise ValueError("expected ',' or ']'")
+                else:
+                    self._take()
+                return _StreamSteps(self.spool, start, count)
+            found_list: list[Json] = []
+            if self._peek() == "]":
+                self._take()
+                return found_list
+            while True:
+                found_list.append(self._value(statement=statement_list))
+                self._space()
+                separator = self._take()
+                if separator == "]":
+                    return found_list
+                if separator != ",":
+                    raise ValueError("expected ',' or ']'")
+        return self._scalar()
+
+    def _scalar(self) -> Json:
+        self._space()
+        char = self._peek()
+        if char == '"':
+            return self._string()
+        if char and char in "tfn":
+            literals = {"t": "true", "f": "false", "n": "null"}
+            literal = literals[char]
+            for expected in literal:
+                if self._take() != expected:
+                    raise ValueError("invalid JSON literal")
+            self._delimiter()
+            return {"true": True, "false": False, "null": None}[literal]
+        if char != "-" and not char.isdigit():
+            raise ValueError("expected a JSON value")
+        token = []
+        while (char := self._peek()) and char in "-+0123456789.eE":
+            token.append(self._take())
+        text = "".join(token)
+        if _JSON_NUMBER.fullmatch(text) is None:
+            raise ValueError("invalid JSON number")
+        self._delimiter()
+        return json.loads(text)
+
+    def _string(self) -> str:
+        """Read one quoted JSON string without buffering the rest of the document."""
+        raw = [self._take()]
+        while True:
+            char = self._take()
+            if not char:
+                raise ValueError("unterminated JSON string")
+            raw.append(char)
+            if char == '"':
+                value = json.loads("".join(raw))
+                assert type(value) is str
+                return value
+            if ord(char) < 0x20:
+                raise ValueError("a JSON string has an unescaped control character")
+            if char == "\\":
+                escaped = self._take()
+                if escaped not in '"\\/bfnrtu':
+                    raise ValueError("invalid JSON string escape")
+                raw.append(escaped)
+                if escaped == "u":
+                    for _ in range(4):
+                        digit = self._take()
+                        if not digit or digit not in "0123456789abcdefABCDEF":
+                            raise ValueError("invalid JSON unicode escape")
+                        raw.append(digit)
+
+    def _delimiter(self) -> None:
+        """Require a token boundary before accepting a primitive value."""
+        char = self._peek()
+        if char and char not in " \t\r\n,]}":
+            raise ValueError("invalid character after a JSON value")
+
+    def read(self) -> Json:
+        value = self._value()
+        self._space()
+        if self._peek():
+            raise ValueError("extra data after JSON value")
+        return value
+
+
 def _ask(true: bool, why: str) -> None:
     if not true:
         raise Refused(why)
 
 
 _NAME = re.compile(r"(?=[^A-Za-z]*[A-Za-z])[A-Za-z0-9_'^|#]+(?: [A-Za-z0-9_'^|#]+)*")
+_JSON_NUMBER = re.compile(r"-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?")
 
 
 def _plain_name(name: object) -> bool:
@@ -5033,7 +5230,10 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     close = _read_gaps(s, data, changes)
     ready: list[Tube] | None = None
     tubes: list[Tube] = []
-    _ask(bool(data["steps"]), "there are no steps")
+    _ask(
+        isinstance(data["steps"], (list, _StreamSteps)) and bool(data["steps"]),
+        "there are no steps",
+    )
     for step in data["steps"]:
         tubes = _read_tubes(step["tubes"], one, many, n, most)
         starts = [tube.at(0) for tube in tubes]
@@ -5425,7 +5625,7 @@ def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> No
         _ask(all(p <= _MOST_POWER for m in polynomial for _, p in m), "a power is too high")
     _ask(all(kind in (">", ">=") for kind, _ in [*s.goal, *s.always]), "a claim is not a bound")
     steps = data["steps"]
-    _ask(isinstance(steps, list) and bool(steps), "there are no steps")
+    _ask(isinstance(steps, (list, _StreamSteps)) and bool(steps), "there are no steps")
     second = _second_changes(s.rates)
     place: dict[int, Interval] = {atom: (value[atom], value[atom]) for atom in value}
     hull = dict(place)
@@ -6288,6 +6488,7 @@ class Checked:
     laws: list[tuple[str, str]] = field(default_factory=list)
     """For each theorem of the file, in its order, whether it rests on an open statement: so the
     file's theorems that are in `theorems`, and those in `resting`, are known one by one."""
+    reused: bool = False
 
 
 class _Cited(Sequence["Statement"]):
@@ -7021,11 +7222,331 @@ def _check_crystallographic_certificate(data: object) -> None:
     )
 
 
+def _network_rank(rows: Sequence[Sequence[Fraction]]) -> int:
+    """Find a matrix rank with exact row reduction, without using the network solver."""
+    matrix = [list(row) for row in rows]
+    if not matrix:
+        return 0
+    rank = 0
+    for column in range(len(matrix[0])):
+        pivot = next((row for row in range(rank, len(matrix)) if matrix[row][column]), None)
+        if pivot is None:
+            continue
+        matrix[rank], matrix[pivot] = matrix[pivot], matrix[rank]
+        divisor = matrix[rank][column]
+        matrix[rank] = [value / divisor for value in matrix[rank]]
+        for row in range(len(matrix)):
+            if row == rank:
+                continue
+            factor = matrix[row][column]
+            matrix[row] = [
+                value - factor * pivot_value
+                for value, pivot_value in zip(matrix[row], matrix[rank], strict=True)
+            ]
+        rank += 1
+        if rank == len(matrix):
+            break
+    return rank
+
+
+def check_network_certificate(data: Json) -> None:
+    """Rebuild a formal network's matrix, conservation basis, deficiency, and reversibility.
+
+    The payload contains only species names and reactant/product complexes, plus the answers that
+    `networks.py` returned. This checker derives the stoichiometric matrix and graph from those
+    complexes, then verifies each answer with exact arithmetic and graph traversal.
+    """
+    _ask(type(data) is dict, "a network certificate is not written as its fields")
+    fields = (
+        "species",
+        "reactions",
+        "stoichiometry",
+        "conservation",
+        "deficiency",
+        "weakly_reversible",
+    )
+    _only(
+        data,
+        fields,
+        "a network certificate has a field that is not read",
+    )
+    _ask(set(data) == set(fields), "a network certificate is missing a field")
+    species = data["species"]
+    _ask(
+        type(species) is list
+        and bool(species)
+        and all(type(name) is str and name.strip() for name in species)
+        and len(set(species)) == len(species),
+        "network species are not distinct names",
+    )
+    reactions = data["reactions"]
+    _ask(type(reactions) is list and bool(reactions), "a network certificate has no reactions")
+    complexes: set[tuple[int, ...]] = set()
+    checked: list[tuple[tuple[int, ...], tuple[int, ...]]] = []
+    for pair in reactions:
+        _ask(
+            type(pair) is list and len(pair) == 2, "a certified reaction is not a pair of complexes"
+        )
+        sides = []
+        for side in pair:
+            _ask(
+                type(side) is list
+                and len(side) == len(species)
+                and all(type(coefficient) is int and coefficient >= 0 for coefficient in side),
+                "a certified complex has invalid coefficients",
+            )
+            sides.append(tuple(side))
+        left, right = sides
+        _ask(left != right, "a certified reaction does not change its complex")
+        checked.append((left, right))
+        complexes.update((left, right))
+    _ask(
+        all(
+            any(left[index] or right[index] for left, right in checked)
+            for index in range(len(species))
+        ),
+        "a certified species does not occur in any complex",
+    )
+
+    matrix = [[right[row] - left[row] for left, right in checked] for row in range(len(species))]
+    written_matrix = data["stoichiometry"]
+    _ask(
+        type(written_matrix) is list
+        and len(written_matrix) == len(matrix)
+        and all(
+            type(row) is list
+            and len(row) == len(checked)
+            and all(type(value) is int for value in row)
+            for row in written_matrix
+        )
+        and written_matrix == matrix,
+        "the stoichiometric matrix does not follow from the formal complexes",
+    )
+    rank = _network_rank([[Fraction(value) for value in row] for row in matrix])
+
+    links: dict[tuple[int, ...], set[tuple[int, ...]]] = {}
+    edges: dict[tuple[int, ...], set[tuple[int, ...]]] = {}
+    for left, right in checked:
+        links.setdefault(left, set()).add(right)
+        links.setdefault(right, set()).add(left)
+        edges.setdefault(left, set()).add(right)
+
+    def reachable(
+        graph: Mapping[tuple[int, ...], set[tuple[int, ...]]], start: tuple[int, ...]
+    ) -> set[tuple[int, ...]]:
+        found = {start}
+        waiting = [start]
+        while waiting:
+            for neighbor in graph.get(waiting.pop(), set()) - found:
+                found.add(neighbor)
+                waiting.append(neighbor)
+        return found
+
+    components = 0
+    unseen = set(links)
+    while unseen:
+        one = next(iter(unseen))
+        unseen.difference_update(reachable(links, one))
+        components += 1
+    deficiency = len(complexes) - components - rank
+    _ask(
+        type(data["deficiency"]) is int and data["deficiency"] == deficiency,
+        "network deficiency does not follow from its complexes and stoichiometry",
+    )
+    weakly_reversible = all(left in reachable(edges, right) for left, right in checked)
+    _ask(
+        type(data["weakly_reversible"]) is bool and data["weakly_reversible"] == weakly_reversible,
+        "network weak reversibility does not follow from its directed reactions",
+    )
+
+    forms = data["conservation"]
+    _ask(type(forms) is list, "network conservation forms are not a list")
+    vectors: list[list[Fraction]] = []
+    for form in forms:
+        _ask(type(form) is list and len(form) == len(species), "a conservation form has wrong size")
+        vector = []
+        for pair in form:
+            _ask(
+                type(pair) is list
+                and len(pair) == 2
+                and type(pair[0]) is int
+                and type(pair[1]) is int
+                and pair[1] > 0
+                and gcd(abs(pair[0]), pair[1]) == 1,
+                "a conservation coefficient is not a reduced exact fraction",
+            )
+            vector.append(Fraction(pair[0], pair[1]))
+        _ask(
+            all(
+                sum(weight * change for weight, change in zip(vector, column, strict=True)) == 0
+                for column in zip(*matrix, strict=True)
+            ),
+            "a returned conservation form changes in a reaction",
+        )
+        vectors.append(vector)
+    _ask(
+        len(vectors) == len(species) - rank and _network_rank(vectors) == len(vectors),
+        "returned conservation forms do not span the complete left kernel",
+    )
+
+
+def read(path: str | Path) -> Json:
+    """Read a proof file, whether it is plain JSON or gzip-compressed JSON.
+
+    Gzip keeps the proof's JSON representation unchanged. The magic bytes distinguish it from
+    plain JSON proof files. The decoded JSON is loaded in memory in both cases.
+    """
+    with Path(path).open("rb") as source:
+        compressed = source.read(2) == b"\x1f\x8b"
+    if compressed:
+        with gzip.open(path, "rt", encoding="utf-8") as source:
+            return json.load(source)
+    with Path(path).open("rt", encoding="utf-8") as source:
+        return json.load(source)
+
+
+def _check_stream(raw: Any) -> Checked:
+    """Check a proof stream, spooling motion steps so a long path need not fit in memory."""
+    try:
+        with ExitStack() as stack:
+            spool = stack.enter_context(
+                tempfile.SpooledTemporaryFile(max_size=1_048_576, mode="w+t", encoding="utf-8")
+            )
+            compressed = raw.read(2) == b"\x1f\x8b"
+            raw.seek(0)
+            source = stack.enter_context(
+                io.TextIOWrapper(
+                    gzip.GzipFile(fileobj=raw, mode="rb") if compressed else raw,
+                    encoding="utf-8",
+                )
+            )
+            data = _JsonStream(source, spool).read()
+            return check(data)
+    except (EOFError, OSError, RecursionError, ValueError, ZlibError) as error:
+        return Checked(problems=[f"cannot read proof file: {error}"])
+
+
+def _cache_identity() -> str:
+    """Name every implementation detail that can change replay of a certificate."""
+    checker = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    identity = {
+        "format": FORMAT,
+        "checker": checker,
+        "python": [sys.implementation.name, sys.version, sys.platform],
+        "python_limits": [sys.get_int_max_str_digits(), sys.getrecursionlimit()],
+        "zlib": [ZLIB_VERSION, ZLIB_RUNTIME_VERSION],
+    }
+    return hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
+
+
+def _cached_report(path: Path) -> Checked | None:
+    """Read a successful report, refusing every cache shape not written below."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(data, dict) or set(data) != {
+            "format",
+            "theorems",
+            "resting",
+            "rests",
+            "laws",
+        }:
+            return None
+        if data["format"] != 1:
+            return None
+        theorems = data["theorems"]
+        resting = data["resting"]
+        rests = data["rests"]
+        laws = data["laws"]
+        if not isinstance(theorems, list) or not isinstance(resting, list):
+            return None
+        if not isinstance(rests, list) or not all(type(one) is bool for one in rests):
+            return None
+        if not isinstance(laws, list):
+            return None
+        report = Checked(
+            theorems=[(name, [list(lines) for lines in shown]) for name, shown in theorems],
+            resting=[
+                (name, list(shown), [tuple(entry) for entry in openings])
+                for name, shown, openings in resting
+            ],
+            rests=rests,
+            laws=[tuple(law) for law in laws],
+            reused=True,
+        )
+        if any(
+            type(name) is not str or not all(type(line) is str for lines in shown for line in lines)
+            for name, shown in report.theorems
+        ):
+            return None
+        if any(type(name) is not str for name, _ in report.laws):
+            return None
+        return report
+    except OSError, ValueError, TypeError, KeyError, IndexError:
+        return None
+
+
+def _write_cached_report(path: Path, report: Checked) -> None:
+    """Atomically write a passing report; concurrent checkers may race safely."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    payload = {
+        "format": 1,
+        "theorems": report.theorems,
+        "resting": report.resting,
+        "rests": report.rests,
+        "laws": report.laws,
+    }
+    temporary: str | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=path.parent, prefix=".totum-verdict-", delete=False
+        ) as target:
+            temporary = target.name
+            json.dump(payload, target, separators=(",", ":"))
+            target.write("\n")
+        os.replace(temporary, path)
+    except OSError:
+        if temporary is not None:
+            with suppress(OSError):
+                os.unlink(temporary)
+
+
+def check_file(path: str | Path, *, cache_dir: str | Path | None = None) -> Checked:
+    """Check a proof file, optionally reusing its exact, successful certificate verdict.
+
+    The opt-in disk cache keys on every input to standalone replay: the exact compressed or plain
+    bytes, proof format, this checker source, and the Python implementation and version. Only a
+    successful replay is stored. A miss is checked from the same byte snapshot that was hashed.
+    """
+    try:
+        if cache_dir is None:
+            with Path(path).open("rb") as source:
+                return _check_stream(source)
+        with tempfile.SpooledTemporaryFile(max_size=1_048_576, mode="w+b") as snapshot:
+            digest = hashlib.sha256()
+            with Path(path).open("rb") as source:
+                while chunk := source.read(1_048_576):
+                    digest.update(chunk)
+                    snapshot.write(chunk)
+            key = hashlib.sha256(f"{_cache_identity()}:{digest.hexdigest()}".encode()).hexdigest()
+            cache_path = Path(cache_dir) / f"{key}.json"
+            cached = _cached_report(cache_path)
+            if cached is not None:
+                return cached
+            snapshot.seek(0)
+            report = _check_stream(snapshot)
+            if not report.problems:
+                with suppress(OSError):
+                    _write_cached_report(cache_path, report)
+            return report
+    except OSError as error:
+        return Checked(problems=[f"cannot read proof file: {error}"])
+
+
 def main(arguments: Sequence[str] | None = None) -> int:
     """Check files of proofs, say what each theorem shows, and return 1 if anything is wrong."""
     failed = False
     for name in sys.argv[1:] if arguments is None else arguments:
-        checked = check(json.loads(Path(name).read_text(encoding="utf-8")))
+        checked = check_file(name)
         for problem in checked.problems:
             print(f"{name}: error: {problem}", file=sys.stderr)
         if not checked.problems:

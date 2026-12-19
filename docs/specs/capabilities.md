@@ -17,6 +17,9 @@ Programs can describe molecules, reactions, sequences, and quantities with units
 measured values with bounds, define laws and their ranges, compare formulas with simulations, and
 build one program on another.
 
+Programs can read typed CSV tables, carry source citations through quantity calculations, define
+formal mass-action networks, and use Celsius points and pH or decibel readings.
+
 The prover can show exact claims about unknown numbers. Its rules cover polynomial and rational
 inequalities, cases, induction, integrals, exponentials and logarithms, waves, Taylor bounds, and
 motions. It also checks roots in rational polynomial boxes, explicit Boolean graphs, linear program
@@ -26,12 +29,14 @@ certificate checker rechecks written proofs using only the Python standard libra
 
 ## What remains outside the language
 
-Tables, offset and logarithmic units, and reaction networks remain outside this vocabulary.
-The box root checker works with a square polynomial system and a strict interval contraction.
-Stability certificates use a rational quadratic witness at a fixed equilibrium. Symbolic rank,
-arbitrary distributions, partial differential equations, and general geometric constructions
-remain outside the prover. The library still lacks dedicated layers for life science, Earth
-science, and statistics.
+The prover shows existence and uniqueness of a root between two ends for a one-variable function,
+and rules out closed orbits in planar motions. The box root checker also handles square polynomial
+systems under a strict interval contraction. Stability certificates use a rational quadratic
+witness at a fixed equilibrium. These rules do not cover general roots in several variables,
+symbolic rank, arbitrary probability distributions, partial differential equations, or general
+geometric constructions. Tables, offset and logarithmic units, reaction networks, life science,
+Earth science, and statistics have only the specific forms described in their reference pages;
+they do not make those topics general features of the language.
 
 See [the language reference](language.md), [the values](values.md), and [the gaps audit](../research/gaps/README.md)
 for the full vocabulary and detailed limits.
@@ -97,6 +102,7 @@ These names are available to every program:
 
 `check_instability_certificate`, `check_partial_derivative_certificate`, `check_rank_certificate`, `check_routh_hurwitz_certificate`, `check_stability_certificate`,
 `check_state_certificate`.
+`celsius`, `decibels`, `fit`, `network`, `ph`, `read_csv_table`, `source`.
 
 ### Types and errors
 
@@ -108,6 +114,7 @@ These names are available to every program:
 `ContinuousMarkovChain`, `CrystallographicRotation`, `FarkasCertificate`, `FiniteStates`,
 `LinearMotion`, `MarkovChain`, `MatrixExponential`, `MotionState`, `OptimumCertificate`,
 `RootBox`, `RouthHurwitzEvidence`, `StableEquilibrium`, `UnstableEquilibrium`.
+`Column`, `LogReading`, `MeasurementContext`, `ReactionNetwork`, `Source`, `Table`, `TemperaturePoint`.
 
 ### Elements
 

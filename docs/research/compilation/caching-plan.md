@@ -184,6 +184,27 @@ of this exists today; all of it is a proposal.
 Expected together: 4.75 s to about 3.6 s. Risk: near zero. Every one of these is a local
 change with existing tests over it.
 
+### Measured library replay partitions
+
+The opt-in proof-replay test run uses `--write-library-profile` output and balances root programs
+by the measured time of their full `use` closures. Each partition runs in a fresh Python process,
+checks its roots and dependencies, writes a proof file, then checks that file again. Every library
+program is a root in exactly one partition. The normal whole-library test, and the full range and
+truth-value tests, stay in place; the partition run is opt-in and does not reuse a verdict cache.
+
+On 2026-12-19, the 226-program profile in `/tmp/totum-epic-321/library-dependency-profile.json`
+summed to 545 seconds of exclusive check time. Four measured closure partitions passed in 166.57
+seconds with four pytest workers. The whole-library test's recorded duration is 328.4 seconds in
+`tests/durations.json`. These were not run as a controlled before/after on an idle machine, so the
+result demonstrates a passing parallel replay path, not yet a CI default or a firm speedup claim.
+Run it with:
+
+```sh
+uv run pytest tests/test_library.py -n 4 --dist loadgroup \
+  --library-replay-profile /path/to/library-dependency-profile.json \
+  --library-replay-partitions 4 -k test_library_proof_replay_partition
+```
+
 ### Stage 1 — the dyadic representation
 
 Replace the `Fraction` midpoint of an *inexact* quantity with an integer mantissa and a

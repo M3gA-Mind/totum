@@ -22,7 +22,12 @@ def force_exact(charge_a, charge_b, distance):
     return k_exact * charge_a * charge_b / distance**2
 
 
-@law
+def _separated(_force, _charge_a, _charge_b, distance):
+    """Two point charges are at a positive separation."""
+    return distance > 0 * distance
+
+
+@law(when=_separated)
 def coulomb_law(force_, charge_a, charge_b, distance):
     """The force between charges at rest falls with the square of the distance."""
     return agrees(force_, force(charge_a, charge_b, distance))
@@ -157,6 +162,17 @@ def electricity_beats_gravity_by_42_powers_of_ten():
     pull = _mechanics.gravity(mass_, mass_, _nanometre)
     return coulomb_law(push, _e, _e, _nanometre) and abs(push / pull - exact("4.166e42")) < exact(
         "0.002e42"
+    )
+
+
+@theorem
+def coulombs_law_refuses_zero_or_negative_separation():
+    """The point-charge formula only takes a positive separation."""
+    separated = quantity("1 nm")
+    zero = quantity("0 m")
+    return coulomb_law.applies(force(_e, _e, separated), _e, _e, separated) and not (
+        coulomb_law.applies(quantity("0 N"), _e, _e, zero)
+        or coulomb_law.applies(quantity("0 N"), _e, _e, -separated)
     )
 
 

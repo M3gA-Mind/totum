@@ -63,8 +63,8 @@ def isotopes_give_the_mass_of_water():
 @theorem
 def water_holds_twice_as_many_hydrogen_atoms_as_molecules():
     """A mole of water holds 2.016 g of hydrogen, in 6.022e23 molecules."""
-    # 2.016 g is two moles of hydrogen atoms; 6.02214076e23 is Avogadro's
-    # number, exact by the SI.
+    # 2.016 g is two moles of hydrogen atoms; the count uses the exact SI
+    # Avogadro constant from `foundations.constants`.
     return definite_proportions(H, _water, quantity("2.016 g"), quantity("18.015 g")) and (
-        particles(moles(_water, quantity("18.015 g"))) == exact("6.02214076e23")
+        particles(moles(_water, quantity("18.015 g"))) == constants.avogadro * quantity("1 mol")
     )

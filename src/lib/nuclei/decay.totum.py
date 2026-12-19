@@ -160,6 +160,26 @@ def two_half_lives_leave_a_quarter():
 
 
 @theorem
+def exponential_decay_has_its_rate_at_every_time():
+    """For every positive half-life and time, the exact exponential decay law halves and has
+    instantaneous rate `-ln(2) / half_life` times the share that remains.
+
+    The numerical law below uses a bounded value for `log(2)` so measured nuclide comparisons
+    remain computable. This proof uses its exact logarithm; it does not replace those comparisons.
+    """
+    time = unknown("time", "s", above=0)
+    rate = unknown("rate", "s^-1", above=0)
+    half_life = exact_log(2) / rate
+    remaining = exp(-rate * time)
+    return (
+        show(remaining > 0)
+        and show(remaining < 1)
+        and show(exp(-rate * (time + half_life)) == remaining / 2)
+        and show(change(remaining, [(time, 1)]) == -rate * remaining)
+    )
+
+
+@theorem
 def radium_turns_into_radon():
     """Radium-226 throws out an alpha, becomes radon-222, and frees 4.87 MeV."""
     radium = _isotopes.isotope(Ra, 226)

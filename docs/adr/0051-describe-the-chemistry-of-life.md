@@ -70,6 +70,8 @@ can be checked:
 
 ## Consequences
 
+[ADR 79](0079-map-life-earth-and-statistics.md) maps additional population, Earth science, and statistics programs.
+
 - ADR 3 still holds, except that biochemistry and genetics are now inside the map.
 - The rows for the new programs go into [the map of the world](../specs/world.md), in the changes
   that write them.

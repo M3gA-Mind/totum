@@ -72,7 +72,7 @@ def change_in_time(quantity_, lagrangian, places, speeds):
     return sum(_slopes(quantity_, at, i) * rates[i] for i in range(2 * n))
 
 
-@law
+@law(always=("A quantity is conserved along a motion exactly when its time derivative is zero."))
 def conserved(quantity_, lagrangian, places, speeds):
     """This function of places and speeds stays the same while things move."""
     return agrees(change_in_time(quantity_, lagrangian, places, speeds), 0)

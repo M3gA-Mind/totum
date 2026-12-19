@@ -135,6 +135,29 @@ def the_cloud_solves_the_diffusion_equation():
 
 
 @theorem
+def the_cloud_solves_the_diffusion_equation_everywhere():
+    """For every positive spread rate and time, a Gaussian with any fixed positive normalization
+    satisfies Fick's equation at every place.
+
+    The finite comparison above is kept as a numerical check of the implementation. This proof
+    uses the same Gaussian shape. The normalization in `crowd` is fixed with respect to place and
+    is proportional to 1 / sqrt(time); its positive constant factor may be any value here.
+    """
+    rate = unknown("rate", "m^2/s", above=0)
+    place = unknown("place", "m")
+    time = unknown("time", "s", above=0)
+    time_scale = unknown("time scale", "s", above=0)
+    scale = unknown("scale", "m^-1", above=0)
+    x, t = _calculus.variables(place, time, order=2)
+    density = (
+        _calculus.exponential(-(x**2) / (4 * t * rate)) / _calculus.root(t / time_scale) * scale
+    )
+    change_in_time = _calculus.derivative(density, 1).value
+    curvature = _calculus.derivative(density, 0, 0).value
+    return show(change_in_time == rate * curvature)
+
+
+@theorem
 def blind_steps_go_as_far_as_the_root_of_their_number():
     """Every path of up to 400 steps is counted, exactly. The mean square is the number."""
 

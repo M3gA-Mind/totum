@@ -6,10 +6,14 @@ raw physics it replaces, and cases to try. Both are worked out, once, when the p
 After that the formula answers alone, however often it is used.
 """
 
+import sys
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from fractions import Fraction
+from functools import partial
+from inspect import CO_VARARGS
 from time import perf_counter
+from types import CodeType, FunctionType, MethodType
 
 from totum.errors import ChemError
 from totum.evidence import gather, note
@@ -21,6 +25,105 @@ _LOOSEST = Fraction(1, 10)
 """The largest `within` there can be. A formula further off than this replaces nothing."""
 
 Formula = Callable[..., Quantity | Fraction | int]
+
+
+def _formula_codes(formula: Formula) -> dict[CodeType, object | None]:
+    """Code and receiver identity for a formula and its common Python wrappers."""
+    codes: dict[CodeType, object | None] = {}
+    seen: set[tuple[int, ...]] = set()
+    pending: list[object] = [formula]
+    while pending:
+        current = pending.pop()
+        identity = (
+            (id(current.__func__), id(current.__self__))
+            if isinstance(current, MethodType)
+            else (id(current),)
+        )
+        if identity in seen:
+            continue
+        seen.add(identity)
+        if isinstance(current, FunctionType):
+            codes[current.__code__] = None
+            # Function attributes live in its own dictionary, so this does not run a descriptor.
+            wrapped = current.__dict__.get("__wrapped__")
+            if wrapped is not None:
+                pending.append(wrapped)
+        elif isinstance(current, MethodType):
+            codes[current.__func__.__code__] = current.__self__
+            wrapped = current.__func__.__dict__.get("__wrapped__")
+            if wrapped is not None:
+                if isinstance(wrapped, FunctionType):
+                    bound = MethodType(wrapped, current.__self__)
+                else:
+                    bound = wrapped
+                pending.append(bound)
+        elif isinstance(current, partial):
+            # functools.partial exposes .func as a real stored attribute, unlike arbitrary
+            # callables that may define a .func descriptor with side effects. Its target has no
+            # Python frame for the partial itself, so uses of that same target are conservative.
+            pending.append(current.func)
+        elif callable(current) and not isinstance(current, type):
+            call = type(current).__call__
+            if isinstance(call, FunctionType):
+                codes[call.__code__] = current
+    return codes
+
+
+def _watch_formula(formula: Formula) -> Callable[[], bool]:
+    """Monitor only starts of this formula's Python callables and return a live call flag."""
+    receivers = _formula_codes(formula)
+    monitoring = sys.monitoring
+    tool_id = next((number for number in range(6) if monitoring.get_tool(number) is None), None)
+    if tool_id is None:
+        raise ChemError("no monitoring tool is free to check a reduction's raw physics")
+    monitoring.use_tool_id(tool_id, "totum.reduction")
+    called = False
+    enabled: list[CodeType] = []
+
+    def started(code: CodeType, _offset: int) -> None:
+        nonlocal called
+        receiver = receivers[code]
+        if receiver is None:
+            called = True
+            return
+        frame_locals = sys._getframe(1).f_locals
+        if code.co_argcount:
+            argument = frame_locals.get(code.co_varnames[0])
+        elif code.co_flags & CO_VARARGS:
+            arguments = frame_locals.get(code.co_varnames[code.co_kwonlyargcount], ())
+            argument = arguments[0] if arguments else None
+        else:
+            return
+        if argument is receiver:
+            called = True
+
+    event = monitoring.events.PY_START
+    active = True
+    try:
+        monitoring.register_callback(tool_id, event, started)
+        for code in receivers:
+            monitoring.set_local_events(tool_id, code, event)
+            enabled.append(code)
+    except Exception:
+        for code in enabled:
+            monitoring.set_local_events(tool_id, code, monitoring.events.NO_EVENTS)
+        monitoring.register_callback(tool_id, event, None)
+        monitoring.free_tool_id(tool_id)
+        raise
+
+    def stop() -> bool:
+        """Remove this tool's callbacks and local events, then say whether it fired."""
+        nonlocal active
+        if not active:
+            return called
+        active = False
+        for code in enabled:
+            monitoring.set_local_events(tool_id, code, monitoring.events.NO_EVENTS)
+        monitoring.register_callback(tool_id, event, None)
+        monitoring.free_tool_id(tool_id)
+        return called
+
+    return stop
 
 
 @dataclass(frozen=True)
@@ -88,7 +191,19 @@ class Reduction:
 
     def _try(self, case: tuple[object, ...]) -> Trial:
         start = perf_counter()
-        raw = self._number(self.raw(*case), "its raw physics")
+        stop_watching = _watch_formula(self.formula)
+        try:
+            raw_value = self.raw(*case)
+        except Exception as error:
+            if stop_watching():
+                message = f"the raw physics of '{self.name}' calls its own formula"
+                raise ChemError(message) from error
+            raise
+        finally:
+            called_formula = stop_watching()
+        if called_formula:
+            raise ChemError(f"the raw physics of '{self.name}' calls its own formula")
+        raw = self._number(raw_value, "its raw physics")
         middle = perf_counter()
         short = self._number(self.formula(*case), "its formula")
         end = perf_counter()
@@ -117,7 +232,8 @@ def reduction(
 
     `of` is the raw physics. It takes the same case as the formula. Each case in `tried` is worked
     out both ways on the spot, and the two may differ by at most `within`, as a share of the raw
-    answer. If the range of the formula can be computed, give it as `when`, as for a law.
+    answer. The raw physics may not call the formula, directly or through another function. If the
+    range of the formula can be computed, give it as `when`, as for a law.
 
         @reduction(of=add_up_the_pieces, tried=[(3,), (10,)], within=0)
         def sum_up_to(n):

@@ -22,6 +22,8 @@ export type Outcome = {
       | "limits"
     )[]
     outside_modules?: string[]
+    sources?: string[]
+    contexts?: string[]
     /** How many paths it was shown on, if it took cases at an `if`. */
     paths?: number
     /** The theorem's declared unknowns, grouped by role when displayed. */

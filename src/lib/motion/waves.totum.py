@@ -273,7 +273,12 @@ def closed_pipe_harmonic(frequency, lowest, mode):
     return mode % 2 == 1 and agrees(frequency, mode * lowest)
 
 
-@law
+@law(
+    always=(
+        "The envelope of two tones has a beat frequency equal to the absolute difference of "
+        "their frequencies."
+    )
+)
 def beats(beat, first, second):
     """Two close notes together swell and fade at the difference of their frequencies."""
     return beat == abs(first - second)

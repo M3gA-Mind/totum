@@ -38,6 +38,7 @@ from totum.evidence import (
     stating,
     use_theorem,
 )
+from totum.fitting import fit as fit
 from totum.flows import encloses as encloses
 from totum.flows import enclosure as enclosure
 from totum.functions import atan as atan
@@ -65,6 +66,7 @@ from totum.methods import goes_by as goes_by
 from totum.methods import goes_on as goes_on
 from totum.methods import says as says
 from totum.methods import tells as tells
+from totum.networks import network as network
 from totum.prover import (
     Claim,
     Guard,
@@ -93,7 +95,25 @@ from totum.states import check_state_certificate as check_state_certificate
 from totum.states import finite_states as finite_states
 from totum.sums import product_prefix as product_prefix
 from totum.sums import sum_prefix as sum_prefix
+from totum.tables import Column as Column
+from totum.tables import Table as Table
+from totum.tables import read_csv_table as read_csv_table
+from totum.units import (
+    LogReading as LogReading,
+)
 from totum.units import Quantity, agrees, as_quantity
+from totum.units import (
+    TemperaturePoint as TemperaturePoint,
+)
+from totum.units import (
+    celsius as celsius,
+)
+from totum.units import (
+    decibels as decibels,
+)
+from totum.units import (
+    ph as ph,
+)
 from totum.vectors import rank_certificate as rank_certificate
 
 Atoms = Structure | Fragment
@@ -645,6 +665,7 @@ class Law:
     """A rule of nature, stated as a test or a comparison of unknowns.
 
     `when` takes the same case and says whether it is inside the law's range.
+    `always` records why no narrower range is stated; it is not part of the proof.
     """
 
     name: str
@@ -654,6 +675,7 @@ class Law:
     standing: str | None = None
     source: str = ""
     declaration: LawDeclaration | None = None
+    always: str | None = None
 
     def applies(self, *case: object) -> bool:
         """Whether a concrete case is inside the range of this law."""
@@ -729,6 +751,7 @@ def law(
     fitted_on: str | None = None,
     from_: Sequence[object] = (),
     example: Sequence[object] = (),
+    always: str | None = None,
 ) -> Callable[[Callable[..., bool | Claim]], Law]:
     """Declare a law with its range and any provenance or premises."""
 
@@ -743,6 +766,7 @@ def law(
     fitted_on: str | None = None,
     from_: Sequence[object] = (),
     example: Sequence[object] = (),
+    always: str | None = None,
 ) -> Law | Callable[[Callable[..., bool | Claim]], Law]:
     """State a law of nature. Its docstring says what it claims and when it applies.
 
@@ -755,7 +779,13 @@ def law(
 
     If the range of a law can be computed, give it as `@law(when=...)`: a function that takes
     the same case, with a docstring that names the range. Cases outside it are then errors.
+    If a law holds everywhere, `@law(always=...)` gives the reason there is no narrower range.
+    The reason does not prove the law; it makes the scope of the claim explicit.
     """
+    if when is not None and always is not None:
+        raise ChemError("a law cannot have both a range and an everywhere reason")
+    if always is not None and (not isinstance(always, str) or not always.strip()):
+        raise ChemError("the everywhere reason for a law must be nonempty text")
 
     def declared(test: Callable[..., bool | Claim]) -> Law:
         statement = (test.__doc__ or "").strip()
@@ -766,7 +796,7 @@ def law(
             raise ChemError(f"the range of law '{name}' needs a docstring naming it")
         markings = (source is not None, fitted_on is not None, bool(from_))
         if not any(markings) and not over and not example:
-            return Law(name, statement, test, when)
+            return Law(name, statement, test, when, always=always)
         if sum(markings) != 1 or not over:
             raise ChemError(f"law '{name}' needs over= and one of source=, fitted_on=, or from_=")
         standing = "derived" if from_ else "core" if source is not None else "empirical"
@@ -774,7 +804,9 @@ def law(
         if standing != "derived" and (not isinstance(citation, str) or not citation.strip()):
             raise ChemError(f"law '{name}' needs a source or a reference to its fitted data")
         declaration = declare(test, when, over, from_, example)
-        return Law(name, statement, test, when, standing, citation or "", declaration)
+        return Law(
+            name, statement, test, when, standing, citation or "", declaration, always=always
+        )
 
     return declared if test is None else declared(test)
 

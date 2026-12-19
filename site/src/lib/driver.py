@@ -24,6 +24,8 @@ MARKS = [
         "unknowns",
         "fixed_unknowns",
         "outside_modules",
+        "sources",
+        "contexts",
     )
 ]
 
@@ -46,6 +48,10 @@ def _claim(kind, name, about="", evidence=None):
         ]
     if evidence is not None and evidence.outside_modules:
         found["outside_modules"] = sorted(evidence.outside_modules)
+    if evidence is not None and evidence.sources:
+        found["sources"] = sorted({str(source) for source in evidence.sources})
+    if evidence is not None and evidence.contexts:
+        found["contexts"] = sorted({str(context) for context in evidence.contexts})
     return found
 
 

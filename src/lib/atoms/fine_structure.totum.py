@@ -11,6 +11,7 @@ and j, where j is the total angular momentum of the electron with its spin.
 
 _angular = use("angular_momentum")
 _constants = use("constants")
+_CODATA_2022 = use("sources").codata_2022
 _counting = use("counting")
 _alpha, _c = _constants.fine_structure, _constants.speed_of_light
 _planck, _hbar = _constants.planck, _constants.reduced_planck
@@ -31,7 +32,7 @@ _reduced = 1 / (1 + _electron / _proton)
 
 # The charge radius of the proton, under a femtometre. Its size moves s levels a
 # little.
-proton_radius = measured("8.4075(64)e-16 m", "CODATA 2022")
+proton_radius = measured("8.4075(64)e-16 m", _CODATA_2022)
 
 # Bethe's logarithms: an average over every level that a photon can lend the electron to, for
 # (n, l). Known to many more digits (Drake and Swainson, Phys. Rev. A 41, 1243, 1990).

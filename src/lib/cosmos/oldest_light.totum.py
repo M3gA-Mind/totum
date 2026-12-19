@@ -9,6 +9,8 @@ and measures its spots: the sound that travelled before then, and the angle that
 sky. It also compares three measurements of the dipole, and what the sky says about flat space.
 """
 
+from totum.units import middle
+
 _constants = use("constants")
 _c, _h, _k = _constants.speed_of_light, _constants.planck, _constants.boltzmann
 _stat = use("statistical_mechanics")
@@ -20,10 +22,12 @@ _particles = use("particles")
 _qed = use("quantum_electrodynamics")
 
 # Where the measured numbers come from.
-_PLANCK = "Planck 2018 results VI (arXiv:1807.06209), table 2, TT,TE,EE+lowE+lensing"
+_sources = use("sources")
+_PLANCK = _sources.planck_2018_vi
+_PLANCK_TABLE2 = "Planck 2018 results VI (arXiv:1807.06209), table 2, TT,TE,EE+lowE+lensing"
 _FIXSEN = "Fixsen et al., ApJ 473, 576 (1996), arXiv:astro-ph/9605054"
 _PAGE = "Page et al., ApJS 148, 233 (2003), arXiv:astro-ph/0302220"
-_DIPOLE = "Planck 2018 results I (arXiv:1807.06205), table 2"
+_DIPOLE = _sources.planck_2018_i
 
 megaparsec = _expansion.megaparsec
 temperature_today = _expansion.background_temperature
@@ -39,8 +43,10 @@ first_peak_measured = measured("220.1(8)", _PAGE + ", abstract")
 peak_shift = measured("0.265(6)", _PAGE + ", p. 7, from Doran and Lilley")
 
 # How curved space is, and when matter weighed as much as light.
-curvature_measured = measured("0.0007(19)", _PLANCK.replace("table 2, ", "eq. 47b, ") + "+BAO")
-equality_measured = measured("3402(26)", _PLANCK + ", z_eq")
+curvature_measured = measured(
+    "0.0007(19)", _PLANCK_TABLE2.replace("table 2, ", "eq. 47b, ") + "+BAO"
+)
+equality_measured = measured("3402(26)", _PLANCK_TABLE2 + ", z_eq")
 
 # The dipole, the warmth that our own motion adds ahead of us, seen three times.
 dipole_planck = measured("3.36208(99) mK", _DIPOLE)
@@ -55,11 +61,14 @@ firas_dipole_rms = measured("14(1)", _FIXSEN + ", table 3 caption: 14 kJy/sr rms
 # that Planck lists are computed from these same parameters by a Boltzmann code, so comparing with
 # them checks our integral against that code, and is not a second measurement.
 _hubble = quantity("67.36 km/s") / megaparsec  # table 2, H0 = 67.36
-_matter, _baryons, _helium = exact("0.3153"), exact("0.02237"), exact("0.2454")
+_matter, _helium = exact("0.3153"), exact("0.2454")
+_baryons = _expansion.baryon_density_parameter.value
 
 # The weight of baryons is given for 100 km/s per Mpc. Then the glow today.
 _h100 = quantity("100 km/s") / megaparsec
-_background = quantity("2.7255 K")
+# The formulas below use the measured glow's middle value; the measurement and its bound remain in
+# `expansion.background_temperature` and `temperature_today`.
+_background = middle(_expansion.background_temperature)
 
 # Neutrinos next to light: 7/8 as fermions, (4/11)^(4/3) as they are cooler, and
 # 3.046 families in effect.
@@ -135,7 +144,12 @@ def _warm(temperature):
 @reduction(
     of=photon_density_raw,
     when=_warm,
-    tried=[quantity("2.7255 K"), quantity("3000 K"), quantity("0.1 K"), quantity("1e9 K")],
+    tried=[
+        _background,
+        quantity("3000 K"),
+        quantity("0.1 K"),
+        quantity("1e9 K"),
+    ],
     within=exact("1e-6"),
 )
 def photon_density(temperature):
