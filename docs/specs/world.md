@@ -488,9 +488,8 @@ states behind the fractional quantum Hall effect, are out of reach for the same 
 about qubits is checked for the number of them that it names, and its docstring says why a finite
 check covers every state, where it does. Turbulent and chaotic motions lose predictability over time. Each experiment uses the level of theory that suits it.
 
-A cell cannot be computed from its parts either. Whole-cell models exist, but each is a list of the
-processes somebody wrote down, with constants borrowed from other organisms, and none has a range
-that can be computed. They help to find where biology is misunderstood, not to predict.
+Whole-cell models list selected processes with constants borrowed from other organisms. None has a
+computed range. They help locate gaps in biological understanding.
 
 ## Outside this map
 
