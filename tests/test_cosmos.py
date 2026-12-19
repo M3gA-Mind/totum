@@ -26,7 +26,7 @@ from totum import (
 from totum import given as assuming
 from totum.checker import check
 from totum.evidence import gather
-from totum.library import LIBRARY
+from totum.library import LIBRARY, check_once
 from totum.units import middle
 from totum.witness import Book
 
@@ -541,6 +541,34 @@ def test_a_light_boost_requires_the_lorentz_factor_of_its_speed() -> None:
         light.transverse_doppler,
     ):
         assert not law.applies(*case)
+
+
+def test_shapiro_delay_has_a_named_metric_proof() -> None:
+    law = use("curved_spacetime").shapiro_time_density
+    assert law.standing == "derived"
+    book = Book()
+    book.add_law(law)
+    assert not certificates.check(book.data()).problems
+
+
+def test_shapiro_delay_at_fixed_endpoints() -> None:
+    gravity = use("curved_spacetime")
+    c = use("constants").speed_of_light
+    metre = quantity("1 m")
+    assert agrees(
+        gravity.shapiro_delay(0 * metre * c**2, metre, 2 * metre, 3 * metre), quantity("0 s")
+    )
+    delay = gravity.shapiro_delay(metre * c**2 / 4, metre, 2 * metre, 3 * metre)
+    assert agrees(delay, gravity.shapiro_delay(metre * c**2 / 4, metre, 3 * metre, 2 * metre))
+    assert quantity("13.66 ns") < delay < quantity("13.67 ns")
+
+
+def test_shapiro_delay_refuses_a_turn_on_the_photon_sphere() -> None:
+    gravity = use("curved_spacetime")
+    c = use("constants").speed_of_light
+    metre = quantity("1 m")
+    with pytest.raises(ChemError, match="photon sphere"):
+        gravity.shapiro_delay(metre * c**2 / 3, metre, 2 * metre, 3 * metre)
 
 
 EVENT = """
@@ -1210,3 +1238,177 @@ def test_geodesic_rates_raise_momenta_with_off_diagonal_entries() -> None:
     motion = geodesics.rates(lambda *_: table, coordinates, momenta)
     for (_, rate), expected in zip(motion, (p_z, p_x, p_y, p_t + p_z, 0, 0, 0, 0), strict=True):
         assert show(rate == expected)
+
+
+def test_birkhoff_checks_static_vacuum_across_a_radial_interval() -> None:
+    result = _checked(
+        """
+def radial(r):
+    return 1 - 2 / r
+
+def clock(r):
+    return 4 * radial(r)
+
+def radial_with_matter(r):
+    return 1 + (r - 4) ** 4
+
+@theorem
+def the_vacuum_converse_uses_the_whole_radial_profile():
+    t, r, u, angle = event()
+    with given(r >= 4, r <= 8, u > -1, u < 1, example=[r == 4, u == 0]):
+        assert not einstein.birkhoff_static_vacuum.applies(
+            radial_with_matter, radial_with_matter, t, r, u, angle, 4
+        )
+        assert not einstein.birkhoff_static_vacuum.applies(clock, radial, t, r, u, angle, 2)
+        return show(einstein.birkhoff_static_vacuum(clock, radial, t, r, u, angle, 4))
+"""
+    )
+    assert not result.problems
+    _proved_again(result)
+
+
+@pytest.mark.xdist_group("scalar_fields")
+def test_separated_wave_solves_the_wave_equation_for_every_event(
+    scalar_field_proofs: dict[str, Any],
+) -> None:
+    proved(
+        scalar_field_proofs,
+        "the_tortoise_derivative_is_the_radial_derivative_times_the_lapse",
+        "separation_gives_the_regge_wheeler_equation_at_every_event",
+    )
+    result = check(
+        """
+fields, einstein = use("black_hole_fields"), use("einstein_equations")
+
+@theorem
+def a_nonconstant_harmonic_has_a_static_solution():
+    t, r, u, angle = unknown("t"), unknown("r"), unknown("u"), unknown("angle")
+    mass = unknown("M", above=0)
+    with given(r > 2 * mass, u > -1, u < 1, example=[mass == 1, r == 4, u == 0]):
+        # The l=1 harmonic u=cos(theta) multiplies the static field r-M.
+        radial = r * (r - mass)
+        event = (t, r, u, angle)
+        operator = fields.wave_operator(einstein.kerr(mass, 0), event, radial * u / r)
+        return show(operator == 0) and show(
+            fields.radial_wave_residual(mass, r, 1, t, radial) == 0
+        )
+
+@theorem
+def a_nonzero_residual_has_the_same_factor_at_every_event():
+    t, r, u, angle = unknown("t"), unknown("r"), unknown("u"), unknown("angle")
+    mass = unknown("M", above=0)
+    with given(r > 2 * mass, u > 0, u < 1, example=[mass == 1, r == 4, u == 1/2]):
+        radial = 1 + t**2
+        operator = fields.wave_operator(einstein.kerr(mass, 0), (t, r, u, angle), radial * u / r)
+        residual = fields.radial_wave_residual(mass, r, 1, t, radial)
+        return show((r - 2 * mass) * operator == u * residual) and show(operator < 0)
+""",
+        "separated_scalar_wave.totum.py",
+    )
+    assert not result.problems
+    _proved_again(result)
+
+
+SCALAR_FIELDS = LIBRARY / "cosmos/black_hole_fields.totum.py"
+
+
+@pytest.fixture(scope="module")
+def scalar_field_proofs() -> dict[str, Any]:
+    result = check_once(SCALAR_FIELDS)
+    assert result.ok, result.problems
+    book = Book()
+    numeric = {
+        "schutz_will_scalar_benchmark_for_gw150914",
+        "the_schutz_will_equations_require_positive_peak_terms",
+    }
+    for theorem in result.theorems:
+        if theorem.name not in numeric:
+            assert book.add(theorem), theorem.name
+    data = book.data()
+    assert not certificates.check(data).problems
+    return data
+
+
+@pytest.mark.xdist_group("scalar_fields")
+def test_regge_wheeler_potential_is_positive_outside_the_horizon(
+    scalar_field_proofs: dict[str, Any],
+) -> None:
+    fields = use("black_hole_fields")
+    proved(scalar_field_proofs, "regge_wheeler_potential_is_positive_outside_the_horizon")
+    assert fields.regge_wheeler_potential(1, 4, 0) == exact("1/64")
+    assert fields.regge_wheeler_potential(1, 4, 1) == exact("5/64")
+    with pytest.raises(ChemError, match="strictly greater than twice the mass"):
+        fields.regge_wheeler_potential(1, 2, 0)
+    with pytest.raises(ChemError, match="degree must be nonnegative"):
+        fields.regge_wheeler_potential(1, 4, -1)
+    with pytest.raises(ChemError, match="mass must be positive"):
+        fields.regge_wheeler_potential(0, 4, 0)
+
+
+@pytest.mark.xdist_group("scalar_fields")
+def test_the_peak_of_the_potential_approaches_the_light_ring(
+    scalar_field_proofs: dict[str, Any],
+) -> None:
+    proved(
+        scalar_field_proofs,
+        "the_scalar_potential_has_one_stationary_radius",
+        "the_scalar_potential_rises_then_falls",
+        "the_peak_of_the_potential_approaches_the_light_ring",
+        "the_peak_curvature_comes_from_the_tortoise_derivative",
+    )
+
+
+@pytest.mark.xdist_group("scalar_fields")
+def test_mode_energy_has_a_local_balance(scalar_field_proofs: dict[str, Any]) -> None:
+    proved(
+        scalar_field_proofs,
+        "mode_energy_changes_by_boundary_flux",
+        "a_nonzero_mode_has_positive_energy_density",
+    )
+    fields = use("black_hole_fields")
+    assert fields.mode_energy_density(1, 4, 1, 8, 3, 4) == 15
+    assert fields.mode_energy_flux(3, 4) == -12
+
+
+@pytest.mark.xdist_group("scalar_fields")
+def test_schutz_will_scalar_benchmark_for_gw150914_reports_the_residuals() -> None:
+    result = check_once(SCALAR_FIELDS)
+    assert result.ok, result.problems
+    assert "schutz_will_scalar_benchmark_for_gw150914" in {one.name for one in result.theorems}
+
+
+@pytest.mark.xdist_group("scalar_fields")
+def test_schutz_will_ringing_uses_peak_curvature_for_both_lowest_modes() -> None:
+    fields = use("black_hole_fields")
+    # Evaluate the first-order WKB equation at the positive root of the peak quadratic.
+    # The expected intervals round out the components in units G = c = M = 1.
+    for degree, overtone, real_bounds, decay_bounds in (
+        (2, 0, ("0.50631", "0.50632"), ("0.09612", "0.09613")),
+        (2, 1, ("0.56109", "0.56110"), ("0.26021", "0.26022")),
+        (30, 0, ("5.87183", "5.87184"), ("0.09622", "0.09623")),
+    ):
+        for mass in (1, 2):
+            real, decay = fields.schutz_will_frequency(mass, degree, overtone)
+            assert exact(real_bounds[0]) < mass * real < exact(real_bounds[1])
+            assert exact(decay_bounds[0]) < mass * decay < exact(decay_bounds[1])
+
+
+@pytest.mark.xdist_group("scalar_fields")
+def test_schutz_will_ringing_refuses_inputs_outside_its_range() -> None:
+    fields = use("black_hole_fields")
+    for mass, degree, overtone, message in (
+        (0, 2, 0, "mass must be positive"),
+        (1, 1, 0, "degree must be a whole number at least two"),
+        (1, exact("5/2"), 0, "degree must be a whole number at least two"),
+        (1, 2, 2, "overtone must be zero or one"),
+    ):
+        with pytest.raises(ChemError, match=message):
+            fields.schutz_will_frequency(mass, degree, overtone)
+
+
+@pytest.mark.xdist_group("scalar_fields")
+def test_schutz_will_frequency_quartic_is_derived_from_the_peak_equations() -> None:
+    law = use("black_hole_fields").schutz_will_frequency_quartic
+    assert law.standing == "derived"
+    assert law.declaration is not None and law.declaration.proof is not None
+    assert len(law.declaration.applications) == 2

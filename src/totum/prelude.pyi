@@ -184,10 +184,12 @@ from totum import arrival as arrival
 from totum import arrow as arrow
 from totum import asks as asks
 from totum import aspirin as aspirin
+from totum import at_most as at_most
 from totum import atan as atan
 from totum import balance as balance
 from totum import balanced as balanced
 from totum import benzene as benzene
+from totum import blocked as blocked
 from totum import bond as bond
 from totum import bromine as bromine
 from totum import butane as butane
@@ -225,6 +227,7 @@ from totum import cosh as cosh
 from totum import cosine as cosine
 from totum import count as count
 from totum import counted_geometric_sum as counted_geometric_sum
+from totum import coupled as coupled
 from totum import cross as cross
 from totum import crystallographic_restriction as crystallographic_restriction
 from totum import decibels as decibels
@@ -259,7 +262,9 @@ from totum import fluorine as fluorine
 from totum import for_each_n as for_each_n
 from totum import formaldehyde as formaldehyde
 from totum import formula as formula
+from totum import fresnel as fresnel
 from totum import gamma as gamma
+from totum import gamma_median as gamma_median
 from totum import geometric_sum as geometric_sum
 from totum import given as given
 from totum import glucose as glucose
@@ -294,6 +299,7 @@ from totum import left_kernel as left_kernel
 from totum import lift_angle as lift_angle
 from totum import linear_motion as linear_motion
 from totum import log as log
+from totum import lower_gamma as lower_gamma
 from totum import main as main
 from totum import markov_chain as markov_chain
 from totum import mass as mass
@@ -343,6 +349,7 @@ from totum import read_fasta as read_fasta
 from totum import read_gene_set as read_gene_set
 from totum import read_genotypes as read_genotypes
 from totum import read_inchi as read_inchi
+from totum import read_nist_levels as read_nist_levels
 from totum import read_smiles as read_smiles
 from totum import reasons as reasons
 from totum import record as record
@@ -388,6 +395,7 @@ from totum import thing as thing
 from totum import transpose as transpose
 from totum import triple as triple
 from totum import turn as turn
+from totum import two_state_relaxation as two_state_relaxation
 from totum import unknown as unknown
 from totum import unstable_at as unstable_at
 from totum import urea as urea

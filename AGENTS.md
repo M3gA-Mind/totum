@@ -36,7 +36,7 @@ src/totum/
 ├── exactness.py    # keeps whole-number division exact, and floats out of comparisons
 ├── units.py        # quantities with units, and bounds on their error
 ├── fitting.py      # records the data an already fitted formula used
-├── tables.py       # reads tabular measurements, their units, and their sources
+├── tables.py       # reads tabular measurements and NIST ASD levels with units and sources
 ├── prelude.pyi     # editor types for the names supplied to every program
 ├── evidence.py     # what each claim rests on: measurements, agreement, steps in time, ...
 ├── balls.py        # whole-number arithmetic on those bounds
@@ -222,6 +222,9 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
 
 - Name tests after behavior: `test_rejects_floats_before_running_anything`.
 - Cover failure paths, including the message. Every bug fix starts with a failing test.
+- Load library programs with `use` inside a test or fixture. Pytest collects every module in
+  each worker before choosing a shard, so module-level loads repeat those program checks in workers
+  that may never run the test.
 - Tests are deterministic and offline. CI requires 90% line coverage overall.
 
 ## Git And Pull Requests

@@ -49,7 +49,10 @@ from totum.flows import enclosure as enclosure
 from totum.functions import atan as atan
 from totum.functions import cosh as cosh
 from totum.functions import erf as erf
+from totum.functions import fresnel as fresnel
 from totum.functions import gamma as gamma
+from totum.functions import gamma_median as gamma_median
+from totum.functions import lower_gamma as lower_gamma
 from totum.functions import sinh as sinh
 from totum.functions import tan as tan
 from totum.functions import tanh as tanh
@@ -64,6 +67,7 @@ from totum.law_derivations import LawDeclaration, declare
 from totum.linear_programs import infeasible as infeasible
 from totum.linear_programs import optimum as optimum
 from totum.markov import finite_state_projection_certificate as finite_state_projection_certificate
+from totum.markov import two_state_relaxation as two_state_relaxation
 from totum.methods import answers as answers
 from totum.methods import asks as asks
 from totum.methods import ending as ending
@@ -72,9 +76,12 @@ from totum.methods import goes_on as goes_on
 from totum.methods import says as says
 from totum.methods import tells as tells
 from totum.networks import Exchange
+from totum.networks import at_most as at_most
+from totum.networks import blocked as blocked
 from totum.networks import cannot_make as cannot_make
 from totum.networks import check_balance as check_balance
 from totum.networks import consistent as consistent
+from totum.networks import coupled as coupled
 from totum.networks import exchange as exchange
 from totum.networks import medium as medium
 from totum.networks import network as network
@@ -118,6 +125,7 @@ from totum.sums import sum_prefix as sum_prefix
 from totum.tables import Column as Column
 from totum.tables import Table as Table
 from totum.tables import read_csv_table as read_csv_table
+from totum.tables import read_nist_levels as read_nist_levels
 from totum.units import (
     LogReading as LogReading,
 )

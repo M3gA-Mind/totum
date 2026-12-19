@@ -35,7 +35,7 @@ programs each proposal will need. Library tests do not require planned programs 
 | --- | --- | --- | --- | --- | --- |
 | `nuclear_forces` | two and three nucleons and their quarks | tensor force, short-range repulsion, and three-nucleon terms | nonrelativistic nucleons below pion-production energies | `nuclear_force` | planned |
 | `nuclear_rotation_and_vibration` | deformed nuclei and their measured energy levels | rotational bands with levels proportional to J(J+1), and surface vibrations | low-lying collective levels in even-even nuclei | `angular_momentum`, `nuclear_matter` | planned |
-| `radiation_in_matter` | charged particles passing through matter | Bethe stopping power, range, and deposited energy | stated projectile energies and material, with proton stopping powers and ranges checked in water | `scattering`, `particles` | planned |
+| `radiation_in_matter` | charged particles passing through matter | range and deposited energy | stated projectile energies and material, with proton ranges checked in water | `stopping`, `particles` | planned |
 
 ### `chemistry`
 
@@ -52,7 +52,6 @@ programs each proposal will need. Library tests do not require planned programs 
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `enzymes` | named enzymes, their reactions, and measured constants | rate equations and their stated limits | the measured organism, temperature, and pH and the range of the equation | `kinetics`, `bioenergetics` | planned |
 | `life_physiology` | measurable flows and chemical processes in organisms | physiological balances and response laws | named species and measured conditions | `kinetics` | planned |
 | `life_neurons` | neurons and measured electrical signals | membrane potentials and firing dynamics | stated cell model and measured parameters | `life_physiology` | planned |
 
@@ -117,7 +116,6 @@ organism model with feasibility and yield bounds is tracked in
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `cells_growth` | growth and substrate use under specified conditions | consequences of stated growth equations, with fitted parameters identified | the named model and its stated range and conditions | `populations` | planned |
 | `cells_populations` | hypothetical populations sharing a medium | bounds and long-term behaviour under stated population equations | stated division, loss, and medium assumptions | `populations`, `cells_growth` | planned |
 
 ## Older issue lists
@@ -129,7 +127,7 @@ organism model with feasibility and yield bounds is tracked in
   temperature and polarization power spectra, and planet formation remain open.
   [Issue 90](https://github.com/tinyhumansai/totum/issues/90)
 - **Named laws.** Beer–Lambert, Gay-Lussac, Gibbs–Helmholtz, Joule, Le Chatelier, Maxwell relations,
-  and Pascal are covered. The named-law audit lists four partial laws and the missing measurements.
+  and Pascal are covered. The named-law audit lists three partial laws and the missing measurements.
   [Named laws audit](../../research/coverage/named-laws.md) and
   [issue 91](https://github.com/tinyhumansai/totum/issues/91)
 - **Reaction heats and mixtures.** Methane's formation heat now uses ATcT, and the mixtures example
@@ -139,6 +137,7 @@ organism model with feasibility and yield bounds is tracked in
   [Issue 92](https://github.com/tinyhumansai/totum/issues/92)
 - **Quantum laws.** Finite wells, delta wells, Schmidt form, and Mott scattering are in the library.
   The isolated elastic scattering line shape is covered. Predicting long-lived resonance poles
-  from potentials, interacting condensates, and OpenQASM export remain open. The faulty-measurement
-  and gate model covers repetition codes against bit flips.
+  from potentials and OpenQASM export remain open. Weakly repulsive condensates have a quadratic
+  spectrum and sound speed. The faulty-measurement and gate model covers repetition codes against
+  bit flips.
   [Issue 93](https://github.com/tinyhumansai/totum/issues/93)
