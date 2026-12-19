@@ -536,6 +536,26 @@ def test_tafel_ranges_admit_only_the_dominant_current_branch() -> None:
         model.cathodic_tafel(-98 * scale, scale, 1, 99, 1)
 
 
+def test_marcus_derivations_replay_from_the_quadratic_surfaces() -> None:
+    program = check_once(LIBRARY / "chemistry" / "electrode_kinetics.totum.py")
+    assert program.ok, program.problems
+    by_name = {found.name: found for found in program.laws}
+    names = {
+        "marcus_inverted",
+        "bell_evans_polanyi",
+        "bronsted",
+        "hammond_endergonic",
+        "hammond_exergonic",
+    }
+    book = Book()
+    for name in sorted(names):
+        book.add_law(by_name[name])
+    replayed = certificates.check(book.data())
+    assert not replayed.problems
+    assert ("marcus_surface", "core") in replayed.laws
+    assert {(name, "derived") for name in names} <= set(replayed.laws)
+
+
 @pytest.mark.parametrize("argument", ['unknown("x")', '-unknown("x", above=0)'])
 def test_a_symbolic_law_refuses_an_unproved_range(argument: str) -> None:
     result = check(
