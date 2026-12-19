@@ -249,3 +249,50 @@ def nothing_goes_from_zero_to_zero():
         dipole_allowed(*case)
         for case in (((zero, zero, 1), (zero, zero, -1)), ((one, zero, 1), (one, zero, 1)))
     )
+
+
+def _tensor_projections(j, m, rank, q, final_j, final_m, *elements):
+    """Both states and the tensor component have allowed angular projections."""
+    _counting.no_truth_values(j=j, m=m, rank=rank, q=q, final_j=final_j, final_m=final_m)
+    return m in directions(j) and q in directions(rank) and final_m in directions(final_j)
+
+
+def tensor_element(j, m, rank, q, final_j, final_m, reduced):
+    """Give a spherical tensor matrix element from a reduced element and a CG coefficient.
+
+    The convention absorbs the factor 1/√(2 final_j + 1) into the supplied reduced
+    element. It may be real or complex. The coefficient makes forbidden transitions
+    vanish, including when final_m differs from m + q.
+    """
+    if not _tensor_projections(j, m, rank, q, final_j, final_m):
+        raise ChemError("give allowed state and tensor projections")
+    return reduced * coupling(j, m, rank, q, final_j, final_m)
+
+
+@law(when=_tensor_projections)
+def wigner_eckart(j, m, rank, q, final_j, final_m, reduced, element):
+    """A spherical tensor's matrix elements share one reduced element for each j, rank, final_j.
+
+    Requires an irreducible spherical tensor and states in angular-momentum multiplets.
+    The general derivation by tensor transformation and uniqueness of the intertwiner
+    awaits symbolic representation theory under https://github.com/tinyhumansai/totum/issues/321.
+    https://openscienceteam.github.io/Quantum-Mechanics/wigeck/
+    """
+    difference = (element - tensor_element(j, m, rank, q, final_j, final_m, reduced)) * amplitude(1)
+    return agrees(difference.re, 0 * difference.re) and agrees(difference.im, 0 * difference.im)
+
+
+@theorem
+def the_vector_of_angular_momentum_uses_one_reduced_element():
+    """Compare J in spherical components with its independently built ladder matrices."""
+    j = exact(1)
+    magnetic = directions(j)
+    reduced = sqrt(j * (j + 1))
+    up = raising(j)
+    components = {1: -up / sqrt(2), 0: _m.diagonal(*magnetic), -1: up.dagger / sqrt(2)}
+    return all(
+        wigner_eckart(j, m, 1, q, j, final_m, reduced, matrix.rows[row][col])
+        for q, matrix in components.items()
+        for row, final_m in enumerate(magnetic)
+        for col, m in enumerate(magnetic)
+    ) and not wigner_eckart.applies(j, 2, 1, 0, j, 0, reduced, 0)
