@@ -329,9 +329,7 @@ def rate_constant_at(temperature, known_temperature, known_constant, barrier):
     return known_constant * exp(barrier / _R * (1 / known_temperature - 1 / temperature))
 
 
-def _a_rate_within_120000_times(
-    constant, temperature, known_constant, known_temperature, barrier
-):
+def _a_rate_within_120000_times(constant, temperature, known_constant, known_temperature, barrier):
     """The temperatures and the rate constants are above zero, and the rate at the temperature is
     within 120,000 times of the known one, above or below.
     """
@@ -348,7 +346,7 @@ def arrhenius(constant, temperature, known_constant, known_temperature, barrier)
     Approximate: within a quarter, over a range in which the rate itself may change 120,000
     times, for a mechanism that does not change with temperature. The measured hydrogen iodide
     data below change the rate 112,000 times from the coldest to the hottest, and the limit was
-    stated as 100,000 before, as a round number that these data pass.
+    written as 100,000 before, a round number below what these data span.
     """
     expected = rate_constant_at(temperature, known_temperature, known_constant, barrier)
     return abs(constant - expected) < expected / 4

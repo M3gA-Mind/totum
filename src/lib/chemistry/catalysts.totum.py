@@ -735,9 +735,7 @@ def share_covered(sticking, leaving, pressures):
 
 def _one_gas_that_leaves(covered, sticking, leaving, pressure):
     """The sticking and the pressure are not below zero, and the leaving rate is above zero."""
-    return (
-        not sticking < 0 * sticking and not pressure < 0 * pressure and leaving > 0 * leaving
-    )
+    return not sticking < 0 * sticking and not pressure < 0 * pressure and leaving > 0 * leaving
 
 
 @law(when=_one_gas_that_leaves)

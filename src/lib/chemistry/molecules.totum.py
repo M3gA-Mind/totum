@@ -525,6 +525,5 @@ def making_ammonia_and_hydrogen_chloride_follows_from_bonds():
 def the_octet_rule_is_not_asked_of_boron_or_sulfur():
     """Boron and sulfur break it often, so the law refuses them and does not call them wrong."""
     return octet_rule.applies(_water) and not any(
-        octet_rule.applies(compound(*atoms))
-        for atoms in ((B, F, F, F), (S, F, F, F, F, F, F))
+        octet_rule.applies(compound(*atoms)) for atoms in ((B, F, F, F), (S, F, F, F, F, F, F))
     )
