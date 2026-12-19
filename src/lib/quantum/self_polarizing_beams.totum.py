@@ -3,8 +3,9 @@
 Each time a fast electron bends in a magnet it sheds light, and a very few of those photons flip
 its spin. Flipping against the field is a little likelier than flipping back, so a beam polarizes
 by up to 8 / (5 sqrt 3) = 92.4%, in a time that falls as the fifth power of the energy (Sokolov and
-Ternov, 1964). Positrons settle along the field. The two flip rates are taken from their paper, not
-derived: that needs the Dirac equation in a magnetic field. What follows from them is held here.
+Ternov, 1964). Positrons settle along the field. The two flip rates are premises from the
+radiation calculation. Barber (https://arxiv.org/abs/physics/9901038), equation 25,
+gives them in terms of the Lorentz factor and bending radius.
 """
 
 from totum import *
@@ -24,7 +25,12 @@ _ROUND = Quantity.bounded(exact(1), pi.dimension, exact("1e-45"))
 _root_3 = sqrt(3)
 _GEV, _KM, _HOUR = quantity("1 GeV"), quantity("1 km"), quantity("1 h")
 
-polarization_limit = 8 / (5 * _root_3)
+def _polarization_limit(root):
+    """The fractional excess in the favored spin state."""
+    return 8 / (5 * root)
+
+
+polarization_limit = _polarization_limit(_root_3)
 """The most that flips alone can reach: (toward - away) / (toward + away) of the two rates."""
 
 
@@ -109,7 +115,7 @@ def polarization_after(energy, radius, time):
 
 
 def settles_along_field(charge_):
-    """+1 if a beam of this charge polarizes along the field, -1 if against it.
+    """+1 if an electron or positron beam polarizes along the field, -1 if against it.
 
     The charge is a whole number of elementary charges, as in `particles`: -1 for the electron.
     """
@@ -117,8 +123,8 @@ def settles_along_field(charge_):
         raise ChemError(
             f"the charge must be a whole number of elementary charges, such as -1: {charge_!r}"
         )
-    if charge_ == 0:
-        raise ChemError("a particle with no charge does not radiate in a field: no polarization")
+    if charge_ not in (-1, 1):
+        raise ChemError("the charge must be -1 for an electron or +1 for a positron")
     return 1 if charge_ > 0 else -1
 
 
@@ -131,14 +137,12 @@ def _in_range(energy, radius):
 
 
 def _classical_beam(limit, time, energy, radius):
-    """The electron has a Lorentz factor above 100, and a photon takes under 1% of its energy.
+    """The electron has a Lorentz factor above 100 and its critical photon energy is below 1% of its total energy.
 
     The share of the energy that a photon takes, at the critical energy, is
     3 hbar gamma^2 / (2 m c rho), which Mohanmurthy and Dutta (arXiv:1309.6711) call xi. The 1%
-    is a chosen margin and not a computed limit: no raw physics here tests it. For the radiated
-    power the first quantum correction is 1 - (55 sqrt 3 / 24) xi, about 4% at xi = 1% (same
-    source, equation 4). The size of the correction to the flip rates is not known to this
-    program. LEP at 45 GeV has xi = 1.5e-6.
+    and Lorentz-factor cutoffs are conservative modeling choices. No error bound for the
+    subleading corrections to the spin-flip rates is supplied.
     """
     return _in_range(energy, radius)
 
@@ -147,16 +151,21 @@ def _classical_beam(limit, time, energy, radius):
 def sokolov_ternov(limit, time, energy, radius):
     """A beam in a bend polarizes to 8 / (5 sqrt 3) in 8 m rho^3 / (5 sqrt 3 r_e hbar g^5).
 
-    Holds for a flat ring with no spin rotators and no depolarization, which lower the limit
-    and change the time. Where a photon takes more than 1% of the energy the rates are no longer
-    these, and nothing here says by how much. Inside the range the quantum corrections are not
-    zero, only small, and unknown for the rates: see the range.
+    The time is one exponential time constant in a uniform bend. The model describes a
+    flat ring without spin rotators or depolarization. The computed range imposes a
+    Lorentz factor above 100 and critical photon energy below 1% of total electron energy.
+    The checked algebra starts from the leading spin-flip rates.
     """
     closed = 8 * _electron * radius**3 / (5 * _root_3 * _r_e * _hbar * _stretch(energy) ** 5)
     return agrees(limit, 8 / (5 * _root_3)) and agrees(time, closed)
 
 
-@law
+def _lepton(direction, charge_):
+    """The charge is -1 for an electron or +1 for a positron."""
+    return type(charge_) is int and charge_ in (-1, 1)
+
+
+@law(when=_lepton)
 def against_or_along(direction, charge_):
     """Electrons polarize against the field (-1), positrons along it (+1)."""
     return direction == settles_along_field(charge_)
@@ -166,8 +175,11 @@ def _follow_the_rates(energy, radius, time):
     """Change the polarization by the two flip rates, in 400 steps with a midpoint rule.
 
     In a step it changes by toward * (1 - P) - away * (1 + P), for half of 1 - P and 1 + P of
-    the beam in each state. No formula for the limit or the time is used. The bounds do not cover
-    the steps: the gap to the formula is under 0.0002% at the ends of the range.
+    the beam in each state. No formula for the limit or the time is used. The bounds on arithmetic exclude
+    the integration error. In units of tau, the step is at most 1/80. The midpoint
+    decay factor 1 - h + h^2/2 exceeds exp(-h) by at most h^3/6. Summing the
+    propagated errors gives a relative polarization error at most
+    h^2 / (6 * (1 - h/2)) < 0.00003. The trials below check the tighter stated margin.
     """
     toward, away = flip_rates(energy, radius)
     step = time / 400
@@ -309,7 +321,7 @@ def the_spin_flip_limit_and_time_hold_throughout_the_range():
     toward, away = _rates(scale, root)
     limit, rate = two_state_relaxation(toward, away)
     return (
-        show(2 * limit - 1 == 8 / (5 * root))
+        show(2 * limit - 1 == _polarization_limit(root))
         and show(1 / rate == _time_from_scale(scale, root))
     )
 
@@ -374,9 +386,9 @@ def lep_takes_about_six_hours_with_its_exact_ring():
     """Blondel et al. (PAC 1997) give 360 min for 'a ring like LEP' at 44.74 GeV: a calculation.
 
     It is no measurement, and the paper does not say which bending radius it used. The circumference
-    is 26659 m (Wikipedia, Large Electron-Positron Collider, infobox). With the dipole radius of
-    3096 m (arXiv:1112.2518, table) the formula gives 373 min, 3.6% above. With the mean bend
-    radius of 3026 m (arXiv:1504.01627, table) it gives 356 min, 1.0% below, which 360 min
+    is 26659 m (https://home.cern/the-lep-story/). With the dipole radius of
+    3096 m (https://arxiv.org/abs/1112.2518, Table 1) the formula gives 373 min, 3.6% above. With the mean bend
+    radius of 3026 m (https://arxiv.org/abs/1504.01627, Table III) it gives 356 min, 1.0% below, which 360 min
     rounded to two digits can hold. So the 6% found with 27 km, 3.1 km and 45 GeV was rounding
     of the inputs, and what is left is that two radii are in use and the paper names neither.
     These are design values of the ring, not measurements.
@@ -390,22 +402,37 @@ def lep_takes_about_six_hours_with_its_exact_ring():
     ) < dipole / blondel - 1 < exact("0.04")
 
 
+_SPEAR3 = source(
+    "spear3-polarization-ipac12",
+    "Wootton et al., Resonant Spin Depolarisation Measurements at the SPEAR3 Electron Storage Ring",
+    year=2012,
+    url="https://epaper.kek.jp/IPAC2012/papers/moppr001.pdf",
+)
+_LEP = source(
+    "lep-transverse-polarization-pac97",
+    "Blondel et al., Transverse Polarization Beyond the Z Energy at LEP",
+    year=1997,
+    doi="10.1109/PAC.1997.749644",
+)
+
+
 @theorem
 def spear3_polarizes_faster_than_the_formula_says():
     """Wootton et al. (IPAC 2012, MOPPR001, table 2) measured 840 (16) s at SPEAR3, at 3 GeV.
 
-    Their model, 1005 s, is this formula for the ring: bends of 8.14 m and a circumference of
-    234.143 m (their table 1); the formula here gives 1003 s, within 0.5% of it. The measurement is
-    16% below the model, and the formula is 19% above the measurement (the bound on the
-    measurement allows 12% to 27%). The paper writes: 'The 20% difference between the measured
-    and model polarisation time has not yet been resolved.'
-    Depolarization would shorten the time, as at HERA, but nothing here shows that it is the
-    cause. SPEAR3 also has bends of 8.25 m in its matching cells, which one radius leaves out.
+    The single-radius formula gives about 1003 s from the 8.14 m arc radius and 234.143 m
+    circumference (Table 1), about 163 s above the fit to the measured beam-loss rate.
+    The paper's lattice model gives 1005 s and leaves the difference unresolved. The 8.25 m
+    matching cells are absent from the one-radius model. The kicker used for deliberate
+    depolarization is described separately from the rise-time measurement.
     """
-    seen = measured("840(16) s", "Wootton et al., IPAC 2012, MOPPR001, table 2 (SPEAR3)")
+    seen = measured("840(16) s", _SPEAR3)
     here = ring_build_up_time(3 * _GEV, quantity("8.14 m"), quantity("234.143 m"))
-    gap = here / seen
-    return abs(here / quantity("1005 s") - 1) < exact("0.005") and exact("1.1") < gap < exact("1.3")
+    return (
+        quantity("1002 s") < here < quantity("1003 s")
+        and here - seen > quantity("110 s")
+        and abs(here / quantity("1005 s") - 1) < exact("0.005")
+    )
 
 
 @theorem
@@ -419,7 +446,12 @@ def the_spin_tune_fixes_the_energy_at_lep():
     return abs(energy - quantity("44.7 GeV")) < quantity("0.1 GeV")
 
 
-_HERA = "Gharibyan and Schueler, hep-ex/0310045, table 2 (1996/97 rise-time fits)"
+_HERA = source(
+    "hera-rise-time-calibrations",
+    "Gharibyan and Schuler, HERA transverse polarimeter absolute scale and error by rise-time calibration",
+    year=2003,
+    url="https://arxiv.org/abs/hep-ex/0310045",
+)
 _hera_fits = [
     "1255(55)", "1637(42)", "1328(31)", "1392(61)", "1342(47)", "1367(30)", "1396(49)",
     "1374(25)", "1136(65)", "1251(57)", "1254(90)", "873(37)", "1172(53)", "1362(49)",
@@ -431,9 +463,10 @@ _hera_fits = [
 def every_measured_rise_time_at_hera_is_shorter_than_the_calculated_one():
     """At 27.5 GeV all 18 fitted rise times are 24% to 60% under the calculated 36.0 min.
 
-    The 36.0 min is the paper's table 1, for the ring with spin rotators. Depolarization competes
-    with the flips and shortens the time, as tau / tau_ST = P / P_ST says there. That is all
-    this shows. It does not check the time, since HERA bends at more than one radius.
+    The central fits range from 873 to 1637 s (Table 2). The 2160 s baseline is the
+    paper's lattice calculation with spin rotators (Table 1). HERA has several bend radii.
+    Equations 3–5 account for spin diffusion from the energy dependence of the stable spin
+    direction and include a correction to the polarization scaling from the rotators.
     """
     time_st = exact("36.0") * quantity("1 min")
     fits = [measured(f"{fit} s", _HERA) for fit in _hera_fits]
@@ -445,12 +478,53 @@ def every_measured_rise_time_at_hera_is_shorter_than_the_calculated_one():
 
 
 @theorem
+def diamond_builds_up_faster_than_the_bare_ring_prediction():
+    """Martin et al. measured 27.7 min at Diamond and calculated 30.0 min without depolarization.
+
+    The single-radius formula gives 30.9 min, 3.2 min above the reported fit. The paper
+    gives no uncertainty on that fit. Its depolarizing fields come from vertical betatron
+    motion in quadrupoles and closed-orbit distortions.
+    https://proceedings.jacow.org/IPAC2011/papers/tupc159.pdf, p. 1.
+    Use 3 GeV and 561.571 m from https://www.diamond.ac.uk/Science/Machine.html
+    and 7.148 m from https://www.diamond.ac.uk/default/Instruments/Spectroscopy/B18.html.
+    """
+    here = ring_build_up_time(3 * _GEV, quantity("7.148 m"), quantity("561.571 m"))
+    reported = quantity("27.7 min")  # The paper supplies a fitted point without an error bar.
+    return quantity("3.1 min") < here - reported < quantity("3.3 min")
+
+
+_VEPP = source(
+    "vepp-2m-polarization-jetp76",
+    "Serednyakov et al., Study of the radiative polarization of beams in the VEPP-2M storage ring",
+    year=1976,
+    url="https://www.jetp.ras.ru/cgi-bin/dn/e_044_06_1063.pdf",
+)
+
+
+@theorem
+def vepp_2m_build_up_agrees_with_the_measurement():
+    """VEPP-2M measured 68(10) min at 625 MeV (Serednyakov et al., Fig. 7 and Sec. 4).
+
+    From a 1.22 m bend and 17.88 m orbit (Fermilab SSC-N-873, Table I), the model
+    gives about 73 min, about 5 min above the fit and close to the paper's 72 min.
+    The authors found little depolarization at this energy and studied resonances
+    driven by imperfections and by betatron motion at other energies.
+    https://lss.fnal.gov/archive/other/ssc/ssc-n-873.pdf
+    """
+    seen = measured("68(10) min", _VEPP)
+    here = ring_build_up_time(quantity("625 MeV"), quantity("1.22 m"), quantity("17.88 m"))
+    return quantity("72 min") < here < quantity("74 min") and agrees(here, seen)
+
+
+@theorem
 def lep_polarized_to_57_percent_which_is_well_below_the_limit():
     """Blondel et al. (PAC 1997, section 5.1) measured (57 +- 3)% at 44.7 GeV after spin matching.
 
-    Depolarization, which these laws do not model, takes the rest of the 92.4%.
+    The central measurement is 35 percentage points below the ideal limit. The paper describes
+    orbit errors and magnet misalignments driving spin resonances, with synchrotron and betatron
+    motion contributing to spin diffusion. Its quoted 360 min is for an idealized LEP ring.
     """
-    seen = measured("0.57(3)", "Blondel et al., PAC 1997, section 5.1 (CERN)")
+    seen = measured("0.57(3)", _LEP)
     return seen < polarization_limit and polarization_limit - seen > exact("0.2")
 
 
@@ -461,7 +535,8 @@ def electrons_go_against_the_field_and_positrons_along_it():
         against_or_along(-1, _particles.electron.charge)
         and against_or_along(1, _particles.positron.charge)
         and not against_or_along(1, _particles.electron.charge)
-        and _refused(lambda: settles_along_field(0), "no polarization")
+        and not against_or_along.applies(1, 0)
+        and _refused(lambda: settles_along_field(0), "electron or +1")
         and _refused(lambda: settles_along_field(quantity("1 C")), "whole number")
         and _refused(lambda: settles_along_field(True), "whole number")
         and _refused(lambda: settles_along_field("electron"), "whole number")
