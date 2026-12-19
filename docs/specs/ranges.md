@@ -199,6 +199,8 @@ See the [information ranges](ranges/information.md) for entanglement, circuits, 
 
 See the [particle ranges](ranges/particles.md) for quarks, neutrino flight, and lepton decay.
 
+See the [field law ranges](ranges/field-laws.md) for coils, optics, scattering, and the fields of Maxwell.
+
 | Law | Program | Holds when |
 | --- | --- | --- |
 | `leidenfrost_gap` | `hovering_drops` | Give a positive gap in m and a puddle in the range of film_gap. The steam temperature is within 0.01 K of the mean of the plate temperature and the boiling point. |
