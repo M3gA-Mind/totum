@@ -390,7 +390,9 @@ essential_genes = ("b0720", "b1136", "b1779", "b2779", "b2926")
 # The exact checker validates the supplied witnesses against the reconstructed constraints.
 # Coordinates are the zero-based indices in the linear-program certificate.
 _growth_witnesses = read_csv_table("ecoli_core_growth_witnesses.csv", {})
-_growth_witnesses_by_gene = {row[0]: row[1:] for row in _growth_witnesses.rows}
+_growth_witnesses_by_gene = {
+    row["gene"]: (row["primal"] or "", row["dual"] or "") for row in _growth_witnesses.rows
+}
 
 
 def _growth_witness(model, row):
