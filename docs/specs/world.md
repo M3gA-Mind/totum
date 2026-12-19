@@ -3,7 +3,7 @@
 - **Status:** Accepted. Defined rows describe programs in the library. Planned rows record missing
   programs before anyone writes them. See [What is still missing](#what-is-still-missing).
 
-This is the map of the physical world that [`src/lib/`](../../src/lib) describes. It says what exists, what each theory claims, where each theory stops working, and which deeper theory takes over there. Give a proposed program a row in the [planned-program map](world/gaps.md#planned-programs) before writing it.
+This map describes the physical world in [`src/lib/`](../../src/lib). It lists what each theory claims, where it applies, and which deeper theory takes over. Add a proposed program to the [planned-program map](world/gaps.md#planned-programs) before writing it.
 
 The [December coverage audit gaps](world-audit-gaps.md) list the textbook topics and the core laws each group would use.
 
@@ -296,6 +296,7 @@ limits proofs to what the matrix, medium, and flux bounds force. See the
 | `waves_of_atoms` | a chain, ring, or cubic crystal of masses on springs; waves, heat, and a bond that is not symmetric | dispersion of a chain; the speed of sound; the gap of two kinds of atoms; Debye heat capacity and its T^3 limit; expansion from a lopsided bond | waves in the first zone; long waves; unequal masses; T^3 below a fortieth of the Debye temperature; Debye above a quarter of it; small lopsidedness | `oscillations`, `sources` | defined |
 | `plasma` | electrons and ions freed from atoms; density, temperature, field | Debye shielding (electrons and ions); plasma frequency; radio reflection; Saha ionization; frozen-in field; parallel Alfvén speed from ideal MHD; magnetic pressure and beta; Lawson's condition | many electrons in a shielding sphere and weak potential; field seeps slowly; bremsstrahlung under a fifth of alpha heat, up to 100 keV | `electromagnetism`, `plasma_waves`, `sources` | defined |
 | `plasma_waves` | collisionless distributions and perfectly conducting fluids | Vlasov transport; ideal MHD; certified shear Alfvén dispersion; fast and slow magnetosonic modes; Bohm–Gross and Landau damping; Bennett pinch | linear waves on uniform backgrounds; Maxwellian Langmuir series for 0 < k λ_D ≤ 0.1; pinch in a regular static cylindrical column | `constants`, `counting` | defined |
+| `charged_crowds` | periodic sheets of charge and a Maxwellian density ripple | Liouville conservation and linear Langmuir response against sheet dynamics | smooth collisionless field and small electrostatic waves | `plasma_waves` | defined |
 | `compressible_flow` | pressure, density, speed, and heat capacity ratio | Euler conservation of mass, momentum, and energy; Bernoulli, sound, isentropic flow, nozzles, and expansion fans | inviscid gas with constant heat capacity ratio for the derived gas formulas | `constants`, `sources` | defined |
 | `normal_shocks` | upstream and downstream states in the frame of a planar front | Rankine–Hugoniot relations from Euler fluxes and the cold-upstream limit | calorically perfect gas, with supersonic upstream flow for the compression-shock formulas | `compressible_flow`, `gases` | defined |
 | `ideal_flow` | a long body in steady flow, summed over panels; point whirls and loops of fluid carried along | `d_alembert`, `kutta_joukowski`, `vortex_lines_do_not_end`, `helmholtz_tube`, `lift_from_circulation`; steady isentropic Bernoulli differential from Euler's equation | panels: steady and inviscid, slower than 0.3 of sound; tubes younger than r^2 / 400 nu; Euler streamline: smooth, steady, inviscid and isentropic, without body forces | `fluids`, `viscous_flow`, `sources` | defined |
@@ -350,7 +351,8 @@ limits proofs to what the matrix, medium, and flux bounds force. See the
 | `collinear_orbits` | three masses on a line, in any order of mass, under Newton's gravity | the pulls fit one common turning exactly where Euler's quintic in the ratio of the gaps is zero (an identity, for every mass and ratio); the turning has a rate squared above zero there; for any three masses above zero there is exactly one such ratio, by a sign change and a rise (`root_between`) | masses and ratio above zero; points, Newton's gravity, no other body; only the balance of the pulls at one moment, and not that the shape keeps for ever; the two other orders of the masses are the same quintic with the masses renamed | - | defined |
 | `relativity` | bodies at any speed, with energy and momentum | energy and momentum; mass and energy; longitudinal and transverse Doppler shifts, aberration, and certified Thomas–Wigner rotation | gravity is negligible; the rotation is for two successive perpendicular subluminal boosts | `spacetime` | defined |
 | `turning_bodies` | rods, discs, balls, tops, turning frames, the Earth's turn | moment of inertia; torque; kept spin; parallel axes; rolling; top precession; centrifugal and Coriolis; Foucault; Clairaut; lunisolar precession | the top spins over 100 times faster than it precesses, with small sideways inertia; swing under 0.1 radians and its own (Airy) turn under 1%; the equator's outward pull under a two-hundredth of gravity; no slipping | `mechanics`, `sources` | defined |
-| `waves` | a string, a gas, or water that carries a wave | wave speed on a string; overtones; beats; sound speed in gas and liquid; Doppler shift; Mach cone; water waves by depth | Doppler: source slower than sound; Mach cone: faster; shallow water: depth under a twentieth of the wavelength; deep: over half; both only for waves of 25 cm or more, as shorter ones belong to surface tension | `oscillations`, `compressible_flow`, `sources` | defined |
+| `waves` | strings, sound and water | the linear wave equation and plane-wave dispersion; d'Alembert profiles; phase and group velocity; standing modes; impedance, interface scattering and power balance; sound intensity and level; Doppler, Mach cone, and gravity waves by depth | uniform linear media; normal incidence at a lossless interface; water gravity waves of 25 cm or longer for the shallow and deep approximations | `oscillations`, `compressible_flow`, `sources` | defined |
+| `nonlinear_waves` | traveling profiles on a line and growing waves between two fluids | KdV soliton and viscous Burgers shock by PDE substitution; Kelvin–Helmholtz and Rayleigh–Taylor growth from interface dispersion | positive dispersion and inverse width; positive viscosity and a compressive front; two deep inviscid layers with irrotational perturbations and zero surface tension | - | defined |
 | `shoaling_waves` | a long wave over a bed and a channel that change in a line | Green's law; the height past a step | long, small waves and a slow change | `waves`, `sources` | defined |
 | `chaos` | logistic map, doubling cycles, double pendulum, nearby paths | Feigenbaum scaling, exponent log 2 at r = 4, exponential growth of gaps | last gap below 0.005; r = 4 on a cycle; starts of 2^-30 of the limit or less; gaps below 0.01; a double pendulum step of at most 1/20 | `oscillations`, `sources` | defined |
 
@@ -485,14 +487,12 @@ Known laws do not make everything computable. Describing many quantum particles 
 circuits without an eighth of a turn go further. Large magnets without a simple pattern, and the
 states behind the fractional quantum Hall effect, are out of reach for the same reason. A theorem
 about qubits is checked for the number of them that it names, and its docstring says why a finite
-check covers every state, where it does. Turbulent and chaotic motion loses its predictability over time. Each
-experiment uses the level of theory that suits it.
+check covers every state, where it does. Turbulent and chaotic motion loses its predictability over time.
 
-A cell cannot be computed from its parts either. Whole-cell models exist, but each is a list of the
-processes somebody wrote down, with constants borrowed from other organisms, and none has a range that can be computed. They help to find where biology is misunderstood, not to predict.
+Each experiment uses the level of theory that suits it. Whole-cell models list selected processes
+and often borrow constants from other organisms. They help identify gaps in understanding but have no computed range for prediction.
 
 ## Outside this map
 
-The map covers specific models of living systems and the Earth. Whole-cell predictions and personal health predictions remain outside its scope. For a person's genome, the library covers
-variants with a measured effect on a molecule. See [ADR 51](../adr/0051-describe-the-chemistry-of-life.md)
-and [ADR 79](../adr/0079-map-life-earth-and-statistics.md). The [limits of cell models](cell-model-limits.md) explain what whole-cell and patient-level claims would need.
+The map covers specific models of living systems and the Earth. For a person's genome, the library covers variants with a measured effect on a molecule. See [ADR 51](../adr/0051-describe-the-chemistry-of-life.md) and [ADR 79](../adr/0079-map-life-earth-and-statistics.md).
+The [limits of cell models](cell-model-limits.md) explain what whole-cell and patient-level predictions would need.
