@@ -92,6 +92,9 @@ proof.
 
 ## Proofs for every case
 
+The [rank and kernels of a formula matrix](../vectors.md#rank-and-kernels-of-formula-matrices) need
+enough pivots that are provably nonzero and a kernel basis valid throughout the current givens.
+
 These limits are about what the prover can show for numbers that nobody has chosen. The prover also refuses a
 claim that it cannot show, with a case if it finds one.
 

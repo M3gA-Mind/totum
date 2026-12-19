@@ -468,17 +468,9 @@ Both slits open, 3000 electrons
 
 ## What a checked claim means
 
-Claims are checked by exact computation, or with guaranteed bounds on the error of measured numbers,
-roots, and waves. Hidden rounding never decides one.
-
-There are limits. A theorem is a fact about the molecules and mixtures that it names. It can hold for
-[every mass, distance, or speed at once](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), [by cases at an `if`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cases.md), or for
-[every motion from a box](https://github.com/tinyhumansai/totum/blob/main/docs/specs/orbits.md), and
-[a second program can check its proof](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md). It cannot be about every
-reaction. Totum takes core laws as given. It checks the proofs of derived laws against their premises. It also cannot know whether a balanced reaction really happens. An
-[early decision](https://github.com/tinyhumansai/totum/blob/main/docs/adr/0002-embed-the-language-in-python.md)
-explains why, and the [roadmap](https://github.com/tinyhumansai/totum/blob/main/ROADMAP.md) has what is missing. A program can also [search for laws](https://github.com/tinyhumansai/totum/blob/main/docs/prove.md#search-and-keep-every-guess), and
-[leave a step of a proof open](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sorry.md).
+Claims use exact computation or guaranteed error bounds. Theorems can hold for [every value of an unknown](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), [by cases](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cases.md), or for [every motion from a box](https://github.com/tinyhumansai/totum/blob/main/docs/specs/orbits.md).
+For example, `rank(matrix([unknown("x"), 1]))` is 1 for every `x`, and its proof can be replayed. See [ranks and kernels of formula matrices](https://github.com/tinyhumansai/totum/blob/main/docs/specs/vectors.md#rank-and-kernels-of-formula-matrices).
+Totum takes core laws as given and checks what follows from them. A balanced reaction may still fail to occur. See the [roadmap](https://github.com/tinyhumansai/totum/blob/main/ROADMAP.md) for the limits.
 
 ## Use it with an agent
 
