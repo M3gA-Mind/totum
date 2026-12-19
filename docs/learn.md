@@ -4,15 +4,11 @@ description: A fifteen minute tour of Totum, from balancing a reaction to units,
 
 # Learn Totum
 
-This fifteen-minute tour needs only a little Python and the fact that water is H2O. You can edit and
-check each program in your browser. A test runs them all as written.
-For editor completion, import the names you use, for example `from totum.prelude import mass, water`.
-Follow the [Ruff and mypy setup](specs/command.md#let-your-editor-know-the-names) to check your files.
+This tour needs a little Python and the fact that water is H2O. Edit and check each program in your browser. For editor completion, import the names you use, such as `from totum.prelude import mass, water`. See the [Ruff and mypy setup](specs/command.md#let-your-editor-know-the-names).
 
 ## Balance a reaction
 
-A reaction moves atoms around. It never makes or destroys them, so both sides must have the same
-atoms. This one does not balance. Check it, read what is off, and fix the numbers:
+A reaction moves atoms around, so both sides must have the same atoms. Check this reaction and fix the numbers.
 
 ```python totum fails
 burn = reaction(methane + oxygen >> carbon_dioxide + water)
@@ -24,11 +20,9 @@ def burn_methane():
     print(burn)
 ```
 
-Methane needs two molecules of oxygen, and gives two of water. Write `2 * oxygen` and `2 * water`,
-and the error goes away.
+Methane needs two molecules of oxygen and gives two of water. Write `2 * oxygen` and `2 * water`.
 
-`methane` and `water` are ready to use, like other common molecules. `@main` marks where the
-program starts. It runs last, and only if everything else holds.
+`methane` and `water` are ready to use. The program runs `@main` after all its claims pass.
 
 ## Let it find the numbers
 
@@ -43,13 +37,11 @@ def balance_some_reactions():
     print(balance(hydrogen_sulfide + sulfur_dioxide >> molecule(S * 8) + water))
 ```
 
-`S` is an atom of sulfur, and every element is there under its symbol. Adding and multiplying atoms
-gives a formula, and `molecule` makes a substance of it.
+Each element is available by its symbol. Add and multiply atoms to write a formula, then pass it to `molecule`.
 
 ## Claim something
 
-An `assert` is a claim on one line. A theorem is a claim with a name, and can take several steps.
-The checker reports every claim that is false:
+An `assert` is a claim on one line. A theorem has a name and can take several steps.
 
 ```python totum fails
 assert mass(water) == exact("18.015")
@@ -67,8 +59,7 @@ def the_oxygen_runs_out():
 
 One of these is wrong, as ethanol is heavier than water. Turn its `<` around.
 
-An open theorem about unknowns needs an exact example. It checks the givens and goal at those values.
-A witness can instead prove that a suitable value exists for every input:
+An open theorem checks its givens and goal on an exact example. A witness can prove that a value exists for every input.
 
 ```python totum
 x = unknown("x")
@@ -86,10 +77,8 @@ def every_number_has_a_larger_one():
     return there_is(y > x, witness=[(y, x + 1)])
 ```
 
-Write `exact("18.015")` to keep the decimal exact. Whole-number division is exact too.
-An example for `encloses` or `reaches` must meet the verified path's starting conditions.
-`--evidence` lists unknowns by role. An unknown declared with `role="derived"` and `definition=formula`
-stands for that formula in the proof.
+Write `exact("18.015")` to keep the decimal exact. Whole-number division is exact too. An example for `encloses` or `reaches` must meet the verified path's starting conditions.
+`--evidence` lists unknowns by role. With `role="derived"` and `definition=formula`, an unknown stands for its formula.
 With `example_time=2`, the checker follows the motion for two time units and checks the endpoint goal.
 
 ```python totum
@@ -476,17 +465,16 @@ def watch_it_fall():
         print(time, start.at(quantity(time)).ball.place[0].show("m"))
 ```
 
-The first theorem rests on time steps with no error bound. The second uses the world's recorded start.
-
+The first theorem uses time steps with no error bound. The second uses the recorded start.
 ## Respect the limits of a law
 
-A law checks its range before checking your claim. For example, two independent draws from a shared two-allele pool produce a mixed pair with frequency 3/8 when one allele has frequency 1/4.
+A law checks its range before your claim. In a shared gamete pool, an allele at frequency 1/4 gives a mixed pair with frequency 3/8.
 
 ```python totum
 assert use("populations").hardy_weinberg_heterozygote_frequency(3 / 8, 1 / 4)
 ```
 
-The allele frequency must be between zero and one. Newton's rule for the energy of motion also has a range.
+Allele frequencies must be between zero and one. Newton's kinetic energy formula also has a range.
 
 ```python totum fails
 mechanics = use("mechanics")
@@ -502,7 +490,7 @@ def a_ball_at_a_third_of_the_speed_of_light():
     return mechanics.energy_of_motion(energy, mass_of_ball, speed)
 ```
 
-Try `100 km/s`, which is slow enough. For the fast ball, use `relativity`, the deeper theory.
+Try `100 km/s`, which is slow enough. For the fast ball, use `relativity`.
 
 ## Where next
 

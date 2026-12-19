@@ -188,6 +188,25 @@ def test_life_models_have_replayable_proofs_for_every_case(program: str, claims:
         assert data["statements"][statement]["rule"] == "settles_at"
 
 
+@pytest.mark.parametrize(
+    ("program", "name", "rate", "coefficients"),
+    [
+        ("epidemics", "sir_susceptible_rate", -1, 2),
+        ("epidemics", "sir_infectious_rate", 0, 2),
+        ("epidemics", "sir_removed_rate", 1, 2),
+        ("populations", "lotka_volterra_prey_rate", 0, 4),
+        ("populations", "lotka_volterra_predator_rate", 0, 4),
+    ],
+)
+def test_life_rate_laws_reject_coefficients_with_wrong_units(
+    program: str, name: str, rate: int, coefficients: int
+) -> None:
+    law_ = getattr(use(program), name)
+    wrong_unit = quantity("1 m")
+    with pytest.raises(ChemError, match=r"holds when: .*inverse-time"):
+        law_(rate * wrong_unit, 1, 1, *([wrong_unit] * coefficients))
+
+
 def test_use_shares_what_a_program_defines() -> None:
     conservation = use("conservation")
     assert "atoms_are_conserved" in vars(conservation)

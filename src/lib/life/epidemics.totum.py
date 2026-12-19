@@ -15,12 +15,17 @@ def sir_rates(susceptible, infectious, transmission, removal):
 
 
 def _sir_range(rate, susceptible, infectious, transmission, removal):
-    """Nonnegative susceptible and infectious counts, positive transmission and removal rates."""
+    """Nonnegative S and I counts and positive inverse-time transmission and removal rates."""
+    per_time = quantity("0 s^-1")
     return (
-        susceptible >= 0
+        all(
+            isinstance(value, Quantity | Unknown) and value.dimension == per_time.dimension
+            for value in (transmission, removal)
+        )
+        and susceptible >= 0
         and infectious >= 0
-        and transmission > 0 * transmission
-        and removal > 0 * removal
+        and transmission > per_time
+        and removal > per_time
     )
 
 

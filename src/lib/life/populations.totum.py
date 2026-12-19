@@ -1,7 +1,7 @@
 """Exact population models with no fitted data or claims about particular species.
 
-Logistic growth x' = a x (K - x) stays in the open interval between zero and capacity K,
-and approaches K as time goes to infinity. In the Lotka-Volterra model, x and y are
+For positive a and K, logistic growth x' = a x (K - x) from an initial population
+strictly between zero and K stays there and tends to K. In Lotka-Volterra, x and y are
 dimensionless prey and predator counts and a, b, c, and d are constant inverse-time
 coefficients. The motion keeps d x - c log x + b y - a log y from any positive start.
 Hardy-Weinberg uses independent draws from a shared pool of two alleles, with Mendelian
@@ -93,8 +93,20 @@ def lotka_volterra_rates(prey, predator, a, b, c, d):
 
 
 def _lotka_volterra_range(rate, prey, predator, a, b, c, d):
-    """Both populations are nonnegative and all four coefficients are positive."""
-    return prey >= 0 and predator >= 0 and a > 0 * a and b > 0 * b and c > 0 * c and d > 0 * d
+    """Nonnegative populations and four positive inverse-time coefficients."""
+    per_time = quantity("0 s^-1")
+    return (
+        all(
+            isinstance(value, Quantity | Unknown) and value.dimension == per_time.dimension
+            for value in (a, b, c, d)
+        )
+        and prey >= 0
+        and predator >= 0
+        and a > per_time
+        and b > per_time
+        and c > per_time
+        and d > per_time
+    )
 
 
 @law(when=_lotka_volterra_range)

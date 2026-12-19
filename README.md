@@ -2,11 +2,8 @@
 
 **A formal programming language to understand our entire world, with the laws of nature built in.**
 
-Totum checks claims such as whether a reaction balances or whether a satellite stays in orbit.
-It names the line and explains what went wrong when a claim fails. Programs are Python files with
-the extension `.totum.py`. They can build on over 180 programs for the laws of nature, from quarks
-to the expansion of the universe.
-
+Totum checks claims such as whether a reaction balances or whether a satellite stays in orbit. It explains which line failed and why.
+Programs are Python files ending in `.totum.py`. They can build on over 180 library programs, from quarks to the expansion of the universe.
 Euclidean points have exact coordinates. The squared distance from `(0, 0)` to `(3, 4)` is `25`.
 The `tumour_populations` library checks mathematical claims under stated assumptions. See the [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
 
@@ -146,15 +143,13 @@ time = water_in_mug * heat_needed * quantity("80 K") / kettle
 # Grams and degrees cancel, and watts are joules per second, so a time is left.
 assert quantity("41 s") < time < quantity("42 s")
 ```
-
 Measured numbers carry their error with them. If the error is too large to decide a claim, the
 checker says so and does not guess.
 
 ## The laws of nature
 
 They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib)
-describes the world in the language itself. There is a folder each for particles, quantum
-mechanics, nuclei, atoms, chemistry, biochemistry, genes, life, information, matter in bulk,
+has folders for particles, quantum mechanics, nuclei, atoms, chemistry, biochemistry, genes, life, information, matter in bulk,
 fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
 
 ```python totum
@@ -176,11 +171,7 @@ assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
 ```
 
-Most laws only hold within a range. Where the range can be computed, using a law outside it is an
-error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
-lists every program, where its laws stop holding, which theory takes over there, and what is still
-missing.
-
+A law can refuse cases outside its range. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists each program, its limits, and which theory takes over there.
 [Life models](https://github.com/tinyhumansai/totum/tree/main/src/lib/life) include proofs of the SIR threshold, logistic approach to capacity, Lotka–Volterra conservation, and Hardy–Weinberg in one generation.
 
 Some programs check Maxwell's equations or work out the exact curvature of spacetime around a black hole.
