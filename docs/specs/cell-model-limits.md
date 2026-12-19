@@ -15,7 +15,10 @@ describe where the available evidence supports each kind of claim.
   modelled function concerns the specified network and assumptions. The biological effect of
   a change requires evidence about the actual organism.
 - **Conservation.** A conserved quantity stays fixed under the changes covered by the proof.
-  Exchanges or processes outside that scope can change the quantity in a real cell.
+  Exchanges or processes outside that scope can change the quantity in a real cell. For
+  example, ATP, ADP, and AMP have a fixed total under the internal glycolysis network
+  reactions, and exporting ATP lowers that total. The flux identity applies even while
+  amounts are changing. [Glycolysis network](../../src/lib/cells/cells_metabolism.totum.py).
 - **Population changes.** A claim about a population's share, bounds, or long-term behaviour
   follows from the specified rates and starting conditions. See the
   [hypothetical tumour population model](../../src/lib/cells/README.md).

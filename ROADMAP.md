@@ -58,6 +58,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   a ball thrown up from a planet, and for two bodies that pull on each other
 - `src/lib/`: the physical world from particles to the cosmos, as laid out in the
   [map of the world](docs/specs/world.md)
+- [conserved pools in a glycolysis network](src/lib/cells/cells_metabolism.totum.py),
+  proved for every reaction flux with explicit accounting for exchanges
 - certified statements about [hypothetical tumour cell populations](src/lib/cells/README.md),
   under stated assumptions about growth and losses
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with

@@ -111,12 +111,14 @@ See the longstanding [library gaps](../world-gaps.md) and the [December audit](.
 
 ## Planned cell programs
 
-These proposals cover model claims under stated conditions.
+These proposals cover model claims under stated conditions. The
+[Cells layer](../world.md#cells) already has a program for conserved pools. A larger
+organism model with feasibility and yield bounds is tracked in
+[issue 338](https://github.com/tinyhumansai/totum/issues/338).
 [ADR 89](../../adr/0089-state-what-a-cell-model-may-claim.md).
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `cells_metabolism` | a core reaction network, its medium, and permitted fluxes | feasibility, conserved pools, and bounds that follow from the constraints | the stated reactions, exchanges, and bounds at steady state | `pathways`, `conservation` | planned |
 | `cells_growth` | growth and substrate use under specified conditions | consequences of stated growth equations, with fitted parameters identified | the named model and its stated range and conditions | `populations` | planned |
 | `cells_populations` | hypothetical populations sharing a medium | bounds and long-term behaviour under stated population equations | stated division, loss, and medium assumptions | `populations`, `cells_growth` | planned |
 | `cells_gene_reactions` | a set of genes, proteins, and cited reaction annotations | consequences of explicitly supplied associations in the named network | the given genetic code and cited associations for the model | `genetic_code`, `cells_metabolism` | planned |
