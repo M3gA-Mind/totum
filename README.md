@@ -25,7 +25,6 @@ burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
 
 assert mass(water) == exact("18.015")  # Compare with an exact decimal.
 
-
 # A theorem is a claim with a name, and can take several steps.
 @theorem
 def oxygen_runs_out():
