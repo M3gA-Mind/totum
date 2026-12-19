@@ -62,6 +62,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   under stated assumptions about growth and losses
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
   exact derivatives from the `calculus` program
+- Kerr vacuum and Kerr–Newman Einstein–Maxwell proofs at every event in the subextremal exterior chart
 - WKB transmission from a barrier action, Bohr–Sommerfeld levels, and the quantum virial theorem
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
   each other, and a proof that H2 is bound
@@ -142,6 +143,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   monotonicity, the Jukes–Cantor forward equation, Hodgkin–Huxley gate bounds, and Nernst and
   Goldman–Hodgkin–Katz voltage monotonicity
 
+- [steady-state production proofs](docs/specs/networks.md#production-at-steady-state) using
+  conservation, exact production ceilings, and infeasibility witnesses
+
 ## Next
 
 - [core cell models](docs/specs/world/gaps.md#planned-cell-programs) with claims about what
@@ -183,7 +187,7 @@ lists the decisions each step needs. Its recommendations are proposals, not comm
   [Formal reaction networks](docs/specs/networks.md) now give exact stoichiometry,
   conservation, deficiency, and mass-action rates from a finite list of reactions.
   [Open networks](docs/specs/networks.md#a-network-with-a-boundary) check internal atom and
-  charge balance and record exact, unit-bearing exchange bounds. Steady-state flux claims come next.
+  charge balance and record exact, unit-bearing exchange bounds.
 - saying what will happen in any flask, and how much a reaction yields in a laboratory. A kind of reaction
   can be described, and a law can say which of its products wins where that was measured
   ([ADR 15](docs/adr/0015-describe-kinds-of-reactions.md)). Average bond energies get even the direction

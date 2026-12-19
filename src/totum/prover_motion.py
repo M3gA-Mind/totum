@@ -64,6 +64,8 @@ class Shown:
     """An independently checked primal/dual or Farkas witness."""
     hopf: dict[str, object] | None = field(default=None, kw_only=True)
     """The exact polynomial family and claims of a Hopf bifurcation."""
+    production: dict[str, Any] | None = field(default=None, kw_only=True)
+    """An independently checked network production witness."""
     matrix_rank: MatrixRank | None = field(default=None, kw_only=True)
     always: tuple[Claim, ...] = ()
     rates: Mapping[int, Unknown] | None = None

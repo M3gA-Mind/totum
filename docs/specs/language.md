@@ -198,6 +198,13 @@ In a [network with a boundary](networks.md#a-network-with-a-boundary), internal 
 conserve atoms and charge. The [limits](language/limits.md#chemistry-and-drawings) say
 which fluxes the checker can compare.
 
+## Production at steady state
+
+Use `cannot_make(model, medium, species)` to prove a production ceiling or infeasibility
+under the stated bounds. Use `weakly_producible(model, nutrients, species)` to check the
+matrix with every internal reaction reversible. [Production in a network](networks.md#production-at-steady-state)
+shows what each certificate says.
+
 ## The parts of the reference
 
 Use `show(claim, sos=True)` with `totum[sos]` to search for an exact sum of squares for a
