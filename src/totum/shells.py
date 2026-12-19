@@ -1,5 +1,7 @@
 """Bound the outgoing Wronskian of an exact real, finite radial shell potential."""
 
+from __future__ import annotations
+
 from dataclasses import dataclass
 from fractions import Fraction
 
@@ -8,7 +10,7 @@ from totum.box_roots import Interval
 from totum.certificates import _krawczyk_image
 from totum.errors import ChemError
 from totum.functions import exp
-from totum.units import Quantity
+from totum.units import _NONE, Quantity
 
 _Box = tuple[Interval, Interval]
 _Layers = tuple[tuple[Fraction, Fraction], ...]
@@ -58,7 +60,7 @@ def _interval(q: Quantity) -> Interval:
 
 
 def _bounded(low: Fraction, high: Fraction) -> Quantity:
-    return Quantity.bounded((low + high) / 2, (), (high - low) / 2)
+    return Quantity.bounded((low + high) / 2, _NONE, (high - low) / 2)
 
 
 def _pad(z: Amplitude, error: Fraction) -> Amplitude:
@@ -70,28 +72,22 @@ class _Jet:
     value: Amplitude
     slope: Amplitude = _ZERO
 
-    def __add__(self, other: "_Jet") -> "_Jet":
+    def __add__(self, other: _Jet) -> _Jet:
         return _Jet(self.value + other.value, self.slope + other.slope)
 
-    def __sub__(self, other: "_Jet") -> "_Jet":
+    def __sub__(self, other: _Jet) -> _Jet:
         return _Jet(self.value - other.value, self.slope - other.slope)
 
-    def __mul__(self, other: "_Jet") -> "_Jet":
-        return _Jet(
-            self.value * other.value, self.slope * other.value + self.value * other.slope
-        )
+    def __mul__(self, other: _Jet) -> _Jet:
+        return _Jet(self.value * other.value, self.slope * other.value + self.value * other.slope)
 
-    def scale(self, scalar: _Scalar) -> "_Jet":
+    def scale(self, scalar: _Scalar) -> _Jet:
         return _Jet(self.value * scalar, self.slope * scalar)
-
-    def inverse(self) -> "_Jet":
-        inverse = 1 / self.value
-        return _Jet(inverse, -self.slope * inverse * inverse)
 
     def norm(self) -> Fraction:
         return _norm(self.value) + _norm(self.slope)
 
-    def pad(self, error: Fraction) -> "_Jet":
+    def pad(self, error: Fraction) -> _Jet:
         return _Jet(_pad(self.value, error), _pad(self.slope, error))
 
 
@@ -135,7 +131,9 @@ def _flat(q: _Jet, h: Fraction, u: _Jet, slope: _Jet) -> tuple[_Jet, _Jet]:
     raise ChemError("cannot bound the flat shell series within 512 terms")
 
 
-def _curved(q: _Jet, d: Fraction, h: Fraction, angular: int, u: _Jet, slope: _Jet) -> tuple[_Jet, _Jet]:
+def _curved(
+    q: _Jet, d: Fraction, h: Fraction, angular: int, u: _Jet, slope: _Jet
+) -> tuple[_Jet, _Jet]:
     # Expand in t = (r-a)/h. The differential equation becomes
     # (1+d t)^2 u_tt = (l(l+1)d² - q(1+d t)^2)u, d=h/a.
     # Keep four coefficients, with zeros for negative indices.
@@ -145,17 +143,21 @@ def _curved(q: _Jet, d: Fraction, h: Fraction, angular: int, u: _Jet, slope: _Je
     for n in range(512):
         denominator = (n + 1) * (n + 2)
         rhs = c.scale(angular * d**2) - q * (c + b.scale(2 * d) + a.scale(d**2))
-        term = rhs.scale(Fraction(1, denominator)) - e.scale(
-            2 * d * Fraction(n, n + 2)
-        ) - c.scale(d**2 * Fraction(n * (n - 1), denominator))
+        term = (
+            rhs.scale(Fraction(1, denominator))
+            - e.scale(2 * d * Fraction(n, n + 2))
+            - c.scale(d**2 * Fraction(n * (n - 1), denominator))
+        )
         a, b, c, e = b, c, e, term
         value, tangent = value + term, tangent + term.scale(n + 2)
         # A geometric envelope |a_(m+j)| <= M / 2^j for m=n+2.
         # Apply the absolute recurrence at every later index using the
         # current (smaller) denominator and the four preceding bounds.
-        ratio = 4 * d + 4 * d**2 + (
-            4 * (angular * d**2 + size) + 16 * d * size + 16 * d**2 * size
-        ) / denominator
+        ratio = (
+            4 * d
+            + 4 * d**2
+            + (4 * (angular * d**2 + size) + 16 * d * size + 16 * d**2 * size) / denominator
+        )
         if ratio <= 1:
             bound = max(e.norm(), c.norm() / 2, b.norm() / 4, a.norm() / 8)
             if (tail := bound * (n + 4)) <= _TAIL:
@@ -261,7 +263,7 @@ def shell_pole(shells: object, orbital: object, box: object) -> ShellPole:
     Radii increase from zero. The potential is zero beyond the last shell. The box is
     ((Re low, Re high), (Im low, Im high)) with Re k > -Im k > 0.
     """
-    layers, l = _layers(shells, orbital)
+    layers, orbital_number = _layers(shells, orbital)
     ends = [
         (_rational(a, "each box end"), _rational(b, "each box end"))
         for a, b in _pairs(box, "the wave number box")
@@ -271,8 +273,8 @@ def shell_pole(shells: object, orbital: object, box: object) -> ShellPole:
     bounds = ends[0], ends[1]
     if not 0 < -bounds[1][1] < -bounds[1][0] < bounds[0][0]:
         raise ChemError("the entire wave number box must have Re k > -Im k > 0")
-    value = _wronskian(_midpoint(bounds), layers, l)
-    enclosure = _wronskian(_point(bounds), layers, l)
+    value = _wronskian(_midpoint(bounds), layers, orbital_number)
+    enclosure = _wronskian(_point(bounds), layers, orbital_number)
     if any(q.least > 0 or q.most < 0 for q in (enclosure.value.re, enclosure.value.im)):
         raise ChemError("the wave number box contains no pole")
     if value.slope.re.value == value.slope.im.value == 0:
@@ -287,14 +289,14 @@ def shell_pole(shells: object, orbital: object, box: object) -> ShellPole:
     for _ in range(8):
         if max(b - a for a, b in image) <= Fraction(1, 10**20):
             break
-        mid = _wronskian(_midpoint(image), layers, l)
-        slopes = _wronskian(_point(image), layers, l).slope
+        mid = _wronskian(_midpoint(image), layers, orbital_number)
+        slopes = _wronskian(_point(image), layers, orbital_number).slope
         narrowed = _newton(image, mid.value, slopes, inverse)
         image = (
             (max(image[0][0], narrowed[0][0]), min(image[0][1], narrowed[0][1])),
             (max(image[1][0], narrowed[1][0]), min(image[1][1], narrowed[1][1])),
         )
-    return ShellPole(_point(image), bounds, layers, l)
+    return ShellPole(_point(image), bounds, layers, orbital_number)
 
 
 def _jost(z: Amplitude, shells: _Layers, orbital: int) -> _Jet:
@@ -307,9 +309,9 @@ def _jost(z: Amplitude, shells: _Layers, orbital: int) -> _Jet:
 
 def shell_fraction(shells: object, orbital: object, k: object) -> Quantity:
     """Enclose the elastic partial cross section in units of the unitarity area."""
-    layers, l = _layers(shells, orbital)
+    layers, orbital_number = _layers(shells, orbital)
     real = _rational(k, "the incident wave number")
     if real <= 0:
         raise ChemError("the incident wave number must be positive")
-    value = _jost(amplitude(real), layers, l).value
+    value = _jost(amplitude(real), layers, orbital_number).value
     return value.im**2 / value.probability
