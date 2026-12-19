@@ -56,6 +56,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   under stated assumptions about growth and losses
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
   exact derivatives from the `calculus` program
+- Kerr vacuum and Kerr–Newman Einstein–Maxwell proofs at every event in the subextremal exterior chart
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
   each other, and a proof that H2 is bound
 - molecules up to naphthalene from the density of their electrons (density functional theory), and

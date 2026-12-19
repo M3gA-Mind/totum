@@ -174,7 +174,15 @@ assert use("thermodynamics").refrigerator_carnot_limit(1, quantity("600 K"), qua
 ```
 
 The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists each program, its range, and what takes over there. The checker enforces computed ranges.
-The library certifies Michaelis–Menten saturation, DNA melting and membrane voltage monotonicity, Hodgkin–Huxley gate bounds, and the Jukes–Cantor forward equation. It also checks Maxwell's equations and works out the exact curvature of spacetime around a black hole, at one event or for every event at once, with the coordinates as unknowns.
+The library certifies Michaelis–Menten saturation, DNA melting and membrane voltage monotonicity, Hodgkin–Huxley gate bounds, and the Jukes–Cantor forward equation. It also checks that Kerr is empty and that Kerr–Newman solves Einstein and Maxwell at every event in the exterior chart, with the coordinates as unknowns.
+
+```python totum
+gravity = use("einstein_equations")
+# The curvature and field of a spinning mass at one event.
+event = (0, 7, exact("3/5"), 1)
+found = gravity.Curvature(gravity.kerr_newman(2, 1, -1), event)
+assert gravity.field_curves_space(found, gravity.rotating_field(1, -1))
+```
 
 ### Formulas, compared with the real thing
 
