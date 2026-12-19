@@ -31,7 +31,12 @@ def longer_by(angle, mass_=_electron.mass):
     return _planck / (mass_ * _c) * (1 - cos(angle))
 
 
-@law
+def _light_scattered_by_an_angle(wavelength, after, angle):
+    """Both wavelengths are above zero, and the angle is from 0 to a half turn."""
+    return wavelength > 0 * wavelength and after > 0 * after and 0 <= angle <= pi
+
+
+@law(when=_light_scattered_by_an_angle)
 def compton(wavelength, after, angle):
     """The change in wavelength depends on the angle alone, and not on the light (Compton)."""
     return agrees(after - wavelength, longer_by(angle))
@@ -114,6 +119,22 @@ def light_gains_2_4_picometres_at_a_right_angle():
     molybdenum = quantity("71.1 pm")  # The X-rays that Compton used.
     return agrees(compton_wavelength, published) and compton(
         molybdenum, molybdenum + published, _right_angle
+    )
+
+
+@theorem
+def light_scatters_through_an_angle_up_to_a_half_turn():
+    """An angle past a half turn, or a wavelength of zero, is refused, and not found to fail."""
+    wavelength = quantity("71.1 pm")
+    after = wavelength + longer_by(_right_angle)
+    return compton.applies(wavelength, after, _right_angle) and not any(
+        compton.applies(*case)
+        for case in (
+            (wavelength, after, 3 * _right_angle),
+            (wavelength, after, -_right_angle),
+            (0 * wavelength, after, _right_angle),
+            (wavelength, 0 * after, _right_angle),
+        )
     )
 
 

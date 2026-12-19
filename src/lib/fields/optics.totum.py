@@ -105,6 +105,23 @@ _green, _air = quantity("550 nm"), exact(1)
 
 
 @theorem
+def light_is_measured_from_the_normal_in_a_material_with_an_index():
+    """An angle past a right angle, below 0, or an index of zero is refused, not found to fail."""
+    return (
+        reflection.applies(pi / 6, pi / 6)
+        and not reflection.applies(pi / 6, 2 * pi / 3)
+        and not reflection.applies(-pi / 6, pi / 6)
+        and snell.applies(_air, pi / 4, sqrt(2), pi / 6)
+        and not snell.applies(0 * _air, pi / 4, sqrt(2), pi / 6)
+        and not snell.applies(_air, pi, sqrt(2), pi / 6)
+        and grating.applies(1, _green, 2 * _green, pi / 6)
+        and grating.applies(-1, _green, 2 * _green, -pi / 6)
+        and not grating.applies(1, _green, 0 * _green, pi / 6)
+        and not grating.applies(1, _green, 2 * _green, pi)
+    )
+
+
+@theorem
 def a_mirror_returns_the_angle():
     """Light that meets a mirror at 30 degrees leaves it at 30, at no other."""
     return reflection(pi / 6, pi / 6) and not reflection(pi / 6, pi / 5)
