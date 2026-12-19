@@ -261,9 +261,9 @@ assert later.before(quantity("2 s")) == start
 Other rules tie bodies together with springs, drag them through the air, or
 [steer a charge with a magnet](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/charges_in_fields.totum.py).
 
-Fluids flow the same way, cell by cell, by the equations of Navier and Stokes. In
-[one example](https://github.com/tinyhumansai/totum/blob/main/examples/world_in_time.totum.py),
-sand sinks through whirling water, with a drag formula for each grain that the program checks.
+[Sand sinks through whirling water](https://github.com/tinyhumansai/totum/blob/main/examples/world_in_time.totum.py) in a cell-by-cell Navier–Stokes model with checked drag.
+The [logistic growth example](https://tinyhumansai.github.io/totum/play/?program=logistic_growth) uses
+`settles_at` to prove convergence from a positive starting interval to carrying capacity.
 
 ### Molecules from nothing but nuclei and electrons
 

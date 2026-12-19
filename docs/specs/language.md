@@ -104,6 +104,12 @@ establish a comparison from its boxes, it refuses the example. For a theorem usi
 or `reaches` directly, the already verified path supplies the check and the example must meet
 its exact start or starting box. Other motion goals have no bounded example check.
 
+## Named limits of motions
+
+Use [`settles_at`](every-case/in-the-end.md#approach-a-named-equilibrium) to prove that a
+polynomial motion continues forever and approaches a chosen equilibrium. It checks a compact
+bound and a Lyapunov polynomial. See the [limits](language/limits.md#searches-and-worlds).
+
 ## Where a program starts
 
 Mark the function that a program starts from with `@main`:

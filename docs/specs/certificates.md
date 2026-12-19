@@ -389,8 +389,8 @@ Python writes text, so that a line break in it shows as `\n`.
   plain rational and whole-number atoms. A witness formula that works for every value of other unknowns is not yet
   represented in the file.
 - Units are not in the file. The prover has checked them.
-- It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `hits`, `settles`, `repeats`,
-  `joined`, and `reaches`, where they are used in a theorem. What a theorem does with them in Python is not in the
+- It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `hits`, `settles`, `settles_at`,
+  `repeats`, `joined`, and `reaches`, where they are used in a theorem. What a theorem does with them in Python is not in the
   file. Nor are comparisons of numbers, measurements, and claims in an `assert`.
 - What Totum asks itself is not in the file as something shown. `sqrt(k)` is only made where `k` is shown not to be
   below zero, and `log(k)` where it is above zero. That is a step, which each claim with that root or log proves

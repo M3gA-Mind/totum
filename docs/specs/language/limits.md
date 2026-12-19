@@ -76,6 +76,10 @@ proof.
   nonsingular. It refuses nonlinear rates or a matrix that may be singular. A zero rate at the
   derived point does not show that the motion approaches it or is stable. See
   [laws and worlds](laws.md#reusing-a-motion-in-proofs).
+- [`settles_at`](../every-case/in-the-end.md#approach-a-named-equilibrium) takes autonomous
+  polynomial rates with a closed bound on each moving coordinate. It checks the first Lyapunov
+  derivative and up to four more derivatives. It gives no arrival time and takes no events or
+  assumptions about what holds throughout a motion.
 - A world knows no events, such as a collision, other than what its rules do at each tick. See
   [worlds](../worlds.md).
 
