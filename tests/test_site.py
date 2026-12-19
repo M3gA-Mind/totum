@@ -433,3 +433,27 @@ def test_the_browser_checker_shows_both_bounds_of_a_blocked_flux(
         f"{network}in medium 'Closed', the steady-state maximum of (1) * reaction 1 is 0 mol/s",
         f"{network}in medium 'Closed', the steady-state maximum of (-1) * reaction 1 is 0 mol/s",
     ]
+
+
+def test_the_browser_checker_shows_the_knockout_premises_and_result(
+    check_program: Callable[[str], dict[str, Any]],
+) -> None:
+    found = check_program(
+        """
+rate = quantity("1 mol/s")
+feed = medium("feed", [exchange("A", taken_up=rate), exchange("B", given_off=rate)])
+model = network([({"A": 1}, {"B": 1})], gene_rules={0: (("a",),)}, objective={0: 1})
+
+@theorem
+def a_supports_the_objective():
+    return essential(model, feed, "a")
+"""
+    )
+    assert found["problems"] == []
+    [claim] = found["claims"]
+    [proof] = claim["proved"]
+    assert "reaction 1 requires ('a')" in proof
+    assert "deleting 'a' removes ordinary reactions: 1" in proof
+    assert (
+        "the intact objective attains 1 mol/s and the knockout objective attains 0 mol/s" in proof
+    )

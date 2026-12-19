@@ -7,6 +7,12 @@ The [map of the world](world.md) says what each program of the library claims. T
 
 See [cell population ranges](ranges/chemistry-and-life.md#cell-populations) for the shared-substrate proofs, mixed populations under treatment, and tumour fits.
 
+In `ecoli_core`, the knockout result uses steady state, the published biomass drain, the cited
+Boolean reaction rules, and the aerobic glucose model medium. Glucose, ammonium, and phosphate
+uptake are each capped at 1 mmol/s. Oxygen uptake is capped at 2 mmol/s. The Keio comparison
+reports growth in a different K-12 strain using the readings in Baba et al. Figure 6 and
+Supplementary Table 3. See [the cell model limits](cell-model-limits.md#core-knockout-comparison).
+
 In `cells_growth`, positive biomass and zero biomass change force net growth to equal nonnegative dilution in a fixed-volume, well-mixed vessel with cell-free feed and no retention. Washout satisfies the balance even when growth and dilution differ. At steady carbon balance with positive biomass carbon, nonnegative fluxes, and glucose as the sole carbon input, growth times biomass carbon is at most six times the glucose uptake cap. Other carbon outflow can lower biomass yield.
 
 The modified Monod and Pirt fits use aerobic, glucose-limited E. coli K-12 MG1655 at 37 °C and pH 7. Modified Monod accepts residual glucose at or above the adopted minimum of 12 µg/L. The Pirt range is 0.10 to 0.40 per hour, the reported chemostat span. The parameter bounds give no bound on prediction error. See [the cell library](../../src/lib/cells/README.md#growth-in-a-chemostat) for the independent yield comparison and the fit sources. See [glycolysis](ranges/chemistry-and-life.md#glycolysis) for the conserved pools and ATP ceiling. See [guided-wave ranges](ranges/fields.md) for lines, conducting guides and cavities, and Gaussian beams. See [Ranges in cosmology](ranges/cosmology.md) for expansion, inflation, and the oldest light. See [nuclear ranges](ranges/nuclei.md) for nuclear structure, decay, and fission. See [molecular dispersion ranges](ranges/chemistry-and-life.md#molecular-dispersion) for finite molecular pairs.

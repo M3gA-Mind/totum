@@ -198,7 +198,8 @@ assert burn.fire(methane + oxygen) is None
 | `Exchange` | `.species`, `.taken_up`, `.given_off`, `.bounds` | the species name and unsigned limits with units, and the inclusive signed interval |
 | `Exchange`, `Medium` | `.allows(flux)`, `.allows(species, flux)` | whether a declared exchange admits the exact signed flux |
 | `Medium` | `.name`, `.exchanges` | the medium's name and its exchanges in declaration order |
-| `ReactionNetwork` | `.certificate` | a JSON-safe record whose matrix, full conservation basis, deficiency, and reversibility are independently replayed by `totum.certificates.check_network_certificate` |
+| `ReactionNetwork` | `.gene_rules`, `.objective`, `.genes` | reaction-index and alternative pairs, flux-coordinate and coefficient pairs, and the frozen set of present gene names |
+| `ReactionNetwork` | `.certificate` | a JSON-safe record whose matrix, declared ambient species, full conservation basis, deficiency, and reversibility are independently replayed by `totum.certificates.check_network_certificate` |
 | `ReactionNetwork` | `.rates(states, constants)` | mass-action rates that motion proofs take |
 
 Use [network conservation checks](networks.md#check-what-a-network-conserves) for

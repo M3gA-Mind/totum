@@ -1665,3 +1665,10 @@ source(
     doi="10.1017/jfm.2011.313",
     year=2011,
 )
+
+keio_glucose_2006 = source(
+    "baba-2006-keio-glucose",
+    "Baba et al., Construction of Escherichia coli K-12 in-frame, single-gene knockout mutants",
+    url="https://doi.org/10.1038/msb4100050",
+    year=2006,
+)
