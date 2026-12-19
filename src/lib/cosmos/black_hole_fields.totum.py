@@ -5,7 +5,7 @@ colatitude, -1 < u < 1. The mass M is positive and r > 2M. An angular harmonic o
 degree l has spherical Laplacian eigenvalue -l(l+1). Removing a factor of 1/r
 leaves a wave in time and tortoise radius with the spin-zero Regge-Wheeler potential.
 See Khavkine, https://users.math.cas.cz/~khavkine/talk-ium-schw.pdf, slides 6 to 9.
-Schutz–Will ringing uses the height and tortoise curvature at the peak. Kerr's
+Schutz-Will ringing uses the height and tortoise curvature at the peak. Kerr's
 own gravitational modes require the Teukolsky equation, which this program does
 not implement.
 """
@@ -351,10 +351,11 @@ def schutz_will_scalar_benchmark_for_gw150914():
     """The scalar benchmark lies inside the plotted 90% ringdown contour at t₀ = tM + 3 ms.
 
     Abbott et al., PRL 116, 221101 (2016), Fig. 5, shows the joint posterior
-    from fitting a damped sinusoid to the data. The purple 3 ms contour contains
-    the rectangle 238–243 Hz by 3.3–3.7 ms, read from the axes. Its approximate
+    from fitting a damped sinusoid to the data. The start is 3 ms after the
+    waveform-inferred merger time. The purple contour contains
+    the rectangle 238 to 243 Hz by 3.3 to 3.7 ms, read from the axes. Its approximate
     axis midpoints, 245 Hz and 6.1 ms, are references for the signed residuals
-    (-4.4 Hz and -2.6 ms), not estimates of the posterior mode.
+    (-4.4 Hz and -2.6 ms). The contour does not give the posterior mode.
     See https://eprints.whiterose.ac.uk/id/eprint/116805/1/PhysRevLett.116.221101.pdf#page=7.
 
     At the paper's central detector-frame mass of 68 solar masses (inferred
