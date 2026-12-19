@@ -24,7 +24,7 @@ def klein_gordon_equation(field, time_second, laplacian, mass_):
 
 
 def _slow(push, motion):
-    """Positive-energy free waves with 0 ≤ |p|/(mc) ≤ 1/10 and (E-mc²)/(mc²) ≥ 0."""
+    """Positive-energy free waves with momentum magnitude at most mc/10 and (E-mc²)/(mc²) ≥ 0."""
     return push >= 0, push <= 1 / 10, motion >= 0
 
 
