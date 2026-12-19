@@ -2247,7 +2247,8 @@ def reusing_gamma(
     """A statement that proves an atom exists, and another that reuses it with `y` put for.
 
     The second statement writes the atom with the same arguments, in `y`, and gives it to itself
-    in `into`, while `y` is put for `put_for_y`.
+    in `into`, while `y` is put for `put_for_y`. With `squared`, `y**2 > 0` is given there, and
+    here it is given only if `y` stays `y`, as it is a fact about `1` otherwise.
     """
     given = [[">", Y_SQUARED]] if squared else []
     there = {
@@ -2257,19 +2258,26 @@ def reusing_gamma(
         "always": [["==", []]],
         "proofs": [
             [
-                *([["given", ">", Y_SQUARED, False]] if squared else [POSITIVE]),
-                *([] if squared else [ZERO]),
+                *([["given", ">", Y_SQUARED, False]] if squared else [POSITIVE, ZERO]),
                 ["complex_gamma_value", 1, reasons],
             ]
         ],
+        **({"witness": [[0, "1"]]} if squared else {}),
     }
+    stays = put_for_y == Y
+    into = [put_for_y, [["1", [[1, 1]]]]]
     here = {
         "rule": "numbers",
         "atoms": [{"name": "y"}, atom],
+        "given": given if stays else [],
         "always": [["==", []]],
         "proofs": [
-            [POSITIVE, ["use", 0, 0, [put_for_y, [["1", [[1, 1]]]]], [0] if squared else [], []]]
+            [
+                ["given", ">", Y_SQUARED, False] if stays and squared else POSITIVE,
+                ["use", 0, 0, into, [0] if squared else [], []],
+            ]
         ],
+        **({"witness": [[0, "1"]]} if stays and squared else {}),
     }
     data = {
         "format": 2,
@@ -2324,8 +2332,4 @@ def test_takes_reused_gamma_atom_whose_argument_stayed(
     atom: dict[str, Any], reasons: list[int], squared: bool
 ) -> None:
     data = reusing_gamma(atom, reasons, squared=squared, put_for_y=Y)
-    if squared:
-        data["statements"][1]["proofs"][0][0] = ["given", ">", Y_SQUARED, False]
-        data["statements"][1]["given"] = [[">", Y_SQUARED]]
-        data["statements"][1]["construction"].insert(0, ["given", 0, [["normalized", Y_SQUARED]]])
     assert not certificates.check(data).problems
