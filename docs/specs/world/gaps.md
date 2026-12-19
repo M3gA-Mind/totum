@@ -22,7 +22,6 @@ programs each proposal will need. Library tests do not require planned programs 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `quantum_field_corrections` | quantum fields and particles | higher corrections to magnetic moments and scattering | perturbation theory converges at stated energies | `quantum_electrodynamics` | planned |
-| `paired_excitations` | bosonic modes and a dilute condensate | Bogoliubov commutators, excitation spectrum, and sound | canonical mixing; low temperature and weak repulsion for the condensate | `many_particles`, `constants`, `isotopes` | planned |
 
 ### `information`
 
@@ -140,6 +139,6 @@ organism model with feasibility and yield bounds is tracked in
   [Issue 92](https://github.com/tinyhumansai/totum/issues/92)
 - **Quantum laws.** Finite wells, delta wells, Schmidt form, and Mott scattering are in the library.
   The isolated elastic scattering line shape is covered. Predicting long-lived resonance poles
-  from potentials, interacting condensates, and OpenQASM export remain open. The faulty-measurement
+  from potentials and OpenQASM export remain open. Weakly repulsive condensates have a quadratic spectrum and sound speed. The faulty-measurement
   and gate model covers repetition codes against bit flips.
   [Issue 93](https://github.com/tinyhumansai/totum/issues/93)

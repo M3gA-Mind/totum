@@ -130,6 +130,7 @@ The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membran
 | `well_depth` | `nuclear_force` | Step the radial equation through the well, and change the depth until the wave fits. | 1e-05 | The radius, binding energy and mass are above zero, and kappa R is at most 1. |
 | `square_well_tan_shift` | `scattering` | Step the radial equation of an s-wave through a square well, and then out of it. | 1e-05 | The steps can follow the well: k a is below 3 and K a is below 6, with K^2 = k^2 + k0^2. |
 | `critical_temperature` | `cold_atoms` | Warm a trap until its excited levels hold all the atoms, and give that temperature. | 0.04 | There are from ten thousand to a hundred million atoms, so that levels lie close enough for a smooth sum, and the sum over levels is short enough to run. |
+| `bogoliubov_energy` | `paired_excitations` | Subtract two lowest occupation-sector eigenvalues of the 15-state pair Hamiltonian. | 1e-06 | Both inputs are energies, the push is positive, and kinetic energy is from one quarter to 50 times the push. |
 | `larmor_power` | `radiating_charges` | Fly 1 km out and add up the flow of energy through 128 patches of equal solid angle. | 0.005 | The charge moves at under a fortieth of the speed of light. |
 | `fall_time` | `radiating_charges` | Follow a classical hydrogen electron as it radiates, until it is a hundredth as far out. | 0.02 | The orbit is over 100 classical electron radii wide, so the electron moves under 0.1 c. |
 | `short_dipole_resistance` | `radiating_charges` | Add up a wire whose current falls in a straight line from the feed point to each tip. | 0.01 | The antenna is at most a tenth of a wavelength long. |
@@ -432,6 +433,9 @@ applies to a balanced reaction with cited assignments for every gene in one orga
 | `trap_condensate_fraction` | `cold_atoms` | The temperature is at or below the transition temperature that counting gives, which is `transition_temperature` and not the large-N `critical_temperature`, and there are at least 10,000 atoms. |
 | `doppler_floor` | `cold_atoms` | The atom has two levels: one ground state, so that `ground_sublevels` is 1. |
 | `quantized_whirls` | `cold_atoms` | The phase of the condensate turns a whole number of times around the loop. |
+| `bogoliubov_keeps_commutators` | `paired_excitations` | The matrix has even square size, exact rational entries, and preserves the symplectic form. |
+| `bogoliubov_spectrum` | `paired_excitations` | The uniform condensate has positive mass, density and scattering length, n a^3 below 1/1000, at most a tenth of its atoms thermally depleted, and 0 <= p a < hbar/10. The comparison takes an energy. |
+| `bogoliubov_sound` | `paired_excitations` | The uniform condensate has positive mass, density and scattering length, n a^3 below 1/1000, and at most a tenth of its atoms thermally depleted. The comparison takes a speed. |
 | `larmor` | `radiating_charges` | The charge moves at under a fortieth of the speed of light. |
 | `raoult` | `solutions` | The solvent is more than nine tenths of the molecules, and at most all of them. |
 | `henry` | `solutions` | The dissolved gas is under 0.1 mol/L, which is under 0.2% of the molecules. |

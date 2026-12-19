@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **81 are covered, 4 in part, and 16 not at all**.
+these, 101 entries are about physics or chemistry: **82 are covered, 4 in part, and 15 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -27,6 +27,7 @@ The program named holds the law or a theorem that shows it.
 | Bell's theorem | `spin` |
 | Bernoulli's principle | `fluids` and `compressible_flow`, from the steady Euler energy balance |
 | Biot-Savart law | `currents` |
+| Bogoliubov transformation | `paired_excitations` |
 | Born's law | `superposition` |
 | Boyle's law | `gases` |
 | Bragg's law | `solids` |
@@ -111,7 +112,6 @@ The program named holds the law or a theorem that shows it.
 
 ## Missing
 
-- Bogoliubov transformation
 - Boltzmann equation
 - El-Sayed rule
 - Haüy's law

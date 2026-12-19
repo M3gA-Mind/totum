@@ -19,6 +19,7 @@ Quantum mechanics: amplitudes, matter waves, the Schrödinger, Klein–Gordon an
 | [`measurement`](measurement.totum.py) | What a measurement finds and leaves behind: sharp and unsharp ones, uncertainty for any two observables, and watched spins. |
 | [`mixed_states`](mixed_states.totum.py) | Systems that are not fully known: mixtures, parts of something larger, and entropy in bits. |
 | [`open_systems`](open_systems.totum.py) | Qubits touched by their surroundings: loss, blur, noise, how long energy and phase last, and the echo. |
+| [`paired_excitations`](paired_excitations.totum.py) | Bogoliubov mixing of bosonic modes, independent excitations of a dilute condensate, and sound compared with sodium pulse measurements. |
 | [`path_integrals`](path_integrals.totum.py) | Every way counts: sums over paths, why Newton's path stands out, and energies without a wave. |
 | [`perturbation`](perturbation.totum.py) | Systems that cannot be solved exactly: small changes, and guaranteed bounds on the lowest level. |
 | [`quantum_electrodynamics`](quantum_electrodynamics.totum.py) | Light and charges as photon exchange: the magnetism of the electron, Klein-Nishina scattering, and muon pairs. |

@@ -87,6 +87,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   swings of bonds, to a few percent when electrons dodge each other, the angles between them, and
   how molecules such as water swing as a whole, and molecules of any shape, with the symmetry of each swing
 - exact quantum amplitudes, so that facts such as "never found here" are equalities
+- exact bosonic Bogoliubov commutators, the spectrum of a dilute condensate, and its sound speed
+  compared with corrected sodium pulse measurements
 - the free Klein–Gordon equation and certified free Schrödinger limits for it and Dirac; Klein step
   transmission, a certified isolated elastic resonance line shape, and the square-well Levinson relation
 - what moves a result: errors that shrink when repeated and errors that do not, interference that

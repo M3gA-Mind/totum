@@ -357,6 +357,18 @@ assert abs(counted / simulated - 1) < exact("0.06")
 
 Nor do molecules sit still. The library pushes each nucleus a little, asks the electrons how the energy rises, and finds how fast the whole swings, which is the infrared light that it takes in. With few orbitals, the swings of [water](https://github.com/tinyhumansai/totum/blob/main/src/lib/chemistry/molecule_vibrations.totum.py) come out 8 to 32% too fast, and those of [molecules of any shape](https://github.com/tinyhumansai/totum/blob/main/src/lib/chemistry/normal_modes.totum.py) up to 55%.
 
+### Sound in a Bose condensate
+
+The [paired excitations program](https://github.com/tinyhumansai/totum/blob/main/src/lib/quantum/paired_excitations.totum.py)
+checks canonical mixing of bosonic modes. For a cold dilute condensate, equal free and
+interaction energies of 1 eV give an excitation energy of √3 eV.
+
+```python
+paired = use("paired_excitations")
+e = quantity("1 eV")
+assert agrees(paired.excitation_energy(e, e), sqrt(3) * e)
+```
+
 ### Qubits
 
 The usual gates are kept exactly. Finding a ball in four boxes can take three classical looks, but [Grover's search](https://github.com/tinyhumansai/totum/blob/main/src/lib/information/quantum_algorithms.totum.py) needs one:

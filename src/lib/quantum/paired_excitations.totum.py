@@ -23,7 +23,8 @@ def _rational(x):
 
 
 def _canonical_coordinates(mixing):
-    """The matrix has even square size, exact rational entries, and preserves the symplectic form."""
+    """The matrix has even square size, exact rational entries, and preserves the symplectic
+    form."""
     if not isinstance(mixing, Matrix):
         return False
     size, columns = mixing.shape
@@ -146,7 +147,9 @@ def _cold_dilute(density, mass, length, thermal_share):
 
 
 def _spectrum_range(energy, momentum, density, mass, length, thermal_share):
-    """The uniform condensate has positive mass, density and scattering length, n a^3 below 1/1000, at most a tenth of its atoms thermally depleted, and 0 <= p a < hbar/10. The comparison takes an energy."""
+    """The uniform condensate has positive mass, density and scattering length, n a^3 below
+    1/1000, at most a tenth of its atoms thermally depleted, and 0 <= p a < hbar/10. The
+    comparison takes an energy."""
     return (
         _unit(energy, "J")
         and _unit(momentum, "kg m/s")
@@ -158,7 +161,7 @@ def _spectrum_range(energy, momentum, density, mass, length, thermal_share):
 
 @law(when=_spectrum_range)
 def bogoliubov_spectrum(energy, momentum, density, mass, length, thermal_share):
-    """In a uniform condensate an excitation of momentum p costs sqrt(e (e + 2 g n)), e = p^2 / (2 m).
+    """An excitation of momentum p costs sqrt(e (e + 2 g n)), where e = p^2 / (2 m).
 
     The uniform condensate has positive mass, density and scattering length, n a^3 below 1/1000,
     at most a tenth of its atoms thermally depleted, and 0 <= p a < hbar/10. The comparison takes
@@ -172,7 +175,9 @@ def bogoliubov_spectrum(energy, momentum, density, mass, length, thermal_share):
 
 
 def _sound_range(speed, density, mass, length, thermal_share):
-    """The uniform condensate has positive mass, density and scattering length, n a^3 below 1/1000, and at most a tenth of its atoms thermally depleted. The comparison takes a speed."""
+    """The uniform condensate has positive mass, density and scattering length, n a^3 below
+    1/1000, and at most a tenth of its atoms thermally depleted. The comparison takes a
+    speed."""
     return _unit(speed, "m/s") and _cold_dilute(density, mass, length, thermal_share)
 
 
@@ -237,12 +242,20 @@ def each_pair_has_the_bogoliubov_spectrum_and_long_wave_slope():
     mass = unknown("m", "kg", above=0)
     free = p**2 / (2 * mass)
     slope_squared = free * (free + 2 * q) / p**2
+    # These two unnormalized eigenvectors span the pair for every positive e and q.
+    raised, lowered = vector(a + energy, -q), vector(-q, a + energy)
+    positive, negative = (generator @ raised).entries, (generator @ lowered).entries
     return (
         show(squared[0][0] == energy**2)
         and show(squared[1][1] == energy**2)
         and show(squared[0][1] == 0)
         and show(squared[1][0] == 0)
         and show(energy > 0)
+        and show(positive[0] == energy * raised.entries[0])
+        and show(positive[1] == energy * raised.entries[1])
+        and show(negative[0] == -energy * lowered.entries[0])
+        and show(negative[1] == -energy * lowered.entries[1])
+        and show((a + energy) ** 2 - q**2 == 2 * energy * (a + energy))
         and show(slope_squared == q / mass + p**2 / (4 * mass**2))
         and show(sqrt(q / mass) ** 2 == q / mass)
     )
@@ -281,7 +294,8 @@ def _occupation_gap(kinetic, push):
 
 
 def _ladder_range(kinetic, push):
-    """Both inputs are energies, the push is positive, and kinetic energy is from one quarter to 50 times the push."""
+    """Both inputs are energies, the push is positive, and kinetic energy is from one quarter
+    to 50 times the push."""
     return (
         _unit(kinetic, "J")
         and _unit(push, "J")
@@ -383,7 +397,10 @@ def cold_dilute_gases_have_sound_and_other_cases_are_refused():
     )
 
 
-_SODIUM_SOUND = "Andrews et al., corrected Fig. 1, Phys. Rev. Lett. 80, 2967 (1998), doi:10.1103/PhysRevLett.80.2967"
+_SODIUM_SOUND = (
+    "Andrews et al., corrected Fig. 1, Phys. Rev. Lett. 80, 2967 (1998), "
+    "doi:10.1103/PhysRevLett.80.2967"
+)
 
 
 def sodium_sound_residuals():
