@@ -139,6 +139,30 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         metavar="FILE",
         help="write exclusive library check times and observed program dependencies as JSON",
     )
+    parser.addoption(
+        "--library-replay-profile",
+        metavar="FILE",
+        type=Path,
+        help="opt in to proof replay split by closures in a measured library profile",
+    )
+    parser.addoption(
+        "--library-replay-partitions",
+        metavar="N",
+        type=int,
+        default=4,
+        help="number of closure partitions for the opt-in library replay (default: 4)",
+    )
+
+
+def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
+    """Make one opt-in test item for each independently checked replay partition."""
+    if "library_replay_partition" not in metafunc.fixturenames:
+        return
+    profile = metafunc.config.getoption("--library-replay-profile")
+    count = metafunc.config.getoption("--library-replay-partitions") if profile else 1
+    if profile and count < 1:
+        raise pytest.UsageError("--library-replay-partitions must be at least 1")
+    metafunc.parametrize("library_replay_partition", range(count))
 
 
 def _unit(item: pytest.Item) -> str:
@@ -155,6 +179,13 @@ def _unit(item: pytest.Item) -> str:
 @pytest.hookimpl(trylast=True)
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     """Keep only the tests of this shard. Every process works it out alike, from the same list."""
+    if not config.getoption("--library-replay-profile"):
+        replay = [
+            item for item in items if item.name.startswith("test_library_proof_replay_partition")
+        ]
+        if replay:
+            config.hook.pytest_deselected(items=replay)
+            items[:] = [item for item in items if item not in replay]
     shard = config.getoption("--shard")
     if not shard:
         return
