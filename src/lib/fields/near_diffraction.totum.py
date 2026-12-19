@@ -185,14 +185,19 @@ def the_radial_fresnel_integral_and_its_complement():
     it is -1, so the open disk field is 1 - exp(i*p). Subtract it from the
     unit incident field to obtain the complementary opaque disk field exp(i*p).
     """
-    p = unknown("phase")
+    p, rim = angle("phase"), angle("rim phase")
     c, s = cos(p), sin(p)
-    return (
-        show(partial(-c, p) == s)
-        and show(partial(-s, p) == -c)
-        and show((1 - c) ** 2 + s**2 == 2 - 2 * c)
-        and show(c**2 + s**2 == 1)
-    )
+    with given(rim > 0):
+        real = integral(-c, [(p, 1)], by=p, start=0, end=rim)
+        imag = integral(-s, [(p, 1)], by=p, start=0, end=rim)
+        return (
+            show(partial(-c, p) == s)
+            and show(partial(-s, p) == -c)
+            and show(real == 1 - cos(rim))
+            and show(imag == -sin(rim))
+            and show(real**2 + imag**2 == 2 - 2 * cos(rim))
+            and show((1 - real) ** 2 + imag**2 == 1)
+        )
 
 
 @theorem
@@ -302,8 +307,12 @@ def fresnels_third_dark_fringe_lies_within_his_reading_error():
     wavelength = measured("638(1) nm", key)
     observed = measured("5.83(4) mm", key)
     scale = sqrt(wavelength * b * (a + b) / (2 * a))
-    # The third minimum is in sqrt(11) < u < sqrt(12), where sin phase < 0
-    # and cos phase > 0. The signs below enclose a minimum independently of the reading.
+    # Bracket the third minimum by the derivative signs, independently of the reading.
+    # In this bracket sin phase is negative, cos phase is positive, and both shifted
+    # Fresnel integrals are positive. Consequently the second derivative is positive.
     lo, hi = exact("3.390"), exact("3.393")
+    assert 11 < lo**2 < hi**2 < 12
+    c, s = fresnel(Quantity.bounded((lo + hi) / 2, amplitude(0).re.dimension, (hi - lo) / 2))
+    assert c > -1 / 2 and s > -1 / 2
     assert _edge_slope(lo) < 0 < _edge_slope(hi)
     return observed.least < (lo * scale).least and (hi * scale).most < observed.most

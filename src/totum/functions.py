@@ -355,7 +355,7 @@ def fresnel(x: object) -> tuple[Quantity, Quantity]:
     value = _plain(x, "Fresnel integrals")
     centre, kept = abs(value.value), precision()
     # Scale the absolute target near zero so the cubic sine integral retains its digits.
-    target = min(Fraction(1), centre**3) / (1 << kept)
+    target = min(Fraction(1), centre) ** 3 / (1 << kept)
     if not centre:
         cosine = sine = Quantity(Fraction(0))
         remainder = Fraction(0)
