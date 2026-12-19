@@ -412,8 +412,8 @@ def an_entropy_makes_a_black_hole_warm():
     """With entropy eta A, for any eta above zero, the hole has a temperature k / (8 pi eta) > 0.
 
     Temperature is how much energy it takes to add a unit of entropy: T = dM / dS. This holds
-    for every mass, every turn below it, and every number in place of pi above 3. What it does
-    not give is the number eta. Hawking's calculation of 1975 gives a quarter.
+    for every mass, every turn below it, and every number in place of pi above 3.
+    The mode mixing in `hawking_quanta` fixes eta at one quarter.
     """
     # The mass and the turn of the hole, the entropy of each unit of its area, and pi.
     mass_, turn, share = unknown("M", above=0), unknown("a"), unknown("eta", above=0)

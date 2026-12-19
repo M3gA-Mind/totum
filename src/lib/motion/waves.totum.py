@@ -13,6 +13,7 @@ measurements. Sound speed in a liquid and the Doppler shift are here too.
 _constants = use("constants")
 _counting = use("counting")
 _fluids = use("fluids")
+_euler = use("compressible_flow")
 _oscillations = use("oscillations")
 _surfaces = use("surfaces")
 _statistical = use("statistical_mechanics")
@@ -191,7 +192,7 @@ def sound_speed(ratio, molar_mass, temperature):
     enough to depart from the formula is not in it, because it depends on the gas, through its
     virial coefficients, which are not an argument here.
     """
-    return sqrt(ratio * _R * temperature / molar_mass)
+    return _euler.ideal_gas_sound_speed(ratio, _R * temperature / molar_mass)
 
 
 def liquid_sound_speed(bulk_modulus, density):

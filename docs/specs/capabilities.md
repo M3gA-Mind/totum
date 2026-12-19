@@ -71,11 +71,11 @@ These names are available to every program:
 
 `pi`, `pi_angle`, `power_series_tail`.
 
-`periodic_orbit`, `protein`, `quantity`, `question`, `reaches`, `reaction`, `read_fasta`, `read_genotypes`, `read_inchi`.
+`periodic_orbit`, `protein`, `quantity`, `question`, `reaches`, `reaction`, `read_fasta`, `read_gene_set`, `read_genotypes`, `read_inchi`.
 
 `read_smiles`, `reasons`, `record`, `reduction`, `repeats`, `returns`, `ring`, `rising`, `root_between`.
 
-`rna`, `rule`, `same_bonds`, `sample`, `says`, `settles`, `settles_at`, `show`, `simulate`.
+`rna`, `rule`, `same_bonds`, `sample`, `says`, `settles`, `settles_at`, `show`, `show_gene_reaction`, `simulate`.
 
 `sin`, `single`, `site`, `sorry`, `sqrt`, `stated`, `taylor_bound`, `tells`.
 
@@ -116,9 +116,9 @@ These names are available to every program:
 
 `Exchange`, `Medium`.
 
-`Algebraic`, `Amplitude`, `ChemError`, `Genotype`, `Genotypes`, `Law`, `Main`, `Matrix`,
+`Algebraic`, `Amplitude`, `ChemError`, `Gene`, `Genotype`, `Genotypes`, `Law`, `Main`, `Matrix`,
 `Mechanism`, `Mixture`, `Motion`, `Quantity`, `Question`, `Reaction`, `Record`, `Reduction`, `Rule`,
-`Sequence`, `Species`, `Structure`, `Theorem`, `TheoremError`, `Thing`, `Unknown`, `Vector`,
+`Exchange`, `Medium`, `Sequence`, `Species`, `Structure`, `Theorem`, `TheoremError`, `Thing`, `Unknown`, `Vector`,
 `Verdict`, `World`.
 
 `ContinuousMarkovChain`, `CrystallographicRotation`, `FarkasCertificate`, `FiniteStates`,
