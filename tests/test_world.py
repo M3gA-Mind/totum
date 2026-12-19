@@ -7,8 +7,6 @@ from collections.abc import Iterator
 from graphlib import TopologicalSorter
 from pathlib import Path
 
-import pytest
-
 from totum.library import LIBRARY, check_once
 
 EXPERIMENT_PROGRAMS = Path(__file__).parent.parent / "examples/experiments"
