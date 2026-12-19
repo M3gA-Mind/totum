@@ -594,6 +594,80 @@ def a_charged_mass_solves_einstein_and_maxwell():
     _proved_again(result)
 
 
+def test_kerr_is_empty_at_every_event_outside_the_horizon() -> None:
+    result = _checked(
+        """
+@theorem
+def kerr_is_empty():
+    M, a = unknown("M", above=0), unknown("a")
+    t, r, u, angle = event()
+    delta = r**2 - 2 * M * r + a**2
+    # A point outside the horizon but inside the ergoregion.
+    example = [M == 2, a == exact("-3/2"), r == exact("7/2"), u == exact("3/5")]
+    with given(a**2 < M**2, r > M, delta > 0, u < 1, u > -1, example=example):
+        found = einstein.Curvature(einstein.kerr(M, a), (t, r, u, angle))
+        return einstein.empty_space(found)
+"""
+    )
+    assert not result.problems, result.problems
+    _proved_again(result)
+
+
+def test_kerr_with_a_wrong_drag_term_is_refused_with_a_case() -> None:
+    result = _checked(
+        """
+@theorem
+def kerr_with_wrong_drag_is_empty():
+    t, r, u, angle = event()
+    metric = einstein.kerr(2, 1)
+
+    def wrong(t, r, u, angle):
+        table = metric(t, r, u, angle)
+        # Mix dt with r dφ in the metric. The determinant is unchanged, but since
+        # r varies, dt + r dφ is not the differential of a time coordinate.
+        time, drag = table[0][0], table[0][3]
+        table[0][3] = table[3][0] = drag + r * time
+        table[3][3] = table[3][3] + 2 * r * drag + r**2 * time
+        return table
+
+    wrong._determinant_factors = metric._determinant_factors
+    delta = r**2 - 4 * r + 1
+    with given(r > 2, delta > 0, u < 1, u > -1, example=[r == 7, u == exact("3/5")]):
+        found = einstein.Curvature(wrong, (t, r, u, angle))
+        return show(found.ricci[0][0] == 0)
+"""
+    )
+    [problem] = result.problems
+    claim, separator, case = problem.message.partition(
+        " does not hold in every case: it fails for "
+    )
+    assert separator, problem.message
+    assert claim.endswith(" == 0'")
+    assert "r = " in case
+    assert "u = " in case
+
+
+def test_kerr_newman_solves_einstein_maxwell_for_every_event() -> None:
+    result = _checked(
+        """
+@theorem
+def a_turning_charge_solves_einstein_and_maxwell():
+    M, a, Q = unknown("M", above=0), unknown("a"), unknown("Q")
+    t, r, u, angle = event()
+    delta = r**2 - 2 * M * r + a**2 + Q**2
+    example = [M == 2, a == 1, Q == -1, r == 7, u == exact("3/5")]
+    with given(a**2 + Q**2 < M**2, r > M, delta > 0, u < 1, u > -1, example=example):
+        found = einstein.Curvature(einstein.kerr_newman(M, a, Q), (t, r, u, angle))
+        field = einstein.rotating_field(a, Q)
+        return einstein.field_obeys_maxwell(found, field) and einstein.field_curves_space(
+            found, field
+        )
+"""
+    )
+    assert not result.problems, result.problems
+    _proved_again(result)
+
+
 def test_a_pivot_that_may_be_zero_is_refused_with_its_message() -> None:
     result = _checked(
         """
