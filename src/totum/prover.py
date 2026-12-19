@@ -115,7 +115,16 @@ from totum.prover_proofs import (
 from totum.prover_proofs import (
     _Part as _Part,
 )
-from totum.units import Dimension, OwnArithmetic, Quantity, _unit_name, as_quantity, parse_unit
+from totum.units import (
+    Dimension,
+    MeasurementContext,
+    OwnArithmetic,
+    Quantity,
+    Source,
+    _unit_name,
+    as_quantity,
+    parse_unit,
+)
 from totum.units import agrees as _agrees
 
 _PLAIN: Dimension = parse_unit("").dimension
@@ -157,6 +166,8 @@ class _Name:
     below: Fraction | None = None
     between: tuple[Fraction, Fraction] | None = None
     measured: bool = False
+    sources: frozenset[Source] = frozenset()
+    contexts: frozenset[MeasurementContext] = frozenset()
     role: str = "parameter"
     description: str = ""
 
@@ -2810,15 +2821,11 @@ class Claim:
         return found
 
     def _proof(self, hints: Sequence[Polynomial], quickly: bool) -> Proof | None:
-        if any(
-            name.measured
-            for name in _all_names_in(self.of.top, *(key.base for key in self.of.below))
-        ):
-            note(measured=True)
-        if any(
-            name.trig is not None or name.pi_symbol or name.whole_turn
-            for name in _all_names_in(self.of.top, *(key.base for key in self.of.below))
-        ):
+        names = _all_names_in(self.of.top, *(key.base for key in self.of.below))
+        for name in names:
+            if name.measured:
+                note(measured=True, sources=name.sources, contexts=name.contexts)
+        if any(name.trig is not None or name.pi_symbol or name.whole_turn for name in names):
             note(trig=True)
         if not _is_defined(self.of):
             lost = _forgotten(self.of)
@@ -3849,7 +3856,10 @@ def measured_unknown(name: str, value: Quantity) -> Unknown:
         role="constant",
         description="measured constant",
     )
-    _names[min(found.top)[0][0]].measured = True
+    measured_name = _names[min(found.top)[0][0]]
+    measured_name.measured = True
+    measured_name.sources = value.sources
+    measured_name.contexts = value.contexts
     return found
 
 
