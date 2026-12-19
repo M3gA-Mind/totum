@@ -31,6 +31,7 @@ burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
 # An assert is a claim on one line. `exact` keeps 18.015 from being rounded.
 assert mass(water) == exact("18.015")
 
+
 # A theorem is a claim with a name, and can take several steps.
 @theorem
 def oxygen_runs_out():
