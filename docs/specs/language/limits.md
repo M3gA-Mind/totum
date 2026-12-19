@@ -95,6 +95,10 @@ proof.
 The [rank and kernels of a formula matrix](../vectors.md#rank-and-kernels-of-formula-matrices) need
 enough pivots that are provably nonzero and a kernel basis valid throughout the current givens.
 
+[Symbolic matrix exponentials](../linear-motions.md#use-a-state-in-a-theorem) use a dimensionless
+time formula and require the full rational spectrum of a rational matrix of size one to six.
+A nilpotent matrix uses rate zero by default.
+
 These limits are about what the prover can show for numbers that nobody has chosen. The prover also refuses a
 claim that it cannot show, with a case if it finds one.
 

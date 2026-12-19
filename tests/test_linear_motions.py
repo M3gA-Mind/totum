@@ -37,6 +37,9 @@ def test_two_compartment_drug_level_is_checked_by_its_rate() -> None:
     forged["values"][0] = "0"
     assert not check_linear_motion_certificate(forged)
 
+    symbolic = expm(motion.generator, unknown("t"), rates=[-1, -4])
+    assert check_exponential_certificate(symbolic.certificate)
+
 
 def test_checker_refuses_a_tail_bound_that_is_too_small() -> None:
     result = expm([[-3, 1], [2, -2]], Fraction(1, 10), degree=4)
@@ -58,13 +61,14 @@ def test_exponential_rejects_inexact_matrix_entries() -> None:
 def test_two_compartment_state_is_reusable_in_a_symbolic_theorem(tmp_path: Path) -> None:
     program = tmp_path / "drug.totum.py"
     program.write_text(
-        """t = unknown("t")
+        """t = unknown("t", role="parameter", description="Elapsed time in model units")
 drug = linear_motion([[-3, 1], [2, -2]], [1, 0])
 central, peripheral = drug.at(t, rates=[-1, -4])
 
 @theorem
 def total_drug():
-    return show(central + peripheral == exp(-t))
+    show(central == (exp(-t) + 2 * exp(-4 * t)) / 3)
+    return show(peripheral == 2 * (exp(-t) - exp(-4 * t)) / 3)
 """,
         encoding="utf-8",
     )
