@@ -14,6 +14,11 @@ _KG, _METRE, _RATE = (quantity("1 " + unit) for unit in ("kg", "m", "s^-1"))
 _STRONG = 50
 _DILUTE = exact("1/1000")
 
+# Radial integrals on the unit ball after the angular factor 4 pi is removed.
+_NORM = exact("1/3") - exact("1/5")
+_TRAP = exact("1/5") - exact("1/7")
+_CONTACT = (exact("1/3") - 2 * exact("1/5") + exact("1/7")) / 2
+
 
 def _positive(value, unit):
     return isinstance(value, Quantity) and value.dimension == unit.dimension and value.least > 0
@@ -196,9 +201,6 @@ def thomas_fermi_normalization_and_energy():
     mu, radii, peak, energy = _ellipsoid(number, mass, length, rates, hbar, circle, speed)
     coupling = _coupling(mass, length, hbar, circle)
     rx, ry, rz = radii
-    normalization = exact("1/3") - exact("1/5")
-    trap = exact("1/5") - exact("1/7")
-    interaction = (exact("1/3") - 2 * exact("1/5") + exact("1/7")) / 2
     scale = 4 * circle * rx * ry * rz * peak
     density = unknown("trial density", "m^-3")
     potential = unknown("V", "J")
@@ -209,10 +211,10 @@ def thomas_fermi_normalization_and_energy():
         )
         and show(coupling * peak == mu)
         and show(
-            scale * normalization * _edge_speed_fifth(number, mass, length, rates, hbar)
+            scale * _NORM * _edge_speed_fifth(number, mass, length, rates, hbar)
             == number * speed**5
         )
-        and show(mu * (trap + interaction) == 5 * mu * normalization / 7)
+        and show(mu * (_TRAP + _CONTACT) == 5 * mu * _NORM / 7)
         and show(energy == 5 * number * mu / 7)
         and show(
             (potential - mu) * density
@@ -225,7 +227,12 @@ def thomas_fermi_normalization_and_energy():
 
 @theorem
 def the_positive_fifth_root_solves_the_normalization():
-    """The closed formula gives the positive root used by the ellipsoid normalization."""
+    """The closed formula gives the positive root used by the ellipsoid normalization.
+
+    Set the logarithmic scale t to log(fifth)/5. The three multiplication identities
+    give exp(t)^5 = exp(5 t), and the inverse identity gives exp(log(fifth)) = fifth.
+    The fifth power increases strictly on positive inputs.
+    """
     fifth = unknown("scaled fifth power", above=0)
     turn = unknown("logarithmic scale")
     root = exp(turn)
