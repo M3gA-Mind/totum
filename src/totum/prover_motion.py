@@ -76,6 +76,8 @@ class Shown:
     """For "hits", if it says when: the clock, and the deadline that it is not past at the hit."""
     steps: Steps | None = None
     links: tuple[Link, ...] = ()
+    initial: tuple[Claim, ...] = ()
+    """For "repeats": the claims proved at step zero, with the initial formulas substituted."""
     path: object = None
     """For "reaches": the steps in which `orbits.py` followed the motion."""
     events: tuple[Jump, ...] = ()

@@ -25,7 +25,9 @@ inequalities, cases, induction, integrals, exponentials and logarithms, waves, T
 motions. It also checks roots in rational polynomial boxes, explicit Boolean graphs, linear program
 witnesses, and exact numerical models of linear stability, finite Markov chains, and linear motions.
 Points and vectors can be used in scalar proofs of distance and angle relations. The independent
-certificate checker rechecks written proofs using only the Python standard library.
+certificate checker rechecks written proofs using only the Python standard library. Theorems can
+[use earlier proofs](every-case/joining.md#what-each-proof-contributes) about numbers, steps, and
+motions under the premises of each rule.
 The [optional sum-of-squares search](every-case.md#finding-a-sum-of-squares) finds candidates for
 polynomial nonnegativity proofs.
 

@@ -304,6 +304,14 @@ authors.
 - For `settles`, we changed 1,948,047 files with limits in them. It took 36,250. We tried 30,323 of those against
   motions whose limits are known, in 528,108 runs, and none was false.
 
+## Premises from other theorems
+
+A `use` step for `for_each_n` checks `given`, `each`, and `large` at the chosen values.
+For `repeats`, it reads the conclusion checked by the base proof after substituting the
+initial formulas. Motion `show` writes a `joined` statement. Replay checks which facts are
+available from each link, including the enclosure endpoint, the return goal of `comes_back`,
+and the claims that every ending of `tells` gives from an exact rational start.
+
 ## What it refuses to print
 
 What the file says is printed, so the checker reads all of it first. It refuses:

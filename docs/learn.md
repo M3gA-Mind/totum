@@ -82,7 +82,7 @@ Write `exact("18.015")` to keep the decimal exact. Whole-number division is exac
 With `example_time=2`, the checker follows the motion for two time units and checks the endpoint goal.
 
 ```python totum
-x = unknown("x")
+x = unknown("x", role="state", description="position of the moving point")
 
 
 @theorem(example=[x == 0], example_time=2)
@@ -91,8 +91,7 @@ def passes_one():
 ```
 
 A `settles` example checks the bound and direction of change. See [motion examples](specs/language.md#examples-of-motion).
-Give unknowns a `role` and `description` to explain them in `--evidence`.
-
+Give unknowns a `role` and `description` for `--evidence`. For a library example, find `aggregate_moments_give_exact_normal_equations` in `totum --llms`.
 ## Reuse a motion and derive its equilibrium
 
 This model has five unknowns with an inline rate and a separate equilibrium coordinate. Put the rate
@@ -494,7 +493,7 @@ Try `100 km/s`, which is slow enough. For the fast ball, use `relativity`.
 
 ## Where next
 
-- [Prove things](prove.md) for every case or search for claims.
-- Read the [language reference](specs/language.md), [values](specs/values.md), and [command](specs/command.md).
+- [Prove things](prove.md) for every case or search for claims, and [join theorems](specs/every-case/joining.md) to reuse a proof.
+- Read the [language reference](specs/language.md), [values](specs/values.md), and [command reference](specs/command.md).
 - Change an experiment such as the [double slit](../examples/experiments/double_slit.totum.py).
-- Ask on [Discord](https://discord.tinyhumansai.ai/) when something is unclear.
+- Ask on [Discord](https://discord.tinyhumans.ai/) when something is unclear.
