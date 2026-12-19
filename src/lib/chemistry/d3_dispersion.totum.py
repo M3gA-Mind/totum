@@ -121,9 +121,12 @@ def energy(atoms, functional):
     if not isinstance(functional, str) or functional not in _DAMPING:
         raise ChemError("give 'pbe' or 'pbe0' for D3(BJ)")
     s8, a1, a2 = _DAMPING[functional]
-    atoms = list(atoms)
+    try:
+        atoms = [(atom, tuple(place)) for atom, place in atoms]
+    except (TypeError, ValueError) as error:
+        raise ChemError("give an element and a position for each D3(BJ) atom") from error
     for atom, place in atoms:
-        if atom not in _COVALENT:
+        if atom not in (H, C, N, O):
             raise ChemError("D3(BJ) uses atoms of H, C, N, and O")
         if len(place) != 3 or any(
             not isinstance(x, int | _Fraction) or isinstance(x, bool) for x in place
