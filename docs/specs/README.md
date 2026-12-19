@@ -55,7 +55,7 @@ A page that grows past about 250 lines becomes a short parent page with parts in
 - [`vectors.md`](vectors.md): how a vector or a small matrix is written out as scalar formulas, so that every
   claim about one is an ordinary claim.
 - [`linear-motions.md`](linear-motions.md) gives checked matrix exponentials and state formulas.
-- [`geometry.md`](geometry.md): exact points, squared distances, cosines, and the two-dimensional crystallographic trace restriction.
+- [`geometry.md`](geometry.md): exact points, squared distances, cosines, and the crystallographic trace restriction in two and three dimensions.
 - [`discovery.md`](discovery.md): how Totum looks for what a motion never changes, and for why something lasts.
 - [`orbits.md`](orbits.md): how every motion from a box is followed in steps, with a bound on each error.
 - [`rounds.md`](rounds.md): how a motion that is back where it began is shown to go round for ever.

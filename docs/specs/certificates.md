@@ -31,6 +31,13 @@ projection certificate, it checks the supplied per-state outward-rate bounds, in
 duration, and exact flux-bound formula; it does not establish that those rates bound a countable
 process. See [finite Markov chains](markov.md) for the certificate fields and limits.
 
+A `box_root` atom is written as `{"box_root": [name, system, coordinate]}`. Coordinate zero
+includes the full Krawczyk witness. Each later coordinate names the earlier coordinate-zero atom
+by index. The checker verifies the witness before reading facts about the coordinates.
+`["box_bound", atom, upper]` adds the strict upper bound when `upper` is true and the strict lower
+bound otherwise. `["box_equation", atoms, index]` adds the zero equality of equation `index` after
+checking that `atoms` lists all coordinates from that system in order.
+
 `check_partial_derivative_certificate(data)` checks a standalone formal derivative of a rational
 polynomial. Its record has `kind: "polynomial_partial_derivative"`, ordered distinct `variables`,
 an integer `axis`, and `source` and `derivative` polynomials. Each polynomial is a list of
@@ -38,6 +45,15 @@ an integer `axis`, and `source` and `derivative` polynomials. Each polynomial is
 checker recomputes the derivative of `source` with respect to `variables[axis]` and compares exact
 rational coefficients. These are formal dimensionless variables. The record is not part of
 theorem proofs and does not establish units, domain assumptions, or a PDE residual.
+
+For a theorem that shows a comparison using `partial`, the proof has rule `partials`.
+Each such comparison has a residual in `residuals`, a list of operations with references to
+earlier results in the list. Formula entries use normalized exact formulas and retain their
+domain atoms. A `partial` operation gives its source result, the real unknown
+selected as the axis, its expanded derivative, and its domain and root proof references.
+The checker differentiates the source independently, checks the domain and the expanded result,
+and checks that the final residual matches the comparison shown by the algebraic proof. The
+printed theorem retains the derivatives, even if the expanded residual is zero.
 
 `rank_certificate(matrix)` writes a rational matrix, its proposed rank, row and column indices of a
 square minor, and `columns - rank` null vectors. `check_rank_certificate(data)` checks that the
@@ -169,6 +185,7 @@ cases with the checker's lists of statement rules and primitive steps.
 | Statement rule | Forged-certificate test | Exact simulation |
 | --- | --- | --- |
 | `numbers` | Remove its proof | — |
+| `partials` | Change the derivative axis or remove its source domain | — |
 | `cases` | Change the split to leave out equality | — |
 | `each_n` | Remove the claim for large n or change either polynomial construction | — |
 | `eventually` | Replace its distance and rate with zero | — |
@@ -177,6 +194,7 @@ cases with the checker's lists of statement rules and primitive steps.
 | `returns` | Change the rate or equality proof, or [give a fixed coefficient a rate](../../tests/test_returns.py#L119) | Affine rate, and quadratic rate for the moving-coefficient counterexample |
 | `hits` | Reverse the rate | Constant rate |
 | `settles` | Reverse the rate | Reciprocal of an affine path |
+| Indexed `repeats` | Change a recorded fold term while leaving its update alone, or identify two distinct family values | — |
 | `repeats` | Change the update from adding one to subtracting one | — |
 | `joined` | Remove its links | — |
 | `reaches` | Reverse the rate | Constant and affine rates |
@@ -297,6 +315,14 @@ authors.
 - For `settles`, we changed 1,948,047 files with limits in them. It took 36,250. We tried 30,323 of those against
   motions whose limits are known, in 528,108 runs, and none was false.
 
+## Premises from other theorems
+
+A `use` step for `for_each_n` checks `given`, `each`, and `large` at the chosen values.
+For `repeats`, it reads the conclusion checked by the base proof after substituting the
+initial formulas. Motion `show` writes a `joined` statement. Replay checks which facts are
+available from each link, including the enclosure endpoint, the return goal of `comes_back`,
+and the claims that every ending of `tells` gives from an exact rational start.
+
 ## What it refuses to print
 
 What the file says is printed, so the checker reads all of it first. It refuses:
@@ -365,6 +391,11 @@ The relevant construction and translation sites are:
   operands before the certificate is made. The series and Gronwall translations have separate limits
   described below and in their own pages.
 
+An indexed `repeats` can record its position, family triples (current, first, next), and
+fold triples (operation, accumulator, term). The reader checks the state set, the counter that starts
+at zero and increments by one, and distinct unrestricted family values. It derives each fold's
+empty value and update from its recorded term. Then it checks the ordinary start and step proofs.
+
 Other translations remain explicit assumptions at the API boundary. The `repeats` certificate for
 [`power_series_tail`](series.md#power_series_tailpoint-size-shrink-majorant-coefficient-power1-power_size1)
 checks its serialized recurrences and claims, not that its supplied initial values are `x^n`, `C q^n`, and
@@ -385,9 +416,9 @@ Python writes text, so that a line break in it shows as `\n`.
   and `log` of 1 as 0, and `sin(2 * u)` as `2 * sin(u) * cos(u)`. So a theorem that the rate of an energy is 0 is
   written as `0 == 0`, and all of its work was in the arithmetic. Say it with `lasts` instead, and the checker
   works out the rate itself.
-- `there_is` and `refutes` carry a finite exact point, and the checker evaluates every claim there. They accept only
-  plain rational and whole-number atoms. A witness formula that works for every value of other unknowns is not yet
-  represented in the file.
+- `there_is` and `refutes` can carry an exact point, which the checker evaluates. `there_is_by` carries polynomial
+  terms. The checker substitutes them into the bound givens and goal and checks the proofs, including declared
+  bounds. See the [witness term format](certificates/format.md#witness-terms).
 - Units are not in the file. The prover has checked them.
 - It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `hits`, `settles`, `settles_at`,
   `repeats`, `joined`, and `reaches`, where they are used in a theorem. What a theorem does with them in Python is not in the
