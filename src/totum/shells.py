@@ -267,6 +267,11 @@ def shell_pole(shells: object, orbital: object, box: object) -> ShellPole:
     ((Re low, Re high), (Im low, Im high)) with Re k > -Im k > 0.
     Away from k=0, the exterior incoming and outgoing solutions have a nonzero
     Wronskian. The regular solution cannot match both, so the zero is a pole.
+
+    The Krawczyk inclusion is exact interval arithmetic on enclosures of the Wronskian and
+    its slope. Those enclosures rest on the bounds for the tails of the shell series, and
+    those bounds are the trusted part. `certificates.check` does not replay a pole: the
+    certificate checker holds no copy of the shell series, and the two share no Newton kernel.
     """
     layers, orbital_number = _layers(shells, orbital)
     ends = [

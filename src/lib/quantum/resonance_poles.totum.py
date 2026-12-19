@@ -73,6 +73,7 @@ def _window(shells, orbital, box, k):
     """The incident energy is within one full width of a certified simple pole. No other pole
     or threshold is within two full widths. The background changes the fraction of the
     unitarity area by at most 1/20 throughout the window, as checked from the Jost derivative.
+    The shell-series tail bounds are trusted, and `certificates.check` does not replay the pole.
     """
     if not isinstance(k, int | type(exact(1))) or isinstance(k, bool) or k <= 0:
         return False
@@ -166,7 +167,9 @@ def _march_phase(k, steps=512):
 
 
 def _benchmark_window(k):
-    """The incident energy is within one full width of the isolated benchmark p-wave pole."""
+    """The incident energy is within one full width of the isolated benchmark p-wave pole.
+    The shell-series tail bounds are trusted, and `certificates.check` does not replay the pole.
+    """
     return _window(_shells, 1, _box, k)
 
 
