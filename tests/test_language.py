@@ -339,3 +339,94 @@ assert not fitted(1)
     assert data["laws"][0]["claim"] is None
     data["laws"][-1]["uses"][0][0] = 0
     assert certificates.check(data).problems
+
+
+def test_a_derivation_cannot_hide_a_public_condition_in_its_context() -> None:
+    source = '''
+x, y = unknown("x"), unknown("y")
+
+@law(over=(y,), source="The model has a positive parameter.")
+def positive(y):
+    """A positive parameter."""
+    return y > 0
+
+def hidden(x, y):
+    return x > 0
+
+@law(over=(x,), context=(y,), assuming=hidden, from_=[(positive, (y,))],
+     example=[x == 1, y == 1])
+def assumed_answer(x):
+    """An unrelated premise does not make x positive."""
+    return x > 0
+'''
+    result = check(source, "hidden.totum.py")
+    assert not result.ok
+    assert "proof context" in result.problems[0].message
+
+
+def test_proof_context_is_separate_from_the_arguments_and_ranges_of_a_call() -> None:
+    source = (
+        DERIVABLE_GAS
+        + '''
+p2, v2 = unknown("p2"), unknown("v2")
+
+def two_states(p, v, other_p, other_v):
+    """Both volumes are positive."""
+    return v > 0, other_v > 0
+
+def shared(p, v, other_p, other_v, n, t):
+    return n > 0, t > 0
+
+@law(when=two_states, over=(pressure, volume, p2, v2), context=(amount, temperature),
+     assuming=shared, from_=[(ideal_gas, args), (ideal_gas, (p2, v2, amount, temperature))],
+     example=[pressure == 1, volume == 2, p2 == 2, v2 == 1, amount == 1, temperature == 2])
+def fixed_temperature(p, v, other_p, other_v):
+    """The product is fixed."""
+    return p * v == other_p * other_v
+'''
+    )
+    result = check(source, "context.totum.py")
+    assert result.ok, result.problems
+    fixed = result.laws[-1]
+    assert fixed(1, 2, 2, 1)
+    assert not fixed(1, 2, 1, 1)
+    assert not fixed.applies(1, 2, 2, 0)
+    book = Book()
+    book.add_law(fixed)
+    data = book.data()
+    assert not certificates.check(data).problems
+    for key, value in (("arguments", 3), ("caller_ranges", 3), ("caller_ranges", 1)):
+        altered = deepcopy(data)
+        altered["laws"][-1][key] = value
+        assert certificates.check(altered).problems, key
+
+
+def test_agreement_uses_bounded_inputs_and_keeps_the_checked_formula() -> None:
+    result = check(
+        '''
+x, y = unknown("x", "m"), unknown("y", "m")
+scale = 2
+
+def positive(x, y):
+    """Both lengths are positive."""
+    return x > 0, y > 0
+
+@law(over=(x, y), when=positive, source="A scale of two", agreement=True)
+def twice(x, y):
+    """The second length is twice the first."""
+    return x * scale, y
+
+scale = 3
+''',
+        "lengths.totum.py",
+    )
+    assert result.ok, result.problems
+    [twice] = result.laws
+    length = measured("2.00(1) m", "test")
+    assert twice(length, quantity("4.02 m"))
+    assert not twice(length, quantity("6 m"))
+    assert not twice.applies(-length, quantity("4 m"))
+    with pytest.raises(ChemError, match="wrong unit"):
+        twice(length, quantity("4 s"))
+    with pytest.raises(ChemError, match="takes 2 arguments"):
+        twice(length)

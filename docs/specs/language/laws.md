@@ -111,7 +111,7 @@ A concrete law can also give `source=` or `fitted_on=` without `over=`. This
 records its standing and citation while preserving its concrete test. A law can be
 used as a named premise after it has a symbolic declaration.
 
-Classified declarations currently take exact polynomial comparisons, with the units
+Symbolic declarations currently take exact polynomial comparisons, with the units
 checked as the formulas are made. Totum freezes those comparisons so that concrete
 calls use the same formulas that were proved. Concrete arguments must be exact unless the declaration
 uses `agreement=True`. An agreement law returns the two expressions being compared.
@@ -122,7 +122,8 @@ A derivation can also introduce shared model variables through `context=`. The
 `assuming=` function takes the inputs from `over=` followed by those variables. For
 example, Boyle's law uses the same positive amount and temperature in both applications
 of the ideal gas law. The public comparison and range depend only on the arguments
-in `over=`.
+in `over=`. Only the extra variables can be constrained by `assuming=`. A condition
+on a public argument belongs in `when=`, where a call can check it.
 
 ## Reductions
 

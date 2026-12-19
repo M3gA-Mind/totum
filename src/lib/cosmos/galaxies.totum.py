@@ -135,7 +135,10 @@ def _fast(mass, speed):
     )
 
 
-@law(when=_fast)
+@law(
+    when=_fast,
+    fitted_on=_BTFR,
+)
 def tully_fisher(mass, speed):
     """Stars and gas together weigh about 47 suns times the fourth power of the flat speed in km/s.
 

@@ -8,13 +8,13 @@ _eps, _mu = _constants.vacuum_permittivity, _constants.vacuum_permeability
 _c = _constants.speed_of_light
 
 
-@law
+@law(source="OpenStax, University Physics Volume 2, §16.1")
 def gauss_law(electric_flux, charge_inside):
     """The electric field leaving a closed surface is set by the charge inside, and only that."""
     return agrees(electric_flux, charge_inside / _eps)
 
 
-@law
+@law(source="OpenStax, University Physics Volume 2, §16.1")
 def no_magnetic_charge(magnetic_flux):
     """As much magnetic field enters any closed surface as leaves it.
 
@@ -23,13 +23,39 @@ def no_magnetic_charge(magnetic_flux):
     return agrees(magnetic_flux, 0 * magnetic_flux)
 
 
-@law
+_volt_time, _linked_flux = unknown("volt_time", "V s"), unknown("linked_flux", "Wb")
+_voltage, _rate, _span = unknown("voltage", "V"), unknown("rate", "Wb/s"), unknown("span", "s")
+
+
+@law(
+    over=(_volt_time, _linked_flux),
+    source="OpenStax University Physics Volume 2, §13.1, Faraday's law, integrated in time",
+    agreement=True,
+)
+def faraday_integral(volt_time, linked_flux_change):
+    """The time integral of the loop voltage opposes the change of linked magnetic flux."""
+    return volt_time, -linked_flux_change
+
+
+def _elapsed(voltage_around, flux_change, span):
+    """Both averages refer to the same positive time interval."""
+    return span > 0
+
+
+@law(
+    over=(_voltage, _rate),
+    context=(_span,),
+    assuming=_elapsed,
+    from_=[(faraday_integral, (_voltage * _span, _rate * _span))],
+    example=[_voltage == quantity("-2 V"), _rate == quantity("2 Wb/s"), _span == quantity("1 s")],
+    agreement=True,
+)
 def faraday_law(voltage_around, flux_change):
-    """A changing magnetic flux drives a voltage around a loop that opposes the change."""
-    return agrees(voltage_around, -flux_change)
+    """Average voltage around a loop is minus the average rate of change of its flux."""
+    return voltage_around, -flux_change
 
 
-@law
+@law(source="OpenStax, University Physics Volume 2, §16.1")
 def ampere_maxwell_law(magnetic_around, current, electric_flux_change):
     """Currents and changing electric fields both make a magnetic field around them."""
     return agrees(magnetic_around, _mu * (current + _eps * electric_flux_change))
@@ -146,8 +172,10 @@ def a_growing_flux_drives_a_current_against_it():
     closed surface leaves it again, so the net flux of 3 Wb in and 3 Wb out is
     zero.
     """
-    return faraday_law(quantity("-2 V"), quantity("2 Wb/s")) and no_magnetic_charge(
-        quantity("3 Wb") - quantity("3 Wb")
+    return (
+        faraday_integral(quantity("-4 V s"), quantity("4 Wb"))
+        and faraday_law(quantity("-2 V"), quantity("2 Wb/s"))
+        and no_magnetic_charge(quantity("3 Wb") - quantity("3 Wb"))
     )
 
 

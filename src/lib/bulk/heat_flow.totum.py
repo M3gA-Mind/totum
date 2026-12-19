@@ -69,7 +69,9 @@ def _thick(flux, conductivity, thickness, hot, cold):
     return thickness >= quantity("1 um") and conductivity > 0 * conductivity
 
 
-@law(when=_thick)
+@law(
+    when=_thick, source="A Heat Transfer Textbook, 6th ed., §2.2, steady conduction through a slab"
+)
 def fourier(flux, conductivity, thickness, hot, cold):
     """Heat flows from hot to cold, per area, as conductivity times temperature drop per length."""
     return agrees(flux, conductivity * (hot - cold) / thickness)
@@ -330,7 +332,7 @@ def _modest(change, length, coefficient, temperature_change):
     return abs(temperature_change) <= quantity("30 K") and length > 0 * length
 
 
-@law(when=_modest)
+@law(when=_modest, source="OpenStax University Physics Volume 2, §1.3, Thermal Expansion")
 def linear_expansion(change, length, coefficient, temperature_change):
     """A rod grows in proportion to its length and to the temperature change: dL = a L dT.
 
@@ -351,7 +353,10 @@ def _same_colour(emissivity, emitted, absorptivity, absorbed):
     return emitted == absorbed
 
 
-@law(when=_same_colour)
+@law(
+    when=_same_colour,
+    source="OpenStax University Physics Volume 2, §1.6, Mechanisms of Heat Transfer",
+)
 def kirchhoff(emissivity, emitted, absorptivity, absorbed):
     """A surface gives off as large a share of the black-body glow as it absorbs (Kirchhoff)."""
     return emissivity == absorptivity

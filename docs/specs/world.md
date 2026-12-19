@@ -211,9 +211,9 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `gases` | pressure, volume, amount, and temperature | the ideal gas law, Boyle and Charles derived from the ideal-gas relation, and Dalton; gases that react in small whole volumes (Gay-Lussac); the van der Waals correction | low pressure and high temperature | `statistical_mechanics` | defined |
+| `gases` | pressure, volume, amount, and temperature | the ideal gas law from Helmholtz energy, then Boyle and Charles, and Dalton; gases that react in small whole volumes (Gay-Lussac); the van der Waals correction | low pressure and high temperature | `statistical_mechanics` | defined |
 | `colliding_molecules` | equal hard balls in a box, each with a place and a velocity | none of its own: they fly, collide, and bounce off the walls, and pressure comes out | molecules do not attract each other, and keep their shape | `mechanics` | defined |
-| `thermodynamics` | heat, work, energy, and entropy | the first and second laws; Gibbs energy; Hess's law; the Carnot limit | there are many particles | `statistical_mechanics` | defined |
+| `thermodynamics` | heat, work, energy, and entropy | energy conservation and the second law of thermodynamics; Gibbs energy; Hess's law; the Carnot limit | there are many particles | `statistical_mechanics` | defined |
 | `statistical_mechanics` | energy levels and how likely each is | the Boltzmann distribution; entropy from counting; molecular speeds; blackbody radiation | thermal equilibrium | `identical_particles` | defined |
 | `superconductivity` | electrons in pairs that share one state | the gap against the critical temperature; fields stay outside; steps of flux; junctions | weak attraction between electrons; lead and mercury are refused | `superposition` | defined |
 | `phases` | solid, liquid, gas, and the lines between them | latent heat; Clausius-Clapeyron | a vapour near its boiling point, acting as an ideal gas | `thermodynamics` | defined |
@@ -254,11 +254,11 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `electrostatics` | charges at rest, fields, and potentials | Coulomb's law; superposition; Gauss's law for a sphere | charges at rest | `electromagnetism` | defined |
-| `magnetism` | currents and magnetic fields | the field of a wire; the Lorentz force; induction | steady or slowly changing currents | `electromagnetism` | defined |
+| `magnetism` | currents and magnetic fields | the field of a wire; the Lorentz force; coil induction from the change of linked flux | steady or slowly changing currents | `electromagnetism` | defined |
 | `circuits` | voltage, current, resistance, and capacitance | Ohm's law; Kirchhoff's laws; power; the heat of a current (Joule) | a circuit much smaller than the wavelength of its signals | `electromagnetism` | defined |
 | `noise` | a resistor at a temperature, a current of separate charges, and a steady hum | thermal noise (Johnson and Nyquist); shot noise; the spread of a count; signal against noise; a hum cancels over whole periods | noise as strong at every frequency that matters, and charges that arrive on their own | `statistical_mechanics` | defined |
 | `flicker_noise` | traps that flip at random, each with its own speed; a homogeneous sample with N carriers | the Lorentzian of one trap; traps spread evenly in log tau make 1/f between their two corners, with the error near the corners bounded; the 1/f spectrum cannot reach zero frequency (every decade has the same power); Hooge's S_V / V^2 = alpha / (N f), with alpha about 2e-3, checked against gold films | 1/f only between the corners of the traps, and for the Hooge law from 10 Hz to 30 kHz in a uniform sample with good contacts; alpha is a fit, with a spread of a factor of three, and its origin is not known in general | `noise`, `calculus`, `probability` | defined |
-| `electromagnetism` | electric and magnetic fields in space | Maxwell's equations for plane waves; the energy and pressure of light | many photons | `maxwell` | defined |
+| `electromagnetism` | electric and magnetic fields in space | Maxwell's equations for plane waves; average voltage from Faraday’s integral; the energy and pressure of light | many photons | `maxwell` | defined |
 | `maxwell` | fields from any potential, at any event | all four equations by differentiating; moving charges; flow of energy; gauge symmetry | fields far weaker than 1.3e18 V/m, and many photons | `quantum_electrodynamics` | defined |
 | `light` | waves and photons | wave speed; photon energy; matter waves; the photoelectric effect | in a vacuum | `electromagnetism` | defined |
 | `photocurrents` | a metal, light of a power and a wavelength, and a plate that collects | Stoletov's law; the threshold; the Child-Langmuir limit | one photon for each electron, below the space-charge limit of a flat gap | `light` | defined |

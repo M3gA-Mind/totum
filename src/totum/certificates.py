@@ -3092,6 +3092,10 @@ def _check_laws(data: Json) -> list[tuple[str, str]]:
                 all(_atoms_in(of) <= public for _, of in [claim, *valid[:caller]]),
                 "a caller claim or range cannot depend on proof context",
             )
+            _ask(
+                all(_atoms_in(of).isdisjoint(public) for _, of in valid[caller:]),
+                "a proof context cannot constrain a public argument",
+            )
         uses, range_proofs, proof = one["uses"], one["ranges"], one["proof"]
         _ask(
             all(isinstance(part, list) for part in (uses, range_proofs, proof)),

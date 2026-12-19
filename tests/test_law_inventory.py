@@ -1,0 +1,105 @@
+"""List missing standings and direct calls that could be replaced by derivations."""
+
+import ast
+from collections.abc import Mapping
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from totum import Law
+from totum.checker import Result, check
+from totum.library import LIBRARY, check_once
+
+
+def _called_laws(
+    body: ast.FunctionDef, names: Mapping[str, object], qualified: Mapping[int, str]
+) -> list[str]:
+    """Look only at literal calls, resolving the names against the checked program."""
+    calls = set()
+    for statement in body.body:
+        for node in ast.walk(statement):
+            if not isinstance(node, ast.Call):
+                continue
+            target = node.func
+            if isinstance(target, ast.Name):
+                value = names.get(target.id)
+            elif isinstance(target, ast.Attribute) and isinstance(target.value, ast.Name):
+                module = names.get(target.value.id)
+                if type(module) is not SimpleNamespace:
+                    continue
+                value = vars(module).get(target.attr)
+            else:
+                continue
+            if isinstance(value, Law) and id(value) in qualified:
+                calls.add(qualified[id(value)])
+    return sorted(calls)
+
+
+def _inventory(programs: Mapping[Path, Result]) -> tuple[list[str], list[str]]:
+    qualified = {
+        id(law): f"{path.name.removesuffix('.totum.py')}.{law.name}"
+        for path, result in programs.items()
+        for law in result.laws
+    }
+    missing = []
+    candidates = []
+    for path, result in programs.items():
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        functions = {node.name: node for node in tree.body if isinstance(node, ast.FunctionDef)}
+        for law in result.laws:
+            if law.standing is None:
+                name = qualified[id(law)]
+                missing.append(name)
+                if law.name in functions:
+                    for called in _called_laws(functions[law.name], result.names, qualified):
+                        candidates.append(f"{name} calls {called}")
+    return sorted(missing), sorted(candidates)
+
+
+def test_inventory_distinguishes_direct_calls_from_other_unclassified_laws(tmp_path: Path) -> None:
+    source = '''from totum import *
+
+@law(source="A model")
+def base(x):
+    """A positive value."""
+    return x > 0
+
+@law
+def direct(x):
+    """The same condition, written with the first law."""
+    return base(x)
+
+@law
+def separate(x):
+    """A different condition."""
+    return x == 1
+'''
+    file = tmp_path / "sample.totum.py"
+    file.write_text(source)
+    checked = check(source, str(file))
+    assert not checked.problems
+    assert _inventory({file: checked}) == (
+        ["sample.direct", "sample.separate"],
+        ["sample.direct calls sample.base"],
+    )
+    body = ast.parse("def other(x): return model.base(x)").body[0]
+    assert isinstance(body, ast.FunctionDef)
+    assert _called_laws(body, {"model": checked.public}, {id(checked.laws[0]): "sample.base"}) == [
+        "sample.base"
+    ]
+
+
+@pytest.mark.xdist_group("library")
+def test_report_laws_without_a_standing_and_possible_restatements() -> None:
+    """Run with -s for the inventory. Only a proof can establish a dependency."""
+    programs = {path: check_once(path) for path in sorted(LIBRARY.rglob("*.totum.py"))}
+    missing, candidates = _inventory(programs)
+    print(f"\n{len(missing)} laws without standing", *missing, sep="\n  ")
+    print(f"{len(candidates)} possible restatements", *candidates, sep="\n  ")
+    assert len(missing) == len(set(missing))
+    assert all(
+        law.standing in (None, "core", "empirical", "derived")
+        for program in programs.values()
+        for law in program.laws
+    )

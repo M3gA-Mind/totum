@@ -35,7 +35,7 @@ def force_on_charge(charge_, velocity, electric, magnetic):
     return tuple(charge_ * (e + p) for e, p in zip(electric, push, strict=True))
 
 
-@law
+@law(source="OpenStax, University Physics Volume 2, §11.2, Magnetic Fields and Lines")
 def lorentz_force(force, charge_, velocity, electric, magnetic):
     """Electric fields push a charge along them, and magnetic fields push it sideways."""
     expected = force_on_charge(charge_, velocity, electric, magnetic)
@@ -52,14 +52,35 @@ def force_between_wires(current_a, current_b, distance, length):
     return field_of_wire(current_a, distance) * current_b * length
 
 
-@law
-def induction(voltage, turns, flux_before, flux_after, time):
-    """A magnet moving through a coil drives a voltage, in each turn, that opposes the change.
+_voltage, _turns, _time = unknown("voltage", "V"), unknown("turns"), unknown("time", "s")
+_before, _after = unknown("before", "Wb"), unknown("after", "Wb")
 
-    This is the average voltage over the time given.
+
+def _coil(voltage, turns, flux_before, flux_after, time):
+    """The number of turns and the elapsed time are positive."""
+    return turns > 0, time > 0
+
+
+@law(
+    when=_coil,
+    over=(_voltage, _turns, _before, _after, _time),
+    from_=[(_electromagnetism.faraday_integral, (_voltage * _time, _turns * (_after - _before)))],
+    example=[
+        _voltage == quantity("-5 V"),
+        _turns == 100,
+        _before == quantity("0.02 Wb"),
+        _after == quantity("0.03 Wb"),
+        _time == quantity("0.2 s"),
+    ],
+    agreement=True,
+)
+def induction(voltage, turns, flux_before, flux_after, time):
+    """A coil's average voltage opposes the change in flux through its turns.
+
+    Each turn sees the same flux, so the linked change is the change per turn
+    times the number of turns. The voltage is averaged over the given time.
     """
-    _counting.no_truth_values(turns=turns)
-    return _electromagnetism.faraday_law(voltage / turns, (flux_after - flux_before) / time)
+    return voltage * time, turns * (flux_before - flux_after)
 
 
 # One ampere and one metre, the sizes most theorems below use.
@@ -131,8 +152,11 @@ def a_coil_turns_motion_into_voltage():
 
     Each turn gives -0.05 V, and the turns add up like batteries in a row.
     """
-    return induction(
-        quantity("-5 V"), 100, quantity("0.02 Wb"), quantity("0.03 Wb"), quantity("0.2 s")
+    voltage, before, after = quantity("-5 V"), quantity("0.02 Wb"), quantity("0.03 Wb")
+    return (
+        induction(voltage, 100, before, after, quantity("0.2 s"))
+        and not induction.applies(voltage, 0, before, after, quantity("0.2 s"))
+        and not induction.applies(voltage, 100, before, after, quantity("0 s"))
     )
 
 

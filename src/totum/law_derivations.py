@@ -127,6 +127,11 @@ def declare(
             _polynomial(side, input_names, name)
         for claim in assumptions:
             _polynomial(claim.of, names, name)
+            if any(n.number in input_names for n in _all_names_in(claim.of.top)):
+                raise ChemError(
+                    f"the proof context of law '{name}' cannot constrain its public arguments; "
+                    "put those conditions in when="
+                )
         valid = (*caller_range, *assumptions)
         applications = tuple(_application(premise, formal, names, name) for premise in premises)
         with given(*valid, example=example):
