@@ -55,7 +55,7 @@ def interval_is_the_same_in_every_frame(separation, speed):
 ```
 
 The reason is a domain annotation, not a proof. It must be nonempty text, and a law cannot have both
-`when` and `always`. A bare `@law` is refused in the library, with these exceptions, which wait for a redesign: the Eddington limit in `accretion` takes only power and mass, but depends on the gas and on the direction of its light. Prefer a
+`when` and `always`. A bare `@law` is refused in the library: a test (`test_a_bare_law_is_refused`) fails for a law with neither. Layers still being migrated, and the few laws that wait for a redesign, are listed in that test. Prefer a
 computed range when one can be stated.
 
 `use("gases")` looks for `gases.totum.py` beside your program first, then in every folder of
