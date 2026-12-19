@@ -487,18 +487,18 @@ def test_a_gene_sequence_reaches_its_reaction_through_translation(
     assert name == proved.name
     assert any(step.startswith("exact translation: ") for step in steps)
     assert any(step.startswith("exact Boolean rule: ") and "enabled" in step for step in steps)
-    assert any(step.startswith("cited: Saccharomyces cerevisiae") for step in steps)
+    assert any(step.startswith("cited: 'Saccharomyces cerevisiae") for step in steps)
 
     assert main(["--certified", "--evidence", str(path)]) == 0
     output = capsys.readouterr().out
     assert "[certified]" in output
-    assert "exact translation: ADH1 spells its cited protein" in output
+    assert "exact translation: the 'ADH1' coding sequence ATGTCTATC" in output
     assert "exact Boolean rule:" in output
-    assert "cited: Saccharomyces cerevisiae" in output
+    assert "cited: 'Saccharomyces cerevisiae" in output
 
     for index, changed, reason in (
         (1, "M", "translation differs"),
-        (2, "", "cite each protein"),
+        (2, "", "give the citation of each protein's function"),
     ):
         tampered = deepcopy(data)
         [entry] = tampered["statements"][0]["gene_reaction"]["genes"].values()
@@ -510,6 +510,31 @@ def test_a_gene_sequence_reaches_its_reaction_through_translation(
     tampered["statements"][0]["gene_reaction"]["enabled"] = False
     [problem] = certificates.check(tampered).problems
     assert "Boolean gene rule gives a different result" in problem
+
+
+def test_a_made_up_genetic_code_and_gene_do_not_read_as_adh1() -> None:
+    """Every codon read as alanine, with a gene CCCGGGTAA and a protein MA, once gave the words
+    of the real ADH1 certificate, which say nothing of the code, the gene, or the protein."""
+    path = LIBRARY / "cells" / "cells_gene_reactions.totum.py"
+    result = check_once(path)
+    [proved] = [t for t in result.theorems if t.name == "the_adh1_gene_enables_ethanol_oxidation"]
+    book = Book()
+    assert book.add(proved, str(path))
+    honest = json.loads(json.dumps(book.data()))
+    forged = deepcopy(honest)
+    gene = forged["statements"][0]["gene_reaction"]
+    gene["code"] = dict.fromkeys(gene["code"], "A") | {"TAA": "*"}
+    gene["starts"] = ["CCC"]
+    [entry] = gene["genes"].values()
+    entry[:2] = ["CCCGGGTAA", "MA"]
+    [(_, [real])] = certificates.check(honest).theorems
+    [(_, [made_up])] = certificates.check(forged).theorems
+    assert real != made_up
+    standard = "FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG"
+    assert any(standard in line for line in real)
+    cells = use("cells_gene_reactions")
+    assert any(str(cells.adh1_gene) in line for line in real)
+    assert any(str(cells.adh1) in line for line in real)
 
 
 def test_a_protein_with_no_cited_function_is_refused() -> None:
