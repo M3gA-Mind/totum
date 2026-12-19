@@ -168,11 +168,21 @@ def mixed_medium_rates(
     if not (sensitive >= 0 and resistant >= 0 and substrate >= 0 and feed > 0):
         raise ChemError("mixed medium rates need nonnegative pools and positive feed")
     if not (uptake > 0 and death >= 0 and dilution > 0):
-        raise ChemError("mixed medium rates need positive uptake and dilution and nonnegative death")
+        raise ChemError(
+            "mixed medium rates need positive uptake and dilution and nonnegative death"
+        )
     if not (sensitive_loss >= 0 and resistant_loss >= 0):
         raise ChemError("treatment losses must be nonnegative")
     return _mixed_medium_rates(
-        sensitive, resistant, substrate, feed, uptake, death, dilution, sensitive_loss, resistant_loss
+        sensitive,
+        resistant,
+        substrate,
+        feed,
+        uptake,
+        death,
+        dilution,
+        sensitive_loss,
+        resistant_loss,
     )
 
 
@@ -216,33 +226,63 @@ def _mixed_motion(sensitive_loss, resistant_loss):
 
 @theorem
 def the_resistant_share_never_falls_under_treatment():
-    """Throughout treatment, the less affected share never falls on the shared medium.
-
-    Start with both populations positive, below the untreated equilibrium in total, and balanced
-    with the substrate. The balanced resource total and positive biomass deficit also last until
-    treatment stops.
+    """With positive populations and ordered nonnegative added losses, the resistant share
+    never falls in the well-mixed vessel, whatever the shared substrate does.
     """
     rates = _mixed_motion(_sensitive_loss, _resistant_loss)
     with given(
         _total > 0,
-        _death >= 0,
-        _break_even,
         _sensitive_loss >= _resistant_loss,
         _resistant_loss >= 0,
+        example=[*_start_example, _sensitive_loss == 2, _resistant_loss == 1],
+    ):
+        share = _resistant / _total
+        derivative = _share_derivative(_sensitive, _resistant, _sensitive_loss, _resistant_loss)
+        return lasts(
+            rates,
+            always=[_sensitive > 0, _resistant > 0],
+            never_falls=[share >= 0],
+            using=[
+                _sensitive * _resistant >= 0,
+                change(share, rates) == derivative,
+            ],
+            example=[*_vessel_example, *_start_example, _sensitive_loss == 2, _resistant_loss == 1],
+        )
+
+
+@theorem
+def the_mixed_medium_preserves_the_feed_total():
+    """If both biomass pools and substrate initially sum to feed, the sum stays fixed."""
+    return lasts(
+        _mixed_motion(_sensitive_loss, _resistant_loss),
+        always=[],
+        never_falls=[-(_difference**2) >= 0],
+        using=[_difference**2 >= 0, 2 * _dilution * _difference**2 >= 0],
+        so=[_difference == 0],
         example=[*_vessel_example, *_start_example, _sensitive_loss == 2, _resistant_loss == 1],
+    )
+
+
+@theorem
+def treatment_preserves_the_deficit_from_untreated_capacity():
+    """A balanced, positive mixture starting below its untreated equilibrium stays below it."""
+    rates = _mixed_motion(_sensitive_loss, _resistant_loss)
+    with given(
+        _death >= 0,
+        _break_even,
+        _sensitive_loss >= 0,
+        _resistant_loss >= 0,
+        example=[*_vessel_example, _sensitive_loss == 2, _resistant_loss == 1],
     ):
         return lasts(
             rates,
             always=[_sensitive > 0, _resistant > 0, _gap > 0],
-            never_falls=[-(_difference**2) >= 0, _resistant / _total >= 0],
+            throughout=[_difference == 0],
             using=[
-                _difference**2 >= 0,
-                2 * _dilution * _difference**2 >= 0,
                 _sensitive * _sensitive_loss >= 0,
                 _resistant * _resistant_loss >= 0,
-                _sensitive * _resistant >= 0,
             ],
-            so=[_difference == 0, _substrate > 0],
+            so=[_substrate > 0],
             example=[*_vessel_example, *_start_example, _sensitive_loss == 2, _resistant_loss == 1],
         )
 
