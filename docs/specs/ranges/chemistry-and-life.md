@@ -75,3 +75,10 @@ breast carcinoma xenografts in female SCID mice. They use the fixed day-zero vol
 and published median coefficients. The data supply no bound on prediction error. See
 [the cell library](../../../src/lib/cells/README.md#populations-on-a-shared-medium) for the
 calibration source and model assumptions.
+
+The separate [two-population model](../../../src/lib/cells/tumour_populations.totum.py)
+assumes positive populations with shared net proliferation. The share bound uses constant,
+ordered, nonnegative losses. With positive density-limited growth and nonnegative losses,
+populations starting below shared capacity stay positive and below capacity. In the absence
+of losses the continuing total approaches capacity from below. The exposure theorem uses a
+positive constant signal and times satisfying `0 ≤ earlier < later ≤ observed`.

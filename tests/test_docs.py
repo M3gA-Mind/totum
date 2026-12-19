@@ -241,6 +241,7 @@ def test_the_cell_walkthrough_replays_gene_enablement_and_the_network_claim(
     assert any(step.startswith("exact translation: the 'ADH1' coding sequence") for step in gene)
     assert any(step.startswith("exact Boolean rule: ") and "enabled" in step for step in gene)
     assert any(step.startswith("cited: 'Saccharomyces cerevisiae") for step in gene)
+    assert "reaction 1: 'NAD+' + 'ethanol' -> 'NADH' + 'acetaldehyde' + 'proton'" in production
     assert production[-1].startswith(
         "'acetaldehyde' is not weakly producible from 'ethanol' by conservation of "
     )
