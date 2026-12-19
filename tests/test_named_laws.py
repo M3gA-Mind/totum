@@ -337,3 +337,20 @@ def test_weinberg_witten_certifies_both_bounds_and_the_forward_path() -> None:
     replayed = certificates.check(book.data())
     assert not replayed.problems
     assert {name for name, _ in replayed.theorems} == names
+
+
+
+def test_fresnel_integrals_enclose_reference_values_and_are_odd() -> None:
+    from totum import fresnel
+
+    # NIST DLMF 7.2 defines the normalization. Reference values rounded to 15 decimal places.
+    for x, expected in (
+        (1, ("0.779893400376823", "0.438259147390355")),
+        (7, ("0.545467092546970", "0.499704789453447")),
+        (20, ("0.499987334972344", "0.484084535925954")),
+    ):
+        pair = fresnel(x)
+        for value, negative, reference in zip(pair, fresnel(-x), expected, strict=True):
+            assert abs(value - exact(reference)) < exact("1e-15")
+            assert agrees(value, -negative)
+    assert fresnel(0) == (0, 0)
