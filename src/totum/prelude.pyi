@@ -263,6 +263,7 @@ from totum import fluorine as fluorine
 from totum import for_each_n as for_each_n
 from totum import formaldehyde as formaldehyde
 from totum import formula as formula
+from totum import fresnel as fresnel
 from totum import gamma as gamma
 from totum import gamma_axis_norm as gamma_axis_norm
 from totum import gamma_integral as gamma_integral
@@ -351,6 +352,7 @@ from totum import read_fasta as read_fasta
 from totum import read_gene_set as read_gene_set
 from totum import read_genotypes as read_genotypes
 from totum import read_inchi as read_inchi
+from totum import read_nist_levels as read_nist_levels
 from totum import read_smiles as read_smiles
 from totum import reasons as reasons
 from totum import record as record
@@ -396,6 +398,7 @@ from totum import thing as thing
 from totum import transpose as transpose
 from totum import triple as triple
 from totum import turn as turn
+from totum import two_state_relaxation as two_state_relaxation
 from totum import unknown as unknown
 from totum import unstable_at as unstable_at
 from totum import urea as urea
