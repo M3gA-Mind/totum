@@ -178,6 +178,25 @@ def test_a_reduction_whose_raw_physics_calls_the_formula_is_refused() -> None:
     assert events
 
 
+def test_nested_reductions_restore_their_monitoring_and_can_be_reused() -> None:
+    tools = tuple(sys.monitoring.get_tool(number) for number in range(6))
+    inner = stated()
+
+    def raw_with_inner_check(n: int) -> Fraction:
+        """Add the numbers after checking a nested reduction."""
+        inner.gap(n)
+        return add_up(n)
+
+    @reduction(of=raw_with_inner_check, tried=[(3,)], within=0)
+    def outer(n: int) -> Fraction:
+        """Add the numbers up to n, after checking a nested reduction."""
+        return halves(n)
+
+    assert outer.gap(5) == 0
+    assert outer.gap(10) == 0
+    assert tuple(sys.monitoring.get_tool(number) for number in range(6)) == tools
+
+
 def test_both_sides_must_give_a_number_and_the_formula_a_statement() -> None:
     def words(n: int) -> str:
         """Not a number."""

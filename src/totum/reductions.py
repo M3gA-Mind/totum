@@ -11,8 +11,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from fractions import Fraction
 from time import perf_counter
-from types import CodeType, FrameType
-from typing import Literal
+from types import CodeType
 
 from totum.errors import ChemError
 from totum.evidence import gather, note
@@ -40,6 +39,49 @@ def _formula_codes(formula: Formula) -> frozenset[CodeType]:
         if current is None:
             break
     return frozenset(codes)
+
+
+def _watch_formula(formula: Formula) -> Callable[[], bool]:
+    """Monitor only starts of this formula's Python callables and return a live call flag."""
+    monitoring = sys.monitoring
+    tool_id = next((number for number in range(6) if monitoring.get_tool(number) is None), None)
+    if tool_id is None:
+        raise ChemError("no monitoring tool is free to check a reduction's raw physics")
+    monitoring.use_tool_id(tool_id, "totum.reduction")
+    called = False
+    enabled: list[CodeType] = []
+
+    def started(code: CodeType, _offset: int) -> None:
+        nonlocal called
+        called = True
+
+    event = monitoring.events.PY_START
+    active = True
+    try:
+        monitoring.register_callback(tool_id, event, started)
+        for code in _formula_codes(formula):
+            monitoring.set_local_events(tool_id, code, event)
+            enabled.append(code)
+    except Exception:
+        for code in enabled:
+            monitoring.set_local_events(tool_id, code, monitoring.events.NO_EVENTS)
+        monitoring.register_callback(tool_id, event, None)
+        monitoring.free_tool_id(tool_id)
+        raise
+
+    def stop() -> bool:
+        """Remove this tool's callbacks and local events, then say whether it fired."""
+        nonlocal active
+        if not active:
+            return called
+        active = False
+        for code in enabled:
+            monitoring.set_local_events(tool_id, code, monitoring.events.NO_EVENTS)
+        monitoring.register_callback(tool_id, event, None)
+        monitoring.free_tool_id(tool_id)
+        return called
+
+    return stop
 
 
 @dataclass(frozen=True)
@@ -107,31 +149,16 @@ class Reduction:
 
     def _try(self, case: tuple[object, ...]) -> Trial:
         start = perf_counter()
-        formula_codes = _formula_codes(self.formula)
-        called_formula = False
-        previous_profiler = sys.getprofile()
-
-        def trace(
-            frame: FrameType,
-            event: Literal["call", "return", "c_call", "c_return", "c_exception"],
-            argument: object,
-        ) -> None:
-            nonlocal called_formula
-            if event == "call" and frame.f_code in formula_codes:
-                called_formula = True
-            if previous_profiler is not None:
-                previous_profiler(frame, event, argument)
-
-        sys.setprofile(trace)
+        stop_watching = _watch_formula(self.formula)
         try:
             raw_value = self.raw(*case)
         except Exception as error:
-            if called_formula:
+            if stop_watching():
                 message = f"the raw physics of '{self.name}' calls its own formula"
                 raise ChemError(message) from error
             raise
         finally:
-            sys.setprofile(previous_profiler)
+            called_formula = stop_watching()
         if called_formula:
             raise ChemError(f"the raw physics of '{self.name}' calls its own formula")
         raw = self._number(raw_value, "its raw physics")
