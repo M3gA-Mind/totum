@@ -40,6 +40,92 @@ def doppler(frequency, receding_speed):
     return frequency * sqrt((1 - ratio) / (1 + ratio))
 
 
+_beta, _gamma = unknown("beta"), unknown("gamma")
+_observed, _emitted = unknown("observed", "Hz"), unknown("emitted", "Hz")
+_observed_direction, _emitted_direction = unknown("cos_observed"), unknown("cos_emitted")
+_wave = (_beta, _gamma, _observed, _emitted, _observed_direction, _emitted_direction)
+_wave_case = [
+    _beta == 3 / 5,
+    _gamma == 5 / 4,
+    _observed == quantity("4 Hz"),
+    _emitted == quantity("5 Hz"),
+    _observed_direction == 0,
+    _emitted_direction == -3 / 5,
+]
+_BOOST_SOURCE = "Oxford special relativity, MT 2020 set 2, Doppler effect and aberration"
+# https://www-thphys.physics.ox.ac.uk/people/AndreiStarinets/TUTORIALS/SR-MT-2020/sr_set_2_twin_paradox.pdf
+
+
+def _boost_range(beta, gamma, observed, emitted, cos_observed, cos_emitted):
+    """The boost is subluminal with its positive Lorentz factor, positive frequencies,
+    and cosines in [-1, 1].
+    """
+    return (
+        beta > -1,
+        beta < 1,
+        gamma > 0,
+        gamma**2 * (1 - beta**2) == 1,
+        observed > 0,
+        emitted > 0,
+        cos_observed >= -1,
+        cos_observed <= 1,
+        cos_emitted >= -1,
+        cos_emitted <= 1,
+    )
+
+
+@law(when=_boost_range, over=_wave, source=_BOOST_SOURCE, example=_wave_case)
+def boosted_light_frequency(beta, gamma, observed, emitted, cos_observed, cos_emitted):
+    """The time component of the wavevector transforms from observer to source frame."""
+    return emitted == gamma * observed * (1 - beta * cos_observed)
+
+
+@law(when=_boost_range, over=_wave, source=_BOOST_SOURCE, example=_wave_case)
+def boosted_light_direction(beta, gamma, observed, emitted, cos_observed, cos_emitted):
+    """The wavevector component along the boost gives frequency times the source-frame cosine."""
+    return emitted * cos_emitted == gamma * observed * (cos_observed - beta)
+
+
+@law(
+    when=_boost_range,
+    over=_wave,
+    from_=[boosted_light_frequency, boosted_light_direction],
+    example=_wave_case,
+)
+def light_aberration(beta, gamma, observed, emitted, cos_observed, cos_emitted):
+    """The common frequency scale cancels from the ratio of the boosted components."""
+    return cos_emitted * (1 - beta * cos_observed) == cos_observed - beta
+
+
+def _transverse_range(beta, gamma, observed, emitted, cos_observed, cos_emitted):
+    """The ray is perpendicular to a subluminal boost in the observer frame."""
+    return (
+        *_boost_range(beta, gamma, observed, emitted, cos_observed, cos_emitted),
+        cos_observed == 0,
+    )
+
+
+@law(
+    when=_transverse_range,
+    over=_wave,
+    from_=[boosted_light_frequency],
+    example=_wave_case,
+)
+def transverse_doppler(beta, gamma, observed, emitted, cos_observed, cos_emitted):
+    """For perpendicular observation the source-frame frequency exceeds it by the Lorentz factor."""
+    return emitted == gamma * observed
+
+
+@theorem
+def a_perpendicular_observation_exhibits_aberration_and_time_dilation():
+    """A boost at three fifths of light speed gives a factor of five quarters."""
+    gamma = _spacetime.gamma(_c * 3 / 5)
+    case = (3 / 5, gamma, quantity("4 Hz"), quantity("5 Hz"), 0, -3 / 5)
+    invalid = (1, *case[1:])
+    laws = [boosted_light_frequency, boosted_light_direction, light_aberration, transverse_doppler]
+    return all(item(*case) and not item.applies(*invalid) for item in laws)
+
+
 def _weigh_a_box_of_light(energy_, length, push):
     """Push a box with a pulse of light bouncing in it, and see how hard it resists.
 
