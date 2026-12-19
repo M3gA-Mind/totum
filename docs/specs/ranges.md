@@ -210,13 +210,38 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `ising_pair_weight` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
 | `ising_decimation` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
 | `clausius_clapeyron` | `phases` | The temperature is within 5% of the boiling point at one atmosphere. |
+| `heat_at_fixed_volume_or_pressure` | `thermodynamics` | The heat capacity is positive. |
+| `ideal_gas_adiabatic_temperature` | `thermodynamics` | Temperatures and both volume factors are positive. |
+| `otto_efficiency` | `thermodynamics` | The adiabatic compression temperature factor is greater than one. |
+| `diesel_temperature_after_heat_input` | `thermodynamics` | Temperatures are positive, and the compression factor and cutoff ratio exceed one. |
+| `diesel_temperature_after_expansion` | `thermodynamics` | Temperatures are positive, the cutoff ratio exceeds one, and the compression factor exceeds the cutoff factor, which exceeds one. |
+| `diesel_heat_input` | `thermodynamics` | The thermal energy scale is positive, and compression, cutoff and gamma exceed one. |
+| `diesel_heat_rejection` | `thermodynamics` | The thermal energy scale is positive, the cutoff ratio exceeds one, and the compression factor exceeds the cutoff factor, which exceeds one. |
+| `diesel_efficiency` | `thermodynamics` | The cutoff ratio, cutoff volume factor and heat capacity ratio exceed one, and the compression volume factor exceeds the cutoff volume factor. |
+| `reservoir_entropy` | `thermodynamics` | The reservoir temperature is positive. |
+| `refrigerator_carnot_limit` | `thermodynamics` | COP is nonnegative, the hot reservoir is warmer than the cold one, and the cold reservoir is above 0 K. |
 | `fundamental_differential` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
+| `euler_energy` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
 | `euler_differential` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
 | `gibbs_duhem` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
 | `phase_field_count` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
 | `one_constraint_per_phase` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
 | `freedom_after_constraints` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
 | `gibbs_phase_rule` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
+| `maxwell_internal_energy` | `fundamental_thermodynamics` | A twice continuously differentiable energy formula at positive amount. |
+| `maxwell_enthalpy` | `fundamental_thermodynamics` | A smooth energy formula at positive amount with P_V nonzero at fixed S. |
+| `maxwell_helmholtz` | `fundamental_thermodynamics` | A smooth energy formula at positive amount with T_S nonzero at fixed V. |
+| `maxwell_gibbs` | `fundamental_thermodynamics` | A twice continuously differentiable energy formula at positive amount with a nonsingular (T, P) Jacobian. |
+| `constant_volume_response` | `fundamental_thermodynamics` | Positive temperature. |
+| `constant_pressure_response` | `fundamental_thermodynamics` | Positive temperature. |
+| `heat_capacity_difference` | `fundamental_thermodynamics` | Positive temperature, nonzero U_SS, and a nonsingular fixed-amount energy Hessian. |
+| `thermal_stability` | `fundamental_thermodynamics` | Positive temperature and positive entropy curvature at fixed volume and amount. |
+| `mechanical_stability` | `fundamental_thermodynamics` | Positive volume and a positive definite fixed-amount energy Hessian. |
+| `isothermal_enthalpy_response` | `fundamental_thermodynamics` | Positive volume, amount, and temperature. |
+| `joule_thomson_coefficient` | `fundamental_thermodynamics` | Positive volume, amount, temperature, and isobaric heat capacity. |
+| `ideal_gas_throttling` | `fundamental_thermodynamics` | Positive pressure, volume, amount, temperature, heat capacity, and isobaric volume slope. |
+| `van_der_waals_inversion_numerator` | `fundamental_thermodynamics` | Positive T, a and b, and molar density from zero up to but below 1/b. |
+| `dilute_van_der_waals_inversion` | `fundamental_thermodynamics` | Positive temperature and positive van der Waals constants a and b. |
 | `van_t_hoff` | `heat_and_pressure` | The change in heat capacity times the temperature span is under a tenth of the heat. |
 | `ideal_mixture_balance` | `heat_and_pressure` | The total pressure is at most 100 bar. |
 | `hooke` | `solids` | The solid stretches by less than a thousandth. |
@@ -465,36 +490,4 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `length_contraction` | `spacetime` | The frame speed is below light speed. |
 | `time_dilation` | `spacetime` | The frame speed is below light speed. |
 
-## Laws with no narrower range
-
-These laws declare why their claim holds throughout the model they describe.
-
-- `interval_is_the_same_in_every_frame` (`spacetime`): Lorentz transformations preserve the interval for every permitted speed.
-- `independent_errors_add_as_squares` (`errors`): For independent errors with finite variances, the variance of their sum is the sum of their variances.
-- `readings_are_consistent` (`errors`): The three-sigma chi-square cutoff defines this test of consistency for readings with stated spreads.
-- `product_rule` (`calculus`): The product rule is an exact identity wherever both derivatives exist.
-- `fundamental_theorem` (`calculus`): The fundamental theorem equates the integral of a derivative with the endpoint change when that integral exists.
-- `observable` (`matrices`): A Hermitian matrix is exactly the condition for an operator to be observable.
-- `unitary` (`matrices`): A unitary matrix is exactly a square transformation that preserves inner products and total probability.
-- `chances_add_to_one` (`probability`): A probability distribution assigns shares between 0 and 1 that sum to one by definition.
-- `independent` (`probability`): Independence is defined by the product rule for joint probability.
-- `either` (`probability`): The probability of a union is the sum of both chances less their intersection.
-- `no_state_is_below_the_lowest` (`variation`): For a Hermitian Hamiltonian, positive-definite overlaps, and a nonzero state, the Rayleigh quotient is at least the least energy.
-- `conserved` (`least_action`): A quantity is conserved along a motion exactly when its time derivative is zero.
-- `newton_second` (`mechanics`): In Newtonian mechanics, net force is defined as mass times acceleration.
-- `newton_third` (`mechanics`): For a pairwise Newtonian interaction, the two forces are equal and opposite.
-- `equal_areas` (`orbits`): Angular momentum is conserved under a central force, so radius times transverse speed is constant along the orbit.
-- `energy_momentum` (`relativity`): A free body's energy, momentum, and rest mass obey the exact mass-shell identity in special relativity.
-- `torque_spins_up` (`turning_bodies`): For rotation about a fixed axis with constant moment of inertia, torque is inertia times angular acceleration.
-- `angular_momentum_kept` (`turning_bodies`): With zero external torque, angular momentum conservation keeps the sum of inertia times spin unchanged.
-- `parallel_axes` (`turning_bodies`): For parallel axes, the moment of inertia differs by the body's mass times the square of the distance between them.
-- `allowed_transition` (`hydrogen`): The electric-dipole selection rule requires the orbital quantum number to change by one and the magnetic quantum number by at most one.
-- `respects_exclusion` (`shells`): The Pauli exclusion principle limits each subshell to its number of available states.
-- `beats` (`waves`): The envelope of two tones has a beat frequency equal to the absolute difference of their frequencies.
-- `atoms_are_conserved` (`conservation`): Chemical reactions rearrange existing atoms and keep each element's identity.
-- `charge_is_conserved` (`conservation`): Every chemical reaction preserves net electric charge.
-- `mass_is_conserved` (`conservation`): In this chemistry model, atom counts are conserved and masses sum fixed atomic masses; the mass defect from chemical binding energy is omitted.
-- `dirac_component` (`dirac`): The free equation holds at all momenta and both signs of energy.
-- `dirac_step_continuity` (`dirac`): A finite step keeps each component of a Dirac spinor continuous.
-- `dirac_step_current` (`dirac`): This is the current equation for real spinor coefficients in one helicity block.
-- `klein_gordon_equation` (`klein_gordon`): The free scalar equation is local; it applies at every point without a speed cutoff.
+See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions.
