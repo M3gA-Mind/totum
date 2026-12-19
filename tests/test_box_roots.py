@@ -1,6 +1,7 @@
 """Independent exact Krawczyk certificates for polynomial systems."""
 
 import copy
+import random
 from fractions import Fraction
 from typing import Any, cast
 
@@ -16,6 +17,7 @@ from totum import (
     root_in,
     unknown,
 )
+from totum import box_roots
 from totum.checker import check
 from totum.witness import Book
 
@@ -143,3 +145,60 @@ def test_a_cited_coordinate_cannot_be_replaced_by_a_different_certified_root() -
     system["polynomials"][0][0][0] = "-201/100"
     assert check_krawczyk_certificate(system)
     assert any("may stand only for itself" in msg for msg in certificates.check(proof).problems)
+
+
+def _random_interval(rng: random.Random) -> tuple[Fraction, Fraction]:
+    low = Fraction(rng.randint(-20, 20), rng.randint(1, 6))
+    return low, low + Fraction(rng.randint(0, 20), rng.randint(1, 6))
+
+
+def test_the_interval_newton_image_agrees_with_the_checker_on_random_witnesses() -> None:
+    rng = random.Random(537)
+    for _ in range(200):
+        size = rng.randint(1, 3)
+        box = [
+            (low, low + Fraction(rng.randint(1, 20), rng.randint(1, 6)))
+            for low, _ in (_random_interval(rng) for _ in range(size))
+        ]
+        values = [_random_interval(rng) for _ in range(size)]
+        jacobian = [[_random_interval(rng) for _ in range(size)] for _ in range(size)]
+        inverse = [
+            [Fraction(rng.randint(-9, 9), rng.randint(1, 5)) for _ in range(size)]
+            for _ in range(size)
+        ]
+        assert box_roots._krawczyk_image(box, values, jacobian, inverse) == (
+            certificates._krawczyk_image(box, values, jacobian, inverse)
+        )
+
+
+_UNIT_BOX = ((Fraction(0), Fraction(2)), (Fraction(0), Fraction(2)))
+_ONE = (Fraction(1), Fraction(1))
+_ZERO = (Fraction(0), Fraction(0))
+_IDENTITY = ((Fraction(1), Fraction(0)), (Fraction(0), Fraction(1)))
+
+
+def test_an_enclosed_root_is_certified_when_the_derivative_excludes_zero() -> None:
+    jacobian = ((_ONE, _ZERO), (_ZERO, _ONE))
+    image = box_roots._enclosed_root(_UNIT_BOX, (_ZERO, _ZERO), jacobian, _IDENTITY)
+    assert image == (_ONE, _ONE)
+
+
+def test_an_enclosed_root_is_refused_when_the_derivative_enclosure_contains_zero() -> None:
+    wide = (Fraction(-1), Fraction(1))
+    jacobian = ((wide, _ZERO), (_ZERO, wide))
+    with pytest.raises(ChemError, match="cannot certify exactly one simple pole"):
+        box_roots._enclosed_root(_UNIT_BOX, (_ZERO, _ZERO), jacobian, _IDENTITY)
+
+
+def test_an_enclosed_root_says_when_the_box_has_no_root() -> None:
+    far = (Fraction(-4), Fraction(-4))
+    jacobian = ((_ONE, _ZERO), (_ZERO, _ONE))
+    with pytest.raises(ChemError, match="the wave number box contains no pole"):
+        box_roots._enclosed_root(_UNIT_BOX, (far, far), jacobian, _IDENTITY)
+
+
+def test_an_enclosed_root_refuses_a_singular_inverse() -> None:
+    jacobian = ((_ONE, _ZERO), (_ZERO, _ONE))
+    singular = ((Fraction(1), Fraction(1)), (Fraction(1), Fraction(1)))
+    with pytest.raises(ChemError, match="cannot certify exactly one simple pole"):
+        box_roots._enclosed_root(_UNIT_BOX, (_ZERO, _ZERO), jacobian, singular)
