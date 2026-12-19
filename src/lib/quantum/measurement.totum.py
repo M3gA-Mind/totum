@@ -25,7 +25,15 @@ def effect(way):
     return way.dagger @ way
 
 
-@law
+def _some_results_on_one_space(ways):
+    """There is at least one result, and each is a matrix with the same number of rows and
+    columns."""
+    return len(ways) > 0 and all(
+        isinstance(way, _m.Matrix) and way.shape == ways[0].shape for way in ways
+    )
+
+
+@law(when=_some_results_on_one_space)
 def results_are_complete(ways):
     """Something is always found: K-dagger K added over all results changes nothing."""
     first, *rest = (effect(way) for way in ways)
@@ -75,7 +83,17 @@ def spread_squared(a, rho):
     return _mixed.average(a @ a, rho) - _mixed.average(a, rho) ** 2
 
 
-@law
+def _two_observables_and_a_state(a, b, rho):
+    """Both are observables and rho is a state, all of one size."""
+    return (
+        _m.observable(a)
+        and _m.observable(b)
+        and _mixed.is_state(rho)
+        and a.shape == b.shape == rho.shape
+    )
+
+
+@law(when=_two_observables_and_a_state)
 def no_two_sharp(a, b, rho):
     """The spreads of two observables multiply to at least half the average of their commutator.
 
@@ -180,8 +198,17 @@ def spins_obey_the_uncertainty_principle():
 
 @theorem
 def a_matrix_that_is_no_state_would_break_the_principle():
-    """Its arrow is longer than 1, which is why nature has no such state."""
-    return not no_two_sharp(_m.pauli_x, _m.pauli_y, _mixed.from_arrow(0, 0, exact("3/2")))
+    """Its arrow is longer than 1, which is why nature has no such state.
+
+    The law refuses it. Worked by hand, the spreads of x and y multiply to 1, less than the 9/4 that
+    the principle asks of a state with this arrow.
+    """
+    x, y, z = _m.pauli_x, _m.pauli_y, _m.pauli_z
+    odd = _mixed.from_arrow(0, 0, exact("3/2"))
+    return (
+        not no_two_sharp.applies(x, y, odd)
+        and spread_squared(x, odd) * spread_squared(y, odd) < _mixed.average(z, odd) ** 2
+    )
 
 
 @theorem
@@ -226,4 +253,21 @@ def a_watched_spin_turns_more_slowly():
         stays[:2] == [0, _half**2]
         and all(a < b for a, b in _pairwise(stays))
         and stays[-1] > exact("0.85")
+    )
+
+
+@theorem
+def results_need_matrices_and_an_uncertainty_needs_observables_and_a_state():
+    """No results, a matrix that cannot be measured, and a non-state are refused, not false."""
+    x, y, _ = _m.pauli
+    up = _mixed.pure(_up)
+    ways = [_m.identity(2) * amplitude(1)]
+    return (
+        results_are_complete.applies(ways)
+        and not results_are_complete.applies([])
+        and not results_are_complete.applies([*ways, _m.identity(3) * amplitude(1)])
+        and no_two_sharp.applies(x, y, up)
+        and not no_two_sharp.applies(x * amplitude(0, 1), y, up)
+        and not no_two_sharp.applies(x, y, _m.identity(2) * 2)
+        and not no_two_sharp.applies(x, _m.identity(3), up)
     )

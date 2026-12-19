@@ -212,7 +212,13 @@ def determinant(rows):
     return total
 
 
-@law
+def _ladders_for_fermions_or_bosons(add, remove, places, state, sign):
+    """The number of places is a whole number from 1, and the sign is 1 for fermions or -1 for
+    bosons."""
+    return isinstance(places, int) and places >= 1 and sign in (1, -1)
+
+
+@law(when=_ladders_for_fermions_or_bosons)
 def swapped_signs(add, remove, places, state, sign):
     """remove(i) add(j) + sign add(j) remove(i) is 1 if i = j, and nothing otherwise.
 
@@ -385,4 +391,14 @@ def a_shared_pair_holds_two_atoms_together():
         abs(lowest - (push - sqrt(push**2 + 16 * hop**2)) / 2) < exact("1e-9")
         and lowest < 0
         and same_spin == {}
+    )
+
+
+@theorem
+def the_swap_rule_has_whole_places_and_a_sign_of_one_or_minus_one():
+    """Half a place, no places, and a sign of 2 are refused, and not found to fail."""
+    one = {(1, 0, 0, 0): _one}
+    return swapped_signs.applies(add_fermion, remove_fermion, 4, one, 1) and not any(
+        swapped_signs.applies(add_fermion, remove_fermion, places, one, sign)
+        for places, sign in ((exact("1/2"), 1), (0, 1), (4, 2))
     )

@@ -104,7 +104,12 @@ def commuted(first, second, state):
     return added(first(second(state)), scaled(second(first(state)), -1))
 
 
-@law
+def _a_state_with_some_length(state):
+    """The state has some length: it is not empty and not all zero."""
+    return not _m.is_zero((_superposition.overlap(state, state) * turn(0)).re)
+
+
+@law(when=_a_state_with_some_length)
 def uncertain(state):
     """The spreads of place and momentum multiply to at least 1/2, or 1/4 when squared."""
     product = spread_squared(placed, state) * spread_squared(pushed, state)
@@ -163,7 +168,7 @@ def later(state, angle):
     return {n: x * phase(-(n + _half) * angle) for n, x in state.items()}
 
 
-@law
+@law(always="The product rule gives it for every wave with a slope, at every point.")
 def place_and_momentum_do_not_commute(wave, points):
     """x (p f) - p (x f) = i f for every wave f, as p is -i times the slope.
 
@@ -179,7 +184,7 @@ def place_and_momentum_do_not_commute(wave, points):
     return all(holds(at) for at in points)
 
 
-@law
+@law(always="The product rule gives it for every potential and wave with a slope, at every point.")
 def slopes_push(potential, wave, points):
     """p (V f) - V (p f) = -i V' f: momentum changes at the rate of the force -V' (Ehrenfest).
 
@@ -358,4 +363,14 @@ def neighbours_are_the_only_ones_linked_by_place():
     state = quanta(4)
     return set(placed(state)) == {3, 5} and all(
         abs(a - b) == 2 for a, b in _pairwise(sorted(placed(state)))
+    )
+
+
+@theorem
+def a_state_with_no_length_has_no_spread():
+    """An empty state and a state of zeros are refused, and not found to break the limit."""
+    return (
+        uncertain.applies(quanta(1))
+        and not uncertain.applies({})
+        and not uncertain.applies({0: exact(0)})
     )
