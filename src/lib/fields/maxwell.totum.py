@@ -358,6 +358,11 @@ def matter_maxwell(angular_frequency, electric, magnetic, d_electric, d_magnetic
     permeability the magnetic field is also the field used in the current equation.
     See Jackson, Classical Electrodynamics, 3rd ed., sections 6.6 and 7.5.
     """
+    if any(
+        len(slopes) != 3 or any(len(row) != 3 for row in slopes)
+        for slopes in (d_electric, d_magnetic)
+    ):
+        raise ChemError("supply three spatial derivatives for each of three components")
     dt = amplitude(0, -angular_frequency)
     div_e = sum(d_electric[i][i] for i in range(3))
     div_b = sum(d_magnetic[i][i] for i in range(3))
