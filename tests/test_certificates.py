@@ -1,6 +1,7 @@
 """The second checker: it takes the proofs that are found, and refuses what does not follow."""
 
 import ast
+import copy
 import json
 import shutil
 import subprocess
@@ -1286,3 +1287,78 @@ def it():
         line for _, lines in certificates.check(data).theorems for part in lines for line in part
     )
     assert "integral(x d" in text and "from 0 to 1" in text
+
+
+# `eventually`: a goal comes true and stays true, as the distance to it falls at a fixed rate.
+# Falling alone is not enough. With x' = -x, the distance x to the goal x <= 0 falls for ever and
+# never reaches 0, so that goal must be refused. As near as you like, x <= a, is reached.
+
+NEVER_THERE = "eventually(x <= 0, [(x, -x)], by=b, throughout=[x > 0])"
+"""x' = -x falls for ever and never reaches 0, for any fixed rate b above zero."""
+
+AS_NEAR = "eventually(x <= a, [(x, -x)], by=a, throughout=[x > 0])"
+"""Until x <= a, x is above a, so it falls at a rate of at least a."""
+
+
+def eventually_problems(claim: str) -> list[str]:
+    program = dedent(HEAD) + f"@theorem\ndef it():\n    return {claim}\n"
+    return [str(one) for one in check(program, "eventually.totum.py").problems]
+
+
+def test_refuses_a_goal_that_is_only_reached_in_the_limit() -> None:
+    """The soundness bug of #245: strict decrease certified x <= 0 under x' = -x."""
+    found = eventually_problems(NEVER_THERE)
+    assert found
+    assert any("may fall more slowly" in one for one in found), found
+
+
+def test_refuses_a_rate_that_is_not_above_zero() -> None:
+    found = eventually_problems(NEVER_THERE.replace("by=b", "by=0"))
+    assert any("above zero" in one for one in found), found
+
+
+def test_refuses_a_rate_that_changes_with_time() -> None:
+    found = eventually_problems(AS_NEAR.replace("by=a", "by=x"))
+    assert any("fixed rate" in one for one in found), found
+
+
+def test_proves_and_checks_a_goal_as_near_as_you_like() -> None:
+    assert not eventually_problems(AS_NEAR)
+    assert not certificates.check(one(AS_NEAR)).problems
+
+
+def _eventually_statement(data: dict[str, Any]) -> dict[str, Any]:
+    found: list[dict[str, Any]] = [
+        each for each in data["statements"] if each["rule"] == "eventually"
+    ]
+    [statement] = found
+    return statement
+
+
+def test_the_checker_refuses_a_file_with_a_rate_of_zero() -> None:
+    data = copy.deepcopy(one(AS_NEAR))
+    _eventually_statement(data)["counts"][1] = []
+    assert why(data)
+
+
+def test_the_checker_refuses_a_file_whose_rate_changes_with_time() -> None:
+    data = copy.deepcopy(one(AS_NEAR))
+    statement = _eventually_statement(data)
+    statement["counts"][1] = copy.deepcopy(statement["counts"][0])
+    assert "fixed" in why(data)
+
+
+def test_the_checker_refuses_a_file_that_only_shows_strict_decrease() -> None:
+    """A file in the shape #245 wrote, one proof and no rate, is not enough."""
+    data = copy.deepcopy(one(AS_NEAR))
+    statement = _eventually_statement(data)
+    del statement["counts"]
+    statement["proofs"] = statement["proofs"][1:]
+    assert why(data)
+
+
+def test_the_checker_refuses_a_distance_other_than_the_goals() -> None:
+    data = copy.deepcopy(one(AS_NEAR))
+    statement = _eventually_statement(data)
+    statement["counts"][0] = [["2", [[0, 1]]]]
+    assert why(data)

@@ -90,6 +90,14 @@ its proof of the rate is the claim at level `j + 1`, at `u`. At level `n` the ra
 is the bound that has to be shown. With `B_j + E_j`, the same gives the other side. The claim at level 0, at
 `b`, is the bound. This is the integral form of the remainder, without an integral.
 
+A claim in `using` may be a function of the runner, `using=[lambda w: ...]`. It is asked again of the runner of each
+level, inside the proof of that level, and once of `b`, where the claim at level 0 asks that what it divides by is not
+zero. Each time it is asked from what is given there, so it may show its claim with theorems, as `show(claim,
+using=[...])` does, and the proof that it found is the proof of the claim there. That is kept only if it rests on what
+is given where it is used, on what was shown with a reason, or on what the function showed before. A function that
+shows its claim inside `with given(...)` has not shown it, and the claim is refused. A function is not asked of `a`:
+say what it needs there in `given`.
+
 ## The parts
 
 - [Waves, roots, and quotients](intervals/waves-roots-quotients.md): how a formula with a sine, a cosine, a root, or a

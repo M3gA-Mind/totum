@@ -61,6 +61,7 @@ from totum.sequences import dna as dna
 from totum.sequences import protein as protein
 from totum.sequences import read_fasta as read_fasta
 from totum.sequences import rna as rna
+from totum.series import counted_geometric_sum as counted_geometric_sum
 from totum.series import geometric_sum as geometric_sum
 from totum.series import power_series_tail as power_series_tail
 from totum.solver import solve
@@ -97,7 +98,11 @@ def ion(atoms: Atoms, charge: int | None = None) -> Species:
 
     A drawing says which atoms are charged, so the charge need not be given again.
     """
-    if not isinstance(atoms, Atoms) or not isinstance(charge, int | None):
+    if (
+        not isinstance(atoms, Atoms)
+        or not isinstance(charge, int | None)
+        or isinstance(charge, bool)
+    ):
         raise _not_text((atoms, charge), "ion(S + O * 4, -2)")
     if isinstance(atoms, Structure):
         if charge is None:
@@ -413,6 +418,7 @@ _PROVING = (
     "settles",
     "reaches",
     "encloses",
+    "eventually",
     "joined",
     "repeats",
     "comes_back",
@@ -425,6 +431,7 @@ _PROVING = (
     "mean_value",
     "taylor_bound",
     "geometric_sum",
+    "counted_geometric_sum",
     "power_series_tail",
 )
 """The words that prove something about unknowns. A theorem that names one has meant to."""

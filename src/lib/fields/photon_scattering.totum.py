@@ -5,6 +5,7 @@ electron away and leaves with less energy. Above twice the energy of an electron
 turn into an electron and a positron.
 """
 
+_attenuation = use("attenuation")
 _calculus = use("calculus")
 _constants = use("constants")
 _c, _planck = _constants.speed_of_light, _constants.planck
@@ -65,7 +66,7 @@ def depth(area, per_volume):
 
 def share_left(distance, depth_):
     """The share of light that is still on its way after a distance (Beer and Lambert)."""
-    return exp(-distance / depth_)
+    return _attenuation.share_left(distance / depth_)
 
 
 def pair_threshold(target_mass):

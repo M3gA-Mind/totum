@@ -118,6 +118,52 @@ def geometric_sum(
     )
 
 
+def counted_geometric_sum(
+    ratio: object,
+    first: object = 1,
+    using: Sequence[object] = (),
+    example: Sequence[object] = (),
+) -> bool:
+    """Show that the sum of `first * (k + 1) * ratio^k`, for k below any n, is at most
+    `first / (1 - ratio)^2`.
+
+    These sums come up wherever a count that grows by one with each step is weighed by a ratio:
+    the walls of a given length in a lattice model, the mean of a geometric chance, a lattice
+    sum. The sum so far `S` starts at 0. The next term is `T = first (n + 1) ratio^n` and `G =
+    first ratio^n`, which start at `first`. A step makes `S` into `S + T`, `T` into `ratio T +
+    ratio G`, and `G` into `ratio G`. After any number of steps these hold:
+
+        T >= 0,   G >= 0,   S >= 0,   (1 - ratio)^2 S + (1 - ratio) T + ratio G == first,
+        (1 - ratio)^2 S <= first.
+
+    The last is the bound, written without a division. The theorem has to be given `ratio >= 0`
+    and `first >= 0`, and `ratio < 1`, which the word asks for itself: without it the bound
+    says nothing. The unknowns that it makes are `counted_sum_so_far`, `counted_next_term`, and
+    `counted_power`. It is for every n at once, as `repeats` is, and `show` cannot use it.
+    `using` and `example` are as in `geometric_sum`.
+    """
+    r, a = _mine("ratio", ratio), _mine("first", first)
+    _given(r < 1, f"'{r} < 1'", "without it the bound `first / (1 - ratio)^2` has no meaning")
+    total = unknown_like("counted_sum_so_far", a)
+    term, power = unknown_like("counted_next_term", a), unknown_like("counted_power", a)
+    return _repeats(
+        sys._getframe(1).f_code,
+        [(total, total + term), (term, r * term + r * power), (power, r * power)],
+        [(total, 0), (term, a), (power, a)],
+        [
+            term >= 0,
+            power >= 0,
+            total >= 0,
+            (1 - r) ** 2 * total + (1 - r) * term + r * power == a,
+            (1 - r) ** 2 * total <= a,
+        ],
+        (),
+        (),
+        using,
+        _example(example, [(total, _mine("zero", 0)), (term, a), (power, a)]),
+    )
+
+
 def power_series_tail(
     point: object,
     size: object,

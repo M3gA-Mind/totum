@@ -42,7 +42,7 @@ class Element:
 
     def of_mass(self, number: int) -> Element:
         """The isotope of this element with this many protons and neutrons."""
-        if not isinstance(number, int) or number < self.number:
+        if not isinstance(number, int) or isinstance(number, bool) or number < self.number:
             raise ChemError(f"{self} has no isotope {number!r}: it has {self.number} protons")
         return Element(self.number, self.symbol, None, number)
 

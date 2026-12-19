@@ -36,6 +36,7 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `reaches(rates, start=[...], goal=[...], within=2)` | [follows](orbits.md) every motion from a box, in steps with a bound on each error |
 | `encloses(rates, start=[...], time=1, always=[...])` | [holds](flows.md) the one motion from an exact start in boxes, for a stretch of time |
 | `happens(goal, rates, counts_down=..., by=...)` | [the goal comes true in the end](every-case/in-the-end.md), if the motion goes on |
+| `eventually(goal, rates, by=..., throughout=[...])` | [`happens` with the distance to the goal as what counts down](every-case/in-the-end.md#when-the-goal-itself-counts-down-eventually), which falls at a fixed rate `by` above zero while the goal is not met |
 | `hits(level, rates, rising_by=..., clock=..., deadline=...)` | [a first hit](first-hits.md): what starts below zero comes to zero, and by when |
 | `settles(formula, rates, at=w, within=e, never_below=...)` | [what never rises and has a floor](every-case/in-the-end.md#what-it-settles-at) comes as near as you like to one number `w` |
 | `joined([a, b], rates, start=[...], always=[...])` | [theorems about one motion, put together](every-case/joining.md), with each join checked |
@@ -94,7 +95,7 @@ Each of these has a page of its own:
 - [What lasts](every-case/lasts.md): `lasts`, for a fact that stays true while things move, and `event`, for
   a sudden change such as a bounce.
 - [What never runs out](every-case/never-runs-out.md): an amount that shrinks in proportion to itself stays above zero.
-- [What happens in the end](every-case/in-the-end.md): `happens`, for a goal that comes true, and `settles`, for a
+- [What happens in the end](every-case/in-the-end.md): `happens`, for a goal that comes true, `eventually`, for one whose distance to it counts down, and `settles`, for a
   formula that comes as near as you like to one number.
 - [Joining theorems](every-case/joining.md): `joined` and `where`, which put theorems together and check that they fit.
 - [Any number of steps](every-case/steps.md): `repeats`, which is induction.

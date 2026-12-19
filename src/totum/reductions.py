@@ -142,7 +142,11 @@ def reduction(
             raise ChemError(f"the raw physics of '{name}' needs a docstring saying what it does")
         if when is not None and not (when.__doc__ or "").strip():
             raise ChemError(f"the range of reduction '{name}' needs a docstring naming it")
-        if not isinstance(within, int | Fraction) or not 0 <= within <= _LOOSEST:
+        if (
+            isinstance(within, bool)
+            or not isinstance(within, int | Fraction)
+            or not 0 <= within <= _LOOSEST
+        ):
             raise ChemError(f"`within` of '{name}' must be an exact number from 0 to 1/10")
         if not cases:
             raise ChemError(f"reduction '{name}' was never tried against its raw physics")

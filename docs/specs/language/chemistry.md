@@ -47,6 +47,9 @@ Adding atoms builds one molecule, and adding molecules makes a mixture. `molecul
 becomes the other: `H * 2 + O * 2` is hydrogen peroxide, while `molecule(H * 2) + molecule(O * 2)` is hydrogen
 and oxygen. Loose atoms cannot react, so write `molecule(Na)` for sodium metal.
 
+A count, a charge, an isotope, and a power are whole numbers.
+takes them for 1 and 0: `H * True`, `ion(S + O * 4, True)`, and `quantity("2 m") ** True` raise `ChemError`.
+
 A formula is enough to balance and weigh. It does not tell isomers apart: two formulas are equal when they
 have the same atoms and charge, in any order. To say more, draw the bonds.
 
