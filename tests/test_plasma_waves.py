@@ -62,7 +62,7 @@ def test_landau_damping_remains_negative_below_the_exponential_resolution() -> N
     assert not waves.landau_damping(zero, cold, x)
 
     # The asymptotic expression multiplied by 2**115405 is -5752617.9964... s^-1.
-    rounded = Quantity.bounded(-5752618, cold.dimension, 1) / 2**115405
+    rounded = Quantity.bounded(exact(-5752618), cold.dimension, exact(1)) / 2**115405
     assert waves.landau_damping(rounded, cold, x)
     assert not waves.landau_damping(-rounded, cold, x)
     assert not waves.landau_damping(2 * rounded, cold, x)
