@@ -8,7 +8,7 @@ The [range catalog](../ranges.md) explains how the checker uses these ranges.
 | `melts_within` | `dna_melting` | The salt is 1 M NaCl, for which the parameters were measured. |
 | `carries` | `variants` | The file is on a reference genome on the list, and reads two of the listed bases there. |
 | `born_lande` | `ionic_crystals` | Both elements are listed and differ in electronegativity by more than 1.7, and the Born exponent is from 5 to 12. |
-| `logistic_growth_rate` | `populations` | Population is nonnegative, and capacity and the growth coefficient are positive. |
+| `logistic_growth_rate` | `populations` | Population is nonnegative, and capacity and the growth coefficient are positive numbers. |
 | `sir_susceptible_rate` | `epidemics` | Nonnegative S and I counts and positive inverse-time transmission and removal rates. |
 | `sir_infectious_rate` | `epidemics` | Nonnegative S and I counts and positive inverse-time transmission and removal rates. |
 | `sir_removed_rate` | `epidemics` | Nonnegative S and I counts and positive inverse-time transmission and removal rates. |
