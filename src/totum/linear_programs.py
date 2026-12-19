@@ -57,6 +57,8 @@ def _certified_optimum(
     costs = _vector(objective, len(objective), "objective")
     if certificate is None:
         certificate = _find_optimum(rows, bounds, costs)
+        _require(certificate is not None, "no finite optimum certificate was found")
+    assert certificate is not None
     point = _vector(certificate.point, len(costs), "primal point")
     dual = _vector(certificate.dual, len(rows), "dual weights")
     _require(all(value >= 0 for value in point), "the primal point has a negative coordinate")
@@ -97,6 +99,8 @@ def infeasible(
     rows, bounds = _read_constraints(constraints, variables)
     if certificate is None:
         certificate = _find_ray(rows, bounds, variables)
+        _require(certificate is not None, "no Farkas ray was found")
+    assert certificate is not None
     ray = _vector(certificate.ray, len(rows), "Farkas ray")
     _require(all(value >= 0 for value in ray), "a Farkas weight is negative")
     for column in range(variables):
@@ -128,7 +132,7 @@ def _written_constraints(
 
 def _find_optimum(
     rows: list[tuple[Fraction, ...]], bounds: tuple[Fraction, ...], costs: tuple[Fraction, ...]
-) -> OptimumCertificate:
+) -> OptimumCertificate | None:
     """Solve primal and dual slack equations together; zero gap proves both optimal."""
     m, n = len(rows), len(costs)
     vectors: list[list[Fraction]] = []
@@ -150,14 +154,14 @@ def _find_optimum(
     target_values = [*bounds, *costs, Fraction(0)]
     target = _encode([target_values])[0]
     answer = solve_nonnegative(columns, target, [False] * len(columns))
-    _require(answer is not None, "no finite optimum certificate was found")
-    assert answer is not None
+    if answer is None:
+        return None
     return OptimumCertificate(answer[:n], answer[n + m : n + 2 * m])
 
 
 def _find_ray(
     rows: list[tuple[Fraction, ...]], bounds: tuple[Fraction, ...], variables: int
-) -> FarkasCertificate:
+) -> FarkasCertificate | None:
     """Find y >= 0 with A^T y >= 0 and b^T y = -1 by exact feasibility."""
     m = len(rows)
     vectors = [[*(rows[i][j] for j in range(variables)), bounds[i]] for i in range(m)] + [
@@ -166,9 +170,7 @@ def _find_ray(
     columns = _encode(vectors)
     target = _encode([[*(Fraction(0) for _ in range(variables)), Fraction(-1)]])[0]
     answer = solve_nonnegative(columns, target, [False] * len(columns))
-    _require(answer is not None, "no Farkas ray was found")
-    assert answer is not None
-    return FarkasCertificate(answer[:m])
+    return None if answer is None else FarkasCertificate(answer[:m])
 
 
 def _encode(vectors: Sequence[Sequence[Fraction]]) -> list[Polynomial]:

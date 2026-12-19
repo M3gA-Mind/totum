@@ -43,6 +43,8 @@ Substances, reactions, and kinds of reaction. [Chemistry](chemistry.md) says how
 | `consistent(model)` | positive rational weights conserved by every internal reaction, or a refusal |
 | `check_balance(model, composition=...)` | a balance message, or a refusal for an imbalance or missing formula or charge |
 | `no_atp_cycle(model, atp, adp, phosphate, proton, water, composition=...)` | `True` with [certified zero ATP hydrolysis flux](../networks.md#check-for-a-closed-atp-cycle) when every exchange is closed, or a refusal |
+| `cannot_make(model, medium, species, flux_bounds=...)` | whether a [certificate](../networks.md#production-at-steady-state) rules out positive net production in the stated model |
+| `weakly_producible(model, nutrients, species)` | whether reversible internal fluxes and the named nutrients can give positive net production, with a checked flux or conservation witness |
 | `balanced(x)` | whether a reaction conserves every element and the charge |
 | `balance(x)` | the reaction with its smallest whole coefficients |
 | `mass(x)` | exact molar mass in g/mol; an error for elements with no standard weight |
@@ -155,7 +157,9 @@ Words that look for what a motion keeps, or follow a motion from a box. See [fin
 | `kept(rates)`, `rising(rates, during)`, `reasons(rates, always, start)` | [searches](../discovery.md) for what a motion never changes, and for why something lasts |
 | `reaches(rates, start, goal, within)`, `arrival(rates, start, goal, within)` | [follows](../orbits.md) every motion from a box to a goal, with a bound on each error; rates can include division, roots, exp, and log; `reaches` shows it, while `arrival` only gives the bounds, which show nothing until they are passed to `reaches` |
 | `encloses(rates, start, time, goal, always)`, `enclosure(rates, start, time, of)` | [holds](../flows.md) the one motion from an exact start in boxes for a stretch of time, showing that it exists and is the only one; rates can include division, exp, and log; `enclosure` only gives the bounds |
-| `comes_back(theorem, rates, clock)` | [shows](../rounds.md) that a motion goes round for ever, from a theorem that it is back exactly where it began at a later moment |
+| `periodic_orbit(rates, section=state, level=number, interval=(low, high), within=time)` | [shows](../rounds.md#a-return-map-on-a-section) that some nonconstant planar orbit starts on the section interval and returns to itself |
+| `comes_back(theorem, rates, clock=None)` | [shows](../rounds.md) that a motion goes round for ever. Supply a clock for an exact start, or a `periodic_orbit` theorem for an existential return |
+| `hopf_at(rates, variables, parameter, point, kind=..., crossing=...)` | [shows](../hopf.md) a nondegenerate planar Hopf bifurcation and the direction of its trace crossing |
 | `tells(rates, start, endings, method)` | [shows](../methods.md) that one method says how a motion ends, for every exact start, and always stops |
 | `ending(name, says(...), some)`, `says(once, always, for_each)` | [one way](../methods.md#what-an-ending-is) in which a motion can go, and what that means |
 | `asks(claim, yes, no)`, `goes_on(to)`, `goes_by(theorem)`, `answers(ending, because, some)` | [what a method is made of](../methods.md#what-a-method-is): a question, a step, the method of another theorem, and an answer |

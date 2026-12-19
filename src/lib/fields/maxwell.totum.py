@@ -325,3 +325,70 @@ def the_strongest_lasers_still_obey_these_equations():
     # Light of intensity I has a peak field E with I = eps c E^2 / 2.
     field = sqrt(2 * light / (constants.vacuum_permittivity * constants.speed_of_light))
     return field / electric.breaking_field() < exact("1/1000")
+
+
+def _monochromatic(angular_frequency, electric, magnetic, d_electric, d_magnetic, eps, rho, j):
+    """A single positive angular frequency in a homogeneous, isotropic, nonmagnetic medium."""
+    return angular_frequency > 0
+
+
+def _phasor_agrees(left, right):
+    """Compare both quadratures, preserving the bounds of each."""
+    left, right = amplitude(1) * left, amplitude(1) * right
+    return agrees(left.re, right.re) and agrees(left.im, right.im)
+
+
+def _spatial_curl(slopes):
+    """Curl from a matrix whose row is a field component and whose column is a derivative."""
+    return tuple(slopes[k][j] - slopes[j][k] for j, k in ((1, 2), (2, 0), (0, 1)))
+
+
+@law(
+    when=_monochromatic,
+    source="Jackson, Classical Electrodynamics, 3rd ed., sections 6.6 and 7.5",
+)
+def matter_maxwell(angular_frequency, electric, magnetic, d_electric, d_magnetic, eps, rho, j):
+    """Check the four macroscopic Maxwell equations for complex field amplitudes.
+
+    Use exp(-i omega t), with c, vacuum permittivity, and vacuum permeability set to
+    one as in Fields. Supply the three spatial derivatives of each component as a row.
+    For scalar relative permittivity eps at this frequency, displacement is eps times
+    electric field and its spatial derivatives scale by eps. Gauss's law and the
+    Ampere-Maxwell law use the free charge rho and free current j. With unit relative
+    permeability the magnetic field is also the field used in the current equation.
+    See Jackson, Classical Electrodynamics, 3rd ed., sections 6.6 and 7.5.
+    """
+    if any(
+        len(slopes) != 3 or any(len(row) != 3 for row in slopes)
+        for slopes in (d_electric, d_magnetic)
+    ):
+        raise ChemError("supply three spatial derivatives for each of three components")
+    dt = amplitude(0, -angular_frequency)
+    div_e = sum(d_electric[i][i] for i in range(3))
+    div_b = sum(d_magnetic[i][i] for i in range(3))
+    return (
+        _phasor_agrees(eps * div_e, rho)
+        and _phasor_agrees(div_b, 0)
+        and all(
+            _phasor_agrees(curl + dt * b, 0)
+            for curl, b in zip(_spatial_curl(d_electric), magnetic, strict=True)
+        )
+        and all(
+            _phasor_agrees(curl - dt * (eps * e), current)
+            for curl, e, current in zip(_spatial_curl(d_magnetic), electric, j, strict=True)
+        )
+    )
+
+
+@theorem
+def a_dielectric_wave_uses_displacement_current():
+    """At index two the normalized wave number is twice the angular frequency."""
+    x, z = (1, 0, 0), (0, 0, 0)
+    d_e = ((0, 0, amplitude(0, 2)), z, z)
+    d_b = (z, (0, 0, amplitude(0, 4)), z)
+    case = (1, x, (0, 2, 0), d_e, d_b)
+    return (
+        matter_maxwell(*case, 4, 0, z)
+        and not matter_maxwell(*case, 1, 0, z)
+        and not matter_maxwell.applies(0, *case[1:], 4, 0, z)
+    )

@@ -193,6 +193,8 @@ assert burn.fire(methane + oxygen) is None
 
 Use [network conservation checks](networks.md#check-what-a-network-conserves) for
 positive conserved weights, chemical balance, and closed ATP flux.
+The [production predicates](networks.md#production-at-steady-state) take a `ReactionNetwork`.
+They return Booleans and keep their checked witnesses in proofs.
 
 `>>` makes a reaction whether it is balanced or not. `reaction` refuses one that is not, and `balance` finds
 its coefficients. `mass`, `charge`, and `count` are the words for the first rows, and take a formula or a

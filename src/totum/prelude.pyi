@@ -192,6 +192,7 @@ from totum import bromine as bromine
 from totum import butane as butane
 from totum import by_parts as by_parts
 from totum import caffeine as caffeine
+from totum import cannot_make as cannot_make
 from totum import carbon_dioxide as carbon_dioxide
 from totum import carbon_monoxide as carbon_monoxide
 from totum import carbonic_acid as carbonic_acid
@@ -267,6 +268,7 @@ from totum import greatest as greatest
 from totum import gronwall as gronwall
 from totum import happens as happens
 from totum import hits as hits
+from totum import hopf_at as hopf_at
 from totum import hydrogen as hydrogen
 from totum import hydrogen_chloride as hydrogen_chloride
 from totum import hydrogen_fluoride as hydrogen_fluoride
@@ -318,6 +320,7 @@ from totum import optimum as optimum
 from totum import oxygen as oxygen
 from totum import ozone as ozone
 from totum import partial as partial
+from totum import periodic_orbit as periodic_orbit
 from totum import ph as ph
 from totum import phase as phase
 from totum import phosphoric_acid as phosphoric_acid
@@ -388,6 +391,7 @@ from totum import urea as urea
 from totum import use as use
 from totum import vector as vector
 from totum import water as water
+from totum import weakly_producible as weakly_producible
 from totum import whole_turn as whole_turn
 from totum import world as world
 from totum import write_smiles as write_smiles

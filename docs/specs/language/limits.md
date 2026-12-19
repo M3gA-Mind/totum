@@ -83,6 +83,10 @@ proof.
   polynomial rates with a closed bound on each moving coordinate. It checks the first Lyapunov
   derivative and up to four more derivatives. It gives no arrival time and takes no events or
   assumptions about what holds throughout a motion.
+- [`periodic_orbit`](../rounds.md#a-return-map-on-a-section) takes two autonomous polynomial rates
+  and a coordinate section with a transverse crossing. It certifies an orbit from some point
+  in the interval. [`hopf_at`](../hopf.md) takes a planar rational polynomial family with one
+  parameter and an exact point. It requires a nonzero trace derivative and Lyapunov coefficient.
 - A world knows no events, such as a collision, other than what its rules do at each tick. See
   [worlds](../worlds.md).
 
@@ -196,6 +200,11 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
   rational arithmetic. Chemical balance requires formulas and charges. The ATP check
   covers one named ATP hydrolysis pool per call, with all exchanges closed and
   nonnegative flux in each declared direction.
+
+- [Steady-state production proofs](../networks.md#production-at-steady-state) speak about the
+  given matrix and limits. Ordinary reactions in `cannot_make` run forward. Use
+  `weakly_producible` for the reversible, bound-free question. The exact search is for small
+  networks and gives no performance guarantee at genome scale.
 
 - A molecular drawing has no coordinate data, so it cannot report a molecule's distances or angles. Exact Euclidean
   points, squared distances, and cosines are available separately in [geometry](../geometry.md). A drawing cannot

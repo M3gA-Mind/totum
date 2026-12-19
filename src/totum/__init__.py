@@ -35,6 +35,7 @@ from totum.geometry import (
     distance_squared,
     point,
 )
+from totum.hopf import hopf_at
 from totum.inchi import read_inchi
 from totum.intervals import along_segment, increases, mean_value, taylor_bound
 from totum.joins import comes_back, joined
@@ -46,6 +47,7 @@ from totum.language import (
     amount,
     balance,
     balanced,
+    cannot_make,
     charge,
     conserved,
     count,
@@ -70,6 +72,7 @@ from totum.language import (
     stated,
     theorem,
     thing,
+    weakly_producible,
 )
 from totum.library import use
 from totum.linear_motions import (
@@ -105,6 +108,7 @@ from totum.networks import (
     no_atp_cycle,
 )
 from totum.orbits import arrival, reaches
+from totum.periodic import periodic_orbit
 from totum.prover import (
     Motion,
     Unknown,
@@ -261,6 +265,7 @@ __all__ = [
     "balanced",
     "bond",
     "by_parts",
+    "cannot_make",
     "celsius",
     "change",
     "char_poly",
@@ -326,6 +331,7 @@ __all__ = [
     "gronwall",
     "happens",
     "hits",
+    "hopf_at",
     "increases",
     "indexed",
     "infeasible",
@@ -361,6 +367,7 @@ __all__ = [
     "null_space",
     "optimum",
     "partial",
+    "periodic_orbit",
     "ph",
     "phase",
     "pi",
@@ -423,6 +430,7 @@ __all__ = [
     "unstable_at",
     "use",
     "vector",
+    "weakly_producible",
     "whole_turn",
     "world",
     "write_smiles",

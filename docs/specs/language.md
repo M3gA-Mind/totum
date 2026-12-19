@@ -131,6 +131,13 @@ derivatives and checks them along with the equation. Give domain conditions befo
 differentiating, for example a strictly positive time for the heat kernel. See the
 [limits](language/limits.md) for what formulas and claims can be used.
 
+## Periodic motions and bifurcations
+
+[`periodic_orbit`](rounds.md#a-return-map-on-a-section) checks that some start on a planar section
+returns to itself after a positive time. Pass the theorem to `comes_back` to prove it repeats
+for ever. [`hopf_at`](hopf.md) checks a local bifurcation at an exact equilibrium by checking
+the trace crossing and the sign of the first Lyapunov coefficient.
+
 ## Named limits of motions
 
 Use [`settles_at`](every-case/in-the-end.md#approach-a-named-equilibrium) to prove that a
@@ -199,6 +206,13 @@ with a separate diagnostic. `no_atp_cycle(model, atp, adp, phosphate, proton, wa
 certifies that a named ATP pool cannot support sustained hydrolysis with every
 exchange closed. See [network conservation](networks.md#check-what-a-network-conserves)
 for the inputs and the witnesses.
+
+## Production at steady state
+
+Use `cannot_make(model, medium, species)` to prove a production ceiling or infeasibility
+under the stated bounds. Use `weakly_producible(model, nutrients, species)` to check the
+matrix with every internal reaction reversible. [Production in a network](networks.md#production-at-steady-state)
+shows what each certificate says.
 
 ## The parts of the reference
 

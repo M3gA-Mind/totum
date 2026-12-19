@@ -9,9 +9,10 @@ from pathlib import PurePath
 
 sys.path.insert(0, "/totum/src")
 
-from totum import checker
+from totum import certificates, checker
 from totum.evidence import Evidence
 from totum.prover_motion import Shown
+from totum.witness import Book
 
 FILENAME = "/programs/program.totum.py"
 # The paths of a claim that took cases are how it was shown, and nothing that it rests on.
@@ -57,7 +58,7 @@ def _claim(kind, name, about="", evidence=None):
 
 
 def _theorem(theorem):
-    """Describe a theorem and any exhibited assignments."""
+    """Describe a theorem, its production reasons, and any exhibited assignments."""
     claim = _claim("theorem", theorem.name, theorem.statement, theorem.evidence)
     witnesses = [
         ", ".join(assignments)
@@ -66,6 +67,22 @@ def _theorem(theorem):
     ]
     if witnesses:
         claim["witnesses"] = list(dict.fromkeys(witnesses))
+    book = Book()
+    shown = [
+        book.number(statement)
+        for statement in theorem.shown
+        if isinstance(statement, Shown)
+        and not statement.open
+        and (
+            statement.rule in ("periodic_orbit", "hopf", "network_production")
+            or (statement.rule == "comes_back" and statement.back and statement.back.section)
+        )
+    ]
+    if shown:
+        book.theorems.append({"name": theorem.name, "file": "", "shows": shown})
+        checked = certificates.check(book.data())
+        if checked.theorems:
+            claim["proved"] = ["\n".join(words) for words in checked.theorems[0][1]]
     return claim
 
 
