@@ -27,6 +27,9 @@ a float made any other way, such as by `math.sqrt(2)`, is an error. Printing one
 
 [The command](command.md) has its options, what it prints, and every way that Python differs in a program.
 
+A [law](language/laws.md) tests a concrete case. A law expressed as a comparison can also
+be evaluated on unknown numbers after its range has been established in the proof.
+
 ## Where a program starts
 
 Mark the function that a program starts from with `@main`:

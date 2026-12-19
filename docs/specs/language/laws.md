@@ -37,6 +37,12 @@ def newton_kinetic(energy, mass, speed):
     return energy == mass * speed**2 / 2
 ```
 
+A law whose body expresses a comparison can also take an unknown number as an argument.
+The call returns the comparison, so `show(a_law(x))` asks the prover to establish it.
+A symbolic range must be proved in the caller's context. If the range is only known as an
+assumption, state it with `given`. Calling the law supplies the comparison without assuming
+that it holds.
+
 `use("gases")` looks for `gases.totum.py` beside your program first, then in every folder of
 the library. Names that start with `_` stay private. The
 [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)

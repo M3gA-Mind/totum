@@ -15,6 +15,7 @@ from totum import (
     acetylene,
     ammonia,
     carbon_monoxide,
+    certificates,
     exact,
     hydrogen,
     law,
@@ -28,6 +29,7 @@ from totum import (
 from totum.checker import check, check_file
 from totum.cli import main
 from totum.library import LIBRARY, check_once
+from totum.witness import Book
 
 HEADER = "from totum import *\n"
 
@@ -228,6 +230,10 @@ def it():
         "symbolic_law.totum.py",
     )
     assert not result.problems
+    [proved] = result.theorems
+    book = Book()
+    assert book.add(proved)
+    assert not certificates.check(book.data()).problems
 
 
 def test_a_symbolic_law_refuses_an_unproved_range() -> None:
