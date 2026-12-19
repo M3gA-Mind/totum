@@ -60,7 +60,7 @@ export default function Agents({ path }: { path: string }) {
         <p>
           The checker tells you that a claim holds, and not that it is the claim
           you meant. Read the theorems. To see which of them rest on
-          measurements, run{" "}
+          measurements and what their unknowns represent, run{" "}
           <code className="rounded bg-muted px-1 py-0.5 font-mono text-[0.88em]">
             totum --evidence
           </code>

@@ -14,7 +14,11 @@ import pytest
 
 from totum.evidence import Evidence
 
-MARKS = [field.name for field in fields(Evidence) if field.name not in ("claim", "paths")]
+MARKS = [
+    field.name
+    for field in fields(Evidence)
+    if field.name not in ("claim", "paths", "unknowns", "fixed_unknowns")
+]
 DRIVER = Path(__file__).parent.parent / "site/src/lib/driver.py"
 
 
@@ -107,6 +111,66 @@ def test_says_on_how_many_paths_a_claim_was_shown(
     assert [claim["rests"] for claim in found["claims"]] == [[], []]
     page = (DRIVER.parent.parent / "components/outcome.tsx").read_text(encoding="utf-8")
     assert "shown on each of {paths} paths" in page
+
+
+def test_the_browser_checker_reports_unknown_roles_and_meanings(
+    check_program: Callable[[str], dict[str, Any]],
+) -> None:
+    found = check_program(
+        'state = unknown("amount", role="state", description="changing amount")\n'
+        'parameter = unknown("total", role="parameter", description="initial amount")\n'
+        'constant = unknown("k", role="constant", description="measured rate")\n'
+        'tolerance = unknown("epsilon", role="tolerance", description="allowed error")\n'
+        'derived = unknown("twice total", role="derived", description="double the total", '
+        "definition=2 * parameter)\n"
+        "@theorem\ndef nonnegative():\n"
+        '    unused = unknown("unused", description="unused amount")\n'
+        "    return show(state**2 + parameter**2 + constant**2 + tolerance**2 + derived**2 >= 0)\n"
+    )
+
+    assert found["problems"] == []
+    unknowns = found["claims"][0]["unknowns"]
+    assert {
+        one["name"]: (
+            one["role"],
+            one["description"],
+            one["fixed"],
+            one["unused"],
+        )
+        for one in unknowns
+    } == {
+        "amount": ("state", "changing amount", False, False),
+        "total": ("parameter", "initial amount", False, False),
+        "k": ("constant", "measured rate", False, False),
+        "epsilon": ("tolerance", "allowed error", False, False),
+        "twice total": ("derived", "double the total", False, False),
+        "unused": ("parameter", "unused amount", False, True),
+    }
+    outcome = (DRIVER.parent.parent / "components/outcome.tsx").read_text(encoding="utf-8")
+    assert "UNKNOWN_ROLES.map" in outcome
+    assert re.search(r"fixed by a given equation; consider\s+deriving it", outcome)
+    assert "unused in the claim" in outcome
+
+
+def test_the_browser_checker_marks_unknowns_fixed_by_given_equations(
+    check_program: Callable[[str], dict[str, Any]],
+) -> None:
+    found = check_program(
+        'x = unknown("x", role="state", description="position")\n'
+        "@theorem\ndef positive_when_fixed():\n"
+        "    with given(x == 2):\n"
+        "        return show(x > 0)\n"
+    )
+
+    assert found["claims"][0]["unknowns"] == [
+        {
+            "name": "x",
+            "role": "state",
+            "description": "position",
+            "fixed": True,
+            "unused": False,
+        }
+    ]
 
 
 def test_a_gap_is_reported_even_if_its_theorem_was_replaced(

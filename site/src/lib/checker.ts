@@ -2,6 +2,9 @@
 
 import { useSyncExternalStore } from "react"
 
+export type UnknownRole =
+  "state" | "parameter" | "constant" | "tolerance" | "derived"
+
 export type Outcome = {
   problems: { line: number; message: string }[]
   claims: {
@@ -19,6 +22,14 @@ export type Outcome = {
     )[]
     /** How many paths it was shown on, if it took cases at an `if`. */
     paths?: number
+    /** The theorem's declared unknowns, grouped by role when displayed. */
+    unknowns?: {
+      name: string
+      role: UnknownRole
+      description: string
+      fixed: boolean
+      unused: boolean
+    }[]
   }[]
   /** Steps of proofs that are still missing. Not each belongs to a claim in the list. `file` is empty for this program. */
   unproved: { line: number; claim: string; why: string; file: string }[]

@@ -15,6 +15,8 @@ const RESTS = {
   trig: "the trig circle",
 }
 
+const UNKNOWN_ROLES = ["state", "parameter", "constant", "tolerance", "derived"]
+
 function count(n: number, thing: string) {
   return `${n} ${thing}${n === 1 ? "" : "s"}`
 }
@@ -65,7 +67,7 @@ export function Outcome({
       )}
       {claims.length > 0 && (
         <ul className="mt-4 space-y-1.5 text-[0.9375rem] leading-snug">
-          {claims.map(({ kind, name, rests, paths }, i) => (
+          {claims.map(({ kind, name, rests, paths, unknowns }, i) => (
             <li key={i} className="flex gap-2">
               {rests.includes("sorry") ? (
                 <CircleDashedIcon
@@ -75,7 +77,7 @@ export function Outcome({
               ) : (
                 <CheckIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
               )}
-              <span className="min-w-0 [overflow-wrap:anywhere]">
+              <div className="min-w-0 [overflow-wrap:anywhere]">
                 {kind === "theorem" ? (
                   sentence(name)
                 ) : (
@@ -94,7 +96,51 @@ export function Outcome({
                     , resting on {rests.map((r) => RESTS[r]).join(" and ")}
                   </span>
                 )}
-              </span>
+                {kind === "theorem" && unknowns && unknowns.length > 0 && (
+                  <div className="mt-2 space-y-1 text-sm">
+                    <p className="font-semibold">Unknowns</p>
+                    <ul className="space-y-1">
+                      {UNKNOWN_ROLES.map((role) => {
+                        const members = unknowns.filter(
+                          (one) => one.role === role
+                        )
+                        return members.length > 0 ? (
+                          <li key={role}>
+                            <span className="font-medium capitalize">
+                              {role}
+                            </span>
+                            <ul className="ml-4 list-disc space-y-0.5">
+                              {members.map((one) => (
+                                <li key={one.name}>
+                                  <code className="font-mono text-[0.9em]">
+                                    {one.name}
+                                  </code>{" "}
+                                  <span>
+                                    ({one.description || "no description"})
+                                  </span>
+                                  {one.fixed && (
+                                    <span className="text-muted-foreground">
+                                      {" "}
+                                      [fixed by a given equation; consider
+                                      deriving it]
+                                    </span>
+                                  )}
+                                  {one.unused && (
+                                    <span className="text-muted-foreground">
+                                      {" "}
+                                      [unused in the claim]
+                                    </span>
+                                  )}
+                                </li>
+                              ))}
+                            </ul>
+                          </li>
+                        ) : null
+                      })}
+                    </ul>
+                  </div>
+                )}
+              </div>
             </li>
           ))}
         </ul>
