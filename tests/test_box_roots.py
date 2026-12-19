@@ -6,7 +6,7 @@ from typing import cast
 
 import pytest
 
-from totum import ChemError, check_krawczyk_certificate, root_in, unknown
+from totum import ChemError, Unknown, check_krawczyk_certificate, exact, exp, root_in, unknown
 
 
 def test_krawczyk_shows_the_only_root_of_x_cubed_minus_two_in_a_box() -> None:
@@ -28,3 +28,20 @@ def test_root_in_rejects_inexact_box_ends() -> None:
     x = unknown("x")
     with pytest.raises(ChemError, match="exact rational"):
         root_in([x**2 - 2], [x], cast(list[tuple[int | Fraction, int | Fraction]], [(1.0, 2)]))
+
+
+def test_root_box_follows_the_given_variable_order_for_mixed_terms() -> None:
+    x, y = unknown("x"), unknown("y")
+    found = root_in(
+        [x * y - 2, x - 1],
+        [y, x],
+        [(exact("1.9"), exact("2.1")), (exact("0.9"), exact("1.1"))],
+    )
+    assert check_krawczyk_certificate(found.certificate)
+
+
+def test_a_compound_atom_is_not_a_free_root_variable() -> None:
+    x = unknown("x")
+    value = exp(x)
+    with pytest.raises(ChemError, match="plain dimensionless unknown"):
+        root_in([cast(Unknown, value + 1)], [cast(Unknown, value)], [(-2, 0)])

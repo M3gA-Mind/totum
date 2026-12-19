@@ -91,7 +91,11 @@ on a line keep their shape for exactly one ratio of the gaps, for any three mass
 `root_in` checks whether a square system of rational polynomials has exactly one common root in a
 box. It uses the Krawczyk operator: an interval enclosure of the Newton map, preconditioned by a
 rational rescaling of the inverse Jacobian at the box center. A strict inclusion of that image
-inside the box proves existence and uniqueness.
+inside the box proves existence and uniqueness. Each image interval has half-width smaller than
+the corresponding box half-width. The interval Jacobian therefore bounds the preconditioned
+map's derivative norm below one when each coordinate is scaled by its box half-width. The map
+has a unique fixed point by the contraction mapping theorem, and the nonsingular preconditioner
+makes that fixed point a root of the original system.
 
 ```python
 from fractions import Fraction

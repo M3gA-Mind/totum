@@ -7,7 +7,7 @@ from typing import Any
 
 from totum.certificates import check_krawczyk_certificate as check_krawczyk_certificate
 from totum.errors import ChemError
-from totum.prover import _PLAIN, Unknown
+from totum.prover import _PLAIN, Unknown, _is_ordinary_name, _names
 
 Interval = tuple[Fraction, Fraction]
 Monomial = tuple[tuple[int, int], ...]
@@ -72,7 +72,10 @@ def _variables(variables: Sequence[Unknown]) -> tuple[int, ...]:
         monomial, coefficient = next(iter(terms.items()))
         if len(monomial) != 1 or monomial[0][1] != 1 or coefficient != 1:
             raise ChemError("a root variable is one plain unknown")
-        numbers.append(monomial[0][0])
+        number = monomial[0][0]
+        if not _is_ordinary_name(_names[number]):
+            raise ChemError("each root variable is a plain dimensionless unknown")
+        numbers.append(number)
     if len(set(numbers)) != len(numbers):
         raise ChemError("each root variable is distinct")
     return tuple(numbers)
@@ -84,7 +87,12 @@ def _equations(equations: Sequence[Unknown], names: Sequence[int]) -> tuple[Poly
     indices = {name: index for index, name in enumerate(names)}
     result = []
     for equation in equations:
-        if not isinstance(equation, Unknown) or equation.dimension != _PLAIN or equation.below:
+        if (
+            not isinstance(equation, Unknown)
+            or equation.dimension != _PLAIN
+            or equation.below
+            or equation.needs
+        ):
             raise ChemError("each root equation is a dimensionless polynomial")
         poly = dict(equation.top)
         if any(power > 64 for monomial in poly for _, power in monomial):
@@ -93,7 +101,7 @@ def _equations(equations: Sequence[Unknown], names: Sequence[int]) -> tuple[Poly
             raise ChemError("root equations use only the listed variables")
         result.append(
             {
-                tuple((indices[name], power) for name, power in monomial): coefficient
+                tuple(sorted((indices[name], power) for name, power in monomial)): coefficient
                 for monomial, coefficient in poly.items()
             }
         )
