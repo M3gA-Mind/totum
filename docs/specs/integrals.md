@@ -284,8 +284,8 @@ def a_fourier_power_integral():
     half = exact("1/2")
     real, imag = gamma_integral(half, 0, 0, 1)
     gamma_real, _ = complex_gamma(half, 0)
-    show(real == gamma_real * cos(pi_angle/4))
-    return show(imag == -gamma_real * sin(pi_angle/4))
+    show(real == gamma_real * cos(pi_angle / 4))
+    return show(imag == -gamma_real * sin(pi_angle / 4))
 ```
 
 Use dimensionless exact numbers or real formulas. The checker needs `a > 0`
