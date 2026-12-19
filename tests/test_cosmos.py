@@ -1140,9 +1140,18 @@ def test_mode_mixing_gives_the_bose_einstein_number_for_every_frequency(
     """|beta|^2 = 1 / (e^(2 pi omega / kappa) - 1), the Planck number at T = kappa / 2 pi."""
     proved(
         quanta_proofs,
+        "the_ratio_follows_from_the_fourier_projections",
         "the_two_laws_leave_one_number_in_the_mode",
         "mode_mixing_gives_the_bose_einstein_number_for_every_frequency",
     )
+
+    checked = certificates.check(quanta_proofs)
+    assert ("mode_mixing", "derived") in checked.laws
+    words = dict(checked.law_words)["mode_mixing"]
+    assert any(
+        "from theorem the_ratio_follows_from_the_fourier_projections" in line for line in words
+    )
+    assert any("gamma_integral_re" in line and "abel=True" in line for line in words)
 
 
 def test_a_mixing_relation_without_unit_norm_is_refused() -> None:
@@ -1156,17 +1165,14 @@ def wrong():
     alpha2, beta2, weight = unknown("alpha2"), unknown("beta2"), unknown("w")
     case = [alpha2 == 4, beta2 == 2, weight == exact("1/2")]
     with given(alpha2 > 0, beta2 >= 0, weight > 0, weight < 1, example=case):
-        with given(_quanta.mode_mixing(alpha2, beta2, weight), example=case):
+        with given(beta2 == weight * alpha2, example=case):
             return show(beta2 == _quanta.number_in_the_mode(weight))
 """
     result = check(program, "wrong.totum.py")
     assert not result.ok
     assert "does not hold in every case" in result.problems[0].message
     quanta = use("hawking_quanta")
-    alpha2, beta2, weight = exact(4), exact(2), exact("1/2")
-    assert quanta.mode_mixing(alpha2, beta2, weight)
-    assert not quanta.unit_norm(alpha2, beta2)
-    assert not quanta.mixing_gives_the_number(alpha2, beta2, weight)
+    assert not quanta.unit_norm(4, 2)
 
 
 def test_the_quarter_in_the_entropy_follows_from_the_first_law_and_the_temperature(
@@ -1214,13 +1220,14 @@ def test_an_accelerated_observer_sees_the_same_spectrum_at_a_over_two_pi(
 
 
 def test_the_laws_of_the_mixing_refuse_what_is_not_a_mode() -> None:
-    """The weight must be between 0 and 1, and a square is not below zero."""
+    """Both Fourier inputs must be positive and a square cannot be negative."""
     q = use("hawking_quanta")
-    assert q.mode_mixing.applies(exact(2), exact(1), exact("1/2"))
-    assert not q.mode_mixing.applies(exact(2), exact(1), exact(2))
-    assert not q.unit_norm.applies(exact(0), exact(-1))
-    with pytest.raises(ChemError, match="between 0 and 1"):
-        q.mode_mixing(exact(2), exact(1), exact(1))
+    assert q.mode_mixing.applies(1, 1)
+    assert not q.mode_mixing.applies(0, 1)
+    assert not q.mode_mixing.applies(1, 0)
+    assert not q.unit_norm.applies(0, -1)
+    with pytest.raises(ChemError, match="both positive"):
+        q.mode_mixing(1, 0)
 
 
 def test_the_example_uses_the_derived_quarter() -> None:
