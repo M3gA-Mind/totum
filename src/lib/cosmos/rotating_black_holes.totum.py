@@ -615,10 +615,13 @@ def a_smaller_black_hole_is_hotter():
     light, heavy = unknown("m", "kg", above=0), unknown("M", "kg", above=0)
     with given(light < heavy, example=[light == quantity("1 kg"), heavy == quantity("2 kg")]):
         gravity = unknown("G", "m^3 kg^-1 s^-2", above=0)
+        light_speed = unknown("c", "m/s", above=0)
+        hbar = unknown("hbar", "J s", above=0)
+        boltzmann = unknown("k", "J/K", above=0)
         circle = unknown("circle", above=3)
         return show(
-            _still_temperature(light, gravity, _c, _hbar, _boltzmann, circle)
-            > _still_temperature(heavy, gravity, _c, _hbar, _boltzmann, circle)
+            _still_temperature(light, gravity, light_speed, hbar, boltzmann, circle)
+            > _still_temperature(heavy, gravity, light_speed, hbar, boltzmann, circle)
         )
 
 
