@@ -172,8 +172,7 @@ assert use("guided_waves").characteristic_impedance(
 )
 # Isotropic elasticity gives the tensile stress under a small uniform dilation.
 assert use("elasticity").bulk_modulus(quantity("90 MPa"), quantity("90 GPa"), exact("1/1000"))
-# Basquin fit for plain 2024-T3 aluminium sheet, at 2000 cycles.
-assert use("bent_metals").basquin(quantity("497 MPa"), 4000)
+assert use("bent_metals").basquin(quantity("497 MPa"), 4000)  # Plain 2024-T3 at 2000 cycles.
 # A refrigerator can remove at most one joule per joule of work at these temperatures.
 assert use("thermodynamics").refrigerator_carnot_limit(1, quantity("600 K"), quantity("300 K"))
 # At Mach 2, ideal air heats by a factor of 9/5 when brought to rest.
