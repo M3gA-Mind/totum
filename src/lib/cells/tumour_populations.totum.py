@@ -302,47 +302,69 @@ def untreated_mixed_biomass_follows_the_logistic_equation_on_the_balanced_medium
 
 
 _biomass = unknown("total biomass", role="state")
+_balance = unknown("feed imbalance", role="state")
+_share = unknown("resistant share", between=(0, 1))
 _floor = unknown("positive floor", above=0)
+_ceiling = unknown("biomass ceiling", above=0)
 _margin = unknown("margin", above=0)
+_recovery_motion = [
+    (_biomass, _uptake * _biomass * (_capacity - _biomass - _balance)),
+    (_balance, -_dilution * _balance),
+]
 
 
 @theorem
-def the_logistic_total_settles_at_capacity():
-    """A logistic total from below capacity approaches it from any positive start."""
-    with given(_floor < _capacity, example=[_floor == 1, _capacity == 4]):
-        return settles_at(
-            _biomass,
-            [(_biomass, _uptake * _biomass * (_capacity - _biomass))],
-            at=[(_biomass, _capacity)],
-            within=_margin,
-            lyapunov=(_biomass - _capacity) ** 2,
-            box=[(_biomass, _floor, _capacity)],
-            always=[_biomass - _floor > 0, _capacity - _biomass > 0],
-            using=[_uptake * _biomass >= 0],
-            example=[_floor == 1, _biomass == 2, _capacity == 4, _uptake == 1, _margin == 1],
+def untreated_recovery_coordinates_give_the_full_mixed_motion():
+    """Reconstruct sensitive and resistant biomass and substrate from recovery coordinates.
+
+    For every positive starting total, use its resistant share as the fixed share. The
+    three reconstructed pools start at the actual switch state and follow the full rates.
+    """
+    sensitive = (1 - _share) * _biomass
+    resistant = _share * _biomass
+    substrate = _feed - _biomass - _balance
+    rates = _mixed_medium_rates(
+        sensitive, resistant, substrate, _feed, _uptake, _death, _dilution, 0, 0
+    )
+    with given(_break_even, example=_vessel_example):
+        return all(
+            show(change(pool, _recovery_motion) == rate)
+            for pool, rate in zip((sensitive, resistant, substrate), rates, strict=True)
         )
 
 
 @theorem
 def the_population_returns_after_treatment_stops():
-    """The switch leaves the mixed state unchanged and sets both added losses to zero.
+    """The balanced, positive biomass at the switch approaches untreated capacity.
 
-    Start the untreated motion at the balanced switch state, with total biomass above any
-    chosen positive floor and below untreated capacity. The total approaches that capacity.
+    Use its total and feed imbalance as coordinates. Switching off added deaths leaves both
+    coordinates and the resistant share unchanged. The share is then fixed, and the two
+    coordinates determine all three pools. Choose a floor below both the switch total and
+    capacity and a ceiling above both. The recovery motion continues for all time.
     """
     with given(
-        _death >= 0, _break_even, _floor < _capacity, example=[*_vessel_example, _floor == 1]
+        _floor < _capacity,
+        _capacity < _ceiling,
+        example=[_floor == 1, _capacity == 4, _ceiling == 6],
     ):
-        return joined(
-            [
-                the_mixed_medium_preserves_the_feed_total.where(
-                    [(_sensitive_loss, 0), (_resistant_loss, 0)]
-                ),
-                untreated_mixed_biomass_follows_the_logistic_equation_on_the_balanced_medium,
-                the_logistic_total_settles_at_capacity.where([(_biomass, _total)]),
+        return settles_at(
+            _biomass,
+            _recovery_motion,
+            at=[(_biomass, _capacity), (_balance, 0)],
+            within=_margin,
+            lyapunov=(_biomass - _capacity) ** 2,
+            box=[(_biomass, _floor, _ceiling), (_balance, 0, 0)],
+            always=[_biomass - _floor > 0, _ceiling - _biomass > 0],
+            never_falls=[-(_balance**2) >= 0],
+            using=[_balance**2 >= 0, 2 * _dilution * _balance**2 >= 0],
+            example=[
+                _floor == 1,
+                _biomass == 2,
+                _capacity == 4,
+                _ceiling == 6,
+                _uptake == 1,
+                _dilution == 1,
+                _balance == 0,
+                _margin == 1,
             ],
-            _mixed_motion(0, 0),
-            start=[_difference == 0, _total > _floor, _gap > 0],
-            once=[_gap < _margin, -_gap < _margin],
-            example=[*_vessel_example, *_start_example, _floor == 1, _margin == 1],
         )
