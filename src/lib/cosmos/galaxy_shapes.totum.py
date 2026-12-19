@@ -195,3 +195,70 @@ def sersic_magnitudes_have_a_checked_range():
     """At the half-light radius the brightness is Ie for a noninteger index."""
     n = exact("7/3")
     return sersic_law(n, 3, 3, 20, 20) and not sersic_law.applies(n, 0, 3, 20, 20)
+
+
+_PAPER = source(
+    "virgo-photometry",
+    "Kormendy et al., ApJS 182, 216, Table 3, V-band major-axis composite surface photometry",
+    year=2009,
+    doi="10.26093/cds.vizier.21820216",
+)
+_PHOTOMETRY = read_csv_table("galaxy_shapes.csv", _PAPER)
+# Compare the tabulated magnitudes, to an absolute residual threshold taken from section 6.
+# The (0) CSV suffix records the citation on the printed central values. The 0.1 mag is
+# a test threshold from the paper's outer-profile accuracy estimate, not a per-row error.
+_RESIDUAL_LIMIT = exact("0.1")
+
+
+def _holdout(name, inner, outer):
+    """Fit first, upper middle and last in the calibration window; return all other residuals."""
+    rows = [
+        (r, magnitude)
+        for galaxy, r, magnitude in _PHOTOMETRY.rows()
+        if galaxy == name
+    ]
+    window = [row for row in rows if inner <= row[0] <= outer]
+    chosen = (window[0], window[len(window) // 2], window[-1])
+    (r1, m1), (r2, m2), (r3, m3) = [(r.value, m.value) for r, m in chosen]
+
+    def coefficients(n):
+        x1, x3 = _power(r1, 1 / n), _power(r3, 1 / n)
+        slope = (m3 - m1) / (x3 - x1)
+        return m1 - slope * x1, slope
+
+    def mismatch(n):
+        offset, slope = coefficients(n)
+        return offset + slope * _power(r2, 1 / n) - m2
+
+    # In magnitudes the Sérsic curve is A + C r**(1/n). At each n use the two
+    # ends for A and C, then bisect the sign change of the middle point.
+    low, high = exact(1), exact(20)
+    if not mismatch(low) < 0 < mismatch(high):
+        raise ChemError("the calibration magnitudes do not bracket a Sérsic index from 1 to 20")
+    for _ in range(36):
+        mid = (low + high) / 2
+        if mismatch(mid) < 0:
+            low = mid
+        else:
+            high = mid
+    offset, slope = coefficients((low + high) / 2)
+
+    @fit(using=tuple(cell for row in chosen for cell in row))
+    def prediction(radius):
+        """Sérsic magnitude in A + C r**(1/n) form, calibrated on three rows."""
+        return offset + slope * _power(radius, 2 / (low + high))
+
+    return [
+        (radius.value, prediction(radius) - observed)
+        for radius, observed in rows
+        if radius.value not in (r1, r2, r3)
+    ]
+
+
+def _misses(residuals):
+    """List every radius and the sign of the residual outside the stated limit."""
+    return [
+        (radius, 1 if gap > _RESIDUAL_LIMIT else -1)
+        for radius, gap in residuals
+        if not abs(gap) <= _RESIDUAL_LIMIT
+    ]
