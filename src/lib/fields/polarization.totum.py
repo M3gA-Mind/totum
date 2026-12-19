@@ -347,7 +347,9 @@ def a_filter_takes_two_amplitudes_and_gives_two():
     return (
         filters_only_take_away.applies(once, beam)
         and not filters_only_take_away.applies(three, beam)
-        and not filters_only_take_away.applies(once, _m.column(amplitude(1), amplitude(0), amplitude(0)))
+        and not filters_only_take_away.applies(
+            once, _m.column(amplitude(1), amplitude(0), amplitude(0))
+        )
     )
 
 

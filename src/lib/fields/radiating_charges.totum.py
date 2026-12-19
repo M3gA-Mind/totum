@@ -675,6 +675,17 @@ def only_a_slow_charge_obeys_larmor():
 
 
 @theorem
+def no_charge_moves_as_fast_as_light_in_lienards_law():
+    """At the speed of light, and faster, the law is refused, and not found to fail."""
+    push = (_no_push, _push, _no_push)
+    quick = (_c * exact("3/5"), _none, _none)
+    power = lienard_power(_e, quick, push)
+    return lienard.applies(power, _e, quick, push) and not any(
+        lienard.applies(power, _e, (speed, _none, _none), push) for speed in (_c, 2 * _c)
+    )
+
+
+@theorem
 def a_charge_radiates_what_it_would_at_rest_with_its_proper_acceleration():
     """Larmor's formula holds in the frame of the charge, and all frames agree on the power.
 
