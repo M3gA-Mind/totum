@@ -96,38 +96,39 @@ def bend_from_path(pull, closest):
     return 2 * _calculus.integral(extra, exact(0), pi / 2)
 
 
-_s, _u, _energy2, _rate = (
+_s, _u, _energy2, _radial2, _momentum2 = (
     unknown("s"),
     unknown("u"),
     unknown("energy_squared"),
-    unknown("radial_rate"),
+    unknown("radial_squared"),
+    unknown("momentum_squared"),
 )
 
 
-def _outside_null_range(s, u, energy_squared, radial_squared):
+def _outside_null_range(s, u, energy_squared, radial_squared, momentum_squared):
     """The turn is outside the horizon and the inverse radius u is in (0, 1]."""
     return s >= 0, s < 1, u > 0, u <= 1
 
 
 @law(
     when=_outside_null_range,
-    over=(_s, _u, _energy2, _rate),
+    over=(_s, _u, _energy2, _radial2, _momentum2),
     source="Schwarzschild metric and its time and azimuth symmetries, "
-    "https://academic.oup.com/book/56195/chapter/443487490",
+    "ETH Zurich, General Relativity, Problem Set 12, "
+    "https://edu.itp.phys.ethz.ch/hs14/GR/ex/ex12.pdf",
 )
-def schwarzschild_null_ray(s, u, energy_squared, radial_squared):
+def schwarzschild_null_ray(s, u, energy_squared, radial_squared, momentum_squared):
     """The equatorial Schwarzschild interval vanishes along a light ray.
 
     Scale lengths by the closest radius, write u for its inverse scaled radius, and let
     f = 1 - s u, where s is the scaled Schwarzschild radius. Dots are affine derivatives.
     The metric gives f t_dot^2 - r_dot^2/f - r^2 phi_dot^2 = 0. Its independence of t
-    and phi conserves E = f t_dot and L = r^2 phi_dot. A rescaling and choice of azimuth
-    direction set L = 1 for a ray with a turning point. Multiplying by f gives this law.
+    and phi conserves E = f t_dot and L = r^2 phi_dot. Multiplying by f gives this law.
     """
-    return energy_squared == radial_squared + (1 - s * u) * u**2
+    return energy_squared == radial_squared + (1 - s * u) * u**2 * momentum_squared
 
 
-def _scattering_leg_range(s, u, energy_squared, rate):
+def _scattering_leg_range(s, u, energy_squared, momentum_squared):
     """The mass is nonnegative, the turn is outside the photon sphere, and 0 < u < 1."""
     return s >= 0, 3 * s < 2, u > 0, u < 1
 
@@ -139,23 +140,25 @@ def _ray_rate_numerator(s, u, one_minus_u):
 
 @law(
     when=_scattering_leg_range,
-    over=(_s, _u, _energy2, _rate),
+    over=(_s, _u, _energy2, _momentum2),
     from_=[
-        (schwarzschild_null_ray, (_s, 1, _energy2, 0)),
-        (schwarzschild_null_ray, (_s, _u, _energy2, (1 - _u) * _rate)),
+        (schwarzschild_null_ray, (_s, 1, _energy2, 0, _momentum2)),
+        (schwarzschild_null_ray, (_s, _u, _energy2, 1 - _u**2, _momentum2)),
     ],
-    example=[_s == 0, _u == exact("1/2"), _energy2 == 1, _rate == exact("3/2")],
+    example=[_s == 0, _u == exact("1/2"), _energy2 == 1, _momentum2 == 1],
 )
-def shapiro_radial_rate(s, u, energy_squared, rate):
-    """The squared affine rate of x = sqrt(r^2 - 1) is rate / (1 + u).
+def shapiro_time_density(s, u, energy_squared, momentum_squared):
+    """The Schwarzschild time integrand is sqrt((1 - s) L^2) / (1 - s u).
 
     The mass is nonnegative, the turn is outside the photon sphere, and 0 < u < 1.
-    The first metric premise fixes E^2 at the turn, where u = 1 and r_dot = 0.
-    Away from the turn r_dot^2 = (1 - u^2) x_dot^2 = (1 - u) rate. The
-    certified equality has the positive factor 1 - u on both sides, and thus fixes rate.
-    The numerator extends to u = 1 by continuity, where it is 2 - 3 s.
+    At the point being integrated, choose the affine scale so that |dx/dlambda| = 1
+    for x = sqrt(r^2 - 1). Then r_dot^2 = 1 - u^2. In the same affine scale the metric
+    at the turn gives E^2 = (1 - s) L^2, and E = f t_dot sets the time per unit x.
+    Cancel the positive factor 1 - u in the certified equality to get L^2 times the
+    rate numerator equal to 1 + u. This quotient extends to the turn by continuity,
+    since the numerator there is 2 - 3 s.
     """
-    return (1 - u) * rate == (1 - u) * _ray_rate_numerator(s, u, 1 - u)
+    return (1 - u) * momentum_squared * _ray_rate_numerator(s, u, 1 - u) == 1 - u**2
 
 
 def _shapiro_range(pull, closest, start, end, delay=None):
@@ -185,11 +188,12 @@ def shapiro_delay(pull, closest, start, end):
 
     Put s = Schwarzschild radius / closest, x = sqrt((r / closest)^2 - 1),
     u = 1 / sqrt(1 + x^2), and h = (1 + u - s (1 + u + u^2)) / (1 + u).
-    The certified radial rate gives |dx/dlambda| = sqrt(h) in the scaled affine
-    parameter. The conserved E = sqrt(1 - s) and L = 1 then give the time
-    integrand sqrt(1 - s) / ((1 - s u) sqrt(h)) in units of closest / c, and
-    the azimuth integrand u^2 / sqrt(h). Integrate both from zero to each endpoint's
-    x and add the two legs. The change of variable gives a finite limit at the turn.
+    The certified time density fixes L^2 = 1 / h in the affine scale where
+    |dx/dlambda| = 1 at the point being integrated. Thus the time integrand is
+    sqrt(1 - s) / ((1 - s u) sqrt(h)) in units of closest / c. The azimuth
+    integrand follows from L = r^2 phi_dot and is u^2 / sqrt(h). Integrate both
+    from zero to each endpoint's x and add the two legs. Both integrands are finite
+    at the turn. The result includes the error bound from Taylor quadrature.
 
     This prediction has no independent measurement comparison. Shapiro et al. (1971,
     doi:10.1103/PhysRevLett.26.1132) plot residuals after fitting a delay term and orbital

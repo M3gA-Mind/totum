@@ -494,7 +494,7 @@ def test_a_light_boost_requires_the_lorentz_factor_of_its_speed() -> None:
 
 
 def test_shapiro_delay_has_a_named_metric_proof() -> None:
-    law = use("curved_spacetime").shapiro_radial_rate
+    law = use("curved_spacetime").shapiro_time_density
     assert law.standing == "derived"
     book = Book()
     book.add_law(law)
