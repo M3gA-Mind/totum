@@ -170,6 +170,13 @@ given or checked against another formula. Nothing is simulated for particles, nu
 Molecules with one atom in the middle find their lengths, angles, and swings, but larger ones do not yet. The next
 ones to add are those whose raw physics is already in the library. The trial inputs for `two_body_period` and `places` use the lunar orbit centers and the IAU nominal solar temperature from the library.
 
+### Reaction heats from electrons
+
+`reaction_heats.heat` accepts balanced reactions of H2, N2, CO, CO2, H2O, NH3, CH4,
+acetylene, ethylene, formaldehyde, and hydrogen cyanide as gases at absolute zero.
+The bound covers rounding and the measured swings only. See the program's comparisons
+with measured heats for the size of the model error in the ten reactions tried.
+
 ## Ranges that are checked
 
 These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md), [fields, material response, and optics ranges](ranges/dielectrics.md), and [rates in chemistry](ranges/chemical-rates.md).

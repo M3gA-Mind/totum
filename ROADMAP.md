@@ -66,6 +66,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - WKB transmission from a barrier action, Bohr–Sommerfeld levels, and the quantum virial theorem
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
   each other, and a proof that H2 is bound
+- gas reaction heats at 0 K for eleven molecules, including acetylene, ethylene, formaldehyde,
+  and hydrogen cyanide, with ten comparisons to measured heats
 - molecules up to naphthalene from the density of their electrons (density functional theory), and
   the gas of electrons behind it; orbitals alone up to anthracene, with the small pushes left out
   and counted in the bound

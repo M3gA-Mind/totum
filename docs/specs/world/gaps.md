@@ -133,8 +133,9 @@ These proposals cover model claims under stated conditions.
   [Named laws audit](../../research/coverage/named-laws.md) and
   [issue 91](https://github.com/tinyhumansai/totum/issues/91)
 - **Reaction heats and mixtures.** Methane's formation heat now uses ATcT, and the mixtures example
-  has an electronic method for a specified list of candidate products. The swing-lag correction,
-  larger molecules, computed shapes, and the carbon-dioxide hydrogenation discrepancy remain open.
+  has an electronic method for a specified list of candidate products. Reaction heats now cover
+  acetylene, ethylene, formaldehyde, and hydrogen cyanide. The swing-lag correction, larger
+  molecules, computed shapes, and the carbon-dioxide hydrogenation discrepancy remain open.
   [Issue 92](https://github.com/tinyhumansai/totum/issues/92)
 - **Quantum laws.** Finite wells, delta wells, Schmidt form, and Mott scattering are in the library.
   The faulty-measurement and gate model covers repetition codes against bit flips. Long-lived
