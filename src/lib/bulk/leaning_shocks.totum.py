@@ -207,7 +207,7 @@ def von_neumann_criterion(ratio, mach, slope):
     h, a, b = _coefficients(ratio, square)
     if a + (h * a + 3 * b) * z - h * b * z**2 < 0:
         return False
-    return turn**2 * z * (a + b * z)**2 >= 4 * (h * z - 1)**2
+    return turn**2 * z * (a + b * z) ** 2 >= 4 * (h * z - 1) ** 2
 
 
 _g, _n, _s = unknown("ratio"), unknown("normal_mach_squared"), unknown("lean")
@@ -386,7 +386,8 @@ def regular_reflection_broke_early_in_the_wind_tunnel():
     observed = measured("37.2(1)", _WIND_TUNNEL)
     below, above = (_angle_tangent(exact(angle)) for angle in ("39.25", "39.35"))
     return (
-        detachment_criterion(air, _MACH, _angle_tangent(observed))
+        exact("39.25") - observed > exact("1.9")
+        and exact("39.35") - observed < exact("2.3")
         and detachment_criterion(air, _MACH, _angle_tangent(exact("34.5")))
         and detachment_criterion(air, _MACH, below)
         and not detachment_criterion(air, _MACH, above)
@@ -410,10 +411,22 @@ def the_turn_range_checks_both_sides():
 
 @theorem
 def the_wall_needs_a_stem_only_after_the_return_turn_fails():
-    """A Mach 4.96 shock at 42° cannot reflect regularly, while a 35° shock has a return lean."""
-    shallow, steep = (_angle_tangent(d) for d in (35, 42))
+    """Two shocks can return the flow to the wall, until the incident shock is too steep."""
+    shallow, steep = exact("7/10"), _angle_tangent(42)
+    # Bisect the positive root near 1.0856087016078, then check both ends of its bracket
+    # against the turn relation. The bound is on the lean, as the turns straddle each other.
+    low, high = exact("1.0856087016077"), exact("1.0856087016079")
+    reflected = Quantity.bounded((low + high) / 2, pi.dimension, (high - low) / 2)
+    incident, _, _, square = oblique_jump(air, _MACH, shallow)
+    coefficients = _coefficients(air, square)
     return (
         detachment_criterion(air, _MACH, shallow)
+        and _turn(*coefficients, low) < incident < _turn(*coefficients, high)
+        and regular_reflection(air, _MACH, shallow, reflected)
+        and not regular_reflection(air, _MACH, shallow, 1)
+        and von_neumann_criterion(air, _MACH, shallow)
+        and not von_neumann_criterion(air, _MACH, exact("1/2"))
+        and not von_neumann_criterion.applies(air, _MACH, steep)
         and mach_reflection(air, _MACH, steep)
         and not mach_reflection.applies(air, _MACH, shallow)
         and not regular_reflection.applies(air, _MACH, steep, 1)
