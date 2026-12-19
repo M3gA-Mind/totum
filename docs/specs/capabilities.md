@@ -27,7 +27,11 @@ including the Gaussian heat equation. The library also checks the two-species Tu
 Totum checks roots in rational polynomial boxes, explicit Boolean graphs, linear program
 witnesses, and exact numerical models of linear stability, finite Markov chains, and linear motions.
 Points and vectors can be used in scalar proofs of distance and angle relations. The independent
-certificate checker rechecks written proofs using only the Python standard library.
+certificate checker rechecks written proofs using only the Python standard library. Theorems can
+[use earlier proofs](every-case/joining.md#what-each-proof-contributes) about numbers, steps, and
+motions under the premises of each rule.
+The [optional sum-of-squares search](every-case.md#finding-a-sum-of-squares) finds candidates for
+polynomial nonnegativity proofs.
 
 ## What remains outside the language
 
@@ -59,7 +63,7 @@ These names are available to every program:
 
 `formula`, `geometric_sum`, `given`, `goes_by`, `goes_on`, `greatest`, `gronwall`, `happens`.
 
-`hits`, `increases`, `integer`, `integral`, `ion`, `joined`, `kept`, `lasts`.
+`hits`, `increases`, `integer`, `integral`, `integral_substitution`, `ion`, `joined`, `kept`, `lasts`.
 
 `law`, `least`, `lift_angle`, `log`, `main`, `mass`, `matrix`, `mean_value`.
 
@@ -71,7 +75,7 @@ These names are available to every program:
 
 `read_smiles`, `reasons`, `record`, `reduction`, `repeats`, `returns`, `ring`, `rising`, `root_between`.
 
-`rna`, `rule`, `same_bonds`, `sample`, `says`, `settles`, `show`, `simulate`.
+`rna`, `rule`, `same_bonds`, `sample`, `says`, `settles`, `settles_at`, `show`, `simulate`.
 
 `sin`, `single`, `site`, `sorry`, `sqrt`, `stated`, `taylor_bound`, `tells`.
 
