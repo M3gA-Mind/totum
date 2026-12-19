@@ -211,7 +211,7 @@ def entropy(rho):
 
 def _entropies(whole, first, second):
     """The three entropies are not below zero."""
-    return all(entropy >= 0 for entropy in (whole, first, second))
+    return all(agrees(entropy, 0) or entropy > 0 for entropy in (whole, first, second))
 
 
 @law(when=_entropies)
