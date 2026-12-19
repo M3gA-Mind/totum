@@ -138,7 +138,7 @@ def _in_range(energy, radius):
 
 
 def _classical_beam(limit, time, energy, radius):
-    """The electron has a Lorentz factor above 100 and its critical photon energy is below 1% of its total energy.
+    """The Lorentz factor exceeds 100 and the critical photon energy is below 1% of beam energy.
 
     The share of the energy that a photon takes, at the critical energy, is
     3 hbar gamma^2 / (2 m c rho), which Mohanmurthy and Dutta (arXiv:1309.6711) call xi. The 1%
@@ -176,8 +176,7 @@ def _follow_the_rates(energy, radius, time):
     """Change the polarization by the two flip rates, in 400 steps with a midpoint rule.
 
     In a step it changes by toward * (1 - P) - away * (1 + P), for half of 1 - P and 1 + P of
-    the beam in each state. No formula for the limit or the time is used. The bounds on arithmetic exclude
-    the integration error. In units of tau, the step is at most 1/80. The midpoint
+    the beam in each state. The arithmetic bounds exclude the integration error. In units of tau, the step is at most 1/80. The midpoint
     decay factor 1 - h + h^2/2 exceeds exp(-h) by at most h^3/6. Summing the
     propagated errors gives a relative polarization error at most
     h^2 / (6 * (1 - h/2)) < 0.00003. The trials below check the tighter stated margin.
@@ -193,8 +192,8 @@ def _follow_the_rates(energy, radius, time):
 
 
 def _in_taus(energy, radius, time):
-    """The time over the build-up time, as a plain number: a range only decides, bounds or not."""
-    return middle(time / build_up_time(energy, radius)).value
+    """The time in units of the build-up time, with its arithmetic bounds."""
+    return time / build_up_time(energy, radius)
 
 
 def _within_five_times(energy, radius, time):
@@ -385,13 +384,10 @@ def the_ring_average_gives_the_published_times_for_lep_and_fcc_ee():
 def lep_takes_about_six_hours_with_its_exact_ring():
     """Blondel et al. (PAC 1997) give 360 min for 'a ring like LEP' at 44.74 GeV: a calculation.
 
-    It is no measurement, and the paper does not say which bending radius it used. The circumference
-    is 26659 m (https://home.cern/the-lep-story/). With the dipole radius of
-    3096 m (https://arxiv.org/abs/1112.2518, Table 1) the formula gives 373 min, 3.6% above. With the mean bend
-    radius of 3026 m (https://arxiv.org/abs/1504.01627, Table III) it gives 356 min, 1.0% below, which 360 min
-    rounded to two digits can hold. So the 6% found with 27 km, 3.1 km and 45 GeV was rounding
-    of the inputs, and what is left is that two radii are in use and the paper names neither.
-    These are design values of the ring, not measurements.
+    The circumference is 26659 m (https://home.cern/the-lep-story/). The 3096 m dipole radius
+    (https://arxiv.org/abs/1112.2518, Table 1) gives 373 min, 3.6% above the cited calculation.
+    The 3026 m bend radius (https://arxiv.org/abs/1504.01627, Table III) gives 356 min, 1% below.
+    Blondel et al. give an idealized estimate without specifying their bending radius.
     """
     energy, circumference = quantity("44.74 GeV"), quantity("26659 m")
     dipole = ring_build_up_time(energy, quantity("3096 m"), circumference)
@@ -448,7 +444,8 @@ def the_spin_tune_fixes_the_energy_at_lep():
 
 _HERA = source(
     "hera-rise-time-calibrations",
-    "Gharibyan and Schuler, HERA transverse polarimeter absolute scale and error by rise-time calibration",
+    "Gharibyan and Schuler, HERA transverse polarimeter absolute scale and error "
+    "by rise-time calibration",
     year=2003,
     url="https://arxiv.org/abs/hep-ex/0310045",
 )
@@ -465,7 +462,7 @@ def every_measured_rise_time_at_hera_is_shorter_than_the_calculated_one():
 
     The central fits range from 873 to 1637 s (Table 2). The 2160 s baseline is the
     paper's lattice calculation with spin rotators (Table 1). HERA has several bend radii.
-    Equations 3–5 account for spin diffusion from the energy dependence of the stable spin
+    Equations 3 to 5 account for spin diffusion from the energy dependence of the stable spin
     direction and include a correction to the polarization scaling from the rotators.
     """
     time_st = exact("36.0") * quantity("1 min")
