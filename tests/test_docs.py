@@ -224,6 +224,27 @@ def test_the_readme_switch_proves_reachability_and_the_attractor(
     ]
 
 
+def test_the_cell_walkthrough_replays_gene_enablement_and_the_network_claim(
+    tmp_path: Path,
+) -> None:
+    page = (DOCS / "specs/cell-model-limits.md").read_text(encoding="utf-8")
+    (source,) = re.findall(r"^```python totum\n(.*?)^```", page, re.M | re.S)
+    program = tmp_path / "adh1.totum.py"
+    program.write_text(source, encoding="utf-8")
+    proofs = tmp_path / "proofs.json"
+    assert main(["--no-sorry", "--proofs", str(proofs), str(program)]) == 0
+    proof = certificates.check_file(proofs)
+    assert not proof.problems
+    (theorem,) = [
+        claims
+        for name, claims in proof.theorems
+        if name == "enabled_oxidation_cannot_sustain_acetaldehyde_output"
+    ]
+    assert [claim[0] for claim in theorem] == ["gene_reaction", "production"]
+    assert "ADH1" in theorem[0][-1]
+    assert "acetaldehyde" in theorem[1][-1]
+
+
 def test_the_readme_shows_what_the_checker_says(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
