@@ -71,11 +71,11 @@ These names are available to every program:
 
 `pi`, `pi_angle`, `power_series_tail`.
 
-`periodic_orbit`, `protein`, `quantity`, `question`, `reaches`, `reaction`, `read_fasta`, `read_genotypes`, `read_inchi`.
+`periodic_orbit`, `protein`, `quantity`, `question`, `reaches`, `reaction`, `read_fasta`, `read_gene_set`, `read_genotypes`, `read_inchi`.
 
 `read_smiles`, `reasons`, `record`, `reduction`, `repeats`, `returns`, `ring`, `rising`, `root_between`.
 
-`rna`, `rule`, `same_bonds`, `sample`, `says`, `settles`, `settles_at`, `show`, `simulate`.
+`rna`, `rule`, `same_bonds`, `sample`, `says`, `settles`, `settles_at`, `show`, `show_gene_reaction`, `simulate`.
 
 `sin`, `single`, `site`, `sorry`, `sqrt`, `stated`, `taylor_bound`, `tells`.
 
@@ -108,21 +108,23 @@ These names are available to every program:
 
 `check_instability_certificate`, `check_partial_derivative_certificate`, `check_rank_certificate`, `check_routh_hurwitz_certificate`, `check_stability_certificate`,
 `check_state_certificate`.
-`celsius`, `decibels`, `fit`, `network`, `ph`, `read_csv_table`, `source`.
+`celsius`, `decibels`, `exchange`, `fit`, `medium`, `network`, `ph`, `read_csv_table`, `source`.
+`cannot_make` and `weakly_producible` give checked production claims for
+[reaction networks](networks.md#production-at-steady-state).
 
 ### Types and errors
 
 `Exchange`, `Medium`.
 
-`Algebraic`, `Amplitude`, `ChemError`, `Genotype`, `Genotypes`, `Law`, `Main`, `Matrix`,
+`Algebraic`, `Amplitude`, `ChemError`, `Gene`, `Genotype`, `Genotypes`, `Law`, `Main`, `Matrix`,
 `Mechanism`, `Mixture`, `Motion`, `Quantity`, `Question`, `Reaction`, `Record`, `Reduction`, `Rule`,
-`Sequence`, `Species`, `Structure`, `Theorem`, `TheoremError`, `Thing`, `Unknown`, `Vector`,
+`Exchange`, `Medium`, `Sequence`, `Species`, `Structure`, `Theorem`, `TheoremError`, `Thing`, `Unknown`, `Vector`,
 `Verdict`, `World`.
 
 `ContinuousMarkovChain`, `CrystallographicRotation`, `FarkasCertificate`, `FiniteStates`,
 `LinearMotion`, `MarkovChain`, `MatrixExponential`, `MotionState`, `OptimumCertificate`,
 `RootBox`, `RouthHurwitzEvidence`, `StableEquilibrium`, `UnstableEquilibrium`.
-`Column`, `LogReading`, `MeasurementContext`, `ReactionNetwork`, `Source`, `Table`, `TemperaturePoint`.
+`Column`, `Exchange`, `LogReading`, `MeasurementContext`, `Medium`, `ReactionNetwork`, `Source`, `Table`, `TemperaturePoint`.
 
 ### Elements
 

@@ -6,10 +6,21 @@ from fractions import Fraction
 from itertools import chain
 from typing import Any
 
-from totum.certificates import check_network_certificate
-from totum.chemistry import Mixture, Species, differences
+from totum.atoms import C, H, N, O, P
+from totum.certificates import _production_words, check_network_certificate
+from totum.chemistry import Mixture, Species, Structure, differences
 from totum.errors import ChemError
-from totum.prover import Unknown, _alone, _formula, _is_ordinary_name
+from totum.evidence import keep_shown
+from totum.linear_programs import (
+    Constraint,
+    _certified_optimum,
+    _encode,
+    _find_optimum,
+    _find_ray,
+    _written_constraints,
+)
+from totum.polynomials import solve_nonnegative
+from totum.prover import Shown, Unknown, _alone, _formula, _is_ordinary_name
 from totum.solver import _reduce
 from totum.units import Quantity, quantity
 
@@ -22,14 +33,14 @@ _FLUX_DIMENSIONS = (
 )
 
 
-def _flux(value: Quantity) -> None:
+def _flux(value: Quantity, *, what: str = "exchange flux") -> None:
     if (
         not isinstance(value, Quantity)
         or value.dimension not in _FLUX_DIMENSIONS
         or value.error
         or value.measured
     ):
-        raise ChemError("give an exact exchange flux in mol/s or mol/kg/s (or compatible units)")
+        raise ChemError(f"give an exact {what} in mol/s or mol/kg/s (or compatible units)")
 
 
 @dataclass(frozen=True)
@@ -273,6 +284,153 @@ class ReactionNetwork:
         return rates
 
 
+def _internal_columns(model: ReactionNetwork) -> tuple[int, ...]:
+    exchanges = {index for index, _ in model.exchange_columns}
+    return tuple(index for index in range(len(model.reactions)) if index not in exchanges)
+
+
+def _unit_optimum(
+    rows: Iterable[tuple[int, ...]], variables: int
+) -> tuple[Fraction, tuple[Fraction, ...]]:
+    # The last variable is a normalized target. All other variables are nonnegative.
+    target = (0,) * (variables - 1) + (1,)
+    constraints: list[Constraint] = [(target, 1)]
+    for row in rows:
+        constraints.extend(((row, 0), (tuple(-entry for entry in row), 0)))
+    value, certificate = _certified_optimum(target, constraints)
+    return value, tuple(map(Fraction, certificate.point))
+
+
+def consistent(model: ReactionNetwork) -> tuple[Fraction, ...]:
+    """Return strictly positive conserved weights in species order, or refuse the network."""
+    internal = _internal_columns(model)
+    columns = tuple(zip(*model.stoichiometry, strict=True))
+    # Write m = x + t*1, where x >= 0. Homogeneity lets any positive m reach t = 1.
+    value, point = _unit_optimum(
+        ((*columns[index], sum(columns[index])) for index in internal), len(model.species) + 1
+    )
+    if value != 1:
+        raise ChemError("network has no strictly positive conserved weights")
+    return tuple(weight + value for weight in point[:-1])
+
+
+def _known_species(name: str, composition: Mapping[str, Species | Structure]) -> Species:
+    entry = composition.get(name)
+    if entry is None:
+        raise ChemError(
+            f"balance cannot be decided: missing formula for {name!r}; give composition"
+        )
+    if isinstance(entry, Structure):
+        raise ChemError(
+            f"balance cannot be decided: missing charge for {name!r}; give a molecule or ion"
+        )
+    if not isinstance(entry, Species):
+        raise ChemError(f"give a molecule or ion in composition for {name!r}")
+    return entry
+
+
+def _balance_reaction(
+    index: int,
+    left: Mapping[str, int],
+    right: Mapping[str, int],
+    composition: Mapping[str, Species | Structure],
+) -> None:
+    formulas = {}
+    for name in sorted(left.keys() | right.keys()):
+        entry = _known_species(name, composition)
+        # Keep names distinct in the matrix but use only composition for this comparison.
+        formulas[name] = Species(entry.structure, entry.charge)
+    used = Mixture.of((formulas[name], count) for name, count in left.items())
+    made = Mixture.of((formulas[name], count) for name, count in right.items())
+    if problems := differences(used, made):
+        raise ChemError("\n  ".join([f"internal reaction {index + 1} is not balanced", *problems]))
+
+
+def _composition(
+    model: ReactionNetwork, composition: Mapping[str, Species | Structure] | None
+) -> Mapping[str, Species | Structure]:
+    if model.composition is not None:
+        if composition is not None:
+            raise ChemError("use the composition already declared in the network")
+        return dict(zip(model.species, model.composition, strict=True))
+    if composition is None:
+        return {}
+    if not isinstance(composition, Mapping):
+        raise ChemError("give composition as a map of species names to molecules or ions")
+    if unused := composition.keys() - set(model.species):
+        raise ChemError(f"species {sorted(unused, key=repr)!r} are neither used nor exchanged")
+    return composition
+
+
+def check_balance(
+    model: ReactionNetwork, composition: Mapping[str, Species | Structure] | None = None
+) -> str:
+    """Check internal atom and charge balance, refusing missing data and imbalances."""
+    formulas = _composition(model, composition)
+    for index in _internal_columns(model):
+        left, right = (
+            {name: count for name, count in zip(model.species, side, strict=True) if count}
+            for side in model.reactions[index]
+        )
+        _balance_reaction(index, left, right, formulas)
+    return "Internal reactions are balanced."
+
+
+def no_atp_cycle(
+    model: ReactionNetwork,
+    atp: str,
+    adp: str,
+    phosphate: str,
+    proton: str,
+    water: str,
+    *,
+    composition: Mapping[str, Species | Structure] | None = None,
+) -> bool:
+    """Certify that a closed network cannot sustain the specified ATP hydrolysis probe."""
+    names = (atp, adp, phosphate, proton, water)
+    if (
+        any(type(name) is not str for name in names)
+        or len(set(names)) != 5
+        or not set(names) <= set(model.species)
+    ):
+        raise ChemError(
+            "give five distinct network species for ATP, ADP, phosphate, proton, and water"
+        )
+    formulas = _composition(model, composition)
+    roles = {
+        atp: Species(C * 10 + H * 12 + N * 5 + O * 13 + P * 3, -4),
+        adp: Species(C * 10 + H * 12 + N * 5 + O * 10 + P * 2, -3),
+        phosphate: Species(H + O * 4 + P, -2),
+        proton: Species(H, 1),
+        water: Species(H * 2 + O),
+    }
+    check_balance(model, composition)
+    for name, expected in roles.items():
+        entry = _known_species(name, formulas)
+        if entry.structure != expected.structure or entry.charge != expected.charge:
+            raise ChemError(f"give {name!r} the formula and charge {expected} for ATP hydrolysis")
+    internal = _internal_columns(model)
+    probe = {atp: -1, water: -1, adp: 1, phosphate: 1, proton: 1}
+    # Exchanges have flux zero. The appended probe is irreversible like every internal column.
+    value, point = _unit_optimum(
+        (
+            (*(row[index] for index in internal), probe.get(name, 0))
+            for name, row in zip(model.species, model.stoichiometry, strict=True)
+        ),
+        len(internal) + 1,
+    )
+    if value:
+        fluxes = ", ".join(
+            f"reaction {index + 1}: {flux}"
+            for index, flux in zip(internal, point[:-1], strict=True)
+            if flux
+        )
+        raise ChemError(
+            f"ATP-generating cycle with every exchange closed (hydrolysis flux {value}; {fluxes})"
+        )
+    return True
+
+
 def _reachable(edges: Mapping[Complex, set[Complex]], start: Complex) -> set[Complex]:
     reached = {start}
     waiting = [start]
@@ -353,20 +511,8 @@ def _check_internal_reactions(
             raise ChemError("give composition as a map of species names to molecules or ions")
         if unused := composition.keys() - names:
             raise ChemError(f"species {sorted(unused, key=repr)!r} are neither used nor exchanged")
-        if missing := names - composition.keys():
-            raise ChemError(f"give a molecule or ion in composition for {sorted(missing)!r}")
-        if any(not isinstance(species, Species) for species in composition.values()):
-            raise ChemError("give a molecule or ion for each species in composition")
-    # Checking atom and charge balance only needs formulas. Named rows stay distinct in
-    # the matrix, even when their formulas are identical.
-    formulas = (
-        {}
-        if composition is None
-        else {
-            name: Species(species.structure, species.charge)
-            for name, species in composition.items()
-        }
-    )
+        for name in sorted(names):
+            _known_species(name, composition)
     exchange_indices = {index for index, _ in columns}
     produced: set[str] = set()
     consumed: set[str] = set()
@@ -375,16 +521,7 @@ def _check_internal_reactions(
             continue
         if not left or not right:
             raise ChemError("only exchange() may give a one-sided reaction in this network")
-        if composition is None:
-            raise ChemError(
-                "give composition so internal reactions can be checked for atom and charge balance"
-            )
-        used = Mixture.of((formulas[name], count) for name, count in left.items())
-        made = Mixture.of((formulas[name], count) for name, count in right.items())
-        if problems := differences(used, made):
-            raise ChemError(
-                "\n  ".join([f"internal reaction {index + 1} is not balanced", *problems])
-            )
+        _balance_reaction(index, left, right, composition or {})
         produced.update(name for name in right if right[name] > left.get(name, 0))
         consumed.update(name for name in left if left[name] > right.get(name, 0))
     exchanged = {item.species for _, item in columns}
@@ -393,3 +530,223 @@ def _check_internal_reactions(
         raise ChemError(
             f"{species} is only consumed; produce it in a reaction or declare an exchange"
         )
+
+
+def _production_model(model: ReactionNetwork, species: str) -> tuple[dict[str, Any], int]:
+    if not isinstance(model, ReactionNetwork):
+        raise ChemError("give a reaction network made with network()")
+    if type(species) is not str or species not in model.species:
+        raise ChemError(f"give a target species in the network, found {species!r}")
+    boundary = {index for index, _ in model.exchange_columns}
+    matrix = [
+        [value for index, value in enumerate(row) if index not in boundary]
+        for row in model.stoichiometry
+    ]
+    return {
+        "species": list(model.species),
+        "matrix": matrix,
+        "target": species,
+    }, model.species.index(species)
+
+
+def _solve_equations(
+    columns: Sequence[Sequence[Fraction]], target: Sequence[Fraction]
+) -> list[Fraction] | None:
+    return solve_nonnegative(_encode(columns), _encode([target])[0], [False] * len(columns))
+
+
+def _basis_row(length: int, index: int) -> tuple[Fraction, ...]:
+    return tuple(Fraction(i == index) for i in range(length))
+
+
+def _conservation_witness(
+    matrix: list[list[int]], nutrients: list[int], target: int
+) -> list[Fraction] | None:
+    # Search the cone directly. A single left-kernel basis vector need not lie in it.
+    eligible = [i for i in range(len(matrix)) if i not in nutrients]
+    if target not in eligible:
+        return None
+    columns = [[*map(Fraction, matrix[i]), Fraction(i == target)] for i in eligible]
+    answer = _solve_equations(columns, _basis_row(len(matrix[0]) + 1, len(matrix[0])))
+    if answer is None:
+        return None
+    by_species = dict(zip(eligible, answer, strict=True))
+    return [by_species.get(i, Fraction(0)) for i in range(len(matrix))]
+
+
+def _keep_production(data: dict[str, Any]) -> None:
+    _production_words(data)
+    keep_shown(Shown("network_production", (), production=data))
+
+
+def weakly_producible(model: ReactionNetwork, nutrients: Iterable[str], species: str) -> bool:
+    """Decide matrix-only producibility with reversible reactions and the given inputs."""
+    data, target = _production_model(model, species)
+    if isinstance(nutrients, str) or not isinstance(nutrients, Iterable):
+        raise ChemError("give nutrients as a collection of species names")
+    names = tuple(nutrients)
+    if any(type(name) is not str or name not in model.species for name in names):
+        raise ChemError("each nutrient must name a species in the network")
+    names = tuple(sorted(set(names)))
+    inputs = [model.species.index(name) for name in names]
+    data["nutrients"] = list(names)
+    matrix: list[list[int]] = data["matrix"]
+    weights = _conservation_witness(matrix, inputs, target)
+    if weights is not None:
+        _keep_production({**data, "kind": "conservation", "witness": list(map(str, weights))})
+        return False
+
+    # Find signed reaction flux and nutrient input with net output >= e_target.
+    size = len(matrix)
+    forward = [tuple(map(Fraction, col)) for col in zip(*matrix, strict=True)]
+    reverse = [tuple(-x for x in col) for col in forward]
+    uptake = [_basis_row(size, i) for i in inputs]
+    slack = [tuple(-x for x in _basis_row(size, i)) for i in range(size)]
+    answer = _solve_equations([*forward, *reverse, *uptake, *slack], _basis_row(size, target))
+    if answer is None:
+        raise AssertionError("weak producibility has neither a flux nor a conservation witness")
+    width = len(forward)
+    flux = [answer[i] - answer[i + width] for i in range(width)]
+    witness = flux + answer[2 * width : 2 * width + len(inputs)]
+    _keep_production({**data, "kind": "weak_flux", "witness": list(map(str, witness))})
+    return True
+
+
+def cannot_make(
+    model: ReactionNetwork,
+    medium: Medium,
+    species: str,
+    *,
+    flux_bounds: Mapping[int, tuple[Quantity, Quantity | None]] | None = None,
+) -> bool:
+    """Prove a production ceiling or infeasibility under the stated steady-state constraints."""
+    data, target = _production_model(model, species)
+    if not isinstance(medium, Medium):
+        raise ChemError("give the boundary limits with medium()")
+    matrix: list[list[int]] = data["matrix"]
+    reactions = len(matrix[0])
+    limits, flux_unit = _reaction_flux_limits(medium, reactions, flux_bounds)
+
+    outside = {item.species: item for item in medium.exchanges}
+    if outside.keys() - set(model.species):
+        raise ChemError("each medium exchange must name a species in the network")
+    inputs = sorted(name for name, item in outside.items() if item.taken_up.value > 0)
+    names = sorted(outside.keys() | {species})
+    width = reactions + 2 * len(names)
+    rows: list[tuple[Fraction, ...]] = []
+    bounds: list[Fraction] = []
+    sources: list[list[str | int]] = []
+
+    def add(row: tuple[Fraction, ...], bound: Fraction, side: str, source: int | str) -> None:
+        rows.append(row)
+        bounds.append(bound)
+        sources.append([side, source])
+
+    for name, internal in zip(model.species, matrix, strict=True):
+        boundary = [value for item in names for value in (-int(name == item), int(name == item))]
+        row = tuple(map(Fraction, [*internal, *boundary]))
+        add(row, Fraction(0), "balance+", name)
+        add(tuple(-x for x in row), Fraction(0), "balance-", name)
+    for i, (lower_text, upper_text) in enumerate(limits):
+        if lower_text is not None:
+            add(tuple(-x for x in _basis_row(width, i)), -Fraction(lower_text), "lower", i)
+        if upper_text is not None:
+            add(_basis_row(width, i), Fraction(upper_text), "upper", i)
+    for i, name in enumerate(names):
+        if name in outside:
+            item = outside[name]
+            add(_basis_row(width, reactions + 2 * i), item.given_off.value, "secretion", name)
+            add(_basis_row(width, reactions + 2 * i + 1), item.taken_up.value, "uptake", name)
+        else:
+            add(_basis_row(width, reactions + 2 * i + 1), Fraction(0), "uptake", name)
+
+    written = {
+        **data,
+        "medium": medium.name,
+        "unit": flux_unit,
+        "reaction_bounds": limits,
+        "exchanges": [
+            [name, str(outside[name].taken_up.value), str(outside[name].given_off.value)]
+            for name in sorted(outside)
+        ],
+        "rows": sources,
+    }
+
+    # Zero flux settles feasibility whenever every bound contains it.
+    if any(bound < 0 for bound in bounds):
+        ray = _find_ray(rows, tuple(bounds), width)
+        if ray is not None:
+            _keep_production(
+                {
+                    **written,
+                    "kind": "infeasible",
+                    "program": {
+                        "kind": "infeasible",
+                        "constraints": _written_constraints(rows, tuple(bounds)),
+                        "variables": width,
+                        "ray": list(map(str, ray.ray)),
+                    },
+                }
+            )
+            return True
+
+    weights = _conservation_witness(matrix, [model.species.index(n) for n in inputs], target)
+    if weights is not None:
+        _keep_production(
+            {
+                **data,
+                "kind": "conservation",
+                "nutrients": inputs,
+                "witness": list(map(str, weights)),
+            }
+        )
+        return True
+
+    output = reactions + 2 * names.index(species)
+    objective = tuple(Fraction((i == output) - (i == output + 1)) for i in range(width))
+    optimum = _find_optimum(rows, tuple(bounds), objective)
+    if optimum is None or optimum.point[output] - optimum.point[output + 1] > 0:
+        return False
+    _keep_production(
+        {
+            **written,
+            "kind": "optimum",
+            "program": {
+                "kind": "optimum",
+                "constraints": _written_constraints(rows, tuple(bounds)),
+                "objective": list(map(str, objective)),
+                "primal": list(map(str, optimum.point)),
+                "dual": list(map(str, optimum.dual)),
+            },
+        }
+    )
+    return True
+
+
+def _reaction_flux_limits(
+    medium: Medium,
+    reactions: int,
+    flux_bounds: Mapping[int, tuple[Quantity, Quantity | None]] | None,
+) -> tuple[list[list[str | None]], str]:
+    if flux_bounds is not None and not isinstance(flux_bounds, Mapping):
+        raise ChemError("give flux_bounds as a map from ordinary reaction indices to bounds")
+    declared = {} if flux_bounds is None else flux_bounds
+    if any(type(i) is not int or not 0 <= i < reactions for i in declared):
+        raise ChemError("flux_bounds uses zero-based indices of ordinary reactions")
+    limits: list[list[str | None]] = [[None, None] for _ in range(reactions)]
+    dimension = medium.exchanges[0].taken_up.dimension if medium.exchanges else None
+    for index, pair in declared.items():
+        if not isinstance(pair, tuple) or len(pair) != 2:
+            raise ChemError("give each reaction bound as a pair (lower, upper or None)")
+        lower, upper = pair
+        for limit in (lower,) if upper is None else (lower, upper):
+            _flux(limit, what="reaction bound")
+            if dimension is not None and limit.dimension != dimension:
+                raise ChemError("give all reaction bounds and exchanges in compatible flux units")
+            dimension = limit.dimension
+        if lower.value < 0 or (upper is not None and upper.value < lower.value):
+            raise ChemError("give ordered nonnegative bounds for each ordinary reaction")
+        limits[index] = [str(lower.value), None if upper is None else str(upper.value)]
+
+    flux_unit = "mol/kg/s" if dimension == _FLUX_DIMENSIONS[1] else "mol/s"
+    return limits, flux_unit

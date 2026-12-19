@@ -124,6 +124,7 @@ way: apart from `read_smiles` and `read_inchi`, text is not accepted where chemi
 
 `dna("ATG")`, `rna("AUG")`, and `protein("MAL")` hold a strand or a protein as its letters. They refuse any
 letter that is not exactly one base or one amino acid. `read_fasta(path, dna)` reads a FASTA file.
+`read_gene_set(path, dna)` reads an annotated gene table with a stated reference build.
 `read_genotypes(path)` reads the raw genotypes that 23andMe and AncestryDNA give their customers, and never
 shows one in a message. What the letters mean is in the library. [Sequences and genomes](../sequences.md)
 has the rest.

@@ -10,6 +10,7 @@ import dis
 import sys
 from bisect import bisect_right
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from copy import deepcopy
 from dataclasses import dataclass, field
 from fractions import Fraction
 from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR, signature
@@ -20,6 +21,7 @@ from typing import Any, overload
 
 from totum.bonding import Fragment
 from totum.branches import every_path, reached_by
+from totum.certificates import Refused, _check_gene_reaction
 from totum.chemistry import Mixture, Reaction, Species, Structure, differences
 from totum.discovery import kept as kept
 from totum.discovery import reasons as reasons
@@ -27,11 +29,13 @@ from totum.discovery import rising as rising
 from totum.errors import ChemError, TheoremError
 from totum.evidence import (
     Evidence,
+    assume,
     begin_stating,
     body_of,
     declarations_here,
     end_stating,
     gather,
+    keep_shown,
     leave_out,
     note,
     shown_here,
@@ -68,9 +72,14 @@ from totum.methods import goes_on as goes_on
 from totum.methods import says as says
 from totum.methods import tells as tells
 from totum.networks import Exchange
+from totum.networks import cannot_make as cannot_make
+from totum.networks import check_balance as check_balance
+from totum.networks import consistent as consistent
 from totum.networks import exchange as exchange
 from totum.networks import medium as medium
 from totum.networks import network as network
+from totum.networks import no_atp_cycle as no_atp_cycle
+from totum.networks import weakly_producible as weakly_producible
 from totum.prover import (
     Claim,
     Guard,
@@ -95,6 +104,7 @@ from totum.roots import root_between as root_between
 from totum.sequences import dna as dna
 from totum.sequences import protein as protein
 from totum.sequences import read_fasta as read_fasta
+from totum.sequences import read_gene_set as read_gene_set
 from totum.sequences import rna as rna
 from totum.series import counted_geometric_sum as counted_geometric_sum
 from totum.series import geometric_sum as geometric_sum
@@ -576,6 +586,23 @@ def theorem(
     return check if claim is None else check(claim)
 
 
+def show_gene_reaction(data: dict[str, object], *, enabled: bool) -> bool:
+    """Certify translation and a Boolean gene rule under explicit cited assignments.
+
+    The data include public coding sequences. Use the cells_gene_reactions library to
+    prepare them. The certificate retains the input and checks no bibliographic claims.
+    """
+    copied = deepcopy(data)
+    copied["enabled"] = enabled
+    try:
+        cited, _ = _check_gene_reaction(copied)
+    except Refused as error:
+        raise ChemError(str(error)) from None
+    assume(cited, sys._getframe(1).f_code)
+    keep_shown(Shown("gene_reaction", (), gene_reaction=copied))
+    return True
+
+
 _PROVING = (
     "show",
     "partial",
@@ -607,6 +634,7 @@ _PROVING = (
     "taylor_bound",
     "optimum",
     "infeasible",
+    "show_gene_reaction",
     "geometric_sum",
     "counted_geometric_sum",
     "power_series_tail",

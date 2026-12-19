@@ -1,13 +1,17 @@
 """Exact stoichiometry, connectivity, and conserved pools of formal species."""
 
 import json
+import re
 from copy import deepcopy
+from fractions import Fraction
+from typing import Any
 
 import pytest
 
 from totum import (
     ChemError,
     certificates,
+    consistent,
     exchange,
     medium,
     network,
@@ -241,3 +245,296 @@ model = network(
 """
     )
     assert result.ok, result.problems
+
+
+def test_stoichiometric_consistency_needs_no_chemical_formulas() -> None:
+    result = check('assert consistent(network([({"A": 2}, {"B": 1})])) == (1, 2)')
+    assert result.ok, result.problems
+
+
+def test_a_positive_conservation_vector_cannot_hide_a_created_species() -> None:
+    result = check('consistent(network([({"A": 1}, {"A": 1, "C": 1})]))')
+    assert not result.ok
+    assert "no strictly positive conserved weights" in str(result.problems)
+
+
+@pytest.mark.parametrize(
+    ("composition", "missing"),
+    [('{"A": water}', "formula"), ('{"A": water, "B": H * 2 + O}', "charge")],
+)
+def test_a_species_with_no_formula_gives_undecided_not_balanced(
+    composition: str, missing: str
+) -> None:
+    result = check(f'check_balance(network([({{"A": 1}}, {{"B": 1}})]), {composition})')
+    assert not result.ok
+    assert f"balance cannot be decided: missing {missing} for 'B'" in str(result.problems)
+
+
+_ATP = """
+composition = {
+    "ATP": ion(C * 10 + H * 12 + N * 5 + O * 13 + P * 3, -4),
+    "ADP": ion(C * 10 + H * 12 + N * 5 + O * 10 + P * 2, -3),
+    "Pi": ion(H + O * 4 + P, -2),
+    "H+": ion(H, 1),
+    "water": water,
+}
+charged = {"ATP": 1, "water": 1}
+discharged = {"ADP": 1, "Pi": 1, "H+": 1}
+"""
+
+
+def test_a_network_that_makes_atp_from_nothing_is_refused() -> None:
+    result = check(
+        _ATP
+        + """
+model = network([
+    ({name: 2 for name in discharged}, {name: 2 for name in charged}),
+])
+no_atp_cycle(model, "ATP", "ADP", "Pi", "H+", "water", composition=composition)
+"""
+    )
+    assert not result.ok
+    assert "ATP-generating cycle with every exchange closed" in str(result.problems)
+    [problem] = result.problems
+    witness = re.search(r"hydrolysis flux ([^;]+); reaction 1: ([^)]+)", problem.message)
+    assert witness is not None
+    hydrolysis_flux, reaction_flux = map(Fraction, witness.groups())
+    assert hydrolysis_flux == 1 and reaction_flux == Fraction(1, 2)
+    model = result.names["model"]
+    probe = {"ATP": -1, "water": -1, "ADP": 1, "Pi": 1, "H+": 1}
+    for name, (change,) in zip(model.species, model.stoichiometry, strict=True):
+        assert change * reaction_flux + probe[name] * hydrolysis_flux == 0
+
+
+def test_the_core_network_is_stoichiometrically_consistent() -> None:
+    result = check(
+        _ATP
+        + """
+model = network(
+    [(charged, discharged)],
+    medium=medium("bath", [
+        *[exchange(name, taken_up=quantity("1 mol/s")) for name in charged],
+        *[exchange(name, given_off=quantity("1 mol/s")) for name in discharged],
+    ]),
+    composition=composition,
+)
+assert check_balance(model) == "Internal reactions are balanced."
+
+@theorem
+def conservation():
+    return all(weight > 0 for weight in consistent(model)) and no_atp_cycle(
+        model, "ATP", "ADP", "Pi", "H+", "water"
+    )
+"""
+    )
+    assert result.ok, result.problems
+    [theorem] = result.theorems
+    book = Book()
+    assert book.add(theorem)
+    assert not certificates.check(book.data()).problems
+    model = result.names["model"]
+    weights = consistent(model)
+    assert all(weight > 0 for weight in weights)
+    exchanges = {index for index, _ in model.exchange_columns}
+    for index, column in enumerate(zip(*model.stoichiometry, strict=True)):
+        if index not in exchanges:
+            assert sum(weight * entry for weight, entry in zip(weights, column, strict=True)) == 0
+
+
+def _production_proof(reactions: str, claim: str, exchanges: str = "") -> dict[str, Any]:
+    result = check(
+        f"""
+model = network({reactions})
+bath = medium("test bath", [{exchanges}])
+
+@theorem
+def production_claim():
+    return {claim}
+"""
+    )
+    assert result.ok, result.problems
+    book = Book()
+    assert book.add(result.theorems[0])
+    data: dict[str, Any] = json.loads(json.dumps(book.data()))
+    replayed = certificates.check(data)
+    assert not replayed.problems
+    return data
+
+
+_CARBON_TO_BIOMASS = '[({"carbon": 1}, {"biomass": 1})]'
+_BIOMASS_EXPORT = 'exchange("biomass", given_off=quantity("1 mol/s"))'
+_CARBON_FEED = 'exchange("carbon", taken_up=quantity("1 mol/s"))'
+
+
+def test_a_cell_without_a_carbon_source_cannot_make_biomass() -> None:
+    data = _production_proof(
+        _CARBON_TO_BIOMASS, 'cannot_make(model, bath, "biomass")', _BIOMASS_EXPORT
+    )
+    [statement] = data["statements"]
+    assert statement["production"]["kind"] == "conservation"
+    reason = certificates.check(data).theorems[0][1][0][-1]
+    assert "conservation" in reason and "biomass" in reason
+
+
+def test_the_zero_flux_solution_is_feasible_so_this_is_not_infeasibility() -> None:
+    data = _production_proof(
+        '[({"biomass": 1}, {"carbon": 1})]',
+        'cannot_make(model, bath, "biomass")',
+        f"{_CARBON_FEED}, {_BIOMASS_EXPORT}",
+    )
+    [statement] = data["statements"]
+    proof = statement["production"]
+    assert proof["kind"] == "optimum"
+    assert set(proof["program"]["primal"]) == {"0"}
+    assert "primal and dual" in certificates.check(data).theorems[0][1][0][-1]
+
+
+def test_a_maintenance_lower_bound_makes_the_system_genuinely_infeasible() -> None:
+    data = _production_proof(
+        '[({"carbon": 1}, {"biomass": 1}), ({"ATP": 1}, {"ADP": 1})]',
+        'cannot_make(model, bath, "biomass", flux_bounds={1: (quantity("1 mol/s") / 3, None)})',
+        _BIOMASS_EXPORT,
+    )
+    [statement] = data["statements"]
+    proof = statement["production"]
+    assert proof["kind"] == "infeasible"
+    assert any(weight != "0" for weight in proof["program"]["ray"])
+    reason = certificates.check(data).theorems[0][1][0][-1]
+    assert "Farkas" in reason and "reaction 2" in reason and "1/3 mol/s" in reason
+
+
+def test_weak_producibility_is_unchanged_when_the_biomass_coefficients_are_rescaled() -> None:
+    for a, b in ((1, 1), (2, 1), (1, 5)):
+        reactions = f'[({{"a": {a}, "b": {b}}}, {{"biomass": 1}})]'
+        positive = _production_proof(reactions, 'weakly_producible(model, ["a", "b"], "biomass")')
+        negative = _production_proof(reactions, 'not weakly_producible(model, ["a"], "biomass")')
+        assert positive["statements"][0]["production"]["kind"] == "weak_flux"
+        assert negative["statements"][0]["production"]["kind"] == "conservation"
+
+
+@pytest.mark.parametrize("kind", ["conservation", "optimum", "infeasible", "weak_flux"])
+def test_a_forged_certificate_is_refused(kind: str) -> None:
+    if kind == "weak_flux":
+        data = _production_proof(
+            _CARBON_TO_BIOMASS, 'weakly_producible(model, ["carbon"], "biomass")'
+        )
+    elif kind == "optimum":
+        data = _production_proof(
+            '[({"biomass": 1}, {"carbon": 1})]',
+            'cannot_make(model, bath, "biomass")',
+            f"{_CARBON_FEED}, {_BIOMASS_EXPORT}",
+        )
+    else:
+        bounds = ', flux_bounds={0: (quantity("1 mol/s"), None)}' if kind == "infeasible" else ""
+        data = _production_proof(
+            _CARBON_TO_BIOMASS, f'cannot_make(model, bath, "biomass"{bounds})', _BIOMASS_EXPORT
+        )
+    proof = data["statements"][0]["production"]
+    assert proof["kind"] == kind
+    if kind in ("conservation", "weak_flux"):
+        proof["witness"] = ["0"] * len(proof["witness"])
+    else:
+        program = proof["program"]
+        field = "dual" if kind == "optimum" else "ray"
+        program[field] = ["0"] * len(program[field])
+    assert certificates.check(data).problems
+
+
+def test_a_valid_lp_cannot_be_attached_to_a_different_target_or_row_map() -> None:
+    data = _production_proof(
+        '[({"biomass": 1}, {"carbon": 1})]',
+        'cannot_make(model, bath, "biomass", flux_bounds={0: (quantity("0 mol/s"), None)})',
+        f"{_CARBON_FEED}, {_BIOMASS_EXPORT}",
+    )
+    proof = data["statements"][0]["production"]
+    assert certificates.check_linear_program_certificate(proof["program"])
+    changed_target = deepcopy(data)
+    changed_target["statements"][0]["production"]["target"] = "carbon"
+    assert "target's signed net export" in certificates.check(changed_target).problems[0]
+    next(row for row in proof["rows"] if row[0] == "lower")[1] = 1
+    assert "reaction provenance" in certificates.check(data).problems[0]
+
+
+def test_a_conserved_pool_can_require_combining_left_kernel_basis_vectors() -> None:
+    _production_proof(
+        '[({"A": 1, "B": 1}, {"C": 1})]',
+        'not weakly_producible(model, ["A"], "B")',
+    )
+
+
+def test_positive_production_is_possible_with_or_without_an_explicit_outlet() -> None:
+    for exchanges in (_CARBON_FEED, f"{_CARBON_FEED}, {_BIOMASS_EXPORT}"):
+        result = check(
+            f"""
+model = network({_CARBON_TO_BIOMASS})
+bath = medium("test bath", [{exchanges}])
+assert not cannot_make(model, bath, "biomass")
+"""
+        )
+        assert result.ok, result.problems
+
+
+def test_passing_a_different_medium_replaces_the_original_exchange_limits() -> None:
+    result = check(
+        """
+fed = medium("fed", [exchange("feed", taken_up=quantity("1 mol/s"))])
+model = network(
+    [({"feed": 1}, {"product": 1})],
+    medium=fed,
+    composition={"feed": water, "product": water},
+)
+assert weakly_producible(model, ["feed"], "product")
+assert not cannot_make(model, fed, "product")
+
+@theorem
+def no_product_without_feed():
+    return cannot_make(model, medium("empty", []), "product")
+"""
+    )
+    assert result.ok, result.problems
+    book = Book()
+    assert book.add(result.theorems[0])
+    assert not certificates.check(book.data()).problems
+
+
+@pytest.mark.parametrize(
+    ("bounds", "message"),
+    [
+        ('{1: (quantity("0 mol/s"), None)}', "zero-based indices"),
+        ('{0: (quantity("-1 mol/s"), None)}', "ordered nonnegative"),
+        ('{0: (quantity("2 mol/s"), quantity("1 mol/s"))}', "ordered nonnegative"),
+        ('{0: (quantity("1 mol/kg/s"), None)}', "compatible flux units"),
+    ],
+)
+def test_refuses_bad_ordinary_reaction_bounds(bounds: str, message: str) -> None:
+    result = check(
+        f"""
+model = network({_CARBON_TO_BIOMASS})
+bath = medium("test bath", [{_CARBON_FEED}])
+cannot_make(model, bath, "biomass", flux_bounds={bounds})
+"""
+    )
+    assert not result.ok
+    assert message in str(result.problems)
+
+
+def test_unbounded_positive_production_does_not_certify_impossibility() -> None:
+    result = check(
+        """
+model = network([({"A": 1}, {"A": 1, "product": 1})])
+assert not cannot_make(model, medium("empty", []), "product")
+"""
+    )
+    assert result.ok, result.problems
+
+
+def test_feasible_required_flux_can_force_net_uptake_of_the_target() -> None:
+    data = _production_proof(
+        '[({"biomass": 1}, {"waste": 1})]',
+        'cannot_make(model, bath, "biomass", flux_bounds={0: (quantity("2 mmol/s"), None)})',
+        'exchange("biomass", taken_up=quantity("3 mmol/s")), '
+        'exchange("waste", given_off=quantity("3 mmol/s"))',
+    )
+    [statement] = data["statements"]
+    assert statement["production"]["kind"] == "optimum"
+    assert "above by -1/500 mol/s" in certificates.check(data).theorems[0][1][0][-1]

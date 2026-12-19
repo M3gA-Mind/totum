@@ -60,10 +60,14 @@ class Shown:
     """Initial givens about moving unknowns, used only when checking an exact example."""
     finite_claim: tuple[dict[str, Any], list[Any]] | None = field(default=None, kw_only=True)
     """For a finite-state theorem, the graph and proposition checked on it."""
+    gene_reaction: dict[str, object] | None = field(default=None, kw_only=True)
+    """A coding sequence and gene rule checked under cited assignments."""
     linear_program: dict[str, object] | None = field(default=None, kw_only=True)
     """An independently checked primal/dual or Farkas witness."""
     hopf: dict[str, object] | None = field(default=None, kw_only=True)
     """The exact polynomial family and claims of a Hopf bifurcation."""
+    production: dict[str, Any] | None = field(default=None, kw_only=True)
+    """An independently checked network production witness."""
     matrix_rank: MatrixRank | None = field(default=None, kw_only=True)
     always: tuple[Claim, ...] = ()
     rates: Mapping[int, Unknown] | None = None
