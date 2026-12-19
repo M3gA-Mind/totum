@@ -156,6 +156,12 @@ assert use("crystals").crystallographic_restriction(((0, -1), (1, 0)), ((1, 0), 
 assert use("membranes").sphere_minimizes_bending(1, 0, True)  # Round sphere: W / (4 pi) = 1.
 assert use("foams").minimum_faces_in_lattice_foam((14,), True, True)  # One Kelvin cell per period.
 assert use("klein_gordon").schrodinger_limit(42 / 440, 2 / 440)  # Free scalar wave at low momentum.
+
+# A one-electron transfer reaches zero Marcus barrier at ΔG° = −λ.
+electrodes = use("electrode_kinetics")
+reorganization = quantity("50 kJ/mol")
+assert electrodes.marcus_barrier(reorganization, -reorganization) == quantity("0 J/mol")
+
 # How much room does a mole of gas take, at freezing point and normal pressure?
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
 assert quantity("22.7 L") < volume < quantity("22.8 L")

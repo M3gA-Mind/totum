@@ -188,6 +188,8 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 In `cells_gene_reactions`, translation uses the `encodes` range. The Boolean rule
 applies to a balanced reaction with cited assignments for every gene in one organism.
 
+See the [electrode kinetics ranges](ranges/chemical-rates.md#electrode-kinetics) for the Butler–Volmer and Marcus limits.
+
 | Law | Program | Holds when |
 | --- | --- | --- |
 | `crystallographic_restriction` | `crystals` | The integer transform has determinant one and preserves a matching 2D or 3D positive definite rational Gram matrix. The proposed order is a positive integer. |
