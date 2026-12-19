@@ -18,17 +18,18 @@ def test_graph_follows_bound_arguments_and_qualified_names_without_running_code(
         'citation = "data"\n'
         '@law(fitted_on=citation + " table")\ndef fit(x): pass\n'
         "@law\ndef waiting(x): pass\n"
+        "@theorem\ndef checked(): pass\n"
     )
     (tmp_path / "two.totum.py").write_text(
         'other = use("one")\n'
         '@law(source="paper")\ndef core(x): pass\n'
-        "premises = [core, (other.fit, (x,)), (other.fit, (y,))]\n"
+        "premises = [core, (other.fit, (x,)), (other.fit, (y,)), other.checked]\n"
         "@law(from_=premises)\ndef result(x): pass\n"
     )
     graph = _index(tmp_path)
     assert graph["one.waiting"]["standing"] == "unclassified"
     assert graph["one.fit"] == {"standing": "empirical", "source": "data table", "uses": []}
-    assert graph["two.result"]["uses"] == ["two.core", "one.fit"]
+    assert graph["two.result"]["uses"] == ["two.core", "one.fit", "one.checked"]
 
 
 @pytest.mark.xdist_group("library")
@@ -41,13 +42,26 @@ def test_graph_matches_the_checked_library() -> None:
         for program, result in programs.items()
         for law in result.laws
     }
+    theorem_names = {
+        id(theorem): f"{program}.{theorem.name}"
+        for program, result in programs.items()
+        for theorem in result.theorems
+    }
     expected = {}
     for result in programs.values():
         for law in result.laws:
-            uses = law.declaration.applications if law.declaration else ()
+            declaration = law.declaration
+            uses = (
+                []
+                if declaration is None
+                else [
+                    *(names[id(one.law)] for one in declaration.applications),
+                    *(theorem_names[id(one.theorem)] for one in declaration.theorems),
+                ]
+            )
             expected[names[id(law)]] = {
                 "standing": law.standing or "unclassified",
                 "source": law.source,
-                "uses": list(dict.fromkeys(names[id(application.law)] for application in uses)),
+                "uses": list(dict.fromkeys(uses)),
             }
     assert _index(LIBRARY) == expected

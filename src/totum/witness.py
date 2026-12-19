@@ -27,11 +27,11 @@ from totum.certificates import (
     Tube,
     _add,
     _atom,
-    _polynomial,
     _atoms_in,
     _change,
     _has_a_value,
     _made_of,
+    _polynomial,
     _power,
     _reachable,
     _times,
@@ -41,8 +41,8 @@ from totum.certificates import (
 )
 from totum.errors import ChemError
 from totum.intervals import Increase
-from totum.law_derivations import LawApplication, LawDeclaration, law_placement
 from totum.joins import _method_initial_claims
+from totum.law_derivations import LawApplication, LawDeclaration, law_placement
 from totum.methods import Asked, Method, Place, Went, WentBy
 from totum.prover import (
     _PLAIN,

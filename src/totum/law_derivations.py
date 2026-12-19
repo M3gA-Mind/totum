@@ -12,25 +12,25 @@ from totum.prover import (
     NUMBER_PREMISES,
     Claim,
     Placed,
+    Proof,
     Shown,
+    Unknown,
     Use,
+    _all_names_in,
     _all_that_fit,
+    _alone,
+    _as_claims,
     _fitted,
     _forgotten,
+    _formula,
     _is_defined,
+    _is_plain,
+    _is_plain_zero,
     _is_unknown,
+    _need,
     _now,
     _parts_of,
     _put_in,
-    Proof,
-    Unknown,
-    _all_names_in,
-    _alone,
-    _as_claims,
-    _formula,
-    _is_plain,
-    _is_plain_zero,
-    _need,
     _put_into,
     given,
     set_aside,
@@ -333,7 +333,8 @@ def _application(
         premise, case = premise
     if not isinstance(premise, Law) or premise.declaration is None:
         raise ChemError(
-            f"from_= for law '{law}' must name declared laws, pairs of law and arguments, or checked theorems"
+            f"from_= for law '{law}' must name declared laws, pairs of law and arguments, "
+            "or checked theorems"
         )
     other = premise.declaration
     arguments, by = _binding(other.parameters, case)
