@@ -333,7 +333,7 @@ _mm_positive_factors = [_mm_sink > 0, _mm_grow > 0]
 
 @theorem
 def _mm_factors_stay_positive():
-    """The two integrating factors start at one and stay positive."""
+    """The two positive integrating factors keep their sign."""
     return lasts(_mm_factor_rates, always=_mm_positive_factors, example=_mm_example)
 
 
@@ -473,7 +473,7 @@ def _mm_error_envelope():
 
 
 def _mm_scales(substrate, enzyme, binds, unbinds, turns_over):
-    """The relaxation and turnover per waiting time, smallness, and saturation."""
+    """Relaxation, product depletion, enzyme smallness, and saturation in model units."""
     binding_rate = binds * substrate
     relaxation = binding_rate + unbinds + turns_over
     wait = 12 / (relaxation + unbinds)
