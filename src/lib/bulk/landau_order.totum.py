@@ -90,6 +90,7 @@ _bond, _left, _right, _weight = (
     unknown("weight"),
 )
 _chain = (_bond, _left, _right, _weight)
+# https://ethz.ch/content/dam/ethz/special-interest/phys/theoretical-physics/itp-dam/documents/compstatphys/CompStatPhysPartI_notes.pdf#page=39
 
 
 def _ising_range(bond, left, right, weight):
@@ -100,7 +101,7 @@ def _ising_range(bond, left, right, weight):
 @law(
     when=_ising_range,
     over=_chain,
-    source="Arovas, Thermodynamics and Statistical Mechanics, 9.2, Ising decimation",
+    source="ETH Zurich, Computational Statistical Physics, section 1.8.4, Ising decimation",
     example=[_bond == 1 / 2, _left == 1, _right == -1, _weight == 3 / 2],
 )
 def ising_pair_weight(bond, left, right, weight):
