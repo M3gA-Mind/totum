@@ -38,9 +38,9 @@ formula is w = 4 C6 / (3 a^2).
 
 This is the model of dipoles and not the whole atom. It has no overlap of clouds and no exchange, so
 it is for atoms that do not touch, and it has one frequency for each atom, as `weak_attractions`
-does. Its coupling is cut off nowhere, so atoms nearer than about (2 a)^(1/3) (2.8 for argon) have
-no spring left. An atom of a molecule needs the sizes of `cloud_attraction`, which this program does
-not use.
+does. With the undamped coupling, atoms nearer than about (2 a)^(1/3) (2.8 for argon) have no
+spring left. `damped_energy` attenuates the coupling at short range before solving the same
+oscillator problem. `cloud_attraction` supplies the polarizabilities and radii for molecules.
 """
 
 from fractions import Fraction as _Fraction
@@ -113,12 +113,15 @@ def _between(one, other):
     return away, square, _length(square)
 
 
-def _dipole_field(one, other):
+def _dipole_field(one, other, damping_range=None):
     """The 3 by 3 block T of the field that a dipole at `other` makes at `one`, per unit dipole."""
     away, square, length = _between(one, other)
-    cube = square * length
+    field = 1 / (square * length)
+    if damping_range is not None:
+        # Ambrosetti et al., Eqs. (13) and (14): damp the tensor, before diagonalization.
+        field /= 1 + exp(6 * (1 - length / damping_range))
     return [
-        [(int(i == j) - 3 * away[i] * away[j] / square) / cube for j in range(3)] for i in range(3)
+        [(int(i == j) - 3 * away[i] * away[j] / square) * field for j in range(3)] for i in range(3)
     ]
 
 
@@ -134,12 +137,8 @@ def _coupling(atoms, ranges=None):
     blocks = [[zero for _ in atoms] for _ in atoms]
     for i, (_, _, one) in enumerate(atoms):
         for j, (_, _, other) in enumerate(atoms[:i]):
-            block = _dipole_field(one, other)
-            if ranges is not None:
-                _, _, distance = _between(one, other)
-                weight = 1 / (1 + exp(20 * (1 - distance / (ranges[i] + ranges[j]))))
-                block = [[weight * entry for entry in row] for row in block]
-            blocks[i][j] = blocks[j][i] = block
+            damping_range = None if ranges is None else ranges[i] + ranges[j]
+            blocks[i][j] = blocks[j][i] = _dipole_field(one, other, damping_range)
     return _matrices.Matrix(
         [entry for block in row for entry in block[axis]] for row in blocks for axis in range(3)
     )
@@ -223,7 +222,7 @@ def damped_energy(atoms, radii, beta):
 
     Give two or more oscillators as in sway_energy, a positive radius in Bohr for each,
     and the positive range parameter beta. This is the unscreened MBD@TS Hamiltonian
-    of Ambrosetti et al., J. Chem. Phys. 140, 18A508 (2014), Eq. (15) and Appendix A.
+    of Ambrosetti et al., J. Chem. Phys. 140, 18A508 (2014), Eqs. (13)-(14) and Appendix A.
     Only stable finite systems, with all squared frequencies strictly above zero, are accepted.
     """
     _counting.no_truth_values(beta=beta)
