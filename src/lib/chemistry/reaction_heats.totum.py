@@ -30,11 +30,11 @@ had no say in that choice. Here are their measured heats and the signed differen
 (Totum minus measured, in kJ/mol). `hydrogen_cyanide` is also available as `read_smiles("C#N")`.
 
                                          measured       few      many     bound on difference
-    C2H2 + H2 -> C2H4                     -166.97    -12.34     -4.58              5.8
-    C2H4 + 2 H2 -> 2 CH4                  -194.05     -4.56     -0.03              3.9
-    CO + H2 -> CH2O                          8.95      7.89     -0.60              2.2
-    CH2O + 2 H2 -> CH4 + H2O              -200.57     28.33     10.45              2.3
-    HCN + 3 H2 -> CH4 + NH3               -237.86     28.14      6.16            1 3.9
+    C2H2 + H2 -> C2H4                     -166.970   -12.341    -4.584            5.8
+    C2H4 + 2 H2 -> 2 CH4                  -194.052    -4.562    -0.033            3.9
+    CO + H2 -> CH2O                          8.951     7.885    -0.596            2.2
+    CH2O + 2 H2 -> CH4 + H2O              -200.573    28.326    10.452            2.3
+    HCN + 3 H2 -> CH4 + NH3               -237.857    28.135     6.161           13.9
 
 The bounds in the last column are rounded up. They include the formation heats, whose stated
 uncertainty for HCN alone is 4 kJ/mol. The earlier PySCF calculation by the same electronic method
