@@ -10,6 +10,10 @@ checker names the line and says what is wrong.
 The laws of nature come with it, written in the language itself: over 180 programs, from quarks to
 the expansion of the universe. Your own programs can build on any of them.
 
+For a mathematical tumour model, `use("tumour_populations")` checks claims about
+the populations under stated assumptions. See the
+[limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
+
 Totum is written inside Python, so a little Python is enough to read it. Programs are files whose
 names end in `.totum.py`.
 
