@@ -58,6 +58,8 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `repeats` | each claim for what the unknowns start at, and for what one step makes of them |
 | `joined` | that each theorem speaks of this motion, and that what it needs is true at that moment |
 | `reaches` | that no motion from the box can leave a tube, step by step, and that the goal is true at the end. Replay checks the starting Taylor models of exp and log, reciprocal residuals, and log domains |
+| `periodic_orbit` | a positive-time transverse return with a checked Krawczyk inclusion on a planar section |
+| `hopf` | zero trace, positive determinant, nonzero trace derivative along the equilibrium branch, and the first Lyapunov coefficient sign at an exact planar equilibrium |
 | `comes_back` | that a statement before it, about the same motion, says that each unknown but a clock is at a later moment what it was at the start. It reads no proof. See [going round](../rounds.md) |
 | `tells` | that a method divides by nothing that may be zero, keeps what it has to, and counts down where it goes on, each without a motion, and that what each answer says is true of the motion, as for `joined`. See [a method](#a-method) |
 | `encloses` | that from an exact start there is one motion, for the `time`, that is in each step's box, and that `goal` is true at the end and `always` throughout. Replay bounds exp, log, and reciprocal atoms over each step box. See [boxes](../flows.md) |
@@ -77,7 +79,7 @@ Why each rule is enough:
 - `cases`, in [taking cases](../cases.md),
 - `reaches`, in [following motions](../orbits.md),
 - `encloses`, in [boxes](../flows.md),
-- `comes_back`, in [going round](../rounds.md),
+- `periodic_orbit` and `comes_back`, in [going round](../rounds.md),
 - `tells`, in [one method for every start](../methods.md#why-it-is-so).
 
 `reaches` has tubes in place of steps. `many`, `most`, and `bits` say how many places and errors there are, which
@@ -176,7 +178,17 @@ A `comes_back` statement has `back`: the number of a statement before it, which 
 later moment. No other rule may have that field. It has no proofs. The checker finds each of its unknowns by name
 in that statement, and asks that the two have the same rates, that this one takes for true all that the other does,
 and that its `goal` has nothing that the other does not show. The rest it asks of the statement itself: a clock, a
-start that is one place, and a goal that is that place again. [Going round](../rounds.md) says why that is enough.
+start that is one place, and a goal that is that place again.
+
+For an existential return, `periodic_orbit` adds a `section` of four entries to a reachability
+proof. They are the atom index of the section coordinate, the rational level, and the two rational
+endpoints of the interval along the section. Replay recomputes the return derivative and Krawczyk
+image from the tubes. A `comes_back` statement can reference this return in `back` with the same
+rates and no clock or extra premises. [Going round](../rounds.md) says why that is enough.
+
+A `hopf` statement stores two rational polynomials with axes for the two states followed by the
+parameter, a rational `point` in the same order, a `kind`, and a `crossing`. The checker derives
+both signs from the polynomials. See [Hopf bifurcations](../hopf.md).
 
 ## A method
 
