@@ -8,7 +8,7 @@ After that the formula answers alone, however often it is used.
 
 import sys
 from collections.abc import Callable, Iterable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from functools import partial
 from inspect import CO_VARARGS
@@ -332,7 +332,6 @@ def reduction(
     return state
 
 
-
 @dataclass(frozen=True)
 class _Bound:
     parameters: tuple[tuple[int, Unknown], ...]
@@ -369,7 +368,9 @@ def _expression(value: object, allowed: set[int], divisors: set[int]) -> Unknown
         raise ChemError("use an exact formula in the reduction model")
     if any(name.number not in allowed for name in _all_names_in(*_parts_of(formula))):
         raise ChemError("the formula uses unknowns outside the declared inputs and states")
-    if any(name.number not in divisors for name in _all_names_in(*(key.base for key in formula.below))):
+    if any(
+        name.number not in divisors for name in _all_names_in(*(key.base for key in formula.below))
+    ):
         raise ChemError("a reduction model may divide only by fixed expressions in its inputs")
     return formula
 
@@ -408,37 +409,64 @@ def _prove_bound(
             _expression(condition.of, inputs, set())
         # Work out the declarations once. Concrete calls read these same formulas.
         short = _expression(formula(*over), inputs, inputs)
-        rates, initial, (clock, stop), reference = model(*over)
+        stop_watching = _watch_formula(formula)
+        try:
+            rates, initial, (clock, stop), reference = model(*over)
+        finally:
+            if stop_watching():
+                raise ChemError("the exact model calls its own reduction formula")
         changing = _rates(rates)
         starts = {_number_of(state): _expression(value, inputs, inputs) for state, value in initial}
         states = set(changing)
         if len(starts) != len(initial) or starts.keys() != states or inputs & states:
             raise ChemError("initialize every model state once, apart from the fixed inputs")
-        for state, _ in initial:
-            _number_of(state)
         time = _number_of(clock)
-        if time not in states or _number_alone(changing[time]) != 1 or _number_alone(starts[time]) != 0:
+        if (
+            time not in states
+            or _number_alone(changing[time]) != 1
+            or _number_alone(starts[time]) != 0
+        ):
             raise ChemError("the model clock must start at 0 and run at rate 1")
         end = _expression(stop, inputs, inputs)
         raw = _expression(reference, inputs | states, inputs)
         for rate in changing.values():
             _expression(rate, inputs | states, inputs)
-        if choices or evidence.measured or evidence.agreement or evidence.steps or evidence.reduction:
+        if (
+            choices
+            or evidence.measured
+            or evidence.agreement
+            or evidence.steps
+            or evidence.reduction
+        ):
             raise ChemError("declare the exact formula, model and range without taking cases")
         start = tuple(state == value for state, value in initial)
         time_domain = (clock >= 0 * clock, clock <= end)
         values = _Bound(parameters, domain, short, proof).bind(first_case)
         example = tuple(parameter == values[number] for number, parameter in parameters)
-        start_example = (*example, *(state == _replaced(starts[_number_of(state)], values) for state, _ in initial))
+        start_example = (
+            *example,
+            *(state == _replaced(starts[_number_of(state)], values) for state, _ in initial),
+        )
 
     with left_out(), set_aside():
+
         @theorem
         def error_bound() -> bool:
             with given(*domain, example=example):
-                if not all(_is_defined(item) for item in (short, raw, end, *changing.values(), *starts.values())):
+                if not all(
+                    _is_defined(item)
+                    for item in (short, raw, end, *changing.values(), *starts.values())
+                ):
                     raise ChemError("the range must give all formulas and rates a value")
                 show(end >= 0 * end)
-                joined([proof], rates, always=invariants, start=start, throughout=time_domain, example=start_example)
+                joined(
+                    [proof],
+                    rates,
+                    always=invariants,
+                    start=start,
+                    throughout=time_domain,
+                    example=start_example,
+                )
                 with given(*invariants, clock == end):
                     return (
                         show(raw > 0 * raw)
@@ -446,12 +474,16 @@ def _prove_bound(
                         and show(raw - short <= within * raw)
                     )
 
+        error_bound = replace(error_bound, name=f"{formula.__name__}_error_bound")
         book = Book()
         book.add(error_bound)
         checked = certificates.check(book.data())
-        if checked.problems or not checked.theorems or checked.unproved:
-            raise ChemError(f"the error proof could not be checked independently: {checked.problems}")
+        if checked.problems or not checked.theorems or checked.resting:
+            raise ChemError(
+                f"the error proof could not be checked independently: {checked.problems}"
+            )
     return _Bound(parameters, domain, short, error_bound)
+
 
 def _shown(value: object) -> str:
     """A case as a program would write it, without what Python prints inside a tuple."""
