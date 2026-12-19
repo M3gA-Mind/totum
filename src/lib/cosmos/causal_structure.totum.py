@@ -445,7 +445,10 @@ def negative_expansion_focuses_within_a_supplied_affine_span():
 
     For zero twist, nonnegative squared shear and null convergence, the reciprocal
     first hit gives the deadline. Hence a congruence regular through that span must
-    have theta0 times the span strictly greater than -2.
+    have theta0 times the span strictly greater than -2. If a horizon generator
+    continues through the prospective deadline and achronality forbids a focal point
+    followed by a horizon segment, negative expansion is impossible. Thus theta >= 0
+    there, and the positive area density J has rate theta J >= 0.
     """
     span = unknown("affine_span", above=0)
     with given(
@@ -506,7 +509,8 @@ def integrated_horizon_focusing_bound(early_area, carried_area, margin):
     transported area change. Here margin is 2/L times the integral of J over the
     strip (each generator is integrated up to its intersection with the later cut).
     Both cut areas and the finite focusing margin are positive. The strip has positive
-    affine extent on a set of positive area.
+    affine extent on a set of positive area. The late cut lies at or to the future of
+    the early cut along each transported generator.
     """
     return carried_area - early_area + margin > 0
 

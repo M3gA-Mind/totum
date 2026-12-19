@@ -1040,6 +1040,29 @@ def test_the_pull_at_the_edge_is_above_zero_until_full_turn(
     assert "does not hold in every case" in refused("_holes.edge_gravity(mass_, turn) > 1")
 
 
+def test_edges_never_shrink_is_derived_from_focusing(causal_proofs: dict[str, Any]) -> None:
+    """Replay the local first hit and the two area implications."""
+    theorems = {one["name"]: one["shows"] for one in causal_proofs["theorems"]}
+    [span_index] = theorems["negative_expansion_focuses_within_a_supplied_affine_span"]
+    [hit_index] = theorems["inverse_expansion_hits_zero"]
+    statements = causal_proofs["statements"]
+    assert statements[span_index]["rule"] == "joined"
+    assert statements[span_index]["links"][0]["statement"] == hit_index
+
+    edge_law = use("rotating_black_holes").edges_never_shrink
+    assert edge_law.standing == "derived"
+    [application] = edge_law.declaration.applications
+    area_law = application.law
+    assert area_law.name == "transported_horizon_area_never_shrinks"
+    assert area_law.standing == "derived"
+    [focusing] = area_law.declaration.applications
+    assert focusing.law.name == "integrated_horizon_focusing_bound"
+
+    book = Book()
+    book.add_law(edge_law)
+    assert not certificates.check(json.loads(json.dumps(book.data()))).problems
+
+
 def test_the_area_law_names_its_range() -> None:
     """The area law requires enough lookahead and an image contained in the late cut."""
     law = use("rotating_black_holes").edges_never_shrink
@@ -1526,24 +1549,3 @@ def test_schutz_will_frequency_quartic_is_derived_from_the_peak_equations() -> N
     assert law.standing == "derived"
     assert law.declaration is not None and law.declaration.proof is not None
     assert len(law.declaration.applications) == 2
-
-
-def test_edges_never_shrink_is_derived_from_focusing() -> None:
-    """The Kerr cut comparison replays the finite focusing bound and its range."""
-    result = check_once(BLACK_HOLES)
-    assert result.ok, result.problems
-    book = Book()
-    for law in result.laws:
-        book.add_law(law)
-    data: dict[str, Any] = json.loads(json.dumps(book.data()))
-    assert not certificates.check(data).problems
-
-    holes = use("rotating_black_holes")
-    edge_law = holes.edges_never_shrink
-    assert edge_law.standing == "derived"
-    [application] = edge_law.declaration.applications
-    area_law = application.law
-    assert area_law.name == "transported_horizon_area_never_shrinks"
-    assert area_law.standing == "derived"
-    [focusing] = area_law.declaration.applications
-    assert focusing.law.name == "integrated_horizon_focusing_bound"

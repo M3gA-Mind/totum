@@ -46,7 +46,7 @@ even though trapped spheres exist between the horizons.
 
 From either family of normals of a trapped sphere, the spherical Penrose focusing step
 has affine deadline `2 / abs(theta0)`. The regular family ends by the deadline under the
-conditions above. A ray may continue through a caustic; the causal and topological
+conditions above. A ray may continue through a caustic. The causal and topological
 hypotheses of the incompleteness theorem are outside the checker's scope.
 
 ## Horizon area
@@ -56,6 +56,8 @@ null energy condition under Einstein's equation. Achronality means that no two p
 on the horizon can be joined by a timelike curve. The generators have no future end
 points and must continue through the prospective affine focusing interval as horizon
 generators. A focal point followed by a segment on the same achronal horizon is excluded.
+At any point with `theta < 0`, a lookahead of `-2/theta` would force just such a
+focal point. Therefore `theta >= 0` and the local area density has rate `theta * J >= 0`.
 
 With these assumptions, the checked finite focusing deadline implies
 `theta > -2/L` when the congruence stays regular through an affine lookahead `L`. On
@@ -66,10 +68,13 @@ that the margin is at most the supposed loss. The two inequalities are incompati
 
 The finite focusing step and the comparisons of scalar areas are certified. The
 integration over the supplied generator strip and the causal premises are geometric
-inputs. For a merger, the images of the early components must be disjoint subsets of
+inputs. The late cut is at or to the future along each transported generator. For a
+merger, the images of the early components must be disjoint subsets of
 the late cut. Newly entering generators can add area. Use
 `edges_never_shrink(early_area, carried_area, late_area, margin)` with the same
 normalization throughout. Settled Kerr masses and turns give the two total areas with
-`area_over_8pi` at positive mass and `abs(turn) <= mass`. Those two totals alone do
-not supply the transported area or the focusing margin.
+`area_over_8pi` at positive mass and `abs(turn) <= mass`. The declared law takes
+exact scalars or symbolic formulas. Generic numeric Kerr roots carry bounds, so the
+GW150914 check compares the bounded totals directly. The transported area and the
+focusing margin require separate geometric inputs.
 [Reall, §§4.9–4.11](https://www.damtp.cam.ac.uk/user/hsr1000/black_holes_lectures_2020.pdf)

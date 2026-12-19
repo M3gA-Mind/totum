@@ -161,11 +161,14 @@ def edges_never_shrink(early_area, carried_area, late_area, margin):
     transport, the late total area, and the finite focusing margin. All four can use
     the same normalization, such as division by 8 pi. For settled Kerr cuts compute
     the early and late totals with area_over_8pi, for positive masses and turns of
-    magnitude at most the mass.
+    magnitude at most the mass. Use exact scalar inputs or symbolic formulas. Generic
+    numeric Kerr roots carry bounds, so those totals require a separate bounded
+    comparison if supplied as numbers.
 
     Assume the null energy condition, smooth achronal horizon generators with no
     future end points continuing through the focusing lookahead, and disjoint images
-    of the early components in the late cut. The generator map and its area measure
+    of the early components in the late cut. The late cut is at or to the future
+    along every transported generator. The generator map and its area measure
     are supplied by the geometry. The early and carried areas and the margin are
     positive. If the carried area fell, the margin is at most the loss. The late cut
     contains at least the carried area. Hawking radiation can violate the null energy
