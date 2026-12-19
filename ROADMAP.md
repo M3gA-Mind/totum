@@ -62,10 +62,14 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   under stated assumptions about growth and losses
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
   exact derivatives from the `calculus` program
+- the Schwarzschild exterior in `curved_spacetime`, with a sourced metric, a certified still-clock
+  derivation, and exact circular-orbit proofs for every positive mass
 - Kerr vacuum and Kerr–Newman Einstein–Maxwell proofs at every event in the subextremal exterior chart
 - WKB transmission from a barrier action, Bohr–Sommerfeld levels, and the quantum virial theorem
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
   each other, and a proof that H2 is bound
+- atomic term counts in LS and jj coupling, the one-electron magnetic crossover, linear Stark
+  splitting of hydrogen n = 2, and measured comparisons for Kα and sodium Rydberg spectra
 - molecules up to naphthalene from the density of their electrons (density functional theory), and
   the gas of electrons behind it; orbitals alone up to anthracene, with the small pushes left out
   and counted in the bound
@@ -77,6 +81,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   swings of bonds, to a few percent when electrons dodge each other, the angles between them, and
   how molecules such as water swing as a whole, and molecules of any shape, with the symmetry of each swing
 - exact quantum amplitudes, so that facts such as "never found here" are equalities
+- the free Klein–Gordon equation and certified free Schrödinger limits for it and Dirac; Klein step
+  transmission, a certified isolated elastic resonance line shape, and the square-well Levinson relation
 - what moves a result: errors that shrink when repeated and errors that do not, interference that
   fades, and the noise of heat, of counting, and of traps that flip (1/f)
 - qubits, gates, and circuits; mixtures, measurements, and entanglement; and the proofs that no plan
@@ -102,11 +108,14 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - how stars burn and age, with the Sun from its birth on, red dwarfs that boil all through and the
   mass below which fusion fails, helium burning in a giant's core, what their light tells, and how far
   away things are, up to exploding stars half way across the universe
+- Friedmann expansion with curvature and radiation, causal horizons, quadratic slow-roll
+  inflation, the ordinary Sachs-Wolfe shift, Silk diffusion, and a BAO ruler checked against DESI
 - magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, why
   spins line up, neighbours that point opposite ways, and magnets that remember (one grain, one wall)
 - [frequency-dependent permittivity](docs/specs/world.md#fields), bounded glass indices, and prism deviation
 - turning bodies, dry and damped friction, strings and sound, flowing heat and convection, the
   largest heat flux of boiling, drops and bubbles, and chaos
+- [isotropic elasticity](src/lib/bulk/elasticity.totum.py), with certified stress, strain, and wave relations, and comparisons with buckling loads and granite wave speeds
 - phase transitions in Landau models, scaling identities, exact Ising-chain decimation, and
   Ginzburg–Landau lengths and critical fields
 - long chains: polymers that swell, stretch, and form step by step, held against every walk
@@ -136,6 +145,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   from the raw file of 23andMe or AncestryDNA, never showing a genotype
 - genes and proteins: DNA, RNA, and proteins written as letters, the genetic code, what a change of
   one base does, amino acids and the mass of a protein, and when two strands of DNA melt
+- gene-to-reaction rules with exact translation and Boolean alternatives over cited enzyme
+  assignments, including a replayable proof for yeast ADH1 and ethanol oxidation
 - a person's genome, from the raw file of 23andMe or AncestryDNA, read against five cited variants
   with a measured effect on a molecule each; never health
 
@@ -157,8 +168,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - more molecules whose heats of reaction are worked out from electrons, and shapes found instead of
   measured
 - the rest of astronomy and the cosmos: the flash of helium itself and the later shells of giants, why
-  0.35 suns is where stars stop boiling all through, what dust between the stars is made of (its dimming is in `dust`), inflation and the heights of
-  the peaks in the oldest light, and the crust of a neutron star
+  0.35 suns is where stars stop boiling all through, what dust between the stars is made of (its dimming is in `dust`), the temperature and polarization power spectra of
+  the oldest light, and the crust of a neutron star
 - the rest of matter and heat: a Nusselt number worked out and not quoted, heat carried through pipes,
   bubbling boiling, wet and rolling friction, branched and ring polymers, three-dimensional bands of crystals other than silicon and germanium, and
   magnets with many grains that talk to each other

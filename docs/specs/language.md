@@ -207,6 +207,13 @@ certifies that a named ATP pool cannot support sustained hydrolysis with every
 exchange closed. See [network conservation](networks.md#check-what-a-network-conserves)
 for the inputs and the witnesses.
 
+## Gene rules in proofs
+
+Use `use("cells_gene_reactions")` to associate a protein with a reaction using `catalyses`.
+Its `gene_reaction_data` prepares public coding sequences and cited assignments for
+`show_gene_reaction(data, enabled=True)` in a theorem. The checker replays translation and the Boolean rule.
+See [gene rules and their evidence](cell-model-limits.md#gene-rules-and-their-evidence).
+
 ## Production at steady state
 
 Use `cannot_make(model, medium, species)` to prove a production ceiling or infeasibility

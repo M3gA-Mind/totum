@@ -135,6 +135,7 @@ Claims about how a formula changes between two points, about the sum of a change
 
 | Name | Result |
 | --- | --- |
+| `show_gene_reaction(data, enabled=True)` | certify translation and a Boolean gene rule given cited protein assignments, using data prepared by `cells_gene_reactions` |
 | `optimum(objective, constraints)`, `infeasible(constraints)` | the exact optimum or a Farkas proof of infeasibility for constraints `A x <= b`, `x >= 0`; search returns primal and dual witnesses that are checked again: [linear programs](../linear-programs.md) |
 | `inverse(m)`, `rank(m)`, `null_space(m)`, `left_kernel(m)`, `char_poly(m)`, `rank_certificate(m)` | [exact matrix operations](../vectors.md); formula rank and kernels need proven pivots and a provable null basis. Formula inverses need a proven nonzero determinant. `rank_certificate` writes a standalone rational rank witness |
 | `point(x, y)`, `distance_squared(p, q)`, `cosine(u, v)`, `crystallographic_restriction(transform, metric)` | [exact geometry](../geometry.md), with a check of the possible orders of 2D and 3D lattice rotations |
