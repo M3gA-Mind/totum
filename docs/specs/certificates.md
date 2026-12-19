@@ -20,8 +20,11 @@ The second reads only the file. To run no other part of Totum, copy `certificate
 the formulas that it checked:
 
 The same file has `check_markov_certificate(data)`, a separate entry point for exact finite Markov-chain
-solutions. It checks the stochastic matrix, target reachability, first-step equations, and stationary distributions
-without importing the chain solver. See [finite Markov chains](markov.md) for the certificate fields and limits.
+solutions and finite-state projection bounds. It checks the stochastic matrix, target reachability,
+first-step equations, and stationary distributions without importing the chain solver. For a
+projection certificate, it checks the supplied per-state outward-rate bounds, initial distribution,
+duration, and exact flux-bound formula; it does not establish that those rates bound a countable
+process. See [finite Markov chains](markov.md) for the certificate fields and limits.
 
 `check_exponential_certificate(data)` separately checks an exact nilpotent exponential or a Taylor value with its
 rational norm remainder. See [matrix exponentials](linear-motions.md).

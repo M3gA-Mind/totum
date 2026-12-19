@@ -82,7 +82,7 @@ These names are available to every program:
 
 `char_poly`, `continuous_markov_chain`, `cosine`, `crystallographic_restriction`, `distance_squared`, `expectation`.
 
-`expm`, `finite_state_projection_bound`, `finite_states`, `infeasible`, `inverse`, `left_kernel`, `linear_motion`.
+`expm`, `finite_state_projection_bound`, `finite_state_projection_certificate`, `finite_states`, `infeasible`, `inverse`, `left_kernel`, `linear_motion`.
 
 `markov_chain`, `null_space`, `optimum`, `point`, `rank`, `refutes`, `root_in`, `stable_at`, `there_is`.
 

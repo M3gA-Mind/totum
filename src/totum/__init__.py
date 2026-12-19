@@ -80,6 +80,7 @@ from totum.markov import (
     continuous_markov_chain,
     expectation,
     finite_state_projection_bound,
+    finite_state_projection_certificate,
     markov_chain,
 )
 from totum.mechanisms import Mechanism, arrow, mechanism, site
@@ -243,6 +244,7 @@ __all__ = [
     "expectation",
     "expm",
     "finite_state_projection_bound",
+    "finite_state_projection_certificate",
     "finite_states",
     "for_each_n",
     "formula",

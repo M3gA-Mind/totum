@@ -11,6 +11,7 @@ from totum import (
     continuous_markov_chain,
     expectation,
     finite_state_projection_bound,
+    finite_state_projection_certificate,
     markov_chain,
     matrix,
     unknown,
@@ -76,6 +77,36 @@ def test_expectation_accepts_symbolic_values() -> None:
 def test_finite_state_projection_bound_is_a_flux_bound() -> None:
     assert finite_state_projection_bound(Fraction(1, 10), 2) == Fraction(1, 5)
     assert finite_state_projection_bound(3, 1) == 1
+
+
+def test_finite_state_projection_certificate_checks_per_state_flux_bounds() -> None:
+    certificate = finite_state_projection_certificate([Fraction(1, 10), Fraction(1, 4)], [1, 0], 2)
+    assert certificate["bound"] == "1/2"
+    assert check_markov_certificate(certificate)
+    forged = copy.deepcopy(certificate)
+    forged["bound"] = "1/4"
+    assert not check_markov_certificate(forged)
+
+    forged = copy.deepcopy(certificate)
+    forged["initial"] = ["1/2", "0"]
+    assert not check_markov_certificate(forged)
+
+    forged = copy.deepcopy(certificate)
+    forged["outward_rates"].append("0")
+    assert not check_markov_certificate(forged)
+
+
+def test_finite_state_projection_bound_takes_the_largest_state_flux() -> None:
+    assert finite_state_projection_bound([Fraction(1, 10), Fraction(1, 4)], 2) == Fraction(1, 2)
+
+
+def test_finite_state_projection_certificate_requires_a_probability_start() -> None:
+    with pytest.raises(ChemError, match="nonnegative"):
+        finite_state_projection_certificate([-1, 0], [1, 0], 1)
+    with pytest.raises(ChemError, match="sums to one"):
+        finite_state_projection_certificate([1, 0], [Fraction(1, 2), 0], 1)
+    with pytest.raises(ChemError, match="duration is nonnegative"):
+        finite_state_projection_certificate([1], [1], -1)
 
 
 def test_rejects_nonstochastic_rows_and_unreachable_targets() -> None:

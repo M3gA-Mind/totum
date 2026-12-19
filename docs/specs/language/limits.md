@@ -56,6 +56,8 @@ A law in the library is a statement of what people have found. Totum checks what
 
 [Finite state graphs](../finite-states.md) have up to 4,096 explicitly listed Boolean states with one to 64 coordinates each. A claim about a graph is relative to its transition table.
 
+The [finite-state projection bound](../markov.md#finite-markov-chains) proves an escape-probability bound only from outward-rate bounds supplied by the caller. It does not derive those bounds or model a countable process.
+
 These words look for something, or follow things in time. They give data, and a result of "nothing found" is not a
 proof.
 

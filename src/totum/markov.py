@@ -194,17 +194,61 @@ def expectation(probabilities: Sequence[Any], values: Sequence[Any]) -> Any:
     return total
 
 
-def finite_state_projection_bound(outward_rate: Number, duration: Number) -> Fraction:
-    """Bound lost probability mass by outward_rate times duration, capped at one.
+def finite_state_projection_bound(
+    outward_rate: Number | Sequence[Number], duration: Number
+) -> Fraction:
+    """Bound probability mass that has left a retained set by the outward flux bound times time.
 
-    The rate must bound the total probability flux from the retained finite set at every time in
-    the interval. Integrating that flux gives this exact union bound; it is not a bound on errors
-    in each retained state separately.
+    A scalar is a uniform bound on the total outward rate from every retained state. A sequence
+    gives that bound separately for each retained state, and the largest is used. Integrating the
+    flux gives this union bound; it is not a bound on the error in each retained state separately.
     """
-    rate, time = _number(outward_rate, "outward rate"), _number(duration, "duration")
+    if isinstance(outward_rate, Sequence):
+        rates = _numbers(outward_rate, len(outward_rate), "outward rate bounds")
+        if not rates:
+            raise ChemError("outward rate bounds have one entry for each retained state")
+        rate = max(rates)
+    else:
+        rate = _number(outward_rate, "outward rate")
+    time = _number(duration, "duration")
     if rate < 0 or time < 0:
         raise ChemError("an outward rate and duration are nonnegative")
     return min(Fraction(1), rate * time)
+
+
+def finite_state_projection_certificate(
+    outward_rates: Sequence[Number], initial: Sequence[Number], duration: Number
+) -> dict[str, Any]:
+    """Write and replay the finite-state projection flux bound for one initial distribution.
+
+    `outward_rates[i]` is a supplied uniform upper bound on the total rate of jumps from retained
+    state `i` to any state outside the retained finite set, throughout the time interval.
+    `initial` is a probability distribution supported on that retained set. The returned
+    certificate checks the exact bound `min(1, max(outward_rates) * duration)` independently.
+    It does not derive or validate the supplied outward-rate bounds against the countable process.
+    """
+    if not 1 <= len(outward_rates) <= 4096:
+        raise ChemError("outward rate bounds have 1 to 4096 entries")
+    rates = _numbers(outward_rates, len(outward_rates), "outward rate bounds")
+    if any(rate < 0 for rate in rates):
+        raise ChemError("outward rate bounds are nonnegative")
+    start = _probabilities(initial, len(rates), "initial distribution")
+    if sum(start, Fraction()) != 1:
+        raise ChemError("the initial distribution on retained states sums to one")
+    time = _number(duration, "duration")
+    if time < 0:
+        raise ChemError("duration is nonnegative")
+    bound = finite_state_projection_bound(rates, time)
+    certificate = {
+        "kind": "finite_state_projection",
+        "outward_rates": [str(rate) for rate in rates],
+        "initial": [str(value) for value in start],
+        "duration": str(time),
+        "bound": str(bound),
+    }
+    if not check_markov_certificate(certificate):
+        raise ChemError("the finite-state projection bound failed its independent check")
+    return certificate
 
 
 def _number(value: object, what: str) -> Fraction:

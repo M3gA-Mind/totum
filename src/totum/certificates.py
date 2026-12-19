@@ -5406,7 +5406,7 @@ def check_state_certificate(data: object) -> bool:
 
 
 def check_markov_certificate(data: object) -> bool:
-    """Check rational first-step equations for a finite absorption or hitting-time solution."""
+    """Check finite Markov equations or a finite-state projection flux bound exactly."""
     try:
         _check_markov_certificate(data)
     except Refused, CycleError, TypeError, ValueError, ZeroDivisionError:
@@ -5428,7 +5428,10 @@ def _read_rationals(data: object, what: str) -> tuple[Fraction, ...]:
 
 
 def _check_markov_certificate(data: object) -> None:
-    """Check stochastic rows, target values, reachability, and the claimed linear equations."""
+    """Check a finite Markov solution or a finite-state projection flux bound."""
+    if isinstance(data, dict) and data.get("kind") == "finite_state_projection":
+        _check_finite_state_projection_certificate(data)
+        return
     fields = {"kind", "transition", "targets", "values"}
     _ask(isinstance(data, dict) and set(data) == fields, "a Markov certificate has four fields")
     assert isinstance(data, dict)
@@ -5525,6 +5528,23 @@ def _check_markov_certificate(data: object) -> None:
             ),
             "expected hitting times satisfy the first-step equations",
         )
+
+
+def _check_finite_state_projection_certificate(data: dict[object, object]) -> None:
+    """Check a supplied outward-rate premise and its exact integrated flux bound."""
+    fields = {"kind", "outward_rates", "initial", "duration", "bound"}
+    _ask(set(data) == fields, "a finite-state projection certificate has five fields")
+    rates = _read_rationals(data["outward_rates"], "outward rate bounds")
+    _ask(1 <= len(rates) <= 4096, "a projection certificate has 1 to 4096 retained states")
+    _ask(all(rate >= 0 for rate in rates), "outward rate bounds are nonnegative")
+    initial = _read_rationals(data["initial"], "initial distribution")
+    _ask(len(initial) == len(rates), "the initial distribution matches the retained states")
+    _ask(all(value >= 0 for value in initial), "initial probabilities are nonnegative")
+    _ask(sum(initial, Fraction()) == 1, "initial probabilities sum to one")
+    duration = _fraction(data["duration"], "duration")
+    _ask(duration >= 0, "duration is nonnegative")
+    bound = _fraction(data["bound"], "bound")
+    _ask(bound == min(Fraction(1), max(rates) * duration), "the outward flux bound is exact")
 
 
 def _state_bits(data: object) -> _FiniteState:

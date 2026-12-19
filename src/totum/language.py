@@ -54,6 +54,7 @@ from totum.joins import comes_back as comes_back
 from totum.law_derivations import LawDeclaration, declare
 from totum.linear_programs import infeasible as infeasible
 from totum.linear_programs import optimum as optimum
+from totum.markov import finite_state_projection_certificate as finite_state_projection_certificate
 from totum.methods import answers as answers
 from totum.methods import asks as asks
 from totum.methods import ending as ending

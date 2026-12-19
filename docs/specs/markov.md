@@ -41,11 +41,20 @@ weights must be nonnegative and sum to one. Symbolic Totum formulas are accepted
 symbolic; their probability constraints must be established separately.
 
 `finite_state_projection_bound(outward_rate, duration)` returns
-`min(1, outward_rate * duration)`. It bounds the mass lost from a retained state set if the supplied
-rate bounds the total outward probability flux at every moment in the interval. It does not bound
-the error of each retained state separately. The function does not derive the outward rate from a
-chemical master equation.
+`min(1, outward_rate * duration)`. The rate may be one uniform bound for every retained state, or a
+list of bounds, one for each retained state; the largest list entry is used. Each supplied bound
+must bound the total rate of jumps from that state to any state outside the retained set throughout
+the interval. Integrating the outward flux bounds the probability of having left the set by that
+time. This is a cumulative escape bound, not an error bound for each retained state's probability.
+
+`finite_state_projection_certificate(outward_rates, initial, duration)` writes this argument down
+for exact rational data. Its certificate contains the per-state outward-rate bounds, a normalized
+initial distribution supported on the retained states, the duration, and the computed bound. The
+independent `check_markov_certificate` verifies the dimensions, nonnegativity, normalization, and
+`min(1, max(outward_rates) * duration)` exactly. The outward-rate bounds are premises supplied by
+the caller: the checker cannot establish them against an infinite countable process. No transition
+rates within the retained set are needed for this conservative flux bound.
 
 All operations are exact and finite. There is no solver for symbolic transition rates or
-probabilities, and there is no CME-specific state projection solver; the bound function takes an
-outward flux bound supplied by the caller.
+probabilities, and there is no CME-specific state projection solver; callers supply outward-rate
+bounds and the certificate proves only the stated consequence of those premises.
