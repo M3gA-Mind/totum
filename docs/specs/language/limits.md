@@ -99,6 +99,9 @@ claim that it cannot show, with a case if it finds one.
   where the proof shows that each denominator, each root, and each log has a value between the ends. They give an
   inequality and no point `c`, and no strict form. A root is refused at a point where it is zero. `show` does not
   look for the formula whose rate gives a claim: you write it. See [intervals](../intervals.md).
+- [Box roots](../roots.md#use-the-root-in-a-later-theorem) require a fixed system of rational
+  polynomials in one to six variables and a strict Krawczyk inclusion. Their coordinates are
+  fixed in a proof. Point witnesses require rational values and cannot sample these coordinates.
 - A power of an unknown that is not a whole number or a half is `exp` of a `log`, so its base has to be shown above
   zero, and `(-1) ** n` is refused for a whole `n`. Six of its laws need a hint. See
   [a power that is not a whole number](../exp-log/powers.md).

@@ -31,6 +31,13 @@ projection certificate, it checks the supplied per-state outward-rate bounds, in
 duration, and exact flux-bound formula; it does not establish that those rates bound a countable
 process. See [finite Markov chains](markov.md) for the certificate fields and limits.
 
+A `box_root` atom is written as `{"box_root": [name, system, coordinate]}`. Coordinate zero
+includes the full Krawczyk witness. Each later coordinate names the earlier coordinate-zero atom
+by index. The checker verifies the witness before reading facts about the coordinates.
+`["box_bound", atom, upper]` adds the strict upper bound when `upper` is true and the strict lower
+bound otherwise. `["box_equation", atoms, index]` adds the zero equality of equation `index` after
+checking that `atoms` lists all coordinates from that system in order.
+
 `check_partial_derivative_certificate(data)` checks a standalone formal derivative of a rational
 polynomial. Its record has `kind: "polynomial_partial_derivative"`, ordered distinct `variables`,
 an integer `axis`, and `source` and `derivative` polynomials. Each polynomial is a list of
