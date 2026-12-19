@@ -10,11 +10,14 @@ Vlasov transport law and the long-wave limits in `plasma_waves`. At k λ_D = 1/2
 use the full linear response. The Bohm-Gross and leading Landau expansions are
 only used in their own long-wavelength range. The comparison with Sato, Watanabe
 and Maeyama (arXiv:2102.00866, §5.1) is with a dispersion calculation.
-No measurement is compared. The publisher's copy of Malmberg and Wharton,
-Phys. Rev. Lett. 13, 184 (1964), could not be opened to read the original data.
-Their NASA report (19650010295) cites the paper and gives no damping data for
-this comparison. The experiment measured spatial damping of a driven wave.
-This periodic calculation estimates temporal decay of an initial ripple.
+Malmberg and Wharton, Phys. Rev. Lett. 13, 184 (1964), measured spatial
+damping in a driven plasma. Their Fig. 3 is reproduced on page 23 of
+Bhattacharjee's 2019 Kinetic Theory slides (UCAR Heliophysics Summer School).
+Near phase speed squared 2.5e17 (cm/s)^2, the measured length is about 7 cm
+and the theory plotted there gives about 5 cm. These are readings from the
+figure. The publisher's full text was inaccessible. The reproduced figure
+provides lengths but no temporal decay or matching group-velocity data,
+so no measurement validates the temporal benchmark here.
 """
 
 from functools import cache as _cache
