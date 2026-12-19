@@ -2791,6 +2791,21 @@ class Claim:
                 f"'{self}' {what}. If that was ruled out in a `with given(...):` block, ask for "
                 "the proof inside the block, as in `return show(...)`"
             )
+        # A verbatim polynomial premise already is a proof. Joins can carry large
+        # nonlinear contexts in which even an unsuccessful counterexample search is costly.
+        if self.kind != "!=" and self.of.top and _is_plain(self.of):
+            for known in reversed(_now.given):
+                if (
+                    known.kind == self.kind
+                    and known.of.dimension == self.of.dimension
+                    and known.of.top == self.of.top
+                    and _is_plain(known.of)
+                ):
+                    copies = tuple(
+                        Sum(fact.of, fact.strict, [(Fraction(1), (fact,), ())])
+                        for fact in known.facts()
+                    )
+                    return Proof(self, tuple(_now.given), by=copies)
         # Before the squares of roots are written out, which can take long. Even the quick search
         # is long for a goal of high degree, as a wave of a multiple is, so that gets every try now.
         every = _degree(self.of.top) >= _HIGH_DEGREE
