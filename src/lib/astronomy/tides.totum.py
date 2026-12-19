@@ -231,10 +231,9 @@ def sea_rise(pull, distance, own_pull, radius):
     return 3 * pull / (2 * own_pull) * (radius / distance) ** 3 * radius
 
 
-# The Earth and Moon as two turning things. The first number says how hard the Earth is to turn:
-# https://hpiers.obspm.fr/eop-pc/models/constants.html (IAG 1999).
-_hard_to_turn = quantity("8.0365e37 kg m^2")
-_day = quantity("86164.0905 s")  # One turn of the Earth against the stars (the same page).
+# The Earth and Moon as two turning things.
+_hard_to_turn = _constants.earth_moment_of_inertia
+_day = _constants.earth_sidereal_day
 
 
 def _turns(distance):

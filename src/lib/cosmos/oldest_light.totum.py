@@ -34,7 +34,7 @@ temperature_today = _expansion.background_temperature
 
 # By Planck: the redshift when the light was let go, how far sound had gone by
 # then, and the angle that this fills in the sky.
-last_scattering = measured("1089.92(25)", _PLANCK)
+last_scattering = _expansion.last_scattering
 sound_horizon_measured = measured("144.43(26)", _PLANCK) * megaparsec
 angle_measured = measured("1.04110(31)e-2", _PLANCK)
 
@@ -639,7 +639,7 @@ def sound_travelled_144_megaparsecs_before_the_light_was_let_go():
     That is 0.12% below the middle value, and inside the bound of three standard errors. Planck's
     figure is computed from the same parameters, so this checks our integral.
     """
-    return agrees(sound_horizon(exact("1089.92")), sound_horizon_measured)
+    return agrees(sound_horizon(middle(last_scattering)), sound_horizon_measured)
 
 
 @theorem
@@ -649,7 +649,7 @@ def sound_horizon_over_distance_is_the_angle_of_1_04_hundredths_of_a_radian():
     The gap is the 0.12% of the sound horizon, less 0.03% of the distance. Planck's angle comes
     from the same parameters, so this checks our integral, and the gap is its size.
     """
-    z = exact("1089.92")
+    z = middle(last_scattering)
     distance = comoving_distance(z)
     angle = sound_horizon(z) / distance
     return (
@@ -665,7 +665,7 @@ def sound_horizon_over_distance_is_the_angle_of_1_04_hundredths_of_a_radian():
 @theorem
 def doubling_the_slices_changes_the_distances_by_less_than_a_hundredth_of_a_percent():
     """Twice the slices move the distance to the oldest light by under 1e-4."""
-    z = exact("1089.92")
+    z = middle(last_scattering)
     return abs(comoving_distance(z, slices=200) / comoving_distance(z) - 1) < exact("1e-4")
 
 
@@ -711,7 +711,7 @@ def a_closed_universe_would_make_the_spots_6_percent_larger():
     Only the angle is held against: other changes to the matter and expansion would undo it,
     which is why the CMB alone cannot fix the curvature.
     """
-    z = exact("1089.92")
+    z = middle(last_scattering)
 
     # Flat space, closed to -0.044, and closed a little, to -0.01.
     flat, closed = comoving_distance(z), comoving_distance(z, exact("-0.044"))

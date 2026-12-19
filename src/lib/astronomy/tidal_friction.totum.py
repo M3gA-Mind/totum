@@ -30,11 +30,10 @@ _tides = use("tides")
 _gravity = _constants.gravitational
 _earth, _moon, _sun = _orbits.earth, _system.moon, _orbits.sun
 
-# How hard the Earth is to turn, and how long it takes to turn once against the stars, and its
+_hard_to_turn = _constants.earth_moment_of_inertia
+_sidereal_day = _constants.earth_sidereal_day
 # Love number: IERS conventions numerical standards,
-# https://hpiers.obspm.fr/eop-pc/models/constants.html (IAG 1999 for the first and the last).
-_hard_to_turn = quantity("8.0365e37 kg m^2")
-_sidereal_day = quantity("86164.0905 s")
+# https://hpiers.obspm.fr/eop-pc/models/constants.html (IAG 1999).
 solid_love_number = exact("0.3")
 
 _day, _year = quantity("1 day"), quantity("1 yr")

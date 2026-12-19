@@ -3,7 +3,9 @@
 The speed of light, the Planck constant, the elementary charge, and the Boltzmann and Avogadro
 constants are exact: they define the SI units. Other values are measured, follow from these, or are
 fixed by convention. The Earth radii here keep their distinct meanings: mean, equatorial and polar
-radii from JPL or NASA, and the reference sphere used by IGRF.
+radii from JPL or NASA, and the reference sphere used by IGRF. The IAG supplies Earth's
+sidereal day and moment of inertia. CODATA values also serve as published references for
+atomic units, scattering, and magnetic resonance.
 """
 
 # Where the measured constants below come from.
@@ -40,6 +42,10 @@ _EARTH = "NASA Earth Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet
 earth_equatorial_radius = measured("6378.137(1) km", _EARTH)
 earth_polar_radius = measured("6356.752(1) km", _EARTH)
 
+# IAG 1999, https://hpiers.obspm.fr/eop-pc/models/constants.html.
+earth_sidereal_day = quantity("86164.0905 s")
+earth_moment_of_inertia = quantity("8.0365e37 kg m^2")
+
 # The IGRF-13 reference sphere, a = 6371.2 km (https://www.ngdc.noaa.gov/IAGA/vmod/igrf.html).
 earth_igrf_reference_radius = quantity("6371.2 km")
 
@@ -50,6 +56,13 @@ gravitational = measured("6.67430(15)e-11 m^3 kg^-1 s^-2", _CODATA)
 fine_structure = measured("7.2973525643(11)e-3", _CODATA)
 vacuum_permittivity = measured("8.8541878188(14)e-12 F/m", _CODATA)
 vacuum_permeability = measured("1.25663706127(20)e-6 N A^-2", _CODATA)
+
+# CODATA 2022 reference values for atomic units, scattering, and magnetic resonance.
+# See the NIST entries bohrrada0, hr, sigmat, and gammapbar.
+bohr_radius_codata = measured("5.29177210544(82)e-11 m", _CODATA)
+hartree_energy_codata = measured("4.3597447222060(48)e-18 J", _CODATA)
+thomson_cross_section_codata = measured("6.6524587051(62)e-29 m^2", _CODATA)
+proton_gyromagnetic_ratio_codata = measured("42.577478461(18) MHz", _CODATA)
 
 # The dalton is a twelfth of the mass of a carbon-12 atom, with the CODATA
 # uncertainty carried by Totum's conversion from daltons to kilograms.

@@ -1,7 +1,8 @@
 """Orbits of a light body around a heavy one (Kepler and Newton).
 
 Gravity is written as `pull`: the gravitational constant times the heavy mass. Astronomers
-measure that product far better than either factor.
+measure that product far better than either factor. This program supplies the nominal Sun,
+Earth, and Jupiter used in orbit calculations, as well as reference orbital elements and periods.
 """
 
 from totum.units import middle
@@ -20,6 +21,12 @@ sun = thing(
 )
 earth = thing("Earth", pull=quantity("3.986004e14 m^3 s^-2"), radius=quantity("6378.1 km"))
 jupiter = thing("Jupiter", pull=quantity("1.2668653e17 m^3 s^-2"), radius=quantity("71492 km"))
+
+# The lunar semi-major axis from JPL and the sidereal year from NASA.
+# https://ssd.jpl.nasa.gov/sats/elem/
+# https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html
+moon_half_length = quantity("384400 km")
+earth_sidereal_year = quantity("365.256 day")
 
 
 def _path(name, half_length, eccentricity):
@@ -171,7 +178,7 @@ _light = quantity("1 m^3 s^-2")
         (earth_orbit.half_length, earth_orbit.eccentricity, sun.pull, earth.pull),
         (mercury_orbit.half_length, mercury_orbit.eccentricity, sun.pull, _light),
         (quantity("1 au"), exact("1/2"), sun.pull, sun.pull),
-        (quantity("384400 km"), exact("0.0549"), earth.pull, earth.pull / 81),
+        (moon_half_length, exact("0.0549"), earth.pull, earth.pull / 81),
         (quantity("1 au"), exact("0.9"), sun.pull, earth.pull),
     ],
     within=exact("0.0001"),
@@ -196,7 +203,7 @@ def a_year_is_about_365_and_a_quarter_days():
     365.256 days.
     """
     year = orbit_period(earth_orbit.half_length, sun.pull)
-    return abs(year - quantity("365.256 day")) < quantity("0.005 day")
+    return abs(year - earth_sidereal_year) < quantity("0.005 day")
 
 
 @theorem

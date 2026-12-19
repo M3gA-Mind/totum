@@ -24,7 +24,6 @@ _neutron, _proton = _particles.neutron, _particles.proton
 
 # Where measured numbers come from: each CODATA value has its own key after this
 # address.
-_NIST = "NIST CODATA 2022, https://physics.nist.gov/cgi-bin/cuu/Value?"
 
 # The lengths, range and area below are row 6 of Table 4 (Houk and Wilson 1968, Houk 1971).
 _NP = "Babenko and Petrov, arXiv:0704.1024, Table 4, row Expt. [10, 12]"
@@ -884,8 +883,8 @@ def the_triplet_length_and_range_give_the_deuteron_binding_energy():
     # The masses of the proton, neutron, and deuteron, as energies, from CODATA
     # 2022.
     proton = _particles.proton_rest_energy
-    neutron = measured("939.56542194(48) MeV", _NIST + "mnc2mev")
-    deuteron = measured("1875.61294500(58) MeV", _NIST + "mdc2mev")
+    neutron = _particles.neutron_rest_energy
+    deuteron = _particles.deuteron_rest_energy
     binding = proton + neutron - deuteron
     reduced = _proton.mass * _neutron.mass / (_proton.mass + _neutron.mass)
     implied = deuteron_binding(_triplet, _triplet_range, reduced)

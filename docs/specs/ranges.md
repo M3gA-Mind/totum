@@ -10,10 +10,10 @@ The [map of the world](world.md) says what each program of the library claims. T
 
 ## Shortcuts that were compared
 
-A formula spares us a simulation. Each was compared with the raw physics it replaces, where things interact one by
-one, and differed by at most the share under "Within". The comparison runs again whenever the library is checked,
-and a test keeps each line the same as the code. While a reduction is checked, its raw physics may not call the
-formula it checks, even through another function.
+Each formula was compared with raw physics within the share under "Within". The comparison runs
+when the library is checked. The raw physics may not call the formula it checks, even indirectly.
+Trial cases can use shared references. Both the Moon's semi-major axis for `two_body_period` and
+the nominal solar temperature for `places` come from `orbits`.
 
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |
