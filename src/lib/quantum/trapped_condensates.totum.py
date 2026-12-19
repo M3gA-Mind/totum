@@ -75,9 +75,11 @@ def _energy(number, mu):
 def _range_error(number, mass, length, frequencies):
     wx, wy, wz = frequencies
     # (N a / a_ho)^6, using the geometric mean angular frequency.
-    strength = (number * length)**6 * (mass / _HBAR)**3 * wx * wy * wz
+    strength = (number * length) ** 6 * (mass / _HBAR) ** 3 * wx * wy * wz
     if strength.least < _STRONG**6:
-        return "Thomas–Fermi requires N a / a_ho at least 50; use ladder_states in the ideal-gas limit"
+        return (
+            "Thomas–Fermi requires N a / a_ho at least 50; use ladder_states in the ideal-gas limit"
+        )
     speed = _edge_speed(number, mass, length, frequencies, _HBAR)
     mu = mass * speed**2 / 2
     if any((mu - 3 * _HBAR * rate).least < 0 for rate in frequencies):
@@ -112,7 +114,9 @@ def _ellipsoid(number, mass, length, frequencies, hbar, circle, speed):
     )
 
 
-def thomas_fermi_ground_state(number, mass, length, frequencies, temperature=0, interaction="contact"):
+def thomas_fermi_ground_state(
+    number, mass, length, frequencies, temperature=0, interaction="contact"
+):
     """Return (chemical potential, three radii, peak number density, total energy).
 
     Give the three angular frequencies in s^-1, repeating the frequency for equal axes.
@@ -130,7 +134,9 @@ def thomas_fermi_ground_state(number, mass, length, frequencies, temperature=0, 
 
 
 @law(when=_ground_state_range)
-def thomas_fermi_condensate(number, mass, length, frequencies, temperature=0, interaction="contact"):
+def thomas_fermi_condensate(
+    number, mass, length, frequencies, temperature=0, interaction="contact"
+):
     """The Thomas–Fermi ellipsoid holds N atoms and has total energy 5 N mu / 7.
 
     Positive whole atom count, mass, scattering length and three angular frequencies;
@@ -141,9 +147,7 @@ def thomas_fermi_condensate(number, mass, length, frequencies, temperature=0, in
     """
     mu, radii, peak, energy = _ground_state(number, mass, length, frequencies)
     rx, ry, rz = radii
-    return agrees(8 * pi * peak * rx * ry * rz / 15, number) and agrees(
-        energy, 5 * number * mu / 7
-    )
+    return agrees(8 * pi * peak * rx * ry * rz / 15, number) and agrees(energy, 5 * number * mu / 7)
 
 
 def centre_healing_length(number, mass, length, frequencies, temperature=0, interaction="contact"):
@@ -189,17 +193,22 @@ def thomas_fermi_normalization_and_energy():
     density = unknown("trial density", "m^-3")
     potential = unknown("V", "J")
     return (
-        all(show(mass * (radius * rate)**2 / 2 == mu)
-            for rate, radius in zip(rates, radii, strict=True))
+        all(
+            show(mass * (radius * rate) ** 2 / 2 == mu)
+            for rate, radius in zip(rates, radii, strict=True)
+        )
         and show(coupling * peak == mu)
-        and show(scale * normalization * _edge_speed_fifth(number, mass, length, rates, hbar)
-                 == number * speed**5)
+        and show(
+            scale * normalization * _edge_speed_fifth(number, mass, length, rates, hbar)
+            == number * speed**5
+        )
         and show(mu * (trap + interaction) == 5 * mu * normalization / 7)
         and show(energy == 5 * number * mu / 7)
         and show(
-            (potential - mu) * density + coupling * density**2 / 2
-            + (mu - potential)**2 / (2 * coupling)
-            == coupling * (density - (mu - potential) / coupling)**2 / 2
+            (potential - mu) * density
+            + coupling * density**2 / 2
+            + (mu - potential) ** 2 / (2 * coupling)
+            == coupling * (density - (mu - potential) / coupling) ** 2 / 2
         )
     )
 
@@ -242,10 +251,13 @@ def _radial_grid_energy(strength, divisions):
         wave = [value * scale // norm for value in wave]
         padded = [0, *wave, 0]
         wave = [
-            value + step * (
+            value
+            + step
+            * (
                 hop * (padded[j - 1] + padded[j + 1])
                 - (linear + push * value**2 // scale**2) * value
-            ) // scale**2
+            )
+            // scale**2
             for j, (value, linear, push) in enumerate(
                 zip(wave, linear_grid, nonlinear_grid, strict=True), 1
             )
@@ -257,7 +269,9 @@ def _radial_grid_energy(strength, divisions):
     push_energy = sum(push * weight for push, weight in zip(field, weights, strict=True)) / 2
     effective = [v + push for v, push in zip(diagonal, field, strict=True)]
     upper = sum(v * weight for v, weight in zip(diagonal, weights, strict=True)) + push_energy
-    upper -= 2 * kinetic * exact(sum(a * b for a, b in zip(wave, wave[1:], strict=False))) / norm_squared
+    upper -= (
+        2 * kinetic * exact(sum(a * b for a, b in zip(wave, wave[1:], strict=False))) / norm_squared
+    )
 
     # The tangent to the convex quartic term bounds the energy below by the lowest
     # eigenvalue of the effective tridiagonal matrix minus push_energy. Check that
@@ -269,7 +283,7 @@ def _radial_grid_energy(strength, divisions):
     for value in effective[1:]:
         if pivot <= 0:
             raise ChemError("the radial trial has not enclosed the grid ground energy")
-        pivot = ((value - shift) * scale - (kinetic * scale)**2 / pivot) // 1
+        pivot = ((value - shift) * scale - (kinetic * scale) ** 2 / pivot) // 1
     if pivot <= 0:
         raise ChemError("the radial trial has not enclosed the grid ground energy")
     return Quantity.bounded(upper - width / 2, pi.dimension, width / 2)
@@ -299,7 +313,7 @@ def isotropic_thomas_fermi_energy(strength):
     functional. The grid minimum is enclosed to 0.001 hbar omega. The 7% trial
     bound does not cover the error of spatial stepping or the wall at 10 a_ho.
     """
-    return _energy(1, _fifth_root((15 * strength)**2) / 2)
+    return _energy(1, _fifth_root((15 * strength) ** 2) / 2)
 
 
 @theorem

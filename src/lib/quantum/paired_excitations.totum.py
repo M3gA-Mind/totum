@@ -398,7 +398,6 @@ def cold_dilute_gases_have_sound_and_other_cases_are_refused():
     )
 
 
-
 def _axial_speed(centre):
     # The radial chemical potential varies as the square root of the line density,
     # so (line density / m) d mu / d(line density) is half the local speed squared.
@@ -415,7 +414,9 @@ def trapped_axial_sound_speed(number, mass, length, frequencies):
     _, _, peak, _ = _trapped.thomas_fermi_ground_state(number, mass, length, frequencies)
     wx, wy, wz = frequencies
     if any((radial - 10 * wz).least < 0 for radial in (wx, wy)):
-        raise ChemError("axial sound needs both transverse frequencies at least ten times the axial frequency")
+        raise ChemError(
+            "axial sound needs both transverse frequencies at least ten times the axial frequency"
+        )
     return _axial_speed(sound_speed(peak, mass, length))
 
 

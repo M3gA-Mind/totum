@@ -1082,7 +1082,7 @@ def test_a_triaxial_condensate_has_one_chemical_potential_and_three_radii() -> N
     mu, radii, peak, energy = trapped.thomas_fermi_ground_state(number, mass, length, frequencies)
     assert radii[0] > radii[1] > radii[2]
     assert all(
-        agrees(mass * (rate * radius)**2 / 2, mu)
+        agrees(mass * (rate * radius) ** 2 / 2, mu)
         for rate, radius in zip(frequencies, radii, strict=True)
     )
     assert agrees(8 * pi * peak * radii[0] * radii[1] * radii[2] / 15, number)

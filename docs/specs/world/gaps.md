@@ -22,7 +22,6 @@ programs each proposal will need. Library tests do not require planned programs 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `quantum_field_corrections` | quantum fields and particles | higher corrections to magnetic moments and scattering | perturbation theory converges at stated energies | `quantum_electrodynamics` | planned |
-| `trapped_condensates` | repulsive bosons in a harmonic trap | Thomas–Fermi ground state, healing length, and sound | cold dilute gas in a three-dimensional trap | `constants`, `isotopes`, `sources` | planned |
 
 ### `information`
 
@@ -136,6 +135,8 @@ proofs. [ADR 89](../../adr/0089-state-what-a-cell-model-may-claim.md).
 - **Quantum laws.** Finite wells, delta wells, Schmidt form, and Mott scattering are in the library.
   The isolated elastic scattering line shape is covered, and the qubit library exports standard
   gates to OpenQASM 3. Predicting long-lived resonance poles from potentials remains open.
-  Weakly repulsive condensates have a quadratic spectrum and sound speed. The faulty-measurement
-  and gate model covers repetition codes against bit flips.
+  Weakly repulsive condensates have a quadratic spectrum, sound speed, and a Thomas–Fermi
+  ground state in a harmonic trap. The radial Gross–Pitaevskii calculation checks isotropic
+  energies. Finite temperature, dipolar forces, and corrections beyond mean field remain open.
+  The faulty-measurement and gate model covers repetition codes against bit flips.
   [Issue 93](https://github.com/tinyhumansai/totum/issues/93)
