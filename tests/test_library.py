@@ -913,3 +913,46 @@ def test_states_are_the_same_if_two_groups_are_solved_together() -> None:
     assert [round(exact(level) / one) for level, _ in found] == [-1, 1, 3, 7]
     assert all(not state[1] and not state[3] for _, state in found[:2])
     assert all(not state[0] and not state[2] for _, state in found[2:])
+
+
+def test_classical_partition_divides_out_particle_labels() -> None:
+    statistical = use("statistical_mechanics")
+    assert statistical.indistinguishable_partition(3, 4) == exact("81/24")
+    with pytest.raises(ChemError, match="nonnegative whole particle count"):
+        statistical.indistinguishable_partition(3, True)
+
+
+def test_sommerfeld_law_refuses_temperatures_outside_the_degenerate_range() -> None:
+    gas = use("electron_gas")
+    energy = quantity("1 eV")
+    electrons = quantity("1 mol")
+    hot = quantity("1000 K")
+    with pytest.raises(ChemError, match="at most one hundredth"):
+        gas.sommerfeld_heat_capacity(quantity("0 J/K"), electrons, energy, hot)
+
+
+def test_lennard_jones_virial_coefficient_has_molar_units_and_cubic_length_scaling() -> None:
+    virial = use("virial_coefficients")
+    temperature, depth = quantity("300 K"), quantity("1e-21 J")
+    radius = quantity("3e-10 m")
+    small = virial.lennard_jones_second_virial(temperature, radius, depth)
+    large = virial.lennard_jones_second_virial(temperature, 2 * radius, depth)
+    assert small.dimension == quantity("1 m^3/mol").dimension
+    assert small.least > 0
+    assert large.value == 8 * small.value
+    assert large.error == 8 * small.error
+    assert not virial.lennard_jones_virial_bounds(
+        temperature, radius, depth, quantity("3.1 cm^3/mol"), quantity("4 cm^3/mol")
+    )
+
+
+def test_lennard_jones_virial_bounds_refuse_nonpositive_temperature() -> None:
+    virial = use("virial_coefficients")
+    with pytest.raises(ChemError, match="temperature, minimum separation, and well depth"):
+        virial.lennard_jones_virial_bounds(
+            quantity("0 K"),
+            quantity("3e-10 m"),
+            quantity("1e-21 J"),
+            quantity("-1 m^3/mol"),
+            quantity("1 m^3/mol"),
+        )

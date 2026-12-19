@@ -165,34 +165,23 @@ checker says so and does not guess.
 
 ## The laws of nature
 
-They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib)
-describes the world in the language itself. There is a folder each for particles, quantum
-mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk,
-fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
+`use` loads a program from the [library](https://github.com/tinyhumansai/totum/blob/main/src/lib),
+which spans particles, matter, life, and the cosmos. The [world map](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
+lists the programs and their ranges. The [derivation graph](https://tinyhumansai.github.io/totum/derivations/)
+shows which laws have checked proofs from named premises.
 
 ```python totum
-gases = use("gases")
-phases = use("phases")
-# The two-state binding equations give half occupancy at unit activity.
+gases, phases = use("gases"), use("phases")
 assert use("catalysts").hill_occupancy(1, 1 / 2, 1 / 2)
-
-# How much room does a mole of gas take, at freezing point and normal pressure?
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
 assert quantity("22.7 L") < volume < quantity("22.8 L")
-
-# Is it a liquid or a gas in an ordinary room?
 assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
+
+# Two zero-energy states give a canonical partition sum of two.
+ensemble = use("canonical_ensemble")
+assert ensemble.partition([quantity("0 J")] * 2, quantity("300 K")) == 2
 ```
-
-Most laws only hold within a range. Where the range can be computed, using a law outside it is an
-error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
-lists every program, where its laws stop holding, which theory takes over there, and what is still
-missing.
-
-Some programs go down to the equations. One checks a field against Maxwell's equations. Another
-works out the curvature of spacetime around a black hole, and finds that Einstein's equation holds
-exactly.
 
 ### Formulas, compared with the real thing
 

@@ -14,7 +14,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`crowd_correlations`](crowd_correlations.totum.py) | Why a crowd cannot be followed one particle at a time: how fast an average over s particles changes needs the distribution of s + 1 (the BBGKY hierarchy), shown exactly in made-up crowds of 3 to 5. Dropping the correlations is exact without any and wrong with them. Nothing measured is in it. |
 | [`diffusion`](diffusion.totum.py) | Brownian motion (Einstein, 1905) and the diffusion equation. |
 | [`equilibrium_diffusion`](equilibrium_diffusion.totum.py) | Einstein's diffusion relation from zero flux and the equilibrium Boltzmann gradient. |
-| [`electron_gas`](electron_gas.totum.py) | Electrons with the same density everywhere: their energy, against simulations, and why sodium is as dense as it is. |
+| [`electron_gas`](electron_gas.totum.py) | Electrons with the same density everywhere: their energy against simulations, and the density and low-temperature electronic heat capacity of sodium. |
 | [`flowing_fluid`](flowing_fluid.totum.py) | A flat sheet of fluid followed cell by cell from Navier and Stokes alone: whirls that fade, flow between plates, and a box under a sliding lid. An estimate, as the cells have a size. |
 | [`glasses`](glasses.totum.py) | Supercooled liquids: the Arrhenius and Vogel-Fulcher-Tammann fits with their ranges (silica, glycerol, o-terphenyl), fragility, how the glass transition moves with cooling rate, the Kauzmann temperature of o-terphenyl under its glass transition, and the Maxwell time that shows cathedral glass does not flow. |
 | [`fluids`](fluids.totum.py) | Liquids and gases at rest and in steady flow: hydrostatics, Pascal's law, buoyancy, continuity, and Bernoulli. |
@@ -37,13 +37,14 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`seeping_flow`](seeping_flow.totum.py) | Water through sand is proportional to the pressure gradient (Darcy) while the grain Reynolds number is below 1, and a bundle of pipes has the permeability that Kozeny's guess gives. |
 | [`semiconductors`](semiconductors.totum.py) | Carriers in silicon, germanium, and gallium arsenide against the printed figures, the depletion layer and the saturation current of a diode held against their raw physics, a diode and resistor in a loop, and the MOSFET: threshold voltage, the square law, and where velocity saturation ends it. |
 | [`solids`](solids.totum.py) | Crystals and how solids stretch, warm up, and diffract: Bragg, Hooke, and Dulong-Petit. |
-| [`statistical_mechanics`](statistical_mechanics.totum.py) | Many particles in thermal equilibrium: the Boltzmann distribution and the Stefan-Boltzmann law. |
-| [`canonical_ensemble`](canonical_ensemble.totum.py) | Finite canonical and grand-canonical partition sums and their thermodynamic quantities. |
+| [`statistical_mechanics`](statistical_mechanics.totum.py) | Many particles in thermal equilibrium: Boltzmann weights, blackbody radiation, quadratic equipartition, and ideal-gas entropy with the Gibbs correction. |
+| [`canonical_ensemble`](canonical_ensemble.totum.py) | Finite canonical and grand-canonical partition sums, with pressure from level slopes and a certified entropy relation. |
 | [`superconductivity`](superconductivity.totum.py) | Metals that carry current without loss: the energy gap, flux quanta, and one ratio for all metals, to 5%, when the attraction is weak (lead and mercury are left out). |
 | [`surfaces`](surfaces.totum.py) | A surface costs tension times area of energy, which sets the pressure in a drop, the climb in a thin tube, the break-up of a jet, and the vapour over a small drop. |
 | [`thermodynamics`](thermodynamics.totum.py) | Energy, entropy, and direction: the first and second laws, spontaneity, and the Carnot limit. |
 | [`fundamental_thermodynamics`](fundamental_thermodynamics.totum.py) | Gibbs–Duhem follows from two differentials, and the phase rule follows from the independent constraint count. |
 | [`uneven_flow`](uneven_flow.totum.py) | A small ball in slow, uneven flow feels the drag of the flow averaged over its surface (the speed at its centre plus a^2/6 of its curving) and a torque from half the curl (Faxén), shown from the Stokes flows around a moving and a turning ball, so a free ball in a pipe lags the water at its centre by 2/3 (a/R)^2. |
+| [`virial_coefficients`](virial_coefficients.totum.py) | The second virial coefficient of a classical Lennard-Jones gas, bounded by integrating the pair weight and compared with argon measurements. |
 | [`viscous_flow`](viscous_flow.totum.py) | Flow with friction: the Navier-Stokes equations checked at points, and Stokes drag. |
 | [`waves_of_atoms`](waves_of_atoms.totum.py) | Waves along atoms on springs give the speed of sound, a gap between two kinds of atoms, the Debye heat capacity of a solid (T^3 when cold, 3R when warm), and thermal expansion from lopsided bonds. |
 
