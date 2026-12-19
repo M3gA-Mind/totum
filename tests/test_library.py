@@ -477,8 +477,9 @@ def test_a_made_up_genetic_code_and_gene_do_not_read_as_adh1() -> None:
     assert real != made_up
     standard = "FFLLSSSSYY**CC*WLLLLPPPPHHQQRRRRIIIMTTTTNNKKSSRRVVVVAAAADDEEGGGG"
     assert any(standard in line for line in real)
-    assert any(str(cells_adh1_gene()) in line for line in real)
-    assert any(str(cells_adh1_protein()) in line for line in real)
+    cells = use("cells_gene_reactions")
+    assert any(str(cells.adh1_gene) in line for line in real)
+    assert any(str(cells.adh1) in line for line in real)
 
 
 def test_a_protein_with_no_cited_function_is_refused() -> None:
