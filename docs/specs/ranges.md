@@ -172,7 +172,7 @@ ones to add are those whose raw physics is already in the library. The trial inp
 
 ## Ranges that are checked
 
-These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also the ranges for [phase transitions](ranges/phase-transitions.md), [rates in chemistry](ranges/chemical-rates.md), and [horizon mode mixing](ranges/horizon-mode-mixing.md).
+These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also the ranges for [phase transitions](ranges/phase-transitions.md) and [rates in chemistry](ranges/chemical-rates.md).
 
 | Law | Program | Holds when |
 | --- | --- | --- |
@@ -495,4 +495,4 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `length_contraction` | `spacetime` | The frame speed is below light speed. |
 | `time_dilation` | `spacetime` | The frame speed is below light speed. |
 
-See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions.
+See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges.

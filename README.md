@@ -406,8 +406,7 @@ dead_stars, paths, stars = use("compact_stars"), use("black_hole_paths"), use("a
 # This one weighs 0.573 suns, as much as 40 Eridani B, a white dwarf near us.
 dwarf = dead_stars.white_dwarf_of(exact("0.573") * use("stars").solar_mass)
 assert abs(dwarf.radius / use("orbits").sun.radius - exact("0.0130")) < exact("0.0003")
-# How far to the side of the hole light is aimed. The unit is half the radius of the hole.
-assert paths.is_caught(exact("5.19")) and not paths.is_caught(exact("5.20"))
+assert paths.is_caught(exact("5.19")) and not paths.is_caught(exact("5.20"))  # Half-radius units.
 assert use("hawking_quanta").entropy_share == exact("1/4")
 
 young = stars.new_star(1)
