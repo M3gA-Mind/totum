@@ -246,3 +246,177 @@ def each_pair_has_the_bogoliubov_spectrum_and_long_wave_slope():
         and show(slope_squared == q / mass + p**2 / (4 * mass**2))
         and show(sqrt(q / mass) ** 2 == q / mass)
     )
+
+
+_matrices = use("matrices")
+_EV = quantity("1 eV")
+
+
+def _sector_ground(kinetic, push, imbalance):
+    """Lowest level in one occupation sector, keeping occupations (j+imbalance, j), j=0..14."""
+    free = kinetic / push
+    size = 15
+    # In units of push. a_k-dagger a_-k-dagger takes (n,m) to (n+1,m+1)
+    # with matrix element sqrt((n+1)(m+1)); its adjoint gives the reverse step.
+    links = [sqrt(j * (j + imbalance)) for j in range(1, size)]
+    table = _matrices.Matrix(
+        [
+            [
+                (free + 1) * (2 * j + imbalance)
+                if i == j
+                else links[min(i, j)]
+                if abs(i - j) == 1
+                else 0
+                for i in range(size)
+            ]
+            for j in range(size)
+        ]
+    )
+    return _matrices.eigenvalue(table, 0, -2, (imbalance + 1) * (free + 1), halvings=32) * push
+
+
+def _occupation_gap(kinetic, push):
+    """Subtract two lowest occupation-sector eigenvalues of the 15-state pair Hamiltonian."""
+    return _sector_ground(kinetic, push, 1) - _sector_ground(kinetic, push, 0)
+
+
+def _ladder_range(kinetic, push):
+    """Both inputs are energies, the push is positive, and kinetic energy is from one quarter to 50 times the push."""
+    return (
+        _unit(kinetic, "J")
+        and _unit(push, "J")
+        and push > 0 * push
+        and push <= 4 * kinetic <= 200 * push
+    )
+
+
+@reduction(
+    of=_occupation_gap,
+    when=_ladder_range,
+    tried=[(_EV / 4, _EV), (_EV, _EV), (50 * _EV, _EV)],
+    within=exact("1e-6"),
+)
+def bogoliubov_energy(kinetic, push):
+    """The closed-form excitation energy replaces the gap between two truncated occupation sectors.
+
+    Both inputs are energies, the push is positive, and kinetic energy is from one quarter to
+    50 times the push. Cutting the ladder to 15 states per sector changes the gap. The trials
+    compare the formula and finite matrix to one part per million.
+    """
+    return excitation_energy(kinetic, push)
+
+
+def _commute(first, second, state):
+    return _ladder.added(first(second(state)), _ladder.scaled(second(first(state)), -_ONE))
+
+
+@theorem
+def mixing_preserves_the_raw_operators_including_a_complex_phase():
+    """Squeeze two modes and rotate one by a quarter turn, then take both kinds of brackets."""
+    u, v = exact("5/4"), exact("3/4")
+    # The first and third rows are the rotated quadratures of the first output mode.
+    mixing = matrix((0, 0, -u, v), (v, u, 0, 0), (u, v, 0, 0), (0, 0, -v, u))
+    if not bogoliubov_keeps_commutators(mixing):
+        return False
+    modes = bosonic_modes(mixing)
+    vacuum = {(0, 0): _ONE}
+    wave = {(1, 2): _ONE, (2, 0): turn(1 / 3)}
+    return not bogoliubov_keeps_commutators.applies(matrix((1, 0), (0, 2))) and all(
+        _commute(lower, create, state) == (state if i == j else {})
+        and _commute(lower, remove, state) == {}
+        for state in (vacuum, wave)
+        for i, (lower, _) in enumerate(modes)
+        for j, (remove, create) in enumerate(modes)
+    )
+
+
+@theorem
+def the_sum_of_raw_pairs_equals_the_sum_of_independent_excitations():
+    """For two opposite-momentum pairs, compare both Hamiltonians on occupation states.
+
+    The raw sum has e = 2, 4 and g n = 15, 30 in a common energy unit. The transformed
+    sum has excitation energies 8 and 16 and the vacuum shift (8-17) + (16-34).
+    The sums are evaluated with occupation-changing operators.
+    """
+    product = _many.one_after_another
+    raw, diagonal = [], []
+    for k, energy, a, b in ((0, 8, 17, 15), (2, 16, 34, 30)):
+        first, second = _many.add_boson(k), _many.add_boson(k + 1)
+        left, right = _many.remove_boson(k), _many.remove_boson(k + 1)
+        raw.extend(
+            (
+                (_ONE * a, product(first, left)),
+                (_ONE * a, product(second, right)),
+                (_ONE * b, product(first, second)),
+                (_ONE * b, product(left, right)),
+            )
+        )
+        u, v = _ONE * exact("5/4"), _ONE * exact("3/4")
+        for add, remove, partner_add, partner_remove in (
+            (first, left, second, right),
+            (second, right, first, left),
+        ):
+            lower = _many.mixed(((u, remove), (v, partner_add)))
+            raise_ = _many.mixed(((u, add), (v, partner_remove)))
+            diagonal.append((_ONE * energy, product(raise_, lower)))
+    h, separated = _many.mixed(raw), _many.mixed(diagonal)
+    return all(
+        h(state) == _ladder.added(separated(state), _ladder.scaled(state, -27 * _ONE))
+        for state in ({(0, 0, 0, 0): _ONE}, {(1, 0, 2, 1): _ONE, (0, 2, 1, 0): _I})
+    )
+
+
+@theorem
+def cold_dilute_gases_have_sound_and_other_cases_are_refused():
+    """Use a cold uniform sample, and try dense, thermally depleted and short-wave cases."""
+    density, mass, length = quantity("1e20 m^-3"), quantity("4e-26 kg"), quantity("3 nm")
+    speed = sound_speed(density, mass, length)
+    momentum = quantity("1e-28 kg m/s")
+    energy = excitation_energy(momentum**2 / (2 * mass), push_energy(density, mass, length))
+    return (
+        bogoliubov_sound(speed, density, mass, length, 0)
+        and bogoliubov_spectrum(energy, momentum, density, mass, length, 0)
+        and not bogoliubov_sound.applies(speed, density, mass, length, exact("1/5"))
+        and not bogoliubov_sound.applies(speed, 10**6 * density, mass, length, 0)
+        and not bogoliubov_spectrum.applies(energy, 1000 * momentum, density, mass, length, 0)
+        and not bogoliubov_energy.applies(_EV / 10, _EV)
+    )
+
+
+_SODIUM_SOUND = "Andrews et al., corrected Fig. 1, Phys. Rev. Lett. 80, 2967 (1998), doi:10.1103/PhysRevLett.80.2967"
+
+
+def sodium_sound_residuals():
+    """Return measured minus predicted axial speeds at the leftmost and rightmost plotted points.
+
+    Pulse positions versus time gave the measured speeds independently of the sound formula
+    (Andrews et al., Phys. Rev. Lett. 79, 553, 1997, doi:10.1103/PhysRevLett.79.553).
+    The corrected plot's densities come from cloud lengths and trap frequencies, using a
+    Thomas-Fermi profile and the same nominal 2.75 nm spectroscopic scattering length as the
+    prediction. Thus these are independent speed measurements with model-dependent densities.
+    The 1998 erratum gives the axial prediction sqrt(g n_peak / (2 m)) for an elongated trap
+    with radial Thomas-Fermi equilibrium.
+
+    Digitized centers (density in 10^14 cm^-3, speed in mm/s) are (0.80, 5.4) and (7.4, 10.0).
+    The parenthesized digits read the plotted statistical bars to the displayed precision;
+    they omit systematic errors. The nominal misses are about +2.2 and +0.1 mm/s. The low-density
+    miss survives the plotted errors. The erratum notes that decompressing the trap makes it
+    less elongated, where the axial approximation may break down.
+    """
+    sodium = use("isotopes").isotope(Na, 23).mass
+    length = quantity("2.75 nm")  # Nominal spectroscopic input, quoted in the original paper.
+    return tuple(
+        measured(speed, _SODIUM_SOUND)
+        - sound_speed(measured(density, _SODIUM_SOUND), sodium, length) / sqrt(2)
+        for density, speed in (
+            ("0.80(8)e20 m^-3", "5.4(5) mm/s"),
+            ("7.4(4)e20 m^-3", "10.0(10) mm/s"),
+        )
+    )
+
+
+@theorem
+def the_corrected_sodium_plot_still_has_a_low_density_miss():
+    """The leftmost pulse is faster than predicted; the rightmost residual includes zero."""
+    low, high = sodium_sound_residuals()
+    return low > quantity("0 mm/s") and high.least <= 0 <= high.most
