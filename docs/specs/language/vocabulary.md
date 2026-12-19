@@ -95,7 +95,7 @@ The plainest claims, and the words that begin a proof for every case. See [claim
 | Name | Result |
 | --- | --- |
 | `assert x == y` | checks one line, without a name |
-| `@theorem`, `@theorem(example=[x == 2, ...])` | checks that a function returns `True`; a theorem can be called inside another claim, and an example checks its stated goals at exact values or against a verified bounded motion path, but is not a proof for every value |
+| `@theorem`, `@theorem(example=[x == 2, ...], example_time=...)` | checks that a function returns `True`. A theorem can be called inside another claim. An example checks a goal at exact values. For `happens` and `settles`, `example_time` asks for a verified finite run from those values |
 | `there_is(claim)`, `refutes(theorem)` | find an exact rational point meeting a claim, or meeting the givens of a one-claim numerical theorem while making its claim false; the certificate checker evaluates the point again |
 | `sorry(why)` | stands in for a step of a proof that is [still missing](../sorry.md) |
 | `with stated(why):` | `show` and `tells` inside it [state a piece](../sorry.md#stating-a-piece) for every case and show nothing; what is shown from it rests on it, also in the [certificate](../certificates.md#open-statements) |
@@ -125,7 +125,7 @@ Claims about how a formula changes between two points, about the sum of a change
 | Name | Result |
 | --- | --- |
 | `optimum(objective, constraints)`, `infeasible(constraints)` | the exact optimum or a Farkas proof of infeasibility for constraints `A x <= b`, `x >= 0`; search returns primal and dual witnesses that are checked again: [linear programs](../linear-programs.md) |
-| `inverse(m)`, `rank(m)`, `null_space(m)`, `left_kernel(m)`, `char_poly(m)`, `rank_certificate(m)` | [exact matrix operations](../vectors.md); rank and kernels take rational entries, and an inverse of formulas needs a proven nonzero determinant; `rank_certificate` writes a replayable rational rank witness |
+| `inverse(m)`, `rank(m)`, `null_space(m)`, `left_kernel(m)`, `char_poly(m)`, `rank_certificate(m)` | [exact matrix operations](../vectors.md); formula rank and kernels need proven pivots and a provable null basis. Formula inverses need a proven nonzero determinant. `rank_certificate` writes a standalone rational rank witness |
 | `point(x, y)`, `distance_squared(p, q)`, `cosine(u, v)`, `crystallographic_restriction(transform, metric)` | [exact geometry](../geometry.md), with a check of the possible orders of planar lattice rotations |
 | `root_in(equations, variables, box)` | a [unique polynomial root in a box](../roots.md#a-unique-root-in-a-box), with exact symbolic `coordinates` for later proofs |
 | `stable_at(rates, variables, point, lyapunov=None)` | [local asymptotic stability](../stability.md) of a polynomial equilibrium with a supplied witness or an exactly discovered rational Lyapunov matrix, with reusable exact Routh–Hurwitz evidence |

@@ -4407,6 +4407,8 @@ def _case_for_example(example: Sequence[Claim], given: Sequence[Claim]) -> _Case
                 f"an example cannot name {names[0].text}, as it is worked out from other numbers; "
                 "name the numbers that it is made of"
             )
+        if names[0].number in case:
+            raise ChemError(f"the example gives two numbers for {names[0].text}")
         value = -claim.of.top.get(ONE, Fraction(0)) / claim.of.top[alone]
         if names[0].whole and value.denominator != 1:
             raise ChemError(
@@ -7047,6 +7049,7 @@ def happens(
             goal=[goal],
             proofs=[steady, left, falling],
             counts=(count, rate),
+            example_start=(claim for claim in before if _mentions(claim.of, changing)),
         )
     )
     return True
@@ -7494,6 +7497,7 @@ def settles(
             proofs=[floor, steady],
             limits={limit.number: value},
             settling=Settling(margin.number, bound, falls),
+            example_start=(claim for claim in before if _mentions(claim.of, changing)),
         )
     )
     return True
