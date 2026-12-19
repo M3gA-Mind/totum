@@ -71,7 +71,6 @@ programs each proposal will need. Library tests do not require planned programs 
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `interfaces` | planar electromagnetic boundaries | field jumps, evanescent waves, films and etalons, skin depth, and images | planar homogeneous media and the stated optical, conducting, or electrostatic limits | `polarization`, `optics`, `electrostatics` | planned |
 | `field_mediated_forces` | moving charges and electromagnetic fields | momentum exchange between fields and charges | fields on a stated spatial grid | `electroweak` | planned |
 
 ### `motion`

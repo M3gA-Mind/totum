@@ -142,6 +142,11 @@ on a public argument belongs in `when=`, where a call can check it.
 
 ### Laws with no narrower range
 
+- `normal_displacement_jump` (`interfaces`): The jump law holds for all normal displacement fields and free surface charges.
+- `normal_magnetic_jump` (`interfaces`): The jump law holds for all normal magnetic flux densities.
+- `tangential_electric_jump` (`polarization`): Across fixed interfaces with a finite rate of change of magnetic flux density.
+- `tangential_magnetic_jump` (`polarization`): Across fixed interfaces with finite displacement current density.
+
 - `ideal_mhd_induction` (`plasma_waves`): The three arguments are components for ideal, perfectly conducting MHD.
 
 These laws declare why their claim holds throughout the model they describe. The reason is explanatory, not a proof.

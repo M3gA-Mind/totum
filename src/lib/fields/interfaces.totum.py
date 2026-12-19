@@ -65,7 +65,7 @@ def _normal_decay(index_in, index_out, sine_in):
 def evanescent_reflection(index_in, index_out, sine_in):
     """Return signed complex s and p tangential electric reflection amplitudes.
 
-    Use fields proportional to exp(i(kz − ωt)) with depth z into the second medium.
+    Use fields proportional to exp(i(kz - ωt)) with depth z into the second medium.
     Both indices are positive and the incidence is above critical and below grazing.
     """
     if not _above_critical(index_in, index_out, sine_in):
@@ -119,7 +119,7 @@ def _evanescent_range(depth, wavelength, index_in, index_out, sine_in):
 
 @law(when=_evanescent_range)
 def evanescent_depth(depth, wavelength, index_in, index_out, sine_in):
-    """The field drops by 1/e in λ₀/(2π sqrt(n_in² sin²(i) − n_out²)) beyond critical.
+    """The field drops by 1/e in λ₀/(2π sqrt(n_in² sin²(i) - n_out²)) beyond critical.
 
     This is field-amplitude depth. Certification from Maxwell dispersion and the
     decaying outgoing wave waits on #321 for named square-root and exponential laws.
@@ -168,7 +168,7 @@ def _etalon_range(power, mirror_power, round_trip_cosine):
 
 @law(when=_etalon_range)
 def fabry_perot_transmission(power, mirror_power, round_trip_cosine):
-    """A lossless symmetric Fabry–Perot transmits (1−R)²/[(1−R)²+2R(1−cos φ)].
+    """A lossless symmetric Fabry-Perot transmits (1-R)²/[(1-R)²+2R(1-cos φ)].
 
     The round-trip phase φ includes both reflection phases. Certification from
     the interface matching waits on #321 for the named coherent wave series.
@@ -229,9 +229,9 @@ def _skin_range(depth, permeability, conductivity, omega):
 
 @law(when=_skin_range)
 def conducting_skin_depth(depth, permeability, conductivity, omega):
-    """Magnetic diffusion in a conducting half-space gives depth sqrt(2/(μ σ ω)).
+    """Magnetic diffusion in a conducting half-space gives depth sqrt(2/(mu sigma omega)).
 
-    This model neglects displacement current, so use it for σ much larger than εω.
+    This model neglects displacement current, so use it for sigma much larger than εω.
     Certification from the bulk Maxwell equations waits on #321 for the complex
     diffusion mode and its outgoing, exponentially decaying branch.
     """
@@ -407,13 +407,13 @@ def _wire_impedance_ratio(depth, radius):
 def copper_wire_resistance_at_sixty_hertz():
     """A round-wire prediction of 1.0046 is about 0.0006 above the measured AC/DC resistance.
 
-    Snow's Table 5 reports 1.004 for the No. 0000 copper wire with the return
+    Curtis’s Table 5 reports 1.004 for the No. 0000 copper wire with the return
     60 cm away. The isolated round-wire model uses 11.68 mm diameter and drops
     the return's small proximity effect. The predicted planar skin depth is 8.53 mm.
     """
     depth = _copper_depth(quantity("60 Hz"))
     ratio = _wire_impedance_ratio(depth, quantity("5.84 mm"))
-    observed = measured("1.004(1)", "chester-1920-copper", sample="No. 0000 copper wire")
+    observed = measured("1.004(1)", "curtis-1920-copper", sample="No. 0000 copper wire")
     return (
         abs(depth - quantity("8.53 mm")) < quantity("0.01 mm")
         and exact("0.0005") < ratio - quantity("1.004") < exact("0.0007")

@@ -1523,8 +1523,8 @@ source(
     year=2007,
 )
 source(
-    "chester-1920-copper",
-    "Chester Snow, An Integration Method of Deriving the Alternating Current Resistance "
+    "curtis-1920-copper",
+    "Harvey L. Curtis, An Integration Method of Deriving the Alternating Current Resistance "
     "and Inductance of Conductors, Table 5 (Kennelly, Laws and Pierce measurements)",
     url="https://nvlpubs.nist.gov/nistpubs/ScientificPapers/nbsscientificpaper374vol16p93_A2b.pdf",
     year=1920,
