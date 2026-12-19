@@ -106,27 +106,47 @@ def _zero(numbers):
     return all(agrees(x, 0) for x in numbers)
 
 
-@law
+@law(
+    always=(
+        "The magnetic field is the curl of the potential, and a curl has no source, "
+        "so it holds for every potential and every event."
+    )
+)
 def no_magnetic_poles(fields):
     """Magnetic field lines never start or end."""
     return agrees(fields.poles, 0)
 
 
-@law
+@law(
+    always=(
+        "Both fields are made from one potential, and Faraday's equation then holds "
+        "for every potential and every event."
+    )
+)
 def faraday(fields):
     """A changing magnetic field makes an electric one that goes round it."""
     return _zero(fields.induction_left_over)
 
 
-@law
+def _fields_of_a_potential(fields):
+    """The argument is the fields of a potential at an event, made by `Fields`."""
+    return isinstance(fields, Fields)
+
+
+@law(when=_fields_of_a_potential)
 def empty_space(fields):
     """Where there are no charges or currents, neither kind of field needs any."""
     return agrees(fields.charge, 0) and _zero(fields.current)
 
 
-@law
+def _fields_that_need_no_current(fields):
+    """The argument is the fields of a potential at an event, and they need no current there."""
+    return isinstance(fields, Fields) and _zero(fields.current)
+
+
+@law(when=_fields_that_need_no_current)
 def energy_is_conserved(fields):
-    """Without charges, energy in one place changes only by flowing (Poynting)."""
+    """Where the fields need no current, energy in one place changes only by flowing (Poynting)."""
     return agrees(fields.energy_balance, 0)
 
 

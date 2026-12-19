@@ -469,6 +469,17 @@ def a_toroid_in_air_obeys_ampere_hopkinson_and_the_inductance_of_a_coil():
 
 
 @theorem
+def a_coil_needs_turns_and_a_circuit_with_reluctance():
+    """No turns, or a reluctance of zero, is refused, and not found to fail."""
+    r = reluctance(quantity("40 cm"), _mu0, quantity("2 cm^2"))
+    henries = _coils.solenoid_inductance(500, quantity("2 cm^2"), quantity("40 cm"))
+    return inductance_from_reluctance.applies(henries, 500, r) and not any(
+        inductance_from_reluctance.applies(henries, turns, reluctance_)
+        for turns, reluctance_ in ((0, r), (500, 0 * r))
+    )
+
+
+@theorem
 def hopkinson_is_refused_near_saturation_and_ferrite_n27_shows_why():
     """N27 has an initial permeability of 2000 and 500 mT at 1200 A/m, so a sixth of the density.
 
