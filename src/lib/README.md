@@ -22,7 +22,7 @@ The programs are sorted into folders, in the order of the map, from the most bas
 | [`biochemistry`](biochemistry/README.md) | Metabolites, pathways such as glycolysis, their energy in ATP, and measured enzyme turnover. |
 | [`genetics`](genetics/README.md) | DNA and proteins as molecules and as letters, how strands melt, the genetic code, and what a change of one base does. |
 | [`cells`](cells/README.md) | Mathematical claims about hypothetical tumour cell populations. |
-| [`life`](life/README.md) | Exact, generic models of population growth. |
+| [`life`](life/README.md) | Exact models of epidemics, population growth, predator and prey, and inheritance. |
 | [`bulk`](bulk/README.md) | Gases, fluids, solids, phases, thermodynamics, statistical mechanics, convection, magnets, and polymers. |
 | [`fields`](fields/README.md) | Electric and magnetic fields, circuits, light, optics, and lasers. |
 | [`motion`](motion/README.md) | Newton's laws, orbits, oscillations, friction, least action, and relativistic energy. |

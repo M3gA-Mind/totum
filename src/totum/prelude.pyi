@@ -50,6 +50,7 @@ from totum import Fr as Fr
 from totum import Ga as Ga
 from totum import Gd as Gd
 from totum import Ge as Ge
+from totum import Gene as Gene
 from totum import Genotype as Genotype
 from totum import Genotypes as Genotypes
 from totum import H as H
@@ -183,10 +184,12 @@ from totum import arrival as arrival
 from totum import arrow as arrow
 from totum import asks as asks
 from totum import aspirin as aspirin
+from totum import at_most as at_most
 from totum import atan as atan
 from totum import balance as balance
 from totum import balanced as balanced
 from totum import benzene as benzene
+from totum import blocked as blocked
 from totum import bond as bond
 from totum import bromine as bromine
 from totum import butane as butane
@@ -200,6 +203,7 @@ from totum import celsius as celsius
 from totum import change as change
 from totum import char_poly as char_poly
 from totum import charge as charge
+from totum import check_balance as check_balance
 from totum import check_crystallographic_certificate as check_crystallographic_certificate
 from totum import check_exponential_certificate as check_exponential_certificate
 from totum import check_instability_certificate as check_instability_certificate
@@ -216,12 +220,14 @@ from totum import chlorine as chlorine
 from totum import clockwise as clockwise
 from totum import comes_back as comes_back
 from totum import conserved as conserved
+from totum import consistent as consistent
 from totum import continuous_markov_chain as continuous_markov_chain
 from totum import cos as cos
 from totum import cosh as cosh
 from totum import cosine as cosine
 from totum import count as count
 from totum import counted_geometric_sum as counted_geometric_sum
+from totum import coupled as coupled
 from totum import cross as cross
 from totum import crystallographic_restriction as crystallographic_restriction
 from totum import decibels as decibels
@@ -310,6 +316,7 @@ from totum import nitric_oxide as nitric_oxide
 from totum import nitrogen as nitrogen
 from totum import nitrogen_dioxide as nitrogen_dioxide
 from totum import nitrous_oxide as nitrous_oxide
+from totum import no_atp_cycle as no_atp_cycle
 from totum import no_closed_orbit as no_closed_orbit
 from totum import norm_squared as norm_squared
 from totum import null_space as null_space
@@ -336,6 +343,7 @@ from totum import reaches as reaches
 from totum import reaction as reaction
 from totum import read_csv_table as read_csv_table
 from totum import read_fasta as read_fasta
+from totum import read_gene_set as read_gene_set
 from totum import read_genotypes as read_genotypes
 from totum import read_inchi as read_inchi
 from totum import read_smiles as read_smiles
@@ -357,6 +365,7 @@ from totum import says as says
 from totum import settles as settles
 from totum import settles_at as settles_at
 from totum import show as show
+from totum import show_gene_reaction as show_gene_reaction
 from totum import simulate as simulate
 from totum import sin as sin
 from totum import single as single

@@ -52,6 +52,8 @@ from functools import cache as _cache
 
 from totum.units import middle
 
+use("sources")
+
 _counting = use("counting")
 
 _matrices, _hydrogen = use("matrices"), use("hydrogen")
@@ -69,14 +71,8 @@ _ZERO = (0, 0, 0)
 GAMMA, X, L = _ZERO, (40, 0, 0), (20, 20, 20)
 K, W, U = (30, 30, 0), (40, 20, 0), (40, 10, 10)
 
-_IOFFE_SI = (
-    "Ioffe Institute NSM archive, Si, band structure, E_g(T) = 1.17 - 4.73e-4 T^2/(T+636) eV"
-)
-_IOFFE_GE = (
-    "Ioffe Institute NSM archive, Ge, band structure, E_g(T) = 0.742 - 4.8e-4 T^2/(T+235) eV"
-)
-_HENSEL = "Hensel, Hasegawa and Nakayama, Phys. Rev. 138, A225 (1965), abstract"
-_DKK = "Dresselhaus, Kip and Kittel, Phys. Rev. 98, 368 (1955), abstract"
+# Hensel, Hasegawa and Nakayama, Phys. Rev. 138, A225 (1965), abstract
+# Dresselhaus, Kip and Kittel, Phys. Rev. 98, 368 (1955), abstract
 
 
 # The reciprocal lattice.
@@ -448,16 +444,14 @@ def valley_masses_along(crystal, cut_off=_SMALL, shift=_ZERO):
 # uncertainty here is the next digit, 2 of them, which is at least half of the printed digit: that
 # is my reading of the rounding, and the sources do not say so. `measured` allows for three times
 # this.
-_SI_GAP = measured("1.170(2) eV", _IOFFE_SI)
-_GE_GAP = measured("0.7420(2) eV", _IOFFE_GE)
-_SI_GAMMA15 = measured(
-    "3.40(2) eV", _IOFFE_SI + ", figure: E_Gamma1 = 3.4 eV above the valence top"
-)
-_SI_L1 = measured("2.00(2) eV", _IOFFE_SI + ", figure: E_L = 2.0 eV above the valence top")
-_SI_X1 = measured("1.20(2) eV", _IOFFE_SI + ", figure: E_X = 1.2 eV above the valence top")
-_GE_GAMMA = measured("0.80(2) eV", _IOFFE_GE + ", figure: E_Gamma1 = 0.8 eV above the valence top")
-_SI_MASSES = (measured("0.9163(4)", _HENSEL), measured("0.1905(1)", _HENSEL))
-_GE_MASSES = (measured("1.58(4)", _DKK), measured("0.082(1)", _DKK))
+_SI_GAP = measured("1.170(2) eV", "ioffe-silicon")
+_GE_GAP = measured("0.7420(2) eV", "ioffe-germanium")
+_SI_GAMMA15 = measured("3.40(2) eV", "ioffe-silicon")
+_SI_L1 = measured("2.00(2) eV", "ioffe-silicon")
+_SI_X1 = measured("1.20(2) eV", "ioffe-silicon")
+_GE_GAMMA = measured("0.80(2) eV", "ioffe-germanium")
+_SI_MASSES = (measured("0.9163(4)", "hensel-1965"), measured("0.1905(1)", "hensel-1965"))
+_GE_MASSES = (measured("1.58(4)", "dresselhaus-1955"), measured("0.082(1)", "dresselhaus-1955"))
 
 
 @theorem

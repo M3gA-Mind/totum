@@ -1,7 +1,9 @@
 """Exact stoichiometry, connectivity, and conserved pools of formal species."""
 
 import json
+import re
 from copy import deepcopy
+from fractions import Fraction
 from typing import Any
 
 import pytest
@@ -9,6 +11,7 @@ import pytest
 from totum import (
     ChemError,
     certificates,
+    consistent,
     exchange,
     medium,
     network,
@@ -17,8 +20,9 @@ from totum import (
     unknown,
     water,
 )
-from totum.checker import check
+from totum.checker import check, check_file
 from totum.chemistry import Mixture
+from totum.library import LIBRARY
 from totum.witness import Book
 
 
@@ -244,6 +248,100 @@ model = network(
     assert result.ok, result.problems
 
 
+def test_stoichiometric_consistency_needs_no_chemical_formulas() -> None:
+    result = check('assert consistent(network([({"A": 2}, {"B": 1})])) == (1, 2)')
+    assert result.ok, result.problems
+
+
+def test_a_positive_conservation_vector_cannot_hide_a_created_species() -> None:
+    result = check('consistent(network([({"A": 1}, {"A": 1, "C": 1})]))')
+    assert not result.ok
+    assert "no strictly positive conserved weights" in str(result.problems)
+
+
+@pytest.mark.parametrize(
+    ("composition", "missing"),
+    [('{"A": water}', "formula"), ('{"A": water, "B": H * 2 + O}', "charge")],
+)
+def test_a_species_with_no_formula_gives_undecided_not_balanced(
+    composition: str, missing: str
+) -> None:
+    result = check(f'check_balance(network([({{"A": 1}}, {{"B": 1}})]), {composition})')
+    assert not result.ok
+    assert f"balance cannot be decided: missing {missing} for 'B'" in str(result.problems)
+
+
+_ATP = """
+composition = {
+    "ATP": ion(C * 10 + H * 12 + N * 5 + O * 13 + P * 3, -4),
+    "ADP": ion(C * 10 + H * 12 + N * 5 + O * 10 + P * 2, -3),
+    "Pi": ion(H + O * 4 + P, -2),
+    "H+": ion(H, 1),
+    "water": water,
+}
+charged = {"ATP": 1, "water": 1}
+discharged = {"ADP": 1, "Pi": 1, "H+": 1}
+"""
+
+
+def test_a_network_that_makes_atp_from_nothing_is_refused() -> None:
+    result = check(
+        _ATP
+        + """
+model = network([
+    ({name: 2 for name in discharged}, {name: 2 for name in charged}),
+])
+no_atp_cycle(model, "ATP", "ADP", "Pi", "H+", "water", composition=composition)
+"""
+    )
+    assert not result.ok
+    assert "ATP-generating cycle with every exchange closed" in str(result.problems)
+    [problem] = result.problems
+    witness = re.search(r"hydrolysis flux ([^;]+); reaction 1: ([^)]+)", problem.message)
+    assert witness is not None
+    hydrolysis_flux, reaction_flux = map(Fraction, witness.groups())
+    assert hydrolysis_flux == 1 and reaction_flux == Fraction(1, 2)
+    model = result.names["model"]
+    probe = {"ATP": -1, "water": -1, "ADP": 1, "Pi": 1, "H+": 1}
+    for name, (change,) in zip(model.species, model.stoichiometry, strict=True):
+        assert change * reaction_flux + probe[name] * hydrolysis_flux == 0
+
+
+def test_the_core_network_is_stoichiometrically_consistent() -> None:
+    result = check(
+        _ATP
+        + """
+model = network(
+    [(charged, discharged)],
+    medium=medium("bath", [
+        *[exchange(name, taken_up=quantity("1 mol/s")) for name in charged],
+        *[exchange(name, given_off=quantity("1 mol/s")) for name in discharged],
+    ]),
+    composition=composition,
+)
+assert check_balance(model) == "Internal reactions are balanced."
+
+@theorem
+def conservation():
+    return all(weight > 0 for weight in consistent(model)) and no_atp_cycle(
+        model, "ATP", "ADP", "Pi", "H+", "water"
+    )
+"""
+    )
+    assert result.ok, result.problems
+    [theorem] = result.theorems
+    book = Book()
+    assert book.add(theorem)
+    assert not certificates.check(book.data()).problems
+    model = result.names["model"]
+    weights = consistent(model)
+    assert all(weight > 0 for weight in weights)
+    exchanges = {index for index, _ in model.exchange_columns}
+    for index, column in enumerate(zip(*model.stoichiometry, strict=True)):
+        if index not in exchanges:
+            assert sum(weight * entry for weight, entry in zip(weights, column, strict=True)) == 0
+
+
 def _production_proof(reactions: str, claim: str, exchanges: str = "") -> dict[str, Any]:
     result = check(
         f"""
@@ -441,3 +539,113 @@ def test_feasible_required_flux_can_force_net_uptake_of_the_target() -> None:
     [statement] = data["statements"]
     assert statement["production"]["kind"] == "optimum"
     assert "above by -1/500 mol/s" in certificates.check(data).theorems[0][1][0][-1]
+
+
+def test_atp_per_glucose_has_a_certified_ceiling() -> None:
+    result = check_file(LIBRARY / "cells" / "cells_metabolism.totum.py")
+    assert result.ok, result.problems
+    [ceiling] = [
+        theorem
+        for theorem in result.theorems
+        if theorem.name == "atp_per_glucose_has_a_certified_ceiling"
+    ]
+    book = Book()
+    assert book.add(ceiling)
+    replayed = certificates.check(book.data())
+    assert not replayed.problems
+    assert [name for name, _ in replayed.theorems] == [ceiling.name]
+    yield_check = check(
+        """
+model = use("cells_metabolism")
+fermentation = model.fermentation_network
+hydrolysis = model.atp_hydrolysis_index
+ceiling = at_most(fermentation, fermentation.medium, {hydrolysis: 1, "glucose": 2})
+assert ceiling == quantity("0 mol/s")
+assert at_most(fermentation, fermentation.medium, {hydrolysis: 1}) == quantity("2 mmol/s")
+"""
+    )
+    assert yield_check.ok, yield_check.problems
+
+
+def test_a_blocked_reaction_is_certified_and_a_carrying_one_is_not() -> None:
+    reactions = '[({"feed": 1}, {"product": 1}), ({"product": 1}, {"trapped": 1})]'
+    exchanges = (
+        'exchange("feed", taken_up=quantity("1 mol/s")), '
+        'exchange("product", given_off=quantity("1 mol/s"))'
+    )
+    data = _production_proof(reactions, "blocked(model, 1, medium=bath)", exchanges)
+    proofs = [statement["production"] for statement in data["statements"]]
+    assert len(proofs) == 2
+    assert {tuple(tuple(term) for term in proof["formula"]) for proof in proofs} == {
+        ((1, "1"),),
+        ((1, "-1"),),
+    }
+    result = check(
+        f"""
+model = network({reactions})
+bath = medium("test bath", [{exchanges}])
+assert not blocked(model, 0, medium=bath)
+assert not blocked(model, "feed", medium=bath)
+assert blocked(model, 0)
+assert not coupled(model, "feed", 0, -2, medium=bath)
+"""
+    )
+    assert result.ok, result.problems
+
+
+def test_a_signed_flux_ratio_is_certified_in_both_directions() -> None:
+    data = _production_proof(
+        '[({"feed": 2}, {"product": 1})]',
+        'coupled(model, "feed", 0, -2, medium=bath)',
+        'exchange("feed", taken_up=quantity("1 mol/s")), '
+        'exchange("product", given_off=quantity("1 mol/s"))',
+    )
+    proofs = [statement["production"] for statement in data["statements"]]
+    assert len(proofs) == 2
+    assert all(proof["kind"] == "flux_bound" for proof in proofs)
+    assert {frozenset(dict(proof["formula"]).items()) for proof in proofs} == {
+        frozenset({0: "2", "feed": "1"}.items()),
+        frozenset({0: "-2", "feed": "-1"}.items()),
+    }
+
+
+def test_a_linear_flux_ceiling_respects_exact_coefficients_bounds_and_units() -> None:
+    data = _production_proof(
+        '[({"feed": 1}, {"product": 1})]',
+        'at_most(model, bath, {0: 1 / 2, "feed": 2}, '
+        'flux_bounds={0: (quantity("2 mmol/kg/s"), None)}) == quantity("-3 mmol/kg/s")',
+        'exchange("feed", taken_up=quantity("4 mmol/kg/s")), '
+        'exchange("product", given_off=quantity("4 mmol/kg/s"))',
+    )
+
+    [statement] = data["statements"]
+    proof = statement["production"]
+    assert proof["kind"] == "flux_bound"
+    assert certificates.check_linear_program_certificate(proof["program"])
+
+    changed_formula = deepcopy(data)
+    changed_formula["statements"][0]["production"]["formula"][0][1] = "100"
+    assert certificates.check(changed_formula).problems
+
+    dual = proof["program"]["dual"]
+    proof["program"]["dual"] = ["0"] * len(dual)
+    assert certificates.check(data).problems
+
+
+@pytest.mark.parametrize(
+    "program",
+    [
+        """
+model = network([({"A": 1}, {"B": 1}), ({"B": 1}, {"A": 1})])
+at_most(model, medium("closed", []), {0: 1})
+""",
+        """
+model = network([({"A": 1}, {"B": 1})])
+at_most(model, medium("closed", []), {0: 1}, flux_bounds={0: (quantity("1 mol/s"), None)})
+""",
+    ],
+)
+def test_an_unbounded_or_infeasible_flux_program_has_no_finite_maximum(program: str) -> None:
+    result = check(program)
+    assert not result.ok
+    assert "no finite steady-state flux maximum" in str(result.problems)

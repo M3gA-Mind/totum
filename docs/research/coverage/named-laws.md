@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **80 are covered, 4 in part, and 17 not at all**.
+these, 101 entries are about physics or chemistry: **81 are covered, 4 in part, and 16 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -25,7 +25,7 @@ The program named holds the law or a theorem that shows it.
 | BBGKY hierarchy | `crowd_correlations` |
 | Beer-Lambert law | `solutions` |
 | Bell's theorem | `spin` |
-| Bernoulli's principle | `fluids` |
+| Bernoulli's principle | `fluids` and `compressible_flow`, from the steady Euler energy balance |
 | Biot-Savart law | `currents` |
 | Born's law | `superposition` |
 | Boyle's law | `gases` |
@@ -46,7 +46,7 @@ The program named holds the law or a theorem that shows it.
 | Faraday's laws | `electromagnetism` |
 | Faxén's law | `uneven_flow` |
 | Fermat's principle | `least_time` |
-| Fermi's golden rule | `time_evolution` |
+| Fermi's golden rule | `perturbation`, `time_evolution` |
 | Fick's law | `diffusion` |
 | Fourier's law | `heat_flow` |
 | Gauss's law | `electromagnetism` |
@@ -59,10 +59,10 @@ The program named holds the law or a theorem that shows it.
 | Helmholtz's theorems | `ideal_flow` |
 | Henry's law | `solutions` |
 | Hess's law | `thermodynamics` |
-| Hooke's law | `solids` |
+| Hooke's law | `elasticity` and `solids` |
 | Hopkinson's law | `magnetic_circuits` |
 | Hubble's law | `expansion` |
-| Hund's rules | `many_electrons` |
+| Hund's rules | `atomic_terms` |
 | Joule's laws | `circuits`, `heat_and_pressure` |
 | Jurin's law | `surfaces` |
 | Kepler's laws | `orbits` |
@@ -96,6 +96,7 @@ The program named holds the law or a theorem that shows it.
 | Umov effect | `rough_surfaces` |
 | Van der Waals equation | `gases` |
 | Von Neumann entropy | `mixed_states` |
+| Vlasov equation | `plasma_waves` |
 | Wien's law | `statistical_mechanics` |
 | Young-Laplace equation | `surfaces` |
 
@@ -125,7 +126,6 @@ The program named holds the law or a theorem that shows it.
 - Sokolov-Ternov effect
 - Sommerfeld-Kossel law
 - Sérsic's law
-- Vlasov equation
 - Weinberg-Witten theorem
 
 ## Matter in fields

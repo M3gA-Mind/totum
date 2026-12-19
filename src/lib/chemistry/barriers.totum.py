@@ -7,6 +7,8 @@ each other (Smoluchowski). `kinetics` has the Arrhenius equation that these refi
 `statistical_mechanics` the counting that they use.
 """
 
+use("sources")
+
 # The gas constant R, Boltzmann's k, Planck's h, the speed
 # of light, and Avogadro's number (the 6.022e23 things in
 # a mole), as the `constants` program gives them.
@@ -131,13 +133,12 @@ def arrhenius_from_eyring(arrhenius_energy, enthalpy, temperature):
 # https://openstax.org/books/chemistry-2e/pages/12-5-collision-theory (opened; the table gives
 # three digits and no error, so one unit in the last digit is assumed). The temperatures are
 # those set in the experiment and are taken as exact.
-_HI = "OpenStax, Chemistry 2e, example 12.13, https://openstax.org/books/chemistry-2e/pages/12-5-collision-theory"
 _iodide = {
-    quantity("555 K"): measured("3.52(1)e-7 L/mol/s", _HI),
-    quantity("575 K"): measured("1.22(1)e-6 L/mol/s", _HI),
-    quantity("645 K"): measured("8.59(1)e-5 L/mol/s", _HI),
-    quantity("700 K"): measured("1.16(1)e-3 L/mol/s", _HI),
-    quantity("781 K"): measured("3.95(1)e-2 L/mol/s", _HI),
+    quantity("555 K"): measured("3.52(1)e-7 L/mol/s", "openstax-chemistry-2e"),
+    quantity("575 K"): measured("1.22(1)e-6 L/mol/s", "openstax-chemistry-2e"),
+    quantity("645 K"): measured("8.59(1)e-5 L/mol/s", "openstax-chemistry-2e"),
+    quantity("700 K"): measured("1.16(1)e-3 L/mol/s", "openstax-chemistry-2e"),
+    quantity("781 K"): measured("3.95(1)e-2 L/mol/s", "openstax-chemistry-2e"),
 }
 
 # The coldest and hottest runs fix the enthalpy
@@ -223,8 +224,7 @@ def the_two_slopes_of_hydrogen_iodide_differ_by_rt():
 # HCl 2990.925, DCl 2145.133, CH 2860.751). CD, 2101.05, is from Zachwieja et al. 2012, in
 # Table 2 of https://arxiv.org/abs/1501.01141. The tables give no error: one unit in the last
 # digit is assumed. (The NIST page is that of CCCBDB, which lists them as experimental data.)
-_NIST = "NIST CCCBDB, Experimental Diatomic Data, https://cccbdb.nist.gov/expdiatomicsx.asp"
-_CD = "Zachwieja et al. 2012, Table 2, https://arxiv.org/abs/1501.01141"
+# Zachwieja et al. 2012, Table 2, https://arxiv.org/abs/1501.01141
 
 
 def joined_mass(first, second):
@@ -295,7 +295,10 @@ _h1, _d = _isotopes.isotope(H, 1).mass, _isotopes.isotope(H, 2).mass
 _c12, _cl = _isotopes.isotope(C, 12).mass, _isotopes.isotope(Cl, 35).mass
 
 # The swings of the diatomic CH and CD, from the sources above.
-_ch, _cd = measured("2860.751(1) cm^-1", _NIST), measured("2101.05(1) cm^-1", _CD)
+_ch, _cd = (
+    measured("2860.751(1) cm^-1", "nist-cccbdb-22"),
+    measured("2101.05(1) cm^-1", "zachwieja-1501-01141"),
+)
 
 # An alkyl C-H stretch, for a bond in a bigger molecule: 2960 cm^-1, the highest of the peaks of a
 # methyl group, 2870 and 2960, from the table "Infrared spectroscopy correlation table" at
@@ -306,9 +309,8 @@ _ch, _cd = measured("2860.751(1) cm^-1", _NIST), measured("2101.05(1) cm^-1", _C
 # ceiling. The two numbers are not independent, and interval arithmetic would take them as
 # independent and bound the ceiling to 15% for the 10 cm^-1 alone, where it is 2%. So the middle
 # of each is used, which still says that it rests on a measurement, and the ceiling is a size.
-_methyl = _simulation.middle(
-    measured("2960(10) cm^-1", "Wikipedia, Infrared spectroscopy correlation table")
-)
+# Wikipedia, Infrared spectroscopy correlation table
+_methyl = _simulation.middle(measured("2960(10) cm^-1", "wikipedia-infrared-correlation"))
 
 # The C-D partner: the C-H swing times the
 # root of the ratio of the masses that swing.
@@ -327,8 +329,8 @@ def heavy_isotopes_swing_as_the_root_of_the_mass():
     return (
         all(
             heavier_swings_slower(
-                measured(a + "(1) cm^-1", _NIST),
-                measured(b + "(1) cm^-1", _NIST),
+                measured(a + "(1) cm^-1", "nist-cccbdb-22"),
+                measured(b + "(1) cm^-1", "nist-cccbdb-22"),
                 x,
                 y,
             )
@@ -353,9 +355,14 @@ _room, _warm, _ice = quantity("298.15 K"), quantity("313.15 K"), quantity("273.1
 # - 3.2: "a hydrogen KIE of 3.2 at the leaving hydrogen" of 2-phenylethyltrimethylammonium with
 #   ethoxide in ethanol, at 40 C.
 # - 25: deprotonation of nitropropane by a hindered pyridine base, "a reported KIE of 25 at 25 C".
-_KIE = "Wikipedia, Kinetic isotope effect, https://en.wikipedia.org/wiki/Kinetic_isotope_effect"
-_toluene, _ketone = measured("4.86(1)", _KIE), measured("5.56(1)", _KIE)
-_elimination, _nitropropane = measured("3.2(1)", _KIE), measured("25(1)", _KIE)
+_toluene, _ketone = (
+    measured("4.86(1)", "wikipedia-kinetic-isotope-effect"),
+    measured("5.56(1)", "wikipedia-kinetic-isotope-effect"),
+)
+_elimination, _nitropropane = (
+    measured("3.2(1)", "wikipedia-kinetic-isotope-effect"),
+    measured("25(1)", "wikipedia-kinetic-isotope-effect"),
+)
 
 
 @theorem
@@ -458,11 +465,13 @@ def diffusion_limit(rate, rate_a, rate_b, radius_a, radius_b, charge_a, charge_b
 # 2k = 1.1e10 L/mol/s, and e_aq + OH -> OH- at 3.0e10 L/mol/s.
 # Each is the first value of its row in Table 1. The paper gives them to the digits shown and no
 # error, so one unit in the last digit is assumed. Table 2 gives the rate constants to two digits.
-_BUXTON = "Buxton et al., J. Phys. Chem. Ref. Data 17, 513 (1988), Tables 1 and 2, https://srd.nist.gov/jpcrdreprint/1.555805.pdf"
-_d_oh, _d_e = measured("2.3(1)e-5 cm^2/s", _BUXTON), measured("4.90(1)e-5 cm^2/s", _BUXTON)
-_r_oh, _r_e = measured("2.2(1)e-8 cm", _BUXTON), measured("2.98(1)e-8 cm", _BUXTON)
-_k_oh_oh = measured("1.1(1)e10 L/mol/s", _BUXTON)  # 2k, for the loss of OH
-_k_e_oh = measured("3.0(1)e10 L/mol/s", _BUXTON)
+_d_oh, _d_e = (
+    measured("2.3(1)e-5 cm^2/s", "buxton-1988"),
+    measured("4.90(1)e-5 cm^2/s", "buxton-1988"),
+)
+_r_oh, _r_e = measured("2.2(1)e-8 cm", "buxton-1988"), measured("2.98(1)e-8 cm", "buxton-1988")
+_k_oh_oh = measured("1.1(1)e10 L/mol/s", "buxton-1988")  # 2k, for the loss of OH
+_k_e_oh = measured("3.0(1)e10 L/mol/s", "buxton-1988")
 
 
 @theorem
@@ -511,7 +520,7 @@ def a_hydrated_electron_finds_a_hydroxyl_as_fast_as_diffusion_allows():
 
 
 # Water at 25 C is "about 0.89 mPa s", https://en.wikipedia.org/wiki/Viscosity, to two digits.
-_water = measured("0.89(1) mPa s", "Wikipedia, Viscosity: about 0.89 mPa s at 25 C")
+_water = measured("0.89(1) mPa s", "wikipedia-viscosity")
 
 
 def stokes_einstein(radius, temperature, viscosity):

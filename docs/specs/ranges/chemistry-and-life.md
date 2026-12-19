@@ -1,0 +1,30 @@
+# Chemistry and life ranges
+
+The [range catalog](../ranges.md) explains how the checker uses these ranges.
+
+| Law | Program | Holds when |
+| --- | --- | --- |
+| `encodes` | `genetic_code` | The gene is whole codons, begins with a start codon, and ends with its only stop. |
+| `melts_within` | `dna_melting` | The salt is 1 M NaCl, for which the parameters were measured. |
+| `carries` | `variants` | The file is on a reference genome on the list, and reads two of the listed bases there. |
+| `born_lande` | `ionic_crystals` | Both elements are listed and differ in electronegativity by more than 1.7, and the Born exponent is from 5 to 12. |
+| `logistic_growth_rate` | `populations` | Population is nonnegative, and capacity and the growth coefficient are positive. |
+| `sir_susceptible_rate` | `epidemics` | Nonnegative S and I counts and positive inverse-time transmission and removal rates. |
+| `sir_infectious_rate` | `epidemics` | Nonnegative S and I counts and positive inverse-time transmission and removal rates. |
+| `sir_removed_rate` | `epidemics` | Nonnegative S and I counts and positive inverse-time transmission and removal rates. |
+| `lotka_volterra_prey_rate` | `populations` | Nonnegative populations and four positive inverse-time coefficients. |
+| `lotka_volterra_predator_rate` | `populations` | Nonnegative populations and four positive inverse-time coefficients. |
+| `hardy_weinberg_homozygote_frequency` | `populations` | The frequency of the allele in the shared gamete pool is between zero and one inclusive. |
+| `hardy_weinberg_heterozygote_frequency` | `populations` | The frequency of the allele in the shared gamete pool is between zero and one inclusive. |
+
+## Molecular dispersion
+
+`cloud_attraction.hold` compares two finite neutral, closed-shell fragments of H, C, N, and O
+using PBE or PBE0. Its MBD@TS option uses the density from rich orbitals, one isotropic oscillator
+per atom, and Fermi damping with the published range parameter. The calculation requires all
+squared mode frequencies to be strictly positive. Its numerical bounds cover the oscillator
+matrix calculation. The S22 comparisons in the program report errors against CCSD(T).
+
+D3(BJ) uses finite geometries and distinct positions, with coordination-dependent two-body
+C6 and C8 terms. The comparison with simple-dftd3 uses the same pair terms and reference data.
+Periodic lattices and overlap or exchange corrections are outside the oscillator model.

@@ -45,12 +45,15 @@ from totum.language import (
     Theorem,
     Thing,
     amount,
+    at_most,
     balance,
     balanced,
+    blocked,
     cannot_make,
     charge,
     conserved,
     count,
+    coupled,
     describe,
     exact,
     exchange,
@@ -67,6 +70,7 @@ from totum.language import (
     rising,
     same_bonds,
     sample,
+    show_gene_reaction,
     simulate,
     sorry,
     stated,
@@ -98,7 +102,15 @@ from totum.markov import (
 from totum.mechanisms import Mechanism, arrow, mechanism, site
 from totum.methods import answers, asks, ending, goes_by, goes_on, says, tells
 from totum.molecules import *
-from totum.networks import Exchange, Medium, ReactionNetwork, network
+from totum.networks import (
+    Exchange,
+    Medium,
+    ReactionNetwork,
+    check_balance,
+    consistent,
+    network,
+    no_atp_cycle,
+)
 from totum.orbits import arrival, reaches
 from totum.periodic import periodic_orbit
 from totum.prover import (
@@ -142,7 +154,7 @@ from totum.questions import Question, Verdict, question
 from totum.records import Record, record
 from totum.reductions import Reduction, reduction
 from totum.roots import root_between
-from totum.sequences import Sequence, dna, protein, read_fasta, rna
+from totum.sequences import Gene, Sequence, dna, protein, read_fasta, read_gene_set, rna
 from totum.series import counted_geometric_sum, geometric_sum, power_series_tail
 from totum.smiles import read_smiles, write_smiles
 from totum.stability import (
@@ -201,6 +213,7 @@ __all__ = [
     "Exchange",
     "FarkasCertificate",
     "FiniteStates",
+    "Gene",
     "Genotype",
     "Genotypes",
     "Law",
@@ -252,9 +265,11 @@ __all__ = [
     "arrival",
     "arrow",
     "asks",
+    "at_most",
     "atan",
     "balance",
     "balanced",
+    "blocked",
     "bond",
     "by_parts",
     "cannot_make",
@@ -262,6 +277,7 @@ __all__ = [
     "change",
     "char_poly",
     "charge",
+    "check_balance",
     "check_crystallographic_certificate",
     "check_exponential_certificate",
     "check_instability_certificate",
@@ -277,12 +293,14 @@ __all__ = [
     "clockwise",
     "comes_back",
     "conserved",
+    "consistent",
     "continuous_markov_chain",
     "cos",
     "cosh",
     "cosine",
     "count",
     "counted_geometric_sum",
+    "coupled",
     "cross",
     "crystallographic_restriction",
     "decibels",
@@ -351,6 +369,7 @@ __all__ = [
     "molecule",
     "motion",
     "network",
+    "no_atp_cycle",
     "no_closed_orbit",
     "norm_squared",
     "null_space",
@@ -373,6 +392,7 @@ __all__ = [
     "reaction",
     "read_csv_table",
     "read_fasta",
+    "read_gene_set",
     "read_genotypes",
     "read_inchi",
     "read_smiles",
@@ -394,6 +414,7 @@ __all__ = [
     "settles",
     "settles_at",
     "show",
+    "show_gene_reaction",
     "simulate",
     "sin",
     "single",

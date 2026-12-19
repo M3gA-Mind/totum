@@ -43,7 +43,7 @@ programs each proposal will need. Library tests do not require planned programs 
 | --- | --- | --- | --- | --- | --- |
 | `multipole_interactions` | distant electrons, atoms, and orbitals | add interactions by multipole moments with a checked remainder | separation exceeds orbital size | `molecular_orbitals` | planned |
 | `unpaired_electron_chemistry` | molecules with unpaired electrons | open-shell coupled-cluster energies and reactions | stated orbital basis and excitation order | `coupled_clusters` | planned |
-| `many_body_dispersion` | atoms in molecules, crystals, and close contact | many-body attraction including overlap and exchange | stated geometry and material | `cloud_attraction` | planned |
+| `many_body_dispersion` | crystals and overlapping clouds | periodic many-body attraction and short-range screening beyond finite MBD@TS | stated geometry and material | `cloud_attraction`, `swaying_together` | planned |
 | `aqueous_chemistry` | salts, acids, soaps, and hydrogen bonds in water | ion pairing, micelles, and intermolecular forces | concentration, temperature, and solvent as measured | `ion_pairs` | planned |
 | `surface_chemistry` | gases and adsorbed molecules on metal surfaces | rates of reactions between adsorbed molecules | named metal, surface structure, reactants, and temperature | `catalysts` | planned |
 | `organic_synthesis` | reactants, conditions, products, and yields | selectivity and synthesis planning | named solvent, temperature, and catalysts | `reaction_kinds` | planned |
@@ -52,7 +52,6 @@ programs each proposal will need. Library tests do not require planned programs 
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `life_epidemics` | hosts, infections, recovery, and immunity | epidemic motion and thresholds | stated pathogen and population assumptions | `populations` | planned |
 | `life_physiology` | measurable flows and chemical processes in organisms | physiological balances and response laws | named species and measured conditions | `kinetics` | planned |
 | `life_neurons` | neurons and measured electrical signals | membrane potentials and firing dynamics | stated cell model and measured parameters | `life_physiology` | planned |
 
@@ -87,14 +86,13 @@ programs each proposal will need. Library tests do not require planned programs 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `late_stellar_evolution` | stars after helium burning and stars below 0.9 solar masses | shell flashes, mass loss, later burning, and remnants | stated mass and composition | `giants` | planned |
-| `neutron_star_crust` | nuclei, electrons, muons, and strange quarks in neutron-star matter | crust structure and dense-matter phases | densities found in neutron stars | `nuclear_matter` | planned |
+| `neutron_star_core_composition` | protons, leptons, and particles with strange quarks in the core | how the composition and forces change the heaviest mass | densities found in neutron-star cores | `nuclear_matter`, `neutron_star_crust` | planned |
 | `planet_formation` | dust, gas, and growing bodies in discs around young stars | growth from dust into larger bodies and changes to their orbits | stated disc and particle models | `dust`, `orbits` | planned |
 
 ### `cosmos`
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `early_universe_inflation` | expansion and density fluctuations in the early universe | inflation and peaks in the oldest light | stated cosmological model | `oldest_light` | planned |
 | `causal_structure` | families of light rays and round trapped spheres | Raychaudhuri's equation for radial light, a conditional affine focusing bound, trapped-sphere signs, and area growth on a supplied horizon | one regular chart, spherical symmetry for sphere claims, zero twist and null convergence for focusing, and explicit continuation and causal premises for horizon claims | `einstein_equations` | planned |
 | `relativistic_collapse` | collapsing stars, merging black holes, and magnetized jets | strong-gravity motion coupled to fields and matter | stated numerical model and scale | `curved_spacetime` | planned |
 
@@ -110,32 +108,36 @@ See the longstanding [library gaps](../world-gaps.md) and the [December audit](.
 
 ## Planned cell programs
 
-These proposals cover model claims under stated conditions.
+These proposals cover model claims under stated conditions. The
+[Cells layer](../world.md#cells) already has a program for conserved pools. A larger
+organism model with feasibility and yield bounds is tracked in
+[issue 338](https://github.com/tinyhumansai/totum/issues/338).
 [ADR 89](../../adr/0089-state-what-a-cell-model-may-claim.md).
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `cells_metabolism` | a core reaction network, its medium, and permitted fluxes | feasibility, conserved pools, and bounds that follow from the constraints | the stated reactions, exchanges, and bounds at steady state | `pathways`, `conservation` | planned |
 | `cells_growth` | growth and substrate use under specified conditions | consequences of stated growth equations, with fitted parameters identified | the named model and its stated range and conditions | `populations` | planned |
 | `cells_populations` | hypothetical populations sharing a medium | bounds and long-term behaviour under stated population equations | stated division, loss, and medium assumptions | `populations`, `cells_growth` | planned |
-| `cells_gene_reactions` | a set of genes, proteins, and cited reaction annotations | consequences of explicitly supplied associations in the named network | the given genetic code and cited associations for the model | `genetic_code`, `cells_metabolism` | planned |
 
 ## Older issue lists
 
 - **Astronomy.** The library now covers dust extinction and reddening against a measured mean curve.
   The stellar models cover part of the low-mass and giant stages, and the tidal model covers Moon–Earth
-  evolution with fixed dissipation. Surface convection and settling, additional neutron-star matter,
-  later stages of element formation, other CMB peaks, and planet formation remain open.
+  evolution with fixed dissipation. SLy4 gives the two crust layers of a cold neutron star. Surface
+  convection and settling, dense-core composition, later stages of element formation, the CMB
+  temperature and polarization power spectra, and planet formation remain open.
   [Issue 90](https://github.com/tinyhumansai/totum/issues/90)
 - **Named laws.** Beer–Lambert, Gay-Lussac, Gibbs–Helmholtz, Joule, Le Chatelier, Maxwell relations,
   and Pascal are covered. The named-law audit lists four partial laws and the missing measurements.
   [Named laws audit](../../research/coverage/named-laws.md) and
   [issue 91](https://github.com/tinyhumansai/totum/issues/91)
 - **Reaction heats and mixtures.** Methane's formation heat now uses ATcT, and the mixtures example
-  has an electronic method for a specified list of candidate products. The swing-lag correction,
-  larger molecules, computed shapes, and the carbon-dioxide hydrogenation discrepancy remain open.
+  has an electronic method for a specified list of candidate products. Reaction heats now cover
+  acetylene, ethylene, formaldehyde, and hydrogen cyanide. The swing-lag correction, larger
+  molecules, computed shapes, and the carbon-dioxide hydrogenation discrepancy remain open.
   [Issue 92](https://github.com/tinyhumansai/totum/issues/92)
 - **Quantum laws.** Finite wells, delta wells, Schmidt form, and Mott scattering are in the library.
-  The faulty-measurement and gate model covers repetition codes against bit flips. Long-lived
-  scattering resonances, interacting condensates, and OpenQASM export remain open.
+  The isolated elastic scattering line shape is covered. Predicting long-lived resonance poles
+  from potentials, interacting condensates, and OpenQASM export remain open. The faulty-measurement
+  and gate model covers repetition codes against bit flips.
   [Issue 93](https://github.com/tinyhumansai/totum/issues/93)

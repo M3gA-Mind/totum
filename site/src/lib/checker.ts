@@ -15,6 +15,7 @@ export type Outcome = {
       | "measured"
       | "agreement"
       | "reduction"
+      | "proved_reduction"
       | "law"
       | "steps"
       | "sorry"
@@ -25,6 +26,7 @@ export type Outcome = {
     sources?: string[]
     contexts?: string[]
     witnesses?: string[]
+    proof_steps?: string[]
     proved?: string[]
     /** How many paths it was shown on, if it took cases at an `if`. */
     paths?: number

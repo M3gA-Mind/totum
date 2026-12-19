@@ -9,6 +9,8 @@ For the thermodynamic premises see University of Rochester PHY 418, unit 1-3.
 https://www.pas.rochester.edu/~stte/phy418S21/units/unit_1-3.pdf
 """
 
+use("sources")
+
 _SOURCE = "University of Rochester PHY 418, unit 1-3, Gibbs-Duhem relation"
 _s, _v, _n = unknown("S", "J/K"), unknown("V", "m^3"), unknown("N", "mol")
 _t, _p, _mu = unknown("T", "K"), unknown("P", "Pa"), unknown("mu", "J/mol")
@@ -631,9 +633,7 @@ def inversion_numerator_comes_from_the_van_der_waals_pressure():
 
 # Zero in parentheses records the cited central value with no error bar in this comparison.
 # The paper reports about 326 °C. It does not supply an uncertainty for the extrapolation.
-_nitrogen_observed = measured(
-    "599.15(0) K", "Deming and Deming (1935), https://doi.org/10.1103/PhysRev.48.448"
-)
+_nitrogen_observed = measured("599.15(0) K", "deming-deming-1935")
 _nitrogen_model = 2 * _gases.nitrogen.attraction / (_r * _gases.nitrogen.size)
 
 
