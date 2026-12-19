@@ -127,7 +127,7 @@ def _a_cluster_and_a_range_of_mass(low, high, spread, radius):
     """The velocity spread and the radius are above zero, and the range of masses is above zero
     and runs from low up to high.
     """
-    return spread > 0 * _kms and radius > 0 * _m and low.least > 0 * _kg and high.most >= low.least
+    return spread > 0 * _kms and radius > 0 * _m and low > 0 * _kg and high >= low
 
 
 @law(when=_a_cluster_and_a_range_of_mass)
