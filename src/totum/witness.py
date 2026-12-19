@@ -1478,27 +1478,28 @@ class Book:
             ]
             if construction:
                 statement["construction"] = construction
-            given_names = _witness_names(shown.given)
-            witness = shown.given_case
-            required = {name.number for name in given_names}
-            if (
-                witness is None
-                or not required <= witness.keys()
-                or not _is_met(shown.given, witness)
-            ):
-                witness = _a_case(shown.given, 5000) if shown.given else {}
-            if witness is None:
-                raise NotWritten("no exact case meets all the given claims")
-            statement["witness"] = _write_witness(table, given_names, witness)
-            if shown.limits:
-                statement["limits"] = [
-                    [table.name(_names[n]), _data(table.formula(of))]
-                    for n, of in shown.limits.items()
-                ]
             if shown.witness_case is not None:
                 statement["witness"] = [
                     [table.name(_names[n]), str(value)]
                     for n, value in sorted(shown.witness_case.items())
+                ]
+            else:
+                given_names = _witness_names(shown.given)
+                witness = shown.given_case
+                required = {name.number for name in given_names}
+                if (
+                    witness is None
+                    or not required <= witness.keys()
+                    or not _is_met(shown.given, witness)
+                ):
+                    witness = _a_case(shown.given, 5000) if shown.given else {}
+                if witness is None:
+                    raise NotWritten("no exact case meets all the given claims")
+                statement["witness"] = _write_witness(table, given_names, witness)
+            if shown.limits:
+                statement["limits"] = [
+                    [table.name(_names[n]), _data(table.formula(of))]
+                    for n, of in shown.limits.items()
                 ]
             statement["atoms"] = table.data()
             # Atoms that were found later have no entry there.
@@ -1571,6 +1572,15 @@ def _proofs(shown: Shown) -> list[Proof]:
 def _write_numbers(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     whole = _one_of(shown.given)
     return {"proofs": [_Writer(book, table, whole).end(proof) for proof in _proofs(shown)]}
+
+
+def _write_witness_terms(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """Write the substitutions and the proofs of their obligations."""
+    terms = [
+        [table.name(_names[number]), _data(table.polynomial(term.top))]
+        for number, term in shown.witness_terms.items()
+    ]
+    return {"terms": terms, **_write_numbers(book, table, shown)}
 
 
 def _write_point(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
@@ -2235,6 +2245,7 @@ _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "linear_program": _write_linear_program,
     "numbers": _write_numbers,
     "there_is": _write_point,
+    "there_is_by": _write_witness_terms,
     "refutes": _write_point,
     "cases": _write_cases,
     "each_n": _write_each_n,

@@ -3702,6 +3702,12 @@ def _unknown_evidence(
     }
     facts = [claim for statement in shown for claim in (*statement.given, *statement.always)]
     used = {name.number for claim in facts for name in _all_names_in(*_parts_of(claim.of))}
+    used.update(
+        name.number
+        for statement in shown
+        for term in statement.witness_terms.values()
+        for name in _names_in(term.top)
+    )
     number_proofs = bool(shown) and all(
         statement.rule in ("numbers", "cases") for statement in shown
     )
@@ -4515,46 +4521,121 @@ def _sos_proof(claim: Claim, decomposition: Sequence[tuple[Fraction | int, Unkno
     return Proof(claim, tuple(_now.given), by=(Sum(goal, False, parts),))
 
 
-def there_is(claim: object) -> bool:
-    """Show that a claim holds somewhere by finding and recording one exact case.
+def _witness_names_for(claims: Sequence[Claim]) -> set[int]:
+    return {name.number for claim in claims for name in _names_in(claim.of.top)}
 
-    This is a point witness: every unknown in the givens and claim gets an exact rational value.
-    The independent checker evaluates the givens and claim at that point. For example:
 
-        @theorem
-        def a_positive_number_can_exceed_two():
-            with given(x > 0):
-                return there_is(x > 2)
+def _witness_polynomial(formula: Unknown) -> bool:
+    return (
+        not formula.below
+        and not formula.needs
+        and all(_is_unknown(name) for name in _names_in(formula.top))
+    )
 
-    A missing point, an inexact value, or a formula the checker cannot evaluate is refused. This
-    does not yet express a witness formula that works for every value of other unknowns.
+
+def _witness_terms(pairs: Sequence[object], claims: Sequence[Claim]) -> dict[int, Unknown]:
+    if not all(_witness_polynomial(claim.of) for claim in claims):
+        raise ChemError("a witness needs polynomial claims in ordinary or whole unknowns")
+    used = _witness_names_for(claims)
+    terms = {}
+    for pair in _listed(pairs, "witness", "pairs"):
+        if not isinstance(pair, tuple) or len(pair) != 2 or not isinstance(pair[0], Unknown):
+            raise ChemError("a witness takes pairs of an unknown and a term, as in [(y, x + 1)]")
+        name, term = _alone(pair[0]), _formula(pair[1])
+        if name is None or name.number not in used:
+            raise ChemError("a witness can only bind an unknown in the givens or claim")
+        if name.number in terms:
+            raise ChemError(f"the witness binds {name.text} twice")
+        if term is None or not _witness_polynomial(term):
+            raise ChemError("a witness term must be an exact polynomial")
+        if term.dimension != name.dimension and not _is_plain_zero(term):
+            raise ChemError(f"the witness term for {name.text} has another unit")
+        if name.whole and (_names_in(term.top) or term.top.get(ONE, Fraction(0)).denominator != 1):
+            raise ChemError("a whole unknown needs a whole constant as its witness")
+        terms[name.number] = term
+    if not terms:
+        raise ChemError("a witness must bind at least one unknown")
+    if any(_mentions(term, terms) for term in terms.values()):
+        raise ChemError("a witness term cannot depend on a bound unknown")
+    return terms
+
+
+def _witness_bounds(name: _Name, term: Unknown) -> Iterator[Claim]:
+    """What a term needs to show before it can stand for this unknown."""
+    if name.above is not None:
+        yield Claim(term - Unknown(constant(name.above), {}, term.dimension), ">")
+    if name.below is not None:
+        yield Claim(Unknown(constant(name.below), {}, term.dimension) - term, ">")
+    if name.between is not None:
+        low, high = name.between
+        yield Claim(term - Unknown(constant(low), {}, term.dimension), ">=")
+        yield Claim(Unknown(constant(high), {}, term.dimension) - term, ">=")
+
+
+def _show_witness(claim: Claim, pairs: Sequence[object]) -> bool:
+    givens = tuple(_now.given)
+    terms = _witness_terms(pairs, (*givens, claim))
+    assumptions = [one for one in givens if not _mentions(one.of, terms)]
+    obligations = [_put_into(one, terms) for one in givens if _mentions(one.of, terms)]
+    for number, term in terms.items():
+        obligations.extend(_witness_bounds(_names[number], term))
+    obligations.append(_put_into(claim, terms))
+    _now.given[:] = assumptions
+    try:
+        proofs = tuple(_need(one, "the witness must meet it") for one in obligations)
+    finally:
+        _now.given[:] = givens
+    keep_shown(Shown("there_is_by", givens, (claim,), proofs=proofs, witness_terms=terms))
+    return True
+
+
+def there_is(claim: object, *, witness: Sequence[object] | None = None) -> bool:
+    """Show that a comparison holds by giving exact values or terms for unknowns.
+
+    With no witness, search for a rational point meeting the givens and the claim. With
+    `witness=[(y, x + 1)]`, show that the claim and givens involving y hold after replacing y
+    by x + 1, for every x that meets its declared bounds and the remaining givens.
     """
     if not isinstance(claim, Claim):
         raise ChemError(f"there_is takes a comparison of unknowns, such as x > 0, not {claim!r}")
     if stating():
         raise ChemError("`there_is` is proved by its witness, so it cannot be inside `stated`")
-    case = _a_case([*_now.given, claim], 5000)
-    if case is None:
-        raise ChemError(f"no exact witness was found for '{claim}'")
-    needed = {
-        name.number
-        for one in [*_now.given, claim]
-        for name in _all_names_in(one.of.top, *(key.base for key in one.of.below))
-        if _is_unknown(name)
-    }
-    if not needed <= case.keys():
-        raise ChemError(f"the exact witness for '{claim}' does not give every unknown a value")
-    keep_shown(
-        Shown("there_is", tuple(_now.given), (claim,), witness_case={n: case[n] for n in needed})
-    )
+    if witness is not None:
+        return _show_witness(claim, witness)
+    case = _point_witness((*_now.given, claim), None)
+    keep_shown(Shown("there_is", tuple(_now.given), (claim,), witness_case=case))
     return True
 
 
-def refutes(theorem: Usable) -> bool:
+def _point_witness(claims: Sequence[Claim], pairs: Sequence[object] | None) -> _Case:
+    """Find or check an exact point where all of the comparisons hold."""
+    needed = {
+        name.number
+        for one in claims
+        for name in _all_names_in(one.of.top, *(key.base for key in one.of.below))
+        if _is_unknown(name)
+    }
+    if pairs is None:
+        case = _a_case(claims, 5000)
+        if case is None or not needed <= case.keys():
+            raise ChemError(f"no exact witness was found for '{claims[-1]}'")
+        return {number: case[number] for number in needed}
+    terms = _witness_terms(pairs, claims)
+    if needed != terms.keys() or _names_in(*(one.top for one in terms.values())):
+        raise ChemError("an exact point witness must give a constant for every unknown")
+    case = {number: term.top.get(ONE, Fraction(0)) for number, term in terms.items()}
+    if not all(_in_bounds(_names[number], value) for number, value in case.items()):
+        raise ChemError("the witness is outside a declared bound")
+    if not _is_met(claims, case):
+        raise ChemError("the witness does not meet every given and the required comparison")
+    return case
+
+
+def refutes(theorem: Usable, *, witness: Sequence[object] | None = None) -> bool:
     """Refute one shown or stated numerical claim at an exact point.
 
-    The checker records a rational assignment that meets the theorem's givens and makes its claim
-    false. The prover's search only finds the point; the certificate checker evaluates it again.
+    Supply exact constants as `witness=[(x, 1 / 2)]`, or let the prover search for a point.
+    The point must meet the theorem's givens and make its claim false.
     """
     if not isinstance(theorem, Usable):
         raise ChemError(f"refutes takes a theorem, not {theorem!r}")
@@ -4565,26 +4646,8 @@ def refutes(theorem: Usable) -> bool:
         raise ChemError("refutes takes a theorem with one claim about every number")
     original = shown[0]
     goal = original.always[0]
-    case = _a_case([*original.given, goal.opposite()], 5000)
-    if case is None:
-        raise ChemError(f"no exact refutation was found for '{goal}'")
-    needed = {
-        name.number
-        for one in [*original.given, goal]
-        for name in _all_names_in(one.of.top, *(key.base for key in one.of.below))
-        if _is_unknown(name)
-    }
-    if not needed <= case.keys():
-        raise ChemError(f"the exact refutation of '{goal}' does not give every unknown a value")
-    keep_shown(
-        Shown(
-            "refutes",
-            original.given,
-            (goal,),
-            witness_case={n: case[n] for n in needed},
-            refuted=original,
-        )
-    )
+    case = _point_witness((*original.given, goal.opposite()), witness)
+    keep_shown(Shown("refutes", original.given, (goal,), witness_case=case, refuted=original))
     return True
 
 
