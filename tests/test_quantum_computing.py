@@ -587,7 +587,7 @@ def test_final_counts_match_the_exact_history_sum_for_two_rounds(
 def test_repetition_at_fixed_storage_time_has_no_interior_crossing() -> None:
     thresholds = use("code_thresholds")
 
-    def noise(code: Any, _: int) -> tuple[int, ...]:
+    def noise(code: Any, _: int) -> Any:
         return thresholds.final_only_counts(code, 2, "Z")
 
     with pytest.raises(ChemError, match="no crossing"):
