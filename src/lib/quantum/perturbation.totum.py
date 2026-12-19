@@ -7,6 +7,8 @@ is n! keeps every number a fraction, so the results are exact.
 
 from math import factorial as _factorial
 
+from totum.units import as_quantity
+
 _constants = use("constants")
 _matrices = use("matrices")
 _schrodinger = use("schrodinger")
@@ -191,9 +193,91 @@ def two_levels(gap, link):
     return -reach, reach
 
 
+def transition_weight(link, offset, time, hbar=1):
+    """First-order transfer weight into one level after a constant real link acts for a time.
+
+    In the interaction picture the first Schrödinger iterate integrates the rotating
+    phase exp(i offset t/hbar). Its squared magnitude gives (link time/hbar)² sinc²(x),
+    where x = offset time/(2 hbar). The weight approximates a population only while
+    depletion is small. Give offset and link in energy units and hbar in action units,
+    or use common units with hbar = 1.
+    """
+    if not time >= 0 * time or not hbar > 0 * hbar:
+        raise ChemError("transition weight requires nonnegative time and positive hbar")
+    strength = as_quantity(link * time / hbar)
+    if strength is None or strength.dimension != quantity("1").dimension:
+        raise ChemError("link times duration must have the units of hbar")
+    angle = as_quantity(offset * time / (2 * hbar))
+    if angle is None or angle.dimension != quantity("1").dimension:
+        raise ChemError("offset times duration must have the units of hbar")
+    if angle.least <= 0 <= angle.most:
+        # sinc(x) is the average of cos(s x) on [0, 1]. From
+        # 0 <= 1 - cos(y) <= y²/2, its distance from 1 is at most x²/6.
+        radius = max(-angle.least, angle.most)
+        error = min(exact(2), radius**2 / 6)
+        sinc = Quantity.bounded(exact(1), angle.dimension, error) + 0 * angle
+    else:
+        sinc = sin(angle) / angle
+    return (strength * sinc) ** 2
+
+
 def golden_rule(link, states_per_energy):
     """How often a system jumps into a crowd of states, for a weak steady link (Fermi)."""
-    return 2 * pi / _constants.reduced_planck * link**2 * states_per_energy
+    return continuum_rate(link, states_per_energy, _constants.reduced_planck)
+
+
+def continuum_rate(link, states_per_energy, hbar):
+    """Fermi's rate in either physical units or units in which hbar is 1.
+
+    In first-order Schrödinger perturbation theory the amplitude at energy offset E is
+    the one used in transition_weight: -i link/hbar times the Fourier integral
+    of the unit pulse on [0, time], at angular frequency E/hbar. For the ideal flat model
+    integrate its squared magnitude against states_per_energy dE over all signed offsets E.
+    Plancherel gives 2 pi time for the squared Fourier integral over angular frequency, and
+    dE = hbar d(angular frequency). Divide by time. In a continuum only locally flat, the
+    pulse must be long enough to resolve that neighborhood and short enough to avoid depletion.
+    See also Binney and Skinner, The Physics of Quantum Mechanics, §9.3:
+    https://www-thphys.physics.ox.ac.uk/people/JamesBinney/all.pdf#page=193.
+    """
+    # Per unit pulse length, Plancherel gives 2 pi in angular frequency,
+    # and the energy integration changes the measure by another factor of hbar.
+    energy_weight_per_time = 2 * pi * hbar
+    return (link / hbar) ** 2 * energy_weight_per_time * states_per_energy
+
+
+def _flat_continuum(link, states_per_energy, rate):
+    """The state density per energy is positive and the proposed rate is nonnegative."""
+    return states_per_energy > 0 * states_per_energy and rate >= 0 * rate
+
+
+@law(when=_flat_continuum)
+def fermi_golden_rule(link, states_per_energy, rate):
+    """The first-order escape rate for a weak steady link into a flat continuum.
+
+    This is the slope of first-order population transfer, before depletion matters.
+    The proof from Schrödinger's equation uses the Fourier norm identity described in
+    continuum_rate. The certificate awaits the Fourier/continuum limit rule in
+    https://github.com/tinyhumansai/totum/issues/321.
+    """
+    return agrees(rate, golden_rule(link, states_per_energy))
+
+
+@theorem
+def a_steady_link_has_a_first_order_resonant_peak():
+    """At resonance the first-order weight grows as time squared; a full turn cancels it."""
+    link, time = exact("1/100"), exact(2)
+    return transition_weight(link, 0, time) == exact("1/2500") and agrees(
+        transition_weight(link, 2 * pi / time, time), 0
+    )
+
+
+@theorem
+def a_decoupled_state_has_no_golden_rule_decay():
+    """With no link a continuum of one state per eV receives no population."""
+    energy = quantity("1 eV")
+    return fermi_golden_rule(0 * energy, 1 / energy, quantity("0 s^-1")) and not (
+        fermi_golden_rule.applies(energy, 0 / energy, quantity("0 s^-1"))
+    )
 
 
 def polarizability_bound():

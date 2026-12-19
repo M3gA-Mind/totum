@@ -93,7 +93,7 @@ Options may come before or after the paths. `--cache-verdicts` goes with `--proo
 | `--evidence` | under each program, what each assertion and theorem rests on, and the unknowns named by each theorem |
 | `--laws` | each law's standing, with its source or the law applications it uses |
 | `--certified` | exits with 1 for a theorem without certified evidence or with outside imports |
-| `--reductions` | how far each formula was from the raw physics, and how much time it saves |
+| `--reductions` | proved error bounds against exact models and the results and speed of raw physics trials |
 | `--records` | each record of a search, with the claims that no case broke |
 | `--frozen` | an error if a search would change the file of its record |
 | `--sorries` | each missing step of a proof, and the claims that wait for it |
@@ -125,11 +125,14 @@ like this.
 ```text
 rests.totum.py: ok (1 assertions, 1 theorems; resting 1 on measurements, 1 on assumptions)
   assert electron_mass < quantity("1e-30 kg"): rests on measurements [computed, law]
-    source: CODATA 2022
+    source: CODATA recommended values 2022
   theorem 'a_number_above_one_is_below_its_square': rests on assumptions [certified]
     given: '- 1 + x > 0'
     parameter: x (no description)
 ```
+
+For each claim, the report lists the registered sources and any recorded measurement conditions
+used in checking it. Conditions can include the organism, temperature, pH and sample.
 
 The theorem's unknowns are grouped by role and include their declared descriptions. An unknown fixed
 by a linear `given` equality is marked as a candidate for a formula definition.
@@ -139,7 +142,11 @@ name their sources and empirical laws name their fitted data. A law written with
 concrete form can cite a source or fitted data without providing a symbolic premise. With `--proofs FILE`,
 classified declarations and derivation proofs are written and checked again.
 
-`--reductions` goes with [reductions](language/laws.md#reductions):
+`--reductions` gives the result and speed of the numerical trials. If the reduction
+has a proved bound, it reports that bound against the exact model before the trial results.
+`--evidence` distinguishes claims that use a reduction with a proved bound from claims
+that use one with trials alone. `--proofs` includes the bound's proof for independent replay.
+See [reductions](language/laws.md#reductions).
 
 ```text
 fall.totum.py: ok (1 reductions, 0 theorems)
@@ -241,6 +248,14 @@ A float that reaches a comparison gets this message, whichever way it was made:
 
 `sqrt`, `exp`, `log`, `sin`, `cos`, and `pi` come with Totum. Each gives a quantity with a bound on its
 error, and never a float. [Error bounds](language/numbers.md#error-bounds) says how those compare.
+
+## Read an annotated gene set
+
+A program calls `read_gene_set("genes.tsv", dna)` to read a [gene table](sequences.md#annotated-gene-sets).
+Run the program with `totum program.totum.py`. The reader opens the file on the local machine, treats a
+relative path as relative to the program, and requires the reference build in the file. A refusal names
+the data file and, when it comes from a particular row, the row number. The command reports it at the
+line of the program that called the reader.
 
 ## Limits
 

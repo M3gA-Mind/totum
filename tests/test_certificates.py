@@ -789,10 +789,30 @@ def test_checks_a_reciprocal_of_a_declared_positive_unknown() -> None:
     assert "declared positive unknown" in why(data)
 
 
-def test_does_not_record_a_reciprocal_of_a_compound_divisor() -> None:
-    data = one("show(1 / (a + 1) > 0)")
+@pytest.mark.parametrize("claim", ["show(1 / (a + 1) > 0)", "show(1 / (1 / a) == a)"])
+def test_does_not_record_a_reciprocal_of_a_compound_divisor(claim: str) -> None:
+    data = one(claim)
     [statement] = data["statements"]
     assert statement["construction"] == [["always", 0, [["normalized", statement["always"][0][1]]]]]
+    assert not certificates.check(data).problems
+
+
+def test_replays_a_substituted_reciprocal_in_a_law_range() -> None:
+    data = written("""
+        def positive(value):
+            '''The value is positive.'''
+            return value > 0
+
+        @law(when=positive, over=(x,), source="A positive number has a positive square")
+        def positive_square(value):
+            '''The square is positive.'''
+            return value**2 > 0
+
+        @theorem
+        def it():
+            '''A positive reciprocal has a positive square.'''
+            return show(positive_square(1 / (a + 1)))
+        """)
     assert not certificates.check(data).problems
 
 

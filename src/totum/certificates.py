@@ -8539,13 +8539,14 @@ def _production_words(data: Json) -> list[str]:
     _ask(isinstance(data, dict), "a production certificate is an object")
     kind = data.get("kind")
     _ask(
-        kind in ("conservation", "weak_flux", "optimum", "infeasible"),
+        kind in ("conservation", "weak_flux", "optimum", "infeasible", "flux_bound"),
         "unknown production certificate form",
     )
     structural = kind in ("conservation", "weak_flux")
     _ask(
         set(data)
-        == {"kind", "species", "matrix", "target"}
+        == {"kind", "species", "matrix"}
+        | ({"formula"} if kind == "flux_bound" else {"target"})
         | (
             {"nutrients", "witness"}
             if structural
@@ -8554,17 +8555,22 @@ def _production_words(data: Json) -> list[str]:
         "wrong fields in production certificate",
     )
     names = _production_names(data["species"])
-    target: str = data["target"]
-    _ask(type(target) is str and target in names, "the production target must be a listed species")
+    target: str | None = data.get("target")
+    _ask(
+        kind == "flux_bound" or (type(target) is str and target in names),
+        "the production target must be a listed species",
+    )
     matrix = data["matrix"]
     _ask(
-        isinstance(matrix, list)
+        bool(names)
+        and isinstance(matrix, list)
         and len(matrix) == len(names)
         and all(isinstance(row, list) and all(type(x) is int for x in row) for row in matrix)
         and all(len(row) == len(matrix[0]) for row in matrix),
         "the internal stoichiometric matrix must have an integer row per species",
     )
     if structural:
+        assert target is not None
         return _weak_production_words(data, names, matrix, target)
     return _bounded_production_words(data, names, matrix, target)
 
@@ -8612,7 +8618,7 @@ def _weak_production_words(
 
 
 def _bounded_production_words(
-    data: Json, names: list[str], matrix: list[list[int]], target: str
+    data: Json, names: list[str], matrix: list[list[int]], target: str | None
 ) -> list[str]:
     medium, unit = data["medium"], data["unit"]
     _ask(type(medium) is str and bool(medium.strip()), "give the medium a name")
@@ -8630,12 +8636,14 @@ def _bounded_production_words(
         all(lo >= 0 and hi >= 0 for lo, hi in outside.values()),
         "exchange magnitudes are nonnegative",
     )
-    boundary = sorted(set(boundary) | {target})
+    if target is not None:
+        boundary = sorted(set(boundary) | {target})
     reactions = len(matrix[0])
     width = reactions + 2 * len(boundary)
     program = data["program"]
     costs, constraints, variables, value = _check_linear_program_certificate(program)
-    _ask(program["kind"] == data["kind"] and variables == width, "the LP form or width differs")
+    kind = "optimum" if target is None else data["kind"]
+    _ask(program["kind"] == kind and variables == width, "the LP form or width differs")
 
     def unit_row(index: int, sign: int = 1) -> tuple[Fraction, ...]:
         return tuple(Fraction(sign if i == index else 0) for i in range(width))
@@ -8691,6 +8699,8 @@ def _bounded_production_words(
         and constraints == expected,
         "LP rows or their reaction provenance differ from the stated network constraints",
     )
+    if target is None:
+        return _flux_bound_words(data["formula"], reactions, boundary, costs, value, medium, unit)
     if value is None:
         used = [
             reason for i, reason in required.items() if _production_number(program["ray"][i]) > 0
@@ -8711,6 +8721,44 @@ def _bounded_production_words(
         f"a primal and dual witness bounds steady-state production of {target!r} "
         f"in medium {medium!r} above by {value} {unit}"
     ]
+
+
+def _flux_bound_words(
+    formula: Json,
+    reactions: int,
+    boundary: list[str],
+    costs: tuple[Fraction, ...],
+    value: Fraction | None,
+    medium: str,
+    unit: str,
+) -> list[str]:
+    _ask(isinstance(formula, list), "a flux formula lists coordinates and coefficients")
+    expected = [Fraction(0)] * len(costs)
+    seen: set[int | str] = set()
+    terms = []
+    for term in formula:
+        _ask(isinstance(term, list) and len(term) == 2, "give a coordinate and coefficient")
+        coordinate, raw = term
+        _ask(
+            (type(coordinate) is int and 0 <= coordinate < reactions)
+            or (type(coordinate) is str and coordinate in boundary),
+            "a flux coordinate must name an ordinary reaction or a declared exchange",
+        )
+        _ask(coordinate not in seen, "each flux coordinate occurs once")
+        seen.add(coordinate)
+        coefficient = _production_number(raw)
+        if type(coordinate) is int:
+            expected[coordinate] = coefficient
+            label = f"reaction {coordinate + 1}"
+        else:
+            index = reactions + 2 * boundary.index(coordinate)
+            expected[index : index + 2] = [coefficient, -coefficient]
+            label = f"{coordinate!r} exchange"
+        if coefficient:
+            terms.append(f"({coefficient}) * {label}")
+    _ask(tuple(expected) == costs, "the LP objective differs from the flux formula")
+    expression = " + ".join(terms) or "0"
+    return [f"in medium {medium!r}, the steady-state maximum of {expression} is {value} {unit}"]
 
 
 def _check_stability_certificate(data: object) -> None:

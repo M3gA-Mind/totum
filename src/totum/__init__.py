@@ -45,12 +45,15 @@ from totum.language import (
     Theorem,
     Thing,
     amount,
+    at_most,
     balance,
     balanced,
+    blocked,
     cannot_make,
     charge,
     conserved,
     count,
+    coupled,
     describe,
     exact,
     exchange,
@@ -151,7 +154,7 @@ from totum.questions import Question, Verdict, question
 from totum.records import Record, record
 from totum.reductions import Reduction, reduction
 from totum.roots import root_between
-from totum.sequences import Sequence, dna, protein, read_fasta, rna
+from totum.sequences import Gene, Sequence, dna, protein, read_fasta, read_gene_set, rna
 from totum.series import counted_geometric_sum, geometric_sum, power_series_tail
 from totum.smiles import read_smiles, write_smiles
 from totum.stability import (
@@ -210,6 +213,7 @@ __all__ = [
     "Exchange",
     "FarkasCertificate",
     "FiniteStates",
+    "Gene",
     "Genotype",
     "Genotypes",
     "Law",
@@ -261,9 +265,11 @@ __all__ = [
     "arrival",
     "arrow",
     "asks",
+    "at_most",
     "atan",
     "balance",
     "balanced",
+    "blocked",
     "bond",
     "by_parts",
     "cannot_make",
@@ -294,6 +300,7 @@ __all__ = [
     "cosine",
     "count",
     "counted_geometric_sum",
+    "coupled",
     "cross",
     "crystallographic_restriction",
     "decibels",
@@ -385,6 +392,7 @@ __all__ = [
     "reaction",
     "read_csv_table",
     "read_fasta",
+    "read_gene_set",
     "read_genotypes",
     "read_inchi",
     "read_smiles",

@@ -19,19 +19,28 @@ from totum import (
     N,
     O,
     acetylene,
+    agrees,
     ammonia,
+    amplitude,
+    benzene,
     carbon_monoxide,
     certificates,
     dna,
+    ethylene,
     exact,
+    formaldehyde,
     hydrogen,
     law,
     library,
+    measured,
+    methane,
     nitrogen,
     oxygen,
+    pi,
     protein,
     quantity,
     reaction,
+    read_smiles,
     source,
     use,
     water,
@@ -128,7 +137,12 @@ def test_every_library_program_is_tested_by_theorems() -> None:
             {
                 "cell_voltage_falls_as_the_reaction_quotient_rises",
                 "cell_voltage_is_zero_exactly_at_equilibrium",
+                "one_electron_current_is_zero_exactly_at_nernst_voltage",
             },
+        ),
+        (
+            "chemistry/electrode_kinetics",
+            {"a_tafel_step_multiplies_the_retained_branch_by_the_chosen_factor"},
         ),
         ("genetics/dna_melting", {"more_strands_melt_higher"}),
         ("genetics/jukes_cantor", {"transition_probabilities_obey_the_forward_equation"}),
@@ -137,6 +151,13 @@ def test_every_library_program_is_tested_by_theorems() -> None:
             {
                 "gates_stay_between_zero_and_one",
                 "ghk_voltage_follows_the_weighted_concentrations",
+            },
+        ),
+        (
+            "bulk/statistical_mechanics",
+            {
+                "the_cold_contour_sum_is_at_most_one_eighth",
+                "the_minus_marginals_bound_the_mean_product",
             },
         ),
     ],
@@ -151,6 +172,82 @@ def test_library_models_have_replayable_universal_proofs(path: str, names: set[s
     checked = certificates.check(book.data())
     assert not checked.problems
     assert {name for name, _ in checked.theorems} == names
+
+
+@pytest.mark.xdist_group("library")
+def test_an_enzyme_without_a_measured_turnover_gets_no_rate() -> None:
+    enzymes = use("enzymes")
+    with pytest.raises(ChemError, match=r"no measured turnover.*unlisted"):
+        enzymes.turnover("unlisted")
+
+
+@pytest.mark.xdist_group("library")
+def test_every_listed_turnover_is_below_the_diffusion_limit() -> None:
+    enzymes = use("enzymes")
+    result = check_once(LIBRARY / "biochemistry" / "enzymes.totum.py")
+    assert not result.problems
+    [proved] = [
+        theorem
+        for theorem in result.theorems
+        if theorem.name == "every_listed_turnover_is_below_the_diffusion_limit"
+    ]
+    book = Book()
+    assert book.add(proved)
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    [(name, statements)] = checked.theorems
+    assert name == proved.name
+    assert len(statements) == len(enzymes.turnovers) > 0
+    for enzyme, statement in zip(enzymes.turnovers, statements, strict=True):
+        assert any(
+            line.startswith("so:") and f"({enzyme} kcat)" in line and f"({enzyme} Km)" in line
+            for line in statement
+        )
+
+
+@pytest.mark.xdist_group("library")
+def test_every_enzyme_constant_names_its_organism_temperature_and_ph() -> None:
+    enzymes = use("enzymes")
+    assert enzymes.turnovers
+    for name in enzymes.turnovers:
+        turnover = enzymes.turnover(name)
+        michaelis = enzymes.michaelis_constant(name)
+        assert turnover.dimension == quantity("1 s^-1").dimension
+        assert michaelis.dimension == quantity("1 mol/L").dimension
+        assert turnover.contexts == michaelis.contexts
+        for constant in (turnover, michaelis):
+            assert constant.measured
+            assert constant.sources
+            [context] = constant.contexts
+            assert context.sample and "Escherichia coli" in context.sample
+            assert context.temperature is not None and context.temperature > 0
+            assert context.ph is not None
+
+
+def test_adenosine_is_conserved_for_every_flux() -> None:
+    result = check_file(LIBRARY / "cells" / "cells_metabolism.totum.py")
+    assert not result.problems
+    assert not result.unproved
+    names = {
+        "test_adenosine_is_conserved_for_every_flux",
+        "nicotinamide_is_conserved_for_every_flux",
+        "phosphate_is_conserved_for_every_flux",
+        "carbon_is_conserved_by_internal_fluxes",
+        "carbon_changes_only_by_exchange",
+        "adenosine_changes_by_atp_exchange",
+    }
+    book = Book()
+    for theorem in result.theorems:
+        if theorem.name in names:
+            assert theorem.evidence.unknowns, theorem.name
+            assert book.add(theorem), theorem.name
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert {name for name, _ in checked.theorems} == names
+    assert any(
+        theorem.name == "open_atp_exchange_breaks_adenosine_conservation"
+        for theorem in result.theorems
+    )
 
 
 def test_one_layer_greenhouse_at_most_doubles_t4() -> None:
@@ -384,11 +481,122 @@ def test_library_proof_replay_partition(
     assert any(line.startswith(f"{proofs}: ok (") and "checked again" in line for line in lines)
 
 
+@pytest.mark.parametrize(
+    ("program", "claims"),
+    [
+        (
+            "epidemics",
+            {
+                "sir_infections_rise_above_threshold",
+                "sir_infections_do_not_rise_at_or_below_threshold",
+                "sir_keeps_its_logarithmic_quantity",
+            },
+        ),
+        (
+            "populations",
+            {
+                "logistic_growth_stays_between_zero_and_capacity",
+                "logistic_growth_approaches_capacity",
+                "lotka_volterra_keeps_its_logarithmic_quantity",
+                "hardy_weinberg_after_one_generation",
+            },
+        ),
+    ],
+)
+def test_life_models_have_replayable_proofs_for_every_case(program: str, claims: set[str]) -> None:
+    result = check_file(LIBRARY / "life" / f"{program}.totum.py")
+    assert not result.problems
+    assert not result.left_out
+    by_name = {proved.name: proved for proved in result.theorems}
+    assert claims <= by_name.keys()
+    book = Book()
+    for name in sorted(claims):
+        assert book.add(by_name[name]), name
+    data = book.data()
+    assert not certificates.check(data).problems
+    if program == "populations":
+        [convergence] = [
+            theorem
+            for theorem in data["theorems"]
+            if theorem["name"] == "logistic_growth_approaches_capacity"
+        ]
+        [statement] = convergence["shows"]
+        assert data["statements"][statement]["rule"] == "settles_at"
+
+
+@pytest.mark.parametrize(
+    ("program", "name", "rate", "coefficients"),
+    [
+        ("epidemics", "sir_susceptible_rate", -1, 2),
+        ("epidemics", "sir_infectious_rate", 0, 2),
+        ("epidemics", "sir_removed_rate", 1, 2),
+        ("populations", "lotka_volterra_prey_rate", 0, 4),
+        ("populations", "lotka_volterra_predator_rate", 0, 4),
+    ],
+)
+def test_life_rate_laws_reject_coefficients_with_wrong_units(
+    program: str, name: str, rate: int, coefficients: int
+) -> None:
+    law_ = getattr(use(program), name)
+    wrong_unit = quantity("1 m")
+    with pytest.raises(ChemError, match=r"holds when: .*inverse-time"):
+        law_(rate * wrong_unit, 1, 1, *([wrong_unit] * coefficients))
+
+
 def test_use_shares_what_a_program_defines() -> None:
     conservation = use("conservation")
     assert "atoms_are_conserved" in vars(conservation)
     assert not any(name.startswith("_") for name in vars(conservation))
     assert use("conservation") is conservation
+
+
+def test_first_order_transition_weight_resolves_the_resonant_peak() -> None:
+    perturbation = use("perturbation")
+    hbar = quantity("1 J s")
+    time = quantity("2 s")
+    link = quantity("0.01 J")
+    resonance = perturbation.transition_weight(link, quantity("0 J"), time, hbar)
+    assert resonance == exact("0.0004")
+    assert perturbation.transition_weight(link, link, 0 * time, hbar) == 0
+    for duration in (time, 0 * time):
+        with pytest.raises(ChemError, match="link times duration must have the units of hbar"):
+            perturbation.transition_weight(quantity("1 kg"), 0 * link, duration, hbar)
+    detuning = measured("0.00(1) J", "test input")
+    peak = perturbation.transition_weight(link, detuning, time, hbar)
+    assert peak.measured and agrees(peak, resonance)
+    for sign in (-1, 1):
+        detuning = sign * pi * hbar / time
+        assert agrees(
+            perturbation.transition_weight(link, detuning, time, hbar),
+            4 * resonance / pi**2,
+        )
+
+
+@pytest.mark.xdist_group("library")
+def test_driven_atoms_use_angular_scattering_width_and_ordinary_ramsey_width() -> None:
+    atoms = use("driven_atoms")
+    drive = quantity("2 s^-1")
+    decay = quantity("2 s^-1")
+    assert atoms.scattering_rate(drive, quantity("0 Hz"), decay) == decay / 3
+    assert atoms.optical_bloch(exact("1/4"), exact("-1/3"), exact("1/2"), drive, -drive, decay)
+    assert atoms.steady_scattering(drive, quantity("0 Hz"), decay)
+    assert atoms.power_broadening(drive, decay)
+    assert atoms.optical_bloch(exact("1/4"), exact("1/3"), exact("1/2"), drive, -drive, decay)
+    assert atoms.ramsey_width(quantity("2 s")) == quantity("0.25 Hz")
+    assert atoms.ramsey_fringe(exact("1/2"), quantity("-0.125 Hz"), quantity("2 s"))
+    with pytest.raises(ChemError, match=r"power_broadening.*nonzero"):
+        atoms.power_broadening(drive * 0, decay)
+    with pytest.raises(ChemError, match=r"light_shift.*nonzero"):
+        atoms.light_shift(drive, drive * 0)
+    with pytest.raises(ChemError, match=r"ramsey_linewidth.*positive"):
+        atoms.ramsey_linewidth(quantity("0.25 Hz"), quantity("0 s"))
+
+
+@pytest.mark.xdist_group("library")
+def test_the_light_shift_bound_handles_weak_and_uncertain_drives() -> None:
+    atoms = use("driven_atoms")
+    assert atoms.light_shift(exact("1e-30"), exact(2))
+    assert atoms.light_shift(measured("1.00(1)", "test input"), exact(2))
 
 
 def test_chemical_conservation_laws_explain_their_model_domain() -> None:
@@ -402,6 +610,90 @@ def test_chemical_conservation_laws_explain_their_model_domain() -> None:
             conservation.mass_is_conserved,
         )
     )
+
+
+def test_guided_wave_laws_check_ranges_and_replay_line_derivations(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    proofs = tmp_path / "guided-wave-proofs.json"
+    program = LIBRARY / "fields" / "guided_waves.totum.py"
+    assert main(["--no-sorry", "--proofs", str(proofs), str(program)]) == 0
+    assert any(
+        line.startswith(f"{proofs}: ok (") and "checked again" in line
+        for line in capsys.readouterr().out.splitlines()
+    )
+
+    proof_data = json.loads(proofs.read_text(encoding="utf-8"))
+    derived = {
+        item["name"]
+        for item in proof_data["laws"]
+        if item["standing"] == "derived" and item["proof"]
+    }
+    assert {
+        "characteristic_impedance",
+        "propagation_speed",
+        "reflection_coefficient",
+        "quarter_wave_transformer",
+    } <= derived
+    rechecked = {item["name"] for item in proof_data["theorems"]}
+    assert {
+        "lossless_line_harmonics_obey_both_telegrapher_equations",
+        "the_standing_wave_has_two_extremes",
+        "the_gaussian_envelope_solves_the_paraxial_equation",
+        "the_lumped_lc_matrix_converges_to_the_line_matrix",
+    } <= rechecked
+
+    ohm = use("circuits").ohm
+    assert ohm(quantity("4 V"), quantity("2 A"), quantity("2 ohm"))
+    with pytest.raises(ChemError, match="the argument for V has the wrong unit"):
+        ohm(4, 2, 2)
+
+    waves = use("guided_waves")
+    inductance, capacitance = quantity("4 H/m"), quantity("1 F/m")
+    impedance, speed = quantity("2 ohm"), quantity("0.5 m/s")
+
+    assert waves.characteristic_impedance(impedance, inductance, capacitance)
+    assert not waves.characteristic_impedance(2 * impedance, inductance, capacitance)
+    assert waves.propagation_speed(speed, inductance, capacitance)
+    assert not waves.propagation_speed.applies(speed, inductance, 0 * capacitance)
+    with pytest.raises(ChemError, match="'propagation_speed' does not cover this case"):
+        waves.propagation_speed(speed, inductance, 0 * capacitance)
+    assert waves.reflection_coefficient(exact("1/3"), impedance, 2 * impedance)
+    assert not waves.reflection_coefficient(exact("-1/3"), impedance, 2 * impedance)
+    assert waves.standing_wave_ratio(2, exact("-1/3"))
+    assert not waves.standing_wave_ratio.applies(2, 1)
+
+    frequency, width = quantity("149896229 Hz"), quantity("1 m")
+    args = (frequency, width, width, 1, 0)
+    assert waves.rectangular_cutoff(*args, "TE")
+    assert not waves.rectangular_cutoff.applies(*args, "TM")
+    assert not waves.rectangular_cutoff.applies(frequency, width, width, True, 0, "TE")
+    assert not waves.rectangular_cutoff.applies(width, width, width, 1, 0, "TE")
+    assert not waves.cavity_mode.applies(frequency, width, width, frequency, 1, 1, 0)
+    assert not waves.short_line_lc.applies(width, frequency, capacitance, inductance)
+    assert not waves.standing_wave_ratio.applies(2, width)
+    assert not waves.gaussian_beam.applies(
+        width, width, 0, amplitude(1), width, width, 0 * width, 0 * width, 0 * frequency
+    )
+    assert not waves.gaussian_beam.applies(
+        width, width, 0, 1, width, width, 0 * width, 0 * width, 0 * width
+    )
+
+    tiny_section = (
+        quantity("1e-20 m"),
+        quantity("1 GHz"),
+        quantity("250 nH/m"),
+        quantity("100 pF/m"),
+    )
+    assert waves.short_line_lc.applies(*tiny_section)
+    assert waves.short_line_lc(*tiny_section)
+
+    section = (quantity("3 mm"), *tiny_section[1:])
+    reduction = waves.lumped_lc_coefficient
+    assert reduction.gap(*section, (0, 0)) > exact("0.004")
+    assert reduction.gap(*section, (0, 1)) < exact("0.002")
+    assert not reduction.applies(*section, (0, 2))
+    assert not waves.short_line_lc.applies(2 * section[0], *section[1:])
 
 
 def test_use_finds_a_program_beside_the_caller(tmp_path: Path) -> None:
@@ -644,6 +936,59 @@ def test_phase_transition_laws_have_certified_derivations() -> None:
             derived = by_name[law_name]
             assert derived.standing == "derived"
             assert derived.declaration is not None and derived.declaration.proof is not None
+
+
+def test_nernst_zero_current_certificate_replays_with_the_kinetic_premise() -> None:
+    program = check_once(LIBRARY / "chemistry" / "electrode_kinetics.totum.py")
+    assert program.ok, program.problems
+    [nernst] = [found for found in program.laws if found.name == "nernst_zero_current"]
+    book = Book()
+    book.add_law(nernst)
+    replayed = certificates.check(book.data())
+    assert not replayed.problems
+    assert ("butler_volmer", "core") in replayed.laws
+    assert ("nernst_zero_current", "derived") in replayed.laws
+
+    scale = quantity("2 A/m^2")
+    assert nernst(scale, 2, 6, 3)
+    assert not nernst(scale, 2, 6, 4)
+    with pytest.raises(ChemError, match="does not cover this case"):
+        nernst(0 * scale, 2, 6, 3)
+
+
+def test_tafel_ranges_admit_only_the_dominant_current_branch() -> None:
+    model = use("electrode_kinetics")
+    scale = quantity("1 A/m^2")
+    assert model.anodic_tafel(99 * scale, scale, 1, 1, 100)
+    assert not model.anodic_tafel(98 * scale, scale, 1, 1, 100)
+    assert not model.anodic_tafel(101 * scale, scale, 1, 1, 100)
+    assert model.cathodic_tafel(-99 * scale, scale, 1, 100, 1)
+    assert not model.cathodic_tafel(-98 * scale, scale, 1, 100, 1)
+    assert not model.cathodic_tafel(-101 * scale, scale, 1, 100, 1)
+    with pytest.raises(ChemError, match="does not cover this case"):
+        model.anodic_tafel(98 * scale, scale, 1, 1, 99)
+    with pytest.raises(ChemError, match="does not cover this case"):
+        model.cathodic_tafel(-98 * scale, scale, 1, 99, 1)
+
+
+def test_marcus_derivations_replay_from_the_quadratic_surfaces() -> None:
+    program = check_once(LIBRARY / "chemistry" / "electrode_kinetics.totum.py")
+    assert program.ok, program.problems
+    by_name = {found.name: found for found in program.laws}
+    names = {
+        "marcus_inverted",
+        "bell_evans_polanyi",
+        "bronsted",
+        "hammond_endergonic",
+        "hammond_exergonic",
+    }
+    book = Book()
+    for name in sorted(names):
+        book.add_law(by_name[name])
+    replayed = certificates.check(book.data())
+    assert not replayed.problems
+    assert ("marcus_surface", "core") in replayed.laws
+    assert {(name, "derived") for name in names} <= set(replayed.laws)
 
 
 @pytest.mark.parametrize("argument", ['unknown("x")', '-unknown("x", above=0)'])
@@ -1070,10 +1415,37 @@ def test_the_heat_of_a_reaction_says_what_it_cannot_work_out(
         raise AssertionError("it should refuse before it solves anything")
 
     monkeypatch.setitem(heats.heat.__globals__, "still", solved)
-    with pytest.raises(ChemError, match="the shape of C2H2 is not listed here, only those of H2, "):
-        heats.heat(2 * carbon_monoxide + hydrogen >> acetylene + oxygen)
+    with pytest.raises(ChemError, match="the shape of C6H6 is not listed here, only those of H2, "):
+        heats.heat(3 * acetylene >> 1 * benzene)
     with pytest.raises(ChemError, match="not balanced: N2 \\+ H2 -> NH3"):
         heats.heat(nitrogen + hydrogen >> 1 * ammonia)
+
+
+def test_measured_heats_include_four_more_gases_at_absolute_zero() -> None:
+    """Use the CCCBDB 0 K entries and the sourced methane heat in balanced reactions."""
+    heats = use("reaction_heats")
+    cases = [
+        (acetylene + hydrogen >> 1 * ethylene, "-166.970"),
+        (ethylene + 2 * hydrogen >> 2 * methane, "-194.052"),
+        (carbon_monoxide + hydrogen >> 1 * formaldehyde, "8.951"),
+        (formaldehyde + 2 * hydrogen >> methane + water, "-200.573"),
+        (read_smiles("C#N") + 3 * hydrogen >> methane + ammonia, "-237.857"),
+    ]
+    for equation, expected in cases:
+        measured_heat = heats.measured_heat(equation)
+        assert measured_heat.value == quantity(f"{expected} kJ/mol").value
+        assert measured_heat.measured
+        assert measured_heat.error > 0
+
+
+@pytest.mark.xdist_group("library")
+def test_electronic_heat_can_compare_acetylene_and_ethylene() -> None:
+    """Record the signed difference seen with few orbitals, in kJ/mol."""
+    heats = use("reaction_heats")
+    hydrogenation = acetylene + hydrogen >> 1 * ethylene
+    difference = heats.off_by(hydrogenation, wide=False)
+    kj_per_mol = quantity("1 kJ/mol").value
+    assert -13 * kj_per_mol < difference.value < -12 * kj_per_mol
 
 
 def test_wide_orbitals_and_pairs_agree_with_an_independent_program() -> None:

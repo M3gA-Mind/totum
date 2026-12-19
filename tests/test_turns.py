@@ -21,6 +21,7 @@ from totum import (
     pi,
     quantity,
     sample,
+    source,
     sqrt,
     turn,
 )
@@ -180,7 +181,7 @@ def test_a_unit_or_an_error_gives_a_number_with_a_bound() -> None:
     assert root < 2 * ROOT_2 and not root >= 2 * ROOT_2 and sqrt(3) > ROOT_2 >= 1
     with pytest.raises(ChemError, match="bounds overlap"):
         assert root == ROOT_2
-    mass = measured("1.5(1)", "a scale")
+    mass = measured("1.5(1)", source("test-turns-a-scale", "A scale"))
     assert isinstance(ROOT_2 * mass, Quantity) and (ROOT_2 * mass).measured
 
 

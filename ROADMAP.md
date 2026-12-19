@@ -18,6 +18,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   and a bounded Lennard-Jones second virial coefficient
 - torque-free rigid-body rotation, the intermediate-axis instability, oblique collisions, the ideal
   rocket equation, the power-law virial theorem, and analytic closure in the two Bertrand potentials
+- geometry laws for lattice rotations, genus-zero membrane bending, and uniform face counts in equal-pressure lattice foams
 - quantities with checked dimensions and named kinds, and programs that build on other programs
 - [a size limit](docs/specs/language/numbers.md#size-of-exact-results) on exact scalar division and powers,
   exact quantities, and their unit conversions
@@ -25,6 +26,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   function, Gamma, tangent, and hyperbolic functions have bounded numeric values and symbolic derivatives.
 - [indexed sums and products](docs/specs/series.md#indexed-families-sums-and-products) with
   certificates for identities at every finite prefix length
+- registered measurement sources and reported conditions that travel through arithmetic and appear in claim evidence
 - [existential claims with exact polynomial witnesses and point refutations](docs/specs/language/claims.md#existential-claims-and-refutations)
 - proofs with steps still missing, and a list of what is left to show
 - proofs for every case, with unknown numbers, such as that three bodies keep their energy, that a ball is
@@ -58,8 +60,12 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   a ball thrown up from a planet, and for two bodies that pull on each other
 - `src/lib/`: the physical world from particles to the cosmos, as laid out in the
   [map of the world](docs/specs/world.md)
+- [conserved pools in a glycolysis network](src/lib/cells/cells_metabolism.totum.py),
+  proved for every reaction flux with explicit accounting for exchanges, plus certified steady-state ATP yield and blocked export
 - certified statements about [hypothetical tumour cell populations](src/lib/cells/README.md),
   under stated assumptions about growth and losses
+- [free fall in a metric](src/lib/cosmos/geodesics.totum.py), with affine rates and checked
+  conservation of energy, angular momentum, and the mass shell in Schwarzschild spacetime
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
   exact derivatives from the `calculus` program
 - the Schwarzschild exterior in `curved_spacetime`, with a sourced metric, a certified still-clock
@@ -93,7 +99,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - quantum information limits for qubit measurements, three-qubit entropy, noiseless phase estimation,
   and the spread of observables along an open spin chain. Universal entropy and locality certificates
   still need matrix entropy and operator norm rules.
-- quantum states that change in time, with a proven error: leaks, lost phases, and phases from loops
+- quantum states that change in time, with a proven error: leaks, lost phases, phases from loops, and ordered drive pulses
+- two-level driven atoms: scattering, power broadening, light shifts, and clock fringes
 - many particles of one kind, rings of spins, light counted photon by photon, sums over every path,
   and the real things that can be qubits, from the spin, charge, mass, and g of a particle to the
   pulse for each gate
@@ -107,12 +114,14 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   relations certified, and choked mass flow compared with a measured nozzle
 - stars built shell by shell, white dwarfs and neutron stars up to the mass where they give in, the
   latter with the force between neutrons from experiments on nuclei, and light and bodies followed to
-  the edge of a black hole, with a picture of one
+  the edge of a black hole, with a picture of one. SLy4 gives a cold neutron star's inner and
+  outer crust, their thicknesses, and the mass of the crust
 - the Sun and planets as they pull on each other, tides, and planets of other stars, with the first one
   found again in the speeds of 1995
 - how stars burn and age, with the Sun from its birth on, red dwarfs that boil all through and the
   mass below which fusion fails, helium burning in a giant's core, what their light tells, and how far
   away things are, up to exploding stars half way across the universe
+- guided waves in uniform transmission lines, rectangular waveguides and cavities, and paraxial Gaussian beams
 - Friedmann expansion with curvature and radiation, causal horizons, quadratic slow-roll
   inflation, the ordinary Sachs-Wolfe shift, Silk diffusion, and a BAO ruler checked against DESI
 - magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, why
@@ -122,7 +131,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   largest heat flux of boiling, drops and bubbles, and chaos
 - [isotropic elasticity](src/lib/bulk/elasticity.totum.py), with certified stress, strain, and wave relations, and comparisons with buckling loads and granite wave speeds
 - phase transitions in Landau models, scaling identities, exact Ising-chain decimation, and
-  Ginzburg–Landau lengths and critical fields
+  Ginzburg–Landau lengths and critical fields. Cold square-lattice Ising boxes with a plus
+  boundary have a distance-independent lower bound on two-spin correlation.
 - long chains: polymers that swell, stretch, and form step by step, held against every walk
 - thermodynamic response and stability, Joule–Thomson throttling and its dilute-gas inversion limit,
   ideal Otto and Diesel cycles, and the two-reservoir refrigerator bound
@@ -130,24 +140,32 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - the force between two nucleons: the reach of the pion and a flat well that binds the deuteron
 - the first helium, deuterium, and lithium, one reaction at a time; the first atoms, and the oldest
   light that they set free, with the spectrum that COBE saw; and how galaxies turn
+- Hawking and Unruh temperatures from bosonic horizon mode mixing, and the quarter in the
+  black-hole entropy from the Kerr first law
 - the crystallographic restriction for periodic lattices in two and three dimensions, with exact certificates
 - bands and junctions, semiconductors and the square-law transistor, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
   that scatter
+- retarded fields of point charges, electric multipoles, radiation pressure, and Cherenkov
+  cones, with Vlasov and ideal MHD plasma laws and certified shear Alfvén dispersion
 - kinds of organic reactions, drawn with the arrows of chemists: every product that each can give
 - solutions and titration curves (with ion pairs, mixtures of acids, and soaps), dipoles that pull, oxidation numbers, catalysts and barriers, salts, metal complexes, and
   the lines of turning molecules
+- electrode kinetics, with a proof of zero-current Nernst from Butler–Volmer and of barrier trends from Marcus surfaces
 - lift and no drag in a fluid without friction, water through sand, iron rings with gaps that carry a
   magnetic flux, and rough ground that scatters light and polarizes it
 - every known nuclide and 305 particles made of quarks, from the published tables
 - over thirty famous experiments as programs, from the double slit to the first teleportation
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES
   read and written, and InChI read
-- heats of a few reactions worked out from electrons, 4 to 14 kJ/mol off in five of them
+- gas reaction heats at 0 K for eleven molecules, including acetylene, ethylene, formaldehyde,
+  and hydrogen cyanide, with ten comparisons to measured heats
 - molecular shapes and bond energies; states of matter; rates and equilibria
 - the chemistry of life: the molecules of glycolysis drawn as the ions they are in a cell, its ten steps
   adding up to the textbook reaction, and the energy of ATP and of the pathway, from eQuilibrator
-- DNA, RNA, and proteins written as letters, read from FASTA files, and a person's genotypes read
-  from the raw file of 23andMe or AncestryDNA, never showing a genotype
+- measured glucokinase turnover and Michaelis constant, with assay conditions and a certified
+  comparison to the diffusion limit
+- DNA, RNA, and proteins from FASTA files and [local annotated gene tables](docs/specs/sequences.md#annotated-gene-sets),
+  and a person's genotypes from the raw file of 23andMe or AncestryDNA, never showing a genotype
 - genes and proteins: DNA, RNA, and proteins written as letters, the genetic code, what a change of
   one base does, amino acids and the mass of a protein, and when two strands of DNA melt
 - gene-to-reaction rules with exact translation and Boolean alternatives over cited enzyme
@@ -160,8 +178,16 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   monotonicity, the Jukes–Cantor forward equation, Hodgkin–Huxley gate bounds, and Nernst and
   Goldman–Hodgkin–Katz voltage monotonicity
 
+- [exact life models](src/lib/life/README.md) with universal proofs for the SIR threshold and
+  conserved quantity, logistic approach to capacity, Lotka–Volterra conservation, and
+  Hardy–Weinberg frequencies after one generation
+
 - [steady-state production proofs](docs/specs/networks.md#production-at-steady-state) using
   conservation, exact production ceilings, and infeasibility witnesses
+
+- molecular dispersion with Tkatchenko-Scheffler pairs, D3(BJ), or finite coupled oscillators
+  in the [chemistry library](docs/specs/world.md#chemistry)
+- Shortcuts with proved error bounds against exact motion models, starting with Michaelis–Menten turnover.
 
 ## Next
 
@@ -174,7 +200,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   measured
 - the rest of astronomy and the cosmos: the flash of helium itself and the later shells of giants, why
   0.35 suns is where stars stop boiling all through, what dust between the stars is made of (its dimming is in `dust`), the temperature and polarization power spectra of
-  the oldest light, and the crust of a neutron star
+  the oldest light, and how core composition changes the heaviest neutron-star mass
 - the rest of matter and heat: a Nusselt number worked out and not quoted, heat carried through pipes,
   bubbling boiling, wet and rolling friction, branched and ring polymers, three-dimensional bands of crystals other than silicon and germanium, and
   magnets with many grains that talk to each other

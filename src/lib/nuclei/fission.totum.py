@@ -12,6 +12,8 @@ area changes with speed.
 
 from totum.units import middle
 
+use("sources")
+
 # Other programs of the library that this one builds on.
 _binding = use("binding")
 _decay = use("decay")
@@ -25,8 +27,7 @@ barn = quantity("1e-28 m^2")
 slow_speed = quantity("2200 m/s")
 
 # Where the measured areas come from.
-_HANDBOOK = "IAEA, Handbook of Nuclear Data for Safeguards, table A-5"
-_NIST = "Neutron News 3, 29 (1992), https://www.ncnr.nist.gov/resources/n-lengths/"
+# IAEA, Handbook of Nuclear Data for Safeguards, table A-5
 
 # All three energies are in MeV, multiplied by A^(1/3) as in the mass formula.
 _a, _z, _s, _c, _k = (unknown(name) for name in ("A", "Z", "surface", "coulomb", "curvature"))
@@ -178,10 +179,7 @@ def the_inverse_speed_range_excludes_a_changing_pole():
     )
 
 
-_BORON = (
-    "Safford et al., Phys. Rev. 119, 1291 (1960), https://doi.org/10.1103/PhysRev.119.1291; "
-    "IAEA EXFOR 11234004, https://github.com/IAEA-NDS/exfor_master/blob/main/exforall/112/11234.x4"
-)
+_BORON = "safford-1960-boron"
 
 # The total-area table has no uncertainty column. The bounds on the totals here
 # account only for the last printed digit; the theorem compares central values.
@@ -228,19 +226,19 @@ uranium_235, uranium_238 = _isotopes.isotope(U, 235), _isotopes.isotope(U, 238)
 plutonium_239 = _isotopes.isotope(Pu, 239)
 
 # How well each nucleus makes a slow neutron split it, or keeps it.
-split_area = {uranium_235: measured("582.6(11)", _HANDBOOK) * barn}
+split_area = {uranium_235: measured("582.6(11)", "iaea-nuclear-data-safeguards") * barn}
 capture_area = {
-    uranium_235: measured("98.8(8)", _HANDBOOK) * barn,
-    uranium_238: measured("2.683(12)", _HANDBOOK) * barn,
-    C: measured("0.00350(7)", _NIST) * barn,
-    O: measured("0.00019(2)", _NIST) * barn,
+    uranium_235: measured("98.8(8)", "iaea-nuclear-data-safeguards") * barn,
+    uranium_238: measured("2.683(12)", "iaea-nuclear-data-safeguards") * barn,
+    C: measured("0.00350(7)", "neutron-news-1992") * barn,
+    O: measured("0.00019(2)", "neutron-news-1992") * barn,
 }
 
 # How well it only bounces one off.
 bounce_area = {
-    U: measured("8.908(11)", _NIST) * barn,
-    C: measured("5.551(3)", _NIST) * barn,
-    O: measured("4.232(6)", _NIST) * barn,
+    U: measured("8.908(11)", "neutron-news-1992") * barn,
+    C: measured("5.551(3)", "neutron-news-1992") * barn,
+    O: measured("4.232(6)", "neutron-news-1992") * barn,
 }
 
 # How often uranium-235 throws out 0, 1, 2, ... neutrons at once: Holden and Zucker, report

@@ -72,9 +72,12 @@ from totum.methods import goes_on as goes_on
 from totum.methods import says as says
 from totum.methods import tells as tells
 from totum.networks import Exchange
+from totum.networks import at_most as at_most
+from totum.networks import blocked as blocked
 from totum.networks import cannot_make as cannot_make
 from totum.networks import check_balance as check_balance
 from totum.networks import consistent as consistent
+from totum.networks import coupled as coupled
 from totum.networks import exchange as exchange
 from totum.networks import medium as medium
 from totum.networks import network as network
@@ -104,6 +107,7 @@ from totum.roots import root_between as root_between
 from totum.sequences import dna as dna
 from totum.sequences import protein as protein
 from totum.sequences import read_fasta as read_fasta
+from totum.sequences import read_gene_set as read_gene_set
 from totum.sequences import rna as rna
 from totum.series import counted_geometric_sum as counted_geometric_sum
 from totum.series import geometric_sum as geometric_sum

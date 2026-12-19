@@ -15,6 +15,8 @@ thick and stormy, so only the size of the ring is compared and not how it looks.
 
 from itertools import pairwise
 
+use("sources")
+
 # The library's constants, and its laws of space, of black holes, of orbits, and
 # of light near a hole. A parsec is about 3.26 light years, and an arcsecond is
 # 1/3600 of a degree.
@@ -115,25 +117,24 @@ def errors_apart(told, seen):
 # M87: the mass was in dispute before the picture. Motions of stars gave 6.2 (+1.1, -0.6) billion
 # suns and those of gas 3.5 (+0.9, -0.3), both for 16.8(8) million parsecs. The larger error of each
 # is used here.
-m87 = "Event Horizon Telescope, ApJL 875, L1 (2019)"
-far = measured("16.8(8)e6", m87)
-by_stars = across(measured("6.2(11)e9", m87), far)
-by_gas = across(measured("3.5(9)e9", m87), far)
+far = measured("16.8(8)e6", "eht-m87-2019")
+by_stars = across(measured("6.2(11)e9", "eht-m87-2019"), far)
+by_gas = across(measured("3.5(9)e9", "eht-m87-2019"), far)
 
 # The measurement: the ring seen in the picture of M87, 42 millionths of an
 # arcsecond across.
-ring = measured("42(3)", m87)
+ring = measured("42(3)", "eht-m87-2019")
 
 # Our galaxy: from stars that circle the hole. They give its distance as 8275 parsecs, with errors
 # of 9 from chance and 33 from the instrument, and its mass as 4.297 million suns. The size of an
 # orbit is seen as an angle, so the mass goes as the cube of the distance, which adds 0.052 to its
 # error of 0.013.
-stars = "GRAVITY Collaboration, A&A 647, A59 (2021)"
-ours = across(measured("4.297(54)e6", stars), measured("8275(34)", stars))
+ours = across(measured("4.297(54)e6", "gravity-2021"), measured("8275(34)", "gravity-2021"))
 
 # The measurement: the ring seen in the picture of our own hole. The line above
 # is the prediction.
-our_ring = measured("51.8(23)", "Event Horizon Telescope, ApJL 930, L12 (2022), table 1")
+# Event Horizon Telescope, ApJL 930, L12 (2022), table 1
+our_ring = measured("51.8(23)", "eht-sgra-2022")
 
 
 @theorem

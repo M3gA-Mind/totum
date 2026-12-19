@@ -5,6 +5,8 @@ Multiply the mass stopping power by the water density to get the mean energy los
 
 from totum.units import middle
 
+use("sources")
+
 _constants = use("constants")
 _particles = use("particles")
 
@@ -83,10 +85,7 @@ def bethe_bloch(kinetic_energy, stopping_power):
     return agrees(stopping_power, proton_mass_stopping_power(kinetic_energy))
 
 
-_DATA = (
-    "Siiskonen et al., Phys. Med. Biol. 56 (2011) 2367-2374, "
-    "https://doi.org/10.1088/0031-9155/56/8/003; IAEA Stopping Power database, Sn2011"
-)
+_DATA = "siiskonen-2011-water"
 
 # The IAEA table records each proton energy in keV and the cross section per atom in
 # 10^-15 eV cm². Each water molecule has three atoms. The reported 4.6% uncertainty

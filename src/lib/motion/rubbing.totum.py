@@ -9,6 +9,8 @@ surfaces, and vary much with the surfaces and how they were cleaned. Coulomb's t
 approximations of that table. They are not exact laws.
 """
 
+use("sources")
+
 _counting = use("counting")
 _g = use("constants").standard_gravity
 _mechanics = use("mechanics")
@@ -24,11 +26,10 @@ _simulation = use("simulation")
 # one check there is, other textbook tables for steel on steel, says that 0.02 is too small:
 # `other_tables_of_steel_on_steel_are_not_all_inside_the_bound_taken_here` sets them against it.
 # The theorems that use the numbers say which of their claims rest on the assumed bound.
-_TABLE = "Serway and Jewett, Physics for Scientists and Engineers, coefficients of friction"
 
-steel_on_steel = (measured("0.74(2)", _TABLE), measured("0.57(2)", _TABLE))
-aluminum_on_steel = (measured("0.61(2)", _TABLE), measured("0.47(2)", _TABLE))
-rubber_on_concrete = (measured("1.0(5)", _TABLE), measured("0.8(5)", _TABLE))
+steel_on_steel = (measured("0.74(2)", "serway-jewett"), measured("0.57(2)", "serway-jewett"))
+aluminum_on_steel = (measured("0.61(2)", "serway-jewett"), measured("0.47(2)", "serway-jewett"))
+rubber_on_concrete = (measured("1.0(5)", "serway-jewett"), measured("0.8(5)", "serway-jewett"))
 
 
 def _at_rest(friction, normal, mu, speed):

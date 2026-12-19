@@ -1,6 +1,6 @@
 import pytest
 
-from totum import ChemError, agrees, exact, measured, pi, quantity, use
+from totum import ChemError, agrees, exact, measured, pi, quantity, source, use
 
 
 def test_eccentric_kepler_orbit_returns_after_one_revolution() -> None:
@@ -11,7 +11,7 @@ def test_eccentric_kepler_orbit_returns_after_one_revolution() -> None:
     assert agrees(inverse_radius, quantity("1 m^-1") / 2)
     assert agrees(radial_speed, quantity("1 m/s") / 2)
     assert orbit.kepler_orbit_closes(pull, spin, eccentricity)
-    spread = measured("0.50(1)", "synthetic eccentricity")
+    spread = measured("0.50(1)", source("synthetic-eccentricity", "Synthetic eccentricity"))
     assert orbit.kepler_orbit_closes(pull, spin, spread)
     assert orbit.kepler_orbit_closes(pull, -spin, 0)
     with pytest.raises(ChemError, match="does not cover this case"):
@@ -29,7 +29,9 @@ def test_isotropic_quadratic_orbit_returns_in_position_and_velocity() -> None:
     assert all(agrees(a, b / frequency) for a, b in zip(r, velocity, strict=True))
     assert all(agrees(a, -b * frequency) for a, b in zip(v, position, strict=True))
     assert orbit.harmonic_orbit_closes(frequency, position, velocity)
-    measured_frequency = measured("2.00(1) s^-1", "synthetic frequency")
+    measured_frequency = measured(
+        "2.00(1) s^-1", source("synthetic-frequency", "Synthetic frequency")
+    )
     assert orbit.harmonic_orbit_closes(measured_frequency, position, velocity)
     with pytest.raises(ChemError, match="does not cover this case"):
         orbit.harmonic_orbit_closes(0 * frequency, position, velocity)

@@ -55,7 +55,9 @@ A law in the library is a statement of what people have found. Totum checks what
   approximations, as their docstrings say. Each law has its range in [laws](laws.md#laws-and-the-library) and in
   [shortcuts and ranges](../ranges.md).
 - The raw physics behind a [reduction](laws.md#reductions) is itself a model, such as molecules as hard balls. It
-  may cut time or space into steps, and its bounds then do not cover the size of the steps.
+  may cut time or space into steps. A proved reduction bounds the error against a positive
+  exact reference at a stated time. The motion must exist up to that time. The proof covers
+  neither the discretization error of a trial nor departures from the model in nature.
 - `@fit` marks an already fitted formula and the table cells used to choose it. Totum does not find the
   coefficients; it refuses to compare predictions with those same cells, including arithmetic copies.
   See [fitting a formula](../tables.md#fitting-a-formula).
@@ -99,6 +101,8 @@ proof.
 - `celsius(x)` makes a temperature point from a plain Celsius coordinate. Kelvin `Quantity` values are
   differences, and pH and dB readings are separate bounded log values. See [values](../values.md#numbers)
   and [the number words](vocabulary.md#numbers-units-and-errors).
+- `measured` refuses unregistered citations. A program cannot load two different declarations
+  under one key. See [sources and conditions](numbers.md#sources-and-conditions).
 - `turn` refuses numbers that would need over 256 fractions to write, such as a 1009th of a turn, or a 101st plus
   a 103rd. They would be too slow. Use `phase(angle)`, which has a bound on its error. See
   [exact amplitudes](numbers.md#exact-amplitudes).
@@ -202,8 +206,10 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
   nonnegative flux in each declared direction.
 
 - [Steady-state production proofs](../networks.md#production-at-steady-state) speak about the
-  given matrix and limits. Ordinary reactions in `cannot_make` run forward. Use
-  `weakly_producible` for the reversible, bound-free question. The exact search is for small
+  given matrix and limits. Ordinary reactions run forward. Use `weakly_producible` for
+  the reversible, bound-free question. `at_most` requires a feasible steady state with a finite
+  maximum. `blocked` and `coupled` require both signed bounds to be attained and zero.
+  The exact search is for small
   networks and gives no performance guarantee at genome scale.
 
 - A molecular drawing has no coordinate data, so it cannot report a molecule's distances or angles. Exact Euclidean
@@ -222,6 +228,9 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
   sequences. Translation needs a whole coding sequence, and the reaction needs an explicit
   organism and citation for each assignment.
 
+- `read_gene_set` reads a local table with one contiguous DNA coding region and one annotated protein
+  sequence per row. It requires a reference build in the file and a whole number of codons in every
+  coding sequence. Use the library to check translation.
 - A sequence is letters, not atoms. `read_genotypes` reads only the raw files of 23andMe and AncestryDNA, and does
   not move positions from one reference genome to another. See [sequences and genomes](../sequences.md).
 

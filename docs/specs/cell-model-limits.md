@@ -9,13 +9,17 @@ describe where the available evidence supports each kind of claim.
 ## Read a result with its assumptions
 
 - **Feasibility and bounds.** An impossibility result rules out the stated outcome under the
-  model's constraints. A yield ceiling bounds the yield under those constraints. Whether those
-  constraints describe a real cell is a separate experimental question.
+  model's constraints. For example, the lactate fermentation network supplies at most two ATP
+  per glucose taken up at steady state. Its reactions and exchanges define the scope of the
+  yield. [Glycolysis network](../../src/lib/cells/cells_metabolism.totum.py).
 - **Unavailable reactions or genes.** A blocked reaction or a result under the removal of a
   modelled function concerns the specified network and assumptions. The biological effect of
   a change requires evidence about the actual organism.
 - **Conservation.** A conserved quantity stays fixed under the changes covered by the proof.
-  Exchanges or processes outside that scope can change the quantity in a real cell.
+  Exchanges or processes outside that scope can change the quantity in a real cell. For
+  example, ATP, ADP, and AMP have a fixed total under the internal glycolysis network
+  reactions, and exporting ATP lowers that total. The flux identity applies even while
+  amounts are changing. [Glycolysis network](../../src/lib/cells/cells_metabolism.totum.py).
 - **Population changes.** A claim about a population's share, bounds, or long-term behaviour
   follows from the specified rates and starting conditions. See the
   [hypothetical tumour population model](../../src/lib/cells/README.md).
