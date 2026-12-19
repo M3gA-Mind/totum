@@ -22,13 +22,13 @@ the measured major product. The peroxide experiment reverses the preference and 
 law. The rule predicts product identity only. It gives no yield, product ratio or stereochemistry.
 
 Styrene is outside the checked range. The open 2-phenylethyl cation has no local gas-phase
-energy minimum (Kuck, Mass Spectrom. Rev. 9, 583–630 (1990), p. 606, ion 56).
+energy minimum (Kuck, Mass Spectrom. Rev. 9, 583-630 (1990), p. 606, ion 56).
 [Read the review](https://noah.nrw/ubbihs/download/pdf/5105943#page=24).
 2-Methyl-2-butene, methylenecyclohexane and 1-methylcyclohexene also lack a complete set of
 sourced cation energies here. The 2-pentene hydrogen count ties, and neither cation has a
 sourced energy here.
 
-Olah and Hockswender (J. Org. Chem. 39, 3478–3481 (1974), Table I) measured the HBr addition
+Olah and Hockswender (J. Org. Chem. 39, 3478-3481 (1974), Table I) measured the HBr addition
 products by gas chromatography and NMR. The purified controls had no detectable anti-Markovnikov
 product. With phosphorus tribromide, the reported Markovnikov to anti-Markovnikov shares were
 80:20 for styrene, 60:40 for 2-methyl-2-butene and 82:18 for 1-methylcyclohexene.
@@ -410,11 +410,11 @@ def a_proton_adds_to_make_the_steadier_cation_in_propene_and_isobutene():
 def ionic_hbr_addition_to_one_butene_gives_the_observed_major_bromide():
     """1-Butene gives 2-bromobutane as the major product under ionic conditions.
 
-    Lucas, Dillon and Young, JACS 52, 1949–1953 (1930), p. 1952, found at most 3% 1-bromobutane
+    Lucas, Dillon and Young, JACS 52, 1949-1953 (1930), p. 1952, found at most 3% 1-bromobutane
     in the bromide product, using refractive index and density against reference samples.
     The product assignment is independent of the rule.
     [Read the paper](https://electronicsandbooks.com/edt/manual/Magazine/J/Journal%20of%20the%20American%20Chemical%20Society%20US/1930%20%20%28vol%20052%29/05%20%20%281733-2158%29/1949-1953.pdf#page=4).
-    Kharasch and Hinckley, JACS 56, 1212–1214 (1934), Table I, runs 3 and 7, report a
+    Kharasch and Hinckley, JACS 56, 1212-1214 (1934), Table I, runs 3 and 7, report a
     2-bromobutane to 1-bromobutane split of 100:0 with antioxidant and 0:100 with peroxide.
     These are reported product shares. The authors interpreted the change of orientation
     as a peroxide effect and identified the products by physical properties and derivatives.
