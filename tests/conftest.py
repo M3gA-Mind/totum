@@ -171,14 +171,25 @@ def pytest_addoption(parser: pytest.Parser) -> None:
     )
 
 
+def pytest_configure(config: pytest.Config) -> None:
+    """Register the marker that assigns a spot check to its program's library partition."""
+    config.addinivalue_line(
+        "markers", "library_program(path, argument=None): share the audit of a library program"
+    )
+
+
+def _library_partitions(config: pytest.Config) -> tuple[tuple[tuple[Path, ...], float], ...]:
+    profile = config.getoption("--library-replay-profile")
+    count = config.getoption("--library-replay-partitions")
+    if count < 1:
+        raise pytest.UsageError("--library-replay-partitions must be at least 1")
+    return library_partitions(profile, count)
+
+
 def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
     """Give each closure partition its own test item and worker group."""
     if "library_partition" not in metafunc.fixturenames:
         return
-    profile = metafunc.config.getoption("--library-replay-profile")
-    count = metafunc.config.getoption("--library-replay-partitions")
-    if count < 1:
-        raise pytest.UsageError("--library-replay-partitions must be at least 1")
     metafunc.parametrize(
         "library_partition",
         [
@@ -187,7 +198,7 @@ def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
                 id=str(part + 1),
                 marks=pytest.mark.xdist_group(f"lib-{part}", seconds=seconds),
             )
-            for part, (roots, seconds) in enumerate(library_partitions(profile, count))
+            for part, (roots, seconds) in enumerate(_library_partitions(metafunc.config))
         ],
     )
 
@@ -212,9 +223,32 @@ def _unit(item: pytest.Item) -> str:
     return f"group {group.args[0]}" if group else f"file {item.path}"
 
 
+def _group_library_checks(config: pytest.Config, items: list[pytest.Item]) -> None:
+    spots = [(item, mark) for item in items if (mark := item.get_closest_marker("library_program"))]
+    if spots:
+        groups = {
+            path.relative_to(library.LIBRARY).as_posix().removesuffix(".totum.py"): f"lib-{part}"
+            for part, (paths, _) in enumerate(_library_partitions(config))
+            for path in paths
+        }
+        for item, mark in spots:
+            if argument := mark.kwargs.get("argument"):
+                assert isinstance(item, pytest.Function)
+                path = item.callspec.params[argument]
+            else:
+                (path,) = mark.args
+            if path not in groups:
+                raise pytest.UsageError(f"{item.nodeid}: no library program {path!r}")
+            item.add_marker(pytest.mark.xdist_group(groups[path]))
+
+    # Audit each closure before spot checks reuse the definitions it loaded.
+    items.sort(key=lambda item: "library_partition" not in getattr(item, "fixturenames", ()))
+
+
 @pytest.hookimpl(trylast=True)
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
     """Keep only the tests of this shard. Every process works it out alike, from the same list."""
+    _group_library_checks(config, items)
     shard = config.getoption("--shard")
     if not shard:
         return

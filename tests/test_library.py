@@ -111,7 +111,8 @@ class Collection:
                    for path in item.callspec.params["library_partition"][1])
         )
         enzyme_spot = next(
-            item for item in session.items if item.name == "test_every_listed_turnover_is_below_the_diffusion_limit"
+            item for item in session.items
+            if item.name == "test_every_listed_turnover_is_below_the_diffusion_limit"
         )
         for item in (enzyme_audit, enzyme_spot):
             assert item.get_closest_marker("xdist_group") is not None
@@ -1573,6 +1574,7 @@ def test_hydrogen_with_leaning_orbitals_matches_another_program() -> None:
     assert abs(found.energy - exact("-1.1312825")) < exact("1e-6")
 
 
+@pytest.mark.library_program("chemistry/reaction_heats")
 def test_the_heat_of_a_reaction_turns_around_with_it() -> None:
     heats = use("reaction_heats")
     make = reaction(nitrogen + 3 * hydrogen >> 2 * ammonia)
