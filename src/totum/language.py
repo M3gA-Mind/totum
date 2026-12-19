@@ -121,6 +121,7 @@ from totum.sums import sum_prefix as sum_prefix
 from totum.tables import Column as Column
 from totum.tables import Table as Table
 from totum.tables import read_csv_table as read_csv_table
+from totum.tables import read_nist_levels as read_nist_levels
 from totum.units import (
     LogReading as LogReading,
 )
