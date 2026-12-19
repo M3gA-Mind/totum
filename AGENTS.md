@@ -17,7 +17,7 @@ src/totum/
 ├── law_derivations.py  # frozen law declarations and proofs from named premises
 ├── law_values.py  # evaluates certified comparisons on bounded quantities
 ├── chemistry.py    # Structure, Species, Mixture, Reaction, and what they conserve
-├── networks.py     # species, stoichiometry, mass-action rates, and exchange bounds
+├── networks.py     # stoichiometry, rates, exchange bounds, and steady-state production proofs
 ├── bonding.py      # drawing molecules with bonds, and which bonds atoms can form
 ├── graphs.py       # molecules as graphs, and when two are the same
 ├── drawings.py     # every standard way to draw one molecule, for mechanisms to look at
@@ -66,6 +66,8 @@ src/totum/
 ├── stability.py   # checks a quadratic Lyapunov witness at an exact equilibrium
 ├── states.py      # explicit Boolean transition graphs and checked graph claims
 ├── sums.py        # checks identities and closed forms for indexed sums and products
+├── periodic.py     # proves a fixed point of a planar return map
+├── hopf.py         # checks local planar Hopf bifurcations
 ├── joins.py        # puts theorems about one motion together, and says when it goes round
 ├── methods.py      # shows that one method tells how a motion ends, for every exact start
 ├── discovery.py    # looks for what a motion never changes, and for why something lasts
