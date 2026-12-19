@@ -136,6 +136,13 @@ def test_every_library_program_is_tested_by_theorems() -> None:
                 "cell_voltage_is_zero_exactly_at_equilibrium",
             },
         ),
+        (
+            "bulk/charged_crowds",
+            {
+                "sheets_conserve_number_momentum_and_energy",
+                "smooth_collisionless_flow_preserves_phase_space",
+            },
+        ),
         ("genetics/dna_melting", {"more_strands_melt_higher"}),
         ("genetics/jukes_cantor", {"transition_probabilities_obey_the_forward_equation"}),
         (

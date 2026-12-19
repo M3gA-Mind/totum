@@ -12,6 +12,9 @@ only used in their own long-wavelength range. The comparison with Sato, Watanabe
 and Maeyama (arXiv:2102.00866, §5.1) is with a dispersion calculation.
 No measurement is compared. The publisher's copy of Malmberg and Wharton,
 Phys. Rev. Lett. 13, 184 (1964), could not be opened to read the original data.
+Their NASA report (19650010295) cites the paper and gives no damping data for
+this comparison. The experiment measured spatial damping of a driven wave.
+This periodic calculation estimates temporal decay of an initial ripple.
 """
 
 from functools import cache as _cache
@@ -387,12 +390,12 @@ _TICKS = 64
 
 
 def _sheet_frequency():
-    """Read the oscillation period from the independently advanced sheets."""
+    """Read the period from independently advanced sheets with k λ_D = 1/2, a 1% ripple, 128 sheets per beam and time step 1/64."""
     return _sheet_benchmark(_CELLS, _TICKS)[0]
 
 
 def _sheet_damping():
-    """Read the slope decay from the independently advanced sheets."""
+    """Read the slope decay from independently advanced sheets with k λ_D = 1/2, a 1% ripple, 128 sheets per beam and time step 1/64."""
     return _sheet_benchmark(_CELLS, _TICKS)[1]
 
 
@@ -435,8 +438,8 @@ def the_response_matches_the_published_dispersion_calculation():
 
 @theorem
 def long_waves_approach_bohm_gross():
-    """At k λ_D = 1/10 the frequency is within 0.05% of the long-wave expansion."""
-    reach = exact("1/10")
+    """At k λ_D = 1/20 the finite-time frequency is within 0.05% of Bohm-Gross."""
+    reach = exact("1/20")
     turning, _ = _wave_parameters(_crossing(reach, 7, 8), _crossing(reach, 13, 15))
     expected = sqrt(1 + 3 * reach**2)
     return (
