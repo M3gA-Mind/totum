@@ -59,7 +59,7 @@ These names are available to every program:
 
 `describe`, `det`, `digits`, `dna`, `dot`, `double`, `electron`, `encloses`.
 
-`enclosure`, `ending`, `event`, `eventually`, `exact`, `exact_log`, `exp`, `for_each_n`.
+`enclosure`, `ending`, `event`, `eventually`, `exact`, `exact_log`, `exchange`, `exp`, `for_each_n`.
 
 `formula`, `geometric_sum`, `given`, `goes_by`, `goes_on`, `greatest`, `gronwall`, `happens`.
 
@@ -67,7 +67,7 @@ These names are available to every program:
 
 `law`, `least`, `lift_angle`, `log`, `main`, `mass`, `matrix`, `mean_value`.
 
-`measured`, `measured_unknown`, `mechanism`, `molecule`, `motion`, `no_closed_orbit`, `norm_squared`, `partial`, `phase`.
+`measured`, `measured_unknown`, `mechanism`, `medium`, `molecule`, `motion`, `no_closed_orbit`, `norm_squared`, `partial`, `phase`.
 
 `pi`, `pi_angle`, `power_series_tail`.
 
@@ -111,6 +111,8 @@ These names are available to every program:
 `celsius`, `decibels`, `fit`, `network`, `ph`, `read_csv_table`, `source`.
 
 ### Types and errors
+
+`Exchange`, `Medium`.
 
 `Algebraic`, `Amplitude`, `ChemError`, `Genotype`, `Genotypes`, `Law`, `Main`, `Matrix`,
 `Mechanism`, `Mixture`, `Motion`, `Quantity`, `Question`, `Reaction`, `Record`, `Reduction`, `Rule`,
