@@ -68,6 +68,7 @@ They count nothing. Whole numbers are only what the library happens to call them
 """
 
 TRUE_OR_FALSE = {
+    "identical_particles": "spin",  # `is_spin` is a question for ranges: no to True and False
     "molecular_spectra": "dipole",  # whether it changes, so a condition fits
     "quantum_algorithms": "number",  # the answer of a question about bits may be a condition
     "quantum_information": "first second",  # two bits to send
