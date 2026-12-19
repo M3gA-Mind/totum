@@ -208,8 +208,13 @@ def thomas_fermi_normalization_and_energy():
 def the_positive_fifth_root_solves_the_normalization():
     """The closed formula gives the positive root used by the ellipsoid normalization."""
     fifth = unknown("scaled fifth power", above=0)
+    turn = log(fifth) / 5
     root = _fifth_root(fifth)
-    return show(root > 0) and show(root**5 == fifth)
+    twice, four, five = exp(2 * turn), exp(4 * turn), exp(5 * turn)
+    return show(root > 0) and show(
+        root**5 == fifth,
+        using=[root * root == twice, twice * twice == four, four * root == five, five == fifth],
+    )
 
 
 def _radial_grid_energy(strength, divisions):
