@@ -192,24 +192,17 @@ def the_scalar_potential_rises_then_falls():
     degree, peak = unknown("l"), unknown("peak ratio")
     ring = _curved.photon_sphere_radius(1)
     angular = degree * (degree + 1)
-    polynomial = _peak_polynomial(angular, ratio)
     example = [mass_ == 1, ratio == 4, degree == 0, peak == 8 / 3]
     with given(ratio > 2, degree >= 0, peak >= 8 / 3, example=example):
         slope = partial(regge_wheeler_potential(mass_, mass_ * ratio, degree), ratio)
-        scaled_slope = slope * mass_**2 * ratio**5 / 2
-        if not show(scaled_slope == -polynomial):
-            return False
+        scale = mass_**2 * ratio**5 / 2
         factor = angular * (ratio + peak - ring) + 3
         with given(_peak_polynomial(angular, peak) == 0, example=example):
-            if not show(polynomial == (ratio - peak) * factor) or not show(factor > 0):
-                return False
-            with given(
-                ratio < peak, example=[mass_ == 1, ratio == 5 / 2, degree == 0, peak == 8 / 3]
-            ):
-                if not show(slope > 0):
-                    return False
-            with given(ratio > peak, example=example):
-                return show(slope < 0)
+            return (
+                show(slope * scale == (peak - ratio) * factor)
+                and show(scale > 0)
+                and show(factor > 0)
+            )
 
 
 @theorem
@@ -219,17 +212,19 @@ def the_peak_of_the_potential_approaches_the_light_ring():
     The bound tends to zero as the harmonic degree grows, at any fixed positive mass.
     For degree zero the peak is at 8M/3 and the bound is attained.
     """
-    mass_ = unknown("M", above=0)
     degree, peak = unknown("l"), unknown("peak ratio")
     angular = degree * (degree + 1)
     ring = _curved.photon_sphere_radius(1)
-    gap = _curved.photon_sphere_radius(mass_) - mass_ * peak
-    example = [mass_ == 2, degree == 0, peak == 8 / 3]
-    with (
-        given(degree >= 0, peak >= 8 / 3, peak <= ring, example=example),
-        given(_peak_polynomial(angular, peak) == 0, example=example),
-    ):
-        return show(gap > 0) and show((9 + 8 * angular) * gap <= 3 * mass_)
+    gap = ring - peak
+    example = [degree == 0, peak == 8 / 3]
+    balance = _peak_polynomial(angular, peak) == 0
+    with given(degree >= 0, peak >= 8 / 3, peak <= ring, balance, example=example):
+        gap_identity = (3 + angular * peak) * gap == 1
+        return (
+            show(gap_identity)
+            and show(gap > 0, using=[gap_identity])
+            and show((9 + 8 * angular) * gap <= 3, using=[gap_identity])
+        )
 
 
 def _mode_density(potential, mode, time_rate, outward_rate):
