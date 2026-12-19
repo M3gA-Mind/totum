@@ -166,10 +166,11 @@ The raw physics is a model too. Hard balls obey Newton, and a wave in a well obe
 
 ## Ranges that are checked
 
-These laws refuse cases outside their range. The tests match each range to the code and check that the library tries both sides.
+These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range.
 
 | Law | Program | Holds when |
 | --- | --- | --- |
+| `crystallographic_restriction` | `crystals` | The integer transform has determinant one and preserves a matching 2D or 3D positive definite rational Gram matrix. The proposed order is a positive integer. |
 | `line_satisfies_normal_equations` | `statistics` | At least two points have different x values, so the least-squares line is unique. |
 | `binomial_test_is_a_chance` | `statistics` | The observed and total counts are whole numbers with 0 ≤ observed ≤ total, the exact null chance is from 0 to 1, and the alternative is `less`, `greater`, or `two-sided`. The two-sided p-value sums outcomes no more likely than the observation, including ties. |
 | `quarks_come_in_three_colors` | `strong_force` | The energy is between 5 and 40 GeV, well below the Z boson, so that only photons matter. |
