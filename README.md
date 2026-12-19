@@ -2,20 +2,13 @@
 
 **A formal programming language to understand our entire world, with the laws of nature built in.**
 
-In Totum you write down something you believe about the world, and the computer checks it. You can
-say that a reaction balances, that a satellite at 9 km/s stays in orbit, that liquid oxygen sticks
-to a magnet, or that changing one letter of a gene changes the protein. If a claim is false, the
-checker names the line and says what is wrong.
+In Totum you write down something you believe about the world, and the computer checks it. You can say that a reaction balances, that a satellite at 9 km/s stays in orbit, that liquid oxygen sticks to a magnet, or that changing one letter of a gene changes the protein. If a claim is false, the checker names the line and says what is wrong.
 
-The laws of nature come with it, written in the language itself: over 180 programs, from quarks to
-the expansion of the universe. Your own programs can build on any of them.
+The laws of nature come with it, written in the language itself: over 180 programs, from quarks to the expansion of the universe. Your own programs can build on any of them.
 
-For a mathematical tumour model, `use("tumour_populations")` checks claims about
-the populations under stated assumptions. See the
-[limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
+For a mathematical tumour model, `use("tumour_populations")` checks claims about the populations under stated assumptions. See the [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
 
-Totum is written inside Python, so a little Python is enough to read it. Programs are files whose
-names end in `.totum.py`.
+Totum is written inside Python, so a little Python is enough to read it. Programs are files whose names end in `.totum.py`.
 
 Euclidean points use exact coordinates too: the squared distance from `(0, 0)` to `(3, 4)` is exactly `25`.
 
@@ -183,25 +176,15 @@ assert quantity("22.7 L") < volume < quantity("22.8 L")
 # Is it a liquid or a gas in an ordinary room?
 assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
-```
 
-A rigid body spinning about its middle principal axis is unstable. For example, the
-moments 2, 3, and 4 kg m² give a squared growth rate of 1/8 s⁻² at unit spin.
-
-```python totum
+# A free rigid body spinning about its middle principal axis is unstable.
 rigid = use("rigid_bodies")
-inertia = quantity("1 kg m^2")
-spin = quantity("1 s^-1")
-assert (
-    rigid.intermediate_axis_growth_squared(2 * inertia, 3 * inertia, 4 * inertia, spin)
-    == spin**2 / 8
-)
+inertia, spin = quantity("1 kg m^2"), quantity("1 s^-1")
+growth_squared = rigid.intermediate_axis_growth_squared(2 * inertia, 3 * inertia, 4 * inertia, spin)
+assert growth_squared == spin**2 / 8
 ```
 
-Most laws only hold within a range. Where the range can be computed, using a law outside it is an
-error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
-lists every program, where its laws stop holding, which theory takes over there, and what is still
-missing.
+Most laws only hold within a range. Where the range can be computed, using a law outside it is an error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists every program, where its laws stop holding, which theory takes over there, and what is still missing.
 
 Some programs go down to the equations. One checks a field against Maxwell's equations. Another
 works out the curvature of spacetime around a black hole, and finds that Einstein's equation holds
@@ -496,9 +479,7 @@ The [language limits](https://github.com/tinyhumansai/totum/blob/main/docs/specs
 
 ## Use it with an agent
 
-The whole language fits on one page, published as plain text at
-[`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt). Give that to your agent. The checker
-prints `file:line: error: message`, exits with code 1, and reports every false claim in one run.
+The whole language fits on one page, published as plain text at [`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt). Give that to your agent. The checker prints `file:line: error: message`, exits with code 1, and reports every false claim in one run.
 
 ## Work on Totum
 
@@ -510,11 +491,7 @@ uv run totum examples                      # every program in a folder
 uv run totum examples/combustion.totum.py   # one program
 ```
 
-The [language reference](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md)
-lists everything a program can say, [values](https://github.com/tinyhumansai/totum/blob/main/docs/specs/values.md)
-what each word gives back, and [the command](https://github.com/tinyhumansai/totum/blob/main/docs/specs/command.md)
-every option. [`examples/`](https://github.com/tinyhumansai/totum/blob/main/examples) has complete programs.
-[CONTRIBUTING.md](https://github.com/tinyhumansai/totum/blob/main/CONTRIBUTING.md) explains how to send a change.
+The [language reference](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md) lists everything a program can say, [values](https://github.com/tinyhumansai/totum/blob/main/docs/specs/values.md) what each word gives back, and [the command](https://github.com/tinyhumansai/totum/blob/main/docs/specs/command.md) every option. [`examples/`](https://github.com/tinyhumansai/totum/blob/main/examples) has complete programs. [CONTRIBUTING.md](https://github.com/tinyhumansai/totum/blob/main/CONTRIBUTING.md) explains how to send a change.
 
 ## License
 
