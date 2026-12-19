@@ -522,7 +522,7 @@ def test_zero_profile_times_still_give_each_partition_a_library_root(
     monkeypatch.setattr(library_partitions, "LIBRARY", tmp_path)
 
     assert library_partitions.library_partitions(profile, len(paths)) == tuple(
-        (path,) for path in paths
+        ((path,), 0.0) for path in paths
     )
 
 
@@ -537,7 +537,9 @@ def test_library_partitions_keep_every_file_even_when_basenames_match(
     profile.write_text("{}")
     monkeypatch.setattr(library_partitions, "LIBRARY", tmp_path)
 
-    assert library_partitions.library_partitions(profile, 2) == tuple((path,) for path in paths)
+    assert library_partitions.library_partitions(profile, 2) == tuple(
+        ((path,), 1.0) for path in paths
+    )
 
 
 def test_library_partitions_count_shared_dependencies_once_per_worker(
@@ -558,9 +560,9 @@ def test_library_partitions_count_shared_dependencies_once_per_worker(
     monkeypatch.setattr(library_partitions, "LIBRARY", tmp_path)
 
     parts = library_partitions.library_partitions(profile, 2)
-    assert [{path.name for path in part} for part in parts] == [
-        {"heavy.totum.py", "left.totum.py", "right.totum.py"},
-        {"other.totum.py"},
+    assert [({path.name for path in roots}, seconds) for roots, seconds in parts] == [
+        ({"heavy.totum.py", "left.totum.py", "right.totum.py"}, 14.0),
+        ({"other.totum.py"}, 9.0),
     ]
 
 
