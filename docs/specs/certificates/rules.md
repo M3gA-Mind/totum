@@ -36,6 +36,7 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `refutes` | one exact point that meets every given and makes its numerical claim false |
 | `numbers` | each claim, from what is given |
 | `partials` | each claim as for `numbers`, with the derivative sources, axes, domains, and residual operations independently checked |
+| `gene_reaction` | the checker redoes translation and evaluates the Boolean alternatives. The code, public coding sequences, and cited protein-to-reaction assignments are premises. |
 | `finite_states` | reachability, invariance, or the attractors of an explicit Boolean graph. The checker walks its edges and verifies its strongly connected components. See [finite state graphs](../finite-states.md). |
 | `linear_program` | the maximum in a rational linear program or proof that it has no feasible point. The checker verifies the primal and dual inequalities and their common value, or a Farkas ray. See [linear programs](../linear-programs.md). |
 | Markov certificate | an exact absorption probability or expected hitting time for a finite transition matrix, checked by first-step equations; or a finite-state projection escape bound from supplied outward-rate premises, checked by exact arithmetic. See [finite Markov chains](../markov.md). |

@@ -2515,6 +2515,12 @@ def _write_finite_states(_book: Book, _table: _Table, shown: Shown) -> dict[str,
     return {"graph": graph, "finite_claim": claim}
 
 
+def _write_gene_reaction(_book: Book, _table: _Table, shown: Shown) -> dict[str, Any]:
+    """Write the coding sequences, cited assignments and Boolean claim."""
+    assert shown.gene_reaction is not None
+    return {"gene_reaction": shown.gene_reaction}
+
+
 def _write_linear_program(_book: Book, _table: _Table, shown: Shown) -> dict[str, Any]:
     """Write the LP and its rational witness."""
     assert shown.linear_program is not None
@@ -2523,6 +2529,7 @@ def _write_linear_program(_book: Book, _table: _Table, shown: Shown) -> dict[str
 
 _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "finite_states": _write_finite_states,
+    "gene_reaction": _write_gene_reaction,
     "linear_program": _write_linear_program,
     "numbers": _write_numbers,
     "there_is": _write_point,

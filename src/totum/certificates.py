@@ -3264,6 +3264,7 @@ _MOTION = frozenset(("rates", "fixed"))
 _GATED = _MOTION | {"at_once", "limits", "time", "back", "each", "large", "varies", "grows"}
 _FIELDS = {
     "finite_states": {"graph", "finite_claim"},
+    "gene_reaction": {"gene_reaction"},
     "linear_program": {"linear_program"},
     "numbers": {"proofs", "matrix_rank"},
     "partials": {"proofs", "residuals"},
@@ -3785,6 +3786,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
     """Check one statement with its proofs, and note which bounds it used."""
     rules: dict[str, Callable[[Statement, Json, Sequence[Statement]], None]] = {
         "finite_states": _check_finite_statement,
+        "gene_reaction": _check_gene_reaction_statement,
         "linear_program": _check_linear_statement,
         "numbers": _check_numbers,
         "partials": _check_partials,
@@ -3817,7 +3819,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
     # "tells", an ending.
     _ask(
         bool(statement.always or statement.goal or statement.endings)
-        or statement.rule in ("encloses", "finite_states", "linear_program"),
+        or statement.rule in ("encloses", "finite_states", "gene_reaction", "linear_program"),
         "it says nothing",
     )
 
@@ -7550,6 +7552,95 @@ def _check_state_graph(data: Json) -> tuple[set[_FiniteState], set[frozenset[_Fi
             attractors.append(frozenset(part))
     ordered.prepare()  # Any cycle means its components should have been one component.
     return reachable, set(attractors)
+
+
+def _check_gene_reaction(data: object) -> tuple[list[str], list[str]]:
+    """Replay translation and a Boolean rule using the cited assignments as premises."""
+    fields = {"reaction", "organism", "code", "starts", "genes", "rule", "enabled"}
+    _ask(isinstance(data, dict) and set(data) == fields, "write all gene reaction fields")
+    assert isinstance(data, dict)
+    reaction, organism = data["reaction"], data["organism"]
+    _ask(
+        all(isinstance(text, str) and text.strip() for text in (reaction, organism)),
+        "name the reaction and its organism",
+    )
+    amino = set("ACDEFGHIKLMNPQRSTVWY")
+    codons = {a + b + c for a in "ACGT" for b in "ACGT" for c in "ACGT"}
+    code, starts = data["code"], data["starts"]
+    _ask(
+        isinstance(code, dict)
+        and set(code) == codons
+        and all(isinstance(letter, str) and letter in amino | {"*"} for letter in code.values()),
+        "give one amino acid or stop for each DNA codon",
+    )
+    _ask(
+        isinstance(starts, list)
+        and bool(starts)
+        and all(isinstance(c, str) and c in codons and code[c] != "*" for c in starts),
+        "give the start codons of the code",
+    )
+    genes, rule, enabled = data["genes"], data["rule"], data["enabled"]
+    _ask(isinstance(genes, dict), "give the named genes and their cited proteins")
+    _ask(
+        isinstance(rule, list)
+        and bool(rule)
+        and all(
+            isinstance(part, list)
+            and bool(part)
+            and all(isinstance(gene, str) and gene.strip() and gene in genes for gene in part)
+            for part in rule
+        ),
+        "give nonempty alternatives of genes with a cited function",
+    )
+    _ask(
+        set(genes) == {gene for part in rule for gene in part}, "give exactly the genes in the rule"
+    )
+    cited, present = [], set()
+    steps = ["given: the supplied genetic code and start codons"]
+    for gene, entry in genes.items():
+        _ask(isinstance(entry, list) and len(entry) == 3, "give RNA or DNA, protein and citation")
+        bases, chain, citation = entry
+        _ask(isinstance(chain, str) and bool(chain) and set(chain) <= amino, "give a protein")
+        _ask(isinstance(citation, str) and bool(citation.strip()), "cite each protein's function")
+        cited.append(f"cited: {organism}, {gene} protein catalyses {reaction} ({citation})")
+        if bases is None:
+            steps.append(f"given: {gene} is absent")
+            continue
+        _ask(
+            isinstance(bases, str)
+            and len(bases) >= 6
+            and len(bases) % 3 == 0
+            and (set(bases) <= set("ACGT") or set(bases) <= set("ACGU")),
+            "each present gene needs a whole DNA or RNA coding sequence",
+        )
+        triplets = re.findall("...", bases.replace("U", "T"))
+        translated = [code[codon] for codon in triplets]
+        _ask(
+            triplets[0] in starts and translated[-1] == "*" and "*" not in translated[:-1],
+            "each coding sequence needs a start and only a final stop",
+        )
+        _ask("M" + "".join(translated[1:-1]) == chain, "translation differs from the cited protein")
+        present.add(gene)
+        steps.append(f"exact translation: {gene} spells its cited protein")
+    _ask(
+        type(enabled) is bool and enabled == any(present.issuperset(part) for part in rule),
+        "the Boolean gene rule gives a different result",
+    )
+    formula = " or ".join("(" + " and ".join(part) + ")" for part in rule)
+    steps.append(f"given: the reaction uses the gene rule {formula}")
+    status = "enabled" if enabled else "disabled"
+    steps.append(f"exact Boolean rule: {formula} makes {reaction} {status} in the model")
+    return cited, steps
+
+
+def _check_gene_reaction_statement(s: Statement, data: Json, _before: Sequence[Statement]) -> None:
+    """Check a translation and gene rule without consulting the library or a database."""
+    _ask(
+        not any((s.atoms, s.given, s.start, s.throughout, s.goal, s.always, s.rates, s.fixed)),
+        "a gene reaction claim uses its explicit data alone",
+    )
+    cited, steps = _check_gene_reaction(data["gene_reaction"])
+    s.explicit_words = [*cited, *steps]
 
 
 def _check_finite_statement(s: Statement, data: Json, _before: Sequence[Statement]) -> None:

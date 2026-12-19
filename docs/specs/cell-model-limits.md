@@ -27,6 +27,53 @@ describe where the available evidence supports each kind of claim.
 
 See the [review of metabolic and whole-cell models](../research/biology/README.md).
 
+## Gene rules and their evidence
+
+Check that baker’s yeast ADH1 enables ethanol oxidation in the model.
+
+```python totum
+cells, code, amino = use("cells_gene_reactions"), use("genetic_code"), use("amino_acids")
+assert code.encodes(cells.adh1_gene, cells.adh1 + protein("*"), code.standard)
+assert str(formula(amino.formula_of(cells.adh1))) == "C1644H2585N441O490S15"
+
+annotations = {"ADH1": cells.adh1_annotation}
+present = {"ADH1": cells.adh1_gene}
+assert cells.reaction_enabled(
+    cells.ethanol_oxidation, cells.adh1_rule, present, annotations, code.standard
+)
+```
+
+`use("cells_gene_reactions")` provides `catalyses(chain, reaction, organism=..., source=...)`.
+Supply a balanced reaction and a reference for the measured activity in the named organism.
+UniProtKB links the baker’s yeast Adh1 sequence (P00330) to Ganzhorn and colleagues' ethanol
+activity assay. Utekal and colleagues also assayed a recombinant, tagged copy of S288C Adh1. RefSeq NM_001183340.1 supplies the public ADH1 coding sequence. The certificate
+reports the exact translation and the exact Boolean result alongside that cited activity.
+[UniProtKB](https://www.uniprot.org/uniprotkb/P00330/entry),
+[primary assay](https://pubmed.ncbi.nlm.nih.gov/8463307/),
+[S288C assay](https://doi.org/10.2478/s11756-014-0376-6),
+[RefSeq](https://www.ncbi.nlm.nih.gov/nuccore/NM_001183340.1).
+
+Pass a rule such as `(("a", "b"), ("c",))` to `reaction_enabled`. The first alternative requires
+both genes and the second requires only `c`. A gene is absent when its key is omitted from the
+present-sequence mapping. Provide a cited assignment for every gene named by the rule, even
+when absent. A present sequence that disagrees with its annotated protein is refused. Count
+the atoms in the unmodified translated chain separately with `amino_acids.formula_of`.
+
+BiGG stores infix AND/OR rules. SBML FBC stores nested AND and OR nodes. In BiGG's
+`e_coli_core` SBML, PFL and ATPS4r reach three operator levels as written, counting AND/OR
+nodes on the longest path. Distributing AND over OR expresses any positive rule in Totum's
+alternatives form, though the number of alternatives can grow. The API accepts explicit
+alternatives without parsing SBML or BiGG text.
+[BiGG core model](https://biggdata.ucsd.edu/models/e_coli_core),
+[SBML FBC specification](https://sbml.org/specifications/sbml-level-3/version-1/fbc/sbml-fbc-version-2-release-1.pdf).
+
+In EcoCyc 28.5 for *E. coli* K-12 MG1655, 397 of the 3,376 genes with an assigned molecular
+function (about 12%) had computationally predicted functions, while 2,979 had experimental
+evidence. A further 1,165 had unknown molecular function. The predicted count includes
+computational inference and does not give the fraction specifically propagated by homology.
+These counts cover genes and depend on the organism, database and version.
+[EcoCyc database, table 2](https://doi.org/10.1128/ecosalplus.esp-0019-2024).
+
 ## Compare a prediction with a baseline
 
 Sanghvi and colleagues compared a whole-cell model with measured growth rates for 86 viable

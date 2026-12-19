@@ -191,6 +191,13 @@ In a [network with a boundary](networks.md#a-network-with-a-boundary), internal 
 conserve atoms and charge. The [limits](language/limits.md#chemistry-and-drawings) say
 which fluxes the checker can compare.
 
+## Gene rules in proofs
+
+Use `use("cells_gene_reactions")` to associate a protein with a reaction using `catalyses`.
+Its `gene_reaction_data` prepares public coding sequences and cited assignments for
+`show_gene_reaction(data, enabled=True)` in a theorem. The checker replays translation and the Boolean rule.
+See [gene rules and their evidence](cell-model-limits.md#gene-rules-and-their-evidence).
+
 ## The parts of the reference
 
 Use `show(claim, sos=True)` with `totum[sos]` to search for an exact sum of squares for a
