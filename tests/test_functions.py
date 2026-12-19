@@ -18,7 +18,9 @@ from totum import (
     erf,
     exp,
     gamma,
+    gamma_median,
     log,
+    lower_gamma,
     measured,
     pi,
     quantity,
@@ -447,8 +449,6 @@ def gamma_rises_in_a_motion():
 
 
 def test_lower_gamma_encloses_the_exponential_integral() -> None:
-    from totum import lower_gamma
-
     area = lower_gamma(1, 3)
     expected = 1 - exp(-3)
     assert area.least <= expected.most and expected.least <= area.most
@@ -458,9 +458,27 @@ def test_lower_gamma_encloses_the_exponential_integral() -> None:
 
 
 def test_gamma_median_brackets_the_half_area() -> None:
-    from totum import gamma_median, lower_gamma
-
     median = gamma_median(2)
     assert lower_gamma(2, median.least).most < Fraction(1, 2)
     assert lower_gamma(2, median.most).least > Fraction(1, 2)
     assert median.most - median.least < Fraction(1, 10**12)
+
+
+def test_lower_gamma_propagates_a_bounded_endpoint() -> None:
+    end = Quantity(Fraction(1), error=Fraction(1, 4), measured=True)
+    area = lower_gamma(1, end)
+    assert area.measured
+    assert area.least <= (1 - exp(-end.least)).most
+    assert area.most >= (1 - exp(-end.most)).least
+    assert area.most - area.least < Fraction(1, 5)
+
+
+def test_incomplete_gamma_refuses_arguments_outside_its_domain() -> None:
+    with pytest.raises(ChemError, match="above zero"):
+        lower_gamma(0, 1)
+    with pytest.raises(ChemError, match="nonnegative"):
+        lower_gamma(1, -1)
+    with pytest.raises(ChemError, match="at most 64"):
+        lower_gamma(65, 1)
+    with pytest.raises(ChemError, match="at least one"):
+        gamma_median(Fraction(1, 2))

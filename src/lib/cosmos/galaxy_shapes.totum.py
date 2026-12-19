@@ -140,13 +140,27 @@ def circular_rings_give_the_gamma_integrand():
         r = re * exp(n * s)
         y = b * exp(s)
         light = ie * exp(b - y)
-        shift = 2 * n * log(b)
+        log_b = log(b)
+        log_y = log_b + s
+        shift = 2 * n * log_b
+        # The 2*pi factor is common to both sides. Use the brightness factored
+        # into its normalization and radial dependence when checking the ring.
+        normalization = n * ie * re**2 * exp(b)
         return (
-            show(partial(y, s) == y)
+            show(y > 0)
+            and show(partial(y, s) == y)
             and show(partial(r, s) == n * r)
             and show(exp(n * s) ** 2 == exp(2 * n * s))
             and show(light == ie * exp(b) * exp(-y))
+            and show(
+                r * partial(r, s) * ie * exp(b) * exp(-y)
+                == normalization * exp(n * s) ** 2 * exp(-y)
+            )
             and show(exp(2 * n * s) * exp(-y) == exp(2 * n * s - y))
+            and show(exp(log_b) == b)
+            and show(exp(log_y) == exp(log_b) * exp(s))
+            and show(exp((2 * n - 1) * log_y) * exp(log_y) == exp(2 * n * log_y))
+            and show(exp(2 * n * log_y) * exp(-y) == exp(shift + 2 * n * s - y))
             and show(exp(shift) * exp(2 * n * s - y) == exp(shift + 2 * n * s - y))
         )
 
