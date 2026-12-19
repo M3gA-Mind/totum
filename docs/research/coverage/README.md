@@ -82,7 +82,7 @@ on Bertrand's theorem. Per-area totals are approximate where marked.
 
 The physics subtotal is about 331 covered out of 559 checked, or 59%. Chemistry accounts
 for 40 covered, 4 partial, and 12 missing out of the 56 chemistry items within scope.
-The detailed gaps and likely core laws are in the [world map backlog](../../specs/world-gaps.md).
+The detailed gaps and likely core laws are in the [world map backlog](../../specs/world-audit-gaps.md).
 
 ## Subject by subject
 

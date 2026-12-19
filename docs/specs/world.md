@@ -7,6 +7,9 @@ This is the map of the physical world that [`src/lib/`](../../src/lib) describes
 exists, what each theory claims, where each theory stops working, and which deeper theory
 takes over there. The map comes first: a program is added here before it is written.
 
+The [December coverage audit gaps](world-audit-gaps.md) list the textbook topics and
+the core laws each group would use.
+
 ## How to read it
 
 Physics is not one set of rules. It is a set of theories, each good within a range. So each
@@ -375,7 +378,7 @@ test keeps it that way.
 
 The [gaps in the library](world-gaps.md) describe what science knows and the library covers
 only in part. The [coverage audit](../research/coverage/README.md) proposes an order for
-filling those gaps and identifies the core laws each group would use.
+filling those gaps.
 
 ## What nobody knows
 
