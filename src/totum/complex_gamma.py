@@ -1,0 +1,172 @@
+"""Certified Euler integrals and reflection for complex Gamma."""
+
+from dataclasses import dataclass
+from fractions import Fraction
+from typing import Literal
+
+from totum.errors import ChemError
+from totum.functions import cos, sin, sinh
+from totum.polynomials import Polynomial
+from totum.prover_core import (
+    _PLAIN,
+    Claim,
+    Unknown,
+    _formula,
+    _in_parts,
+    _is_shown,
+    _key,
+    _named,
+    _Name,
+    _new_waves,
+    _one,
+    analytic,
+    pi_angle,
+)
+
+
+@dataclass(frozen=True)
+class _ComplexRule:
+    kind: str
+    arguments: tuple[Polynomial, ...]
+    side: int
+    abel: bool
+    conditions: tuple[Claim, ...]
+    equations: tuple[tuple[Unknown, Unknown], ...]
+
+
+_names_by_rule: dict[tuple[object, ...], _Name] = {}
+
+
+def _parts(*values: object) -> tuple[Unknown, ...]:
+    parts = []
+    for value in values:
+        part = _formula(value)
+        if part is None or any(part.dimension):
+            raise ChemError("complex Gamma needs exact, dimensionless real and imaginary parts")
+        if not _is_defined_input(part):
+            raise ChemError("a complex Gamma argument must have a value")
+        parts.append(part)
+    return tuple(parts)
+
+
+def _is_defined_input(part: Unknown) -> bool:
+    from totum.prover_core import _is_defined
+
+    return _is_defined(part)
+
+
+def _require(condition: Claim, message: str) -> Claim:
+    if not _is_shown(condition):
+        raise ChemError(message)
+    return condition
+
+
+def _component(
+    kind: str,
+    args: tuple[Unknown, ...],
+    conditions: tuple[Claim, ...],
+    equations: tuple[tuple[Unknown, Unknown], ...] = (),
+    *,
+    side: int = 0,
+    abel: bool = False,
+) -> Unknown:
+    arguments = tuple(_in_parts(arg) for arg in args)
+    key = (kind, tuple(map(_key, arguments)), side, abel)
+    with _new_waves:
+        name = _names_by_rule.get(key)
+        if name is None:
+            # Each equation gives the multiplier of this atom and its right-hand side.
+            name = _named(f"{kind}({', '.join(map(str, args))})", _PLAIN)
+            name.complex_rule = _ComplexRule(kind, arguments, side, abel, conditions, equations)
+            _names_by_rule[key] = name
+    needs = frozenset({name.number}).union(*(arg.needs for arg in args))
+    return Unknown(_one(name), {}, _PLAIN, needs=needs)
+
+
+def complex_gamma(real: object, imag: object) -> tuple[Unknown, Unknown]:
+    """Return real and imaginary parts of Gamma on Re s > 0 and the nonzero imaginary axis."""
+    a, y = _parts(real, imag)
+    if _is_shown(a == 0):
+        _require(y**2 > 0, "Gamma on the imaginary axis needs a nonzero imaginary part")
+        re, im = complex_gamma(1, y)
+        # Gamma(1+iy) = iy Gamma(iy).
+        return im * y / y**2, -re * y / y**2
+    positive = _require(a > 0, "complex Gamma needs Re s > 0 or a nonzero imaginary argument")
+    if not y.top and not y.needs and not y.below:
+        return analytic(a, "gamma"), y
+    return (
+        _component("gamma_re", (a, y), (positive,)),
+        _component("gamma_im", (a, y), (positive,)),
+    )
+
+
+def gamma_integral(
+    real: object,
+    imag: object,
+    b_real: object,
+    b_imag: object,
+    *,
+    abel: bool = False,
+    branch: Literal["principal"] = "principal",
+) -> tuple[Unknown, Unknown]:
+    """Integrate x**(s-1) exp(-b*x) on x > 0, as a pair of real formulas.
+
+    Give the real and imaginary parts of s and b. Use the principal logarithm of b.
+    Re s must be positive. For purely imaginary b, the ordinary integral requires
+    Re s < 1 and b != 0. With abel=True take the limit from positive real damping.
+    """
+    if branch != "principal":
+        raise ChemError("the Gamma integral uses the principal branch of log(b)")
+    if type(abel) is not bool:
+        raise ChemError("abel must be True or False")
+    a, y, r, w = _parts(real, imag, b_real, b_imag)
+    positive = _require(a > 0, "the Gamma integral needs Re s > 0 at zero")
+    side = 0
+    if _is_shown(r == 0):
+        if _is_shown(w > 0):
+            side = 1
+        elif _is_shown(-w > 0):
+            side = -1
+        else:
+            raise ChemError("the Gamma integral needs nonzero b with a known imaginary sign")
+        conditions = (positive, r == 0, side * w > 0)
+        if not abel:
+            conditions += (
+                _require(1 - a > 0, "the ordinary oscillatory integral needs Re s < 1 at infinity"),
+            )
+        angle = side * pi_angle / 2
+    else:
+        conditions = (
+            positive,
+            _require(r > 0, "the Gamma integral needs Re b > 0 or Re b = 0; Re b < 0 is excluded"),
+        )
+        angle = analytic(w / r, "atan")
+    radius_log = (r**2 + w**2).logarithm() / 2
+    # A proved r = 0 is enough for the branch, even when r is a symbolic expression.
+    magnitude = (y * angle - a * radius_log).exponential()
+    phase = -(a * angle + y * radius_log)
+    c, d = cos(phase), sin(phase)
+    re, im = complex_gamma(a, y)
+    one = _parts(1)[0]
+    args = (a, y, r, w)
+    return (
+        _component(
+            "gamma_integral_re", args, conditions, ((one, magnitude * (re * c - im * d)),),
+            side=side, abel=abel,
+        ),
+        _component(
+            "gamma_integral_im", args, conditions, ((one, magnitude * (re * d + im * c)),),
+            side=side, abel=abel,
+        ),
+    )
+
+
+def gamma_axis_norm(imag: object) -> Unknown:
+    """Return |Gamma(i*y)| squared, with the recurrence and reflection identities for y != 0."""
+    (y,) = _parts(imag)
+    nonzero = _require(y**2 > 0, "Gamma reflection needs y != 0")
+    re, im = complex_gamma(1, y)
+    return _component(
+        "gamma_axis_norm", (y,), (nonzero,),
+        ((y**2, re**2 + im**2), (y * sinh(pi_angle * y), pi_angle)),
+    )
