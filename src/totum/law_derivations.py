@@ -29,6 +29,7 @@ from totum.prover import (
     _is_unknown,
     _need,
     _now,
+    _number_premises,
     _parts_of,
     _put_into,
     _replaced,
@@ -287,14 +288,16 @@ def _theorem_applications(theorem: Theorem, names: set[int], law: str) -> list[T
     if theorem.evidence.sorry:
         raise ChemError(f"law '{law}' needs a proved theorem; '{theorem.name}' is unfinished")
 
+    placed = Placed(theorem)
+
     def fit(shown: Shown) -> list[Claim]:
-        claims = _fitted(Placed(theorem), shown)
-        for claim in claims:
+        claims = _fitted(placed, shown)
+        for claim in (*_number_premises(shown), *claims):
             _law_formula(claim.of, names, law)
         return claims
 
     claims = _all_that_fit(
-        Placed(theorem),
+        placed,
         (one for one in theorem.shown if isinstance(one, Shown) and one.rule in NUMBER_PREMISES),
         fit,
     )
