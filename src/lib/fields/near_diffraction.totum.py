@@ -204,3 +204,64 @@ def the_half_plane_intensity_from_its_fresnel_integrals():
     """
     x, y = unknown("half plus C"), unknown("half plus S")
     return show(((x + y) / 2) ** 2 + ((y - x) / 2) ** 2 == (x * x + y * y) / 2)
+
+
+def _far_slit(width, offset, distance, wavelength):
+    """The slit exceeds 100 wavelengths, its Fresnel number is at most 1/10000, and the spot is within the first fringe."""
+    _length(width, "slit width", positive=True)
+    return (
+        _edge_range(offset, distance, wavelength)
+        and (width - 100 * wavelength).least > 0
+        and (wavelength * distance / 10000 - width**2).least >= 0
+        and (wavelength * distance - abs(offset) * width).least >= 0
+    )
+
+
+def _slit_grid(width, offset, distance, wavelength):
+    """Sum spherical wavelets over 100 strips of a rectangle one tenth as high as it is wide."""
+    height, step, zero = width / 10, width / 100, 0 * _metre
+    cells = [
+        (((i + 1 / 2) * step - width / 2, zero, zero), (step, zero, zero), (zero, height, zero))
+        for i in range(100)
+    ]
+    field = wavelet_amplitude(wavelength, (offset, zero, distance), cells)
+    # Scale out the area and centre-to-screen spherical spreading at this angle.
+    return (field * (wavelength * sqrt(distance**2 + offset**2) / (width * height))).probability
+
+
+_wave = quantity("500 nm")
+_width = quantity("100 um")
+_far = quantity("1 km")
+_zero = 0 * _metre
+_off_axis = _far * _wave / (2 * _width)
+
+
+@reduction(
+    of=_slit_grid,
+    when=_far_slit,
+    tried=[(_width, _zero, _far, _wave), (_width, _off_axis, _far, _wave)],
+    within=exact("0.001"),
+)
+def far_slit_intensity(width, offset, distance, wavelength):
+    """In the far field the linear phase across the slit gives the squared sinc pattern.
+
+    The observable is intensity after scaling out the area and spherical spreading,
+    on the same screen as the raw grid. Linearizing distance across the rectangle
+    drops at most pi*(width²+height²)/(4*wavelength*distance) radians, by the bound
+    1/distance on the distance Hessian. The obliquity and residual spreading tend to
+    one near the axis. The grid retains both of them and the exact spherical phase.
+    """
+    return _optics.one_slit_brightness(width, atan(offset / distance), wavelength)
+
+
+@theorem
+def each_law_refuses_to_leave_its_range():
+    """At the edge intensity is 1/4, at Fresnel number one the round opening gives four."""
+    radius, distance = quantity("1 mm"), quantity("2 m")
+    assert straight_edge(_zero, distance, _wave, 1 / 4)
+    assert circular_opening(radius, distance, _wave, 4)
+    assert arago_spot(radius, distance, _wave, 1)
+    assert not straight_edge.applies(_zero, _wave, _wave, 1 / 4)
+    assert not circular_opening.applies(_wave, distance, _wave, 4)
+    assert not arago_spot.applies(_wave, distance, _wave, 1)
+    return not far_slit_intensity.applies(_width, _zero, distance, _wave)
