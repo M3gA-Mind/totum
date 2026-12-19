@@ -288,6 +288,8 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `ideal_gas` | `gases` | Pressure, volume, amount, and temperature are positive. |
 | `boyle` | `gases` | The pressures and volumes of both states are positive. |
 | `charles` | `gases` | The volumes and absolute temperatures of both states are positive. |
+| `faxen_force` | `uneven_flow` | The ball creeps: the Reynolds number of its speed against the fluid is below 0.1. |
+| `faxen_torque` | `uneven_flow` | The ball turns slowly against the fluid: the Reynolds number of its rim is below 0.1. |
 | `euler_streamline_momentum` | `ideal_flow` | The density along the streamline is positive. |
 | `isentropic_enthalpy_gradient` | `ideal_flow` | The density along the streamline is positive. |
 | `bernoulli_streamline_differential` | `ideal_flow` | The density along the streamline is positive. |
@@ -329,6 +331,7 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `intermediate_axis_is_unstable` | `rigid_bodies` | The principal moments are positive, strictly increasing, and k ≤ i + j. Spin is nonzero. |
 | `kepler_orbit_closes` | `orbital_closure` | The pull is positive, the specific angular momentum is nonzero, and 0 ≤ e < 1. |
 | `harmonic_orbit_closes` | `orbital_closure` | The angular frequency is positive and the initial state has two planar coordinates. |
+| `small_pendulum` | `oscillations` | The pendulum swings less than 0.1 radians, about 6 degrees, to each side. |
 | `lagging_tide_moves_a_moon_out` | `tidal_friction` | The friction is above zero and the moon is at least 10 radii of the planet away. |
 | `dust_follows_the_gas` | `dust` | The column is above zero and at most 3e21 cm^-2, so E(B-V) is at most 0.5. |
 | `dust_dims_by_the_mean_curve` | `dust` | The light is from 0.303 to 0.909 micrometres, and R_V is from 2.5 to 6. |
@@ -353,6 +356,11 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `orbits_shrink` | `gravitational_waves` | The masses move slowly: one orbit takes over 10,000 times G M / c^3. |
 | `friedmann` | `expansion` | Distances were over a hundredth of what they are today. |
 | `hubble_law` | `expansion` | The galaxy moves away at less than a tenth of the speed of light. |
+| `rolling_acceleration` | `turning_bodies` | The friction needed to keep the body from slipping is no more than the ground can give. |
+| `top_precession` | `turning_bodies` | The top spins over 100 times faster than it precesses, and its sideways inertia is small. |
+| `foucault_turn` | `turning_bodies` | The pendulum swings less than 0.1 radians, and its own turn is under 1% of the Earth's. |
+| `clairaut` | `turning_bodies` | The outward acceleration at the equator is above zero, under a two-hundredth of gravity. |
+| `green` | `shoaling_waves` | The same range as for `shoaled_height`: the end height is only what is being checked. |
 | `d_alembert` | `guided_motion` | The shift is not zero, and no constraint changes along it. |
 | `feigenbaum_scaling` | `chaos` | The last gap, between the second and third values, is below a two-hundredth. |
 | `full_map_exponent` | `chaos` | r is 4, and k is between 0 and 2^length - 1. |
@@ -412,6 +420,11 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `junction_voltage` | `bands` | Both sides hold more than 500 n_i dopants, and the donors are fewer than a twentieth of the states of the conduction band and the acceptors of the valence band. |
 | `shockley` | `bands` | The forward voltage is below the built-in step, so a barrier is left. |
 | `square_law` | `semiconductors` | The gate is above threshold by at least 10 kT/e, the drain is not below the source, and the most that the drain takes off the channel, V_D or V_G - V_T if less, is at most a twentieth of the voltage that the critical field E_c makes along the channel, E_c L: velocity saturation then changes the current by at most 5%, as `channel_with_velocity_limit` finds it. |
+| `dispersion` | `waves_of_atoms` | The wave is longer than two spacings: the wavenumber is at most pi over the spacing. |
+| `sound_speed` | `waves_of_atoms` | The wave is more than 60 spacings long: the wavenumber times the spacing is below 1/10. |
+| `gap_between_branches` | `waves_of_atoms` | The two masses differ. |
+| `cold_solid` | `waves_of_atoms` | The temperature is below a fortieth of the Debye temperature. |
+| `debye` | `waves_of_atoms` | The temperature is at least a quarter of the Debye temperature. |
 | `low_energy_area` | `scattering` | The wave is slow: k times the scattering length is below 1/20 and k times the reach is below 1/10, and the length is not far below the reach: at least 50 k^2 reach^3. |
 | `born_shift` | `scattering` | The well is shallow: k0 a is below 1/2. |
 | `rutherford` | `scattering` | The two particles differ, the screen is wide (q L above 20), and Born holds: C / (hbar v) is below 1/10. |
@@ -480,7 +493,7 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `lorentz_boost_component` | `spacetime` | The boost is subluminal, with its positive Lorentz factor. |
 | `time_dilation` | `spacetime` | The frame speed is below light speed. |
 
-See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions. See [mechanical wave and motion ranges](ranges/mechanical-waves.md) for waves and oscillations. The [radiation and plasma ranges](ranges/radiation-and-plasma.md) continue the checked ranges table. See the [quantum ranges](ranges/quantum.md) for free waves, step transmission, isolated poles, and driven systems. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges.
+See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions. See [mechanical wave ranges](ranges/mechanical-waves.md) for sound and water waves. The [radiation and plasma ranges](ranges/radiation-and-plasma.md) continue the checked ranges table. See the [quantum ranges](ranges/quantum.md) for free waves, step transmission, isolated poles, and driven systems. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges.
 
 ## Schwarzschild scalar waves
 
