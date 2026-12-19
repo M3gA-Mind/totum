@@ -232,6 +232,8 @@ and `m @ v` multiplies. [Vectors](vectors.md) has the words that take them.
 
 `integral` returns an `Unknown` formula in the unit of the antiderivative.
 `integral_substitution` returns a pair of these formulas, with the original first.
+`gamma_integral` and `complex_gamma` return pairs of dimensionless `Unknown` formulas
+with the real part first. `gamma_axis_norm` returns one real `Unknown` formula.
 
 ```python totum
 def slow(energy, mass, speed):

@@ -28,6 +28,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   exact quantities, and their unit conversions
 - measured numbers, roots, exponentials, and waves with guaranteed error bounds. Arctangent, the error
   function, Gamma, tangent, and hyperbolic functions have bounded numeric values and symbolic derivatives.
+- [ordinary and Abel integrals of oscillating power laws](docs/specs/integrals.md#power-law-integrals-with-an-oscillating-tail),
+  with exact complex Gamma components and imaginary-axis reflection
 - [indexed sums and products](docs/specs/series.md#indexed-families-sums-and-products) with
   certificates for identities at every finite prefix length
 - registered measurement sources and reported conditions that travel through arithmetic and appear in claim evidence
