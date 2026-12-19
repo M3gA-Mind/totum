@@ -42,7 +42,7 @@ src/totum/
 ├── amplitudes.py   # complex quantum amplitudes
 ├── turns.py        # exact amplitudes, made of turns around a circle
 ├── functions.py    # roots, exponentials, logarithms, and waves
-├── prover.py       # unknown numbers, and proofs of what holds for every one of them
+├── prover.py       # unknowns, partial derivatives, and proofs for every case
 ├── prover_proofs.py # records of how a proof was found, used by the prover
 ├── prover_events.py # events that interrupt a motion
 ├── prover_iterations.py # proof from claims for each natural number and one large enough

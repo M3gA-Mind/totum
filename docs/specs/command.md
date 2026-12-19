@@ -172,7 +172,8 @@ Certificates also carry [existential witnesses and refutations](language/claims.
 The proof reader displays the chosen terms or point values and whether the comparison holds or fails.
 
 A theorem about every case whose proof cannot be written down is an error. Theorems that only work with
-numbers have no proof to write, and are not counted.
+numbers have no proof to write, and are not counted. For a comparison using `partial`, the written
+proof keeps the derivatives so `python -m totum.certificates FILE` can replay and display them.
 
 `--llms` prints one text file, which a wheel carries (made when it was built) and a checkout makes from its own pages: how to write and check a program, the
 language reference, the command, the tour, a list of decisions, and a library index of laws and

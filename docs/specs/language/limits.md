@@ -129,6 +129,11 @@ claim that it cannot show, with a case if it finds one.
   is looked at through names, lists, dicts, sets, objects, classes, functions, iterators, and generators, but not
   into objects of Totum, objects written in C, or an error that the program catches. A cache of `functools`
   forgets instead. See [ADR 69](../../adr/0069-choices-stay-in-their-claim.md).
+- `partial(f, x)` needs a single real unknown for its axis and a smooth formula. Denominators
+  must be nonzero, and square root and logarithm arguments must be positive. In a `show`
+  comparison, add, subtract, multiply, or take nonnegative whole powers of derivatives. You
+  can divide by a formula free of derivatives. There are no validated
+  PDE enclosures or initial and boundary value proofs. See [partial derivatives](../language.md#partial-derivatives).
 - `least` and `greatest` are of finitely many written-out polynomials in unknowns. There is no set type, no index
   range with a symbolic length, and no change of a least, and it cannot be put in for another name. See
   [least and greatest](../finite-sets.md).
