@@ -7,7 +7,7 @@ Totum checks whether a reaction balances or a satellite stays in orbit. If a cla
 - [Learn it](https://tinyhumansai.github.io/totum/learn/) in fifteen minutes
 - [Try it in your browser](https://tinyhumansai.github.io/totum/play/), with nothing to install
 - [Read the documentation](https://tinyhumansai.github.io/totum/)
-- [Use it with an agent](https://tinyhumansai.github.io/totum/agents/) with [llms.txt](https://tinyhumansai.github.io/totum/llms.txt) or the [full guide](https://tinyhumansai.github.io/totum/llms-full.txt), also available through `totum --llms`, which includes what annotated library unknowns mean
+- [Use it with an agent](https://tinyhumansai.github.io/totum/agents/) with [llms.txt](https://tinyhumansai.github.io/totum/llms.txt) or the [full guide](https://tinyhumansai.github.io/totum/llms-full.txt), also available through `totum --llms`, which includes what annotated library unknowns mean. Failed claims report `file:line: error: message` and exit with code 1
 - [Ask in the forum](https://github.com/tinyhumansai/totum/discussions) or [on Discord](https://discord.tinyhumans.ai/)
 
 ## A first program
@@ -71,17 +71,6 @@ assert integral(-exp(-t), [(t, 1)], by=t, start=0, end=None) == 1
 ```
 
 For two equivalent p electrons with j = 3/2, `use("atomic_terms").jj_terms([(1, exact("3/2"), 2)])` gives `[(0, 1), (2, 1)]` as the (J, count) pairs. For a positive-energy massless state of helicity 2, `use("massless_limits").momentum_needs_helicity_up_to_one(2, quantity("0 kg"), 1, True)` returns `False` under the [Weinberg–Witten stress-tensor hypotheses](https://tinyhumansai.github.io/totum/specs/ranges/). For electronic mass stopping power in liquid water at 10 MeV, call `use("stopping").proton_mass_stopping_power(quantity("10 MeV"))`.
-
-## Check a boundary layer
-
-For a flat plate in a steady stream, the [Blasius solution](https://tinyhumansai.github.io/totum/ranges/viscous-flow/)
-gives a dimensionless wall shear of about 0.332. Totum checks the bounds:
-
-```python totum
-layers = use("boundary_layers")
-lower, upper = layers.blasius_wall_shear_bounds()
-assert lower == exact("0.3315") and upper == exact("0.3325")
-```
 
 ## Install it
 
@@ -186,6 +175,7 @@ assert use("elasticity").bulk_modulus(quantity("90 MPa"), quantity("90 GPa"), ex
 assert use("bent_metals").basquin(quantity("497 MPa"), 4000)  # Plain 2024-T3 at 2000 cycles.
 # A refrigerator can remove at most one joule per joule of work at these temperatures.
 assert use("thermodynamics").refrigerator_carnot_limit(1, quantity("600 K"), quantity("300 K"))
+assert use("boundary_layers").blasius_wall_shear_bounds() == (exact("0.3315"), exact("0.3325"))
 # At Mach 2, ideal air heats by a factor of 9/5 when brought to rest.
 assert use("compressible_flow").stagnation_temperature_ratio(exact("7/5"), 2, exact("9/5"))
 # At Mach 3, monatomic gas through a 45-degree shock turns and gains pressure.
@@ -205,7 +195,7 @@ assert change(p[0], use("geodesics").rates(use("einstein_equations").flat, q, p)
 
 The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists each program, its range, and what takes over there. The checker enforces computed ranges. Crystal faces have rational intercepts along the cell axes, and the square lattice returns after four quarter turns. The geometry calls take stated assumptions about a smooth closed membrane and a dry equal-pressure Plateau foam. Two zero-energy states have a partition sum of two, as `use("canonical_ensemble").partition([quantity("0 J")] * 2, quantity("300 K"))` finds. For a bounded glass index, use `use("optics").fused_silica_index(quantity("550 nm"))`. See the [refraction example](https://github.com/tinyhumansai/totum/tree/main/src/lib/fields#bounded-refraction). The library certifies Michaelis–Menten saturation, DNA melting and membrane voltage monotonicity, Hodgkin–Huxley gate bounds, and the Jukes–Cantor forward equation. It also checks Maxwell's equations and works out the exact curvature of spacetime around a black hole, at one event or for every event at once, with the coordinates as unknowns. It also proves that Kerr is empty and that Kerr–Newman solves Einstein and Maxwell at every event in the subextremal exterior chart. Use `use("einstein_equations").kerr_newman(2, 1, -1)` for the metric of a black hole with mass 2, spin parameter 1, and charge −1. The [glycolysis network](https://github.com/tinyhumansai/totum/blob/main/src/lib/cells/cells_metabolism.totum.py) certifies conserved pools and bounds steady-state lactate fermentation at two ATP per glucose. For a Morse well 8 J deep with a 4 J harmonic step, `use("semiclassical").morse_level(3, quantity("8 J"), quantity("4 J"))` gives 7.875 J above the bottom. For measured enzyme turnover at stated assay conditions, use `use("enzymes").turnover("glucokinase")`. Unlisted names raise an error. See [oblique shocks and wall reflection](https://github.com/tinyhumansai/totum/blob/main/src/lib/bulk/leaning_shocks.totum.py). For a chemostat with cell-free feed, `assert use("cells_growth").biomass_change(2, 1, 1) == 0` checks that two units of biomass stay steady at equal net growth and dilution. The [cell library](https://github.com/tinyhumansai/totum/tree/main/src/lib/cells#growth-in-a-chemostat) proves the converse for positive biomass and records Monod and Pirt as fits.
 
-For a [hovering puddle](https://github.com/tinyhumansai/totum/blob/main/src/lib/bulk/hovering_drops.totum.py), set `drops, plate = use("hovering_drops"), quantity("473.15 K")` and `liquid = drops.boiling_water`. Then `drops.film_gap(quantity("5 mm"), plate, liquid, drops.steam_in_the_gap(plate, liquid))` gives a flat-film gap of about 72 micrometres. The [settling program](https://github.com/tinyhumansai/totum/blob/main/src/lib/bulk/settling.totum.py) moves eight particles to counts of six and two in one closed-grid step with `use("settling").drift_diffusion([1, 1], [1], [1], [0], 1, 1 / 4, [8, 0], 1)`.
+For a [hovering puddle](https://github.com/tinyhumansai/totum/blob/main/src/lib/bulk/hovering_drops.totum.py), set `drops, plate = use("hovering_drops"), quantity("473.15 K")` and `liquid = drops.boiling_water`. Then `drops.film_gap(quantity("5 mm"), plate, liquid, drops.steam_in_the_gap(plate, liquid))` gives a flat-film gap of about 72 micrometres. The [Blasius solution](https://tinyhumansai.github.io/totum/ranges/viscous-flow/) gives the dimensionless wall shear of about 0.332 for a flat plate in a steady stream. The [settling program](https://github.com/tinyhumansai/totum/blob/main/src/lib/bulk/settling.totum.py) moves eight particles to counts of six and two in one closed-grid step with `use("settling").drift_diffusion([1, 1], [1], [1], [0], 1, 1 / 4, [8, 0], 1)`.
 
 ### Waves in a conducting plasma
 
@@ -498,10 +488,6 @@ assert edge == 1 / 4
 ## What a checked claim means
 
 Totum checks claims by exact computation or with guaranteed error bounds. A reading such as `measured("9.1093837139(28)e-31 kg", "nist-codata-2022")` keeps its citation through arithmetic. Run `totum --evidence` to see each theorem's sources. A theorem can cover [every mass, distance, or speed](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), [split into cases at an `if`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cases.md), or [every motion from a box](https://github.com/tinyhumansai/totum/blob/main/docs/specs/orbits.md), and a [second checker](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md) can replay its proof. For example, `rank(matrix([unknown("x"), 1]))` is 1 for every `x`. See [ranks and kernels of formula matrices](https://github.com/tinyhumansai/totum/blob/main/docs/specs/vectors.md#rank-and-kernels-of-formula-matrices). The proof reader also replays recorded formula construction. For example, it checks the double-angle expansion in `show(sin(2 * x) == 2 * sin(x) * cos(x))` for an unknown `x`. The comparison `show(exact_log(2) > 69 / 100)` uses a [checked logarithm bound](https://tinyhumansai.github.io/totum/specs/exp-log/exact-log/). Another: `(r,) = root_in([x**3 - 2], [x], [(1, 2)]).coordinates` with `x = unknown("x")` lets a theorem prove `show(r**3 == 2)`. See [certified roots](https://github.com/tinyhumansai/totum/blob/main/docs/specs/roots.md). Use `linear_motion([[-2]], [1]).at(t, rates=[-2])` with an unknown `t` to put an [exact state formula](https://github.com/tinyhumansai/totum/blob/main/docs/specs/linear-motions.md) in a theorem. Use `@theorem(example=[x == 0], example_time=2)` on a `happens` theorem to [follow one exact start](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md#examples-of-motion) for two time units and check the goal at the endpoint. For example, `show(x > 3 / 2, using=[bounded], rates=rates, start=[x == 1])` proves a comparison at the endpoint certified by `bounded`. [Joining theorems](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case/joining.md#what-each-proof-contributes) has the full program. Use `partial(u, t)` for the derivative of a field in time and `partial(partial(u, x), x)` for its curvature in space. The written [Gaussian heat equation proof](https://github.com/tinyhumansai/totum/blob/main/src/lib/bulk/diffusion.totum.py) replays both. In a theorem, `return there_is(y > x, witness=[(y, x + 1)])` exhibits a larger number for any `x`; a numerical claim can also be [refuted with an exact point](https://tinyhumansai.github.io/totum/specs/language/claims/#existential-claims-and-refutations). Totum checks reaction balance and derived laws. Programs can [search for laws](https://github.com/tinyhumansai/totum/blob/main/docs/prove.md#search-and-keep-every-guess). See [how to leave a proof step open](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sorry.md). Install `totum[sos]` to [find an exact sum of squares](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md#finding-a-sum-of-squares) with `show(x**4 + y**4 - x**2 * y**2 >= 0, sos=True)`. The [language limits](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language/limits.md) describe what a proof covers, and the [roadmap](https://github.com/tinyhumansai/totum/blob/main/ROADMAP.md) lists what is missing.
-
-## Use it with an agent
-
-Give your agent [`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt). The checker reports every false claim as `file:line: error: message` and exits with code 1.
 
 ## Work on Totum
 
