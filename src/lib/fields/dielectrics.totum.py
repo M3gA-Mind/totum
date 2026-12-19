@@ -92,7 +92,14 @@ def _transmits(epsilon, index):
 
 @law(when=_transmits, over=(_epsilon, _index), source=_SOURCE)
 def nonmagnetic_wave_index(epsilon, index):
-    """A transparent plane wave with relative permeability one has n² = εᵣ."""
+    """A transparent plane wave with relative permeability one has n² = εᵣ.
+
+    For a source-free transverse wave, Faraday's law gives B = n E and the
+    Ampere-Maxwell law gives n B = εᵣ E in normalized units. Eliminating B gives
+    the index relation for a nonzero field. The certificate remains open under
+    tinyhumansai/totum#321, pending symbolic plane-wave substitution into the
+    complex field equations in maxwell.matter_maxwell.
+    """
     return index**2 == epsilon
 
 
