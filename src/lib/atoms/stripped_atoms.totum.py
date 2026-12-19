@@ -1,4 +1,4 @@
-"""Sommerfeld–Kossel displacement in sodium and its isoelectronic ions.
+"""Sommerfeld-Kossel displacement in sodium and its isoelectronic ions.
 
 Na I, Mg II, Al III and Si IV each have a closed neon core and one valence electron.
 The 3s, 3p, 3d, 4s, 4p, 4d and 4f configurations share their LSJ labels, with
@@ -71,7 +71,7 @@ def compare_ladders(reference, observed, scale):
     """Compare dictionaries of labeled positive binding wavenumbers at a given positive scale.
 
     Return missing and extra labels, reversed and unresolved pairs, and the signed relative
-    residual at every common label, observed / (scale × reference) − 1.
+    residual at every common label, observed / (scale * reference) - 1.
     A pair is unresolved if the order in either ladder is unknown or tied within its bounds.
     """
     if not _ladder(reference) or not _ladder(observed):
@@ -128,6 +128,49 @@ def displaced_levels(configuration, charge, ladder):
     } == expected
 
 
+_q, _n = unknown("core_charge"), unknown("n")
+_r, _ion, _reference = unknown("R", "J"), unknown("ion", "J"), unknown("reference", "J")
+
+
+def _scaling_range(charge, n, scale, ion, reference):
+    """The core charge and Rydberg energy are positive, and n is at least one."""
+    return charge > 0, scale > 0, n >= 1
+
+
+@law(
+    when=_scaling_range,
+    over=(_q, _n, _r, _ion, _reference),
+    from_=[
+        (_hydrogen.coulomb_level, (_n, _q, _r, _ion)),
+        (_hydrogen.coulomb_level, (_n, 1, _r, _reference)),
+    ],
+    example=[
+        _q == 2,
+        _n == 3,
+        _r == quantity("9 J"),
+        _ion == quantity("-4 J"),
+        _reference == quantity("-1 J"),
+    ],
+    agreement=True,
+)
+def coulomb_charge_scaling(charge, n, scale, ion, reference):
+    """The core charge and Rydberg energy are positive, and n is at least one.
+
+    At fixed n and Rydberg scale, the nonrelativistic Coulomb energy is the
+    unit-charge energy times the core charge squared.
+    """
+    return ion, charge**2 * reference
+
+
+@theorem
+def coulomb_charge_scaling_applies_to_bound_levels():
+    """The model scales at arbitrary n and stops at zero charge."""
+    r = quantity("9 J")
+    return coulomb_charge_scaling(
+        2, 3, r, -4 * r / 9, -r / 9
+    ) and not coulomb_charge_scaling.applies(0, 3, r, 0 * r, -r / 9)
+
+
 def _outside_the_core(charge, n, orbital, observed):
     """The core charge is 1 to 4, the level is 3d or 4f, and its binding wavenumber is positive."""
     return (
@@ -158,7 +201,7 @@ def hydrogen_like_outside_the_core(charge, n, orbital, observed):
 
 
 def binding_residual(charge, n, observed):
-    """Give observed / Coulomb binding − 1 at a positive integer charge and principal number."""
+    """Give observed / Coulomb binding - 1 at a positive integer charge and principal number."""
     if type(charge) is not int or charge < 1 or type(n) is not int or n < 1:
         raise ChemError("give positive whole numbers for the core charge and n")
     if not _positive_wavenumber(observed):

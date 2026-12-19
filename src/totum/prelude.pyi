@@ -342,11 +342,11 @@ from totum import rank_certificate as rank_certificate
 from totum import reaches as reaches
 from totum import reaction as reaction
 from totum import read_csv_table as read_csv_table
-from totum import read_nist_levels as read_nist_levels
 from totum import read_fasta as read_fasta
 from totum import read_gene_set as read_gene_set
 from totum import read_genotypes as read_genotypes
 from totum import read_inchi as read_inchi
+from totum import read_nist_levels as read_nist_levels
 from totum import read_smiles as read_smiles
 from totum import reasons as reasons
 from totum import record as record
