@@ -12,10 +12,8 @@ the expansion of the universe. Your own programs can build on any of them.
 
 Use `use("tumour_populations")` to check mathematical claims about tumour populations under stated assumptions. See the [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
 
-Totum is written inside Python, so a little Python is enough to read it. Programs are files whose
-names end in `.totum.py`.
-
-Euclidean points use exact coordinates. The squared distance from `(0, 0)` to `(3, 4)` is `25`.
+Totum programs are Python files ending in `*.totum.py`. Euclidean coordinates are exact.
+The squared distance from `(0, 0)` to `(3, 4)` is `25`.
 
 - [Learn it](https://tinyhumansai.github.io/totum/learn/) in fifteen minutes
 - [Try it in your browser](https://tinyhumansai.github.io/totum/play/), with nothing to install
