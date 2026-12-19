@@ -7,6 +7,98 @@ comes from a bounded shooting solution and a tail estimate, as in Töpfer's scal
 """
 
 
+
+_calculus = use("calculus")
+_viscous = use("viscous_flow")
+
+
+def _thin_layer(aspect, laminar_attached, viscosity, velocity, x, y):
+    """The layer is steady, two-dimensional, laminar and attached, with thickness at most
+    a tenth of the streamwise scale, a Reynolds number of at least 100, and y >= 0.
+    """
+    return (
+        laminar_attached is True
+        and 0 < aspect <= exact("0.1")
+        and 0 < viscosity <= exact("0.01")
+        and y >= 0
+    )
+
+
+def _full_streamwise_pressure_gradient(aspect, laminar_attached, viscosity, velocity, x, y):
+    """Find the gradient needed to cancel the streamwise Navier–Stokes residual."""
+    def flow(t, x, y, z):
+        """Zero pressure isolates the inertial and viscous terms."""
+        u, v = velocity(x, y)
+        return 0 * x, u, v, 0
+
+    return -_viscous.Flow(flow, viscosity, (0, x, y, 0)).left_over[0]
+
+
+def _trial_velocity(x, y):
+    """A local velocity field from the stream function (1 + x^2) y^2."""
+    return 2 * (1 + x**2) * y, -2 * x * y**2
+
+
+@reduction(
+    of=_full_streamwise_pressure_gradient,
+    tried=[
+        (exact("0.05"), True, exact("0.0025"), _trial_velocity, 1, exact("0.05")),
+        (exact("0.1"), True, exact("0.01"), _trial_velocity, 1, exact("0.1")),
+    ],
+    within=exact("0.06"),
+    when=_thin_layer,
+)
+def prandtl_streamwise_pressure_gradient(aspect, laminar_attached, viscosity, velocity, x, y):
+    """Omit streamwise viscous diffusion when finding the required pressure gradient.
+
+    All inputs are dimensionless, with both coordinates divided by the streamwise reference
+    length and both velocity components divided by the same outer speed. Thus viscosity is the
+    inverse Reynolds number and pressure is divided by density times the squared outer speed.
+    For the included local velocity field, compare the two pressure gradients at x = 1 and
+    y = aspect. The trials bound the two relative errors by 6%; the cutoff on aspect and
+    viscosity is a screen for using the leading-order model, not a uniform error estimate.
+    """
+    u, v = velocity(*_calculus.variables(x, y, order=2))
+    return (
+        viscosity * _calculus.derivative(u, 1, 1).value
+        - u.value * _calculus.derivative(u, 0).value
+        - v.value * _calculus.derivative(u, 1).value
+    )
+
+
+def _prandtl_range(aspect, laminar_attached, viscosity, velocity, pressure, x, y):
+    """The layer is steady, two-dimensional, laminar and attached, with thickness at most
+    a tenth of the streamwise scale, a Reynolds number of at least 100, and y >= 0.
+    """
+    return _thin_layer(aspect, laminar_attached, viscosity, velocity, x, y)
+
+
+@law(when=_prandtl_range)
+def prandtl_boundary_layer(aspect, laminar_attached, viscosity, velocity, pressure, x, y):
+    """Check continuity, streamwise momentum and zero normal pressure gradient at a point.
+
+    The smooth fluid is incompressible and Newtonian, with constant kinematic viscosity and no
+    body force. The velocity and pressure functions use the scales of
+    prandtl_streamwise_pressure_gradient. The caller supplies the thickness ratio and confirms
+    that the flow is laminar and attached. In stretched coordinates with aspect ratio epsilon,
+    inverse Reynolds number of order epsilon squared, and bounded scaled derivatives,
+    streamwise diffusion is order epsilon squared relative to transverse diffusion. Normal
+    momentum makes the leading-order pressure constant across the layer. The thickness and
+    Reynolds cutoffs screen for this approximation; they do not ensure attached flow or bound
+    the solution error. The checked PDE limit awaits support for differential laws and limits
+    of parameterized flows (tinyhumansai/totum#359). See NASA CR-4275, section 2.
+    """
+    u, v = velocity(*_calculus.variables(x, y, order=1))
+    p = pressure(*_calculus.variables(x, y, order=1))
+    return (
+        agrees(_calculus.derivative(u, 0).value + _calculus.derivative(v, 1).value, 0)
+        and agrees(_calculus.derivative(p, 1).value, 0)
+        and agrees(
+            _calculus.derivative(p, 0).value,
+            prandtl_streamwise_pressure_gradient(aspect, laminar_attached, viscosity, velocity, x, y),
+        )
+    )
+
 def _above_the_plate(eta, profile, curvature, third_derivative):
     """The dimensionless distance from the plate is nonnegative."""
     return eta >= 0
@@ -32,8 +124,14 @@ _shot_curvature = exact("1/3")
 _start = [_f == 0, _p == 0, _q == _shot_curvature]
 _floor = exact("1.0022")
 _ceiling = exact("1.0031")
-_tail_start = [_q > 0, _p >= _floor, _f >= 5, _p + 2 * _q / 5 <= _ceiling]
+_tail_start = [ _p >= _floor, _f >= 5, _p + 2 * _q / 5 <= _ceiling]
 _shear_low, _shear_high = exact("0.3315"), exact("0.3325")
+
+
+@theorem
+def blasius_curvature_stays_positive():
+    """Curvature starts positive and changes in proportion to itself."""
+    return lasts(_rates, always=[_q > 0])
 
 
 @theorem
@@ -77,7 +175,12 @@ def blasius_shot_has_a_limit():
     can therefore be continued at every finite time; the limit is at infinity.
     """
     return joined(
-        [blasius_shot_reaches_the_tail, blasius_tail_stays_bounded, blasius_tail_velocity_settles],
+        [
+            blasius_curvature_stays_positive,
+            blasius_shot_reaches_the_tail,
+            blasius_tail_stays_bounded,
+            blasius_tail_velocity_settles,
+        ],
         _rates,
         start=_start,
         always=[_limit >= _floor, _limit <= _ceiling],
@@ -96,9 +199,10 @@ def blasius_rescaled_shear_is_bounded():
     Thus f''(0) = (1/3) / (lim F')^(3/2) is unique. Square the two positive comparisons
     to use exact rational arithmetic.
     """
-    return show(_shear_low**2 * _ceiling**3 < _shot_curvature**2) and show(
-        _shot_curvature**2 < _shear_high**2 * _floor**3
-    )
+    with given(_limit >= _floor, _limit <= _ceiling):
+        return show(_shear_low**2 * _limit**3 < _shot_curvature**2) and show(
+            _shot_curvature**2 < _shear_high**2 * _limit**3
+        )
 
 
 def blasius_wall_shear_bounds():

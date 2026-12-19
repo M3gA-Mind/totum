@@ -8,6 +8,7 @@ known exactly, and each of them is put into the equations here.
 _calculus = use("calculus")
 _fluids = use("fluids")
 _mechanics = use("mechanics")
+use("sources")
 
 
 def _d(x, *by):
@@ -54,7 +55,7 @@ def nothing_piles_up(flow):
     return agrees(flow.spreading, 0)
 
 
-@law
+@law(source="Batchelor, An Introduction to Fluid Dynamics, §3.2")
 def navier_stokes(flow):
     """A piece of fluid speeds up as pressure and friction push it.
 
@@ -180,6 +181,94 @@ def _creeping(force, density, viscosity, radius, speed):
 def stokes_drag(force, density, viscosity, radius, speed):
     """Approximate: to 2%, as the ball must creep."""
     return abs(force / slow_drag(viscosity, radius, speed) - 1) < exact("0.02")
+
+
+def _oseen_range(coefficient, reynolds):
+    """Steady continuum flow past an isolated rigid no-slip sphere at diameter Re above 0 and below 0.4."""
+    return 0 < reynolds < exact("0.4")
+
+
+def _oseen_normalized(reynolds):
+    """The leading inertial correction, as a ratio to Stokes drag."""
+    return 1 + 3 * reynolds / 16
+
+
+def oseen_drag_coefficient(reynolds):
+    """Predict the sphere drag coefficient in the range of oseen_sphere_drag."""
+    if not _oseen_range(0, reynolds):
+        raise ChemError("Oseen sphere drag needs diameter Reynolds number above 0 and below 0.4")
+    return 24 * _oseen_normalized(reynolds) / reynolds
+
+
+@law(when=_oseen_range)
+def oseen_sphere_drag(coefficient, reynolds):
+    """Check the first-order Oseen model, C_d = (24/Re)(1 + 3 Re/16).
+
+    C_d divides the force by half the density times far-field speed squared times frontal area.
+    Linearize Navier–Stokes advection about the uniform flow far from the sphere. Matching that
+    outer flow to the near-sphere flow gives the 3/16 correction for diameter Reynolds number.
+    A derivation certificate needs the exterior flow and asymptotic matching, open under #321.
+    The range follows the falling-sphere tests of Kumagai and Fujiwara (1983), Figure 7.
+    """
+    return agrees(coefficient * reynolds, 24 * _oseen_normalized(reynolds))
+
+
+def froude(speed, gravity, length):
+    """Speed divided by the gravity speed scale sqrt(g L). Its square compares inertia to gravity."""
+    return speed / sqrt(gravity * length)
+
+
+def mach(speed, sound_speed):
+    """Speed divided by local sound speed. Its square compares inertia to the bulk modulus."""
+    return speed / sound_speed
+
+
+def strouhal(frequency, length, speed):
+    """The unsteady acceleration scale f U divided by the advective scale U squared over L."""
+    return frequency * length / speed
+
+
+def weber(density, speed, length, surface_tension):
+    """The inertia pressure scale rho U squared divided by capillary pressure scale sigma/L."""
+    return density * speed**2 * length / surface_tension
+
+
+def bond(density_difference, gravity, length, surface_tension):
+    """The gravity pressure difference across two fluids divided by capillary pressure sigma/L."""
+    return density_difference * gravity * length**2 / surface_tension
+
+
+def knudsen(mean_free_path, length):
+    """Molecular mean free path divided by the flow length scale used in the continuum model."""
+    return mean_free_path / length
+
+
+@theorem
+def oseen_drag_is_compared_with_falling_spheres():
+    """At diameter Re about 0.120, 0.226 and 0.368, the drag exceeds Stokes by 0.030, 0.058 and 0.064.
+
+    Read the open circles in Kumagai and Fujiwara (1983), Figure 7, from terminal speeds and
+    buoyant weight, with their stated finite-container correction. The plotted normalization
+    uses Stokes drag, and no Oseen coefficient enters the measurement. The signed differences
+    of measured C_d from Oseen, in units of 24/Re, are +0.0075, +0.015625 and -0.005.
+    Including the reported 1.2% and graph reading, the absolute differences are below 0.033
+    in these units. The point around Re=0.43 lies outside the stated range.
+    """
+    key = "kumagai-fujiwara-1983-sphere"
+    rows = (
+        ("0.1200(11)", "0.0300(50)"),
+        ("0.2260(16)", "0.0580(50)"),
+        ("0.3680(22)", "0.0640(50)"),
+    )
+    for re_read, drag_read in rows:
+        reynolds = measured(re_read, key)
+        excess = measured(drag_read, key)
+        # Compare C_d/(24/Re), avoiding a second interval occurrence of the same Re.
+        if not oseen_sphere_drag.applies(0, reynolds):
+            return False
+        if not abs(1 + excess - _oseen_normalized(reynolds)) < exact("0.033"):
+            return False
+    return not oseen_sphere_drag.applies(0, measured("0.430(3)", key))
 
 
 # One time and place, t, x, y, z, at which each flow below is checked.
