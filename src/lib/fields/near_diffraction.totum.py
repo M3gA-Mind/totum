@@ -48,12 +48,15 @@ def _cell(patch, screen, wave_number, wavelength, full):
         phase(wave_number * (r - d[2])) * amplitude(0, -1) * (area * obliquity / (wavelength * r))
     )
     error = 0 * (area / (wavelength * gap))
+    transverse = [abs(d[i]) + (abs(u[i]) + abs(v[i])) / 2 for i in (0, 1)]
+    excess = sum(component**2 for component in transverse) / (2 * gap)
     for side in (u, v):
         length = sqrt(dot(side, side))
-        # Bounds on the first and second phase derivatives along a unit tangent.
-        projection = abs(dot(d, side)) + (abs(dot(u, side)) + abs(dot(v, side))) / 2
-        slope = abs(side[2]) / length + projection / (length * gap)
-        rate = wave_number * slope
+        # The path derivative along a unit tangent e is e_z - d·e/R.
+        # Combine the vertical terms before bounding: R-d_z = (d_x²+d_y²)/(R+d_z).
+        # The vertical gap bounds R and half the denominator from below everywhere.
+        projection = sum(transverse[i] * abs(side[i]) for i in (0, 1))
+        rate = wave_number * (abs(side[2]) * excess + projection) / (length * gap)
         # For K = (n_z/R + n·d/R²)/2, |K| <= 1/gap,
         # |K'| <= 2/gap² and |K''| <= 9/gap³ by the product rule.
         curvature = 9 / gap**3 + 4 * rate / gap**2 + (rate**2 + wave_number / gap) / gap
