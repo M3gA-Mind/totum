@@ -77,11 +77,11 @@ The program named holds the law or a theorem that shows it.
 | Le Chatelier's principle | `heat_and_pressure` |
 | Lenz's law | `electromagnetism` |
 | Mach reflection | `leaning_shocks` |
+| Maupertuis's principle | `fixed_energy_paths` |
 | Maxwell's equations and relations | `electromagnetism`, `maxwell` (including monochromatic fields in matter), `fundamental_thermodynamics` |
 | MSW effect | `neutrino_oscillation` |
 | Nernst equation | `electrochemistry` (thermodynamic voltage and kinetic proof), `electrode_kinetics` (zero-current balance) |
 | Newton's laws | `mechanics`, `heat_flow` |
-| Maupertuis's principle | `fixed_energy_paths` |
 | Noether's theorem | `least_action` |
 | Ohm's law | `circuits` |
 | Ostwald dilution law | `acids` |
