@@ -1255,6 +1255,5 @@ source(
     "Kramida, Ralchenko, Reader, and NIST ASD Team, NIST Atomic Spectra Database",
     edition="5.12",
     year=2024,
-    doi="10.18434/T4W30F",
     url="https://physics.nist.gov/cgi-bin/ASD/levels_form.html",
 )
