@@ -257,7 +257,8 @@ reaction_ids = (*_internal, *("EX_" + species for species in _exchange_species))
 _source_ids = {"FORti": "FORt"}
 reaction_sources = {
     identifier: (
-        (_iml_source if name in ("HEX1", "GLCt2pp") else _core_source) + _source_ids.get(name, name),
+        (_iml_source if name in ("HEX1", "GLCt2pp") else _core_source)
+        + _source_ids.get(name, name),
     )
     for identifier in reaction_ids
     for name in (identifier.removesuffix("_reverse"),)
