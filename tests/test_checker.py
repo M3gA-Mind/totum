@@ -13,6 +13,7 @@ from totum import certificates
 from totum.checker import check, check_file, run
 from totum.cli import _certified, main
 from totum.exactness import without_floats
+from totum.library import check_once
 from totum.records import frozen
 from totum.witness import Book
 
@@ -64,6 +65,64 @@ def test_evidence_says_a_theorem_rests_on_an_outside_module(
     assert evidence.outside_modules == {"random"}
     assert main(["--evidence", str(path)]) == 0
     assert "[computed, outside; outside modules: random]" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("late_use", [False, True])
+def test_evidence_includes_an_import_made_by_a_used_helper(
+    late_use: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setitem(sys.modules, "numpy", ModuleType("numpy"))
+    (tmp_path / "outside.totum.py").write_text("import numpy\n", encoding="utf-8")
+    load = "use('outside')" if late_use else "__import__('numpy')"
+    (tmp_path / "helper.totum.py").write_text(
+        f"def positive():\n    {load}\n    return 1\n", encoding="utf-8"
+    )
+    path = tmp_path / "caller.totum.py"
+    path.write_text(
+        "helper = use('helper')\n@theorem\ndef positive():\n    return helper.positive() > 0\n",
+        encoding="utf-8",
+    )
+    result = check_file(path)
+
+    assert result.ok
+    assert result.imports == {"numpy"}
+    assert result.evidence[0].outside_modules == {"numpy"}
+    assert main(["--certified", str(path)]) == 1
+    assert "theorem 'positive' is not certified and imports numpy" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("execute_main", [False, True])
+def test_imports_from_earlier_execution_do_not_taint_cached_helpers(
+    execute_main: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setitem(sys.modules, "numpy", ModuleType("numpy"))
+    helper = tmp_path / "helper.totum.py"
+    helper.write_text(
+        "def load():\n    import numpy\n@main\ndef start():\n    load()\n",
+        encoding="utf-8",
+    )
+    caller = tmp_path / "caller.totum.py"
+    caller.write_text(
+        "helper = use('helper')\n@theorem\ndef positive():\n    return 1 > 0\n",
+        encoding="utf-8",
+    )
+    if execute_main:
+        checked_helper = check_once(helper)
+        assert run(checked_helper) == []
+        assert checked_helper.main_imports == {"numpy"}
+        assert checked_helper.main_outside_imports == {"numpy"}
+    else:
+        assert check("use('helper').load()", str(caller)).outside_imports == {"numpy"}
+
+    result = check_file(caller)
+    assert result.ok
+    assert result.imports == set()
+    assert result.evidence[0].outside_modules == set()
 
 
 def test_records_direct_imports_of_integer_math_without_an_outside_label() -> None:
@@ -606,6 +665,8 @@ def test_each_example_starts_from_its_main_and_shows_what_it_prints(
     assert capsys.readouterr().out == ""
     with frozen():  # A record beside an example must already say all that the example finds.
         assert run(result) == []
+    outside = result.outside_imports | result.main_outside_imports
+    assert not outside, (path, sorted(outside))
     assert result.unproved == []  # nor does its @main leave one, as `--no-sorry` checks after it
     printed = capsys.readouterr().out
     assert printed

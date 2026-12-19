@@ -8,18 +8,20 @@ At the front the gas changes within a few molecules' flight, far less than a she
 Richtmyer (J. Appl. Phys. 21, 232, 1950) showed what to do: give shells that run into each other
 some friction. It turns motion into heat as a real front does, spread over a few shells.
 
-This is a simulation, so its numbers are estimates. They are kept to 28 digits, and the error comes
-from the width of the shells: 2% of the radius for shells of 1 m around an explosion of 70 TJ. It
-leaves out light, and takes the two heat capacities of air to have a fixed ratio, which very hot
-air does not.
+This is a simulation, so its numbers are estimates. It uses rational arithmetic within each step
+and rounds the updated state. Speeds are rounded to a grid spaced at 2^-80 of the initial hot
+gas sound speed, so tiny simulated motions do not grow the fractions indefinitely. The shell width
+also affects the result: the radius is about 2% off for shells of 1 m around an explosion of 70 TJ.
+The model leaves out light and takes the two heat capacities of air to have a fixed ratio, which
+very hot air does not.
 """
 
-from decimal import Decimal as _Decimal
 from itertools import pairwise as _pairwise
+
+from totum.units import middle as _middle
 
 _blast_waves = use("blast_waves")
 _mechanics = use("mechanics")
-_simulation = use("simulation")
 
 _METRE, _SECOND = quantity("1 m"), quantity("1 s")
 
@@ -29,17 +31,16 @@ _AIR = exact("7/5")
 
 # How strong the friction between shells that run into each other is, in the
 # rule of von Neumann and Richtmyer.
-_FRICTION = _Decimal(2)
+_FRICTION = 2
 
 # Each step lasts a quarter of the time that sound, or a closing shell, takes to
 # cross a shell.
-_PACE = _Decimal(1) / 4
+_PACE = exact("1/4")
 
 
 def _plain(x, unit):
-    """A quantity as a plain number of some unit, to 28 digits."""
-    value = _simulation.middle(x / unit).value
-    return _Decimal(value.numerator) / value.denominator
+    """The middle of a quantity as a plain number in the given unit."""
+    return _middle(x / unit).value
 
 
 class Burst:
@@ -49,12 +50,12 @@ class Burst:
         """Put `energy` into the innermost `hot` shells. All shells start out equally thick."""
         # The ratio of heat capacities, less one: what turns heat per kilogram
         # into pressure.
-        self._extra = _Decimal(index.numerator) / index.denominator - 1
+        self._extra = index - 1
 
         # Each shell lies between two edges, which move. The speeds are those of
         # the edges.
         self._edges = [_plain(width, _METRE) * i for i in range(shells + 1)]
-        self._speeds = [_Decimal(0)] * (shells + 1)
+        self._speeds = [exact(0)] * (shells + 1)
         rho = _plain(density, quantity("1 kg m^-3"))
         cubes = [edge**3 for edge in self._edges]
 
@@ -66,22 +67,27 @@ class Burst:
         # shells.
         cold = _plain(pressure, quantity("1 Pa")) / (rho * self._extra)
         added = _plain(energy / (4 * pi), quantity("1 J")) / sum(self._masses[:hot])
-        self._heats = [cold + added if i < hot else cold for i in range(shells)]
+        self._heats = [_middle(cold + added if i < hot else cold) for i in range(shells)]
+        self._speed_unit = self._sound(max(self._heats)) / 2**80
         self._rooms = [1 / rho] * shells  # The volume of each kilogram.
 
         # The pressure of each shell, and the friction it feels, which is none
         # at the start.
         self._pushes = [self._extra * heat * rho for heat in self._heats]
-        self._rubs = [_Decimal(0)] * shells
+        self._rubs = [exact(0)] * shells
 
         # Shells past `_far` are still at rest, so each step leaves them out.
-        self._time, self._far = _Decimal(0), hot + 3
-        self._cold = cold
+        self._time, self._far = exact(0), hot + 3
+        self._cold = _middle(cold)
+
+    def _sound(self, heat):
+        """The estimated speed of sound at this heat per kilogram."""
+        return _middle(sqrt((1 + self._extra) * self._extra * heat)).value
 
     @property
     def time(self):
         """The time since the start."""
-        return exact(str(self._time)) * _SECOND
+        return self._time * _SECOND
 
     @property
     def front(self):
@@ -89,7 +95,7 @@ class Burst:
         # The friction is largest where the gas is squeezed fastest, which is at
         # the front.
         at = max(range(self._far), key=self._rubs.__getitem__)
-        return exact(str((self._edges[at] + self._edges[at + 1]) / 2)) * _METRE
+        return ((self._edges[at] + self._edges[at + 1]) / 2) * _METRE
 
     @property
     def energy(self):
@@ -101,7 +107,7 @@ class Burst:
             m * (a**2 + b**2) / 4
             for m, a, b in zip(self._masses, self._speeds, self._speeds[1:], strict=False)
         )
-        return 4 * pi * exact(str(heat + motion)) * quantity("1 J")
+        return 4 * pi * (heat + motion) * quantity("1 J")
 
     def step(self):
         """Let every shell push its neighbours for a moment, and give way."""
@@ -111,13 +117,10 @@ class Burst:
         # or a shell closing in, cannot cross any shell in it.
         wait = min(
             (edges[i + 1] - edges[i])
-            / (
-                ((1 + self._extra) * self._extra * self._heats[i]).sqrt()
-                + 4 * abs(speeds[i + 1] - speeds[i])
-            )
+            / (self._sound(self._heats[i]) + 4 * abs(speeds[i + 1] - speeds[i]))
             for i in range(far)
         )
-        wait *= _PACE  # No sound may cross a shell in one step.
+        wait = _middle(wait * _PACE)  # No sound may cross a shell in one step.
 
         # Newton: each edge speeds up by the difference in pressure and friction
         # across it, times the area r^2, over the mass of half a shell on either
@@ -125,12 +128,14 @@ class Burst:
         total = [p + q for p, q in zip(self._pushes[: far + 1], self._rubs, strict=False)]
         for i in range(1, far + 1):
             mass_ = (self._masses[i - 1] + self._masses[i]) / 2
-            speeds[i] -= wait * edges[i] ** 2 * (total[i] - total[i - 1]) / mass_
+            gained = wait * edges[i] ** 2 * (total[i - 1] - total[i]) / mass_
+            # Round to the nearest grid point, losing at most half a speed unit.
+            speeds[i] += round(gained / self._speed_unit) * self._speed_unit
 
         # Then every edge moves at its new speed, and each shell takes a new
         # volume per kilogram.
         for i in range(1, far + 1):
-            edges[i] += wait * speeds[i]
+            edges[i] = _middle(edges[i] + wait * speeds[i])
         cubes = [edge**3 for edge in edges[: far + 2]]
         for i in range(far + 1):
             room = (cubes[i + 1] - cubes[i]) / (3 * self._masses[i])
@@ -138,7 +143,7 @@ class Burst:
 
             # Friction acts only on a shell being squeezed, and grows as the
             # square of how fast.
-            rub = _FRICTION * closing**2 / room if closing > 0 else _Decimal(0)
+            rub = _FRICTION * closing**2 / room if closing > 0 else exact(0)
 
             # The work done on the shell, with the pressure halfway between before and after.
             work = (self._pushes[i] / 2 + rub) * change
@@ -146,9 +151,10 @@ class Burst:
             # The new pressure is part of that halfway pressure, so solve for
             # the new heat.
             heat = (self._heats[i] - work) / (1 + self._extra * change / (2 * room))
+            heat = _middle(heat)
             self._heats[i], self._rooms[i] = heat, room
-            self._pushes[i], self._rubs[i] = self._extra * heat / room, rub
-        self._time += wait
+            self._pushes[i], self._rubs[i] = self._extra * heat / room, _middle(rub)
+        self._time = _middle(self._time + wait)
 
         # Once the outermost moving shell is squeezed or moves, the next one
         # joins in.
@@ -300,8 +306,8 @@ def a_shell_follows_the_second_law_of_newton():
     # times its area, r^2 = 4 m^2.
     weighs = (quantity("8 m^3") - quantity("1 m^3")) + (quantity("27 m^3") - quantity("8 m^3"))
     moved = _density * weighs / 3 / 2
-    gained = exact(str(burst._speeds[2])) * quantity("1 m/s") / burst.time
+    gained = burst._speeds[2] * quantity("1 m/s") / burst.time
     force = hot * quantity("4 m^2")
     return abs(force / (moved * gained) - 1) < exact("1e-6") and _mechanics.newton_second(
-        _simulation.middle(force), _simulation.middle(force) / gained, gained
+        _middle(force), _middle(force) / gained, gained
     )
