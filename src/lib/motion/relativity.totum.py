@@ -57,13 +57,14 @@ _BOOST_SOURCE = "Oxford special relativity, MT 2020 set 2, Doppler effect and ab
 
 
 def _boost_range(beta, gamma, observed, emitted, cos_observed, cos_emitted):
-    """The boost is subluminal, frequencies and the Lorentz factor are positive,
-    and cosines are in [-1, 1].
+    """The boost is subluminal with its positive Lorentz factor, positive frequencies,
+    and cosines in [-1, 1].
     """
     return (
         beta > -1,
         beta < 1,
         gamma > 0,
+        gamma**2 * (1 - beta**2) == 1,
         observed > 0,
         emitted > 0,
         cos_observed >= -1,
