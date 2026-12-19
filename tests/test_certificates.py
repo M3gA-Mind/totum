@@ -2320,7 +2320,7 @@ def test_rejects_reused_gamma_atom_whose_argument_moved(
     atom: dict[str, Any], reasons: list[int], squared: bool
 ) -> None:
     data = reusing_gamma(atom, reasons, squared=squared)
-    assert "it is another function value" in why(data)
+    assert "it is a complex Gamma atom at other arguments" in why(data)
 
 
 @pytest.mark.parametrize(

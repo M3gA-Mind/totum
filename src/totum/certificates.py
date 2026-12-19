@@ -3231,6 +3231,8 @@ class Placed:
                     _same_atom(run, other, there, value),
                     f"a {_in_words(atom.kind)} may stand only for itself",
                 )
+                if atom.kind in _COMPLEX_GAMMA:
+                    self._ask_complex_gamma_arguments(atom, value)
             elif atom.kind == "whole":
                 value = run.read(entry)
                 _ask(_whole_valued(run.atoms, value), "a whole number is only for a whole number")
@@ -3289,6 +3291,29 @@ class Placed:
                     _same_atom(run, other, angle, angle_value),
                     "an angle of a wave may stand only for itself",
                 )
+
+    def _ask_complex_gamma_arguments(self, atom: Atom, value: Polynomial) -> None:
+        """A complex Gamma atom stands for the one at its arguments with the formulas put in.
+
+        The key of an atom names the unknowns in its arguments, but not what those unknowns are
+        put for, so it cannot say this. Without it, a claim about Gamma at `y` would stand for a
+        claim about Gamma at `y` where `y` is 1.
+        """
+        lone = _lone_atom(value)
+        assert lone is not None
+        here = self.run.atoms[lone]
+        _ask(
+            here.kind == atom.kind and here.side == atom.side and here.abel == atom.abel,
+            "it is another complex Gamma atom",
+        )
+        _ask(
+            len(here.members) == len(atom.members)
+            and all(
+                self.run.same(mine, self.put(there))
+                for mine, there in zip(here.members, atom.members, strict=True)
+            ),
+            "it is a complex Gamma atom at other arguments",
+        )
 
     def put(self, formula: Polynomial) -> Polynomial:
         """A formula from there, in terms of what is here."""
