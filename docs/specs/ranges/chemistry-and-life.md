@@ -77,8 +77,8 @@ and published median coefficients. The data supply no bound on prediction error.
 calibration source and model assumptions.
 
 In `tumour_populations`, the mixed-medium rates take nonnegative populations and substrate,
-positive feed, uptake and dilution, and nonnegative basal death and extra losses. The share
-proof starts with both populations positive and gives the sensitive population at least as
+positive feed, uptake and dilution, and nonnegative basal death and extra losses. Each input
+must be a number. The share proof starts with both populations positive and gives the sensitive population at least as
 large an extra loss as the resistant population. Both types have equal uptake and basal death,
 with no conversion between types. Division consumes substrate at unit yield and deaths
 immediately recycle biomass. For recovery, the initial total resource equals the feed and

@@ -24,6 +24,9 @@ observation time.
 """
 
 
+_counting = use("counting")
+
+
 def resistant_share_derivative(sensitive, resistant, sensitive_loss, resistant_loss):
     """Instantaneous derivative of the resistant fraction under shared net proliferation.
 
@@ -179,6 +182,17 @@ def mixed_medium_rates(
     Both populations have the same linear uptake, basal death and washout. Treatment adds a
     constant mortality to each population. All deaths recycle biomass to the same substrate.
     """
+    _counting.no_truth_values(
+        sensitive=sensitive,
+        resistant=resistant,
+        substrate=substrate,
+        feed=feed,
+        uptake=uptake,
+        death=death,
+        dilution=dilution,
+        sensitive_loss=sensitive_loss,
+        resistant_loss=resistant_loss,
+    )
     if not (sensitive >= 0 and resistant >= 0 and substrate >= 0 and feed > 0):
         raise ChemError("mixed medium rates need nonnegative pools and positive feed")
     if not (uptake > 0 and death >= 0 and dilution > 0):
