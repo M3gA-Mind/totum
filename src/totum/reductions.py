@@ -392,7 +392,7 @@ def _prove_bound(
     invariants = tuple(
         claim
         for statement in proof.shown
-        if isinstance(statement, Shown) and statement.rates is not None and statement.at_once
+        if isinstance(statement, Shown) and statement.rates is not None and not statement.goal
         for claim in statement.always
     )
     if not invariants:
