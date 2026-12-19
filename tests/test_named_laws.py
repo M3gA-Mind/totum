@@ -17,6 +17,7 @@ from totum import (
     quantity,
     read_csv_table,
     source,
+    sqrt,
     turn,
     use,
 )
@@ -510,6 +511,67 @@ def test_uniform_wall_injection_supports_the_mean_pressure_in_a_round_gap() -> N
         quantity("2 m"), quantity("1 Pa s"), quantity("3 m^2/s"), quantity("2 Pa")
     )
     assert fourth == quantity("9 m^4")
+
+
+def test_an_oblique_cell_uses_its_reciprocal_metric_for_faces() -> None:
+    shapes = use("crystal_shapes")
+    m = quantity("1 m")
+    cell = (2 * m, 3 * m, 5 * m, 0, 0, exact("3/5"))
+    assert shapes.axis_intercepts((2, -3, 0), 6) == (3, -2, None)
+    assert shapes.plane_spacing(cell, (1, 0, 0)) == 8 * m / 5
+    assert shapes.face_cosine(cell, (1, 0, 0), (0, 1, 0)) == exact("-3/5")
+    angle = shapes.face_angle(cell, (1, 0, 0), (0, 1, 0))
+    assert exact("1/3") < angle < exact("3/8")
+
+
+@pytest.mark.parametrize(
+    "edge", ["long", None, True, quantity("1 s"), quantity("0 m"), quantity("-1 m")]
+)
+def test_lattice_planes_refuse_invalid_edges(edge: object) -> None:
+    shapes = use("crystal_shapes")
+    m = quantity("1 m")
+    with pytest.raises(ChemError, match="cell edges must be lengths above zero"):
+        shapes.plane_spacing((edge, m, m, 0, 0, 0), (1, 0, 0))
+
+
+def test_face_angles_are_exact_for_special_angles_in_a_cube() -> None:
+    shapes = use("crystal_shapes")
+    cell = (quantity("1 m"),) * 3 + (0, 0, 0)
+    assert shapes.face_angle(cell, (1, 1, 0), (-1, 0, -1)) == exact("1/3")
+    assert shapes.face_angle(cell, (1, 2, 3), (-2, -4, -6)) == exact("1/2")
+    assert shapes.face_angle(cell, (1, 2, 3), (2, -1, 0)) == exact("1/4")
+
+
+def test_vegard_refuses_the_size_limit_itself() -> None:
+    shapes = use("crystal_shapes")
+    form, a, b = "Fm-3m", quantity("10 Å"), quantity("11 Å")
+    share = exact("1/2")
+    assert shapes.vegard.applies(share, (form, a), (form, quantity("10.999 Å")), a)
+    assert not shapes.vegard.applies(share, (form, a), (form, b), a)
+    with pytest.raises(ChemError, match="end-member mismatch below 10%"):
+        shapes.vegard(share, (form, a), (form, b), a)
+
+
+def test_triclinic_planes_match_normals_from_cartesian_edges() -> None:
+    shapes = use("crystal_shapes")
+    m = quantity("1 m")
+    # Cartesian edges (3, 0, 0), (3, 4, 0), (2, 3, 6).
+    cell = (3 * m, 5 * m, 7 * m, exact("18/35"), exact("2/7"), exact("3/5"))
+    assert shapes.plane_spacing(cell, (0, 0, 3)) == 2 * m
+    # The b-axis reciprocal normal has components (0, 1/4, -1/8).
+    assert agrees(shapes.face_cosine(cell, (0, 1, 0), (0, 0, 1)), -1 / sqrt(5))
+
+
+def test_hauy_lattice_intercepts_have_a_replayable_universal_certificate() -> None:
+    result = check_once(LIBRARY / "chemistry" / "crystal_shapes.totum.py")
+    assert result.ok, result.problems
+    name = "lattice_directions_give_universal_rational_intercepts"
+    theorem = next(theorem for theorem in result.theorems if theorem.name == name)
+    book = Book()
+    assert book.add(theorem)
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert {claim for claim, _ in checked.theorems} == {name}
 
 
 def test_fresnel_integrals_enclose_reference_values_and_are_odd() -> None:
