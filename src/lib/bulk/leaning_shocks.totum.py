@@ -265,3 +265,132 @@ def the_stationary_lean_gives_the_unique_largest_turn():
         coefficient = r * b * k * s + a + b * r**2
         difference = r * ((h * r**2 - 1) * s * (a + b * s**2) - (h * s**2 - 1) * r * (a + b * r**2))
         return show(coefficient > 0) and show(difference == (s - r) ** 2 * coefficient)
+
+
+def _grid_range(ratio, mach, slope):
+    """Exact rational inputs, a heat-capacity ratio from 11/10 to 5/3, and normal Mach squared from 3/2 to 16."""
+    return (
+        _steep(ratio, mach, slope)
+        and not any(isinstance(value, Quantity) for value in (ratio, mach, slope))
+        and exact("11/10") <= ratio <= exact("5/3")
+        and exact("3/2") <= mach**2 * slope**2 / (1 + slope**2) <= 16
+    )
+
+
+def _follow_steady_gas(ratio, mach, slope):
+    """March the steady Euler fluxes through 256 cells normal to a planar front, with energy diffusion."""
+    # In units of the incoming normal speed and density, the mass flux is one and
+    # momentum flux is 1 + p. Thus at each face density is 1/v and pressure is 1+p-v.
+    p = (1 + 1 / slope**2) / (ratio * mach**2)
+    momentum = 1 + p
+
+    def energy(v):
+        # The constant tangential kinetic energy subtracts out of the energy flux.
+        return ratio / (ratio - 1) * (momentum - v) * v + v**2 / 2
+
+    # Start at the sonic point of this flux curve. Positive artificial energy diffusion
+    # has v decreasing on the subsonic half of the front. The chosen spatial step,
+    # divided by diffusivity, cancels the large heat-capacity factor from the update.
+    sonic = ratio * momentum / (ratio + 1)
+    incoming = energy(1)
+    step = (ratio - 1) / (ratio + 1)
+    scale = 10**16
+    v = sonic
+    for _ in range(256):
+        v = exact(round(scale * (v - step * (energy(v) - incoming)))) / scale
+
+    # Bound the downstream equilibrium independently of accumulated grid rounding.
+    # Energy flux is strictly increasing below the sonic point.
+    delta = exact("1e-12")
+    low, high = v - delta, v + delta
+    if not (0 < low < high < sonic and energy(low) < incoming < energy(high)):
+        raise ChemError("the steady grid did not bracket its downstream energy equilibrium")
+    speed = Quantity.bounded(v, pi.dimension, delta)
+    return (1 - speed) / slope / (speed + 1 / slope**2)
+
+
+_GRID_CASES = [
+    (air, 2, exact("3/4")),
+    (air, 2, 3),
+    (exact("5/3"), 3, 2),
+    (exact("11/10"), 2, exact("4/5")),
+]
+
+
+@reduction(of=_follow_steady_gas, when=_grid_range, tried=_GRID_CASES, within=exact("1e-9"))
+def oblique_turn(ratio, mach, slope):
+    """Replace the plane shock grid with the inviscid end-state turn.
+
+    Exact rational inputs, a heat-capacity ratio from 11/10 to 5/3, and normal Mach squared
+    from 3/2 to 16. The grid resolves a plane front and does not simulate the reflection
+    geometry or predict the observed transition.
+    """
+    return turn_slope(ratio, mach, slope)
+
+
+def _angle_tangent(degrees):
+    angle = degrees * pi / 180
+    return sin(angle) / cos(angle)
+
+
+_MACH = exact("4.96")
+_WIND_TUNNEL = (
+    "Chpoun et al., J. Fluid Mech. 301 (1995), 19–35, "
+    "https://doi.org/10.1017/S0022112095003776, as reported by Ben-Dor et al., "
+    "Prog. Aerosp. Sci. 38 (2002), p. 351, Fig. 3, https://doi.org/10.1016/S0376-0421(02)00009-X"
+)
+
+
+@theorem
+def regular_reflection_broke_early_in_the_wind_tunnel():
+    """At Mach 4.96 regular reflection broke at about 37.2°, 2.1° before detachment.
+
+    These are incident shock angles. Chpoun et al.'s transition is reported by Ben-Dor et al.
+    on p. 351 and in Fig. 3. The limit from the model rounds to the review's theoretical 39.3°.
+    The 0.1° bound on the reported 37.2° is a reading allowance, since the review gives no
+    experimental uncertainty for it. This single experiment shows a miss of 2.1° if the
+    detachment angle is used as the transition angle. The model gives no cause for the miss.
+    The review's Fig. 4 shows both patterns at 34.5°, depending on the preceding pattern.
+    """
+    observed = measured("37.2(1)", _WIND_TUNNEL)
+    below, above = (_angle_tangent(exact(angle)) for angle in ("39.25", "39.35"))
+    return (
+        detachment_criterion(air, _MACH, _angle_tangent(observed))
+        and detachment_criterion(air, _MACH, _angle_tangent(exact("34.5")))
+        and detachment_criterion(air, _MACH, below)
+        and not detachment_criterion(air, _MACH, above)
+    )
+
+
+@theorem
+def the_two_shocks_keep_flux_and_the_second_undoes_the_first_turn():
+    """Two equal-strength Mach-normal jumps turn in opposite directions along a wall."""
+    # The example is constructed by using the same upstream normal Mach number at both
+    # fronts and testing the direction separately in the next theorem.
+    for ratio, mach, slope in _GRID_CASES:
+        turn, p, density, _ = oblique_jump(ratio, mach, slope)
+        q = (1 + 1 / slope**2) / (ratio * mach**2)
+        state = ratio, q, density, 1 / density, p * q
+        if not (
+            _NORMAL.shock_momentum(*state)
+            and _NORMAL.shock_energy(*state)
+            and theta_beta_mach(ratio, mach, slope, turn)
+            and not theta_beta_mach(ratio, mach, slope, 2 * turn)
+        ):
+            return False
+    return not theta_beta_mach.applies(air, 2, exact("1/2"), 0) and not oblique_turn.applies(
+        air, 2, exact("3/5")
+    )
+
+
+@theorem
+def the_wall_needs_a_stem_only_after_the_return_turn_fails():
+    """A Mach 4.96 shock at 42° cannot reflect regularly, while a 35° shock has a return lean."""
+    shallow, steep = (_angle_tangent(d) for d in (35, 42))
+    return (
+        detachment_criterion(air, _MACH, shallow)
+        and mach_reflection(air, _MACH, steep)
+        and not mach_reflection.applies(air, _MACH, shallow)
+        and not regular_reflection.applies(air, _MACH, steep, 1)
+        and not detachment_criterion.applies(air, 2, exact("1/2"))
+    )
