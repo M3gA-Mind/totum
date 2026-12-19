@@ -1184,3 +1184,40 @@ source(
     year=1956,
     url="https://www.nist.gov/system/files/documents/srd/jpcrd3720081763p.pdf",
 )
+
+source(
+    "dally-statics-buckling",
+    "Dally et al., Mechanics I: Statics",
+    url="https://huginn.eng.umd.edu/ebooks/staticsF2016/resources/_pdfs_/StaticsF16S17__.pdf",
+)
+
+source(
+    "desi-2024-vi",
+    "DESI 2024 VI: Cosmological Constraints from the Measurements of Baryon Acoustic Oscillations",
+    edition="arXiv v3",
+    url="https://arxiv.org/abs/2404.03002v3",
+)
+
+source(
+    "eberhardt-granite",
+    "Eberhardt et al., Identifying crack initiation and propagation thresholds in brittle rock",
+    year=1998,
+    doi="10.1139/cgj-35-2-222",
+)
+
+source(
+    "nist-sp-250-1046",
+    "NIST SP 250-1046, sample calibration report",
+    url="https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=830939#page=47",
+)
+
+source(
+    "tey-2008", "Tey et al., single-atom extinction spectrum", year=2008, doi="10.1038/nphys1096"
+)
+
+source(
+    "volz-schmoranzer-1996",
+    "Volz and Schmoranzer, Physica Scripta T65",
+    year=1996,
+    doi="10.1088/0031-8949/1996/T65/007",
+)

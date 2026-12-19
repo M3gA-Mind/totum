@@ -226,11 +226,7 @@ def half_ionised_temperature():
 
 def _rate_ratio(plus, matter, radiation, curvature):
     """How much faster space expanded when distances were 1 / plus of today's."""
-    # What is not matter, light, or curvature is dark energy.
-    dark = 1 - matter - radiation - curvature
-
-    # Matter thins as plus^3, light as plus^4, and curvature as plus^2.
-    square = matter * plus**3 + radiation * plus**4 + curvature * plus**2 + dark
+    square = _expansion.expansion_squared(1 / plus, matter, radiation, curvature)
     if not square > 0:
         raise ChemError(
             f"with curvature {curvature} the expansion stops before this size, so no distance "
@@ -294,6 +290,12 @@ def comoving_distance(redshift, curvature=0, slices=100):
     return reach * wave / root
 
 
+def baryon_loading(size):
+    """Three quarters of the ratio of baryon density to photon density at this scale factor."""
+    light = 4 * _constants.stefan_boltzmann * _background**4 / _c**3
+    return 3 * _baryons * _expansion.critical_density(_h100) * size / (4 * light)
+
+
 def sound_horizon(redshift, slices=100):
     """The distance that sound travelled in light and baryons before this redshift.
 
@@ -314,8 +316,7 @@ def sound_horizon(redshift, slices=100):
 
     # R: three quarters of the weight of baryons over that of light. It grows as
     # 1 / plus.
-    light = 4 * _constants.stefan_boltzmann * _background**4 / _c**3
-    weight = 3 * _baryons * _expansion.critical_density(_h100) / (4 * light)
+    weight = baryon_loading(1)
     points, width = _slices(top - start, slices)
     total = exact(0)
     for step in points:

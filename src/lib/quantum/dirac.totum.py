@@ -15,6 +15,7 @@ _m = use("matrices")
 _relativity = use("relativity")
 _constants = use("constants")
 _counting = use("counting")
+_schrodinger = use("schrodinger")
 _half = exact("1/2")
 _i = amplitude(0, 1)
 
@@ -101,10 +102,203 @@ def electron_state(momentum, mass_, spin):
     return _m.column(up * size, down * size, low[0] * (size / scale), low[1] * (size / scale))
 
 
+_energy = unknown("energy")
+_signed_mass = unknown("signed_mass")
+_component = unknown("component")
+_momentum_term = unknown("momentum_term")
+_push = unknown("momentum_over_mass")
+_motion = unknown("kinetic_energy_over_mass")
+_small = unknown("lower_component_relative_to_upper")
+
+
+def _dirac_residual(energy, signed_mass, component, momentum_term):
+    """Apply E minus the Hamiltonian to one component."""
+    return (energy - signed_mass) * component - momentum_term
+
+
+@law(
+    over=(_energy, _signed_mass, _component, _momentum_term),
+    agreement=True,
+    source="Dirac, The quantum theory of the electron (1928), doi:10.1098/rspa.1928.0023",
+    always="The free equation holds at all momenta and both signs of energy.",
+)
+def dirac_component(energy, signed_mass, component, momentum_term):
+    """One real or imaginary component of (c alpha · p + beta m c²) psi = E psi.
+
+    The signed mass is +m on the upper pair and -m on the lower pair. The momentum
+    term is the corresponding component of alpha · p applied to the entire spinor.
+    """
+    return _dirac_residual(energy, signed_mass, component, momentum_term), 0 * momentum_term
+
+
 @law(source="Dirac, The quantum theory of the electron (1928), doi:10.1098/rspa.1928.0023")
 def dirac_equation(state, energy, momentum, mass_):
-    """(gamma . p - m) psi = 0: the energy matrix gives back the same state, times its energy."""
-    return _m.same((slash((energy, *momentum)) - _unit * mass_) @ state, state * amplitude(0))
+    """Apply the Dirac equation to every component of a free-particle spinor."""
+    moving = hamiltonian(momentum, 0 * mass_) @ state
+    residual = [
+        [
+            _dirac_residual(energy, signed_mass, entry, term)
+            for entry, term in zip(row, terms, strict=True)
+        ]
+        for signed_mass, row, terms in zip(
+            (mass_, mass_, -mass_, -mass_), state.rows, moving.rows, strict=True
+        )
+    ]
+    return _m.same(_m.Matrix(residual), state * amplitude(0))
+
+
+def _slow(push, motion):
+    """Positive-energy free waves with momentum magnitude at most mc/10 and (E-mc²)/(mc²) ≥ 0."""
+    return push >= 0, push <= 1 / 10, motion >= 0
+
+
+@law(
+    when=_slow,
+    over=(_push, _motion),
+    context=(_small,),
+    from_=[
+        (dirac_component, (1 + _motion, 1, 1, _push * _small)),
+        (dirac_component, (1 + _motion, -1, _small, _push)),
+    ],
+    example=[_push == 0, _motion == 0, _small == 0],
+)
+def schrodinger_limit(push, motion):
+    """After removing the rest phase, each spin component has Schrödinger's energy to fourth order.
+
+    Write p for the momentum magnitude in units of mc and K for kinetic energy in units
+    of mc². The positive-energy branch is used, with 0 ≤ p ≤ 1/10 and K ≥ 0. In a spin
+    basis along the momentum, each helicity block gives K = p r and (2 + K) r = p,
+    with r the lower-to-upper amplitude ratio times the sign of helicity. Eliminating r gives
+    2K + K² = p² and the Schrödinger energy p²/2 exceeds K by at most p⁴/8.
+    Both spin states therefore have the same rest-phase-free free Schrödinger symbol
+    p²/2 in the slow limit. The lower amplitudes vanish relative to the upper ones.
+    """
+    return (push**2 / 2 - motion) ** 2 <= push**8 / 64
+
+
+# Boundary values of a helicity block. The incident upper component is 1.
+_step_ratio = unknown("outgoing_to_incident_spinor_ratio")
+_transmission = unknown("transmitted_current_fraction")
+_reflected = unknown("reflected_upper_component")
+_transmitted = unknown("transmitted_upper_component")
+_incident_component = unknown("incident_component")
+_reflected_component = unknown("reflected_component")
+_transmitted_component = unknown("transmitted_component")
+
+_KLEIN_SOURCE = "Calogeracos and Dombey, https://arxiv.org/abs/quant-ph/9905076, §§1-2"
+
+
+@law(
+    over=(_incident_component, _reflected_component, _transmitted_component),
+    source=_KLEIN_SOURCE,
+    always="A finite step keeps each component of a Dirac spinor continuous.",
+)
+def dirac_step_continuity(incident, reflected, transmitted):
+    """One component across a finite electrostatic step is continuous."""
+    return incident + reflected == transmitted
+
+
+@law(
+    over=(_step_ratio, _transmitted, _transmission),
+    source=_KLEIN_SOURCE,
+    always="This is the current equation for real spinor coefficients in one helicity block.",
+)
+def dirac_step_current(ratio, transmitted, transmission):
+    """The transmitted current divided by the incident current.
+
+    In the helicity block the velocity matrix swaps the upper and lower components, so
+    a real spinor (u, v) carries current 2 u v in units of c. Dividing by the incident
+    current leaves the outgoing-to-incident spinor ratio times the squared upper amplitude.
+    """
+    return transmission == ratio * transmitted**2
+
+
+def _outgoing_step_modes(ratio, transmission):
+    """The outgoing-to-incident spinor ratio is positive for the two positive-current modes."""
+    return ratio > 0
+
+
+def _matched_current(ratio):
+    """The numerator and denominator after eliminating the two matched amplitudes."""
+    return 4 * ratio, (1 + ratio) ** 2
+
+
+@law(
+    when=_outgoing_step_modes,
+    over=(_step_ratio, _transmission),
+    context=(_reflected, _transmitted),
+    from_=[
+        (dirac_step_continuity, (1, _reflected, _transmitted)),
+        (dirac_step_continuity, (1, -_reflected, _step_ratio * _transmitted)),
+        (dirac_step_current, (_step_ratio, _transmitted, _transmission)),
+    ],
+    example=[
+        _step_ratio == 4,
+        _transmission == exact("16/25"),
+        _reflected == exact("-3/5"),
+        _transmitted == exact("2/5"),
+    ],
+    agreement=True,
+)
+def klein_paradox(ratio, transmission):
+    """An electrostatic step transmits current even where the transmitted energy is negative.
+
+    With rest energy m in natural units, m < E < V - m on a step of height V. Thus
+    V > 2m. The right-moving group velocity on the negative-energy branch requires
+    negative momentum. Both lower-to-upper spinor ratios a and b are positive in the
+    chosen helicity block. Matching both components gives 1+r=t and a(1-r)=bt, so
+    the current ratio is 4κ/(1+κ)² with κ = b/a. This is single-particle step scattering at normal
+    incidence and gives no pair-production rate.
+    """
+    numerator, denominator = _matched_current(ratio)
+    return transmission * denominator, numerator
+
+
+def klein_step_transmission(energy, height, rest):
+    """Transmitted over incident Dirac current at a sharp electrostatic step.
+
+    Supply total incident energy, step height and rest energy in the same energy
+    units, with m < E < V - m. The two real momentum modes satisfy the Dirac
+    dispersion, and their spinor ratios are p/(E_local + m).
+    """
+    values = (energy, height, rest)
+    if not (
+        all(
+            isinstance(value, int | type(exact(1))) and not isinstance(value, bool)
+            for value in values
+        )
+        or all(
+            isinstance(value, Quantity) and value.dimension == quantity("1 J").dimension
+            for value in values
+        )
+    ):
+        raise ChemError(
+            "give the incident, step and rest energies as numbers or all in energy units"
+        )
+    if not rest > 0 * rest or not energy > rest:
+        raise ChemError("the incident energy must exceed the positive rest energy")
+    if not height > energy + rest:
+        raise ChemError("the step height must exceed the incident energy plus the rest energy")
+    incident = sqrt((energy - rest) / (energy + rest))
+    outgoing = sqrt((height - energy + rest) / (height - energy - rest))
+    numerator, denominator = _matched_current(outgoing / incident)
+    return numerator / denominator
+
+
+@theorem
+def a_supercritical_step_transmits_with_negative_momentum():
+    """For m = 3/4, E = 5/4 and V = 5/2, the outgoing mode with p = -1 carries 16/25."""
+    m, energy, height = exact("3/4"), exact("5/4"), exact("5/2")
+    a, b, transmitted = exact("1/2"), exact(2), exact("16/25")
+    return (
+        dirac_component(energy, -m, a, 1)
+        and dirac_component(energy, m, 1, a)
+        and dirac_component(energy - height, -m, b, -1)
+        and dirac_component(energy - height, m, 1, -b)
+        and klein_paradox(b / a, transmitted)
+        and not klein_paradox.applies(-b / a, transmitted)
+        and agrees(klein_step_transmission(energy, height, m), transmitted)
+    )
 
 
 def antiparticle_state(state):
@@ -337,18 +531,14 @@ def too_many_protons_have_no_lowest_state():
 
 @theorem
 def slow_electrons_obey_the_equation_of_schrodinger():
-    """For a shape that fits both, the energies agree up to the fourth power of the momentum.
-
-    The shape is a wave sin(p x) with p = 1/100, and its mass is 1.
-    """
-    schrodinger, p = use("schrodinger"), exact("1/100")
-
-    def shape(x):
-        """A slow wave, sin(p x)."""
-        return _calculus.sine(p * x)
-
-    # Schrodinger's energy, p^2 / 2, against the energy of relativity without
-    # its m c^2.
-    slow = schrodinger.energy_here(shape(*_calculus.variables(exact(1))), 0)
-    whole = sqrt(1 + p**2) - 1
-    return agrees(slow, p**2 / 2) and 0 < slow - whole < p**4
+    """An on-shell slow electron obeys the error bound and a faster one is outside its range."""
+    push, motion = exact("42/440"), exact("2/440")
+    state = electron_state((exact(0), exact(0), push), exact(1), (1, 0))
+    return (
+        dirac_equation(state, 1 + motion, (exact(0), exact(0), push), exact(1))
+        and _schrodinger.stationary(
+            lambda x: _calculus.sine(push * x), lambda x: 0, push**2 / 2, [(exact(1),)]
+        )
+        and schrodinger_limit(push, motion)
+        and not schrodinger_limit.applies(exact("1/9"), motion)
+    )
