@@ -53,3 +53,16 @@ def test_instability_laws_replay_from_interface_dispersion() -> None:
         "rayleigh_taylor_growth",
     ]
     assert not certificates.check(data).problems
+
+
+def test_traveling_profiles_keep_their_limits_far_from_the_front() -> None:
+    waves = check_once(LIBRARY / "motion" / "nonlinear_waves.totum.py").public
+    speed, centre, time = quantity("1 m/s"), quantity("0 m"), quantity("0 s")
+    far = quantity("1e6 m")
+    dispersion, width = quantity("1 m^3/s"), quantity("1 m^-1")
+    viscosity = quantity("1 m^2/s")
+
+    for place in (far, -far):
+        assert waves.kdv_soliton(0 * speed, dispersion, width, centre, place, time)
+    assert waves.burgers_shock(3 * speed, viscosity, 3 * speed, speed, centre, -far, time)
+    assert waves.burgers_shock(speed, viscosity, 3 * speed, speed, centre, far, time)
