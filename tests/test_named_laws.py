@@ -1,11 +1,25 @@
 """Programs for the laws that are named after people: cases that they do not try, and refusals."""
 
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 import pytest
 
-from totum import ChemError, agrees, exact, pi, quantity, use
+from totum import (
+    ChemError,
+    agrees,
+    certificates,
+    exact,
+    exp,
+    pi,
+    quantity,
+    read_csv_table,
+    source,
+    use,
+)
+from totum.library import LIBRARY, check_once
+from totum.witness import Book
 
 G = quantity("9.81 m/s^2")
 
@@ -78,7 +92,46 @@ def test_a_matte_ball_half_lit_looks_a_third_as_bright_as_a_full_one() -> None:
     assert ground.albedo(0, 0, 1) == 1  # grains that absorb nothing send all light back
 
 
+def test_coincident_sheets_share_a_push_and_keep_momentum_through_wrap() -> None:
+    crowds = use("charged_crowds")
+    places = (exact("3/4"), exact("3/4"), 0)
+    speeds = (1, 0, -1)
+    assert crowds.sheet_pushes(places) == [exact("-1/12"), exact("-1/12"), exact("1/6")]
+    # Pair potentials are proportional to (d - 1/2)², with separations 0, 1/4 and 1/4.
+    assert crowds.sheet_energy(places, speeds) == 1 + exact("1/16")
+    states = crowds.follow_sheets(places, speeds, 4, 6)
+    assert states[0] == (places, speeds)
+    assert states[2][0][0] < places[0]
+    assert all(len(xs) == 3 and all(0 <= x < 1 for x in xs) and sum(vs) == 0 for xs, vs in states)
+
+
+def test_volterra_prefix_for_a_constant_kernel_bounds_the_exponential() -> None:
+    crowds = use("charged_crowds")
+    # u(t) = 1 + integral_0^t u(s) ds has u(t) = exp(t) and |u(z)| <= exp(2) < 8
+    # on the complex disk of radius 2.
+    free, kernel = (1, *(0 for _ in range(12))), (1, *(0 for _ in range(11)))
+    assert crowds.volterra_polynomial(free, kernel) == (1,) * 13
+    samples = crowds.volterra_steps(free, kernel, 2, 8, exact("1/8"), 3)
+    assert samples[0] == 1
+    for i, sample in enumerate(samples[1:], 1):
+        truth = exp(exact(i) / 8)
+        assert sample.least <= truth.least <= truth.most <= sample.most
+        assert sample.error < exact("1e-8")
+
+
 REFUSED: list[tuple[str, Callable[[Any], object], str]] = [
+    ("charged_crowds", lambda p: p.langmuir_response("wave", 1, 1), "wave number must be"),
+    ("charged_crowds", lambda p: p.langmuir_response(None, 1, 1), "wave number must be"),
+    ("charged_crowds", lambda p: p.langmuir_response(True, 1, 1), "wave number must be"),
+    ("charged_crowds", lambda p: p.langmuir_response(quantity("1 m"), 1, 1), "wave number must be"),
+    ("charged_crowds", lambda p: p.langmuir_response(0, 1, 1), "wave number must be"),
+    ("charged_crowds", lambda p: p.langmuir_response(-1, 1, 1), "wave number must be"),
+    ("charged_crowds", lambda p: p.langmuir_response(1, 1, 1), "wave number must be at most 1/2"),
+    (
+        "charged_crowds",
+        lambda p: p.volterra_steps([1], [], 1, 1, 1, 1),
+        "inside the analytic radius",
+    ),
     ("guided_motion", lambda p: p.atwood_acceleration(-1, 2, G), "first mass must be a quantity"),
     ("guided_motion", lambda p: p.wedge_accelerations(0, 3, 1, 0, 10), "mass must be above zero"),
     ("shoaling_waves", lambda p: p.step_height(quantity("1 m"), 4, 1), "must be a quantity in m"),
@@ -110,3 +163,119 @@ def test_what_makes_no_sense_is_refused(
 ) -> None:
     with pytest.raises(ChemError, match=message):
         call(use(program))
+
+
+def test_bent_metals_checks_an_intermediate_hot_compression_case() -> None:
+    metal = use("bent_metals")
+    # Equation 13 at 650 K and 0.01/s gives about 47 MPa.
+    rate, temperature = quantity("0.01 s^-1"), quantity("650 K")
+    assert metal.zener_hollomon(quantity("47 MPa"), rate, temperature)
+    assert not metal.zener_hollomon(quantity("110 MPa"), rate, temperature)
+
+
+@pytest.mark.parametrize("strain", ["0.2", None, True, quantity("0.2 m"), 0, -1])
+def test_bent_metals_refuses_outside_plastic_strain(strain: object) -> None:
+    with pytest.raises(ChemError, match="law 'hollomon' does not cover this case"):
+        use("bent_metals").hollomon(quantity("750 MPa"), strain)
+
+
+def test_bent_metals_compares_only_held_out_rows_as_independent_data(tmp_path: Path) -> None:
+    metal = use("bent_metals")
+    path = tmp_path / "stress.csv"
+    path.write_text("x [1],stress [MPa]\n1,10.00(1)\n4,20.00(1)\n9,30.00(1)\n", encoding="utf-8")
+    points = tuple(
+        (row["x"], row["stress"])
+        for row in read_csv_table(path, source("test-power-curve", "Synthetic power curve")).rows
+    )
+    curve = metal.fit_power_curve(points[:2])
+    assert metal.within_relative_error(curve(9), points[2][1], exact("0.01"))
+    with pytest.raises(ChemError, match="a fit cannot be tested on data it used"):
+        metal.within_relative_error(curve(4), points[1][1], exact("0.01"))
+
+
+def test_ladder_absorption_from_an_interior_rung() -> None:
+    glow = use("glowing_molecules")
+    per_second = quantity("1 s^-1")
+    rungs = glow.ladder(
+        glow.state(3 * per_second, per_second, 0 * per_second),
+        glow.state(2 * per_second, per_second, per_second),
+        glow.state(0 * per_second, per_second, 0 * per_second, 2 * per_second, per_second),
+    )
+    arrivals = glow.arrivals(rungs, 1)
+    assert arrivals[0, "photon"] == 0
+    assert arrivals[1, "photon"] == exact("1/4")
+    assert arrivals[1, "loss"] == exact("1/4")
+    assert arrivals[2, "photon"] == exact("1/8")
+    assert arrivals[2, "changed triplet"] == exact("1/4")
+    assert arrivals[2, "same triplet"] == exact("1/8")
+    assert sum(arrivals.values()) == 1
+    assert glow.fluorescence_yield(rungs, 1) == exact("3/8")
+
+
+@pytest.mark.parametrize("rate", ["1 s^-1", None, True, quantity("1 s")])
+def test_ladder_refuses_rates_in_the_wrong_form(rate: object) -> None:
+    glow = use("glowing_molecules")
+    with pytest.raises(ChemError, match="rate must be an exact quantity in s"):
+        glow.state(rate, quantity("1 s^-1"), quantity("0 s^-1"))
+
+
+@pytest.mark.parametrize(
+    ("rate", "message"),
+    [
+        (quantity("0 s^-1"), "a rung must have a positive total rate"),
+        (quantity("-1 s^-1"), "a rate cannot be negative"),
+    ],
+)
+def test_ladder_refuses_zero_total_and_negative_rates(rate: object, message: str) -> None:
+    glow = use("glowing_molecules")
+    with pytest.raises(ChemError, match=message):
+        glow.state(quantity("0 s^-1"), rate, quantity("0 s^-1"))
+
+
+def test_a_leaning_shock_in_monatomic_gas_has_an_exact_jump() -> None:
+    shocks = use("leaning_shocks")
+    ratio = exact("5/3")
+    # Mach 3 at 45 degrees gives normal Mach squared 9/2 and normal speed ratio 5/12.
+    turn, pressure, density, downstream = shocks.oblique_jump(ratio, 3, 1)
+    assert (turn, pressure, density, downstream) == (
+        exact("7/17"),
+        exact("43/8"),
+        exact("12/5"),
+        exact("507/215"),
+    )
+    assert shocks.largest_turn(ratio, 3) > turn
+    assert not shocks.detachment_criterion(ratio, 3, 1)
+    assert shocks.mach_reflection(ratio, 3, 1)
+
+
+@pytest.mark.parametrize("bad", ["1", None, True, quantity("1 m")])
+def test_a_leaning_shock_refuses_non_numeric_or_unitful_slopes(bad: object) -> None:
+    shocks = use("leaning_shocks")
+    with pytest.raises(ChemError, match=r"slope.*must be a plain number without a unit"):
+        shocks.oblique_jump(shocks.air, 3, bad)
+
+
+@pytest.mark.parametrize("bad", [0, -1])
+def test_a_leaning_shock_refuses_nonpositive_slopes(bad: int) -> None:
+    shocks = use("leaning_shocks")
+    with pytest.raises(ChemError, match="must lean steeper"):
+        shocks.oblique_jump(shocks.air, 3, bad)
+
+
+def test_oblique_shock_certificates_replay() -> None:
+    result = check_once(LIBRARY / "bulk" / "leaning_shocks.totum.py")
+    assert result.ok, result.problems
+    names = {
+        "the_oblique_jump_keeps_the_euler_fluxes",
+        "the_turn_is_the_cross_product_over_the_dot_product",
+        "the_maximum_lean_is_in_the_compression_range",
+        "the_stationary_lean_gives_the_unique_largest_turn",
+        "the_turn_rises_on_the_weak_branch_and_falls_on_the_strong_branch",
+    }
+    book = Book()
+    for theorem in result.theorems:
+        if theorem.name in names:
+            assert book.add(theorem), theorem.name
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert {name for name, _ in checked.theorems} == names

@@ -56,6 +56,21 @@ rates to `kept`, `rising`, or `lasts`, or use `show(change(value, motion) == 0)`
 prove conservation. If the claim mentions the affine parameter, append a pair
 `(parameter, 1)` for that independent clock. Conservation holds while the path stays in the chart.
 
+## Scalar ringing
+
+Use the Schwarzschild potential peak to estimate the real angular frequency and
+damping rate. At mass one and harmonic degree 30, the example chooses the
+least-damped mode, indexed by zero, in units with G = c = 1.
+
+```python totum
+curved = use("curved_spacetime")
+assert curved.photon_sphere_radius(2) == 6
+assert curved.last_stable_orbit_radius(2) == 12
+fields = use("black_hole_fields")
+assert fields.regge_wheeler_potential(1, 4, 1) == exact("5/64")
+frequency, damping = fields.schutz_will_frequency(1, 30, 0)  # fundamental, G = c = 1
+```
+
 ## How to check
 
 ```sh
