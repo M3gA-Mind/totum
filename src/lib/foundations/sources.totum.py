@@ -1523,11 +1523,10 @@ source(
     year=2007,
 )
 source(
-    "curtis-1920-copper",
-    "Harvey L. Curtis, An Integration Method of Deriving the Alternating Current Resistance "
-    "and Inductance of Conductors, Table 5 (Kennelly, Laws and Pierce measurements)",
-    url="https://nvlpubs.nist.gov/nistpubs/ScientificPapers/nbsscientificpaper374vol16p93_A2b.pdf",
-    year=1920,
+    "kennelly-1915-copper",
+    "Kennelly, Laws and Pierce, Experimental Researches on Skin Effect in Conductors, Table III",
+    doi="10.1109/PAIEE.1915.6590785",
+    year=1915,
 )
 source(
     "osi-rg58-attenuation",

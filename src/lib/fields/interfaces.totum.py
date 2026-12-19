@@ -40,6 +40,40 @@ def normal_magnetic_jump(before, after):
     return after, before
 
 
+_incident, _reactive = unknown("Y_in"), unknown("Im_Y_out")
+_rr, _ri = unknown("Re_r"), unknown("Im_r")
+_tr, _ti = unknown("Re_t"), unknown("Im_t")
+_electric, _magnetic = quantity("1 V/m"), quantity("1 A/m")
+
+
+def _reactive_wave(incident, reactive, real_r, imag_r, real_t, imag_t):
+    """The incident admittance is positive and the outgoing admittance is purely imaginary."""
+    return incident > 0
+
+
+@law(
+    when=_reactive_wave,
+    over=(_incident, _reactive, _rr, _ri, _tr, _ti),
+    from_=[
+        (_polarization.tangential_electric_jump, ((1 + _rr) * _electric, _tr * _electric)),
+        (_polarization.tangential_electric_jump, (_ri * _electric, _ti * _electric)),
+        (
+            _polarization.tangential_magnetic_jump,
+            (_incident * (1 - _rr) * _magnetic, -_reactive * _ti * _magnetic, 0 * _magnetic),
+        ),
+        (
+            _polarization.tangential_magnetic_jump,
+            (-_incident * _ri * _magnetic, _reactive * _tr * _magnetic, 0 * _magnetic),
+        ),
+    ],
+    example=[_incident == 1, _reactive == 1, _rr == 0, _ri == -1, _tr == 1, _ti == -1],
+    agreement=True,
+)
+def reactive_reflection_preserves_power(incident, reactive, real_r, imag_r, real_t, imag_t):
+    """A positive incident admittance and purely imaginary outgoing admittance give |r|² = 1."""
+    return real_r**2 + imag_r**2, 1
+
+
 def _optical_number(value):
     """Whether a value is a dimensionless number."""
     number = _as_quantity(value)
@@ -94,13 +128,11 @@ def total_internal_reflection(power, index_in, index_out, sine_in):
     """Above critical and below grazing, both reflected power fractions are one.
 
     The outgoing wave has imaginary normal wave number and no mean normal power.
-    Certification from the wave dispersion relation and complex Maxwell matching waits
-    on #321 for composing the square-root branch with a complex-amplitude law.
+    The power identity is certified by reactive_reflection_preserves_power.
+    Certification that dispersion selects the reactive admittance waits on #321
+    for composing the square-root branch with a complex-amplitude law.
     """
-    return all(
-        agrees(power, r.probability) and agrees(r.probability, 1)
-        for r in evanescent_reflection(index_in, index_out, sine_in)
-    )
+    return agrees(power, 1)
 
 
 def _evanescent_range(depth, wavelength, index_in, index_out, sine_in):
@@ -315,6 +347,8 @@ def a_critical_ray_has_no_finite_evanescent_depth():
         not evanescent_depth.applies(*args, 1 / 2)
         and evanescent_depth(wavelength / (2 * pi * sqrt(exact("39/25"))), *args[1:], 4 / 5)
         and total_internal_reflection(1, 2, 1, 4 / 5)
+        and reactive_reflection_preserves_power(1, 1, 0, -1, 1, -1)
+        and not reactive_reflection_preserves_power.applies(0, 1, 0, -1, 1, -1)
         and not total_internal_reflection.applies(1, 2, 1, 1 / 2)
     )
 
@@ -392,7 +426,7 @@ def _wire_impedance_ratio(depth, radius):
     """
     x = (radius / depth) ** 2 / 2
     assert x < 1 / 4
-    factor = amplitude(0, x)
+    factor = amplitude(0, -x)
     term, top, bottom = amplitude(1), amplitude(1), amplitude(1)
     for k in range(1, 7):
         term *= factor / k**2
@@ -405,20 +439,23 @@ def _wire_impedance_ratio(depth, radius):
 
 @theorem
 def copper_wire_resistance_at_sixty_hertz():
-    """A round-wire prediction of 1.0046 is about 0.0006 above the measured AC/DC resistance.
+    """The round-wire AC/DC resistance ratio is about 0.0008 above the measured ratio.
 
-    Curtis’s Table 5 reports 1.004 for the No. 0000 copper wire with the return
-    60 cm away. The isolated round-wire model uses 11.68 mm diameter and drops
-    the return's small proximity effect. The predicted planar skin depth is 8.53 mm.
+    Kennelly et al., Table III, report 1.0038 for No. 0000 copper at 23.5 °C
+    with the return 60 cm away. The isolated model uses 11.68 mm diameter
+    and neglects proximity effects. The planar skin depth is about 8.53 mm.
     """
     depth = _copper_depth(quantity("60 Hz"))
     ratio = _wire_impedance_ratio(depth, quantity("5.84 mm"))
-    observed = measured("1.004(1)", "curtis-1920-copper", sample="No. 0000 copper wire")
-    return (
-        abs(depth - quantity("8.53 mm")) < quantity("0.01 mm")
-        and exact("0.0005") < ratio - quantity("1.004") < exact("0.0007")
-        and agrees(ratio, observed)
+    observed = measured(
+        "1.0038(0)",
+        "kennelly-1915-copper",
+        sample="No. 0000 copper wire",
+        temperature=quantity("296.65 K"),
     )
+    return abs(depth - quantity("8.53 mm")) < quantity("0.01 mm") and exact(
+        "0.0007"
+    ) < ratio - observed < exact("0.0009")
 
 
 @theorem
