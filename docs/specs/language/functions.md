@@ -57,3 +57,17 @@ that are hidden inside a function argument.
 Definitions follow the NIST Digital Library of Mathematical Functions.
 [Arctangent](https://dlmf.nist.gov/4.23.E3), [error function](https://dlmf.nist.gov/7.2.E1),
 [Gamma](https://dlmf.nist.gov/5.2.E1).
+
+## Incomplete Gamma
+
+`lower_gamma(a, x)` encloses the integral of `t**(a - 1) * exp(-t)` from zero
+to `x`. The exact dimensionless shape `a` is above zero and at most 64.
+The dimensionless endpoint can carry a bound whose lower end is nonnegative.
+The routine integrates the positive series for `exp(x - t)` and bounds the
+omitted terms by a geometric series. For very large endpoints it encloses
+the integral between its value at a finite cutoff and complete Gamma.
+
+`gamma_median(a)` encloses the unique endpoint where this integral equals
+half of `gamma(a)`. It takes exact shapes from 1 to 64 and narrows a bracket
+only on certified signs. Before rounding, the width is at most
+`a / 2**min(64, precision_bits // 2)`. Both functions are numeric.

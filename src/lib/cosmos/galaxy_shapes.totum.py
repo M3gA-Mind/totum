@@ -264,3 +264,52 @@ def _misses(residuals):
         for radius, gap in residuals
         if not abs(gap) <= _RESIDUAL_LIMIT
     ]
+
+
+# Every missed radius, grouped by whether the curve predicts brighter or fainter light.
+_M87_BRIGHT = """
+0.017 0.044 0.088 0.176 0.220 0.264 0.308 0.352 0.396 0.440 0.484 0.548 0.604 0.660 0.727
+0.795 0.867 0.950 1.038 1.147 1.254 1.365 1.515 1.669 1.825 1.998 2.196 2.419 2.640 2.835
+3.218 3.823 4.546 5.413 6.092 7.118 7.780 8.610 9.441 10.304 11.552 12.322
+"""
+_M87_FAINT = """
+61.094 67.531 72.277 77.179 84.918 93.972 1995.262 2443.700
+"""
+_NGC4478_BRIGHT = """
+24.081 26.455 28.796 31.647 34.594 38.004 42.658 45.583 49.431 54.075 59.156
+"""
+_NGC4478_FAINT = """
+0.011 0.023 0.046 0.068 0.091 0.114 0.137 0.160 0.182 0.205 0.228 0.251 0.274 0.296 0.319
+0.342 0.376 0.422 0.456 0.490 0.543 0.639 0.752 0.884 1.040 1.138 1.224 1.431
+"""
+
+
+def _expected(bright, faint):
+    return sorted((exact(r), sign) for text, sign in ((bright, -1), (faint, 1)) for r in text.split())
+
+
+@theorem
+def held_out_photometry_exposes_both_central_departures():
+    """Test all non-calibration rows from Table 3 at the preselected 0.1 mag limit.
+
+    M 87 meets the limit at 45 of 95 held-out radii and NGC 4478 at 33 of 72.
+    Toward the centre the model predicts too much light for M 87 and too little
+    for NGC 4478. The signed residuals and all missed radii are in the Sérsic coverage note.
+    """
+    m87 = _holdout("NGC4486", exact("19.971"), exact("1778.279"))
+    ngc4478 = _holdout("NGC4478", exact("2.191"), exact("105.682"))
+    return (
+        len(m87) == 95
+        and len(ngc4478) == 72
+        and _misses(m87) == _expected(_M87_BRIGHT, _M87_FAINT)
+        and _misses(ngc4478) == _expected(_NGC4478_BRIGHT, _NGC4478_FAINT)
+    )
+
+
+@theorem
+def the_gamma_areas_enclose_half_the_light_for_whole_and_fractional_indices():
+    """Check the numerical half-light enclosures for n = 1, 4 and 2.07."""
+    return all(
+        agrees(light_inside(n, 1), _HALF, within=exact("1e-15"))
+        for n in (1, 4, exact("2.07"))
+    )

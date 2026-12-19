@@ -11,6 +11,7 @@ Gravity and the universe: curved spacetime around a mass, Einstein's equations, 
 | [`expansion`](expansion.totum.py) | The Friedmann equations count matter, radiation, curvature and vacuum energy. Planck's measured matter and baryon shares accompany Hubble's law. |
 | [`first_atoms`](first_atoms.totum.py) | Atoms form slower than the universe cools, because the light of one tears the next apart. So the oldest light got out at redshift 1089, as Planck says. |
 | [`first_minutes`](first_minutes.totum.py) | Weak reactions sort neutrons and protons until the expansion outruns them, neutrons decay until photons are too few to split deuterium, and one simple rule for when helium starts gives 6% too much of it. |
+| [`galaxy_shapes`](galaxy_shapes.totum.py) | Sérsic profiles with bounded enclosed and total light, and held-out photometry from M 87 and NGC 4478. |
 | [`galaxies`](galaxies.totum.py) | Stars in the outskirts of galaxies move faster than visible matter holds, and gas clouds, lumps in the universe, and rings of lensed light follow from gravity, checked against SPARC, SLACS, and Coma. |
 | [`geodesics`](geodesics.totum.py) | Turn a metric into affine rates and prove what stays constant along free fall. |
 | [`gravitational_waves`](gravitational_waves.totum.py) | Ripples from masses circling each other: orbits shrink at the rate the waves carry off. |
