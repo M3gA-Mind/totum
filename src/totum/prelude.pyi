@@ -219,6 +219,7 @@ from totum import check_state_certificate as check_state_certificate
 from totum import chlorine as chlorine
 from totum import clockwise as clockwise
 from totum import comes_back as comes_back
+from totum import complex_gamma as complex_gamma
 from totum import conserved as conserved
 from totum import consistent as consistent
 from totum import continuous_markov_chain as continuous_markov_chain
@@ -264,6 +265,8 @@ from totum import formaldehyde as formaldehyde
 from totum import formula as formula
 from totum import fresnel as fresnel
 from totum import gamma as gamma
+from totum import gamma_axis_norm as gamma_axis_norm
+from totum import gamma_integral as gamma_integral
 from totum import gamma_median as gamma_median
 from totum import geometric_sum as geometric_sum
 from totum import given as given

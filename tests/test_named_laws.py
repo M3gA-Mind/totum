@@ -7,12 +7,16 @@ from typing import Any
 import pytest
 
 from totum import (
+    Al,
     ChemError,
+    O,
+    Quantity,
     agrees,
     certificates,
     exact,
     exp,
     matrix,
+    molecule,
     pi,
     quantity,
     read_csv_table,
@@ -43,7 +47,61 @@ def test_a_wave_keeps_its_height_where_nothing_changes() -> None:
     one = quantity("1 m")
     assert waves.step_height(one, depth, depth) == one
     grown = waves.step_height(one, 4 * depth, depth)
-    assert agrees(grown, one * 4 / 3)  # twice as fast before the step: 2 * 2 / (2 + 1)
+    assert grown == one * 4 / 3  # twice as fast before the step: 2 * 2 / (2 + 1)
+
+
+@pytest.mark.parametrize(
+    ("path", "name", "source_key"),
+    [
+        (
+            "bulk/uneven_flow",
+            "a_ball_in_a_real_pipe_lags_more_than_curvature_alone_predicts",
+            "goldsmith-mason-1962",
+        ),
+        (
+            "motion/shoaling_waves",
+            "a_free_long_wave_on_a_beach_first_grows_then_loses_height",
+            "van-dongeren-2007",
+        ),
+        (
+            "chemistry/effusion",
+            "helium_passes_through_a_nano_hole_about_three_times_as_fast_as_argon",
+            "ierardi-2014",
+        ),
+    ],
+)
+def test_the_library_checks_the_published_measurement(
+    path: str, name: str, source_key: str
+) -> None:
+    result = check_once(LIBRARY / f"{path}.totum.py")
+    assert result.ok, result.problems
+    checked = {theorem.name: theorem.evidence for theorem in result.theorems}
+    assert name in checked
+    assert source_key in {item.key for item in checked[name].sources}
+
+
+def test_green_refuses_the_wave_on_the_measured_delft_slope() -> None:
+    waves = use("shoaling_waves")
+    deep, shallow = quantity("11.4 cm"), quantity("3.7 cm")
+    case = (
+        quantity("14.7 mm"),
+        1 / quantity("0.1953 s^-1"),
+        deep,
+        shallow,
+        quantity("1 m"),
+        quantity("1 m"),
+        35 * (deep - shallow),
+    )
+    with pytest.raises(ChemError, match="law 'green' does not cover this case"):
+        waves.green(quantity("25.9 mm"), *case)
+
+
+def test_free_ball_speed_refuses_the_sphere_in_the_narrowest_measured_pipe() -> None:
+    flow = use("uneven_flow")
+    with pytest.raises(ChemError, match="The ball is at most a fifth as wide as the pipe"):
+        flow.free_ball_speed(
+            quantity("1 cm/s"), quantity("0.053 cm"), quantity("0.100 cm"), quantity("0 cm")
+        )
 
 
 def test_light_takes_longer_around_a_corner_and_in_glass() -> None:
@@ -52,6 +110,33 @@ def test_light_takes_longer_around_a_corner_and_in_glass() -> None:
     straight = light.light_time([start, end], [1])
     assert agrees(light.light_time([start, corner, end], [1, 1]) / straight, exact("7/5"))
     assert agrees(light.light_time([start, end], [exact("3/2")]) / straight, exact("3/2"))
+
+
+@pytest.mark.parametrize(
+    ("program", "names"),
+    [
+        ("least_time", {"water_refraction_misses_the_readings_by_less_than_half_a_degree"}),
+        (
+            "rough_surfaces",
+            {
+                "lunar_sites_show_where_the_inverse_albedo_rule_breaks",
+                "ivars_albedo_checks_the_line_outside_its_calibration_set",
+            },
+        ),
+    ],
+)
+def test_optics_measurements_are_checked(program: str, names: set[str]) -> None:
+    result = check_once(LIBRARY / "fields" / f"{program}.totum.py")
+    assert result.ok, result.problems
+    assert names <= {theorem.name for theorem in result.theorems}
+
+
+def test_umov_refuses_the_albedo_gap_between_proclus_and_tranquillitatis() -> None:
+    ground = use("rough_surfaces")
+    with pytest.raises(
+        ChemError, match=r"'umov' does not cover this case.*albedos are within a quarter"
+    ):
+        ground.umov(exact("0.037"), exact("0.180"), exact("0.136"), exact("0.064"))
 
 
 def test_twice_the_wavelength_is_twice_the_photons_and_twice_the_current() -> None:
@@ -142,6 +227,96 @@ def test_volterra_prefix_for_a_constant_kernel_bounds_the_exponential() -> None:
         truth = exp(exact(i) / 8)
         assert sample.least <= truth.least <= truth.most <= sample.most
         assert sample.error < exact("1e-8")
+
+
+def test_formula_counts_weight_exact_values_and_enclose_bounded_increments() -> None:
+    heat = use("heat_of_compounds")
+    alumina = molecule(Al * 2 + O * 3)
+    unit = quantity("1 cm^3/mol")
+    values = {"Al": 4 * unit / 3, "O": -unit / 2}
+    assert heat.additive_property(alumina, values) == 7 * unit / 6
+
+    values["Al"] = Quantity.bounded(exact("4/3") * unit.value, unit.dimension, unit.value / 100)
+    bounded = heat.additive_property(alumina, values)
+    assert bounded.least <= exact("7/6") * unit.value - exact("1/50") * unit.value
+    assert bounded.most >= exact("7/6") * unit.value + exact("1/50") * unit.value
+
+    with pytest.raises(ChemError, match="give a quantity for O"):
+        heat.additive_property(alumina, {"Al": unit})
+    with pytest.raises(ChemError, match="compatible units"):
+        heat.additive_property(alumina, {"Al": unit, "O": quantity("1 K")})
+
+
+def test_kopp_checks_every_element_cutoff_before_comparing_heat_capacities() -> None:
+    heat = use("heat_of_compounds")
+    alumina = molecule(Al * 2 + O * 3)
+    debye = {"Al": quantity("400 K"), "O": quantity("60 K")}
+    unit = quantity("1 J/mol/K")
+    increments = {"Al": 23 * unit, "O": 17 * unit}
+    assert heat.neumann_kopp(alumina, 100 * unit, increments, quantity("401 K"), debye)
+    assert not heat.neumann_kopp(alumina, 90 * unit, increments, quantity("401 K"), debye)
+    with pytest.raises(ChemError, match="above the Debye temperature of every elemental"):
+        heat.neumann_kopp(alumina, 100 * unit, increments, quantity("400 K"), debye)
+    assert not heat.neumann_kopp.applies(
+        alumina, 100 * unit, increments, quantity("401 K"), {"Al": debye["Al"]}
+    )
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "100 J/mol/K",
+        None,
+        True,
+        quantity("1 m"),
+        0,
+        -1,
+        quantity("0 J/mol/K"),
+        quantity("-1 J/mol/K"),
+    ],
+)
+def test_kopp_refuses_heat_that_is_not_a_positive_heat_capacity(bad: object) -> None:
+    heat = use("heat_of_compounds")
+    alumina = molecule(Al * 2 + O * 3)
+    unit = quantity("1 J/mol/K")
+    increments = {"Al": 23 * unit, "O": 17 * unit}
+    debye = {"Al": quantity("400 K"), "O": quantity("60 K")}
+    with pytest.raises(ChemError, match="positive heat capacities in J/mol/K"):
+        heat.neumann_kopp(alumina, bad, increments, quantity("401 K"), debye)
+
+
+def test_kopp_keeps_every_archived_compound_and_reports_both_mos2_residuals() -> None:
+    report = use("heat_of_compounds").room_temperature_comparisons()
+    assert set(report) == {
+        "NaCl",
+        "KCl",
+        "CaF2",
+        "MgO",
+        "Al2O3",
+        "NaF",
+        "LiCl",
+        "LiF",
+        "MoS2",
+        "KBr",
+        "NaBr",
+        "PbS",
+        "CsCl",
+        "CaO",
+        "CuO",
+        "MgF2",
+        "SiO2",
+        "FeS2",
+        "Mg2Si",
+    }
+    status, historical, elemental = report["MoS2"]
+    assert status == "at or below cutoff"
+    assert historical.measured and elemental.measured
+    assert exact("0.227") < historical.least <= historical.most < exact("0.228")
+    elemental_centre = exact("69.329") / exact("63.555") - 1
+    assert elemental.least <= elemental_centre <= elemental.most
+    assert elemental.error < exact("0.0002")
+    assert report["NaCl"][0] == "undetermined"
+    assert report["PbS"][0] == "in range"
 
 
 def test_drift_and_diffusion_share_face_transfers_on_an_uneven_grid() -> None:
@@ -259,6 +434,7 @@ def test_sound_speed_refuses_inputs_that_are_not_positive_densities(bad_density:
 
 
 REFUSED: list[tuple[str, Callable[[Any], object], str]] = [
+    ("effusion", lambda p: p.rate_ratio(0, 40), "both masses for effusion must be positive"),
     ("galaxy_shapes", lambda p: p.profile_magnitude(4, True, 1, 20), "radius must be a number"),
     ("galaxy_shapes", lambda p: p.light_inside(4, 0), "radius must be above zero"),
     ("galaxy_shapes", lambda p: p.light_inside(4, -1), "radius must be above zero"),
@@ -818,3 +994,80 @@ def test_a_tilted_boundary_cell_encloses_an_open_or_closed_patch() -> None:
     for edge, whole in ((boundary.re, field.re), (boundary.im, field.im)):
         assert edge.least < 0 < edge.most
         assert edge.least < whole.least <= whole.most < edge.most
+
+
+def test_temperature_paths_cancel_shared_reference_errors_and_keep_other_legs() -> None:
+    heat = use("heat_to_voltage")
+    a, b, c = (quantity(f"{t} K") for t in (300, 325, 400))
+    joule = quantity("1 J")
+    table = heat.tabulated_reference([(a, 0 * joule), (c, 8 * joule)], joule / 10)
+    assert heat.temperature_integral([(table, a, b), (table, b, c), (table, c, a)]) == 0 * joule
+
+    other = heat.tabulated_reference([(a, 0 * joule), (c, 4 * joule)], 0 * joule)
+    result = heat.temperature_integral([(table, a, b), (other, b, a)])
+    assert agrees(result, joule, within=joule / 4)
+    assert result.error > 0
+
+
+@pytest.mark.parametrize("bad", ["300 K", None, True, quantity("300 s"), 0, -1])
+def test_heat_to_voltage_refuses_bad_temperatures(bad: object) -> None:
+    heat = use("heat_to_voltage")
+    with pytest.raises(ChemError, match="temperature must be a positive exact quantity in K"):
+        heat.temperature_integral([(heat.type_t_reference, quantity("300 K"), bad)])
+    with pytest.raises(ChemError, match="does not cover"):
+        heat.mott(quantity("-2 uV/K"), bad, quantity("3 eV"), 1)
+    with pytest.raises(ChemError, match="does not cover"):
+        heat.ioffe_efficiency(exact(1), quantity("500 K"), bad, exact("0.08"))
+
+
+def test_temperature_path_induction_certificate_replays() -> None:
+    result = check_once(LIBRARY / "bulk" / "heat_to_voltage.totum.py")
+    assert result.ok, result.problems
+    book = Book()
+    name = "every_prefix_has_only_its_two_endpoints"
+    proof = next(theorem for theorem in result.theorems if theorem.name == name)
+    assert book.add(proof)
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert {label for label, _ in checked.theorems} == {name}
+
+
+def test_thermocouple_voltage_reverses_with_the_legs_and_checks_the_reference_range() -> None:
+    heat = use("heat_to_voltage")
+    cold, hot = quantity("300 K"), quantity("340 K")
+    volt = quantity("1 V")
+    first = heat.TemperatureReference(
+        lambda t: volt * ((t - cold) / (hot - cold)) ** 2, cold, hot, 0 * volt
+    )
+    second = heat.tabulated_reference([(cold, volt), (hot, 3 * volt)], 0 * volt)
+    assert heat.thermocouple_voltage(volt, first, second, cold, hot)
+    assert heat.thermocouple_voltage(-volt, second, first, cold, hot)
+    with pytest.raises(ChemError, match="temperature is outside the reference interval"):
+        heat.temperature_integral([(first, cold, quantity("341 K"))])
+    with pytest.raises(ChemError, match="temperature path legs must meet"):
+        heat.temperature_integral([(first, cold, hot), (first, cold, hot)])
+
+
+def test_ioffe_efficiency_at_a_rational_matched_load() -> None:
+    heat = use("heat_to_voltage")
+    # ZT = 3 gives matched load 2. At cold/hot = 1/2, efficiency is 1/5.
+    hot, cold = quantity("600 K"), quantity("300 K")
+    assert heat.ioffe_efficiency(3, hot, cold, exact("1/5"))
+    assert not heat.ioffe_efficiency(3, hot, cold, exact("1/4"))
+
+
+def test_tabulated_coefficient_integrates_the_linear_interpolant() -> None:
+    heat = use("heat_to_voltage")
+    a, b, c = (quantity(f"{t} K") for t in (300, 310, 330))
+    unit = quantity("1 uV/K")
+    ref = heat.tabulated_coefficient([(a, unit), (b, 3 * unit), (c, 7 * unit)], 0 * unit)
+    # From 305 to 320 K, the areas are 5 K times 2.5 uV/K and 10 K times 4 uV/K.
+    assert heat.temperature_integral([(ref, quantity("305 K"), quantity("320 K"))]) == quantity(
+        "52.5 uV"
+    )
+
+
+def test_positive_generator_efficiency_at_tiny_figure_of_merit() -> None:
+    heat = use("heat_to_voltage")
+    result = heat.generator_efficiency(exact("1e-100"), quantity("600 K"), quantity("300 K"))
+    assert result.least > 0

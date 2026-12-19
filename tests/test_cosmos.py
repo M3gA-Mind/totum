@@ -34,6 +34,97 @@ SOURCE = source("test-cosmos-galaxy", "Galaxy test data")
 MEV = quantity("1 MeV")
 
 
+@pytest.fixture(scope="module")
+def causal_proofs() -> dict[str, Any]:
+    result = check_once(LIBRARY / "cosmos/causal_structure.totum.py")
+    assert result.ok, result.problems
+    book = Book()
+    for one in result.theorems:
+        book.add(one)
+    for law in result.laws:
+        book.add_law(law)
+    data: dict[str, Any] = json.loads(json.dumps(book.data()))
+    assert not certificates.check(data).problems
+    return data
+
+
+def test_converging_light_focuses_within_two_over_theta(causal_proofs: dict[str, Any]) -> None:
+    proved(
+        causal_proofs,
+        "inverse_expansion_is_the_reciprocal_before_the_hit",
+        "converging_initial_expansion_sets_the_deadline",
+        "inverse_expansion_hits_zero",
+        "the_focusing_deadline_rescales_with_the_affine_parameter",
+    )
+    [first_hit] = [
+        statement for statement in causal_proofs["statements"] if statement["rule"] == "hits"
+    ]
+    assert first_hit["counts"][1] == [["1/2", []]]
+    [claim] = [
+        shown
+        for name, shown in certificates.check(causal_proofs).theorems
+        if name == "inverse_expansion_hits_zero"
+    ]
+    [lines] = claim
+    assert "at every moment: shear_squared >= 0 and Rkk >= 0" in lines
+    assert lines[-1] == (
+        "so, at the start or later, unless the motion ends first: q == 0 and "
+        "lam * theta0 * (1 / (-theta0)) - theta0 * lam0 * (1 / (-theta0)) "
+        "+ 2 * (1 / (-theta0)) >= 0"
+    )
+
+
+def test_raychaudhuri_holds_for_radial_light_in_schwarzschild_at_every_event(
+    causal_proofs: dict[str, Any],
+) -> None:
+    [steps] = [
+        shown
+        for name, shown in certificates.check(causal_proofs).theorems
+        if name == "radial_schwarzschild_obeys_raychaudhuri"
+    ]
+    # The last step is the optical identity. Its premises include the two zero
+    # angular momenta and the radial null shell, with no restriction at r = 2M.
+    assert steps[-1][0] == (
+        "given: r > 0 and u + 1 > 0 and -u + 1 > 0 and p_u == 0 and p_angle == 0 and "
+        "2 * r * p_v * p_r * (1 / (r)) + r * p_r**2 * (1 / (r)) "
+        "- 2 * p_r**2 * M * (1 / (r)) == 0 and M > 0"
+    )
+
+
+def test_focusing_is_refused_without_the_null_energy_condition(
+    causal_proofs: dict[str, Any],
+) -> None:
+    proved(causal_proofs, "negative_curvature_can_prevent_focusing")
+    result = check(
+        """
+causal = use("causal_structure")
+
+@theorem
+def focus_despite_negative_curvature():
+    q = unknown("q")
+    return hits(q, [(q, causal.inverse_expansion_rate(q, 0, -1 / 2))], rising_by=1 / 2)
+""",
+        "negative_null_curvature.totum.py",
+    )
+    [problem] = result.problems
+    assert "may rise more slowly" in problem.message
+
+
+def test_hawking_flux_violates_the_null_energy_condition_on_outgoing_rays(
+    causal_proofs: dict[str, Any],
+) -> None:
+    causal = use("causal_structure")
+    proved(causal_proofs, "hawking_flux_breaks_the_null_energy_condition")
+    flux = causal.hawking_null_stress
+    # A future outgoing generator with dv/dlambda = 2, at radius 4 and mass rate -1/8.
+    assert flux(exact(4), exact("-1/8"), exact(2), exact("-1/16"))
+    assert not flux(exact(4), exact("-1/8"), exact(2), exact("1/16"))
+    for radius, mass_rate, advanced_rate in ((0, -1, 1), (4, 0, 1), (4, -1, 0)):
+        assert not flux.applies(exact(radius), exact(mass_rate), exact(advanced_rate), exact(-1))
+        with pytest.raises(ChemError, match="mass rate is negative"):
+            flux(exact(radius), exact(mass_rate), exact(advanced_rate), exact(-1))
+
+
 def test_gravity_slows_time_is_derived_from_the_schwarzschild_metric() -> None:
     curved = use("curved_spacetime")
     metric, clock = curved.schwarzschild_metric, curved.gravity_slows_time
@@ -859,6 +950,26 @@ def wrong():
     result = check(program, "wrong.totum.py")
     assert not result.ok
     return result.problems[0].message
+
+
+def test_the_last_orbit_is_least_energy_for_every_radius(
+    black_hole_proofs: dict[str, Any],
+) -> None:
+    proved(
+        black_hole_proofs,
+        "the_energy_derivatives_reduce_to_the_last_orbit_polynomial",
+        "the_last_orbit_is_least_energy_for_every_radius",
+        "the_last_orbit_at_full_prograde_spin_is_a_boundary",
+    )
+
+
+def test_kerr_light_rings_for_every_spin(black_hole_proofs: dict[str, Any]) -> None:
+    """The two exterior equatorial null circles exist and follow the affine rates."""
+    proved(
+        black_hole_proofs,
+        "kerr_light_rings_for_every_spin",
+        "the_equatorial_light_rings_follow_the_geodesic_rates",
+    )
 
 
 def test_first_law_of_black_holes_for_every_mass_and_spin(

@@ -9,10 +9,11 @@
       "foundations/calculus.totum.py",
       "foundations/constants.totum.py",
       "foundations/simulation.totum.py",
+      "foundations/sources.totum.py",
       "particles/particles.totum.py",
       "quantum/quantum_electrodynamics.totum.py"
     ],
-    "seconds": 0.037
+    "seconds": 0.068
   },
   "astronomy/ageing_stars.totum.py": {
     "dependencies": [
@@ -47,17 +48,19 @@
       "cosmos/expansion.totum.py",
       "foundations/constants.totum.py",
       "foundations/counting.totum.py",
-      "foundations/errors.totum.py"
+      "foundations/errors.totum.py",
+      "foundations/sources.totum.py"
     ],
-    "seconds": 0.202
+    "seconds": 0.465
   },
   "astronomy/dust.totum.py": {
     "dependencies": [
       "astronomy/distances.totum.py",
       "astronomy/starlight.totum.py",
-      "fields/attenuation.totum.py"
+      "fields/attenuation.totum.py",
+      "foundations/sources.totum.py"
     ],
-    "seconds": 0.179
+    "seconds": 0.234
   },
   "astronomy/exoplanets.totum.py": {
     "dependencies": [
@@ -144,7 +147,7 @@
       "foundations/simulation.totum.py",
       "motion/orbits.totum.py"
     ],
-    "seconds": 0.303
+    "seconds": 0.596
   },
   "astronomy/star_opacity.totum.py": {
     "dependencies": [
@@ -164,7 +167,7 @@
       "nuclei/isotopes.totum.py",
       "particles/particles.totum.py"
     ],
-    "seconds": 0.114
+    "seconds": 0.432
   },
   "astronomy/stars.totum.py": {
     "dependencies": [
@@ -176,7 +179,7 @@
       "nuclei/isotopes.totum.py",
       "particles/particles.totum.py"
     ],
-    "seconds": 0.018
+    "seconds": 0.024
   },
   "astronomy/tidal_friction.totum.py": {
     "dependencies": [
@@ -199,6 +202,23 @@
     ],
     "seconds": 0.521
   },
+  "atoms/atomic_spectra.totum.py": {
+    "dependencies": [
+      "atoms/hydrogen.totum.py",
+      "foundations/constants.totum.py",
+      "foundations/counting.totum.py",
+      "foundations/sources.totum.py",
+      "nuclei/isotopes.totum.py"
+    ],
+    "seconds": 0.071
+  },
+  "atoms/atomic_terms.totum.py": {
+    "dependencies": [
+      "foundations/counting.totum.py",
+      "quantum/angular_momentum.totum.py"
+    ],
+    "seconds": 0.399
+  },
   "atoms/far_atoms.totum.py": {
     "dependencies": [
       "atoms/hydrogen.totum.py",
@@ -209,26 +229,30 @@
   },
   "atoms/fine_structure.totum.py": {
     "dependencies": [
+      "atoms/atomic_terms.totum.py",
       "atoms/hydrogen.totum.py",
       "foundations/constants.totum.py",
       "foundations/counting.totum.py",
+      "foundations/sources.totum.py",
       "nuclei/isotopes.totum.py",
       "particles/particles.totum.py",
       "quantum/angular_momentum.totum.py",
       "quantum/dirac.totum.py",
-      "quantum/magnetic_moments.totum.py"
+      "quantum/magnetic_moments.totum.py",
+      "quantum/perturbation.totum.py"
     ],
-    "seconds": 0.027
+    "seconds": 0.114
   },
   "atoms/hydrogen.totum.py": {
     "dependencies": [
       "foundations/constants.totum.py",
       "foundations/counting.totum.py",
+      "foundations/sources.totum.py",
       "nuclei/isotopes.totum.py",
       "particles/particles.totum.py",
       "quantum/matter_waves.totum.py"
     ],
-    "seconds": 0.017
+    "seconds": 0.06
   },
   "atoms/many_electrons.totum.py": {
     "dependencies": [
@@ -241,13 +265,13 @@
       "quantum/angular_momentum.totum.py",
       "quantum/schrodinger.totum.py"
     ],
-    "seconds": 5.459
+    "seconds": 7.921
   },
   "atoms/periodic_trends.totum.py": {
     "dependencies": [
       "atoms/shells.totum.py"
     ],
-    "seconds": 0.018
+    "seconds": 0.035
   },
   "atoms/shells.totum.py": {
     "dependencies": [
@@ -256,7 +280,16 @@
       "nuclei/isotopes.totum.py",
       "quantum/identical_particles.totum.py"
     ],
-    "seconds": 0.03
+    "seconds": 0.118
+  },
+  "atoms/stripped_atoms.totum.py": {
+    "dependencies": [
+      "atoms/atomic_terms.totum.py",
+      "atoms/hydrogen.totum.py",
+      "foundations/constants.totum.py",
+      "foundations/sources.totum.py"
+    ],
+    "seconds": 0.095
   },
   "atoms/two_electrons.totum.py": {
     "dependencies": [
@@ -269,28 +302,29 @@
       "particles/particles.totum.py",
       "quantum/identical_particles.totum.py"
     ],
-    "seconds": 0.307
+    "seconds": 0.392
   },
   "biochemistry/bioenergetics.totum.py": {
     "dependencies": [
       "biochemistry/metabolites.totum.py",
       "biochemistry/pathways.totum.py",
-      "bulk/thermodynamics.totum.py"
+      "bulk/thermodynamics.totum.py",
+      "foundations/sources.totum.py"
     ],
-    "seconds": 0.01
+    "seconds": 0.021
   },
   "biochemistry/metabolites.totum.py": {
     "dependencies": [
       "foundations/counting.totum.py"
     ],
-    "seconds": 0.013
+    "seconds": 0.021
   },
   "biochemistry/pathways.totum.py": {
     "dependencies": [
       "biochemistry/metabolites.totum.py",
       "chemistry/conservation.totum.py"
     ],
-    "seconds": 0.018
+    "seconds": 0.031
   },
   "bulk/alloys.totum.py": {
     "dependencies": [
@@ -298,9 +332,10 @@
       "bulk/phases.totum.py",
       "bulk/thermodynamics.totum.py",
       "foundations/constants.totum.py",
-      "foundations/errors.totum.py"
+      "foundations/errors.totum.py",
+      "foundations/sources.totum.py"
     ],
-    "seconds": 0.499
+    "seconds": 0.723
   },
   "bulk/bands.totum.py": {
     "dependencies": [
@@ -310,11 +345,12 @@
       "foundations/constants.totum.py",
       "foundations/counting.totum.py",
       "foundations/matrices.totum.py",
+      "foundations/sources.totum.py",
       "particles/particles.totum.py",
       "quantum/identical_particles.totum.py",
       "quantum/schrodinger.totum.py"
     ],
-    "seconds": 0.519
+    "seconds": 0.689
   },
   "bulk/blast_waves.totum.py": {
     "dependencies": [
@@ -324,21 +360,31 @@
     ],
     "seconds": 1.093
   },
+  "bulk/charged_crowds.totum.py": {
+    "dependencies": [
+      "bulk/plasma_waves.totum.py"
+    ],
+    "seconds": 6.643
+  },
   "bulk/colliding_molecules.totum.py": {
     "dependencies": [
+      "foundations/simulation.totum.py",
       "motion/mechanics.totum.py"
     ],
-    "seconds": 0.159
+    "seconds": 10.462
   },
   "bulk/conduction.totum.py": {
     "dependencies": [
+      "bulk/electron_gas.totum.py",
+      "bulk/transport.totum.py",
       "fields/magnetism.totum.py",
       "foundations/constants.totum.py",
       "foundations/simulation.totum.py",
+      "foundations/sources.totum.py",
       "particles/particles.totum.py",
       "quantum/identical_particles.totum.py"
     ],
-    "seconds": 3.779
+    "seconds": 5.506
   },
   "bulk/convection.totum.py": {
     "dependencies": [
@@ -362,9 +408,10 @@
     "dependencies": [
       "atoms/hydrogen.totum.py",
       "foundations/counting.totum.py",
-      "foundations/matrices.totum.py"
+      "foundations/matrices.totum.py",
+      "foundations/sources.totum.py"
     ],
-    "seconds": 52.805
+    "seconds": 62.576
   },
   "bulk/diffusion.totum.py": {
     "dependencies": [
@@ -377,6 +424,14 @@
     ],
     "seconds": 0.103
   },
+  "bulk/elasticity.totum.py": {
+    "dependencies": [
+      "foundations/constants.totum.py",
+      "foundations/sources.totum.py",
+      "foundations/tensors.totum.py"
+    ],
+    "seconds": 1.406
+  },
   "bulk/electron_gas.totum.py": {
     "dependencies": [
       "atoms/hydrogen.totum.py",
@@ -384,10 +439,11 @@
       "foundations/calculus.totum.py",
       "foundations/columns.totum.py",
       "foundations/constants.totum.py",
+      "foundations/sources.totum.py",
       "particles/particles.totum.py",
       "quantum/identical_particles.totum.py"
     ],
-    "seconds": 0.041
+    "seconds": 0.059
   },
   "bulk/flowing_fluid.totum.py": {
     "dependencies": [
@@ -405,6 +461,14 @@
     ],
     "seconds": 0.234
   },
+  "bulk/fundamental_thermodynamics.totum.py": {
+    "dependencies": [
+      "bulk/gases.totum.py",
+      "foundations/constants.totum.py",
+      "foundations/sources.totum.py"
+    ],
+    "seconds": 1.271
+  },
   "bulk/gases.totum.py": {
     "dependencies": [
       "bulk/colliding_molecules.totum.py",
@@ -413,7 +477,7 @@
       "foundations/counting.totum.py",
       "nuclei/isotopes.totum.py"
     ],
-    "seconds": 2.573
+    "seconds": 176.621
   },
   "bulk/glasses.totum.py": {
     "dependencies": [
@@ -448,16 +512,17 @@
     "dependencies": [
       "foundations/counting.totum.py"
     ],
-    "seconds": 0.07
+    "seconds": 0.072
   },
   "bulk/lined_up_spins.totum.py": {
     "dependencies": [
       "bulk/statistical_mechanics.totum.py",
       "foundations/constants.totum.py",
       "foundations/counting.totum.py",
-      "foundations/simulation.totum.py"
+      "foundations/simulation.totum.py",
+      "foundations/sources.totum.py"
     ],
-    "seconds": 4.821
+    "seconds": 9.834
   },
   "bulk/magnetic_materials.totum.py": {
     "dependencies": [
@@ -465,11 +530,16 @@
       "bulk/statistical_mechanics.totum.py",
       "foundations/constants.totum.py",
       "foundations/counting.totum.py",
+      "foundations/sources.totum.py",
       "particles/particles.totum.py",
       "quantum/angular_momentum.totum.py",
       "quantum/magnetic_moments.totum.py"
     ],
-    "seconds": 0.359
+    "seconds": 0.704
+  },
+  "bulk/membranes.totum.py": {
+    "dependencies": [],
+    "seconds": 0.004
   },
   "bulk/moving_gas.totum.py": {
     "dependencies": [
@@ -487,25 +557,27 @@
       "bulk/solids.totum.py",
       "foundations/constants.totum.py",
       "foundations/counting.totum.py",
+      "foundations/sources.totum.py",
       "particles/particles.totum.py",
       "quantum/identical_particles.totum.py",
       "quantum/magnetic_moments.totum.py"
     ],
-    "seconds": 0.087
+    "seconds": 0.13
   },
   "bulk/order_in_three_dimensions.totum.py": {
     "dependencies": [
       "bulk/lined_up_spins.totum.py",
-      "foundations/counting.totum.py"
+      "foundations/counting.totum.py",
+      "foundations/sources.totum.py"
     ],
-    "seconds": 0.451
+    "seconds": 1.599
   },
   "bulk/peierls_order.totum.py": {
     "dependencies": [
       "bulk/lattice_walls.totum.py",
       "bulk/lined_up_spins.totum.py"
     ],
-    "seconds": 16.325
+    "seconds": 17.275
   },
   "bulk/phases.totum.py": {
     "dependencies": [
@@ -513,20 +585,29 @@
       "chemistry/matter.totum.py",
       "foundations/constants.totum.py"
     ],
-    "seconds": 0.017
+    "seconds": 0.021
   },
   "bulk/plasma.totum.py": {
     "dependencies": [
       "atoms/hydrogen.totum.py",
+      "bulk/plasma_waves.totum.py",
       "bulk/statistical_mechanics.totum.py",
       "cosmos/expansion.totum.py",
       "fields/electromagnetism.totum.py",
       "foundations/calculus.totum.py",
       "foundations/constants.totum.py",
+      "foundations/sources.totum.py",
       "nuclei/isotopes.totum.py",
       "particles/particles.totum.py"
     ],
-    "seconds": 0.126
+    "seconds": 0.347
+  },
+  "bulk/plasma_waves.totum.py": {
+    "dependencies": [
+      "foundations/constants.totum.py",
+      "foundations/counting.totum.py"
+    ],
+    "seconds": 0.054
   },
   "bulk/polymers.totum.py": {
     "dependencies": [
@@ -539,13 +620,18 @@
     ],
     "seconds": 0.541
   },
+  "bulk/reaction_diffusion.totum.py": {
+    "dependencies": [],
+    "seconds": 0.077
+  },
   "bulk/remembering_magnets.totum.py": {
     "dependencies": [
       "bulk/magnetic_materials.totum.py",
       "foundations/constants.totum.py",
+      "foundations/sources.totum.py",
       "quantum/magnetic_moments.totum.py"
     ],
-    "seconds": 2.314
+    "seconds": 10.325
   },
   "bulk/seeping_flow.totum.py": {
     "dependencies": [
@@ -560,39 +646,49 @@
       "bulk/bands.totum.py",
       "fields/circuits.totum.py",
       "foundations/constants.totum.py",
+      "foundations/sources.totum.py",
       "particles/particles.totum.py"
     ],
-    "seconds": 0.335
+    "seconds": 2.288
   },
   "bulk/solids.totum.py": {
     "dependencies": [
+      "bulk/elasticity.totum.py",
       "chemistry/matter.totum.py",
       "fields/light.totum.py",
       "foundations/constants.totum.py",
       "foundations/counting.totum.py",
+      "foundations/sources.totum.py",
       "quantum/identical_particles.totum.py",
       "quantum/matter_waves.totum.py",
       "quantum/superposition.totum.py"
     ],
-    "seconds": 0.024
+    "seconds": 0.036
   },
   "bulk/statistical_mechanics.totum.py": {
     "dependencies": [
       "foundations/constants.totum.py",
       "foundations/counting.totum.py",
+      "foundations/sources.totum.py",
       "nuclei/isotopes.totum.py",
       "quantum/identical_particles.totum.py"
     ],
-    "seconds": 0.646
+    "seconds": 1.847
+  },
+  "bulk/stream_exchange.totum.py": {
+    "dependencies": [],
+    "seconds": 0.005
   },
   "bulk/superconductivity.totum.py": {
     "dependencies": [
       "foundations/calculus.totum.py",
       "foundations/constants.totum.py",
+      "foundations/counting.totum.py",
+      "foundations/sources.totum.py",
       "particles/particles.totum.py",
       "quantum/superposition.totum.py"
     ],
-    "seconds": 0.478
+    "seconds": 1.367
   },
   "bulk/surfaces.totum.py": {
     "dependencies": [
@@ -604,10 +700,18 @@
   },
   "bulk/thermodynamics.totum.py": {
     "dependencies": [
+      "bulk/gases.totum.py",
       "bulk/statistical_mechanics.totum.py",
       "foundations/constants.totum.py"
     ],
-    "seconds": 0.012
+    "seconds": 12.103
+  },
+  "bulk/transport.totum.py": {
+    "dependencies": [
+      "foundations/constants.totum.py",
+      "foundations/sources.totum.py"
+    ],
+    "seconds": 1.307
   },
   "bulk/uneven_flow.totum.py": {
     "dependencies": [
@@ -616,6 +720,13 @@
       "foundations/calculus.totum.py"
     ],
     "seconds": 0.839
+  },
+  "bulk/virial_coefficients.totum.py": {
+    "dependencies": [
+      "foundations/constants.totum.py",
+      "foundations/sources.totum.py"
+    ],
+    "seconds": 0.048
   },
   "bulk/viscous_flow.totum.py": {
     "dependencies": [
@@ -636,6 +747,20 @@
       "motion/oscillations.totum.py"
     ],
     "seconds": 1.512
+  },
+  "cells/cells_gene_reactions.totum.py": {
+    "dependencies": [
+      "biochemistry/metabolites.totum.py",
+      "genetics/genetic_code.totum.py"
+    ],
+    "seconds": 0.018
+  },
+  "cells/cells_metabolism.totum.py": {
+    "dependencies": [
+      "biochemistry/metabolites.totum.py",
+      "biochemistry/pathways.totum.py"
+    ],
+    "seconds": 0.147
   },
   "cells/tumour_populations.totum.py": {
     "dependencies": [],
@@ -664,9 +789,10 @@
       "chemistry/molecular_orbitals.totum.py",
       "chemistry/molecules.totum.py",
       "foundations/calculus.totum.py",
-      "foundations/counting.totum.py"
+      "foundations/counting.totum.py",
+      "foundations/sources.totum.py"
     ],
-    "seconds": 8.421
+    "seconds": 27.988
   },
   "chemistry/carbon_acids.totum.py": {
     "dependencies": [
@@ -677,9 +803,10 @@
   },
   "chemistry/carbon_cations.totum.py": {
     "dependencies": [
-      "foundations/constants.totum.py"
+      "foundations/constants.totum.py",
+      "foundations/sources.totum.py"
     ],
-    "seconds": 0.902
+    "seconds": 11.504
   },
   "chemistry/catalysts.totum.py": {
     "dependencies": [
@@ -732,14 +859,14 @@
       "foundations/matrices.totum.py",
       "foundations/variation.totum.py"
     ],
-    "seconds": 0.349
+    "seconds": 0.534
   },
   "chemistry/conservation.totum.py": {
     "dependencies": [
       "particles/interactions.totum.py",
       "particles/particles.totum.py"
     ],
-    "seconds": 0.013
+    "seconds": 0.017
   },
   "chemistry/coupled_clusters.totum.py": {
     "dependencies": [
@@ -749,7 +876,7 @@
       "chemistry/molecules.totum.py",
       "foundations/tensors.totum.py"
     ],
-    "seconds": 5.878
+    "seconds": 11.437
   },
   "chemistry/covalent_bonds.totum.py": {
     "dependencies": [
@@ -764,7 +891,13 @@
       "quantum/identical_particles.totum.py",
       "quantum/schrodinger.totum.py"
     ],
-    "seconds": 0.596
+    "seconds": 1.6
+  },
+  "chemistry/crystal_shapes.totum.py": {
+    "dependencies": [
+      "foundations/sources.totum.py"
+    ],
+    "seconds": 0.168
   },
   "chemistry/density_functionals.totum.py": {
     "dependencies": [
@@ -789,16 +922,32 @@
       "foundations/tensors.totum.py",
       "foundations/variation.totum.py"
     ],
-    "seconds": 0.348
+    "seconds": 1.918
+  },
+  "chemistry/effusion.totum.py": {
+    "dependencies": [
+      "bulk/statistical_mechanics.totum.py",
+      "foundations/constants.totum.py",
+      "foundations/sources.totum.py"
+    ],
+    "seconds": 0.061
   },
   "chemistry/electrochemistry.totum.py": {
     "dependencies": [
       "bulk/thermodynamics.totum.py",
+      "chemistry/electrode_kinetics.totum.py",
       "chemistry/matter.totum.py",
       "foundations/constants.totum.py",
       "foundations/counting.totum.py"
     ],
-    "seconds": 0.011
+    "seconds": 1.921
+  },
+  "chemistry/electrode_kinetics.totum.py": {
+    "dependencies": [
+      "foundations/constants.totum.py",
+      "foundations/sources.totum.py"
+    ],
+    "seconds": 1.075
   },
   "chemistry/electron_correlation.totum.py": {
     "dependencies": [
@@ -810,35 +959,42 @@
       "foundations/variation.totum.py",
       "quantum/identical_particles.totum.py"
     ],
-    "seconds": 11.396
+    "seconds": 18.75
   },
   "chemistry/equilibrium.totum.py": {
     "dependencies": [
       "bulk/thermodynamics.totum.py"
     ],
-    "seconds": 0.006
+    "seconds": 0.008
   },
   "chemistry/flat_molecules.totum.py": {
     "dependencies": [
       "chemistry/conjugation.totum.py",
       "foundations/counting.totum.py"
     ],
-    "seconds": 0.474
+    "seconds": 0.309
   },
   "chemistry/gaussian_orbitals.totum.py": {
     "dependencies": [
       "foundations/counting.totum.py",
       "foundations/variation.totum.py"
     ],
-    "seconds": 0.412
+    "seconds": 0.832
+  },
+  "chemistry/glowing_molecules.totum.py": {
+    "dependencies": [
+      "foundations/simulation.totum.py"
+    ],
+    "seconds": 0.626
   },
   "chemistry/heat_and_pressure.totum.py": {
     "dependencies": [
       "bulk/thermodynamics.totum.py",
       "chemistry/equilibrium.totum.py",
-      "foundations/constants.totum.py"
+      "foundations/constants.totum.py",
+      "foundations/sources.totum.py"
     ],
-    "seconds": 0.274
+    "seconds": 0.54
   },
   "chemistry/ion_pairs.totum.py": {
     "dependencies": [
@@ -867,26 +1023,28 @@
     "dependencies": [
       "bulk/statistical_mechanics.totum.py",
       "chemistry/equilibrium.totum.py",
-      "foundations/constants.totum.py"
+      "foundations/constants.totum.py",
+      "foundations/counting.totum.py"
     ],
-    "seconds": 0.572
+    "seconds": 1.901
   },
   "chemistry/matter.totum.py": {
     "dependencies": [
       "foundations/constants.totum.py",
       "nuclei/isotopes.totum.py"
     ],
-    "seconds": 0.007
+    "seconds": 0.034
   },
   "chemistry/metal_complexes.totum.py": {
     "dependencies": [
       "atoms/shells.totum.py",
       "foundations/constants.totum.py",
       "foundations/counting.totum.py",
+      "foundations/sources.totum.py",
       "nuclei/isotopes.totum.py",
       "quantum/magnetic_moments.totum.py"
     ],
-    "seconds": 0.127
+    "seconds": 0.134
   },
   "chemistry/molecular_grids.totum.py": {
     "dependencies": [
@@ -907,7 +1065,7 @@
       "foundations/variation.totum.py",
       "nuclei/isotopes.totum.py"
     ],
-    "seconds": 0.976
+    "seconds": 2.407
   },
   "chemistry/molecular_spectra.totum.py": {
     "dependencies": [
@@ -915,11 +1073,13 @@
       "foundations/constants.totum.py",
       "foundations/counting.totum.py",
       "foundations/simulation.totum.py",
+      "foundations/sources.totum.py",
       "nuclei/isotopes.totum.py",
       "quantum/angular_momentum.totum.py",
-      "quantum/magnetic_moments.totum.py"
+      "quantum/magnetic_moments.totum.py",
+      "quantum/semiclassical.totum.py"
     ],
-    "seconds": 0.073
+    "seconds": 0.172
   },
   "chemistry/molecule_vibrations.totum.py": {
     "dependencies": [
@@ -928,19 +1088,21 @@
       "chemistry/molecular_orbitals.totum.py",
       "foundations/constants.totum.py",
       "foundations/counting.totum.py",
+      "foundations/sources.totum.py",
       "foundations/variation.totum.py",
       "nuclei/isotopes.totum.py",
       "particles/particles.totum.py"
     ],
-    "seconds": 8.417
+    "seconds": 19.861
   },
   "chemistry/molecules.totum.py": {
     "dependencies": [
       "atoms/shells.totum.py",
       "foundations/counting.totum.py",
+      "foundations/sources.totum.py",
       "nuclei/isotopes.totum.py"
     ],
-    "seconds": 0.084
+    "seconds": 0.099
   },
   "chemistry/moving_nuclei.totum.py": {
     "dependencies": [
@@ -954,7 +1116,7 @@
       "nuclei/isotopes.totum.py",
       "particles/particles.totum.py"
     ],
-    "seconds": 8.443
+    "seconds": 15.54
   },
   "chemistry/normal_modes.totum.py": {
     "dependencies": [
@@ -962,10 +1124,11 @@
       "chemistry/molecule_vibrations.totum.py",
       "foundations/constants.totum.py",
       "foundations/counting.totum.py",
+      "foundations/sources.totum.py",
       "nuclei/isotopes.totum.py",
       "particles/particles.totum.py"
     ],
-    "seconds": 114.014
+    "seconds": 174.488
   },
   "chemistry/oxidation.totum.py": {
     "dependencies": [
@@ -973,9 +1136,10 @@
       "chemistry/electrochemistry.totum.py",
       "foundations/constants.totum.py",
       "foundations/counting.totum.py",
+      "foundations/sources.totum.py",
       "nuclei/isotopes.totum.py"
     ],
-    "seconds": 0.09
+    "seconds": 0.108
   },
   "chemistry/radical_chains.totum.py": {
     "dependencies": [
@@ -992,15 +1156,17 @@
       "chemistry/dodging_pairs.totum.py",
       "chemistry/molecular_orbitals.totum.py",
       "chemistry/molecules.totum.py",
-      "foundations/constants.totum.py"
+      "foundations/constants.totum.py",
+      "foundations/sources.totum.py"
     ],
-    "seconds": 104.824
+    "seconds": 124.884
   },
   "chemistry/reaction_kinds.totum.py": {
     "dependencies": [
-      "chemistry/kinetics.totum.py"
+      "chemistry/kinetics.totum.py",
+      "foundations/sources.totum.py"
     ],
-    "seconds": 0.12
+    "seconds": 0.134
   },
   "chemistry/solutions.totum.py": {
     "dependencies": [
@@ -1048,14 +1214,16 @@
       "cosmos/curved_spacetime.totum.py",
       "cosmos/einstein_equations.totum.py",
       "cosmos/expansion.totum.py",
+      "cosmos/geodesics.totum.py",
       "cosmos/rotating_black_holes.totum.py",
       "foundations/calculus.totum.py",
       "foundations/constants.totum.py",
       "foundations/counting.totum.py",
       "foundations/simulation.totum.py",
+      "foundations/sources.totum.py",
       "motion/orbits.totum.py"
     ],
-    "seconds": 2.513
+    "seconds": 6.794
   },
   "cosmos/curved_spacetime.totum.py": {
     "dependencies": [
@@ -1066,21 +1234,22 @@
       "foundations/spacetime.totum.py",
       "motion/orbits.totum.py"
     ],
-    "seconds": 0.385
+    "seconds": 4.2
   },
   "cosmos/einstein_equations.totum.py": {
     "dependencies": [
       "foundations/calculus.totum.py"
     ],
-    "seconds": 0.092
+    "seconds": 35.454
   },
   "cosmos/expansion.totum.py": {
     "dependencies": [
       "cosmos/curved_spacetime.totum.py",
       "foundations/constants.totum.py",
+      "foundations/sources.totum.py",
       "motion/orbits.totum.py"
     ],
-    "seconds": 0.013
+    "seconds": 0.088
   },
   "cosmos/first_atoms.totum.py": {
     "dependencies": [
@@ -1099,13 +1268,14 @@
       "atoms/hydrogen.totum.py",
       "cosmos/expansion.totum.py",
       "foundations/constants.totum.py",
+      "foundations/sources.totum.py",
       "nuclei/beta_spectrum.totum.py",
       "nuclei/binding.totum.py",
       "nuclei/decay.totum.py",
       "nuclei/isotopes.totum.py",
       "particles/particles.totum.py"
     ],
-    "seconds": 1.08
+    "seconds": 8.536
   },
   "cosmos/galaxies.totum.py": {
     "dependencies": [
@@ -1115,9 +1285,18 @@
       "foundations/calculus.totum.py",
       "foundations/constants.totum.py",
       "foundations/simulation.totum.py",
+      "foundations/sources.totum.py",
+      "motion/mechanics.totum.py",
       "motion/orbits.totum.py"
     ],
-    "seconds": 3.264
+    "seconds": 4.954
+  },
+  "cosmos/geodesics.totum.py": {
+    "dependencies": [
+      "cosmos/einstein_equations.totum.py",
+      "motion/hamiltonian_motion.totum.py"
+    ],
+    "seconds": 0.533
   },
   "cosmos/gravitational_waves.totum.py": {
     "dependencies": [
@@ -1130,16 +1309,32 @@
     ],
     "seconds": 0.06
   },
+  "cosmos/hawking_quanta.totum.py": {
+    "dependencies": [
+      "astronomy/stars.totum.py",
+      "cosmos/rotating_black_holes.totum.py",
+      "foundations/constants.totum.py",
+      "quantum/identical_particles.totum.py"
+    ],
+    "seconds": 4.153
+  },
+  "cosmos/inflation.totum.py": {
+    "dependencies": [
+      "cosmos/expansion.totum.py"
+    ],
+    "seconds": 0.124
+  },
   "cosmos/light_nuclei.totum.py": {
     "dependencies": [
       "bulk/statistical_mechanics.totum.py",
       "cosmos/expansion.totum.py",
       "cosmos/first_minutes.totum.py",
       "foundations/constants.totum.py",
+      "foundations/sources.totum.py",
       "nuclei/isotopes.totum.py",
       "nuclei/nuclear_reactions.totum.py"
     ],
-    "seconds": 3.347
+    "seconds": 36.082
   },
   "cosmos/oldest_light.totum.py": {
     "dependencies": [
@@ -1162,33 +1357,49 @@
       "cosmos/expansion.totum.py",
       "foundations/calculus.totum.py",
       "foundations/constants.totum.py",
+      "foundations/sources.totum.py",
       "motion/orbits.totum.py",
       "particles/particles.totum.py"
     ],
-    "seconds": 0.044
+    "seconds": 1.623
+  },
+  "earth/energy_balance.totum.py": {
+    "dependencies": [
+      "foundations/constants.totum.py",
+      "foundations/sources.totum.py"
+    ],
+    "seconds": 0.007
+  },
+  "earth/greenhouse.totum.py": {
+    "dependencies": [
+      "earth/energy_balance.totum.py",
+      "foundations/counting.totum.py"
+    ],
+    "seconds": 0.055
   },
   "fields/attenuation.totum.py": {
     "dependencies": [
       "foundations/counting.totum.py"
     ],
-    "seconds": 0.277
+    "seconds": 0.348
   },
   "fields/charges_in_fields.totum.py": {
     "dependencies": [
       "fields/electrostatics.totum.py",
       "fields/magnetism.totum.py",
       "foundations/constants.totum.py",
+      "foundations/sources.totum.py",
       "motion/relativity.totum.py",
       "particles/particles.totum.py"
     ],
-    "seconds": 2.339
+    "seconds": 6.912
   },
   "fields/circuits.totum.py": {
     "dependencies": [
       "fields/electromagnetism.totum.py",
       "foundations/constants.totum.py"
     ],
-    "seconds": 0.013
+    "seconds": 0.018
   },
   "fields/coils.totum.py": {
     "dependencies": [
@@ -1196,24 +1407,34 @@
       "fields/electromagnetism.totum.py",
       "fields/magnetism.totum.py",
       "foundations/constants.totum.py",
-      "foundations/counting.totum.py"
+      "foundations/counting.totum.py",
+      "foundations/sources.totum.py"
     ],
-    "seconds": 1.61
+    "seconds": 9.335
   },
   "fields/currents.totum.py": {
     "dependencies": [
       "fields/magnetism.totum.py",
       "fields/maxwell.totum.py",
       "foundations/constants.totum.py",
-      "foundations/counting.totum.py"
+      "foundations/counting.totum.py",
+      "foundations/sources.totum.py"
     ],
-    "seconds": 0.482
+    "seconds": 4.083
+  },
+  "fields/dielectrics.totum.py": {
+    "dependencies": [
+      "bulk/plasma.totum.py",
+      "foundations/constants.totum.py",
+      "foundations/sources.totum.py"
+    ],
+    "seconds": 1.411
   },
   "fields/electromagnetism.totum.py": {
     "dependencies": [
       "foundations/constants.totum.py"
     ],
-    "seconds": 0.009
+    "seconds": 0.31
   },
   "fields/electrostatics.totum.py": {
     "dependencies": [
@@ -1223,7 +1444,7 @@
       "motion/mechanics.totum.py",
       "particles/particles.totum.py"
     ],
-    "seconds": 0.27
+    "seconds": 1.222
   },
   "fields/flicker_noise.totum.py": {
     "dependencies": [
@@ -1234,6 +1455,16 @@
     ],
     "seconds": 2.357
   },
+  "fields/guided_waves.totum.py": {
+    "dependencies": [
+      "fields/circuits.totum.py",
+      "fields/maxwell.totum.py",
+      "foundations/calculus.totum.py",
+      "foundations/constants.totum.py",
+      "foundations/sources.totum.py"
+    ],
+    "seconds": 0.928
+  },
   "fields/lasers.totum.py": {
     "dependencies": [
       "atoms/hydrogen.totum.py",
@@ -1243,15 +1474,16 @@
       "foundations/constants.totum.py",
       "nuclei/isotopes.totum.py"
     ],
-    "seconds": 0.019
+    "seconds": 0.026
   },
   "fields/least_time.totum.py": {
     "dependencies": [
       "fields/optics.totum.py",
       "foundations/calculus.totum.py",
-      "foundations/constants.totum.py"
+      "foundations/constants.totum.py",
+      "foundations/sources.totum.py"
     ],
-    "seconds": 1.053
+    "seconds": 2.881
   },
   "fields/light.totum.py": {
     "dependencies": [
@@ -1259,16 +1491,17 @@
       "foundations/constants.totum.py",
       "quantum/matter_waves.totum.py"
     ],
-    "seconds": 0.008
+    "seconds": 0.014
   },
   "fields/magnetic_circuits.totum.py": {
     "dependencies": [
       "fields/coils.totum.py",
       "fields/electromagnetism.totum.py",
       "fields/magnetism.totum.py",
-      "foundations/constants.totum.py"
+      "foundations/constants.totum.py",
+      "foundations/sources.totum.py"
     ],
-    "seconds": 2.568
+    "seconds": 2.29
   },
   "fields/magnetism.totum.py": {
     "dependencies": [
@@ -1278,16 +1511,24 @@
       "motion/mechanics.totum.py",
       "particles/particles.totum.py"
     ],
-    "seconds": 0.015
+    "seconds": 0.022
   },
   "fields/maxwell.totum.py": {
     "dependencies": [
       "fields/electromagnetism.totum.py",
       "foundations/calculus.totum.py",
       "foundations/constants.totum.py",
+      "foundations/counting.totum.py",
       "quantum/quantum_electrodynamics.totum.py"
     ],
-    "seconds": 0.05
+    "seconds": 0.067
+  },
+  "fields/near_diffraction.totum.py": {
+    "dependencies": [
+      "fields/optics.totum.py",
+      "foundations/sources.totum.py"
+    ],
+    "seconds": 1.26
   },
   "fields/noise.totum.py": {
     "dependencies": [
@@ -1303,11 +1544,13 @@
   },
   "fields/optics.totum.py": {
     "dependencies": [
+      "fields/dielectrics.totum.py",
       "fields/electromagnetism.totum.py",
       "foundations/constants.totum.py",
-      "foundations/counting.totum.py"
+      "foundations/counting.totum.py",
+      "foundations/sources.totum.py"
     ],
-    "seconds": 0.014
+    "seconds": 0.029
   },
   "fields/photocurrents.totum.py": {
     "dependencies": [
@@ -1315,9 +1558,10 @@
       "fields/light.totum.py",
       "foundations/constants.totum.py",
       "foundations/simulation.totum.py",
+      "foundations/sources.totum.py",
       "particles/particles.totum.py"
     ],
-    "seconds": 0.92
+    "seconds": 0.504
   },
   "fields/photon_scattering.totum.py": {
     "dependencies": [
@@ -1341,7 +1585,7 @@
       "quantum/angular_momentum.totum.py",
       "quantum/spin.totum.py"
     ],
-    "seconds": 0.06
+    "seconds": 0.327
   },
   "fields/radiating_charges.totum.py": {
     "dependencies": [
@@ -1361,91 +1605,112 @@
       "fields/optics.totum.py",
       "fields/polarization.totum.py",
       "foundations/calculus.totum.py",
-      "foundations/errors.totum.py"
+      "foundations/errors.totum.py",
+      "foundations/sources.totum.py"
     ],
-    "seconds": 1.948
+    "seconds": 3.016
   },
   "foundations/calculus.totum.py": {
     "dependencies": [
       "foundations/counting.totum.py"
     ],
-    "seconds": 0.467
+    "seconds": 2.285
   },
   "foundations/columns.totum.py": {
     "dependencies": [
       "foundations/calculus.totum.py"
     ],
-    "seconds": 0.021
+    "seconds": 0.028
   },
   "foundations/constants.totum.py": {
-    "dependencies": [],
-    "seconds": 0.006
+    "dependencies": [
+      "foundations/sources.totum.py"
+    ],
+    "seconds": 0.021
   },
   "foundations/counting.totum.py": {
     "dependencies": [],
-    "seconds": 0.003
+    "seconds": 0.004
+  },
+  "foundations/crystals.totum.py": {
+    "dependencies": [],
+    "seconds": 0.005
   },
   "foundations/errors.totum.py": {
     "dependencies": [
       "foundations/calculus.totum.py",
       "foundations/probability.totum.py",
-      "foundations/simulation.totum.py"
+      "foundations/simulation.totum.py",
+      "foundations/sources.totum.py"
     ],
-    "seconds": 0.532
+    "seconds": 0.868
   },
   "foundations/matrices.totum.py": {
     "dependencies": [
       "foundations/counting.totum.py"
     ],
-    "seconds": 0.049
+    "seconds": 0.104
   },
   "foundations/probability.totum.py": {
     "dependencies": [
       "foundations/counting.totum.py"
     ],
-    "seconds": 0.085
+    "seconds": 0.102
   },
   "foundations/simulation.totum.py": {
     "dependencies": [
       "foundations/counting.totum.py",
       "motion/oscillations.totum.py"
     ],
-    "seconds": 1.134
+    "seconds": 2.598
+  },
+  "foundations/sources.totum.py": {
+    "dependencies": [],
+    "seconds": 0.021
   },
   "foundations/spacetime.totum.py": {
     "dependencies": [
       "foundations/constants.totum.py"
     ],
-    "seconds": 0.007
+    "seconds": 0.062
   },
   "foundations/tensors.totum.py": {
     "dependencies": [
       "foundations/counting.totum.py",
       "foundations/matrices.totum.py"
     ],
-    "seconds": 0.037
+    "seconds": 0.076
   },
   "foundations/variation.totum.py": {
     "dependencies": [
       "foundations/counting.totum.py",
       "foundations/matrices.totum.py"
     ],
-    "seconds": 0.096
+    "seconds": 0.13
   },
   "genetics/amino_acids.totum.py": {
-    "dependencies": [],
-    "seconds": 0.013
+    "dependencies": [
+      "foundations/sources.totum.py"
+    ],
+    "seconds": 0.016
   },
   "genetics/dna_melting.totum.py": {
     "dependencies": [
       "foundations/constants.totum.py",
+      "foundations/sources.totum.py",
       "genetics/nucleic_acids.totum.py"
     ],
-    "seconds": 0.018
+    "seconds": 0.963
   },
   "genetics/genetic_code.totum.py": {
     "dependencies": [],
-    "seconds": 0.009
+    "seconds": 0.01
+  },
+  "genetics/jukes_cantor.totum.py": {
+    "dependencies": [
+      "foundations/counting.totum.py"
+    ],
+    "seconds": 0.018
   },
   "genetics/mutations.totum.py": {
     "dependencies": [
@@ -1453,13 +1718,13 @@
       "genetics/amino_acids.totum.py",
       "genetics/genetic_code.totum.py"
     ],
-    "seconds": 0.018
+    "seconds": 0.02
   },
   "genetics/nucleic_acids.totum.py": {
     "dependencies": [
       "genetics/genetic_code.totum.py"
     ],
-    "seconds": 0.008
+    "seconds": 0.011
   },
   "genetics/variants.totum.py": {
     "dependencies": [
@@ -1467,7 +1732,7 @@
       "genetics/genetic_code.totum.py",
       "genetics/mutations.totum.py"
     ],
-    "seconds": 0.01
+    "seconds": 0.012
   },
   "information/entanglement.totum.py": {
     "dependencies": [
@@ -1477,7 +1742,7 @@
       "quantum/mixed_states.totum.py",
       "quantum/superposition.totum.py"
     ],
-    "seconds": 0.318
+    "seconds": 0.49
   },
   "information/error_correction.totum.py": {
     "dependencies": [
@@ -1487,13 +1752,14 @@
       "information/stabilizers.totum.py",
       "quantum/superposition.totum.py"
     ],
-    "seconds": 0.339
+    "seconds": 0.547
   },
   "information/faulty_mending.totum.py": {
     "dependencies": [
+      "foundations/sources.totum.py",
       "information/error_correction.totum.py"
     ],
-    "seconds": 5.286
+    "seconds": 6.162
   },
   "information/nonlocality.totum.py": {
     "dependencies": [
@@ -1504,7 +1770,7 @@
       "quantum/mixed_states.totum.py",
       "quantum/spin.totum.py"
     ],
-    "seconds": 0.369
+    "seconds": 0.567
   },
   "information/physical_qubits.totum.py": {
     "dependencies": [
@@ -1512,6 +1778,7 @@
       "fields/polarization.totum.py",
       "foundations/constants.totum.py",
       "foundations/matrices.totum.py",
+      "foundations/sources.totum.py",
       "information/qubits.totum.py",
       "particles/particles.totum.py",
       "quantum/angular_momentum.totum.py",
@@ -1519,7 +1786,7 @@
       "quantum/spin_chains.totum.py",
       "quantum/time_evolution.totum.py"
     ],
-    "seconds": 1.788
+    "seconds": 2.361
   },
   "information/quantum_algorithms.totum.py": {
     "dependencies": [
@@ -1528,7 +1795,7 @@
       "information/qubits.totum.py",
       "quantum/superposition.totum.py"
     ],
-    "seconds": 0.428
+    "seconds": 0.642
   },
   "information/quantum_information.totum.py": {
     "dependencies": [
@@ -1537,7 +1804,7 @@
       "information/qubits.totum.py",
       "quantum/superposition.totum.py"
     ],
-    "seconds": 0.162
+    "seconds": 0.223
   },
   "information/qubits.totum.py": {
     "dependencies": [
@@ -1546,7 +1813,7 @@
       "quantum/spin.totum.py",
       "quantum/superposition.totum.py"
     ],
-    "seconds": 0.148
+    "seconds": 0.219
   },
   "information/stabilizers.totum.py": {
     "dependencies": [
@@ -1557,7 +1824,19 @@
       "information/qubits.totum.py",
       "quantum/superposition.totum.py"
     ],
-    "seconds": 1.098
+    "seconds": 1.834
+  },
+  "life/epidemics.totum.py": {
+    "dependencies": [
+      "foundations/counting.totum.py"
+    ],
+    "seconds": 0.031
+  },
+  "life/populations.totum.py": {
+    "dependencies": [
+      "foundations/counting.totum.py"
+    ],
+    "seconds": 0.78
   },
   "motion/bendixson_dulac.totum.py": {
     "dependencies": [],
@@ -1565,7 +1844,7 @@
   },
   "motion/central_pulls.totum.py": {
     "dependencies": [],
-    "seconds": 6.867
+    "seconds": 13.327
   },
   "motion/chaos.totum.py": {
     "dependencies": [
@@ -1579,7 +1858,7 @@
     "dependencies": [
       "foundations/counting.totum.py"
     ],
-    "seconds": 1.368
+    "seconds": 2.224
   },
   "motion/guided_motion.totum.py": {
     "dependencies": [
@@ -1587,20 +1866,20 @@
       "motion/least_action.totum.py",
       "motion/mechanics.totum.py"
     ],
-    "seconds": 0.7
+    "seconds": 54.82
   },
   "motion/hamiltonian_motion.totum.py": {
     "dependencies": [
       "foundations/simulation.totum.py",
       "motion/least_action.totum.py"
     ],
-    "seconds": 4.735
+    "seconds": 5.817
   },
   "motion/interacting_bodies.totum.py": {
     "dependencies": [
       "motion/mechanics.totum.py"
     ],
-    "seconds": 0.111
+    "seconds": 3.153
   },
   "motion/invented_forces.totum.py": {
     "dependencies": [
@@ -1617,13 +1896,13 @@
       "motion/mechanics.totum.py",
       "motion/relativity.totum.py"
     ],
-    "seconds": 0.086
+    "seconds": 0.129
   },
   "motion/mechanics.totum.py": {
     "dependencies": [
       "foundations/constants.totum.py"
     ],
-    "seconds": 0.008
+    "seconds": 0.164
   },
   "motion/moving_bodies.totum.py": {
     "dependencies": [
@@ -1634,13 +1913,22 @@
     ],
     "seconds": 1.057
   },
+  "motion/nonlinear_waves.totum.py": {
+    "dependencies": [],
+    "seconds": 0.988
+  },
+  "motion/orbital_closure.totum.py": {
+    "dependencies": [],
+    "seconds": 0.006
+  },
   "motion/orbits.totum.py": {
     "dependencies": [
       "foundations/constants.totum.py",
       "foundations/counting.totum.py",
+      "foundations/sources.totum.py",
       "motion/interacting_bodies.totum.py"
     ],
-    "seconds": 0.742
+    "seconds": 15.865
   },
   "motion/oscillations.totum.py": {
     "dependencies": [
@@ -1648,7 +1936,7 @@
       "motion/interacting_bodies.totum.py",
       "motion/mechanics.totum.py"
     ],
-    "seconds": 0.094
+    "seconds": 1.531
   },
   "motion/relativity.totum.py": {
     "dependencies": [
@@ -1656,17 +1944,24 @@
       "foundations/spacetime.totum.py",
       "motion/mechanics.totum.py"
     ],
-    "seconds": 0.013
+    "seconds": 3.944
+  },
+  "motion/rigid_bodies.totum.py": {
+    "dependencies": [
+      "motion/mechanics.totum.py"
+    ],
+    "seconds": 1.242
   },
   "motion/rubbing.totum.py": {
     "dependencies": [
       "foundations/constants.totum.py",
       "foundations/counting.totum.py",
       "foundations/simulation.totum.py",
+      "foundations/sources.totum.py",
       "motion/mechanics.totum.py",
       "motion/oscillations.totum.py"
     ],
-    "seconds": 1.063
+    "seconds": 4.948
   },
   "motion/shoaling_waves.totum.py": {
     "dependencies": [
@@ -1678,10 +1973,11 @@
   "motion/turning_bodies.totum.py": {
     "dependencies": [
       "foundations/constants.totum.py",
+      "foundations/sources.totum.py",
       "motion/mechanics.totum.py",
       "motion/orbits.totum.py"
     ],
-    "seconds": 0.166
+    "seconds": 1.086
   },
   "motion/waves.totum.py": {
     "dependencies": [
@@ -1701,21 +1997,23 @@
       "foundations/counting.totum.py",
       "nuclei/decay.totum.py",
       "nuclei/isotopes.totum.py",
+      "quantum/semiclassical.totum.py",
       "quantum/wells.totum.py"
     ],
-    "seconds": 0.24
+    "seconds": 1.517
   },
   "nuclei/beta_spectrum.totum.py": {
     "dependencies": [
       "foundations/calculus.totum.py",
       "foundations/constants.totum.py",
       "foundations/counting.totum.py",
+      "foundations/sources.totum.py",
       "nuclei/decay.totum.py",
       "nuclei/isotopes.totum.py",
       "particles/interactions.totum.py",
       "particles/particles.totum.py"
     ],
-    "seconds": 0.315
+    "seconds": 2.866
   },
   "nuclei/binding.totum.py": {
     "dependencies": [
@@ -1724,7 +2022,7 @@
       "nuclei/isotopes.totum.py",
       "particles/particles.totum.py"
     ],
-    "seconds": 0.09
+    "seconds": 0.279
   },
   "nuclei/decay.totum.py": {
     "dependencies": [
@@ -1733,29 +2031,31 @@
       "particles/interactions.totum.py",
       "particles/particles.totum.py"
     ],
-    "seconds": 0.142
+    "seconds": 2.138
   },
   "nuclei/fission.totum.py": {
     "dependencies": [
       "foundations/probability.totum.py",
+      "foundations/sources.totum.py",
       "nuclei/binding.totum.py",
       "nuclei/decay.totum.py",
       "nuclei/isotopes.totum.py",
       "nuclei/nuclear_reactions.totum.py",
       "particles/particles.totum.py"
     ],
-    "seconds": 0.026
+    "seconds": 0.204
   },
   "nuclei/gamma_decay.totum.py": {
     "dependencies": [
       "fields/light.totum.py",
       "foundations/constants.totum.py",
       "foundations/counting.totum.py",
+      "foundations/sources.totum.py",
       "nuclei/alpha_tunnelling.totum.py",
       "nuclei/isotopes.totum.py",
       "particles/particles.totum.py"
     ],
-    "seconds": 0.02
+    "seconds": 0.027
   },
   "nuclei/isotopes.totum.py": {
     "dependencies": [
@@ -1764,7 +2064,7 @@
       "nuclei/nuclides.totum.py",
       "particles/particles.totum.py"
     ],
-    "seconds": 0.093
+    "seconds": 0.528
   },
   "nuclei/nuclear_force.totum.py": {
     "dependencies": [
@@ -1799,13 +2099,14 @@
       "nuclei/isotopes.totum.py",
       "particles/particles.totum.py"
     ],
-    "seconds": 0.021
+    "seconds": 0.031
   },
   "nuclei/nuclides.totum.py": {
     "dependencies": [
-      "foundations/counting.totum.py"
+      "foundations/counting.totum.py",
+      "foundations/sources.totum.py"
     ],
-    "seconds": 0.21
+    "seconds": 1.207
   },
   "nuclei/shell_model.totum.py": {
     "dependencies": [
@@ -1816,6 +2117,14 @@
       "quantum/wells.totum.py"
     ],
     "seconds": 0.076
+  },
+  "nuclei/stopping.totum.py": {
+    "dependencies": [
+      "foundations/constants.totum.py",
+      "foundations/sources.totum.py",
+      "particles/particles.totum.py"
+    ],
+    "seconds": 0.019
   },
   "particles/electroweak.totum.py": {
     "dependencies": [
@@ -1843,7 +2152,7 @@
       "foundations/constants.totum.py",
       "particles/particles.totum.py"
     ],
-    "seconds": 0.02
+    "seconds": 0.037
   },
   "particles/neutrino_oscillation.totum.py": {
     "dependencies": [
@@ -1857,9 +2166,10 @@
   },
   "particles/particles.totum.py": {
     "dependencies": [
-      "foundations/constants.totum.py"
+      "foundations/constants.totum.py",
+      "foundations/sources.totum.py"
     ],
-    "seconds": 0.018
+    "seconds": 0.028
   },
   "particles/strong_force.totum.py": {
     "dependencies": [
@@ -1890,16 +2200,17 @@
       "foundations/matrices.totum.py",
       "quantum/spin.totum.py"
     ],
-    "seconds": 0.081
+    "seconds": 0.193
   },
   "quantum/cold_atoms.totum.py": {
     "dependencies": [
       "fields/lasers.totum.py",
       "foundations/constants.totum.py",
+      "foundations/sources.totum.py",
       "nuclei/isotopes.totum.py",
       "quantum/identical_particles.totum.py"
     ],
-    "seconds": 1.591
+    "seconds": 8.214
   },
   "quantum/decoherence.totum.py": {
     "dependencies": [
@@ -1908,6 +2219,13 @@
       "quantum/superposition.totum.py"
     ],
     "seconds": 0.312
+  },
+  "quantum/density_and_potential.totum.py": {
+    "dependencies": [
+      "foundations/matrices.totum.py",
+      "quantum/many_particles.totum.py"
+    ],
+    "seconds": 0.01
   },
   "quantum/dirac.totum.py": {
     "dependencies": [
@@ -1918,7 +2236,17 @@
       "motion/relativity.totum.py",
       "quantum/schrodinger.totum.py"
     ],
-    "seconds": 0.071
+    "seconds": 12.922
+  },
+  "quantum/driven_atoms.totum.py": {
+    "dependencies": [
+      "foundations/matrices.totum.py",
+      "foundations/sources.totum.py",
+      "quantum/mixed_states.totum.py",
+      "quantum/open_systems.totum.py",
+      "quantum/time_evolution.totum.py"
+    ],
+    "seconds": 0.164
   },
   "quantum/energy_slopes.totum.py": {
     "dependencies": [
@@ -1929,9 +2257,10 @@
       "foundations/variation.totum.py",
       "particles/particles.totum.py",
       "quantum/perturbation.totum.py",
+      "quantum/semiclassical.totum.py",
       "quantum/wells.totum.py"
     ],
-    "seconds": 0.45
+    "seconds": 0.563
   },
   "quantum/geometric_phase.totum.py": {
     "dependencies": [
@@ -1942,7 +2271,7 @@
       "foundations/matrices.totum.py",
       "quantum/superposition.totum.py"
     ],
-    "seconds": 2.24
+    "seconds": 7.055
   },
   "quantum/identical_particles.totum.py": {
     "dependencies": [
@@ -1951,7 +2280,11 @@
       "particles/particles.totum.py",
       "quantum/superposition.totum.py"
     ],
-    "seconds": 0.023
+    "seconds": 0.139
+  },
+  "quantum/klein_gordon.totum.py": {
+    "dependencies": [],
+    "seconds": 1.389
   },
   "quantum/ladder_states.totum.py": {
     "dependencies": [
@@ -1962,7 +2295,7 @@
       "quantum/superposition.totum.py",
       "quantum/wells.totum.py"
     ],
-    "seconds": 0.314
+    "seconds": 2.346
   },
   "quantum/magnetic_moments.totum.py": {
     "dependencies": [
@@ -1970,10 +2303,11 @@
       "foundations/calculus.totum.py",
       "foundations/constants.totum.py",
       "foundations/matrices.totum.py",
+      "foundations/sources.totum.py",
       "particles/particles.totum.py",
       "quantum/dirac.totum.py"
     ],
-    "seconds": 0.024
+    "seconds": 0.047
   },
   "quantum/many_particles.totum.py": {
     "dependencies": [
@@ -1983,7 +2317,7 @@
       "quantum/ladder_states.totum.py",
       "quantum/superposition.totum.py"
     ],
-    "seconds": 0.296
+    "seconds": 0.71
   },
   "quantum/matter_waves.totum.py": {
     "dependencies": [
@@ -1993,7 +2327,7 @@
       "particles/particles.totum.py",
       "quantum/superposition.totum.py"
     ],
-    "seconds": 0.032
+    "seconds": 0.1
   },
   "quantum/measurement.totum.py": {
     "dependencies": [
@@ -2001,14 +2335,14 @@
       "foundations/matrices.totum.py",
       "quantum/mixed_states.totum.py"
     ],
-    "seconds": 0.076
+    "seconds": 0.095
   },
   "quantum/mixed_states.totum.py": {
     "dependencies": [
       "foundations/matrices.totum.py",
       "quantum/superposition.totum.py"
     ],
-    "seconds": 0.248
+    "seconds": 0.344
   },
   "quantum/open_systems.totum.py": {
     "dependencies": [
@@ -2017,7 +2351,17 @@
       "quantum/measurement.totum.py",
       "quantum/mixed_states.totum.py"
     ],
-    "seconds": 0.428
+    "seconds": 1.053
+  },
+  "quantum/paired_excitations.totum.py": {
+    "dependencies": [
+      "foundations/constants.totum.py",
+      "foundations/matrices.totum.py",
+      "nuclei/isotopes.totum.py",
+      "quantum/ladder_states.totum.py",
+      "quantum/many_particles.totum.py"
+    ],
+    "seconds": 0.751
   },
   "quantum/path_integrals.totum.py": {
     "dependencies": [
@@ -2027,7 +2371,7 @@
       "quantum/superposition.totum.py",
       "quantum/wells.totum.py"
     ],
-    "seconds": 1.928
+    "seconds": 2.188
   },
   "quantum/perturbation.totum.py": {
     "dependencies": [
@@ -2037,7 +2381,7 @@
       "foundations/matrices.totum.py",
       "quantum/schrodinger.totum.py"
     ],
-    "seconds": 0.084
+    "seconds": 0.098
   },
   "quantum/quantum_electrodynamics.totum.py": {
     "dependencies": [
@@ -2046,11 +2390,12 @@
       "foundations/constants.totum.py",
       "foundations/counting.totum.py",
       "foundations/matrices.totum.py",
+      "foundations/sources.totum.py",
       "particles/particles.totum.py",
       "quantum/dirac.totum.py",
       "quantum/magnetic_moments.totum.py"
     ],
-    "seconds": 0.17
+    "seconds": 1.363
   },
   "quantum/quantum_light.totum.py": {
     "dependencies": [
@@ -2063,7 +2408,7 @@
       "quantum/superposition.totum.py",
       "quantum/time_evolution.totum.py"
     ],
-    "seconds": 0.09
+    "seconds": 0.185
   },
   "quantum/scattering.totum.py": {
     "dependencies": [
@@ -2083,17 +2428,28 @@
       "foundations/calculus.totum.py",
       "foundations/constants.totum.py",
       "foundations/counting.totum.py",
+      "foundations/sources.totum.py",
+      "particles/particles.totum.py",
       "quantum/matter_waves.totum.py",
       "quantum/wells.totum.py"
     ],
-    "seconds": 0.89
+    "seconds": 42.837
+  },
+  "quantum/semiclassical.totum.py": {
+    "dependencies": [
+      "foundations/calculus.totum.py",
+      "foundations/constants.totum.py",
+      "quantum/schrodinger.totum.py",
+      "quantum/wells.totum.py"
+    ],
+    "seconds": 0.059
   },
   "quantum/spin.totum.py": {
     "dependencies": [
       "foundations/matrices.totum.py",
       "quantum/superposition.totum.py"
     ],
-    "seconds": 0.029
+    "seconds": 0.043
   },
   "quantum/spin_chains.totum.py": {
     "dependencies": [
@@ -2103,22 +2459,23 @@
       "quantum/ladder_states.totum.py",
       "quantum/superposition.totum.py"
     ],
-    "seconds": 0.131
+    "seconds": 0.189
   },
   "quantum/superposition.totum.py": {
     "dependencies": [
       "foundations/matrices.totum.py"
     ],
-    "seconds": 0.009
+    "seconds": 0.016
   },
   "quantum/time_evolution.totum.py": {
     "dependencies": [
       "foundations/constants.totum.py",
       "foundations/matrices.totum.py",
       "quantum/magnetic_moments.totum.py",
-      "quantum/perturbation.totum.py"
+      "quantum/perturbation.totum.py",
+      "quantum/schrodinger.totum.py"
     ],
-    "seconds": 1.838
+    "seconds": 52.048
   },
   "quantum/wells.totum.py": {
     "dependencies": [
@@ -2127,6 +2484,13 @@
       "particles/particles.totum.py",
       "quantum/matter_waves.totum.py"
     ],
-    "seconds": 1.856
+    "seconds": 5.998
+  },
+  "statistics/statistics.totum.py": {
+    "dependencies": [
+      "foundations/counting.totum.py",
+      "foundations/probability.totum.py"
+    ],
+    "seconds": 0.023
   }
 }
