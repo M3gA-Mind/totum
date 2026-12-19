@@ -8380,7 +8380,7 @@ def _density_chain_claim(data: dict[str, Any]) -> list[str]:
         basis.add(tuple(row))
     _ask(len(basis) == len(fillings), "the fillings are distinct and therefore complete")
     root = (1,) * particles + (0,) * (sites - particles)
-    exchanges = set()
+    exchanges: set[int] = set()
     for row, parent in zip(fillings, parents, strict=True):
         current = tuple(row)
         _ask(type(parent) is int, "a parent names the bond of a leftward hop")
