@@ -1,16 +1,17 @@
 # quantum
 
-Quantum mechanics: amplitudes, matter waves, the Schroedinger and Dirac equations, spin and angular momentum, identical particles, cold atoms, scattering, and photons. It builds on `foundations` (`calculus`, `constants`, `matrices`, `simulation`), `particles` (`particles`), `nuclei` (`isotopes`), `atoms` (`hydrogen`), `bulk` (`statistical_mechanics`, `superconductivity`), `fields` (`electromagnetism`, `electrostatics`, `lasers`), and `motion` (`oscillations`, `relativity`).
+Quantum mechanics: amplitudes, matter waves, the Schrödinger, Klein–Gordon and Dirac equations, spin and angular momentum, identical particles, cold atoms, scattering, and photons. It builds on `foundations` (`calculus`, `constants`, `matrices`, `simulation`), `particles` (`particles`), `nuclei` (`isotopes`), `atoms` (`hydrogen`), `bulk` (`statistical_mechanics`, `superconductivity`), `fields` (`electromagnetism`, `electrostatics`, `lasers`), and `motion` (`oscillations`, `relativity`).
 
 | Program | What it claims |
 | --- | --- |
 | [`angular_momentum`](angular_momentum.totum.py) | Angular momentum in steps: the turning algebra for spins of any size, and how two of them add. |
 | [`cold_atoms`](cold_atoms.totum.py) | Cold bosons condense when counted levels run out, laser cooling has a Doppler and a recoil floor, and a fluid whose excitations cost more than speed times momentum flows without friction, with whirls in steps of h / m. |
 | [`decoherence`](decoherence.totum.py) | Interference that fades: records in the surroundings, stripes against knowledge of the path, and a trembling phase. |
-| [`dirac`](dirac.totum.py) | The electron at any speed: the Clifford rule, the Dirac equation, antiparticles, and spin. |
+| [`dirac`](dirac.totum.py) | The electron at any speed: the Clifford rule, the Dirac equation, antiparticles, spin, its certified free Schrödinger limit, and Klein step transmission. |
 | [`energy_slopes`](energy_slopes.totum.py) | The slope of a level with a setting of H is the average of the slope of H in its state (Hellmann and Feynman), shown for matrices, hydrogen, a swing, a box, and the force on a proton in H2+, with where it fails: a wrong state, crossing levels, and orbitals that move with the nuclei. |
 | [`geometric_phase`](geometric_phase.totum.py) | Phases that depend on the way taken: a spin led around a loop (Berry), and a charge that passes a hidden field (Aharonov and Bohm). |
 | [`identical_particles`](identical_particles.totum.py) | Fermions and bosons: exclusion, how many particles fill each state, and the area of two identical particles from their two waves. |
+| [`klein_gordon`](klein_gordon.totum.py) | The free scalar equation and its certified free Schrödinger limit. |
 | [`ladder_states`](ladder_states.totum.py) | Quanta added and taken away one at a time: why place and momentum do not commute, and steady and squeezed states. |
 | [`magnetic_moments`](magnetic_moments.totum.py) | Spins as magnets: level splitting in a field, resonance, and the turning of a spin. |
 | [`many_particles`](many_particles.totum.py) | Particles of one kind, counted state by state: why fermions exclude each other, and how electrons become qubits. |
@@ -22,7 +23,7 @@ Quantum mechanics: amplitudes, matter waves, the Schroedinger and Dirac equation
 | [`perturbation`](perturbation.totum.py) | Systems that cannot be solved exactly: small changes, and guaranteed bounds on the lowest level. |
 | [`quantum_electrodynamics`](quantum_electrodynamics.totum.py) | Light and charges as photon exchange: the magnetism of the electron, Klein-Nishina scattering, and muon pairs. |
 | [`quantum_light`](quantum_light.totum.py) | Photons counted one by one: pairs at a mirror, three kinds of light, and an atom alone with light. |
-| [`scattering`](scattering.totum.py) | Waves that bounce off a force: phase shifts of a hard ball and a square well, the low-energy area 4 pi a^2, the optical theorem, Born, Rutherford, and Mott for identical charges. |
+| [`scattering`](scattering.totum.py) | Waves that bounce off a force: phase shifts of a hard ball and a square well, the low-energy area 4 pi a^2, the optical theorem, Born, Rutherford, Mott for identical charges, the Breit–Wigner pole and Levinson's square-well relation. |
 | [`schrodinger`](schrodinger.totum.py) | The equation for slow quantum particles, checked point by point: stationary states, motion, and the flow of probability. |
 | [`spin_chains`](spin_chains.totum.py) | Small magnets solved: flips that travel, and the order that is lost in a strong field. |
 | [`spin`](spin.totum.py) | Spin one half: measuring along any axis, the half-angle rule, and the local limit (CHSH) against the quantum limit. |

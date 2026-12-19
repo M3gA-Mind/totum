@@ -152,16 +152,15 @@ checker says so and does not guess.
 
 ## The laws of nature
 
-They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib)
-describes the world in the language itself. There is a folder each for particles, quantum
-mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk,
-fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
+[The library](https://github.com/tinyhumansai/totum/blob/main/src/lib) covers particles, quantum mechanics, nuclei, atoms, chemistry, life, genes, information, bulk matter, fields, motion, astronomy, and the cosmos. Bring in one program by name with `use`. Follow proofs from named premises in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
 
 ```python totum
 gases = use("gases")
 phases = use("phases")
 # The two-state binding equations give half occupancy at unit activity.
 assert use("catalysts").hill_occupancy(1, 1 / 2, 1 / 2)
+# For a free scalar wave, p = 42/440 and K = 2/440 in rest-mass units obey the slow limit.
+assert use("klein_gordon").schrodinger_limit(42 / 440, 2 / 440)
 # A square lattice returns after four quarter turns.
 assert use("crystals").crystallographic_restriction(((0, -1), (1, 0)), ((1, 0), (0, 1)), 4)
 
@@ -174,12 +173,7 @@ assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
 ```
 
-Most laws only hold within a range. Where the range can be computed, using a law outside it is an
-error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
-lists every program, where its laws stop holding, which theory takes over there, and what is still
-missing.
-
-Some programs check Maxwell's equations or work out the exact curvature of spacetime around a black hole.
+Laws with a computable range refuse cases outside it. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists every program, where its laws stop holding, and which theory takes over. Some programs check Maxwell's equations or work out the curvature of spacetime around a black hole.
 
 ### Formulas, compared with the real thing
 
@@ -501,7 +495,6 @@ uv run totum examples                      # every program in a folder
 uv run totum examples/combustion.totum.py   # one program
 ```
 
-See the [language](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md), [value](https://github.com/tinyhumansai/totum/blob/main/docs/specs/values.md), and [command](https://github.com/tinyhumansai/totum/blob/main/docs/specs/command.md) references.
-Find full programs in [`examples/`](https://github.com/tinyhumansai/totum/blob/main/examples) and contribution steps in [CONTRIBUTING.md](https://github.com/tinyhumansai/totum/blob/main/CONTRIBUTING.md).
+See the [language](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md), [value](https://github.com/tinyhumansai/totum/blob/main/docs/specs/values.md), and [command](https://github.com/tinyhumansai/totum/blob/main/docs/specs/command.md) references. Find full programs in [`examples/`](https://github.com/tinyhumansai/totum/blob/main/examples) and contribution steps in [CONTRIBUTING.md](https://github.com/tinyhumansai/totum/blob/main/CONTRIBUTING.md).
 
 GPL-3.0-only. See [LICENSE](https://github.com/tinyhumansai/totum/blob/main/LICENSE).

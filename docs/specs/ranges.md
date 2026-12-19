@@ -4,16 +4,11 @@ description: How far each formula and law in the library can be trusted, and how
 
 # Shortcuts and ranges
 
-- Status: accepted. A test keeps every line here the same as the code.
-
 The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail.
 
 ## Shortcuts that were compared
 
-A formula spares us a simulation. Each was compared with the raw physics it replaces, where things interact one by
-one, and differed by at most the share under "Within". The comparison runs again whenever the library is checked,
-and a test keeps each line the same as the code. While a reduction is checked, its raw physics may not call the
-formula it checks, even through another function.
+Each formula is compared with the raw physics it replaces. The "Within" column gives the allowed difference. This comparison runs whenever the library is checked. The raw physics cannot call the formula it checks.
 
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |
@@ -167,11 +162,7 @@ formula it checks, even through another function.
 | `exitance_over_straight_on` | `rough_surfaces` | Add up what leaves a hole in a box, over rings of equal solid angle. | 0.01 | There are at least 4 rings, a whole number of them. |
 | `polarized_share` | `rough_surfaces` | The share of the light that comes out polarized, found by throwing photons at grains. | 0.05 | The chances are above 0 and below 1; at least 1/30 bounce off the top; each bounce inside ends the walk with a chance of at least 1/4; and the first touch polarizes by a share up to 1. |
 
-The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey Newton, and the wave
-in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind them yet, and are taken as
-given or checked against another formula. Nothing is simulated for particles, nuclei, or the universe as a whole.
-Molecules with one atom in the middle find their lengths, angles, and swings, but larger ones do not yet. The next
-ones to add are those whose raw physics is already in the library.
+The raw physics is a model too. For example, the wave in a well follows the Schrödinger equation. The next comparisons to add are those whose raw physics is already in the [library](world.md).
 
 ## Ranges that are checked
 
@@ -372,6 +363,11 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `saha_equation` | `plasma` | The Debye sphere of the freed electrons holds at least ten of them. |
 | `frozen_in_field` | `plasma` | The field takes 100 times longer to seep through the matter than the matter to move. |
 | `lawson_criterion` | `plasma` | Bremsstrahlung is under a fifth of the helium heat, and the temperature is at most 100 keV, where the table of reactivities ends. |
+| `schrodinger_limit` | `dirac` | Positive-energy free waves with momentum magnitude at most mc/10 and (E-mc²)/(mc²) ≥ 0. |
+| `schrodinger_limit` | `klein_gordon` | Positive-energy free waves with momentum magnitude at most mc/10 and (E-mc²)/(mc²) ≥ 0. |
+| `klein_paradox` | `dirac` | The outgoing-to-incident spinor ratio is positive for the two positive-current modes. |
+| `breit_wigner` | `scattering` | Within one full width of the center, with other poles and thresholds at least two full widths from the center. Both detuning and separation are in half-widths. |
+| `levinson_square_well` | `scattering` | The well depth k0 a / pi is a positive rational number, including half-integer thresholds. |
 | `low_energy_area` | `scattering` | The wave is slow: k times the scattering length is below 1/20 and k times the reach is below 1/10, and the length is not far below the reach: at least 50 k^2 reach^3. |
 | `born_shift` | `scattering` | The well is shallow: k0 a is below 1/2. |
 | `rutherford` | `scattering` | The two particles differ, the screen is wide (q L above 20), and Born holds: C / (hbar v) is below 1/10. |
@@ -498,3 +494,7 @@ These laws declare why their claim holds throughout the model they describe. The
 - `atoms_are_conserved` (`conservation`): Chemical reactions rearrange existing atoms and keep each element's identity.
 - `charge_is_conserved` (`conservation`): Every chemical reaction preserves net electric charge.
 - `mass_is_conserved` (`conservation`): In this chemistry model, atom counts are conserved and masses sum fixed atomic masses; the mass defect from chemical binding energy is omitted.
+- `dirac_component` (`dirac`): The free equation holds at all momenta and both signs of energy.
+- `dirac_step_continuity` (`dirac`): A finite step keeps each component of a Dirac spinor continuous.
+- `dirac_step_current` (`dirac`): This is the current equation for real spinor coefficients in one helicity block.
+- `klein_gordon_equation` (`klein_gordon`): The free scalar equation is local; it applies at every point without a speed cutoff.
