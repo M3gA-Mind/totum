@@ -334,8 +334,7 @@ _mm_positive_factors = [_mm_sink > 0, _mm_grow > 0]
 @theorem
 def _mm_factors_stay_positive():
     """The two integrating factors start at one and stay positive."""
-    with given(*_mm_parameter_range, example=_mm_example):
-        return lasts(_mm_factor_rates, always=_mm_positive_factors, example=_mm_example)
+    return lasts(_mm_factor_rates, always=_mm_positive_factors, example=_mm_example)
 
 
 _mm_conservation = [
@@ -385,9 +384,9 @@ _mm_gap_tube = _mm_grow * (_mm_bound + _mm_loss - 1) >= -1
 @theorem
 def _mm_complex_tracks_the_initial_saturation():
     """Multiplying the complex deficit by the integrating factor gives a Gronwall bound."""
-    on, drain, _small, share = _mm_parameters
+    on, drain, small, share = _mm_parameters
     time, bound, depletion, grow = _mm_time, _mm_bound, _mm_depletion, _mm_grow
-    with given(*_mm_parameter_range, example=_mm_example):
+    with given(on >= 6, drain <= 1 / 500, small <= 1 / 1000, share > 0, example=_mm_example):
         return lasts(
             _mm_motion(*_mm_parameters),
             always=[],
