@@ -49,6 +49,33 @@ def test_light_takes_longer_around_a_corner_and_in_glass() -> None:
     assert agrees(light.light_time([start, end], [exact("3/2")]) / straight, exact("3/2"))
 
 
+@pytest.mark.parametrize(
+    ("program", "names"),
+    [
+        ("least_time", {"water_refraction_misses_the_readings_by_less_than_half_a_degree"}),
+        (
+            "rough_surfaces",
+            {
+                "lunar_sites_show_where_the_inverse_albedo_rule_breaks",
+                "ivars_albedo_checks_the_line_outside_its_calibration_set",
+            },
+        ),
+    ],
+)
+def test_optics_measurements_are_checked(program: str, names: set[str]) -> None:
+    result = check_once(LIBRARY / "fields" / f"{program}.totum.py")
+    assert result.ok, result.problems
+    assert names <= {theorem.name for theorem in result.theorems}
+
+
+def test_umov_refuses_the_albedo_gap_between_proclus_and_tranquillitatis() -> None:
+    ground = use("rough_surfaces")
+    with pytest.raises(
+        ChemError, match=r"'umov' does not cover this case.*albedos are within a quarter"
+    ):
+        ground.umov(exact("0.037"), exact("0.180"), exact("0.136"), exact("0.064"))
+
+
 def test_twice_the_wavelength_is_twice_the_photons_and_twice_the_current() -> None:
     metal, power = use("photocurrents"), quantity("1 mW")
     short, long = (metal.saturation_current(power, quantity(f"{n} nm"), 1) for n in (200, 400))
