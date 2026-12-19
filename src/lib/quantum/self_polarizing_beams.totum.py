@@ -226,12 +226,10 @@ def polarization_by_formula(energy, radius, time):
 def _toss_electrons(energy, radius, time):
     """Give 20000 electrons a die each, and flip each with the chance of its rate in a step.
 
-    Half start in each state. In each of 50 steps an electron flips with the chance rate times
-    step, from its own state. The polarization is how many more are settled than not. Chance
-    scatters it: the standard error is sqrt((1 - P^2) / 20000) in P, which is at most 1.0% of P
-    in the range, so `within` is four standard errors. Over 40 seeds the largest gap in the range
-    was 2.9% (most seeds, under 2%); with 100 and 200 steps, over 5 seeds, it was 2.4% with no
-    trend: chance, not steps. `within` was not set from these runs.
+    Half start in each state. In each of 50 steps an electron flips with the probability
+    given by its current state's rate times the step. For independent electrons at polarization
+    P the sampling standard error is sqrt((1 - P^2) / 20000). Across the range this is about
+    1% of P or less. The 4% trial margin allows for sampling and the finite steps.
     """
     toward, away = flip_rates(energy, radius)
     step = time / 50
@@ -511,7 +509,9 @@ def vepp_2m_build_up_agrees_with_the_measurement():
     """
     seen = measured("68(10) min", _VEPP)
     here = ring_build_up_time(quantity("625 MeV"), quantity("1.22 m"), quantity("17.88 m"))
-    return quantity("72 min") < here < quantity("74 min") and agrees(here, seen)
+    return quantity("72 min") < here < quantity("74 min") and abs(here - middle(seen)) < quantity(
+        "10 min"
+    )
 
 
 @theorem
