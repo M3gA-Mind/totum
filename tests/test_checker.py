@@ -349,6 +349,22 @@ def test_dividing_whole_numbers_is_exact() -> None:
     ]
 
 
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "2 ** 2_700_000",
+        "2 ** -2_700_000",
+        "(2 / 3) ** (1_300_000 / 1)",
+        "quantity('0.5') ** 2_700_000",
+        "quantity('2 m') ** -2_700_000",
+    ],
+)
+def test_oversized_exact_powers_report_the_limit_at_the_operation(expression: str) -> None:
+    assert problems(expression) == [
+        (2, "exact result exceeds 2000000 bits; keep the calculation in smaller numbers")
+    ]
+
+
 def test_dividing_part_of_something_in_place_is_spelled_out() -> None:
     [(line, message)] = problems("x = [1]\nx[0] /= 2")
     assert line == 3
@@ -602,3 +618,22 @@ def test_each_example_starts_from_its_main_and_shows_what_it_prints(
     for theorem in result.theorems:
         book.add(theorem, str(path))
     assert certificates.check(json.loads(json.dumps(book.data()))).problems == []
+
+
+def test_exact_division_checks_the_reduced_fraction() -> None:
+    assert problems("n = 1 << 2_000_000\nassert n / n == 1") == []
+    assert problems("n = 1 << 2_000_000\n1 / n") == [
+        (3, "exact result exceeds 2000000 bits; keep the calculation in smaller numbers")
+    ]
+
+
+def test_power_size_limit_counts_bits_instead_of_exponent() -> None:
+    assert (
+        problems(
+            "assert (2 ** 1_999_999).bit_length() == 2_000_000\n"
+            "assert (-1) ** 2_700_001 == -1\n"
+            "assert (1 / 1) ** -2_700_000 == 1\n"
+            "assert 0 ** 2_700_000 == 0"
+        )
+        == []
+    )
