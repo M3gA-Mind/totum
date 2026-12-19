@@ -1098,6 +1098,28 @@ def test_phase_transition_laws_have_certified_derivations() -> None:
             assert derived.declaration is not None and derived.declaration.proof is not None
 
 
+def test_light_hadron_symmetries_follow_from_flavor_premises() -> None:
+    program = check_once(LIBRARY / "particles" / "symmetries.totum.py")
+    assert program.ok, program.problems
+    laws = {found.name: found for found in program.laws}
+    derived = {"gell_mann_nishijima", "isospin_multiplet_size"}
+    book = Book()
+    for name in sorted(derived):
+        book.add_law(laws[name])
+    replayed = certificates.check(book.data())
+    assert not replayed.problems
+    assert {(name, "derived") for name in derived} <= set(replayed.laws)
+
+    model = use("symmetries")
+    hadron = use("hadrons").hadron
+    assert model.light_flavor_numbers(hadron(321)) == (exact("1/2"), 0, 1)
+    assert model.light_flavor_numbers(hadron(3312)) == (-exact("1/2"), 1, -2)
+    assert model.gell_mann_nishijima(-1, 0, 1, 2)
+    assert not model.gell_mann_nishijima(0, 0, 1, 2)
+    with pytest.raises(ChemError, match="does not cover this case"):
+        model.gell_mann_nishijima(0, 0, 0, 4)
+
+
 def test_nernst_zero_current_certificate_replays_with_the_kinetic_premise() -> None:
     program = check_once(LIBRARY / "chemistry" / "electrode_kinetics.totum.py")
     assert program.ok, program.problems
@@ -1757,3 +1779,23 @@ def test_lennard_jones_virial_bounds_refuse_nonpositive_temperature() -> None:
             quantity("-1 m^3/mol"),
             quantity("1 m^3/mol"),
         )
+
+
+def test_free_field_symmetry_laws_replay_and_enforce_their_ranges() -> None:
+    symmetries = use("symmetries")
+    assert symmetries.goldstone_modes(1, 2, 3) == 0
+    assert symmetries.goldstone_modes(1000, 2, 3) == 999
+    assert symmetries.radial_quartic_line(2, 3, 1, 5, 2, 578)
+    assert symmetries.positive_free_mode_energy(4, -1, -1, 4)
+    assert symmetries.positive_free_mode_energy(4, 1, 1, 4)
+    assert symmetries.positive_free_mode_energy(4, 1, -1, -4)
+    assert symmetries.positive_free_mode_energy(4, -1, 1, -4)
+    with pytest.raises(ChemError, match="outside the range"):
+        symmetries.positive_free_mode_energy(0, 1, 1, 0)
+
+    path = LIBRARY / "particles" / "symmetries.totum.py"
+    result = check_once(path)
+    assert not result.issues
+    proofs = result.proofs
+    assert proofs
+    assert all(certificates.verify(proof) for proof in proofs)
