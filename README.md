@@ -74,6 +74,9 @@ For two equivalent p electrons with j = 3/2, `use("atomic_terms").jj_terms([(1, 
 
 For electronic mass stopping power in liquid water at 10 MeV, call `use("stopping").proton_mass_stopping_power(quantity("10 MeV"))`.
 
+For solid compounds, `use("heat_of_compounds").additive_property(water, increments)` adds two
+hydrogen increments and one oxygen increment from a table of quantities. The [chemistry library](https://github.com/tinyhumansai/totum/blob/main/src/lib/chemistry/README.md#heat-capacity-of-solid-compounds) uses the same sum to compare Kopp’s heat capacities with measurements.
+
 ## Install it
 
 ```sh

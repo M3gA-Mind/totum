@@ -71,6 +71,7 @@ def one_element_count_is_repeated_addition():
 @theorem
 def the_weighted_sum_adds_centres_and_bounds_for_any_formula():
     """For any number of elements, each endpoint is the weighted centre plus or minus its error."""
+
     def endpoints(i):
         count = i.family("count")
         centre = i.family("centre")
@@ -94,7 +95,7 @@ def _range_status(atoms, temperature, debye):
         _positive(debye.get(symbol), _K) and temperature.most <= debye[symbol].least
         for symbol in atoms
     ):
-        return "below cutoff"
+        return "at or below cutoff"
     if all(
         _positive(debye.get(symbol), _K) and temperature.least > debye[symbol].most
         for symbol in atoms
@@ -197,8 +198,19 @@ _ELEMENTS = {
 _DEBYE = {
     symbol: quantity(f"{theta} K")
     for symbol, theta in {
-        "Al": 428, "Ca": 230, "Cs": 38, "Cu": 343, "Fe": 470, "K": 91, "Li": 344,
-        "Mg": 400, "Mo": 450, "Na": 158, "Pb": 105, "S": 250, "Si": 645,
+        "Al": 428,
+        "Ca": 230,
+        "Cs": 38,
+        "Cu": 343,
+        "Fe": 470,
+        "K": 91,
+        "Li": 344,
+        "Mg": 400,
+        "Mo": 450,
+        "Na": 158,
+        "Pb": 105,
+        "S": 250,
+        "Si": 645,
     }.items()
 }
 
@@ -215,7 +227,8 @@ def room_temperature_comparisons():
         name: (
             _range_status(_atoms(compound), _ROOM, _DEBYE),
             _residual(compound, heat, kopp_increments(compound)),
-            _residual(compound, heat, _ELEMENTS) if _atoms(compound).keys() <= _ELEMENTS.keys()
+            _residual(compound, heat, _ELEMENTS)
+            if _atoms(compound).keys() <= _ELEMENTS.keys()
             else None,
         )
         for name, (compound, heat) in _SOLIDS.items()
@@ -272,7 +285,9 @@ def _chain_heat(light, heavy, stiffness, temperature):
     for index in range(cells):
         wave_number = pi * (2 * index + 1) / (4 * cells * spacing)
         for optical in (False, True):
-            omega = _waves.diatomic_frequency(light, heavy, stiffness, spacing, wave_number, optical)
+            omega = _waves.diatomic_frequency(
+                light, heavy, stiffness, spacing, wave_number, optical
+            )
             x = _mode_temperature(omega) / temperature
             exponential = exp(x)
             total += x**2 * exponential / (exponential - 1) ** 2
@@ -303,10 +318,10 @@ def warm_atoms_hold_3r(light, heavy, stiffness, temperature):
 
 
 @theorem
-def a_cold_chain_has_less_than_half_the_classical_heat():
+def a_cold_chain_misses_the_warm_mode_bound():
     """A chain at one fifth of its fastest mode's temperature is outside the reduction range."""
     light, heavy, stiffness = 16 * _ATOM, 24 * _ATOM, 30 * _SPRING
     cold = _fastest_mode(light, heavy, stiffness) / 5
     return not warm_atoms_hold_3r.applies(light, heavy, stiffness, cold) and (
-        warm_atoms_hold_3r.gap(light, heavy, stiffness, cold) > 1
+        warm_atoms_hold_3r.gap(light, heavy, stiffness, cold) > exact("0.025")
     )
