@@ -956,6 +956,16 @@ def test_measured_heats_include_four_more_gases_at_absolute_zero() -> None:
         assert measured_heat.error > 0
 
 
+@pytest.mark.xdist_group("library")
+def test_electronic_heat_can_compare_acetylene_and_ethylene() -> None:
+    """Record the signed difference seen with few orbitals, in kJ/mol."""
+    heats = use("reaction_heats")
+    hydrogenation = acetylene + hydrogen >> 1 * ethylene
+    difference = heats.off_by(hydrogenation, wide=False)
+    kj_per_mol = quantity("1 kJ/mol").value
+    assert -13 * kj_per_mol < difference.value < -12 * kj_per_mol
+
+
 def test_wide_orbitals_and_pairs_agree_with_an_independent_program() -> None:
     """Water in 6-31+G(2df,p), with f functions, as computed once with PySCF 2.15."""
     orbitals, pairs = use("molecular_orbitals"), use("dodging_pairs")
