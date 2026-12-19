@@ -196,7 +196,7 @@ def _blocks(table):
     return blocks
 
 
-def _inverse(table, determinant_factors):
+def inverse_metric(table, determinant_factors):
     """The inverse of a table of fractions or formulas, block by block, from its cofactors.
 
     Each cofactor is divided by its block determinant. If the metric supplies factors, their
@@ -307,7 +307,7 @@ class Curvature:
         at, first, second = _slopes(metric, event, True)
         factors = getattr(metric, "_determinant_factors", None)
         self.metric = at
-        self.inverse = _inverse(at, factors(*event) if factors else {})
+        self.inverse = inverse_metric(at, factors(*event) if factors else {})
 
         # How falling things turn, with every index down (Christoffel).
         self.turning = [
