@@ -38,6 +38,25 @@ def test_evidence_lists_the_measurement_a_proof_rests_on() -> None:
     assert {ctx.sample for ctx in evidence.contexts} == {"sample A"}
 
 
+def test_evidence_keeps_measurements_used_by_symbolic_assumptions() -> None:
+    result = check(
+        """
+source("test-measurement", "A test measurement")
+reading = measured("2.00(1) m", "test-measurement")
+x = measured_unknown("x", reading)
+y = unknown("y", "m")
+
+@theorem
+def y_is_positive():
+    with given(y == x):
+        return show(y > quantity("1 m"))
+"""
+    )
+    assert result.ok, result.problems
+    [evidence] = result.evidence
+    assert {ref.key for ref in evidence.sources} == {"test-measurement"}
+
+
 def test_a_dimensionless_measurement_keeps_its_bounds() -> None:
     result = check(
         "from totum import *\n"

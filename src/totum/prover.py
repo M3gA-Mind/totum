@@ -1146,6 +1146,13 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
     return list(found.values())
 
 
+def _note_measurements(names: Iterable[_Name]) -> None:
+    """Record which measurements supplied the bounds of these names."""
+    for name in names:
+        if name.measured:
+            note(measured=True, sources=name.sources, contexts=name.contexts)
+
+
 def _wave_angles_in_names(names: Iterable[_Name]) -> set[int]:
     """Every name that makes up the angle of a wave among these names."""
     found: set[int] = set()
@@ -2822,9 +2829,7 @@ class Claim:
 
     def _proof(self, hints: Sequence[Polynomial], quickly: bool) -> Proof | None:
         names = _all_names_in(self.of.top, *(key.base for key in self.of.below))
-        for name in names:
-            if name.measured:
-                note(measured=True, sources=name.sources, contexts=name.contexts)
+        _note_measurements(names)
         if any(name.trig is not None or name.pi_symbol or name.whole_turn for name in names):
             note(trig=True)
         if not _is_defined(self.of):
@@ -4254,6 +4259,8 @@ class given:
                 ):
                     mark_fixed_unknown(_names[variables[0][0][0][0]].text)
         assume([f"given: '{claim}'" for claim in self._claims], caller)
+        for claim in self._claims:
+            _note_measurements(_all_names_in(claim.of.top, *(key.base for key in claim.of.below)))
         before = len(_now.given)
         _now.given.extend(self._claims)
         try:
