@@ -103,6 +103,10 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - a person's genome, from the raw file of 23andMe or AncestryDNA, read against five cited variants
   with a measured effect on a molecule each; never health
 
+- [exact life models](src/lib/life/README.md) with universal proofs for the SIR threshold and
+  conserved quantity, logistic approach to capacity, Lotka–Volterra conservation, and
+  Hardy–Weinberg frequencies after one generation
+
 ## Next
 
 - positions of atoms in a molecule, with exact coordinates (Euclidean points and distances are available now)

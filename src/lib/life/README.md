@@ -4,4 +4,5 @@ Exact models of life that make no claims about a particular species or populatio
 
 | Program | What it covers |
 | --- | --- |
-| [`populations`](populations.totum.py) | The polynomial logistic growth law and a proof that a positive population stays below its positive capacity. |
+| [`epidemics`](epidemics.totum.py) | Closed SIR rates, when the infectious count rises, and a logarithmic quantity that stays fixed. |
+| [`populations`](populations.totum.py) | Logistic growth to capacity, a conserved quantity for Lotka–Volterra prey and predators, and one-generation Hardy–Weinberg frequencies. |

@@ -145,6 +145,40 @@ def test_library_proof_replay_partition(
     assert any(line.startswith(f"{proofs}: ok (") and "checked again" in line for line in lines)
 
 
+@pytest.mark.parametrize(
+    ("program", "claims"),
+    [
+        (
+            "epidemics",
+            {
+                "sir_infections_rise_above_threshold",
+                "sir_infections_do_not_rise_at_or_below_threshold",
+                "sir_keeps_its_logarithmic_quantity",
+            },
+        ),
+        (
+            "populations",
+            {
+                "logistic_growth_stays_between_zero_and_capacity",
+                "logistic_growth_approaches_capacity",
+                "lotka_volterra_keeps_its_logarithmic_quantity",
+                "hardy_weinberg_after_one_generation",
+            },
+        ),
+    ],
+)
+def test_life_models_have_replayable_proofs_for_every_case(program: str, claims: set[str]) -> None:
+    result = check_file(LIBRARY / "life" / f"{program}.totum.py")
+    assert not result.problems
+    assert not result.left_out
+    by_name = {proved.name: proved for proved in result.theorems}
+    assert claims <= by_name.keys()
+    book = Book()
+    for name in sorted(claims):
+        assert book.add(by_name[name]), name
+    assert not certificates.check(book.data()).problems
+
+
 def test_use_shares_what_a_program_defines() -> None:
     conservation = use("conservation")
     assert "atoms_are_conserved" in vars(conservation)

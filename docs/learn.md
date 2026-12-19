@@ -464,18 +464,21 @@ def watch_it_fall():
         print(time, start.at(quantity(time)).ball.place[0].show("m"))
 ```
 
-The first theorem rests on steps in time: the world moved tick by tick, which is close to the truth
-but has no bound on its error. The second does not, because the world remembers where it started.
+The first theorem rests on time steps with no error bound. The second uses the world's recorded start.
 
 ## Respect the limits of a law
 
-Most laws hold only within a range. Newton's rule for the energy of motion fails for fast things,
-and the checker does not let you use it there:
+A law checks its range before checking your claim. For example, two independent draws from a shared two-allele pool produce a mixed pair with frequency 3/8 when one allele has frequency 1/4.
+
+```python totum
+assert use("populations").hardy_weinberg_heterozygote_frequency(3 / 8, 1 / 4)
+```
+
+The allele frequency must be between zero and one. Newton's rule for the energy of motion also has a range.
 
 ```python totum fails
 mechanics = use("mechanics")
 
-# Newton's energy of motion, half m v^2, at a third of the speed of light.
 mass_of_ball = quantity("1 kg")
 speed = quantity("100000 km/s")
 energy = mass_of_ball * speed**2 / 2
@@ -491,10 +494,7 @@ Try `100 km/s`, which is slow enough. For the fast ball, use `relativity`, the d
 
 ## Where next
 
-- Go on to [Prove things](prove.md): let a program search for claims, leave a step of a proof open,
-  and prove a claim for every number at once.
-- Read [the language reference](specs/language.md). It is one page, and beside it are
-  [the values](specs/values.md) that its words give back, and [the command](specs/command.md).
-- Open an experiment, such as the
-  [double slit](../examples/experiments/double_slit.totum.py), and change it.
-- Ask on [Discord](https://discord.tinyhumans.ai/) when something is unclear.
+- [Prove things](prove.md) for every case or search for claims.
+- Read the [language reference](specs/language.md), [values](specs/values.md), and [command](specs/command.md).
+- Change an experiment such as the [double slit](../examples/experiments/double_slit.totum.py).
+- Ask on [Discord](https://discord.tinyhumansai.ai/) when something is unclear.

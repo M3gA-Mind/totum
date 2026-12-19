@@ -2,22 +2,11 @@
 
 **A formal programming language to understand our entire world, with the laws of nature built in.**
 
-In Totum you write down something you believe about the world, and the computer checks it. You can
-say that a reaction balances, that a satellite at 9 km/s stays in orbit, that liquid oxygen sticks
-to a magnet, or that changing one letter of a gene changes the protein. If a claim is false, the
-checker names the line and says what is wrong.
+Totum checks claims about the world, such as whether a reaction balances, a satellite at 9 km/s stays in orbit, liquid oxygen sticks to a magnet, or changing a gene changes the protein. If a claim is false, the checker names the line and says why.
 
-The laws of nature come with it, written in the language itself: over 180 programs, from quarks to
-the expansion of the universe. Your own programs can build on any of them.
+Totum programs are Python files ending in `.totum.py`. They can use over 180 library programs written in the same language, from quarks to the expanding universe. Euclidean coordinates are exact, so the squared distance from `(0, 0)` to `(3, 4)` is exactly `25`.
 
-For a mathematical tumour model, `use("tumour_populations")` checks claims about
-the populations under stated assumptions. See the
-[limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
-
-Totum is written inside Python, so a little Python is enough to read it. Programs are files whose
-names end in `.totum.py`.
-
-Euclidean points use exact coordinates too: the squared distance from `(0, 0)` to `(3, 4)` is exactly `25`.
+`use("tumour_populations")` checks mathematical claims under the assumptions described in the [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
 
 - [Learn it](https://tinyhumansai.github.io/totum/learn/) in fifteen minutes
 - [Try it in your browser](https://tinyhumansai.github.io/totum/play/), with nothing to install
@@ -159,7 +148,7 @@ checker says so and does not guess.
 
 They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib)
 describes the world in the language itself. There is a folder each for particles, quantum
-mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk,
+mechanics, nuclei, atoms, chemistry, biochemistry, genes, life, information, matter in bulk,
 fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
 
 ```python totum
@@ -167,6 +156,8 @@ gases = use("gases")
 phases = use("phases")
 # The two-state binding equations give half occupancy at unit activity.
 assert use("catalysts").hill_occupancy(1, 1 / 2, 1 / 2)
+# In a shared gamete pool, an allele at frequency 1/4 gives a mixed pair with frequency 3/8.
+assert use("populations").hardy_weinberg_heterozygote_frequency(3 / 8, 1 / 4)
 
 # How much room does a mole of gas take, at freezing point and normal pressure?
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
@@ -181,6 +172,8 @@ Most laws only hold within a range. Where the range can be computed, using a law
 error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
 lists every program, where its laws stop holding, which theory takes over there, and what is still
 missing.
+
+[Life models](https://github.com/tinyhumansai/totum/tree/main/src/lib/life) include proofs of the SIR threshold, logistic approach to capacity, Lotka–Volterra conservation, and Hardy–Weinberg in one generation.
 
 Some programs go down to the equations. One checks a field against Maxwell's equations. Another
 works out the curvature of spacetime around a black hole, and finds that Einstein's equation holds

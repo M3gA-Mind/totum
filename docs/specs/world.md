@@ -219,7 +219,8 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `populations` | an abstract population, its positive carrying capacity, and a positive growth coefficient | the polynomial logistic rate; a population that starts between zero and its capacity stays there | the exact logistic model with positive capacity and growth coefficient; no population data or fitted rates | - | defined |
+| `epidemics` | susceptible, infectious, and removed counts in a closed, uniformly mixed population | SIR rates, the instantaneous infection threshold, and the conserved logarithmic quantity | positive constant transmission and removal coefficients, no return to susceptibility, positive infectious count for the threshold and positive susceptible count for the logarithm | - | defined |
+| `populations` | a population with carrying capacity, a prey and predator pair, and genotype frequencies at one locus | logistic growth stays between zero and capacity and approaches capacity, Lotka–Volterra keeps a logarithmic quantity, and Hardy–Weinberg frequencies arise in one generation | logistic starts strictly between zero and positive capacity with positive growth, Lotka–Volterra with positive counts and coefficients, and independent gamete draws from one shared two-allele pool | - | defined |
 
 ## Matter in bulk
 

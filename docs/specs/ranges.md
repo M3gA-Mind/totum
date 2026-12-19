@@ -6,14 +6,11 @@ description: How far each formula and law in the library can be trusted, and how
 
 - Status: accepted. A test keeps every line here the same as the code.
 
-The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail.
+The [map of the world](world.md) lists what each library program claims. Below are the ranges of reductions and laws.
 
 ## Shortcuts that were compared
 
-A formula spares us a simulation. Each was compared with the raw physics it replaces, where things interact one by
-one, and differed by at most the share under "Within". The comparison runs again whenever the library is checked,
-and a test keeps each line the same as the code. While a reduction is checked, its raw physics may not call the
-formula it checks, even through another function.
+Each reduction is compared with raw physics when the library is checked. The raw physics cannot call the formula it checks, even indirectly. The error is at most the share under "Within".
 
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |
@@ -167,16 +164,12 @@ formula it checks, even through another function.
 | `exitance_over_straight_on` | `rough_surfaces` | Add up what leaves a hole in a box, over rings of equal solid angle. | 0.01 | There are at least 4 rings, a whole number of them. |
 | `polarized_share` | `rough_surfaces` | The share of the light that comes out polarized, found by throwing photons at grains. | 0.05 | The chances are above 0 and below 1; at least 1/30 bounce off the top; each bounce inside ends the walk with a chance of at least 1/4; and the first touch polarizes by a share up to 1. |
 
-The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey Newton, and the wave
-in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind them yet, and are taken as
-given or checked against another formula. Nothing is simulated for particles, nuclei, or the universe as a whole.
-Molecules with one atom in the middle find their lengths, angles, and swings, but larger ones do not yet. The next
-ones to add are those whose raw physics is already in the library.
+The raw physics is itself a model. Hard balls obey Newton and waves in a well obey Schrödinger. Most laws on the [map](world.md) are taken as given or checked against another formula.
+There are no simulations of particles, nuclei, or the whole universe. The library finds lengths, angles, and vibrations for molecules with one central atom. The next candidates already have raw physics in the library.
 
 ## Ranges that are checked
 
-"Holds when" on the [map](world.md) describes a whole program. These laws also compute their own range and refuse any case outside it.
-A test keeps each line the same as the code, and checks that the library tries every law here both inside its range and outside it.
+The [map](world.md) describes whole programs. These laws each compute their range and refuse cases outside it. A test compares each row to the code and checks that the library tries both in-range and out-of-range cases.
 
 | Law | Program | Holds when |
 | --- | --- | --- |
@@ -466,6 +459,13 @@ A test keeps each line the same as the code, and checks that the library tries e
 | `one_layer_greenhouse_bound` | `greenhouse` | Emission is nonnegative and grey absorptivity is from 0 to 1. |
 | `opaque_layers_greenhouse_law` | `greenhouse` | Outgoing and ground fluxes are nonnegative, and layer count is a whole number from 0 up. |
 | `logistic_growth_rate` | `populations` | Population is nonnegative, and capacity and the growth coefficient are positive. |
+| `sir_susceptible_rate` | `epidemics` | Nonnegative susceptible and infectious counts, positive transmission and removal rates. |
+| `sir_infectious_rate` | `epidemics` | Nonnegative susceptible and infectious counts, positive transmission and removal rates. |
+| `sir_removed_rate` | `epidemics` | Nonnegative susceptible and infectious counts, positive transmission and removal rates. |
+| `lotka_volterra_prey_rate` | `populations` | Both populations are nonnegative and all four coefficients are positive. |
+| `lotka_volterra_predator_rate` | `populations` | Both populations are nonnegative and all four coefficients are positive. |
+| `hardy_weinberg_homozygote_frequency` | `populations` | The frequency of the allele in the shared gamete pool is between zero and one inclusive. |
+| `hardy_weinberg_heterozygote_frequency` | `populations` | The frequency of the allele in the shared gamete pool is between zero and one inclusive. |
 | `length_contraction` | `spacetime` | The frame speed is below light speed. |
 | `time_dilation` | `spacetime` | The frame speed is below light speed. |
 
