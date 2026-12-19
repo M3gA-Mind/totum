@@ -596,6 +596,8 @@ _PROVING = (
     "joined",
     "repeats",
     "comes_back",
+    "periodic_orbit",
+    "hopf_at",
     "tells",
     "gronwall",
     "lift_angle",

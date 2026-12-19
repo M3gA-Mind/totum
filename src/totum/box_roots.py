@@ -99,6 +99,12 @@ def _variables(variables: Sequence[Unknown]) -> tuple[int, ...]:
 def _equations(equations: Sequence[Unknown], names: Sequence[int]) -> tuple[Polynomial, ...]:
     if len(equations) != len(names):
         raise ChemError("a square root system has one equation per variable")
+    return _polynomial_system(equations, names, "root equation")
+
+
+def _polynomial_system(
+    equations: Sequence[Unknown], names: Sequence[int], what: str
+) -> tuple[Polynomial, ...]:
     indices = {name: index for index, name in enumerate(names)}
     result = []
     for equation in equations:
@@ -108,12 +114,12 @@ def _equations(equations: Sequence[Unknown], names: Sequence[int]) -> tuple[Poly
             or equation.below
             or equation.needs
         ):
-            raise ChemError("each root equation is a dimensionless polynomial")
+            raise ChemError(f"each {what} is a dimensionless polynomial")
         poly = dict(equation.top)
         if any(power > 64 for monomial in poly for _, power in monomial):
-            raise ChemError("root equations have powers no higher than 64")
+            raise ChemError(f"{what}s have powers no higher than 64")
         if any(name not in names for monomial in poly for name, _ in monomial):
-            raise ChemError("root equations use only the listed variables")
+            raise ChemError(f"{what}s use only the listed variables")
         result.append(
             {
                 tuple(sorted((indices[name], power) for name, power in monomial)): coefficient

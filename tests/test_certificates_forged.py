@@ -9,6 +9,7 @@ from textwrap import dedent, indent
 from typing import Any
 
 import pytest
+from conftest import add_normalized_construction
 
 from totum import certificates
 from totum.checker import check
@@ -189,6 +190,28 @@ _STATEMENT_CASES = [
         "box",
         [],
         "the box and point must cover each moving coordinate exactly once",
+    ),
+    (
+        "periodic_orbit",
+        "x, y = unknown('x'), unknown('y')\n"
+        "radial = 1 - x**2 - y**2\n"
+        "rates = [(x, -y + x * radial), (y, x + y * radial)]\n"
+        "@theorem\ndef it():\n"
+        "    return periodic_orbit(rates, section=y, level=0, "
+        "interval=(-1001/1000, -999/1000), direction='decreasing', within=7, digits=6)\n",
+        "when",
+        [[], 0],
+        "it may not be crossed",
+    ),
+    (
+        "hopf",
+        "x, y, mu = unknown('x'), unknown('y'), unknown('mu')\n"
+        "@theorem\ndef it():\n"
+        "    return hopf_at([-y + mu*x - x**3, x], [x, y], mu, [0, 0, 0], "
+        "kind='supercritical', crossing='increasing')\n",
+        ("hopf", "crossing"),
+        "decreasing",
+        "trace crosses in the wrong direction",
     ),
     (
         "comes_back",
@@ -628,10 +651,11 @@ _CHECKER_STEPS: dict[str, tuple[dict[str, Any], int, Any, str]] = {
 def test_refuses_a_forged_checker_only_proof_step(kind: str) -> None:
     statement, operand, replacement, expected = _CHECKER_STEPS[kind]
     data = {
-        "format": 1,
+        "format": 2,
         "statements": [{"rule": "numbers", **copy.deepcopy(statement)}],
         "theorems": [{"name": "it", "file": "", "shows": [0]}],
     }
+    add_normalized_construction(data)
     problems = certificates.check(data).problems
     assert not problems, problems
     [(proof, index)] = _step_locations(data["statements"], kind)

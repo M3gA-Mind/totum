@@ -83,6 +83,10 @@ proof.
   polynomial rates with a closed bound on each moving coordinate. It checks the first Lyapunov
   derivative and up to four more derivatives. It gives no arrival time and takes no events or
   assumptions about what holds throughout a motion.
+- [`periodic_orbit`](../rounds.md#a-return-map-on-a-section) takes two autonomous polynomial rates
+  and a coordinate section with a transverse crossing. It certifies an orbit from some point
+  in the interval. [`hopf_at`](../hopf.md) takes a planar rational polynomial family with one
+  parameter and an exact point. It requires a nonzero trace derivative and Lyapunov coefficient.
 - A world knows no events, such as a collision, other than what its rules do at each tick. See
   [worlds](../worlds.md).
 

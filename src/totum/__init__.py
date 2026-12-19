@@ -35,6 +35,7 @@ from totum.geometry import (
     distance_squared,
     point,
 )
+from totum.hopf import hopf_at
 from totum.inchi import read_inchi
 from totum.intervals import along_segment, increases, mean_value, taylor_bound
 from totum.joins import comes_back, joined
@@ -99,6 +100,7 @@ from totum.methods import answers, asks, ending, goes_by, goes_on, says, tells
 from totum.molecules import *
 from totum.networks import Exchange, Medium, ReactionNetwork, network
 from totum.orbits import arrival, reaches
+from totum.periodic import periodic_orbit
 from totum.prover import (
     Motion,
     Unknown,
@@ -319,6 +321,7 @@ __all__ = [
     "gronwall",
     "happens",
     "hits",
+    "hopf_at",
     "increases",
     "indexed",
     "infeasible",
@@ -353,6 +356,7 @@ __all__ = [
     "null_space",
     "optimum",
     "partial",
+    "periodic_orbit",
     "ph",
     "phase",
     "pi",

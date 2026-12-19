@@ -80,7 +80,7 @@ export function Outcome({
                 sources,
                 contexts,
                 witnesses,
-                reasons,
+                proved,
               },
               i,
             ) => (
@@ -112,13 +112,11 @@ export function Outcome({
                     , resting on {rests.map((r) => RESTS[r]).join(" and ")}
                   </span>
                 )}
-                {reasons && (
-                  <ul className="mt-2 space-y-1 text-sm">
-                    {reasons.map((reason) => (
-                      <li key={reason}>{reason}</li>
-                    ))}
-                  </ul>
-                )}
+                {proved?.map((statement) => (
+                  <p key={statement} className="mt-2 whitespace-pre-line text-sm">
+                    {statement}
+                  </p>
+                ))}
                 {witnesses && (
                   <div className="mt-2 text-sm">
                     <p className="font-semibold">Witnesses</p>

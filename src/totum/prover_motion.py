@@ -62,6 +62,8 @@ class Shown:
     """For a finite-state theorem, the graph and proposition checked on it."""
     linear_program: dict[str, object] | None = field(default=None, kw_only=True)
     """An independently checked primal/dual or Farkas witness."""
+    hopf: dict[str, object] | None = field(default=None, kw_only=True)
+    """The exact polynomial family and claims of a Hopf bifurcation."""
     production: dict[str, Any] | None = field(default=None, kw_only=True)
     """An independently checked network production witness."""
     matrix_rank: MatrixRank | None = field(default=None, kw_only=True)
@@ -84,6 +86,8 @@ class Shown:
     """For "repeats": the claims proved at step zero, with the initial formulas substituted."""
     path: object = None
     """For "reaches": the steps in which `orbits.py` followed the motion."""
+    section: tuple[int, Fraction, Fraction, Fraction] | None = None
+    """Axis, level, and interval of a certified planar return."""
     events: tuple[Jump, ...] = ()
     """For `lasts`: the events that the motion may have, between its flights."""
     limits: Mapping[int, Unknown] = field(default_factory=dict)

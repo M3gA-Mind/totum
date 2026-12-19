@@ -266,6 +266,7 @@ from totum import greatest as greatest
 from totum import gronwall as gronwall
 from totum import happens as happens
 from totum import hits as hits
+from totum import hopf_at as hopf_at
 from totum import hydrogen as hydrogen
 from totum import hydrogen_chloride as hydrogen_chloride
 from totum import hydrogen_fluoride as hydrogen_fluoride
@@ -316,6 +317,7 @@ from totum import optimum as optimum
 from totum import oxygen as oxygen
 from totum import ozone as ozone
 from totum import partial as partial
+from totum import periodic_orbit as periodic_orbit
 from totum import ph as ph
 from totum import phase as phase
 from totum import phosphoric_acid as phosphoric_acid
