@@ -306,7 +306,9 @@ def test_the_core_network_reuses_the_glycolysis_reactions_of_the_pathways_progra
         assert core.glycolysis_reactions[identifier] is step
         left, right = model.reactions[core.reaction_ids.index(identifier)]
         for counts, side in ((left, step.reactants), (right, step.products)):
-            assert {species: n for species, n in zip(model.composition, counts) if n} == side.amounts
+            assert {
+                species: n for species, n in zip(model.composition, counts) if n
+            } == side.amounts
 
 
 def test_the_core_network_cites_every_reaction_and_exchange() -> None:
