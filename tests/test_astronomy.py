@@ -987,3 +987,41 @@ def test_burning_cannot_be_balanced_for_a_star_that_is_too_hot_to_start_with() -
 def test_the_edge_of_fusion_is_refused_when_no_mass_in_range_burns_enough() -> None:
     with pytest.raises(ChemError, match="the burning is more than the surface sheds, or less"):
         use("small_stars").fewest_heavy_enough(exact("1"), quantity("20000 K"))
+
+
+def test_dust_that_is_not_corrected_puts_a_star_further_by_ten_to_a_fifth_of_the_extinction() -> (
+    None
+):
+    dust, distances = use("dust"), use("distances")
+    seen, real = exact(12), exact(3)
+    naive = distances.distance_from_magnitudes(seen, real)
+    fixed = dust.distance_through_dust(seen, real, exact(1))
+    assert close(naive / fixed, exact("1.584893192"), "1e-8")
+
+
+def test_dust_refuses_the_infrared_that_is_too_high_and_a_column_beyond_the_stars() -> None:
+    dust = use("dust")
+    with pytest.raises(ChemError, match=r"0\.303 to 0\.909"):
+        dust.extinction_ratio(quantity("2.2 um"))
+    with pytest.raises(ChemError, match=r"R_V from 2\.5 to 6"):
+        dust.extinction_ratio(quantity("0.55 um"), exact(8))
+    with pytest.raises(ChemError, match=r"up to 3e21"):
+        dust.visual_extinction(quantity("1e22 cm^-2"))
+    with pytest.raises(ChemError, match="below zero"):
+        dust.colour_excess(exact(-1))
+
+
+def test_the_yellow_light_of_a_star_is_dimmed_by_one_magnitude_per_1_87e21_hydrogen_atoms() -> None:
+    dust = use("dust")
+    got = dust.visual_extinction(dust.hydrogen_per_extinction)
+    assert close(got, 1, "1e-9")
+
+
+def test_a_medium_cannot_make_light_grow() -> None:
+    attenuation = use("attenuation")
+    with pytest.raises(ChemError, match="not below zero"):
+        attenuation.share_left(exact(-1))
+    with pytest.raises(ChemError, match="above 0 and at most 1"):
+        attenuation.depth_of_share(exact(2))
+    back = attenuation.share_left(attenuation.depth_of_share(exact("1/3")))
+    assert close(back, exact("1/3"), "1e-9")
