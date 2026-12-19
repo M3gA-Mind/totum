@@ -185,6 +185,19 @@ assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
 ```
 
+A rigid body spinning about its middle principal axis is unstable. For example, the
+moments 2, 3, and 4 kg m² give a squared growth rate of 1/8 s⁻² at unit spin.
+
+```python totum
+rigid = use("rigid_bodies")
+inertia = quantity("1 kg m^2")
+spin = quantity("1 s^-1")
+assert (
+    rigid.intermediate_axis_growth_squared(2 * inertia, 3 * inertia, 4 * inertia, spin)
+    == spin**2 / 8
+)
+```
+
 Most laws only hold within a range. Where the range can be computed, using a law outside it is an
 error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
 lists every program, where its laws stop holding, which theory takes over there, and what is still
