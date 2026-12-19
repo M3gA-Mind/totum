@@ -108,7 +108,7 @@ def _heavy(isotope_):
     return isotope_.mass_number >= 40
 
 
-@law(when=_heavy)
+@law(when=_heavy, fitted_on=_ROHLF)
 def liquid_drop(isotope_):
     """A heavy nucleus is bound about as strongly as a drop of liquid would be.
 

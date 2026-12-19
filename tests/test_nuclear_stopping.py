@@ -12,6 +12,7 @@ def test_bethe_bloch_predicts_electronic_mass_stopping_in_liquid_water() -> None
     observation = quantity("46.18 MeV cm^2/g")
     assert abs(prediction / observation - 1) < exact("0.046")
     assert stopping.bethe_bloch.applies(energy, observation)
+    assert stopping.bethe_bloch(energy, prediction)
     assert not stopping.bethe_bloch(energy, 2 * observation)
 
 

@@ -5,9 +5,9 @@ neutrons to be stable, so each then turns neutrons into protons, step by step, f
 years. A few of them throw out a neutron late, and these few make a reactor easy to steer.
 
 A slow neutron that meets a nucleus may also just stay in it. How often each happens is measured,
-as an area: a nucleus of 100 barns is hit as often as a disc of that size would be. The tabulated
-areas are for neutrons at 2200 m/s. The threshold law below describes how an absorption area
-changes with speed.
+as an area: a nucleus of 100 barns is hit as often as a disc of that size would be. The reactor
+reference areas are for neutrons at 2200 m/s. The threshold law describes how an absorption
+area changes with speed.
 """
 
 from totum.units import middle
