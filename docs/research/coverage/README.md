@@ -16,8 +16,8 @@
    built since. Antiferromagnets in mean field and the magnetism of free electrons are there.
    Magnets that remember are covered for one grain and one wall, but not for real coercive fields.
    See [Magnetism](#magnetism).
-3. **Of 101 named laws of physics and chemistry on an outside list, 90 are covered, 5 in part, and
-   6 not at all.** See [Named laws](named-laws.md) and the [Sérsic profile holdout](sersic.md).
+3. **Of 101 named laws of physics and chemistry on an outside list, 91 are covered, 5 in part, and
+   5 not at all.** See [Named laws](named-laws.md) and the [Sérsic profile holdout](sersic.md).
 4. **"Every row is defined" must not be read as "everything is covered".** The map says so, but its
    list of what is missing left out most of the gaps found here. They are now on it.
 5. **Almost every gap is ordinary work.** The gaps in [the list below](#what-to-build-in-order)
@@ -119,7 +119,7 @@ The detailed gaps and likely core laws are in the [world map backlog](../../spec
 | Relativity and gravity | Strong | `spacetime`, `relativity`, `curved_spacetime`, `einstein_equations`, `rotating_black_holes`, `gravitational_waves` | mergers, which need a supercomputer |
 | Quantum mechanics | Strong | `schrodinger`, `dirac`, `perturbation`, `scattering`, `spin`, `angular_momentum`, `time_evolution`, `geometric_phase`, `path_integrals`, `many_particles`, `energy_slopes` | resonances of long life |
 | Quantum information | Strong | `qubits`, `physical_qubits`, `entanglement`, `nonlocality`, `mixed_states`, `measurement`, `open_systems`, `quantum_information`, `quantum_algorithms`, `stabilizers`, `error_correction`, `faulty_mending`, `limits` | universal certificates for the entropy and locality bounds, the surface code under faults, thresholds, programs for real hardware |
-| Cold atoms and quantum light | Part | `cold_atoms`, `identical_particles`, `quantum_light`, `driven_atoms` | condensates whose atoms push each other |
+| Cold atoms and quantum light | Part | `cold_atoms`, `identical_particles`, `quantum_light`, `driven_atoms`, `paired_excitations` | strongly interacting condensates and finite-temperature sound |
 | Particles | Strong | `particles`, `hadrons`, `strong_force`, `weak_force`, `electroweak`, `neutrino_oscillation`, `massless_limits` | decays of the Higgs boson, quarks seen inside the proton, quantum fields in general |
 | Nuclei | Strong | `nuclides`, `binding`, `shell_model`, `nuclear_force`, `decay`, `fission`, `nuclear_reactions` | the force between nucleons beyond a fitted well (tensor force, short-range repulsion, three-body forces), nuclei that turn and ring as a whole, how radiation slows in matter, and dose |
 | Heat | Part | `thermodynamics`, `statistical_mechanics`, `gases`, `phases`, `heat_flow`, `heat_and_pressure`, `convection`, `hovering_drops` | heat carried through pipes, bubbling boiling, a Nusselt number that is worked out and compared with measurements, the third law checked against measured heat capacities at low temperature (it is only stated for a Debye solid), entropy as information |
