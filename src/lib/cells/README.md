@@ -22,7 +22,7 @@ coefficients. [McGehee and Mori 2024](https://doi.org/10.1038/s41540-024-00461-2
 Load `use("ecoli_core")` to inspect the network as `core_network`, its column labels as
 `reaction_ids`, and the source of each column in `reaction_sources`. A label ending in
 `_reverse` is the reverse direction of the cited reaction. The hypothetical media cap
-exchange fluxes in mmol/s. [Exact ranges](../../../docs/specs/ranges.md).
+exchange fluxes in mmol/s. [Exact ranges](../../../docs/specs/ranges/chemistry-and-life.md#e-coli-core-network).
 
 ## Growth in a chemostat
 
