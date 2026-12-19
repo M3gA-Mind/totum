@@ -43,6 +43,7 @@ All three hold for every `a` to `f`, and each was found by the same search as an
 | `det(m)` | the determinant of a square matrix, size 1 to 6, by cofactors along the first row |
 | `inverse(m)` | the inverse of a nonsingular matrix of exact rational numbers or formulas |
 | `rank(m)` | the rank of a matrix of exact rational numbers |
+| `rank_certificate(m)` | a standalone exact rational matrix rank record, with a nonzero minor and an independent kernel basis |
 | `null_space(m)` | a tuple of basis vectors for the solutions to `m @ v == 0` |
 | `left_kernel(m)` | a tuple of basis vectors `w` for which `transpose(m) @ w == 0` |
 | `char_poly(m)` | coefficients of the characteristic polynomial of a square matrix, highest degree first |
@@ -59,6 +60,14 @@ context that gives the determinant as nonzero. The formula path is limited to th
 bound of 6 by 6. It does not choose pivots or split into cases where a pivot might vanish. The result can
 be checked by multiplying it back, entry by entry, with scalar claims that the ordinary certificate
 checker verifies. For rational matrices, an identity against an unknown vector is one such claim:
+
+`rank_certificate(m)` uses the exact row reduction to find the rank, one nonzero square minor of that
+size, and `columns - rank` null vectors whose selected free coordinates form an identity matrix.
+`check_rank_certificate` independently checks the minor, every null vector, and the identity
+coordinates. The minor proves rank is at least the recorded value; the independent null vectors
+prove it is at most that value. Certificates accept rational matrices up to 32 by 32, checking the
+minor with exact elimination independently of `det`'s cofactor size limit. This does not add symbolic rank: entries that
+are formulas can have different ranks under different assumptions.
 
 ```python totum
 a = matrix([2, 1], [1, 1])

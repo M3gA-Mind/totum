@@ -88,6 +88,7 @@ Each page below is a part of this reference. Start with the one that matches wha
   returns. Look here when you meet a word.
 - [Numbers](language/numbers.md): quantities with units, numbers with a bound on their error, and exact
   amplitudes made of turns.
+- [Vectors and matrices](vectors.md): fixed-size exact vectors and matrices, including replayable rational rank certificates.
 - [Claims](language/claims.md): unit tests with `assert`, and the seven things that a passing claim can rest on.
 - [Laws, searches, and worlds](language/laws.md): a law and its range, a reduction that replaces a simulation,
   a search for new laws, and a world with a clock.

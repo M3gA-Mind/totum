@@ -18,6 +18,7 @@ from totum.certificates import (
     check_instability_certificate,
     check_linear_program_certificate,
     check_partial_derivative_certificate,
+    check_rank_certificate,
     check_routh_hurwitz_certificate,
 )
 from totum.chemistry import Mixture, Reaction, Species, Structure, electron
@@ -155,6 +156,7 @@ from totum.vectors import (
     norm_squared,
     null_space,
     rank,
+    rank_certificate,
     transpose,
     vector,
 )
@@ -227,6 +229,7 @@ __all__ = [
     "check_linear_program_certificate",
     "check_markov_certificate",
     "check_partial_derivative_certificate",
+    "check_rank_certificate",
     "check_routh_hurwitz_certificate",
     "check_stability_certificate",
     "check_state_certificate",
@@ -311,6 +314,7 @@ __all__ = [
     "quantity",
     "question",
     "rank",
+    "rank_certificate",
     "reaches",
     "reaction",
     "read_fasta",

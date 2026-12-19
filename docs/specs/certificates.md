@@ -34,6 +34,13 @@ checker recomputes the derivative of `source` with respect to `variables[axis]` 
 rational coefficients. These are formal dimensionless variables. The record is not part of
 theorem proofs and does not establish units, domain assumptions, or a PDE residual.
 
+`rank_certificate(matrix)` writes a rational matrix, its proposed rank, row and column indices of a
+square minor, and `columns - rank` null vectors. `check_rank_certificate(data)` checks that the
+minor is nonzero, each vector is in the null space, and the listed free coordinates of the vectors
+form an identity matrix. The minor gives the lower bound on rank; rank-nullity and the independent
+kernel vectors give the upper bound. The certificate supports matrices up to 32 by 32 and rank at
+most 32, checking its minor by exact elimination. It accepts only exact rational entries.
+
 For example, this record says `d(2 x^2 + 3 t x)/dx = 4 x + 3 t`:
 
 ```json

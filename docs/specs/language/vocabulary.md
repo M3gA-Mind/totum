@@ -116,7 +116,7 @@ Claims about how a formula changes between two points, about the sum of a change
 | Name | Result |
 | --- | --- |
 | `optimum(objective, constraints)`, `infeasible(constraints)` | the exact optimum or a Farkas proof of infeasibility for constraints `A x <= b`, `x >= 0`; search returns primal and dual witnesses that are checked again: [linear programs](../linear-programs.md) |
-| `inverse(m)`, `rank(m)`, `null_space(m)`, `left_kernel(m)`, `char_poly(m)` | [exact matrix operations](../vectors.md); rank and kernels take rational entries, and an inverse of formulas needs a proven nonzero determinant |
+| `inverse(m)`, `rank(m)`, `null_space(m)`, `left_kernel(m)`, `char_poly(m)`, `rank_certificate(m)` | [exact matrix operations](../vectors.md); rank and kernels take rational entries, and an inverse of formulas needs a proven nonzero determinant; `rank_certificate` writes a replayable rational rank witness |
 | `point(x, y)`, `distance_squared(p, q)`, `cosine(u, v)`, `crystallographic_restriction(transform, metric)` | [exact geometry](../geometry.md), with a check of the possible orders of planar lattice rotations |
 | `root_in(equations, variables, box)`, `stable_at(rates, variables, point, lyapunov=None)` | a [unique polynomial root in a box](../roots.md#a-unique-root-in-a-box), or [local asymptotic stability](../stability.md) of a polynomial equilibrium with a supplied witness or an exactly discovered rational Lyapunov matrix, with reusable exact Routh–Hurwitz evidence |
 | `unstable_at(rates, variables, point, eigenvalue, eigenvector)` | checks a supplied positive rational eigenpair of the exact Jacobian as a sufficient witness of local instability |
@@ -125,6 +125,7 @@ Claims about how a formula changes between two points, about the sum of a change
 | `check_krawczyk_certificate`, `check_stability_certificate`, `check_routh_hurwitz_certificate`, `check_instability_certificate`, `check_crystallographic_certificate` | independently check a recorded witness for a root, stable equilibrium, Routh–Hurwitz condition, unstable equilibrium, or planar lattice rotation |
 | `check_linear_program_certificate`, `check_exponential_certificate`, `check_linear_motion_certificate`, `check_markov_certificate` | independently check recorded exact witnesses for optimization, matrix exponentials, linear states, and finite stochastic systems |
 | `check_partial_derivative_certificate` | independently check a standalone polynomial partial derivative in exact dimensionless variables |
+| `check_rank_certificate` | independently check rational matrix rank from a nonzero minor and an identity-normalized null basis |
 
 ## Following motions and searching for what lasts
 

@@ -84,7 +84,7 @@ These names are available to every program:
 
 `expm`, `finite_state_projection_bound`, `finite_state_projection_certificate`, `finite_states`, `infeasible`, `inverse`, `left_kernel`, `linear_motion`.
 
-`markov_chain`, `null_space`, `optimum`, `point`, `rank`, `refutes`, `root_in`, `stable_at`,
+`markov_chain`, `null_space`, `optimum`, `point`, `rank`, `rank_certificate`, `refutes`, `root_in`, `stable_at`,
 `there_is`, `unstable_at`.
 
 `sum_prefix`, `product_prefix`, `atan`, `tan`, `sinh`, `cosh`, `tanh`, `erf`, `gamma`.
@@ -93,7 +93,7 @@ These names are available to every program:
 
 `check_linear_motion_certificate`, `check_linear_program_certificate`, `check_markov_certificate`.
 
-`check_instability_certificate`, `check_partial_derivative_certificate`, `check_routh_hurwitz_certificate`, `check_stability_certificate`,
+`check_instability_certificate`, `check_partial_derivative_certificate`, `check_rank_certificate`, `check_routh_hurwitz_certificate`, `check_stability_certificate`,
 `check_state_certificate`.
 
 ### Types and errors

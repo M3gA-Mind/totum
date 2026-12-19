@@ -81,6 +81,7 @@ from totum.states import finite_states as finite_states
 from totum.sums import product_prefix as product_prefix
 from totum.sums import sum_prefix as sum_prefix
 from totum.units import Quantity, agrees, as_quantity
+from totum.vectors import rank_certificate as rank_certificate
 
 Atoms = Structure | Fragment
 """Atoms that are not a substance yet: a formula, or a drawing with bonds."""

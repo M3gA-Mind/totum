@@ -1,11 +1,12 @@
 """Vectors and small matrices, written out as the scalar formulas that they stand for.
 
-A vector or a matrix here is a fixed list of numbers or formulas. Every operation on one is worked
+A vector or a matrix here is a fixed list of numbers or formulas. Most operations on one are worked
 out at once, entry by entry, with the scalar arithmetic that already exists. `dot` is a sum of
 products, `cross` is three differences of products, and `det` is a cofactor sum. What comes out is
-an ordinary formula, or a list of them. So a claim about vectors is a claim about formulas, and the
-prover and the checker see nothing new. A mistake in this file can make a program say the wrong
-thing. It cannot make a wrong proof pass, because every proof is still of a scalar claim.
+an ordinary formula, or a list of them. `rank_certificate` is the exception: it writes exact
+rational data for the independent checker to verify from a nonzero minor and independent null
+vectors. A mistake in this file cannot make a wrong certificate pass, because the checker validates
+the witness separately.
 
 The sizes are fixed when a vector is made, and a mismatch is an error. There is no
 broadcasting, and no float entry.
@@ -16,6 +17,8 @@ from fractions import Fraction
 from functools import reduce
 from typing import Any, overload
 
+from totum.certificates import _determinant as _rational_determinant
+from totum.certificates import check_rank_certificate
 from totum.errors import ChemError
 from totum.prover import Scaled, Unknown
 from totum.solver import _reduce as _row_reduce
@@ -375,6 +378,16 @@ def _square_rows(m: object, action: str, *, formulas: bool = False) -> list[list
     return rows
 
 
+def _rational_reduction(
+    m: Matrix, action: str
+) -> tuple[list[list[Fraction]], list[list[Fraction]], list[int]]:
+    """Return the source rows, exact reduced rows, and pivot columns of a rational matrix."""
+    original = _exact_rows(m, action)
+    reduced = [row[:] for row in original]
+    pivots = _row_reduce(reduced)
+    return original, reduced, pivots
+
+
 def inverse(m: Matrix) -> Matrix:
     """The inverse of an exact rational or symbolic matrix.
 
@@ -420,8 +433,8 @@ def inverse(m: Matrix) -> Matrix:
 
 def rank(m: Matrix) -> int:
     """The rank of a matrix of exact rational numbers, found by exact row reduction."""
-    rows = _exact_rows(m, "rank")
-    return len(_row_reduce(rows))
+    _, _, pivots = _rational_reduction(m, "rank")
+    return len(pivots)
 
 
 def null_space(m: Matrix) -> tuple[Vector, ...]:
@@ -430,8 +443,7 @@ def null_space(m: Matrix) -> tuple[Vector, ...]:
     Each returned vector `v` has `m @ v == vector(0, ...)`. The vectors are the free-column basis
     from exact reduced row echelon form.
     """
-    rows = _exact_rows(m, "null_space")
-    pivots = _row_reduce(rows)
+    _, rows, pivots = _rational_reduction(m, "null_space")
     free = [column for column in range(len(rows[0])) if column not in pivots]
     basis: list[Vector] = []
     for column in free:
@@ -441,6 +453,52 @@ def null_space(m: Matrix) -> tuple[Vector, ...]:
             values[pivot] = -rows[row][column]
         basis.append(Vector(values))
     return tuple(basis)
+
+
+def rank_certificate(m: Matrix) -> dict[str, Any]:
+    """Write an exact rational rank certificate from a minor and a normalized null basis.
+
+    Certificates are limited to 32 by 32 matrices. The independent checker verifies both rank
+    bounds from the written data, using rational elimination to check the minor.
+    """
+    sized = _real_matrix(m, "rank_certificate")
+    row_count, column_count = sized.shape
+    if row_count > 32 or column_count > 32:
+        raise ChemError("rank_certificate is only for matrices up to 32 by 32")
+    original, reduced, pivots = _rational_reduction(m, "rank_certificate")
+    rank = len(pivots)
+    free_columns = [column for column in range(column_count) if column not in pivots]
+    null_vectors: list[list[Fraction]] = []
+    for column in free_columns:
+        values = [Fraction(0)] * column_count
+        values[column] = Fraction(1)
+        for row, pivot in enumerate(pivots):
+            values[pivot] = -reduced[row][column]
+        null_vectors.append(values)
+    if rank:
+        rows_by_pivot_column = [
+            [original[row][column] for row in range(row_count)] for column in pivots
+        ]
+        minor_rows = _row_reduce(rows_by_pivot_column)
+        minor_columns = pivots
+        minor = [[original[row][column] for column in minor_columns] for row in minor_rows]
+        if not _rational_determinant(minor):
+            raise AssertionError("exact row reduction did not find a nonzero rank minor")
+    else:
+        minor_rows = []
+        minor_columns = []
+    certificate = {
+        "kind": "rational_matrix_rank",
+        "matrix": [[str(value) for value in row] for row in original],
+        "rank": rank,
+        "minor_rows": minor_rows,
+        "minor_columns": minor_columns,
+        "null_vectors": [[str(value) for value in vector] for vector in null_vectors],
+        "free_columns": free_columns,
+    }
+    if not check_rank_certificate(certificate):
+        raise AssertionError("the exact rank certificate failed its independent check")
+    return certificate
 
 
 def left_kernel(m: Matrix) -> tuple[Vector, ...]:
