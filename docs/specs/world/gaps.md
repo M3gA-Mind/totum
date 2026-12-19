@@ -108,10 +108,8 @@ See the longstanding [library gaps](../world-gaps.md) and the [December audit](.
 ## Planned cell programs
 
 These proposals cover model claims under stated conditions. The
-[Cells layer](../world.md#cells) already has a program for conserved pools. A larger
-organism model with feasibility and yield bounds is tracked in
-[issue 338](https://github.com/tinyhumansai/totum/issues/338).
-[ADR 89](../../adr/0089-state-what-a-cell-model-may-claim.md).
+[Cells layer](../world.md#cells) has an E. coli core network with yield and feasibility
+proofs. [ADR 89](../../adr/0089-state-what-a-cell-model-may-claim.md).
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
