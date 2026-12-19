@@ -41,6 +41,35 @@ def test_a_wave_keeps_its_height_where_nothing_changes() -> None:
     assert agrees(grown, one * 4 / 3)  # twice as fast before the step: 2 * 2 / (2 + 1)
 
 
+@pytest.mark.parametrize(
+    ("path", "name"),
+    [
+        ("motion/shoaling_waves", "a_free_long_wave_on_a_beach_first_grows_then_loses_height"),
+        ("chemistry/effusion", "helium_passes_through_a_nano_hole_about_three_times_as_fast_as_argon"),
+    ],
+)
+def test_the_library_checks_the_published_measurement(path: str, name: str) -> None:
+    result = check_once(LIBRARY / f"{path}.totum.py")
+    assert result.ok, result.problems
+    assert name in {theorem.name for theorem in result.theorems}
+
+
+def test_green_refuses_the_wave_on_the_measured_delft_slope() -> None:
+    waves = use("shoaling_waves")
+    deep, shallow = quantity("11.4 cm"), quantity("3.7 cm")
+    case = (
+        quantity("14.7 mm"),
+        1 / quantity("0.1953 s^-1"),
+        deep,
+        shallow,
+        quantity("1 m"),
+        quantity("1 m"),
+        35 * (deep - shallow),
+    )
+    with pytest.raises(ChemError, match="law 'green' does not cover this case"):
+        waves.green(quantity("25.9 mm"), *case)
+
+
 def test_light_takes_longer_around_a_corner_and_in_glass() -> None:
     light, m = use("least_time"), quantity("1 m")
     start, corner, end = (0 * m, 0 * m), (3 * m, 0 * m), (3 * m, 4 * m)
@@ -120,6 +149,7 @@ def test_volterra_prefix_for_a_constant_kernel_bounds_the_exponential() -> None:
 
 
 REFUSED: list[tuple[str, Callable[[Any], object], str]] = [
+    ("effusion", lambda p: p.rate_ratio(0, 40), "both masses for effusion must be positive"),
     ("charged_crowds", lambda p: p.langmuir_response("wave", 1, 1), "wave number must be"),
     ("charged_crowds", lambda p: p.langmuir_response(None, 1, 1), "wave number must be"),
     ("charged_crowds", lambda p: p.langmuir_response(True, 1, 1), "wave number must be"),
