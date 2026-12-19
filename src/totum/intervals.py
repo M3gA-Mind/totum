@@ -70,6 +70,7 @@ def _is_smooth(formula: Unknown) -> bool:
         _is_ordinary_name(name)
         or name.pi_symbol
         or name.trig is not None
+        or name.analytic is not None
         or name.square is not None
         or name.exp is not None
         or name.log is not None
@@ -94,6 +95,7 @@ def _runner(by: object) -> Unknown:
         or name.inverse is not None
         or name.integral is not None
         or name.trig is not None
+        or name.analytic is not None
         or name.whole
         or name.whole_turn
         or name.pi_symbol

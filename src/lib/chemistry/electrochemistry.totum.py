@@ -128,3 +128,50 @@ def a_cell_runs_down_exactly_at_equilibrium():
         and constant > exact("1e37")
         and nernst(quantity("0 V"), _daniell, 2, constant)
     )
+
+
+@theorem
+def cell_voltage_falls_as_the_reaction_quotient_rises():
+    """At positive absolute temperature, more products lower the Nernst voltage.
+
+    The reaction transfers a positive number of electrons and the two quotients are positive.
+    The standard potential and all parameters other than the quotient are held fixed.
+    """
+    standard = unknown("standard", "V", role="parameter", description="standard potential")
+    electrons = unknown("n", role="parameter", description="number of electrons transferred")
+    temperature = unknown("T", "K", role="parameter", description="absolute temperature")
+    low = unknown("low", role="parameter", description="lower reaction quotient")
+    high = unknown("high", role="parameter", description="higher reaction quotient")
+    with given(electrons > 0, temperature > quantity("0 K"), low > 0, high > low):
+        return show(
+            cell_voltage(standard, electrons, low, temperature)
+            > cell_voltage(standard, electrons, high, temperature)
+        )
+
+
+@theorem
+def cell_voltage_is_zero_exactly_at_equilibrium():
+    """For positive temperature and electron count, the only zero is the equilibrium quotient.
+
+    The equilibrium constant is exp(-ΔG°/(RT)), as in thermodynamics. Strict monotonicity
+    then gives uniqueness over positive quotients.
+    """
+    standard = unknown("standard", "V", role="parameter", description="standard potential")
+    electrons = unknown("n", role="parameter", description="number of electrons transferred")
+    temperature = unknown("T", "K", role="parameter", description="absolute temperature")
+    quotient = unknown("Q", role="parameter", description="reaction quotient")
+    zero = quantity("0 V")
+    example = [
+        standard == zero,
+        electrons == 2,
+        temperature == _ROOM,
+        quotient == 1,
+    ]
+    with given(electrons > 0, temperature > quantity("0 K"), quotient > 0, example=example):
+        equilibrium = _thermodynamics.equilibrium_constant(
+            cell_gibbs_change(electrons, standard), temperature
+        )
+        at_equilibrium = show(cell_voltage(standard, electrons, equilibrium, temperature) == zero)
+        voltage = cell_voltage(standard, electrons, quotient, temperature)
+        with given(voltage == zero, example=example):
+            return at_equilibrium and show(quotient == equilibrium)

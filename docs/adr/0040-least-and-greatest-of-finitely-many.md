@@ -81,11 +81,14 @@ each state, and the atom has a value in each. They are all that is known of it: 
 - The prover is asked for the claims that are false: `least(a, b) >= a`, `== a`, `> 0`, `greatest(a, b) <= a`, a floor
   under only some members, a strict floor from facts that are not strict. All are refused.
 
+[Indexed induction](../specs/series.md#indexed-families-sums-and-products) later added symbolic
+prefixes for sums and products. The limits below describe the least and greatest rules.
+
 ## Not part of the language
 
 - **Index ranges `0..n-1` with a symbolic `n`.** This is the case that the research needs most, and it is not here.
   A sound version needs three things. Numbers with an index, `c(i)`, as a new atom, which the prover and the
-  checker would take as one unknown per index and the language has not. A bound on the index in a claim, and
+  checker would take as one unknown per index for this rule. A bound on the index in a claim, and
   `forall i < n`, which is a claim about each of a symbolic number of unknowns. And an induction on `n` that adds
   one member `c(n)` to the least: `least(c(0..n)) = least(least(c(0..n-1)), c(n))`. That needs the least of
   two numbers, which is here, and the step of the induction ([ADR 28](0028-let-one-induction-rest-on-another.md),

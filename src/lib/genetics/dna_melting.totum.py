@@ -126,10 +126,20 @@ def melting_temperature(strand, total):
     """
     enthalpy, entropy = enthalpy_and_entropy(strand)
 
-    # C in mol/L, as a bare number: all the strands for one that pairs with
-    # itself, else a quarter.
-    share = total / one_molar if pairs_with_itself(strand) else total / one_molar / 4
-    return enthalpy / (entropy + _R * log(share))
+    divisor = 1 if pairs_with_itself(strand) else 4
+    return _melting_point(enthalpy, entropy, total, divisor)
+
+
+def _melting_denominator(entropy, total, divisor):
+    """The entropy plus the concentration correction for the chosen pairing."""
+    return entropy + _R * log(total / one_molar / divisor)
+
+
+def _melting_point(enthalpy, entropy, total, divisor):
+    """Evaluate the nearest-neighbour formula from the model's summed energies."""
+    # On the positive-temperature branch the denominator is negative. Writing its
+    # positive magnitude lets the proof establish the sign of the reciprocal directly.
+    return -enthalpy / -_melting_denominator(entropy, total, divisor)
 
 
 def _in_molar_salt(strand, total, salt, measured_melting, gap):
@@ -205,12 +215,38 @@ def these_duplexes_pair_with_themselves():
 
 @theorem
 def more_strands_melt_higher():
-    """Ten times the strands raise Tm: the strands find each other more easily."""
-    # The same duplex at 1 mM and at 0.1 mM of strands.
-    strand = dna("ACAGCTGT")
-    return melting_temperature(strand, 10 * _tenth_millimolar) > melting_temperature(
-        strand, _tenth_millimolar
+    """For a fixed duplex with negative enthalpy, melting temperature strictly rises.
+
+    Both total concentrations are positive, and the melting denominator at the larger
+    concentration is negative, so both temperatures lie on the positive-temperature branch.
+    The proof covers both self-pairing and two distinct strands in equal amounts.
+    """
+    enthalpy = unknown("H", "kcal/mol", role="parameter", description="duplex enthalpy")
+    margin = unknown(
+        "margin", "cal/K/mol", role="parameter", description="negative of the higher denominator"
     )
+    low = unknown("low", "mol/L", role="parameter", description="lower total concentration")
+    high = unknown("high", "mol/L", role="parameter", description="higher total concentration")
+    zero_entropy = quantity("0 cal/K/mol")
+    with given(
+        enthalpy < quantity("0 kcal/mol"),
+        margin > zero_entropy,
+        low > quantity("0 mol/L"),
+        high > low,
+    ):
+        for divisor in (1, 4):
+            # At the higher concentration, choose any negative denominator by setting
+            # entropy so that the concentration correction leaves exactly -margin.
+            entropy = -margin - _melting_denominator(zero_entropy, high, divisor)
+            low_den = _melting_denominator(entropy, low, divisor)
+            high_den = _melting_denominator(entropy, high, divisor)
+            if not show(
+                _melting_point(enthalpy, entropy, high, divisor)
+                > _melting_point(enthalpy, entropy, low, divisor),
+                using=[high_den > low_den, low_den < zero_entropy],
+            ):
+                return False
+    return True
 
 
 @theorem

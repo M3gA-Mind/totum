@@ -21,6 +21,8 @@ Each statement has a table of atoms. An atom is one of these, and is made of ear
 | `{"root": P}` | the square root of the polynomial P |
 | `{"inverse": P}` | one over P |
 | `{"exp": P}`, `{"log": P}` | e to the power P, and the natural log of P, which has a value only where P is above 0 |
+| `{"atan": P}`, `{"erf_integral": P}` | the integrals from 0 to P of `1 / (1 + t**2)` and `exp(-t**2)`; the latter is scaled by `2 / sqrt(pi)` in `erf` |
+| `{"gamma": P}`, `{"gamma_prime": P}` | Gamma and its first derivative, defined for P above zero |
 | `{"least": [P, ...]}` | the least of one or more polynomials in unknowns: one of them, and not above any |
 | `{"integral": {"of": P, "by": n, "antiderivative": P, "rates": [...], "at_from": [...], "at_to": [...]}}` | a definite integral, with its integrand, parameter, antiderivative, rates, and the parameter's values at the ends |
 | `{"open_integral": {"of": P, "by": n, "rates": [...], "at_from": [...], "at_to": [...]}}` | an integral left open: a number with no value worked out, over a motion of the parameter and unknowns that change at one other unknown each, with the value of each at the ends |
@@ -39,8 +41,8 @@ A polynomial is a list of terms, each a fraction with powers of atoms: `[["-1/2"
 Each checked statement with `given` claims carries a `witness`, a list of pairs
 `[atom, "fraction"]`. It gives each unknown in those claims one exact value that meets its
 declared bound and whole-number constraint. The checker evaluates the claims with rational
-arithmetic. It computes reciprocals and encloses square roots with outward-rounded rational bounds
-when the result is irrational. It accepts a comparison when it holds throughout the resulting interval.
+arithmetic. It computes reciprocals and encloses square roots, logs, pi, sines, and cosines
+with rational bounds when needed. It accepts a comparison when it holds throughout the resulting interval.
 An equality requires a single value of zero.
 
 An event has a separate `witness` for its guard together with the motion's givens, invariants,
@@ -123,7 +125,14 @@ The Python `read()` function and `check(data)` still return and check ordinary i
 | `exp_mono`, atom, atom, fact | that e to a power is above (or not below) another, as the fact says that the power is |
 | `log_mono`, atom, atom, fact | the same of two logs, which both have a value |
 | `exp_bound`, atom | that e to a power is not below 1 more than the power |
+| `exp_strict`, atom, fact | that e to a power is strictly above 1 more than the power. The fact shows that the power, its negative, or its square is above zero |
+| `exp_quadratic`, atom, fact | that e to a power is at least 1 plus the power plus half its square. The fact shows that the power is nonnegative |
+| `exp_midpoint`, left, right, middle | that the sum of the first two exponentials is at least twice the third. The third power must be the mean of the first two |
 | `log_bound`, atom | that a log is not above what it is the log of, less 1 |
+| `log_enclosure`, atom, side, endpoint | that a rational log argument gives a log at or above a `lower` endpoint or at or below an `upper` endpoint, checked by its series |
+| `pi_positive`, atom | that the exact angle pi is positive |
+| `gamma_positive`, atom | that Gamma is positive wherever its positive argument gives it a value |
+| `gamma_prime_sign`, atom, fact, increasing | that Gamma’s derivative is positive when `increasing` and the argument is at least 2, or negative when the argument is at most 1 |
 | `least`, atom, which | with `which` below the number of members, that the member is not below the least. With `which` equal to it, that the product of each member less the least is 0, so that the least is one of them |
 | `lower`, kind, P, atom, facts | P, which is the least and a rest without it. A fact for each member says that it plus the rest is `>` or `>=` 0, and then so is P |
 | `increases`, atom, start, end, P, fact, steps | that the formula P at `end`, less at `start`, is not below zero. P is a polynomial in unknowns, the exact pi, waves, roots, one over a polynomial of these, e to a power, and logs. `steps` show that its change by the unknown `atom` is not below zero for any value between the ends, and that each root, each one over something, each e to a power, and each log in P, and in its change, has a value there. `fact` is that `start` is not above `end` |
@@ -136,8 +145,21 @@ The Python `read()` function and `check(data)` still return and check ordinary i
 
 `there_is` and `refutes` statements carry a `witness` list of `[atom, value]` pairs. Each value is an exact rational
 string. The checker requires one value for every atom in the givens and claim, then evaluates the polynomials at
-those values. `there_is` requires the claim to hold; `refutes` requires it to fail. These rules accept only plain
-unknown and whole-number atoms, and do not yet encode formula-valued witnesses over other unknowns.
+those values. `there_is` requires the claim to hold; `refutes` requires it to fail. Both check the declared
+bounds and whole-number domains. A refutation names the earlier statement in `of`.
+
+## Witness terms
+
+A `there_is_by` statement carries `terms`, a nonempty list of `[atom, polynomial]` pairs. Targets are distinct
+unknowns in `given` or `always`. Term polynomials refer only to unbound ordinary or whole unknowns. A term
+for a bound whole unknown is a whole constant. The original comparisons in `given` and the single
+comparison in `always` are polynomials in ordinary or whole unknowns.
+
+The `witness` field gives a point meeting the original givens, as for numerical statements. The `proofs`
+field contains one proof per obligation. In order, these are the substituted givens that mention a target,
+then each target's declared bounds in term order (strict lower, strict upper, closed lower, closed upper
+where present), then the substituted claim. Proofs may assume only the givens that mention no target,
+along with declared domains. The checker rebuilds the obligations from the original polynomials and terms.
 
 ## Whole numbers
 
