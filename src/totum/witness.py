@@ -56,6 +56,7 @@ from totum.prover import (
     Unknown,
     Usable,
     Use,
+    _a_case,
     _all_names_in,
     _Below,
     _between_given,
@@ -1287,6 +1288,21 @@ class Book:
                 statement = {"rule": shown.rule, **_WRITE[shown.rule](self, table, shown)}
             for word in ("given", "always", "start", "throughout", "goal"):
                 statement[word] = [table.claim(claim) for claim in getattr(shown, word)]
+            witness = _a_case(shown.given) if shown.given else {}
+            if witness is None:
+                raise NotWritten("no exact case meets all the given claims")
+            given_names = _all_names_in(
+                *(
+                    formula
+                    for claim in shown.given
+                    for formula in (claim.of.top, *(key.base for key in claim.of.below))
+                )
+            )
+            if any(name.number not in witness or name.square is not None for name in given_names):
+                raise NotWritten("the given claims have no exact rational witness")
+            statement["witness"] = [
+                [table.name(name), str(witness[name.number])] for name in given_names
+            ]
             if shown.limits:
                 statement["limits"] = [
                     [table.name(_names[n]), _data(table.formula(of))]
@@ -1563,13 +1579,18 @@ def _write_happens(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
 
 
 def _write_returns(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
-    data = _motion(table, shown)[1]
+    rates, data = _motion(table, shown)
     assert shown.counts is not None
     cycle, by = (table.formula(one) for one in shown.counts)
     whole, moving = _one_of([*shown.given, *shown.throughout]), frozenset(shown.rates or {})
     # The one proof is that the net change over the cycle is zero. The checker works that
     # integral out again from the rates, so it needs the cycle variable and its length.
-    proofs = [_Writer(book, table, whole, moving).end(proof) for proof in _proofs(shown)]
+    _, goal = shown.goal
+    rate, needed = _rate_of(table, table.formula(goal.of), rates)
+    proofs = [
+        _Writer(book, table, whole, moving).end(proof, needed | _atoms_in(rate))
+        for proof in _proofs(shown)
+    ]
     return {**data, "counts": [_data(cycle), _data(by)], "proofs": proofs}
 
 

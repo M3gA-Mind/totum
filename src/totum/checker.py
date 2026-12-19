@@ -5,6 +5,7 @@ programs you trust.
 """
 
 import ast
+import builtins
 from dataclasses import dataclass, field
 from functools import cache, cached_property
 from pathlib import Path
@@ -66,6 +67,8 @@ class Result:
     choices: list[_Choice] = field(default_factory=list)
     """The comparisons whose answers made the formulas that this program defines. A program that
     uses it takes them on, so that a motion of its own asks them again."""
+    imports: set[str] = field(default_factory=set)
+    """Every top-level module imported by this program or one it uses."""
 
     @cached_property
     def public(self) -> SimpleNamespace:
@@ -143,6 +146,25 @@ def check(source: str, filename: str = "<totum>") -> Result:
         **_given(),
         **FUNCTIONS,
     }
+    imported = result.imports
+    namespace["__totum_imports__"] = imported
+    safe_builtins = dict(vars(builtins))
+    original_import = builtins.__import__
+
+    def record_import(
+        name: str,
+        globals: dict[str, Any] | None = None,
+        locals: dict[str, Any] | None = None,
+        fromlist: tuple[str, ...] = (),
+        level: int = 0,
+    ) -> object:
+        """Record imports made by the program, including dynamic `__import__` calls."""
+        if name:
+            imported.add(name.split(".", 1)[0])
+        return original_import(name, globals, locals, fromlist, level)
+
+    safe_builtins["__import__"] = record_import
+    namespace["__builtins__"] = safe_builtins
     # Others share what is found, so it must not depend on how many digits the first one wanted.
     with (
         Keeping(PRECISION),
@@ -186,7 +208,30 @@ def check(source: str, filename: str = "<totum>") -> Result:
         for value in namespace.values()
         if isinstance(value, Reduction) and value.made_in == filename
     ]
+    for evidence in result.evidence:
+        evidence.outside_modules.update(
+            module for module in imported if module not in _ALLOWED_IMPORTS
+        )
     return result
+
+
+_ALLOWED_IMPORTS = frozenset(
+    {
+        "array",
+        "bisect",
+        "collections",
+        "copy",
+        "dataclasses",
+        "fractions",
+        "functools",
+        "itertools",
+        "operator",
+        "textwrap",
+        "types",
+        "zlib",
+        "totum",
+    }
+)
 
 
 def run(result: Result) -> list[Problem]:

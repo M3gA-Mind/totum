@@ -108,6 +108,35 @@ theorem could be used for `p = -2`. So it was "shown" that a thing which falls s
 - [The rules](certificates/rules.md): what each kind of theorem has to show, and the words that have no rule of
   their own.
 
+## Adversarial coverage
+
+The checker is tested with altered proof files as well as files written by the prover. This table points to the
+tests that exercise each statement rule. The simulation column names tests that check certified motions against
+exact starts or exact arithmetic; a dash means the rule has no independent motion simulation.
+
+| Rule | Forged-certificate tests | Exact simulation |
+| --- | --- | --- |
+| `numbers` | `tests/test_certificates.py`, `tests/test_whole_numbers.py` | — |
+| `cases` | `tests/test_certificates.py`, `tests/test_branches.py` | — |
+| `each_n` | `tests/test_each_n.py` | — |
+| `eventually` | `tests/test_certificates.py` | — |
+| `lasts` | `tests/test_certificates.py`, `tests/test_values_that_last.py`, `tests/test_certificates_forged.py` | `tests/test_certificates_forged.py` |
+| `happens` | `tests/test_certificates.py` | — |
+| `returns` | `tests/test_returns.py`, `tests/test_certificates_forged.py` | `tests/test_certificates_forged.py` |
+| `hits` | `tests/test_hits.py`, `tests/test_certificates_forged.py` | `tests/test_certificates_forged.py` |
+| `settles` | `tests/test_limits.py`, `tests/test_certificates.py`, `tests/test_certificates_forged.py` | `tests/test_certificates_forged.py` |
+| `repeats` | `tests/test_certificates.py` | — |
+| `joined` | `tests/test_certificates.py` | — |
+| `reaches` | `tests/test_orbits.py`, `tests/test_certificates_forged.py` | `tests/test_certificates_forged.py` |
+| `encloses` | `tests/test_flows.py`, `tests/test_certificates_forged.py` | `tests/test_certificates_forged.py` |
+| `comes_back` | `tests/test_comes_back.py` | — |
+| `tells` | `tests/test_methods.py` | — |
+
+The exact-cycle test samples rational durations, rates, and starting values. Since the return rate is affine in the
+cycle coordinate, midpoint integration computes its net change exactly. It also changes the written rate and asks
+the independent checker to refuse the forgery. The constant-rate tests solve the motion at exact rational
+times, compare it with the certified claim, then reverse the signed rate in the certificate.
+
 ## Open statements
 
 A statement may be open: it has `"open"`, the words of what is still to be shown, and no proof. `stated` writes

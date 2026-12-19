@@ -2587,6 +2587,8 @@ class Statement:
     goal: list[Claim]
     rates: dict[int, Polynomial]
     fixed: set[int]
+    witness: dict[int, Fraction] = field(default_factory=dict)
+    """An exact assignment that meets every given claim."""
     bounds: set[int] = field(default_factory=set)
     at_once: bool = False
     """For "joined": that `goal` is true at the first moment, and not only at some later one."""
@@ -2635,7 +2637,7 @@ def _ask_unknowns(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
         _ask(atoms[atom].kind == "unknown", "only an unknown changes or is fixed by itself")
 
 
-_CLAIMS = frozenset(("rule", "atoms", "given", "always", "start", "throughout", "goal"))
+_CLAIMS = frozenset(("rule", "atoms", "given", "always", "start", "throughout", "goal", "witness"))
 _MOTION = frozenset(("rates", "fixed"))
 _GATED = _MOTION | {"at_once", "limits", "time", "back", "each", "large", "varies", "grows"}
 _FIELDS = {
@@ -2741,6 +2743,18 @@ def _read_statement(data: Json) -> Statement:
         _ask(all(kind in _KINDS for kind, _ in found), "a claim is of no known kind")
         return found
 
+    witness_data = data.get("witness", [])
+    _ask(isinstance(witness_data, list), "a witness is a list of exact values")
+    witness: dict[int, Fraction] = {}
+    for pair in witness_data:
+        _ask(
+            isinstance(pair, list) and len(pair) == 2 and type(pair[0]) is int,
+            "a witness gives each unknown one exact value",
+        )
+        atom, value = pair
+        _ask(atom not in witness, "a witness gives each unknown only once")
+        witness[atom] = _fraction(value, "a witness value is not exact")
+
     rates = {atom: _polynomial(of, n) for atom, of in data.get("rates", [])}
     fixed = set(data.get("fixed", []))
     _ask(
@@ -2795,6 +2809,7 @@ def _read_statement(data: Json) -> Statement:
         goal=claims("goal"),
         rates=rates,
         fixed=fixed,
+        witness=witness,
         at_once=at_once,
         limits=limits,
         each=each,
@@ -2918,6 +2933,8 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "no_closed_orbit": _check_no_closed_orbit,
     }
     _ask(statement.rule in rules, f"there is no rule {statement.rule!r}")
+    if statement.given:
+        _check_witness(statement)
     rules[statement.rule](statement, data, before)
     # The least that a statement says: a claim, or, for "encloses", that the motion goes on, or, for
     # "tells", an ending.
@@ -2926,6 +2943,33 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         or statement.rule == "encloses",
         "it says nothing",
     )
+
+
+def _check_witness(s: Statement) -> None:
+    """Check an exact rational assignment against every given claim."""
+    _ask(
+        set(s.witness) == _unknowns(s.atoms, *[of for _, of in s.given]),
+        "the witness gives a value for every unknown in the givens, and no others",
+    )
+    for kind, formula in s.given:
+        _ask(
+            all(s.atoms[atom].kind == "unknown" for atom in _atoms_in(formula)),
+            "a witness can only check polynomial unknowns",
+        )
+        value = Fraction(0)
+        for monomial, coefficient in formula.items():
+            term = coefficient
+            for atom, power in monomial:
+                _ask(atom in s.witness, "the witness is missing an unknown in a given")
+                term *= s.witness[atom] ** power
+            value += term
+        holds = {
+            ">": lambda item: item > 0,
+            ">=": lambda item: item >= 0,
+            "==": lambda item: item == 0,
+            "!=": lambda item: item != 0,
+        }[kind](value)
+        _ask(holds, "the witness does not meet every given")
 
 
 def _check_open(s: Statement) -> None:
@@ -3432,22 +3476,39 @@ def _check_returns(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     zero to `by`. Both the rate and the integral are worked out again here from the rates of the
     motion, so nothing rests on what the search found.
     """
-    _ask(len(s.goal) == 1 and not s.always and not s.start, "one formula comes back to its start")
-    [(kind, goal)] = s.goal
+    _ask(len(s.goal) == 2 and not s.always, "one formula comes back at the end of the cycle")
+    cycle_end, (kind, goal) = s.goal
     _ask(kind == "==", "a formula that comes back is equal to what it was")
     cycle, by = (_polynomial(one, len(s.atoms)) for one in data["counts"])
     turning, length = _only_atom(cycle, "cycles"), _only_atom(by, "by")
     _ask(turning in s.rates, "the cycle variable has to change")
     _ask(s.rates[turning] == {(): Fraction(-1)}, "the cycle variable counts down at the rate -1")
-    _ask(length not in s.rates, "the length of the cycle has to be fixed")
+    _ask(
+        s.atoms[length].kind == "unknown" and length not in s.rates,
+        "the cycle length is a fixed unknown",
+    )
     _ask(turning != length, "the cycle variable is not its own length")
+    _ask(
+        s.start == [("==", _add(cycle, by, -1)), (">=", by), (kind, goal)],
+        "the cycle starts at its length, with the goal equal to its starting value",
+    )
+    _ask(cycle_end == ("==", cycle), "the cycle ends at zero")
     needed: set[int] = set()
-    net = _integral_over_cycle(_change(s.atoms, goal, s.rates, needed), turning, length)
+    rate = _change(s.atoms, goal, s.rates, needed)
+    coefficients = _atoms_in(rate) - {turning}
+    fixed_dependencies = _unknowns(s.atoms, *(_atom(atom) for atom in coefficients))
+    _ask(turning not in fixed_dependencies, "the rate is a polynomial in the cycle variable")
+    _ask(
+        not any(s.rates.get(atom) for atom in fixed_dependencies),
+        "the rate depends on another moving unknown",
+    )
+    _check_fixed(s, goal, by, rate)
+    net = _integral_over_cycle(rate, turning, length)
     _ask(len(data["proofs"]) == 1, "one thing has to be shown")
     [steps] = data["proofs"]
     run = _run(s, steps, before)
     _allow(run, [*s.given, *s.throughout], [])
-    _shows(run, "==", net, needed)
+    _shows(run, "==", net, needed | _atoms_in(rate))
 
 
 def _check_hits(s: Statement, data: Json, before: Sequence[Statement]) -> None:

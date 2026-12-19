@@ -36,6 +36,11 @@ another is checked as well, and prints its terms in its own.
 A polynomial is a list of terms, each a fraction with powers of atoms: `[["-1/2", [[0, 2], [1, 1]]]]` is
 `-(1/2) x^2 y`. A claim is `[">", P]`, which says that P is above zero. The others are `>=`, `==`, and `!=`.
 
+Each statement with `given` claims also carries a `witness`, a list of pairs
+`[atom, "fraction"]`. The exact rational assignment must give every unknown in those claims one
+value and make every given true. The checker evaluates the claims with rational arithmetic. Atoms
+that are roots, waves, or other derived values cannot yet appear in a witness.
+
 ## The waves
 
 A sine and a cosine of the same angle are the two waves of that angle. Their squares add to one, and at a whole

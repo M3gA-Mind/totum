@@ -10,7 +10,7 @@ import pytest
 
 from totum import certificates
 from totum.checker import check, check_file, run
-from totum.cli import main
+from totum.cli import _certified, main
 from totum.exactness import without_floats
 from totum.records import frozen
 from totum.witness import Book
@@ -45,6 +45,32 @@ def test_a_program_that_imports_totum_is_checked_as_one_that_does_not() -> None:
     assert given.ok and imported.ok
     assert given.names["atoms"] == imported.names["atoms"]
     assert "Fe" in given.names["atoms"]
+
+
+def test_records_imports_and_marks_outside_modules_on_theorem_evidence() -> None:
+    result = check(
+        "import fractions\nimport random\n"
+        "@theorem\ndef a_number_is_positive():\n    return fractions.Fraction(1) > 0\n"
+    )
+    assert result.ok
+    assert result.imports == {"fractions", "random"}
+    [evidence] = result.evidence
+    assert evidence.outside_modules == {"random"}
+
+
+def test_certified_replay_rejects_a_proof_mixed_with_python_logic(tmp_path: Path) -> None:
+    source = (
+        "x = unknown('x')\n"
+        "@theorem\ndef mixed():\n"
+        "    with given(x > 0):\n"
+        "        return show(x > 0) and True\n"
+    )
+    path = tmp_path / "mixed.totum.py"
+    path.write_text(source, encoding="utf-8")
+    result = check(source, str(path))
+    assert result.ok
+    [theorem] = result.theorems
+    assert not _certified(theorem, path)
 
 
 def test_a_name_a_program_defines_takes_the_place_of_the_one_it_was_given() -> None:

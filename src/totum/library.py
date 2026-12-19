@@ -77,5 +77,8 @@ def use(name: str) -> SimpleNamespace:
         problems = (f"{path}:{p.line}: {p.message}" for p in result.problems)
         raise ChemError("\n  ".join([f"'{name}' has problems", *problems]))
     take_choices(result.choices)
+    imports = sys._getframe(1).f_globals.get("__totum_imports__")
+    if isinstance(imports, set):
+        imports.update(result.imports)
     reached(result.public, name)
     return result.public

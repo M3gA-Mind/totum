@@ -1,6 +1,7 @@
 """The `totum` command."""
 
 import argparse
+import ast
 import json
 import sys
 from collections.abc import Sequence
@@ -11,7 +12,7 @@ from runpy import run_path
 from totum import certificates
 from totum.checker import OLD_SUFFIX, SUFFIX, Result, run
 from totum.errors import ChemError
-from totum.evidence import Sorry
+from totum.evidence import Evidence, Sorry
 from totum.language import Law
 from totum.library import check_once, forget
 from totum.questions import REJECTED
@@ -54,6 +55,11 @@ def main(arguments: Sequence[str] | None = None) -> int:
     )
     parser.add_argument(
         "--evidence", action="store_true", help="say what each assertion and theorem rests on"
+    )
+    parser.add_argument(
+        "--certified",
+        action="store_true",
+        help="fail if a theorem is not checked from a proof file",
     )
     parser.add_argument(
         "--reductions", action="store_true", help="say how each formula compares with raw physics"
@@ -130,7 +136,16 @@ def _check(options: argparse.Namespace) -> int:
                 print(f"{file}: {outcome} ({counts}{_rests_on(result)})")
                 if options.evidence:
                     for evidence in result.evidence:
-                        print(f"  {evidence}")
+                        modules = (
+                            f"; outside modules: {', '.join(sorted(evidence.outside_modules))}"
+                            if evidence.outside_modules
+                            else ""
+                        )
+                        theorem = next(
+                            (one for one in result.theorems if one.evidence is evidence), None
+                        )
+                        labels = _trust_labels(theorem, evidence, file)
+                        print(f"  {evidence} [{', '.join(labels)}{modules}]")
                 if options.sorries:
                     for line in _missing(result, file):
                         print(f"  {line}")
@@ -146,6 +161,20 @@ def _check(options: argparse.Namespace) -> int:
             for name, n in take_written().items():
                 print(f"  {n} {'entry' if n == 1 else 'entries'} written to {name}")
             failed = failed or bool(problems or refused)
+            if options.certified and not problems:
+                for theorem in result.theorems:
+                    labels = _trust_labels(theorem, theorem.evidence, file)
+                    if "certified" not in labels or "outside" in labels or "open" in labels:
+                        outside = (
+                            f" and imports {', '.join(sorted(theorem.evidence.outside_modules))}"
+                            if theorem.evidence.outside_modules
+                            else ""
+                        )
+                        print(
+                            f"{file}: error: theorem '{theorem.name}' is not certified{outside}",
+                            file=sys.stderr,
+                        )
+                        failed = True
             if options.proofs and not problems:
                 failed = not _written(result, file, book) or failed
     if options.proofs:
@@ -166,6 +195,132 @@ def _described_law(law: Law) -> str:
     if law.source:
         return f"{label}, {law.source}"
     return label
+
+
+def _certified(theorem: object, file: Path) -> bool:
+    """Whether a theorem has a directly written proof accepted independently."""
+    from totum.language import Theorem
+
+    if not isinstance(theorem, Theorem):
+        return False
+    source = file.read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    function = next(
+        (
+            node
+            for node in tree.body
+            if isinstance(node, ast.FunctionDef) and node.name == theorem.name
+        ),
+        None,
+    )
+    proof_words = {
+        "show",
+        "lasts",
+        "happens",
+        "hits",
+        "returns",
+        "settles",
+        "reaches",
+        "encloses",
+        "eventually",
+        "joined",
+        "repeats",
+        "comes_back",
+        "tells",
+        "gronwall",
+        "lift_angle",
+        "for_each_n",
+        "increases",
+        "mean_value",
+        "taylor_bound",
+        "geometric_sum",
+        "counted_geometric_sum",
+        "power_series_tail",
+    }
+    if function is None or any(
+        not isinstance(
+            node,
+            ast.Return
+            | ast.With
+            | ast.withitem
+            | ast.Call
+            | ast.Name
+            | ast.Load
+            | ast.Constant
+            | ast.keyword
+            | ast.Compare
+            | ast.BinOp
+            | ast.UnaryOp
+            | ast.List
+            | ast.Tuple
+            | ast.Dict
+            | ast.Subscript
+            | ast.Attribute
+            | ast.Add
+            | ast.Sub
+            | ast.Mult
+            | ast.Div
+            | ast.Pow
+            | ast.USub
+            | ast.Eq
+            | ast.NotEq
+            | ast.Lt
+            | ast.LtE
+            | ast.Gt
+            | ast.GtE
+            | ast.And
+            | ast.Or,
+        )
+        for node in ast.walk(function)
+        if not isinstance(node, (ast.FunctionDef, ast.arguments, ast.arg, ast.Expr, ast.Pass))
+    ):
+        return False
+    returns = [node for node in ast.walk(function) if isinstance(node, ast.Return)]
+    if not returns or any(
+        not isinstance(node.value, ast.Call)
+        or not isinstance(node.value.func, ast.Name)
+        or node.value.func.id not in proof_words
+        for node in returns
+    ):
+        return False
+    expressions = [node for node in ast.walk(function) if isinstance(node, ast.Expr)]
+    if any(
+        node is not function.body[0]
+        or not isinstance(node.value, ast.Constant)
+        or not isinstance(node.value.value, str)
+        for node in expressions
+    ):
+        return False
+    if any(
+        isinstance(node, ast.With)
+        and any(
+            not isinstance(item.context_expr, ast.Call)
+            or not isinstance(item.context_expr.func, ast.Name)
+            or item.context_expr.func.id != "given"
+            for item in node.items
+        )
+        for node in ast.walk(function)
+    ):
+        return False
+    book = Book()
+    try:
+        book.add(theorem, str(file))
+    except NotWritten:
+        return False
+    checked = certificates.check(book.data())
+    return not checked.problems and any(name == theorem.name for name, _ in checked.theorems)
+
+
+def _trust_labels(theorem: object, evidence: Evidence, file: Path) -> list[str]:
+    """Classify a claim by its checked proof and the premises it uses."""
+    labels = ["certified"] if theorem is not None and _certified(theorem, file) else ["computed"]
+    if evidence.outside_modules:
+        labels.append("outside")
+    if evidence.measured or evidence.reduction:
+        labels.append("law")
+    if evidence.sorry:
+        labels.append("open")
+    return labels
 
 
 def _written(result: Result, file: Path, book: Book) -> bool:

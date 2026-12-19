@@ -67,6 +67,9 @@ class Evidence:
     paths: list[str] = field(default_factory=list)
     """Each way through a claim that took cases, by the sides it took. They are every case."""
 
+    outside_modules: set[str] = field(default_factory=set)
+    """Imported modules outside the exact standard-library allowlist."""
+
     def __str__(self) -> str:
         relied = ["measurements"] * self.measured + ["agreement"] * self.agreement
         relied += ["reductions"] * self.reduction

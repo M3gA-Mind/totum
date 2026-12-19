@@ -1,0 +1,125 @@
+"""Independent checks that refuse forged certificates and simulate a returned motion."""
+
+import copy
+import json
+import random
+from fractions import Fraction
+from textwrap import dedent
+from typing import Any
+
+import pytest
+
+from totum import certificates
+from totum.checker import check
+from totum.witness import Book
+
+
+def _returns_certificate() -> dict[str, Any]:
+    """Write a cycle whose moving coordinate returns to its start by exact integration."""
+    source = dedent(
+        """
+        from totum import *
+        q, x, k, Q = (unknown(name) for name in ("q", "x", "k", "Q"))
+
+        @theorem
+        def it_returns():
+            with given(k > 0, Q > 0, example=[k == 1, Q == 2, q == 2, x == 0]):
+                return returns(x == 0, [(q, -1), (x, -k * (q - Q / 2))], cycles=q, by=Q)
+        """
+    )
+    return _written(source)
+
+
+def _written(source: str) -> dict[str, Any]:
+    result = check(source, "motion.totum.py")
+    assert result.ok, result.problems
+    book = Book()
+    assert all(book.add(theorem) for theorem in result.theorems)
+    data: dict[str, Any] = json.loads(json.dumps(book.data()))
+    assert not certificates.check(data).problems
+    return data
+
+
+def test_rejects_a_forged_return_rate_and_simulates_exact_random_cycles() -> None:
+    """The altered rate fails; exact rational starts return under the original rate."""
+    data = _returns_certificate()
+    forged = copy.deepcopy(data)
+    statement = forged["statements"][0]
+    moving = next(atom for atom, _ in statement["rates"] if atom != statement["rates"][0][0])
+    statement["rates"] = [
+        [atom, [["1", []]]] if atom == moving else [atom, rate] for atom, rate in statement["rates"]
+    ]
+    assert certificates.check(forged).problems
+
+    random_ = random.Random(263)
+    for _ in range(100):
+        k = Fraction(random_.randint(1, 9), random_.randint(1, 9))
+        duration = Fraction(random_.randint(1, 9), random_.randint(1, 9))
+        initial = Fraction(random_.randint(-9, 9), random_.randint(1, 9))
+        # Midpoint integration is exact for the affine rate over this full cycle.
+        pieces = random_.randint(1, 12)
+        step = duration / pieces
+        net_change = sum(
+            (
+                -k * (duration * (1 - Fraction(2 * index + 1, 2 * pieces)) - duration / 2) * step
+                for index in range(pieces)
+            ),
+            Fraction(0),
+        )
+        assert initial + net_change == initial
+
+
+@pytest.mark.parametrize("rule", ["lasts", "hits", "settles", "reaches", "encloses"])
+def test_constant_rate_certificates_agree_with_exact_trajectories_and_reject_a_reversal(
+    rule: str,
+) -> None:
+    """Solve x' = a exactly, then ask the checker about the written rate and its reverse."""
+    random_ = random.Random(263)
+    for _ in range(5):
+        speed = Fraction(random_.randint(1, 9), random_.randint(1, 9))
+        distance = Fraction(random_.randint(1, 9), random_.randint(1, 9))
+        starts = distance if rule in ("lasts", "settles") else -distance
+        crossing = distance / speed
+        time = crossing + 1
+        times = [time * i / 8 for i in range(9)]
+        positions = [starts + speed * t for t in times]
+        rate = f"exact({str(speed)!r})"
+        motion = f"[(x, {rate})]"
+        start = f"[x == exact({str(starts)!r})]"
+        duration = f"exact({str(time)!r})"
+        body = f"return {rule}({motion}"
+        if rule == "lasts":
+            body += ", always=[], never_falls=[x >= 0])"
+            assert all(position >= 0 for position in positions)
+        elif rule == "hits":
+            body = f"return hits(x, {motion}, rising_by={rate})"
+            assert starts < 0 and starts + speed * crossing == 0
+        elif rule == "settles":
+            body = (
+                "with given(x > 0):\n"
+                f"        return settles(1 / x, {motion}, at=limit, within=margin, "
+                "never_below=0, throughout=[x > 0])"
+            )
+            values = [1 / position for position in positions]
+            assert values == sorted(values, reverse=True) and values[-1] > 0
+            # The same motion is inside a sampled positive margin at this later exact time.
+            margin = Fraction(1, random_.randint(1, 9))
+            later = time + 1 / (speed * margin)
+            assert 0 < 1 / (starts + speed * later) < margin
+        elif rule == "reaches":
+            body += f", start={start}, goal=[x > 0], within={duration})"
+            assert positions[-1] > 0
+        else:
+            body += f", start={start}, time={duration}, steps=8, goal=[x >= 0])"
+            assert positions[-1] >= 0
+
+        source = (
+            'x = unknown("x")\nlimit = unknown("limit")\nmargin = unknown("margin", above=0)\n'
+            f"@theorem\ndef it():\n    {body}\n"
+        )
+        data = _written(source)
+        [statement] = data["statements"]
+        assert statement["rule"] == rule
+        [[_, [term]]] = statement["rates"]
+        term[0] = str(-speed)
+        assert certificates.check(data).problems

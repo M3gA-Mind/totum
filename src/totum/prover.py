@@ -6570,8 +6570,8 @@ def returns(
     `happens`. Unknowns without a rate are taken as fixed as they are there, and `using` and
     `example` help in the same way.
     """
-    if not isinstance(goal, Claim):
-        raise ChemError(f"the goal is one claim about unknown numbers, such as x == 0, not {goal}")
+    if not isinstance(goal, Claim) or goal.kind != "==":
+        raise ChemError(f"the goal is one claim of equality, such as x == 0, not {goal}")
     changing = _rates(rates)
     cycle = _formula(cycles)
     cycle_name = _alone(cycle) if cycle is not None else None
@@ -6581,8 +6581,11 @@ def returns(
     if start is None:
         raise ChemError(f"`by` takes a formula or an exact number, not {by!r}")
     start_name = _alone(start)
-    if start_name is None:
+    if start_name is None or not _is_unknown(start_name):
         raise ChemError(f"`by` takes a single unknown, such as Q, not {by!r}")
+    if start_name.number in changing:
+        raise ChemError("the length of the cycle has to be fixed, so leave it out of the rates")
+    at_start = [cycle == start, start >= 0, goal]
     dq_dt = changing[cycle_name.number]
     if dq_dt.top != {(): Fraction(-1)} or dq_dt.below:
         raise ChemError(f"the cycle variable '{cycles}' must change at the rate -1, not {dq_dt}")
@@ -6592,14 +6595,34 @@ def returns(
         raise ChemError(
             f"'{return_var}' does not change in this motion, so it has nothing to return to"
         )
+    turning = cycle_name.number
+    if any(one.number == turning for one in _all_names_in(*(key.base for key in dx_dt.below))):
+        raise ChemError(
+            "keep the cycle variable out of the denominator of the rate that is added up"
+        )
+    other_moving = {n for n, rate in changing.items() if n != turning and rate.top}
+    if _mentions(dx_dt, other_moving):
+        raise ChemError(
+            "the rate that is added up depends on another moving unknown; hold it fixed"
+        )
+    if any(
+        name.number != turning and _mentions(_itself(name), {turning})
+        for name in _names_in(dx_dt.top)
+    ):
+        raise ChemError("write the rate as a polynomial in the cycle variable")
     nature, helpers = _as_claims(throughout, "throughout"), _as_claims(using, "using")
     _choices_hold("returns", changing, nature)
     assumed = [f"at every moment: '{claim}'" for claim in nature]
     seen = [goal.of, *(claim.of for claim in nature)]
-    still = _taken_as_fixed(changing, [cycle, start], seen)
+    still = _taken_as_fixed(changing, [cycle, start, return_var, dx_dt], seen)
     assumed += _said_of_fixed(still)
     assume(assumed, sys._getframe(1).f_code)
-    _ask_for_a_start(nature, _as_claims(example, "example"), changing, "all claims of `throughout`")
+    _ask_for_a_start(
+        [*at_start, *nature],
+        _as_claims(example, "example"),
+        changing,
+        "the start of the cycle and all claims of `throughout`",
+    )
     before, was_moving = _now.given[:], _now.moving
     fixed = [claim for claim in before if not _mentions(claim.of, changing)]
     _now.given[:] = fixed
@@ -6618,6 +6641,8 @@ def returns(
         # Compute the net change over the cycle: Δx = ∫_0^Q (dx/dt) dq when dq/dt = -1.
         integral_poly = _integrate_wrt_q(dx_dt.top, cycle_name.number, start_name.number)
         net_change = Unknown(integral_poly, dx_dt.below, return_var.dimension)
+        if not _is_defined(dx_dt):
+            raise ChemError("the rate that is added up must have a value throughout the cycle")
         zero = Claim(net_change, "==")
         proof = _proof_with(zero, helpers)
         if not proof:
@@ -6633,8 +6658,9 @@ def returns(
             changing,
             still,
             fixed,
+            start=at_start,
             throughout=nature,
-            goal=[goal],
+            goal=[cycle == 0, goal],
             proofs=[proof],
             counts=(cycle, start),
         )

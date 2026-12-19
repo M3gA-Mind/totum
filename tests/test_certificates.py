@@ -471,7 +471,21 @@ def test_refuses_a_proof_that_takes_its_claim_for_true() -> None:
     data = by_hand(atoms=[{"name": "x"}], always=[[">", X]], proofs=[[["given", ">", X, True]]])
     assert why(data) == "it: a proof assumes what it may not"
     data["statements"][0]["given"] = [[">", X]]
+    data["statements"][0]["witness"] = [[0, "1"]]
     assert not certificates.check(data).problems
+
+
+def test_checker_refuses_a_theorem_whose_givens_contradict_each_other() -> None:
+    data = one("show(x > 0)", "x > 0")
+    statement = data["statements"][0]
+    statement["given"] = [[">", X], [">=", [["-1", [[0, 1]]]]]]
+    assert why(data) == "it: the witness does not meet every given"
+
+
+def test_checker_refuses_a_witness_that_misses_one_given() -> None:
+    data = one("show(x > 0)", "x > 0")
+    data["statements"][0]["witness"] = [[0, "-1"]]
+    assert why(data) == "it: the witness does not meet every given"
 
 
 @pytest.mark.parametrize(

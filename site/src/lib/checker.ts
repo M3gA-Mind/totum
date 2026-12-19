@@ -17,6 +17,8 @@ export type Outcome = {
       | "assumed"
       | "limits"
     )[]
+    outside_modules?: string[]
+    trust?: "computed" | "open"
     /** How many paths it was shown on, if it took cases at an `if`. */
     paths?: number
   }[]
