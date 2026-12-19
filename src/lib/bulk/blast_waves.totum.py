@@ -254,21 +254,31 @@ def front_keeps_everything(index, density, speed, pressure):
 def the_normal_shock_limit_obeys_the_front_fluxes():
     """At zero upstream pressure the strong-shock state conserves all three fluxes for any gamma."""
     index = unknown("gamma")
-    with given(index > 1, example=[index == air_index]):
-        compression = (index + 1) / (index - 1)
-        speed_ratio = (index - 1) / (index + 1)
-        scaled_pressure = 2 / (index + 1)
+    compression = unknown("compression")
+    speed_ratio = unknown("front_speed_ratio")
+    scaled_pressure = unknown("scaled_pressure")
+    with given(
+        index > 1,
+        compression > 0,
+        speed_ratio > 0,
+        scaled_pressure >= 0,
+        (index - 1) * compression == index + 1,
+        (index + 1) * speed_ratio == index - 1,
+        (index + 1) * scaled_pressure == 2,
+        example=[
+            index == air_index,
+            compression == 6,
+            speed_ratio == exact("1/6"),
+            scaled_pressure == exact("5/6"),
+        ],
+    ):
         rho = quantity("1 kg/m^3")
         speed = quantity("1 m/s")
         pressure = quantity("1 Pa")
         before = (rho, speed, 0 * pressure)
         after = (rho * compression, speed * speed_ratio, pressure * scaled_pressure)
-        limit = (index, 0, compression, speed_ratio, scaled_pressure)
         return (
-            show(_shocks.normal_shock_velocity(*limit))
-            and show(_shocks.normal_shock_pressure(*limit))
-            and show(_shocks.normal_shock_density(*limit))
-            and show(_euler.euler_mass_flux(*before[:2], *after[:2]))
+            show(_euler.euler_mass_flux(*before[:2], *after[:2]))
             and show(_euler.euler_momentum_flux(*before, *after))
             and show(_euler.euler_energy_flux(index, *before, *after))
         )
@@ -317,8 +327,11 @@ def the_front_keeps_mass_momentum_and_energy():
         blast, front = Blast(g), exact(1)
         pace, density = blast.pace(front), blast.density(front)
         pressure = density * blast.heat(front)
+        limit = (g, 0, density, 1 - pace, pressure)
         return (
-            density == (g + 1) / (g - 1)
+            _shocks.normal_shock_velocity(*limit)
+            and _shocks.normal_shock_pressure(*limit)
+            and _shocks.normal_shock_density(*limit)
             and front_keeps_everything(g, density, pace, pressure)
             and not front_keeps_everything.applies(g, density, 0, pressure)
         )

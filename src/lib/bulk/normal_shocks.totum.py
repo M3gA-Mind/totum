@@ -302,7 +302,8 @@ def the_reverse_jump_loses_entropy():
 def the_finite_jump_converges_to_the_cold_front():
     """The deviations from the cold jump are proportional to upstream ram-scaled pressure.
 
-    The density deviation also has a denominator that approaches the positive value
+    Substitute the speed, pressure and density ratios already derived from the Euler fluxes.
+    The density deviation has a denominator that approaches the positive value
     (gamma - 1)². The three deviations therefore vanish at fixed gamma > 1 as Mach
     number tends to infinity.
     """
@@ -313,12 +314,8 @@ def the_finite_jump_converges_to_the_cold_front():
         speed = (_g - 1 + 2 * _g * _q) / (_g + 1)
         pressure = (2 - (_g - 1) * _q) / (_g + 1)
         density = 1 / speed
-        jump = (_g, _q, density, speed, pressure)
         return (
-            show(normal_shock_velocity(*jump))
-            and show(normal_shock_pressure(*jump))
-            and show(normal_shock_density(*jump))
-            and show(speed - cold_speed == 2 * _g * _q / (_g + 1))
+            show(speed - cold_speed == 2 * _g * _q / (_g + 1))
             and show(cold_pressure - pressure == (_g - 1) * _q / (_g + 1))
             and show(
                 cold_density - density
