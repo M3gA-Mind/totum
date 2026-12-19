@@ -2214,3 +2214,18 @@ def test_forged_gamma_reflection_cannot_include_the_pole() -> None:
         proofs=[[["sum", ">", ONE, [["1", [], []]]], ["complex_gamma_equation", 0, 1, [0]]]],
     )
     assert "Gamma reflection needs y != 0" in why(data)
+
+
+def test_a_complex_gamma_theorem_can_be_reused_at_the_same_arguments() -> None:
+    data = written("""
+        real, imag = gamma_integral(1, 0, 0, b, abel=True)
+
+        @theorem
+        def the_integral_is_imaginary():
+            return show(real == 0)
+
+        @theorem
+        def the_real_part_is_nonnegative():
+            return show(real >= 0, using=[the_integral_is_imaginary])
+        """)
+    assert not certificates.check(data).problems

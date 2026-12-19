@@ -1465,7 +1465,10 @@ def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> lis
                 for factor, result in rule.equations
             ]
             if rule.norm is not None and name.complex_partner is not None:
-                norm = {((name.number, 2),): Fraction(1), ((name.complex_partner, 2),): Fraction(1)}
+                norm: Polynomial = {
+                    ((name.number, 2),): Fraction(1),
+                    ((name.complex_partner, 2),): Fraction(1),
+                }
                 equations.append(add(norm, _in_parts(rule.norm), -1))
             for index, gap in enumerate(equations):
                 facts.append(_Fact(gap, False, FromName(name, "complex equation", index)))
