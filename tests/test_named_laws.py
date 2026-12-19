@@ -7,12 +7,16 @@ from typing import Any
 import pytest
 
 from totum import (
+    Al,
     ChemError,
+    O,
+    Quantity,
     agrees,
     certificates,
     exact,
     exp,
     matrix,
+    molecule,
     pi,
     quantity,
     read_csv_table,
@@ -223,6 +227,96 @@ def test_volterra_prefix_for_a_constant_kernel_bounds_the_exponential() -> None:
         truth = exp(exact(i) / 8)
         assert sample.least <= truth.least <= truth.most <= sample.most
         assert sample.error < exact("1e-8")
+
+
+def test_formula_counts_weight_exact_values_and_enclose_bounded_increments() -> None:
+    heat = use("heat_of_compounds")
+    alumina = molecule(Al * 2 + O * 3)
+    unit = quantity("1 cm^3/mol")
+    values = {"Al": 4 * unit / 3, "O": -unit / 2}
+    assert heat.additive_property(alumina, values) == 7 * unit / 6
+
+    values["Al"] = Quantity.bounded(exact("4/3") * unit.value, unit.dimension, unit.value / 100)
+    bounded = heat.additive_property(alumina, values)
+    assert bounded.least <= exact("7/6") * unit.value - exact("1/50") * unit.value
+    assert bounded.most >= exact("7/6") * unit.value + exact("1/50") * unit.value
+
+    with pytest.raises(ChemError, match="give a quantity for O"):
+        heat.additive_property(alumina, {"Al": unit})
+    with pytest.raises(ChemError, match="compatible units"):
+        heat.additive_property(alumina, {"Al": unit, "O": quantity("1 K")})
+
+
+def test_kopp_checks_every_element_cutoff_before_comparing_heat_capacities() -> None:
+    heat = use("heat_of_compounds")
+    alumina = molecule(Al * 2 + O * 3)
+    debye = {"Al": quantity("400 K"), "O": quantity("60 K")}
+    unit = quantity("1 J/mol/K")
+    increments = {"Al": 23 * unit, "O": 17 * unit}
+    assert heat.neumann_kopp(alumina, 100 * unit, increments, quantity("401 K"), debye)
+    assert not heat.neumann_kopp(alumina, 90 * unit, increments, quantity("401 K"), debye)
+    with pytest.raises(ChemError, match="above the Debye temperature of every elemental"):
+        heat.neumann_kopp(alumina, 100 * unit, increments, quantity("400 K"), debye)
+    assert not heat.neumann_kopp.applies(
+        alumina, 100 * unit, increments, quantity("401 K"), {"Al": debye["Al"]}
+    )
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "100 J/mol/K",
+        None,
+        True,
+        quantity("1 m"),
+        0,
+        -1,
+        quantity("0 J/mol/K"),
+        quantity("-1 J/mol/K"),
+    ],
+)
+def test_kopp_refuses_heat_that_is_not_a_positive_heat_capacity(bad: object) -> None:
+    heat = use("heat_of_compounds")
+    alumina = molecule(Al * 2 + O * 3)
+    unit = quantity("1 J/mol/K")
+    increments = {"Al": 23 * unit, "O": 17 * unit}
+    debye = {"Al": quantity("400 K"), "O": quantity("60 K")}
+    with pytest.raises(ChemError, match="positive heat capacities in J/mol/K"):
+        heat.neumann_kopp(alumina, bad, increments, quantity("401 K"), debye)
+
+
+def test_kopp_keeps_every_archived_compound_and_reports_both_mos2_residuals() -> None:
+    report = use("heat_of_compounds").room_temperature_comparisons()
+    assert set(report) == {
+        "NaCl",
+        "KCl",
+        "CaF2",
+        "MgO",
+        "Al2O3",
+        "NaF",
+        "LiCl",
+        "LiF",
+        "MoS2",
+        "KBr",
+        "NaBr",
+        "PbS",
+        "CsCl",
+        "CaO",
+        "CuO",
+        "MgF2",
+        "SiO2",
+        "FeS2",
+        "Mg2Si",
+    }
+    status, historical, elemental = report["MoS2"]
+    assert status == "at or below cutoff"
+    assert historical.measured and elemental.measured
+    assert exact("0.227") < historical.least <= historical.most < exact("0.228")
+    elemental_centre = exact("69.329") / exact("63.555") - 1
+    assert elemental.least <= elemental_centre <= elemental.most
+    assert elemental.error < exact("0.0002")
+    assert report["NaCl"][0] == "undetermined"
+    assert report["PbS"][0] == "in range"
 
 
 def test_drift_and_diffusion_share_face_transfers_on_an_uneven_grid() -> None:
