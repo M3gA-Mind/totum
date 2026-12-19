@@ -64,6 +64,8 @@ program and fails if that comment is out of date.
 | [`a_light_clock.totum.py`](a_light_clock.totum.py) | Einstein's light clock: light that bounces on a moving train ticks slower by exactly gamma, for every speed and height. |
 | [`a_torch_on_a_train.totum.py`](a_torch_on_a_train.totum.py) | Light shone from a train at any speed below c moves at exactly c, seen from the ground. |
 | [`lightning_on_the_platform.totum.py`](lightning_on_the_platform.totum.py) | Einstein's lightning at both ends of a platform: at once on the platform, not at once on the train, for every speed; all agree on the interval. |
+| [`black_holes_are_not_cold.totum.py`](black_holes_are_not_cold.totum.py) | Hawking's view of 1973, that black holes are at zero temperature, broken by the first law of black holes and the second law of heat: a black hole must be warm and must shine, for every mass. |
+| [`hawking_radiation.totum.py`](hawking_radiation.totum.py) | Hawking radiation: from the entropy of a black hole, its temperature by the first law of heat, why smaller holes are hotter, why the edge shrinks, and the life of M^3, for every mass and every value of the constants. |
 | [`the_twins.totum.py`](the_twins.totum.py) | Einstein's twins: the one who travels comes home younger, for every speed. |
 
 ## Experiments

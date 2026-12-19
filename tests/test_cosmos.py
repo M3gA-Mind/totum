@@ -475,3 +475,15 @@ def test_the_nucleons_for_each_photon_may_be_text() -> None:
     n = use("light_nuclei")
     text, number = (n.burn(ratio=x, careful="0.8") for x in ("6e-10", exact("6e-10")))
     assert text.helium_share == number.helium_share
+
+
+def test_a_light_boost_requires_the_lorentz_factor_of_its_speed() -> None:
+    light = use("relativity")
+    case = (0, 2, quantity("1 Hz"), quantity("2 Hz"), 0, 0)
+    for law in (
+        light.boosted_light_frequency,
+        light.boosted_light_direction,
+        light.light_aberration,
+        light.transverse_doppler,
+    ):
+        assert not law.applies(*case)
