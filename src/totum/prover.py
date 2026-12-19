@@ -476,6 +476,8 @@ class Unknown(OwnArithmetic):
         times the log of the base, which is there for a base that is shown to be above zero. A
         power that comes to a whole number is that whole power, however it is written.
         """
+        if isinstance(power, bool):
+            raise ChemError(f"a power is a whole number or a quantity, not {power}")
         if isinstance(power, int):
             return self._to_whole(power)
         value = _as_power(power)

@@ -178,7 +178,7 @@ class World:
 
     def finer(self, parts: int) -> World:
         """The same world with each tick cut into equal parts, to see whether an answer settles."""
-        if not isinstance(parts, int) or parts < 1:
+        if not isinstance(parts, int) or isinstance(parts, bool) or parts < 1:
             raise ChemError(f"a tick can be cut into 1, 2, 3, ... parts, not {parts!r}")
         return self._changed(self._things, self.rules, parts)
 

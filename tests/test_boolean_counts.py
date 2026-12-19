@@ -5,7 +5,22 @@ from types import SimpleNamespace
 
 import pytest
 
-from totum import ChemError, H, O, S, Sc, count, exact, ion, molecule, use
+from totum import (
+    ChemError,
+    H,
+    O,
+    S,
+    Sc,
+    count,
+    exact,
+    ion,
+    molecule,
+    quantity,
+    reduction,
+    sqrt,
+    use,
+    world,
+)
 
 
 @pytest.mark.parametrize("boolean", [False, True])
@@ -120,3 +135,27 @@ def test_an_ion_and_an_atom_are_not_charged_a_truth_value(boolean: bool) -> None
 
 def test_one_atom_is_still_made_by_multiplying_with_one() -> None:
     assert count(H, H * 1 + O) == 1
+
+
+@pytest.mark.parametrize("boolean", [False, True])
+def test_a_quantity_and_an_algebraic_number_are_not_raised_to_a_truth_value(boolean: bool) -> None:
+    for base in (quantity("2 m"), sqrt(2)):
+        with pytest.raises(ChemError, match="a power is a whole number"):
+            base**boolean
+
+
+@pytest.mark.parametrize("boolean", [False, True])
+def test_a_world_is_not_cut_into_a_truth_value_of_parts(boolean: bool) -> None:
+
+    with pytest.raises(ChemError, match="parts"):
+        world(quantity("1 ms")).finer(boolean)
+
+
+@pytest.mark.parametrize("boolean", [False, True])
+def test_a_reduction_is_not_held_to_a_truth_value_of_error(boolean: bool) -> None:
+    def raw(n: int) -> int:
+        """Raw."""
+        return n
+
+    with pytest.raises(ChemError, match="exact number"):
+        reduction(of=raw, tried=[(1,)], within=boolean)(raw)

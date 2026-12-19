@@ -281,6 +281,8 @@ class Algebraic(OwnArithmetic):
         return NotImplemented if _unknown(other) else self._inverse() * other
 
     def __pow__(self, power: int) -> Algebraic:
+        if isinstance(power, bool):
+            raise ChemError(f"a power is a whole number or a quantity, not {power}")
         if not isinstance(power, int):
             return NotImplemented
         base, result = self if power >= 0 else self._inverse(), turn(0)
