@@ -12,13 +12,14 @@ The whole guide, in one file for a model to read at once: [llms-full.txt](https:
 - [Learn Totum](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/learn.md): A fifteen minute tour of Totum, from balancing a reaction to units, the laws of nature, qubits, genes, and running time.
 - [The language](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/language.md): The language reference. How a program is written and run, with a map of its parts and every word.
 - [Tables](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/tables.md): Read CSV data as columns with units, bounded measurements, and citations.
-- [Reaction networks](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/networks.md): Formal species, exact stoichiometry, and mass-action rates in a reaction network.
+- [Reaction networks](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/networks.md): Exact stoichiometry, mass-action rates, and unit-bearing exchange bounds in a reaction network.
 
 ## Reference
 
 - [Vocabulary](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/language/vocabulary.md): Every word a program is given, in tables by topic, with what each returns.
 - [Chemistry](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/language/chemistry.md): Draw a molecule, write a reaction, and use the common molecules that come ready.
 - [Numbers](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/language/numbers.md): Quantities with units, error bounds on inexact numbers, and exact amplitudes made of turns.
+- [Real functions with bounds](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/language/functions.md): Bounded real functions, their domains, and the derivative and monotonicity claims they support.
 - [Claims](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/language/claims.md): How to write a claim with assert, and the seven things a passing claim can rest on.
 - [Laws, searches, and worlds](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/language/laws.md): How to state a law with its range, a reduction that replaces a simulation, a search, and a world.
 - [Limits](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/language/limits.md): What the language does not do, in groups by topic, with a link from each limit to the page that explains it.
@@ -33,7 +34,7 @@ The whole guide, in one file for a model to read at once: [llms-full.txt](https:
 
 - [The world](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/world.md): The map of every program in the library: its laws, its range, and its status.
 - [Shortcuts and ranges](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/ranges.md): How far each formula and law in the library can be trusted, and how each was compared with the physics it replaces.
-- [Laws with no narrower range](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/ranges/always.md): Laws that hold throughout their model and the reasons each gives.
+- [Shortcuts that were compared](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/ranges/reductions.md): Formulas checked against the step-by-step physics they replace.
 - [The library](https://raw.githubusercontent.com/tinyhumansai/totum/main/src/lib/README.md): The library's layers, and how `use` finds a program.
 
 ## Examples

@@ -13,12 +13,14 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from fractions import Fraction
 
-    from totum.prover import Claim, InProportion, Proof, Unknown, _Case, _Name
+    from totum.prover_core import Claim, Unknown, _Case, _Name
+    from totum.prover_motions import InProportion
+    from totum.prover_proofs import Proof
 
 
 def _given_witness() -> _Case | None:
     """Capture the checked assignment of the active premise block."""
-    from totum.prover import _now
+    from totum.prover_core import _now
 
     return _now.given_case
 
@@ -131,6 +133,11 @@ ABOUT_NUMBERS = ("numbers", "cases")
 """The rules for what is so whatever the numbers are: `show`, and two of those put together."""
 
 
+type Indexed = tuple[
+    Unknown, tuple[tuple[Unknown, Unknown, Unknown], ...], tuple[tuple[str, Unknown, Unknown], ...]
+]
+
+
 @dataclass(frozen=True)
 class Steps:
     """What `repeats` was told: where each unknown starts, what a step makes of it, what is new."""
@@ -138,6 +145,7 @@ class Steps:
     first: Mapping[int, Unknown]
     after: Mapping[int, Unknown]
     fresh: tuple[int, ...]
+    indexed: Indexed | None = None
 
 
 @dataclass(frozen=True)

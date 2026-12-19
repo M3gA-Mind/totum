@@ -1,6 +1,7 @@
 /** The map of the world in `docs/specs/`, read from its tables. */
 
 import checked from "../../../docs/specs/ranges.md?raw"
+import shortcuts from "../../../docs/specs/ranges/reductions.md?raw"
 import source from "../../../docs/specs/world.md?raw"
 
 export type Theory = {
@@ -79,7 +80,7 @@ export const ranges = new Map(
 
 /** What each reduction stands in for. */
 export const reductions = new Map(
-  rows(titled("Shortcuts that were compared")).map(
+  rows(shortcuts).map(
     ([name, , raw, within, holds]) => [plain(name), { raw, within, holds }]
   )
 )

@@ -46,6 +46,15 @@ checker recomputes the derivative of `source` with respect to `variables[axis]` 
 rational coefficients. These are formal dimensionless variables. The record is not part of
 theorem proofs and does not establish units, domain assumptions, or a PDE residual.
 
+For a theorem that shows a comparison using `partial`, the proof has rule `partials`.
+Each such comparison has a residual in `residuals`, a list of operations with references to
+earlier results in the list. Formula entries use normalized exact formulas and retain their
+domain atoms. A `partial` operation gives its source result, the real unknown
+selected as the axis, its expanded derivative, and its domain and root proof references.
+The checker differentiates the source independently, checks the domain and the expanded result,
+and checks that the final residual matches the comparison shown by the algebraic proof. The
+printed theorem retains the derivatives, even if the expanded residual is zero.
+
 `rank_certificate(matrix)` writes a rational matrix, its proposed rank, row and column indices of a
 square minor, and `columns - rank` null vectors. `check_rank_certificate(data)` checks that the
 minor is nonzero, each vector is in the null space, and the listed free coordinates of the vectors
@@ -176,6 +185,7 @@ cases with the checker's lists of statement rules and primitive steps.
 | Statement rule | Forged-certificate test | Exact simulation |
 | --- | --- | --- |
 | `numbers` | Remove its proof | — |
+| `partials` | Change the derivative axis or remove its source domain | — |
 | `cases` | Change the split to leave out equality | — |
 | `each_n` | Remove the claim for large n or change either polynomial construction | — |
 | `eventually` | Replace its distance and rate with zero | — |
@@ -184,6 +194,7 @@ cases with the checker's lists of statement rules and primitive steps.
 | `returns` | Change the rate or equality proof, or [give a fixed coefficient a rate](../../tests/test_returns.py#L119) | Affine rate, and quadratic rate for the moving-coefficient counterexample |
 | `hits` | Reverse the rate | Constant rate |
 | `settles` | Reverse the rate | Reciprocal of an affine path |
+| Indexed `repeats` | Change a recorded fold term while leaving its update alone, or identify two distinct family values | — |
 | `repeats` | Change the update from adding one to subtracting one | — |
 | `joined` | Remove its links | — |
 | `reaches` | Reverse the rate | Constant and affine rates |
@@ -330,8 +341,8 @@ What the file says is printed, so the checker reads all of it first. It refuses:
 A statement may include a `construction` record for a `given`, `always`, `start`, `throughout`, or
 `goal` claim. An `each_n` statement can also record its `each` and `large` claims. The writer records the
 arithmetic shape retained on `Unknown` formulas in
-[`prover.py`](../../src/totum/prover.py#L408) and writes it in
-[`witness.py`](../../src/totum/witness.py#L408). The independent checker rebuilds the recorded polynomial
+[`prover_core.py`](../../src/totum/prover_core.py#L466) and writes it in
+[`witness.py`](../../src/totum/witness.py#L442). The independent checker rebuilds the recorded polynomial
 using exact numbers, unknown atoms, addition, multiplication, negation, nonnegative whole powers,
 reciprocals of nonzero constants and of single unknowns declared above a nonnegative bound, and
 rational square roots of exact constants, symbolic root and logarithm arguments,
@@ -358,27 +369,32 @@ recorded operands; see
 
 The relevant construction and translation sites are:
 
-- [`Unknown.__init__`](../../src/totum/prover.py#L365) applies `_reduce_waves` to a polynomial containing
+- [`Unknown.__init__`](../../src/totum/prover_core.py#L390) applies `_reduce_waves` to a polynomial containing
   symbolic waves. The checker separately reduces sine and cosine identities in
-  [`_settle_waves`](../../src/totum/certificates.py#L1098).
-- [`Unknown.__add__`](../../src/totum/prover.py#L408), [`__mul__`](../../src/totum/prover.py#L453), and
-  [`__pow__`](../../src/totum/prover.py#L475) build polynomial arithmetic. Supported shapes from these paths
+  [`_settle_waves`](../../src/totum/certificates.py#L1467).
+- [`Unknown.__add__`](../../src/totum/prover_core.py#L466), [`__mul__`](../../src/totum/prover_core.py#L513), and
+  [`__pow__`](../../src/totum/prover_core.py#L538) build polynomial arithmetic. Supported shapes from these paths
   can be recorded and re-derived by the trace checker.
-- [`Unknown.__truediv__`](../../src/totum/prover.py#L563), [`_inverted`](../../src/totum/prover.py#L585),
-  [`_root`](../../src/totum/prover.py#L631), [`exponential`](../../src/totum/prover.py#L665), and
-  [`logarithm`](../../src/totum/prover.py#L680) construct inverse, root, exponential, or logarithm values.
+- [`Unknown.__truediv__`](../../src/totum/prover_core.py#L630), [`_inverted`](../../src/totum/prover_core.py#L653),
+  [`_root`](../../src/totum/prover_core.py#L699), [`exponential`](../../src/totum/prover_core.py#L736), and
+  [`logarithm`](../../src/totum/prover_core.py#L756) construct inverse, root, exponential, or logarithm values.
   The construction trace supports rational square roots and reciprocals for the cases above. For exponential
   arguments it checks retained arguments against the root, logarithm, or exponential atom, including
   `exp(0) = 1` and `log(1) = 0` when those arguments simplify to constants. This argument replay does
   not replace the proof that a root or logarithm has a value. Outside this comparison, `exp` and `log`
   atoms are opaque names in
-  [`_vanishes`](../../src/totum/certificates.py#L989).
+  [`_vanishes`](../../src/totum/certificates.py#L1345).
 - [`_Table.formula`](../../src/totum/witness.py#L380) translates a prover formula into certificate
   polynomials and atoms; [`_data`](../../src/totum/witness.py#L102) writes the polynomial terms. These are the
   formulas the checker reads and verifies, whether or not a construction record is present.
 - [`cross`](../../src/totum/vectors.py#L310) and [`det`](../../src/totum/vectors.py#L355) retain vector
   operands before the certificate is made. The series and Gronwall translations have separate limits
   described below and in their own pages.
+
+An indexed `repeats` can record its position, family triples (current, first, next), and
+fold triples (operation, accumulator, term). The reader checks the state set, the counter that starts
+at zero and increments by one, and distinct unrestricted family values. It derives each fold's
+empty value and update from its recorded term. Then it checks the ordinary start and step proofs.
 
 Other translations remain explicit assumptions at the API boundary. The `repeats` certificate for
 [`power_series_tail`](series.md#power_series_tailpoint-size-shrink-majorant-coefficient-power1-power_size1)
