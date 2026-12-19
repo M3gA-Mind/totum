@@ -444,3 +444,23 @@ def gamma_rises_in_a_motion():
     book = Book()
     assert all(book.add(theorem) for theorem in result.theorems)
     assert not certificates.check(book.data()).problems
+
+
+def test_lower_gamma_encloses_the_exponential_integral() -> None:
+    from totum import lower_gamma
+
+    area = lower_gamma(1, 3)
+    expected = 1 - exp(-3)
+    assert area.least <= expected.most and expected.least <= area.most
+    assert area.most - area.least < Fraction(1, 10**40)
+    assert lower_gamma(1, 0) == 0
+    assert lower_gamma(1, 10000).least > Fraction(999, 1000)
+
+
+def test_gamma_median_brackets_the_half_area() -> None:
+    from totum import gamma_median, lower_gamma
+
+    median = gamma_median(2)
+    assert lower_gamma(2, median.least).most < Fraction(1, 2)
+    assert lower_gamma(2, median.most).least > Fraction(1, 2)
+    assert median.most - median.least < Fraction(1, 10**12)
