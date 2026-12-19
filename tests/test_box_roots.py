@@ -215,7 +215,7 @@ def test_an_enclosed_root_refuses_a_singular_inverse() -> None:
 def test_an_energy_window_gives_wave_numbers_that_enclose_the_square_roots() -> None:
     low, high = shells._energy_span(quantity("4"), Fraction(3))
     assert low == 1
-    assert high >= Fraction(2646, 1000)  # sqrt(7) = 2.6457...
+    assert high >= Fraction(2645, 1000)  # sqrt(7) = 2.6457...
     assert high**2 > 7
 
 
