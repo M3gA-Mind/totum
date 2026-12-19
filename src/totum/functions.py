@@ -21,7 +21,7 @@ that they are easy to check by hand:
 
 from fractions import Fraction
 from functools import cache, lru_cache
-from math import factorial, isqrt
+from math import factorial, isqrt, prod
 from typing import TYPE_CHECKING, Any, cast, overload
 
 from totum import balls
@@ -267,13 +267,23 @@ def sin(x: object) -> Quantity | Unknown:
     return _sine_or_cosine(x, "sin")
 
 
-def atan(x: object) -> Quantity:
+@overload
+def atan(x: Unknown) -> Unknown: ...
+@overload
+def atan(x: Quantity | int | Fraction) -> Quantity: ...
+@overload
+def atan(x: object) -> Quantity | Unknown: ...
+def atan(x: object) -> Quantity | Unknown:
     """The arctangent of a dimensionless exact number, with a guaranteed error bound.
 
     It reduces the rational argument to the alternating series on [-1/2, 1/2] using reciprocal
     and pi/4 identities. An uncertain input adds its full radius, since atan is never steeper
-    than 1. A formula in unknowns is refused; this function does not make a symbolic atom.
+    than 1. For a symbolic argument use the integral of 1/(1+t²) from 0 to x.
     """
+    from totum.prover import Unknown, analytic
+
+    if isinstance(x, Unknown):
+        return analytic(x, "atan")
     angle = _plain(x, "atan")
     top, bottom = _ratio(angle)
     if not top and angle.ball is None:
@@ -286,14 +296,24 @@ def atan(x: object) -> Quantity:
     return _result(value, error, bits, angle)
 
 
-def erf(x: object) -> Quantity:
+@overload
+def erf(x: Unknown) -> Unknown: ...
+@overload
+def erf(x: Quantity | int | Fraction) -> Quantity: ...
+@overload
+def erf(x: object) -> Quantity | Unknown: ...
+def erf(x: object) -> Quantity | Unknown:
     """The error function on a dimensionless input interval contained in [-1, 1].
 
     The power series for `erf(x) * sqrt(pi) / 2` alternates with decreasing terms on this range.
     Its omitted tail is bounded by the first omitted term. The input error is covered using that
     series' derivative `exp(-x**2) <= 1`, then the result is multiplied by the bounded `2/sqrt(pi)`.
-    Wider domains and symbolic formulas are refused.
+    For a symbolic argument integrate exp(-t²) from 0 to x, times 2/sqrt(pi).
     """
+    from totum.prover import Unknown, analytic, pi_angle
+
+    if isinstance(x, Unknown):
+        return 2 * analytic(x, "erf_integral") / pi_angle.square_root()
     value = _plain(x, "erf")
     if value.least < -1 or value.most > 1:
         raise ChemError("erf is only bounded for inputs from -1 to 1")
@@ -307,27 +327,64 @@ def erf(x: object) -> Quantity:
     return series * (2 / sqrt(pi))
 
 
-def gamma(x: object) -> Quantity:
-    """Gamma on exact positive integers and half-integers only.
+@overload
+def gamma(x: Unknown) -> Unknown: ...
+@overload
+def gamma(x: Quantity | int | Fraction) -> Quantity: ...
+@overload
+def gamma(x: object) -> Quantity | Unknown: ...
+def gamma(x: object) -> Quantity | Unknown:
+    """Gamma on positive symbolic or exact rational inputs.
 
     For a positive integer n it returns `(n - 1)!` exactly. For `n + 1/2`, n >= 0, it returns
     `(2*n)! / (4**n * n!) * sqrt(pi)`, using the existing bounded square root of pi. An uncertain
-    input or any other real value is refused; no general-domain approximation is claimed.
+    numeric input is refused. For other positive rationals the integral of t**(x - 1) * exp(-t)
+    from 0 to infinity is bounded, after reduction by Gamma(x + 1) = x * Gamma(x).
     """
+    from totum.prover import Unknown, analytic
+
+    if isinstance(x, Unknown):
+        return analytic(x, "gamma")
     argument = _plain(x, "gamma")
     if argument.ball is not None:
-        raise ChemError("gamma takes an exact positive integer or half-integer, not an interval")
+        raise ChemError("gamma takes an exact positive number, not an interval")
     value = argument.value
     if value <= 0:
-        raise ChemError("gamma takes only positive integers and half-integers")
+        raise ChemError("gamma takes only positive numbers")
     if value.denominator == 1:
         return Quantity(Fraction(factorial(value.numerator - 1)), measured=argument.measured)
     if value.denominator != 2:
-        raise ChemError("gamma takes only positive integers and half-integers")
+        shift = max(0, value.__ceil__() - 2)
+        if shift > _LARGEST_POWER:
+            raise ChemError("gamma needs too many recurrence steps for this number")
+        base = value - shift
+        factor = prod((base + step for step in range(shift)), start=Fraction(1))
+        return _provenance(_gamma_integral(base) * factor, argument)
     n = value.numerator // 2
     factor = Fraction(factorial(2 * n), 4**n * factorial(n))
     result = sqrt(pi) * factor
     return result * Quantity(Fraction(1), measured=argument.measured)
+
+
+def _gamma_integral(value: Fraction) -> Quantity:
+    """Bound the defining integral for 0 < value <= 2."""
+    bits = precision()
+    cutoff = bits + bits.bit_length() + 8
+    decay = exp(-cutoff)
+    # On [0, cutoff], integrate the nonnegative series for exp(cutoff - t).
+    # The n-th integral is cutoff**value/value times the term below. Its ratio
+    # to the previous term is cutoff/(value+n), by integration by parts.
+    term = total = decay
+    n = 0
+    tolerance = Fraction(1, 1 << bits)
+    while n < 2 * cutoff or term.most > tolerance:
+        n += 1
+        term = term * (cutoff / (value + n))
+        total += term
+    # Subsequent ratios are at most 1/2. Beyond cutoff the integrand is bounded
+    # by t * exp(-t), whose integral there is (cutoff+1) * exp(-cutoff).
+    finite = (total + Quantity(Fraction(0), error=term.most)) * exp(value * log(cutoff)) / value
+    return finite + Quantity(Fraction(0), error=(cutoff + 1) * decay.most)
 
 
 @overload

@@ -22,8 +22,9 @@ from contextlib import contextmanager
 from copy import copy
 from dataclasses import dataclass, field, fields, is_dataclass
 from fractions import Fraction
+from functools import lru_cache
 from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
-from math import comb, isqrt, lcm
+from math import ceil, comb, floor, isqrt, lcm
 from types import CodeType, FrameType, FunctionType, NotImplementedType
 from typing import Literal, Protocol, cast
 
@@ -62,7 +63,7 @@ from totum.polynomials import (
 from totum.prover_events import Event as Event
 from totum.prover_iterations import for_each_n as _for_each_n
 from totum.prover_motion import ABOUT_NUMBERS as ABOUT_NUMBERS
-from totum.prover_motion import Convergence
+from totum.prover_motion import Convergence, Indexed
 from totum.prover_motion import Jump as Jump
 from totum.prover_motion import Link as Link
 from totum.prover_motion import Rooted as Rooted
@@ -165,6 +166,8 @@ class _Name:
     """For a natural log: what it is the log of, in the same way. It was shown above zero."""
     arg: Unknown | None = None
     """For e to a power, or a log: the formula that is its power, or that it is the log of."""
+    analytic: str | None = None
+    analytic_of: Polynomial | None = None
     least: tuple[Polynomial, ...] | None = None
     """For the least of some polynomials in unknowns: those polynomials, without repeats."""
     below: Fraction | None = None
@@ -173,6 +176,8 @@ class _Name:
     box_root: _BoxRoot | None = None
     role: str = "parameter"
     description: str = ""
+    index_scope: object | None = None
+    """For a family value or fold: the indexed proof that assigns its meaning."""
 
     trig: str | None = None
     """For a wave: "sin" or "cos". The name is the exact value at a symbolic angle."""
@@ -193,6 +198,8 @@ _names: list[_Name] = []
 _roots: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
 _exps: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
 _logs: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
+_analytics: dict[tuple[str, frozenset[tuple[Monomial, Fraction]]], _Name] = {}
+_POSITIVE_ARGUMENT = frozenset(("gamma", "gamma_prime"))
 _inverses: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
 _waves: dict[tuple[object, ...], tuple[_Name, _Name]] = {}
 """The sine and cosine names for a base angle and a share of it."""
@@ -541,7 +548,9 @@ class Unknown(OwnArithmetic):
         return -self + other
 
     def __mul__(self, other: object) -> Unknown:
-        value = _formula(other, partials=True)
+        from totum.functions import pi
+
+        value = pi_angle if other is pi else _formula(other, partials=True)
         if value is None:
             if isinstance(other, Scaled):
                 return NotImplemented  # `Vector.__rmul__` and `Matrix.__rmul__` scale it.
@@ -878,6 +887,10 @@ class Unknown(OwnArithmetic):
                             f"an integral by parts depends on {free.text}, which changes here, "
                             "and how it changes is not known"
                         )
+            elif name.analytic is not None:
+                assert name.arg is not None
+                inner = name.arg.change(rates)
+                rate = _analytic_slope(name) * inner if inner.top else None
             elif name.arg is not None:
                 # (e^p)' is e^p p', and (log p)' is p' / p, as p is above zero.
                 inner = name.arg.change(rates)
@@ -1069,6 +1082,7 @@ def _is_unknown(name: _Name) -> bool:
         and name.exp is None
         and name.log is None
         and name.trig is None
+        and name.analytic is None
         and not name.pi_symbol
         and not name.whole_turn
         and name.box_root is None
@@ -1119,6 +1133,8 @@ def _said_of_forgotten(name: _Name) -> str:
     """Why a root or a log that cancelled still counts, for a message."""
     if name.log is not None:
         where = f"{_text(name.log)} is above zero"
+    elif name.analytic_of is not None:
+        where = f"{_text(name.analytic_of)} is above zero"
     else:
         assert name.square is not None
         where = f"{_text(name.square)} is not below zero"
@@ -1154,7 +1170,7 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
                 elif name.least is not None:
                     waiting += list(name.least)
                 else:
-                    inside = (name.square, name.inverse, name.exp, name.log)
+                    inside = (name.square, name.inverse, name.exp, name.log, name.analytic_of)
                     waiting += [a for a in inside if a is not None]
                 if name.whole_turn_of is not None:
                     waiting.append(name.whole_turn_of)
@@ -1506,6 +1522,37 @@ def _between_shown(one: _Integral) -> bool:
     return found
 
 
+@lru_cache(maxsize=256)
+def _log_enclosure(argument: Fraction) -> tuple[Fraction, Fraction]:
+    """Propose dyadic endpoints with room for the replay checker's separate series."""
+    from totum.balls import Keeping
+    from totum.functions import log
+
+    with Keeping(160):
+        number = log(argument)
+    scale = 2**128
+    # The replay enclosure has width below (1 + |k|) * 2^-145, where k is the
+    # binary exponent of the argument. Reserve at least that much extra space.
+    margin = 2 + abs(argument.numerator.bit_length() - argument.denominator.bit_length())
+    return (
+        Fraction(floor(number.least * scale) - margin, scale),
+        Fraction(ceil(number.most * scale) + margin, scale),
+    )
+
+
+def _rational_log_facts(*formulas: Polynomial) -> list[_Fact]:
+    """Offer numerical enclosures only after the exact identities have been tried."""
+    facts = []
+    for name in _all_names_in(*formulas):
+        if name.log is None or set(name.log) != {ONE} or name.log[ONE] <= 0:
+            continue
+        low, high = _log_enclosure(name.log[ONE])
+        alone = _one(name)
+        facts.append(_Fact(add(alone, constant(-low)), False, FromName(name, "log lower")))
+        facts.append(_Fact(add(constant(high), alone, -1), False, FromName(name, "log upper")))
+    return facts
+
+
 def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> list[_Fact]:
     """All that is given, and what the names in it and in `about` say of themselves.
 
@@ -1566,6 +1613,10 @@ def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> lis
             facts.append(_Fact(alone, True, FromName(name, "sign")))
             gap = add(add(alone, constant(-1)), name.exp, -1)
             facts.append(_Fact(gap, False, FromName(name, "exp bound")))
+        elif name.pi_symbol:
+            facts.append(_Fact(alone, True, FromName(name, "pi sign")))
+        elif name.analytic == "gamma":
+            facts.append(_Fact(alone, True, FromName(name, "gamma sign")))
         elif name.log is not None:
             # The log of x is not above x - 1. It has a value only where x is above zero.
             gap = add(add(name.log, constant(-1)), alone, -1)
@@ -1632,16 +1683,84 @@ def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> lis
                 _Fact(add(constant(high), alone, -1), False, FromName(name, "between upper"))
             )
     # The order of two powers may need the sign of a name, as x > 0 from x > 1.
-    laws = _laws_of_e_and_log(names, given_facts, _with_signs(facts) if helped else None)
-    return facts + _window_facts(names, facts) + laws
+    laws = _laws_of_e_and_log(
+        names, about[0] if about else {}, given_facts, _with_signs(facts) if helped else None
+    )
+    return facts + _window_facts(names, facts) + laws + _gamma_signs(names, facts)
+
+
+def _gamma_signs(names: Sequence[_Name], facts: list[_Fact]) -> list[_Fact]:
+    """A supporting tangent of strictly convex Gamma has the sign given by its secant."""
+    found = []
+    for name in names:
+        if name.analytic != "gamma_prime":
+            continue
+        assert name.analytic_of is not None
+        for gap, direction, sign in (
+            (add(name.analytic_of, constant(2), -1), "gamma increasing", 1),
+            (add(constant(1), name.analytic_of, -1), "gamma decreasing", -1),
+        ):
+            parts = _searched(gap, False, (), facts, sorted(gap), quick=True)
+            if parts is not None:
+                bound = _Fact(gap, False, Sum(gap, False, parts))
+                found.append(
+                    _Fact(
+                        add({}, _one(name), sign), True, FromLaw(direction, (name,), False, bound)
+                    )
+                )
+    return found
 
 
 def _one(name: _Name) -> Polynomial:
     return {((name.number, 1),): Fraction(1)}
 
 
+def _exponential_bounds(
+    exps: Sequence[_Name],
+    goal: Polynomial,
+    given: Sequence[_Fact],
+    known: Sequence[_Fact] | None,
+    cases: Sequence[_Case],
+) -> list[_Fact]:
+    """Offer the strict tangent, quadratic Taylor, and midpoint bounds for e."""
+    relevant = {name.number for name in _names_in(goal)}
+    powers = {
+        _key(name.exp or {}): name for name in exps if name.number in relevant or not name.exp
+    }
+    found: list[_Fact] = []
+    for name in powers.values():
+        argument = name.exp or {}
+        if not argument:
+            continue
+        opposite = add({}, argument, -1)
+        square = _written_out(_multiply(argument, argument))
+        tangent = add(add(_one(name), constant(-1)), argument, -1)
+        orders = [fact for fact in given if fact.of in (argument, opposite, square)]
+        if known is not None:
+            for formula in (argument, opposite):
+                if not any(fact.of == formula for fact in orders):
+                    orders += _order(formula, known, cases)
+        for fact in orders:
+            if fact.strict:
+                found.append(_Fact(tangent, True, FromLaw("exp strict", (name,), fact=fact)))
+            if fact.of == argument:
+                quadratic = add(tangent, square, Fraction(-1, 2))
+                found.append(_Fact(quadratic, False, FromLaw("exp quadratic", (name,), fact=fact)))
+
+    for left, right in itertools.combinations(powers.values(), 2):
+        midpoint = add(add({}, left.exp or {}, Fraction(1, 2)), right.exp or {}, Fraction(1, 2))
+        middle = powers.get(_key(midpoint))
+        if middle is not None and middle.number in relevant:
+            gap = add(add(_one(left), _one(right)), _one(middle), -2)
+            found.append(_Fact(gap, False, FromLaw("exp midpoint", (left, right, middle))))
+    return found
+
+
 def _laws_of_e_and_log(
-    names: Sequence[_Name], given: Sequence[_Fact], known: Sequence[_Fact] | None = None
+    names: Sequence[_Name],
+    goal: Polynomial,
+    given: Sequence[_Fact],
+    known: Sequence[_Fact] | None = None,
 ) -> list[_Fact]:
     """What the laws of e and log say of the names that are here, and of what is given.
 
@@ -1651,8 +1770,8 @@ def _laws_of_e_and_log(
     """
     exps = [name for name in names if name.exp is not None]
     logs = [name for name in names if name.log is not None]
-    found: list[_Fact] = []
     cases = _cases_for_orders([*exps, *logs], known) if known is not None else []
+    found = _exponential_bounds(exps, goal, given, known, cases)
 
     def equal(gap: Polynomial, says: str, *of: _Name) -> None:
         found.append(_Fact(gap, False, FromLaw(says, of)))
@@ -2149,6 +2268,12 @@ def _found(
         # claim that was shown without them is shown as before.
         helped = _with_signs(_known(goal, *hints, split=split, helped=True))
         parts = _searched(goal, strict, hints, helped, sorted(goal), quick=True)
+        if parts is None:
+            enclosures = _rational_log_facts(goal, *hints, *(fact.of for fact in known))
+            if enclosures:
+                parts = _searched(
+                    goal, strict, hints, [*helped, *enclosures], sorted(goal), quick=True
+                )
     if parts is not None:
         return Sum(goal, strict, parts)
     alone = _one_fact(goal, strict, known)
@@ -2800,6 +2925,10 @@ def _is_defined_value(formula: Unknown) -> bool:
         (name.sure or name.square is None or _shown(name.square, False) is not None)
         and (name.log is None or _shown(name.log, True) is not None)
         and (
+            name.analytic not in _POSITIVE_ARGUMENT
+            or _shown(name.analytic_of or {}, True) is not None
+        )
+        and (
             name.inverse is None
             or _is_not_zero(name.inverse)
             or (name.squared is not None and _is_not_zero(name.squared))
@@ -3359,6 +3488,18 @@ def _value(formula: Unknown, case: _Case) -> Quantity:
                     one = exp(of(one_name.exp))
                 elif one_name.log is not None:
                     one = log(of(one_name.log))
+                elif one_name.analytic is not None:
+                    from totum.functions import atan, erf, gamma, pi
+
+                    argument = of(one_name.analytic_of or {})
+                    if one_name.analytic == "atan":
+                        one = atan(argument)
+                    elif one_name.analytic == "erf_integral":
+                        one = erf(argument) * sqrt(pi) / 2
+                    elif one_name.analytic == "gamma":
+                        one = gamma(argument)
+                    else:
+                        raise ChemError("the checker has no numeric bound on a gamma derivative")
                 elif one_name.trig is not None:
                     wave_angle = one_name.wave_angle
                     assert wave_angle is not None
@@ -3465,6 +3606,7 @@ def _cases(
         and name.exp is None
         and name.log is None
         and name.trig is None
+        and name.analytic is None
         and not name.pi_symbol
         and not name.whole_turn
         and name.inverse is None
@@ -4201,6 +4343,49 @@ def _wave_change(name: _Name, rates: Mapping[int, Unknown]) -> Unknown | None:
     return other * rate if name.trig == "sin" else -(other * rate)
 
 
+def analytic(argument: Unknown, kind: str) -> Unknown:
+    """An integral-defined scalar function, as an exact name."""
+    if any(argument.dimension):
+        label = "erf" if kind == "erf_integral" else kind
+        raise ChemError(f"cannot take {label} of {argument}: divide by a unit first")
+    positive = kind in _POSITIVE_ARGUMENT
+    if positive and not _is_shown(argument > 0):
+        raise ChemError(f"cannot take {kind} of {argument}: its argument must be shown positive")
+    of = _in_parts(argument)
+    if kind in ("atan", "erf_integral") and not of:
+        return Unknown({}, {}, _PLAIN, needs=argument.needs)
+    if kind == "gamma" and of in (constant(1), constant(2)):
+        return Unknown(constant(1), {}, _PLAIN, needs=argument.needs)
+    return _analytic_atom(argument, kind, of)
+
+
+def _analytic_atom(argument: Unknown, kind: str, of: Polynomial) -> Unknown:
+    """Keep the function's argument and domain, including on derived certificate atoms."""
+    key = (kind, _key(of))
+    with _new_waves:
+        name = _analytics.get(key)
+        if name is None:
+            name = _named(f"{kind}({_text(of)})", _PLAIN, arg=argument)
+            name.analytic, name.analytic_of = kind, of
+            _analytics[key] = name
+    needs = argument.needs | ({name.number} if kind in _POSITIVE_ARGUMENT else _NO_PARTS)
+    return Unknown(_one(name), {}, _PLAIN, needs=needs)
+
+
+def _analytic_slope(name: _Name) -> Unknown:
+    """Differentiate the defining integral with respect to its argument."""
+    argument = name.arg
+    assert argument is not None
+    if name.analytic == "atan":
+        return 1 / (1 + argument**2)
+    if name.analytic == "erf_integral":
+        return (-(argument**2)).exponential()
+    if name.analytic == "gamma":
+        assert name.analytic_of is not None
+        return _analytic_atom(argument, "gamma_prime", name.analytic_of)
+    raise ChemError("higher derivatives of gamma are not supported")
+
+
 def angle(name: str) -> Unknown:
     """An unknown angle in radians, for the exact waves `sin` and `cos`."""
     return unknown(name)
@@ -4251,12 +4436,13 @@ def exact_log(number: object) -> Unknown:
     """The exact natural log of an exact number above zero, as a name that a proof can use.
 
     `log(2)` is a number with digits and a bound on its error, so nothing is shown for every case
-    with it. This is the log itself, with no digits: e to it is the number, and it is in the order
+    with it. This is the log itself: e to it is the number, and it is in the order
     of the numbers. So `exact_log(2) / k` is the time in which half is left of what decays at the
     rate `k`, and `log(x) / exact_log(10)` is the log of `x` to the base ten. `exact_log(1)` is 0.
 
     It is the name that `log` makes of a formula that comes to this number, so the second checker
-    asks of it what it asks of any log: that the number is shown to be above zero.
+    asks of it what it asks of any log: that the number is shown to be above zero. It can also
+    replay rational lower and upper bounds computed from the logarithm series.
     """
     if isinstance(number, Unknown):
         raise ChemError(f"exact_log is for a number, not for {number}: for an unknown, use `log`")
@@ -4492,6 +4678,7 @@ def _instance_counterexample(
                 and name.exp is None
                 and name.log is None
                 and name.trig is None
+                and name.analytic is None
                 and not name.pi_symbol
                 and not name.whole_turn
                 and name.number not in case
@@ -5036,6 +5223,8 @@ def _rates(rates: object) -> dict[int, Unknown]:
             raise ChemError(
                 f"give the rate of the angle whose wave {one} is, and not of the wave itself"
             )
+        if name.analytic is not None:
+            raise ChemError(f"give a rate for the argument of {one}, not for the function itself")
         if name.pi_symbol or name.whole or name.whole_turn:
             raise ChemError(f"{one} is a fixed number, and has no rate")
         if name.number in found:
@@ -5237,6 +5426,7 @@ def _is_ordinary_name(name: _Name) -> bool:
         and name.exp is None
         and name.log is None
         and name.trig is None
+        and name.analytic is None
         and not name.pi_symbol
         and not name.whole
         and not name.whole_turn
@@ -8363,7 +8553,13 @@ def _check_placement(placed: Placed, shown: Shown) -> None:
     angles = _wave_angles_in(shown)
     for number in placed.by:
         name = _names[number]
-        if name.trig is not None or name.pi_symbol or name.whole or name.whole_turn:
+        if (
+            name.trig is not None
+            or name.analytic is not None
+            or name.pi_symbol
+            or name.whole
+            or name.whole_turn
+        ):
             raise ChemError(f"cannot put a formula in for {name.text}: it is not a free number")
     _refuse_wave_placement(placed.by, angles, "where")
 
@@ -8535,6 +8731,8 @@ def _repeats(
     each: Sequence[object] = (),
     using: Sequence[object] = (),
     example: Sequence[object] = (),
+    *,
+    indexed: Indexed | None = None,
 ) -> bool:
     """`repeats`, for the theorem whose code is `caller`, so that words built on it can use it."""
     after = _pairs(steps, "steps")
@@ -8635,7 +8833,7 @@ def _repeats(
             _now.given.append(later.once_shown(proof))
     finally:
         _now.given[:], _now.moving = before, was_moving
-    in_steps = Steps(first, after, tuple(name.number for name in fresh))
+    in_steps = Steps(first, after, tuple(name.number for name in fresh), indexed)
     keep_shown(
         Shown(
             "repeats",
@@ -8747,6 +8945,7 @@ def _pairs(pairs: Sequence[object], word: str) -> dict[int, Unknown]:
             raise ChemError(f"`{word}` takes only a single unknown for each formula, not {pair[0]}")
         if (
             name.trig is not None
+            or name.analytic is not None
             or name.pi_symbol
             or name.whole
             or name.whole_turn
@@ -8844,6 +9043,8 @@ def _one_put_in(name: _Name, by: Mapping[int, Unknown], with_e: bool = False) ->
         return Unknown(
             one.top, one.below, _PLAIN, one.never_negative, one.pieces, one.everywhere, one.needs
         )
+    if name.analytic is not None and name.arg is not None and _mentions(name.arg, by):
+        return analytic(_replaced(name.arg, by, with_e), name.analytic)
     if name.integral is not None and _total_integral(name.integral):
         return _put_in(name.integral.value, by, with_e)
     if with_e and name.arg is not None and _mentions(name.arg, by):
@@ -8857,7 +9058,7 @@ def _one_put_in(name: _Name, by: Mapping[int, Unknown], with_e: bool = False) ->
             put = wave(_replaced(angle, by, with_e), name.trig)
             assert put is not None
             return put
-    partial = name.square is not None or name.log is not None
+    partial = name.square is not None or name.log is not None or name.analytic in _POSITIVE_ARGUMENT
     alone = Unknown(
         {((name.number, 1),): Fraction(1)},
         {},

@@ -2,12 +2,9 @@
 
 **A formal programming language to understand our entire world, with the laws of nature built in.**
 
-Totum checks claims such as whether a reaction balances or whether a satellite stays in orbit.
-It names the line and explains what went wrong when a claim fails. Programs are Python files with
-the extension `.totum.py`. They can build on over 180 programs for the laws of nature, from quarks
-to the expansion of the universe.
-
-Euclidean points have exact coordinates. The squared distance from `(0, 0)` to `(3, 4)` is `25`.
+Totum checks whether a reaction balances or a satellite stays in orbit. If a claim fails, it points to the line and explains why.
+Python files ending in `.totum.py` can build on over 180 programs, from quarks to the expansion of the universe.
+Euclidean points use exact coordinates, so the squared distance from `(0, 0)` to `(3, 4)` is `25`.
 The `tumour_populations` library checks mathematical claims under stated assumptions. See the [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
 
 - [Learn it](https://tinyhumansai.github.io/totum/learn/) in fifteen minutes
@@ -74,8 +71,6 @@ burn.totum.py:9: error: not balanced: CH4 + O2 -> CO2 + H2O
   O: 2 on the left, 3 on the right
 ```
 
-Common molecules, these four included, are already defined, so the examples below use them.
-
 An [integral](https://tinyhumansai.github.io/totum/specs/integrals/) can reach positive infinity when
 the checker can show that the tail decays. Here the derivative of `-exp(-t)` is `exp(-t)`.
 
@@ -94,16 +89,22 @@ pip install totum       # or into a Python 3.14 or later environment
 It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename
 `x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line.
 
-Give it a file or a folder:
-
-```sh
-totum burn.totum.py
-totum my_programs
-```
-
+Run it on a file with `totum burn.totum.py` or a folder with `totum my_programs`.
 Checking a program runs it as Python, so only check programs you trust.
 
 ## What you can write
+
+[Indexed sums](https://tinyhumansai.github.io/totum/specs/series/#indexed-families-sums-and-products)
+can prove a formula for every prefix length.
+
+```python totum
+n = unknown("n")
+
+
+@theorem
+def odd_numbers_add_to_a_square():
+    return indexed(n, lambda i: i.sum(2 * i.position + 1) == n**2)
+```
 
 ### Molecules with bonds
 
@@ -159,9 +160,10 @@ fields, motion, astronomy, and the cosmos. `use` brings in one program by name. 
 
 ```python totum
 gases = use("gases")
-phases = use("phases")
+catalysts = use("catalysts")
 # The two-state binding equations give half occupancy at unit activity.
-assert use("catalysts").hill_occupancy(1, 1 / 2, 1 / 2)
+assert catalysts.hill_occupancy(1, 1 / 2, 1 / 2)
+assert catalysts.saturation(1, 1, 2, 1) == 1  # Half speed at the Michaelis constant.
 # A square lattice returns after four quarter turns.
 assert use("crystals").crystallographic_restriction(((0, -1), (1, 0)), ((1, 0), (0, 1)), 4)
 
@@ -170,6 +172,7 @@ volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("
 assert quantity("22.7 L") < volume < quantity("22.8 L")
 
 # Is it a liquid or a gas in an ordinary room?
+phases = use("phases")
 assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
 
@@ -177,12 +180,8 @@ assert phases.state(oxygen) == phases.gas
 assert use("thermodynamics").refrigerator_carnot_limit(1, quantity("600 K"), quantity("300 K"))
 ```
 
-Most laws only hold within a range. Where the range can be computed, using a law outside it is an
-error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
-lists every program, where its laws stop holding, which theory takes over there, and what is still
-missing.
-
-Some programs check Maxwell's equations or work out the exact curvature of spacetime around a black hole.
+The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists each program, its range, and what takes over there. The checker enforces computed ranges.
+The library certifies Michaelis–Menten saturation, DNA melting and membrane voltage monotonicity, Hodgkin–Huxley gate bounds, and the Jukes–Cantor forward equation. It also checks Maxwell's equations and works out the exact curvature of spacetime around a black hole.
 
 ### Formulas, compared with the real thing
 
@@ -472,6 +471,7 @@ Both slits open, 3000 electrons
 ## What a checked claim means
 
 Totum checks claims by exact computation or with guaranteed error bounds. A theorem can cover [every mass, distance, or speed](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), [split into cases at an `if`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cases.md), or [every motion from a box](https://github.com/tinyhumansai/totum/blob/main/docs/specs/orbits.md), and a [second checker](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md) can replay its proof. For example, `rank(matrix([unknown("x"), 1]))` is 1 for every `x`. See [ranks and kernels of formula matrices](https://github.com/tinyhumansai/totum/blob/main/docs/specs/vectors.md#rank-and-kernels-of-formula-matrices).
+For example, `show(exact_log(2) > 69 / 100)` uses a [checked logarithm bound](https://tinyhumansai.github.io/totum/specs/exp-log/exact-log/).
 Another: `(r,) = root_in([x**3 - 2], [x], [(1, 2)]).coordinates` with `x = unknown("x")` lets a theorem prove `show(r**3 == 2)`. See [certified roots](https://github.com/tinyhumansai/totum/blob/main/docs/specs/roots.md).
 Use `linear_motion([[-2]], [1]).at(t, rates=[-2])` with an unknown `t` to put an [exact state formula](https://github.com/tinyhumansai/totum/blob/main/docs/specs/linear-motions.md) in a theorem. Use `@theorem(example=[x == 0], example_time=2)` on a `happens` theorem to [follow one exact start](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md#examples-of-motion) for two time units and check the goal at the endpoint.
 For example, `show(x > 3 / 2, using=[bounded], rates=rates, start=[x == 1])` proves a comparison at the endpoint certified by `bounded`. [Joining theorems](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case/joining.md#what-each-proof-contributes) has the full program.
