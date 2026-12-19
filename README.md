@@ -70,8 +70,7 @@ t = unknown("t")
 assert integral(-exp(-t), [(t, 1)], by=t, start=0, end=None) == 1
 ```
 
-An [oscillating power law](https://tinyhumansai.github.io/totum/specs/integrals/#power-law-integrals-with-an-oscillating-tail) can
-have an Abel limit even when its ordinary integral diverges. The Abel integral of
+An [oscillating power law](https://tinyhumansai.github.io/totum/specs/integrals/#power-law-integrals-with-an-oscillating-tail) can have an Abel limit even when its ordinary integral diverges. The Abel integral of
 `exp(-i*x)` from zero to infinity is `-i`.
 
 ```python totum
@@ -162,12 +161,10 @@ assert use("crystals").crystallographic_restriction(((0, -1), (1, 0)), ((1, 0), 
 assert use("membranes").sphere_minimizes_bending(1, 0, True)  # Round sphere: W / (4 pi) = 1.
 assert use("foams").minimum_faces_in_lattice_foam((14,), True, True)  # One Kelvin cell per period.
 assert use("klein_gordon").schrodinger_limit(42 / 440, 2 / 440)  # Free scalar wave at low momentum.
-
 # A one-electron transfer reaches zero Marcus barrier at ΔG° = −λ.
 electrodes = use("electrode_kinetics")
 reorganization = quantity("50 kJ/mol")
 assert electrodes.marcus_barrier(reorganization, -reorganization) == quantity("0 J/mol")
-
 # How much room does a mole of gas take, at freezing point and normal pressure?
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
 assert quantity("22.7 L") < volume < quantity("22.8 L")
@@ -420,7 +417,6 @@ state = tricks.asked(q.run(q.start(2), *mix), lambda box: box == (1, 0))
 state = tricks.asked(q.run(state, *mix), lambda box: box == (0, 0))
 for box, chance in q.chances(q.run(state, *mix)).items():
     print(box, float(chance))  # (1, 0) 1.0
-
 limits = use("limits")
 assert limits.product_phase_information([1 / 2, 1 / 2]) == 2
 assert limits.pure_phase_information(2, {0: 1 / 2, 2: 1 / 2}) == 4
@@ -475,8 +471,7 @@ The [Kerr orbit proofs](https://tinyhumansai.github.io/totum/library/rotating_bl
 
 [`examples/experiments/`](https://github.com/tinyhumansai/totum/blob/main/examples/experiments) repeats experiments that changed physics and chemistry, such as the eclipse that made Einstein famous, the first chain reaction, and the first teleportation. Each compares the library with a published measurement or a step-by-step simulation, and says where they disagree.
 
-The [double-slit example](https://github.com/tinyhumansai/totum/blob/main/examples/experiments/README.md#the-double-slit)
-shows how two paths can cancel and draws where 3,000 electrons land.
+The [double-slit example](https://github.com/tinyhumansai/totum/blob/main/examples/experiments/README.md#the-double-slit) shows how two paths can cancel and draws where 3,000 electrons land.
 
 [Near-field diffraction](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/near_diffraction.totum.py) adds spherical wavelets across an aperture and encloses their sum. For the straight edge, a closed form gives a quarter of the unobstructed intensity on the edge of the geometric shadow.
 
