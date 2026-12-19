@@ -110,35 +110,42 @@ def zero_biomass_stays_zero():
 
 @theorem
 def a_seeded_population_stays_positive():
-    """For any signed capacity the biomass rate is a smooth multiple of biomass."""
-    return lasts(_reduced, always=[_biomass > 0])
+    """The biomass rate is a smooth multiple of biomass in the full vessel equations."""
+    return lasts(_rates, always=[_biomass > 0])
 
 
 @theorem
 def a_population_on_a_bounded_medium_stays_bounded():
-    """For seeded starts on either side of capacity, biomass stays at most the feed.
-
-    Below capacity, the gap to capacity remains positive. Above capacity, biomass decreases.
-    At capacity its rate vanishes, so the unique motion starting there is stationary.
-    Since substrate is feed minus biomass, the bound also gives nonnegative substrate.
-    """
-    with given(_capacity < _feed):
-        return (
-            lasts(_reduced, always=[_capacity - _biomass > 0], so=[_biomass <= _feed])
-            and lasts(
-                _reduced,
-                always=[_biomass > 0, _biomass - _capacity > 0],
-                never_falls=[_biomass <= _feed],
-                so=[_biomass <= _feed],
-            )
-            and lasts(
-                _reduced,
-                always=[_biomass > 0],
-                never_falls=[-((_biomass - _capacity) ** 2) >= 0],
-                using=[(_biomass - _capacity) ** 2 >= 0],
-                so=[_biomass <= _feed],
-                example=[_capacity == 1, _biomass == 1, _feed == 2],
-            )
+    """Both pools stay nonnegative, and biomass never exceeds the conserved feed total."""
+    biomass_factor = unknown("biomass factor", role="state")
+    substrate_factor = unknown("substrate factor", role="state")
+    net_growth = _uptake * _substrate - _death - _dilution
+    substrate_loss = _dilution + _uptake * _biomass
+    difference = _feed - _biomass - _substrate
+    # The factors can start at one along every motion. The weighted biomass is constant,
+    # and the weighted substrate gains the nonnegative feed and recycling terms.
+    with given(_death >= 0):
+        return lasts(
+            [
+                *_rates,
+                (biomass_factor, -biomass_factor * net_growth),
+                (substrate_factor, substrate_factor * substrate_loss),
+            ],
+            always=[biomass_factor > 0, substrate_factor > 0],
+            never_falls=[
+                biomass_factor * _biomass >= 0,
+                substrate_factor * _substrate >= 0,
+                -(difference**2) >= 0,
+            ],
+            using=[difference**2 >= 0, 2 * _dilution * difference**2 >= 0],
+            so=[_biomass >= 0, _substrate >= 0, _biomass <= _feed],
+            example=[
+                biomass_factor == 1,
+                substrate_factor == 1,
+                _biomass == 1,
+                _substrate == 1,
+                _feed == 2,
+            ],
         )
 
 
@@ -219,8 +226,8 @@ def logistic_tumour_volume(time):
     Benzekry et al. (2014), equation 2 and Table 4, fix day-zero volume at
     1 mm³ and report median capacity 1221 mm³ and growth coefficient 0.305 per day.
     Their inter-animal coefficients of variation are 31.4% and 10.2%, respectively.
-    The logistic model describes these data less well than the Gompertz fit and
-    the curve has no prediction error bound.
+    The logistic model fit these data poorly and the authors excluded it from
+    forecasting. The curve has no prediction error bound.
     """
     _check_tumour_time(time)
     capacity, rate = _tumour["logistic capacity"], _tumour["logistic growth"]
