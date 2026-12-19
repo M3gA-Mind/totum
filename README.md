@@ -209,6 +209,7 @@ A single motion from an exact start can be shown to exist, to be the only one, a
 # Where a weight on a spring is, and how fast it moves.
 x, v = unknown("x"), unknown("v")
 
+
 @theorem
 def the_spring_after_one_unit():
     """Let go from 1 at rest, one unit later it is near cos(1) = 0.5403."""
@@ -224,8 +225,7 @@ def the_spring_after_one_unit():
 ```
 
 `encloses([(x, exp(-x))], start=[x == 0], time=1, steps=32, goal=[x > 2/3])`
-checks an exponential rate. Division and log work where their domains can be established, in boxes and in tubes.
-[`comes_back`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/rounds.md) shows from one turn that a stiff spring goes round forever. And
+checks an exponential rate. Division and log work where their domains can be established, in boxes and in tubes. [`comes_back`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/rounds.md) shows from one turn that a stiff spring goes round forever. And
 [`tells`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/methods.md) shows that one method says, for
 every exact start, whether a ball thrown up from a planet comes back, and that it always stops.
 ### Landau phase transitions
