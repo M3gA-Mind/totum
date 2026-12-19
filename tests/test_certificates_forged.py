@@ -1022,3 +1022,24 @@ def test_a_law_replays_gamma_arguments_after_a_nonidentity_binding() -> None:
     book = Book()
     book.add_law(result.laws[-1])
     assert not certificates.check(book.data()).problems
+
+
+def test_law_words_refuse_to_call_an_unknown_pi_when_the_angle_is_used() -> None:
+    result = check(
+        dedent("""
+        x = unknown("x")
+
+        @law(over=(x,), source="test premise")
+        def comparison(x):
+            "The input exceeds the angle pi."
+            return x > pi_angle
+        """),
+        "angle.totum.py",
+    )
+    assert result.ok, result.problems
+    book = Book()
+    book.add_law(result.laws[-1])
+    data = book.data()
+    assert not certificates.check(data).problems
+    data["laws"][0]["atoms"][0]["name"] = "pi"
+    assert certificates.check(data).problems == ["an unknown is named pi, and so is the angle"]
