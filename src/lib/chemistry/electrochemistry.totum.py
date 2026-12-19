@@ -20,7 +20,19 @@ potentials = {
 }
 
 
-@law
+def _a_charge_through_a_cell(of, deposited_mass, charge_passed, electrons):
+    """Each particle takes a whole number of electrons, from 1, and the mass and the charge are not
+    below zero.
+    """
+    return (
+        isinstance(electrons, int)
+        and electrons >= 1
+        and not deposited_mass < 0 * deposited_mass
+        and not charge_passed < 0 * charge_passed
+    )
+
+
+@law(when=_a_charge_through_a_cell)
 def electrolysis(of, deposited_mass, charge_passed, electrons):
     """The mass an electrode gains is proportional to the charge passed (Faraday).
 

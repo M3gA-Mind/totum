@@ -54,7 +54,16 @@ def mass_action_motion(r, concentrations, forward, reverse):
     return motion(pairs)
 
 
-@law
+def _a_rate_with_its_orders(rate_, constant, concentrations, orders):
+    """The constant is above zero, each concentration is not below zero, and each has an order."""
+    return (
+        constant > 0 * constant
+        and len(concentrations) == len(orders)
+        and all(not c < 0 * c for c in concentrations)
+    )
+
+
+@law(when=_a_rate_with_its_orders)
 def rate_law(rate_, constant, concentrations, orders):
     """The rate depends on concentrations through orders that experiments must supply.
 
@@ -320,7 +329,19 @@ def rate_constant_at(temperature, known_temperature, known_constant, barrier):
     return known_constant * exp(barrier / _R * (1 / known_temperature - 1 / temperature))
 
 
-@law
+def _a_rate_within_a_hundred_thousand_times(
+    constant, temperature, known_constant, known_temperature, barrier
+):
+    """The temperatures and the rate constants are above zero, and the rate at the temperature is
+    within 100,000 times of the known one, above or below.
+    """
+    if not all(x > 0 * x for x in (constant, temperature, known_constant, known_temperature)):
+        return False
+    change = rate_constant_at(temperature, known_temperature, known_constant, barrier)
+    return change <= 100_000 * known_constant and 100_000 * change >= known_constant
+
+
+@law(when=_a_rate_within_a_hundred_thousand_times)
 def arrhenius(constant, temperature, known_constant, known_temperature, barrier):
     """Rates grow with temperature, because more collisions carry enough energy.
 

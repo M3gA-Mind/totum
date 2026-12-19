@@ -201,7 +201,12 @@ def _two_electrons(distance, equal_spins):
     return _worth(energies, overlaps, off, state, distance)
 
 
-@law
+def _a_count_of_atoms(energy, atoms):
+    """The number of atoms is a whole number, not below zero."""
+    return isinstance(atoms, int) and atoms >= 0
+
+
+@law(when=_a_count_of_atoms)
 def surely_bound(energy, atoms):
     """A state with less energy than the separate atoms cannot come apart by itself.
 
@@ -333,3 +338,11 @@ def the_energy_of_an_atom_is_exact():
     wave = _schrodinger.hydrogen_wave(1, 0, lambda x, y, z: 1)
     at = [(exact(1), exact(2), exact(2)), (exact(2), exact(3), exact(6))]
     return _schrodinger.stationary(wave, _schrodinger.pull_of(1), atom, at)
+
+
+@theorem
+def a_number_of_atoms_is_whole_and_not_below_zero():
+    """Minus one atom, and half of one, are refused and not found to be bound."""
+    return surely_bound.applies(-1, 1) is False and surely_bound.applies(-1, 0) and not any(
+        surely_bound.applies(-1, atoms) for atoms in (-1, exact("1/2"))
+    )

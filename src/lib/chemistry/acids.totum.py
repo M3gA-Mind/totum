@@ -53,7 +53,14 @@ def neutral_ph(celsius=25):
     return -_log10(water_constant(celsius)) / 2
 
 
-@law
+def _a_listed_temperature(hydrogen, hydroxide, celsius=25):
+    """The temperature is one of those that the table of the constant of water lists, and both
+    concentrations are above zero.
+    """
+    return celsius in _WATER and hydrogen > 0 * hydrogen and hydroxide > 0 * hydroxide
+
+
+@law(when=_a_listed_temperature)
 def water_ionizes(hydrogen, hydroxide, celsius=25):
     """In every dilute solution, H+ times OH- stays the same at a fixed temperature."""
     return agrees(hydrogen * hydroxide, water_constant(celsius) * _MOLAR**2)
@@ -199,4 +206,15 @@ def ten_times_more_base_adds_one_to_the_ph():
         agrees(buffer_ph(acetic_constant, _tenth, 10 * _tenth), equal + 1)
         and abs(equal - exact("4.745")) < exact("0.001")
         and agrees(ph(hydrogen_at(equal)), equal)
+    )
+
+
+@theorem
+def water_is_asked_only_at_listed_temperatures_and_amounts():
+    """A temperature that the table does not list, and a concentration of none, are refused."""
+    return (
+        water_ionizes.applies(_tenth, quantity("0.991e-13 mol/L"))
+        and not water_ionizes.applies(_tenth, quantity("0.991e-13 mol/L"), 37)
+        and not water_ionizes.applies(_tenth, quantity("0 mol/L"))
+        and not water_ionizes.applies(quantity("0 mol/L"), quantity("0.991e-13 mol/L"))
     )
