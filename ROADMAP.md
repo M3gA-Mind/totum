@@ -58,6 +58,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   a ball thrown up from a planet, and for two bodies that pull on each other
 - `src/lib/`: the physical world from particles to the cosmos, as laid out in the
   [map of the world](docs/specs/world.md)
+- [conserved pools in a glycolysis network](src/lib/cells/cells_metabolism.totum.py),
+  proved for every reaction flux with explicit accounting for exchanges
 - certified statements about [hypothetical tumour cell populations](src/lib/cells/README.md),
   under stated assumptions about growth and losses
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
@@ -112,6 +114,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - how stars burn and age, with the Sun from its birth on, red dwarfs that boil all through and the
   mass below which fusion fails, helium burning in a giant's core, what their light tells, and how far
   away things are, up to exploding stars half way across the universe
+- guided waves in uniform transmission lines, rectangular waveguides and cavities, and paraxial Gaussian beams
 - Friedmann expansion with curvature and radiation, causal horizons, quadratic slow-roll
   inflation, the ordinary Sachs-Wolfe shift, Silk diffusion, and a BAO ruler checked against DESI
 - magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, why
@@ -132,6 +135,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - the crystallographic restriction for periodic lattices in two and three dimensions, with exact certificates
 - bands and junctions, semiconductors and the square-law transistor, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
   that scatter
+- retarded fields of point charges, electric multipoles, radiation pressure, and Cherenkov
+  cones, with Vlasov and ideal MHD plasma laws and certified shear Alfvén dispersion
 - kinds of organic reactions, drawn with the arrows of chemists: every product that each can give
 - solutions and titration curves (with ion pairs, mixtures of acids, and soaps), dipoles that pull, oxidation numbers, catalysts and barriers, salts, metal complexes, and
   the lines of turning molecules
@@ -145,8 +150,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - molecular shapes and bond energies; states of matter; rates and equilibria
 - the chemistry of life: the molecules of glycolysis drawn as the ions they are in a cell, its ten steps
   adding up to the textbook reaction, and the energy of ATP and of the pathway, from eQuilibrator
-- DNA, RNA, and proteins written as letters, read from FASTA files, and a person's genotypes read
-  from the raw file of 23andMe or AncestryDNA, never showing a genotype
+- DNA, RNA, and proteins from FASTA files and [local annotated gene tables](docs/specs/sequences.md#annotated-gene-sets),
+  and a person's genotypes from the raw file of 23andMe or AncestryDNA, never showing a genotype
 - genes and proteins: DNA, RNA, and proteins written as letters, the genetic code, what a change of
   one base does, amino acids and the mass of a protein, and when two strands of DNA melt
 - gene-to-reaction rules with exact translation and Boolean alternatives over cited enzyme
@@ -158,6 +163,10 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   and Gaussian diffusion, as well as Michaelis–Menten saturation, DNA melting concentration
   monotonicity, the Jukes–Cantor forward equation, Hodgkin–Huxley gate bounds, and Nernst and
   Goldman–Hodgkin–Katz voltage monotonicity
+
+- [exact life models](src/lib/life/README.md) with universal proofs for the SIR threshold and
+  conserved quantity, logistic approach to capacity, Lotka–Volterra conservation, and
+  Hardy–Weinberg frequencies after one generation
 
 - [steady-state production proofs](docs/specs/networks.md#production-at-steady-state) using
   conservation, exact production ceilings, and infeasibility witnesses
