@@ -504,6 +504,24 @@ def test_phase_transition_laws_have_certified_derivations() -> None:
             assert derived.declaration is not None and derived.declaration.proof is not None
 
 
+def test_nernst_zero_current_certificate_replays_with_the_kinetic_premise() -> None:
+    program = check_once(LIBRARY / "chemistry" / "electrode_kinetics.totum.py")
+    assert program.ok, program.problems
+    [nernst] = [found for found in program.laws if found.name == "nernst_zero_current"]
+    book = Book()
+    book.add_law(nernst)
+    replayed = certificates.check(book.data())
+    assert not replayed.problems
+    assert ("butler_volmer", "core") in replayed.laws
+    assert ("nernst_zero_current", "derived") in replayed.laws
+
+    scale = quantity("2 A/m^2")
+    assert nernst(scale, 2, 6, 3)
+    assert not nernst(scale, 2, 6, 4)
+    with pytest.raises(ChemError, match="does not cover this case"):
+        nernst(0 * scale, 2, 6, 3)
+
+
 @pytest.mark.parametrize("argument", ['unknown("x")', '-unknown("x", above=0)'])
 def test_a_symbolic_law_refuses_an_unproved_range(argument: str) -> None:
     result = check(
