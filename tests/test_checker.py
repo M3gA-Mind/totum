@@ -681,6 +681,33 @@ def test_each_example_starts_from_its_main_and_shows_what_it_prints(
     assert certificates.check(json.loads(json.dumps(book.data()))).problems == []
 
 
+def test_gene_to_growth_reports_the_cited_link_and_replays_the_growth_proofs(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    path = EXAMPLES / "gene_to_growth.totum.py"
+    proofs = tmp_path / "growth.json"
+    assert main(["--no-sorry", "--evidence", "--proofs", str(proofs), str(path)]) == 0
+    output = capsys.readouterr().out.splitlines()
+    (citation,) = [line.strip() for line in output if line.strip().startswith("cited: ")]
+    assert "the 'ADH1' protein" in citation
+    assert "Green et al. (1993)" in citation
+    assert "https://pubmed.ncbi.nlm.nih.gov/8463307/" in citation
+    assert any(
+        line.startswith("    exact translation: the 'ADH1' coding sequence") for line in output
+    )
+    assert any(line.startswith("    exact Boolean rule: ") and "enabled" in line for line in output)
+
+    proof = certificates.check_file(proofs)
+    assert not proof.problems
+    claims = dict(proof.theorems)
+    (maximum,) = claims["adh1_is_needed_for_model_growth"]
+    assert "the intact objective attains 1/1000 mol/s" in maximum[-1]
+    assert maximum[-1].endswith("the knockout objective attains 0 mol/s")
+    (demand,) = claims["growth_demand_is_infeasible_without_adh1"]
+    assert "deleting 'ADH1' removes ordinary reactions: 1" in demand
+    assert demand[-1].endswith("the knockout has no steady state by a Farkas ray")
+
+
 def test_exact_division_checks_the_reduced_fraction() -> None:
     assert problems("n = 1 << 2_000_000\nassert n / n == 1") == []
     assert problems("n = 1 << 2_000_000\n1 / n") == [

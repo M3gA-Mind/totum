@@ -151,8 +151,7 @@ adh1_annotation = catalyses(
     adh1,
     ethanol_oxidation,
     organism="Saccharomyces cerevisiae S288C (reference sequence)",
-    source="Ganzhorn et al. (1993), ethanol substrate assay for wild-type yeast Adh1, "
-    "https://pubmed.ncbi.nlm.nih.gov/8463307/",
+    source="Green et al. (1993), https://pubmed.ncbi.nlm.nih.gov/8463307/",
 )
 adh1_rule = (("ADH1",),)
 _adh1_data = gene_reaction_data(
