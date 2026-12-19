@@ -5,8 +5,10 @@ feels different speeds on different sides, and Faxen showed that the drag follow
 the flow over the ball's surface: the speed at its centre, plus a^2/6 times how much the flow
 curves there. The flow's spin turns the ball. So a ball in the middle of a pipe is slower than the
 water there. This is not the wall correction that Faxen also found, for a ball moving beside a
-wall. No wall is in the model, and no measurement here tests the curving: the one measured drag is
-of a bead in still water, with the viscosity of the water and the width of the bead taken as exact.
+wall. The measured force in still water checks Stokes drag. In a pipe, Goldsmith and Mason
+measured ball speeds that test the predicted lag indirectly. They saw 4.0 to 11.2% lag in their
+widest tube, more than the 1.4 to 3.5% from curvature alone. The tube wall can act on the sphere.
+A direct force measurement that isolates the curvature term is still open.
 
 Why the average over the surface: a ball that moves in still fluid is pulled evenly over its
 surface, by 3 mu U / (2 a) for each area, and a ball that turns by 3 mu (spin x n). The reciprocal
@@ -406,6 +408,54 @@ def a_bead_in_still_water_feels_the_drag_that_stokes_found():
         return faxen_force(force, _water, _mu, _bead, pushed, _none, _flat)
 
     return agree(drag) and not agree(drag * 2 / 3) and not agree(drag * 3 / 2)
+
+
+@theorem
+def a_ball_in_a_real_pipe_lags_more_than_curvature_alone_predicts():
+    """Goldsmith and Mason (1962) measured a larger lag than the wall-free prediction.
+
+    Table II lists three positions in the widest tube (radius 0.400 cm, sphere radius 0.053 cm).
+    The authors timed the sphere and calculated the local liquid speed from the measured
+    volume flow and parabolic profile, without using the curvature correction in either
+    step. They used Happel and Byrne's correction separately to compare with the lag. The
+    speeds in the computation are normalized by the speed on the axis, which cancels.
+
+    At r/R = 0.430, 0.625 and 0.813, the measured lags relative to the local liquid speed
+    are 4.0%, 4.6% and 11.2%. Curvature alone gives 1.44%, 1.92% and 3.45%, a miss of
+    2.56, 2.68 and 7.75 percentage points. The particle Reynolds number based on the
+    axis speed is below 0.013 even with the largest flow (0.0712 cm^3/s), the lower
+    viscosity from Table I for system 2 (0.5 Pa s) and a fluid density of 2000 kg/m^3.
+    The tube wall is only about 1.4 to 4.3 sphere radii from the centre at these positions.
+    Table II does not distinguish the horizontal and vertical setups in system 2. Wall
+    effects and any axial settling in the vertical setup are omitted by the force-free
+    model, so this measures the lag, with no separate reading of the curvature force.
+    """
+    source_key = "goldsmith-mason-1962"
+    radius = measured("0.053(1) cm", source_key)
+    pipe = measured("0.4000(17) cm", source_key)
+    # One last digit as standard uncertainty where none is given. The pipe's three-standard-
+    # uncertainty bound covers the specified bore tolerance of 0.005 cm.
+    reference = quantity("1 cm")
+    speed = quantity("1 cm/s")
+    ball = reference * (radius / pipe)
+    flow = poiseuille(speed, reference)
+    readings = (
+        ("0.430(1)", "0.040(1)"),
+        ("0.625(1)", "0.046(1)"),
+        ("0.813(1)", "0.112(1)"),
+    )
+    misses = []
+    for position, lag in readings:
+        offset = reference * measured(position, source_key)
+        local_speed = flow(offset, _zero, _zero)[2]
+        predicted_lag = 1 - free_ball_speed(speed, ball, reference, offset) / local_speed
+        misses.append(measured(lag, source_key) - predicted_lag)
+    return all(
+        miss > 0 and exact(low) < miss.value < exact(high)
+        for miss, (low, high) in zip(
+            misses, (("0.025", "0.027"), ("0.026", "0.028"), ("0.076", "0.079")), strict=True
+        )
+    )
 
 
 @theorem
