@@ -2,12 +2,9 @@
 
 **A formal programming language to understand our entire world, with the laws of nature built in.**
 
-Totum checks claims such as whether a reaction balances or whether a satellite stays in orbit.
-It names the line and explains what went wrong when a claim fails. Programs are Python files with
-the extension `.totum.py`. They can build on over 180 programs for the laws of nature, from quarks
-to the expansion of the universe.
-
-Euclidean points have exact coordinates. The squared distance from `(0, 0)` to `(3, 4)` is `25`.
+Totum checks whether a reaction balances or a satellite stays in orbit. If a claim fails, it points to the line and explains why.
+Python files ending in `.totum.py` can build on over 180 programs, from quarks to the expansion of the universe.
+Euclidean points use exact coordinates, so the squared distance from `(0, 0)` to `(3, 4)` is `25`.
 The `tumour_populations` library checks mathematical claims under stated assumptions. See the [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
 
 - [Learn it](https://tinyhumansai.github.io/totum/learn/) in fifteen minutes
@@ -163,9 +160,10 @@ fields, motion, astronomy, and the cosmos. `use` brings in one program by name. 
 
 ```python totum
 gases = use("gases")
-phases = use("phases")
+catalysts = use("catalysts")
 # The two-state binding equations give half occupancy at unit activity.
-assert use("catalysts").hill_occupancy(1, 1 / 2, 1 / 2)
+assert catalysts.hill_occupancy(1, 1 / 2, 1 / 2)
+assert catalysts.saturation(1, 1, 2, 1) == 1  # Half speed at the Michaelis constant.
 # A square lattice returns after four quarter turns.
 assert use("crystals").crystallographic_restriction(((0, -1), (1, 0)), ((1, 0), (0, 1)), 4)
 
@@ -174,16 +172,13 @@ volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("
 assert quantity("22.7 L") < volume < quantity("22.8 L")
 
 # Is it a liquid or a gas in an ordinary room?
+phases = use("phases")
 assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
 ```
 
-Most laws only hold within a range. Where the range can be computed, using a law outside it is an
-error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
-lists every program, where its laws stop holding, which theory takes over there, and what is still
-missing.
-
-Some programs check Maxwell's equations or work out the exact curvature of spacetime around a black hole.
+The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists each program, its range, and what takes over there. The checker enforces computed ranges.
+The library certifies Michaelis–Menten saturation, DNA melting and membrane voltage monotonicity, Hodgkin–Huxley gate bounds, and the Jukes–Cantor forward equation. It also checks Maxwell's equations and works out the exact curvature of spacetime around a black hole.
 
 ### Formulas, compared with the real thing
 

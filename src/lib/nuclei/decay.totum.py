@@ -161,22 +161,26 @@ def two_half_lives_leave_a_quarter():
 
 @theorem
 def exponential_decay_has_its_rate_at_every_time():
-    """For every positive half-life and time, the exact exponential decay law halves and has
-    instantaneous rate `-ln(2) / half_life` times the share that remains.
+    """For every positive half-life and nonnegative time, the exact exponential decay law
+    halves and has instantaneous rate `-ln(2) / half_life` times the share that remains.
 
-    The numerical law below uses a bounded value for `log(2)` so measured nuclide comparisons
-    remain computable. This proof uses its exact logarithm; it does not replace those comparisons.
+    Numerical decay uses bounded logarithms so measured nuclides remain computable.
     """
-    time = unknown("time", "s", above=0)
-    rate = unknown("rate", "s^-1", above=0)
-    half_life = exact_log(2) / rate
-    remaining = exp(-rate * time)
-    return (
-        show(remaining > 0)
-        and show(remaining < 1)
-        and show(exp(-rate * (time + half_life)) == remaining / 2)
-        and show(change(remaining, [(time, 1)]) == -rate * remaining)
+    elapsed = unknown("elapsed", role="parameter", description="time measured in half-lives")
+    half_life = unknown(
+        "half life", "s", above=0, role="parameter", description="duration of one half-life"
     )
+    log_two = exact_log(2)
+    with given(elapsed >= 0):
+        remaining = exp(-log_two * elapsed)
+        return (
+            show(remaining > 0)
+            and show(remaining <= 1, using=[log_two > 0, -log_two * elapsed <= 0])
+            and show(exp(-log_two * (elapsed + 1)) == remaining / 2)
+            and show(
+                change(remaining, [(elapsed, 1 / half_life)]) == -log_two / half_life * remaining
+            )
+        )
 
 
 @theorem
