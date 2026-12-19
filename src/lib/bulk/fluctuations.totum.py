@@ -319,6 +319,18 @@ def boltzmann_current_vanishes_at_a_potential_minimum():
 
 
 @theorem
+def classical_voltage_fluctuations_have_a_low_frequency_range():
+    """A classical band at room temperature is allowed and a terahertz band is refused."""
+    thermal = quantity("300 K")
+    impedance, width = quantity("1 ohm"), quantity("1 kHz")
+    variance = quantity("1.6567788e-17 V^2")
+    case = (variance, impedance, thermal, width)
+    return classical_voltage_fluctuation(
+        *case, width
+    ) and not classical_voltage_fluctuation.applies(*case, quantity("10 THz"))
+
+
+@theorem
 def reciprocal_responses_use_the_same_integral():
     """Reciprocity holds in the normalized response model at positive temperature."""
     response, thermal = quantity("3 J^-1"), quantity("1 J")
