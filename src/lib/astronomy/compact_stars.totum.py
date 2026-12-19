@@ -227,7 +227,12 @@ def light_white_dwarf_radius(mass_):
     return squeeze * quantity("1 m^5") / weight
 
 
-@law
+def _a_star_has_size(mass_, radius):
+    """The mass and the radius are above zero."""
+    return mass_ > quantity("0 kg") and radius > quantity("0 m")
+
+
+@law(when=_a_star_has_size)
 def nothing_smaller_stands(mass_, radius):
     """No star stands that is smaller than 9/8 of its Schwarzschild radius (Buchdahl, 1959).
 
@@ -387,6 +392,15 @@ def every_star_here_is_larger_than_the_smallest_that_stands():
     made = [neutron_star(exact(x)) for x in ("0.3", "0.83", "2")]
     return all(nothing_smaller_stands(one.mass, one.radius) for one in made) and (
         not nothing_smaller_stands(_solar, quantity("3 km"))
+    )
+
+
+@theorem
+def a_star_must_have_a_mass_and_a_size():
+    """A star of no size or no mass is refused, not told that it falls short of the bound."""
+    return nothing_smaller_stands.applies(_solar, quantity("3 km")) and not any(
+        nothing_smaller_stands.applies(mass_, radius)
+        for mass_, radius in ((_solar, quantity("0 m")), (-_solar, quantity("3 km")))
     )
 
 

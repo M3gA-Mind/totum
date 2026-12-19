@@ -7,7 +7,7 @@ from typing import TypedDict
 
 
 class Entry(TypedDict):
-    """A node and the distinct laws used in its proof, in first-use order."""
+    """A node and the distinct premises used in its proof, in first-use order."""
 
     standing: str
     source: str
@@ -18,6 +18,7 @@ class _Program:
     def __init__(self, path: Path):
         self.path = path
         self.module = path.name.removesuffix(".totum.py")
+        self.theorems: set[str] = set()
         self.bindings: dict[str, ast.expr] = {}
 
     def _unknown(self, node: ast.AST) -> ValueError:
@@ -94,6 +95,9 @@ class _Program:
                         self.bindings[target.id] = statement.value
             if isinstance(statement, ast.FunctionDef):
                 for decorator in statement.decorator_list:
+                    head = decorator.func if isinstance(decorator, ast.Call) else decorator
+                    if isinstance(head, ast.Name) and head.id == "theorem":
+                        self.theorems.add(f"{self.module}.{statement.name}")
                     entry = self._declaration(decorator)
                     if entry is not None:
                         result[f"{self.module}.{statement.name}"] = entry
@@ -103,15 +107,18 @@ class _Program:
 def index(root: Path) -> dict[str, Entry]:
     """Build a graph with a checked destination for every link."""
     graph: dict[str, Entry] = {}
+    theorems: set[str] = set()
     for path in sorted(root.rglob("*.totum.py")):
-        for name, entry in _Program(path).entries().items():
+        program = _Program(path)
+        for name, entry in program.entries().items():
             if name in graph:
                 raise ValueError(f"duplicate law {name} in {path}")
             graph[name] = entry
+        theorems.update(program.theorems)
     for name, entry in graph.items():
         for premise in entry["uses"]:
-            if premise not in graph:
-                raise ValueError(f"{name} names an unknown law {premise}")
+            if premise not in graph and premise not in theorems:
+                raise ValueError(f"{name} names an unknown law or theorem {premise}")
     return graph
 
 

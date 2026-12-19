@@ -120,7 +120,7 @@ def test_a_table_must_fix_one_state(q: Any, tables: Any) -> None:
     """Too few checks, the same one twice, or two that clash describe no state at all."""
     for words in ((), ("ZI",), ("ZI", "ZI"), ("ZI", "-ZI"), ("ZI", "XI"), ("Z", "Z")):
         table = tuple(tables.pauli(word) for word in words)
-        with pytest.raises(ChemError, match="do not fix a state"):
+        with pytest.raises(ChemError, match=r"describes.*does not cover.*as many as the qubits"):
             tables.describes(table, q.start(2))
         with pytest.raises(ChemError, match=r"do not fix a state|numbers of qubits"):
             tables.measure(table, tables.pauli("ZI"))

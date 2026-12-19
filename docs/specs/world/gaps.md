@@ -101,13 +101,9 @@ See the longstanding [library gaps](../world-gaps.md) and the [December audit](.
 
 ## Planned cell programs
 
-These proposals cover model claims under stated conditions. The
-[Cells layer](../world.md#cells) has an E. coli core network with yield and feasibility
-proofs. [ADR 89](../../adr/0089-state-what-a-cell-model-may-claim.md).
-
-| Program | Things and state | Laws | Holds when | Deeper theory | Status |
-| --- | --- | --- | --- | --- | --- |
-| `cells_populations` | hypothetical populations sharing a medium | bounds and long-term behaviour under stated population equations | stated division, loss, and medium assumptions | `populations`, `cells_growth` | planned |
+The [Cells layer](../world.md#cells) covers conserved pools, an E. coli core network with yield
+and feasibility proofs, and populations sharing a substrate.
+[ADR 89](../../adr/0089-state-what-a-cell-model-may-claim.md).
 
 ## Older issue lists
 
