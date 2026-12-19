@@ -14,7 +14,8 @@ Nuclei allow a range, from soft to stiff, and the middle of a heavy neutron star
 denser than any of them. So this gives a range as well: the heaviest has between 1.5 and 2.1 suns.
 How hard nuclei are to squeeze is not sure either, and moves each of these by about 0.1.
 
-Left out are the few protons and the crust, where neutrons still sit in nuclei. Built with protons
+This model leaves out protons and the crust. See `neutron_star_crust` for a star built with
+the cold SLy4 equation of state, with nuclei in its crust. Built with protons
 and electrons, the heaviest star moves by less than 1%, and the radius of one of 1.4 suns shrinks by
 up to 3%. That was worked out once outside the library, and is not checked here.
 """
