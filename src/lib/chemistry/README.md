@@ -18,7 +18,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`coupled_clusters`](coupled_clusters.totum.py) | Electrons that dodge each other in larger molecules, such as benzene, and where that method fails. |
 | [`covalent_bonds`](covalent_bonds.totum.py) | Why two hydrogen atoms bond, proved from the Schroedinger equation: bond length, vibration, and bond energy. |
 | [`d3_dispersion`](d3_dispersion.totum.py) | D3(BJ) dispersion for finite H, C, N, and O geometries, with PBE and PBE0 parameters. |
-| [`density_functionals`](density_functionals.totum.py) | Molecules from the density of their electrons (Hohenberg, Kohn, and Sham), with three rules for how electrons dodge each other, and where these fail. |
+| [`density_functionals`](density_functionals.totum.py) | Molecules from electron densities, with three rules for how electrons dodge each other and where these fail. See [the finite-chain density proof](../quantum/density_and_potential.totum.py). |
 | [`dodging_pairs`](dodging_pairs.totum.py) | What electrons gain by dodging each other, one pair at a time: rough but quick, so that they can have many more orbitals. |
 | [`effusion`](effusion.totum.py) | Graham's rate ratio and how far the hydrogen and oxygen measurements fall from it. |
 | [`electrochemistry`](electrochemistry.totum.py) | Electrolysis and thermodynamic cell voltage, with the one-electron Nernst voltage proved from zero current. |
