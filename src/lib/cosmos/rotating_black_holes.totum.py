@@ -516,7 +516,11 @@ def a_warm_hole_that_never_shines_breaks_the_second_law():
     """
     # The mass and the turn, the entropy of each unit of area, pi, the heat, and the room.
     mass_, turn, share = unknown("M", above=0), unknown("a"), unknown("eta", above=0)
-    circle, heat, room = unknown("circle", above=3), unknown("Q", above=0), unknown("T_room", above=0)
+    circle, heat, room = (
+        unknown("circle", above=3),
+        unknown("Q", above=0),
+        unknown("T_room", above=0),
+    )
     with given(
         turn**2 < mass_**2,
         example=[
