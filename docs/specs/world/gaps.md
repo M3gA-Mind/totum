@@ -22,6 +22,7 @@ programs each proposal will need. Library tests do not require planned programs 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `quantum_field_corrections` | quantum fields and particles | higher corrections to magnetic moments and scattering | perturbation theory converges at stated energies | `quantum_electrodynamics` | planned |
+| `self_polarizing_beams` | spin populations of electrons in a storage ring | Sokolov–Ternov limit and build-up time from two spin-flip rates | flat ring, no depolarization, Lorentz factor above 100 and critical photon energy below 1% of beam energy | `constants`, `particles`, `radiating_charges` | planned |
 
 ### `information`
 
