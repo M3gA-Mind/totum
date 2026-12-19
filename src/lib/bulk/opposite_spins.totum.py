@@ -20,6 +20,8 @@ Susceptibilities are in SI: per volume without a unit, or per mole in m^3/mol. A
 CRC gives, is multiplied by 4 pi. Where the measured numbers come from is named at each one.
 """
 
+use("sources")
+
 _constants = use("constants")
 _counting = use("counting")
 _k, _avogadro = _constants.boltzmann, _constants.avogadro
@@ -36,15 +38,6 @@ _half = exact("1/2")
 _CGS = 4 * pi  # a cgs molar susceptibility, times this, is the SI one
 
 _CRC = "CRC Handbook, Magnetic Susceptibility of the Elements and Inorganic Compounds"
-_NEEL_MNO = (
-    "Magnetic properties and spin structure of MnO single crystal and powder, arXiv:1702.03879"
-)
-_NEEL_MNF2 = (
-    "Tseng, Keller, Walters, Birgeneau and Keimer, arXiv:1607.07677 (neutron Bragg peak of MnF2: "
-    "T_N 67.3 K, the maximum slope, which varies by 0.07 K between runs)"
-)
-_BARRETT = "Barrett, Acta Crystallogr. 9, 671 (1956), cubic cell at 5 K"
-_SCHUMACHER = "Schumacher and Vehse, J. Phys. Soc. Japan 17, suppl. B-I, 460 (1962), sodium at 77 K"
 
 # What a law leaves out, as a bound on its answer. For the Curie-Weiss law: the filled shells add a
 # diamagnetic part of about 1% (as in `magnetic_materials`).
@@ -85,7 +78,7 @@ def _reads(value, text):
 
 def _table(text, source):
     """A measured molar susceptibility from a table in cgs, in SI."""
-    return measured(text + " cm^3/mol", source) * _CGS
+    return measured(text + " cm^3/mol", "corruccini-gniewek-1961") * _CGS
 
 
 # ---------------------------------------------------------------------------------------------
@@ -453,8 +446,8 @@ def manganese_oxide_and_fluoride_have_a_larger_theta_than_their_neel_point():
     """
     mno = _table("4850(10)e-6", _CRC)
     mnf2 = _table("10700(100)e-6", _CRC)
-    t_mno = measured("118(1) K", _NEEL_MNO)
-    t_mnf2 = measured("67.3(1) K", _NEEL_MNF2)
+    t_mno = measured("118(1) K", "mno-neutron-diffraction")
+    t_mnf2 = measured("67.3(1) K", "tseng-1607-07677")
     curie = _materials.curie_constant(_avogadro, 2, _MN_SPIN)
 
     # theta that fits one temperature, and what mean field would have given for
@@ -529,8 +522,8 @@ def free_electrons_in_sodium_and_potassium_fall_short_of_what_is_measured():
     """
     na, k = _table("16(1)e-6", _CRC), _table("20.8(1)e-6", _CRC)
     cells = [
-        (na, measured("4.225(1)e-10 m", _BARRETT)),
-        (k, measured("5.225(2)e-10 m", _BARRETT)),
+        (na, measured("4.225(1)e-10 m", "barrett-1956")),
+        (k, measured("5.225(2)e-10 m", "barrett-1956")),
     ]
     ratios = []
     for chi, cell in cells:
@@ -571,8 +564,8 @@ def the_spin_of_the_electrons_of_sodium_is_above_the_free_value():
     The electrons help each other to line up (exchange), which the gas of `electron_gas` has in
     its exchange term but not here.
     """
-    spin = measured("1.12(5)e-6", _SCHUMACHER) * _CGS
-    cell = measured("4.225(1)e-10 m", _BARRETT)
+    spin = measured("1.12(5)e-6", "schumacher-vehse-1962") * _CGS
+    cell = measured("4.225(1)e-10 m", "barrett-1956")
     n = _solids.body_centred / cell**3
     free = pauli_susceptibility(n) * _COLD
     return (

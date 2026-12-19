@@ -186,7 +186,7 @@ def the_spin_of_the_electron_splits_2p_by_10969_megahertz():
 @theorem
 def empty_space_lifts_2s_above_2p():
     """Dirac's levels coincide. Lamb and Retherford found a gap of 1057.83 MHz in 1947."""
-    seen = measured("1057.8298(32) MHz", "Bezginov et al., Science 365, 1007 (2019)")
+    seen = measured("1057.8298(32) MHz", "bezginov-2019")
     found = (lamb_energy(2, 0) - lamb_energy(2, 1)) / _planck
     return abs(found - seen) < quantity("1 MHz")
 

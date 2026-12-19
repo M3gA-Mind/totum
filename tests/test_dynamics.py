@@ -5,9 +5,22 @@ from typing import Any
 
 import pytest
 
-from totum import ChemError, amplitude, cos, exact, measured, phase, quantity, sin, turn, use
+from totum import (
+    ChemError,
+    amplitude,
+    cos,
+    exact,
+    measured,
+    phase,
+    quantity,
+    sin,
+    source,
+    turn,
+    use,
+)
 
 HALF = exact("1/2")
+REFERENCE = source("test-dynamics", "Synthetic dynamics readings")
 
 
 @pytest.fixture
@@ -33,7 +46,7 @@ def test_the_true_state_lies_within_the_stated_error(m: Any, evolution: Any, tim
 
 
 def test_a_measured_energy_leaves_its_mark(m: Any, evolution: Any) -> None:
-    gap = measured("2.00(1)", "a test")
+    gap = measured("2.00(1)", REFERENCE)
     (x,), _ = evolution.evolved(m.column(1, 0), m.diagonal(gap, -gap), exact(1)).rows
     assert x.re.measured and x.re.error > exact("0.001")
 
@@ -115,7 +128,7 @@ def test_an_uncertain_energy_spoils_the_state_only_in_step_with_time(
     Both ends of the range must still lie within the stated error.
     """
     (least, most), off = (exact("0.997"), exact("1.003")), exact("0.003")
-    strength = (least + most) / 2 + off * measured("0(1)", "a test") / 3
+    strength = (least + most) / 2 + off * measured("0(1)", REFERENCE) / 3
     x = evolution.evolved(m.column(1, 0), m.pauli_x * strength, exact(time)).rows[0][0].re
     assert x.measured
     assert x.error < exact("1.01") * strength.error * exact(time) + exact("1e-20")
@@ -124,7 +137,7 @@ def test_an_uncertain_energy_spoils_the_state_only_in_step_with_time(
 
 
 def test_an_uncertain_time_counts_like_an_uncertain_energy(m: Any, evolution: Any) -> None:
-    time = measured("10.000(1)", "a test")
+    time = measured("10.000(1)", REFERENCE)
     x = evolution.evolved(m.column(1, 0), m.pauli_x, time).rows[0][0].re
     assert x.measured and x.error < exact("1.01") * time.error
     for end in (time.least, time.most):
@@ -133,7 +146,7 @@ def test_an_uncertain_time_counts_like_an_uncertain_energy(m: Any, evolution: An
 
 def test_a_hopeless_energy_still_gives_a_number_of_the_right_size(m: Any, evolution: Any) -> None:
     """Whatever the energy is, no state is longer than it was, so no error exceeds twice that."""
-    strength = measured("1.00(1)", "a test")
+    strength = measured("1.00(1)", REFERENCE)
     x = evolution.evolved(m.column(1, 0), m.pauli_x * strength, exact(300)).rows[0][0].re
     assert x.error < exact("2.001")
 

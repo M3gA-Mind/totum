@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from totum import ChemError, Source, measured, quantity, source, use
+from totum import ChemError, Source, exact, measured, quantity, source, use
 from totum.checker import check, check_file, run
 
 
@@ -121,3 +121,40 @@ def test_two_loaded_programs_cannot_use_one_key_for_different_editions(tmp_path:
     [problem] = result.problems
     assert problem.line == 2
     assert problem.message == "source key 'sample-book' already names A book first"
+
+
+def test_library_measurement_evidence_uses_the_registered_edition() -> None:
+    result = check(
+        """
+use("sources")
+radius = use("constants").earth_equatorial_radius
+
+@theorem
+def earth_radius_is_above_six_thousand_kilometres():
+    return radius > quantity("6000 km")
+"""
+    )
+    assert result.ok, result.problems
+    [claim] = result.evidence
+    assert {reference.key for reference in claim.sources} == {"nasa-earth-fact-sheet"}
+    [reference] = claim.sources
+    assert reference.url.endswith("/earthfact.html")
+
+
+def test_biochemical_measurement_evidence_records_reported_conditions() -> None:
+    result = check(
+        """
+energies = use("bioenergetics")
+
+@theorem
+def atp_hydrolysis_lowers_gibbs_energy():
+    return energies.atp_split < quantity("0 kJ/mol")
+"""
+    )
+    assert result.ok, result.problems
+    [claim] = result.evidence
+    assert {reference.key for reference in claim.sources} == {"equilibrator-3"}
+    [context] = claim.contexts
+    assert context.temperature == exact("298.15")
+    assert context.ph == exact("7.5")
+    assert context.organism is None

@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from totum import ChemError, Question, Record, exact, measured, quantity, question, sqrt
+from totum import ChemError, Question, Record, exact, measured, quantity, question, source, sqrt
 from totum.checker import check, check_file, run
 from totum.claims import read_claim
 from totum.cli import main
@@ -425,7 +425,8 @@ def test_a_claim_about_a_question_rests_on_its_numbers(tmp_path: Path) -> None:
     path = tmp_path / "search.totum.py"
     path.write_text(
         "from totum import *\n"
-        "heavy = measured('2.0(1) g', 'a scale')\n"
+        "source('test-records-a-scale', 'A scale')\n"
+        "heavy = measured('2.0(1) g', 'test-records-a-scale')\n"
         "@question(holds=['a <= b'], fails=['a >= b'])\n"
         "def weights():\n    'Which is heavier?'\n"
         "    return {'both': {'a': quantity('1 g'), 'b': heavy}}\n"
@@ -439,7 +440,7 @@ def test_a_claim_about_a_question_rests_on_its_numbers(tmp_path: Path) -> None:
 
 
 def test_numbers_measured_before_the_question_still_count() -> None:
-    heavy = measured("2.0(1)", "a scale")
+    heavy = measured("2.0(1)", source("test-records-a-scale", "A scale"))
 
     def weights() -> Mapping[str, Mapping[str, object]]:
         """How heavy is it?"""

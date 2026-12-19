@@ -13,6 +13,8 @@ strength of its pull are all 1. `hydrogen` gives the same energies in ordinary u
 
 from math import factorial as _factorial
 
+use("sources")
+
 _calculus = use("calculus")
 _d = _calculus.derivative
 _constants = use("constants")
@@ -294,7 +296,7 @@ def a_stronger_nucleus_binds_by_the_square_of_its_charge():
 def these_are_the_energies_of_the_hydrogen_program():
     """A hartree is twice the Rydberg energy."""
     hartree = 2 * _hydrogen.rydberg_energy
-    return agrees(hartree, measured("4.3597447222060(48)e-18 J", "CODATA 2022"))
+    return agrees(hartree, measured("4.3597447222060(48)e-18 J", "nist-codata-2022"))
 
 
 @theorem

@@ -7,6 +7,8 @@ slow precession of a fast top, the centrifugal and Coriolis forces, and the turn
 pendulum. The Earth supplies the measurements: its flattening, and the precession of its axis.
 """
 
+use("sources")
+
 # Other programs of the library that this one builds on: the constants of
 # nature, Newton's laws of motion, and the pulls of the Sun and the planets.
 _constants = use("constants")
@@ -15,9 +17,7 @@ _orbits = use("orbits")
 
 # Where the numbers of the Earth and the Moon come from, and standard gravity at
 # the Earth's surface, 9.80665 m/s^2.
-_NASA = "NASA Earth Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html"
 _G = _constants.standard_gravity
-_NASA_MOON = "NASA Moon Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html"
 
 
 def _above_zero(name, value):
@@ -546,10 +546,10 @@ def the_fictitious_forces_match_the_turned_path_of_a_straight_one():
 # The Earth's sidereal day, the time it takes to turn once against the stars,
 # and its flattening: how much shorter its polar radius is than its equatorial
 # one, as a share of it.
-_day = measured("23.9345(1) h", _NASA + " (sidereal rotation period)")
+_day = measured("23.9345(1) h", "nasa-earth-fact-sheet")
 _flattening = measured(
     "0.003353(1)",
-    "WGS 84 flattening, 1/298.257223563 = 0.0033528, Wikipedia, World Geodetic System",
+    "world-geodetic-system-1984",
 )
 
 # The Earth's spin in radians per second, and the latitude of Paris, 48 deg 52
@@ -607,7 +607,10 @@ def the_earth_is_flatter_where_it_turns_as_clairaut_said():
     # The Earth's equatorial and polar radii, and its gravity at the equator and
     # at the pole.
     a, c = _constants.earth_equatorial_radius, _constants.earth_polar_radius
-    g_equator, g_pole = measured("9.780(1) m s^-2", _NASA), measured("9.832(1) m s^-2", _NASA)
+    g_equator, g_pole = (
+        measured("9.780(1) m s^-2", "nasa-earth-fact-sheet"),
+        measured("9.832(1) m s^-2", "nasa-earth-fact-sheet"),
+    )
 
     # The three ratios of Clairaut's rule: the shape, the outward pull, and the
     # gravity.
@@ -678,18 +681,21 @@ def the_sun_and_moon_turn_the_earths_axis_once_in_25800_years():
     the sum is a formula."""
     # J2, the flattening of the Earth's gravity, over its moment of inertia as a
     # share of M a^2, gives the dynamical ellipticity (C - A) / C.
-    j2, inertia = measured("1082.63(1)e-6", _NASA), measured("0.3308(1)", _NASA)
+    j2, inertia = (
+        measured("1082.63(1)e-6", "nasa-earth-fact-sheet"),
+        measured("0.3308(1)", "nasa-earth-fact-sheet"),
+    )
     ellipticity = j2 / inertia
 
     # The tilt of the Earth's axis against its orbit, in radians.
-    obliquity = measured("23.44(1)", _NASA) * pi / 180
+    obliquity = measured("23.44(1)", "nasa-earth-fact-sheet") * pi / 180
 
     # The Sun: its pull, its mean distance, and the eccentricity of the Earth's
     # orbit, which lies in the ecliptic.
     sun = equator_precession(
         _orbits.sun.pull,
-        measured("149.598(1)e9 m", _NASA),
-        measured("0.0167(1)", _NASA),
+        measured("149.598(1)e9 m", "nasa-earth-fact-sheet"),
+        measured("0.0167(1)", "nasa-earth-fact-sheet"),
         0,
         ellipticity,
         obliquity,
@@ -698,20 +704,19 @@ def the_sun_and_moon_turn_the_earths_axis_once_in_25800_years():
 
     # The Moon: G times its mass, and the tilt of its orbit against the
     # ecliptic.
-    moon_pull = _constants.gravitational * measured("0.07346(1)e24 kg", _NASA_MOON)
-    sine_tilt = sin(measured("5.145(1)", _NASA_MOON) * pi / 180) ** 2
+    moon_pull = _constants.gravitational * measured("0.07346(1)e24 kg", "nasa-moon-fact-sheet")
+    sine_tilt = sin(measured("5.145(1)", "nasa-moon-fact-sheet") * pi / 180) ** 2
     moon = equator_precession(
         moon_pull,
-        measured("0.3844(1)e9 m", _NASA_MOON),
-        measured("0.0549(1)", _NASA_MOON),
+        measured("0.3844(1)e9 m", "nasa-moon-fact-sheet"),
+        measured("0.0549(1)", "nasa-moon-fact-sheet"),
         sine_tilt,
         ellipticity,
         obliquity,
         _spin,
     )
-    fit = measured(
-        "50.40657(1)", "Williams 1994 fit, 15.94887 + 34.45770, via Wikipedia, Axial precession"
-    )
+    # Williams 1994 fit, 15.94887 + 34.45770, via Wikipedia, Axial precession
+    fit = measured("50.40657(1)", "williams-1994")
 
     # Turn radians per second into arcseconds a year.
     year = quantity("365.25 day")
@@ -726,7 +731,7 @@ def the_sun_and_moon_turn_the_earths_axis_once_in_25800_years():
 def the_earth_holds_its_mass_deeper_than_a_uniform_ball():
     """NASA gives 0.3308 for the Earth's I over M R^2. A uniform ball is 0.4, as the sum of the
     pieces says, so the Earth's mass lies nearer its middle, in its dense core."""
-    earth = measured("0.3308(1)", _NASA)
+    earth = measured("0.3308(1)", "nasa-earth-fact-sheet")
     ball = moment_of_inertia("ball", _kg, _m) / (_kg * _m**2)
     return earth < ball and not earth < moment_of_inertia("rod", _kg, _m) / (_kg * _m**2)
 

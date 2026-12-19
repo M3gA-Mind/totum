@@ -23,7 +23,7 @@ megaparsec = 1_000_000 * parsec
 hubble_constant = measured("67.4(5) km/s", _PLANCK) / megaparsec
 matter_share = measured("0.315(7)", _PLANCK)
 baryon_density_parameter = measured("0.02237(15)", _PLANCK)
-background_temperature = measured("2.7255(6) K", "Fixsen, ApJ 707, 916 (2009)")
+background_temperature = measured("2.7255(6) K", "fixsen-2009")
 
 
 def expansion_rate(size, now=hubble_constant, matter=matter_share):

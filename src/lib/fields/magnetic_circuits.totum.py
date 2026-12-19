@@ -12,6 +12,8 @@ from fractions import Fraction
 
 from totum import *
 
+use("sources")
+
 _mu0 = use("constants").vacuum_permeability
 _magnetism = use("magnetism")
 _coils = use("coils")
@@ -397,18 +399,12 @@ def gapped_ring_flux(mmf, depth, cell, side, leg, gap, mu_r):
 
 # Theorems
 
-_LIB = "LibreTexts, Permeability of Some Common Materials (phys.libretexts.org, Messina)"
-_NASA = "NASA TM X-2542 (Behrendt and Hegland, 1972): iron sphere, 217.5(4) emu/g at 298.9 K"
-_GOOD = "Goodfellow, iron data sheet: density 7.87 g/cm^3 at 20 C; saturation 2.16 T at 20 C"
-_EPCOS = "EPCOS SIFERRIT materials data book (08/01), material properties of N 27"
-_P22 = "Ferroxcube data sheet P22/13/I, core sets for general purpose transformers (2008 Sep 01)"
-_P18 = "Ferroxcube data sheet P18/11, core sets for filter applications (2008 Sep 01)"
 # Saturation polarisation of pure iron at 298.9 K: 4 pi times the moment per gram of the NASA
 # sphere, 217.5 emu/g, times the density, 7.87 g/cm^3: 4 pi * 1711.7 G = 2.151 T. The density
 # is given to three digits, so one unit in the last digit of the result is taken as its bound.
 # Goodfellow's 2.16 T at 20 C is the same within it. (It is the iron of a laboratory sphere, not
 # a core steel, whose saturation is lower.)
-_iron_saturation = measured("2.15(1) T", _NASA + "; " + _GOOD)
+_iron_saturation = measured("2.15(1) T", "nasa-tm-x-2542")
 _BIG = quantity("1 T")
 
 
@@ -436,7 +432,7 @@ def a_gap_of_a_millimetre_holds_nearly_all_the_reluctance_of_an_iron_ring():
     the gap's reluctance.
     """
     area, length = quantity("4 cm^2"), quantity("40 cm")
-    mu_r = measured("5000(500)", _LIB)
+    mu_r = measured("5000(500)", "libretexts-permeability")
     iron = reluctance(length, mu_r * _mu0, area)
     gap = reluctance(quantity("1 mm"), _mu0, area)
     whole = gapped_ring_reluctance(length, mu_r, quantity("1 mm"), area)
@@ -477,8 +473,12 @@ def hopkinson_is_refused_near_saturation_and_ferrite_n27_shows_why():
     refused at 500 mT, and at 1.8 T for iron (saturation 2.15 T, measured), but holds at a tenth
     of the first and at 1 T for the second.
     """
-    mu_i = measured("2000(167)", _EPCOS)  # the data book gives +-25%: three times 167
-    held = measured("500(1) mT", _EPCOS)  # no bound given: one unit in the last digit
+    mu_i = measured(
+        "2000(167)", "epcos-siferrit-2001"
+    )  # the data book gives +-25%: three times 167
+    held = measured(
+        "500(1) mT", "epcos-siferrit-2001"
+    )  # no bound given: one unit in the last digit
     field = quantity("1200 A/m")
     wanted = mu_i * _mu0 * field
     area, length = quantity("1 cm^2"), quantity("10 cm")
@@ -518,7 +518,7 @@ _P18_SETS = [
 _P18_SETS += [("250(3) nH", "240.0(3) um"), ("160(2) nH", "400.0(3) um")]
 _CORES = [
     (
-        _P22 + ", grade 3F3",
+        "ferroxcube-p22-13-i",  # grade 3F3
         "73.40(3) mm^2",
         "33.30(3) mm",
         1470,
@@ -526,7 +526,7 @@ _CORES = [
         _P22_SETS,
     ),
     (
-        _P18 + ", grade 3H3",
+        "ferroxcube-p18-11",  # grade 3H3
         "43.30(3) mm^2",
         "25.80(3) mm",
         1470,

@@ -18,6 +18,8 @@ three-dimensional bands, and glasses are not covered.
 
 from totum.units import middle
 
+use("sources")
+
 _constants = use("constants")
 _k, _e, _eps0 = (
     _constants.boltzmann,
@@ -155,7 +157,7 @@ def intrinsic_carriers(crystal, temperature):
 def _published(text, source):
     """A table value, with an uncertainty of one in its last printed digit. That uncertainty is my
     reading of the rounding of the table, and no source gives one."""
-    return measured(text, source)
+    return measured(text, "corruccini-gniewek-1961")
 
 
 # The intrinsic carriers at 300 K that three sources print, per crystal. The Ioffe archive prints
@@ -805,7 +807,7 @@ def the_einstein_relation_gives_the_diffusion_coefficients_of_the_archive_but_fo
     agree = {}
     for name, (mobility, coefficient) in pairs.items():
         mu = quantity(f"{mobility} cm^2 V^-1 s^-1")
-        found = measured(f"{coefficient}(1) cm^2/s", _IOFFE)
+        found = measured(f"{coefficient}(1) cm^2/s", "ioffe-nsm")
         agree[name] = abs(einstein_diffusion(mu, _room).value - found.value) <= found.error
     return (
         all(v for name, v in agree.items() if name != "GaAs e")

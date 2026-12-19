@@ -13,6 +13,8 @@ their bounds do not cover the size of the steps.
 
 from totum.units import middle
 
+use("sources")
+
 _constants = use("constants")
 _hbar = _constants.reduced_planck
 _particles = use("particles")
@@ -24,10 +26,9 @@ _neutron, _proton = _particles.neutron, _particles.proton
 
 # Where measured numbers come from: each CODATA value has its own key after this
 # address.
-_NIST = "NIST CODATA 2022, https://physics.nist.gov/cgi-bin/cuu/Value?"
 
 # The lengths, range and area below are row 6 of Table 4 (Houk and Wilson 1968, Houk 1971).
-_NP = "Babenko and Petrov, arXiv:0704.1024, Table 4, row Expt. [10, 12]"
+# Babenko and Petrov, arXiv:0704.1024, Table 4, row Expt. [10, 12]
 
 # `_round` keeps 30 decimal places. Below are a barn, 1e-28 m^2, the unit of
 # areas in nuclear physics, and other units used often.
@@ -630,10 +631,10 @@ def slow_neutron_wavenumber(energy):
 # The scattering lengths of a neutron and a proton with spins alike (triplet)
 # and opposite (singlet), the triplet's effective range, and the cross section
 # near zero energy.
-_triplet = measured("5.405(6) fm", _NP)
-_singlet = measured("-23.728(13) fm", _NP)
-_triplet_range = measured("1.738(7) fm", _NP)
-_np_area = measured("20.436(23)", _NP) * _barn
+_triplet = measured("5.405(6) fm", "babenko-petrov-0704-1024")
+_singlet = measured("-23.728(13) fm", "babenko-petrov-0704-1024")
+_triplet_range = measured("1.738(7) fm", "babenko-petrov-0704-1024")
+_np_area = measured("20.436(23)", "babenko-petrov-0704-1024") * _barn
 
 
 @theorem
@@ -884,8 +885,8 @@ def the_triplet_length_and_range_give_the_deuteron_binding_energy():
     # The masses of the proton, neutron, and deuteron, as energies, from CODATA
     # 2022.
     proton = _particles.proton_rest_energy
-    neutron = measured("939.56542194(48) MeV", _NIST + "mnc2mev")
-    deuteron = measured("1875.61294500(58) MeV", _NIST + "mdc2mev")
+    neutron = measured("939.56542194(48) MeV", "nist-codata-2022")
+    deuteron = measured("1875.61294500(58) MeV", "nist-codata-2022")
     binding = proton + neutron - deuteron
     reduced = _proton.mass * _neutron.mass / (_proton.mass + _neutron.mass)
     implied = deuteron_binding(_triplet, _triplet_range, reduced)

@@ -17,6 +17,8 @@ the space-charge range. The diode is held against measurements below, and the ga
 Poisson's equation.
 """
 
+use("sources")
+
 _constants = use("constants")
 _circuits = use("circuits")
 _light = use("light")
@@ -247,14 +249,14 @@ def photocurrent_by_counting(power, wavelength, hold, yield_):
 # laser-optimised cryogenic radiometer (LOCR, relative uncertainty 0.05%, k = 2) measured the
 # first two, in watts, with no photon counting. The spectral comparator (SR, 10 uW, 1.24%) the
 # rest. Each bound below is the table's expanded uncertainty, as a spread.
-_SOURCE = "Lehman et al., J. Res. NIST 109, 291 (2004), Table 1 (DUT1)"
-_at_514 = measured("0.4046(2) A/W", _SOURCE + ", LOCR, 514 nm, 0.05%")
-_at_633 = measured("0.5014(3) A/W", _SOURCE + ", LOCR, 632.8 nm, 0.05%")
-_at_633_weak = measured("0.5013(62) A/W", _SOURCE + ", SR at 10 uW, 632.8 nm, 1.24%")
-_at_672 = measured("0.5332(66) A/W", _SOURCE + ", SR, 672.4 nm, 1.24%")
+# Lehman et al., J. Res. NIST 109, 291 (2004), Table 1 (DUT1)
+_at_514 = measured("0.4046(2) A/W", "lehman-2004")
+_at_633 = measured("0.5014(3) A/W", "lehman-2004")
+_at_633_weak = measured("0.5013(62) A/W", "lehman-2004")
+_at_672 = measured("0.5332(66) A/W", "lehman-2004")
 # Millikan, Phys. Rev. 7, 355 (1916), sodium: "the slope of the volt-frequency line ... 4.128 x
 # 10^-15", with "the maximum uncertainty in the slope at about 1 in 200 or 0.5 per cent."
-_millikan_slope = measured("4.128(21)e-15 V/Hz", "Millikan, Phys. Rev. 7, 355 (1916), sodium")
+_millikan_slope = measured("4.128(21)e-15 V/Hz", "millikan-1916")
 
 
 def _yield_of(responsivity, wavelength):

@@ -9,6 +9,8 @@ push the other way: the diamagnetism that Langevin found. Susceptibilities are p
 
 from math import comb as _comb
 
+use("sources")
+
 # Boltzmann's k and Avogadro's number, 6.022e23 to a mole; then the permeability
 # of empty space and the charge of an electron.
 _constants = use("constants")
@@ -276,7 +278,7 @@ _bohr2 = _hydrogen.bohr_radius**2
 
 def _table(text, source):
     """A measured molar susceptibility from a table in cgs, in SI."""
-    return measured(text + " cm^3/mol", source) * _CGS
+    return measured(text + " cm^3/mol", "corruccini-gniewek-1961") * _CGS
 
 
 @theorem
@@ -423,8 +425,11 @@ def helium_is_diamagnetic_as_langevin_says():
     """
     # r1^2 + r2^2 for the two electrons, in Bohr radii squared, and the measured
     # susceptibility.
-    sizes = measured("2.3869659900379(1)", "Puchalski et al., arXiv 2308.04907, Table 1") * _bohr2
-    chi = measured("-2.38(1)e-11 m^3/mol", _WIKI)  # printed as -2.38e-11
+    # Puchalski et al., arXiv 2308.04907, Table 1
+    sizes = measured("2.3869659900379(1)", "puchalski-2308-04907") * _bohr2
+    chi = measured(
+        "-2.38(1)e-11 m^3/mol", "wikipedia-magnetic-susceptibility"
+    )  # printed as -2.38e-11
     return (
         # The true size fits, and twice or a third of it does not. An atom with
         # angular momentum is out of range.
@@ -451,7 +456,7 @@ def a_guess_with_screened_hydrogen_is_an_eighth_too_small():
 
     # The guess for r1^2 + r2^2, against the exact sum.
     rough = 2 * 3 / z**2 * _bohr2
-    exact_sum = measured("2.3869659900379(1)", "Puchalski et al., arXiv 2308.04907") * _bohr2
+    exact_sum = measured("2.3869659900379(1)", "puchalski-2308-04907") * _bohr2
     return (
         # 27/16 is the lowest energy nearby, and the guess is 10% to 13% short.
         energy(z) < energy(z + exact("1/10"))
@@ -467,8 +472,8 @@ def water_pushes_a_field_out_and_oxygen_pulls_it_in():
     The value for oxygen, 3.73e-7, is for the gas at its pressure in air, 0.209 atm: pure oxygen
     at 1 atm is about five times as much.
     """
-    water = measured("-9.035(1)e-6", _WIKI)
-    oxygen = measured("3.73(1)e-7", _WIKI + ", oxygen at 0.209 atm")
+    water = measured("-9.035(1)e-6", "wikipedia-magnetic-susceptibility")
+    oxygen = measured("3.73(1)e-7", "wikipedia-magnetic-susceptibility")
 
     # A field H of 1e5 A/m, and the B it makes in water, in oxygen, and in empty
     # space.

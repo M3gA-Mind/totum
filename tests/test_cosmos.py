@@ -5,10 +5,10 @@ from typing import Any
 
 import pytest
 
-from totum import ChemError, exact, exp, measured, quantity, use
+from totum import ChemError, exact, exp, measured, quantity, source, use
 from totum.units import middle
 
-SOURCE = "test"
+SOURCE = source("test-cosmos-galaxy", "Galaxy test data")
 MEV = quantity("1 MeV")
 
 
@@ -214,10 +214,11 @@ def test_a_negative_deviation_is_judged_by_its_size() -> None:
 def test_tully_fisher_takes_a_heavy_galaxy_and_refuses_one_nine_times_too_heavy() -> None:
     """SPARC table 1: F574-1 is 1.85 times the rule, and UGC 7125 is 8.8 times."""
     galaxies = use("galaxies")
+    reference = "sparc-2016"
 
     def holds(light: str, gas: str, speed: str) -> Any:
-        mass_ = galaxies.baryon_mass(measured(light, "SPARC"), measured(gas, "SPARC"))
-        return galaxies.tully_fisher(mass_, measured(f"{speed} km/s", "SPARC"))
+        mass_ = galaxies.baryon_mass(measured(light, reference), measured(gas, reference))
+        return galaxies.tully_fisher(mass_, measured(f"{speed} km/s", reference))
 
     assert holds("6.537(596)", "3.524(1)", "97.8(41)")
     assert not holds("2.712(80)", "4.629(1)", "65.2(21)")
@@ -278,9 +279,10 @@ def test_the_radiation_rate_edges_are_the_ones_in_the_code() -> None:
 def test_a_speed_whose_bounds_reach_zero_is_no_test_of_tully_and_fisher() -> None:
     """The rule then had no lower side, and took 1e24 kg for a galaxy."""
     g = use("galaxies")
-    wide = measured("55(30) km/s", "made up for this test")
+    reference = source("test-cosmos-speed", "Synthetic galaxy velocity")
+    wide = measured("55(30) km/s", reference)
     assert not g.tully_fisher.applies(quantity("1e24 kg"), wide)
-    narrow = measured("55(5) km/s", "made up for this test")
+    narrow = measured("55(5) km/s", reference)
     assert g.tully_fisher.applies(quantity("1e24 kg"), narrow)
     assert not g.tully_fisher(quantity("1e24 kg"), narrow)
 

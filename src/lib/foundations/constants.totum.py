@@ -36,9 +36,8 @@ earth_mean_radius = quantity("6371.0084 km")
 # Earth's equatorial and polar radii, from the NASA Earth Fact Sheet. The source
 # gives these rounded values without an uncertainty; retain the bounds already
 # used in the comparison with Clairaut's rule.
-_EARTH = "NASA Earth Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html"
-earth_equatorial_radius = measured("6378.137(1) km", _EARTH)
-earth_polar_radius = measured("6356.752(1) km", _EARTH)
+earth_equatorial_radius = measured("6378.137(1) km", "nasa-earth-fact-sheet")
+earth_polar_radius = measured("6356.752(1) km", "nasa-earth-fact-sheet")
 
 # The IGRF-13 reference sphere, a = 6371.2 km (https://www.ngdc.noaa.gov/IAGA/vmod/igrf.html).
 earth_igrf_reference_radius = quantity("6371.2 km")

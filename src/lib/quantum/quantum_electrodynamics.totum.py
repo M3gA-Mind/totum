@@ -29,11 +29,11 @@ _rest = _electron.mass * _c**2
 _unit = _matrices.identity(4) * amplitude(1)
 
 # The strength as measured from the recoil of atoms, which does not rest on this theory.
-alpha_from_rubidium = 1 / measured("137.035999206(11)", "Morel et al., Nature 588, 61 (2020)")
+alpha_from_rubidium = 1 / measured("137.035999206(11)", "morel-2020")
 
 # How much the magnetism of the electron exceeds g = 2, as (g - 2) / 2, and the
 # same for the muon.
-measured_anomaly = measured("1.15965218059(13)e-3", "Fan et al., PRL 130, 071801 (2023)")
+measured_anomaly = measured("1.15965218059(13)e-3", "fan-2023")
 _CODATA_2022 = use("sources").codata_2022
 muon_anomaly = measured("1.16592062(41)e-3", _CODATA_2022)
 
@@ -45,13 +45,13 @@ ANOMALY_TERMS = (
     exact("-0.328478965579193"),
     exact("1.181241456587"),
     exact("-1.912245764"),
-    measured("5.891(61)", "Volkov 2024"),
+    measured("5.891(61)", "volkov-2024"),
 )
 
 # Other particles, which come and go as pairs, add a little more. The quarks and the weak force
 # are from Aoyama et al., PRD 97, 036001 (2018).
-_QUARKS = measured("1.6927(120)e-12", "Aoyama et al. 2018")
-_WEAK = measured("0.03053(23)e-12", "Aoyama et al. 2018")
+_QUARKS = measured("1.6927(120)e-12", "aoyama-2018")
+_WEAK = measured("0.03053(23)e-12", "aoyama-2018")
 
 
 def electron_anomaly(strength, orders=5):
@@ -68,7 +68,7 @@ def heavy_pair_shift(strength, heavier):
 
 
 # What pairs of quarks add to the strength at the mass of the Z boson, from experiments.
-_QUARK_PAIRS = measured("0.02760(10)", "Particle Data Group 2025, Electroweak Model")
+_QUARK_PAIRS = measured("0.02760(10)", "pdg-2025")
 
 
 def strength_at(energy, quarks=_QUARK_PAIRS):
@@ -304,8 +304,8 @@ def positronium_lives_as_long_as_the_theory_says():
 
     # The two rates as measured.
     seen = (
-        measured("7990.9(17) us^-1", "Al-Ramadhan and Gidley, PRL 72, 1632 (1994)"),
-        measured("7.0401(7) us^-1", "Asai et al., arXiv:0805.4672 (2008)"),
+        measured("7990.9(17) us^-1", "al-ramadhan-gidley-1994"),
+        measured("7.0401(7) us^-1", "asai-2008"),
     )
     return abs(opposite / seen[0] - 1) < exact("0.0015") and (
         abs(aligned / seen[1] - 1) < exact("0.0015")

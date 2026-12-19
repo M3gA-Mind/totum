@@ -11,6 +11,8 @@ drawn by a `mechanism` from one cation. A small error in energy is a large error
 that is why predicting which product wins is hard.
 """
 
+use("sources")
+
 _constants = use("constants")
 _R = _constants.gas_constant
 _barriers = use("barriers")
@@ -577,9 +579,14 @@ def the_arrows_give_both_adducts_from_one_cation_and_a_proton_at_the_other_end_g
 # addition process [becomes] reversible", and heating the 0 C mixture to 40 C in HBr slowly moves it
 # from 71 : 29 to 15 : 85. The page gives whole percentages and no error, so one unit in the
 # last digit is assumed. The temperatures are taken as exact.
-_OPENSTAX = "OpenStax, Organic Chemistry, 14.3, https://openstax.org/books/organic-chemistry/pages/14-3-kinetic-versus-thermodynamic-control-of-reactions"
-_cold_12, _cold_14 = measured("71(1)", _OPENSTAX), measured("29(1)", _OPENSTAX)
-_warm_12, _warm_14 = measured("15(1)", _OPENSTAX), measured("85(1)", _OPENSTAX)
+_cold_12, _cold_14 = (
+    measured("71(1)", "openstax-organic-chemistry"),
+    measured("29(1)", "openstax-organic-chemistry"),
+)
+_warm_12, _warm_14 = (
+    measured("15(1)", "openstax-organic-chemistry"),
+    measured("85(1)", "openstax-organic-chemistry"),
+)
 
 # 0 C and 40 C, in kelvin.
 _ICE, _WARM = quantity("273.15 K"), quantity("313.15 K")
@@ -660,11 +667,12 @@ def raw_steps_with_those_gaps_make_71_to_29_early_and_15_to_85_late_and_say_how_
 # temperatures are taken as exact. The gap is set from 298 K alone; the other two were not used.
 # The hottest of the three temperatures, used again below.
 _HOT = quantity("387 K")
-_FOJCIK = "Fojcik et al., Molecules 30, 4406 (2025), Table 1, https://pmc.ncbi.nlm.nih.gov/articles/PMC12654972/"
+# Fojcik et al., Molecules 30, 4406 (2025), Table 1,
+# https://pmc.ncbi.nlm.nih.gov/articles/PMC12654972/
 _propane = {
-    quantity("298 K"): (measured("1.090(15)", _FOJCIK), measured("1.320(20)", _FOJCIK)),
-    quantity("334 K"): (measured("1.060(30)", _FOJCIK), measured("1.230(25)", _FOJCIK)),
-    quantity("387 K"): (measured("0.980(15)", _FOJCIK), measured("1.130(25)", _FOJCIK)),
+    quantity("298 K"): (measured("1.090(15)", "fojcik-2025"), measured("1.320(20)", "fojcik-2025")),
+    quantity("334 K"): (measured("1.060(30)", "fojcik-2025"), measured("1.230(25)", "fojcik-2025")),
+    quantity("387 K"): (measured("0.980(15)", "fojcik-2025"), measured("1.130(25)", "fojcik-2025")),
 }
 
 

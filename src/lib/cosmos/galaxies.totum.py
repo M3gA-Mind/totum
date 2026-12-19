@@ -9,6 +9,8 @@ brighter galaxies spin faster (an observed tendency), and a mass bends light int
 
 from totum.units import middle
 
+use("sources")
+
 _constants = use("constants")
 _c, _G = _constants.speed_of_light, _constants.gravitational
 _calculus = use("calculus")
@@ -39,7 +41,6 @@ def _need_positive(unit, **named):
 
 
 # Where the speeds and the light of galaxies come from: the SPARC catalogue.
-_SPARC = "Lelli, McGaugh, Schombert 2016, AJ 152, 157 (SPARC), astroweb.cwru.edu/SPARC"
 
 
 def circular_speed(pull, radius):
@@ -119,7 +120,7 @@ def settled_cluster_weighs_what_its_galaxies_say(low, high, spread, radius):
 _BTFR = "McGaugh 2012, AJ 143, 40, eq. 9: Mb = A Vf^4, A = 47 +- 6 Msun km^-4 s^4"
 
 # 47 is a fit to data (+- 6, so 13%), so it is measured, with the bounds that `measured` gives it.
-tully_fisher_constant = measured("47(6)", _BTFR) * solar_mass / quantity("1 km/s") ** 4
+tully_fisher_constant = measured("47(6)", "mcgaugh-2012") * solar_mass / quantity("1 km/s") ** 4
 
 
 def _fast(mass, speed):
@@ -471,7 +472,7 @@ def _ngc7331(radius):
     kms = quantity("1 km/s")
     return (
         exact(radius) * kiloparsec,
-        measured(observed + " km/s", _SPARC + ", NGC7331_rotmod.dat"),
+        measured(observed + " km/s", "sparc-2016"),
         exact(gas) * kms,
         exact(disk) * kms,
         exact(bulge) * kms,
@@ -533,7 +534,8 @@ def coma_weighs_a_million_billion_suns_by_the_speeds_of_its_galaxies():
     2 gives twice that, which is refused. A rule with a 3 would give 1.8 and its bounds start at
     1.2, so these bounds cannot tell it from the right one.
     """
-    spread = measured("1015(59) km/s", "Colless and Dunn 1996, ApJ 458, 435, section 3.1")
+    # Colless and Dunn 1996, ApJ 458, 435, section 3.1
+    spread = measured("1015(59) km/s", "colless-dunn-1996")
 
     # 2.5 Mpc, and the range of masses from X-rays.
     radius = exact("2.5") * 1000 * kiloparsec
@@ -563,8 +565,8 @@ _GALAXIES = [  # name, light (error) and HI mass in 1e9, flat speed (error) in k
 def _galaxy(light, gas, speed):
     """Its baryon mass and flat speed, with the errors that SPARC table 1 gives."""
     return (
-        baryon_mass(measured(light, _SPARC + ", Table 1"), measured(gas, _SPARC + ", Table 1")),
-        measured(speed + " km/s", _SPARC + ", Table 1 (Vflat)"),
+        baryon_mass(measured(light, "sparc-2016"), measured(gas, "sparc-2016")),
+        measured(speed + " km/s", "sparc-2016"),
     )
 
 
@@ -591,8 +593,8 @@ def brighter_galaxies_spin_faster_by_a_fourth_power():
         and not tully_fisher.applies(found[0][0], quantity("30 km/s"))
         and not tully_fisher.applies(found[0][0], quantity("49 km/s"))
         and tully_fisher.applies(found[0][0], quantity("51 km/s"))
-        and tully_fisher.applies(found[0][0], measured("45(2) km/s", _SPARC))
-        and not tully_fisher.applies(found[0][0], measured("40(2) km/s", _SPARC))
+        and tully_fisher.applies(found[0][0], measured("45(2) km/s", "sparc-2016"))
+        and not tully_fisher.applies(found[0][0], measured("40(2) km/s", "sparc-2016"))
         and not tully_fisher.applies(-found[0][0], found[0][1])
     )
 
@@ -624,14 +626,16 @@ def stars_moving_in_a_galaxy_predict_its_ring_of_light():
     """
     for zl, zs, spread, ring in _LENSES:
         _, d_source, d_between = distances(zl, zs)
-        sigma = measured(spread + " km/s", "Bolton et al. 2008, ApJ 682, 964, table 4")
+        # Bolton et al. 2008, ApJ 682, 964, table 4
+        sigma = measured(spread + " km/s", "bolton-2008")
         predicted = isothermal_ring_angle(sigma, d_source, d_between)
         if not _overlap(predicted, exact(ring) * _curved.arcsecond):
             return False
 
     # The lens with the smallest bounds, at half the predicted angle.
     _, d_source, d_between = distances("0.1955", "0.6322")
-    sigma = measured("279(14) km/s", "Bolton et al. 2008, ApJ 682, 964, table 4")
+    # Bolton et al. 2008, ApJ 682, 964, table 4
+    sigma = measured("279(14) km/s", "bolton-2008")
     half = isothermal_ring_angle(sigma, d_source, d_between) / 2
     return not _overlap(half, exact("1.53") * _curved.arcsecond)
 
@@ -647,7 +651,8 @@ def the_mass_inside_a_ring_follows_from_its_angle_and_agrees_with_the_stars():
     d_lens, d_source, d_between = distances("0.1955", "0.6322")
     angle = exact("1.53") * _curved.arcsecond
     pull = ring_pull(angle, d_lens, d_source, d_between)
-    sigma = measured("279(14) km/s", "Bolton et al. 2008, ApJ 682, 964, table 4")
+    # Bolton et al. 2008, ApJ 682, 964, table 4
+    sigma = measured("279(14) km/s", "bolton-2008")
 
     # The stars' G M inside the ring: pi spread^2 times the ring's radius.
     stars_say = pi * sigma**2 * angle * d_lens

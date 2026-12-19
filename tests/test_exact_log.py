@@ -28,6 +28,7 @@ from totum import (
     prover,
     quantity,
     show,
+    source,
     unknown,
 )
 from totum.checker import check
@@ -123,7 +124,7 @@ def test_refuses_a_number_that_is_not_above_zero(number: Fraction) -> None:
 
 
 def test_refuses_a_number_with_a_bound_on_its_error_and_says_to_use_log() -> None:
-    for inexact in (pi, log(2), measured("2.0(1)", "a test")):
+    for inexact in (pi, log(2), measured("2.0(1)", source("test-exact_log-a-test", "A test"))):
         with pytest.raises(ChemError, match="is not exact: use `log` for a number with a bound"):
             exact_log(inexact)
 

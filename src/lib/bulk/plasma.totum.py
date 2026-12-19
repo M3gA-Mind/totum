@@ -23,13 +23,9 @@ _expansion, _calculus = use("expansion"), use("calculus")
 _electromagnetism, _statistical = use("electromagnetism"), use("statistical_mechanics")
 
 # Where the measured and quoted numbers below come from.
-_NRL = "NRL Plasma Formulary, as tabulated in UWFDM-1268, https://fti.neep.wisc.edu/fti.neep.wisc.edu/pdf/fdm1268.pdf"
 _PLANCK = use("sources").planck_2018_vi
-_BOSCH_HALE = (
-    "Bosch-Hale fit of D-T reactivity, coefficients in Table 5 of UWFDM-1268 "
-    "(https://fti.neep.wisc.edu/fti.neep.wisc.edu/pdf/fdm1268.pdf), evaluated by hand at 28 keV"
-)
-_JET = "Keilhacker et al., JET-P(98)36, https://scipub.euro-fusion.org/wp-content/uploads/2014/11/JETP98036.pdf"
+# Bosch-Hale fit of D-T reactivity, coefficients in Table 5 of UWFDM-1268
+# (https://fti.neep.wisc.edu/fti.neep.wisc.edu/pdf/fdm1268.pdf), evaluated by hand at 28 keV
 
 
 # The kinds of value that may stand for a number.
@@ -258,7 +254,7 @@ def saha_equation(share, density, temperature):
 
 
 # The share of the gas at the surface of the Sun that is ionized.
-_SUN_IONIZED = measured("3(1)e-2", "Wikipedia, Sun: the extent of ionisation is about 3%")
+_SUN_IONIZED = measured("3(1)e-2", "wikipedia-sun")
 _BARYONS = _expansion.baryon_density_parameter  # Omega_b h^2, where h is the Hubble rate over 100.
 
 # Planck 2018 VI: the helium mass fraction, which they calculate from nucleosynthesis (PArthENoPE)
@@ -444,20 +440,22 @@ def lawson_criterion(ignites, density, temperature, confinement, reactivity):
 _JET_FIELD = quantity("3.6 T")
 
 # Table II gives no uncertainty for these two: one unit in the last digit.
-_JET_ELECTRONS = measured("4.1(1)e19 m^-3", _JET)
-_JET_ELECTRON_TEMPERATURE = measured("14(1) keV", _JET)
+_JET_ELECTRONS = measured("4.1(1)e19 m^-3", "keilhacker-jet-p9836")
+_JET_ELECTRON_TEMPERATURE = measured("14(1) keV", "keilhacker-jet-p9836")
 
 # The fuel at the centre, deuterium and tritium nuclei per volume, and the ions'
 # temperature.
-_JET_FUEL = measured("3.3(3)e19 m^-3", _JET)
-_JET_ION_TEMPERATURE = measured("28(2) keV", _JET)
+_JET_FUEL = measured("3.3(3)e19 m^-3", "keilhacker-jet-p9836")
+_JET_ION_TEMPERATURE = measured("28(2) keV", "keilhacker-jet-p9836")
 
 # The text gives the energy confinement time without an error, so one unit in its last digit.
-_JET_CONFINEMENT = measured("0.94(1) s", _JET)
+_JET_CONFINEMENT = measured("0.94(1) s", "keilhacker-jet-p9836")
 
 # The fuel density, times the ion temperature, times the confinement time, as
 # the paper gives it.
-_JET_TRIPLE_PRODUCT = measured("8.7(17)e20 keV s m^-3", _JET)  # The paper says +-20%.
+_JET_TRIPLE_PRODUCT = measured(
+    "8.7(17)e20 keV s m^-3", "keilhacker-jet-p9836"
+)  # The paper says +-20%.
 
 
 @theorem
@@ -705,7 +703,7 @@ def jet_made_less_than_a_third_of_what_ignition_needs():
 
     # The fit evaluated at 28 keV is 6.28e-22. The coefficients have 3 digits and the report gives
     # no error, so one unit in the last digit of the result is assumed.
-    reactivity = middle(measured("6.3(1)e-22 m^3/s", _BOSCH_HALE))
+    reactivity = middle(measured("6.3(1)e-22 m^3/s", "bosch-hale"))
 
     # JET's pulse, at its middle values.
     density, temperature = middle(_JET_FUEL), middle(_JET_ION_TEMPERATURE)
@@ -713,7 +711,7 @@ def jet_made_less_than_a_third_of_what_ignition_needs():
 
     def table(text):  # one unit in the last digit, which the table does not give
         """A reactivity read from the NRL table, at its middle value."""
-        return middle(measured(text, _NRL))
+        return middle(measured(text, "nrl-plasma-formulary"))
 
     # What ignition needs at 10 and at 20 keV, by the table.
     needs = [

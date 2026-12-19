@@ -41,6 +41,8 @@ they keep the results from changing unnoticed, and do not predict anything.
 
 from functools import cache as _cache
 
+use("sources")
+
 # Other programs of the library: electrons that dodge each other with care
 # (coupled clusters), constants, molecules, orbitals of molecules, and what many
 # orbitals add (dodging pairs).
@@ -128,7 +130,6 @@ _MORE_ATOMS = {
 }
 
 # The source that each speed of swinging above is marked with.
-_WEBBOOK = "NIST Chemistry WebBook"
 
 # Heats of formation at absolute zero, from CCCBDB too. Nothing above uses them. CCCBDB states no
 # error for methane, so that one is from the Active Thermochemical Tables of Argonne (version 1.228,
@@ -137,11 +138,11 @@ _WEBBOOK = "NIST Chemistry WebBook"
 _FORMATION = {
     hydrogen: quantity("0 kJ/mol"),
     nitrogen: quantity("0 kJ/mol"),
-    carbon_monoxide: measured("-113.811(170) kJ/mol", "NIST CCCBDB"),
-    carbon_dioxide: measured("-393.145(130) kJ/mol", "NIST CCCBDB"),
-    water: measured("-238.902(29) kJ/mol", "NIST CCCBDB"),
-    ammonia: measured("-38.946(350) kJ/mol", "NIST CCCBDB"),
-    methane: measured("-66.531(21) kJ/mol", "ATcT 1.228"),
+    carbon_monoxide: measured("-113.811(170) kJ/mol", "nist-cccbdb-22"),
+    carbon_dioxide: measured("-393.145(130) kJ/mol", "nist-cccbdb-22"),
+    water: measured("-238.902(29) kJ/mol", "nist-cccbdb-22"),
+    ammonia: measured("-38.946(350) kJ/mol", "nist-cccbdb-22"),
+    methane: measured("-66.531(21) kJ/mol", "atct-1-228"),
 }
 
 
@@ -205,11 +206,11 @@ def swinging(species):
     # wide ones lag.
     if _known(species) in _TWO_ATOMS:
         small, lag = _TWO_ATOMS[species]
-        waves = measured(small, _WEBBOOK) / 2 - exact(lag) / 4
+        waves = measured(small, "nist-webbook") / 2 - exact(lag) / 4
 
     # More atoms: half of each way to swing, times how many there are of it.
     else:
-        waves = sum(n * measured(speed, _WEBBOOK) for speed, n in _MORE_ATOMS[species]) / 2
+        waves = sum(n * measured(speed, "nist-webbook") for speed, n in _MORE_ATOMS[species]) / 2
 
     # One wave per centimetre as an energy: Planck's constant times the speed of
     # light, per cm.

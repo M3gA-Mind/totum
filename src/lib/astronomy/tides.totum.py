@@ -9,6 +9,8 @@ tears comets apart, keeps Saturn's rings from becoming a moon, and makes the Ear
 
 from totum.units import middle
 
+use("sources")
+
 _calculus = use("calculus")
 _constants = use("constants")
 _counting = use("counting")
@@ -467,7 +469,7 @@ def the_moon_makes_the_day_longer():
     away too (Williams and Boggs, Celest. Mech. Dyn. Astron. 126, 89, 2016).
     """
     # How far the Moon moves away in a century.
-    gone = measured("38.30(8) mm", "Williams and Boggs (2016)") * 100
+    gone = measured("38.30(8) mm", "williams-boggs-2016") * 100
     longer = day_when_moon_is_at(_moon.half_length + gone) - _day
     return quantity("2.0 ms") < longer < quantity("2.395 ms")
 

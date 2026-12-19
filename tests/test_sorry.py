@@ -91,9 +91,11 @@ def test_one_gap_in_a_loop_is_one_gap() -> None:
 def test_citing_a_theorem_passes_on_all_that_it_rests_on() -> None:
     result = checked(
         """
+        source("test-sorry-scale", "A scale")
+
         @theorem
         def weighed():
-            return measured("2.0(1)", "a scale") > 1
+            return measured("2.0(1)", "test-sorry-scale") > 1
 
         @theorem
         def again():

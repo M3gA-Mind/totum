@@ -5,6 +5,8 @@ so the two masses come closer and circle faster, until they merge. The formulas 
 masses that move slowly compared with light (Einstein 1918; Peters and Mathews 1963).
 """
 
+use("sources")
+
 _calculus = use("calculus")
 _constants = use("constants")
 _c, _gravity = _constants.speed_of_light, _constants.gravitational
@@ -16,8 +18,6 @@ _stars = use("stars")
 # The Sun's mass, a year of 365.25 days, and where the measurements come from.
 solar_mass = _stars.solar_mass
 _year = quantity("365.25 day")
-_LIGO = "Abbott et al., PRL 116, 241102 (2016)"
-_HULSE = "Weisberg and Huang, ApJ 829, 55 (2016)"
 
 
 def power_from_shape(shape, at):
@@ -169,12 +169,12 @@ def a_pair_of_neutron_stars_loses_the_right_energy():
 
     Measured over 30 years: -2.398(4)e-12, after the pull of our galaxy is taken out.
     """
-    seen = measured("-2.398(4)e-12", _HULSE)
+    seen = measured("-2.398(4)e-12", "weisberg-huang-2016")
 
     # The masses of the two neutron stars, and the period of their orbit.
-    a, b = (measured(m, _HULSE) * solar_mass for m in ("1.438(1)", "1.390(1)"))
-    period = measured("0.322997448918(3) day", _HULSE)
-    return orbits_shrink(seen, a, b, period, measured("0.6171340(4)", _HULSE))
+    a, b = (measured(m, "weisberg-huang-2016") * solar_mass for m in ("1.438(1)", "1.390(1)"))
+    period = measured("0.322997448918(3) day", "weisberg-huang-2016")
+    return orbits_shrink(seen, a, b, period, measured("0.6171340(4)", "weisberg-huang-2016"))
 
 
 @theorem
@@ -240,7 +240,7 @@ def they_shook_the_earth_by_less_than_a_proton():
 @theorem
 def three_suns_of_energy_went_out():
     """36 and 29 suns made 62. At its peak it gave 3.5e49 W, over 1e22 times the sun's light."""
-    lost = measured("3.0(3)", _LIGO) * solar_mass * _c**2
+    lost = measured("3.0(3)", "abbott-2016") * solar_mass * _c**2
     peak = quantity("3.5e49 W")
     return (
         quantity("5e47 J") > lost / 2

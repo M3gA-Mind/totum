@@ -13,6 +13,8 @@ times as many, the angle by which light bends is good to a part in a million, do
 at a still hole.
 """
 
+use("sources")
+
 _calculus = use("calculus")
 _constants = use("constants")
 _counting = use("counting")
@@ -30,8 +32,6 @@ _STEPS = 32
 """How many steps it takes to go once round by one radian, far out."""
 
 # Where the measured shadow, and the mass of our galaxy's hole, come from.
-_EHT = "Event Horizon Telescope, ApJL 930, L12 (2022)"
-_GRAVITY = "GRAVITY Collaboration, A&A 647, A59 (2021)"
 
 
 def _rules(energy, turning, weight, turn):
@@ -446,12 +446,12 @@ def the_hole_in_our_galaxy_casts_the_shadow_that_was_seen():
 
     The mass and the distance come from stars that circle it, and not from the picture.
     """
-    pull = measured("4.297(13)", _GRAVITY) * 10**6 * _orbits.sun.pull
-    distance = measured("8274.9(93)", _GRAVITY) * _expansion.parsec
+    pull = measured("4.297(13)", "gravity-2021") * 10**6 * _orbits.sun.pull
+    distance = measured("8274.9(93)", "gravity-2021") * _expansion.parsec
 
     # In millionths of an arcsecond.
     across = shadow_across(pull, distance) / _mas * 1000
-    return abs(across - 53) < 1 and agrees(across, measured("48.7(70)", _EHT), within=22)
+    return abs(across - 53) < 1 and agrees(across, measured("48.7(70)", "eht-sgra-2022"), within=22)
 
 
 @theorem

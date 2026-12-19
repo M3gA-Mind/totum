@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from totum import ChemError, agrees, exact, measured, pi, quantity, use
+from totum import ChemError, agrees, exact, measured, pi, quantity, source, use
 
 NM = quantity("1 nm")
 EV = quantity("1 eV")
@@ -281,7 +281,10 @@ def test_a_junction_doped_the_same_inexact_amount_on_both_sides_has_a_range() ->
     """Both dopings 1.0(1)e17: their bounds overlap, and the range used to raise on `min`."""
     bands = use("bands")
     ni, nc, nv, gap = _silicon()
-    doping = measured("1.0(1)e17 cm^-3", "a doped wafer, for this test")
+    doping = measured(
+        "1.0(1)e17 cm^-3",
+        source("test-matter-a-doped-wafer-for-this-test", "A doped wafer, for this test"),
+    )
     assert bands.junction_voltage.applies(quantity("0.8 V"), ROOM, doping, doping, ni, nc, nv)
     assert bands.junction_step.applies(ROOM, doping, doping, nc, nv, gap)
     assert not bands.junction_step.applies(ROOM, ni, ni, nc, nv, gap)
@@ -406,7 +409,7 @@ def test_a_ring_of_many_atoms_is_outside_the_range_of_the_raw_sum_for_its_time()
 def test_a_plasma_range_decides_when_a_bound_straddles_its_limit() -> None:
     """A measured 100(5) keV raised an error that the bounds overlap, and gave no answer."""
     plasma = use("plasma")
-    made_up = "made up for this test"
+    made_up = source("test-matter-plasma", "Made up for this test")
     density, time = quantity("1e20 m^-3"), quantity("10 s")
     rate = quantity("8.5e-22 m^3/s")
     hot, hotter = measured("99(5) keV", made_up), measured("101(5) keV", made_up)

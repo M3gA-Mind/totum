@@ -9,6 +9,8 @@ Where no units are given, G = c = 1 and lengths are in units of the mass.
 
 from totum.units import middle
 
+use("sources")
+
 _calculus = use("calculus")
 _constants = use("constants")
 _boltzmann, _c = _constants.boltzmann, _constants.speed_of_light
@@ -21,8 +23,6 @@ _stars = use("stars")
 
 # The Sun's mass, where the measurements come from, and a year.
 _solar = _stars.solar_mass
-_EHT = "Event Horizon Telescope, ApJL 875, L1 (2019)"
-_PROBE = "Everitt et al., PRL 106, 221101 (2011)"
 _year = quantity("365.25 day")
 _mas = pi / 648000000
 """A thousandth of an arcsecond."""
@@ -269,12 +269,12 @@ def the_picture_of_m87_has_the_right_size():
     The gap is less than one standard error. The better known 6.5 billion suns come from the
     picture, so they cannot be used to test it.
     """
-    mass_ = measured("6.2(11)e9", _EHT) * _solar  # The larger of the two errors.
-    distance = measured("16.8(8)", _EHT) * _expansion.megaparsec
+    mass_ = measured("6.2(11)e9", "eht-m87-2019") * _solar  # The larger of the two errors.
+    distance = measured("16.8(8)", "eht-m87-2019") * _expansion.megaparsec
 
     # The shadow is sqrt(27) G M / c^2 in radius, in millionths of an arcsecond.
     across = 2 * sqrt(27) * _gravity * mass_ / (_c**2 * distance) / _mas * 1000
-    seen = measured("42(3)", _EHT)
+    seen = measured("42(3)", "eht-m87-2019")
 
     # What is measured carries three standard errors.
     return 37 < middle(across) < 39 and abs(middle(across - seen)) < across.error / 3
@@ -301,8 +301,8 @@ def gyroscopes_felt_the_earth_turn():
     # How fast the Earth's turning drags the gyroscope round.
     drag = spin / (2 * _c**2 * r**3) * star
     return (
-        agrees(tilt * _year / _mas, measured("6601.8(183)", _PROBE))
+        agrees(tilt * _year / _mas, measured("6601.8(183)", "everitt-2011"))
         and abs(tilt * _year / _mas - exact("6606.1")) < 20
-        and agrees(drag * _year / _mas, measured("37.2(72)", _PROBE), within=22)
+        and agrees(drag * _year / _mas, measured("37.2(72)", "everitt-2011"), within=22)
         and abs(drag * _year / _mas - exact("39.2")) < exact("0.5")
     )

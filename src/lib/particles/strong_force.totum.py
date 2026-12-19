@@ -6,6 +6,8 @@ Because gluons carry color themselves, the force grows weaker up close and never
 go free.
 """
 
+use("sources")
+
 _constants = use("constants")
 _counting = use("counting")
 _alpha = _constants.fine_structure
@@ -15,7 +17,6 @@ _m = use("matrices")
 _moments = use("magnetic_moments")
 _momentum = use("angular_momentum")
 _particles = use("particles")
-_PDG = "Particle Data Group 2025"
 
 # A gigaelectronvolt, about the rest energy
 # of a proton, and i, the square root of -1.
@@ -27,14 +28,14 @@ _i = amplitude(0, 1)
 COLORS = 3
 
 # The strength of the force at the mass of the Z boson.
-strength_at_z = measured("0.1180(9)", _PDG)
+strength_at_z = measured("0.1180(9)", "pdg-2025")
 
 # The rest energy of the Z boson, where that strength was measured.
 z_energy = _particles.z_boson.mass * _c**2
 
 # How strongly a pion answers to the weak force (Flavour Lattice Averaging Group 2021), in the
 # convention where it is 92 MeV.
-pion_constant = measured("130.2(8) MeV", "FLAG 2021") / sqrt(2)
+pion_constant = measured("130.2(8) MeV", "flag-2021") / sqrt(2)
 
 
 def _pair(a, b, value):
