@@ -104,6 +104,11 @@ def _tetrahedron(length):
 hydrogen_cyanide = read_smiles("C#N")
 
 # Measured shapes, in angstroms and degrees: NIST CCCBDB, release 22, https://cccbdb.nist.gov.
+# The Cartesian coordinates and 0 K formation heats for the four additional gases are here:
+# https://cccbdb.nist.gov/exp2x.asp?casno=74862 (acetylene)
+# https://cccbdb.nist.gov/exp2x.asp?casno=74851 (ethylene)
+# https://cccbdb.nist.gov/exp2x.asp?casno=50000 (formaldehyde)
+# https://cccbdb.nist.gov/exp2x.asp?casno=74908 (hydrogen cyanide)
 _SHAPES = {
     hydrogen: _along((H, "0"), (H, "0.741")),
     nitrogen: _along((N, "0"), (N, "1.098")),
@@ -140,6 +145,8 @@ _TWO_ATOMS = {
 }
 # For more atoms, each way to swing with how many there are of it (Shimanouchi, 1972). His ratings
 # A through E stand for uncertainties of up to 1, 3, 6, 15, and 30 per centimetre.
+# For the four gases linked above, use the selected frequencies in the WebBook's
+# vibrational tables (Mask=800), with the same CAS numbers.
 #
 # For carbon dioxide, 1333 is not a line that anyone saw. That swing is about as fast as two bends
 # at once, so the two mix (Fermi resonance) and show up at 1285 and 1388. This is a value between.
