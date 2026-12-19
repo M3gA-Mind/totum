@@ -42,19 +42,28 @@ def test_a_wave_keeps_its_height_where_nothing_changes() -> None:
 
 
 @pytest.mark.parametrize(
-    ("path", "name"),
+    ("path", "name", "source_key"),
     [
-        ("motion/shoaling_waves", "a_free_long_wave_on_a_beach_first_grows_then_loses_height"),
+        (
+            "motion/shoaling_waves",
+            "a_free_long_wave_on_a_beach_first_grows_then_loses_height",
+            "van-dongeren-2007",
+        ),
         (
             "chemistry/effusion",
             "helium_passes_through_a_nano_hole_about_three_times_as_fast_as_argon",
+            "ierardi-2014",
         ),
     ],
 )
-def test_the_library_checks_the_published_measurement(path: str, name: str) -> None:
+def test_the_library_checks_the_published_measurement(
+    path: str, name: str, source_key: str
+) -> None:
     result = check_once(LIBRARY / f"{path}.totum.py")
     assert result.ok, result.problems
-    assert name in {theorem.name for theorem in result.theorems}
+    checked = {theorem.name: theorem.evidence for theorem in result.theorems}
+    assert name in checked
+    assert source_key in {item.key for item in checked[name].sources}
 
 
 def test_green_refuses_the_wave_on_the_measured_delft_slope() -> None:

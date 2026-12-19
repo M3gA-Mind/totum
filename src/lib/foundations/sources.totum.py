@@ -455,7 +455,7 @@ source("hooge-1981", "Hooge and Hoppenbrouwers (1969), in Hooge et al. (1981)", 
 
 source(
     "ierardi-2014",
-    "Ierardi et al., Nano-holes as standard leak elements, Measurement 58, 335–341",
+    "Ierardi et al., Nano-holes as standard leak elements, Measurement 58, 335-341",
     year=2014,
     url="https://www.sciencedirect.com/science/article/pii/S0263224114003972",
 )
@@ -963,6 +963,13 @@ source(
     year=2015,
 )
 
+source(
+    "van-dongeren-2007",
+    "Van Dongeren et al., JGR 112, C02011, shoaling and dissipation of low-frequency waves",
+    year=2007,
+    url="https://repository.tudelft.nl/file/File_7e9bfd27-f55d-47a7-8b1b-8b8f17000377",
+)
+
 source("volkov-2024", "Volkov 2024", year=2024)
 
 source(
@@ -1328,11 +1335,4 @@ source(
     "Siiskonen et al., Phys. Med. Biol. 56 (2011) 2367-2374, IAEA Stopping Power Sn2011",
     year=2011,
     url="https://doi.org/10.1088/0031-9155/56/8/003",
-)
-
-source(
-    "van-dongeren-2007",
-    "Van Dongeren et al., Shoaling and shoreline dissipation of low-frequency waves, JGR 112, C02011",
-    year=2007,
-    url="https://repository.tudelft.nl/file/File_7e9bfd27-f55d-47a7-8b1b-8b8f17000377",
 )

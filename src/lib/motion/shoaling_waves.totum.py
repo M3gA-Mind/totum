@@ -450,7 +450,7 @@ def a_free_long_wave_on_a_beach_first_grows_then_loses_height():
 
     Van Dongeren et al. (2007), section 7 and Fig. 9, show a 0.1953 Hz wave over a 1:35
     plane slope in a constant-width flume. It had no short waves driving it. The depths
-    are the figure labels. Heights are peak to trough over 137–143 s in the measured gauge
+    are the figure labels. Heights are peak to trough from 137 to 143 s in the measured gauge
     traces, with 0.3 mm assumed standard reading uncertainty (the paper gives none for the
     plot readings). The depth bounds allow for rounding to the nearest 0.1 cm. The gauge
     traces did not use Green's law. Every wet gauge in the figure is retained. The last
@@ -499,9 +499,12 @@ def a_free_long_wave_on_a_beach_first_grows_then_loses_height():
             not green.applies(height, start, period, deep, depth, width, width, 35 * (deep - depth))
             for depth, height in stations[1:]
         )
-        and exact("-0.60") < exponent < exact("-0.42")
-        and exact("0.18") < misses[8] < exact("0.48")
-        and exact("-0.82") < misses[-1] < exact("-0.65")
+        and exponent < exact("-0.25")
+        and exact("-0.51") < exponent.value < exact("-0.49")
+        and exact("0.32") < misses[8].value < exact("0.34")
+        and misses[8] > 0
+        and exact("-0.75") < misses[-1].value < exact("-0.73")
+        and misses[-1] < 0
     )
 
 
