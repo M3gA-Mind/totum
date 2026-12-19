@@ -901,6 +901,7 @@ def _theorem_law_certificate() -> dict[str, Any]:
         y, nu = unknown("y"), unknown("nu")
 
         def positive(y, nu):
+            "Both frequencies are positive."
             return y > 0, nu > 0
 
         def projection(y, nu):
