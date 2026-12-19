@@ -142,8 +142,9 @@ def sheets_conserve_number_momentum_and_energy():
     forward, backward = half - d, half - (1 - d)
     potential = (d - half)**2 / 2
     work = change(potential, [(d, v - w)])
-    if not show(forward + backward == 0, work + v * forward + w * backward == 0,
-                count * potential / count == potential):
+    if not (show(forward + backward == 0)
+            and show(work + v * forward + w * backward == 0)
+            and show(count * potential / count == potential)):
         return False
 
     def totals(i):
@@ -154,8 +155,8 @@ def sheets_conserve_number_momentum_and_energy():
                 i.sum(power) + i.sum(-power) == 0)
 
     return indexed(unknown("prefix length"), totals) and show(
-        (0 - half)**2 == (1 - half)**2, (half + (half - 1)) / 2 == 0
-    )
+        (0 - half)**2 == (1 - half)**2
+    ) and show((half + (half - 1)) / 2 == 0)
 
 
 @theorem
@@ -170,8 +171,8 @@ def smooth_collisionless_flow_preserves_phase_space():
     stream, force = unknown("streaming"), unknown("force slope of density")
     one = quantity("1 kg")
     return (
-        show(change(v, [(x, 1)]) + change(a, [(v, 1)]) == 0,
-             (1 + h*h*g) - h*(h*g) == 1)
+        show(change(v, [(x, 1)]) + change(a, [(v, 1)]) == 0)
+        and show((1 + h*h*g) - h*(h*g) == 1)
         and _waves.vlasov(-stream - force, stream, one * force, one)
     )
 
