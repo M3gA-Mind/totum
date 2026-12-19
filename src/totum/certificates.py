@@ -7900,7 +7900,9 @@ def _check_gene_reaction(data: object) -> tuple[list[str], list[str]]:
         bases, chain, citation = entry
         _ask(isinstance(chain, str) and bool(chain) and set(chain) <= amino, "give a protein")
         source = _quoted(citation, "citation of each protein's function")
-        cited.append(f"cited: {organism}, the {name} protein {chain} catalyses {reaction} ({source})")
+        cited.append(
+            f"cited: {organism}, the {name} protein {chain} catalyses {reaction} ({source})"
+        )
         if bases is None:
             steps.append(f"given: {name} is absent")
             continue
@@ -7919,7 +7921,9 @@ def _check_gene_reaction(data: object) -> tuple[list[str], list[str]]:
         )
         _ask("M" + "".join(translated[1:-1]) == chain, "translation differs from the cited protein")
         present.add(gene)
-        steps.append(f"exact translation: the {name} coding sequence {bases} spells its cited protein")
+        steps.append(
+            f"exact translation: the {name} coding sequence {bases} spells its cited protein"
+        )
     _ask(
         type(enabled) is bool and enabled == any(present.issuperset(part) for part in rule),
         "the Boolean gene rule gives a different result",
