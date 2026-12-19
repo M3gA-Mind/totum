@@ -18,6 +18,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   and a bounded Lennard-Jones second virial coefficient
 - torque-free rigid-body rotation, the intermediate-axis instability, oblique collisions, the ideal
   rocket equation, the power-law virial theorem, and analytic closure in the two Bertrand potentials
+- geometry laws for lattice rotations, genus-zero membrane bending, and uniform face counts in equal-pressure lattice foams
 - quantities with checked dimensions and named kinds, and programs that build on other programs
 - [a size limit](docs/specs/language/numbers.md#size-of-exact-results) on exact scalar division and powers,
   exact quantities, and their unit conversions
