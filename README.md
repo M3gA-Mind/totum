@@ -429,6 +429,13 @@ assert curved.photon_sphere_radius(2) == 6
 assert curved.last_stable_orbit_radius(2) == 12
 ```
 
+[Radial light](https://tinyhumansai.github.io/totum/library/causal_structure/) obeys Raychaudhuri's equation across the Schwarzschild horizon. With zero twist and nonnegative null curvature, converging rays focus within affine length `2 / abs(theta0)` if the motion continues. In vacuum, the reciprocal expansion rises at exactly one half per unit of affine length.
+
+```python totum
+causal = use("causal_structure")
+assert causal.inverse_expansion_rate(exact("-1/2"), 0, 0) == exact("1/2")
+```
+
 ## Famous experiments
 
 [`examples/experiments/`](https://github.com/tinyhumansai/totum/blob/main/examples/experiments) repeats experiments that changed physics and chemistry, such as the eclipse that made Einstein famous, the first chain reaction, and the first teleportation. Each compares the library with a published measurement or a step-by-step simulation, and says where they disagree.

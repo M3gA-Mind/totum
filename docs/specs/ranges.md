@@ -360,6 +360,8 @@ See the [electrode kinetics ranges](ranges/chemical-rates.md#electrode-kinetics)
 | `shapiro_time_density` | `curved_spacetime` | The mass is nonnegative, the turn is outside the photon sphere, and 0 < u < 1. |
 | `shapiro_time_excess` | `curved_spacetime` | The mass is nonnegative, the turn is outside the photon sphere, and both endpoints are beyond the turn. |
 | `orbits_turn` | `curved_spacetime` | The closest point of the orbit is over 1000 times further out than pull / c^2. |
+| `null_raychaudhuri` | `causal_structure` | The squared shear and twist norms are both nonnegative. |
+| `hawking_null_stress` | `causal_structure` | The radius is positive, the mass rate is negative, and the advanced-time rate is positive. |
 | `edges_never_shrink` | `rotating_black_holes` | Every hole has a mass above zero and a turn of at most its mass. |
 | `orbits_shrink` | `gravitational_waves` | The masses move slowly: one orbit takes over 10,000 times G M / c^3. |
 | `friedmann` | `expansion` | Distances were over a hundredth of what they are today. |
@@ -511,3 +513,20 @@ See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) 
 The [radiation and plasma ranges](ranges/radiation-and-plasma.md) continue the checked ranges table.
 
 See the [quantum ranges](ranges/quantum.md) for free waves, step transmission, isolated poles, and driven systems. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges.
+
+## Null focusing
+
+The radial Schwarzschild proof uses the ingoing Eddington–Finkelstein chart at positive mass
+and radius, away from the polar axis. It includes the future horizon. Spherical radial rays
+have zero shear and twist.
+
+The [first hit](first-hits.md) starts with negative expansion and requires zero twist,
+nonnegative squared shear and nonnegative null Ricci curvature throughout. Under Einstein's
+equation the null energy condition gives the curvature sign. The affine deadline is
+conditional on continuation of the reciprocal-expansion motion. The scalar example with
+`theta = -1` and `Rkk = -1/2` stays at reciprocal expansion `-1` for all affine times.
+
+The negative Hawking flux uses the effective ingoing Vaidya stress near a slowly evaporating
+spherical horizon in the s-wave approximation. Its contraction on outgoing radial light
+is negative, so the classical area law's null energy premise fails in this model.
+[Matsuo, §2.2](https://doi.org/10.1007/JHEP12(2023)050)

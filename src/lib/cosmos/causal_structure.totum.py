@@ -179,3 +179,76 @@ def negative_curvature_can_prevent_focusing():
 def optical_norms_are_nonnegative():
     """Vacuum radial expansion satisfies the optical law, which refuses a negative squared norm."""
     return null_raychaudhuri(-1, -1 / 2, 0, 0, 0) and not null_raychaudhuri.applies(0, 0, -1, 0, 0)
+
+
+def _hawking_flux_range(radius, mass_rate, advanced_rate, stress):
+    """The radius is positive, the mass rate is negative, and the advanced-time rate is positive."""
+    return radius > 0, mass_rate < 0, advanced_rate > 0
+
+
+_flux_r, _flux_dm, _flux_kv, _flux_stress = (
+    unknown("r"),
+    unknown("dM_dv"),
+    unknown("k_v_component"),
+    unknown("eight_pi_Tkk"),
+)
+_flux_example = [_flux_r == 4, _flux_dm == -1 / 8, _flux_kv == 2, _flux_stress == -1 / 16]
+
+
+@law(
+    when=_hawking_flux_range,
+    over=(_flux_r, _flux_dm, _flux_kv, _flux_stress),
+    source="Matsuo, JHEP 12 (2023) 050, §2.2, eqs. (2.16)–(2.20), "
+    "https://doi.org/10.1007/JHEP12(2023)050",
+    example=_flux_example,
+)
+def hawking_null_stress(radius, mass_rate, advanced_rate, stress):
+    """In the near-horizon ingoing Vaidya model, 8 pi T(k,k) = 2 M'(v) (k^v)^2 / r^2.
+
+    This is a semiclassical effective stress for slow spherical evaporation in the s-wave
+    approximation after collapse. In geometric units its only component is
+    T_vv = M'(v) / (4 pi r^2). The radius is positive, the mass rate is negative, and the
+    advanced-time rate is positive. Supply the contraction scaled by 8 pi so the check uses
+    exact rational formulas. The fixed-background spectrum in hawking_quanta does not
+    supply this stress tensor.
+    """
+    return radius**2 * stress == 2 * mass_rate * advanced_rate**2
+
+
+@theorem
+def hawking_flux_breaks_the_null_energy_condition():
+    """Outgoing radial null rays see T(k,k) < 0 in the ingoing Vaidya model of evaporation.
+
+    At each event the metric has the same entries as ingoing Schwarzschild with the local
+    mass M(v). Outgoing radial null tangents have k^r = (1 - 2 M(v)/r) k^v / 2 and k^v > 0.
+    This sign also applies to an outgoing horizon generator within the model. The terms
+    proportional to the metric in Einstein's equation vanish on a null tangent, so
+    R(k,k) = 8 pi T(k,k) < 0. This removes the null energy premise of the classical area law.
+    """
+    radius, mass_, advanced_rate = (
+        unknown("r", above=0),
+        unknown("M", above=0),
+        unknown("k^v", above=0),
+    )
+    mass_rate, stress, trace_term = unknown("dM_dv", below=0), unknown("8pi_Tkk"), unknown("trace")
+    metric = ingoing_schwarzschild(mass_)(0, radius, 0, 0)
+    radial_rate = -metric[0][0] * advanced_rate / 2
+    null_length = metric[0][0] * advanced_rate**2 + 2 * metric[0][1] * advanced_rate * radial_rate
+    show(null_length == 0)
+    case = [radius == 4, mass_ == 2, advanced_rate == 2, mass_rate == -1 / 8, stress == -1 / 16]
+    with given(hawking_null_stress(radius, mass_rate, advanced_rate, stress), example=case):
+        expected = 2 * mass_rate * advanced_rate**2 / radius**2
+        show(stress == expected)
+        show(stress < 0, using=[stress == expected])
+        return show(stress + trace_term * null_length < 0, using=[stress < 0])
+
+
+@theorem
+def the_evaporation_stress_refuses_other_fluxes():
+    """Check the effective stress range at positive radius and on each excluded boundary."""
+    return (
+        hawking_null_stress.applies(exact(4), exact("-1/8"), exact(2), exact("-1/16"))
+        and not hawking_null_stress.applies(exact(0), exact("-1/8"), exact(2), exact("-1/16"))
+        and not hawking_null_stress.applies(exact(4), exact(0), exact(2), exact(0))
+        and not hawking_null_stress.applies(exact(4), exact("-1/8"), exact(0), exact(0))
+    )
