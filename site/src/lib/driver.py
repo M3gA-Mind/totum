@@ -58,7 +58,7 @@ def _claim(kind, name, about="", evidence=None):
 
 
 def _theorem(theorem):
-    """Describe a theorem and any exhibited assignments."""
+    """Describe a theorem, its production reasons, and any exhibited assignments."""
     claim = _claim("theorem", theorem.name, theorem.statement, theorem.evidence)
     witnesses = [
         ", ".join(assignments)
@@ -74,7 +74,7 @@ def _theorem(theorem):
         if isinstance(statement, Shown)
         and not statement.open
         and (
-            statement.rule in ("periodic_orbit", "hopf")
+            statement.rule in ("periodic_orbit", "hopf", "network_production")
             or (statement.rule == "comes_back" and statement.back and statement.back.section)
         )
     ]
