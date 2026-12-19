@@ -48,7 +48,7 @@ def adiabatic_photons(phi, matter_contrast, photon_contrast):
 
 @law(when=_linear, over=(_phi, _photons, _shift), source=_SOURCE)
 def emission_temperature(phi, photon_contrast, shift):
-    """The intrinsic blackbody shift is delta_gamma/4; climbing out adds Φ.
+    """The intrinsic blackbody shift is delta_gamma/4. Climbing out adds Φ.
 
     This is the local emission contribution in a static potential. It omits
     the emitter's motion and changes of the potential along the light path.
@@ -71,8 +71,8 @@ def sachs_wolfe(phi, shift):
     """The ordinary Sachs-Wolfe temperature shift ΔT/T is Φ/3.
 
     This is the leading-order result for adiabatic scalar modes far outside
-    the horizon at last scattering in matter domination. It does not include
-    the integrated Sachs-Wolfe effect or a temperature power spectrum.
+    the horizon at last scattering in matter domination. It covers only the
+    temperature shift at emission.
     """
     return 3 * shift == phi
 
@@ -118,8 +118,8 @@ def opposite_patches_at_recombination_could_not_share_a_signal():
 def diffusion_per_distance(loading, opacity):
     """The growth of k_D^-2 per comoving distance in tight coupling.
 
-    R is baryon loading; opacity is a n_e sigma_T, the inverse comoving mean free
-    path. The R² term is heat conduction and 16/15 is photon shear viscosity
+    R is baryon loading. The opacity a n_e sigma_T is the inverse comoving mean
+    free path. The R² term is heat conduction and 16/15 is photon shear viscosity
     including polarization (Hu and Dodelson 2002, §3.6, arXiv:astro-ph/0110414).
     """
     if not (loading >= 0 and opacity > quantity("0 m^-1")):
@@ -140,10 +140,9 @@ def _diffusion_at(size, free_share):
 def diffusion_length(redshift, steps=120):
     """Comoving Silk length 1/k_D, using the hydrogen recombination history.
 
-    Above z=1700 hydrogen is taken as fully ionized. Helium electrons are
-    omitted throughout; the two-level hydrogen model supplies middle values
-    below z=1700. This is a tight-coupling estimate at a specified epoch,
-    without averaging over the visibility profile. The quadrature has no
+    Above z=1700 hydrogen is taken as fully ionized. The two-level hydrogen
+    model supplies middle values below z=1700. Only hydrogen supplies electrons.
+    This tight-coupling estimate is for a single epoch. The quadrature has no
     certified truncation bound.
     """
     if not 1000 <= redshift <= 1500:
@@ -216,7 +215,7 @@ def desi_radial_prediction():
 
 @theorem
 def desi_radial_clustering_checks_the_ruler():
-    """DESI fits D_H/r_d with a free ruler scale; its galaxies are independent of Planck.
+    """DESI fits D_H/r_d with a free ruler scale using its own galaxy observations.
 
     The prediction uses Planck's cosmology and calculated drag redshift.
     DESI fits the displacement of a template in its galaxy correlation data,

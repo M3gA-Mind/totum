@@ -7,7 +7,7 @@ parameters diagnose where the approximation is plausible. The e-fold count is ex
 in the leading-order slow-roll equations, which drop the field's kinetic energy in
 Friedmann's equation and its acceleration in the field equation.
 
-Source: David Tong, Cosmology, chapter 1, "Slow Roll Solutions".
+See David Tong, Cosmology, chapter 1, "Slow Roll Solutions".
 https://www.damtp.cam.ac.uk/user/tong/cosmo/cosmohtml/S1.html
 """
 
@@ -30,10 +30,10 @@ def _mass_is_positive(energy, field, mass_squared):
 @law(
     when=_mass_is_positive,
     over=(_energy, _field, _mass_squared),
-    source="Hypothesis: quadratic inflaton potential. " + _SOURCE,
+    source="Quadratic inflaton potential hypothesis. " + _SOURCE,
 )
 def quadratic_potential(energy, field, mass_squared):
-    """Hypothesis: the energy density is one half the squared mass times the squared field."""
+    """The hypothesized energy density is half the squared mass times the squared field."""
     return energy == _potential(field, mass_squared)
 
 
@@ -175,7 +175,7 @@ def the_quadratic_diagnostics_agree():
 
 @theorem
 def sixty_e_folds_on_the_positive_branch():
-    """From 17 to 7 gives sixty e-folds; the motion cannot end outside the requested range."""
+    """The field gives sixty e-folds from 17 to 7 within the requested slow-roll range."""
     return (
         quadratic_potential(2, -2, 1)
         and not quadratic_potential.applies(2, 2, 0)

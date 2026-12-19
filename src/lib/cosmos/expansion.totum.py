@@ -76,7 +76,7 @@ def friedmann_acceleration(scaled_accel, size, matter, radiation, vacuum):
     """Friedmann's acceleration equation, with left side a^4 (ä/a)/H0².
 
     Radiation gravitates with twice its density because of its pressure. Vacuum
-    energy has negative pressure; spatial curvature supplies no acceleration term.
+    energy has negative pressure. The acceleration equation is independent of curvature.
     """
     return scaled_accel == vacuum * size**4 - matter * size / 2 - radiation
 
@@ -182,7 +182,7 @@ def the_flat_rate_is_the_positive_branch_of_the_constraint():
 
 @theorem
 def curvature_grows_in_radiation_but_not_in_vacuum_domination():
-    """Radiation decelerates and vacuum accelerates; the curvature trend reverses."""
+    """The curvature trend reverses between decelerating radiation and accelerating vacuum."""
     return (
         friedmann_acceleration(-1, 1, 0, 1, 0)
         and curvature_growth(-1, 1, 0, 1, 0)
