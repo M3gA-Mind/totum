@@ -13,7 +13,7 @@ built in. It is embedded in Python, and programs are `*.totum.py` files. Read
 ```text
 src/totum/
 ├── __init__.py     # everything a program is given, without importing it
-├── language.py     # that vocabulary: molecule, reaction, theorem, mass, ...
+├── language.py     # that vocabulary: molecule, reaction, theorem, mass, show_gene_reaction, ...
 ├── law_derivations.py  # frozen law declarations and proofs from named premises
 ├── law_values.py  # evaluates certified comparisons on bounded quantities
 ├── chemistry.py    # Structure, Species, Mixture, Reaction, and what they conserve
@@ -25,7 +25,7 @@ src/totum/
 ├── matching.py     # pairs up atoms, to place double bonds
 ├── smiles.py       # reading and writing SMILES
 ├── inchi.py        # reading InChI
-├── sequences.py    # DNA, RNA, and proteins as letters, and FASTA files
+├── sequences.py    # DNA, RNA, and proteins as letters, FASTA files, and annotated gene tables
 ├── genotypes.py    # a person's genotypes, from the raw files of 23andMe and AncestryDNA
 ├── atoms.py        # one variable for each element: H, He, Li, ...
 ├── molecules.py    # common molecules, ready to use: water, methane, glucose, ...
