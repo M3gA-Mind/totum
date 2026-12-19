@@ -9,6 +9,7 @@ other pages, listed at the end, cover chemistry, numbers, claims, laws, and the 
 The [real functions](language/functions.md) include `atan`, `erf`, `gamma`, `tan`, `sinh`, `cosh`,
 and `tanh`, with numeric bounds and derivative rules for formulas. The numeric functions
 `lower_gamma` and `gamma_median` enclose the incomplete Gamma area and its half-area endpoint.
+Use `fresnel(x)` for the two bounded Fresnel integrals at a numeric, dimensionless argument.
 
 [Integrals](integrals.md) can change variables by a polynomial map, or extend to positive infinity
 when the antiderivative has a checked exponential tail.
@@ -257,7 +258,7 @@ Each page below is a part of this reference. Start with the one that matches wha
   explains each limit.
 
 - [Finite state graphs](finite-states.md) describes explicit Boolean states, paths, and attractors.
-- [Finite Markov processes](markov.md) describes exact finite transition matrices and a checked escape bound from supplied outward-rate bounds.
+- [Finite Markov processes](markov.md) describes exact finite transition matrices, two-state relaxation, and checked escape bounds.
 
 [Values](values.md) says what kind of value each word gives back.
 The reusable `Motion` value and the exact affine equilibria it can derive are described under
