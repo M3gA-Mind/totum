@@ -133,8 +133,8 @@ Every finite stop preserves positive populations and the balanced resource total
 the start of treatment. The three pools carry through the switch unchanged in value.
 With both extra losses removed, total biomass approaches the untreated equilibrium,
 feed minus (basal death + dilution) / uptake, if feed is above break-even. The proof
-uses total biomass and feed imbalance as coordinates and reconstructs the three pools
-using the share at the switch, which stays fixed during recovery. If biomass started
+follows the total biomass and reconstructs all three pools using the balanced feed
+total and the resistant share at the switch, which stays fixed during recovery. If biomass started
 below the untreated equilibrium, treatment preserves that deficit and the return is
 regrowth from below. The existing fixed-capacity model uses a normalized logistic
 equation with no substrate state.
