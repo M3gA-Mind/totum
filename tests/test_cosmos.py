@@ -91,6 +91,39 @@ def test_raychaudhuri_holds_for_radial_light_in_schwarzschild_at_every_event(
     )
 
 
+def test_every_sphere_inside_the_horizon_is_trapped(causal_proofs: dict[str, Any]) -> None:
+    proved(
+        causal_proofs,
+        "future_radial_null_expansions",
+        "schwarzschild_interior_spheres_are_trapped",
+        "reissner_nordstrom_between_horizons_is_trapped",
+        "reissner_nordstrom_below_inner_horizon_is_untrapped",
+    )
+    expansions = use("causal_structure").radial_null_expansions
+    # M = 5, Q = 4 give charged horizons at r = 2 and r = 8.
+    for radius, lapse in (
+        (1, -9),  # Schwarzschild
+        (4, exact("-1/2")),  # Between the charged horizons
+    ):
+        outgoing, ingoing = expansions(exact(radius), exact(lapse), exact(1), exact(1))
+        assert outgoing < 0 and ingoing < 0
+
+    for radius, lapse in ((1, 7), (2, 0), (8, 0)):
+        outgoing, ingoing = expansions(exact(radius), exact(lapse), exact(1), exact(1))
+        assert outgoing >= 0 and ingoing < 0
+
+
+def test_penrose_focusing_from_a_trapped_sphere(causal_proofs: dict[str, Any]) -> None:
+    proved(causal_proofs, "trapped_sphere_outgoing_rays_focus")
+    [steps] = [
+        shown
+        for name, shown in certificates.check(causal_proofs).theorems
+        if name == "trapped_sphere_outgoing_rays_focus"
+    ]
+    assert any("at every moment: Rkk >= 0" in step for step in steps)
+    assert any("unless the motion ends first" in line for step in steps for line in step)
+
+
 def test_focusing_is_refused_without_the_null_energy_condition(
     causal_proofs: dict[str, Any],
 ) -> None:
@@ -1483,3 +1516,24 @@ def test_schutz_will_frequency_quartic_is_derived_from_the_peak_equations() -> N
     assert law.standing == "derived"
     assert law.declaration is not None and law.declaration.proof is not None
     assert len(law.declaration.applications) == 2
+
+
+def test_edges_never_shrink_is_derived_from_focusing() -> None:
+    """The Kerr cut comparison replays the finite focusing bound and its range."""
+    result = check_once(BLACK_HOLES)
+    assert result.ok, result.problems
+    book = Book()
+    for law in result.laws:
+        book.add_law(law)
+    data: dict[str, Any] = json.loads(json.dumps(book.data()))
+    assert not certificates.check(data).problems
+
+    holes = use("rotating_black_holes")
+    edge_law = holes.edges_never_shrink
+    assert edge_law.standing == "derived"
+    [application] = edge_law.declaration.applications
+    area_law = application.law
+    assert area_law.name == "transported_horizon_area_never_shrinks"
+    assert area_law.standing == "derived"
+    [focusing] = area_law.declaration.applications
+    assert focusing.law.name == "integrated_horizon_focusing_bound"
