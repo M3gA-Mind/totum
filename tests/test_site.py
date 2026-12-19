@@ -195,6 +195,28 @@ def test_the_browser_checker_marks_unknowns_fixed_by_given_equations(
     ]
 
 
+def test_playground_reports_the_checked_hopf_classification(
+    check_program: Callable[[str], dict[str, Any]],
+) -> None:
+    result = check_program(
+        """
+x, y, mu = unknown("x"), unknown("y"), unknown("mu")
+
+@theorem
+def bifurcation():
+    return hopf_at(
+        [-y + mu*x - x**3, x], [x, y], mu, [0, 0, 0],
+        kind="supercritical", crossing="increasing",
+    )
+"""
+    )
+    assert not result["problems"]
+    [claim] = result["claims"]
+    [proved] = claim["proved"]
+    assert "supercritical Hopf bifurcation at (x, y, mu) = (0, 0, 0)" in proved
+    assert "trace crosses zero in the increasing direction" in proved
+
+
 def test_reports_outside_modules_by_name(check_program: Callable[[str], dict[str, Any]]) -> None:
     found = check_program("import random\n@theorem\ndef it_holds():\n    return True\n")
     assert found["problems"] == []

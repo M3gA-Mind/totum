@@ -101,6 +101,8 @@ LINKS: list[tuple[str, list[tuple[str, str]]]] = [
             ("docs/specs/language/limits.md", ""),
             ("docs/specs/values.md", ""),
             ("docs/specs/linear-motions.md", ""),
+            ("docs/specs/rounds.md", ""),
+            ("docs/specs/hopf.md", ""),
             ("docs/specs/command.md", ""),
             ("docs/specs/capabilities.md", ""),
             (

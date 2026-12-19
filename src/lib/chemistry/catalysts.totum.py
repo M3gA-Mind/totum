@@ -4,8 +4,9 @@ A catalyst is on both sides of its reaction, so it balances as before, and it lo
 both ways, so the equilibrium stays. This program holds the formula of Michaelis and Menten for an
 enzyme against all its steps followed in time, and the isotherm of Langmuir for a surface against
 molecules landing and leaving by chance. It also compares measured enzymes with how fast molecules
-can meet in water, and follows the Brusselator, a toy reaction that swings. The Brusselator is
-only a model: no real mixture is claimed to follow it. Measured yeast triosephosphate isomerase
+can meet in water. The dimensionless Brusselator model has a periodic orbit at A = 1 and
+B = 11/5, and a supercritical Hopf bifurcation at A = 1 and B = 2. Measured yeast
+triosephosphate isomerase
 is not shown to be a perfect enzyme: the numbers behind that claim do not settle it.
 """
 
@@ -487,18 +488,15 @@ def swing(a, b, steps=600):
     The run starts a little off the steady point, in steps of a tenth.
     """
 
-    def rule(state):
-        """How fast X and Y change, by mass action, with A and B held fixed."""
-        x, y = state
-        return (a - (b + 1) * x + x * x * y, b * x - x * x * y)
-
     if not a > 0 or not b > 0:
         raise ChemError(f"A and B must be above zero: they are {a} and {b}")
     if steps < 2:
         raise ChemError(f"the run needs at least 2 steps to have a second half: it has {steps}")
 
     # Start a little off the steady point: X at A, and Y one above B over A.
-    path = _simulation.follow(rule, (a, b / a + 1), exact("1/10"), steps)
+    path = _simulation.follow(
+        lambda state: brusselator_rates(a, b, *state), (a, b / a + 1), exact("1/10"), steps
+    )
 
     # Only the second half counts, once the start has been forgotten.
     late = [x for x, _ in path[steps // 2 :]]
@@ -512,31 +510,12 @@ def steady_point(a, b):
     return a, b / a
 
 
-def _unstable(a, b, low, high):
-    """A is from 1/2 to 2, and B is from 10% to 20% above 1 plus A squared, as was compared.
-
-    Above 1 plus A squared the steady point is unstable. Just above it the push grows too slowly:
-    with A = 2 and B = 5.1 (2% above) the run of 60 time units ends with the highest X under
-    twice the lowest. Away from the range the run was not followed: with A = 5, A = 2 and B = 6.5,
-    and A = 1 and B = 5 it did not finish in 20 seconds, and with A = 1/2 and B = 3 X fell below
-    zero, in steps of a tenth.
-    """
-    return (
-        a >= exact("1/2")
-        and a <= 2
-        and exact("11/10") * (1 + a * a) <= b <= exact("6/5") * (1 + a * a)
-    )
-
-
-@law(when=_unstable)
-def sustained_swing(a, b, low, high):
-    """The amount of X keeps swinging, and its highest value is over twice its lowest.
-
-    Approximate: for the run of 60 time units in steps of a tenth, from a start a little off the
-    steady point. It was tried at A of 1/2, 1, and 2 on the edges of B, and at A of 3/4, 3/2,
-    and 7/4 inside, and it holds in each. The ratio of highest to lowest was at least 2.7.
-    """
-    return low > 0 and high > 2 * low
+def brusselator_rates(a, b, x, y):
+    """Mass-action rates of X and Y in the Brusselator with feeds A and B held fixed."""
+    # A → X, B + X → Y + D, 2 X + Y → 3 X, and X → E, with unit rate constants.
+    # Prigogine and Lefever (1968), https://doi.org/10.1063/1.1668896
+    transfer = b * x - x * x * y
+    return a - x - transfer, transfer
 
 
 # Water at 25 C, "about 0.89 mPa s" (https://en.wikipedia.org/wiki/Viscosity, the section on
@@ -862,47 +841,43 @@ def a_second_gas_crowds_out_the_first():
     )
 
 
-def _swings_at_both_edges(a):
-    """Whether the law is asked, and holds, at the lowest and the highest B of its range."""
-    # B at 10% and at 20% above 1 + A^2.
-    for edge in (exact("11/10"), exact("6/5")):
-        b = edge * (1 + a * a)
-        low, high = swing(a, b)
-        if not (sustained_swing.applies(a, b, low, high) and sustained_swing(a, b, low, high)):
-            return False
-    return True
+_swing_x = unknown("X", role="state", description="Amount of X in the Brusselator")
+_swing_y = unknown("Y", role="state", description="Amount of Y in the Brusselator")
+_swing_b = unknown("B", role="parameter", description="Fixed feed B in the Brusselator")
+_swing_rates = list(
+    zip((_swing_x, _swing_y), brusselator_rates(1, exact("11/5"), _swing_x, _swing_y), strict=True)
+)
 
 
 @theorem
-def the_brusselator_swings_above_its_threshold_and_settles_below_it():
-    """With A = 1, B = 11/5 is over 1 + A^2 and X swings; with B = 3/2 it settles.
+def the_brusselator_has_a_periodic_orbit():
+    """At A = 1 and B = 11/5, some nonconstant motion returns exactly to its start."""
+    return periodic_orbit(
+        _swing_rates,
+        section=_swing_x,
+        level=1,
+        interval=(exact("2.7267"), exact("2.7268")),
+        within=7,
+        digits=6,
+    )
 
-    Just above the threshold the run is too short for the push to grow: with A = 2, B = 5.1 the
-    law is not asked, and its claim is false there. At both edges of B, for A of 1/2, 1, and 2,
-    and inside for A of 3/4, 3/2, and 7/4, it holds. A of 5, and A of 1/4, are outside the range.
-    """
-    # Runs below the threshold, at the low edge of the range, just above
-    # the threshold, and two more in the range, for A = 2 and A = 1/2.
-    one, calm = exact(1), swing(exact(1), exact("3/2"))
-    edge = exact("11/5")
-    low, high = swing(one, edge)
-    slow = swing(exact(2), exact("51/10"))
-    big, small = swing(exact(2), exact("11/2")), swing(exact("1/2"), exact("7/5"))
-    return (
-        sustained_swing.applies(one, edge, low, high)
-        and sustained_swing(one, edge, low, high)
-        and not sustained_swing(one, edge, one, one)
-        and not sustained_swing.applies(one, exact("3/2"), *calm)
-        and calm[1] - calm[0] < exact("0.01")
-        and steady_point(one, exact(3)) == (1, 3)
-        and not sustained_swing.applies(exact(2), exact("51/10"), *slow)
-        and slow[1] < 2 * slow[0]
-        and sustained_swing(exact(2), exact("11/2"), *big)
-        and sustained_swing(exact("1/2"), exact("7/5"), *small)
-        and all(_swings_at_both_edges(exact(a)) for a in ("1/2", "3/4", "1", "3/2", "7/4", "2"))
-        and not sustained_swing.applies(exact(5), exact(30), exact(1), exact(3))
-        and not sustained_swing.applies(exact("1/4"), exact("1.3"), exact(1), exact(3))
-        and not sustained_swing.applies(exact(1), exact(3), low, high)
+
+@theorem
+def the_brusselator_goes_round_for_ever():
+    """At A = 1 and B = 11/5, the returning motion repeats for all future time."""
+    return comes_back(the_brusselator_has_a_periodic_orbit, _swing_rates)
+
+
+@theorem
+def the_brusselator_has_a_supercritical_hopf_bifurcation():
+    """At A = 1, a small attracting cycle emerges as B increases across 2."""
+    return hopf_at(
+        brusselator_rates(1, _swing_b, _swing_x, _swing_y),
+        (_swing_x, _swing_y),
+        _swing_b,
+        (1, 2, 2),
+        kind="supercritical",
+        crossing="increasing",
     )
 
 
@@ -933,13 +908,7 @@ def a_brusselator_without_its_feed_and_a_rate_of_zero_or_less_are_refused():
         except ChemError as error:
             refused += "above zero" in str(error)
 
-    # The law's range refuses a negative A, and the law a negative lowest X.
-    one, three = exact(1), exact(3)
-    return (
-        refused == 2
-        and not sustained_swing.applies(-one, three, one, 3 * one)
-        and not sustained_swing(one, exact("11/5"), -one, one)
-    ) and _refused_for_zero_or_less()
+    return refused == 2 and _refused_for_zero_or_less()
 
 
 @theorem

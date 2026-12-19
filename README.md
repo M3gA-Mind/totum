@@ -227,13 +227,25 @@ checks an exponential rate. Division and log work where their domains can be est
 [`comes_back`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/rounds.md) shows from one turn that a stiff spring goes round forever. And
 [`tells`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/methods.md) shows that one method says, for
 every exact start, whether a ball thrown up from a planet comes back, and that it always stops.
-
 ### Landau phase transitions
 
 The Landau model gives a zero-field susceptibility of 1/2 one degree above the critical temperature when the slope is 2.
 
 ```python totum
 assert use("landau_order").landau_curie_weiss(2, 3, 5, 4, 1 / 2)
+```
+
+A [return map](https://github.com/tinyhumansai/totum/blob/main/docs/specs/rounds.md#a-return-map-on-a-section) certifies a Brusselator orbit at fixed feeds. [`hopf_at`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/hopf.md) certifies small attracting or repelling orbits near a bifurcation.
+
+```python totum
+x, y, mu = unknown("x"), unknown("y"), unknown("mu")
+
+
+@theorem
+def a_supercritical_hopf():
+    r_squared = x**2 + y**2
+    rates = [-y + x * (mu - r_squared), x + y * (mu - r_squared)]
+    return hopf_at(rates, [x, y], mu, [0, 0, 0], kind="supercritical", crossing="increasing")
 ```
 
 ### Let time run

@@ -66,6 +66,8 @@ src/totum/
 ├── stability.py   # checks a quadratic Lyapunov witness at an exact equilibrium
 ├── states.py      # explicit Boolean transition graphs and checked graph claims
 ├── sums.py        # checks identities and closed forms for indexed sums and products
+├── periodic.py     # proves a fixed point of a planar return map
+├── hopf.py         # checks local planar Hopf bifurcations
 ├── joins.py        # puts theorems about one motion together, and says when it goes round
 ├── methods.py      # shows that one method tells how a motion ends, for every exact start
 ├── discovery.py    # looks for what a motion never changes, and for why something lasts

@@ -60,19 +60,19 @@ These names are available to every program:
 
 `describe`, `det`, `digits`, `dna`, `dot`, `double`, `electron`, `encloses`.
 
-`enclosure`, `ending`, `event`, `eventually`, `exact`, `exact_log`, `exp`, `for_each_n`.
+`enclosure`, `ending`, `event`, `eventually`, `exact`, `exact_log`, `exchange`, `exp`, `for_each_n`.
 
 `formula`, `geometric_sum`, `given`, `goes_by`, `goes_on`, `greatest`, `gronwall`, `happens`.
 
-`hits`, `increases`, `integer`, `integral`, `integral_substitution`, `ion`, `joined`, `kept`, `lasts`.
+`hits`, `hopf_at`, `increases`, `integer`, `integral`, `integral_substitution`, `ion`, `joined`, `kept`, `lasts`.
 
 `law`, `least`, `lift_angle`, `log`, `main`, `mass`, `matrix`, `mean_value`.
 
-`measured`, `measured_unknown`, `mechanism`, `molecule`, `motion`, `no_closed_orbit`, `norm_squared`, `partial`, `phase`.
+`measured`, `measured_unknown`, `mechanism`, `medium`, `molecule`, `motion`, `no_closed_orbit`, `norm_squared`, `partial`, `phase`.
 
 `pi`, `pi_angle`, `power_series_tail`.
 
-`protein`, `quantity`, `question`, `reaches`, `reaction`, `read_fasta`, `read_genotypes`, `read_inchi`.
+`periodic_orbit`, `protein`, `quantity`, `question`, `reaches`, `reaction`, `read_fasta`, `read_genotypes`, `read_inchi`.
 
 `read_smiles`, `reasons`, `record`, `reduction`, `repeats`, `returns`, `ring`, `rising`, `root_between`.
 
@@ -109,9 +109,11 @@ These names are available to every program:
 
 `check_instability_certificate`, `check_partial_derivative_certificate`, `check_rank_certificate`, `check_routh_hurwitz_certificate`, `check_stability_certificate`,
 `check_state_certificate`.
-`celsius`, `decibels`, `exchange`, `fit`, `medium`, `network`, `ph`, `read_csv_table`, `source`.
+`celsius`, `decibels`, `fit`, `network`, `ph`, `read_csv_table`, `source`.
 
 ### Types and errors
+
+`Exchange`, `Medium`.
 
 `Algebraic`, `Amplitude`, `ChemError`, `Genotype`, `Genotypes`, `Law`, `Main`, `Matrix`,
 `Mechanism`, `Mixture`, `Motion`, `Quantity`, `Question`, `Reaction`, `Record`, `Reduction`, `Rule`,
@@ -121,8 +123,7 @@ These names are available to every program:
 `ContinuousMarkovChain`, `CrystallographicRotation`, `FarkasCertificate`, `FiniteStates`,
 `LinearMotion`, `MarkovChain`, `MatrixExponential`, `MotionState`, `OptimumCertificate`,
 `RootBox`, `RouthHurwitzEvidence`, `StableEquilibrium`, `UnstableEquilibrium`.
-`Column`, `Exchange`, `LogReading`, `MeasurementContext`, `Medium`, `ReactionNetwork`, `Source`,
-`Table`, `TemperaturePoint`.
+`Column`, `LogReading`, `MeasurementContext`, `ReactionNetwork`, `Source`, `Table`, `TemperaturePoint`.
 
 ### Elements
 

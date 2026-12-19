@@ -309,7 +309,7 @@ _WAITS = ("happens", "hits", "joined", "reaches", "eventually")
 """The rules that say that something is so at a later moment, and nothing of where it settles."""
 
 
-def comes_back(theorem: object, rates: object, clock: object) -> bool:
+def comes_back(theorem: object, rates: object, clock: object = None) -> bool:
     """Show that a motion goes round for ever, from a theorem that it is back where it began.
 
         comes_back(it_is_back, [(x, v), (v, -2 * x**3), (t, 1)], clock=t)
@@ -321,8 +321,9 @@ def comes_back(theorem: object, rates: object, clock: object) -> bool:
     crosses a line again, something that the motion keeps pins it down on that line, and `joined`
     puts the two together.
 
-    `clock` is an unknown that changes at the rate 1 and is in no other rate. The theorem starts
-    it at 0 and shows `clock > 0` for the later moment, so that moment is not the start itself.
+    Give a theorem from `periodic_orbit` without a clock to extend its existential return.
+    For an exact return from a given start, `clock` changes at rate 1 and is in no other rate.
+    The theorem starts it at 0 and shows `clock > 0` for the later moment.
 
     `rates` is as for `lasts`, and the same as in the theorem. Each rate is a polynomial: sums and
     products of unknowns and exact numbers, with no division and no root.
@@ -336,7 +337,8 @@ def comes_back(theorem: object, rates: object, clock: object) -> bool:
     polynomials (Picard and Lindelof). So what follows is what followed before. `certificates.py`
     has the rule, and reads no proof for it: it asks only that the theorem says all of this.
 
-    It takes for true all that the theorem does. A chain can use its goal at the return moment.
+    It takes for true all that the theorem does. With a clock, a chain can use its goal at
+    the return moment.
     """
     caller = sys._getframe(1).f_code
     if isinstance(theorem, Placed) and theorem.by:
@@ -349,6 +351,22 @@ def comes_back(theorem: object, rates: object, clock: object) -> bool:
     if not changing:
         raise ChemError("nothing moves; say how each unknown changes, such as [(place, speed)]")
     _choices_hold("comes_back", changing)
+    if clock is None:
+        for one in theorem.shown:
+            if (
+                isinstance(one, Shown)
+                and one.rule == "periodic_orbit"
+                and one.rates is not None
+                and changing.keys() == one.rates.keys()
+                and all(
+                    not rate.needs and _is_one_formula(rate, one.rates[n])
+                    for n, rate in changing.items()
+                )
+            ):
+                use_theorem(theorem.name, theorem.evidence, caller)
+                keep_shown(Shown("comes_back", given=(), rates=changing, back=one))
+                return True
+        raise ChemError("give the clock, or a periodic_orbit theorem about these rates")
     timer = _clock(clock, changing)
     for number, rate in changing.items():
         name = _names[number].text
@@ -689,6 +707,12 @@ def _about_this_motion(
     told: _Told, placed: Placed, shown: Shown
 ) -> tuple[list[Claim], list[Claim]]:
     """What a theorem about a motion says of this one: its goal, and what is true from then on."""
+    if shown.rule == "periodic_orbit" or (
+        shown.rule == "comes_back"
+        and shown.back is not None
+        and shown.back.rule == "periodic_orbit"
+    ):
+        raise ChemError("an existential return cannot be used for every start")
     _check_placement(placed, shown)
     rates, known = shown.rates or {}, tuple(told.known(False))
     lasting: Sequence[Claim] = shown.always

@@ -80,6 +80,7 @@ export function Outcome({
                 sources,
                 contexts,
                 witnesses,
+                proved,
               },
               i,
             ) => (
@@ -111,6 +112,11 @@ export function Outcome({
                     , resting on {rests.map((r) => RESTS[r]).join(" and ")}
                   </span>
                 )}
+                {proved?.map((statement) => (
+                  <p key={statement} className="mt-2 whitespace-pre-line text-sm">
+                    {statement}
+                  </p>
+                ))}
                 {witnesses && (
                   <div className="mt-2 text-sm">
                     <p className="font-semibold">Witnesses</p>
