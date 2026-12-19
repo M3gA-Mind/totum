@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from totum import ChemError, agrees, exact, pi, quantity, use
+from totum import ChemError, agrees, exact, matrix, pi, quantity, turn, use
 
 G = quantity("9.81 m/s^2")
 
@@ -76,6 +76,40 @@ def test_a_matte_ball_half_lit_looks_a_third_as_bright_as_a_full_one() -> None:
     assert agrees(ground.ball_phase(0), 1)
     assert agrees(ground.ball_phase(pi / 2) * pi, 1)  # 1 / pi, and not a half
     assert ground.albedo(0, 0, 1) == 1  # grains that absorb nothing send all light back
+
+
+def test_a_canonical_shear_mixes_both_creation_and_annihilation() -> None:
+    paired = use("paired_excitations")
+    mixing = matrix((1, 2), (0, 1))
+    assert paired.bogoliubov_keeps_commutators(mixing)
+    ((lower, raise_),) = paired.bosonic_modes(mixing)
+    one, i = turn(0), turn(exact("1/4"))
+    vacuum = {(0,): one}
+    assert lower(vacuum) == {(1,): i}
+    assert raise_(vacuum) == {(1,): one + i}
+    with pytest.raises(ChemError, match="preserving the symplectic form"):
+        paired.bosonic_modes(matrix((1, 2), (0, 2)))
+
+
+def test_quadratic_spectrum_is_gapless_and_the_sound_speed_scales_with_density() -> None:
+    paired = use("paired_excitations")
+    density, mass, length = quantity("2e19 m^-3"), quantity("3e-26 kg"), quantity("2 nm")
+    speed = paired.sound_speed(density, mass, length)
+    assert paired.bogoliubov_sound(2 * speed, 4 * density, mass, length, exact("1/10"))
+    assert paired.bogoliubov_spectrum(
+        quantity("0 J"), quantity("0 kg m/s"), density, mass, length, 0
+    )
+    with pytest.raises(ChemError, match="at most a tenth of its atoms thermally depleted"):
+        paired.bogoliubov_sound(speed, density, mass, length, exact("11/100"))
+
+
+@pytest.mark.parametrize(
+    "bad_density",
+    ["density", None, True, quantity("1 s"), 0, -1, quantity("0 m^-3"), quantity("-1 m^-3")],
+)
+def test_sound_speed_refuses_inputs_that_are_not_positive_densities(bad_density: object) -> None:
+    with pytest.raises(ChemError, match=r"the density must be a quantity in m\^-3 above zero"):
+        use("paired_excitations").sound_speed(bad_density, quantity("3e-26 kg"), quantity("2 nm"))
 
 
 REFUSED: list[tuple[str, Callable[[Any], object], str]] = [
