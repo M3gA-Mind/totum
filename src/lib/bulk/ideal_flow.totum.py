@@ -13,6 +13,8 @@ shrinks faster than any power of the panel size, until it is as exact as the num
 
 from totum import *
 
+use("sources")
+
 _fluids = use("fluids")
 _viscous = use("viscous_flow")
 _calculus = use("calculus")
@@ -472,9 +474,8 @@ _sound = sqrt(exact("7/5") * quantity("1 atm") / _AIR)
 # https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/shape-effects-on-drag/: "a sphere has a
 # Cd that varies from .07 to .5", found by "placing models in a wind tunnel". The page gives one or
 # two digits, so the bound is taken as half of the last one.
-_NASA = "NASA Glenn, Shape Effects on Drag: a sphere has a drag coefficient from .07 to .5"
-_least_ball_drag = measured("0.070(2)", _NASA)
-_most_ball_drag = measured("0.50(2)", _NASA)
+_least_ball_drag = measured("0.070(2)", "nasa-shape-drag")
+_most_ball_drag = measured("0.50(2)", "nasa-shape-drag")
 
 
 # https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/dynamic-pressure/

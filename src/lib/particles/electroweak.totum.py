@@ -5,6 +5,8 @@ Higgs field, stops three of them and lets one mixture through, which is light. T
 gives mass to every quark and charged lepton. (Glashow, Weinberg, and Salam.)
 """
 
+use("sources")
+
 _calculus = use("calculus")
 _constants = use("constants")
 _counting = use("counting")
@@ -14,7 +16,6 @@ _particles = use("particles")
 _electric = use("quantum_electrodynamics")
 _strong = use("strong_force")
 _weak = use("weak_force")
-_PDG = "Particle Data Group 2025"
 
 # Spins come in halves, and quark charges in thirds of the elementary charge.
 _half, _third = exact("1/2"), exact("1/3")
@@ -33,7 +34,7 @@ _w, _z, _higgs = (energy(p) for p in (_particles.w_boson, _particles.z_boson, _p
 field_strength = sqrt(1 / (sqrt(2) * _weak.fermi_constant))
 """How strong the Higgs field is everywhere: 246 GeV."""
 
-mixing = measured("0.23122(6)", _PDG)
+mixing = measured("0.23122(6)", "pdg-2025")
 """The share of the hidden carrier in light, sin^2 of the mixing angle, at the Z boson."""
 
 
@@ -213,13 +214,13 @@ def the_z_counts_three_families():
     """
     # The part of the Z's width that leaves
     # no trace, from the Particle Data Group.
-    unseen = measured("499.3(15) MeV", _PDG)
+    unseen = measured("499.3(15) MeV", "pdg-2025")
     kinds = unseen / z_rate(_half, exact(0))
 
     # Three kinds, and the measured width of the Z
     # into a charged lepton and its antiparticle.
     return abs(kinds - 3) < exact("0.05") and z_boson_pairs(
-        measured("83.984(86) MeV", _PDG), -_half, -1, 1
+        measured("83.984(86) MeV", "pdg-2025"), -_half, -1, 1
     )
 
 

@@ -34,6 +34,8 @@ from itertools import pairwise
 
 from totum.units import middle
 
+use("sources")
+
 _constants = use("constants")
 _c, _gravity = _constants.speed_of_light, _constants.gravitational
 _boltzmann, _dalton = _constants.boltzmann, _constants.dalton
@@ -47,11 +49,10 @@ _stars = use("stars")
 _sun, _solar = _orbits.sun, _stars.solar_mass
 
 # Found from how the Sun trembles, without a model of how bright it is.
-_SERENELLI = "Serenelli and Basu, ApJ 719, 865 (2010), arXiv:1006.0244, eq. 11"
 
 # The share of the Sun's mass that was helium at its birth. `metals` is the
 # share in heavier atoms, and the rest was hydrogen.
-helium_at_birth = measured("0.278(6)", _SERENELLI)
+helium_at_birth = measured("0.278(6)", "serenelli-basu-2010")
 metals = _opacity.metals
 hydrogen_at_birth = middle(1 - helium_at_birth - metals)
 sun_age = quantity("4.57e9 yr")
@@ -1009,7 +1010,7 @@ def the_sun_boils_in_its_outer_quarter():
 
     So it is close, and wrong by far more than the error. Helium that sinks over time is left out.
     """
-    seen = measured("0.713(1)", "Basu and Antia, Phys. Rep. 457, 217 (2008), arXiv:0711.4590")
+    seen = measured("0.713(1)", "basu-antia-2008")
 
     # A measured bound is three standard errors, and this is out by more.
     off = _sun_today.stirred_from - middle(seen)
@@ -1040,7 +1041,7 @@ def a_star_of_six_suns_burns_over_200_times_faster():
 # Pairs of stars that cross in front of each other give their mass and size with no model. These are
 # all the stars of table 2 from 1.5 to 6 suns whose radius is within a tenth of that of a new star
 # here, so they are young. Each has its mass and radius in those of the Sun, and log10 of its power.
-_TORRES = "Torres, Andersen, and Gimenez, A&A Rev. 18, 67 (2010), arXiv:0908.2624, table 2"
+# Torres, Andersen, and Gimenez, A&A Rev. 18, 67 (2010), arXiv:0908.2624, table 2
 _YOUNG_STARS = {
     "DI Her A": ("5.17", "2.681", "2.732(83)"),
     "AG Per B": ("4.89", "2.605", "2.747(83)"),
@@ -1069,7 +1070,7 @@ def eleven_young_stars_shine_as_brightly_as_they_should():
     found = []
     for suns, radius, power in _YOUNG_STARS.values():
         size = exact(radius) / _new_like(exact(suns), "radius")
-        seen = measured(power, _TORRES)
+        seen = measured(power, "torres-andersen-gimenez-2010")
         off = abs(log(_new_like(exact(suns), "power")) / _TEN - middle(seen))
         found.append((size, off / seen.error))
 

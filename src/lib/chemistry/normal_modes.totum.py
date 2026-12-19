@@ -56,6 +56,8 @@ from functools import cache as _cache
 
 from totum.units import middle
 
+use("sources")
+
 # Other programs of the library that this one builds on.
 _constants = use("constants")
 _counting = use("counting")
@@ -661,13 +663,12 @@ def swings(atoms, places, charge=0, orbitals="few"):
 # cyanide from Herzberg (1945). The page states no error for them. One in the last digit is an
 # assumption, and not from the source. A Pi swing of a straight molecule counts once for each of
 # its two symmetries, as they are the same swing.
-_CCCBDB = "NIST CCCBDB, release 22"
 
 
 def _fundamentals(**by_symmetry):
     """The measured fundamentals, as quantities that give the source, for each symmetry."""
     return {
-        name: [measured(f"{text}(1)", _CCCBDB) for text in texts.split()]
+        name: [measured(f"{text}(1)", "nist-cccbdb-22") for text in texts.split()]
         for name, texts in by_symmetry.items()
     }
 

@@ -25,7 +25,8 @@ jupiter = thing("Jupiter", pull=quantity("1.2668653e17 m^3 s^-2"), radius=quanti
 
 # NASA lists these rounded mean lunar elements without uncertainties. Keep the
 # bounds used for lunisolar precession. The fixed Kepler case uses their centers.
-_MOON = "NASA Moon Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html"
+use("sources")
+_MOON = "nasa-moon-fact-sheet"
 moon_mean_half_length = measured("384400(100) km", _MOON)
 moon_mean_eccentricity = measured("0.0549(1)", _MOON)
 moon_half_length = middle(moon_mean_half_length)

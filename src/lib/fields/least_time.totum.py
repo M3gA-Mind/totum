@@ -15,6 +15,8 @@ the material between a stop and the next.
 
 from fractions import Fraction
 
+use("sources")
+
 _calculus = use("calculus")
 _optics = use("optics")
 _c = use("constants").speed_of_light
@@ -537,7 +539,7 @@ def a_path_that_is_not_stationary_is_false_at_every_scale_and_a_wide_error_is_re
         if fermat(room / 1000, room, time, [stop + room / 1000]):
             return False
         try:
-            fermat(room / 1000, room, time, [measured(f"3.000(1) {unit}", "a rule")])
+            fermat(room / 1000, room, time, [measured(f"3.000(1) {unit}", "illustrative-fermat")])
         except ChemError:
             continue
         return False

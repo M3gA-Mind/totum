@@ -11,6 +11,7 @@ from itertools import pairwise
 
 from totum.units import middle
 
+use("sources")
 _expansion = use("expansion")
 _oldest = use("oldest_light")
 _atoms = use("first_atoms")
@@ -182,9 +183,7 @@ def silk_damping(length, redshift):
 # Drag ends after photons last scatter, when the baryons stop following the photons.
 # This redshift is calculated by Planck's recombination model (2018 VI, table 2, baseline).
 drag_redshift = exact("1059.94")
-desi_radial_ratio = measured(
-    "20.98(61)", "DESI 2024 VI, arXiv:2404.03002v3, table 1, LRG1 at z=0.51"
-)
+desi_radial_ratio = measured("20.98(61)", "desi-2024-vi")
 
 
 def drag_sound_horizon(redshift=drag_redshift):

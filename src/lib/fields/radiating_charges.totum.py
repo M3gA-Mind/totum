@@ -12,6 +12,7 @@ from totum.units import middle
 
 # The constants of nature: the speed of light, the charge of a proton, and the
 # constants of empty space, eps0 for electric fields and mu0 for magnetic ones.
+use("sources")
 _constants = use("constants")
 _c, _e = _constants.speed_of_light, _constants.elementary_charge
 _eps, _mu = _constants.vacuum_permittivity, _constants.vacuum_permeability
@@ -971,11 +972,9 @@ def the_water_cone_is_near_the_phototube_opening_angle():
     """
     angle = measured(
         "44.080(2)",
-        "Malek, Fig. 5.16A, https://www-sk.icrr.u-tokyo.ac.jp/sk/_pdf/articles/malek-thesis.pdf",
+        "malek-super-k",
     )
-    index = measured(
-        "1.343205(1)", "Daimon and Masumura, Table 1, https://doi.org/10.1364/AO.46.003811"
-    )
+    index = measured("1.343205(1)", "daimon-masumura-2007")
     beta = exact("0.9999")
     predicted = 1 / (index * beta)
     return (

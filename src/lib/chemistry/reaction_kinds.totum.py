@@ -7,6 +7,8 @@ went where, or in which hand comes out. That can be measured, with heavy atoms a
 molecules turn, and it decides between them.
 """
 
+use("sources")
+
 # Rate laws from the library, for how fast the turning of light fades.
 _kinetics = use("kinetics")
 
@@ -227,15 +229,10 @@ def rotation_left(exchange, time):
     return _kinetics.left_first_order(1, 2 * exchange, time)
 
 
-_HUGHES = (
-    "Hughes, Juliusburger, Masterman, Topley, Weiss, J. Chem. Soc. 1935, 1525, "
-    "as given in LON-CAPA, Sn2 (Newton, Chy 251)"
-)
-
 # How fast 2-iodooctane's turning of light faded, and how fast radioactive
 # iodine went into it: rate constants for one iodide meeting one molecule.
-_fading = measured("2.62(3)e-3 L/mol/s", _HUGHES)
-_exchanging = measured("1.36(11)e-3 L/mol/s", _HUGHES)
+_fading = measured("2.62(3)e-3 L/mol/s", "hughes-1935")
+_exchanging = measured("1.36(11)e-3 L/mol/s", "hughes-1935")
 
 
 @theorem
@@ -469,7 +466,7 @@ def zaitsev(bromide, base, shares):
 # Brown, Moritani, Okamoto, J. Am. Chem. Soc. 78, 2193 (1956), table IV, as given by Master Organic
 # Chemistry, "Comparison of olefin product distribution in elimination reactions". Per cent. The
 # table gives no errors. A standard error of half a per cent is assumed here.
-_BROWN = "Brown, Moritani, Okamoto 1956, table IV; the error is assumed"
+# Brown, Moritani, Okamoto 1956, table IV; the error is assumed
 
 # Two crowded bases: tert-butoxide, and triethylmethoxide (three ethyls on the
 # carbon). _END is the CH2 at the end of a double bond.
@@ -504,7 +501,7 @@ _octenes = (
 def _found(alkenes_, first):
     """The shares of two alkenes, from that of the one with its double bond at the end."""
     # In per cent, with the assumed standard error of 0.5; the two add to 100.
-    share = measured(f"{first}(5)", _BROWN)
+    share = measured(f"{first}(5)", "brown-moritani-okamoto-1956")
     return dict(zip(alkenes_, (share, 100 - share), strict=True))
 
 

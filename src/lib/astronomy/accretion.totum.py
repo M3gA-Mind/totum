@@ -8,6 +8,8 @@ edge of the visible universe.
 
 from totum.units import middle
 
+use("sources")
+
 _calculus = use("calculus")
 _constants = use("constants")
 _c, _gravity = _constants.speed_of_light, _constants.gravitational
@@ -207,8 +209,8 @@ def a_black_hole_in_the_next_galaxy_glows_as_hot_as_this_says():
     Takahara, ApJ 445, 780, 1995). With Newton's gravity for the disc, this comes out 8% too cool.
     Three standard errors of the mass and the power allow for that, but only just.
     """
-    suns = measured("6.98(56)", "Orosz et al., ApJ 794, 154 (2014)")
-    share = measured("0.27(1)", "Majumder et al., arXiv:2309.06845")
+    suns = measured("6.98(56)", "orosz-2014")
+    share = measured("0.27(1)", "majumder-2309-06845")
 
     # At the same share of the limit, power grows with the mass and the area with its square. So the
     # fourth power of the heat goes as share / mass. Those powers are compared, and not their roots.

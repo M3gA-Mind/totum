@@ -12,9 +12,12 @@ standard uncertainty. If it is wider than that, such as a 95% interval, the boun
 than they need to be, and no claim rests on them being narrow. Its equations leave out H+, because
 the pH is fixed; the pathways here write it.
 
-These are energies at stated concentrations. In a cell the concentrations differ from place to
-place and from moment to moment, and a pathway that falls here may not in every cell.
+The estimates describe reactions in solution at stated concentrations. In a cell the
+concentrations differ from place to place and moment to moment, and a pathway that falls here
+may not in every cell.
 """
+
+use("sources")
 
 # The molecules of metabolism, the steps that join them, and the Gibbs energy of
 # a reaction.
@@ -24,25 +27,32 @@ _thermodynamics = use("thermodynamics")
 
 # Where the energies come from, and the temperature that they are given at: 25
 # degrees Celsius.
-_EQUILIBRATOR = "eQuilibrator 3, pH 7.5, pMg 3, I = 0.25 M, 298.15 K"
 room = quantity("298.15 K")
 
 atp_hydrolysis = reaction(_m.atp + _m.water >> _m.adp + _m.phosphate + _m.proton)
 """ATP is split by water into ADP and phosphate, giving up a proton."""
 
-atp_split = measured("-29.6(6) kJ/mol", _EQUILIBRATOR)
+atp_split = measured("-29.6(6) kJ/mol", "equilibrator-3", temperature=room, ph=exact("7.5"))
 """The Gibbs energy of splitting ATP, with everything but water at 1 M."""
 
-atp_split_at_millimolar = measured("-46.8(6) kJ/mol", _EQUILIBRATOR + ", 1 mM each")
+atp_split_at_millimolar = measured(
+    "-46.8(6) kJ/mol", "equilibrator-3", temperature=room, ph=exact("7.5")
+)
 """The same, with ATP, ADP, and phosphate each at 1 mM, nearer to what a cell holds."""
 
-glycolysis_with_atp = measured("-92.3(31) kJ/mol", _EQUILIBRATOR)
+glycolysis_with_atp = measured(
+    "-92.3(31) kJ/mol", "equilibrator-3", temperature=room, ph=exact("7.5")
+)
 """Glucose + 2 NAD+ + 2 ADP + 2 Pi -> 2 pyruvate + 2 NADH + 2 ATP + 2 H2O, at 1 M."""
 
-glycolysis_without_atp = measured("-151.6(33) kJ/mol", _EQUILIBRATOR)
+glycolysis_without_atp = measured(
+    "-151.6(33) kJ/mol", "equilibrator-3", temperature=room, ph=exact("7.5")
+)
 """Glucose + 2 NAD+ -> 2 pyruvate + 2 NADH, the same sugar broken down with no ATP made, at 1 M."""
 
-burning_glucose = measured("-2927.8(495) kJ/mol", _EQUILIBRATOR + ", O2 and CO2 dissolved")
+burning_glucose = measured(
+    "-2927.8(495) kJ/mol", "equilibrator-3", temperature=room, ph=exact("7.5")
+)
 """Glucose + 6 O2 -> 6 CO2 + 6 H2O, with oxygen and carbon dioxide dissolved in water, at 1 M."""
 
 # No change in Gibbs energy, per mole.
