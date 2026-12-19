@@ -301,7 +301,7 @@ _mm_parameter_range = [
     _mm_share < 1,
 ]
 _mm_initial_claims = [name == value for name, value in _mm_start]
-_mm_example = [
+_mm_model_example = [
     _mm_on == 8,
     _mm_drain == 1 / 1000,
     _mm_small == 1 / 1000,
@@ -340,7 +340,7 @@ _mm_positive_factors = [_mm_sink > 0, _mm_grow > 0]
 @theorem
 def _mm_factors_stay_positive():
     """The two positive integrating factors keep their sign."""
-    return lasts(_mm_factor_rates, always=_mm_positive_factors, example=_mm_example)
+    return lasts(_mm_factor_rates, always=_mm_positive_factors, example=_mm_model_example)
 
 
 _mm_conservation = [
@@ -357,7 +357,7 @@ def _mm_substrate_stays_near_its_start():
     """Conservation bounds the complex and the depletion from binding and product formation."""
     on, drain, small, share = _mm_parameters
     time, bound, depletion, sink, grow = _mm_time, _mm_bound, _mm_depletion, _mm_sink, _mm_grow
-    with given(*_mm_parameter_range, example=_mm_example):
+    with given(*_mm_parameter_range, example=_mm_model_example):
         return lasts(
             _mm_motion(*_mm_parameters),
             always=[1 - depletion > 0, 1 - share * bound > 0],
@@ -384,7 +384,7 @@ def _mm_substrate_stays_near_its_start():
                 drain * time <= 1 / 400,
             ],
             so=_mm_conservation,
-            example=_mm_example,
+            example=_mm_model_example,
         )
 
 
@@ -396,7 +396,7 @@ def _mm_complex_tracks_the_initial_saturation():
     """Multiplying the complex deficit by the integrating factor gives a Gronwall bound."""
     on, drain, small, share = _mm_parameters
     time, bound, depletion, grow = _mm_time, _mm_bound, _mm_depletion, _mm_grow
-    with given(on >= 6, drain <= 1 / 500, small <= 1 / 1000, share > 0, example=_mm_example):
+    with given(on >= 6, drain <= 1 / 500, small <= 1 / 1000, share > 0, example=_mm_model_example):
         return lasts(
             _mm_motion(*_mm_parameters),
             always=[],
@@ -410,7 +410,7 @@ def _mm_complex_tracks_the_initial_saturation():
                 depletion * (1 - share * bound) <= _mm_loss,
                 on * grow > 0,
             ],
-            example=_mm_example,
+            example=_mm_model_example,
         )
 
 
@@ -428,14 +428,14 @@ def _mm_taylor_bounds():
 @theorem
 def _mm_transient_has_decayed():
     """The relaxation factor exceeds the sixth Taylor polynomial of exp(6 t)."""
-    with given(_mm_on >= 6, example=_mm_example):
+    with given(_mm_on >= 6, example=_mm_model_example):
         return lasts(
             [(_mm_time, 1), _mm_factor_rates[-1]],
             always=[],
             never_falls=_mm_taylor_bounds(),
             throughout=[_mm_time >= 0, _mm_grow > 0],
             using=[_mm_on * _mm_grow >= 6 * _mm_grow],
-            example=_mm_example,
+            example=_mm_model_example,
         )
 
 
@@ -451,7 +451,7 @@ def _mm_error_envelope():
     the complex and substrate stay bounded. The integrating factors are linear
     with fixed rates, so they too stay finite on that time interval.
     """
-    with given(*_mm_parameter_range, example=_mm_example):
+    with given(*_mm_parameter_range, example=_mm_model_example):
         joined(
             [
                 _mm_factors_stay_positive,
@@ -463,7 +463,7 @@ def _mm_error_envelope():
             start=_mm_initial_claims,
             throughout=_mm_clock_range,
             always=[_mm_bound <= 1, _mm_gap_tube, _mm_taylor_bounds()[-1]],
-            example=_mm_example,
+            example=_mm_model_example,
         )
 
     with given(
