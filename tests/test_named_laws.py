@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from totum import ChemError, agrees, exact, pi, quantity, use
+from totum import ChemError, agrees, exact, exp, pi, quantity, use
 
 G = quantity("9.81 m/s^2")
 
@@ -78,7 +78,31 @@ def test_a_matte_ball_half_lit_looks_a_third_as_bright_as_a_full_one() -> None:
     assert ground.albedo(0, 0, 1) == 1  # grains that absorb nothing send all light back
 
 
+def test_sersic_exponential_disc_total_and_fractional_profile() -> None:
+    shapes = use("galaxy_shapes")
+    radius, edge = quantity("2 m"), quantity("3 W m^-2")
+    b = shapes.half_light_constant(1)
+    total = shapes.total_light(1, edge, radius)
+    assert agrees(total, 2 * pi * edge * exp(b) * (radius / b) ** 2)
+    assert total.error < exact("1e-12")
+    n = exact("13/7")
+    assert shapes.light_inside(n, exact("2/3")) < exact("1/2")
+    assert shapes.light_inside(n, exact("3/2")) > exact("1/2")
+    assert agrees(shapes.total_light(n, edge, 2 * radius), 4 * shapes.total_light(n, edge, radius))
+
+
+@pytest.mark.parametrize("index", ["4", None, True, quantity("4 m"), 0, -1, 21])
+def test_sersic_refuses_invalid_indices(index: object) -> None:
+    shapes = use("galaxy_shapes")
+    with pytest.raises(ChemError, match="index must be an exact dimensionless number from 1 to 20"):
+        shapes.half_light_constant(index)
+
+
 REFUSED: list[tuple[str, Callable[[Any], object], str]] = [
+    ("galaxy_shapes", lambda p: p.profile_magnitude(4, True, 1, 20), "radius must be a number"),
+    ("galaxy_shapes", lambda p: p.light_inside(4, 0), "radius must be above zero"),
+    ("galaxy_shapes", lambda p: p.light_inside(4, -1), "radius must be above zero"),
+    ("galaxy_shapes", lambda p: p.sersic_law(4, 0, 1, 20, 20), "does not cover this case"),
     ("guided_motion", lambda p: p.atwood_acceleration(-1, 2, G), "first mass must be a quantity"),
     ("guided_motion", lambda p: p.wedge_accelerations(0, 3, 1, 0, 10), "mass must be above zero"),
     ("shoaling_waves", lambda p: p.step_height(quantity("1 m"), 4, 1), "must be a quantity in m"),

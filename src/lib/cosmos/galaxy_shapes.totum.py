@@ -100,7 +100,9 @@ def total_light(n, edge_light, half_radius):
 
 
 def _profile_range(n, radius, half_radius, edge_magnitude, magnitude):
-    """The index is an exact dimensionless number from 1 to 20, both radii are positive numbers in the same angular unit, and both magnitudes are dimensionless numbers."""
+    """The index is an exact dimensionless number from 1 to 20, both radii are positive
+    numbers in the same angular unit, and both magnitudes are dimensionless numbers.
+    """
     try:
         _index(n)
         _positive(radius, "radius")
@@ -142,7 +144,7 @@ def circular_rings_give_the_gamma_integrand():
         return (
             show(partial(y, s) == y)
             and show(partial(r, s) == n * r)
-            and show(exp(n * s)**2 == exp(2 * n * s))
+            and show(exp(n * s) ** 2 == exp(2 * n * s))
             and show(light == ie * exp(b) * exp(-y))
             and show(exp(2 * n * s) * exp(-y) == exp(2 * n * s - y))
             and show(exp(shift) * exp(2 * n * s - y) == exp(shift + 2 * n * s - y))
@@ -168,11 +170,10 @@ def the_half_light_endpoint_is_unique():
 def the_exponential_disc_and_de_vaucouleurs_profiles():
     """In the coordinate x = (r/Re)^(1/n), the n = 1 and n = 4 profiles have their usual forms.
 
-    For the exponential disc r/Re is x; for de Vaucouleurs r/Re is x**4. The same theorem
-    checks the finite-area antiderivatives for gamma shapes 2 and 8. The antiderivatives
-    vanish at infinity because each is a polynomial times exp(-y).
+    For the exponential disc r/Re is x; for de Vaucouleurs r/Re is x**4. The
+    positive fourth root is x, since in the log-radius coordinate x = exp(s).
     """
-    s, y, b, edge = (unknown(name) for name in ("s", "y", "b", "Ie"))
+    s, b, edge = (unknown(name) for name in ("s", "b", "Ie"))
     with given(b > 0, edge > 0):
         x = exp(s)
         profile = edge * exp(-b * (x - 1))
@@ -181,15 +182,32 @@ def the_exponential_disc_and_de_vaucouleurs_profiles():
             show(profile == disc)
             and show(log(x) == s)
             and show(exp(2 * s) == x**2)
-            and show(exp(4 * s) == exp(2 * s)**2)
-            and all(
-                show(
-                    partial(-exp(-y) * sum(y**k / _factorial(k) for k in range(shape)), y)
-                    == y ** (shape - 1) * exp(-y) / _factorial(shape - 1)
-                )
-                for shape in (2, 8)
-            )
+            and show(exp(4 * s) == exp(2 * s) ** 2)
         )
+
+
+def _whole_shape_integral(shape):
+    y, upper = unknown("y"), unknown("upper")
+    polynomial = sum(y**k / _factorial(k) for k in range(shape))
+    tail = -exp(-y) * polynomial
+    return (
+        show(partial(tail, y) == y ** (shape - 1) * exp(-y) / _factorial(shape - 1))
+        and show(
+            integral(tail, [(y, 1)], y, 0, upper)
+            == 1 - exp(-upper) * sum(upper**k / _factorial(k) for k in range(shape))
+        )
+        and show(integral(tail, [(y, 1)], y, 0, None) == 1)
+    )
+
+
+@theorem
+def the_disc_and_de_vaucouleurs_have_closed_light_integrals():
+    """Check the normalized finite and infinite integrals at shapes 2 and 8.
+
+    Multiplying the checked integrals by (shape - 1)! recovers the lower
+    and complete Gamma used in the circular aperture formula.
+    """
+    return _whole_shape_integral(2) and _whole_shape_integral(8)
 
 
 @theorem
@@ -215,9 +233,7 @@ _RESIDUAL_LIMIT = exact("0.1")
 def _holdout(name, inner, outer):
     """Fit first, upper middle and last in the calibration window; return all other residuals."""
     rows = [
-        (row["radius"], row["V magnitude"])
-        for row in _PHOTOMETRY.rows
-        if row["galaxy"] == name
+        (row["radius"], row["V magnitude"]) for row in _PHOTOMETRY.rows if row["galaxy"] == name
     ]
     window = [row for row in rows if inner <= row[0] <= outer]
     chosen = (window[0], window[len(window) // 2], window[-1])
@@ -285,7 +301,9 @@ _NGC4478_FAINT = """
 
 
 def _expected(bright, faint):
-    return sorted((exact(r), sign) for text, sign in ((bright, -1), (faint, 1)) for r in text.split())
+    return sorted(
+        (exact(r), sign) for text, sign in ((bright, -1), (faint, 1)) for r in text.split()
+    )
 
 
 @theorem
@@ -310,6 +328,5 @@ def held_out_photometry_exposes_both_central_departures():
 def the_gamma_areas_enclose_half_the_light_for_whole_and_fractional_indices():
     """Check the numerical half-light enclosures for n = 1, 4 and 2.07."""
     return all(
-        agrees(light_inside(n, 1), _HALF, within=exact("1e-15"))
-        for n in (1, 4, exact("2.07"))
+        agrees(light_inside(n, 1), _HALF, within=exact("1e-15")) for n in (1, 4, exact("2.07"))
     )
