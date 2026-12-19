@@ -215,7 +215,7 @@ def maxwell_internal_energy(energy, s, v, n):
 
     Use T = U_S and P = -U_V from the fundamental differential. The two
     mixed derivatives of U commute on a smooth patch. Nested change checks
-    a supplied formula. Quantification over formulas in from_ waits on #292.
+    a supplied formula. A named derivation needs formula-valued law parameters (see #321).
     """
     _, t_v, p_s, _ = _energy_slopes(energy, s, v)
     return t_v == -p_s
@@ -228,7 +228,7 @@ def maxwell_enthalpy(energy, s, v, n):
     In dH = T dS + V dP, use P as a local coordinate. Solving dP =
     P_S dS + P_V dV gives the two slopes, T_V/P_V and -P_S/P_V.
     Their numerators agree by commuting mixed derivatives of U.
-    Quantification over formulas in from_ waits on #292.
+    A named derivation needs formula-valued law parameters (see #321).
     """
     _, t_v, p_s, p_v = _energy_slopes(energy, s, v)
     return t_v / p_v == -p_s / p_v
@@ -241,7 +241,7 @@ def maxwell_helmholtz(energy, s, v, n):
     In dA = -S dT - P dV, use T as a local coordinate. Solving dT =
     T_S dS + T_V dV gives -T_V/T_S and P_S/T_S. The numerators
     agree by commuting mixed derivatives of U.
-    Quantification over formulas in from_ waits on #292.
+    A named derivation needs formula-valued law parameters (see #321).
     """
     t_s, t_v, p_s, _ = _energy_slopes(energy, s, v)
     return -t_v / t_s == p_s / t_s
@@ -254,7 +254,7 @@ def maxwell_gibbs(energy, s, v, n):
     In dG = -S dT + V dP, invert the local (T, P) Jacobian to get
     S_P = -T_V/det and V_T = -P_S/det. The numerators of S_P and
     minus V_T agree by commuting mixed derivatives of U.
-    Quantification over formulas in from_ waits on #292.
+    A named derivation needs formula-valued law parameters (see #321).
     """
     t_s, t_v, p_s, p_v = _energy_slopes(energy, s, v)
     determinant = t_s * p_v - t_v * p_s
@@ -510,7 +510,7 @@ def isothermal_enthalpy_response(v, n, t, alpha, hp):
     The fundamental differential gives dH = T dS + V dP for fixed N.
     The Gibbs Maxwell relation gives dS = -V_T dP at fixed T.
     The certificate substitutes that slope in the fundamental differential.
-    Naming the formula-based Maxwell law as a premise waits on #292.
+    Naming the formula-based Maxwell law as a premise needs formula-valued law parameters (#321).
     """
     return hp == v - t * alpha
 
@@ -583,7 +583,7 @@ def van_der_waals_inversion_numerator(t, attraction, excluded, density, scaled_s
     by (1 - b rho)²/rho². The resulting polynomial extends to zero density.
     A zero on the gas branch with finite nonzero response is an inversion.
     The theorem below checks the derivative of real_pressure. A named
-    premise that differentiates a pressure law waits on #292.
+    premise that differentiates a pressure law needs formula-valued law parameters (#321).
     """
     return scaled_slope == 2 * attraction * (1 - excluded * density) ** 2 - _r * t * excluded
 

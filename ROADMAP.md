@@ -123,6 +123,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 
 ## Next
 
+- [core cell models](docs/specs/world/gaps.md#planned-cell-programs) with claims about what
+  the stated network constraints force
 - positions of atoms in a molecule, with exact coordinates (Euclidean points and distances are available now)
 - phases such as `(aq)` as part of a species, and hydrates
 - simulations over time that use reaction rates
@@ -132,7 +134,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   0.35 suns is where stars stop boiling all through, what dust between the stars is made of (its dimming is in `dust`), inflation and the heights of
   the peaks in the oldest light, and the crust of a neutron star
 - the library's rates, equilibria, and decay proved for every case. Diffusion's Gaussian equation
-  and the exact first-order decay identity now have universal proofs. The measured decay function
+  has a universal proof with replayed partial derivatives, and the library checks the two-species
+  Turing condition for Fourier modes on unbounded space. Validated PDE enclosures remain open.
+  The exact first-order decay identity also has a universal proof. The measured decay function
   still computes `log(2)` with a bounded value. First- and second-order mass-action solutions also
   have universal proofs; general fitted orders, Michaelis–Menten, DNA melting, Jukes–Cantor,
   Hodgkin–Huxley, and Nernst/GHK still need universal proofs or rules the prover does not yet have

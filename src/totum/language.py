@@ -572,6 +572,7 @@ def theorem(
 
 _PROVING = (
     "show",
+    "partial",
     "measured_unknown",
     "there_is",
     "refutes",

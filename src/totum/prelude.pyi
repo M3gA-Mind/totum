@@ -309,6 +309,7 @@ from totum import null_space as null_space
 from totum import optimum as optimum
 from totum import oxygen as oxygen
 from totum import ozone as ozone
+from totum import partial as partial
 from totum import ph as ph
 from totum import phase as phase
 from totum import phosphoric_acid as phosphoric_acid

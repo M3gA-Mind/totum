@@ -213,6 +213,13 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 
 ## Cells
 
+The Cells layer has a hypothetical tumour population model and plans for core metabolism,
+growth under stated conditions, and populations that share a medium. For a metabolic
+network, the [objective-free rule](../adr/0089-state-what-a-cell-model-may-claim.md#objective-free-rule)
+limits proofs to what the matrix, medium, and flux bounds force. See the
+[planned cell programs](world/gaps.md#planned-cell-programs) and the
+[limits of cell models](cell-model-limits.md).
+
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `tumour_populations` | two hypothetical tumour cell populations with shared density-dependent growth | initially positive populations below capacity stay positive and bounded; the less affected population's share cannot fall; the untreated total approaches capacity from below; delayed onset changes exposure within a fixed window | equal density-dependent growth and nonnegative losses, ordered for the share claim; exposure is a constant signal until observation | - | defined |
@@ -241,7 +248,8 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 | `blast_waves` | a ball of hot gas that grows into still air | the radius grows as time to the power 2/5; the energy from radius and time; the flow inside, checked against the equations of a moving gas | far more air swept up than the bomb or star weighed, far more pressure than outside, and no light lost | `mechanics` | defined |
 | `moving_gas` | an explosion as shells of gas that push each other | the second law of Newton for each shell, and heat from work; a front that forms by itself | round explosions; no light lost; an error from the width of the shells | `mechanics` | defined |
 | `equilibrium_diffusion` | an overdamped density and its spatial gradient | zero flux with the Boltzmann gradient implies the Einstein relation | positive density, mobility, thermal energy, and nonzero gradient for the deduction | - | defined |
-| `diffusion` | small grains in a liquid, kicked by its molecules | the spread from temperature and friction (Einstein); the diffusion equation; blind steps | times far longer than a grain remembers a push; grains on their own | `statistical_mechanics` | defined |
+| `diffusion` | small grains in a liquid, kicked by its molecules | the spread from temperature and friction (Einstein); the Gaussian solves the diffusion equation with replayed derivatives; blind steps | grains on their own, at times far longer than a grain remembers a push for the Brownian law; every positive time and spread rate for the Gaussian equation | `statistical_mechanics` | defined |
+| `reaction_diffusion` | two reacting species with constant diagonal diffusion | a stable uniform equilibrium loses linear stability to a Fourier mode exactly under the two-species Turing condition | on unbounded space, with negative trace and positive determinant of the reaction Jacobian and two strictly positive diffusivities | - | defined |
 | `polymers` | long chains of units, as walks of bonds; rubber as a net of such chains; chains that grow by joining | the size N b^2 of a freely-jointed chain, held against every lattice walk; the freely-rotating chain, and the measured ratio of polyethylene; self-avoiding walks counted on a sheet, and Flory's exponent 3/(d+2); the pull of a stretched chain (entropy), G = n k T, and a stress of a stretched rubber; Carothers' length 1/(1 - p) and Flory's most probable lengths | one kind of chain: no branches, rings, or two kinds of unit; the pull of a chain checked on a line, to a quarter of its length; Flory's exponent is exact in 1, 2, and 4 dimensions and 2% high in 3; rubber under a stretch that leaves its strands slack, with no entanglements (natural rubber is 6.7% stiffer than the count of joins gives); Carothers for units with two ends and no rings | `statistical_mechanics` | defined |
 | `landau_order` | a scalar order parameter in a quartic free energy | stationary equation, critical isotherm, ordered minima at zero field, and exact Ising-chain decimation | positive quartic coefficient for the mean-field model; nearest-neighbour Ising chain at zero field | - | defined |
 | `glasses` | supercooled liquids with a fitted viscosity (Arrhenius or Vogel-Fulcher-Tammann) and a range; the excess entropy of a liquid over its crystal; a glass as a spring and a dashpot | Arrhenius and VFT viscosity, each only over the range fitted; Angell's fragility; the glass transition at 10^12 Pa s and how it moves with the cooling rate (Moynihan); the Kauzmann temperature of o-terphenyl from its heat capacity, under its glass transition; Maxwell's time eta / G and the cathedral-glass myth; viscosity from a falling ball | a fit is for one liquid and the viscosities it was made on, the fits are empirical and nobody has derived them, and the room-temperature viscosity of glass is an extrapolation | `thermodynamics`, `viscous_flow` | defined |
@@ -458,4 +466,4 @@ that can be computed. They help to find where biology is misunderstood, not to p
 The map covers specific models of living systems and the Earth. Whole-cell predictions and
 personal health predictions remain outside its scope. For a person's genome, the library covers
 variants with a measured effect on a molecule. See [ADR 51](../adr/0051-describe-the-chemistry-of-life.md)
-and [ADR 79](../adr/0079-map-life-earth-and-statistics.md).
+and [ADR 79](../adr/0079-map-life-earth-and-statistics.md). The [limits of cell models](cell-model-limits.md) explain what whole-cell and patient-level claims would need.

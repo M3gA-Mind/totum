@@ -119,6 +119,15 @@ _STATEMENT_CASES = [
         "a proof assumes what it may not",
     ),
     (
+        "partials",
+        "@theorem\ndef it():\n"
+        "    x, y = unknown('x'), unknown('y')\n"
+        "    return show(partial(x*y, x) == y)\n",
+        "residuals",
+        [],
+        "needs a residual with partial derivatives",
+    ),
+    (
         "each_n",
         "from totum import *\nG, c = unknown('G'), unknown('c')\nN = unknown('2^n', above=0)\n"
         "@theorem\ndef it():\n"
