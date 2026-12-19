@@ -397,9 +397,11 @@ def cold_dilute_gases_have_sound_and_other_cases_are_refused():
     )
 
 
-_SODIUM_SOUND = (
-    "Andrews et al., corrected Fig. 1, Phys. Rev. Lett. 80, 2967 (1998), "
-    "doi:10.1103/PhysRevLett.80.2967"
+_SODIUM_SOUND = source(
+    "andrews-1998-sodium-sound",
+    "Erratum: Propagation of Sound in a Bose-Einstein Condensate",
+    year=1998,
+    doi="10.1103/PhysRevLett.80.2967",
 )
 
 

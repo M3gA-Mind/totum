@@ -453,9 +453,7 @@ for it here. Tests require the programs in the library tables to be defined.
 
 ## What is still missing
 
-The [planned-program map](world/gaps.md#planned-programs) lists proposals by library layer and
-gives the theories they need. The [gaps in the library](world-gaps.md) explain the limits of
-existing programs. The [coverage audit](../research/coverage/README.md) proposes what to build first.
+The [planned-program map](world/gaps.md#planned-programs) lists proposals by layer and their dependencies. The [gaps in the library](world-gaps.md) explain the limits of existing programs. The [coverage audit](../research/coverage/README.md) proposes what to build first.
 
 ## What nobody knows
 
@@ -463,8 +461,7 @@ The library cannot define these, and does not guess:
 
 - **Dark matter:** what makes up most of the mass in galaxies.
 - **Dark energy:** why the expansion of the universe is speeding up.
-- **Quantum gravity:** how gravity works where quantum effects matter, as inside black holes
-  and at the very start of the universe.
+- **Quantum gravity:** how gravity works inside black holes and at the very start of the universe.
 - **Measurement:** why a quantum measurement has one outcome. The library uses the Born
   rule, which predicts the chances without explaining them.
 - **More matter than antimatter:** how the early universe came to be lopsided.
