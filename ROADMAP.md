@@ -70,6 +70,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   exact derivatives from the `calculus` program
 - the Schwarzschild exterior in `curved_spacetime`, with a sourced metric, a certified still-clock
   derivation, and exact circular-orbit proofs for every positive mass
+- Thomas–Wigner rotation certified for perpendicular Lorentz boosts, and the static Birkhoff converse checked on supplied rational profiles
+- scalar waves in the Schwarzschild exterior, with exact separation, a single potential peak
+  approaching the photon sphere, and a local mode energy balance
 - Kerr vacuum and Kerr–Newman Einstein–Maxwell proofs at every event in the subextremal exterior chart
 - WKB transmission from a barrier action, Bohr–Sommerfeld levels, and the quantum virial theorem
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
@@ -144,9 +147,11 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   that scatter
 - retarded fields of point charges, electric multipoles, radiation pressure, and Cherenkov
   cones, with Vlasov and ideal MHD plasma laws and certified shear Alfvén dispersion
+- warm plasma waves from a bounded Volterra response held against periodic charge sheets
 - kinds of organic reactions, drawn with the arrows of chemists: every product that each can give
 - solutions and titration curves (with ion pairs, mixtures of acids, and soaps), dipoles that pull, oxidation numbers, catalysts and barriers, salts, metal complexes, and
   the lines of turning molecules
+- electrode kinetics, with a proof of zero-current Nernst from Butler–Volmer and of barrier trends from Marcus surfaces
 - lift and no drag in a fluid without friction, water through sand, iron rings with gaps that carry a
   magnetic flux, and rough ground that scatters light and polarizes it
 - the Weinberg–Witten helicity bounds for massless particles, with certificates for covariant currents and stress tensors
@@ -159,6 +164,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - molecular shapes and bond energies; states of matter; rates and equilibria
 - the chemistry of life: the molecules of glycolysis drawn as the ions they are in a cell, its ten steps
   adding up to the textbook reaction, and the energy of ATP and of the pathway, from eQuilibrator
+- measured glucokinase turnover and Michaelis constant, with assay conditions and a certified
+  comparison to the diffusion limit
 - DNA, RNA, and proteins from FASTA files and [local annotated gene tables](docs/specs/sequences.md#annotated-gene-sets),
   and a person's genotypes from the raw file of 23andMe or AncestryDNA, never showing a genotype
 - genes and proteins: DNA, RNA, and proteins written as letters, the genetic code, what a change of

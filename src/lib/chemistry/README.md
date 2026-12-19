@@ -21,7 +21,8 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`density_functionals`](density_functionals.totum.py) | Molecules from the density of their electrons (Hohenberg, Kohn, and Sham), with three rules for how electrons dodge each other, and where these fail. |
 | [`dodging_pairs`](dodging_pairs.totum.py) | What electrons gain by dodging each other, one pair at a time: rough but quick, so that they can have many more orbitals. |
 | [`effusion`](effusion.totum.py) | Graham's rate ratio and how far the hydrogen and oxygen measurements fall from it. |
-| [`electrochemistry`](electrochemistry.totum.py) | Chemistry driven by charge: electrolysis and the Nernst equation, whose voltage decreases to zero at the equilibrium quotient. |
+| [`electrochemistry`](electrochemistry.totum.py) | Electrolysis and thermodynamic cell voltage, with the one-electron Nernst voltage proved from zero current. |
+| [`electrode_kinetics`](electrode_kinetics.totum.py) | Butler–Volmer current, exchange current, Tafel limits, and the Marcus barrier with its inverted region, linear limits and Hammond comparison. |
 | [`electron_correlation`](electron_correlation.totum.py) | How electrons in molecules dodge each other, and how that adds to the bond (nitrogen, oxygen). |
 | [`equilibrium`](equilibrium.totum.py) | Where a reversible reaction settles: mass action, and equilibrium as the point where Gibbs energy stops falling. |
 | [`flat_molecules`](flat_molecules.totum.py) | How the links or double bonds of a flat molecule limit how many levels lie above 1, between -1 and 1, or at zero, for all shapes at once. The proofs are by an AI, and nobody has checked them. |
@@ -56,3 +57,8 @@ uv run totum src/lib/chemistry
 
 Library programs print nothing and have no `@main`. They are used by other programs with
 `use("name")`, not run.
+
+For the thermodynamic Nernst comparison at any electron count, use
+`agrees(voltage, electrochemistry.cell_voltage(standard, electrons, quotient, temperature))`
+in place of the old `electrochemistry.nernst` law. The kinetic derivation covers one elementary
+electron transfer, with the quotient given by the reduced activity divided by the oxidized activity.
