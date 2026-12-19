@@ -20,7 +20,7 @@ def sir_rates(susceptible, infectious, transmission, removal):
 
 
 def _sir_range(rate, susceptible, infectious, transmission, removal):
-    """Nonnegative numerical S and I counts and positive inverse-time transmission and removal rates."""
+    """Nonnegative counts S and I and positive inverse-time transmission and removal rates."""
     _counting.no_truth_values(
         rate=rate,
         susceptible=susceptible,

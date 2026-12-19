@@ -198,16 +198,16 @@ def test_sir_rates_refuse_boolean_counts(bad_count: str, truth: bool) -> None:
     rate = quantity("1 s^-1")
     arguments = {"susceptible": 1, "infectious": 1, "transmission": rate, "removal": rate}
     arguments[bad_count] = truth
-    functions = (
-        model.sir_rates,
+    message = f"`{bad_count}` must be a number, not {truth}"
+    with pytest.raises(ChemError, match=message):
+        model.sir_rates(**arguments)
+    for law in (
         model.sir_susceptible_rate,
         model.sir_infectious_rate,
         model.sir_removed_rate,
-    )
-    for function in functions:
-        extra = {} if function is model.sir_rates else {"rate": rate}
-        with pytest.raises(ChemError, match=f"`{bad_count}` must be a number, not {truth}"):
-            function(**extra, **arguments)
+    ):
+        with pytest.raises(ChemError, match=message):
+            law(rate, *arguments.values())
 
 
 @pytest.mark.parametrize("truth", [False, True])
