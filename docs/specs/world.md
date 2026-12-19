@@ -3,17 +3,14 @@
 - **Status:** Accepted. Defined rows describe programs in the library. Planned rows record missing
   programs before anyone writes them. See [What is still missing](#what-is-still-missing).
 
-This is the map of the physical world that [`src/lib/`](../../src/lib) describes. It says what
-exists, what each theory claims, where each theory stops working, and which deeper theory
-takes over there. Give a proposed program a row in the
-[planned-program map](world/gaps.md#planned-programs) before writing it.
+This map describes what each [library program](../../src/lib) claims, where it holds, and which
+deeper theory it builds on. Add a [planned row](world/gaps.md#planned-programs) before writing a
+program. The [December coverage audit](world-audit-gaps.md) lists topics and their core laws.
 
-The [December coverage audit gaps](world-audit-gaps.md) list the textbook topics and the core laws each group would use.
-
-The [law derivation graph](https://tinyhumansai.github.io/totum/derivations/) follows
-individual proofs. For example, in `effusion`, `maxwell_mean_speed` and `flux_to_a_hole`
-give `effusive_flux`, which gives `graham` when applied to two gases at the same
-temperature and density. The graph also lists laws still awaiting classification.
+The [law derivation graph](https://tinyhumansai.github.io/totum/derivations/) follows individual
+proofs and lists laws awaiting classification. In `effusion`, `maxwell_mean_speed` and
+`flux_to_a_hole` give `effusive_flux`, which gives `graham` when applied to two gases at the
+same temperature and density.
 
 ## How to read it
 
@@ -32,8 +29,7 @@ has both. A test checks that the two programs are linked. Where a range can be c
 law outside it is an error. [Shortcuts and ranges](ranges.md) lists those ranges, and the formulas
 that were compared with raw physics.
 
-Each section is a folder in `src/lib/`. Bring a program in by name alone, as in `use("gases")`.
-Names are unique across the library.
+Each section is a folder in `src/lib/`. Load a program by its unique name, as in `use("gases")`.
 
 Use `use("constants").speed_of_light` for the SI value, `use("particles").electron.mass`
 for the CODATA electron mass, and `use("orbits").sun.temperature` for the IAU nominal solar
@@ -44,8 +40,7 @@ temperature and Planck's redshift at last scattering. Published reference values
 check a calculation. For example, `hydrogen` compares its calculated Bohr radius with
 `use("constants").bohr_radius_codata`.
 
-Pass counts, indices and integer charges as numbers, for example `0` or `1`.
-`False` and `True` express conditions, not counts, and are refused.
+Pass counts, indices and integer charges as numbers such as `0` or `1`. Booleans are refused.
 
 ## Foundations
 

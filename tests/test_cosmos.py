@@ -26,7 +26,7 @@ from totum import (
 from totum import given as assuming
 from totum.checker import check
 from totum.evidence import gather
-from totum.library import LIBRARY
+from totum.library import LIBRARY, check_once
 from totum.units import middle
 from totum.witness import Book
 
@@ -1222,8 +1222,7 @@ def test_geodesic_rates_raise_momenta_with_off_diagonal_entries() -> None:
 
 @pytest.fixture(scope="module")
 def causal_proofs() -> dict[str, Any]:
-    path = LIBRARY / "cosmos/causal_structure.totum.py"
-    result = check(path.read_text(encoding="utf-8"), str(path))
+    result = check_once(LIBRARY / "cosmos/causal_structure.totum.py")
     assert result.ok, result.problems
     book = Book()
     for one in result.theorems:
@@ -1243,6 +1242,11 @@ def test_converging_light_focuses_within_two_over_theta(causal_proofs: dict[str,
         "inverse_expansion_hits_zero",
         "the_focusing_deadline_rescales_with_the_affine_parameter",
     )
+    [first_hit] = [
+        statement for statement in causal_proofs["statements"] if statement["rule"] == "hits"
+    ]
+    assert first_hit["counts"][1] == [["1/2", []]]
+    assert first_hit["clocked"] is not None
 
 
 def test_raychaudhuri_holds_for_radial_light_in_schwarzschild_at_every_event(

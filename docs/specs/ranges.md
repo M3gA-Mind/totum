@@ -497,5 +497,4 @@ See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) 
 The [radiation and plasma ranges](ranges/radiation-and-plasma.md) continue the checked ranges table.
 
 See the [quantum ranges](ranges/quantum.md) for free waves, step transmission, isolated poles, and driven systems. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges.
-
 See the [gravity ranges](ranges/gravity.md#null-focusing) for the hypotheses of the null focusing proof.
