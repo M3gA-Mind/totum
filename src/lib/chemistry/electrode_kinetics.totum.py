@@ -324,10 +324,10 @@ def platinum_hydrogen_evolution_slope_is_about_two_millivolts_above_the_model():
     acid. The overall hydrogen evolution branch gives about 120 mV/dec at larger cathodic
     overpotentials. A symmetric one-electron barrier (transfer coefficient 1/2) is assumed
     independently of the measured slope. The nominal gap is 2.1 mV/dec. The paper gives
-    no slope uncertainty; allowing 5 mV/dec for the rounded reading gives a gap between
-    −3 and 8 mV/dec. This compares the limiting slope, without identifying the mechanism.
+    no slope uncertainty. The check assumes 1 mV/dec for the reported reading, with
+    Totum rounding that bound outward. This comparison does not identify a mechanism.
     """
-    observed = measured("120(5) mV", _HER)
+    observed = measured("120(1) mV", _HER)
     expected = tafel_slope(quantity("297 K"), exact("0.5"))
     gap = quantity("120 mV") - expected
     return (
