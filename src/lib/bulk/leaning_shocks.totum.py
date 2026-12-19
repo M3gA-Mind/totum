@@ -185,6 +185,31 @@ def mach_reflection(ratio, mach, slope):
     return not detachment_criterion(ratio, mach, slope)
 
 
+@law(when=_regular)
+def von_neumann_criterion(ratio, mach, slope):
+    """The weak regular reflection can reach the pressure of a normal Mach stem.
+
+    A steady incident compression shock leaves supersonic gas that a second shock can turn
+    back along the wall. The pressure match at the triple point is the mechanical-equilibrium
+    criterion. The model idealizes the stem as normal and leaves pattern selection open.
+    """
+    turn, pressure, _, square = _jump(ratio, mach**2, slope)
+    stem_pressure = (2 * ratio * mach**2 - ratio + 1) / (ratio + 1)
+    normal = ((ratio + 1) * stem_pressure / pressure + ratio - 1) / (2 * ratio)
+    if normal <= 1:
+        return True
+    if normal >= square:
+        return False
+
+    # Pressure rises with the second shock's lean. Locate the pressure-matching lean
+    # on the increasing part of the turn curve, then compare its turn with the first.
+    z = normal / (square - normal)
+    h, a, b = _coefficients(ratio, square)
+    if a + (h * a + 3 * b) * z - h * b * z**2 < 0:
+        return False
+    return turn**2 * z * (a + b * z)**2 >= 4 * (h * z - 1)**2
+
+
 _g, _n, _s = unknown("ratio"), unknown("normal_mach_squared"), unknown("lean")
 _h, _a, _b = unknown("mach_squared_minus_one"), unknown("a"), unknown("b")
 _r, _k, _d = unknown("maximum_lean"), unknown("k"), unknown("discriminant_root")
