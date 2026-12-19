@@ -223,18 +223,18 @@ def the_resistant_share_never_falls_under_treatment():
     treatment stops.
     """
     rates = _mixed_motion(_sensitive_loss, _resistant_loss)
-    share = _resistant / _total
     with given(
+        _total > 0,
         _death >= 0,
         _break_even,
         _sensitive_loss >= _resistant_loss,
         _resistant_loss >= 0,
-        example=[*_vessel_example, _sensitive_loss == 2, _resistant_loss == 1],
+        example=[*_vessel_example, *_start_example, _sensitive_loss == 2, _resistant_loss == 1],
     ):
         return lasts(
             rates,
             always=[_sensitive > 0, _resistant > 0, _gap > 0],
-            never_falls=[-(_difference**2) >= 0, share >= 0],
+            never_falls=[-(_difference**2) >= 0, _resistant / _total >= 0],
             using=[
                 _difference**2 >= 0,
                 2 * _dilution * _difference**2 >= 0,
