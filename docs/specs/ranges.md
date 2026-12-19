@@ -184,6 +184,9 @@ checks that the library tries every law here both inside its range and outside i
 
 | Law | Program | Holds when |
 | --- | --- | --- |
+| `spin_projection` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
+| `magnetic_projection` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
+| `lande_relation` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
 | `quarks_come_in_three_colors` | `strong_force` | The energy is between 5 and 40 GeV, well below the Z boson, so that only photons matter. |
 | `flips_travel` | `spin_chains` | The ring has at least three spins, so each has two neighbours. |
 | `copies_only_what_can_be_told_apart` | `quantum_information` | The circuit copies both states. |
