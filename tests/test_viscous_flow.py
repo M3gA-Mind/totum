@@ -21,7 +21,8 @@ def test_flow_numbers_use_the_named_competing_scales() -> None:
     tension = quantity("12 N/m")
 
     assert flow.froude(speed, gravity, length) == 1
-    assert flow.mach(speed, quantity("3 m/s")) == 2
+    sound = use("compressible_flow").ideal_gas_sound_speed(exact("7/5"), quantity("45/7 m^2/s^2"))
+    assert flow.mach(speed, sound) == 2
     assert flow.strouhal(quantity("3 Hz"), length, speed) == 2
     assert flow.weber(density, speed, length, tension) == 24
     assert flow.bond(density, gravity, length, tension) == 24

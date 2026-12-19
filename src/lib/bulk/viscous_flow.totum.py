@@ -55,7 +55,7 @@ def nothing_piles_up(flow):
     return agrees(flow.spreading, 0)
 
 
-@law(source="Batchelor, An Introduction to Fluid Dynamics, §3.2")
+@law(source="Batchelor, An Introduction to Fluid Dynamics, §3.3")
 def navier_stokes(flow):
     """A piece of fluid speeds up as pressure and friction push it.
 
