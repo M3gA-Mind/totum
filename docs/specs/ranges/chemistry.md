@@ -1,0 +1,40 @@
+---
+description: Where the checked chemistry laws of acids, rates, equilibrium, molecules, spectra, and orbitals hold.
+---
+# Chemistry ranges
+
+These laws cover how reactions settle and how fast they go, and the shapes, bonds, and spectra of molecules. The [range catalog](../ranges.md) describes how Totum checks their ranges. Laws that hold throughout their model have no narrower range: see [Laws with no narrower range: chemistry](../language/reasons/chemistry.md).
+
+| Law | Program | Holds when |
+| --- | --- | --- |
+| `water_ionizes` | `acids` | The temperature is one of those that the table of the constant of water lists, and both concentrations are above zero. |
+| `heavier_swings_slower` | `barriers` | The wavenumbers and the masses are above zero. |
+| `kinetic_isotope_ceiling` | `barriers` | The wavenumbers are not below zero, the light bond swings at least as fast as the heavy one, and the temperature is above zero. |
+| `catalyst_leaves_equilibrium` | `catalysts` | All four rate constants are above zero. |
+| `langmuir_isotherm` | `catalysts` | The sticking and the pressure are not below zero, and the leaving rate is above zero. |
+| `kinetically_perfect` | `catalysts` | The specificity is above zero at its measured value, whatever its error bound. |
+| `are_levels` | `conjugation` | The rows are equally long, and the table is equal to its own dagger. |
+| `surely_bound` | `covalent_bonds` | The number of atoms is a whole number, not below zero. |
+| `electrolysis` | `electrochemistry` | Each particle takes a whole number of electrons, from 1, and the mass and the charge are not below zero. |
+| `mixing_never_hurts` | `electron_correlation` | The molecule has as many electrons with spin up as with spin down. |
+| `gives_the_bond` | `electron_correlation` | The molecule has the richer orbitals, which exist only for hydrogen, carbon, nitrogen, and oxygen. |
+| `mass_action` | `equilibrium` | Each reactant is above zero, each product not below zero, and the constant and the standard are above zero. |
+| `moves_forward` | `equilibrium` | Each reactant is above zero, each product not below zero, and the constant and the standard are above zero. |
+| `radius_ratio_rule` | `ionic_crystals` | The salt is one of those listed in `structures`. |
+| `rate_law` | `kinetics` | The constant is above zero, each concentration is not below zero, and each has an order. |
+| `arrhenius` | `kinetics` | The temperatures and the rate constants are above zero, and the rate at the temperature is within 120,000 times of the known one, above or below. |
+| `definite_proportions` | `matter` | The compound has the element, and the two masses are above zero. |
+| `is_bound` | `molecular_orbitals` | There is at least one part. |
+| `band_has_no_middle_line` | `molecular_spectra` | Both turn constants are above zero. |
+| `raman_stokes_shift` | `molecular_spectra` | The turn constant is above zero, and J is a whole number from 0 up. |
+| `isotopes_scale_with_mass` | `molecular_spectra` | The swings, the turns, and the reduced masses are all above zero. |
+| `shift_follows_shielding` | `molecular_spectra` | The shielding of the reference nucleus is under 1. |
+| `octet_rule` | `molecules` | The central atom is carbon, nitrogen, oxygen, or fluorine. |
+| `heat_of_a_step` | `radical_chains` | The energies of the bond that breaks and of the one that forms are above zero. |
+| `lennard_jones` | `weak_attractions` | The depth, the size, and the distance are above zero. |
+
+`radius_ratio_rule` is often wrong: it is right for 8 of the 14 salts that it lists. Its range is those salts, because its docstring gives no narrower one.
+
+## Laws that wait for a redesign
+
+`bonds_give_the_heat` in `molecules` is within 10 kJ/mol "for small molecules with ordinary bonds", and "several fluorines or chlorines on one atom" can be off by 50 kJ/mol for each bond. It takes only the lists of bonds that `bonds_changed` makes, which hold neither the size of a molecule nor how many halogens sit on one atom. It needs the molecules as an argument, and numbers for "small", "ordinary", and "several" that its docstring does not give, before it can have a range.

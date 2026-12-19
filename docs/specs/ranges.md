@@ -201,6 +201,8 @@ See the [information ranges](ranges/information.md) for entanglement, circuits, 
 
 See the [particle ranges](ranges/particles.md) for quarks, neutrino flight, and lepton decay.
 
+See the [chemistry ranges](ranges/chemistry.md) for acids, equilibrium, rates, molecules, spectra, and orbitals.
+
 See the [field law ranges](ranges/field-laws.md) for coils, optics, scattering, and the fields of Maxwell.
 
 | Law | Program | Holds when |

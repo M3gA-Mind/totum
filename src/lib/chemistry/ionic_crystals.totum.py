@@ -243,7 +243,12 @@ def born_lande(lattice, cation, anion, z_plus, z_minus, madelung, distance, expo
     return abs(lattice - energy) < lattice * allowed_gap(exponent)
 
 
-@law
+@law(
+    always=(
+        "Enthalpy is a state function, so the heat from the elements to the crystal is the same by "
+        "either path, for every salt."
+    )
+)
 def hess_cycle(formation, atoms_of_metal, ionization, atoms_of_halogen, affinity, lattice):
     """A salt forms from its elements by the same total heat as by way of gaseous ions (Hess).
 
@@ -405,7 +410,12 @@ def radius_ratio_neighbours(cation, anion):
     return max(allowed) if allowed else 2
 
 
-@law
+def _a_salt_that_was_tried(name):
+    """The salt is one of those listed in `structures`."""
+    return name in structures
+
+
+@law(when=_a_salt_that_was_tried)
 def radius_ratio_rule(name):
     """A salt packs as many neighbours around each ion as the sizes of the ions allow.
 
@@ -696,3 +706,9 @@ def the_cell_of_salt_holds_four_pairs_and_weighs_2_17_grams_per_cm3():
     # its error.
     # CRC, via Wikipedia: Sodium chloride
     return agrees(density, measured("2.17(1) g/cm^3", "wikipedia-sodium-chloride"))
+
+
+@theorem
+def the_radius_ratio_rule_is_asked_only_of_the_salts_tried():
+    """A salt that is not listed is refused, and not found wrong."""
+    return radius_ratio_rule.applies("NaCl") and not radius_ratio_rule.applies("kryptonite")

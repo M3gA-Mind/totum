@@ -115,7 +115,12 @@ def eyring(rate, enthalpy, entropy, temperature, molecularity):
     return abs(rate - expected) < expected / 3
 
 
-@law
+@law(
+    always=(
+        "It is an identity of the algebra: the temperature in front of the exponential of Eyring's "
+        "rate adds one RT to the enthalpy, at any temperature and for any molecularity."
+    )
+)
 def arrhenius_from_eyring(arrhenius_energy, enthalpy, temperature):
     """The Arrhenius energy is the enthalpy of the barrier plus RT, in concentration units.
 
@@ -263,7 +268,12 @@ def isotope_ceiling(light, heavy, temperature):
     return 1 / _statistical.boltzmann_ratio(gap, temperature)
 
 
-@law
+def _two_swings_and_their_masses(light, heavy, light_mass, heavy_mass):
+    """The wavenumbers and the masses are above zero."""
+    return all(x > 0 * x for x in (light, heavy, light_mass, heavy_mass))
+
+
+@law(when=_two_swings_and_their_masses)
 def heavier_swings_slower(light, heavy, light_mass, heavy_mass):
     """The same bond swings at a wavenumber that goes as one over the root of its mass.
 
@@ -276,7 +286,19 @@ def heavier_swings_slower(light, heavy, light_mass, heavy_mass):
     return abs(heavy - light * sqrt(light_mass / heavy_mass)) < light / 1000
 
 
-@law
+def _a_light_bond_and_a_heavy_one(observed, light, heavy, temperature):
+    """The wavenumbers are not below zero, the light bond swings at least as fast as the heavy one,
+    and the temperature is above zero.
+    """
+    return (
+        not light < 0 * light
+        and not heavy < 0 * heavy
+        and temperature > 0 * temperature
+        and _simulation.middle(light) >= _simulation.middle(heavy)
+    )
+
+
+@law(when=_a_light_bond_and_a_heavy_one)
 def kinetic_isotope_ceiling(observed, light, heavy, temperature):
     """The light isotope reacts faster than the heavy one by at most exp(gap / RT).
 
@@ -749,4 +771,19 @@ def both_formulas_hold_within_their_limits_at_the_edge_of_their_ranges():
         and all(slowest_step_product.applies(*c) for c in (slow, slow_first))
         and all(steady_state_product.gap(*c) < exact("0.03") for c in (steady, middle_steady))
         and all(slowest_step_product.gap(*c) < exact("0.01") for c in (slow, slow_first))
+    )
+
+
+@theorem
+def the_isotope_laws_refuse_a_swing_or_a_mass_that_is_not_there():
+    """A mass or wavenumber of none, a heavy bond that swings faster, and 0 K are refused."""
+    light, heavy = joined_mass(_c12, _h1), joined_mass(_c12, _d)
+    return (
+        heavier_swings_slower.applies(_ch, _cd, light, heavy)
+        and not heavier_swings_slower.applies(_ch, _cd, 0 * light, heavy)
+        and not heavier_swings_slower.applies(_ch, 0 * _cd, light, heavy)
+        and kinetic_isotope_ceiling.applies(exact(2), _methyl, _methyl_d, _room)
+        and not kinetic_isotope_ceiling.applies(exact(2), _methyl_d, _methyl, _room)
+        and not kinetic_isotope_ceiling.applies(exact(2), _methyl, _methyl_d, 0 * _room)
+        and not kinetic_isotope_ceiling.applies(exact(2), -_methyl, _methyl_d, _room)
     )
