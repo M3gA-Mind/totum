@@ -1,0 +1,40 @@
+"""Exact local stability of polynomial equilibria."""
+
+import copy
+from fractions import Fraction
+
+import pytest
+
+from totum import ChemError, check_stability_certificate, stable_at, unknown
+
+
+def test_a_damped_oscillator_is_stable_at_rest() -> None:
+    x, y = unknown("x"), unknown("y")
+    witness = stable_at(
+        [y, -x - 2 * y],
+        [x, y],
+        [0, 0],
+        [[Fraction(3, 2), Fraction(1, 2)], [Fraction(1, 2), Fraction(1, 2)]],
+    )
+    assert witness.jacobian == ((Fraction(0), Fraction(1)), (Fraction(-1), Fraction(-2)))
+    assert check_stability_certificate(witness.certificate)
+
+
+def test_checker_refuses_a_wrong_hurwitz_sign() -> None:
+    x, y = unknown("x"), unknown("y")
+    witness = stable_at(
+        [y, -x - 2 * y],
+        [x, y],
+        [0, 0],
+        [[Fraction(3, 2), Fraction(1, 2)], [Fraction(1, 2), Fraction(1, 2)]],
+    )
+    forged = copy.deepcopy(witness.certificate)
+    forged["lyapunov"][0][0] = "-3/2"
+    forged["lyapunov"][1][1] = "-1/2"
+    assert not check_stability_certificate(forged)
+
+
+def test_stable_at_requires_an_exact_equilibrium() -> None:
+    x = unknown("x")
+    with pytest.raises(ChemError, match="equilibrium"):
+        stable_at([-x], [x], [1], [[1]])

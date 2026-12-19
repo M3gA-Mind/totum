@@ -37,7 +37,7 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from graphlib import CycleError, TopologicalSorter
 from itertools import product
-from math import comb, isqrt
+from math import comb, factorial, isqrt
 from pathlib import Path
 from typing import Any
 
@@ -2050,7 +2050,14 @@ class Run:
         self.facts.append((kind, shown))
 
     def _increases(
-        self, by: Json, start: Json, end: Json, of: Json, ordered: Json, steps: Json
+        self,
+        by: Json,
+        start: Json,
+        end: Json,
+        of: Json,
+        ordered: Json,
+        steps: Json,
+        strict: Json = False,
     ) -> None:
         """A polynomial does not fall as its unknown `by` runs from `start` to `end`, if its rate
         is not below zero at each point between.
@@ -2074,6 +2081,7 @@ class Run:
         bound, as it has to be any number from `start` to `end`.
         """
         n = len(self.atoms)
+        _ask(type(strict) is bool, "strict is neither True nor False")
         _ask(type(by) is int and 0 <= by < n, "an increase is over no such atom")
         _ask(self.atoms[by].kind == "unknown", "an increase is only over an unknown")
         _ask(self.atoms[by].above is None, "an unknown with a bound may not run")
@@ -2088,14 +2096,20 @@ class Run:
             "polynomial of these, e to a power, and logs",
         )
         kind, shown = self.fact(ordered)
-        _ask(kind in (">", ">=", "=="), "that the start is not above the end is not shown")
+        _ask(
+            kind in ((">",) if strict else (">", ">=", "==")),
+            "that the start is not above the end is not shown",
+        )
         _ask(self.same(shown, _add(high, low, -1)), "what is shown of the ends is another thing")
         needed: set[int] = set()
         rate = _change(self.atoms, poly, {by: _number(1)}, needed)
         inside = self._between(by, low, high, steps)
         _ask(not inside.whole and not inside.taken, "an increase takes nothing for true inside")
         found, last = inside.last()
-        _ask(found == ">=" and inside.same(last, rate), "the proof inside shows another rate")
+        _ask(
+            found == (">" if strict else ">=") and inside.same(last, rate),
+            "the proof inside shows another rate",
+        )
         # Every atom of the polynomial, and of the rate, has a value at each point between the
         # ends, and is differentiable there: a root and one over something only where the proof
         # inside showed that it is not zero, and so that what is under a root is above zero. A log
@@ -2106,7 +2120,7 @@ class Run:
         gap = _add(_at(self.atoms, poly, by, high), _at(self.atoms, poly, by, low), -1)
         # The same atoms at the two ends, which are not points that the proof inside spoke of.
         _ask(_atoms_in(gap) <= self.exist, "the polynomial may have no value at an end")
-        self.facts.append((">=", gap))
+        self.facts.append((">" if strict else ">=", gap))
         self.increased.append((by, low, high, poly))
 
     def _use(self, number: Json, which: Json, into: Json, given: Json, bounds: Json) -> None:
@@ -5346,6 +5360,128 @@ def check_state_certificate(data: object) -> bool:
     return True
 
 
+def check_markov_certificate(data: object) -> bool:
+    """Check rational first-step equations for a finite absorption or hitting-time solution."""
+    try:
+        _check_markov_certificate(data)
+    except Refused, CycleError, TypeError, ValueError, ZeroDivisionError:
+        return False
+    return True
+
+
+def _read_rationals(data: object, what: str) -> tuple[Fraction, ...]:
+    _ask(isinstance(data, list), f"{what} is a list")
+    assert isinstance(data, list)
+    values: list[Fraction] = []
+    for value in data:
+        _ask(isinstance(value, str), f"each {what} value is written as a rational")
+        assert isinstance(value, str)
+        exact = Fraction(value)
+        _ask(str(exact) == value, f"each {what} value is in reduced form")
+        values.append(exact)
+    return tuple(values)
+
+
+def _check_markov_certificate(data: object) -> None:
+    """Check stochastic rows, target values, reachability, and the claimed linear equations."""
+    fields = {"kind", "transition", "targets", "values"}
+    _ask(isinstance(data, dict) and set(data) == fields, "a Markov certificate has four fields")
+    assert isinstance(data, dict)
+    _ask(
+        data["kind"] in ("absorption", "hitting_time", "stationary"),
+        "the Markov claim has a known kind",
+    )
+    raw_rows = data["transition"]
+    _ask(isinstance(raw_rows, list) and 1 <= len(raw_rows) <= 4096, "a chain has 1 to 4096 states")
+    assert isinstance(raw_rows, list)
+    rows: list[tuple[Fraction, ...]] = []
+    for raw in raw_rows:
+        values = _read_rationals(raw, "transition row")
+        _ask(len(values) == len(raw_rows), "the transition matrix is square")
+        _ask(all(value >= 0 for value in values), "transition probabilities are nonnegative")
+        _ask(sum(values, Fraction()) == 1, "each transition row sums to one")
+        rows.append(values)
+    targets = data["targets"]
+    _ask(isinstance(targets, list), "a Markov claim has a target list")
+    assert isinstance(targets, list)
+    _ask(
+        (data["kind"] == "stationary" and not targets)
+        or (data["kind"] != "stationary" and bool(targets)),
+        "stationarity has no targets; other Markov claims have targets",
+    )
+    _ask(
+        all(type(target) is int and 0 <= target < len(rows) for target in targets)
+        and len(set(targets)) == len(targets),
+        "targets are distinct valid state indices",
+    )
+    boundary = set(targets)
+    values = _read_rationals(data["values"], "solution")
+    _ask(len(values) == len(rows), "the solution has one value per state")
+    if data["kind"] == "stationary":
+        _ask(all(value >= 0 for value in values), "stationary probabilities are nonnegative")
+        _ask(sum(values, Fraction()) == 1, "stationary probabilities sum to one")
+        _ask(
+            all(
+                values[target]
+                == sum(
+                    (values[state] * rows[state][target] for state in range(len(rows))), Fraction()
+                )
+                for target in range(len(rows))
+            ),
+            "the distribution is unchanged by one transition",
+        )
+        return
+    reached = set(boundary)
+    while True:
+        grown = {
+            state
+            for state, row in enumerate(rows)
+            if state not in reached
+            and any(p > 0 and target in reached for target, p in enumerate(row))
+        }
+        if not grown:
+            break
+        reached.update(grown)
+    if data["kind"] == "absorption":
+        _ask(
+            all(values[state] == 0 for state in set(range(len(rows))) - reached),
+            "states that cannot reach a target have zero absorption probability",
+        )
+        _ask(
+            all(Fraction(0) <= value <= 1 for value in values),
+            "absorption probabilities are between zero and one",
+        )
+        _ask(
+            all(values[state] == 1 for state in boundary),
+            "target states have absorption probability one",
+        )
+        _ask(
+            all(
+                values[state]
+                == sum((p * values[target] for target, p in enumerate(row)), Fraction())
+                for state, row in enumerate(rows)
+                if state not in boundary
+            ),
+            "absorption probabilities satisfy the first-step equations",
+        )
+    else:
+        _ask(
+            reached == set(range(len(rows))),
+            "every state can reach a target with positive probability",
+        )
+        _ask(all(value >= 0 for value in values), "expected hitting times are nonnegative")
+        _ask(all(values[state] == 0 for state in boundary), "target states have hitting time zero")
+        _ask(
+            all(
+                values[state]
+                == 1 + sum((p * values[target] for target, p in enumerate(row)), Fraction())
+                for state, row in enumerate(rows)
+                if state not in boundary
+            ),
+            "expected hitting times satisfy the first-step equations",
+        )
+
+
 def _state_bits(data: object) -> _FiniteState:
     """Read a bounded list of Boolean state coordinates from the file."""
     _ask(
@@ -5611,6 +5747,455 @@ def check(data: Json) -> Checked:
         why = error if isinstance(error, Refused) else f"the file cannot be read: {error!r}"
         problems.append(str(why))
     return checked
+
+
+# --- A multidimensional polynomial root in a box. ---
+
+
+def check_krawczyk_certificate(data: object) -> bool:
+    """Independently check that an exact Krawczyk image lies strictly inside its box."""
+    try:
+        _check_krawczyk_certificate(data)
+    except Refused, TypeError, ValueError, KeyError, ZeroDivisionError:
+        return False
+    return True
+
+
+def _check_krawczyk_certificate(data: object) -> None:
+    """Read polynomials and recompute the Krawczyk operator using exact interval arithmetic."""
+    words = {"polynomials", "box", "preconditioner"}
+    _ask(isinstance(data, dict) and set(data) == words, "a Krawczyk witness has three fields")
+    assert isinstance(data, dict)
+    raw_polynomials, raw_box, raw_preconditioner = (
+        data["polynomials"],
+        data["box"],
+        data["preconditioner"],
+    )
+    _ask(isinstance(raw_polynomials, list), "the equations are listed")
+    assert isinstance(raw_polynomials, list)
+    size = len(raw_polynomials)
+    _ask(1 <= size <= 6, "a root system has 1 to 6 equations")
+    _ask(
+        isinstance(raw_box, list) and len(raw_box) == size, "the box has one interval per variable"
+    )
+    _ask(
+        isinstance(raw_preconditioner, list) and len(raw_preconditioner) == size,
+        "the preconditioner is square",
+    )
+    assert isinstance(raw_box, list) and isinstance(raw_preconditioner, list)
+    polynomials = [_read_box_polynomial(raw, size) for raw in raw_polynomials]
+    box: list[Interval] = []
+    for raw in raw_box:
+        _ask(isinstance(raw, list) and len(raw) == 2, "each box interval has two ends")
+        assert isinstance(raw, list)
+        low, high = (_fraction(value, "box ends are exact rational numbers") for value in raw)
+        _ask(low < high, "each box interval has positive width")
+        box.append((low, high))
+    preconditioner: list[list[Fraction]] = []
+    for raw in raw_preconditioner:
+        _ask(isinstance(raw, list) and len(raw) == size, "the preconditioner is square")
+        assert isinstance(raw, list)
+        preconditioner.append(
+            [_fraction(value, "preconditioner entries are exact rationals") for value in raw]
+        )
+    _ask(_nonsingular_rational_matrix(preconditioner), "the preconditioner is nonsingular")
+
+    center = [(low + high) / 2 for low, high in box]
+    jacobian = [
+        [_interval_of(_derivative(poly, column), dict(enumerate(box))) for column in range(size)]
+        for poly in polynomials
+    ]
+    values = [
+        _interval_of(poly, {index: (value, value) for index, value in enumerate(center)})[0]
+        for poly in polynomials
+    ]
+    image: list[Interval] = []
+    for row in range(size):
+        base = center[row] - sum(
+            (preconditioner[row][column] * values[column] for column in range(size)), Fraction()
+        )
+        correction: Interval = (Fraction(0), Fraction(0))
+        for column in range(size):
+            product: Interval = (Fraction(0), Fraction(0))
+            for inner in range(size):
+                term = jacobian[inner][column]
+                scaled = _scaled(term, preconditioner[row][inner])
+                product = (product[0] + scaled[0], product[1] + scaled[1])
+            factor = (
+                Fraction(int(row == column)) - product[1],
+                Fraction(int(row == column)) - product[0],
+            )
+            offset = (box[column][0] - center[column], box[column][1] - center[column])
+            term = _times_interval(factor, offset)
+            correction = (correction[0] + term[0], correction[1] + term[1])
+        image.append((base + correction[0], base + correction[1]))
+    _ask(
+        all(box[i][0] < image[i][0] and image[i][1] < box[i][1] for i in range(size)),
+        "the Krawczyk image lies strictly inside the box",
+    )
+
+
+def _read_box_polynomial(data: object, size: int) -> Polynomial:
+    """Read a sparse polynomial over local variable indices."""
+    _ask(isinstance(data, list), "a polynomial is a list of terms")
+    assert isinstance(data, list)
+    result: Polynomial = {}
+    for term in data:
+        _ask(
+            isinstance(term, list) and len(term) == 2,
+            "a polynomial term has a coefficient and powers",
+        )
+        assert isinstance(term, list)
+        coefficient = _fraction(term[0], "a coefficient is an exact rational")
+        powers = term[1]
+        _ask(isinstance(powers, list), "powers are a list")
+        assert isinstance(powers, list)
+        monomial: list[tuple[int, int]] = []
+        for pair in powers:
+            _ask(
+                isinstance(pair, list)
+                and len(pair) == 2
+                and type(pair[0]) is int
+                and 0 <= pair[0] < size
+                and type(pair[1]) is int
+                and 1 <= pair[1] <= _MOST_POWER,
+                "a power names a variable and a positive bounded exponent",
+            )
+            assert isinstance(pair, list)
+            monomial.append((pair[0], pair[1]))
+        _ask(
+            monomial == sorted(monomial) and len({name for name, _ in monomial}) == len(monomial),
+            "powers are sorted and distinct",
+        )
+        key = tuple(monomial)
+        _ask(coefficient != 0 and key not in result, "a nonzero term is listed only once")
+        result[key] = coefficient
+    return result
+
+
+def _nonsingular_rational_matrix(rows: Sequence[Sequence[Fraction]]) -> bool:
+    """Whether exact row reduction finds a pivot in every column."""
+    size = len(rows)
+    table = [list(row) for row in rows]
+    for column in range(size):
+        pivot = next((row for row in range(column, size) if table[row][column]), None)
+        if pivot is None:
+            return False
+        table[column], table[pivot] = table[pivot], table[column]
+        scale = table[column][column]
+        table[column] = [value / scale for value in table[column]]
+        for row in range(column + 1, size):
+            scale = table[row][column]
+            table[row] = [a - scale * b for a, b in zip(table[row], table[column], strict=True)]
+    return True
+
+
+# --- A rational Lyapunov certificate for a polynomial equilibrium. ---
+
+
+def check_stability_certificate(data: object) -> bool:
+    """Check an exact equilibrium and a strict quadratic Lyapunov witness."""
+    try:
+        _check_stability_certificate(data)
+    except Refused, TypeError, ValueError, KeyError, ZeroDivisionError:
+        return False
+    return True
+
+
+def check_linear_program_certificate(data: object) -> bool:
+    """Check a serialized primal/dual or Farkas witness using only exact arithmetic."""
+    try:
+        _check_linear_program_certificate(data)
+    except Refused, ValueError, TypeError, KeyError, IndexError, ZeroDivisionError:
+        return False
+    return True
+
+
+def _check_linear_program_certificate(data: object) -> None:
+    _ask(isinstance(data, dict), "an LP certificate is an object")
+    assert isinstance(data, dict)
+    kind = data.get("kind")
+    _ask(kind in ("optimum", "infeasible"), "an LP certificate has an unknown kind")
+    words = (
+        {"kind", "constraints", "primal", "dual", "objective"}
+        if kind == "optimum"
+        else {"kind", "constraints", "ray", "variables"}
+    )
+    _ask(set(data) == words, "an LP certificate has missing or unknown fields")
+    constraints = data["constraints"]
+    _ask(isinstance(constraints, list), "constraints are a list")
+
+    def number(value: object) -> Fraction:
+        _ask(type(value) is int or isinstance(value, str), "an LP number is exact")
+        if isinstance(value, str):
+            try:
+                return Fraction(value)
+            except ValueError, ZeroDivisionError:
+                _ask(False, "an LP number is exact")
+        assert type(value) is int
+        return Fraction(value)
+
+    def vector(value: object, length: int | None = None) -> tuple[Fraction, ...]:
+        _ask(isinstance(value, list), "an LP vector is a list")
+        assert isinstance(value, list)
+        result = tuple(number(part) for part in value)
+        _ask(length is None or len(result) == length, "an LP vector has the wrong length")
+        return result
+
+    objective = vector(data["objective"]) if kind == "optimum" else ()
+    variables = len(objective) if kind == "optimum" else data["variables"]
+    _ask(type(variables) is int and variables >= 0, "the variable count is nonnegative")
+    rows: list[tuple[Fraction, ...]] = []
+    bounds: list[Fraction] = []
+    for row in constraints:
+        _ask(isinstance(row, list) and len(row) == 2, "a constraint has coefficients and a bound")
+        assert isinstance(row, list)
+        rows.append(vector(row[0], variables))
+        bounds.append(number(row[1]))
+    if kind == "optimum":
+        primal, dual = vector(data["primal"], variables), vector(data["dual"], len(rows))
+        _ask(all(v >= 0 for v in (*primal, *dual)), "a primal or dual value is negative")
+        _ask(
+            all(
+                sum((a * x for a, x in zip(row, primal, strict=True)), Fraction()) <= b
+                for row, b in zip(rows, bounds, strict=True)
+            ),
+            "the primal point violates a constraint",
+        )
+        _ask(
+            all(
+                sum((dual[i] * rows[i][j] for i in range(len(rows))), Fraction()) >= objective[j]
+                for j in range(variables)
+            ),
+            "the dual does not bound the objective",
+        )
+        _ask(
+            sum((a * x for a, x in zip(objective, primal, strict=True)), Fraction())
+            == sum((y * b for y, b in zip(dual, bounds, strict=True)), Fraction()),
+            "the primal and dual values differ",
+        )
+    else:
+        ray = vector(data["ray"], len(rows))
+        _ask(all(v >= 0 for v in ray), "a Farkas weight is negative")
+        _ask(
+            all(
+                sum((ray[i] * rows[i][j] for i in range(len(rows))), Fraction()) >= 0
+                for j in range(variables)
+            ),
+            "the Farkas ray has a negative coefficient",
+        )
+        _ask(
+            sum((y * b for y, b in zip(ray, bounds, strict=True)), Fraction()) < 0,
+            "the Farkas ray does not contradict the bounds",
+        )
+
+
+def _check_stability_certificate(data: object) -> None:
+    """Recompute the vector field, Jacobian, and Sylvester tests without the stability search."""
+    words = {"polynomials", "point", "lyapunov"}
+    _ask(isinstance(data, dict) and set(data) == words, "a stability witness has three fields")
+    assert isinstance(data, dict)
+    raw_polynomials, raw_point, raw_lyapunov = (
+        data["polynomials"],
+        data["point"],
+        data["lyapunov"],
+    )
+    _ask(isinstance(raw_polynomials, list), "the rates are listed")
+    assert isinstance(raw_polynomials, list)
+    size = len(raw_polynomials)
+    _ask(1 <= size <= 6, "a stability system has 1 to 6 variables")
+    polynomials = [_read_box_polynomial(raw, size) for raw in raw_polynomials]
+    point = _read_rational_list(raw_point, size, "the equilibrium point")
+    lyapunov = _read_rational_matrix(raw_lyapunov, size, "the Lyapunov matrix")
+    _ask(
+        all(value == 0 for value in _evaluate_vector_field(polynomials, point)),
+        "the point is an equilibrium",
+    )
+    _ask(_symmetric(lyapunov), "the Lyapunov matrix is symmetric")
+    _ask(_positive_definite(lyapunov), "the Lyapunov matrix is positive definite")
+    jacobian = [
+        [_evaluate_box_polynomial(_derivative(poly, column), point) for column in range(size)]
+        for poly in polynomials
+    ]
+    product = _multiply_rational_matrices(lyapunov, jacobian)
+    transpose_product = _multiply_rational_matrices(_transpose_rational_matrix(jacobian), lyapunov)
+    symmetric = [
+        [product[i][j] + transpose_product[i][j] for j in range(size)] for i in range(size)
+    ]
+    _ask(_symmetric(symmetric), "the Lyapunov derivative matrix is symmetric")
+    negative = [[-value for value in row] for row in symmetric]
+    _ask(_positive_definite(negative), "the Lyapunov derivative is negative definite")
+
+
+def _read_rational_list(data: object, size: int, what: str) -> list[Fraction]:
+    _ask(isinstance(data, list) and len(data) == size, f"{what} has one entry per variable")
+    assert isinstance(data, list)
+    return [_fraction(value, f"{what} uses exact rationals") for value in data]
+
+
+def _read_rational_matrix(data: object, size: int, what: str) -> list[list[Fraction]]:
+    _ask(isinstance(data, list) and len(data) == size, f"{what} is square")
+    assert isinstance(data, list)
+    return [_read_rational_list(row, size, what) for row in data]
+
+
+def _evaluate_box_polynomial(poly: Polynomial, point: Sequence[Fraction]) -> Fraction:
+    return _interval_of(poly, {index: (value, value) for index, value in enumerate(point)})[0]
+
+
+def _evaluate_vector_field(
+    polynomials: Sequence[Polynomial], point: Sequence[Fraction]
+) -> list[Fraction]:
+    return [_evaluate_box_polynomial(poly, point) for poly in polynomials]
+
+
+def _symmetric(matrix: Sequence[Sequence[Fraction]]) -> bool:
+    return all(
+        matrix[row][column] == matrix[column][row]
+        for row in range(len(matrix))
+        for column in range(row)
+    )
+
+
+def _positive_definite(matrix: Sequence[Sequence[Fraction]]) -> bool:
+    return all(
+        _determinant([row[:size] for row in matrix[:size]]) > 0
+        for size in range(1, len(matrix) + 1)
+    )
+
+
+def _determinant(rows: Sequence[Sequence[Fraction]]) -> Fraction:
+    """Compute a rational determinant by elimination, including row-swap signs."""
+    size = len(rows)
+    table = [list(row) for row in rows]
+    result = Fraction(1)
+    for column in range(size):
+        pivot = next((row for row in range(column, size) if table[row][column]), None)
+        if pivot is None:
+            return Fraction(0)
+        if pivot != column:
+            table[column], table[pivot] = table[pivot], table[column]
+            result = -result
+        value = table[column][column]
+        result *= value
+        for row in range(column + 1, size):
+            scale = table[row][column] / value
+            for index in range(column + 1, size):
+                table[row][index] -= scale * table[column][index]
+    return result
+
+
+def _multiply_rational_matrices(
+    left: Sequence[Sequence[Fraction]], right: Sequence[Sequence[Fraction]]
+) -> list[list[Fraction]]:
+    size = len(left)
+    return [
+        [sum((left[i][k] * right[k][j] for k in range(size)), Fraction()) for j in range(size)]
+        for i in range(size)
+    ]
+
+
+def _transpose_rational_matrix(matrix: Sequence[Sequence[Fraction]]) -> list[list[Fraction]]:
+    return [list(column) for column in zip(*matrix, strict=True)]
+
+
+# --- A rational Taylor or nilpotent matrix exponential. ---
+
+
+def check_exponential_certificate(data: object) -> bool:
+    """Check a Taylor polynomial for a matrix exponential and its rational remainder bound."""
+    try:
+        _check_exponential_certificate(data)
+    except Refused, TypeError, ValueError, KeyError, ZeroDivisionError:
+        return False
+    return True
+
+
+def _check_exponential_certificate(data: object) -> None:
+    """Recompute `sum (At)^k/k!` and independently bound its omitted tail."""
+    fields = {"generator", "time", "degree", "value", "exact", "error_bound"}
+    _ask(
+        isinstance(data, dict) and set(data) == fields, "an exponential certificate has six fields"
+    )
+    assert isinstance(data, dict)
+    raw_generator = data["generator"]
+    _ask(isinstance(raw_generator, list), "the generator matrix is written as rows")
+    assert isinstance(raw_generator, list)
+    size = len(raw_generator)
+    _ask(1 <= size <= 6, "a generator is 1 to 6 square")
+    generator = _read_rational_matrix(raw_generator, size, "generator")
+    value = _read_rational_matrix(data["value"], size, "exponential value")
+    time = _fraction(data["time"], "time is an exact rational")
+    degree = data["degree"]
+    _ask(type(degree) is int and 0 <= degree <= 64, "the Taylor degree is from 0 to 64")
+    exact = data["exact"]
+    _ask(type(exact) is bool, "the result is exact or bounded")
+    bound = _fraction(data["error_bound"], "the error bound is an exact rational")
+    _ask(bound >= 0, "the error bound is nonnegative")
+
+    identity = [[Fraction(int(row == column)) for column in range(size)] for row in range(size)]
+    total = [row[:] for row in identity]
+    term = [row[:] for row in identity]
+    for order in range(1, degree + 1):
+        product = _multiply_rational_matrices(term, generator)
+        term = [[entry * time / order for entry in row] for row in product]
+        total = [[total[i][j] + term[i][j] for j in range(size)] for i in range(size)]
+    _ask(value == total, "the written value is the exact rational Taylor sum")
+
+    next_product = _multiply_rational_matrices(term, generator)
+    next_term = [[entry * time / (degree + 1) for entry in row] for row in next_product]
+    nilpotent_through_degree = time == 0 or all(entry == 0 for row in next_term for entry in row)
+    _ask(exact is nilpotent_through_degree, "exactness agrees with a zero next Taylor term")
+    if exact:
+        _ask(bound == 0, "an exact exponential has zero error")
+        return
+    norm = max(
+        (sum((abs(value) for value in row), Fraction()) for row in generator),
+        default=Fraction(0),
+    )
+    argument = norm * abs(time)
+    _ask(argument < 1, "the Taylor remainder bound requires ||A||∞ times |time| below one")
+    required = argument ** (degree + 1) / (factorial(degree + 1) * (1 - argument))
+    _ask(bound >= required, "the written bound covers the Taylor remainder")
+
+
+def check_linear_motion_certificate(data: object) -> bool:
+    """Check a linear-motion state against its exponential and initial vector."""
+    try:
+        _check_linear_motion_certificate(data)
+    except Refused, TypeError, ValueError, KeyError, ZeroDivisionError:
+        return False
+    return True
+
+
+def _check_linear_motion_certificate(data: object) -> None:
+    """Verify the matrix exponential, its action on the start, and the propagated error."""
+    fields = {"exponential", "initial", "values", "error_bound"}
+    _ask(
+        isinstance(data, dict) and set(data) == fields, "a motion-state certificate has four fields"
+    )
+    assert isinstance(data, dict)
+    exponential = data["exponential"]
+    _check_exponential_certificate(exponential)
+    assert isinstance(exponential, dict)
+    raw_value = exponential["value"]
+    assert isinstance(raw_value, list)
+    size = len(raw_value)
+    matrix_value = _read_rational_matrix(raw_value, size, "exponential value")
+    initial = _read_rational_list(data["initial"], size, "initial state")
+    state = _read_rational_list(data["values"], size, "motion state")
+    expected = [
+        sum((matrix_value[row][column] * initial[column] for column in range(size)), Fraction())
+        for row in range(size)
+    ]
+    _ask(state == expected, "the motion state is the exponential times its initial state")
+    matrix_error = _fraction(exponential["error_bound"], "the matrix error is rational")
+    state_error = _fraction(data["error_bound"], "the state error is rational")
+    initial_norm = max((abs(value) for value in initial), default=Fraction(0))
+    _ask(
+        state_error >= initial_norm * matrix_error,
+        "the state error covers the propagated matrix error",
+    )
 
 
 def main(arguments: Sequence[str] | None = None) -> int:

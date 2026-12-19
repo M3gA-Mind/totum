@@ -55,6 +55,7 @@ class Increase(Proof):
     inner: Proof | None = None
     seeds: tuple[Claim, Claim] | None = None
     outside: tuple[Claim, ...] = ()
+    strict: bool = False
 
 
 def _is_smooth(formula: Unknown) -> bool:
@@ -160,9 +161,9 @@ def _asked(hint: Callable[[Unknown], object], place: Unknown) -> tuple[object, P
 
 
 class Increasing(Claim):
-    """The claim `F(end) - F(start) >= 0`, whose proof is that `F` does not fall between."""
+    """The claim `F(end) - F(start) >= 0`, or `> 0` in strict mode."""
 
-    __slots__ = ("at_end", "end", "poly", "runner", "start", "using")
+    __slots__ = ("at_end", "end", "poly", "runner", "start", "strict", "using")
 
     def __init__(
         self,
@@ -172,6 +173,7 @@ class Increasing(Claim):
         end: Unknown,
         using: Sequence[object] = (),
         at_end: Sequence[Callable[[Unknown], object]] = (),
+        strict: bool = False,
     ) -> None:
         """Say what is shown: `poly` at `end`, less `poly` at `start`, is not below zero.
 
@@ -191,8 +193,9 @@ class Increasing(Claim):
                 "second checker finds what is rebuilt there only as it is written"
             )
         gap = _at_end(poly, name.number, end) - _at_end(poly, name.number, start)
-        super().__init__(gap, ">=")
+        super().__init__(gap, ">" if strict else ">=")
         self.poly, self.runner, self.start, self.end = poly, runner, start, end
+        self.strict = strict
         self.using = tuple(using)
         self.at_end = tuple(at_end)
 
@@ -232,7 +235,7 @@ class Increasing(Claim):
         """The proof, once the ends are known to have a value."""
         name = _alone(self.runner)
         assert name is not None
-        ordered = Claim(self.end - self.start, ">=").proof()
+        ordered = Claim(self.end - self.start, ">" if self.strict else ">=").proof()
         if ordered is None:
             return None
         outside = tuple(claim for claim in _now.given if not _mentions(claim.of, {name.number}))
@@ -272,7 +275,7 @@ class Increasing(Claim):
                     )
             # The rate divides by a root, which has to be above zero for a runner between the ends.
             # So it is worked out here, where only the facts of that runner are given.
-            rate = Claim(self.poly.change({name.number: one}), ">=")
+            rate = Claim(self.poly.change({name.number: one}), ">" if self.strict else ">=")
             inner = rate.proof(helpers)
             if inner is None:
                 from totum.monotone import term_by_term
@@ -293,6 +296,7 @@ class Increasing(Claim):
             inner=inner,
             seeds=(low, high),
             outside=outside,
+            strict=self.strict,
         )
 
 
@@ -302,6 +306,7 @@ def increases(
     start: object,
     end: object,
     using: Sequence[object] = (),
+    strict: bool = False,
 ) -> Claim:
     """The claim that a polynomial `F` is not lower at `end` than at `start`, as `by` runs there.
 
@@ -309,7 +314,9 @@ def increases(
         assert increases(u**3, by=u, start=0, end=2)
 
     It is shown if `start <= end` is shown here, and the change of `F` by `by` is shown not to be
-    below zero for any `by` from `start` to `end`. The proof of that may use what is given here,
+        below zero for any `by` from `start` to `end`. Set `strict=True` to require a strictly
+        positive rate and a strictly ordered interval, proving `F(end) > F(start)`. The proof of
+        that may use what is given here,
     `start <= by`, and `by <= end`, and claims and formulas in `using`, as `show` does. It may not
     use what is given of `by` itself, as `by` is any number between the ends.
 
@@ -324,7 +331,11 @@ def increases(
         raise ChemError(_NOT_SMOOTH.format("antiderivative"))
     name = _alone(runner)
     assert name is not None
-    return Increasing(poly, runner, _end(start, runner, "start"), _end(end, runner, "end"), using)
+    if not isinstance(strict, bool):
+        raise ChemError("strict is True or False")
+    return Increasing(
+        poly, runner, _end(start, runner, "start"), _end(end, runner, "end"), using, strict=strict
+    )
 
 
 def _fresh(like: Unknown, word: str) -> Unknown:
@@ -349,6 +360,46 @@ def _bound(value: object, runner: Unknown, word: str) -> Unknown:
     if _mentions(formula, {name.number}):
         raise ChemError(f"the {word} may not be about {name.text}, which runs")
     return formula
+
+
+def _automatic_bound(rate: Unknown, runner: Unknown, start: Unknown, end: Unknown) -> Unknown:
+    """A conservative polynomial bound from the sum of absolute monomials."""
+    if rate.below:
+        raise ChemError("cannot find a Taylor bound automatically for a formula with division")
+    name = _alone(runner)
+    assert name is not None
+    start_radius = (
+        start
+        if Claim(start, ">=").proof() is not None
+        else -start
+        if Claim(-start, ">=").proof() is not None
+        else (start**2).square_root()
+    )
+    end_radius = (
+        end
+        if Claim(end, ">=").proof() is not None
+        else -end
+        if Claim(-end, ">=").proof() is not None
+        else (end**2).square_root()
+    )
+    radius = start_radius + end_radius
+    grouped: dict[int, dict[Monomial, Fraction]] = {}
+    for monomial, coefficient in rate.top.items():
+        powers = dict(monomial)
+        power = powers.pop(name.number, 0)
+        rest = tuple(sorted(powers.items()))
+        part = grouped.setdefault(power, {})
+        part[rest] = part.get(rest, Fraction(0)) + coefficient
+    total = _formula(0)
+    assert total is not None
+    for power, terms in grouped.items():
+        dimension = tuple(
+            a - power * b for a, b in zip(rate.dimension, runner.dimension, strict=True)
+        )
+        coefficient_formula = Unknown(terms, {}, dimension)
+        absolute = (coefficient_formula**2).square_root()
+        total += absolute * radius**power
+    return total
 
 
 def mean_value(
@@ -402,7 +453,7 @@ def taylor_bound(
     at: object,
     end: object,
     order: int,
-    bound: object,
+    bound: object = None,
     using: Sequence[object] = (),
 ) -> list[Claim]:
     """Two claims, that give `|f(end) - T(end)| <= bound * |end - at|^(order + 1) / (order + 1)!`.
@@ -429,7 +480,6 @@ def taylor_bound(
     if poly is None or not _is_smooth(poly):
         raise ChemError(_NOT_SMOOTH.format("function"))
     low, last = _end(at, runner, "point"), _end(end, runner, "end")
-    big = _bound(bound, runner, "bound")
     name = _alone(runner)
     assert name is not None
     slopes = [poly]
@@ -448,6 +498,11 @@ def taylor_bound(
             slopes.append(slopes[-1].change({name.number: one}))
     finally:
         _now.given[:] = held
+    big = (
+        _automatic_bound(slopes[-1], runner, low, last)
+        if bound is None
+        else _bound(bound, runner, "bound")
+    )
 
     def at_point(formula: Unknown, place: Unknown) -> Unknown:
         return _at_end(formula, name.number, place)

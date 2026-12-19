@@ -10,6 +10,10 @@ description: How increases, mean_value, and taylor_bound show that a formula doe
 in it. The mean value theorem and the Taylor bounds are chains of this claim. The checker has one new step for
 it, and no other rule.
 
+Pass `strict=True` to require a strictly positive rate and `start < end`; then the claim is
+`F(end) > F(start)`. The checker requires both strict premises, so equality at either can never
+be mistaken for a strict increase.
+
 ```python totum
 u = unknown("u")
 
@@ -61,7 +65,8 @@ Each claim is `increases` for `f(u) - m u`, or for `M u - f(u)`. The derivative 
 
 ## A Taylor bound
 
-`taylor_bound(f, by=u, at=a, end=b, order=n, bound=M)` gives two claims. Together they say
+`taylor_bound(f, by=u, at=a, end=b, order=n, bound=M)` gives two claims. Leave out `bound` to ask
+Totum to build one from the next derivative when it can. Together the claims say
 
 ```text
 | f(b) - T(b) | <= M (b - a)^(n+1) / (n+1)!
@@ -114,10 +119,9 @@ say what it needs there in `given`.
   integral are refused.
 - **It gives no point.** The mean value theorem says that there is a `c` with `f(b) - f(a) = f'(c)(b - a)`.
   Only the inequality, from bounds on `f'`, is here. For the three-body work that is what is used.
-- **It has no strict form.** `f' > 0` does not give `f(b) > f(a)` here. Use `increases` on a polynomial with
-  the strict part shown by another step.
-- **It does not search for the bound.** If `show` cannot prove `M - f^(n+1)(u) >= 0` for a `u` between the
-  ends, the claim is refused. Name what helps with `using=[...]`.
+- **The automatic bound is conservative.** It bounds each monomial of a polynomial derivative by its absolute
+  coefficient times a power of `|start| + |end|`. For formulas with division, or when its proof cannot be found,
+  give `bound=M` and, if needed, name what helps with `using=[...]`.
 - **It takes no runner with a bound.** `unknown("w", above=0)` cannot be `by`: its bound is for the one `w`.
   Use an unknown without a bound, and give the bound on the ends.
 

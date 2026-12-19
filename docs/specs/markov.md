@@ -1,0 +1,51 @@
+# Finite Markov chains
+
+`markov_chain` takes a finite square transition matrix. Each entry is an exact nonnegative
+probability, and each row sums to one. State numbers are the row and column positions, starting at
+zero. The transition matrix is also the complete definition of the chain.
+
+```python
+from fractions import Fraction
+from totum import markov_chain
+
+chain = markov_chain(
+    [
+        [1, 0, 0],
+        [Fraction(1, 2), 0, Fraction(1, 2)],
+        [0, 0, 1],
+    ]
+)
+print(chain.absorption([2]))
+```
+
+This prints `vector(0, 1/2, 1)`. `absorption(targets)` solves the first-step equations for the
+probability of reaching any target. `hitting_time(targets)` solves them for the expected number of
+steps. Every state must have a positive-probability path to a target; this makes the finite solution
+unique. Before returning either result, Totum checks the equations by substitution and asks the
+independent checker in `certificates.py` to check a rational certificate. A certificate can also be
+made with `chain.certificate(kind, targets, values)` and checked with
+`check_markov_certificate(certificate)`.
+
+`stationary(values)` checks a proposed stationary distribution by verifying nonnegative entries,
+normalization, and `values * transition == values`. It does not find the distribution or claim that
+it is unique. `stationary_distribution()` solves for a stationary distribution and checks it by
+substitution. It requires a unique solution, as in an irreducible finite chain.
+
+`continuous_markov_chain` takes a generator matrix: rates between different states are nonnegative,
+and every row sums to zero. Absorption probabilities, expected hitting times, and stationary
+distributions use exact uniformization, with the largest exit rate. The expected hitting time is
+returned in the units of the generator rates.
+
+`expectation(probabilities, values)` returns the weighted sum for a finite distribution. Concrete
+weights must be nonnegative and sum to one. Symbolic Totum formulas are accepted and remain
+symbolic; their probability constraints must be established separately.
+
+`finite_state_projection_bound(outward_rate, duration)` returns
+`min(1, outward_rate * duration)`. It bounds the mass lost from a retained state set if the supplied
+rate bounds the total outward probability flux at every moment in the interval. It does not bound
+the error of each retained state separately. The function does not derive the outward rate from a
+chemical master equation.
+
+All operations are exact and finite. There is no solver for symbolic transition rates or
+probabilities, and there is no CME-specific state projection solver; the bound function takes an
+outward flux bound supplied by the caller.

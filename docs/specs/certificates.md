@@ -19,6 +19,15 @@ The second reads only the file. To run no other part of Totum, copy `certificate
 `python certificates.py proofs.json`, which needs nothing but Python. It prints what each theorem says, made from
 the formulas that it checked:
 
+The same file has `check_markov_certificate(data)`, a separate entry point for exact finite Markov-chain
+solutions. It checks the stochastic matrix, target reachability, first-step equations, and stationary distributions
+without importing the chain solver. See [finite Markov chains](markov.md) for the certificate fields and limits.
+
+`check_exponential_certificate(data)` separately checks an exact nilpotent exponential or a Taylor value with its
+rational norm remainder. See [matrix exponentials](linear-motions.md).
+`check_linear_motion_certificate(data)` also verifies that the checked exponential sends the listed initial vector
+to the written state and propagates its error bound.
+
 ```text
 proofs.json: ok (4 theorems)
 

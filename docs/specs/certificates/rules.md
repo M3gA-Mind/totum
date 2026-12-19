@@ -30,10 +30,15 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 
 | Rule | What is shown |
 | --- | --- |
+| LP certificate | a feasible primal and a dual bound with equal objective, or a normalized Farkas ray; exact arithmetic is replayed by `check_linear_program_certificate` |
 | `there_is` | one exact point that meets every given and the claim; the checker evaluates it directly |
 | `refutes` | one exact point that meets every given and makes its numerical claim false |
 | `numbers` | each claim, from what is given |
 | `finite_states` | reachability, invariance, or the attractors of an explicit Boolean graph. The checker walks its edges and verifies its strongly connected components. See [finite state graphs](../finite-states.md). |
+| Markov certificate | an exact absorption probability or expected hitting time for a finite transition matrix, checked by first-step equations. See [finite Markov chains](../markov.md). |
+| Krawczyk certificate | existence and uniqueness of a polynomial system's root in a rational box, checked by recomputing the interval image. See [a unique root in a box](../roots.md). |
+| Stability certificate | local asymptotic stability at an exact equilibrium, checked from the Jacobian and a positive definite Lyapunov matrix. See [local stability](../stability.md). |
+| Exponential certificate | a nilpotent matrix exponential or a rational Taylor sum with an independently checked norm bound. See [matrix exponentials](../linear-motions.md). |
 | `cases` | one claim twice: once with `on` given too, and once with its other side. `on` is a comparison whose formula has a value where the rest is given |
 | `lasts` | that each claim with `>=` does not fall, and that each with `>` is not lost when it is only just true, and [has a value](#a-value-at-every-moment) from those before it. Each claim of `always` after those of `start` follows from them at each moment. For each of its `events`, that each claim of `start` is true of what the event makes of a state in which they are, with its `when` |
 | `happens` | that the rate is above zero, that the count has a value and is not below zero until the goal is met, and that it falls at least at that rate until then. Each has a proof of its own, which shows that its own formula has a value |

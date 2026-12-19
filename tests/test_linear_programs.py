@@ -4,6 +4,7 @@ from fractions import Fraction
 
 import pytest
 
+from totum import check_linear_program_certificate
 from totum.linear_programs import FarkasCertificate, OptimumCertificate, infeasible, optimum
 
 
@@ -40,3 +41,35 @@ def test_certificates_retain_exact_fraction_values() -> None:
     result = optimum((1,), constraints, OptimumCertificate((Fraction(1, 3),), (1,)))
 
     assert result == Fraction(1, 3)
+
+
+def test_optimum_finds_primal_and_dual_witnesses() -> None:
+    assert optimum((3, 2), [((1, 1), 4), ((1, 0), 2), ((0, 1), 3)]) == 10
+
+
+def test_infeasible_finds_a_farkas_ray() -> None:
+    assert infeasible([((1,), 1), ((-1,), -2)], variables=1)
+
+
+def test_serialized_primal_and_dual_are_checked_independently() -> None:
+    witness = {
+        "kind": "optimum",
+        "objective": ["3", "2"],
+        "constraints": [[["1", "1"], "4"], [["1", "0"], "2"], [["0", "1"], "3"]],
+        "primal": ["2", "2"],
+        "dual": ["2", "1", "0"],
+    }
+    assert check_linear_program_certificate(witness)
+    witness["dual"] = ["0", "0", "0"]
+    assert not check_linear_program_certificate(witness)
+
+
+def test_serialized_farkas_ray_is_checked_independently() -> None:
+    assert check_linear_program_certificate(
+        {
+            "kind": "infeasible",
+            "variables": 1,
+            "constraints": [[["1"], "1"], [["-1"], "-2"]],
+            "ray": ["1", "1"],
+        }
+    )

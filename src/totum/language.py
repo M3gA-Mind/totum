@@ -46,6 +46,8 @@ from totum.intervals import mean_value as mean_value
 from totum.intervals import taylor_bound as taylor_bound
 from totum.joins import comes_back as comes_back
 from totum.law_derivations import LawDeclaration, declare
+from totum.linear_programs import infeasible as infeasible
+from totum.linear_programs import optimum as optimum
 from totum.methods import answers as answers
 from totum.methods import asks as asks
 from totum.methods import ending as ending
@@ -436,6 +438,8 @@ _PROVING = (
     "root_between",
     "mean_value",
     "taylor_bound",
+    "optimum",
+    "infeasible",
     "geometric_sum",
     "counted_geometric_sum",
     "power_series_tail",

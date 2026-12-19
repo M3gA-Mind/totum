@@ -1,0 +1,87 @@
+"""Exact finite Markov chains."""
+
+import copy
+from fractions import Fraction
+
+import pytest
+
+from totum import (
+    ChemError,
+    check_markov_certificate,
+    continuous_markov_chain,
+    expectation,
+    finite_state_projection_bound,
+    markov_chain,
+    matrix,
+    unknown,
+)
+
+
+def test_neutral_fixation_probability_is_the_starting_share() -> None:
+    size = 6
+    rows = [[Fraction(0)] * (size + 1) for _ in range(size + 1)]
+    rows[0][0] = rows[size][size] = Fraction(1)
+    for state in range(1, size):
+        rows[state][state - 1] = rows[state][state + 1] = Fraction(1, 2)
+    chain = markov_chain(matrix(*rows))
+    assert chain.absorption([size])[2] == Fraction(2, size)
+    assert chain.hitting_time([0, size])[2] == Fraction(2 * (size - 2), 1)
+
+
+def test_gamblers_ruin_absorption_is_checked() -> None:
+    chain = markov_chain(
+        [
+            [1, 0, 0, 0],
+            [Fraction(1, 2), 0, Fraction(1, 2), 0],
+            [0, Fraction(1, 2), 0, Fraction(1, 2)],
+            [0, 0, 0, 1],
+        ]
+    )
+    result = chain.absorption([3])
+    assert result.entries == (Fraction(0), Fraction(1, 3), Fraction(2, 3), Fraction(1))
+    proof = chain.certificate("absorption", [3], result.entries)
+    assert check_markov_certificate(proof)
+    forged = copy.deepcopy(proof)
+    forged["values"][1] = "1/2"
+    assert not check_markov_certificate(forged)
+
+
+def test_stationary_distribution_is_checked_by_substitution() -> None:
+    chain = markov_chain([[Fraction(3, 4), Fraction(1, 4)], [Fraction(1, 2), Fraction(1, 2)]])
+    assert chain.stationary([Fraction(2, 3), Fraction(1, 3)]).entries == (
+        Fraction(2, 3),
+        Fraction(1, 3),
+    )
+    assert chain.stationary_distribution().entries == (Fraction(2, 3), Fraction(1, 3))
+    assert check_markov_certificate(
+        chain.certificate("stationary", [], [Fraction(2, 3), Fraction(1, 3)])
+    )
+    with pytest.raises(ChemError, match="does not stay"):
+        chain.stationary([Fraction(1, 2), Fraction(1, 2)])
+
+
+def test_continuous_chain_uses_exact_rates_for_hitting_time_and_stationarity() -> None:
+    chain = continuous_markov_chain([[-2, 2], [3, -3]])
+    assert chain.hitting_time([1]).entries == (Fraction(1, 2), Fraction(0))
+    assert chain.stationary_distribution().entries == (Fraction(3, 5), Fraction(2, 5))
+
+
+def test_expectation_accepts_symbolic_values() -> None:
+    value = unknown("payoff")
+    assert expectation([Fraction(1, 3), Fraction(2, 3)], [value, 0]) == value / 3
+    chance = unknown("chance", above=0)
+    assert expectation([chance, 1 - chance], [1, 0]) == chance
+
+
+def test_finite_state_projection_bound_is_a_flux_bound() -> None:
+    assert finite_state_projection_bound(Fraction(1, 10), 2) == Fraction(1, 5)
+    assert finite_state_projection_bound(3, 1) == 1
+
+
+def test_rejects_nonstochastic_rows_and_unreachable_targets() -> None:
+    with pytest.raises(ChemError, match="sums to one"):
+        markov_chain([[Fraction(1, 2), Fraction(1, 4)], [0, 1]])
+    chain = markov_chain([[1, 0], [0, 1]])
+    assert chain.absorption([0]).entries == (Fraction(1), Fraction(0))
+    with pytest.raises(ChemError, match="path"):
+        chain.hitting_time([0])

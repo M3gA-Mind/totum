@@ -28,6 +28,10 @@ so does a test such as `isinstance(x, Quantity)`.
 | `Theorem`, `Law`, `Reduction`, `Main` | `@theorem`, `@law`, `@reduction`, `@main` | what a marked function becomes |
 | `Thing`, `World`, `Rule` | `thing`, `world`, `@rule` | what exists, when, and how it changes |
 | `FiniteStates` | `finite_states` | explicit Boolean states and permitted transitions |
+| `MarkovChain` | `markov_chain` | an exact finite transition matrix, with checked probabilities and expected hitting times |
+| `RootBox` | `root_in` | an exact box containing the unique common root certified by the Krawczyk operator |
+| `StableEquilibrium` | `stable_at` | an exact polynomial equilibrium with a checked quadratic Lyapunov witness |
+| `MatrixExponential`, `LinearMotion`, `MotionState` | `expm`, `linear_motion` | a rational matrix exponential with an exact value or a checked Taylor error bound, and a linear system's state |
 | `Question`, `Verdict`, `Record` | `@question`, `judge`, `record` | the cases of a search, and the fate of a guess |
 | `ChemError`, `TheoremError` | any word, and the checker | what is wrong with a program |
 

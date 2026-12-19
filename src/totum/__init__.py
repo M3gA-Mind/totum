@@ -13,6 +13,8 @@ from totum import atoms, molecules
 from totum.amplitudes import Amplitude, amplitude, phase
 from totum.atoms import *
 from totum.bonding import anticlockwise, bond, clockwise, double, ring, single, triple
+from totum.box_roots import RootBox, check_krawczyk_certificate, root_in
+from totum.certificates import check_linear_program_certificate
 from totum.chemistry import Mixture, Reaction, Species, Structure, electron
 from totum.errors import ChemError, TheoremError
 from totum.flows import encloses, enclosure
@@ -53,6 +55,25 @@ from totum.language import (
     thing,
 )
 from totum.library import use
+from totum.linear_motions import (
+    LinearMotion,
+    MatrixExponential,
+    MotionState,
+    check_exponential_certificate,
+    check_linear_motion_certificate,
+    expm,
+    linear_motion,
+)
+from totum.linear_programs import FarkasCertificate, OptimumCertificate, infeasible, optimum
+from totum.markov import (
+    ContinuousMarkovChain,
+    MarkovChain,
+    check_markov_certificate,
+    continuous_markov_chain,
+    expectation,
+    finite_state_projection_bound,
+    markov_chain,
+)
 from totum.mechanisms import Mechanism, arrow, mechanism, site
 from totum.methods import answers, asks, ending, goes_by, goes_on, says, tells
 from totum.molecules import *
@@ -95,6 +116,7 @@ from totum.roots import root_between
 from totum.sequences import Sequence, dna, protein, read_fasta, rna
 from totum.series import counted_geometric_sum, geometric_sum, power_series_tail
 from totum.smiles import read_smiles, write_smiles
+from totum.stability import StableEquilibrium, check_stability_certificate, stable_at
 from totum.states import FiniteStates, check_state_certificate, finite_states
 from totum.turns import Algebraic, turn
 from totum.units import Quantity, agrees, digits, measured, quantity
@@ -120,22 +142,31 @@ __all__ = [
     "Algebraic",
     "Amplitude",
     "ChemError",
+    "ContinuousMarkovChain",
+    "FarkasCertificate",
     "FiniteStates",
     "Genotype",
     "Genotypes",
     "Law",
+    "LinearMotion",
     "Main",
+    "MarkovChain",
     "Matrix",
+    "MatrixExponential",
     "Mechanism",
     "Mixture",
+    "MotionState",
+    "OptimumCertificate",
     "Quantity",
     "Question",
     "Reaction",
     "Record",
     "Reduction",
+    "RootBox",
     "Rule",
     "Sequence",
     "Species",
+    "StableEquilibrium",
     "Structure",
     "Theorem",
     "TheoremError",
@@ -162,10 +193,17 @@ __all__ = [
     "change",
     "char_poly",
     "charge",
+    "check_exponential_certificate",
+    "check_krawczyk_certificate",
+    "check_linear_motion_certificate",
+    "check_linear_program_certificate",
+    "check_markov_certificate",
+    "check_stability_certificate",
     "check_state_certificate",
     "clockwise",
     "comes_back",
     "conserved",
+    "continuous_markov_chain",
     "cos",
     "count",
     "counted_geometric_sum",
@@ -185,6 +223,9 @@ __all__ = [
     "exact",
     "exact_log",
     "exp",
+    "expectation",
+    "expm",
+    "finite_state_projection_bound",
     "finite_states",
     "for_each_n",
     "formula",
@@ -197,6 +238,7 @@ __all__ = [
     "happens",
     "hits",
     "increases",
+    "infeasible",
     "integer",
     "integral",
     "inverse",
@@ -208,8 +250,10 @@ __all__ = [
     "least",
     "left_kernel",
     "lift_angle",
+    "linear_motion",
     "log",
     "main",
+    "markov_chain",
     "mass",
     "matrix",
     "mean_value",
@@ -219,6 +263,7 @@ __all__ = [
     "no_closed_orbit",
     "norm_squared",
     "null_space",
+    "optimum",
     "phase",
     "pi",
     "pi_angle",
@@ -243,6 +288,7 @@ __all__ = [
     "rising",
     "rna",
     "root_between",
+    "root_in",
     "rule",
     "same_bonds",
     "sample",
@@ -255,6 +301,7 @@ __all__ = [
     "site",
     "sorry",
     "sqrt",
+    "stable_at",
     "stated",
     "taylor_bound",
     "tells",

@@ -95,7 +95,7 @@ Claims about how a formula changes between two points, about the sum of a change
 
 | Name | Result |
 | --- | --- |
-| `increases(F, by=u, start=a, end=b)`, `mean_value(f, by=u, start=a, end=b, lower=m, upper=M)`, `taylor_bound(f, by=u, at=a, end=b, order=n, bound=M)` | claims that a formula does not fall on an interval, the [mean value theorem](../intervals.md) as an inequality, and the Taylor remainder bound; the formula is a polynomial, or has waves, roots, division, `exp`, and `log` in it where each has a value between the ends; the bound on the derivative is shown for a `u` between the ends, not taken |
+| `increases(F, by=u, start=a, end=b, strict=True)`, `mean_value(f, by=u, start=a, end=b, lower=m, upper=M)`, `taylor_bound(f, by=u, at=a, end=b, order=n, bound=M)` | claims that a formula does not fall (or strictly rises with `strict=True`) on an interval, the [mean value theorem](../intervals.md) as an inequality, and the Taylor remainder bound; Taylor can find a conservative polynomial bound when `bound` is omitted |
 | `root_between(f, by=u, start=a, end=b, rising_by=c, at=r)` | claims that `f` is zero at exactly one number `r` between the ends, from a sign change and a rise: the intermediate value theorem and the mean value theorem, see [roots](../roots.md); `f` is as for `increases`, `c` is above zero, and `r` is a new unknown that nothing else speaks of |
 | `along_segment(f, [x, y], [a, b], [c, d], by=t)` | `f` at the point `(a, b) + t * ((c, d) - (a, b))`, as a formula of `t`, so that `increases`, `mean_value`, and `taylor_bound` from 0 to 1 are about `f` between two points |
 | `vector(x, y, z)`, `matrix([a, b], [c, d])`, `dot(u, v)`, `cross(u, v)`, `norm_squared(u)`, `det(m)`, `transpose(m)`, `m @ v` | [fixed-size vectors and matrices](../vectors.md), written out as the scalar formulas they stand for |
@@ -103,6 +103,12 @@ Claims about how a formula changes between two points, about the sum of a change
 | `by_parts(u, v, rates, by=x, start=a, end=b, at_start=[(e, e_a)], at_end=[(e, e_b)])` | integration by parts: the open integral of `u v'` and the integral of `u' v`, whose value is `[u v]` at the ends less the first; see [integrals](../integrals/by-parts.md) |
 | `abs_wave_integral(F, rates, by=t, wave=sin(t), start=a, end=b, factor=P)` | the integral of `P * \|sin t\|` or `P * \|cos t\|`, split where the wave changes sign, with `F` changing at `P * wave`; `F=None` gives a window with no value, bounded by another by [the window rule](../integrals/waves.md) |
 | `least(a, b, c)`, `greatest(a, b, c)` | the least, or the greatest, of finitely many written-out polynomials in unknowns: a number that is one of them and not above (or below) any of them, as in [finite sets](../finite-sets.md); only for claims about numbers |
+
+## Linear programs
+
+| Name | Result |
+| --- | --- |
+| `optimum(objective, constraints)`, `infeasible(constraints)` | the exact optimum or a Farkas proof of infeasibility for constraints `A x <= b`, `x >= 0`; search returns primal and dual witnesses that are checked again: [linear programs](../linear-programs.md) |
 
 ## Following motions and searching for what lasts
 

@@ -9,6 +9,8 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 
+from totum.polynomials import Polynomial, solve_nonnegative
+
 Number = Fraction | int
 Vector = Sequence[Number]
 Constraint = tuple[Vector, Number]
@@ -30,7 +32,9 @@ class FarkasCertificate:
 
 
 def optimum(
-    objective: Vector, constraints: Sequence[Constraint], certificate: OptimumCertificate
+    objective: Vector,
+    constraints: Sequence[Constraint],
+    certificate: OptimumCertificate | None = None,
 ) -> Fraction:
     """Check an optimum for objective dot x under Ax <= b and x >= 0.
 
@@ -39,6 +43,8 @@ def optimum(
     """
     rows, bounds = _read_constraints(constraints, len(objective))
     costs = _vector(objective, len(objective), "objective")
+    if certificate is None:
+        certificate = _find_optimum(rows, bounds, costs)
     point = _vector(certificate.point, len(costs), "primal point")
     dual = _vector(certificate.dual, len(rows), "dual weights")
     _require(all(value >= 0 for value in point), "the primal point has a negative coordinate")
@@ -56,10 +62,17 @@ def optimum(
 
 
 def infeasible(
-    constraints: Sequence[Constraint], certificate: FarkasCertificate, variables: int
+    constraints: Sequence[Constraint],
+    certificate: FarkasCertificate | None = None,
+    variables: int | None = None,
 ) -> bool:
     """Check a Farkas ray proving Ax <= b, x >= 0 infeasible."""
+    if variables is None:
+        variables = len(constraints[0][0]) if constraints else 0
+    _require(variables >= 0, "the variable count is negative")
     rows, bounds = _read_constraints(constraints, variables)
+    if certificate is None:
+        certificate = _find_ray(rows, bounds, variables)
     ray = _vector(certificate.ray, len(rows), "Farkas ray")
     _require(all(value >= 0 for value in ray), "a Farkas weight is negative")
     for column in range(variables):
@@ -69,6 +82,62 @@ def infeasible(
         _require(weighted >= 0, "the Farkas ray has a negative variable coefficient")
     _require(_dot(ray, bounds) < 0, "the Farkas ray does not contradict the bounds")
     return True
+
+
+def _find_optimum(
+    rows: list[tuple[Fraction, ...]], bounds: tuple[Fraction, ...], costs: tuple[Fraction, ...]
+) -> OptimumCertificate:
+    """Solve primal and dual slack equations together; zero gap proves both optimal."""
+    m, n = len(rows), len(costs)
+    vectors: list[list[Fraction]] = []
+    # Primal variables and slacks.
+    for j in range(n):
+        vectors.append([*(rows[i][j] for i in range(m)), *([Fraction(0)] * n), costs[j]])
+    for i in range(m):
+        vectors.append(
+            [*(Fraction(int(k == i)) for k in range(m)), *([Fraction(0)] * n), Fraction(0)]
+        )
+    # Dual variables and slacks.
+    for i in range(m):
+        vectors.append([*([Fraction(0)] * m), *(rows[i][j] for j in range(n)), -bounds[i]])
+    for j in range(n):
+        vectors.append(
+            [*([Fraction(0)] * m), *(Fraction(-int(k == j)) for k in range(n)), Fraction(0)]
+        )
+    columns = _encode(vectors)
+    target_values = [*bounds, *costs, Fraction(0)]
+    target = _encode([target_values])[0]
+    answer = solve_nonnegative(columns, target, [False] * len(columns))
+    _require(answer is not None, "no finite optimum certificate was found")
+    assert answer is not None
+    return OptimumCertificate(answer[:n], answer[n + m : n + 2 * m])
+
+
+def _find_ray(
+    rows: list[tuple[Fraction, ...]], bounds: tuple[Fraction, ...], variables: int
+) -> FarkasCertificate:
+    """Find y >= 0 with A^T y >= 0 and b^T y = -1 by exact feasibility."""
+    m = len(rows)
+    vectors = [[*(rows[i][j] for j in range(variables)), bounds[i]] for i in range(m)] + [
+        [*(Fraction(-int(k == j)) for k in range(variables)), Fraction(0)] for j in range(variables)
+    ]
+    columns = _encode(vectors)
+    target = _encode([[*(Fraction(0) for _ in range(variables)), Fraction(-1)]])[0]
+    answer = solve_nonnegative(columns, target, [False] * len(columns))
+    _require(answer is not None, "no Farkas ray was found")
+    assert answer is not None
+    return FarkasCertificate(answer[:m])
+
+
+def _encode(vectors: Sequence[Sequence[Fraction]]) -> list[Polynomial]:
+    result: list[Polynomial] = []
+    for vector in vectors:
+        polynomial: dict[tuple[tuple[int, int], ...], Fraction] = {}
+        for row, value in enumerate(vector):
+            if value:
+                polynomial[((row, 1),)] = value
+        result.append(polynomial)
+    return result
 
 
 def _read_constraints(

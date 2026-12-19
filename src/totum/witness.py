@@ -1005,6 +1005,7 @@ class _Writer:
             _data(self.table.formula(proof.of)),
             ordered,
             steps,
+            proof.strict,
         )
 
     def _valued_inside(self, proof: Increase) -> set[int]:

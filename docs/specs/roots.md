@@ -85,3 +85,36 @@ and each is refused. [ADR 80](../adr/0080-one-root-between-two-ends.md) says why
 
 The first law that uses it is [`collinear_orbits`](../../src/lib/motion/collinear_orbits.totum.py): three masses
 on a line keep their shape for exactly one ratio of the gaps, for any three masses above zero.
+
+## A unique root in a box
+
+`root_in` checks whether a square system of rational polynomials has exactly one common root in a
+box. It uses the Krawczyk operator: an interval enclosure of the Newton map, preconditioned by a
+rational rescaling of the inverse Jacobian at the box center. A strict inclusion of that image
+inside the box proves existence and uniqueness.
+
+```python
+from fractions import Fraction
+from totum import root_in, unknown
+
+x, y = unknown("x"), unknown("y")
+root = root_in([x**3 - 2, y - 1], [x, y], [(1, 2), (0, 2)])
+print(root.bounds)
+```
+
+The bounds are `((Fraction(1, 1), Fraction(2, 1)), (Fraction(0, 1), Fraction(2, 1)))`. They
+enclose the unique common root. The certificate is `root.certificate`; pass it to
+`check_krawczyk_certificate` to recheck it using only exact rational arithmetic. The checker reads
+the polynomial coefficients, recomputes the interval Jacobian and Krawczyk image, checks the
+preconditioner is nonsingular, and requires strict inclusion.
+
+The variables must be distinct, dimensionless plain unknowns. The system must have the same number
+of equations as variables, and may have at most six variables. Equations may use only those
+variables, with powers no higher than 64. Box ends must be exact integers or fractions with positive width. The Jacobian at the
+center must be invertible, and a rational rescaling of its inverse must give a Krawczyk image
+strictly inside every interval; the search tries the inverse and eleven successive halvings. If
+none gives a strict inclusion, `root_in` raises `ChemError`.
+
+The interval result is a `RootBox`, not a new unknown that can be substituted into later formulas.
+This operation establishes a root and uniqueness inside the supplied box; it does not locate roots
+outside that box or prove anything about a model beyond the polynomials provided.
