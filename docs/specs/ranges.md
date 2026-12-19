@@ -179,6 +179,22 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 
 | Law | Program | Holds when |
 | --- | --- | --- |
+| `lorentz_in_phase` | `dielectrics` | Nonnegative strength and loss, with detuning and loss not both zero. |
+| `lorentz_in_quadrature` | `dielectrics` | Nonnegative strength and loss, with detuning and loss not both zero. |
+| `lorentz_local_field` | `dielectrics` | Nonnegative N alpha/ε₀ below 3, on the finite, stable side of the local-field pole. |
+| `nonmagnetic_wave_index` | `dielectrics` | Positive permittivity and index for a nonmagnetic propagating wave. |
+| `clausius_mossotti` | `dielectrics` | Nonnegative N alpha/ε₀ below 3, on the finite, stable side of the local-field pole. |
+| `lorentz_lorenz` | `dielectrics` | The stable Lorentz cavity and the positive-index transmission branch. |
+| `sellmeier_band` | `dielectrics` | Wavelength and resonance are positive and distinct, and weight is nonnegative. |
+| `sellmeier_normal_dispersion` | `dielectrics` | Positive increasing wavelengths on the same side of a positive pole, with B > 0. |
+| `ac_drude_real` | `dielectrics` | Angular frequency, plasma angular frequency and collision time are positive. |
+| `ac_drude_imaginary` | `dielectrics` | Angular frequency, plasma angular frequency and collision time are positive. |
+| `debye_real` | `dielectrics` | Nonnegative angular frequency times relaxation time and nonnegative dielectric strength. |
+| `debye_imaginary` | `dielectrics` | Nonnegative angular frequency times relaxation time and nonnegative dielectric strength. |
+| `kramers_kronig` | `dielectrics` | A damped bound Lorentz oscillator at a nonnegative angular frequency. |
+| `kramers_kronig_loss` | `dielectrics` | A damped bound Lorentz oscillator at a positive angular frequency. |
+| `matter_maxwell` | `maxwell` | A single positive angular frequency in a homogeneous, isotropic, nonmagnetic medium. |
+| `prism_minimum_deviation` | `optics` | The relative index is at least one, the apex is between zero and pi, and the symmetric ray must pass below grazing incidence. The deviation must give an external angle below grazing and at least zero. |
 | `crystallographic_restriction` | `crystals` | The integer transform has determinant one and preserves a matching 2D or 3D positive definite rational Gram matrix. The proposed order is a positive integer. |
 | `line_satisfies_normal_equations` | `statistics` | At least two points have different x values, so the least-squares line is unique. |
 | `binomial_test_is_a_chance` | `statistics` | The observed and total counts are whole numbers with 0 ≤ observed ≤ total, the exact null chance is from 0 to 1, and the alternative is `less`, `greater`, or `two-sided`. The two-sided p-value sums outcomes no more likely than the observation, including ties. |
@@ -471,30 +487,4 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 
 ## Laws with no narrower range
 
-These laws declare why their claim holds throughout the model they describe. The reason is explanatory, not a proof.
-
-- `interval_is_the_same_in_every_frame` (`spacetime`): Lorentz transformations preserve the interval for every permitted speed.
-- `independent_errors_add_as_squares` (`errors`): For independent errors with finite variances, the variance of their sum is the sum of their variances.
-- `readings_are_consistent` (`errors`): The three-sigma chi-square cutoff defines this test of consistency for readings with stated spreads.
-- `product_rule` (`calculus`): The product rule is an exact identity wherever both derivatives exist.
-- `fundamental_theorem` (`calculus`): The fundamental theorem equates the integral of a derivative with the endpoint change when that integral exists.
-- `observable` (`matrices`): A Hermitian matrix is exactly the condition for an operator to be observable.
-- `unitary` (`matrices`): A unitary matrix is exactly a square transformation that preserves inner products and total probability.
-- `chances_add_to_one` (`probability`): A probability distribution assigns shares between 0 and 1 that sum to one by definition.
-- `independent` (`probability`): Independence is defined by the product rule for joint probability.
-- `either` (`probability`): The probability of a union is the sum of both chances less their intersection.
-- `no_state_is_below_the_lowest` (`variation`): For a Hermitian Hamiltonian, positive-definite overlaps, and a nonzero state, the Rayleigh quotient is at least the least energy.
-- `conserved` (`least_action`): A quantity is conserved along a motion exactly when its time derivative is zero.
-- `newton_second` (`mechanics`): In Newtonian mechanics, net force is defined as mass times acceleration.
-- `newton_third` (`mechanics`): For a pairwise Newtonian interaction, the two forces are equal and opposite.
-- `equal_areas` (`orbits`): Angular momentum is conserved under a central force, so radius times transverse speed is constant along the orbit.
-- `energy_momentum` (`relativity`): A free body's energy, momentum, and rest mass obey the exact mass-shell identity in special relativity.
-- `torque_spins_up` (`turning_bodies`): For rotation about a fixed axis with constant moment of inertia, torque is inertia times angular acceleration.
-- `angular_momentum_kept` (`turning_bodies`): With zero external torque, angular momentum conservation keeps the sum of inertia times spin unchanged.
-- `parallel_axes` (`turning_bodies`): For parallel axes, the moment of inertia differs by the body's mass times the square of the distance between them.
-- `allowed_transition` (`hydrogen`): The electric-dipole selection rule requires the orbital quantum number to change by one and the magnetic quantum number by at most one.
-- `respects_exclusion` (`shells`): The Pauli exclusion principle limits each subshell to its number of available states.
-- `beats` (`waves`): The envelope of two tones has a beat frequency equal to the absolute difference of their frequencies.
-- `atoms_are_conserved` (`conservation`): Chemical reactions rearrange existing atoms and keep each element's identity.
-- `charge_is_conserved` (`conservation`): Every chemical reaction preserves net electric charge.
-- `mass_is_conserved` (`conservation`): In this chemistry model, atom counts are conserved and masses sum fixed atomic masses; the mass defect from chemical binding energy is omitted.
+See [laws that hold throughout their model](ranges/always.md).

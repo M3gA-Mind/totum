@@ -9,6 +9,7 @@ Electric and magnetic fields and light: Maxwell's equations, static fields, the 
 | [`circuits`](circuits.totum.py) | Voltage, current, resistance, and capacitance: Ohm's law, the balance of currents and voltages, and Joule's heat. |
 | [`coils`](coils.totum.py) | A coil's inductance follows from its flux and its energy from its field, and in circuits it makes currents rise along an exponential, swing with a capacitor, resonate under alternating current, and (in pairs) step volts by the ratio of turns. |
 | [`currents`](currents.totum.py) | The field of a steady current of any shape by adding short pieces (Biot and Savart), the push on a wire, and the torque and energy of a loop in a field. |
+| [`dielectrics`](dielectrics.totum.py) | Electric response to an oscillating field: Lorentz oscillators, Clausius–Mossotti, Lorentz–Lorenz, Sellmeier dispersion, AC Drude, and Debye relaxation. |
 | [`electromagnetism`](electromagnetism.totum.py) | Electric and magnetic fields as Maxwell's equations describe them: Gauss, Faraday, and Ampere-Maxwell laws, and light as a wave. |
 | [`electrostatics`](electrostatics.totum.py) | Electric charges at rest: Coulomb's law, and the field of charges and shells. |
 | [`lasers`](lasers.totum.py) | How atoms glow and how light makes more light: balance with heat, and why lasers need an upside-down gas. |
@@ -17,9 +18,9 @@ Electric and magnetic fields and light: Maxwell's equations, static fields, the 
 | [`light`](light.totum.py) | Light and its energy: wave speed, and the photoelectric effect. |
 | [`magnetic_circuits`](magnetic_circuits.totum.py) | Hopkinson's law, magnetomotive force equals flux times reluctance, for rings of iron with gaps, with its range below saturation: a plain lower bound and a fringed law held to 12% against gapped ferrite pot-core data sheets, and the plain formula against a flat grid solution of the magnetic potential. |
 | [`magnetism`](magnetism.totum.py) | Steady currents and their magnetic fields: the Lorentz force and induction. |
-| [`maxwell`](maxwell.totum.py) | All of Maxwell's equations, checked by differentiating fields at points in space and time. |
+| [`maxwell`](maxwell.totum.py) | All of Maxwell's equations, checked in vacuum by differentiating potentials, and in matter for single-frequency fields. |
 | [`noise`](noise.totum.py) | What makes readings tremble: thermal noise, shot noise, the luck of counting, and hum, which is not noise. |
-| [`optics`](optics.totum.py) | Light at surfaces, lenses, slits, and gratings: reflection, Snell's law, the thin lens, and gratings. |
+| [`optics`](optics.totum.py) | Light at surfaces, lenses, slits, and gratings: reflection, Snell's law, the thin lens, and gratings. Bounded fused silica indices and prism minimum deviation. |
 | [`photocurrents`](photocurrents.totum.py) | The current that light frees from a metal goes with its power and its wavelength (Stoletov), stops below the threshold, and leaves the stopping voltage alone. Held against a calibrated silicon detector and Millikan's slope, and its space-charge limit against Poisson's equation. |
 | [`photon_scattering`](photon_scattering.totum.py) | A photon meets matter: Compton and Rayleigh scattering. |
 | [`polarization`](polarization.totum.py) | Which way light shakes, and how filters and crystals change it: Malus's law, and filters only take away. |

@@ -4,18 +4,14 @@
 
 In Totum you write down something you believe about the world, and the computer checks it. You can
 say that a reaction balances, that a satellite at 9 km/s stays in orbit, that liquid oxygen sticks
-to a magnet, or that changing one letter of a gene changes the protein. If a claim is false, the
-checker names the line and says what is wrong.
+to a magnet, or that changing one letter of a gene changes the protein. If a claim is false, the checker names the line and says what is wrong.
 
-The laws of nature come with it, written in the language itself: over 180 programs, from quarks to
-the expansion of the universe. Your own programs can build on any of them.
+The laws of nature come with it, written in the language itself: over 180 programs, from quarks to the expansion of the universe. Your own programs can build on any of them.
 
-For a mathematical tumour model, `use("tumour_populations")` checks claims about
-the populations under stated assumptions. See the
+For a mathematical tumour model, `use("tumour_populations")` checks claims about the populations under stated assumptions. See the
 [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
 
-Totum is written inside Python, so a little Python is enough to read it. Programs are files whose
-names end in `.totum.py`.
+Totum is written inside Python, so a little Python is enough to read it. Programs are files whose names end in `.totum.py`.
 
 Euclidean points use exact coordinates too: the squared distance from `(0, 0)` to `(3, 4)` is exactly `25`.
 
@@ -97,6 +93,16 @@ t = unknown("t")
 assert integral(-exp(-t), [(t, 1)], by=t, start=0, end=None) == 1
 ```
 
+A [material model](https://tinyhumansai.github.io/totum/specs/world/#fields) can give an index
+of refraction with a bound. In fused silica, green light bends more than red light.
+
+```python totum
+optics = use("optics")
+green = optics.fused_silica_index(quantity("550 nm"))
+red = optics.fused_silica_index(quantity("650 nm"))
+assert optics.sine_after(1, pi / 6, green) < optics.sine_after(1, pi / 6, red)
+```
+
 ## Install it
 
 ```sh
@@ -141,12 +147,10 @@ assert drinking_alcohol == read_smiles("OCC")
 ### Numbers with units
 
 Units follow along in every step. Adding joules to kelvin is an error. Dividing whole numbers is
-exact: `1 / 10` is one tenth, and not the nearest number a computer can store. Use `//` to count
-whole things.
+exact: `1 / 10` is one tenth, and not the nearest number a computer can store. Use `//` to count whole things.
 
 Some units also name a kind: hertz is frequency, becquerel is activity, and joule is energy. Totum keeps
-those separate even where their dimensions match; write `quantity("1 N m", kind="torque")` for torque and
-use `.as_kind(...)` when a change of interpretation is intended.
+those separate even where their dimensions match; write `quantity("1 N m", kind="torque")` for torque and use `.as_kind(...)` when a change of interpretation is intended.
 
 ```python totum
 # How long does a kettle take to heat a mug of water from 20 to 100 degrees?
@@ -160,8 +164,7 @@ time = water_in_mug * heat_needed * quantity("80 K") / kettle
 assert quantity("41 s") < time < quantity("42 s")
 ```
 
-Measured numbers carry their error with them. If the error is too large to decide a claim, the
-checker says so and does not guess.
+Measured numbers carry their error with them. If the error is too large to decide a claim, the checker says so and does not guess.
 
 ## The laws of nature
 
@@ -189,8 +192,7 @@ assert phases.state(oxygen) == phases.gas
 
 Most laws only hold within a range. Where the range can be computed, using a law outside it is an
 error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
-lists every program, where its laws stop holding, which theory takes over there, and what is still
-missing.
+lists every program, where its laws stop holding, which theory takes over there, and what is still missing.
 
 Some programs check Maxwell's equations or work out the exact curvature of spacetime around a black hole.
 
@@ -198,8 +200,7 @@ Some programs check Maxwell's equations or work out the exact curvature of space
 
 A formula is a shortcut for something that happens step by step. The library checks its shortcuts
 against a simulation: light bouncing between pushed mirrors must give E = m c^2, molecules colliding
-in a box the ideal gas law, and two stars pulling on each other Kepler's law. After that the formula
-answers alone, often thousands of times faster.
+in a box the ideal gas law, and two stars pulling on each other Kepler's law. After that the formula answers alone, often thousands of times faster.
 
 ```python totum
 orbits = use("orbits")
@@ -246,8 +247,7 @@ every exact start, whether a ball thrown up from a planet comes back, and that i
 
 ### Let time run
 
-Some things have no formula. Put them into a world, say which rules act on them, and go to any
-moment, forwards or backwards:
+Some things have no formula. Put them into a world, say which rules act on them, and go to any moment, forwards or backwards:
 
 ```python totum
 bodies = use("moving_bodies")
@@ -276,8 +276,7 @@ The [logistic growth example](https://tinyhumansai.github.io/totum/play/?program
 ### Molecules from nothing but nuclei and electrons
 
 The library can solve atoms and small molecules from quantum mechanics. You give it the nuclei, how
-far apart they are, and how many electrons are unpaired. Here it finds out why liquid oxygen sticks
-to a magnet:
+far apart they are, and how many electrons are unpaired. Here it finds out why liquid oxygen sticks to a magnet:
 
 ```python totum
 orbitals = use("molecular_orbitals")
@@ -292,8 +291,7 @@ all_paired = orbitals.in_pairs(O, O, distance)
 assert magnetic.energy < all_paired.energy
 ```
 
-Electrons also dodge each other, and that helps to hold molecules together. In nitrogen, taking it
-into account makes the bond more than three times stronger:
+Electrons also dodge each other, and that helps to hold molecules together. In nitrogen, taking it into account makes the bond more than three times stronger:
 
 ```python totum
 orbitals = use("molecular_orbitals")
@@ -308,13 +306,11 @@ assert apart - dodging.energy > 3 * (apart - nitrogen.energy)
 ```
 
 Benzene has 24 million billion ways to arrange its electrons, but `coupled_clusters` only needs each
-separate event. [`benzene`](https://github.com/tinyhumansai/totum/blob/main/examples/benzene.totum.py)
-finds how much stronger benzene is than its bonds, and
+separate event. [`benzene`](https://github.com/tinyhumansai/totum/blob/main/examples/benzene.totum.py) finds how much stronger benzene is than its bonds, and
 [`carbon_monoxide_and_steam`](https://github.com/tinyhumansai/totum/blob/main/examples/carbon_monoxide_and_steam.totum.py)
 works out a heat of reaction where bond energies fail (five such heats were 4 to 14 kJ/mol off).
 [`bond_strengths`](https://github.com/tinyhumansai/totum/blob/main/examples/bond_strengths.totum.py)
-compares three density functionals: nitrogen comes out at 994 kJ/mol, where 958 is measured, and the
-library refuses them for bonds that are pulled apart.
+compares three density functionals: nitrogen comes out at 994 kJ/mol, where 958 is measured, and the library refuses them for bonds that are pulled apart.
 
 Two molecules that share no bond still pull on each other, because their electrons sway together. For two
 hydrogen atoms far apart, at a distance R, the pull is C / R^6. The Schrodinger equation alone puts C
@@ -326,13 +322,11 @@ low, high = use("far_atoms").london_constant()
 assert exact("6.4990") < low < high < exact("6.4992")
 ```
 
-This leaves out terms that are 10% at 14 Bohr radii (0.74 nm), and the pull falls faster beyond some
-hundred. For real molecules it is added to density functional theory
+This leaves out terms that are 10% at 14 Bohr radii (0.74 nm), and the pull falls faster beyond some hundred. For real molecules it is added to density functional theory
 ([example](https://github.com/tinyhumansai/totum/blob/main/examples/why_methane_condenses.totum.py)).
 
 Molecules also find their own shape. Put the nuclei of ammonia down unevenly, and their electrons
-push them into a low pyramid. Chemists get nearly the same angle by counting groups of electrons,
-which keep as far apart as they can. Totum holds that rule against the nuclei:
+push them into a low pyramid. Chemists get nearly the same angle by counting groups of electrons, which keep as far apart as they can. Totum holds that rule against the nuclei:
 
 ```python totum
 bond_angle = use("bond_angles").bond_angle
@@ -345,8 +339,7 @@ assert abs(counted / simulated - 1) < exact("0.06")
 
 Nor do molecules sit still. The library pushes each nucleus a little, asks the electrons how the energy
 rises, and finds how fast the whole swings, which is the infrared light that it takes in. With few
-orbitals, the swings of [water](https://github.com/tinyhumansai/totum/blob/main/src/lib/chemistry/molecule_vibrations.totum.py)
-come out 8 to 32% too fast, and those of
+orbitals, the swings of [water](https://github.com/tinyhumansai/totum/blob/main/src/lib/chemistry/molecule_vibrations.totum.py) come out 8 to 32% too fast, and those of
 [molecules of any shape](https://github.com/tinyhumansai/totum/blob/main/src/lib/chemistry/normal_modes.totum.py) up to 55%.
 
 ### Qubits
@@ -374,8 +367,7 @@ This works out what a perfect machine would do, for up to 12 qubits with every o
 ### Laws that a search found
 
 One search looked at every way to link up to 14 carbon atoms in a flat molecule, and at the levels
-of their shared electrons. Another made up forces, and asked which give two bodies a rhythm. An AI
-wrote the proofs, and no mathematician has checked them:
+of their shared electrons. Another made up forces, and asked which give two bodies a rhythm. An AI wrote the proofs, and no mathematician has checked them:
 
 ```python totum
 flat, forces = use("flat_molecules"), use("invented_forces")

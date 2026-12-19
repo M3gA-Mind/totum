@@ -199,3 +199,96 @@ def one_slit_fades_to_four_over_pi_squared_halfway_to_dark():
     """
     brightness = one_slit_brightness(_green, pi / 6, _green)
     return agrees(brightness, 4 / pi**2)
+
+
+def _prism_geometry(index, apex):
+    """The relative index is at least one, the apex is between zero and pi,
+    and the symmetric ray must pass below grazing incidence.
+    """
+    return index >= 1 and 0 < apex < pi and index * sin(apex / 2) < 1
+
+
+def _prism_range(index, apex, deviation):
+    """The relative index is at least one, the apex is between zero and pi,
+    and the symmetric ray must pass below grazing incidence. The deviation must
+    give an external angle below grazing and at least zero.
+    """
+    return _prism_geometry(index, apex) and 0 <= (apex + deviation) / 2 < pi / 2
+
+
+@law(when=_prism_range)
+def prism_minimum_deviation(index, apex, deviation):
+    """At minimum deviation the two refraction angles in the prism are each half its apex.
+
+    Snell's law gives sin((apex + deviation)/2) = index sin(apex/2), for a prism
+    surrounded on both sides by the same medium. The external refraction angle as
+    a function of the signed internal angle has an even derivative that increases
+    with the angle's magnitude. Since the internal angles sum to the positive apex,
+    the sum of the external angles decreases as the larger internal angle moves
+    toward half the apex. For index one the deviation is zero throughout.
+    Certifying this derivation awaits symbolic inverse trigonometric functions (#289).
+    """
+    return snell(index, apex / 2, 1, (apex + deviation) / 2)
+
+
+def minimum_deviation(index, apex):
+    """The minimum deviation in radians, with the bound of the relative index carried through."""
+    if not _prism_geometry(index, apex):
+        raise ChemError(_prism_geometry.__doc__)
+    sine = index * sin(apex / 2)
+    return 2 * atan(sine / sqrt(1 - sine**2)) - apex
+
+
+@theorem
+def a_sixty_degree_prism_can_deviate_light_by_thirty_degrees():
+    """An index of square root two gives symmetric refraction from 45 to 30 degrees."""
+    index, apex = sqrt(2), pi / 3
+    deviation = minimum_deviation(index, apex)
+    return (
+        agrees(deviation, pi / 6)
+        and prism_minimum_deviation(index, apex, deviation)
+        and not prism_minimum_deviation.applies(3, apex, deviation)
+        and not prism_minimum_deviation.applies(index, apex, pi)
+    )
+
+
+_silica_bands = (
+    (exact("0.6961663"), quantity("0.0684043 um")),
+    (exact("0.4079426"), quantity("0.1162414 um")),
+    (exact("0.8974794"), quantity("9.896161 um")),
+)
+
+
+def fused_silica_index(wavelength):
+    """Malitson's Sellmeier fit for fused silica at 20 °C, from 0.21 to 3.71 µm in vacuum.
+
+    The returned bound covers evaluating the fit. Sample-to-sample differences are
+    separate, as in the comparison with the plate measured by Lee and colleagues.
+    Coefficients: https://doi.org/10.1364/JOSA.55.001205
+    """
+    if not quantity("0.21 um") <= wavelength <= quantity("3.71 um"):
+        raise ChemError("the fused silica fit needs a wavelength from 0.21 to 3.71 um")
+    return use("dielectrics").sellmeier_index(wavelength, _silica_bands)
+
+
+@theorem
+def silica_dispersion_is_seen_in_independent_fabry_perot_measurements():
+    """Lee et al. (2016), Table 1, measured a 22 °C silica plate by counting fringes.
+
+    Their measured indices fall with wavelength. The 20 °C Malitson fit is low by
+    0.00093 and 0.00074 at 543.516 nm and 632.991 nm, respectively (central values).
+    Source: https://doi.org/10.1364/AO.55.006285
+    """
+    source_ = "Lee et al., Applied Optics 55, 6285-6291 (2016), Table 1"
+    green, red = map(quantity, ("543.516 nm", "632.991 nm"))
+    measured_green = measured("1.46112(2)", source_)
+    measured_red = measured("1.45775(2)", source_)
+    first, second = fused_silica_index(green), fused_silica_index(red)
+    first_gap, second_gap = measured_green - first, measured_red - second
+    return (
+        first > second
+        and measured_green > measured_red
+        and exact("0.00086") < first_gap < exact("0.00100")
+        and exact("0.00067") < second_gap < exact("0.00081")
+        and sine_after(1, pi / 6, first) < sine_after(1, pi / 6, second)
+    )
