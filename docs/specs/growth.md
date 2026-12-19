@@ -54,7 +54,7 @@ error, as the example prints.
 
 ## Why it is sound
 
-`gronwall` is `lasts`, and nothing else is trusted. It gives `lasts` the rates `E' = K E` and `W' = c E`, the claim
+`gronwall` proves the bound with `lasts`. It gives `lasts` the rates `E' = K E` and `W' = c E`, the claim
 `a E + W - g > 0`, and two claims that are kept, `c (E - 1) - K W >= 0` and its opposite, as that has the change 0.
 Then the change of `p = a E + W - g` is `K p` plus `(K g + c - g') - (c (E - 1) - K W)`. The first part is the
 share of [what never runs out](every-case/never-runs-out.md). The rest is at least 0, from `throughout` and

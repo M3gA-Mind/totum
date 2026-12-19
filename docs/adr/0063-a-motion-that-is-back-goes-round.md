@@ -68,7 +68,8 @@ search and its certificates are.
 ## What it does not do
 
 - **A motion that is only near its start again.** That is what `reaches` gives where nothing is kept. To get a
-  closed path from it takes the slopes of the return and a test such as Krawczyk's, and that is not here.
+  closed path from it takes the slopes of the return and a test such as Krawczyk's.
+  [ADR 99](0099-certify-planar-periodic-orbits.md) adds this for planar polynomial rates.
 - **Rates with a root or a division,** as a planet has. One start has one motion there too, where the rates have a
   value, but the rule would have to be told that they have one all the way round. It is refused, and says why.
 - **Predators and their prey.** Their rates are polynomials, and what they keep has logs in it. Then `joined` has to

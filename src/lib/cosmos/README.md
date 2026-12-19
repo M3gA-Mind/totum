@@ -6,7 +6,7 @@ Gravity and the universe: curved spacetime around a mass, Einstein's equations, 
 | --- | --- |
 | [`black_hole_paths`](black_hole_paths.totum.py) | Light and bodies close to a black hole, followed step by step: its shadow, the last orbit, and falling in. |
 | [`curved_spacetime`](curved_spacetime.totum.py) | Space and time around one round, still mass (Schwarzschild): the exterior metric is core, and gives still-clock rates, the radial potential, the photon sphere, and the last stable circular orbit. Weak-field light bending and precession have separate formulas. |
-| [`einstein_equations`](einstein_equations.totum.py) | Gravity as curvature, checked by computing the curvature itself, at one event or as formulas for every event: empty space, a charged mass with its field, and matter tells space how to curve. |
+| [`einstein_equations`](einstein_equations.totum.py) | Gravity as curvature, checked by computing the curvature itself, at one event or as formulas for every event. Kerr is empty and Kerr–Newman solves Einstein and Maxwell throughout the subextremal exterior chart, away from the axis. |
 | [`expansion`](expansion.totum.py) | The universe as a whole: the Friedmann equation and Hubble's law, with Planck's measured matter and baryon shares. |
 | [`first_atoms`](first_atoms.totum.py) | Atoms form slower than the universe cools, because the light of one tears the next apart. So the oldest light got out at redshift 1089, as Planck says. |
 | [`first_minutes`](first_minutes.totum.py) | Weak reactions sort neutrons and protons until the expansion outruns them, neutrons decay until photons are too few to split deuterium, and one simple rule for when helium starts gives 6% too much of it. |
