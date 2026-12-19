@@ -454,6 +454,14 @@ source("hocken-moldover-1976", "Hocken and Moldover, Phys. Rev. Lett. 37, 29", y
 source("hooge-1981", "Hooge and Hoppenbrouwers (1969), in Hooge et al. (1981)", year=1969)
 
 source(
+    "ierardi-2014",
+    "Ierardi et al., Nano-holes as standard leak elements, Measurement 58, 335–341",
+    year=2014,
+    url="https://www.sciencedirect.com/science/article/pii/S0263224114003972",
+    doi="10.1016/j.measurement.2014.09.017",
+)
+
+source(
     "housecroft-inorganic-chemistry",
     "Housecroft, Inorganic Chemistry, range of moments seen over compounds",
 )
