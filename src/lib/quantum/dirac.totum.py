@@ -101,10 +101,77 @@ def electron_state(momentum, mass_, spin):
     return _m.column(up * size, down * size, low[0] * (size / scale), low[1] * (size / scale))
 
 
-@law(source="Dirac, The quantum theory of the electron (1928), doi:10.1098/rspa.1928.0023")
+_energy = unknown("energy")
+_signed_mass = unknown("signed_mass")
+_component = unknown("component")
+_momentum_term = unknown("momentum_term")
+_push = unknown("momentum_over_mass")
+_motion = unknown("kinetic_energy_over_mass")
+_small = unknown("lower_component_relative_to_upper")
+
+
+def _dirac_residual(energy, signed_mass, component, momentum_term):
+    """Apply E minus the Hamiltonian to one component."""
+    return (energy - signed_mass) * component - momentum_term
+
+
+@law(
+    over=(_energy, _signed_mass, _component, _momentum_term),
+    agreement=True,
+    source="Dirac, The quantum theory of the electron (1928), doi:10.1098/rspa.1928.0023",
+    always="The free equation holds at all momenta and both signs of energy.",
+)
+def dirac_component(energy, signed_mass, component, momentum_term):
+    """One real or imaginary component of (c alpha · p + beta m c²) psi = E psi.
+
+    The signed mass is +m on the upper pair and -m on the lower pair. The momentum
+    term is the corresponding component of alpha · p applied to the entire spinor.
+    """
+    return _dirac_residual(energy, signed_mass, component, momentum_term), 0 * momentum_term
+
+
 def dirac_equation(state, energy, momentum, mass_):
-    """(gamma . p - m) psi = 0: the energy matrix gives back the same state, times its energy."""
-    return _m.same((slash((energy, *momentum)) - _unit * mass_) @ state, state * amplitude(0))
+    """Apply the Dirac equation to every component of a free-particle spinor."""
+    moving = hamiltonian(momentum, 0 * mass_) @ state
+    residual = [
+        [
+            _dirac_residual(energy, signed_mass, entry, term)
+            for entry, term in zip(row, terms, strict=True)
+        ]
+        for signed_mass, row, terms in zip(
+            (mass_, mass_, -mass_, -mass_), state.rows, moving.rows, strict=True
+        )
+    ]
+    return _m.same(_m.Matrix(residual), state * amplitude(0))
+
+
+def _slow(push, motion):
+    """Positive-energy free waves with 0 ≤ |p|/(mc) ≤ 1/10 and (E-mc²)/(mc²) ≥ 0."""
+    return push >= 0, push <= 1 / 10, motion >= 0
+
+
+@law(
+    when=_slow,
+    over=(_push, _motion),
+    context=(_small,),
+    from_=[
+        (dirac_component, (1 + _motion, 1, 1, _push * _small)),
+        (dirac_component, (1 + _motion, -1, _small, _push)),
+    ],
+    example=[_push == 0, _motion == 0, _small == 0],
+)
+def schrodinger_limit(push, motion):
+    """After removing the rest phase, each spin component has Schrödinger's energy to fourth order.
+
+    Write p for the momentum magnitude in units of mc and K for kinetic energy in units
+    of mc². The positive-energy branch is used, with 0 ≤ p ≤ 1/10 and K ≥ 0. In a spin
+    basis along the momentum, each helicity block gives K = p r and (2 + K) r = p,
+    with r the lower-to-upper amplitude ratio times the sign of helicity. Eliminating r gives
+    2K + K² = p² and the Schrödinger energy p²/2 exceeds K by at most p⁴/8.
+    Both spin states therefore have the same rest-phase-free free Schrödinger symbol
+    p²/2 in the slow limit. The lower amplitudes vanish relative to the upper ones.
+    """
+    return (push**2 / 2 - motion) ** 2 <= push**8 / 64
 
 
 def antiparticle_state(state):
@@ -337,18 +404,11 @@ def too_many_protons_have_no_lowest_state():
 
 @theorem
 def slow_electrons_obey_the_equation_of_schrodinger():
-    """For a shape that fits both, the energies agree up to the fourth power of the momentum.
-
-    The shape is a wave sin(p x) with p = 1/100, and its mass is 1.
-    """
-    schrodinger, p = use("schrodinger"), exact("1/100")
-
-    def shape(x):
-        """A slow wave, sin(p x)."""
-        return _calculus.sine(p * x)
-
-    # Schrodinger's energy, p^2 / 2, against the energy of relativity without
-    # its m c^2.
-    slow = schrodinger.energy_here(shape(*_calculus.variables(exact(1))), 0)
-    whole = sqrt(1 + p**2) - 1
-    return agrees(slow, p**2 / 2) and 0 < slow - whole < p**4
+    """An on-shell slow electron obeys the error bound and a faster one is outside its range."""
+    push, motion = exact("42/440"), exact("2/440")
+    state = electron_state((exact(0), exact(0), push), exact(1), (1, 0))
+    return (
+        dirac_equation(state, 1 + motion, (exact(0), exact(0), push), exact(1))
+        and schrodinger_limit(push, motion)
+        and not schrodinger_limit.applies(exact("1/9"), motion)
+    )
