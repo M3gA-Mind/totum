@@ -357,6 +357,7 @@ from totum import says as says
 from totum import settles as settles
 from totum import settles_at as settles_at
 from totum import show as show
+from totum import show_gene_reaction as show_gene_reaction
 from totum import simulate as simulate
 from totum import sin as sin
 from totum import single as single
