@@ -50,8 +50,8 @@ def test_damped_sways_match_an_independent_calculation() -> None:
     sway = use("swaying_together")
     atoms = [sway.argon(0, 0, 0), sway.argon(0, 0, sway.ARGON_DISTANCE), sway.argon(0, 8, 3)]
     found = sway.damped_energy(atoms, [exact("3.55")] * 3, exact("0.81"))
-    # NumPy eigvalsh applied to the nine-mode Hamiltonian, computed offline.
-    assert abs(found - exact("-0.0005832176731663807")) < exact("1e-11")
+    # PyMBD dipole tensor and NumPy eigvalsh, run offline on the nine-mode Hamiltonian.
+    assert abs(found - exact("-0.0005832176731672689")) < exact("1e-11")
     assert found.error < exact("1e-11")
 
 
