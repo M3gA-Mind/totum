@@ -44,3 +44,11 @@ def test_a_missing_frequency_is_refused_and_says_which_atom() -> None:
     sway = use("swaying_together")
     with pytest.raises(ChemError, match="of atom 0 must be above 0"):
         sway.sway_energy([(sway.ARGON_POLARIZABILITY, 0, (0, 0, 0)), sway.argon(0, 0, 9)])
+
+
+def test_damped_sways_match_an_independent_calculation() -> None:
+    sway = use("swaying_together")
+    atoms = [sway.argon(0, 0, 0), sway.argon(0, 0, sway.ARGON_DISTANCE)]
+    found = sway.damped_energy(atoms, [exact("3.55"), exact("3.55")], exact("0.81"))
+    assert found < 0
+    assert abs(found - sway.sway_energy(atoms)) > exact("0.0001")
