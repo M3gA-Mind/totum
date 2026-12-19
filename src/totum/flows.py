@@ -16,7 +16,7 @@ motion is at every moment of an interval, as boxes. Its boxes are wider, and it 
 """
 
 import sys
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from fractions import Fraction
 from math import ceil, floor
@@ -49,7 +49,9 @@ from totum.prover import (
     _said_of_fixed,
     _said_of_forgotten,
     _unknowns_in,
+    set_aside,
 )
+from totum.prover_motion import Shown
 from totum.units import Quantity
 from totum.witness import Book, Enclosure
 
@@ -95,14 +97,22 @@ def encloses(
         [*(f"at the start: '{claim}'" for claim in motion.begins), *_said_of_fixed(still)],
         sys._getframe(1).f_code,
     )
+    keep_shown(_checked_enclosure(motion, still, claims["goal"], claims["always"]))
+    return True
+
+
+def _checked_enclosure(
+    motion: _Motion, still: Sequence[_Name], goal: Sequence[Claim], always: Sequence[Claim]
+) -> Shown:
+    """Follow the motion and have the certificate checker replay the enclosure."""
     shown = _about_motion(
         "encloses",
         motion.rates,
         still,
         [],
         start=motion.begins,
-        always=claims["always"],
-        goal=claims["goal"],
+        always=always,
+        goal=goal,
     )
     shown = replace(shown, path=_follow(motion)[0])
     book = Book()
@@ -114,8 +124,53 @@ def encloses(
             f"the motion was followed, but not closely enough to show this ({problems[0]}); "
             "ask for more digits, a shorter time, or claims that are less fine"
         )
-    keep_shown(shown)
-    return True
+    return shown
+
+
+def _check_motion_example(statement: Shown, case: Mapping[int, Fraction], time: object) -> None:
+    """Check a bounded run without adding its claims to the enclosing theorem's proof."""
+    assert statement.rates is not None
+    rates = [(_itself(_names[number]), rate) for number, rate in statement.rates.items()]
+    always = list(statement.throughout)
+    goal = list(statement.goal)
+    if statement.settling is not None:
+        # The limit is an output of the motion. Check the bound and the direction
+        # of change from which the rule derives existence of a limit.
+        [value] = statement.limits.values()
+        bound = statement.settling.bound
+        rate = value.change(statement.rates)
+        assert rate is not None
+        if statement.settling.falls:
+            always.extend((Claim(value - bound, ">="), Claim(-rate, ">=")))
+        else:
+            always.extend((Claim(bound - value, ">="), Claim(rate, ">=")))
+        goal = []
+    names = _unknowns_in(
+        [*(one for pair in rates for one in pair), *(c.of for c in (*goal, *always))]
+    )
+    start = []
+    for name in names:
+        if name.number not in case:
+            raise ChemError(f"the example gives no number for {name.text}")
+        start.append(Claim(_itself(name) - Quantity(case[name.number], name.dimension), "=="))
+    with set_aside():
+        motion = _read("motion example", rates, start, time, digits=12, steps=1)
+        end = _example_bounds(goal, "goal")
+        throughout = _example_bounds(always, "throughout")
+        _checked_enclosure(motion, motion.still(end, throughout), end, throughout)
+
+
+def _example_bounds(claims: Sequence[Claim], word: str) -> list[Claim]:
+    """Write equalities and disequalities as bounds for the enclosure checker."""
+    bounds: list[Claim] = []
+    for claim in claims:
+        if claim.kind == "==":
+            bounds.extend((Claim(claim.of, ">="), Claim(-claim.of, ">=")))
+        elif claim.kind == "!=":
+            bounds.append(Claim(claim.of**2, ">"))
+        else:
+            bounds.append(claim)
+    return _claims(bounds, word)
 
 
 def enclosure(

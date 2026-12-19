@@ -475,8 +475,10 @@ Totum checks claims by exact computation or with guaranteed error bounds. Theore
 [every mass, distance, or speed](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), [split into cases at an `if`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cases.md), or cover
 [every motion from a box](https://github.com/tinyhumansai/totum/blob/main/docs/specs/orbits.md).
 [A second program can check their proofs](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md).
+For example, `rank(matrix([unknown("x"), 1]))` is 1 for every `x`. See [ranks and kernels of formula matrices](https://github.com/tinyhumansai/totum/blob/main/docs/specs/vectors.md#rank-and-kernels-of-formula-matrices).
+Use `@theorem(example=[x == 0], example_time=2)` on a `happens` theorem to [follow one exact start](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md#examples-of-motion) for two time units and check the goal at the endpoint.
 Core laws are given, and derived laws are checked against their premises. A balance check counts
-atoms and charge. Whether the reaction happens is a separate question. See the [design decision](https://github.com/tinyhumansai/totum/blob/main/docs/adr/0002-embed-the-language-in-python.md)
+atoms and charge. Whether the reaction happens is a separate question. The [language limits](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language/limits.md) describe what a proof covers. See the [design decision](https://github.com/tinyhumansai/totum/blob/main/docs/adr/0002-embed-the-language-in-python.md)
 and [roadmap](https://github.com/tinyhumansai/totum/blob/main/ROADMAP.md).
 Programs can [search for laws](https://github.com/tinyhumansai/totum/blob/main/docs/prove.md#search-and-keep-every-guess)
 and [leave proof steps open](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sorry.md).
