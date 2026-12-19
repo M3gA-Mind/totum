@@ -72,9 +72,9 @@ def check_truth_value_calls(called_by_the_library: Called) -> set[tuple[str, str
             assert callable(formula)
             parameters = inspect.signature(formula).parameters
             for changed, given in observed.items():
-                tried.add((program, name, changed))
                 if allows_truth(parameters[changed]):
                     continue
+                tried.add((program, name, changed))
                 for truth in (True, False):
                     if (trouble := _answer(function, {**given, changed: truth})) is not None:
                         call = f"{program}.{name}({changed}={truth})"
