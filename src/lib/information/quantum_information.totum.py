@@ -111,7 +111,12 @@ def guess_at(share, turned_by):
     return (result(one).get((0,), 0) + result(other).get((1,), 0)) / 2
 
 
-@law
+@law(
+    always=(
+        "Helstrom's bound holds for every turn of the second state and every direction to "
+        "measure along."
+    )
+)
 def no_guess_is_better(share, turned_by):
     """No direction to measure along tells two states apart more often than the best guess."""
     alike = _superposition.overlap(_q.start(1), _q.run(_q.start(1), _q.turned(0, share)))

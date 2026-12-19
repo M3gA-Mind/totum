@@ -133,7 +133,12 @@ helium = upper_bound(2, 4, exact("1.9"))
 hydride = upper_bound(1, 5, exact("0.75"))
 
 
-@law
+def _both_energies_are_bound(energy, best_known):
+    """Both energies are below zero, so that a tenth of a percent above lies nearer zero."""
+    return energy < 0 and best_known < 0
+
+
+@law(when=_both_energies_are_bound)
 def a_bound_from_above(energy, best_known):
     """The energy of a state is never below the true one. These are within 0.1%."""
     return best_known < energy < best_known * exact("0.999")
@@ -148,6 +153,14 @@ def one_number_already_explains_most_of_helium():
     fade = 2 - exact("5/16")
     simple = upper_bound(2, 0, fade)
     return simple == -(fade**2) and abs(simple / _HELIUM - 1) < exact("0.02")
+
+
+@theorem
+def an_energy_above_zero_is_no_bound_of_a_bound_state():
+    """The window of a tenth of a percent points the wrong way for a positive energy."""
+    return a_bound_from_above.applies(helium, _HELIUM) and not any(
+        a_bound_from_above.applies(*case) for case in ((exact(1), _HELIUM), (helium, exact(0)))
+    )
 
 
 @theorem

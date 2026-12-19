@@ -53,10 +53,12 @@ operate on numbers and quantities.
 
 A law in the library is a statement of what people have found. Totum checks what follows from it.
 
-- Only [symbolic declarations](laws.md#core-derived-and-empirical-laws) with polynomial
-  comparisons can serve as proof premises. A citation alone records provenance. A derivation
-  can share model variables across its premises, but cannot hide a condition on a caller's
-  arguments in its proof context.
+- A [derived law](laws.md#core-derived-and-empirical-laws) can use symbolic law declarations
+  and checked numerical comparisons from a theorem. The law's range must establish the
+  theorem's hypotheses. Unfinished theorems are refused. The theorem and law share the same
+  unknown objects. Analytic expressions must use declared unknowns and have a value in the
+  range. Bounded agreement laws still use polynomials. Only extra model variables can be
+  constrained by the proof context.
 - Totum takes core laws as given. Testing a case against a law does not show that nature obeys it, and several laws are
   approximations, as their docstrings say. Each law has its range in [laws](laws.md#laws-and-the-library) and in
   [shortcuts and ranges](../ranges.md).
