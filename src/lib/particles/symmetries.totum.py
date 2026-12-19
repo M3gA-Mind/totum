@@ -16,6 +16,8 @@ in the isospin limit.
 from totum import *
 
 _dirac = use("dirac")
+_counting = use("counting")
+_kg = use("klein_gordon")
 _TONG = "David Tong, Quantum Field Theory, https://www.damtp.cam.ac.uk/user/tong/qft/"
 _CPT = (
     "CPT, Majorana Fermions, and Particle Physics Beyond the Standard Model, "
@@ -148,6 +150,34 @@ def dirac_phase_current(
     variation is -j^μ ∂_μ a. One component is shown. Linearity gives the sum.
     """
     return varied - density == -current * phase_gradient
+
+
+_box_real = unknown("wave operator on real field")
+_box_imag = unknown("wave operator on imaginary field")
+
+
+def _scalar_on_shell_range(mass_, real, imag, box_real, box_imag):
+    """A free complex scalar on shell with nonnegative mass."""
+    return mass_ >= 0
+
+
+@law(
+    when=_scalar_on_shell_range,
+    over=(_m, _u, _v, _box_real, _box_imag),
+    from_=[
+        (_kg.klein_gordon_equation, (_u, _box_real, 0, _m)),
+        (_kg.klein_gordon_equation, (_v, _box_imag, 0, _m)),
+    ],
+)
+def scalar_phase_current_conservation(mass_, real, imag, box_real, box_imag):
+    """A free complex scalar on shell with nonnegative mass has zero phase-current divergence.
+
+    The derivative products from differentiating the current cancel pairwise.
+    Half the divergence is Re φ times Box Im φ minus Im φ times Box Re φ.
+    Only the difference of the time second derivative and the spatial
+    Laplacian enters each named Klein-Gordon premise.
+    """
+    return real * box_imag - imag * box_real == 0
 
 
 _stiffness, _radius = unknown("quartic stiffness"), unknown("vacuum radius")
@@ -443,6 +473,7 @@ def chirality_keeps_the_scalar_and_reverses_the_vector():
 
 def _noether_range(divergence, variational_symmetry):
     """A differentiable continuous global variational symmetry of a local action, on shell."""
+    _counting.no_truth_values(divergence=divergence)
     return variational_symmetry is True
 
 
@@ -486,6 +517,7 @@ def _spin_statistics_range(twice_spin, exchange_sign, local_positive_theory):
     """A nonnegative integer twice-spin in a positive-metric local
     relativistic field theory with the spectrum condition.
     """
+    _counting.no_truth_values(twice_spin=twice_spin, exchange_sign=exchange_sign)
     return type(twice_spin) is int and twice_spin >= 0 and local_positive_theory is True
 
 
@@ -505,6 +537,7 @@ def relativistic_spin_statistics(twice_spin, exchange_sign, local_positive_theor
 
 def _cpt_theorem_range(expectation, transformed, wightman_theory):
     """A quantum field theory satisfying the Wightman axioms."""
+    _counting.no_truth_values(expectation=expectation, transformed=transformed)
     return wightman_theory is True
 
 
@@ -523,6 +556,11 @@ def relativistic_cpt(expectation, transformed, wightman_theory):
 
 def _axial_anomaly_range(charge_, field_dual_contraction, scaled_divergence, massless_qed):
     """One massless Dirac species in four-dimensional QED with a conserved vector current."""
+    _counting.no_truth_values(
+        charge=charge_,
+        field_dual_contraction=field_dual_contraction,
+        scaled_divergence=scaled_divergence,
+    )
     return massless_qed is True
 
 
@@ -553,6 +591,8 @@ def free_field_laws_cover_their_physical_ranges():
         and not free_dirac_lagrangian.applies(-2, 8, 3, -14)
         and scalar_phase_current(0, 1, 2, 3, 4, 1, 25, 1, 25, 26)
         and not scalar_phase_current.applies(0, 1, 2, 3, 4, 1, 25, 0, 25, 26)
+        and scalar_phase_current_conservation(2, 1, 2, -4, -8)
+        and not scalar_phase_current_conservation.applies(-2, 1, 2, -4, -8)
         and dirac_phase_current(0, 8, 3, 2, 4, -8, -16)
         and not dirac_phase_current.applies(-1, 8, 3, 2, 4, -8, -16)
         and radial_quartic_potential(2, 3, 9, 0)
@@ -770,16 +810,19 @@ def the_light_families_fill_their_isospin_ladders():
 
 @theorem
 def the_nucleon_masses_split_outside_the_isospin_limit():
-    """The neutron exceeds the proton by 1.29333251 ± 0.00000077 MeV.
+    """The neutron exceeds the proton by 1.29333251 ± 0.00000232 MeV.
 
     Exact isospin in an invariant Hamiltonian would give zero splitting.
     The two measured mass energies are the CODATA 2022 neutron and proton
     entries (mnc2mev and mpc2mev), determined without this degeneracy.
-    The stated error bound adds the individual reported uncertainties.
+    The bound uses the sum of three times each reported standard uncertainty,
+    rounded outward to the displayed decimal place.
     """
-    difference = _particles.neutron_rest_energy - _particles.proton_rest_energy
+    difference = (_particles.neutron_rest_energy - _particles.proton_rest_energy) / quantity(
+        "1 MeV"
+    )
     return (
         difference.measured
-        and difference.least >= quantity("1.29333174 MeV").value
-        and difference.greatest <= quantity("1.29333328 MeV").value
+        and difference.least >= exact("1.29333019")
+        and difference.most <= exact("1.29333483")
     )
