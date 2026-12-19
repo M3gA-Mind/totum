@@ -214,7 +214,7 @@ def shapiro_delay(pull, closest, start, end):
         u = 1 / _calculus.root(1 + x**2)
         # Equivalent to the certified numerator divided by 1 + u. Writing
         # 1 - u as x^2 u^2 / (1 + u) avoids cancellation at the turn.
-        h = 1 - 3 * s / 2 + s * x**2 * u**2 * (1 + 2 * u) / (2 * (1 + u) ** 2)
+        h = _ray_rate_numerator(s, u, x**2 * u**2 / (1 + u)) / (1 + u)
         return u, _calculus.root(h)
 
     def time_density(x):
