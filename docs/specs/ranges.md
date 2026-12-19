@@ -280,6 +280,11 @@ checks that the library tries every law here both inside its range and outside i
 | `newton_cooling` | `heat_flow` | The body is within a sixtieth of its surroundings' absolute temperature of them, and the time constant is above zero and the time is not negative. |
 | `linear_expansion` | `heat_flow` | The temperature changes by at most 30 K: a metal's coefficient then moves by under 5%. |
 | `kirchhoff` | `heat_flow` | Both are for the same wavelength of light (and the same direction and polarization). |
+| `tangential_electric_is_continuous` | `polarization` | Both wave admittances are positive. |
+| `tangential_magnetic_is_continuous` | `polarization` | Both wave admittances are positive. |
+| `fresnel_reflection` | `polarization` | Both wave admittances are positive. |
+| `fresnel_transmission` | `polarization` | Both wave admittances are positive. |
+| `fresnel_preserves_power` | `polarization` | Both wave admittances are positive. |
 | `convection_onset` | `heat_flow` | The layer is warmer below and at least ten times wider than deep, so sides hardly matter. |
 | `laminar_plate` | `convection` | The flow stays smooth along the plate: a Reynolds number below 500,000 (from the length), and motion spreads in the fluid at least 0.6 times as fast as heat does: a Prandtl number of at least 0.6. |
 | `zuber` | `convection` | The surface is at least ten times as wide as the capillary length, so the vapour leaves by waves and not by one bubble. The heat of boiling, the densities, and the tension are above zero, and the liquid is denser than its vapour. |
