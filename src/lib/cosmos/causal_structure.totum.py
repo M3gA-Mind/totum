@@ -1,4 +1,4 @@
-"""How radial light rays expand in Schwarzschild, and when converging rays must focus.
+"""Trapped spheres, the focusing of light rays, and the area of future horizons.
 
 Expansion is the fractional rate of change of an area across the rays. We use four spacetime
 dimensions, signature (-,+,+,+), geometric units G = c = 1, and a fixed affine clock along
@@ -116,6 +116,131 @@ def radial_schwarzschild_obeys_raychaudhuri():
             )
 
 
+def radial_null_expansions(radius, lapse, outgoing_scale, ingoing_scale):
+    """Return the outgoing and ingoing expansions of a round sphere with positive radius.
+
+    The ingoing chart has radial metric -lapse dv^2 + 2 dv dr. Use positive scales
+    for the outgoing tangent (1, lapse/2) and the ingoing tangent (0, -1). The scales
+    specify the tangents at the sphere, where each can be used as an affine initial
+    velocity. Both expansions are negative exactly when the sphere is future trapped.
+    """
+    return lapse * outgoing_scale / radius, -2 * ingoing_scale / radius
+
+
+@theorem
+def future_radial_null_expansions():
+    """The two future null normals have expansions 2 r'/r for the indicated radial rates.
+
+    The time orientation is supplied by the sum of the two unit-scaled null normals.
+    It is timelike even through a future horizon. The angular area density in the
+    chart with u = cos(polar angle) is r^2, away from the coordinate poles.
+    """
+    radius = unknown("r", above=0)
+    lapse = unknown("f")
+    outgoing_scale = unknown("outgoing_scale", above=0)
+    ingoing_scale = unknown("ingoing_scale", above=0)
+    outgoing_normal = (outgoing_scale, lapse * outgoing_scale / 2)
+    ingoing_normal = (0, -ingoing_scale)
+    future = (1, lapse / 2 - 1)
+
+    def inner(left, right):
+        left_v, left_r = left
+        right_v, right_r = right
+        return -lapse * left_v * right_v + left_v * right_r + left_r * right_v
+
+    show(inner(future, future) == -2)
+    show(inner(outgoing_normal, outgoing_normal) == 0)
+    show(inner(ingoing_normal, ingoing_normal) == 0)
+    show(inner(future, outgoing_normal) == -outgoing_scale)
+    show(inner(future, ingoing_normal) == -ingoing_scale)
+    outgoing, ingoing = radial_null_expansions(radius, lapse, outgoing_scale, ingoing_scale)
+    area = radius**2
+    return show(outgoing == change(area, [(radius, outgoing_normal[1])]) / area) and show(
+        ingoing == change(area, [(radius, ingoing_normal[1])]) / area
+    )
+
+
+@theorem
+def schwarzschild_interior_spheres_are_trapped():
+    """Both future radial expansions are negative for 0 < r < 2M with M > 0.
+
+    Use the future black-hole patch of the ingoing Schwarzschild chart. The signs
+    hold for every positive normalization of each null normal.
+    """
+    mass_, radius = unknown("M", above=0), unknown("r", above=0)
+    outgoing_scale = unknown("outgoing_scale", above=0)
+    ingoing_scale = unknown("ingoing_scale", above=0)
+    with given(radius < 2 * mass_):
+        lapse = -ingoing_schwarzschild(mass_)(0, radius, 0, 0)[0][0]
+        outgoing, ingoing = radial_null_expansions(radius, lapse, outgoing_scale, ingoing_scale)
+        return show(outgoing < 0) and show(ingoing < 0)
+
+
+def _charged_expansions(radius, mass_, charge_, outgoing_scale, ingoing_scale):
+    """Use the Reissner-Nordström lapse in the ingoing chart."""
+    lapse = 1 - 2 * mass_ / radius + charge_**2 / radius**2
+    return radial_null_expansions(radius, lapse, outgoing_scale, ingoing_scale)
+
+
+@theorem
+def reissner_nordstrom_between_horizons_is_trapped():
+    """Both expansions are negative for r_- < r < r_+ in the future black-hole patch.
+
+    In geometric units M > 0 and 0 < |Q| < M. The horizons are r_± = M ± sqrt(M^2-Q^2).
+    Both null normals may be scaled by any positive factor. The horizons are excluded.
+    """
+    mass_, radius = unknown("M", above=0), unknown("r", above=0)
+    charge_, gap = unknown("Q"), unknown("gap", above=0)
+    outgoing_scale = unknown("outgoing_scale", above=0)
+    ingoing_scale = unknown("ingoing_scale", above=0)
+    inner, outer = mass_ - gap, mass_ + gap
+    with given(
+        charge_**2 > 0,
+        gap**2 == mass_**2 - charge_**2,
+        inner < radius,
+        radius < outer,
+        example=[mass_ == 5, charge_ == 4, gap == 3, radius == 4],
+    ):
+        outgoing, ingoing = _charged_expansions(
+            radius, mass_, charge_, outgoing_scale, ingoing_scale
+        )
+        factored = (radius - inner) * (radius - outer) * outgoing_scale / radius**3
+        show(outgoing == factored)
+        show(factored < 0)
+        return show(outgoing < 0, using=[outgoing == factored, factored < 0]) and show(ingoing < 0)
+
+
+@theorem
+def reissner_nordstrom_below_inner_horizon_is_untrapped():
+    """For 0 < r < r_- the future outgoing expansion is positive and the ingoing stays negative.
+
+    The range is subextremal Reissner-Nordström with M > 0 and 0 < |Q| < M, in the
+    ingoing chart with the continued future orientation. This removes the trapped-sphere
+    hypothesis in the inner region. Trapped spheres still exist between the horizons.
+    The inner horizon is a Cauchy horizon in the maximal extension, so global
+    hyperbolicity, a hypothesis of Penrose's incompleteness theorem, fails there.
+    """
+    mass_, radius = unknown("M", above=0), unknown("r", above=0)
+    charge_, gap = unknown("Q"), unknown("gap", above=0)
+    outgoing_scale = unknown("outgoing_scale", above=0)
+    ingoing_scale = unknown("ingoing_scale", above=0)
+    inner, outer = mass_ - gap, mass_ + gap
+    with given(
+        charge_**2 > 0,
+        gap**2 == mass_**2 - charge_**2,
+        radius < inner,
+        example=[mass_ == 5, charge_ == 4, gap == 3, radius == 1],
+    ):
+        outgoing, ingoing = _charged_expansions(
+            radius, mass_, charge_, outgoing_scale, ingoing_scale
+        )
+        factored = (inner - radius) * (outer - radius) * outgoing_scale / radius**3
+        show(radius < outer)
+        show(outgoing == factored)
+        show(factored > 0)
+        return show(outgoing > 0, using=[outgoing == factored, factored > 0]) and show(ingoing < 0)
+
+
 def inverse_expansion_rate(q, shear_squared, ricci):
     """Return the regular rate of reciprocal expansion for a twist-free null congruence.
 
@@ -145,6 +270,11 @@ def converging_initial_expansion_sets_the_deadline():
         return show(q0 < 0) and show(q0 + (deadline - lam0) / 2 == 0)
 
 
+_focus_q, _focus_lam = unknown("q"), unknown("lam")
+_focus_theta0, _focus_lam0 = unknown("theta0"), unknown("lam0")
+_focus_shear, _focus_ricci = unknown("shear_squared"), unknown("Rkk")
+
+
 @theorem
 def inverse_expansion_hits_zero():
     """The reciprocal first reaches zero within affine length 2/|theta0| if the motion continues.
@@ -154,17 +284,53 @@ def inverse_expansion_hits_zero():
     Before the hit, the geometry must identify q with 1/theta. As q reaches zero
     from below, the expansion tends to minus infinity and the regular family ends.
     """
-    q, lam = unknown("q"), unknown("lam")
-    theta0, lam0 = unknown("theta0"), unknown("lam0")
-    shear_squared, ricci = unknown("shear_squared"), unknown("Rkk")
-    with given(theta0 < 0):
+    with given(_focus_theta0 < 0):
         return hits(
-            q,
-            [(q, inverse_expansion_rate(q, shear_squared, ricci)), (lam, 1)],
+            _focus_q,
+            [
+                (_focus_q, inverse_expansion_rate(_focus_q, _focus_shear, _focus_ricci)),
+                (_focus_lam, 1),
+            ],
             rising_by=1 / 2,
-            clock=lam,
-            deadline=lam0 - 2 / theta0,
-            throughout=[shear_squared >= 0, ricci >= 0],
+            clock=_focus_lam,
+            deadline=_focus_lam0 - 2 / _focus_theta0,
+            throughout=[_focus_shear >= 0, _focus_ricci >= 0],
+        )
+
+
+@theorem
+def trapped_sphere_outgoing_rays_focus():
+    """The outgoing null normals of a trapped sphere focus by 2/|theta0| in affine length.
+
+    The trapped sphere supplies negative initial expansion in both future families.
+    Here theta0 is the outgoing expansion; the same argument applies to the ingoing
+    family with its own initial expansion. Spherical radial normals have zero shear
+    and twist. Einstein's equation on a null tangent gives R(k,k) = 8 pi T(k,k), so
+    the null energy condition supplies the nonnegative curvature throughout the motion.
+
+    If the reciprocal motion continues to the bound and agrees with 1/theta up to its
+    first zero, theta tends to minus infinity there. This is the focusing step of
+    Penrose's argument (1965, Phys. Rev. Lett. 14, 57). A ray may extend through a
+    caustic; geodesic incompleteness would require the global causal and topological
+    hypotheses of Penrose's theorem.
+    """
+    theta_in = unknown("theta_in")
+    with given(_focus_theta0 < 0, theta_in < 0):
+        deadline = _focus_lam0 - 2 / _focus_theta0
+        return joined(
+            [inverse_expansion_hits_zero.where([(_focus_shear, 0)])],
+            [(_focus_q, inverse_expansion_rate(_focus_q, 0, _focus_ricci)), (_focus_lam, 1)],
+            once=[_focus_q == 0, _focus_lam <= deadline],
+            start=[_focus_q == 1 / _focus_theta0, _focus_lam == _focus_lam0],
+            throughout=[_focus_ricci >= 0],
+            example=[
+                _focus_theta0 == -1,
+                theta_in == -2,
+                _focus_q == -1,
+                _focus_lam == 0,
+                _focus_lam0 == 0,
+                _focus_ricci == 0,
+            ],
         )
 
 
@@ -270,4 +436,121 @@ def the_evaporation_stress_refuses_other_fluxes():
         and not hawking_null_stress.applies(exact(0), exact("-1/8"), exact(2), exact("-1/16"))
         and not hawking_null_stress.applies(exact(4), exact(0), exact(2), exact(0))
         and not hawking_null_stress.applies(exact(4), exact("-1/8"), exact(0), exact(0))
+    )
+
+
+@theorem
+def negative_expansion_focuses_within_a_supplied_affine_span():
+    """If theta0 times the affine span is at most -2, a continued ray focuses by its end.
+
+    For zero twist, nonnegative squared shear and null convergence, the reciprocal
+    first hit gives the deadline. Hence a congruence regular through that span must
+    have theta0 times the span strictly greater than -2. If a horizon generator
+    continues through the prospective deadline and achronality forbids a focal point
+    followed by a horizon segment, negative expansion is impossible. Thus theta >= 0
+    there, and the positive area density J has rate theta J >= 0.
+    """
+    span = unknown("affine_span", above=0)
+    with given(
+        _focus_theta0 < 0,
+        _focus_theta0 * span <= -2,
+        example=[_focus_theta0 == -1, span == 2],
+    ):
+        return joined(
+            [inverse_expansion_hits_zero],
+            [
+                (_focus_q, inverse_expansion_rate(_focus_q, _focus_shear, _focus_ricci)),
+                (_focus_lam, 1),
+            ],
+            once=[_focus_q == 0, _focus_lam <= _focus_lam0 + span],
+            start=[_focus_q == 1 / _focus_theta0, _focus_lam == _focus_lam0],
+            throughout=[_focus_shear >= 0, _focus_ricci >= 0],
+            example=[
+                _focus_theta0 == -1,
+                span == 2,
+                _focus_q == -1,
+                _focus_lam == 0,
+                _focus_lam0 == 0,
+                _focus_shear == 0,
+                _focus_ricci == 0,
+            ],
+        )
+
+
+def _horizon_transport_range(early_area, carried_area, margin):
+    """Both cut areas and the finite focusing margin are positive."""
+    return early_area > 0, carried_area > 0, margin > 0
+
+
+_early_area, _carried_area, _focusing_margin = (
+    unknown(name) for name in ("early_area", "carried_area", "focusing_margin")
+)
+
+
+@law(
+    when=_horizon_transport_range,
+    over=(_early_area, _carried_area, _focusing_margin),
+    source="Reall, Black Holes (2020), §§4.9-4.11, "
+    "https://www.damtp.cam.ac.uk/user/hsr1000/black_holes_lectures_2020.pdf",
+)
+def integrated_horizon_focusing_bound(early_area, carried_area, margin):
+    """Finite focusing bound integrated over the generators transported between two cuts.
+
+    Assume a smooth affine, twist-free congruence on an achronal future horizon obeying
+    the null energy condition under Einstein's equation. Assume the generators have
+    no future end points, continue as generators through the supplied affine lookahead
+    L > 0 from each point of the transported strip, and cannot have a focal point
+    followed by a segment on the horizon. These causal premises and the cut transport
+    are supplied by the geometry.
+
+    The reciprocal first-hit theorem gives theta > -2/L at every point of that strip.
+    With density J > 0 and J' = theta J, integrate J' > -2 J/L first along each
+    generator and then over the labels on the earlier cut. The left side is the
+    transported area change. Here margin is 2/L times the integral of J over the
+    strip (each generator is integrated up to its intersection with the later cut).
+    Both cut areas and the finite focusing margin are positive. The strip has positive
+    affine extent on a set of positive area. The late cut lies at or to the future of
+    the early cut along each transported generator.
+    """
+    return carried_area - early_area + margin > 0
+
+
+def _area_theorem_range(early_area, carried_area, margin):
+    """Both cut areas and the margin are positive. If area fell, the margin is at most the loss."""
+    loss = early_area - carried_area
+    return (
+        *_horizon_transport_range(early_area, carried_area, margin),
+        loss * (loss - margin) >= 0,
+    )
+
+
+@law(
+    when=_area_theorem_range,
+    over=(_early_area, _carried_area, _focusing_margin),
+    from_=[integrated_horizon_focusing_bound],
+    example=[_early_area == 1, _carried_area == 2, _focusing_margin == 1],
+)
+def transported_horizon_area_never_shrinks(early_area, carried_area, margin):
+    """The area carried from the earlier cut cannot shrink.
+
+    Assume the geometry and the null energy condition of the integrated focusing bound.
+    Choose a lookahead L large enough that, if the transported area fell, the margin
+    2 ∫J/L would be at most that loss. The assumed future continuation must cover
+    this finite lookahead. Both cut areas and the margin are positive. If area fell,
+    the margin is at most the loss. Focusing would require it to be strictly larger.
+    """
+    return carried_area >= early_area
+
+
+@theorem
+def the_area_theorem_checks_the_lookahead():
+    """A margin at the supposed loss is in range and contradicts regular transport."""
+    area = transported_horizon_area_never_shrinks
+    bound = integrated_horizon_focusing_bound
+    return (
+        bound(1, 1, 1)
+        and not bound.applies(1, 1, 0)
+        and area(1, 1, 1)
+        and not area(2, 1, 1)
+        and not area.applies(2, 1, 2)
     )
