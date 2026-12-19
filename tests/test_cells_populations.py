@@ -32,7 +32,7 @@ def test_a_population_never_goes_negative(certified_claims: dict[str, list[list[
     [unseeded] = certified_claims["zero_biomass_stays_zero"]
     assert unseeded[-1].startswith("so, from then on: ")
     assert "biomass == 0" in unseeded[-1]
-    assert "-substrate + feed == 0" in unseeded[-1]
+    assert "substrate - feed == 0" in unseeded[-1]
 
 
 def test_a_population_on_a_bounded_medium_stays_bounded(
