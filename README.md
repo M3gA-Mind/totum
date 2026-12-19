@@ -74,7 +74,7 @@ For two equivalent p electrons with j = 3/2, `use("atomic_terms").jj_terms([(1, 
 
 ## Check a boundary layer
 
-For a flat plate in a steady stream, the [Blasius solution](https://tinyhumansai.github.io/totum/specs/ranges/viscous-flow/)
+For a flat plate in a steady stream, the [Blasius solution](https://tinyhumansai.github.io/totum/ranges/viscous-flow/)
 gives a dimensionless wall shear of about 0.332. Totum checks the bounds:
 
 ```python totum
