@@ -481,8 +481,8 @@ def test_claims_about_two_networks_in_one_file_say_which_network_each_is_about()
     checked = certificates.check(merged)
     assert not checked.problems
     said = {name: lines for name, [lines] in checked.theorems}
-    assert "reaction 1: 'A' -> 'B'" in said["carries"]
-    assert "reaction 1: 'B' -> 'A'" in said["blocked"]
+    assert "reaction 1: 'A' -> 'B', runs forward" in said["carries"]
+    assert "reaction 1: 'B' -> 'A', runs forward" in said["blocked"]
     assert "reaction 1: 'A' -> 'B'" in said["made"]
     assert "reaction 1: nothing -> nothing" in said["not"]
 

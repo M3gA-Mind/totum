@@ -8731,7 +8731,7 @@ def _bounded_production_words(
         )
         bounds = [f"at least {lo} {unit}"] if lower is not None else []
         bounds += [f"at most {hi} {unit}"] if hi is not None else []
-        runs.append(" ".join(["runs forward", " and ".join(bounds)]).strip())
+        runs.append(" ".join(["runs forward", *bounds[:1], *(f"and {b}" for b in bounds[1:])]))
         if lower is not None:
             if lo > 0:
                 required[len(expected)] = f"reaction {i + 1} requires at least {lo} {unit}"
