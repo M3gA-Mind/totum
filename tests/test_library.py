@@ -148,6 +148,13 @@ def test_every_library_program_is_tested_by_theorems() -> None:
                 "ghk_voltage_follows_the_weighted_concentrations",
             },
         ),
+        (
+            "bulk/statistical_mechanics",
+            {
+                "the_cold_contour_sum_is_at_most_one_eighth",
+                "the_minus_marginals_bound_the_mean_product",
+            },
+        ),
     ],
 )
 def test_library_models_have_replayable_universal_proofs(path: str, names: set[str]) -> None:

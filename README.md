@@ -237,12 +237,14 @@ def the_spring_after_one_unit():
 ```
 
 `encloses([(x, exp(-x))], start=[x == 0], time=1, steps=32, goal=[x > 2/3])` checks an exponential rate. Division and log work where their domains can be established, in boxes and in tubes. [`comes_back`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/rounds.md) shows from one turn that a stiff spring goes round forever. And [`tells`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/methods.md) shows that one method says, for every exact start, whether a ball thrown up from a planet comes back, and that it always stops.
-### Landau phase transitions
+### Phase transitions and magnetic order
 
-The Landau model gives a zero-field susceptibility of 1/2 one degree above the critical temperature when the slope is 2.
+The Landau model gives a zero-field susceptibility of 1/2 one degree above the critical temperature when the slope is 2. The square Ising model at zero field with an all-plus boundary has a [two-spin correlation bound](https://tinyhumansai.github.io/totum/specs/ranges/) of 1/2 at sufficiently low temperature.
 
 ```python totum
 assert use("landau_order").landau_curie_weiss(2, 3, 5, 4, 1 / 2)
+ising = use("statistical_mechanics")
+assert ising.ising_low_temp_correlation(1 / 2, quantity("10 meV"), quantity("140 K"))
 ```
 
 A [return map](https://github.com/tinyhumansai/totum/blob/main/docs/specs/rounds.md#a-return-map-on-a-section) certifies a Brusselator orbit at fixed feeds. [`hopf_at`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/hopf.md) certifies small attracting or repelling orbits near a bifurcation.
