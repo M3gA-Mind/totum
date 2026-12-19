@@ -1,7 +1,6 @@
 # The world
 
-- **Status:** Accepted. Defined rows describe programs in the library. Planned rows record missing
-  programs before anyone writes them. See [What is still missing](#what-is-still-missing).
+- **Status:** Accepted. Defined rows describe library programs. Planned rows record [what is still missing](#what-is-still-missing).
 
 This map describes the physical world in [`src/lib/`](../../src/lib). It lists what each theory claims, where it applies, and which deeper theory takes over. Add a proposed program to the [planned-program map](world/gaps.md#planned-programs) before writing it.
 
@@ -22,13 +21,9 @@ Each row describes one program and the range in which its theory holds.
 - **Status:** `defined` if the program holds everything in its row, `partial` if it exists
   but lacks some of it, and `planned` if it does not exist.
 
-Each approximate theory has a theorem that builds on its deeper theory, where the library
-has both. A test checks that the two programs are linked. Where a range can be computed, using a
-law outside it is an error. [Shortcuts and ranges](ranges.md) lists those ranges, and the formulas
-that were compared with raw physics.
+Each approximate theory has a theorem that builds on its deeper theory, where the library has both. A test checks that the two programs are linked. Where a range can be computed, using a law outside it is an error. [Shortcuts and ranges](ranges.md) lists those ranges, and the formulas that were compared with raw physics.
 
-Each section is a folder in `src/lib/`. Bring a program in by name alone, as in `use("gases")`.
-Names are unique across the library.
+Each section is a folder in `src/lib/`. Use a program by its unique name, as in `use("gases")`.
 
 Use `use("constants").speed_of_light` for the SI value, `use("particles").electron.mass`
 for the CODATA electron mass, and `use("orbits").sun.temperature` for the IAU nominal solar
@@ -39,8 +34,7 @@ temperature and Planck's redshift at last scattering. Published reference values
 check a calculation. For example, `hydrogen` compares its calculated Bohr radius with
 `use("constants").bohr_radius_codata`.
 
-Pass counts, indices and integer charges as numbers, for example `0` or `1`.
-`False` and `True` express conditions, not counts, and are refused.
+Pass counts, indices and integer charges as integers, such as `0` or `1`. Boolean values are refused.
 
 ## Foundations
 
@@ -192,6 +186,7 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 | `barriers` | a barrier crossed, a bond with a light or heavy hydrogen, steps in a row, and molecules that must meet | Eyring rate; Arrhenius energy is enthalpy plus RT; isotope ceiling from zero-point energy; steady state; slowest step; diffusion limit | the barrier is over 10 RT; the charges do not pull (the factor of 3 of the diffusion limit is read off its two measured cases); the isotope ceiling needs the wavenumbers of the bond in its molecule (methyl C-H 2960 cm^-1 gives 6.7 at 298 K, the diatomic CH 6.25); one step is 50 times slower; the intermediate is short-lived | `kinetics`, `statistical_mechanics`, `sources` | defined |
 | `catalysts` | catalysts, enzymes, and surfaces with gas on them | a catalyst keeps the balance and the equilibrium; Michaelis–Menten monotonicity and saturation and a proved 0.5% error bound against mass action, competitive and pure noncompetitive inhibition, Lineweaver–Burk, and Hill occupancy; Langmuir; a periodic orbit and a supercritical Hopf bifurcation of the Brusselator; the meeting limit of enzymes | the curve assumes nonnegative substrate, enzyme and turnover and positive Km; the reduction requires positive substrate, enzyme, binding and turnover, nonnegative unbinding, enzyme at most 1/1000 of substrate plus Km, and the scaled turnover in the [range catalog](ranges.md#shortcuts-that-were-compared); the first gas has half of the landings, a limit of the dice and not of Langmuir's law (Langmuir dice); Brusselator periodic orbit at A = 1 and B = 11/5, and local Hopf bifurcation at A = 1 and B = 2 (dimensionless toy model); the meeting limit is not asked of two charged molecules | `kinetics`, `sources` | defined |
 | `molecular_spectra` | diatomic molecules: turn (J), swing (v), isotopes, protons in a magnet | rotor lines, branches with a missing middle line, selection rules, Raman shifts, strongest line, isotope scaling, Morse levels and break, chemical shift | strongest line: kT from 10 to 2000 hcB; rotor lines: the next term is under a millionth of the line, J up to 12 for CO | `angular_momentum`, `semiclassical`, `sources` | defined |
+| `glowing_molecules` | excited-state ladders with fixed rates | fluorescence and triplet yields, Kasha and El-Sayed | fixed rates, adjacent downward steps, absorbing photon, dark and triplet exits | `simulation` | defined |
 | `heat_of_compounds` | solid compounds and elemental reference states | exact additive sums and the Kopp heat-capacity comparison | temperature above every elemental Debye temperature | `waves_of_atoms`, `constants`, `sources` | defined |
 | `heat_and_pressure` | gases N2, H2, and NH3 with Shomate fits of heat capacity; a reaction of gases, a temperature, a total pressure; a gas with a Helmholtz energy | Kirchhoff's law; the Gibbs-Helmholtz and van 't Hoff equations; the constant carried from 298 K and held against measured Haber constants; Le Chatelier for pressure (Kx from K); Helmholtz energy, Maxwell's relations, and Joule's law of energy and volume for ideal and van der Waals gases; the third law for a Debye solid | fits 298 to 1400 K (nitrogen 100 K, hydrogen to 2500 K); fixed heat: heat capacity change times the span under a tenth of the heat; ideal mixtures: total pressure at most 100 bar, and at 300 atm the measured NH3 fraction is 10 to 12% above the central prediction and out of reach of its error budget | `thermodynamics`, `equilibrium`, `sources` | defined |
 | `ionic_crystals` | a salt as a crystal of point ions | Madelung sum for rock salt; Born-Lande energy; Born-Haber cycle by Hess's law; radius-ratio rule | Born-Lande: the bond is mostly ionic (electronegativity difference above 1.7) and the Born exponent is from 5 to 12 | `thermodynamics`, `sources` | defined |
@@ -261,6 +256,7 @@ limits proofs to what the matrix, medium, and flux bounds force. See the
 | `superconductivity` | electrons in pairs that share one state | the gap against the critical temperature, London screening, flux and junctions, and the Ginzburg–Landau functional with lengths, thermodynamic field, and interface energy | weak pairing for the BCS gap ratio (lead and mercury are refused); near the transition for single-component isotropic Ginzburg–Landau; the type boundary is stated and compared with niobium | `superposition`, `sources` | defined |
 | `phases` | solid, liquid, gas, and the lines between them | latent heat; Clausius-Clapeyron | a vapour near its boiling point, acting as an ideal gas | `thermodynamics` | defined |
 | `elasticity` | symmetric stress and strain in isotropic solids | stress equilibrium, Hooke's law and elastic moduli, beam bending and buckling, round-rod torsion, elastic waves, and brittle fracture | small elastic strains, with geometry and loading conditions for each law | `tensors`, `sources` | defined |
+| `bent_metals` | tensile hardening, hot compression, and fatigue of metals | Hollomon, Ludwik, Swift, Voce, Zener–Hollomon, and Basquin fits, with proofs for Considère necking, the Voce ceiling, and the Basquin slope | measured windows for AISI 321, 7050 and 2024-T3 aluminium, and SAE 1015 and 1045 steels | `constants`, `sources` | defined |
 | `solids` | crystals, elastic bodies, and band gaps | density from the unit cell; Bragg's law; Hooke's law; heat capacity | small strains; the heat capacity is for warm solids | `identical_particles`, `elasticity`, `sources` | defined |
 | `electron_gas` | electrons in a uniform positive background | kinetic, exchange, and fitted correlation energies; leading Sommerfeld heat capacity, compared with sodium calorimetry | fluid correlation model up to 100 Bohr radii per electron; Sommerfeld term for free electrons with positive kT at most one hundredth of the Fermi energy | `identical_particles`, `sources` | defined |
 | `fluids` | pressure, density, speed, and viscosity | hydrostatics; a push passed on through a closed fluid (Pascal); buoyancy; continuity; Bernoulli from Euler energy conservation; the Reynolds number | steady flow, with no friction for Bernoulli | `compressible_flow`, `viscous_flow` | defined |

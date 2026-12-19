@@ -2,7 +2,7 @@
 
 **A formal programming language to understand our entire world, with the laws of nature built in.**
 
-Totum checks whether a reaction balances or a satellite stays in orbit. If a claim fails, it points to the line and explains why. Python files ending in `.totum.py` can build on over 180 programs, from quarks to the expansion of the universe. Euclidean points use exact coordinates, so the squared distance from `(0, 0)` to `(3, 4)` is `25`. The `tumour_populations` library checks mathematical claims under stated assumptions. See the [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
+Totum checks whether a reaction balances or a satellite stays in orbit. If a claim fails, it points to the line and explains why. Python files ending in `.totum.py` can build on over 180 programs, from quarks to the expansion of the universe. Euclidean points use exact coordinates, so the squared distance from `(0, 0)` to `(3, 4)` is `25`. The `tumour_populations` library checks mathematical claims under stated assumptions. The [excited-state ladder example](https://github.com/tinyhumansai/totum/tree/main/src/lib/chemistry#fluorescence-yield) computes exact photon yields from decay rates. See the [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
 
 - [Learn it](https://tinyhumansai.github.io/totum/learn/) in fifteen minutes
 - [Try it in your browser](https://tinyhumansai.github.io/totum/play/), with nothing to install
@@ -177,6 +177,7 @@ assert use("guided_waves").characteristic_impedance(
 )
 # Isotropic elasticity gives the tensile stress under a small uniform dilation.
 assert use("elasticity").bulk_modulus(quantity("90 MPa"), quantity("90 GPa"), exact("1/1000"))
+assert use("bent_metals").basquin(quantity("497 MPa"), 4000)  # Plain 2024-T3 at 2000 cycles.
 # A refrigerator can remove at most one joule per joule of work at these temperatures.
 assert use("thermodynamics").refrigerator_carnot_limit(1, quantity("600 K"), quantity("300 K"))
 # At Mach 2, ideal air heats by a factor of 9/5 when brought to rest.

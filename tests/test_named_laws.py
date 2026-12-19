@@ -1,6 +1,7 @@
 """Programs for the laws that are named after people: cases that they do not try, and refusals."""
 
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -17,6 +18,8 @@ from totum import (
     molecule,
     pi,
     quantity,
+    read_csv_table,
+    source,
     use,
 )
 from totum.library import LIBRARY, check_once
@@ -254,6 +257,73 @@ def test_what_makes_no_sense_is_refused(
 ) -> None:
     with pytest.raises(ChemError, match=message):
         call(use(program))
+
+
+def test_bent_metals_checks_an_intermediate_hot_compression_case() -> None:
+    metal = use("bent_metals")
+    # Equation 13 at 650 K and 0.01/s gives about 47 MPa.
+    rate, temperature = quantity("0.01 s^-1"), quantity("650 K")
+    assert metal.zener_hollomon(quantity("47 MPa"), rate, temperature)
+    assert not metal.zener_hollomon(quantity("110 MPa"), rate, temperature)
+
+
+@pytest.mark.parametrize("strain", ["0.2", None, True, quantity("0.2 m"), 0, -1])
+def test_bent_metals_refuses_outside_plastic_strain(strain: object) -> None:
+    with pytest.raises(ChemError, match="law 'hollomon' does not cover this case"):
+        use("bent_metals").hollomon(quantity("750 MPa"), strain)
+
+
+def test_bent_metals_compares_only_held_out_rows_as_independent_data(tmp_path: Path) -> None:
+    metal = use("bent_metals")
+    path = tmp_path / "stress.csv"
+    path.write_text("x [1],stress [MPa]\n1,10.00(1)\n4,20.00(1)\n9,30.00(1)\n", encoding="utf-8")
+    points = tuple(
+        (row["x"], row["stress"])
+        for row in read_csv_table(path, source("test-power-curve", "Synthetic power curve")).rows
+    )
+    curve = metal.fit_power_curve(points[:2])
+    assert metal.within_relative_error(curve(9), points[2][1], exact("0.01"))
+    with pytest.raises(ChemError, match="a fit cannot be tested on data it used"):
+        metal.within_relative_error(curve(4), points[1][1], exact("0.01"))
+
+
+def test_ladder_absorption_from_an_interior_rung() -> None:
+    glow = use("glowing_molecules")
+    per_second = quantity("1 s^-1")
+    rungs = glow.ladder(
+        glow.state(3 * per_second, per_second, 0 * per_second),
+        glow.state(2 * per_second, per_second, per_second),
+        glow.state(0 * per_second, per_second, 0 * per_second, 2 * per_second, per_second),
+    )
+    arrivals = glow.arrivals(rungs, 1)
+    assert arrivals[0, "photon"] == 0
+    assert arrivals[1, "photon"] == exact("1/4")
+    assert arrivals[1, "loss"] == exact("1/4")
+    assert arrivals[2, "photon"] == exact("1/8")
+    assert arrivals[2, "changed triplet"] == exact("1/4")
+    assert arrivals[2, "same triplet"] == exact("1/8")
+    assert sum(arrivals.values()) == 1
+    assert glow.fluorescence_yield(rungs, 1) == exact("3/8")
+
+
+@pytest.mark.parametrize("rate", ["1 s^-1", None, True, quantity("1 s")])
+def test_ladder_refuses_rates_in_the_wrong_form(rate: object) -> None:
+    glow = use("glowing_molecules")
+    with pytest.raises(ChemError, match="rate must be an exact quantity in s"):
+        glow.state(rate, quantity("1 s^-1"), quantity("0 s^-1"))
+
+
+@pytest.mark.parametrize(
+    ("rate", "message"),
+    [
+        (quantity("0 s^-1"), "a rung must have a positive total rate"),
+        (quantity("-1 s^-1"), "a rate cannot be negative"),
+    ],
+)
+def test_ladder_refuses_zero_total_and_negative_rates(rate: object, message: str) -> None:
+    glow = use("glowing_molecules")
+    with pytest.raises(ChemError, match=message):
+        glow.state(quantity("0 s^-1"), rate, quantity("0 s^-1"))
 
 
 def test_a_leaning_shock_in_monatomic_gas_has_an_exact_jump() -> None:

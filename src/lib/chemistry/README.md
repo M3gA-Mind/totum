@@ -27,6 +27,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`equilibrium`](equilibrium.totum.py) | Where a reversible reaction settles: mass action, and equilibrium as the point where Gibbs energy stops falling. |
 | [`flat_molecules`](flat_molecules.totum.py) | How the links or double bonds of a flat molecule limit how many levels lie above 1, between -1 and 1, or at zero, for all shapes at once. The proofs are by an AI, and nobody has checked them. |
 | [`gaussian_orbitals`](gaussian_orbitals.totum.py) | Orbitals spread over several nuclei, and the integrals a molecule needs, with bounds; small pushes can be left out, and the bound grows to cover them. |
+| [`glowing_molecules`](glowing_molecules.totum.py) | Exact fluorescence and triplet arrivals from excited-state ladders, with Kasha and El-Sayed rate bounds, event-by-event comparisons, and measured lifetimes and yields. |
 | [`heat_of_compounds`](heat_of_compounds.totum.py) | Additive properties by formula, with Kopp's heat-capacity rule and its misses for 19 solid compounds. |
 | [`heat_and_pressure`](heat_and_pressure.totum.py) | What temperature and pressure do to a balance and a heat: Kirchhoff's law from NIST-JANAF fits, van 't Hoff and Gibbs-Helmholtz, the Haber constant carried from 298 K to measurements at 1000 K and above, Le Chatelier for pressure, Maxwell's relations, Joule's law for a gas, a Debye solid at 0 K. |
 | [`ion_pairs`](ion_pairs.totum.py) | Ions that pair (Bjerrum's distance and integral, and magnesium sulfate's measured coefficients reached once the pairs are taken out of Davies' law), the critical micelle concentration of sodium alkyl sulfates (Klevens' rule) with the tension of the soap above it, and two water dipoles held against the measured binding of the water dimer, which they miss by a fifth. |
@@ -107,6 +108,16 @@ by Ma et al. The sources also describe the limitations of a single Debye scale f
 | SiO2 | [44.589](https://janaf.nist.gov/tables/O-037.html) | At or below cutoff (Si, 645 K) | **+12.14%** | — |
 | FeS2 | [62.124](https://janaf.nist.gov/tables/Fe-028.html) | At or below cutoff (Fe, 470 K) | **+25.56%** | — |
 | Mg2Si | [67.864](https://janaf.nist.gov/tables/Mg-034.html) | At or below cutoff (Si, 645 K) | +0.20% | +2.76% |
+
+## Fluorescence yield
+
+With assumed decay rates, `glowing_molecules` computes the exact photon yield of an excited state.
+
+```python totum
+glow = use("glowing_molecules")
+rung = glow.state(quantity("0 s^-1"), quantity("2 s^-1"), quantity("1 s^-1"))
+assert glow.fluorescence_yield(glow.ladder(rung)) == exact("2/3")
+```
 
 ## How to check
 
