@@ -31,7 +31,6 @@ from totum.certificates import (
     _change,
     _has_a_value,
     _made_of,
-    _polynomial,
     _power,
     _reachable,
     _times,
@@ -1595,12 +1594,12 @@ class Book:
         )
         domains = []
         if any(atom.kind != "unknown" for atom in table.atoms):
-            for raw, given in [
-                *((condition, ()) for condition in valid),
-                (claim, declaration.range),
+            for formula, given in [
+                *((condition.of, ()) for condition in declaration.range),
+                (declaration.claim.of, declaration.range),
             ]:
                 writer = _Writer(self, table, _one_of(given))
-                writer.let_exist(_atoms_in(_polynomial(raw[1], len(table.atoms))), given)
+                writer.let_exist(_atoms_in(table.formula(formula)), given)
                 domains.append(writer.steps)
         self._law_tables[len(self.laws)] = table
         return self._remember_law(

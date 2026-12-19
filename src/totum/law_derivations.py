@@ -30,8 +30,8 @@ from totum.prover import (
     _need,
     _now,
     _parts_of,
-    _put_in,
     _put_into,
+    _replaced,
     given,
     set_aside,
 )
@@ -362,11 +362,8 @@ def law_placement(formulas: Iterable[Unknown], by: dict[int, Unknown]) -> dict[i
         rule = name.complex_rule
         if rule is None:
             continue
-        args = tuple(_put_in(arg, placed, True) for arg in rule.arguments)
-        if all(
-            arg.top == before and not arg.below
-            for arg, before in zip(args, rule.arguments, strict=True)
-        ):
+        args = tuple(_replaced(arg, placed, True) for arg in rule.inputs)
+        if all(arg is before for arg, before in zip(args, rule.inputs, strict=True)):
             continue
         match rule.kind:
             case "gamma_axis_norm":

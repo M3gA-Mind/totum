@@ -991,3 +991,32 @@ def test_a_law_refuses_a_theorem_with_a_different_checked_conclusion() -> None:
     # Keep the theorem's proof intact and forge the conclusion claimed for its application.
     data["laws"][-1]["uses"][0]["claim"][0] = "=="
     assert certificates.check(data).problems == ["a proof shows something else"]
+
+
+def test_a_law_replays_gamma_arguments_after_a_nonidentity_binding() -> None:
+    result = check(
+        dedent("""
+        y, nu = unknown("y"), unknown("nu")
+
+        def range_(y, nu):
+            "Both inputs are positive."
+            return y > 0, nu > 0
+
+        @law(over=(y, nu), when=range_, source="test premise")
+        def positive(y, nu):
+            "The squared magnitude of the component is nonnegative."
+            re, im = gamma_integral(1, y / nu, 0, nu, abel=True)
+            return re**2 + im**2 >= 0
+
+        @law(over=(y, nu), when=range_, from_=[(positive, (y, 2 * nu))])
+        def positive_at_twice_the_frequency(y, nu):
+            "The same magnitude at twice the frequency is nonnegative."
+            re, im = gamma_integral(1, y / (2 * nu), 0, 2 * nu, abel=True)
+            return re**2 + im**2 >= 0
+        """),
+        "gamma_binding.totum.py",
+    )
+    assert result.ok, result.problems
+    book = Book()
+    book.add_law(result.laws[-1])
+    assert not certificates.check(book.data()).problems
