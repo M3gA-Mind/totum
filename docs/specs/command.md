@@ -245,6 +245,14 @@ A float that reaches a comparison gets this message, whichever way it was made:
 `sqrt`, `exp`, `log`, `sin`, `cos`, and `pi` come with Totum. Each gives a quantity with a bound on its
 error, and never a float. [Error bounds](language/numbers.md#error-bounds) says how those compare.
 
+## Read an annotated gene set
+
+A program calls `read_gene_set("genes.tsv", dna)` to read a [gene table](sequences.md#annotated-gene-sets).
+Run the program with `totum program.totum.py`. The reader opens the file on the local machine, treats a
+relative path as relative to the program, and requires the reference build in the file. A refusal names
+the data file and, when it comes from a particular row, the row number. The command reports it at the
+line of the program that called the reader.
+
 ## Limits
 
 - There is no option that checks a program without running it, and none that keeps it from reading or writing

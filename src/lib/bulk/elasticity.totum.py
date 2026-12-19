@@ -2,6 +2,7 @@
 
 use("sources")
 _tensors = use("tensors")
+_constants = use("constants")
 _source = "Landau and Lifshitz, Theory of Elasticity, 3rd ed., sections 2 to 4"
 _limit = exact("1/1000")
 _zero_stress = quantity("0 Pa")
@@ -866,7 +867,7 @@ def steel_column_buckles_below_the_ideal_load():
     """
     report = "dally-statics-buckling"
     inch = quantity("25.4 mm")
-    pound_force = quantity("0.45359237 kg") * quantity("9.80665 m/s^2")
+    pound_force = quantity("0.45359237 kg") * _constants.standard_gravity
     young = 30_000_000 * pound_force / inch**2
     second_moment = inch * (inch / 8) ** 3 / 12
     predicted = _buckling_load(young, second_moment, 22 * inch)

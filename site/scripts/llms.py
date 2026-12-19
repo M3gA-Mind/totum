@@ -123,6 +123,10 @@ LINKS: list[tuple[str, list[tuple[str, str]]]] = [
                 "The map of every program in the library: its laws, its range, and its status.",
             ),
             ("docs/specs/ranges.md", ""),
+            (
+                "docs/specs/ranges/fields.md",
+                "Ranges for transmission lines, waveguides, cavities, and Gaussian beams.",
+            ),
             ("docs/specs/ranges/radiation-and-plasma.md", ""),
             ("docs/specs/ranges/cosmology.md", ""),
             ("docs/specs/ranges/compressible-flow.md", ""),

@@ -25,7 +25,7 @@ src/totum/
 ├── matching.py     # pairs up atoms, to place double bonds
 ├── smiles.py       # reading and writing SMILES
 ├── inchi.py        # reading InChI
-├── sequences.py    # DNA, RNA, and proteins as letters, and FASTA files
+├── sequences.py    # DNA, RNA, and proteins as letters, FASTA files, and annotated gene tables
 ├── genotypes.py    # a person's genotypes, from the raw files of 23andMe and AncestryDNA
 ├── atoms.py        # one variable for each element: H, He, Li, ...
 ├── molecules.py    # common molecules, ready to use: water, methane, glucose, ...

@@ -1234,3 +1234,18 @@ source(
     "Malek, Super-Kamiokande thesis",
     url="https://www-sk.icrr.u-tokyo.ac.jp/sk/_pdf/articles/malek-thesis.pdf",
 )
+
+source("johnson-graham-2003", "Johnson and Graham, High-Speed Signal Propagation", year=2003)
+
+source(
+    "jensign-coax-pulse",
+    "JenSign, cable pulse speed measurement",
+    url="https://www.jensign.com/Discovery/cablespeed/index.html",
+)
+
+source(
+    "keysight-5992-0604",
+    "Keysight, Techniques for Advanced Cable Testing",
+    edition="5992-0604",
+    url="https://www.keysight.com/zz/en/assets/7018-04773/application-notes/5992-0604.pdf",
+)

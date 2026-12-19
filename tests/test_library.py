@@ -20,6 +20,7 @@ from totum import (
     O,
     acetylene,
     ammonia,
+    amplitude,
     carbon_monoxide,
     certificates,
     dna,
@@ -151,6 +152,32 @@ def test_library_models_have_replayable_universal_proofs(path: str, names: set[s
     checked = certificates.check(book.data())
     assert not checked.problems
     assert {name for name, _ in checked.theorems} == names
+
+
+def test_adenosine_is_conserved_for_every_flux() -> None:
+    result = check_file(LIBRARY / "cells" / "cells_metabolism.totum.py")
+    assert not result.problems
+    assert not result.unproved
+    names = {
+        "test_adenosine_is_conserved_for_every_flux",
+        "nicotinamide_is_conserved_for_every_flux",
+        "phosphate_is_conserved_for_every_flux",
+        "carbon_is_conserved_by_internal_fluxes",
+        "carbon_changes_only_by_exchange",
+        "adenosine_changes_by_atp_exchange",
+    }
+    book = Book()
+    for theorem in result.theorems:
+        if theorem.name in names:
+            assert theorem.evidence.unknowns, theorem.name
+            assert book.add(theorem), theorem.name
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert {name for name, _ in checked.theorems} == names
+    assert any(
+        theorem.name == "open_atp_exchange_breaks_adenosine_conservation"
+        for theorem in result.theorems
+    )
 
 
 def test_one_layer_greenhouse_at_most_doubles_t4() -> None:
@@ -464,6 +491,90 @@ def test_chemical_conservation_laws_explain_their_model_domain() -> None:
             conservation.mass_is_conserved,
         )
     )
+
+
+def test_guided_wave_laws_check_ranges_and_replay_line_derivations(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    proofs = tmp_path / "guided-wave-proofs.json"
+    program = LIBRARY / "fields" / "guided_waves.totum.py"
+    assert main(["--no-sorry", "--proofs", str(proofs), str(program)]) == 0
+    assert any(
+        line.startswith(f"{proofs}: ok (") and "checked again" in line
+        for line in capsys.readouterr().out.splitlines()
+    )
+
+    proof_data = json.loads(proofs.read_text(encoding="utf-8"))
+    derived = {
+        item["name"]
+        for item in proof_data["laws"]
+        if item["standing"] == "derived" and item["proof"]
+    }
+    assert {
+        "characteristic_impedance",
+        "propagation_speed",
+        "reflection_coefficient",
+        "quarter_wave_transformer",
+    } <= derived
+    rechecked = {item["name"] for item in proof_data["theorems"]}
+    assert {
+        "lossless_line_harmonics_obey_both_telegrapher_equations",
+        "the_standing_wave_has_two_extremes",
+        "the_gaussian_envelope_solves_the_paraxial_equation",
+        "the_lumped_lc_matrix_converges_to_the_line_matrix",
+    } <= rechecked
+
+    ohm = use("circuits").ohm
+    assert ohm(quantity("4 V"), quantity("2 A"), quantity("2 ohm"))
+    with pytest.raises(ChemError, match="the argument for V has the wrong unit"):
+        ohm(4, 2, 2)
+
+    waves = use("guided_waves")
+    inductance, capacitance = quantity("4 H/m"), quantity("1 F/m")
+    impedance, speed = quantity("2 ohm"), quantity("0.5 m/s")
+
+    assert waves.characteristic_impedance(impedance, inductance, capacitance)
+    assert not waves.characteristic_impedance(2 * impedance, inductance, capacitance)
+    assert waves.propagation_speed(speed, inductance, capacitance)
+    assert not waves.propagation_speed.applies(speed, inductance, 0 * capacitance)
+    with pytest.raises(ChemError, match="'propagation_speed' does not cover this case"):
+        waves.propagation_speed(speed, inductance, 0 * capacitance)
+    assert waves.reflection_coefficient(exact("1/3"), impedance, 2 * impedance)
+    assert not waves.reflection_coefficient(exact("-1/3"), impedance, 2 * impedance)
+    assert waves.standing_wave_ratio(2, exact("-1/3"))
+    assert not waves.standing_wave_ratio.applies(2, 1)
+
+    frequency, width = quantity("149896229 Hz"), quantity("1 m")
+    args = (frequency, width, width, 1, 0)
+    assert waves.rectangular_cutoff(*args, "TE")
+    assert not waves.rectangular_cutoff.applies(*args, "TM")
+    assert not waves.rectangular_cutoff.applies(frequency, width, width, True, 0, "TE")
+    assert not waves.rectangular_cutoff.applies(width, width, width, 1, 0, "TE")
+    assert not waves.cavity_mode.applies(frequency, width, width, frequency, 1, 1, 0)
+    assert not waves.short_line_lc.applies(width, frequency, capacitance, inductance)
+    assert not waves.standing_wave_ratio.applies(2, width)
+    assert not waves.gaussian_beam.applies(
+        width, width, 0, amplitude(1), width, width, 0 * width, 0 * width, 0 * frequency
+    )
+    assert not waves.gaussian_beam.applies(
+        width, width, 0, 1, width, width, 0 * width, 0 * width, 0 * width
+    )
+
+    tiny_section = (
+        quantity("1e-20 m"),
+        quantity("1 GHz"),
+        quantity("250 nH/m"),
+        quantity("100 pF/m"),
+    )
+    assert waves.short_line_lc.applies(*tiny_section)
+    assert waves.short_line_lc(*tiny_section)
+
+    section = (quantity("3 mm"), *tiny_section[1:])
+    reduction = waves.lumped_lc_coefficient
+    assert reduction.gap(*section, (0, 0)) > exact("0.004")
+    assert reduction.gap(*section, (0, 1)) < exact("0.002")
+    assert not reduction.applies(*section, (0, 2))
+    assert not waves.short_line_lc.applies(2 * section[0], *section[1:])
 
 
 def test_use_finds_a_program_beside_the_caller(tmp_path: Path) -> None:

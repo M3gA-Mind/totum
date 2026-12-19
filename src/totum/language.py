@@ -104,6 +104,7 @@ from totum.roots import root_between as root_between
 from totum.sequences import dna as dna
 from totum.sequences import protein as protein
 from totum.sequences import read_fasta as read_fasta
+from totum.sequences import read_gene_set as read_gene_set
 from totum.sequences import rna as rna
 from totum.series import counted_geometric_sum as counted_geometric_sum
 from totum.series import geometric_sum as geometric_sum
