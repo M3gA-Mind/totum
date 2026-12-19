@@ -85,10 +85,11 @@ to biomass equal to feed minus break-even when that difference is positive. At o
 break-even, the biomass tends to zero and the substrate tends to feed. With no initial
 biomass, the vessel stays cell-free at any feed concentration.
 
-The same program gives empirical Gompertz and logistic curves fitted to LM2-4 breast carcinoma
-xenograft volumes in female SCID mice. Pass a time such as `quantity("20 day")` measured from
-implantation. Both functions accept days 18 through 38 inclusive, the observed span in the
-study's five breast tumour experiments with 34 animals. The study fixed starting volume at
+Use `cells.gompertz_tumour_volume(time)` or `cells.logistic_tumour_volume(time)` for the
+empirical curves fitted to LM2-4 breast carcinoma xenograft volumes in female SCID mice.
+Pass a time such as `quantity("20 day")` measured from implantation. Both functions accept
+days 18 through 38 inclusive, the observed span in five breast tumour experiments with
+34 animals. The study fixed starting volume at
 1 mm³ for both models. The CSV records that starting volume and the reported median fit
 coefficients. The Gompertz coefficients have inter-animal coefficients of variation of
 18.4% and 26.4%. The logistic capacity and growth coefficient have coefficients of variation
