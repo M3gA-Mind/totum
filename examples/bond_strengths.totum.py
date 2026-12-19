@@ -13,16 +13,21 @@ from itertools import pairwise
 
 # Three library programs: orbitals for each electron, correlation (how electrons
 # dodge each other), and the three rules of density functional theory.
+source(
+    "perdew-burke-ernzerhof-1996",
+    "Perdew, Burke, and Ernzerhof, Phys. Rev. Lett. 77, 3865 (1996)",
+    year=1996,
+)
+
 correlation, orbitals = use("electron_correlation"), use("molecular_orbitals")
 functionals = use("density_functionals")
 
 # Where the measured energies come from.
-SOURCE = "Perdew, Burke, and Ernzerhof, Phys. Rev. Lett. 77, 3865 (1996)"
 
 
 def known(text):
     """A measured energy from a number of kcal/mol, in kJ/mol."""
-    return measured(f"{text} kcal/mol", SOURCE) / quantity("1 kJ/mol")
+    return measured(f"{text} kcal/mol", "perdew-burke-ernzerhof-1996") / quantity("1 kJ/mol")
 
 
 # Two hydrogen atoms 1.401 Bohr radii apart (a Bohr radius is about 0.53

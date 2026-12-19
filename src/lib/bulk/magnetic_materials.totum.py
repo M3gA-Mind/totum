@@ -9,6 +9,8 @@ push the other way: the diamagnetism that Langevin found. Susceptibilities are p
 
 from math import comb as _comb
 
+use("sources")
+
 # Boltzmann's k and Avogadro's number, 6.022e23 to a mole; then the permeability
 # of empty space and the charge of an electron.
 _constants = use("constants")
@@ -24,12 +26,11 @@ _statistical = use("statistical_mechanics")
 _hydrogen = use("hydrogen")
 _electron_mass = use("particles").electron.mass
 
-# A spin of 1/2, the smallest there is, and where the measured numbers below
-# come from.
+# A spin of 1/2, the smallest there is.
 _half = exact("1/2")
-_CRC = "CRC Handbook, Magnetic Susceptibility of the Elements and Inorganic Compounds"
-_CRC_URL = "https://www.fizika.si/magnetism/MagSusceptibilities.pdf"
-_WIKI = "Wikipedia, Magnetic susceptibility, table of examples (gases: R. E. Glick, 1961)"
+_CRC = "crc-magnetic-susceptibility"
+# Wikipedia attributes the gas entries in its examples table to R. E. Glick (1961).
+_WIKI = "wikipedia-magnetic-susceptibility"
 _CGS = 4 * pi  # a cgs molar susceptibility, times this, is the SI one
 
 # What a law leaves out, as a bound of 1% on its answer: the filled shells under the spins add a
@@ -274,9 +275,9 @@ _one_tesla = quantity("1 T")
 _bohr2 = _hydrogen.bohr_radius**2
 
 
-def _table(text, source):
+def _table(text, source_key):
     """A measured molar susceptibility from a table in cgs, in SI."""
-    return measured(text + " cm^3/mol", source) * _CGS
+    return measured(text + " cm^3/mol", source_key) * _CGS
 
 
 @theorem
@@ -423,7 +424,8 @@ def helium_is_diamagnetic_as_langevin_says():
     """
     # r1^2 + r2^2 for the two electrons, in Bohr radii squared, and the measured
     # susceptibility.
-    sizes = measured("2.3869659900379(1)", "Puchalski et al., arXiv 2308.04907, Table 1") * _bohr2
+    # Puchalski et al., arXiv 2308.04907, Table 1
+    sizes = measured("2.3869659900379(1)", "puchalski-2308-04907") * _bohr2
     chi = measured("-2.38(1)e-11 m^3/mol", _WIKI)  # printed as -2.38e-11
     return (
         # The true size fits, and twice or a third of it does not. An atom with
@@ -451,7 +453,7 @@ def a_guess_with_screened_hydrogen_is_an_eighth_too_small():
 
     # The guess for r1^2 + r2^2, against the exact sum.
     rough = 2 * 3 / z**2 * _bohr2
-    exact_sum = measured("2.3869659900379(1)", "Puchalski et al., arXiv 2308.04907") * _bohr2
+    exact_sum = measured("2.3869659900379(1)", "puchalski-2308-04907") * _bohr2
     return (
         # 27/16 is the lowest energy nearby, and the guess is 10% to 13% short.
         energy(z) < energy(z + exact("1/10"))
@@ -468,7 +470,7 @@ def water_pushes_a_field_out_and_oxygen_pulls_it_in():
     at 1 atm is about five times as much.
     """
     water = measured("-9.035(1)e-6", _WIKI)
-    oxygen = measured("3.73(1)e-7", _WIKI + ", oxygen at 0.209 atm")
+    oxygen = measured("3.73(1)e-7", _WIKI)
 
     # A field H of 1e5 A/m, and the B it makes in water, in oxygen, and in empty
     # space.

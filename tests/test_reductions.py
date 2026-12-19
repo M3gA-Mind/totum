@@ -18,6 +18,7 @@ from totum import (
     Reduction,
     S,
     agrees,
+    certificates,
     exact,
     quantity,
     reduction,
@@ -27,6 +28,7 @@ from totum import (
 from totum.checker import check
 from totum.cli import main
 from totum.library import LIBRARY, check_once
+from totum.witness import Book
 
 PROGRAM = """from totum import *
 
@@ -631,3 +633,149 @@ def test_nuclei_that_lose_their_way_ask_for_another_start() -> None:
     """The advice was only about places and unpaired electrons, which nobody chose here."""
     with pytest.raises(ChemError, match=r"on the way to rest.*give a `start` nearer its shape"):
         use("bond_angles").settled(O, (H, H), start=((7,), (9, 100)))
+
+
+_PROVED = """
+n, y, clock = unknown("n"), unknown("y"), unknown("clock")
+
+def positive(n):
+    "The input is positive."
+    return n > 0
+
+def raw(n):
+    "Read the unchanged input at time 1."
+    return n
+
+rates = [(y, 0), (clock, 1)]
+
+def model(n):
+    return rates, [(y, n), (clock, 0)], (clock, 1), y
+
+@theorem
+def unchanged():
+    with given(n > 0):
+        return lasts(rates, always=[], never_falls=[y >= n, y <= n])
+
+def short(n):
+    "Read the unchanged input."
+    return n + OFFSET
+
+decorator = reduction(of=raw, tried=[(2,)], within=0, when=positive, over=(n,),
+                      model=model, proof=unchanged)
+short = decorator(short)
+
+@theorem
+def uses_short():
+    return short(4) == 4
+"""
+
+
+def test_a_reduction_proves_its_formula_against_the_exact_model() -> None:
+    result = check(_PROVED.replace("OFFSET", "0"))
+    assert result.ok, result.problems
+    [item] = result.reductions
+    assert item.proof is not None
+    assert result.evidence[-1].proved_reduction
+    assert not result.evidence[-1].reduction
+    assert (
+        str(result.evidence[-1])
+        == "theorem 'uses_short': rests on reductions with proved error bounds"
+    )
+
+
+def test_a_reduction_proof_can_substitute_its_parameters() -> None:
+    source = _PROVED.replace("proof=unchanged", "proof=unchanged.where([(n, n + 1)])")
+    source = source.replace("[(y, n), (clock, 0)]", "[(y, n + 1), (clock, 0)]")
+    source = source.replace("return n\n", "return n + 1\n")
+    result = check(source.replace("OFFSET", "1").replace("short(4) == 4", "short(4) == 5"))
+    assert result.ok, result.problems
+
+
+def test_a_proof_factory_can_use_what_the_range_guarantees() -> None:
+    source = _PROVED.replace("proof=unchanged", "proof=lambda n: unchanged.where([(n, n**2 / n)])")
+    source = source.replace("[(y, n), (clock, 0)]", "[(y, n**2 / n), (clock, 0)]")
+    result = check(source.replace("n + OFFSET", "n**2 / n"))
+    assert result.ok, result.problems
+
+
+def test_the_command_distinguishes_proved_bounds_and_trials(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    program = tmp_path / "proved.totum.py"
+    program.write_text(_PROVED.replace("OFFSET", "0"), encoding="utf-8")
+    book = tmp_path / "proofs.json"
+    assert main(["--reductions", "--proofs", str(book), str(program)]) == 0
+    output = capsys.readouterr().out
+    assert "resting 1 on reductions with proved bounds" in output
+    assert "error at most 0 proved against the exact model; 1 cases tried" in output
+    checked = certificates.check_file(book)
+    assert not checked.problems
+    assert "short_error_bound" in {name for name, _ in checked.theorems}
+
+
+@pytest.mark.parametrize(
+    ("original", "changed", "message"),
+    [
+        ("n + OFFSET", "n + (n - 2)**2", "error bound"),
+        ("proof=unchanged", "proof=unrelated", "error bound"),
+        ("[(y, n), (clock, 0)]", "[(y, n + 1), (clock, 0)]", "error bound"),
+        ("return n > 0", "return n >= 0", "error bound"),
+        (
+            "return rates, [(y, n), (clock, 0)], (clock, 1), y",
+            "return rates, [(y, n), (clock, 0)], (clock, 1), short(n)",
+            "the exact model calls its own reduction formula",
+        ),
+    ],
+)
+def test_proved_reductions_reject_a_mismatched_proof(
+    original: str, changed: str, message: str
+) -> None:
+    source = _PROVED.replace(original, changed).replace("OFFSET", "0")
+    result = check("@theorem\ndef unrelated():\n    return True\n" + source)
+    assert not result.ok
+    assert message in result.problems[0].message
+
+
+@pytest.mark.parametrize("bound", ["above=0", "below=100", "between=(1, 100)"])
+def test_a_proved_reduction_requires_bounds_in_its_explicit_range(bound: str) -> None:
+    source = _PROVED.replace('unknown("n")', f'unknown("n", {bound})')
+    result = check(source.replace("OFFSET", "0"))
+    assert not result.ok
+    assert "use plain unknowns without implicit bounds" in result.problems[0].message
+
+
+def test_a_bound_cannot_use_invariants_established_after_waiting() -> None:
+    source = _PROVED.replace(
+        "return lasts(rates, always=[], never_falls=[y >= n, y <= n])",
+        "return happens(clock >= 2, rates, 2 - clock, 1) and lasts(rates, always=[clock > 1])",
+    )
+    result = check(source.replace("OFFSET", "0"))
+    assert not result.ok
+    assert "motion proof must establish its invariants from the start" in result.problems[0].message
+
+
+def test_michaelis_menten_error_is_proved_within_its_range() -> None:
+    result = check_once(LIBRARY / "chemistry" / "catalysts.totum.py")
+    assert result.ok, result.problems
+    rate = next(one for one in result.reductions if one.name == "turnover_rate")
+    assert rate.proof is not None
+    assert rate.within == Fraction(1, 200)
+    assert len(rate.trials) == 4
+    book = Book()
+    assert book.add(rate.proof)
+    replay = certificates.check(book.data())
+    assert not replay.problems
+    assert [name for name, _ in replay.theorems] == ["turnover_rate_error_bound"]
+
+    # Enzyme reaches exactly one thousandth of Km + S at this boundary.
+    case = (
+        quantity("0.5 mmol/L"),
+        quantity("1 umol/L"),
+        quantity("1000000 L/mol/s"),
+        quantity("250 s^-1"),
+        quantity("250 s^-1"),
+    )
+    assert rate.applies(*case)
+    assert rate(*case) == quantity("125 umol/L/s")
+    assert not rate.applies(case[0], 2 * case[1], *case[2:])
+    assert not rate.applies(0 * case[0], *case[1:])

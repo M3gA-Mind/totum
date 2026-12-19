@@ -38,16 +38,18 @@ formula is w = 4 C6 / (3 a^2).
 
 This is the model of dipoles and not the whole atom. It has no overlap of clouds and no exchange, so
 it is for atoms that do not touch, and it has one frequency for each atom, as `weak_attractions`
-does. Its coupling is cut off nowhere, so atoms nearer than about (2 a)^(1/3) (2.8 for argon) have
-no spring left. An atom of a molecule needs the sizes of `cloud_attraction`, which this program does
-not use.
+does. With the undamped coupling, atoms nearer than about (2 a)^(1/3) (2.8 for argon) have no
+spring left. `damped_energy` attenuates the coupling at short range before solving the same
+oscillator problem. `cloud_attraction` supplies the polarizabilities and radii for molecules.
 """
 
 from fractions import Fraction as _Fraction
 from math import factorial as _factorial
 from math import isqrt as _isqrt
 
+_counting = use("counting")
 _matrices = use("matrices")
+_variation = use("variation")
 _weak = use("weak_attractions")
 _far = use("far_atoms")
 _hydrogen = use("hydrogen")
@@ -111,32 +113,40 @@ def _between(one, other):
     return away, square, _length(square)
 
 
-def _dipole_field(one, other):
+def _dipole_field(one, other, damping_range=None):
     """The 3 by 3 block T of the field that a dipole at `other` makes at `one`, per unit dipole."""
     away, square, length = _between(one, other)
-    cube = square * length
+    field = 1 / (square * length)
+    if damping_range is not None:
+        # Ambrosetti et al., Eqs. (13) and (14): damp the tensor, before diagonalization.
+        field /= 1 + exp(6 * (1 - length / damping_range))
     return [
-        [(int(i == j) - 3 * away[i] * away[j] / square) / cube for j in range(3)] for i in range(3)
+        [(int(i == j) - 3 * away[i] * away[j] / square) * field for j in range(3)] for i in range(3)
     ]
 
 
 def coupling(atoms):
     """The matrix T of dipoles on dipoles, 3N by 3N, with zeros down the blocks of the diagonal."""
+    return _coupling(atoms)
+
+
+def _coupling(atoms, ranges=None):
+    """Build the dipole blocks once, damping them if pair ranges were supplied."""
     _atoms_checked(atoms)
-    rows = []
-    for a, (_, _, one) in enumerate(atoms):
-        for i in range(3):
-            row = []
-            for b, (_, _, other) in enumerate(atoms):
-                block = [[exact(0)] * 3] * 3 if a == b else _dipole_field(one, other)
-                row += block[i]
-            rows.append(row)
-    return _matrices.Matrix(rows)
+    zero = [[exact(0)] * 3] * 3
+    blocks = [[zero for _ in atoms] for _ in atoms]
+    for i, (_, _, one) in enumerate(atoms):
+        for j, (_, _, other) in enumerate(atoms[:i]):
+            damping_range = None if ranges is None else ranges[i] + ranges[j]
+            blocks[i][j] = blocks[j][i] = _dipole_field(one, other, damping_range)
+    return _matrices.Matrix(
+        [entry for block in row for entry in block[axis]] for row in blocks for axis in range(3)
+    )
 
 
-def _swings(atoms):
+def _swings(atoms, ranges=None):
     """The matrix whose eigenvalues are the squares of the 3N frequencies of the coupled swings."""
-    field = coupling(atoms)
+    field = _coupling(atoms, ranges)
     rows = []
     for a, (alpha, omega, _) in enumerate(atoms):
         for i in range(3):
@@ -176,6 +186,55 @@ def sway_energy(atoms):
     each swing alone (3 swings an atom). Below zero is a pull. The bound on it is certain.
     """
     squares = swing_squares(atoms)
+    return sum(sqrt(x) for x in squares) / 2 - 3 * sum(w for _, w, _ in atoms) / 2
+
+
+def _row_bound(table):
+    """Bound the spectral norm of a symmetric table by its largest absolute row sum."""
+    return max(sum(_most(abs(x)) for x in row) for row in table.rows)
+
+
+def _bounded_squares(table):
+    """Guess the spectrum cheaply, then bound each eigenvalue by the Rayleigh quotient."""
+    n = table.shape[0]
+    eye = _matrices.identity(n)
+    guesses = _variation.states(
+        [[_variation.whole(x) for x in row] for row in table.rows],
+        [[_variation.whole(x) for x in row] for row in eye.rows],
+    )
+    vectors = _matrices.Matrix([_variation.as_fraction(x) for x in state] for _, state in guesses)
+    levels = [_variation.as_fraction(level) for level, _ in guesses]
+    diagonal = _matrices.diagonal(*levels)
+    # In this basis the Rayleigh quotient is x^T (D + E) x / x^T (I + G) x.
+    # If ||G|| < 1 the basis spans the space. For unit x the quotient differs
+    # from x^T D x by at most (||E|| + ||D|| ||G||) / (1 - ||G||).
+    # The min-max principle gives the same bound for each sorted eigenvalue.
+    overlap = _row_bound(vectors @ vectors.transpose - eye)
+    if overlap >= 1:
+        raise ChemError("cannot bound the swings; give a system with better separated modes")
+    residual = _row_bound(vectors @ table @ vectors.transpose - diagonal)
+    error = (residual + max(map(abs, levels)) * overlap) / (1 - overlap)
+    return [Quantity.bounded(level, (0,) * 7, error) for level in levels]
+
+
+def damped_energy(atoms, radii, beta):
+    """Coupled dipoles with short-range Fermi damping, in hartrees.
+
+    Give two or more oscillators as in sway_energy, a positive radius in Bohr for each,
+    and the positive range parameter beta. This is the unscreened MBD@TS Hamiltonian
+    of Ambrosetti et al., J. Chem. Phys. 140, 18A508 (2014), Eqs. (13)-(14) and Appendix A.
+    Only stable finite systems, with all squared frequencies strictly above zero, are accepted.
+    """
+    _counting.no_truth_values(beta=beta)
+    for radius in radii:
+        _counting.no_truth_values(radius=radius)
+    if len(radii) != len(atoms) or any(radius <= 0 for radius in radii):
+        raise ChemError("give one positive damping radius for each atom")
+    if beta <= 0:
+        raise ChemError("the damping range parameter beta must be positive")
+    squares = _bounded_squares(_swings(atoms, [beta * radius for radius in radii]))
+    if any(square.least <= 0 for square in squares):
+        raise ChemError("cannot certify a positive spring for every swing; move the atoms apart")
     return sum(sqrt(x) for x in squares) / 2 - 3 * sum(w for _, w, _ in atoms) / 2
 
 

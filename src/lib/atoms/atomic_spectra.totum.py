@@ -5,6 +5,7 @@ Rydberg model instead shifts the principal number by a defect inferred from one 
 The fitted defect is for the sodium s series. Its remaining errors vary with the level.
 """
 
+use("sources")
 _hydrogen = use("hydrogen")
 _constants = use("constants")
 _counting = use("counting")
@@ -54,7 +55,7 @@ def k_alpha_energy(z):
     return _hydrogen.coulomb_energy(2, z - 1, rydberg) - _hydrogen.coulomb_energy(1, z - 1, rydberg)
 
 
-_XRAY = "NIST X-Ray Transition Energies, direct experimental KL3 column, Deslattes et al. (2003)"
+_XRAY = "nist-xray-2003"
 # https://physics.nist.gov/cgi-bin/XrayTrans/search.pl?element=All&trans=KL3&units=eV
 _K_ALPHA_1 = (
     (26, measured("6404.0062(99) eV", _XRAY), "0.0040", "0.0043"),
@@ -91,8 +92,8 @@ def the_measured_k_alpha_lines_are_higher_than_the_screened_model():
 # Sansonetti, Wavelengths, Transition Probabilities, and Energy Levels for the
 # Spectra of Sodium, J. Phys. Chem. Ref. Data 37, 1659 (2008), Table 2.
 # https://www.nist.gov/system/files/documents/srd/jpcrd3720081763p.pdf
-_NA_RISBERG = "Risberg, Ark. Fys. 10, 583 (1956), in Sansonetti (2008), Table 2"
-_NA_CIOCCA = "Ciocca et al., Phys. Rev. A 45, 4720 (1992), in Sansonetti (2008), Table 2"
+_NA_RISBERG = "risberg-1956"
+_NA_CIOCCA = "ciocca-1992"
 _sodium_limit = measured("41449.451(2) cm^-1", _NA_CIOCCA)
 _sodium_8s = measured("38968.51(2) cm^-1", _NA_RISBERG)
 # Divide the Na23 reduced-mass Coulomb ground binding by Z² and h c to get R_Na.
@@ -160,7 +161,7 @@ def the_sodium_defect_agrees_with_an_independent_laser_spectrum():
     conservatively as a standard uncertainty. These measurements postdate the
     ionization-limit fit and were not used to choose either input.
     """
-    source = "Baig et al. (1995), Table 2, https://doi.org/10.1088/0953-4075/28/8/007"
+    source = "baig-1995"
     return all(
         agrees(sodium_s_wavenumber(n), measured(observed, source), within=quantity("1.4 cm^-1"))
         for n, observed in ((9, "39574.95(35) cm^-1"), (12, "40482.37(35) cm^-1"))

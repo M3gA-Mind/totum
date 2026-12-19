@@ -11,6 +11,8 @@ and not from the model. The model gets the pattern right: how the orbitals split
 wins, and which moments follow. It does not say which ligands split the orbitals most.
 """
 
+use("sources")
+
 _constants = use("constants")
 _counting = use("counting")
 _isotopes = use("isotopes")
@@ -474,7 +476,7 @@ def eighteen_electrons(metal, ligands, charge, metal_bonds):
 # cm^-1 (one unit in its last place), which is an assumption. Another page (Table 1 of
 # https://chem.libretexts.org/Bookshelves/Inorganic_Chemistry/Inorganic_Chemistry_(LibreTexts)/10%3A_Coordination_Chemistry_II_-_Bonding/10.03%3A_Ligand_Field_Theory/10.3.02%3A_Orbital_Splitting_and_Electron_Spin)
 # lists 7500 for [Mn(H2O)6]2+ where this one has 8500, so the real spread is larger than that.
-_SHRIVER = "Shriver, Atkins and Langford, via LibreTexts 5.6.04, table of splittings"
+# Shriver, Atkins and Langford, via LibreTexts 5.6.04, table of splittings
 
 # A wavenumber: how many waves of the light fit in a centimetre, the usual unit
 # of a splitting.
@@ -486,25 +488,32 @@ def _cm_table(source, **numbers):
     return {k: measured(f"{v}(100) cm^-1", source) for k, v in numbers.items()}
 
 
-_DELTA = _cm_table(_SHRIVER, V=12600, Cr=13900, Mn=8500, Fe=10400, Co=9300, Ni=8500)  # M2+ water
-_CR = _cm_table(_SHRIVER, Cl=13000, H2O=17400, NH3=21500, CN=26600)  # [CrL6]
-_RH = _cm_table(_SHRIVER, Cl=20400, H2O=27000, NH3=34000, CN=45500)  # [RhL6]
+_DELTA = _cm_table(
+    "libretexts-crystal-field", V=12600, Cr=13900, Mn=8500, Fe=10400, Co=9300, Ni=8500
+)  # M2+ water
+_CR = _cm_table("libretexts-crystal-field", Cl=13000, H2O=17400, NH3=21500, CN=26600)  # [CrL6]
+_RH = _cm_table("libretexts-crystal-field", Cl=20400, H2O=27000, NH3=34000, CN=45500)  # [RhL6]
 _OTHER = _cm_table(  # [Fe(CN)6]4-, [CoF6]3-, tetrahedral [CoX4]2-, and [Ti(H2O)6]3+
-    _SHRIVER, FeCN6=32800, CoF6=13000, CoCl4=3300, CoBr4=2900, CoI4=2700, TiH2O6=20300
+    "libretexts-crystal-field",
+    FeCN6=32800,
+    CoF6=13000,
+    CoCl4=3300,
+    CoBr4=2900,
+    CoI4=2700,
+    TiH2O6=20300,
 )
 
 # Pairing energies of free ions, cm^-1, the same rounding: Table 4 of
 # https://chem.libretexts.org/Bookshelves/Inorganic_Chemistry/Inorganic_Chemistry_(LibreTexts)/10%3A_Coordination_Chemistry_II_-_Bonding/10.03%3A_Ligand_Field_Theory/10.3.02%3A_Orbital_Splitting_and_Electron_Spin
-_PAIRING = _cm_table(
-    "LibreTexts 10.3.02, pairing energies", Mn=25500, Fe=17600, Co=22500, Co3=21000
-)
+_PAIRING = _cm_table("libretexts-pairing-energies", Mn=25500, Fe=17600, Co=22500, Co3=21000)
 
 # Hydration enthalpies of M2+, kJ/mol: Lancashire, Table 3 of
 # https://chem.libretexts.org/Courses/University_of_California_Davis/Chem_124A%3A_Fundamentals_of_Inorganic_Chemistry/09%3A_Crystal_Field_Theory/9.02%3A_Crystal_Field_Stabilization_Energy
 # Whole kJ/mol are given without errors, so 1 kJ/mol is taken as the standard uncertainty. Such
 # values come from cycles that use other measured numbers, and are not direct measurements.
+# Lancashire, UC Davis Chem 124A, table of M2+ hydration
 _HYDRATION = {
-    name: measured(f"{v}(1) kJ/mol", "Lancashire, UC Davis Chem 124A, table of M2+ hydration")
+    name: measured(f"{v}(1) kJ/mol", "lancashire-hydration")
     for name, v in dict(
         Ca=-2469, V=-2777, Cr=-2792, Mn=-2733, Fe=-2840, Co=-2910, Ni=-2993, Zn=-2928
     ).items()
@@ -730,16 +739,15 @@ def the_spin_law_is_silent_where_there_is_no_choice():
 # A range is not an error, so each is written as its middle, with a bound that covers the whole
 # range (the standard uncertainty is a third of the half-width, rounded up). Each is
 # (t2g electrons, eg electrons, moment seen).
-_HOUSECROFT = "Housecroft, Inorganic Chemistry, range of moments seen over compounds"
 _SEEN = {
-    "Cr3+": (3, 0, measured("3.80(4)", _HOUSECROFT)),  # 3.70 to 3.90
-    "Mn2+": (3, 2, measured("5.875(75)", _HOUSECROFT)),  # 5.65 to 6.10
-    "Fe3+": (3, 2, measured("5.85(5)", _HOUSECROFT)),  # 5.7 to 6.0
-    "Ni2+": (6, 2, measured("3.15(12)", _HOUSECROFT)),  # 2.8 to 3.5
-    "Cu2+": (6, 3, measured("1.95(9)", _HOUSECROFT)),  # 1.70 to 2.20
-    "Co2+": (5, 2, measured("4.65(12)", _HOUSECROFT)),  # 4.3 to 5.0
-    "Fe2+": (4, 2, measured("5.40(10)", _HOUSECROFT)),  # 5.1 to 5.7
-    "Cr2+": (3, 1, measured("4.825(25)", _HOUSECROFT)),  # 4.75 to 4.90
+    "Cr3+": (3, 0, measured("3.80(4)", "housecroft-inorganic-chemistry")),  # 3.70 to 3.90
+    "Mn2+": (3, 2, measured("5.875(75)", "housecroft-inorganic-chemistry")),  # 5.65 to 6.10
+    "Fe3+": (3, 2, measured("5.85(5)", "housecroft-inorganic-chemistry")),  # 5.7 to 6.0
+    "Ni2+": (6, 2, measured("3.15(12)", "housecroft-inorganic-chemistry")),  # 2.8 to 3.5
+    "Cu2+": (6, 3, measured("1.95(9)", "housecroft-inorganic-chemistry")),  # 1.70 to 2.20
+    "Co2+": (5, 2, measured("4.65(12)", "housecroft-inorganic-chemistry")),  # 4.3 to 5.0
+    "Fe2+": (4, 2, measured("5.40(10)", "housecroft-inorganic-chemistry")),  # 5.1 to 5.7
+    "Cr2+": (3, 1, measured("4.825(25)", "housecroft-inorganic-chemistry")),  # 4.75 to 4.90
 }
 
 

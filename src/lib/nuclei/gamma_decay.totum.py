@@ -9,6 +9,8 @@ states last for hours.
 # Neighbours in a list, two at a time: (a, b), (b, c), and so on.
 from itertools import pairwise as _pairwise
 
+use("sources")
+
 # The fine-structure constant, the speed of light, and Planck's h / 2 pi.
 _constants = use("constants")
 _counting = use("counting")
@@ -32,16 +34,16 @@ ELECTRIC, MAGNETIC = "electric", "magnetic"
 technetium_99m = thing(
     "Tc-99m",
     states=((_half, -1), (exact("7/2"), 1)),
-    energy=measured("142.6836(11) keV", "NUBASE2020"),
-    half_life=measured("6.0066(2) h", "NUBASE2020"),
+    energy=measured("142.6836(11) keV", "nubase-2020"),
+    half_life=measured("6.0066(2) h", "nubase-2020"),
 )
 
 # Barium-137m steps down by 661.7 keV in one go, from spin 11/2 to 3/2.
 barium_137m = thing(
     "Ba-137m",
     states=((exact("11/2"), -1), (exact("3/2"), 1)),
-    energy=measured("661.659(3) keV", "NUBASE2020"),
-    half_life=measured("2.552(1) min", "NUBASE2020"),
+    energy=measured("661.659(3) keV", "nubase-2020"),
+    half_life=measured("2.552(1) min", "nubase-2020"),
 )
 
 # Three levels of nickel-60, from the top: two steps down give two photons.

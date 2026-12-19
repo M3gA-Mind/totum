@@ -19,19 +19,20 @@ curve of 1989 is 20% to 50% too high, so it is refused).
 
 from totum.units import middle
 
+use("sources")
+
 _attenuation = use("attenuation")
 _distances = use("distances")
 _light = use("starlight")
 
 _BOHLIN = "Bohlin, Savage and Drake, ApJ 224, 132 (1978), table 2 and section III"
-_GUVER = "Guver and Ozel, MNRAS 400, 2050 (2009), equation 1"
 _CCM = "Cardelli, Clayton and Mathis, ApJ 345, 245 (1989), equations 2 and 3, and table 3"
-_WANG = "Wang and Chen, ApJ 877, 116 (2019), table 3"
+# Wang and Chen, ApJ 877, 116 (2019), table 3
 
 standard_r_v = exact("3.1")
 """A_V / E(B-V) of the diffuse gas, the value that Cardelli, Clayton and Mathis call standard."""
 
-hydrogen_per_reddening = measured("5.80(35)e21 cm^-2", _BOHLIN)
+hydrogen_per_reddening = measured("5.80(35)e21 cm^-2", "bohlin-savage-drake-1978")
 """Hydrogen atoms (and molecules as two) per magnitude of E(B-V), from Lyman alpha absorption in
 75 stars, with the 6% that Bohlin and others give for the error of the mean."""
 
@@ -277,7 +278,7 @@ def x_rays_and_lyman_alpha_do_not_give_the_same_gas_per_dust():
     A_V instead, which is 5.5e21 per E(B-V) and 4% under Lyman alpha. The gas per dust is
     known to about 20%, and the law `dust_follows_the_gas` takes the Lyman alpha one.
     """
-    x_ray = measured("6.86(27)e21 cm^-2", _GUVER)
+    x_ray = measured("6.86(27)e21 cm^-2", "guver-ozel-2009")
     ratio = middle(x_ray / hydrogen_per_reddening)
     # The two one-sigma errors add in quadrature to 0.44e21, and the gap is 2.4 times that.
     gap = middle(x_ray - hydrogen_per_reddening)
@@ -305,9 +306,9 @@ def the_curve_of_1989_holds_in_the_optical_within_0_06_of_the_measurements_of_20
     gaps = []
     for wavelength, seen in bands:
         got = extinction_ratio(quantity(wavelength), r_v) / yellow
-        gaps.append(abs(got - middle(measured(seen, _WANG))))
+        gaps.append(abs(got - middle(measured(seen, "wang-chen-2019"))))
     return max(gaps) < exact("0.06") and abs(
-        middle(measured("3.16(15)", _WANG)) - standard_r_v
+        middle(measured("3.16(15)", "wang-chen-2019")) - standard_r_v
     ) < exact("0.1")
 
 
@@ -334,7 +335,7 @@ def the_infrared_of_the_curve_of_1989_is_up_to_50_percent_above_those_of_2019_an
         ("1.6393 um", "0.131(6)"),
         ("2.1757 um", "0.078(4)"),
     ):
-        measured_ratio = middle(measured(seen, _WANG))
+        measured_ratio = middle(measured(seen, "wang-chen-2019"))
         found.append(middle(old(wavelength) / yellow) / measured_ratio - 1)
     refused = not dust_dims_by_the_mean_curve.applies(exact("0.2"), quantity("1.2345 um"), r_v)
     return (
@@ -385,8 +386,10 @@ def the_two_laws_say_yes_inside_their_range_and_no_to_a_line_of_sight_that_they_
     return (
         dust_follows_the_gas(exact(1), column)
         and not dust_follows_the_gas(exact("0.1"), column)
-        and dust_dims_by_the_mean_curve(measured("1.33(2)", "a line of sight"), blue, standard_r_v)
+        and dust_dims_by_the_mean_curve(
+            measured("1.33(2)", "illustrative-dust"), blue, standard_r_v
+        )
         and not dust_dims_by_the_mean_curve(
-            measured("1.10(2)", "a line of sight"), blue, standard_r_v
+            measured("1.10(2)", "illustrative-dust"), blue, standard_r_v
         )
     )

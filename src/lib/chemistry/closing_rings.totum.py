@@ -16,6 +16,8 @@ measured one below goes by another route. It says nothing of a yield, or of what
 
 from totum.units import Quantity
 
+use("sources")
+
 _conjugation = use("conjugation")
 _constants = use("constants")
 _thermodynamics = use("thermodynamics")
@@ -520,31 +522,23 @@ def chains_of_four_and_six_close_one_way_in_the_dark_and_the_other_in_light():
 # cyclohexene ID=C110838 (gas, Units=SI). Rates, and the entropy of butadiene: S. W. Benson, Kinetic
 # Data on Gas Phase Unimolecular Reactions, NSRDS-NBS 21 (1970), pages 269 and 307 (opened).
 
-_NIST = "NIST Chemistry WebBook, gas phase thermochemistry, https://webbook.nist.gov/cgi/cbook.cgi"
-_BENSON = (
-    "Benson, NSRDS-NBS 21 (1970), https://nvlpubs.nist.gov/nistpubs/Legacy/NSRDS/nbsnsrds21.pdf"
-)
 _formed = {
     # The first of two values for butadiene; the other, 111.9(10), is 3 kJ/mol higher.
-    _butadiene: measured("108.8(8) kJ/mol", f"{_NIST}?ID=C106990, Prosen, Maron, et al., 1951"),
-    ethylene: measured("52.4(5) kJ/mol", f"{_NIST}?ID=C74851, Manion, 2002"),
-    _cyclohexene: measured(
-        "-4.32(98) kJ/mol", f"{_NIST}?ID=C110838, Steele, Chirico, et al., 1996"
-    ),
+    _butadiene: measured("108.8(8) kJ/mol", "nist-webbook"),
+    ethylene: measured("52.4(5) kJ/mol", "nist-webbook"),
+    _cyclohexene: measured("-4.32(98) kJ/mol", "nist-webbook"),
 }
 
 # The Diels-Alder reaction measured here, and the entropy of each gas at
 # 298 K. Entropy grows with the ways the molecules can move and be placed.
 _ADDITION = _butadiene + ethylene >> _cyclohexene
-_s_cyclohexene = measured("310.45(1) J/mol/K", f"{_NIST}?ID=C110838, Beckett, 1948")
-_s_ethylene = measured("219.32(1) J/mol/K", f"{_NIST}?ID=C74851, Chase, 1998")
-_s_butadiene = measured("66.6(1) cal/mol/K", f"{_BENSON}, page 307, S(298) of butadiene")
+_s_cyclohexene = measured("310.45(1) J/mol/K", "nist-webbook")
+_s_ethylene = measured("219.32(1) J/mol/K", "nist-webbook")
+_s_butadiene = measured("66.6(1) cal/mol/K", "benson-1970")
 
 # How much less heat the ring takes up than its parts, per degree. It
 # changes the heat and the entropy as the temperature moves from 298 K.
-_cooling = measured(
-    "-4.3(1) cal/mol/K", f"{_BENSON}, page 307, heat capacity change, sign reversed"
-)
+_cooling = measured("-4.3(1) cal/mol/K", "benson-1970")
 
 # The temperature of the tables, 25 degrees Celsius.
 _ROOM = quantity("298.15 K")
@@ -623,12 +617,12 @@ def arrhenius_rate(log_a, energy, temperature, unit):
 # (per second), the preferred line there, which is Uchiyama, Tomioka, and Amano (1964), flow, 858 K.
 # Each is given to the last digit printed, and nothing is said of its scatter.
 _forward = (
-    measured("7.19(1)", f"{_BENSON}, page 307, the addition, Rowley and Steiner 1951"),
-    measured("27.5(1) kcal/mol", f"{_BENSON}, page 307, the addition, Rowley and Steiner 1951"),
+    measured("7.19(1)", "benson-1970"),
+    measured("27.5(1) kcal/mol", "benson-1970"),
 )
 _backward = (
-    measured("15.18(1)", f"{_BENSON}, page 307, preferred"),
-    measured("66.2(1) kcal/mol", f"{_BENSON}, page 307, preferred"),
+    measured("15.18(1)", "benson-1970"),
+    measured("66.2(1) kcal/mol", "benson-1970"),
 )
 
 # The units of the two rates: one molecule breaking, and two meeting.
@@ -717,23 +711,23 @@ def the_turnover_from_heats_is_within_its_bound_of_the_one_from_rates_which_is_n
 # Arrhenius line each one reports and the middle of the temperatures it covered.
 _studies = {
     "Kuchler 1939, static": (
-        measured("12.95(1)", _BENSON),
-        measured("57.5(1) kcal/mol", _BENSON),
+        measured("12.95(1)", "benson-1970"),
+        measured("57.5(1) kcal/mol", "benson-1970"),
         quantity("798 K"),
     ),
     "Smith and Gordon 1961, static": (
-        measured("17.15(1)", _BENSON),
-        measured("72.7(1) kcal/mol", _BENSON),
+        measured("17.15(1)", "benson-1970"),
+        measured("72.7(1) kcal/mol", "benson-1970"),
         quantity("753 K"),
     ),
     "Kraus et al. 1957, flow": (
-        measured("12.13(1)", _BENSON),
-        measured("55.1(1) kcal/mol", _BENSON),
+        measured("12.13(1)", "benson-1970"),
+        measured("55.1(1) kcal/mol", "benson-1970"),
         quantity("978 K"),
     ),
     "Tsang 1965, shock tube": (
-        measured("15.02(1)", _BENSON),
-        measured("66.7(1) kcal/mol", _BENSON),
+        measured("15.02(1)", "benson-1970"),
+        measured("66.7(1) kcal/mol", "benson-1970"),
         quantity("1025 K"),
     ),
 }
@@ -871,15 +865,13 @@ def the_turnover_does_not_hang_on_the_study_chosen():
 # log A = 15.6, E = 62.5 kcal/mol, static, 717 K, Genaux, Kern, and Walters, J. Am. Chem. Soc. 75,
 # 6196 (1953); log k = -3.45 there.
 _cyclobutane = (
-    measured("15.6(1)", f"{_BENSON}, page 269, Genaux, Kern, and Walters 1953"),
-    measured("62.5(1) kcal/mol", f"{_BENSON}, page 269, Genaux, Kern, and Walters 1953"),
+    measured("15.6(1)", "benson-1970"),
+    measured("62.5(1) kcal/mol", "benson-1970"),
 )
 
 # The heat taken up by the splitting at 298 K, and how it grows per degree.
-_splitting_heat = measured(
-    "18.7(1) kcal/mol", f"{_BENSON}, page 269, cyclobutane -> 2 ethylene at 298 K"
-)
-_splitting_cooling = measured("3.4(1) cal/mol/K", f"{_BENSON}, page 269, heat capacity change")
+_splitting_heat = measured("18.7(1) kcal/mol", "benson-1970")
+_splitting_cooling = measured("3.4(1) cal/mol/K", "benson-1970")
 
 
 @theorem
