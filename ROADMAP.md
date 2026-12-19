@@ -149,7 +149,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - over thirty famous experiments as programs, from the double slit to the first teleportation
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES
   read and written, and InChI read
-- heats of a few reactions worked out from electrons, 4 to 14 kJ/mol off in five of them
+- gas reaction heats at 0 K for eleven molecules, including acetylene, ethylene, formaldehyde,
+  and hydrogen cyanide, with ten comparisons to measured heats
 - molecular shapes and bond energies; states of matter; rates and equilibria
 - the chemistry of life: the molecules of glycolysis drawn as the ions they are in a cell, its ten steps
   adding up to the textbook reaction, and the energy of ATP and of the pathway, from eQuilibrator
