@@ -72,10 +72,15 @@ second. Biomass and substrate use a common normalized resource unit. In this exa
 adds four units of biomass, death recycles one, and dilution removes one. The net substrate
 rate accounts for uptake, recycling, and a feed concentration one unit above the vessel's.
 
+The vessel tracks substrate concentration over time. The [glycolysis medium](cells_metabolism.totum.py)
+specifies permitted exchange fluxes. Converting a vessel concentration to a flux bound would
+require a flow and a conversion from the normalized resource unit.
+
 The model assumes a fixed-volume, well-mixed vessel with cell-free feed, linear uptake, unit
 conversion yield, and immediate recycling of dead biomass. If the total starts at the feed
-concentration, the total stays there. This reduces the two rates to one polynomial equation
-for biomass. The break-even substrate is (death + dilution) / uptake. A seeded vessel settles
+concentration, the total stays there. Biomass and substrate stay nonnegative, so neither
+can exceed the feed concentration. On that conserved total the two rates reduce exactly to
+one polynomial equation for biomass. The break-even substrate is (death + dilution) / uptake. A seeded vessel settles
 to biomass equal to feed minus break-even when that difference is positive. At or below
 break-even, the biomass tends to zero and the substrate tends to feed. With no initial
 biomass, the vessel stays cell-free at any feed concentration.
@@ -87,5 +92,5 @@ study's five breast tumour experiments with 34 animals. The study fixed starting
 1 mm³ for both models. The CSV records that starting volume and the reported median fit
 coefficients. The Gompertz coefficients have inter-animal coefficients of variation of
 18.4% and 26.4%. The logistic capacity and growth coefficient have coefficients of variation
-of 31.4% and 10.2%. The logistic model describes these data less well than the Gompertz fit.
-Neither curve has a prediction error bound. [Benzekry et al. 2014, equations 2 and 4 and Table 4](https://doi.org/10.1371/journal.pcbi.1003800).
+of 31.4% and 10.2%. The logistic model fit these data poorly and the authors excluded it
+from forecasting. Neither curve has a prediction error bound. [Benzekry et al. 2014, equations 2 and 4 and Table 4](https://doi.org/10.1371/journal.pcbi.1003800).

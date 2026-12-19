@@ -204,13 +204,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `lieb_robinson_bound` | `limits` | Nonnegative plain norms and coupling, a positive integer distance, and signed plain time. |
 | `box_levels` | `wells` | The particle's energy is below a thousandth of its rest energy. |
 | `cold_star_has_two_crust_layers` | `neutron_star_crust` | The exact central mass density is from 6e17 to 1.2e18 kg per cubic metre. |
-| `s_wave_binds` | `nuclear_force` | The depth, radius and mass are above zero, and the depth is under a tenth of m c^2. |
-| `liquid_drop` | `binding` | The nucleus has at least 40 protons and neutrons. |
-| `one_particle_sets_the_spin` | `shell_model` | One of the two numbers is magic, and the other is one more or one less than magic. |
-| `decay_goes_downhill` | `decay` | This way to decay was measured, and so were the masses before and after. |
-| `geiger_nuttall` | `alpha_tunnelling` | The numbers of protons and neutrons are both even, and it nearly always emits alphas. |
-| `fermi_rule` | `beta_spectrum` | The nucleus has at most 10 protons, so that its pull on the electron is gentle. |
-| `weisskopf_estimate` | `gamma_decay` | The photon has over 10 keV; below that, electrons of the atom take the energy. |
 | `displaced_levels` | `stripped_atoms` | A listed 3s through 4f configuration of a sodium-like spectrum with core charge 1 to 4. |
 | `coulomb_charge_scaling` | `stripped_atoms` | The core charge and Rydberg energy are positive, and n is at least one. |
 | `hydrogen_like_outside_the_core` | `stripped_atoms` | The core charge is 1 to 4, the level is 3d or 4f, and its binding wavenumber is positive. |
@@ -304,7 +297,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `isentropic_enthalpy_gradient` | `ideal_flow` | The density along the streamline is positive. |
 | `bernoulli_streamline_differential` | `ideal_flow` | The density along the streamline is positive. |
 | `lamm_equation` | `settling` | The density is a function, radius and diffusivity are positive, and time and spin are nonnegative. |
-| `below_diffusion_limit` | `enzymes` | A neutral substrate and positive specificity, viscosity, and absolute temperature. |
 | `brownian_motion` | `diffusion` | The time is over a thousand times as long as a grain remembers its last push. |
 | `smoluchowski_flux` | `equilibrium_diffusion` | Density, mobility, and thermal energy are positive. |
 | `boltzmann_density_gradient` | `equilibrium_diffusion` | Density, mobility, and thermal energy are positive. |
@@ -385,7 +377,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `kelvin` | `surfaces` | The smallest radius of the surface is at least 9 nm, and the rest are above zero. |
 | `film_pull` | `surfaces` | The tension and the length are above zero. |
 | `rayleigh_plateau` | `surfaces` | The radius and the wavelength are above zero. |
-| `sphere_minimizes_bending` | `membranes` | The caller attests to a connected smooth closed embedded genus-zero surface in R³. The genus is the integer zero and the energy ratio is a nonnegative exact rational. |
 | `minimum_faces_in_lattice_foam` | `foams` | The caller attests to equal pressure and a dry lattice-periodic Plateau foam in R³ with ball cells and disk faces. The nonempty list or tuple of cells in one period has the same positive integer face count for every cell. |
 | `induction` | `magnetism` | The number of turns and the elapsed time are positive. |
 | `long_coil` | `coils` | The coil is at least ten times as long as it is wide. |
@@ -506,4 +497,4 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `lorentz_boost_component` | `spacetime` | The boost is subluminal, with its positive Lorentz factor. |
 | `time_dilation` | `spacetime` | The frame speed is below light speed. |
 
-See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions. See [mechanics ranges](ranges/mechanics.md) for fixed-energy paths, Hamiltonian area, and Kepler orbits. See [mechanical wave ranges](ranges/mechanical-waves.md) for sound and water waves. The [radiation and plasma ranges](ranges/radiation-and-plasma.md) include the checked ranges for magnetic-dipole radiation and pulsar spin-down. See the [quantum ranges](ranges/quantum.md) for free waves, step transmission, isolated poles, driven systems, and density uniqueness. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges. See [Schwarzschild scalar waves and ringing](ranges/cosmology.md#schwarzschild-scalar-waves-and-ringing) for the potential and Schutz–Will ranges.
+See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions. See [nuclear ranges](ranges/nuclei.md). See [mechanics ranges](ranges/mechanics.md) for fixed-energy paths, Hamiltonian area, and Kepler orbits. See [mechanical wave ranges](ranges/mechanical-waves.md) for sound and water waves. The [radiation and plasma ranges](ranges/radiation-and-plasma.md) include the checked ranges for magnetic-dipole radiation and pulsar spin-down. See the [quantum ranges](ranges/quantum.md) for free waves, step transmission, isolated poles, driven systems, and density uniqueness. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges. See [Schwarzschild scalar waves and ringing](ranges/cosmology.md#schwarzschild-scalar-waves-and-ringing) for the potential and Schutz–Will ranges.

@@ -19,6 +19,8 @@ The [range catalog](../ranges.md) explains how the checker uses these ranges.
 | `hauy` | `crystal_shapes` | A nonzero integer triple and an exact nonzero rational plane level. |
 | `mitscherlich` | `crystal_shapes` | Two different listed salts with the same anion and cation radii within 15% of the smaller. |
 | `vegard` | `crystal_shapes` | An interior mole fraction and positive cubic edges of one form, with end-member mismatch below 10% of the smaller edge. |
+| `sphere_minimizes_bending` | `membranes` | The caller attests to a connected smooth closed embedded genus-zero surface in R³. The genus is the integer zero and the energy ratio is a nonnegative exact rational. |
+| `below_diffusion_limit` | `enzymes` | A neutral substrate and positive specificity, viscosity, and absolute temperature. |
 
 ## Crystal shapes
 
@@ -61,7 +63,7 @@ An aerobic whole-cell yield requires respiratory reactions and a separate medium
 
 In `cells_growth`, positive biomass and zero biomass change force net growth to equal nonnegative dilution in a fixed-volume, well-mixed vessel with cell-free feed and no retention. Washout satisfies the balance even when growth and dilution differ. At steady carbon balance with positive biomass carbon, nonnegative fluxes, and glucose as the sole carbon input, growth times biomass carbon is at most six times the glucose uptake cap. Other carbon outflow can lower biomass yield.
 
-The modified Monod and Pirt fits use aerobic, glucose-limited E. coli K-12 MG1655 at 37 °C and pH 7. Modified Monod accepts residual glucose at or above the adopted minimum of 12 µg/L. The Pirt range is 0.10 to 0.40 per hour, the reported chemostat span. The parameter bounds give no bound on prediction error.
+The modified Monod and Pirt fits use aerobic, glucose-limited E. coli K-12 MG1655 at 37 °C and pH 7. Modified Monod accepts residual glucose at or above the adopted minimum of 12 µg/L. The Pirt range is 0.10 to 0.40 per hour, the reported chemostat span. The parameter bounds give no bound on prediction error. See [the cell library](../../../src/lib/cells/README.md#growth-in-a-chemostat) for the independent yield comparison and fit sources.
 
 In `cells_populations`, the rate function takes nonnegative biomass and substrate, positive
 feed, uptake and dilution, and nonnegative death. Biomass and substrate use the same normalized
