@@ -374,19 +374,7 @@ for box, chance in q.chances(q.run(state, *mix)).items():
     print(box, float(chance))  # (1, 0) 1.0
 ```
 
-This works out what a perfect machine would do, for up to 12 qubits with every outcome in play.
-[Learn](https://tinyhumansai.github.io/totum/learn/) has a program that entangles two.
-
-### Driven atoms
-
-[Driven atoms](https://github.com/tinyhumansai/totum/blob/main/src/lib/quantum/driven_atoms.totum.py)
-models light scattering, the light shift, and Ramsey fringes for an isolated transition.
-For two ideal pulses separated by 2 seconds, the central fringe is 0.25 Hz wide at half its height.
-
-```python totum
-atoms = use("driven_atoms")
-print(atoms.ramsey_width(quantity("2 s")).show("Hz"))  # 0.25 Hz
-```
+This models a perfect machine with up to 12 qubits. [Learn](https://tinyhumansai.github.io/totum/learn/) shows how to entangle two. For two ideal pulses 2 seconds apart, `use("driven_atoms").ramsey_width(quantity("2 s"))` gives a fringe width of 0.25 Hz. [Quantum and atomic ranges](https://tinyhumansai.github.io/totum/ranges/quantum/)
 
 ### Laws that a search found
 

@@ -2,6 +2,14 @@
 
 The [range catalog](../ranges.md) describes how Totum checks these ranges.
 
+For two ideal pulses separated by 2 seconds, the central Ramsey fringe is 0.25 Hz wide
+at half its height.
+
+```python totum
+atoms = use("driven_atoms")
+print(atoms.ramsey_width(quantity("2 s")).show("Hz"))  # 0.25 Hz
+```
+
 | Law | Program | Holds when |
 | --- | --- | --- |
 | `flips_travel` | `spin_chains` | The ring has at least three spins, so each has two neighbours. |
