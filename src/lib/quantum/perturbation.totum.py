@@ -205,17 +205,17 @@ def transition_weight(link, offset, time, hbar=1):
     if not time >= 0 * time or not hbar > 0 * hbar:
         raise ChemError("transition weight requires nonnegative time and positive hbar")
     strength = as_quantity(link * time / hbar)
-    if strength is None or strength.dimension != exact(1).dimension:
+    if strength is None or strength.dimension != quantity("1").dimension:
         raise ChemError("link times duration must have the units of hbar")
     angle = as_quantity(offset * time / (2 * hbar))
-    if angle is None or angle.dimension != exact(1).dimension:
+    if angle is None or angle.dimension != quantity("1").dimension:
         raise ChemError("offset times duration must have the units of hbar")
     if angle.least <= 0 <= angle.most:
         # sinc(x) is the average of cos(s x) on [0, 1]. From
         # 0 <= 1 - cos(y) <= y²/2, its distance from 1 is at most x²/6.
         radius = max(-angle.least, angle.most)
-        error = min(exact(2).value, radius**2 / 6)
-        sinc = Quantity.bounded(exact(1).value, angle.dimension, error) + 0 * angle
+        error = min(exact(2), radius**2 / 6)
+        sinc = Quantity.bounded(exact(1), angle.dimension, error) + 0 * angle
     else:
         sinc = sin(angle) / angle
     return (strength * sinc) ** 2
@@ -231,10 +231,11 @@ def continuum_rate(link, states_per_energy, hbar):
 
     In first-order Schrödinger perturbation theory the amplitude at energy offset E is
     the one used in transition_weight: -i link/hbar times the Fourier integral
-    of the unit pulse on [0, time], at angular frequency E/hbar. Integrate its squared
-    magnitude against
-    states_per_energy dE. Plancherel gives 2 pi time for the squared Fourier integral
-    over angular frequency, and dE = hbar d(angular frequency). Divide by time.
+    of the unit pulse on [0, time], at angular frequency E/hbar. For the ideal flat model
+    integrate its squared magnitude against states_per_energy dE over all signed offsets E.
+    Plancherel gives 2 pi time for the squared Fourier integral over angular frequency, and
+    dE = hbar d(angular frequency). Divide by time. In a continuum only locally flat, the
+    pulse must be long enough to resolve that neighborhood and short enough to avoid depletion.
     See also Binney and Skinner, The Physics of Quantum Mechanics, §9.3:
     https://www-thphys.physics.ox.ac.uk/people/JamesBinney/all.pdf#page=193.
     """
