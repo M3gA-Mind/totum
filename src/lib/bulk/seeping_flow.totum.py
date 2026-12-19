@@ -10,14 +10,15 @@ and how much wall it has.
 
 from totum import *
 
+use("sources")
+
 _viscous = use("viscous_flow")
 _fluids = use("fluids")
 _gravity = use("constants").standard_gravity
 
 # The page gives no uncertainty; each number is taken to be off by one unit in its last digit.
-_WATER_10C = "Wikipedia, Water (data page), Liquid physical properties"
-_VISCOSITY = measured("1.3077(5) mPa s", _WATER_10C)
-_DENSITY = measured("0.9997026(5) g/cm^3", _WATER_10C)
+_VISCOSITY = measured("1.3077(5) mPa s", "wikipedia-water-data")
+_DENSITY = measured("0.9997026(5) g/cm^3", "wikipedia-water-data")
 _DAY = quantity("1 day")
 _QUANTITY = type(quantity("1 m"))
 _FRACTION = type(exact("0.5"))
@@ -221,10 +222,8 @@ def bundle_flux(radii, area, length, drop, viscosity):
     return darcy_flux(bundle_permeability(radii, area), viscosity, drop / length)
 
 
-_SAND_AND_HEAD = (
-    "Hazen's sand III (0.75 mm grains), table 2 of Firdaouss, Guermond and Le Quere, "
-    "J. Fluid Mech. 343, 331 (1997)"
-)
+# Hazen's sand III (0.75 mm grains), table 2 of Firdaouss, Guermond and Le Quere, J. Fluid
+# Mech. 343, 331 (1997)
 _GRAIN = quantity("0.75 mm")
 # The slope of the water level per length (alpha) and the speed, in m/day, that Hazen's sand gave.
 # The column of the table is headed "alpha x 10^2", and read so, its values would be 0.0005 to 0.1.
@@ -244,20 +243,20 @@ _GRAIN = quantity("0.75 mm")
 # its numbers for the 0.9 and 1.35 mm sands are 8% to 9% above those that 10 C gives (about
 # 14 C). So the Reynolds numbers here may be low by up to 9%.
 _HAZEN = [
-    (exact("0.05"), measured("20.0(2) m", _SAND_AND_HEAD) / _DAY),
-    (exact("0.1"), measured("41.0(2) m", _SAND_AND_HEAD) / _DAY),
-    (exact("0.2"), measured("78.0(2) m", _SAND_AND_HEAD) / _DAY),
-    (exact("0.4"), measured("150.0(2) m", _SAND_AND_HEAD) / _DAY),
-    (exact("0.6"), measured("207.0(2) m", _SAND_AND_HEAD) / _DAY),
-    (exact("1.0"), measured("300.0(2) m", _SAND_AND_HEAD) / _DAY),
+    (exact("0.05"), measured("20.0(2) m", "firdaouss-guermond-le-quere-1997") / _DAY),
+    (exact("0.1"), measured("41.0(2) m", "firdaouss-guermond-le-quere-1997") / _DAY),
+    (exact("0.2"), measured("78.0(2) m", "firdaouss-guermond-le-quere-1997") / _DAY),
+    (exact("0.4"), measured("150.0(2) m", "firdaouss-guermond-le-quere-1997") / _DAY),
+    (exact("0.6"), measured("207.0(2) m", "firdaouss-guermond-le-quere-1997") / _DAY),
+    (exact("1.0"), measured("300.0(2) m", "firdaouss-guermond-le-quere-1997") / _DAY),
 ]
 
 
 # The same table for the 0.9 mm sand (experiment IV), first three runs.
 _HAZEN_IV = [
-    (exact("0.05"), measured("30.0(2) m", _SAND_AND_HEAD) / _DAY),
-    (exact("0.1"), measured("58.0(2) m", _SAND_AND_HEAD) / _DAY),
-    (exact("0.2"), measured("110.0(2) m", _SAND_AND_HEAD) / _DAY),
+    (exact("0.05"), measured("30.0(2) m", "firdaouss-guermond-le-quere-1997") / _DAY),
+    (exact("0.1"), measured("58.0(2) m", "firdaouss-guermond-le-quere-1997") / _DAY),
+    (exact("0.2"), measured("110.0(2) m", "firdaouss-guermond-le-quere-1997") / _DAY),
 ]
 
 
@@ -350,13 +349,20 @@ def senseless_grains_and_pushes_are_outside_darcy_and_refused_by_the_helpers():
     return False
 
 
+# Darcy 1856, in Firdaouss et al. 1997, Table 1
 _RUNS = [
     (
-        measured("3.600(2) L/min", "Darcy 1856, in Firdaouss et al. 1997, Table 1"),
-        measured("1.110(2) m", "same"),
+        measured("3.600(2) L/min", "firdaouss-guermond-le-quere-1997"),
+        measured("1.110(2) m", "firdaouss-guermond-le-quere-1997"),
     ),
-    (measured("7.650(2) L/min", "same"), measured("2.360(2) m", "same")),
-    (measured("29.400(2) L/min", "same"), measured("10.890(2) m", "same")),
+    (
+        measured("7.650(2) L/min", "firdaouss-guermond-le-quere-1997"),
+        measured("2.360(2) m", "firdaouss-guermond-le-quere-1997"),
+    ),
+    (
+        measured("29.400(2) L/min", "firdaouss-guermond-le-quere-1997"),
+        measured("10.890(2) m", "firdaouss-guermond-le-quere-1997"),
+    ),
 ]
 
 
@@ -457,9 +463,8 @@ def the_constant_180_is_five_times_the_surface_of_spheres_squared():
     )
 
 
-_BEADS = "arXiv:1103.4338 (glass beads 0.5, 1 and 2 mm in water), text and Fig. 3"
 _BEAD_PERMEABILITY = measured(
-    "6.1(7)e-4", _BEADS
+    "6.1(7)e-4", "glass-beads-1103-4338"
 )  # kappa / D^2, no unit. Mean over three bead sizes.
 # The pack's porosity is 0.38 +- 0.04 for the packing (the paper's own words). A porosity that wide
 # is kept out of `measured`, whose bound is three times the 0.04 and decides nothing. The two ends
@@ -467,17 +472,17 @@ _BEAD_PERMEABILITY = measured(
 _BEAD_POROSITY = exact("0.38")
 _BEAD_POROSITY_ENDS = (exact("0.34"), exact("0.38"))
 
-_MICROSPHERES = "arXiv:1202.3818 (soda lime glass microspheres, 42 um), Section 3"
-_MICROSPHERE_PERMEABILITY = measured("1.21(7)e-12 m^2", _MICROSPHERES)
+# arXiv:1202.3818 (soda lime glass microspheres, 42 um), Section 3
+_MICROSPHERE_PERMEABILITY = measured("1.21(7)e-12 m^2", "glass-microspheres-1202-3818")
 # The mean diameter is given as 42 um with a spread of 7 um between spheres, no error on the mean:
 # one unit in its last digit. The spheres are not all one size, so the guess is a little low.
-_MICROSPHERE_WIDTH = measured("42(1) um", _MICROSPHERES)
+_MICROSPHERE_WIDTH = measured("42(1) um", "glass-microspheres-1202-3818")
 # Porosity 0.36 +- 0.02, by weighing a beaker dry and wet. Tried at its middle and at both ends.
 _MICROSPHERE_POROSITY = (exact("0.34"), exact("0.36"), exact("0.38"))
 # Beavers, Sparrow and Rodenz (J. Appl. Mech. 40, 655, 1973) as quoted by arXiv:1103.4338, Eq. 2:
 # 6.3e-4 of the squared width for random close packing, porosity "approximately 0.36". The quote
 # gives no error: one unit in the last digit. The original paper was not opened.
-_BEAVERS = measured("6.3(1)e-4", "Beavers et al. 1973, as quoted in arXiv:1103.4338, Eq. 2")
+_BEAVERS = measured("6.3(1)e-4", "glass-beads-1103-4338")
 
 
 @theorem

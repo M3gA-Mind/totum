@@ -19,6 +19,8 @@ burn.totum.py: ok (1 assertions, 1 theorems)
 
 The first line is what the program printed from its `@main`. The second is what the command says of it.
 `python -m totum` is the same command, and `uvx totum` runs it without installing anything.
+Install with `pip install "totum[sos]"` to enable [optional sum-of-squares search](every-case.md#finding-a-sum-of-squares).
+The written proof uses the ordinary format and replays with the standard-library checker.
 
 ## What it does
 
@@ -32,7 +34,8 @@ in the order of their names. For each program:
 3. If nothing was wrong, it starts the function marked `@main`, if there is one.
 4. It prints one line for the program.
 
-A program that another one brings in with `use` is checked the same way, and only once in a run.
+A program loaded with `use` has its claims checked once in a run. The exit rules below apply to
+programs selected by the command's paths.
 
 A fresh check runs the program as Python, with everything your account may do. Check only programs that you
 trust.
@@ -67,10 +70,11 @@ A message of Totum's own stands alone. Any other Python error has its name in fr
 | 1 | a program had a problem, a folder had no programs, or an option below refused something |
 | 2 | the command itself was wrong, such as no path or an unknown option |
 
-A program with theorems that all rest on unfinished steps must also contain a checked assertion when
-it is run normally. If it has none, checking fails with a message to add a checked instance, a lemma,
-or an assertion. `--sorries` and `--no-sorry` still report each unfinished step, so they can be used
-to inspect a plan that has no checked claim yet.
+By default, a program with theorems must have a theorem with no unfinished steps, a checked
+instance, or a passing top-level assertion. A gap inherited from another theorem counts as an unfinished
+step. If no claim was checked, the command exits with 1 and asks for a checked instance, a lemma,
+or an assertion. Use `--sorries` to list the gaps in a plan that checks nothing yet.
+`--no-sorry` reports each gap as an error.
 
 A path that is not a program is a problem too: `notes.py:1: error: the name of a program must end in
 '.totum.py'`, or `empty: error: no *.totum.py programs here` for a folder.
@@ -88,8 +92,8 @@ Options may come before or after the paths. `--cache-verdicts` goes with `--proo
 | --- | --- |
 | `--evidence` | under each program, what each assertion and theorem rests on, and the unknowns named by each theorem |
 | `--laws` | each law's standing, with its source or the law applications it uses |
-| `--certified` | an error for a theorem that does not have certified evidence |
-| `--reductions` | how far each formula was from the raw physics, and how much time it saves |
+| `--certified` | exits with 1 for a theorem without certified evidence or with outside imports |
+| `--reductions` | proved error bounds against exact models and the results and speed of raw physics trials |
 | `--records` | each record of a search, with the claims that no case broke |
 | `--frozen` | an error if a search would change the file of its record |
 | `--sorries` | each missing step of a proof, and the claims that wait for it |
@@ -100,7 +104,7 @@ Options may come before or after the paths. `--cache-verdicts` goes with `--proo
 | `--no-cache` | bypasses both verdict caches, even when a cache directory is given |
 | `--llms` | prints the guide for an agent, and checks nothing; give it no path |
 
-`--evidence`, `--laws`, `--reductions`, and `--sorries` only say more. `--certified`, `--frozen`,
+`--evidence`, `--laws`, and `--reductions` add detail to the output. `--certified`, `--frozen`,
 `--no-sorry`, and `--proofs` can make the command exit with 1. CI holds them in its tests: it checks
 `src/lib` with `--no-sorry --proofs`, and runs each example once, held to all three.
 
@@ -123,17 +127,29 @@ scan is a heuristic. Enable the cache only for programs whose checks have no sid
 depend solely on the files and toolchain above. Keep those inputs fixed while the command runs.
 Use `--no-cache` to get a fresh verdict.
 
-`--evidence` lists every claim, its trust label, and the qualified names of outside modules the
-program imports while checking, including imports made by programs it loads with `use`:
+`--evidence` lists every claim, its trust label, and gene-rule proof steps, and the qualified names of outside modules the
+program imports while checking. This includes calls to `__import__` and imports made by a helper
+from a program loaded with `use`. Every claim in a program receives the same outside-import list.
+Imports observed while checking a used program carry over to its callers. Imports made later inside
+its helpers belong to the check that calls them. Imports made only during `@main` belong to that run.
+The report follows imports observed by the checker. It cannot trace values that arbitrary Python code
+saved during an earlier run. The [language limits](language/limits.md#the-checker-and-python) list
+the allowed imports.
+
+The report for a program with an assertion about a measured value and a replayable proof looks
+like this.
 
 ```text
 rests.totum.py: ok (1 assertions, 1 theorems; resting 1 on measurements, 1 on assumptions)
   assert electron_mass < quantity("1e-30 kg"): rests on measurements [computed, law]
-    source: CODATA 2022
+    source: CODATA recommended values 2022
   theorem 'a_number_above_one_is_below_its_square': rests on assumptions [certified]
     given: '- 1 + x > 0'
     parameter: x (no description)
 ```
+
+For each claim, the report lists the registered sources and any recorded measurement conditions
+used in checking it. Conditions can include the organism, temperature, pH and sample.
 
 The theorem's unknowns are grouped by role and include their declared descriptions. An unknown fixed
 by a linear `given` equality is marked as a candidate for a formula definition.
@@ -143,7 +159,11 @@ name their sources and empirical laws name their fitted data. A law written with
 concrete form can cite a source or fitted data without providing a symbolic premise. With `--proofs FILE`,
 classified declarations and derivation proofs are written and checked again.
 
-`--reductions` goes with [reductions](language/laws.md#reductions):
+`--reductions` gives the result and speed of the numerical trials. If the reduction
+has a proved bound, it reports that bound against the exact model before the trial results.
+`--evidence` distinguishes claims that use a reduction with a proved bound from claims
+that use one with trials alone. `--proofs` includes the bound's proof for independent replay.
+See [reductions](language/laws.md#reductions).
 
 ```text
 fall.totum.py: ok (1 reductions, 0 theorems)
@@ -178,12 +198,22 @@ them, and adds a line:
 proofs.json: ok (1 theorems about every case, checked again)
 ```
 
+The proof reader requires format 2, which records the construction of each covered claim.
+Run `totum --proofs` on the program again to regenerate a format 1 file.
+
+Certificates also carry [existential witnesses and refutations](language/claims.md#existential-claims-and-refutations).
+The proof reader displays the chosen terms or point values and whether the comparison holds or fails.
+
 A theorem about every case whose proof cannot be written down is an error. Theorems that only work with
-numbers have no proof to write, and are not counted.
+numbers have no proof to write, and are not counted. For a comparison using `partial`, the written
+proof keeps the derivatives so `python -m totum.certificates FILE` can replay and display them.
 
 `--llms` prints one text file, which a wheel carries (made when it was built) and a checkout makes from its own pages: how to write and check a program, the
-language reference, the command, the tour, a list of the decisions, and an index of the library with its
-laws. An agent that was given the package and no network can read it with `totum --llms`. The same text is
+language reference, the command, the tour, a list of decisions, and a library index of laws and
+theorems. The index shows literal roles and descriptions from direct declarations in the theorem
+body and simple module assignments it references. Use `--evidence` for declarations made by
+helpers, computed metadata, and roles inferred while checking a theorem.
+An agent that was given the package and no network can read it with `totum --llms`. The same text is
 [`llms-full.txt`](https://tinyhumansai.github.io/totum/llms-full.txt) on the site, next to a short
 [`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt) of links. Both are made from these pages by
 `site/scripts/llms.py`. Only `llms.txt` is checked in, and a test keeps it current; the full text lists every
@@ -216,6 +246,7 @@ In Python alone the first line is false, because `1 / 10` is rounded there.
 | `2j` | refused the same way: write `amplitude(0, 2)` |
 | `a / b` of whole numbers | an exact fraction; by zero it is the error `division by zero` |
 | `a ** b` of whole numbers | exact, also when `b` is negative |
+| Exact `/` and `**` above the [size limit](language/numbers.md#size-of-exact-results) | `exact result exceeds 2000000 bits; keep the calculation in smaller numbers` |
 | `2 ** (1 / 2)` | an error: `2 to the power 1/2 is not exact; use sqrt(x), or exp(y * log(x)) for x ** y` |
 | `quantity("3 m") ** exact("2")` | a power that comes to a whole number is taken, however it is written; `quantity("4 m^2") ** exact("1/2")` is the error above |
 | `p ** y`, `2 ** n` of an unknown | a formula: [a power that is not a whole number](exp-log/powers.md) |
@@ -235,6 +266,14 @@ A float that reaches a comparison gets this message, whichever way it was made:
 `sqrt`, `exp`, `log`, `sin`, `cos`, and `pi` come with Totum. Each gives a quantity with a bound on its
 error, and never a float. [Error bounds](language/numbers.md#error-bounds) says how those compare.
 
+## Read an annotated gene set
+
+A program calls `read_gene_set("genes.tsv", dna)` to read a [gene table](sequences.md#annotated-gene-sets).
+Run the program with `totum program.totum.py`. The reader opens the file on the local machine, treats a
+relative path as relative to the program, and requires the reference build in the file. A refusal names
+the data file and, when it comes from a particular row, the row number. The command reports it at the
+line of the program that called the reader.
+
 ## Limits
 
 - An opted-in cache hit reuses an earlier verdict. A fresh check can read or write files.
@@ -248,25 +287,31 @@ error, and never a float. [Error bounds](language/numbers.md#error-bounds) says 
 
 ## Let your editor know the names
 
-Totum gives every program its names automatically. Editors and type checkers cannot see implicit names,
-so add this import at the top when you want their help:
+Totum supplies its names when it checks a program. To make those names visible to your editor,
+install Totum in the editor's Python environment and import the names your program uses.
 
-```py
-from totum.given import *
+```python totum
+from totum.prelude import mass, water
+
+assert mass(water) > 0
 ```
 
-`totum.given` has a type stub for every name Totum gives to a program. Ruff can then report misspelled names
-while allowing the intended star import:
+The prelude's type stub declares every name Totum supplies. Editors and mypy can also read
+`from totum.prelude import *`. Import names individually so Ruff can flag undefined names.
+
+If your Ruff configuration requires docstrings, you can relax that rule for Totum programs
+in `pyproject.toml` and keep undefined-name checks enabled.
 
 ```toml
 [tool.ruff.lint.per-file-ignores]
-"*.totum.py" = ["D1", "F403", "F405"]
+"*.totum.py" = ["D1"]
 ```
 
-For mypy, include Totum programs and make the source package available:
+For mypy, list the files you want checked in `pyproject.toml`. This example checks programs under
+`programs/`. Use the same Python environment where Totum is installed.
 
 ```toml
 [tool.mypy]
-files = ["src/totum", "tests", "src/lib/**/*.totum.py", "examples/**/*.totum.py"]
-mypy_path = "src"
+files = ["programs/**/*.totum.py"]
+explicit_package_bases = true
 ```

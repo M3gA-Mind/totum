@@ -17,6 +17,8 @@ Bjerrum's theory leaves free, how near the ions come, is fitted here to the meas
 not compared with a measured distance, since none was read.
 """
 
+use("sources")
+
 _constants = use("constants")
 _calculus = use("calculus")
 _counting = use("counting")
@@ -157,7 +159,8 @@ _RELATIVE = exact("1/200")
 # (2001), from a magnesium electrode in CsCl up to 6 mol/L, extrapolated to nothing. The paper says
 # that the extrapolation depends on the function used. 10^2.38 is 240 and the 0.03 is read as a
 # standard uncertainty, 7%, which is 17, as the paper does not say what its plus and minus is.
-magnesium_sulfate_constant = measured("240(17) L/mol", "Kratsis, Hefter, and May 2001, abstract")
+# Kratsis, Hefter, and May 2001, abstract
+magnesium_sulfate_constant = measured("240(17) L/mol", "kratsis-hefter-may-2001")
 
 
 # Pairs and the activity law of Davies.
@@ -443,12 +446,11 @@ def ion_pairing_is_refused_where_it_was_not_measured():
 # spread of the dodecyl entries, 2.1%, is the only repeat of many entries and each is given it as
 # a standard uncertainty, though a single value (octyl, tetradecyl) may be worse; some entries are
 # per kg and some per L, which differ by 0.3%.
-_MUKERJEE = "Mukerjee and Mysels, NSRDS-NBS 36 (1971), sodium alkyl sulfates at 25 C"
 cmc_of_sodium_alkyl_sulfates = {
-    8: measured("0.1303(27) mol/L", _MUKERJEE),
-    10: measured("3.30(7)e-2 mol/L", _MUKERJEE),
-    12: measured("8.23(17)e-3 mol/L", _MUKERJEE),
-    14: measured("2.05(4)e-3 mol/L", _MUKERJEE),
+    8: measured("0.1303(27) mol/L", "mukerjee-mysels-1971"),
+    10: measured("3.30(7)e-2 mol/L", "mukerjee-mysels-1971"),
+    12: measured("8.23(17)e-3 mol/L", "mukerjee-mysels-1971"),
+    14: measured("2.05(4)e-3 mol/L", "mukerjee-mysels-1971"),
 }
 _MOLAR = quantity("1 mol/L")
 
@@ -539,7 +541,8 @@ def each_carbon_halves_the_cmc_of_a_sodium_alkyl_sulfate():
 # was 97% pure, and they read the dip near the CMC as dodecanol, so the plateau is the value
 # without it. The CMC they take, 8.2 mmol/L at 25 C, is the middle of the entries of the table
 # above. One preprint was read for this number; no second one of a pure salt was.
-plateau_tension = measured("35.2(3) mN/m", "Lee and Kim, arXiv 2610.00532, abstract")
+# Lee and Kim, arXiv 2610.00532, abstract
+plateau_tension = measured("35.2(3) mN/m", "lee-kim-2610-00532")
 
 
 @theorem
@@ -577,7 +580,8 @@ def a_soap_above_its_cmc_halves_the_tension_and_the_climb_of_water_in_a_tube():
 # 211101 (2011), abstract (read in the paper). It agrees with a calculation of D0 = 1103 +- 4 cm^-1
 # (Shank and others, J. Chem. Phys. 130, 144314, 2009, as quoted there). The paper does not say
 # what its plus and minus is; it is read as a standard uncertainty.
-water_dimer_binding = measured("13.20(12) kJ/mol", "Rocher-Casterline and others 2011, abstract")
+# Rocher-Casterline and others 2011, abstract
+water_dimer_binding = measured("13.20(12) kJ/mol", "rocher-casterline-2011")
 
 # The structure of the dimer from microwave and radio-frequency spectra, Dyke, Mack, and Muenter,
 # J. Chem. Phys. 66, 498 (1977), abstract: the oxygens are 2.98(1) angstrom apart, the axis of
@@ -587,10 +591,10 @@ water_dimer_binding = measured("13.20(12) kJ/mol", "Rocher-Casterline and others
 # cover the structure of the zero-point vibration up to the structure at rest; they are taken as
 # bounds, so the numbers in brackets are a third of them. Each axis is that of the dipole of the
 # water, which points from its oxygen to the side of its two hydrogens.
-_DYKE = "Dyke, Mack, and Muenter 1977, abstract"
-oxygen_distance = measured("0.29800(34) nm", _DYKE)
-donor_angle = measured("51(2)", _DYKE) * pi / 180
-acceptor_angle = measured("58(2)", _DYKE) * pi / 180
+# Dyke, Mack, and Muenter 1977, abstract
+oxygen_distance = measured("0.29800(34) nm", "dyke-mack-muenter-1977")
+donor_angle = measured("51(2)", "dyke-mack-muenter-1977") * pi / 180
+acceptor_angle = measured("58(2)", "dyke-mack-muenter-1977") * pi / 180
 
 
 def dimer_dipole_energy(charge_gap=None):

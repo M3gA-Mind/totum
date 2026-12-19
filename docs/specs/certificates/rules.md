@@ -31,32 +31,41 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | Rule | What is shown |
 | --- | --- |
 | LP certificate | a feasible primal and a dual bound with equal objective, or a normalized Farkas ray; exact arithmetic is replayed by `check_linear_program_certificate` |
-| `there_is` | one exact point that meets every given and the claim; the checker evaluates it directly |
+| `there_is` | one exact point that meets every given and the claim, evaluated directly |
+| `there_is_by` | polynomial terms for the bound unknowns, with proofs of the substituted givens, declared bounds, and claim |
 | `refutes` | one exact point that meets every given and makes its numerical claim false |
 | `numbers` | each claim, from what is given |
+| `partials` | each claim as for `numbers`, with the derivative sources, axes, domains, and residual operations independently checked |
+| `gene_reaction` | the checker redoes translation and evaluates the Boolean alternatives. The code, public coding sequences, and cited protein-to-reaction assignments are premises. |
 | `finite_states` | reachability, invariance, or the attractors of an explicit Boolean graph. The checker walks its edges and verifies its strongly connected components. See [finite state graphs](../finite-states.md). |
 | `linear_program` | the maximum in a rational linear program or proof that it has no feasible point. The checker verifies the primal and dual inequalities and their common value, or a Farkas ray. See [linear programs](../linear-programs.md). |
+| `finite_spectrum` | the least root of the characteristic polynomial of an exact Hermitian matrix is its ground energy, or the ground density of spinless fermions on a partly filled open chain fixes the site potential up to a constant. The checker evaluates the determinant at distinct points, or checks that the fillings are complete and linked by hops. |
+| `network_production` | a conservation obstruction, a weak flux witness, a steady-state production ceiling, a linear flux maximum, or proof that the declared steady-state constraints are infeasible. The checker derives the reason from the model and witness. See [production at steady state](../networks.md#production-at-steady-state). |
 | Markov certificate | an exact absorption probability or expected hitting time for a finite transition matrix, checked by first-step equations; or a finite-state projection escape bound from supplied outward-rate premises, checked by exact arithmetic. See [finite Markov chains](../markov.md). |
-| Krawczyk certificate | existence and uniqueness of a polynomial system's root in a rational box, checked by recomputing the interval image. See [a unique root in a box](../roots.md). |
+| `root` | a scalar sign change and a positive lower bound on the rate between the ends, checked as in [one root between two ends](../roots.md) |
+| Krawczyk certificate | existence and uniqueness of a polynomial system's root in a rational box, checked by recomputing the interval image. For a checked system, `box_bound` gives a strict coordinate bound and `box_equation` gives an equation at its ordered coordinates. See [a unique root in a box](../roots.md). |
 | Stability certificate | local asymptotic stability at an exact equilibrium, checked from the Jacobian and a positive definite Lyapunov matrix. See [local stability](../stability.md). |
 | Routh–Hurwitz evidence | negative real parts of all eigenvalues of a stated rational matrix, checked by deriving its characteristic coefficients and checking each leading Hurwitz determinant. See [local stability](../stability.md). |
 | Instability certificate | instability of a polynomial equilibrium with a positive rational eigenvalue, checked by recomputing the Jacobian and testing the exact eigenvector equation. See [local stability](../stability.md). |
 | Polynomial partial derivative certificate | an exact derivative along one named axis, checked by differentiating the supplied rational polynomial term by term. See [partial derivative records](../certificates.md). |
 | Exponential certificate | a nilpotent matrix exponential or a rational Taylor sum with an independently checked norm bound. See [matrix exponentials](../linear-motions.md). |
-| Crystallographic certificate | an integer planar isometry preserving a positive rational Gram matrix, with its trace and finite rotation order. See [exact Euclidean geometry](../geometry.md). |
+| Crystallographic certificate | an integer isometry of determinant one preserving a positive definite rational Gram matrix in 2D or 3D, with its matrix trace and finite rotation order. See [exact Euclidean geometry](../geometry.md). |
 | `cases` | one claim twice: once with `on` given too, and once with its other side. `on` is a comparison whose formula has a value where the rest is given |
 | `lasts` | that each claim with `>=` does not fall, and that each with `>` is not lost when it is only just true, and [has a value](#a-value-at-every-moment) from those before it. Each claim of `always` after those of `start` follows from them at each moment. For each of its `events`, that each claim of `start` is true of what the event makes of a state in which they are, with its `when` |
 | `happens` | that the rate is above zero, that the count has a value and is not below zero until the goal is met, and that it falls at least at that rate until then. Each has a proof of its own, which shows that its own formula has a value |
 | `hits` | that the rise is above zero, that the level rises at least so fast while it is below zero, and that it has a value without that. The checker makes `start` and `goal` itself from the level, the rise, and the clock |
 | `returns` | that the rate is a polynomial in the countdown with fixed coefficients and integrates to zero over the cycle. The checker re-derives `start` and `goal` from the countdown, its length, and the equality to be shown. See [returning after a cycle](../returns.md) |
 | `settles` | that the formula is never beyond its `bound`, and that it never turns back, with `falls` for which way it goes. The `margin` has to be above 0, and it and the limit may be in nothing that is assumed |
+| `settles_at` | replay the `lasts` proofs that supply a closed box and every comparison in `at_limit`. Check the equilibrium and Lyapunov minimum, differentiate the Lyapunov polynomial along the field, and check that the common zero set of the selected derivatives isolates the equilibrium. Derive the two margin inequalities and evaluate the closed comparisons at the limit. |
 | [`each_n`](../each-n.md) | each claim of `always` from `given`, `each`, and `large`, with no unknown of `varies` in `given` or `always`. Each claim of `large` is `grows * a + b >= 0`, with `a` and `b` of unknowns outside `varies`, and `a > 0` among `given`, or a constant above 0 |
 | `repeats` | each claim for what the unknowns start at, and for what one step makes of them |
 | `joined` | that each theorem speaks of this motion, and that what it needs is true at that moment |
-| `reaches` | that no motion from the box can leave a tube, step by step, and that the goal is true at the end |
+| `reaches` | that no motion from the box can leave a tube, step by step, and that the goal is true at the end. Replay checks the starting Taylor models of exp and log, reciprocal residuals, and log domains |
+| `periodic_orbit` | a positive-time transverse return with a checked Krawczyk inclusion on a planar section |
+| `hopf` | zero trace, positive determinant, nonzero trace derivative along the equilibrium branch, and the first Lyapunov coefficient sign at an exact planar equilibrium |
 | `comes_back` | that a statement before it, about the same motion, says that each unknown but a clock is at a later moment what it was at the start. It reads no proof. See [going round](../rounds.md) |
 | `tells` | that a method divides by nothing that may be zero, keeps what it has to, and counts down where it goes on, each without a motion, and that what each answer says is true of the motion, as for `joined`. See [a method](#a-method) |
-| `encloses` | that from an exact start there is one motion, for the `time`, that is in each step's box, and that `goal` is true at the end and `always` throughout. See [boxes](../flows.md) |
+| `encloses` | that from an exact start there is one motion, for the `time`, that is in each step's box, and that `goal` is true at the end and `always` throughout. Replay bounds exp, log, and reciprocal atoms over each step box. See [boxes](../flows.md) |
 
 Each rule reads `rule`, `atoms`, `given`, `always`, `start`, `throughout`, and `goal`, and the fields of its own:
 `_FIELDS` in `certificates.py` lists them. A field that its rule does not read is refused, as are those of a link,
@@ -73,7 +82,7 @@ Why each rule is enough:
 - `cases`, in [taking cases](../cases.md),
 - `reaches`, in [following motions](../orbits.md),
 - `encloses`, in [boxes](../flows.md),
-- `comes_back`, in [going round](../rounds.md),
+- `periodic_orbit` and `comes_back`, in [going round](../rounds.md),
 - `tells`, in [one method for every start](../methods.md#why-it-is-so).
 
 `reaches` has tubes in place of steps. `many`, `most`, and `bits` say how many places and errors there are, which
@@ -104,6 +113,22 @@ instead of a list of steps. Then:
   `x' = -1` with the share 0, as its change is 0 while it has a value.
 - The proofs of claims with `>` come in the order in which they were shown. Each may take those before it for true
   at that moment, but not those after it, so that no two lean on each other.
+
+## Exponential and logarithmic comparisons
+
+The `numbers` rule has steps for the strict exponential tangent bound, the second-order
+lower bound for nonnegative powers, and the midpoint convexity inequality. The checker
+matches the argument premise or the midpoint identity. A log of a positive rational also
+supports lower and upper endpoints checked against its series. See [exp and log of an
+unknown](../exp-log.md) and [the log of a number](../exp-log/exact-log.md).
+
+## Integral functions
+
+The checker derives the rates of arctangent and the unnormalized error function
+from their integrands. For Gamma it records the first derivative as a second
+integral atom, checks the positive argument, and uses strict convexity to check
+the derivative sign on the sides of its horizontal secant. See
+[real functions with bounds](../language/functions.md).
 
 ## A value at every moment
 
@@ -156,7 +181,37 @@ A `comes_back` statement has `back`: the number of a statement before it, which 
 later moment. No other rule may have that field. It has no proofs. The checker finds each of its unknowns by name
 in that statement, and asks that the two have the same rates, that this one takes for true all that the other does,
 and that its `goal` has nothing that the other does not show. The rest it asks of the statement itself: a clock, a
-start that is one place, and a goal that is that place again. [Going round](../rounds.md) says why that is enough.
+start that is one place, and a goal that is that place again.
+
+For an existential return, `periodic_orbit` adds a `section` of four entries to a reachability
+proof. They are the atom index of the section coordinate, the rational level, and the two rational
+endpoints of the interval along the section. Replay recomputes the return derivative and Krawczyk
+image from the tubes. A `comes_back` statement can reference this return in `back` with the same
+rates and no clock or extra premises. [Going round](../rounds.md) says why that is enough.
+
+A `hopf` statement stores two rational polynomials with axes for the two states followed by the
+parameter, a rational `point` in the same order, a `kind`, and a `crossing`. The checker derives
+both signs from the polynomials. See [Hopf bifurcations](../hopf.md).
+
+## A finite spectrum
+
+A `finite_spectrum` statement has one record in `finite_spectrum` and no atoms, givens, or rates. Its `kind`
+is `rayleigh_ritz` or `density_chain`.
+
+A `rayleigh_ritz` record has the `real` and `imaginary` parts of a Hamiltonian as rational strings, and the
+coefficients of its monic characteristic `polynomial`, highest power first. The `imaginary` part is empty for a
+real matrix. The checker asks that the real part is symmetric and the imaginary part skew-symmetric. It then
+compares the determinant of `x - H` with the polynomial at as many distinct whole numbers as the matrix has rows.
+For a complex matrix it works on the doubled real matrix, whose determinant is the square of the polynomial.
+
+A `density_chain` record has the `hopping` strengths of an open chain, the number of `particles`, every
+occupation of the sites in `fillings`, and for each a `parents` entry: the bond across which a particle hops
+left into an empty site, or `-1` for the packed filling. The checker asks that every hopping is positive,
+that the particle number is a whole number above 0 and below the number of sites, that the fillings are exactly
+all those with that many particles, that the parents lead each filling to the packed one, and that the hops
+span every bond. The words say the Hamiltonian: minus the hopping on each hop, a fixed real diagonal
+interaction, and a site potential. The proof of the density claim is in the program
+[`density_and_potential`](../../../src/lib/quantum/density_and_potential.totum.py).
 
 ## A method
 

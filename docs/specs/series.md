@@ -4,9 +4,9 @@ description: How geometric_sum and power_series_tail bound a sum of any number o
 
 # Sums of any number of terms, with a bound
 
-Three words show a bound on a sum of any number of terms. Both are
+Three words show bounds on series. All three use
 [`repeats`](every-case/steps.md), with the steps and what each step keeps written out for
-you. They have no rule of their own. What they show is what `repeats` shows, and
+you. The indexed prefix proofs below also use `repeats`, and
 [the second checker](certificates.md) takes it as that.
 
 ```python totum
@@ -119,6 +119,57 @@ certificate checker verifies those ordinary induction steps. They establish one 
 every nonnegative integer length. The proof supplies a closed form to check, and the result
 is a theorem about the prefix rather than a sum value to put inside another expression.
 
+## Indexed families, sums and products
+
+Use `indexed(n, invariant)` to prove comparisons involving several prefixes of the same
+symbolic length. Each family can have an arbitrary value at each index.
+
+```python totum
+n = unknown("n")
+
+
+@theorem
+def sum_of_two_families():
+    def invariant(i):
+        x = i.family("x", "m")
+        y = i.family("y", "m")
+        return i.sum(x + y) == i.sum(x) + i.sum(y)
+
+    return indexed(n, invariant)
+```
+
+The length is one unbounded, dimensionless `unknown`. Totum starts it at zero and adds one at
+each step. In the invariant, `i.position` is `n`. A term using that position is evaluated at
+each member's index as it enters the prefix. A call to `i.family("x")` supplies the current
+member of `x`. Repeating the call with the same name and dimension selects that same member.
+Different families and different indices can have independent values. An optional unit gives
+the dimension of the member, which also determines the unit of a sum of those members.
+
+| Write | Meaning |
+| --- | --- |
+| `i.sum(term)` | add the values of `term` at indices `0` through `n - 1` |
+| `i.product(factor)` | multiply the values of `factor` at indices `0` through `n - 1` |
+| `i.sum(term, through=True)` | split the prefix through `n` into the prefix below `n` plus the term at `n` |
+| `i.product(factor, through=True)` | split the prefix through `n` into the prefix below `n` times the factor at `n` |
+
+The empty sum is zero in the term's unit. The empty product is one and all factors are
+dimensionless. Terms are polynomials in ordinary unknowns, including family members and the
+position. Comparisons can combine any of the resulting prefixes with arithmetic. Return a
+comparison or a list or tuple of comparisons from the invariant. Fixed parameters can be
+constrained by an enclosing `given`. `using` and `example` follow `repeats`; a supplied example
+gives the fixed parameters at the start.
+
+One simultaneous induction establishes linearity and other identities. For the example above,
+adding the next `x + y` to one accumulator has the same effect as adding the next `x` and `y` to
+their respective accumulators. Every accumulator reads the same family member at a step.
+The certificate verifies the index increment, family advances, empty values and fold updates
+before checking each invariant at the start and after the step.
+
+The range covers prefixes starting at zero and splitting off the last term. Arbitrary interval
+splits, nested folds, division by unknowns in a term, and indexing a family at a different
+position are outside this word. The arithmetic expressions produced by the index belong to its
+invariant. The result of `indexed` is a `repeats` theorem about every finite prefix.
+
 ## What the words ask for
 
 - The theorem is given what the bound needs. `repeats` refuses it if a fact is missing: the signs of `shrink`,
@@ -132,7 +183,7 @@ is a theorem about the prefix rather than a sum value to put inside another expr
 
 ## What it does not do
 
-- **The index is not a number here.** `power`, `majorant`, and `power_size` are inputs standing for `x^n`,
+- **The starting index of a power series tail.** `power`, `majorant`, and `power_size` are inputs standing for `x^n`,
   `C q^n`, and `s^n`. The [`power_series_tail` constructor](../../src/totum/series.py#L167) puts recurrences
   in the certificate: the checker checks that each step
   updates `series_power` by multiplying by `point`, `series_power_size` by `size`, and `series_majorant` by
@@ -140,10 +191,12 @@ is a theorem about the prefix rather than a sum value to put inside another expr
   inputs equal the corresponding powers for one index `n`. The word has no numeric `n` or whole-number exponent
   proof to join them. For `n = 0` the defaults are `1`, `C`, and `1`; this is the zero-index case, not a proof
   for an arbitrary index. Whole-number unknowns and powers with an unknown exponent exist in the language, but
-  this series rule does not currently write that proof.
-- **The result is a claim about steps.** As with any `repeats`, `show` and `joined` cannot use it, so the bound
-  is not a fact about numbers that other theorems can build on. A theorem that needs it states its own
-  `repeats`, or reads it.
+  this series rule does not currently write that proof. Formula construction replay checks
+  comparisons within the recurrence proof. The shared starting index would need a separate
+  equality linking all three inputs to one `n`.
+- **The result is a claim about steps.** `show` and `joined` can use the bound with the starting inputs
+  substituted and zero further steps taken. To reuse the bound through further steps, use a
+  [same-step induction](every-case/steps.md#what-an-earlier-induction-has-to-be).
 - **There is no limit.** The tail is bounded for each number of terms. That `D` has a limit, that the series
   converges, and that the remainder goes to 0 with n are not shown. [`for_each_n`](each-n.md) shows a claim
   from what holds for each n, but it has not been joined to these words.

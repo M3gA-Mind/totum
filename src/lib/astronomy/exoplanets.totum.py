@@ -9,6 +9,8 @@ the star, the light dips, and that gives its size. Mass and size together tell g
 
 from totum.units import middle
 
+use("sources")
+
 _bodies = use("interacting_bodies")
 _constants = use("constants")
 _orbits = use("orbits")
@@ -55,7 +57,12 @@ _hd = quantity("0.04707 au")
     of=_follow_the_star,
     when=_bound,
     tried=[
-        (_sun.pull, _jupiter.pull, _orbits.jupiter_orbit.half_length, exact("0.04838624")),
+        (
+            _sun.pull,
+            _jupiter.pull,
+            _orbits.jupiter_orbit.half_length,
+            _orbits.jupiter_orbit.eccentricity,
+        ),
         (_sun.pull, _earth.pull, quantity("1 au"), exact(0)),
         (_sun.pull, _jupiter.pull, _hd, exact("1/2")),
         (_sun.pull, 4 * _jupiter.pull, quantity("0.45 au"), exact("0.9")),
@@ -164,15 +171,14 @@ def warmth(star_temperature, star_radius, half_length, reflected_share=0):
 
 # A star in Pegasus and its planet. The mass of the star is from how stars of its colour work. The
 # rest of the first block is from its light (Torres, Winn, and Holman, ApJ 677, 1324, 2008).
-_TORRES = "Torres, Winn and Holman, ApJ 677, 1324 (2008)"
 hd_209458 = thing(
     "HD 209458",
-    pull=measured("1.119(33)", _TORRES) * _sun.pull,
-    temperature=measured("6065(50) K", _TORRES),
+    pull=measured("1.119(33)", "torres-winn-holman-2008") * _sun.pull,
+    temperature=measured("6065(50) K", "torres-winn-holman-2008"),
     year=quantity("3.524746 day"),
-    speed=measured("84.67(70) m/s", _TORRES),
-    planet_over_star=measured("0.12086(10)", _TORRES),
-    orbit_over_star=measured("8.76(4)", _TORRES),
+    speed=measured("84.67(70) m/s", "torres-winn-holman-2008"),
+    planet_over_star=measured("0.12086(10)", "torres-winn-holman-2008"),
+    orbit_over_star=measured("8.76(4)", "torres-winn-holman-2008"),
 )
 
 
@@ -180,7 +186,10 @@ hd_209458 = thing(
 def jupiter_moves_the_sun_at_walking_pace_and_the_earth_at_that_of_a_snail():
     """12.5 m/s, about as fast as a sprinter, and 9 cm/s."""
     by_jupiter = wobble_speed(
-        _sun.pull, _jupiter.pull, _orbits.jupiter_orbit.half_length, exact("0.04838624")
+        _sun.pull,
+        _jupiter.pull,
+        _orbits.jupiter_orbit.half_length,
+        _orbits.jupiter_orbit.eccentricity,
     )
     by_earth = wobble_speed(_sun.pull, _earth.pull, quantity("1 au"), exact("0.0167"))
     return quantity("12.4 m/s") < by_jupiter < quantity("12.6 m/s") and quantity(
@@ -221,7 +230,7 @@ def two_ways_to_measure_a_star_agree():
 
     # By the planet: the size of its orbit, over 8.76 radii of the star.
     by_planet = orbit_size(star.pull, star.year) / star.orbit_over_star / _sun.radius
-    by_light = measured("1.20(5)", "del Burgo and Allende Prieto (2016)")
+    by_light = measured("1.20(5)", "del-burgo-allende-prieto-2016")
     return agrees(by_planet, by_light, within=exact("1/4")) and (
         abs(middle(by_planet / by_light) - 1) < exact("0.05")
     )
@@ -259,7 +268,7 @@ def a_year_of_three_days_is_hot():
     # The star's radius is the size of the orbit over 8.76.
     size = orbit_size(star.pull, star.year)
     found = warmth(star.temperature, size / star.orbit_over_star, size)
-    seen = measured("1130(150) K", "Deming et al., Nature 434, 740 (2005)")
+    seen = measured("1130(150) K", "deming-2005")
     return quantity("1430 K") < middle(found) < quantity("1470 K") and middle(found) / middle(
         seen
     ) < exact("4/3")

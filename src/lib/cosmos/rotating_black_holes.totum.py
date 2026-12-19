@@ -5,9 +5,18 @@ never shrinks in a collision, just as disorder never shrinks, and quantum mechan
 this is no accident: a black hole has an entropy, a temperature, and an end.
 
 Where no units are given, G = c = 1 and lengths are in units of the mass.
+
+The four laws of black holes are proved here for every mass above zero and every turn below the
+mass, not at chosen holes: the first law, the formula of Smarr, the irreducible mass of
+Christodoulou, and the third law in its static form. The proofs take the area of the edge divided
+by 8 pi, which is M r+, so that pi never enters them. Where the area itself is needed, pi is an
+unknown above 3, which stands for every number in its place, and so for pi. The root in the edge,
+r+ = M + sqrt(M^2 - a^2), is the root of a formula, and the proofs hold for every value under it.
 """
 
 from totum.units import middle
+
+use("sources")
 
 _calculus = use("calculus")
 _constants = use("constants")
@@ -21,10 +30,8 @@ _stars = use("stars")
 
 # The Sun's mass, where the measurements come from, and a year.
 _solar = _stars.solar_mass
-_EHT = "Event Horizon Telescope, ApJL 875, L1 (2019)"
-_PROBE = "Everitt et al., PRL 106, 221101 (2011)"
-_year = quantity("365.25 day")
-_mas = pi / 648000000
+_year = quantity("1 yr")
+_mas = _constants.arcsecond / 1000
 """A thousandth of an arcsecond."""
 
 
@@ -34,10 +41,27 @@ def horizon(mass_, turn):
     return mass_ + sqrt(mass_**2 - turn**2)
 
 
-def edge_area(mass_, turn):
-    """The area of the edge."""
-    # 4 pi (r^2 + a^2), which is 8 pi M r at the edge.
-    return 8 * pi * mass_ * horizon(mass_, turn)
+def area_over_8pi(mass_, turn):
+    """The area of the edge divided by 8 pi, which is M r+ at the edge.
+
+    The laws of black holes only ever use the area through this number. It has no pi in it, so
+    they can be proved for every case with it.
+    """
+    # The area is 4 pi (r^2 + a^2), which is 8 pi M r at the edge.
+    return mass_ * horizon(mass_, turn)
+
+
+def edge_area(mass_, turn, circle=pi):
+    """The area of the edge. Give an unknown above 3 as `circle` to prove for every value of pi."""
+    return 8 * circle * area_over_8pi(mass_, turn)
+
+
+def irreducible_mass(mass_, turn):
+    """The mass that is left when all the turning is taken out and the edge is kept (Christodoulou).
+
+    It is defined by the area, A = 16 pi M_irr^2, so M_irr^2 is half of A / 8 pi.
+    """
+    return sqrt(area_over_8pi(mass_, turn) / 2)
 
 
 def drag_at_edge(mass_, turn):
@@ -85,32 +109,85 @@ def life_left(mass_):
     return 5120 * pi * _gravity**2 * mass_**3 / (_hbar * _c**4)
 
 
-@law
+def _real_holes(before, after):
+    """Every hole has a mass above zero and a turn of at most its mass."""
+    return all(mass_ > 0 and abs(turn) <= mass_ for mass_, turn in (*before, after))
+
+
+def heat_per_entropy(mass_, turn, share, circle):
+    """The energy that one unit of entropy costs a hole whose entropy is `share` times its area.
+
+    This is the temperature, T = dM / dS, found by adding mass at a fixed angular momentum
+    J = M a. It takes unknowns for the mass and the turn, which it changes. With G = c = 1 the
+    area is 8 `circle` times its part over 8 pi, and `circle` is pi, or an unknown above 3.
+    """
+    keeping_turning = [(mass_, 1), (turn, -turn / mass_)]
+    return 1 / (share * 8 * circle * change(area_over_8pi(mass_, turn), keeping_turning))
+
+
+def entropy_given_to_the_world(heat, hole, room):
+    """The entropy of the world gains when heat leaves a room and enters a hole.
+
+    The room loses heat / room_temperature, and the hole gains heat / hole_temperature.
+    """
+    return heat / hole - heat / room
+
+
+@law(when=_real_holes)
 def edges_never_shrink(before, after):
     """In a collision the total area of the edges cannot go down (Hawking, 1971).
 
-    Each black hole is a mass and a turn. This leaves out the light that slowly escapes.
+    Each black hole is a mass and a turn. The proof is Hawking's: light rays that leave the edge
+    spread out, and that needs the null energy condition, that matter never has a negative energy
+    for light that passes through it (Raychaudhuri's equation). Matter that obeys it is all that
+    classical physics has. So the law is for classical matter, and for holes that have settled.
+    It is broken by Hawking radiation (1974): quantum fields near the edge do not obey the null
+    energy condition, a hole that shines loses mass, and its edge shrinks, as
+    `shining_shrinks_the_edge_of_a_turning_hole` shows for every hole. The law also leaves out
+    the light that slowly escapes in any collision.
     """
     total = sum(edge_area(*hole) for hole in before)
     return agrees(total, edge_area(*after)) or total < edge_area(*after)
 
 
-@law
-def small_changes_balance(mass_, turn):
+_mass_change = unknown("dM")
+_pull = unknown("k")
+_area_change = unknown("dA_over_8pi")
+_pace = unknown("W")
+_turning_change = unknown("dJ")
+_first = (_mass_change, _pull, _area_change, _pace, _turning_change)
+
+
+@law(over=_first, source="Bardeen, Carter and Hawking, Commun. Math. Phys. 31, 161 (1973)")
+def small_changes_balance(mass_change, pull, area_change, pace, turning_change):
     """Energy in = warmth in + work of turning: dM = k dA / 8 pi + W dJ.
 
     It is the first law of thermodynamics, with the pull k at the edge in place of temperature.
+    Here `area_change` is the change of the area over 8 pi, so that pi does not enter. It is a
+    law of all black holes that have settled. The first theorem below shows that it holds for the
+    holes of Kerr, for every change of mass and turn.
     """
-    # Mass and turning, as numbers that carry their own slopes.
-    m, j = _calculus.variables(mass_, mass_ * turn, order=1)
+    return mass_change == pull * area_change + pace * turning_change
 
-    # The area over 8 pi, as a function of both.
-    area = m**2 + _calculus.root(m**4 - j**2)
 
-    # How the area grows with mass and with turning.
-    by_mass, by_turn = (_calculus.derivative(area, i).value for i in (0, 1))
-    pull, pace = edge_gravity(mass_, turn), drag_at_edge(mass_, turn)
-    return agrees(pull * by_mass, 1) and agrees(pull * by_turn, -pace)
+_whole = unknown("M")
+_area = unknown("A_over_8pi")
+_momentum = unknown("J")
+
+
+@law(
+    over=(_whole, _pull, _area, _pace, _momentum),
+    from_=[(small_changes_balance, (_whole, _pull, 2 * _area, _pace, 2 * _momentum))],
+    example=[_whole == 4, _pull == 1, _area == 1, _pace == 1, _momentum == 1],
+)
+def smarrs_formula(mass_, pull, area, pace, momentum):
+    """M = 2 W J + k A / 4 pi, with the area over 8 pi as `area` (Smarr, 1973).
+
+    It follows from the first law and a change of scale. A hole twice as large has four times the
+    area and four times the angular momentum, and G = c = 1 has no length of its own to tell them
+    apart. So along the change of scale, dM = M, dA / 8 pi = 2 A / 8 pi, and dJ = 2 J.
+    """
+    return mass_ == 2 * pace * momentum + 2 * pull * area
 
 
 @theorem
@@ -179,17 +256,209 @@ def space_itself_is_dragged_round():
 
 
 @theorem
-def the_laws_of_black_holes_are_those_of_heat():
-    """Small changes of two holes balance as in the first law of heat."""
-    return small_changes_balance(exact(5), exact(3)) and small_changes_balance(exact(13), exact(5))
+def the_first_law_holds_for_every_mass_and_spin():
+    """For every mass above zero and every turn below it, and every small change of both.
+
+    The area, the pull and the pace of the edge are formulas of the mass M and the turn a, with
+    the angular momentum J = M a. The area changes by the slopes of that formula, with nothing
+    measured at two holes. Where the turn grows to the mass the root under the edge vanishes,
+    and the slope of the area is no longer finite, so the proof stops short of it.
+    """
+    # The mass and the turn, and how fast each changes.
+    mass_, turn = unknown("M", above=0), unknown("a")
+    mass_rate, turn_rate = unknown("dM"), unknown("da")
+    with given(
+        turn**2 < mass_**2,
+        example=[mass_ == 2, turn == 1, mass_rate == 1, turn_rate == 1],
+    ):
+        rates = [(mass_, mass_rate), (turn, turn_rate)]
+        return show(
+            small_changes_balance(
+                mass_rate,
+                edge_gravity(mass_, turn),
+                change(area_over_8pi(mass_, turn), rates),
+                drag_at_edge(mass_, turn),
+                change(mass_ * turn, rates),
+            )
+        )
+
+
+@theorem
+def smarrs_formula_holds_for_every_mass_and_spin():
+    """M = 2 W J + k A / 4 pi for every mass above zero and every turn below it."""
+    mass_, turn = unknown("M", above=0), unknown("a")
+    with given(turn**2 < mass_**2, example=[mass_ == 2, turn == 1]):
+        return show(
+            smarrs_formula(
+                mass_,
+                edge_gravity(mass_, turn),
+                area_over_8pi(mass_, turn),
+                drag_at_edge(mass_, turn),
+                mass_ * turn,
+            )
+        )
+
+
+@theorem
+def the_first_law_along_a_change_of_scale_is_smarrs_formula():
+    """Make mass and turn grow together: the area and the angular momentum grow as the square.
+
+    So the two numbers that `smarrs_formula` takes from a change of scale are those of Kerr's
+    holes, and the first law along it is Smarr's formula.
+    """
+    mass_, turn = unknown("M", above=0), unknown("a")
+    with given(turn**2 < mass_**2, example=[mass_ == 2, turn == 1]):
+        scale = [(mass_, mass_), (turn, turn)]
+        area, momentum = area_over_8pi(mass_, turn), mass_ * turn
+        return (
+            show(change(area, scale) == 2 * area)
+            and show(change(momentum, scale) == 2 * momentum)
+            and show(
+                small_changes_balance(
+                    mass_,
+                    edge_gravity(mass_, turn),
+                    change(area, scale),
+                    drag_at_edge(mass_, turn),
+                    change(momentum, scale),
+                )
+            )
+        )
+
+
+@theorem
+def the_irreducible_mass_is_what_the_edge_leaves():
+    """M^2 = M_irr^2 + J^2 / (4 M_irr^2), and M_irr is from M / sqrt(2) up to M (Christodoulou).
+
+    Turning gives a hole at most half of its mass squared more than its edge accounts for, and
+    nothing at all if it does not turn. The edge cannot shrink, so M_irr cannot fall: the turning
+    energy, M - M_irr, is all that can be taken out.
+    """
+    mass_, turn = unknown("M", above=0), unknown("a")
+    with given(turn**2 < mass_**2, example=[mass_ == 2, turn == 1]):
+        least = irreducible_mass(mass_, turn)
+        momentum = mass_ * turn
+        return (
+            show(mass_**2 == least**2 + momentum**2 / (4 * least**2))
+            and show(least**2 <= mass_**2)
+            and show(2 * least**2 >= mass_**2)
+        )
 
 
 @theorem
 def a_turning_hole_stores_energy():
-    """Slowing it down at a fixed area frees up to 29% of its mass (Penrose; Christodoulou)."""
+    """Slowing it down at a fixed area frees up to 29% of its mass (Penrose; Christodoulou).
+
+    At full turn, a = M, the irreducible mass squared is half of M squared, for every mass. So
+    the mass left is 1 / sqrt(2) = 0.7071, and 29% of it can be taken out.
+    """
+    mass_, turn = unknown("M", above=0), unknown("a")
+    with given(turn == mass_, example=[mass_ == 2, turn == 2]):
+        half = show(irreducible_mass(mass_, turn) ** 2 == mass_**2 / 2)
+
     # The mass left once a hole at full turn is slowed, with its area kept.
-    left = sqrt(edge_area(exact(1), exact(1)) / (16 * pi))
-    return exact("0.292") < 1 - left < exact("0.293")
+    left = irreducible_mass(exact(1), exact(1))
+    return half and exact("0.292") < 1 - left < exact("0.293")
+
+
+@theorem
+def the_pull_at_the_edge_is_above_zero_until_full_turn():
+    """The third law in its static form: k > 0 for every turn below M, and k = 0 at a = M.
+
+    Turning a hole faster lowers the pull at its edge, which reaches zero at a = M and there
+    only. This is how the state of a hole with no pull looks, an extreme hole. The law of
+    Israel (1986) says more, that no finite steps get there, and that is not shown here.
+    """
+    mass_, turn = unknown("M", above=0), unknown("a")
+    with given(turn**2 < mass_**2, example=[mass_ == 2, turn == 1]):
+        above = show(edge_gravity(mass_, turn) > 0)
+    with given(turn == mass_, example=[mass_ == 2, turn == 2]):
+        gone = show(edge_gravity(mass_, turn) == 0)
+
+    # The turn, between none and the mass, which only ever lowers the pull.
+    spin = unknown("s", above=0)
+    with given(spin < mass_, example=[mass_ == 2, spin == 1]):
+        falls = show(change(edge_gravity(mass_, spin), [(spin, 1)]) < 0)
+    return above and gone and falls
+
+
+@theorem
+def shining_shrinks_the_edge_of_a_turning_hole():
+    """A hole that gives out power L and keeps its angular momentum has an edge that shrinks.
+
+    By the first law, dA / 8 pi = (dM - W dJ) / k = -L / k, which is below zero where the pull k
+    is above zero. This is why Hawking radiation breaks the area law of `edges_never_shrink`.
+    """
+    # Mass, turn, and the power that goes out. The turn grows so that M a stays the same.
+    mass_, turn, power = unknown("M", above=0), unknown("a"), unknown("L", above=0)
+    with given(turn**2 < mass_**2, example=[mass_ == 2, turn == 1, power == 1]):
+        rates = [(mass_, -power), (turn, power * turn / mass_)]
+        return show(change(mass_ * turn, rates) == 0) and show(
+            change(area_over_8pi(mass_, turn), rates) < 0
+        )
+
+
+@theorem
+def the_area_law_is_refused_for_holes_that_cannot_be():
+    """A turn above the mass would show no edge at all, and a mass at zero or below, no hole."""
+    return (
+        edges_never_shrink.applies([(exact(1), exact(0))], (exact(2), exact(1)))
+        and not edges_never_shrink.applies([(exact(1), exact(0))], (exact(1), exact(2)))
+        and not edges_never_shrink.applies([(exact(-1), exact(0))], (exact(1), exact(0)))
+    )
+
+
+@theorem
+def an_entropy_makes_a_black_hole_warm():
+    """With entropy eta A, for any eta above zero, the hole has a temperature k / (8 pi eta) > 0.
+
+    Temperature is how much energy it takes to add a unit of entropy: T = dM / dS. This holds
+    for every mass, every turn below it, and every number in place of pi above 3.
+    The mode mixing in `hawking_quanta` fixes eta at one quarter.
+    """
+    # The mass and the turn of the hole, the entropy of each unit of its area, and pi.
+    mass_, turn, share = unknown("M", above=0), unknown("a"), unknown("eta", above=0)
+    circle = unknown("pi", above=3)
+    with given(turn**2 < mass_**2, example=[mass_ == 2, turn == 1, share == 1, circle == 4]):
+        warmth = heat_per_entropy(mass_, turn, share, circle)
+        pull = edge_gravity(mass_, turn)
+        return show(warmth == pull / (8 * circle * share)) and show(warmth > 0)
+
+
+@theorem
+def a_quarter_of_the_area_makes_the_temperature_the_pull_over_two_pi():
+    """With eta = 1/4 the temperature is k / 2 pi, which is Hawking's, for every mass and turn."""
+    mass_, turn = unknown("M", above=0), unknown("a")
+    circle = unknown("pi", above=3)
+    with given(turn**2 < mass_**2, example=[mass_ == 2, turn == 1, circle == 4]):
+        warmth = heat_per_entropy(mass_, turn, exact("1/4"), circle)
+        return show(warmth == edge_gravity(mass_, turn) / (2 * circle))
+
+
+@theorem
+def a_warm_hole_that_never_shines_breaks_the_second_law():
+    """In a room colder than the hole, a hole that only takes in heat lowers the world's entropy.
+
+    Heat Q leaves the room, which loses Q / T_room of entropy, and enters the hole, which gains
+    only Q / T_hole. With T_room below T_hole the world loses entropy, so the hole must give out
+    heat. This holds for every mass and turn of the hole, and for every entropy eta A.
+    """
+    # The mass and the turn, the entropy of each unit of area, pi, the heat, and the room.
+    mass_, turn, share = unknown("M", above=0), unknown("a"), unknown("eta", above=0)
+    circle, heat, room = unknown("pi", above=3), unknown("Q", above=0), unknown("T_room", above=0)
+    with given(
+        turn**2 < mass_**2,
+        example=[
+            mass_ == 2,
+            turn == 1,
+            share == 1,
+            circle == 4,
+            heat == 1,
+            room == exact("1/1000"),
+        ],
+    ):
+        hole = heat_per_entropy(mass_, turn, share, circle)
+        with given(room < hole):
+            return show(entropy_given_to_the_world(heat, hole, room) < 0)
 
 
 @theorem
@@ -269,12 +538,12 @@ def the_picture_of_m87_has_the_right_size():
     The gap is less than one standard error. The better known 6.5 billion suns come from the
     picture, so they cannot be used to test it.
     """
-    mass_ = measured("6.2(11)e9", _EHT) * _solar  # The larger of the two errors.
-    distance = measured("16.8(8)", _EHT) * _expansion.megaparsec
+    mass_ = measured("6.2(11)e9", "eht-m87-2019") * _solar  # The larger of the two errors.
+    distance = measured("16.8(8)", "eht-m87-2019") * _expansion.megaparsec
 
     # The shadow is sqrt(27) G M / c^2 in radius, in millionths of an arcsecond.
     across = 2 * sqrt(27) * _gravity * mass_ / (_c**2 * distance) / _mas * 1000
-    seen = measured("42(3)", _EHT)
+    seen = measured("42(3)", "eht-m87-2019")
 
     # What is measured carries three standard errors.
     return 37 < middle(across) < 39 and abs(middle(across - seen)) < across.error / 3
@@ -294,15 +563,15 @@ def gyroscopes_felt_the_earth_turn():
     tilt = sqrt(earth.pull / r**3) * 3 * earth.pull / (2 * _c**2 * r)
 
     # How hard the Earth is to turn is 0.3307 M R^2 (IERS Conventions 2010).
-    # The Earth turns 7.292115e-5 radians a second.
-    spin = exact("0.3307") * earth.pull * earth.radius**2 * quantity("7.292115e-5 s^-1")
+    # Use the WGS 84 reference rotation rate.
+    spin = exact("0.3307") * earth.pull * earth.radius**2 * _constants.earth_wgs84_angular_velocity
     star = cos(exact("16.84") * pi / 180)  # The guide star is this far from the equator.
 
     # How fast the Earth's turning drags the gyroscope round.
     drag = spin / (2 * _c**2 * r**3) * star
     return (
-        agrees(tilt * _year / _mas, measured("6601.8(183)", _PROBE))
+        agrees(tilt * _year / _mas, measured("6601.8(183)", "everitt-2011"))
         and abs(tilt * _year / _mas - exact("6606.1")) < 20
-        and agrees(drag * _year / _mas, measured("37.2(72)", _PROBE), within=22)
+        and agrees(drag * _year / _mas, measured("37.2(72)", "everitt-2011"), within=22)
         and abs(drag * _year / _mas - exact("39.2")) < exact("0.5")
     )

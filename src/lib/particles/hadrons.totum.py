@@ -9,10 +9,11 @@ left they are the quarks, where 1 to 5 stand for down, up, strange, charm, and b
 twice the spin plus one. A meson has two quarks, so its first digit is 0.
 """
 
+use("sources")
+
 _particles = use("particles")
 _constants = use("constants")
 _counting = use("counting")
-_PDG = "Particle Data Group 2025"
 
 # The digit that stands for each quark. The top
 # quark decays before it can join any hadron.
@@ -60,7 +61,7 @@ def _read(row):
     quarks = contents(number)
     known = {
         "number": number,
-        "mass": measured(f"{mass_} MeV", _PDG) / _constants.speed_of_light**2,
+        "mass": measured(f"{mass_} MeV", "pdg-2025") / _constants.speed_of_light**2,
         "charge": _CHARGES[charge_],
         # The last digit is twice the spin plus one.
         # The neutral kaons, 130 and 310, end in 0.
@@ -69,7 +70,7 @@ def _read(row):
         "baryon_number": 1 if len(quarks) == 3 else 0,
     }
     if width != "-":
-        known["width"] = measured(f"{width} MeV", _PDG)
+        known["width"] = measured(f"{width} MeV", "pdg-2025")
     return thing(f"{name} {charge_}", **known)
 
 

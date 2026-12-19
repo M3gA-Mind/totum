@@ -13,6 +13,8 @@ measurement.
 # `comb(n, k)` counts the ways to choose k places out of n.
 from math import comb as _comb
 
+use("sources")
+
 # Other programs of the library: constants, equilibrium, phases of matter,
 # `simulation` (for the middle of a number's bounds), and thermodynamics.
 _constants = use("constants")
@@ -39,13 +41,15 @@ _SITES = 100_000
 # J. Phys. Chem. Ref. Data 26, 1125 (1997), table 7, 78.41 at 298.14 K; four earlier formulations
 # gave 78.38 to 78.47, and the bound covers that spread.
 _WATER_DENSITY = quantity("997.00 kg/m^3")
-_PERMITTIVITY = measured("78.41(3)", "Fernandez et al. 1997, table 7")
+# Fernandez et al. 1997, table 7
+_PERMITTIVITY = measured("78.41(3)", "fernandez-1997")
 # Heats of fusion: water from OpenStax, Chemistry 2e, section 10.3; benzene from the NIST
 # Chemistry WebBook (Domalski and Hearing 1996). Both are measured and give no uncertainty, so each
 # is taken as one unit in its last digit.
+# OpenStax Chemistry 2e, section 10.3
 _FUSION = {
-    water: measured("6.01(1) kJ/mol", "OpenStax Chemistry 2e, section 10.3"),
-    benzene: measured("9.87(1) kJ/mol", "NIST WebBook, benzene, Domalski and Hearing 1996"),
+    water: measured("6.01(1) kJ/mol", "openstax-chemistry-2e"),
+    benzene: measured("9.87(1) kJ/mol", "nist-webbook"),
 }
 
 
@@ -653,7 +657,8 @@ def water_boils_half_a_degree_higher_per_mole_per_kilogram():
     molal = quantity("1 mol/kg")
     hotter = boiling_point_of_solution(molal)
     pure = quantity("373.15 K")
-    table = measured("512(1)e-3 K kg mol^-1", "OpenStax Chemistry 2e, table 11.2")
+    # OpenStax Chemistry 2e, table 11.2
+    table = measured("512(1)e-3 K kg mol^-1", "openstax-chemistry-2e")
     share = _share_of_water(molal)
 
     # The solution boils where Raoult says, not at 100 C, and the rise and the
@@ -672,8 +677,10 @@ def freezing_constants_follow_from_the_heat_of_fusion():
 
     The heats of fusion are from calorimetry, so the constants are not worked backwards.
     """
-    water_kf = measured("186(1)e-2 K kg mol^-1", "OpenStax Chemistry 2e, table 11.2")
-    benzene_kf = measured("512(1)e-2 K kg mol^-1", "OpenStax Chemistry 2e, table 11.2")
+    # OpenStax Chemistry 2e, table 11.2
+    water_kf = measured("186(1)e-2 K kg mol^-1", "openstax-chemistry-2e")
+    # OpenStax Chemistry 2e, table 11.2
+    benzene_kf = measured("512(1)e-2 K kg mol^-1", "openstax-chemistry-2e")
 
     # Both constants agree; 0.1 mol/kg in water freezes 0.186 K lower; at
     # 5 mol/kg the count is over 5% off, and the law is out of range.
@@ -705,7 +712,7 @@ def seawater_freezes_a_tenth_less_than_ideal():
     # of arrangements gives for them.
     molal = quantity("1.160581 mol/kg")
     ideal = freezing_drop.raw(water, molal)
-    drop = measured("1922(3)e-3 K", "UNESCO technical paper 44, 1983, p. 29 (Millero's fit)")
+    drop = measured("1922(3)e-3 K", "unesco-technical-paper-44")
 
     # The ideal drop is 5 to 15% too large; both laws are out of range here.
     return (
@@ -719,7 +726,8 @@ def _sugar(grams_per_100g, atmospheres):
     """A measured pressure, and the solute per litre of water, for sucrose at 0 C."""
     # Grams per 100 g of water, times 10, is grams per kg; over g/mol, mol/kg.
     molality = exact(grams_per_100g) * 10 / mass(sucrose) * quantity("1 mol/kg")
-    pressure = measured(atmospheres, "Berkeley and Hartley 1916, table III")
+    # Berkeley and Hartley 1916, table III
+    pressure = measured(atmospheres, "berkeley-hartley-1916")
     return pressure, molality * quantity("999.79 kg/m^3")  # water, NISTIR 5078, table 1
 
 
@@ -786,15 +794,15 @@ def oxygen_in_water_follows_henry_and_dalton():
     uncertainty for its constant or the table for its 9.1, so each is one unit in its last digit.
     """
     # Henry's constant: 1.38 mmol/L of oxygen for each 101.3 kPa of it.
-    source = "OpenStax Chemistry 2e, example 11.1"
-    constant = measured("1.38(1)e-3 mol/L", source) / quantity("101.3 kPa")
+    constant = measured("1.38(1)e-3 mol/L", "openstax-chemistry-2e") / quantity("101.3 kPa")
 
     # Dalton: oxygen's pressure is its share of the dry air, which is one
     # atmosphere less the water vapour.
-    air = measured("20946(6)e-5", "Machta and Hughes 1970, oxygen in dry air")
+    air = measured("20946(6)e-5", "machta-hughes-1970")
     pressure = air * (quantity("101.325 kPa") - quantity("2.3393 kPa"))
     dissolved = constant * pressure
-    saturated = measured("91(1)e-1 mg/L", "USGS TWRI 9-A6, table 6.2-6")
+    # USGS TWRI 9-A6, table 6.2-6
+    saturated = measured("91(1)e-1 mg/L", "usgs-twri-9-a6")
 
     # In mg/L it agrees with the table; twice as much fails the law; and half
     # a mole per litre is out of its range.
@@ -813,19 +821,20 @@ _dissolve_lead = reaction(_lead_chloride >> _lead + 2 * _chloride)
 # Solubility products at 25 C, OpenStax, Chemistry 2e, appendix J: AgCl 1.6e-10 and PbCl2 1.6e-5.
 # They are measured and the book gives them to two digits and no uncertainty, so about 1% is
 # assumed, written as 160(2): the bound is three times that. The true error may be larger.
-_SOURCE_KSP = "OpenStax Chemistry 2e, appendix J"
-_AG_KSP = measured("160(2)e-12", _SOURCE_KSP)
-_PB_KSP = measured("160(2)e-7", _SOURCE_KSP)
+# OpenStax Chemistry 2e, appendix J
+_AG_KSP = measured("160(2)e-12", "openstax-chemistry-2e")
+_PB_KSP = measured("160(2)e-7", "openstax-chemistry-2e")
 # Standard Gibbs energies of formation at 25 C, OpenStax, Chemistry 2e, appendix G
 # (https://openstax.org/books/chemistry-2e/pages/g-standard-thermodynamic-properties-for-selected-
 # substances). They are measured and the book gives no uncertainty, so each is taken as one unit in
 # its last digit.
+# OpenStax Chemistry 2e, appendix G
 _FORMATION = {
-    _silver_chloride: measured("-109.8(1) kJ/mol", "OpenStax Chemistry 2e, appendix G"),
-    _silver: measured("77.11(1) kJ/mol", "OpenStax Chemistry 2e, appendix G"),
-    _chloride: measured("-131.2(1) kJ/mol", "OpenStax Chemistry 2e, appendix G"),
-    _lead_chloride: measured("-314.1(1) kJ/mol", "OpenStax Chemistry 2e, appendix G"),
-    _lead: measured("-24.43(1) kJ/mol", "OpenStax Chemistry 2e, appendix G"),
+    _silver_chloride: measured("-109.8(1) kJ/mol", "openstax-chemistry-2e"),
+    _silver: measured("77.11(1) kJ/mol", "openstax-chemistry-2e"),
+    _chloride: measured("-131.2(1) kJ/mol", "openstax-chemistry-2e"),
+    _lead_chloride: measured("-314.1(1) kJ/mol", "openstax-chemistry-2e"),
+    _lead: measured("-24.43(1) kJ/mol", "openstax-chemistry-2e"),
 }
 
 
@@ -958,17 +967,17 @@ def ions_in_dilute_salts_follow_the_limiting_law():
     # NaCl at 0.001 and 0.005 mol/kg, then at 0.01 and 0.1; Na2SO4 at
     # 0.001 mol/kg; and CaCl2 at 0.002 mol/kg.
     rows = {"0.001": "965(1)e-3", "0.005": "928(1)e-3"}
-    source = "CRC Handbook, activity coefficients"
-    edge = measured("903(1)e-3", source)
-    tenth = measured("779(1)e-3", source)
-    sulfate = measured("886(1)e-3", source)
-    calcium = measured("851(1)e-3", source)
+    source_key = "crc-handbook-93"
+    edge = measured("903(1)e-3", source_key)
+    tenth = measured("779(1)e-3", source_key)
+    sulfate = measured("886(1)e-3", source_key)
+    calcium = measured("851(1)e-3", source_key)
 
     # The ionic strength of 0.001 mol/kg of Na2SO4.
     strength = quantity("0.003 mol/kg")
     return (
         all(
-            debye_hueckel(measured(gamma, source), quantity(f"{m} mol/kg"), 1, 1)
+            debye_hueckel(measured(gamma, source_key), quantity(f"{m} mol/kg"), 1, 1)
             for m, gamma in rows.items()
         )
         and not debye_hueckel.applies(edge, quantity("0.01 mol/kg"), 1, 1)

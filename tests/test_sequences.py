@@ -16,10 +16,12 @@ from totum import (
     dna,
     protein,
     read_fasta,
+    read_gene_set,
     read_genotypes,
     rna,
 )
-from totum.checker import check_file, run
+from totum.checker import check_file
+from totum.cli import main
 
 TWENTY_THREE = """\
 # Made up for a test of Totum: no person has this genome.
@@ -157,6 +159,76 @@ def test_fasta_must_be_told_what_it_holds(tmp_path: Path) -> None:
         read_fasta(file, str)  # type: ignore[arg-type]
 
 
+GENE_BUILD = "# build: demo-v1\n"
+GENE_COLUMNS = "name\tcontig\tstart\tend\tstrand\tsequence\tprotein\n"
+GENE_ROW = "demo\tchr1\t10\t18\t-\tATGGCCTAA\tMA\n"
+
+
+def test_reads_a_gene_set_by_name_without_changing_strand_order(tmp_path: Path) -> None:
+    other = "second\tchr2\t1\t9\t+\tATGTTTTAA\tMF\n"
+    text = "# Made up for a test of Totum.\n" + GENE_BUILD + GENE_COLUMNS + GENE_ROW + other
+    genes = read_gene_set(write(tmp_path, "genes.tsv", text), dna)
+    assert list(genes) == ["demo", "second"]
+    gene = genes["demo"]
+    assert (gene.name, gene.build, gene.contig) == ("demo", "demo-v1", "chr1")
+    assert (gene.start, gene.end, gene.strand) == (10, 18, "-")
+    assert gene.sequence == dna("ATGGCCTAA")
+    assert gene.protein == protein("MA")
+    assert genes["second"].sequence == dna("ATGTTTTAA")
+    assert "ATGGCCTAA" not in repr(genes)
+
+
+def test_a_gene_set_refuses_a_sequence_that_is_not_whole_codons(tmp_path: Path) -> None:
+    row = GENE_ROW.replace("18", "17").replace("ATGGCCTAA", "ATGGCCTA")
+    file = write(tmp_path, "genes.tsv", GENE_BUILD + GENE_COLUMNS + row)
+    with pytest.raises(ChemError, match=r"genes\.tsv:3: demo: 8 bases.*whole codons"):
+        read_gene_set(file, dna)
+
+
+@pytest.mark.parametrize("build", ["", "# build:  \n"])
+def test_a_gene_set_refuses_a_file_with_no_stated_build(tmp_path: Path, build: str) -> None:
+    file = write(tmp_path, "genes.tsv", build + GENE_COLUMNS + GENE_ROW)
+    with pytest.raises(ChemError, match=r"genes\.tsv:.*state the reference build.*# build:"):
+        read_gene_set(file, dna)
+
+
+@pytest.mark.parametrize(
+    ("data", "message"),
+    [
+        (
+            GENE_COLUMNS + GENE_ROW.replace("ATGGCCTAA", "ATNGCCTAA"),
+            "use a source that states every base",
+        ),
+        (GENE_COLUMNS + GENE_ROW.replace("\tMA", "\tMX"), "letter 2 of protein"),
+        (GENE_COLUMNS + GENE_ROW.replace("\t-", "\t."), "write + or -"),
+        (GENE_COLUMNS + GENE_ROW.replace("\t10", "\t0"), "positive whole numbers"),
+        (GENE_COLUMNS + GENE_ROW.replace("\t18", "\t9"), "start must be at or before end"),
+        (GENE_COLUMNS + GENE_ROW.replace("\t18", "\t19"), "match the coding sequence length"),
+        (GENE_COLUMNS + GENE_ROW + GENE_ROW, "demo is named twice"),
+        (GENE_COLUMNS + GENE_ROW.removeprefix("demo"), "name and contig"),
+        (GENE_COLUMNS + GENE_ROW.replace("\tMA", ""), "write seven tab-separated fields"),
+        (GENE_COLUMNS.replace("contig", "chromosome") + GENE_ROW, "write the tab-separated header"),
+        (GENE_COLUMNS, "add at least one gene row"),
+        ("# build: other-v1\n" + GENE_COLUMNS + GENE_ROW, "state the reference build just once"),
+        (GENE_COLUMNS + GENE_ROW + GENE_BUILD, "state the reference build just once"),
+    ],
+)
+def test_refuses_a_gene_set_it_cannot_read(tmp_path: Path, data: str, message: str) -> None:
+    file = write(tmp_path, "genes.tsv", GENE_BUILD + data)
+    with pytest.raises(ChemError, match=re.escape(message)):
+        read_gene_set(file, dna)
+
+
+def test_a_gene_set_requires_the_caller_to_state_dna(tmp_path: Path) -> None:
+    with pytest.raises(ChemError, match=re.escape("read_gene_set(path, dna)")):
+        read_gene_set(tmp_path / "genes.tsv", rna)
+
+
+def test_a_gene_set_refuses_a_path_with_a_null_character() -> None:
+    with pytest.raises(ChemError, match="give a file path without a null character"):
+        read_gene_set("bad\x00.tsv", dna)
+
+
 def test_refuses_files_it_cannot_open_or_that_are_not_text(tmp_path: Path) -> None:
     with pytest.raises(ChemError, match="cannot read"):
         read_fasta(tmp_path / "missing.fa", dna)
@@ -172,13 +244,15 @@ def test_refuses_files_it_cannot_open_or_that_are_not_text(tmp_path: Path) -> No
 
 def test_a_relative_path_is_read_beside_the_program(tmp_path: Path) -> None:
     write(tmp_path, "gene.fa", ">g\nATG\n")
+    write(tmp_path, "genes.tsv", GENE_BUILD + GENE_COLUMNS + GENE_ROW)
     write(tmp_path, "genome.txt", TWENTY_THREE)
     program = write(
         tmp_path,
         "reads.totum.py",
         "from totum import *\n"
         'assert read_fasta("gene.fa", dna)["g"] == dna("ATG")\n'
-        'assert len(read_genotypes("genome.txt")) == 5\n',
+        'assert len(read_genotypes("genome.txt")) == 5\n'
+        'assert read_gene_set("genes.tsv", dna)["demo"].build == "demo-v1"\n',
     )
     result = check_file(program)
     assert result.ok, result.problems
@@ -294,22 +368,34 @@ def test_refuses_files_from_anywhere_else(tmp_path: Path, text: str, message: st
         read_genotypes(write(tmp_path, "genome.txt", text))
 
 
-def test_the_programs_that_specify_sequences_pass(tmp_path: Path) -> None:
+def test_the_programs_that_specify_sequences_pass(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     page = (Path(__file__).parent.parent / "docs/specs/sequences.md").read_text(encoding="utf-8")
     sources = re.findall(r"^```python totum\n(.*?)^```", page, re.M | re.S)
-    assert len(sources) == 2
+    assert len(sources) == 3
+    (table,) = re.findall(r"^```tsv\n(.*?)^```", page, re.M | re.S)
+    data = write(tmp_path, "genes.tsv", table)
     write(tmp_path, "genome.txt", TWENTY_THREE)
     for number, source in enumerate(sources):
-        result = check_file(write(tmp_path, f"page{number}.totum.py", source))
-        assert result.ok, result.problems
-        assert not run(result)
+        program = write(tmp_path, f"page{number}.totum.py", source)
+        assert main([str(program)]) == 0, capsys.readouterr().err
+    capsys.readouterr()
+
+    (gene_source,) = (source for source in sources if "read_gene_set" in source)
+    program = write(tmp_path, "annotated.totum.py", gene_source)
+    data.write_text(table.replace("# build: demo-v1\n", ""), encoding="utf-8")
+    assert main([str(program)]) == 1
+    assert capsys.readouterr().err == (
+        f"{program}:1: error: genes.tsv:2: state the reference build with '# build: BUILD'\n"
+    )
 
 
 def test_the_words_for_sequences_and_genomes_are_words_of_the_language() -> None:
     import totum
     from totum import language
 
-    for word in ("dna", "rna", "protein", "read_fasta", "read_genotypes"):
+    for word in ("dna", "rna", "protein", "read_fasta", "read_gene_set", "read_genotypes"):
         assert getattr(language, word) is getattr(totum, word)
 
 

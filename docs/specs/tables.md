@@ -37,7 +37,7 @@ Empty cells are `None`; a nonempty cell that cannot be read raises `ChemError` w
 row. A heading without a unit, a duplicate heading, a row of the wrong length, or an unknown unit
 is refused. Text columns keep their contents as strings and have no numerical unit.
 
-Pass one source for every measured column, or a mapping when columns come from different sources:
+Pass a registered source key or `Source` for every measured column, or a mapping when columns come from different sources:
 `read_csv_table("data.csv", {"mass": ame, "half_life": nubase})`. Exact values do not claim a
 measurement source. `Table.sources` lists the registered sources that actually contributed to
 its measured cells.
@@ -49,6 +49,20 @@ decay mode is represented.
 In three fresh Python 3.14 processes, checking `src/lib/nuclei/nuclides.totum.py` and its imports
 took about 0.19 seconds with the inline data and 0.75 seconds with typed CSV cells on the development
 machine. Both checks ran the same seven theorems.
+
+## NIST energy levels
+
+Download CSV from the [NIST ASD Levels form](https://physics.nist.gov/cgi-bin/ASD/levels_form.html)
+with configuration, term, J, level in cm⁻¹, and uncertainty enabled. Register the database release
+as a source and pass its key to `read_nist_levels(path, source)`. The table keeps the original
+configuration, term and J labels as text and separates the level from its reported standard
+uncertainty. Every level has its source and row identity. A reported zero uncertainty, such as
+the ground-state zero, gives a sourced exact value.
+
+With `allow_rounding=True`, a blank uncertainty leaves the uncertainty cell empty and bounds
+only the rounding of the displayed level by half its last digit. The experimental uncertainty
+in such a row is unknown. The reader accepts unqualified fixed-point decimals and reports the
+row of a qualified or unreadable level.
 
 ## Fitting a formula
 

@@ -1,0 +1,530 @@
+"""Limits on information from qubits, precision from probes, and influence along a spin chain.
+
+The entropy laws compare a state or ensemble with its actual parts or measurement outcomes.
+Phase information is for noiseless, parallel encoding of a phase in radians. The chain bound is
+for two single-site observables in a finite open chain, with site spacing and hbar set to one.
+Exact states and probabilities use numbers without error bounds or measurement marks.
+"""
+
+from totum.units import _provenance
+from totum.units import as_quantity as _as_quantity
+
+_m = use("matrices")
+_mixed = use("mixed_states")
+_measurement = use("measurement")
+_probability = use("probability")
+
+_PLAIN = (0,) * 7
+
+
+def _exact_plain(value):
+    """Whether an entry is an exact dimensionless number or amplitude."""
+    if isinstance(value, Algebraic):
+        return True
+    if isinstance(value, Amplitude):
+        return all(_exact_plain(part) for part in (value.re, value.im))
+    number = _as_quantity(value)
+    return (
+        number is not None
+        and number.dimension == _PLAIN
+        and number.ball is None
+        and not number.measured
+    )
+
+
+def _exact_matrix(matrix, size):
+    """Whether an operator has the given shape and exact dimensionless entries."""
+    return (
+        isinstance(matrix, _m.Matrix)
+        and matrix.shape == size
+        and all(_exact_plain(x) for row in matrix.rows for x in row)
+    )
+
+
+def _chance(value):
+    """A dimensionless probability known exactly."""
+    if isinstance(value, Algebraic):
+        return value.is_real and 0 <= value <= 1
+    number = _as_quantity(value)
+    return number is not None and _exact_plain(number) and 0 <= number <= 1
+
+
+def _density(matrix, size):
+    """Whether an exact matrix is a state of the given size."""
+    return _exact_matrix(matrix, (size, size)) and _mixed.is_state(matrix)
+
+
+def _real(value):
+    """The real part of an entry which is known to be real."""
+    return value.re if isinstance(value, Amplitude | Algebraic) else value
+
+
+def _spectrum(rho, candidates=()):
+    """Keep exact eigenvalues when possible, checking any proposed spectrum."""
+    size = rho.shape[0]
+    if all(_m.is_zero(x) for i, row in enumerate(rho.rows) for j, x in enumerate(row) if i != j):
+        return [_real(rho.rows[i][i]) for i in range(size)]
+    purity = _mixed.purity(rho)
+    if purity == 1:
+        return [1] + [0] * (size - 1)
+    if size == 2:
+        # The two eigenvalues sum to one and their squares sum to the purity.
+        pair = [p for p in candidates if not _m.is_zero(p)]
+        if (
+            len(pair) == 2
+            and all(_chance(p) for p in pair)
+            and _exact_plain(purity)
+            and sum(pair) == 1
+            and sum(p**2 for p in pair) == purity
+        ):
+            return pair
+        gap = _m.best_root(2 * purity - 1)
+        return [(1 - gap) / 2, (1 + gap) / 2]
+    return _mixed.spectrum(rho)
+
+
+def _entropy_term(chance):
+    """Bound -p log2(p), computing it exactly for powers of two."""
+    number = _as_quantity(chance)
+    if number.error == 0:
+        value = number.value
+        top, bottom = value.numerator, value.denominator
+        if top == 1 and bottom & (bottom - 1) == 0:
+            return number * (bottom.bit_length() - 1)
+    if number.least > 0:
+        return -number * log(number) / log(2)
+    # Near zero -p log2(p) rises, including its continuous value at zero.
+    upper = number.most
+    if upper <= 0:
+        return 0
+    high = (-upper * log(upper) / log(2)).most if upper <= 1 / 4 else exact(1)
+    # The full entropy term is at most one bit even away from the increasing interval.
+    return _provenance(Quantity.bounded(high / 2, _PLAIN, high / 2), number)
+
+
+def _entropy_sum(*terms):
+    """Sum weighted entropies in bits, cancelling identical exact logarithms first."""
+    grouped, bounded = {}, []
+    for factor, chances in terms:
+        if factor == 0:
+            continue
+        for chance in chances:
+            if _m.is_zero(chance) or _m.is_zero(chance - 1):
+                continue
+            if isinstance(chance, Algebraic) or not _as_quantity(chance).error:
+                grouped[chance] = grouped.get(chance, 0) + factor
+            else:
+                bounded.append(factor * _entropy_term(chance))
+    for chance, factor in grouped.items():
+        if factor != 0:
+            bounded.append(factor * _entropy_term(chance))
+    return sum(bounded)
+
+
+def _is_qubit_ensemble_and_measurement(ensemble, ways):
+    """A nonempty ensemble of exact qubit density matrices and a complete qubit measurement."""
+    return (
+        isinstance(ensemble, list | tuple)
+        and bool(ensemble)
+        and all(
+            isinstance(part, list | tuple)
+            and len(part) == 2
+            and _chance(part[0])
+            and _density(part[1], 2)
+            for part in ensemble
+        )
+        and sum(chance for chance, _ in ensemble) == 1
+        and isinstance(ways, list | tuple)
+        and bool(ways)
+        and all(
+            isinstance(way, _m.Matrix) and way.shape[1] == 2 and _exact_matrix(way, way.shape)
+            for way in ways
+        )
+        and _measurement.results_are_complete(ways)
+    )
+
+
+def _holevo_gap(ensemble, ways):
+    """Holevo information minus mutual information for the requested measurement."""
+    first, *rest = (rho * chance for chance, rho in ensemble)
+    for part in rest:
+        first += part
+    # I(X:Y) = H(Y) - sum_x p(x) H(Y|X=x); use the Born rule for all those outcomes.
+    mean_chances = _measurement.chances(ways, first)
+    entropy_weights = {first.rows: (1, first, mean_chances)}
+    classical = [(-1, mean_chances)]
+    for chance, rho in ensemble:
+        if chance == 0:
+            continue
+        chances = _measurement.chances(ways, rho)
+        weight, _, _ = entropy_weights.get(rho.rows, (0, rho, chances))
+        entropy_weights[rho.rows] = weight - chance, rho, chances
+        classical.append((chance, chances))
+    quantum = (
+        (weight, _spectrum(rho, chances))
+        for weight, rho, chances in entropy_weights.values()
+        if weight != 0
+    )
+    return _entropy_sum(*quantum, *classical)
+
+
+def holevo_gap(ensemble, ways):
+    """Holevo information minus the mutual information of a specified measurement, in bits."""
+    if not holevo_bound.applies(ensemble, ways):
+        raise ChemError("give an exact qubit ensemble and a complete qubit measurement")
+    return _holevo_gap(ensemble, ways)
+
+
+@law(when=_is_qubit_ensemble_and_measurement)
+def holevo_bound(ensemble, ways):
+    """Every measurement extracts at most S(sum_x p_x rho_x) - sum_x p_x S(rho_x) bits.
+
+    A nonempty ensemble of exact qubit density matrices and a complete qubit measurement.
+    Weights sum to one. Supply any finite POVM as Kraus matrices, one per recorded outcome.
+    This bounds the maximum over all such measurements, without optimizing over them.
+
+    Relative entropy decreases under the quantum-to-classical channel: apply it to each rho_x
+    and the ensemble mean, then average with p_x. Singular states follow by continuity.
+    See Ruskai (2002),
+    https://arxiv.org/abs/quant-ph/0205064. The universal derivation waits on matrix logarithms
+    and relative-entropy data processing in the prover (#321). The concrete comparison raises
+    when the entropy enclosures cannot decide it.
+    """
+    return _holevo_gap(ensemble, ways) >= 0
+
+
+def _is_three_qubits(rho):
+    """An exact density matrix of three qubits in A, B, C order."""
+    return _density(rho, 8)
+
+
+def _outer_qubits_are_independent_given_middle_bit(rho):
+    """Check for independent outer states within each classical middle-qubit block."""
+    blocks = ((0, 1, 4, 5), (2, 3, 6, 7))
+    if any(not _m.is_zero(rho.rows[i][j]) for i in blocks[0] for j in blocks[1]):
+        return False
+    for indices in blocks:
+        block = _m.Matrix([[rho.rows[i][j] for j in indices] for i in indices])
+        a, c = (_mixed.part(block, (2, 2), (k,)) for k in (0, 1))
+        # For an unnormalized product block, both sides carry the square of its weight.
+        # The identity also covers zero-weight blocks.
+        if not _m.same(block * _real(block.trace), _m.together(a, c)):
+            return False
+    return True
+
+
+def _conditional_information(rho):
+    """The strong-subadditivity gap from partial traces."""
+    sizes = (2, 2, 2)
+    ab, bc = (_mixed.part(rho, sizes, keep) for keep in ((0, 1), (1, 2)))
+    a, c = (_mixed.part(rho, sizes, (k,)) for k in (0, 2))
+    # If A or C is independent of the rest, the entropies cancel by tensor-product additivity.
+    if _m.same(rho, _m.together(a, bc)) or _m.same(rho, _m.together(ab, c)):
+        return 0
+    # With a classical B, conditional information is the weighted mutual information
+    # of the AC blocks. Each product block has zero mutual information.
+    if _outer_qubits_are_independent_given_middle_bit(rho):
+        return 0
+    b = _mixed.part(rho, sizes, (1,))
+    return _entropy_sum(
+        (1, _spectrum(ab)), (1, _spectrum(bc)), (-1, _spectrum(b)), (-1, _spectrum(rho))
+    )
+
+
+def conditional_information(rho):
+    """The mutual information between A and C conditioned on B, in bits."""
+    if not strong_subadditivity.applies(rho):
+        raise ChemError("give an exact density matrix of three qubits in A, B, C order")
+    return _conditional_information(rho)
+
+
+@law(when=_is_three_qubits)
+def strong_subadditivity(rho):
+    """S(AB) + S(BC) is at least S(B) + S(ABC).
+
+    An exact density matrix of three qubits in A, B, C order. Taking a partial trace over C
+    cannot increase the relative entropy of rho_ABC against rho_A tensor rho_BC. Subtracting
+    the two relative entropies gives this inequality. Singular states follow by continuity.
+    See Lieb and Ruskai (1973),
+    https://doi.org/10.1063/1.1666274. The universal derivation waits on matrix logarithms and
+    relative-entropy data processing in the prover (#321). The concrete comparison raises
+    when the entropy enclosures cannot decide it. For a classical middle bit in the supplied
+    basis, exact product states of AC conditioned on that bit give zero.
+    """
+    return _conditional_information(rho) >= 0
+
+
+def _variance_information(variance):
+    """Convert pure-state generator variance to Fisher information."""
+    return 4 * variance
+
+
+_phase_variance, _phase_fisher = unknown("phase_variance"), unknown("phase_fisher")
+_bias_squared, _centered_second = unknown("bias_squared"), unknown("centered_second")
+
+
+def _nonnegative_variance(variance, information):
+    """The generator variance is nonnegative."""
+    return variance >= 0
+
+
+@law(
+    when=_nonnegative_variance,
+    over=(_phase_variance, _phase_fisher),
+    source="Braunstein and Caves (1994), https://doi.org/10.1103/PhysRevLett.72.3439",
+)
+def _pure_unitary_fisher_information(variance, information):
+    """The pure-state quantum Fisher information of a unitary phase is four times its variance.
+
+    For a normalized state psi and Hermitian generator G, the phase derivative is i G psi.
+    The squared norm of the derivative transverse to psi is <G^2> - <G>^2. Pure-state
+    quantum Fisher information is four times that transverse squared norm.
+    """
+    return information == _variance_information(variance)
+
+
+def _normalized_moments(bias_squared, centered_second, information):
+    """The squared bias is nonnegative and at most the second moment about one half.
+    That second moment is at most one quarter.
+    """
+    return bias_squared >= 0, bias_squared <= centered_second, centered_second <= 1 / 4
+
+
+@law(
+    when=_normalized_moments,
+    over=(_bias_squared, _centered_second, _phase_fisher),
+    from_=[(_pure_unitary_fisher_information, (_centered_second - _bias_squared, _phase_fisher))],
+    example=[_bias_squared == 0, _centered_second == 1 / 4, _phase_fisher == 1],
+)
+def _normalized_phase_information_bound(bias_squared, centered_second, information):
+    """A unit-width phase generator has quantum Fisher information at most one."""
+    return information <= 1
+
+
+_probe_count = unknown("probe_count")
+
+
+@theorem
+def independent_phase_information_adds_to_at_most_the_probe_count():
+    """For every list length, the sum of pure-qubit Fisher contributions is at most the length."""
+
+    def bound(index):
+        """Add one Bernoulli variance contribution at each step."""
+        chance = index.family("probability of one")
+        return index.sum(_variance_information(chance * (1 - chance))) <= index.position
+
+    return indexed(_probe_count, bound)
+
+
+@theorem
+def weighted_centered_second_moment_is_at_most_a_quarter():
+    """The weighted second moment about one half is at most a quarter of the total weight."""
+    outcome, probability = unknown("outcome"), unknown("probability")
+    weight, moment = unknown("weight"), unknown("moment")
+    return repeats(
+        [(weight, weight + probability), (moment, moment + probability * (outcome - 1 / 2) ** 2)],
+        start=[(weight, 0), (moment, 0)],
+        keeps=[moment <= weight / 4],
+        new=[outcome, probability],
+        each=[outcome >= 0, outcome <= 1, probability >= 0],
+        example=[weight == 0, moment == 0, outcome == 1 / 2, probability == 1],
+    )
+
+
+def _independent_probes(probes):
+    """A nonempty list of exact probabilities for the 1 state of independent pure qubits."""
+    return isinstance(probes, list | tuple) and bool(probes) and all(_chance(p) for p in probes)
+
+
+def _phase_weights(count, weights):
+    """A positive integer probe count and exact probabilities on weights from zero to that count."""
+    return (
+        type(count) is int
+        and count > 0
+        and isinstance(weights, dict)
+        and bool(weights)
+        and all(type(k) is int and 0 <= k <= count and _chance(p) for k, p in weights.items())
+        and sum(weights.values()) == 1
+    )
+
+
+def product_phase_information(probes):
+    """Quantum Fisher information for independent pure phase probes, per radian squared."""
+    if not _independent_probes(probes):
+        raise ChemError("give a nonempty list of exact probabilities for independent pure qubits")
+    return sum(_variance_information(p * (1 - p)) for p in probes)
+
+
+def pure_phase_information(count, weights):
+    """Pure-state quantum Fisher information from the probabilities of each Hamming weight."""
+    if not _phase_weights(count, weights):
+        raise ChemError(
+            "give a positive probe count and exact probabilities on its Hamming weights"
+        )
+    return _variance_information(_probability.variance(weights))
+
+
+@law(when=_independent_probes)
+def standard_quantum_limit(probes):
+    """Independent probes give at most N quantum Fisher information per radian squared.
+
+    A nonempty list of exact probabilities for the 1 state of independent pure qubits.
+    Each qubit receives diag(1, exp(i phase)) once. The generator counts the ones. Its
+    variance adds for independent probes by the Born product rule. The certified unit-width
+    bound applies with the second moment about one half equal to one quarter. Adding one
+    bound per probe gives N. The indexed theorem certifies the summation for every N.
+    For one locally unbiased estimate this gives standard deviation at least 1/sqrt(N),
+    by the quantum Cramér-Rao inequality. Linking arbitrary-length law arguments to the
+    indexed certificate and the Born product rule waits on #321.
+    """
+    return product_phase_information(probes) <= len(probes)
+
+
+@law(when=_phase_weights)
+def heisenberg_limit(count, weights):
+    """Pure-state probes give quantum Fisher information at most N squared per radian squared.
+
+    A positive integer probe count and exact probabilities on weights from zero to that count.
+    Each qubit receives diag(1, exp(i phase)) once. Its joint generator counts the ones.
+    Under the Born rule the count divided by N takes values from zero to one. Its squared
+    distance from one half is at most one quarter. The weight-sum theorem certifies the
+    same bound for its average with weights summing to one. The variance is its second moment
+    about one half less the squared bias. That variance is nonnegative.
+    Apply the certified unit-width bound and restore N squared. For one locally unbiased
+    estimate this gives standard deviation at least 1/N, by quantum Cramér-Rao.
+    Linking the moment-sum certificate and the Born distribution within this law waits on #321.
+    """
+    return pure_phase_information(count, weights) <= count**2
+
+
+def _plain_quantity(number):
+    """A dimensionless number with an exact value or checked bounds."""
+    value = _as_quantity(number)
+    return value if value is not None and value.dimension == _PLAIN else None
+
+
+def _nonnegative_plain(number):
+    """Whether a number can be used as a dimensionless magnitude."""
+    value = _plain_quantity(number)
+    return value is not None and value.least >= 0
+
+
+def lieb_robinson_velocity(coupling):
+    """The Lieb-Robinson velocity 6 e J, in sites per time unit, for bond norm at most J."""
+    if not _nonnegative_plain(coupling):
+        raise ChemError("give a nonnegative dimensionless upper bound on the bond norms")
+    return 6 * exp(1) * coupling
+
+
+def _open_chain_norms(commutator_norm, first_norm, second_norm, distance, coupling, time):
+    """Nonnegative plain norms and coupling, a positive integer distance, and signed plain time."""
+    return (
+        type(distance) is int
+        and distance > 0
+        and all(_nonnegative_plain(x) for x in (commutator_norm, first_norm, second_norm, coupling))
+        and _plain_quantity(time) is not None
+    )
+
+
+@law(when=_open_chain_norms)
+def lieb_robinson_bound(commutator_norm, first_norm, second_norm, distance, coupling, time):
+    """The norm of [A(t), B] is at most 2 ||A|| ||B|| exp(6 e J |t| - distance).
+
+    Nonnegative plain norms and coupling, a positive integer distance, and signed plain time.
+    Supply operator norms for two single-site observables in any finite open chain and their
+    evolved commutator. The Hamiltonian is a sum of time-independent nearest-neighbour bonds
+    of operator norm at most J. Take site spacing and hbar to be one. Unitarity also gives
+    the simpler bound 2 ||A|| ||B||.
+
+    Iterating the Heisenberg commutator estimate gives a sum over overlapping bond sequences
+    starting at A and reaching B. There are at most two first bonds and at most three choices
+    at each later step, including the same bond. At least distance bonds are needed, so the
+    normalized sum is at most sum_{n>=distance} (6 J |t|)^n/n!. Multiply each term by
+    exp(n-distance) >= 1 and include all n >= 0 to obtain the stated velocity. See the
+    path expansion in Nachtergaele, Sims, and Young, Eqs. (3.40)-(3.42),
+    https://arxiv.org/abs/1810.02428.
+    The universal derivation waits on checked operator norm estimates and iteration of
+    operator evolution (#321, with finite-system evolution in #367).
+    """
+    if _m.is_zero(coupling) or _m.is_zero(time):
+        return commutator_norm <= 0
+    front = lieb_robinson_velocity(coupling) * abs(time) - distance
+    # The product norm bound covers the inside of the cone and avoids a huge exponential.
+    ceiling = 2 * first_norm * second_norm
+    if front.most <= 0:
+        ceiling *= exp(front)
+    elif front.least < 0:
+        # Cap the exponent at zero, preserving its enclosure when it crosses the cone.
+        middle = front.least / 2
+        capped = _provenance(Quantity.bounded(middle, _PLAIN, -middle), front)
+        ceiling *= exp(capped)
+    return commutator_norm <= ceiling
+
+
+_HALF = exact("1/2")
+
+
+@theorem
+def two_distinguishable_states_can_send_one_bit():
+    """An orthogonal alphabet achieves the bound when measured in its own basis."""
+    ways = [_m.diagonal(1, 0), _m.diagonal(0, 1)]
+    alphabet = [(_HALF, rho) for rho in ways]
+    return (
+        holevo_bound(alphabet, ways)
+        and holevo_gap(alphabet, ways) == 0
+        and holevo_gap(alphabet, [_m.identity(2)]) > 0
+        and not holevo_bound.applies(alphabet, ways[:1])
+    )
+
+
+@theorem
+def a_three_qubit_superposition_has_one_bit_of_conditional_information():
+    """For GHZ the two pairs and middle each have one bit and the full state is pure."""
+    ghz = _m.column(*[_m.root(_HALF) if k in (0, 7) else 0 for k in range(8)])
+    state = _mixed.pure(ghz)
+    return (
+        strong_subadditivity(state)
+        and conditional_information(state) == 1
+        and strong_subadditivity(_m.identity(8) / 8)
+        and not strong_subadditivity.applies(_m.identity(4) / 4)
+    )
+
+
+@theorem
+def balanced_independent_and_ghz_probes_reach_their_respective_limits():
+    """Four balanced probes give information 4 independently or 16 in a GHZ state."""
+    independent, ghz = [_HALF] * 4, {0: _HALF, 4: _HALF}
+    return (
+        product_phase_information(independent) == 4
+        and pure_phase_information(4, ghz) == 16
+        and _pure_unitary_fisher_information(1 / 4, 1)
+        and not _pure_unitary_fisher_information.applies(-1 / 4, 1)
+        and _normalized_phase_information_bound(0, 1 / 4, 1)
+        and not _normalized_phase_information_bound.applies(0, 1 / 2, 1)
+        and standard_quantum_limit(independent)
+        and heisenberg_limit(4, ghz)
+        and not standard_quantum_limit.applies([])
+        and not heisenberg_limit.applies(4, {5: 1})
+    )
+
+
+@theorem
+def two_spins_in_a_chain_respect_the_commutator_bound():
+    """For an XX bond, the evolved Z commutator obeys the bound before the front arrives."""
+    x, _, z = _m.pauli
+    one = _m.identity(2)
+    h = _m.together(x, x)
+    a, b = _m.together(z, one), _m.together(one, z)
+    time = pi / 60
+    angle = turn(1 / 120)
+    # H^2 = I, so exp(-i t H) = cos(t) I - i sin(t) H.
+    unitary = _m.identity(4) * angle.re - h * (turn(1 / 4) * angle.im)
+    bracket = _m.commutator(unitary.dagger @ a @ unitary, b)
+    norm = 2 * turn(1 / 60).im
+    return (
+        lieb_robinson_velocity(1) * time < 1
+        and norm > 0
+        and _m.same(bracket.dagger @ bracket, _m.identity(4) * norm**2)
+        and lieb_robinson_bound(norm, 1, 1, 1, 1, time)
+        and not lieb_robinson_bound.applies(0, 1, 1, 0, 1, 0)
+    )

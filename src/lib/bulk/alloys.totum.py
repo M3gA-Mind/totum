@@ -32,6 +32,8 @@ from math import comb as _comb
 
 from totum.units import middle
 
+use("sources")
+
 _constants = use("constants")
 _errors = use("errors")
 _phases = use("phases")
@@ -41,11 +43,6 @@ _thermodynamics = use("thermodynamics")
 _R = _constants.gas_constant
 
 # Where the numbers below come from.
-_HEATS = (
-    "Heats of fusion of the elements (data page), en.wikipedia.org, which prints the CRC Handbook "
-    "(84th ed.), Lange's Handbook (15th ed.), and WebElements side by side; the bound covers the "
-    "three"
-)
 _WIKI = "the infobox of the element's page on en.wikipedia.org"
 _ASSESSED = "Chakrabarti, Laughlin, Chen and Chang (1991), as given by himikatus.ru, Cu-Ni"
 
@@ -67,16 +64,16 @@ def _metal(melts, heat):
 # error. Copper is 12.93, 13.26, 13.1; nickel 17.04, 17.48, 17.2; lead 4.782, 4.77, 4.77; tin 7.173,
 # 7.03, 7.0; bismuth 11.145, 11.30, 10.9; cadmium 6.21, 6.19, 6.3 kJ/mol.
 METALS = {
-    "Cu": _metal("1358.02 K", measured("13.10(6) kJ/mol", _HEATS)),
-    "Ni": _metal("1728.15 K", measured("17.26(8) kJ/mol", _HEATS)),
+    "Cu": _metal("1358.02 K", measured("13.10(6) kJ/mol", "wikipedia-heats-of-fusion")),
+    "Ni": _metal("1728.15 K", measured("17.26(8) kJ/mol", "wikipedia-heats-of-fusion")),
     "Pb": thing(
         "metal",
         melts=_phases.points(molecule(Pb)).melts,
-        fusion_heat=measured("4.776(4) kJ/mol", _HEATS),
+        fusion_heat=measured("4.776(4) kJ/mol", "wikipedia-heats-of-fusion"),
     ),
-    "Sn": _metal("505.08 K", measured("7.09(3) kJ/mol", _HEATS)),
-    "Bi": _metal("544.7 K", measured("11.10(7) kJ/mol", _HEATS)),
-    "Cd": _metal("594.22 K", measured("6.25(4) kJ/mol", _HEATS)),
+    "Sn": _metal("505.08 K", measured("7.09(3) kJ/mol", "wikipedia-heats-of-fusion")),
+    "Bi": _metal("544.7 K", measured("11.10(7) kJ/mol", "wikipedia-heats-of-fusion")),
+    "Cd": _metal("594.22 K", measured("6.25(4) kJ/mol", "wikipedia-heats-of-fusion")),
 }
 
 # Molar masses in g/mol, for turning a share of mass into a share of atoms.
@@ -892,14 +889,14 @@ def a_dilute_liquid_freezes_lower_by_r_t_squared_over_the_heat_times_the_share()
 # (1907), and Oelsen and others (1956), as quoted by himikatus.ru, Bi-Cd. Both are given to a whole
 # number,
 # so each can be off by one half; three times the standard uncertainty is that half.
-_BI_CD_TEMPERATURE = measured("419.15(17) K", "Moser and others 1988, as quoted by himikatus.ru")
-_BI_CD_SHARE = measured("0.550(2)", "Moser and others 1988, as quoted by himikatus.ru")
+_BI_CD_TEMPERATURE = measured("419.15(17) K", "moser-1988")
+_BI_CD_SHARE = measured("0.550(2)", "moser-1988")
 
 # Lead and tin: NIST's calculated invariant, 182.2 C with 62.13% Sn by mass, which is an assessment
 # of Fecht and others (1989) from measurements:
 # https://www.metallurgy.nist.gov/phase/solder/pbsn.html.
 # The textbook value of 183 C and 61.9% (Askeland) is a measurement, and 0.8 K and 0.2% away.
-_PB_SN_TEMPERATURE = measured("455.35(10) K", "NIST, Pb-Sn, calculated invariant")
+_PB_SN_TEMPERATURE = measured("455.35(10) K", "nist-pb-sn")
 
 
 @theorem

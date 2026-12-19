@@ -9,8 +9,11 @@ from pathlib import PurePath
 
 sys.path.insert(0, "/totum/src")
 
-from totum import checker
+from totum import certificates, checker
+from totum.certificates import _check_gene_reaction
 from totum.evidence import Evidence
+from totum.prover_motion import Shown
+from totum.witness import Book
 
 FILENAME = "/programs/program.totum.py"
 # The paths of a claim that took cases are how it was shown, and nothing that it rests on.
@@ -55,6 +58,39 @@ def _claim(kind, name, about="", evidence=None):
     return found
 
 
+def _theorem(theorem):
+    """Describe a theorem, its production reasons, and any exhibited assignments."""
+    claim = _claim("theorem", theorem.name, theorem.statement, theorem.evidence)
+    witnesses = [
+        ", ".join(assignments)
+        for statement in theorem.shown
+        if isinstance(statement, Shown) and (assignments := statement.witness_assignments())
+    ]
+    for statement in theorem.shown:
+        if isinstance(statement, Shown) and statement.gene_reaction is not None:
+            cited, steps = _check_gene_reaction(statement.gene_reaction)
+            claim.setdefault("proof_steps", []).extend([*cited, *steps])
+    if witnesses:
+        claim["witnesses"] = list(dict.fromkeys(witnesses))
+    book = Book()
+    shown = [
+        book.number(statement)
+        for statement in theorem.shown
+        if isinstance(statement, Shown)
+        and not statement.open
+        and (
+            statement.rule in ("periodic_orbit", "hopf", "network_production")
+            or (statement.rule == "comes_back" and statement.back and statement.back.section)
+        )
+    ]
+    if shown:
+        book.theorems.append({"name": theorem.name, "file": "", "shows": shown})
+        checked = certificates.check(book.data())
+        if checked.theorems:
+            claim["proved"] = ["\n".join(words) for words in checked.theorems[0][1]]
+    return claim
+
+
 def check_program(source):
     """Library programs stay checked between runs, so only the first use of one is slow."""
     output = StringIO()
@@ -68,9 +104,19 @@ def check_program(source):
     claims = [
         *(_claim("assert", e.claim.removeprefix("assert "), "", e) for e in result.assertions),
         *(_claim("law", law.name) for law in result.laws),
-        *(_claim("reduction", reduction.name) for reduction in result.reductions),
+        *(
+            {
+                **_claim("reduction", reduction.name),
+                "proved": [
+                    "Error bound proved against the exact model."
+                    if reduction.proof is not None
+                    else "Error bound checked in the cases tried."
+                ],
+            }
+            for reduction in result.reductions
+        ),
         *(_claim("question", q.name, q.statement, q.evidence) for q in result.questions),
-        *(_claim("theorem", t.name, t.statement, t.evidence) for t in result.theorems),
+        *(_theorem(t) for t in result.theorems),
     ]
     return json.dumps(
         {

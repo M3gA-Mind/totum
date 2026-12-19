@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from totum import ChemError, agrees, exact, measured, pi, quantity, use
+from totum import ChemError, agrees, exact, measured, pi, quantity, source, tan, use
 
 NM = quantity("1 nm")
 EV = quantity("1 eV")
@@ -281,7 +281,10 @@ def test_a_junction_doped_the_same_inexact_amount_on_both_sides_has_a_range() ->
     """Both dopings 1.0(1)e17: their bounds overlap, and the range used to raise on `min`."""
     bands = use("bands")
     ni, nc, nv, gap = _silicon()
-    doping = measured("1.0(1)e17 cm^-3", "a doped wafer, for this test")
+    doping = measured(
+        "1.0(1)e17 cm^-3",
+        source("test-matter-a-doped-wafer-for-this-test", "A doped wafer, for this test"),
+    )
     assert bands.junction_voltage.applies(quantity("0.8 V"), ROOM, doping, doping, ni, nc, nv)
     assert bands.junction_step.applies(ROOM, doping, doping, nc, nv, gap)
     assert not bands.junction_step.applies(ROOM, ni, ni, nc, nv, gap)
@@ -406,7 +409,7 @@ def test_a_ring_of_many_atoms_is_outside_the_range_of_the_raw_sum_for_its_time()
 def test_a_plasma_range_decides_when_a_bound_straddles_its_limit() -> None:
     """A measured 100(5) keV raised an error that the bounds overlap, and gave no answer."""
     plasma = use("plasma")
-    made_up = "made up for this test"
+    made_up = source("test-matter-plasma", "Made up for this test")
     density, time = quantity("1e20 m^-3"), quantity("10 s")
     rate = quantity("8.5e-22 m^3/s")
     hot, hotter = measured("99(5) keV", made_up), measured("101(5) keV", made_up)
@@ -417,3 +420,119 @@ def test_a_plasma_range_decides_when_a_bound_straddles_its_limit() -> None:
     assert not plasma.frozen_in_field.applies(case, case, measured("99(5)", made_up))
     warm, share = quantity("10000 K"), measured("0.9(1)", made_up)
     assert plasma.saha_equation.applies(share, quantity("1e18 m^-3"), warm)
+
+
+def test_retarded_point_charge_fields_include_the_transverse_acceleration() -> None:
+    radiation = use("radiating_charges")
+    constants = use("constants")
+    origin = quantity("0 m")
+    displacement = (quantity("2 m"), origin, origin)
+    velocity = (quantity("0 m/s"),) * 3
+    acceleration = (quantity("0 m/s^2"), quantity("1e12 m/s^2"), quantity("0 m/s^2"))
+    charge = quantity("1 nC")
+    voltage, magnetic_potential = radiation.retarded_potentials(charge, displacement, velocity)
+    electric, magnetic = radiation.retarded_fields(charge, displacement, velocity, acceleration)
+    assert agrees(voltage, constants.coulomb * charge / displacement[0])
+    assert all(agrees(component, quantity("0 V s/m")) for component in magnetic_potential)
+    assert agrees(electric[0], voltage / displacement[0])
+    assert agrees(electric[1], -voltage * acceleration[1] / constants.speed_of_light**2)
+    assert agrees(magnetic[2], electric[1] / constants.speed_of_light)
+    assert radiation.larmor_at_rest.standing == "derived"
+    with pytest.raises(ChemError, match="speed below the speed of light"):
+        radiation.retarded_fields(
+            charge, displacement, (constants.speed_of_light, *velocity[1:]), acceleration
+        )
+
+
+def test_cherenkov_cone_disappears_at_the_phase_speed() -> None:
+    radiation = use("radiating_charges")
+    index = exact("4/3")
+    assert radiation.cherenkov_angle(exact("5/6"), index, exact("9/10"))
+    assert not radiation.cherenkov_angle.applies(1, index, exact("3/4"))
+    assert not radiation.cherenkov_angle.applies(1, index, exact("2/3"))
+    assert radiation.cherenkov_threshold(index) == exact("3/4")
+
+
+def test_wave_pressure_is_the_negative_normal_maxwell_stress() -> None:
+    fields = use("electromagnetism")
+    wave = fields.plane_wave(quantity("100 V/m"), quantity("500 nm"))
+    zero_e, zero_b = 0 * wave.electric, 0 * wave.magnetic
+    tensor = fields.maxwell_stress((wave.electric, zero_e, zero_e), (zero_b, wave.magnetic, zero_b))
+    pressure = fields.light_pressure(fields.intensity(wave))
+    assert agrees(pressure, -tensor[2][2] / 2)
+    assert fields.radiation_pressure.standing == "derived"
+    assert fields.radiation_pressure(pressure, fields.intensity(wave))
+    assert not fields.radiation_pressure.applies(pressure, -fields.intensity(wave))
+
+
+def test_electric_multipoles_fall_with_successive_powers_of_distance() -> None:
+    statics = use("electrostatics")
+    origin = quantity("0 m")
+    charges = [
+        (quantity("1 nC"), (quantity("1 cm"), origin, origin)),
+        (quantity("-1 nC"), (-quantity("1 cm"), origin, origin)),
+    ]
+    at = (quantity("1 m"), origin, origin)
+    monopole, dipole, quadrupole = statics.multipole_fields(charges, at)
+    assert all(agrees(x, quantity("0 V/m")) for x in (*monopole, *quadrupole))
+    assert dipole[0] > quantity("0 V/m")
+    _, farther, _ = statics.multipole_fields(charges, tuple(2 * x for x in at))
+    assert agrees(dipole[0], 8 * farther[0])
+    with pytest.raises(ChemError, match="outside the source"):
+        statics.multipole_fields(charges, charges[0][1])
+
+
+def test_breit_wigner_keeps_the_wavenumber_factor_and_refuses_nearby_channels() -> None:
+    scattering = use("scattering")
+    center, width, clearance = 100 * EV, 2 * EV, 4 * EV
+    peak_scale = 4 * pi * NM**2
+    assert agrees(
+        scattering.breit_wigner_cross_section(center, center, width, clearance, peak_scale),
+        peak_scale,
+    )
+    assert agrees(
+        scattering.breit_wigner_cross_section(
+            center + width / 2, center, width, clearance, peak_scale / 2
+        ),
+        peak_scale / 4,
+    )
+    with pytest.raises(ChemError, match="isolated pole"):
+        scattering.breit_wigner_cross_section(center, center, width, clearance / 2, peak_scale)
+    with pytest.raises(ChemError, match="isolated pole"):
+        scattering.breit_wigner_cross_section(
+            center + 2 * width, center, width, clearance, peak_scale
+        )
+
+
+def test_breit_wigner_fraction_rejects_boolean_or_mixed_units() -> None:
+    fraction = use("scattering").breit_wigner_fraction
+    with pytest.raises(ChemError, match="exact numbers or quantities with matching units"):
+        fraction(True, 1, 2, 4)
+    with pytest.raises(ChemError, match="exact numbers or quantities with matching units"):
+        fraction(100 * EV, 100 * EV, 2 * NM, 4 * EV)
+
+
+def test_square_well_phase_retains_bound_state_turns_and_half_bound_thresholds() -> None:
+    scattering = use("scattering")
+    k = exact("1/100000")
+    for depth, threshold in (
+        ("1/4", "0"),
+        ("1/2", "1/2"),
+        ("3/4", "1"),
+        ("3/2", "3/2"),
+        ("7/4", "2"),
+    ):
+        d, expected = exact(depth), exact(threshold)
+        assert scattering.square_well_threshold_phase(d) == expected
+        assert scattering.levinson_square_well(d)
+        assert abs(scattering.square_well_phase(k, d) / pi - expected) < exact("1/1000")
+    with pytest.raises(ChemError, match="well depth"):
+        scattering.levinson_square_well(-1)
+
+
+def test_continuous_square_well_phase_agrees_with_radial_matching() -> None:
+    scattering = use("scattering")
+    wave_number = quantity("1 nm^-1")
+    tangent = scattering.square_well_tan_shift(wave_number, wave_number, NM)
+    assert agrees(tan(scattering.square_well_phase(1 / pi, 1 / pi)), tangent)
+    assert abs(scattering.square_well_phase(100, 1)) < exact("1/50")

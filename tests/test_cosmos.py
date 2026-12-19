@@ -1,15 +1,67 @@
 """What the sky programs of the library refuse, and what they used to get wrong."""
 
+import json
 from itertools import pairwise
 from typing import Any
 
 import pytest
 
-from totum import ChemError, exact, exp, measured, quantity, use
+from totum import (
+    ChemError,
+    agrees,
+    certificates,
+    change,
+    det,
+    exact,
+    exp,
+    matrix,
+    measured,
+    quantity,
+    show,
+    source,
+    sqrt,
+    unknown,
+    use,
+)
+from totum import given as assuming
+from totum.checker import check
+from totum.evidence import gather
+from totum.library import LIBRARY, check_once
 from totum.units import middle
+from totum.witness import Book
 
-SOURCE = "test"
+SOURCE = source("test-cosmos-galaxy", "Galaxy test data")
 MEV = quantity("1 MeV")
+
+
+def test_gravity_slows_time_is_derived_from_the_schwarzschild_metric() -> None:
+    curved = use("curved_spacetime")
+    metric, clock = curved.schwarzschild_metric, curved.gravity_slows_time
+    assert metric.standing == "core"
+    assert "Schwarzschild" in metric.source and "1916" in metric.source
+    assert metric(1, 4, 4, 1, 2, 2)
+    assert not metric(1, 4, 4, 1, 2, 3)
+    assert clock.standing == "derived"
+    assert clock.declaration is not None and clock.declaration.proof is not None
+    assert [application.law for application in clock.declaration.applications] == [metric]
+
+    light_speed = use("constants").speed_of_light
+    unit_mass = quantity("3 m") * light_speed**2
+    radius = quantity("8 m")
+    assert clock(quantity("1 s"), quantity("2 s"), unit_mass, radius)
+    assert not clock(quantity("3 s"), quantity("2 s"), unit_mass, radius)
+
+
+def test_a_derived_clock_rate_outside_its_range_is_refused() -> None:
+    curved = use("curved_spacetime")
+    light_speed = use("constants").speed_of_light
+    pull = quantity("1 m") * light_speed**2
+    duration = quantity("1 s")
+    assert curved.gravity_slows_time.applies(duration, duration, pull, quantity("3 m"))
+    for distance in (quantity("1 m"), quantity("2 m")):
+        assert not curved.gravity_slows_time.applies(duration, duration, pull, distance)
+        with pytest.raises(ChemError, match="beyond the Schwarzschild radius"):
+            curved.gravity_slows_time(duration, duration, pull, distance)
 
 
 def test_tully_fisher_constant_is_measured_so_the_factor_of_three_is_only_ruled_out_or_not() -> (
@@ -214,10 +266,11 @@ def test_a_negative_deviation_is_judged_by_its_size() -> None:
 def test_tully_fisher_takes_a_heavy_galaxy_and_refuses_one_nine_times_too_heavy() -> None:
     """SPARC table 1: F574-1 is 1.85 times the rule, and UGC 7125 is 8.8 times."""
     galaxies = use("galaxies")
+    reference = "sparc-2016"
 
     def holds(light: str, gas: str, speed: str) -> Any:
-        mass_ = galaxies.baryon_mass(measured(light, "SPARC"), measured(gas, "SPARC"))
-        return galaxies.tully_fisher(mass_, measured(f"{speed} km/s", "SPARC"))
+        mass_ = galaxies.baryon_mass(measured(light, reference), measured(gas, reference))
+        return galaxies.tully_fisher(mass_, measured(f"{speed} km/s", reference))
 
     assert holds("6.537(596)", "3.524(1)", "97.8(41)")
     assert not holds("2.712(80)", "4.629(1)", "65.2(21)")
@@ -278,9 +331,10 @@ def test_the_radiation_rate_edges_are_the_ones_in_the_code() -> None:
 def test_a_speed_whose_bounds_reach_zero_is_no_test_of_tully_and_fisher() -> None:
     """The rule then had no lower side, and took 1e24 kg for a galaxy."""
     g = use("galaxies")
-    wide = measured("55(30) km/s", "made up for this test")
+    reference = source("test-cosmos-speed", "Synthetic galaxy velocity")
+    wide = measured("55(30) km/s", reference)
     assert not g.tully_fisher.applies(quantity("1e24 kg"), wide)
-    narrow = measured("55(5) km/s", "made up for this test")
+    narrow = measured("55(5) km/s", reference)
     assert g.tully_fisher.applies(quantity("1e24 kg"), narrow)
     assert not g.tully_fisher(quantity("1e24 kg"), narrow)
 
@@ -487,3 +541,854 @@ def test_a_light_boost_requires_the_lorentz_factor_of_its_speed() -> None:
         light.transverse_doppler,
     ):
         assert not law.applies(*case)
+
+
+def test_shapiro_delay_has_a_named_metric_proof() -> None:
+    law = use("curved_spacetime").shapiro_time_density
+    assert law.standing == "derived"
+    book = Book()
+    book.add_law(law)
+    assert not certificates.check(book.data()).problems
+
+
+def test_shapiro_delay_at_fixed_endpoints() -> None:
+    gravity = use("curved_spacetime")
+    c = use("constants").speed_of_light
+    metre = quantity("1 m")
+    assert agrees(
+        gravity.shapiro_delay(0 * metre * c**2, metre, 2 * metre, 3 * metre), quantity("0 s")
+    )
+    delay = gravity.shapiro_delay(metre * c**2 / 4, metre, 2 * metre, 3 * metre)
+    assert agrees(delay, gravity.shapiro_delay(metre * c**2 / 4, metre, 3 * metre, 2 * metre))
+    assert quantity("13.66 ns") < delay < quantity("13.67 ns")
+
+
+def test_shapiro_delay_refuses_a_turn_on_the_photon_sphere() -> None:
+    gravity = use("curved_spacetime")
+    c = use("constants").speed_of_light
+    metre = quantity("1 m")
+    with pytest.raises(ChemError, match="photon sphere"):
+        gravity.shapiro_delay(metre * c**2 / 3, metre, 2 * metre, 3 * metre)
+
+
+EVENT = """
+einstein = use("einstein_equations")
+
+def event():
+    \"\"\"The coordinates of an event outside a mass, as numbers that nobody has chosen.\"\"\"
+    return [unknown("t"), unknown("r", above=0), unknown("u"), unknown("angle")]
+"""
+
+
+def _checked(source: str) -> Any:
+    return check(EVENT + source, "every_event.totum.py")
+
+
+def _proved_again(result: Any) -> None:
+    book = Book()
+    assert all(book.add(proved) for proved in result.theorems)
+    assert not certificates.check(book.data()).problems
+
+
+def test_curvature_for_every_event_proves_schwarzschild_empty() -> None:
+    result = _checked(
+        """
+@theorem
+def schwarzschild_is_empty_at_every_event():
+    M = unknown("M", above=0)
+    t, r, u, angle = event()
+    with given(r > 2 * M, u < 1, u > -1, example=[M == 1, r == 7, u == exact("3/5")]):
+        found = einstein.Curvature(einstein.kerr(M, 0), (t, r, u, angle))
+        return einstein.empty_space(found)
+"""
+    )
+    assert not result.problems
+    [proved] = result.theorems
+    assert proved.name == "schwarzschild_is_empty_at_every_event"
+    _proved_again(result)
+
+
+def test_curvature_for_every_event_refuses_a_wrong_metric_and_names_a_case() -> None:
+    result = _checked(
+        """
+@theorem
+def a_wrong_metric_is_refused():
+    M = unknown("M", above=0)
+    t, r, u, angle = event()
+    with given(r > 2 * M, u < 1, u > -1, example=[M == 1, r == 7, u == exact("3/5")]):
+        f = 1 - 2 * M / r + M**2 / r**3
+
+        def wrong(t, r, u, angle):
+            \"\"\"Schwarzschild's metric with a wrong amount of slowing.\"\"\"
+            return [
+                [-f, 0, 0, 0],
+                [0, 1 / f, 0, 0],
+                [0, 0, r**2 / (1 - u**2), 0],
+                [0, 0, 0, r**2 * (1 - u**2)],
+            ]
+
+        return einstein.empty_space(einstein.Curvature(wrong, (t, r, u, angle)))
+"""
+    )
+    [problem] = result.problems
+    assert "does not hold in every case: it fails for" in problem.message
+    assert " r = " in problem.message
+
+
+def test_reissner_nordstrom_solves_einstein_maxwell_for_every_event() -> None:
+    result = _checked(
+        """
+@theorem
+def a_charged_mass_solves_einstein_and_maxwell():
+    M, Q = unknown("M", above=0), unknown("Q", above=0)
+    t, r, u, angle = event()
+    outside = r**2 - 2 * M * r + Q**2
+    example = [M == 2, Q == 1, r == 7, u == exact("3/5")]
+    with given(outside > 0, r > M, u < 1, u > -1, example=example):
+        found = einstein.Curvature(einstein.charged(M, Q), (t, r, u, angle))
+        field = einstein.coulomb(Q)
+        return einstein.field_obeys_maxwell(found, field) and einstein.field_curves_space(
+            found, field
+        )
+"""
+    )
+    assert not result.problems
+    _proved_again(result)
+
+
+def test_kerr_is_empty_at_every_event_outside_the_horizon() -> None:
+    result = _checked(
+        """
+@theorem
+def kerr_is_empty():
+    M, a = unknown("M", above=0), unknown("a")
+    t, r, u, angle = event()
+    delta = r**2 - 2 * M * r + a**2
+    # A point outside the horizon but inside the ergoregion.
+    example = [M == 2, a == exact("-3/2"), r == exact("7/2"), u == exact("3/5")]
+    with given(a**2 < M**2, r > M, delta > 0, u < 1, u > -1, example=example):
+        found = einstein.Curvature(einstein.kerr(M, a), (t, r, u, angle))
+        return einstein.empty_space(found)
+"""
+    )
+    assert not result.problems, result.problems
+    _proved_again(result)
+
+
+def test_kerr_with_a_wrong_drag_term_is_refused_with_a_case() -> None:
+    result = _checked(
+        """
+@theorem
+def kerr_with_wrong_drag_is_empty():
+    t, r, u, angle = event()
+    metric = einstein.kerr(2, 1)
+
+    def wrong(t, r, u, angle):
+        table = metric(t, r, u, angle)
+        # Mix dt with r dφ in the metric. The determinant is unchanged, but since
+        # r varies, dt + r dφ is not the differential of a time coordinate.
+        time, drag = table[0][0], table[0][3]
+        table[0][3] = table[3][0] = drag + r * time
+        table[3][3] = table[3][3] + 2 * r * drag + r**2 * time
+        return table
+
+    wrong._determinant_factors = metric._determinant_factors
+    delta = r**2 - 4 * r + 1
+    with given(r > 2, delta > 0, u < 1, u > -1, example=[r == 7, u == exact("3/5")]):
+        found = einstein.Curvature(wrong, (t, r, u, angle))
+        return show(found.ricci[0][0] == 0)
+"""
+    )
+    [problem] = result.problems
+    claim, separator, case = problem.message.partition(
+        " does not hold in every case: it fails for "
+    )
+    assert separator, problem.message
+    assert claim.endswith(" == 0'")
+    assert "r = " in case
+    assert "u = " in case
+
+
+def test_kerr_newman_solves_einstein_maxwell_for_every_event() -> None:
+    result = _checked(
+        """
+@theorem
+def a_turning_charge_solves_einstein_and_maxwell():
+    M, a, Q = unknown("M", above=0), unknown("a"), unknown("Q")
+    t, r, u, angle = event()
+    delta = r**2 - 2 * M * r + a**2 + Q**2
+    example = [M == 2, a == 1, Q == -1, r == 7, u == exact("3/5")]
+    with given(a**2 + Q**2 < M**2, r > M, delta > 0, u < 1, u > -1, example=example):
+        found = einstein.Curvature(einstein.kerr_newman(M, a, Q), (t, r, u, angle))
+        field = einstein.rotating_field(a, Q)
+        return einstein.field_obeys_maxwell(found, field) and einstein.field_curves_space(
+            found, field
+        )
+"""
+    )
+    assert not result.problems, result.problems
+    _proved_again(result)
+
+
+def test_a_pivot_that_may_be_zero_is_refused_with_its_message() -> None:
+    result = _checked(
+        """
+@theorem
+def a_metric_that_may_not_invert_is_refused():
+    t, r, u, angle = event()
+    with given(u < 1, u > -1, r > 0):
+
+        def pinched(t, r, u, angle):
+            \"\"\"A metric that has no inverse where r is 1.\"\"\"
+            return [[-1, 0, 0, 0], [0, r - 1, 0, 0], [0, 0, r**2, 0], [0, 0, 0, r**2]]
+
+        return einstein.empty_space(einstein.Curvature(pinched, (t, r, u, angle)))
+"""
+    )
+    [problem] = result.problems
+    assert "the metric has no inverse where" in problem.message
+    assert "r - 1" in problem.message or "- 1 + r" in problem.message
+    assert "given" in problem.message
+
+
+def test_an_event_of_numbers_and_unknowns_together_is_refused() -> None:
+    result = _checked(
+        """
+@theorem
+def a_mixed_event_is_refused():
+    t, r, u, angle = event()
+    return einstein.empty_space(einstein.Curvature(einstein.flat, (0, r, 1, 2)))
+"""
+    )
+    [problem] = result.problems
+    assert "an event is four numbers or four unknowns" in problem.message
+
+
+def test_flat_space_has_no_curvature_at_every_event_in_round_coordinates() -> None:
+    result = _checked(
+        """
+@theorem
+def round_coordinates_alone_do_not_curve_space():
+    t, r, u, angle = event()
+    with given(r > 0, u < 1, u > -1, example=[r == 7, u == exact("3/5")]):
+        found = einstein.Curvature(einstein.kerr(0, 0), (t, r, u, angle))
+        return einstein.has_no_curvature(found)
+"""
+    )
+    assert not result.problems
+    _proved_again(result)
+
+
+def test_a_cosmological_constant_curves_empty_space_by_that_amount_at_every_event() -> None:
+    result = _checked(
+        """
+@theorem
+def dark_energy_curves_every_event_alike():
+    M, L = unknown("M", above=0), unknown("L", above=0)
+    t, r, u, angle = event()
+    # Where the clocks of those at rest run: between the two horizons.
+    example = [M == 1, L == exact("1/1000"), r == 7, u == exact("3/5")]
+    with given(r - 2 * M - L * r**3 / 3 > 0, r > 0, u < 1, u > -1, example=example):
+        found = einstein.Curvature(einstein.kerr(M, 0, L), (t, r, u, angle))
+        return show(einstein.dark_energy_curves_space(found, L))
+"""
+    )
+    assert not result.problems
+    _proved_again(result)
+
+
+def test_a_metric_with_a_cross_term_has_its_inverse_for_every_event() -> None:
+    result = _checked(
+        """
+@theorem
+def the_inverse_of_a_dragged_block_is_an_inverse_at_every_event():
+    t, r, u, angle = event()
+    def dragged(t, r, u, angle):
+        \"\"\"Time and the angle round are tied by a cross term, as in a turning mass.\"\"\"
+        drag = r * (1 - u**2)
+        return [[-1, 0, 0, drag], [0, 1, 0, 0], [0, 0, 1, 0], [drag, 0, 0, r**2]]
+
+    with given(u < 1, u > -1, r > 1, example=[r == 7, u == exact("3/5")]):
+        found = einstein.Curvature(dragged, (t, r, u, angle))
+        table, inverse = found.metric, found.inverse
+        return all(
+            sum(table[a][c] * inverse[c][b] for c in range(4)) == (1 if a == b else 0)
+            for a in range(4)
+            for b in range(4)
+        )
+"""
+    )
+    assert not result.problems
+    _proved_again(result)
+
+
+BLACK_HOLES = LIBRARY / "cosmos/rotating_black_holes.totum.py"
+NOT_COLD = LIBRARY.parent.parent / "examples/black_holes_are_not_cold.totum.py"
+
+
+@pytest.fixture(scope="module")
+def black_hole_proofs() -> dict[str, Any]:
+    """The proofs of the black hole program, as another program would read them from a file."""
+    result = check(BLACK_HOLES.read_text(encoding="utf-8"), str(BLACK_HOLES))
+    assert result.ok, result.problems
+    book = Book()
+    for one in result.theorems:
+        book.add(one)  # The theorems about numbers have no proof to write down.
+    data: dict[str, Any] = json.loads(json.dumps(book.data()))
+    assert not certificates.check(data).problems
+    return data
+
+
+def proved(data: dict[str, Any], *names: str) -> None:
+    """Every name is a theorem of the program, whose proof the independent checker accepted."""
+    assert set(names) <= {one["name"] for one in data["theorems"]}
+
+
+def refused(claim: str) -> str:
+    """What the prover says of a claim about the black holes that is false in some case."""
+    program = f"""
+_holes = use("rotating_black_holes")
+
+@theorem
+def wrong():
+    '''A claim that must be refused.'''
+    mass_, turn = unknown("M", above=0), unknown("a")
+    with given(turn**2 < mass_**2, example=[mass_ == 2, turn == 1]):
+        return show({claim})
+"""
+    result = check(program, "wrong.totum.py")
+    assert not result.ok
+    return result.problems[0].message
+
+
+def test_first_law_of_black_holes_for_every_mass_and_spin(
+    black_hole_proofs: dict[str, Any],
+) -> None:
+    """dM = k dA / 8 pi + W dJ for every mass above zero and every turn below the mass."""
+    proved(black_hole_proofs, "the_first_law_holds_for_every_mass_and_spin")
+    assert "does not hold in every case" in refused(
+        "_holes.edge_gravity(mass_, turn) * 2 * change(mass_ * _holes.horizon(mass_, turn),"
+        " [(mass_, 1)]) == 1"
+    )
+
+
+def test_smarr_formula_for_every_mass_and_spin(black_hole_proofs: dict[str, Any]) -> None:
+    """M = 2 W J + k A / 4 pi, and the first law along a change of scale gives it."""
+    proved(
+        black_hole_proofs,
+        "smarrs_formula_holds_for_every_mass_and_spin",
+        "the_first_law_along_a_change_of_scale_is_smarrs_formula",
+    )
+    assert "does not hold in every case" in refused(
+        "_holes.drag_at_edge(mass_, turn) * mass_ * turn"
+        " + _holes.edge_gravity(mass_, turn) * mass_ * _holes.horizon(mass_, turn) == mass_"
+    )
+
+
+def test_irreducible_mass_recovers_the_29_percent_at_full_turn(
+    black_hole_proofs: dict[str, Any],
+) -> None:
+    """M^2 = M_irr^2 + J^2 / (4 M_irr^2), and at a = M the irreducible mass is M / sqrt(2)."""
+    proved(
+        black_hole_proofs,
+        "the_irreducible_mass_is_what_the_edge_leaves",
+        "a_turning_hole_stores_energy",
+    )
+    holes = use("rotating_black_holes")
+    assert agrees(holes.irreducible_mass(exact(1), exact(1)) ** 2, exact("1/2"))
+    assert exact("0.292") < 1 - holes.irreducible_mass(exact(1), exact(1)) < exact("0.293")
+    assert agrees(holes.irreducible_mass(exact(7), exact(0)), 7)
+
+
+def test_the_pull_at_the_edge_is_above_zero_until_full_turn(
+    black_hole_proofs: dict[str, Any],
+) -> None:
+    """The third law in its static form: k > 0 for every a below M, and k = 0 at a = M."""
+    proved(black_hole_proofs, "the_pull_at_the_edge_is_above_zero_until_full_turn")
+    assert "does not hold in every case" in refused("_holes.edge_gravity(mass_, turn) > 1")
+
+
+def test_the_area_law_names_its_range() -> None:
+    """The law is refused for holes that do not exist, and says that radiation breaks it."""
+    holes = use("rotating_black_holes")
+    one, naked = [(exact(1), exact(0))], (exact(1), exact(2))
+    assert holes.edges_never_shrink.applies(one, (exact(2), exact(1)))
+    assert not holes.edges_never_shrink.applies(one, naked)
+    assert not holes.edges_never_shrink.applies([(exact(-1), exact(0))], (exact(1), exact(0)))
+    with pytest.raises(ChemError, match="turn of at most its mass"):
+        holes.edges_never_shrink(one, naked)
+    words = " ".join((holes.edges_never_shrink.statement).split())
+    assert "null energy condition" in words
+    assert "Hawking radiation" in words
+
+
+def test_shining_shrinks_the_edge_of_a_turning_hole(black_hole_proofs: dict[str, Any]) -> None:
+    proved(black_hole_proofs, "shining_shrinks_the_edge_of_a_turning_hole")
+
+
+def test_the_argument_of_the_example_is_made_of_library_theorems(
+    black_hole_proofs: dict[str, Any],
+) -> None:
+    """An entropy gives a temperature, and a warm hole that only absorbs breaks the second law."""
+    proved(
+        black_hole_proofs,
+        "an_entropy_makes_a_black_hole_warm",
+        "a_warm_hole_that_never_shines_breaks_the_second_law",
+        "a_quarter_of_the_area_makes_the_temperature_the_pull_over_two_pi",
+    )
+    source = NOT_COLD.read_text(encoding="utf-8")
+    assert "_holes.heat_per_entropy" in source
+    assert "_holes.entropy_given_to_the_world" in source
+    result = check(source, str(NOT_COLD))
+    assert result.ok, result.problems
+
+
+def test_photon_sphere_is_at_three_masses_for_every_mass() -> None:
+    curved = use("curved_spacetime")
+    assert curved.photon_sphere_radius(exact("7/3")) == exact(7)
+    result = check(
+        """
+curved = use("curved_spacetime")
+
+@theorem
+def the_only_stationary_photon_orbit_is_at_three_masses():
+    mass, distance = unknown("M", above=0), unknown("r")
+    with given(distance > 2 * mass, example=[mass == 2, distance == 7]):
+        potential = curved.effective_potential(mass, distance, 1, 0)
+        slope = change(potential, [(distance, 1)])
+        with given(slope == 0, example=[mass == 2, distance == 6]):
+            return show(distance == curved.photon_sphere_radius(mass))
+""",
+        "photon_sphere.totum.py",
+    )
+    assert not result.problems
+    _proved_again(result)
+
+
+def test_friedmann_includes_radiation_curvature_and_vacuum() -> None:
+    expansion = use("expansion")
+    # At a = 1/2 the four contributions to a^4 H^2/H0^2 are 1/8, 1/4, -1/16, 5/128.
+    assert expansion.friedmann_constraint(
+        exact("45/128"), exact("1/2"), exact("1/2"), exact("1/8"), exact("-1/4"), exact("5/8")
+    )
+    assert expansion.friedmann_acceleration(
+        exact("-1/4") + exact("5/128"), exact("1/2"), exact("1/2"), exact("1/8"), exact("5/8")
+    )
+
+
+def test_flat_friedmann_has_a_checked_derivation_and_keeps_the_old_rate() -> None:
+    expansion = use("expansion")
+    assert expansion.flat_friedmann.standing == "derived"
+    assert expansion.flat_friedmann(exact("9/32"), exact("1/2"), exact("1/2"))
+    size = exact("1/2")
+    predicted = middle(expansion.hubble_constant) * sqrt(1 + 7 * middle(expansion.matter_share))
+    assert agrees(expansion.expansion_rate(size), predicted)
+    assert expansion.friedmann(predicted, size)
+    assert not expansion.friedmann(-predicted, size)
+    assert not expansion.friedmann.applies(expansion.hubble_constant, exact("1/100"))
+
+
+def test_cmb_rulers_distinguish_last_scattering_from_drag() -> None:
+    cmb = use("cmb_perturbations")
+    assert cmb.drag_redshift < 1089
+    assert cmb.bao_ruler(140 * use("expansion").megaparsec, cmb.drag_redshift) is False
+    assert cmb.bao_ruler(cmb.drag_sound_horizon(), cmb.drag_redshift)
+    assert not cmb.bao_ruler.applies(cmb.drag_sound_horizon(), -1)
+
+
+def test_sachs_wolfe_sign_and_silk_diffusion_coefficient() -> None:
+    cmb = use("cmb_perturbations")
+    assert cmb.sachs_wolfe(exact("-3e-6"), exact("-1e-6"))
+    assert not cmb.sachs_wolfe(exact("-3e-6"), exact("1e-6"))
+    assert cmb.diffusion_per_distance(0, quantity("1 m^-1")) == exact("8/45") * quantity("1 m")
+    with pytest.raises(ChemError, match="positive opacity"):
+        cmb.diffusion_per_distance(0, quantity("0 m^-1"))
+
+
+QUANTA = LIBRARY / "cosmos/hawking_quanta.totum.py"
+
+
+@pytest.fixture(scope="module")
+def quanta_proofs() -> dict[str, Any]:
+    """The proofs of the program on the mixing of waves at a horizon, read again from a file."""
+    result = check(QUANTA.read_text(encoding="utf-8"), str(QUANTA))
+    assert result.ok, result.problems
+    book = Book()
+    for one in result.theorems:
+        book.add(one)
+    for law in result.laws:
+        book.add_law(law)
+    data: dict[str, Any] = json.loads(json.dumps(book.data()))
+    assert not certificates.check(data).problems
+    return data
+
+
+def test_mode_mixing_gives_the_bose_einstein_number_for_every_frequency(
+    quanta_proofs: dict[str, Any],
+) -> None:
+    """|beta|^2 = 1 / (e^(2 pi omega / kappa) - 1), the Planck number at T = kappa / 2 pi."""
+    proved(
+        quanta_proofs,
+        "the_two_laws_leave_one_number_in_the_mode",
+        "mode_mixing_gives_the_bose_einstein_number_for_every_frequency",
+    )
+
+
+def test_a_mixing_relation_without_unit_norm_is_refused() -> None:
+    """With only |beta|^2 = w |alpha|^2, |alpha|^2 and so the number are free: no thermal number."""
+    program = """
+_quanta = use("hawking_quanta")
+
+@theorem
+def wrong():
+    '''The mixing law alone fixes the number of quanta.'''
+    alpha2, beta2, weight = unknown("alpha2"), unknown("beta2"), unknown("w")
+    case = [alpha2 == 4, beta2 == 2, weight == exact("1/2")]
+    with given(alpha2 > 0, beta2 >= 0, weight > 0, weight < 1, example=case):
+        with given(_quanta.mode_mixing(alpha2, beta2, weight), example=case):
+            return show(beta2 == _quanta.number_in_the_mode(weight))
+"""
+    result = check(program, "wrong.totum.py")
+    assert not result.ok
+    assert "does not hold in every case" in result.problems[0].message
+    quanta = use("hawking_quanta")
+    alpha2, beta2, weight = exact(4), exact(2), exact("1/2")
+    assert quanta.mode_mixing(alpha2, beta2, weight)
+    assert not quanta.unit_norm(alpha2, beta2)
+    assert not quanta.mixing_gives_the_number(alpha2, beta2, weight)
+
+
+def test_the_quarter_in_the_entropy_follows_from_the_first_law_and_the_temperature(
+    quanta_proofs: dict[str, Any],
+) -> None:
+    """eta = 1/4 for every mass and turn, and no other share gives T = kappa / 2 pi."""
+    proved(
+        quanta_proofs,
+        "the_entropy_must_be_a_quarter_of_the_area",
+        "the_area_entropy_accounts_for_heat_along_every_kerr_change",
+    )
+    program = """
+_holes = use("rotating_black_holes")
+_quanta = use("hawking_quanta")
+
+@theorem
+def wrong():
+    '''A third of the area as entropy gives the temperature of the horizon: false.'''
+    mass_, turn, circle = unknown("M", above=0), unknown("a"), unknown("pi", above=3)
+    with given(turn**2 < mass_**2, example=[mass_ == 5, turn == 3, circle == 4]):
+        warmth = _holes.heat_per_entropy(mass_, turn, exact("1/3"), circle)
+        pull = _holes.edge_gravity(mass_, turn)
+        return show(warmth == _quanta.hawking_temperature(pull, circle))
+"""
+    result = check(program, "wrong.totum.py")
+    assert not result.ok
+    assert "does not hold in every case" in result.problems[0].message
+    assert use("hawking_quanta").entropy_share == exact("1/4")
+
+
+def test_an_accelerated_observer_sees_the_same_spectrum_at_a_over_two_pi(
+    quanta_proofs: dict[str, Any],
+) -> None:
+    """Unruh's temperature is the law with kappa replaced by a, and a hole's is its pull's."""
+    proved(quanta_proofs, "an_accelerated_observer_sees_the_same_spectrum_at_a_over_two_pi")
+    q = use("hawking_quanta")
+    acceleration = quantity("9.81 m s^-2")
+    kelvin = (q.temperature_of_pull(acceleration) / quantity("1 K")).value
+    assert exact("3.9e-20") < kelvin < exact("4.0e-20")
+    mass_ = use("stars").solar_mass
+    assert agrees(
+        q.temperature_of_pull(q.pull_of_a_still_hole(mass_)),
+        use("rotating_black_holes").temperature(mass_),
+    )
+
+
+def test_the_laws_of_the_mixing_refuse_what_is_not_a_mode() -> None:
+    """The weight must be between 0 and 1, and a square is not below zero."""
+    q = use("hawking_quanta")
+    assert q.mode_mixing.applies(exact(2), exact(1), exact("1/2"))
+    assert not q.mode_mixing.applies(exact(2), exact(1), exact(2))
+    assert not q.unit_norm.applies(exact(0), exact(-1))
+    with pytest.raises(ChemError, match="between 0 and 1"):
+        q.mode_mixing(exact(2), exact(1), exact(1))
+
+
+def test_the_example_uses_the_derived_quarter() -> None:
+    """The example no longer writes down 1/4: it takes the share that `hawking_quanta` proves."""
+    path = LIBRARY.parent.parent / "examples/hawking_radiation.totum.py"
+    source = path.read_text(encoding="utf-8")
+    assert "_quanta.entropy_share" in source
+    assert "taken from his paper" not in source
+    result = check(source, str(path))
+    assert result.ok, result.problems
+
+
+def test_geodesic_rates_keep_energy_and_angular_momentum_in_schwarzschild() -> None:
+    geodesics, einstein = use("geodesics"), use("einstein_equations")
+    coordinates = tuple(unknown(name) for name in ("t", "r", "u", "phi"))
+    _, r, u, _ = coordinates
+    p_t, _, _, p_phi = momenta = tuple(unknown("p_" + name) for name in ("t", "r", "u", "phi"))
+    mass = unknown("mass", above=0)
+    with (
+        gather(
+            "conservation",
+            test_geodesic_rates_keep_energy_and_angular_momentum_in_schwarzschild.__code__,
+        ),
+        assuming(r > 2 * mass, u > -1, u < 1),
+    ):
+        rates = geodesics.rates(einstein.kerr(mass, 0), coordinates, momenta)
+        assert all(
+            variable is expected
+            for (variable, _), expected in zip(rates, (*coordinates, *momenta), strict=True)
+        )
+        assert show(change(-p_t, rates) == 0)
+        assert show(change(p_phi, rates) == 0)
+
+
+@pytest.mark.parametrize("kind", ["schwarzschild", "reissner_nordstrom", "kerr"])
+def test_geodesic_rates_keep_the_mass_shell_for_every_metric_tested(kind: str) -> None:
+    geodesics, einstein = use("geodesics"), use("einstein_equations")
+    coordinates = tuple(unknown(name) for name in ("t", "r", "u", "phi"))
+    _, r, u, _ = coordinates
+    momenta = tuple(unknown("p_" + name) for name in ("t", "r", "u", "phi"))
+    mass = unknown("mass", above=0)
+    metric = {
+        "schwarzschild": einstein.kerr(mass, 0),
+        "reissner_nordstrom": einstein.charged(mass, exact("1/2")),
+        "kerr": einstein.kerr(mass, exact("1/2")),
+    }[kind]
+    with (
+        gather(
+            "conservation", test_geodesic_rates_keep_the_mass_shell_for_every_metric_tested.__code__
+        ),
+        assuming(r > 2 * mass, u > -1, u < 1),
+    ):
+        determinant = det(matrix(*metric(*coordinates)))
+        sigma = r**2 + (u / 2) ** 2 if kind == "kerr" else r**2
+        # Establish the sign in its factored form. The expanded Kerr determinant is too
+        # large for the inverse's automatic sign search to find this cancellation.
+        assert show(determinant == -(sigma**2))
+        assert show(sigma > 0)
+        with assuming(determinant < 0):
+            rates = geodesics.rates(metric, coordinates, momenta)
+            assert show(change(geodesics.mass_shell(metric, coordinates, momenta), rates) == 0)
+
+
+@pytest.mark.parametrize("table", [[], [[0] * 3] * 4, [[0] * 4] * 5, [[0] * 4] * 3 + [[0] * 3]])
+def test_geodesic_rates_refuse_a_metric_that_is_not_a_four_by_four_table(
+    table: list[list[int]],
+) -> None:
+    geodesics = use("geodesics")
+    coordinates = tuple(unknown(name) for name in ("t", "r", "u", "phi"))
+    momenta = tuple(unknown("p_" + name) for name in ("t", "r", "u", "phi"))
+    with pytest.raises(ChemError, match="4 by 4 table"):
+        geodesics.rates(lambda *_: table, coordinates, momenta)
+
+
+def test_geodesic_rates_use_affine_time_in_a_time_dependent_metric() -> None:
+    geodesics, einstein = use("geodesics"), use("einstein_equations")
+    t = unknown("t", above=0)
+    coordinates = (t, *(unknown(name) for name in "xyz"))
+    p_t, p_x, p_y, p_z = momenta = tuple(unknown("p_" + name) for name in "txyz")
+    metric = einstein.expanding(lambda time: time)
+    shell = (-(p_t**2) + p_x**2 + p_y**2 + p_z**2) / t**2
+    motion = geodesics.rates(metric, coordinates, momenta)
+    assert show(geodesics.mass_shell(metric, coordinates, momenta) == shell)
+    assert show(motion[0][1] == -p_t / t**2)
+    assert show(motion[1][1] == p_x / t**2)
+    assert show(motion[4][1] == shell / t)
+    assert show(motion[5][1] == 0)
+
+
+@pytest.mark.parametrize("symbolic", [False, True])
+def test_geodesic_rates_refuse_a_nonsymmetric_metric(symbolic: bool) -> None:
+    geodesics = use("geodesics")
+    coordinates = tuple(unknown(name) for name in "txyz")
+    momenta = tuple(unknown("p_" + name) for name in "txyz")
+    entry = coordinates[1] if symbolic else 1
+    table = matrix([-1, 0, 0, entry], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1])
+    with pytest.raises(ChemError, match="metric must be symmetric"):
+        geodesics.rates(lambda *_: table, coordinates, momenta)
+
+
+def test_geodesic_rates_raise_momenta_with_off_diagonal_entries() -> None:
+    geodesics = use("geodesics")
+    coordinates = tuple(unknown(name) for name in "txyz")
+    p_t, p_x, p_y, p_z = momenta = tuple(unknown("p_" + name) for name in "txyz")
+    table = matrix([-1, 0, 0, 1], [0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0])
+    motion = geodesics.rates(lambda *_: table, coordinates, momenta)
+    for (_, rate), expected in zip(motion, (p_z, p_x, p_y, p_t + p_z, 0, 0, 0, 0), strict=True):
+        assert show(rate == expected)
+
+
+def test_birkhoff_checks_static_vacuum_across_a_radial_interval() -> None:
+    result = _checked(
+        """
+def radial(r):
+    return 1 - 2 / r
+
+def clock(r):
+    return 4 * radial(r)
+
+def radial_with_matter(r):
+    return 1 + (r - 4) ** 4
+
+@theorem
+def the_vacuum_converse_uses_the_whole_radial_profile():
+    t, r, u, angle = event()
+    with given(r >= 4, r <= 8, u > -1, u < 1, example=[r == 4, u == 0]):
+        assert not einstein.birkhoff_static_vacuum.applies(
+            radial_with_matter, radial_with_matter, t, r, u, angle, 4
+        )
+        assert not einstein.birkhoff_static_vacuum.applies(clock, radial, t, r, u, angle, 2)
+        return show(einstein.birkhoff_static_vacuum(clock, radial, t, r, u, angle, 4))
+"""
+    )
+    assert not result.problems
+    _proved_again(result)
+
+
+@pytest.mark.xdist_group("scalar_fields")
+def test_separated_wave_solves_the_wave_equation_for_every_event(
+    scalar_field_proofs: dict[str, Any],
+) -> None:
+    proved(
+        scalar_field_proofs,
+        "the_tortoise_derivative_is_the_radial_derivative_times_the_lapse",
+        "separation_gives_the_regge_wheeler_equation_at_every_event",
+    )
+    result = check(
+        """
+fields, einstein = use("black_hole_fields"), use("einstein_equations")
+
+@theorem
+def a_nonconstant_harmonic_has_a_static_solution():
+    t, r, u, angle = unknown("t"), unknown("r"), unknown("u"), unknown("angle")
+    mass = unknown("M", above=0)
+    with given(r > 2 * mass, u > -1, u < 1, example=[mass == 1, r == 4, u == 0]):
+        # The l=1 harmonic u=cos(theta) multiplies the static field r-M.
+        radial = r * (r - mass)
+        event = (t, r, u, angle)
+        operator = fields.wave_operator(einstein.kerr(mass, 0), event, radial * u / r)
+        return show(operator == 0) and show(
+            fields.radial_wave_residual(mass, r, 1, t, radial) == 0
+        )
+
+@theorem
+def a_nonzero_residual_has_the_same_factor_at_every_event():
+    t, r, u, angle = unknown("t"), unknown("r"), unknown("u"), unknown("angle")
+    mass = unknown("M", above=0)
+    with given(r > 2 * mass, u > 0, u < 1, example=[mass == 1, r == 4, u == 1/2]):
+        radial = 1 + t**2
+        operator = fields.wave_operator(einstein.kerr(mass, 0), (t, r, u, angle), radial * u / r)
+        residual = fields.radial_wave_residual(mass, r, 1, t, radial)
+        return show((r - 2 * mass) * operator == u * residual) and show(operator < 0)
+""",
+        "separated_scalar_wave.totum.py",
+    )
+    assert not result.problems
+    _proved_again(result)
+
+
+SCALAR_FIELDS = LIBRARY / "cosmos/black_hole_fields.totum.py"
+
+
+@pytest.fixture(scope="module")
+def scalar_field_proofs() -> dict[str, Any]:
+    result = check_once(SCALAR_FIELDS)
+    assert result.ok, result.problems
+    book = Book()
+    numeric = {
+        "schutz_will_scalar_benchmark_for_gw150914",
+        "the_schutz_will_equations_require_positive_peak_terms",
+    }
+    for theorem in result.theorems:
+        if theorem.name not in numeric:
+            assert book.add(theorem), theorem.name
+    data = book.data()
+    assert not certificates.check(data).problems
+    return data
+
+
+@pytest.mark.xdist_group("scalar_fields")
+def test_regge_wheeler_potential_is_positive_outside_the_horizon(
+    scalar_field_proofs: dict[str, Any],
+) -> None:
+    fields = use("black_hole_fields")
+    proved(scalar_field_proofs, "regge_wheeler_potential_is_positive_outside_the_horizon")
+    assert fields.regge_wheeler_potential(1, 4, 0) == exact("1/64")
+    assert fields.regge_wheeler_potential(1, 4, 1) == exact("5/64")
+    with pytest.raises(ChemError, match="strictly greater than twice the mass"):
+        fields.regge_wheeler_potential(1, 2, 0)
+    with pytest.raises(ChemError, match="degree must be nonnegative"):
+        fields.regge_wheeler_potential(1, 4, -1)
+    with pytest.raises(ChemError, match="mass must be positive"):
+        fields.regge_wheeler_potential(0, 4, 0)
+
+
+@pytest.mark.xdist_group("scalar_fields")
+def test_the_peak_of_the_potential_approaches_the_light_ring(
+    scalar_field_proofs: dict[str, Any],
+) -> None:
+    proved(
+        scalar_field_proofs,
+        "the_scalar_potential_has_one_stationary_radius",
+        "the_scalar_potential_rises_then_falls",
+        "the_peak_of_the_potential_approaches_the_light_ring",
+        "the_peak_curvature_comes_from_the_tortoise_derivative",
+    )
+
+
+@pytest.mark.xdist_group("scalar_fields")
+def test_mode_energy_has_a_local_balance(scalar_field_proofs: dict[str, Any]) -> None:
+    proved(
+        scalar_field_proofs,
+        "mode_energy_changes_by_boundary_flux",
+        "a_nonzero_mode_has_positive_energy_density",
+    )
+    fields = use("black_hole_fields")
+    assert fields.mode_energy_density(1, 4, 1, 8, 3, 4) == 15
+    assert fields.mode_energy_flux(3, 4) == -12
+
+
+@pytest.mark.xdist_group("scalar_fields")
+def test_schutz_will_scalar_benchmark_for_gw150914_reports_the_residuals() -> None:
+    result = check_once(SCALAR_FIELDS)
+    assert result.ok, result.problems
+    assert "schutz_will_scalar_benchmark_for_gw150914" in {one.name for one in result.theorems}
+
+
+@pytest.mark.xdist_group("scalar_fields")
+def test_schutz_will_ringing_uses_peak_curvature_for_both_lowest_modes() -> None:
+    fields = use("black_hole_fields")
+    # Evaluate the first-order WKB equation at the positive root of the peak quadratic.
+    # The expected intervals round out the components in units G = c = M = 1.
+    for degree, overtone, real_bounds, decay_bounds in (
+        (2, 0, ("0.50631", "0.50632"), ("0.09612", "0.09613")),
+        (2, 1, ("0.56109", "0.56110"), ("0.26021", "0.26022")),
+        (30, 0, ("5.87183", "5.87184"), ("0.09622", "0.09623")),
+    ):
+        for mass in (1, 2):
+            real, decay = fields.schutz_will_frequency(mass, degree, overtone)
+            assert exact(real_bounds[0]) < mass * real < exact(real_bounds[1])
+            assert exact(decay_bounds[0]) < mass * decay < exact(decay_bounds[1])
+
+
+@pytest.mark.xdist_group("scalar_fields")
+def test_schutz_will_ringing_refuses_inputs_outside_its_range() -> None:
+    fields = use("black_hole_fields")
+    for mass, degree, overtone, message in (
+        (0, 2, 0, "mass must be positive"),
+        (1, 1, 0, "degree must be a whole number at least two"),
+        (1, exact("5/2"), 0, "degree must be a whole number at least two"),
+        (1, 2, 2, "overtone must be zero or one"),
+    ):
+        with pytest.raises(ChemError, match=message):
+            fields.schutz_will_frequency(mass, degree, overtone)
+
+
+@pytest.mark.xdist_group("scalar_fields")
+def test_schutz_will_frequency_quartic_is_derived_from_the_peak_equations() -> None:
+    law = use("black_hole_fields").schutz_will_frequency_quartic
+    assert law.standing == "derived"
+    assert law.declaration is not None and law.declaration.proof is not None
+    assert len(law.declaration.applications) == 2

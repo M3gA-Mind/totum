@@ -1,24 +1,25 @@
 ---
 description: How far each formula and law in the library can be trusted, and how each was compared with the physics it replaces.
 ---
-
 # Shortcuts and ranges
 
-- Status: accepted. A test keeps every line here the same as the code.
+The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail. For the hypotheses of the exact Gaussian and two-species Fourier-mode theorems, see [Matter in bulk](world.md#matter-in-bulk). The exact rotating proofs in [`einstein_equations`](world.md#the-cosmos) use the exterior chart with `-1 < u < 1` and `r > M` with `Δ > 0`. Kerr has `M > 0`, `a² < M²`, and `Δ = r² - 2 M r + a²`. Kerr–Newman has `M > 0`, `a² + Q² < M²`, and `Δ = r² - 2 M r + a² + Q²`. The axis and horizon are outside this chart. The Carter constant in `geodesics` is conserved exactly for arbitrary initial momenta while a Kerr geodesic stays in this subextremal exterior chart. The proof includes timelike and null geodesics. `geodesics.rates` uses a smooth symmetric metric with entries that Totum can differentiate and a determinant shown to be nonzero. Conservation holds while the path stays in that chart. For an equatorial timelike Schwarzschild circle at radius 4 around a unit mass, the rates are constant and there is no Runge–Kutta truncation error. The first eight steps preserve the sampled energy, angular momentum, and mass shell exactly. See [metal fit ranges](ranges/metal-fits.md) for tensile hardening, hot compression, and fatigue. See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions. See [mechanical wave ranges](ranges/mechanical-waves.md) for sound and water waves. The [radiation and plasma ranges](ranges/radiation-and-plasma.md) include the checked ranges for magnetic-dipole radiation and pulsar spin-down. See the [quantum ranges](ranges/quantum.md) for free waves, step transmission, isolated poles, and driven systems. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges.
 
-The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail.
+In `cells_growth`, positive biomass and zero biomass change force net growth to equal nonnegative dilution in a fixed-volume, well-mixed vessel with cell-free feed and no retention. Washout satisfies the balance even when growth and dilution differ. At steady carbon balance with positive biomass carbon, nonnegative fluxes, and glucose as the sole carbon input, growth times biomass carbon is at most six times the glucose uptake cap. Other carbon outflow can lower biomass yield.
+
+The modified Monod and Pirt fits use aerobic, glucose-limited E. coli K-12 MG1655 at 37 °C and pH 7. Modified Monod accepts residual glucose at or above the adopted minimum of 12 µg/L. The Pirt range is 0.10 to 0.40 per hour, the reported chemostat span. The parameter bounds give no bound on prediction error. See [the cell library](../../src/lib/cells/README.md#growth-in-a-chemostat) for the independent yield comparison and the fit sources. See [glycolysis](ranges/chemistry-and-life.md#glycolysis) for the conserved pools and ATP ceiling. See [guided-wave ranges](ranges/fields.md) for lines, conducting guides and cavities, and Gaussian beams. See [Ranges in cosmology](ranges/cosmology.md) for expansion, inflation, and the oldest light. See [molecular dispersion ranges](ranges/chemistry-and-life.md#molecular-dispersion) for finite molecular pairs.
 
 ## Shortcuts that were compared
 
-A formula spares us a simulation. Each was compared with the raw physics it replaces, where things interact one by
-one, and differed by at most the share under "Within". The comparison runs again whenever the library is checked,
-and a test keeps each line the same as the code. While a reduction is checked, its raw physics may not call the
-formula it checks, even through another function.
+Each reduction was compared with the raw physics it replaces and differed by at most the share under "Within". The library checks these comparisons again each time it runs. The raw physics may not call the formula it checks, even through another function. The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membrane transport state their assumptions in the [map of the world](world.md). The Michaelis–Menten reduction below proves its 0.5% bound against the exact instantaneous mass-action rate at the stated reading time. The time-stepping trials give a separate numerical comparison.
 
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |
 | `pressure_of_molecules` | `gases` | Let molecules fly, collide, and bounce off the walls, and add up what the walls are given. | 0.02 | The molecules fill less than 1/500 of the box. |
+| `oblique_turn` | `leaning_shocks` | March the steady Euler fluxes through 256 cells normal to a planar front, with energy diffusion. | 1e-09 | Exact rational inputs, a heat-capacity ratio from 11/10 to 5/3, and normal Mach squared from 3/2 to 16. |
 | `front_radius` | `moving_gas` | Cut the air into shells of 1 m, heat the innermost, and let them push each other. | 0.03 | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
+| `film_gap` | `hovering_drops` | Sum the six rings' pressure load and solve its inverse-fourth-power height dependence. | 1e-06 | Give a positive radius in m, a positive plate temperature in K, and positive liquid and steam properties. The plate is above the highest Leidenfrost point allowed by the given bound and above boiling. The radius is from 1 to 3.95 capillary lengths, and the gap is under a tenth of the puddle thickness. |
+| `shrinking_time` | `hovering_drops` | Boil a puddle from radius `first` to `last` in 40 steps of radius. | 0.0002 | Give a positive radius in m at both ends, in the range of film_gap, with the last smaller. |
 | `flow_between_plates` | `flowing_fluid` | Push still fluid between two plates, cell by cell, until its speed stops growing. | 0.01 | The flow stays smooth: a Reynolds number below 1000, from the mean speed and the gap. |
 | `spread_of_mean` | `errors` | Draw 4000 sets of readings, average each set, and see how far the averages scatter. | 0.05 | Always. |
 | `spread_after` | `errors` | Draw 4000 readings, put each into the formula, and see how far the results scatter. | 0.05 | The slope changes by less than a tenth anywhere within one spread of the value. |
@@ -31,7 +32,11 @@ formula it checks, even through another function.
 | `swing_time` | `moving_nuclei` | Pull two nuclei apart, let go, and move them as their electrons push, until they turn back. | 0.01 | The atoms are H, He, Li, C, N, or O, and the molecule is not O2, so its electrons pair up. |
 | `bond_angle` | `bond_angles` | Put the nuclei down unevenly, and let their electrons push them until they rest. | 0.1 | C, N, or O has two or more bonds, a charge of 0 or 1, and no lone pair near a double bond. |
 | `turning_time` | `molecule_vibrations` | Pull one nucleus out, let go, and move all as their electrons push, until they turn back. | 0.02 | The molecule is water, of any isotopes, and the hydrogens turn back once or twice. |
+| `warm_wave_frequency` | `charged_crowds` | Read the period from independently advanced sheets with k λ_D = 1/2, a 1% ripple, 128 sheets per beam and time step 1/64. | 0.01 | Always. |
+| `warm_wave_damping` | `charged_crowds` | Read the slope decay from independently advanced sheets with k λ_D = 1/2, a 1% ripple, 128 sheets per beam and time step 1/64. | 0.05 | Always. |
 | `field_of_shell` | `electrostatics` | Cut a charged shell into 1600 equal pieces, and add up the push of every one. | 0.001 | The place is further from the centre than twice the radius of the shell. |
+| `lumped_lc_coefficient` | `guided_waves` | Evaluate a transfer coefficient of the distributed harmonic telegrapher solution. | 0.006 | Positive length, frequency, L, and C with electrical length at most 1/10 radian. The entry is a (row, column) pair of integers from 0 to 1. |
+| `midpoint_by_action` | `fixed_energy_paths` | Read x at the symmetry crossing y = 0 on the exact Newton arc. | 0.01 | The stated dimensionless harmonic or Kepler arc between z = -1/7 and z = 1/7. |
 | `two_body_period` | `orbits` | Let two bodies pull on each other, step by step, and time them from closest to furthest. | 0.0001 | The eccentricity is at most 0.9, and the orbit is over 1000 times larger than pull / c^2. |
 | `vibration_period` | `oscillations` | Join two bodies by a spring, stretch it by a tenth, let go, and time a quarter swing. | 1e-05 | Always. |
 | `pendulum_period` | `oscillations` | Let go of the bob and follow it along its arc, step by step, until it hangs straight down. | 1e-05 | The pendulum swings to each side, by less than half a turn. |
@@ -128,6 +133,9 @@ formula it checks, even through another function.
 | `well_depth` | `nuclear_force` | Step the radial equation through the well, and change the depth until the wave fits. | 1e-05 | The radius, binding energy and mass are above zero, and kappa R is at most 1. |
 | `square_well_tan_shift` | `scattering` | Step the radial equation of an s-wave through a square well, and then out of it. | 1e-05 | The steps can follow the well: k a is below 3 and K a is below 6, with K^2 = k^2 + k0^2. |
 | `critical_temperature` | `cold_atoms` | Warm a trap until its excited levels hold all the atoms, and give that temperature. | 0.04 | There are from ten thousand to a hundred million atoms, so that levels lie close enough for a smooth sum, and the sum over levels is short enough to run. |
+| `polarization_by_formula` | `self_polarizing_beams` | Change the polarization by the two flip rates, in 400 steps with a midpoint rule. | 1e-05 | The beam is in range, and the time is from 0 to 5 times the build-up time. |
+| `polarization_of_a_bunch` | `self_polarizing_beams` | Give 20000 electrons a die each, and flip each with the chance of its rate in a step. | 0.04 | The beam is in range, and the time is from 1 to 2 times the build-up time. |
+| `bogoliubov_energy` | `paired_excitations` | Subtract two lowest occupation-sector eigenvalues of the 15-state pair Hamiltonian. | 1e-06 | Both inputs are energies, the push is positive, and kinetic energy is from one quarter to 50 times the push. |
 | `larmor_power` | `radiating_charges` | Fly 1 km out and add up the flow of energy through 128 patches of equal solid angle. | 0.005 | The charge moves at under a fortieth of the speed of light. |
 | `fall_time` | `radiating_charges` | Follow a classical hydrogen electron as it radiates, until it is a hundredth as far out. | 0.02 | The orbit is over 100 classical electron radii wide, so the electron moves under 0.1 c. |
 | `short_dipole_resistance` | `radiating_charges` | Add up a wire whose current falls in a straight line from the feed point to each tip. | 0.01 | The antenna is at most a tenth of a wavelength long. |
@@ -147,7 +155,7 @@ formula it checks, even through another function.
 | `light_through` | `solutions` | Send light through a solution one layer of molecules after another. | 0.005 | The solute is under 2% of the molecules, a layer of molecules stops under a thousandth of the light, and at least a ten-thousandth gets through. |
 | `steady_state_product` | `barriers` | Follow a reactant, an intermediate that it makes and unmakes, and the product. | 0.03 | The intermediate goes 50 times as fast as it comes, and the time is 200 times its life. |
 | `slowest_step_product` | `barriers` | Follow a reactant through one intermediate to the product, each step going one way. | 0.01 | One step is 50 times slower than the other, and the time is 100 times what that takes. |
-| `turnover_rate` | `catalysts` | Follow enzyme, substrate, the two bound together, and product, in small steps in time. | 0.005 | The enzyme is under a thousandth of the substrate plus the Michaelis constant, and uses under 0.4% of the substrate while the rate is measured. |
+| `turnover_rate` | `catalysts` | Step the mass-action equations, then read the instantaneous product rate. | 0.005 | Positive substrate, enzyme, binding and turnover, and nonnegative unbinding. Enzyme is at most 1/1000 of Km + [S0], and 24 kcat [E0] / ((kon [S0] + 2 koff + 2 kcat) (Km + [S0])) is at most 1/250. |
 | `share_covered` | `catalysts` | Let 200 sites catch and let go of gas molecules, one chance event at a time. | 0.03 | The first gas lands on at least half of the occasions on which any gas lands, which is a limit of the dice and not of Langmuir's law. |
 | `strongest_line` | `molecular_spectra` | Give each J its Boltzmann weight with 2J + 1 states, up to J = 60, and find the peak. | 0.05 | The thermal energy is 10 to 2000 times the gap hcB, so many levels are filled. |
 | `coulomb_energy` | `ionic_crystals` | Build a crystal of rock salt as a cube of ions, and add up the push on its centre ion. | 0.0003 | Always. |
@@ -161,31 +169,43 @@ formula it checks, even through another function.
 | `ideal_chain_squared` | `polymers` | Take every walk of N steps of length b on a cubic lattice, and average its squared length. | 0 | Always. |
 | `entropic_pull` | `polymers` | Count the shapes of a chain on a line at two lengths, and read the pull from the loss. | 0.02 | The chain is stretched to less than a quarter of its full length, N b. |
 | `lift_from_circulation` | `ideal_flow` | The lift on a body per length, from the sum of the pressure over its surface. | 1e-09 | The circle clears both foci by a fifth of its radius, and the circulation is not small. |
+| `distance_sunk` | `settling` | Walk whole particles by drift and Brownian jumps in 320 closed radial cells. | 0.005 | Exact positive inputs, with the meniscus inside the bottom. A slice is narrower than D / (s omega^2 bottom). The front travels over 40 D / (s omega^2 meniscus) and leaves room for five diffusion spreads and the bottom pile-up. |
+| `slope_at_rest` | `settling` | Walk whole particles in 40 closed radial cells and compare the final end densities. | 0.01 | Exact inputs with positive diffusivity, nonnegative spin, and outward ordered radii. All slices lie outside the axis and the density changes by less than a factor of exp(3). |
 | `bundle_flux` | `seeping_flow` | Send water down straight pipes side by side, and add up what each one carries. | 0.03 | The widest pipe is at most a fifth wider than the narrowest, and they fit in the area. |
 | `gapped_ring_flux` | `magnetic_circuits` | Flux in the leg beside the gap of a square ring, found from the magnetic potential on a grid. | 0.05 | The ring fits the grid: legs of 6 to 8 cells, sides of 3 to 4 legs, at most 24, a gap of at most a sixth of a leg, and a relative permeability from 300 up, all in whole numbers. |
 | `share_sent_along` | `rough_surfaces` | Photons leave a hole in a box that is full of light going every way, equally. | 0.01 | The sideways travel is at most 6 times the downward one, which is within 80.6 degrees. |
 | `exitance_over_straight_on` | `rough_surfaces` | Add up what leaves a hole in a box, over rings of equal solid angle. | 0.01 | There are at least 4 rings, a whole number of them. |
 | `polarized_share` | `rough_surfaces` | The share of the light that comes out polarized, found by throwing photons at grains. | 0.05 | The chances are above 0 and below 1; at least 1/30 bounce off the top; each bounce inside ends the walk with a chance of at least 1/4; and the first touch polarizes by a share up to 1. |
+| `yield_instead_of_following` | `glowing_molecules` | Follow 32000 molecules one event at a time and count exits of the chosen kind. | 0.03 | The chosen exit kind has yield at least 1/3, in a ladder of at most 100 rungs. |
+| `far_slit_intensity` | `near_diffraction` | Sum spherical wavelets over 100 strips of a rectangle one tenth as high as it is wide. | 0.001 | The slit exceeds 100 wavelengths, its Fresnel number is at most 1/10000, and absolute offset times width is at most wavelength times distance. |
 
-The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey Newton, and the wave
-in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind them yet, and are taken as
-given or checked against another formula. Nothing is simulated for particles, nuclei, or the universe as a whole.
-Molecules with one atom in the middle find their lengths, angles, and swings, but larger ones do not yet. The next
-ones to add are those whose raw physics is already in the library.
-
+The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind them yet, and are taken as given or checked against another formula. Nothing is simulated for particles, nuclei, or the universe as a whole. Molecules with one atom in the middle find their lengths, angles, and swings, but larger ones do not yet. The next ones to add are those whose raw physics is already in the library. The trial inputs for `two_body_period` and `places` use the lunar orbit centers and the IAU nominal solar temperature from the library. `reaction_heats.heat` accepts balanced reactions of the eleven gases listed in the [world map](world.md#chemistry) at absolute zero. Its bound covers rounding and the measured swings only.
 ## Ranges that are checked
 
-"Holds when" on the [map](world.md) describes a whole program. These laws also compute their own range and refuse any case outside it.
-A test keeps each line the same as the code, and checks that the library tries every law here both inside its range and outside it.
+These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [transport ranges](ranges/transport.md), [phase-transition ranges](ranges/phase-transitions.md), [fields, material response, and optics ranges](ranges/dielectrics.md), [rates in chemistry](ranges/chemical-rates.md), [atomic structure](ranges/atomic-structure.md), [chemistry and life ranges](ranges/chemistry-and-life.md), and [compressible flow](ranges/compressible-flow.md). In `cells_gene_reactions`, translation uses the `encodes` range. The Boolean rule applies to a balanced reaction with cited assignments for every gene in one organism. See the [electrode kinetics ranges](ranges/chemical-rates.md#electrode-kinetics) for the Butler–Volmer and Marcus limits. See the [linear and nonlinear wave ranges](ranges/waves.md) for the wave equation, interfaces, and traveling profiles.
 
 | Law | Program | Holds when |
 | --- | --- | --- |
+| `leidenfrost_gap` | `hovering_drops` | Give a positive gap in m and a puddle in the range of film_gap. The steam temperature is within 0.01 K of the mean of the plate temperature and the boiling point. |
+| `leidenfrost_lifetime` | `hovering_drops` | Give a positive time in s and two radii in the range of film_gap, with the last smaller. The steam temperature is within 0.01 K of the mean of the plate temperature and boiling point. |
+| `leidenfrost_effect` | `hovering_drops` | Give a Boolean, a positive plate temperature in K, and a positive Leidenfrost point. The plate temperature lies entirely outside the uncertainty band of that point. |
+| `crystallographic_restriction` | `crystals` | The integer transform has determinant one and preserves a matching 2D or 3D positive definite rational Gram matrix. The proposed order is a positive integer. |
 | `line_satisfies_normal_equations` | `statistics` | At least two points have different x values, so the least-squares line is unique. |
 | `binomial_test_is_a_chance` | `statistics` | The observed and total counts are whole numbers with 0 ≤ observed ≤ total, the exact null chance is from 0 to 1, and the alternative is `less`, `greater`, or `two-sided`. The two-sided p-value sums outcomes no more likely than the observation, including ties. |
+| `charge_needs_helicity_up_to_half` | `massless_limits` | An exactly massless positive-energy finite-helicity state with a Lorentz-covariant conserved current whose spacelike forward normalization gives the charge. |
+| `momentum_needs_helicity_up_to_one` | `massless_limits` | An exactly massless positive-energy finite-helicity state with a Lorentz-covariant conserved stress tensor whose spacelike forward normalization gives the momentum. |
 | `quarks_come_in_three_colors` | `strong_force` | The energy is between 5 and 40 GeV, well below the Z boson, so that only photons matter. |
 | `flips_travel` | `spin_chains` | The ring has at least three spins, so each has two neighbours. |
 | `copies_only_what_can_be_told_apart` | `quantum_information` | The circuit copies both states. |
+| `holevo_bound` | `limits` | A nonempty ensemble of exact qubit density matrices and a complete qubit measurement. |
+| `strong_subadditivity` | `limits` | An exact density matrix of three qubits in A, B, C order. |
+| `_pure_unitary_fisher_information` | `limits` | The generator variance is nonnegative. |
+| `_normalized_phase_information_bound` | `limits` | The squared bias is nonnegative and at most the second moment about one half. That second moment is at most one quarter. |
+| `standard_quantum_limit` | `limits` | A nonempty list of exact probabilities for the 1 state of independent pure qubits. |
+| `heisenberg_limit` | `limits` | A positive integer probe count and exact probabilities on weights from zero to that count. |
+| `lieb_robinson_bound` | `limits` | Nonnegative plain norms and coupling, a positive integer distance, and signed plain time. |
 | `box_levels` | `wells` | The particle's energy is below a thousandth of its rest energy. |
+| `cold_star_has_two_crust_layers` | `neutron_star_crust` | The exact central mass density is from 6e17 to 1.2e18 kg per cubic metre. |
 | `s_wave_binds` | `nuclear_force` | The depth, radius and mass are above zero, and the depth is under a tenth of m c^2. |
 | `liquid_drop` | `binding` | The nucleus has at least 40 protons and neutrons. |
 | `one_particle_sets_the_spin` | `shell_model` | One of the two numbers is magic, and the other is one more or one less than magic. |
@@ -193,10 +213,9 @@ A test keeps each line the same as the code, and checks that the library tries e
 | `geiger_nuttall` | `alpha_tunnelling` | The numbers of protons and neutrons are both even, and it nearly always emits alphas. |
 | `fermi_rule` | `beta_spectrum` | The nucleus has at most 10 protons, so that its pull on the electron is gentle. |
 | `weisskopf_estimate` | `gamma_decay` | The photon has over 10 keV; below that, electrons of the atom take the energy. |
-| `fine_structure_rule` | `fine_structure` | The nucleus has at most 10 protons. |
-| `spin_projection` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
-| `magnetic_projection` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
-| `lande_relation` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
+| `displaced_levels` | `stripped_atoms` | A listed 3s through 4f configuration of a sodium-like spectrum with core charge 1 to 4. |
+| `coulomb_charge_scaling` | `stripped_atoms` | The core charge and Rydberg energy are positive, and n is at least one. |
+| `hydrogen_like_outside_the_core` | `stripped_atoms` | The core charge is 1 to 4, the level is 3d or 4f, and its binding wavenumber is positive. |
 | `harder_to_ionize_to_the_right` | `periodic_trends` | The two atoms are in the same row of the table. |
 | `smaller_to_the_right` | `periodic_trends` | The two atoms are in the same row of the table. |
 | `larger_and_looser_below` | `periodic_trends` | The two atoms have the same number of outer electrons, in different rows. |
@@ -212,25 +231,70 @@ A test keeps each line the same as the code, and checks that the library tries e
 | `levels_at_zero_take_three_links` | `flat_molecules` | Every atom can be reached from every other along links, and has at most three. |
 | `levels_at_zero_cost_double_bonds` | `flat_molecules` | Every atom can be reached from every other along links, and has at most three. |
 | `outer_levels_need_double_bonds` | `flat_molecules` | No atom has more than three links, as for carbon in a flat molecule. |
-| `one_ratio_for_all` | `superconductivity` | The attraction is weak: the gap is below 2 k T_c, which leaves out lead and mercury. |
-| `landau_stationarity` | `landau_order` | The quartic coefficient is positive. |
-| `critical_isotherm` | `landau_order` | The quartic coefficient is positive and the quadratic coefficient vanishes. |
-| `ordered_zero_field` | `landau_order` | Positive quartic coefficient, zero field, and nonzero order. |
-| `ising_pair_weight` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
-| `ising_decimation` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
-| `clausius_clapeyron` | `phases` | The temperature is within 5% of the boiling point at one atmosphere. |
+| `heat_at_fixed_volume_or_pressure` | `thermodynamics` | The heat capacity is positive. |
+| `ideal_gas_adiabatic_temperature` | `thermodynamics` | Temperatures and both volume factors are positive. |
+| `otto_efficiency` | `thermodynamics` | The adiabatic compression temperature factor is greater than one. |
+| `diesel_temperature_after_heat_input` | `thermodynamics` | Temperatures are positive, and the compression factor and cutoff ratio exceed one. |
+| `diesel_temperature_after_expansion` | `thermodynamics` | Temperatures are positive, the cutoff ratio exceeds one, and the compression factor exceeds the cutoff factor, which exceeds one. |
+| `diesel_heat_input` | `thermodynamics` | The thermal energy scale is positive, and compression, cutoff and gamma exceed one. |
+| `diesel_heat_rejection` | `thermodynamics` | The thermal energy scale is positive, the cutoff ratio exceeds one, and the compression factor exceeds the cutoff factor, which exceeds one. |
+| `diesel_efficiency` | `thermodynamics` | The cutoff ratio, cutoff volume factor and heat capacity ratio exceed one, and the compression volume factor exceeds the cutoff volume factor. |
+| `reservoir_entropy` | `thermodynamics` | The reservoir temperature is positive. |
+| `refrigerator_carnot_limit` | `thermodynamics` | COP is nonnegative, the hot reservoir is warmer than the cold one, and the cold reservoir is above 0 K. |
 | `fundamental_differential` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
+| `euler_energy` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
 | `euler_differential` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
 | `gibbs_duhem` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
 | `phase_field_count` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
 | `one_constraint_per_phase` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
 | `freedom_after_constraints` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
 | `gibbs_phase_rule` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
+| `maxwell_internal_energy` | `fundamental_thermodynamics` | A twice continuously differentiable energy formula at positive amount. |
+| `maxwell_enthalpy` | `fundamental_thermodynamics` | A smooth energy formula at positive amount with P_V nonzero at fixed S. |
+| `maxwell_helmholtz` | `fundamental_thermodynamics` | A smooth energy formula at positive amount with T_S nonzero at fixed V. |
+| `maxwell_gibbs` | `fundamental_thermodynamics` | A twice continuously differentiable energy formula at positive amount with a nonsingular (T, P) Jacobian. |
+| `constant_volume_response` | `fundamental_thermodynamics` | Positive temperature. |
+| `constant_pressure_response` | `fundamental_thermodynamics` | Positive temperature. |
+| `heat_capacity_difference` | `fundamental_thermodynamics` | Positive temperature, nonzero U_SS, and a nonsingular fixed-amount energy Hessian. |
+| `thermal_stability` | `fundamental_thermodynamics` | Positive temperature and positive entropy curvature at fixed volume and amount. |
+| `mechanical_stability` | `fundamental_thermodynamics` | Positive volume and a positive definite fixed-amount energy Hessian. |
+| `isothermal_enthalpy_response` | `fundamental_thermodynamics` | Positive volume, amount, and temperature. |
+| `joule_thomson_coefficient` | `fundamental_thermodynamics` | Positive volume, amount, temperature, and isobaric heat capacity. |
+| `ideal_gas_throttling` | `fundamental_thermodynamics` | Positive pressure, volume, amount, temperature, heat capacity, and isobaric volume slope. |
+| `van_der_waals_inversion_numerator` | `fundamental_thermodynamics` | Positive T, a and b, and molar density from zero up to but below 1/b. |
+| `dilute_van_der_waals_inversion` | `fundamental_thermodynamics` | Positive temperature and positive van der Waals constants a and b. |
 | `van_t_hoff` | `heat_and_pressure` | The change in heat capacity times the temperature span is under a tenth of the heat. |
 | `ideal_mixture_balance` | `heat_and_pressure` | The total pressure is at most 100 bar. |
-| `hooke` | `solids` | The solid stretches by less than a thousandth. |
+| `isotropic_hooke` | `elasticity` | The strain component has magnitude below 1/1000 and the diagonal trace below 3/1000. |
+| `poisson_ratio` | `elasticity` | The bulk and shear moduli are positive, and Poisson's ratio is between -1 and 1/2. |
+| `youngs_modulus` | `elasticity` | The bulk and shear moduli are positive. |
+| `bulk_modulus_from_young` | `elasticity` | The two moduli are positive, and Poisson's ratio is between -1 and 1/2. |
+| `shear_modulus_from_young` | `elasticity` | The two moduli are positive, and Poisson's ratio is between -1 and 1/2. |
+| `bulk_modulus` | `elasticity` | The volume strain has magnitude below 3/1000 and the bulk modulus is positive. |
+| `shear_modulus` | `elasticity` | The engineering shear strain has magnitude below 2/1000 and the shear modulus is positive. |
+| `hooke` | `elasticity` | The strain has magnitude below one thousandth. |
+| `beam_bending` | `elasticity` | Positive modulus, area moment and outer distance, with strain magnitude below 1/1000. |
+| `euler_buckling` | `elasticity` | Young's modulus, the second area moment, and the effective column length are positive. |
+| `_torsion_with_polar_moment` | `elasticity` | Positive radius, shear modulus and polar area moment, and surface strain below 2/1000. |
+| `round_rod_torsion` | `elasticity` | The radius and shear modulus are positive and the surface shear strain is below 2/1000. |
+| `p_wave_speed` | `elasticity` | Speed, bulk modulus, shear modulus, and density are positive. |
+| `s_wave_speed` | `elasticity` | Speed, shear modulus, and density are positive. |
+| `rayleigh_wave_speed` | `elasticity` | Rayleigh speed is positive and sub-shear, and the inferred bulk modulus is positive. |
+| `griffith_fracture` | `elasticity` | Tensile stress, Young's modulus, crack half-length, and surface energy are positive. |
+| `hooke` | `solids` | The strain has magnitude below one thousandth. |
 | `dulong_petit` | `solids` | The solid is warmer than its Einstein temperature. |
 | `matches_simulation` | `electron_gas` | The spacing is at most 100 Bohr radii. At about that, electrons settle into a crystal. |
+| `canonical_mean_energy` | `canonical_ensemble` | Positive absolute temperature and a nonempty list or tuple of microstate energies. |
+| `canonical_pressure` | `canonical_ensemble` | Positive absolute temperature and a nonempty list or tuple of differentiable levels. |
+| `canonical_free_energy` | `canonical_ensemble` | The absolute temperature is positive. |
+| `helmholtz_entropy` | `canonical_ensemble` | The absolute temperature is positive. |
+| `canonical_entropy` | `canonical_ensemble` | The absolute temperature is positive. |
+| `ising_low_temp_correlation` | `statistical_mechanics` | Square-lattice Ising spins with zero field, uniform nearest-neighbour coupling J > 0, and exterior spins fixed at +1, or the limit of growing boxes with that boundary. The absolute temperature T is positive and u = e^(-2J/kT) is at most 1/5. |
+| `quadratic_equipartition` | `statistical_mechanics` | Positive stiffness in energy units and positive absolute temperature. |
+| `monatomic_entropy` | `statistical_mechanics` | Positive amount, volume, particle mass and temperature, with fewer than one particle per 100 thermal cells. |
+| `identical_gas_mixing` | `statistical_mechanics` | Both amounts are positive, at the same temperature and molar volume, and have fewer than one particle per 100 thermal cells. |
+| `sommerfeld_heat_capacity` | `electron_gas` | Positive electron amount and Fermi energy, with positive kT at most one hundredth of the Fermi energy. |
+| `lennard_jones_virial_bounds` | `virial_coefficients` | Absolute temperature, minimum separation, and well depth are positive. The well depth is at most 60000 k T for the bounded exponential. |
 | `stokes_drag` | `viscous_flow` | The fluid must flow far more smoothly than in a tap: a Reynolds number below 0.1. |
 | `helmholtz_ideal_pressure` | `gases` | Pressure, volume, amount, and temperature are positive. |
 | `ideal_gas` | `gases` | Pressure, volume, amount, and temperature are positive. |
@@ -241,6 +305,8 @@ A test keeps each line the same as the code, and checks that the library tries e
 | `euler_streamline_momentum` | `ideal_flow` | The density along the streamline is positive. |
 | `isentropic_enthalpy_gradient` | `ideal_flow` | The density along the streamline is positive. |
 | `bernoulli_streamline_differential` | `ideal_flow` | The density along the streamline is positive. |
+| `lamm_equation` | `settling` | The density is a function, radius and diffusivity are positive, and time and spin are nonnegative. |
+| `below_diffusion_limit` | `enzymes` | A neutral substrate and positive specificity, viscosity, and absolute temperature. |
 | `brownian_motion` | `diffusion` | The time is over a thousand times as long as a grain remembers its last push. |
 | `smoluchowski_flux` | `equilibrium_diffusion` | Density, mobility, and thermal energy are positive. |
 | `boltzmann_density_gradient` | `equilibrium_diffusion` | Density, mobility, and thermal energy are positive. |
@@ -252,18 +318,12 @@ A test keeps each line the same as the code, and checks that the library tries e
 | `johnson_nyquist` | `noise` | The highest frequency is so low that h f is below a fiftieth of k T. |
 | `hooge` | `flicker_noise` | The frequency is from 10 Hz to 30 kHz, and the sample has carriers (more than none). |
 | `rayleigh` | `photon_scattering` | The particle is at most a tenth of a wavelength across. |
-| `thin_lens` | `optics` | The opening is over 100 wavelengths wide, so light can be drawn as rays. |
-| `coulomb_law` | `electrostatics` | Two point charges are at a positive separation. |
 | `wave_speed` | `light` | A vacuum wave has positive wavelength and frequency. |
 | `photoelectric` | `light` | One photon has enough energy to free an electron from a metal with positive work function. |
-| `tangential_electric_is_continuous` | `polarization` | Both wave admittances are positive. |
-| `tangential_magnetic_is_continuous` | `polarization` | Both wave admittances are positive. |
-| `fresnel_reflection` | `polarization` | Both wave admittances are positive. |
-| `fresnel_transmission` | `polarization` | Both wave admittances are positive. |
-| `fresnel_preserves_power` | `polarization` | Both wave admittances are positive. |
-| `fermat` | `least_time` | The nearest the light comes to a surface or an edge is over 100 wavelengths. |
-| `equal_times` | `least_time` | The nearest the light comes to a surface or an edge is over 100 wavelengths. |
 | `stoletov` | `photocurrents` | The current is below the Child and Langmuir limit of a flat gap, so no cloud forms. |
+| `wkb_transmission` | `semiclassical` | The barrier action is in units of angular momentum and exceeds hbar. |
+| `bohr_sommerfeld` | `semiclassical` | The level is a nonnegative integer and the one-way action is positive, in J s. |
+| `quantum_virial` | `semiclassical` | Rational power and energy averages in J or exact atomic units, with T >= 0. |
 | `hellmann_feynman` | `energy_slopes` | H and dH are real symmetric matrices of one size at x, `index` counts a level of H from 0 at the bottom, and no other level touches it at x or a thousandth to either side. |
 | `mean_field_closure` | `crowd_correlations` | Every other particle is distributed as a product with the particles in `who`, so each distribution of `who` with one more is the product of the two. |
 | `momentum_is_conserved` | `mechanics` | Every speed is below a tenth of the speed of light. |
@@ -271,7 +331,18 @@ A test keeps each line the same as the code, and checks that the library tries e
 | `boosted_light_direction` | `relativity` | The boost is subluminal with its positive Lorentz factor, positive frequencies, and cosines in [-1, 1]. |
 | `light_aberration` | `relativity` | The boost is subluminal with its positive Lorentz factor, positive frequencies, and cosines in [-1, 1]. |
 | `transverse_doppler` | `relativity` | The ray is perpendicular to a subluminal boost in the observer frame. |
+| `thomas_precession` | `relativity` | Both boosts are subluminal with their positive Lorentz factors, and the spatial trace is positive. |
 | `energy_of_motion` | `mechanics` | The speed is below a tenth of the speed of light. |
+| `rocket_equation` | `mechanics` | Mass remains positive, cannot increase, and exhaust speed and gain are Newtonian. |
+| `normal_collision_impulse` | `mechanics` | Positive masses and approach speed, with restitution between zero and one. |
+| `oblique_collision` | `mechanics` | Positive masses, a unit normal, approach, Newtonian speeds, and restitution in [0, 1]. |
+| `euler_axis` | `rigid_bodies` | The principal moments are positive and obey the triangle inequalities. |
+| `rotational_energy_is_constant` | `rigid_bodies` | The principal moments are positive and obey the triangle inequalities. |
+| `spatial_angular_momentum_is_constant` | `rigid_bodies` | The principal moments are positive and obey the triangle inequalities. |
+| `transverse_slope_product` | `rigid_bodies` | The principal moments are positive, strictly increasing, and k ≤ i + j. Spin is nonzero. |
+| `intermediate_axis_is_unstable` | `rigid_bodies` | The principal moments are positive, strictly increasing, and k ≤ i + j. Spin is nonzero. |
+| `kepler_orbit_closes` | `orbital_closure` | The pull is positive, the specific angular momentum is nonzero, and 0 ≤ e < 1. |
+| `harmonic_orbit_closes` | `orbital_closure` | The angular frequency is positive and the initial state has two planar coordinates. |
 | `small_pendulum` | `oscillations` | The pendulum swings less than 0.1 radians, about 6 degrees, to each side. |
 | `lagging_tide_moves_a_moon_out` | `tidal_friction` | The friction is above zero and the moon is at least 10 radii of the planet away. |
 | `dust_follows_the_gas` | `dust` | The column is above zero and at most 3e21 cm^-2, so E(B-V) is at most 0.5. |
@@ -279,14 +350,18 @@ A test keeps each line the same as the code, and checks that the library tries e
 | `static_friction` | `rubbing` | The surfaces do not slide on each other. |
 | `kinetic_friction` | `rubbing` | The surfaces slide on each other, at any speed above zero. |
 | `resonance_peak` | `rubbing` | The damping is above zero and below sqrt(2 m k), so that the swing is widest at a frequency above zero. |
-| `patches_keep_their_area` | `hamiltonian_motion` | Nothing rubs: the share of its momentum that a body loses each second is zero. |
-| `kepler_third` | `orbits` | Gravity is weak: the orbit is over 1000 times larger than pull / c^2. |
-| `collinear_balance` | `collinear_orbits` | The three masses and the ratio are all above zero. |
 | `pressure_holds_the_weight` | `star_interiors` | Gravity is weak: the layer is over 1000 times further out than G M / c^2. |
 | `a_boiling_star_is_lit_by_protons` | `small_stars` | The star has 0.35 suns or less, and the electrons in its middle are not far above ideal. |
 | `a_planet_hides_its_share_of_the_star` | `exoplanets` | The planet is smaller than the star. |
+| `schwarzschild_metric` | `curved_spacetime` | Radius is positive and strictly greater than twice the mass. |
+| `gravity_slows_time` | `curved_spacetime` | The clock is at a positive distance strictly beyond the Schwarzschild radius. |
 | `light_bends` | `curved_spacetime` | Light passes over 1000 times further out than pull / c^2. |
+| `schwarzschild_null_ray` | `curved_spacetime` | The turn is outside the horizon and the inverse radius u is in (0, 1]. |
+| `shapiro_time_density` | `curved_spacetime` | The mass is nonnegative, the turn is outside the photon sphere, and 0 < u < 1. |
+| `shapiro_time_excess` | `curved_spacetime` | The mass is nonnegative, the turn is outside the photon sphere, and both endpoints are beyond the turn. |
 | `orbits_turn` | `curved_spacetime` | The closest point of the orbit is over 1000 times further out than pull / c^2. |
+| `birkhoff_static_vacuum` | `einstein_equations` | Exact rational static spherical profiles with positive radii and time and inverse radial factors, away from the polar axes, and zero Ricci curvature as an identity in radius. |
+| `edges_never_shrink` | `rotating_black_holes` | Every hole has a mass above zero and a turn of at most its mass. |
 | `orbits_shrink` | `gravitational_waves` | The masses move slowly: one orbit takes over 10,000 times G M / c^3. |
 | `friedmann` | `expansion` | Distances were over a hundredth of what they are today. |
 | `hubble_law` | `expansion` | The galaxy moves away at less than a tenth of the speed of light. |
@@ -294,12 +369,6 @@ A test keeps each line the same as the code, and checks that the library tries e
 | `top_precession` | `turning_bodies` | The top spins over 100 times faster than it precesses, and its sideways inertia is small. |
 | `foucault_turn` | `turning_bodies` | The pendulum swings less than 0.1 radians, and its own turn is under 1% of the Earth's. |
 | `clairaut` | `turning_bodies` | The outward acceleration at the equator is above zero, under a two-hundredth of gravity. |
-| `doppler` | `waves` | The source is slower than sound, and the listener does not run away faster than sound. |
-| `mach_cone` | `waves` | The source moves faster than sound, which is above zero. |
-| `shallow_water` | `waves` | The water is under a twentieth of a wavelength deep, and the waves are 25 cm or longer. |
-| `deep_water` | `waves` | The water is deeper than half a wavelength, and the waves are 25 cm or longer. |
-| `harmonic` | `waves` | The mode is a whole number from 1 up, and the lowest note is above zero. |
-| `closed_pipe_harmonic` | `waves` | The mode is a whole number from 1 up, and the lowest note is above zero. |
 | `green` | `shoaling_waves` | The same range as for `shoaled_height`: the end height is only what is being checked. |
 | `d_alembert` | `guided_motion` | The shift is not zero, and no constraint changes along it. |
 | `feigenbaum_scaling` | `chaos` | The last gap, between the second and third values, is below a two-hundredth. |
@@ -318,11 +387,8 @@ A test keeps each line the same as the code, and checks that the library tries e
 | `kelvin` | `surfaces` | The smallest radius of the surface is at least 9 nm, and the rest are above zero. |
 | `film_pull` | `surfaces` | The tension and the length are above zero. |
 | `rayleigh_plateau` | `surfaces` | The radius and the wavelength are above zero. |
-| `biot_savart` | `currents` | The piece is shorter than a tenth of the distance from it to the place. |
-| `cyclotron_law` | `charges_in_fields` | The speed is above zero and below a tenth of light's, and mass and field are above zero. |
-| `drift_law` | `charges_in_fields` | The electric field is across the magnetic one, and E / B is below a tenth of light's. |
-| `velocity_filter` | `charges_in_fields` | The speed is below a tenth of the speed of light, and the magnetic field is not zero. |
-| `magnetic_mirror` | `charges_in_fields` | The circle is under a twentieth of the bottle, and the pitch sine is 3/5 up to below 1. |
+| `sphere_minimizes_bending` | `membranes` | The caller attests to a connected smooth closed embedded genus-zero surface in R³. The genus is the integer zero and the energy ratio is a nonnegative exact rational. |
+| `minimum_faces_in_lattice_foam` | `foams` | The caller attests to equal pressure and a dry lattice-periodic Plateau foam in R³ with ball cells and disk faces. The nonempty list or tuple of cells in one period has the same positive integer face count for every cell. |
 | `induction` | `magnetism` | The number of turns and the elapsed time are positive. |
 | `long_coil` | `coils` | The coil is at least ten times as long as it is wide. |
 | `curie_law` | `magnetic_materials` | The magnetic energy g mu_B S B is below a tenth of k T. |
@@ -342,7 +408,7 @@ A test keeps each line the same as the code, and checks that the library tries e
 | `spontaneous_magnetization` | `lined_up_spins` | Yang's formula needs a temperature below the critical one: sinh(2J/kT) above 1. |
 | `order_at_least_peierls_floor` | `peierls_order` | The sheet is cold: u = e^(-2J/kT) is at most 1/5, so kT is at most 1.24 J. |
 | `mean_field_magnetization` | `lined_up_spins` | Mean field has a magnetic solution only when zJ is above kT. |
-| `drude` | `conduction` | The field changes less than once in a tenth of a turn per collision: 2 pi f time < 1/10. |
+| `drude` | `conduction` | The field turns by less than a tenth of a radian per collision: 2 pi f time < 1/10. |
 | `relaxation_momentum` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
 | `carrier_current` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
 | `steady_drude_response` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
@@ -354,6 +420,7 @@ A test keeps each line the same as the code, and checks that the library tries e
 | `neutrons_end_up_in_helium` | `first_minutes` | The temperature and baryons per photon are above zero, neutrons per proton are not negative, and fewer than one photon per baryon can split a deuteron. |
 | `saha` | `oldest_light` | The share is between 0 and 1, the temperature and atoms are above zero, and helium is under a hundredth ionised, so hydrogen gives nearly all the electrons. |
 | `acoustic_angle` | `oldest_light` | The angle, horizon, and distance are above zero, and the angle is under a tenth of a radian, where an angle and its sine agree. |
+| `sersic_law` | `galaxy_shapes` | The index is an exact dimensionless number from 1 to 20, both radii are positive numbers in the same angular unit, and both magnitudes are dimensionless numbers. |
 | `tully_fisher` | `galaxies` | The mass is above zero, the flat speed is 50 km/s or more, or its bounds reach it, and those bounds stay above zero. |
 | `einstein_ring` | `galaxies` | The angle and the distances are above zero, and the ring is under a hundredth of a radian across from its centre. |
 | `tight_binding` | `bands` | The wave number is within pi / a of zero, where each state is listed once. |
@@ -368,10 +435,6 @@ A test keeps each line the same as the code, and checks that the library tries e
 | `gap_between_branches` | `waves_of_atoms` | The two masses differ. |
 | `cold_solid` | `waves_of_atoms` | The temperature is below a fortieth of the Debye temperature. |
 | `debye` | `waves_of_atoms` | The temperature is at least a quarter of the Debye temperature. |
-| `debye_shielding` | `plasma` | The shielding sphere holds at least ten electrons, and an electron in the potential has less energy than k T. |
-| `saha_equation` | `plasma` | The Debye sphere of the freed electrons holds at least ten of them. |
-| `frozen_in_field` | `plasma` | The field takes 100 times longer to seep through the matter than the matter to move. |
-| `lawson_criterion` | `plasma` | Bremsstrahlung is under a fifth of the helium heat, and the temperature is at most 100 keV, where the table of reactivities ends. |
 | `low_energy_area` | `scattering` | The wave is slow: k times the scattering length is below 1/20 and k times the reach is below 1/10, and the length is not far below the reach: at least 50 k^2 reach^3. |
 | `born_shift` | `scattering` | The well is shallow: k0 a is below 1/2. |
 | `rutherford` | `scattering` | The two particles differ, the screen is wide (q L above 20), and Born holds: C / (hbar v) is below 1/10. |
@@ -379,6 +442,11 @@ A test keeps each line the same as the code, and checks that the library tries e
 | `trap_condensate_fraction` | `cold_atoms` | The temperature is at or below the transition temperature that counting gives, which is `transition_temperature` and not the large-N `critical_temperature`, and there are at least 10,000 atoms. |
 | `doppler_floor` | `cold_atoms` | The atom has two levels: one ground state, so that `ground_sublevels` is 1. |
 | `quantized_whirls` | `cold_atoms` | The phase of the condensate turns a whole number of times around the loop. |
+| `sokolov_ternov` | `self_polarizing_beams` | The Lorentz factor exceeds 100 and the critical photon energy is below 1% of beam energy. |
+| `against_or_along` | `self_polarizing_beams` | The charge is -1 for an electron or +1 for a positron. |
+| `bogoliubov_keeps_commutators` | `paired_excitations` | The matrix has even square size, exact rational entries, and preserves the symplectic form. |
+| `bogoliubov_spectrum` | `paired_excitations` | The uniform condensate has positive mass, density and scattering length, n a^3 below 1/1000, at most a tenth of its atoms thermally depleted, and 0 <= p a < hbar/10. The comparison takes an energy. |
+| `bogoliubov_sound` | `paired_excitations` | The uniform condensate has positive mass, density and scattering length, n a^3 below 1/1000, and at most a tenth of its atoms thermally depleted. The comparison takes a speed. |
 | `larmor` | `radiating_charges` | The charge moves at under a fortieth of the speed of light. |
 | `raoult` | `solutions` | The solvent is more than nine tenths of the molecules, and at most all of them. |
 | `henry` | `solutions` | The dissolved gas is under 0.1 mol/L, which is under 0.2% of the molecules. |
@@ -398,31 +466,6 @@ A test keeps each line the same as the code, and checks that the library tries e
 | `disproportionates` | `oxidation` | The first half-reaction makes the species, and the second uses it up. |
 | `formula_mass_ratio` | `matter` | The two atom counts and the reference mass scale are positive. |
 | `multiple_proportions` | `matter` | Both elements occur in both formulas and the reference mass scale is positive. |
-| `maxwell_mean_speed` | `effusion` | Molecular mass, mean speed, outward flux, number density, and thermal scale are positive. |
-| `flux_to_a_hole` | `effusion` | Molecular mass, mean speed, outward flux, number density, and thermal scale are positive. |
-| `effusive_flux` | `effusion` | Molecular mass, mean speed, outward flux, number density, and thermal scale are positive. |
-| `graham` | `effusion` | Both gases have positive masses, mean speeds and fluxes at one positive density and thermal scale. |
-| `mass_action_loss` | `kinetics` | The concentration product is nonnegative and the rate constant positive. |
-| `zero_order_integral` | `kinetics` | Concentration and elapsed time are nonnegative and the rate constant positive. |
-| `first_order_integral` | `kinetics` | Concentration, rate constant and exponential factor are positive and time is nonnegative. |
-| `second_order_integral` | `kinetics` | Concentration and rate constant are positive, time nonnegative, and the reciprocal is 1/C. |
-| `third_order_integral` | `kinetics` | Concentration and rate constant are positive, time nonnegative, and the reciprocal is 1/C. |
-| `pseudo_first_order_integral` | `kinetics` | Concentration, rate constant, exponential factor and fixed partner are positive, with nonnegative time. |
-| `binding_balance` | `catalysts` | Relative activities are nonnegative and both active fractions lie between zero and one. |
-| `binding_total` | `catalysts` | Relative activities are nonnegative and both active fractions lie between zero and one. |
-| `inhibited_rate` | `catalysts` | Relative activities are nonnegative and both active fractions lie between zero and one. |
-| `competitive_inhibition` | `catalysts` | Substrate and inhibitor activities are nonnegative and both active fractions lie in [0, 1]. |
-| `pure_noncompetitive_inhibition` | `catalysts` | Substrate and inhibitor activities are nonnegative and both active fractions lie in [0, 1]. |
-| `hill_occupancy` | `catalysts` | Activity is nonnegative and the free and bound fractions lie in [0, 1]. |
-| `lineweaver_burk` | `catalysts` | Activity and relative rate are positive with their reciprocals, and the fractions lie in [0, 1]. |
-| `eyring` | `barriers` | The barrier is over ten times the thermal energy, so few molecules are at the top. |
-| `diffusion_limit` | `barriers` | At least one of the two is uncharged, so nothing pulls them together or pushes them apart. |
-| `sustained_swing` | `catalysts` | A is from 1/2 to 2, and B is from 10% to 20% above 1 plus A squared, as was compared. |
-| `no_faster_than_meeting` | `catalysts` | At least one of the two is uncharged, so nothing pulls them together or pushes them apart. |
-| `encodes` | `genetic_code` | The gene is whole codons, begins with a start codon, and ends with its only stop. |
-| `melts_within` | `dna_melting` | The salt is 1 M NaCl, for which the parameters were measured. |
-| `carries` | `variants` | The file is on a reference genome on the list, and reads two of the listed bases there. |
-| `born_lande` | `ionic_crystals` | Both elements are listed and differ in electronegativity by more than 1.7, and the Born exponent is from 5 to 12. |
 | `spin_follows_the_gap` | `metal_complexes` | The ion is octahedral with 4 to 7 d electrons, the only counts that can fill either way, and its gap is not within 10% of the pairing energy, which is no test. |
 | `spin_only` | `metal_complexes` | The ion is octahedral and its t_2g set is empty, half full, or full. |
 | `eighteen_electrons` | `metal_complexes` | Every ligand is a pi acid, carbon monoxide, cyclopentadienyl, or cyanide, around a d-block metal: the rule is a tendency, and V(CO)6, ferrocenium and flat [Ni(CN)4]2- break it. |
@@ -455,46 +498,18 @@ A test keeps each line the same as the code, and checks that the library tries e
 | `helmholtz_tube` | `ideal_flow` | Friction has spread the vorticity by under a tenth of the radius of the tube: 400 nu t < r^2. |
 | `darcy` | `seeping_flow` | The Reynolds number of the grains is below 1, which is where flow between them is smooth. |
 | `kozeny_carman` | `seeping_flow` | The pores are open: the share of the volume that is empty is above 0 and below 1. |
-| `hopkinson` | `magnetic_circuits` | The flux density is below three quarters of the density where the material saturates. |
-| `gapped_ring_floor` | `magnetic_circuits` | The gap is at most one sixteenth of the root of the area, and the iron is above one. |
-| `gapped_ring` | `magnetic_circuits` | The gap is between one seventieth and one sixteenth of the square root of the area, the window is at least four gaps high, and the iron is above one. |
-| `electromagnet_pull` | `magnetic_circuits` | The gap is at most one fiftieth of the square root of the area, so the field is even. |
 | `lambert_cosine` | `rough_surfaces` | The angle is less than a quarter turn from the normal, so the patch can be seen at all. |
 | `umov` | `rough_surfaces` | The albedos are within a quarter, and all four numbers are above 0 and at most 1. |
 | `slope_albedo` | `rough_surfaces` | The slope is from 0.04 to 0.31 per cent per degree, as for the asteroids it was fitted to. |
 | `global_mean_energy_balance` | `energy_balance` | Global radiative balance has nonnegative fluxes and an albedo from 0 to 1. |
-| `one_layer_greenhouse_bound` | `greenhouse` | Emission is nonnegative and grey absorptivity is from 0 to 1. |
+| `one_layer_greenhouse_bound` | `greenhouse` | Emission T^4 is nonnegative and grey absorptivity is from 0 to 1. |
 | `opaque_layers_greenhouse_law` | `greenhouse` | Outgoing and ground fluxes are nonnegative, and layer count is a whole number from 0 up. |
-| `logistic_growth_rate` | `populations` | Population is nonnegative, and capacity and the growth coefficient are positive numbers. |
 | `length_contraction` | `spacetime` | The frame speed is below light speed. |
+| `lorentz_boost_component` | `spacetime` | The boost is subluminal, with its positive Lorentz factor. |
 | `time_dilation` | `spacetime` | The frame speed is below light speed. |
 
-## Laws with no narrower range
+See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions. See [mechanics ranges](ranges/mechanics.md) for fixed-energy paths, Hamiltonian area, and Kepler orbits. See [mechanical wave ranges](ranges/mechanical-waves.md) for sound and water waves. The [radiation and plasma ranges](ranges/radiation-and-plasma.md) include the checked ranges for magnetic-dipole radiation and pulsar spin-down. See the [quantum ranges](ranges/quantum.md) for free waves, step transmission, isolated poles, driven systems, and density uniqueness. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges. See [Schwarzschild scalar waves and ringing](ranges/cosmology.md#schwarzschild-scalar-waves-and-ringing) for the potential and Schutz–Will ranges.
 
-These laws declare why their claim holds throughout the model they describe. The reason is explanatory, not a proof.
+## Schwarzschild scalar waves
 
-- `interval_is_the_same_in_every_frame` (`spacetime`): Lorentz transformations preserve the interval for every permitted speed.
-- `independent_errors_add_as_squares` (`errors`): For independent errors with finite variances, the variance of their sum is the sum of their variances.
-- `readings_are_consistent` (`errors`): The three-sigma chi-square cutoff defines this test of consistency for readings with stated spreads.
-- `product_rule` (`calculus`): The product rule is an exact identity wherever both derivatives exist.
-- `fundamental_theorem` (`calculus`): The fundamental theorem equates the integral of a derivative with the endpoint change when that integral exists.
-- `observable` (`matrices`): A Hermitian matrix is exactly the condition for an operator to be observable.
-- `unitary` (`matrices`): A unitary matrix is exactly a square transformation that preserves inner products and total probability.
-- `chances_add_to_one` (`probability`): A probability distribution assigns shares between 0 and 1 that sum to one by definition.
-- `independent` (`probability`): Independence is defined by the product rule for joint probability.
-- `either` (`probability`): The probability of a union is the sum of both chances less their intersection.
-- `no_state_is_below_the_lowest` (`variation`): For a Hermitian Hamiltonian, positive-definite overlaps, and a nonzero state, the Rayleigh quotient is at least the least energy.
-- `conserved` (`least_action`): A quantity is conserved along a motion exactly when its time derivative is zero.
-- `newton_second` (`mechanics`): In Newtonian mechanics, net force is defined as mass times acceleration.
-- `newton_third` (`mechanics`): For a pairwise Newtonian interaction, the two forces are equal and opposite.
-- `equal_areas` (`orbits`): Angular momentum is conserved under a central force, so radius times transverse speed is constant along the orbit.
-- `energy_momentum` (`relativity`): A free body's energy, momentum, and rest mass obey the exact mass-shell identity in special relativity.
-- `torque_spins_up` (`turning_bodies`): For rotation about a fixed axis with constant moment of inertia, torque is inertia times angular acceleration.
-- `angular_momentum_kept` (`turning_bodies`): With zero external torque, angular momentum conservation keeps the sum of inertia times spin unchanged.
-- `parallel_axes` (`turning_bodies`): For parallel axes, the moment of inertia differs by the body's mass times the square of the distance between them.
-- `allowed_transition` (`hydrogen`): The electric-dipole selection rule requires the orbital quantum number to change by one and the magnetic quantum number by at most one.
-- `respects_exclusion` (`shells`): The Pauli exclusion principle limits each subshell to its number of available states.
-- `beats` (`waves`): The envelope of two tones has a beat frequency equal to the absolute difference of their frequencies.
-- `atoms_are_conserved` (`conservation`): Chemical reactions rearrange existing atoms and keep each element's identity.
-- `charge_is_conserved` (`conservation`): Every chemical reaction preserves net electric charge.
-- `mass_is_conserved` (`conservation`): In this chemistry model, atom counts are conserved and masses sum fixed atomic masses; the mass defect from chemical binding energy is omitted.
+In [`black_hole_fields`](world.md#the-cosmos), mass is positive, radius is strictly greater than twice the mass, and degree is nonnegative. The potential and peak bound also hold for real degrees. Separation uses one nonzero spherical harmonic of whole degree and a twice continuously differentiable radial profile, in the angular chart with the cosine of colatitude strictly between −1 and 1. The mode energy has a checked local flux balance. Conservation requires finite energy, passage of the time derivative through the integral, and flux tending to zero at both ends of the tortoise line. These conditions exclude exponential growth in energy for a nonzero mode. [The exponential-tail integral rule](../adr/0093-check-exponential-tails-of-integrals.md) does not cover an arbitrary mode profile.

@@ -11,6 +11,8 @@ noon on 1 January 2000.
 
 from totum.units import middle
 
+use("sources")
+
 _constants = use("constants")
 _bodies = use("interacting_bodies")
 _curved = use("curved_spacetime")
@@ -20,9 +22,9 @@ _orbits = use("orbits")
 # The Sun, a day, and a century of 36525 days, and a degree and an arcsecond as
 # angles.
 _sun = _orbits.sun
-_day, _century = quantity("1 day"), quantity("36525 day")
+_day, _century = quantity("1 day"), quantity("100 yr")
 _degree = pi / 180
-_arcsecond = _degree / 3600
+_arcsecond = _constants.arcsecond
 
 
 def _moon(pull, radius, half_length, month):
@@ -31,7 +33,7 @@ def _moon(pull, radius, half_length, month):
         "moon",
         pull=quantity(f"{pull}e9 m^3 s^-2"),
         radius=quantity(f"{radius} km"),
-        half_length=quantity(f"{half_length} km"),
+        half_length=half_length,
         month=quantity(f"{month} day"),
     )
 
@@ -39,12 +41,12 @@ def _moon(pull, radius, half_length, month):
 # Pulls and mean radii are from https://ssd.jpl.nasa.gov/sats/phys_par/, sizes of orbits from
 # https://ssd.jpl.nasa.gov/sats/elem/, and months around Jupiter from
 # https://nssdc.gsfc.nasa.gov/planetary/factsheet/joviansatfact.html.
-moon = _moon("4902.800118", "1737.4", "384400", "27.322")
-io = _moon("5959.91547", "1821.49", "421800", "1.769138")
-europa = _moon("3202.71210", "1560.80", "671100", "3.551181")
-ganymede = _moon("9887.83275", "2631.20", "1070400", "7.154553")
-callisto = _moon("7179.28340", "2410.30", "1882700", "16.689017")
-titan = _moon("8978.13710", "2574.76", "1221900", "15.945448")
+moon = _moon("4902.800118", "1737.4", _orbits.moon_half_length, "27.322")
+io = _moon("5959.91547", "1821.49", quantity("421800 km"), "1.769138")
+europa = _moon("3202.71210", "1560.80", quantity("671100 km"), "3.551181")
+ganymede = _moon("9887.83275", "2631.20", quantity("1070400 km"), "7.154553")
+callisto = _moon("7179.28340", "2410.30", quantity("1882700 km"), "16.689017")
+titan = _moon("8978.13710", "2574.76", quantity("1221900 km"), "15.945448")
 
 # The other moons stay in the pull of their planet, and make up less than a part in 4000 of it.
 _moons = {"earth": (moon,), "jupiter": (io, europa, ganymede, callisto), "saturn": (titan,)}
@@ -434,7 +436,7 @@ def newton_leaves_42_arcseconds_of_mercury_unexplained():
         for name, other in planets.items()
         if name != "mercury"
     }
-    clemence = "Clemence, Rev. Mod. Phys. 19, 361 (1947)"
+    clemence = "clemence-1947"
 
     # What is seen, less the turning of the Earth's axis, less what the planets
     # do.

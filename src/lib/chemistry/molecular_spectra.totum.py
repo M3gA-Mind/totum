@@ -4,6 +4,7 @@ A diatomic molecule turns as a rigid rotor and swings along its bond, and each h
 light can join. The levels set where the lines are: rotational lines, the two branches of a
 swing-and-turn band with a gap in the middle, which line is strongest at a temperature, the shift
 of lines when an atom is replaced by an isotope, and where a Morse curve says the bond breaks.
+The levels of the Morse curve come from the action rule in `semiclassical`.
 Selection rules come from `angular_momentum`, and the shift of a proton in a magnet from
 `magnetic_moments`. Bond lengths from `moving_nuclei` are left out: loading it takes 20 seconds, and
 the only length it could be held against, that of CO, was worked out from the same turn constant.
@@ -14,12 +15,17 @@ table states none. Not covered here: Raman line strengths, band intensities, and
 much light a dissolved substance takes in is in `solutions`.
 """
 
+from totum.units import middle as _middle
+
+use("sources")
+
 # Other programs of the library that this one builds on.
 _angular = use("angular_momentum")
 _constants = use("constants")
 _counting = use("counting")
 _isotopes = use("isotopes")
 _moments = use("magnetic_moments")
+_semiclassical = use("semiclassical")
 _simulation = use("simulation")
 _statistical = use("statistical_mechanics")
 
@@ -34,62 +40,56 @@ _per_cm = quantity("1 cm^-1")
 
 # Where the measured constants below come from, one name for each molecule's
 # table.
-_CO = "Huber and Herzberg (1979), https://webbook.nist.gov/cgi/cbook.cgi?ID=C630080&Mask=1000"
-_CO_NIST = (
-    "NIST Diatomic Spectral Database, 12C16O, H0, read in the archived copy of 2022 of "
-    "https://www.physics.nist.gov/PhysRefData/MolSpec/Diatomic/Html/Tables/CO.html"
-)
-_HCL = "Huber and Herzberg (1979), https://webbook.nist.gov/cgi/cbook.cgi?ID=C7647010&Mask=1000"
-_DCL = "Huber and Herzberg (1979), https://webbook.nist.gov/cgi/cbook.cgi?ID=C7698057&Mask=1000"
 
 # Constants of the ground state, in waves per centimetre: swing (we, wexe), turn (Be, ae, De).
-co_swing = measured("2169.81358(1) cm^-1", _CO)
-co_anharmonic = measured("13.28831(1) cm^-1", _CO)
-co_turn = measured("1.93128087(1) cm^-1", _CO)
-co_turn_loss = measured("0.01750441(1) cm^-1", _CO)
-co_stretch = measured("6.12147(1)e-6 cm^-1", _CO)
+# https://webbook.nist.gov/cgi/cbook.cgi?ID=C630080&Mask=1000
+co_swing = measured("2169.81358(1) cm^-1", "huber-herzberg-1979")
+co_anharmonic = measured("13.28831(1) cm^-1", "huber-herzberg-1979")
+co_turn = measured("1.93128087(1) cm^-1", "huber-herzberg-1979")
+co_turn_loss = measured("0.01750441(1) cm^-1", "huber-herzberg-1979")
+co_stretch = measured("6.12147(1)e-6 cm^-1", "huber-herzberg-1979")
 
 # The next term of the turning, H (J (J + 1))^3, which the law leaves out.
-_co_next = measured("0.17178(11) Hz", _CO_NIST) / _c
+_co_next = measured("0.17178(11) Hz", "nist-diatomic-spectra") / _c
 
 # Hydrogen chloride: its bond length, then its swing and turn constants as for
 # CO.
-hcl_length = measured("1.27455(1)e-10 m", _HCL)
-hcl_swing = measured("2990.946(1) cm^-1", _HCL)
-hcl_anharmonic = measured("52.8186(1) cm^-1", _HCL)
-hcl_turn = measured("10.59341(1) cm^-1", _HCL)
-hcl_turn_loss = measured("0.30718(1) cm^-1", _HCL)
+# https://webbook.nist.gov/cgi/cbook.cgi?ID=C7647010&Mask=1000
+hcl_length = measured("1.27455(1)e-10 m", "huber-herzberg-1979")
+hcl_swing = measured("2990.946(1) cm^-1", "huber-herzberg-1979")
+hcl_anharmonic = measured("52.8186(1) cm^-1", "huber-herzberg-1979")
+hcl_turn = measured("10.59341(1) cm^-1", "huber-herzberg-1979")
+hcl_turn_loss = measured("0.30718(1) cm^-1", "huber-herzberg-1979")
 
 # Deuterium chloride: the same bond with a heavier hydrogen, to test the isotope
 # shift.
-dcl_swing = measured("2145.163(1) cm^-1", _DCL)
-dcl_turn = measured("5.448794(1) cm^-1", _DCL)
+# https://webbook.nist.gov/cgi/cbook.cgi?ID=C7698057&Mask=1000
+dcl_swing = measured("2145.163(1) cm^-1", "huber-herzberg-1979")
+dcl_turn = measured("5.448794(1) cm^-1", "huber-herzberg-1979")
 
 # Energy to pull the atoms apart from the lowest level, from heats of formation at 0 K of the
 # molecule and its atoms: NIST-JANAF tables C-093, C-003, O-001, H-001, Cl-001, Cl-026 at
 # https://janaf.nist.gov/tables/. They give no error, so 0.5 kJ/mol is assumed.
-_JANAF = "NIST-JANAF, https://janaf.nist.gov/tables/ C-093, C-003, O-001, H-001, Cl-001, Cl-026"
-co_dissociation = measured("1071.78(17) kJ/mol", _JANAF)
-hcl_dissociation = measured("427.78(17) kJ/mol", _JANAF)
+co_dissociation = measured("1071.78(17) kJ/mol", "nist-janaf")
+hcl_dissociation = measured("427.78(17) kJ/mol", "nist-janaf")
 
 # Pure rotation lines of CO, J = 1-0 to 4-3, in MHz: JPL catalogue entry 28001, measured by
 # Winnewisser et al., J. Mol. Spectrosc. 184 (1997). https://spec.jpl.nasa.gov/ftp/pub/catalog/c028001.cat
-_JPL = "JPL catalogue 28001 (Winnewisser et al. 1997), https://spec.jpl.nasa.gov/ftp/pub/catalog/c028001.cat"
 co_lines = [
-    measured("115271.2018(5) MHz", _JPL),
-    measured("230538.0000(5) MHz", _JPL),
-    measured("345795.9899(5) MHz", _JPL),
-    measured("461040.7682(5) MHz", _JPL),
+    measured("115271.2018(5) MHz", "jpl-catalogue-28001"),
+    measured("230538.0000(5) MHz", "jpl-catalogue-28001"),
+    measured("345795.9899(5) MHz", "jpl-catalogue-28001"),
+    measured("461040.7682(5) MHz", "jpl-catalogue-28001"),
 ]
 
 # Shifts of protons in CDCl3, in ppm from tetramethylsilane (0): Fulmer et al., Organometallics 29,
 # 2176 (2010), Table 1, https://chemistry.mcmaster.ca/people/faculty/emslie/Assets/Common%20Impurities%202010.pdf
-_FULMER = "Fulmer et al. (2010), Table 1, CDCl3 column"
+# Fulmer et al. (2010), Table 1, CDCl3 column
 shifts = {
-    "chloroform": measured("7.26(1)", _FULMER),
-    "dichloromethane": measured("5.30(1)", _FULMER),
-    "acetone": measured("2.17(1)", _FULMER),
-    "cyclohexane": measured("1.43(1)", _FULMER),
+    "chloroform": measured("7.26(1)", "fulmer-2010"),
+    "dichloromethane": measured("5.30(1)", "fulmer-2010"),
+    "acetone": measured("2.17(1)", "fulmer-2010"),
+    "cyclohexane": measured("1.43(1)", "fulmer-2010"),
 }
 
 # The two lines on either side of the gap in the fundamental band of H35Cl, v = 0 to 1, in waves per
@@ -99,9 +99,9 @@ shifts = {
 # The table gives no error. Calculated and observed differ by up to 0.006, so one standard
 # uncertainty of 0.005 is assumed. They are not a fit to the constants above (those are from
 # Huber and Herzberg).
-_RANK = "Rank, Eastman, Rao and Wiggins (1962), Table III, observed values"
-hcl_r_zero = measured("2906.2521(50) cm^-1", _RANK)
-hcl_p_one = measured("2865.0967(50) cm^-1", _RANK)
+# Rank, Eastman, Rao and Wiggins (1962), Table III, observed values
+hcl_r_zero = measured("2906.2521(50) cm^-1", "rank-1962")
+hcl_p_one = measured("2865.0967(50) cm^-1", "rank-1962")
 
 # Atoms of the molecules that are compared by isotope, as (element, mass number).
 _HYDROGEN, _DEUTERIUM, _CHLORINE = (H, 1), (H, 2), (Cl, 35)
@@ -628,4 +628,31 @@ def a_wrong_sign_or_a_wrong_share_is_refused():
     shielded = reference - shift.value * (1 - reference) / 10**6
     return not shift_follows_shielding(-shift, shielded, reference) and (
         not shift_follows_shielding(shift * 10**4, shielded, reference)
+    )
+
+
+@theorem
+def the_morse_levels_put_the_hydrogen_chloride_fundamental_low():
+    """The Morse gap is 2885.309 cm^-1, below the measured H35Cl gap by 0.667 cm^-1.
+
+    The residual has a propagated bound under 0.004 cm^-1. The nominal shortfall is 0.023%.
+
+    The Morse inputs come from the 1979 Huber and Herzberg compilation of earlier spectra.
+    Rinsland et al. (1993), J. Mol. Spectrosc. 159, 274-278, Table II, measured P(1)
+    separately by fitting the absorption line shape. Add the ground-state J = 1 to J = 0
+    interval measured by Nolt et al. (1987), in the same table, to remove rotation. Neither
+    line position uses the Morse formula. The inputs already describe the same band through
+    earlier spectra, so this tests the two-constant truncation on separate observations.
+    """
+    p_one = measured("2865.097721(20) cm^-1", "rinsland-1993")
+    ground_rotation = measured("20.878284(2) cm^-1", "nolt-1987")
+    step = _h * _c * hcl_swing
+    depth = _h * _c * well_depth(hcl_swing, hcl_anharmonic)
+    gap = _semiclassical.morse_transition(0, 1, depth, step) / (_h * _c)
+    residual = p_one + ground_rotation - gap
+    # Check the direction with the full bounds, then record the size of the residual and its error.
+    return (
+        residual > 0 * residual
+        and quantity("0.664 cm^-1") < _middle(residual) < quantity("0.670 cm^-1")
+        and residual.error < quantity("0.004 cm^-1").value
     )

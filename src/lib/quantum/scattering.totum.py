@@ -7,11 +7,15 @@ stepping the radial equation outward, and then written as formulas. The same shi
 screened charge, and Mott's area for two identical charges, whose two waves are added by
 `identical_particles.exchange_area`.
 
-A phase shift is given as its tangent. The raw steps are exact arithmetic cut into steps, so
-their bounds do not cover the size of the steps.
+Most phase shifts are given as tangents. For the s-wave square well, the continuous phase
+gives Levinson's bound-state count, even at a zero-energy threshold. A separate isolated
+elastic pole gives the Breit-Wigner cross section. The raw steps are exact arithmetic cut
+into steps, so their bounds do not cover the size of the steps.
 """
 
 from totum.units import middle
+
+use("sources")
 
 _constants = use("constants")
 _hbar = _constants.reduced_planck
@@ -22,12 +26,8 @@ _electrostatics = use("electrostatics")
 _schrodinger, _calculus = use("schrodinger"), use("calculus")
 _neutron, _proton = _particles.neutron, _particles.proton
 
-# Where measured numbers come from: each CODATA value has its own key after this
-# address.
-_NIST = "NIST CODATA 2022, https://physics.nist.gov/cgi-bin/cuu/Value?"
-
 # The lengths, range and area below are row 6 of Table 4 (Houk and Wilson 1968, Houk 1971).
-_NP = "Babenko and Petrov, arXiv:0704.1024, Table 4, row Expt. [10, 12]"
+# Babenko and Petrov, arXiv:0704.1024, Table 4, row Expt. [10, 12]
 
 # `_round` keeps 30 decimal places. Below are a barn, 1e-28 m^2, the unit of
 # areas in nuclear physics, and other units used often.
@@ -275,6 +275,172 @@ def scattering_length(k0, a):
     """Minus the slope of the s-wave shift at zero energy: a (1 - tan(k0 a) / (k0 a)) for a well."""
     _need(k0=k0, a=a)
     return a * (1 - sin(k0 * a) / cos(k0 * a) / (k0 * a))
+
+
+# Write k times the resonant amplitude as u + i v. Multiplying by x + i removes
+# the pole at x = -i. These are the real and imaginary parts of that equation.
+_x, _separation, _u, _v = (unknown(s) for s in ("detuning", "separation", "real", "imaginary"))
+
+
+@law(
+    over=(_x, _u, _v),
+    source="J. R. Taylor, Scattering Theory (1972), §20, pure Breit-Wigner pole",
+)
+def elastic_pole_real(detuning, real, imaginary):
+    """The real part of (x + i)(u + i v) = -1 for a pure elastic pole."""
+    return detuning * real - imaginary == -1
+
+
+@law(
+    over=(_x, _u, _v),
+    source="J. R. Taylor, Scattering Theory (1972), §20, pure Breit-Wigner pole",
+)
+def elastic_pole_imaginary(detuning, real, imaginary):
+    """The imaginary part of (x + i)(u + i v) = -1 for a pure elastic pole."""
+    return real + detuning * imaginary == 0
+
+
+def _isolated_pole(detuning, separation):
+    """Within one full width of the center, with other poles and thresholds at least two full
+    widths from the center. Both detuning and separation are in half-widths.
+    """
+    return detuning >= -2, detuning <= 2, separation >= 4
+
+
+def _breit_wigner_range(detuning, separation, real, imaginary):
+    """Within one full width of the center, with other poles and thresholds at least two full
+    widths from the center. Both detuning and separation are in half-widths.
+    """
+    return _isolated_pole(detuning, separation)
+
+
+def _pole_denominator(detuning):
+    """The squared size of x + i."""
+    return 1 + detuning**2
+
+
+@law(
+    when=_breit_wigner_range,
+    over=(_x, _separation, _u, _v),
+    from_=[(elastic_pole_real, (_x, _u, _v)), (elastic_pole_imaginary, (_x, _u, _v))],
+    example=[_x == 0, _separation == 4, _u == 0, _v == 1],
+    agreement=True,
+)
+def breit_wigner(detuning, separation, real, imaginary):
+    """The elastic partial cross section divided by its unitarity area is 1 / (1 + x²).
+
+    The pole is at E_r - i Γ/2 and x = (E - E_r)/(Γ/2). In the pure pole model the scattering
+    matrix is (x - i)/(x + i), so the reduced amplitude (S - 1)/(2i) satisfies the two named
+    pole equations. The squared amplitude gives the fraction of the unitarity area.
+    This is exact for one elastic pole with no background and a constant width. The window
+    limits where to use that model. Separation alone supplies no error bound on background,
+    inelasticity or energy dependence of the width.
+    """
+    return _pole_denominator(detuning) * (real**2 + imaginary**2), 1
+
+
+def breit_wigner_fraction(energy, center, width, separation):
+    """The fraction of the unitarity area for a pure pole, inside the Breit-Wigner window.
+
+    Use exact numbers on one scale, or quantities with matching dimensions. The
+    ratios also work with frequencies because the common conversion to energy cancels.
+    """
+    values = (energy, center, width, separation)
+    if isinstance(energy, Quantity):
+        compatible = all(
+            isinstance(value, Quantity) and value.dimension == energy.dimension for value in values
+        )
+    else:
+        compatible = all(_plain(value) and not isinstance(value, Quantity) for value in values)
+    if not compatible:
+        raise ChemError("give the pole inputs as exact numbers or quantities with matching units")
+    _need(width=width)
+    detuning, clearance = 2 * (energy - center) / width, 2 * separation / width
+    if not (_plain(detuning) and _plain(clearance) and all(_isolated_pole(detuning, clearance))):
+        raise ChemError(
+            "an isolated pole needs detuning at most one width and separation at least two widths"
+        )
+    return 1 / _pole_denominator(detuning)
+
+
+def breit_wigner_cross_section(energy, center, width, separation, unitarity_area):
+    """Multiply the pure pole fraction by 4 pi (2 l + 1)/k² at the incident energy.
+
+    Supply that area for a spinless partial wave, or the corresponding area with spin weights.
+    The caller supplies the distance in energy from the center to the nearest other pole or
+    channel threshold. Energies are in the same units.
+    """
+    _in("J", energy=energy, center=center, width=width, separation=separation)
+    _in("m^2", unitarity_area=unitarity_area)
+    _need(unitarity_area=unitarity_area)
+    return unitarity_area * breit_wigner_fraction(energy, center, width, separation)
+
+
+def _wave_numbers(incident, depth):
+    """Whether both wavenumbers times the radius over pi are positive dimensionless numbers."""
+    return _plain(incident) and _plain(depth) and incident > 0 and depth > 0
+
+
+def square_well_phase(incident, depth):
+    """The continuous s-wave shift in radians, on the branch with delta(infinity) = 0.
+
+    Inputs are k a / pi and k0 a / pi. Matching the radial wave and its slope gives
+    exp(i(k a + delta)) proportional to cos(K a) + i (k/K) sin(K a), with positive
+    proportionality. After rotation by -K a the real part is positive, so the
+    arctangent of imaginary over real gives a continuous correction to (K - k) a.
+    This formula keeps the phase through poles of its tangent.
+    """
+    if not _wave_numbers(incident, depth):
+        raise ChemError(
+            "the incident and well wavenumbers times the radius over pi must be positive"
+        )
+    inside = sqrt(incident**2 + depth**2)
+    angle, ratio = pi * inside, incident / inside
+    sine, cosine = sin(angle), cos(angle)
+    return pi * (inside - incident) + atan(
+        (ratio - 1) * sine * cosine / (cosine**2 + ratio * sine**2)
+    )
+
+
+def _levinson_range(depth):
+    """The well depth k0 a / pi is a positive rational number, including half-integer thresholds."""
+    return isinstance(depth, int | type(exact(1))) and not isinstance(depth, bool) and depth > 0
+
+
+def square_well_threshold_phase(depth):
+    """The limit of the continuous s-wave phase at k = 0, expressed in units of pi.
+
+    As k tends to zero, the arctangent correction tends to the negative principal
+    remainder of K a modulo pi. At a half integer the sine is nonzero and the cosine
+    vanishes quadratically in k, so the correction tends to zero there.
+    """
+    if not _levinson_range(depth):
+        raise ChemError("the well depth k0 a / pi must be a positive rational number")
+    depth = exact(depth)
+    remainder = (depth + exact("1/2")) % 1 - exact("1/2")
+    return depth if remainder == -exact("1/2") else depth - remainder
+
+
+@law(when=_levinson_range)
+def levinson_square_well(depth):
+    """The continuous s-wave phase increase from infinite to zero energy is pi per bound state.
+
+    A zero-energy half-bound state contributes pi/2. The decaying exterior radial solution
+    requires K cot(K a) = -κ, with (K a)² + (κ a)² = (k0 a)². There is one root in each
+    negative-cotangent interval whose left endpoint lies strictly below k0 a. At equality,
+    κ = 0 gives the half-bound state. Compare this count with the phase branch obtained
+    independently by matching the positive-energy radial waves.
+
+    The general certificate awaits symbolic endpoint limits in the science prover
+    (tinyhumansai/totum#321). Bounded arctangent evaluates the phase at a given wavenumber.
+    It cannot yet prove its continuous branch and both endpoint limits for every well.
+    """
+    depth = exact(depth)
+    half = exact("1/2")
+    whole = (depth - half) // 1
+    if (depth - half) % 1 == 0:
+        return square_well_threshold_phase(depth) == whole + exact("1/2")
+    return square_well_threshold_phase(depth) == whole + 1
 
 
 def _sin_squared(t):
@@ -630,10 +796,10 @@ def slow_neutron_wavenumber(energy):
 # The scattering lengths of a neutron and a proton with spins alike (triplet)
 # and opposite (singlet), the triplet's effective range, and the cross section
 # near zero energy.
-_triplet = measured("5.405(6) fm", _NP)
-_singlet = measured("-23.728(13) fm", _NP)
-_triplet_range = measured("1.738(7) fm", _NP)
-_np_area = measured("20.436(23)", _NP) * _barn
+_triplet = measured("5.405(6) fm", "babenko-petrov-0704-1024")
+_singlet = measured("-23.728(13) fm", "babenko-petrov-0704-1024")
+_triplet_range = measured("1.738(7) fm", "babenko-petrov-0704-1024")
+_np_area = measured("20.436(23)", "babenko-petrov-0704-1024") * _barn
 
 
 @theorem
@@ -700,7 +866,7 @@ def the_scattering_length_is_minus_the_slope_of_the_well_shift_at_zero_energy():
 def the_steps_are_not_trusted_near_a_resonance_a_pole_a_zero_or_a_small_ball():
     """Near a resonance, a pole or zero of tan(delta), or a small ball, steps and formula differ.
 
-    A well with K a = 3 pi / 2 binds a state at zero energy, and tan(delta) is infinite there. A
+    At k0 a = 3 pi / 2 the well has a zero-energy half-bound state. The test is close to it. A
     ball much smaller than the orbital's reach has a wave that is almost zero where the steps start.
     The s-wave of a ball has tan(delta) = -tan(ka), which is infinite at ka = pi/2 and zero at
     ka = pi. There the gap is 3.5e-5 and 1.8e-5, above 1e-5, so the range leaves them out.
@@ -884,8 +1050,8 @@ def the_triplet_length_and_range_give_the_deuteron_binding_energy():
     # The masses of the proton, neutron, and deuteron, as energies, from CODATA
     # 2022.
     proton = _particles.proton_rest_energy
-    neutron = measured("939.56542194(48) MeV", _NIST + "mnc2mev")
-    deuteron = measured("1875.61294500(58) MeV", _NIST + "mdc2mev")
+    neutron = _particles.neutron_rest_energy
+    deuteron = _particles.deuteron_rest_energy
     binding = proton + neutron - deuteron
     reduced = _proton.mass * _neutron.mass / (_proton.mass + _neutron.mass)
     implied = deuteron_binding(_triplet, _triplet_range, reduced)
@@ -1081,3 +1247,64 @@ def identical_particles_are_asked_for_a_spin_and_a_direction_that_exist():
         except ChemError:
             refused.append(True)
     return len(refused) == 5
+
+
+@theorem
+def a_pure_pole_gives_half_the_unitarity_area_at_one_half_width():
+    """The amplitude at x = 1 is (-1 + i)/2, and its squared size is 1/2."""
+    half = exact("1/2")
+    return (
+        elastic_pole_real(1, -half, half)
+        and elastic_pole_imaginary(1, -half, half)
+        and breit_wigner(1, 4, -half, half)
+        and not breit_wigner.applies(3, 4, -half, half)
+        and not breit_wigner.applies(1, 3, -half, half)
+        and breit_wigner_fraction(11, 10, 2, 4) == half
+    )
+
+
+@theorem
+def levinson_counts_the_turns_lost_by_taking_the_tangent():
+    """A well can hold zero, one or two bound states; each threshold adds half a unit of pi."""
+    k = exact("1e-5")
+    cases = (("1/4", "0"), ("1/2", "1/2"), ("3/4", "1"), ("3/2", "3/2"), ("7/4", "2"))
+    return not levinson_square_well.applies(0) and all(
+        levinson_square_well(depth)
+        and square_well_threshold_phase(depth) == expected
+        and abs(square_well_phase(k, depth) / pi - expected) < exact("1e-3")
+        for depth, expected in ((exact(d), exact(e)) for d, e in cases)
+    )
+
+
+@theorem
+def the_natural_rubidium_pole_underpredicts_the_trapped_atoms_wing():
+    """An independent lifetime predicts 4.29% extinction where a raw data point gives 5.65%.
+
+    Volz and Schmoranzer measured the 5P3/2 lifetime from decay in a fast beam
+    (Phys. Scr. T65, 48, https://doi.org/10.1088/0031-8949/1996/T65/007). The width in frequency
+    is 1/(2 pi τ), about 6.07 MHz. Tey et al. measured the transmission of a weak circularly
+    polarized probe through one trapped 87Rb atom (https://doi.org/10.1038/nphys1096, Fig. 4,
+    https://arxiv.org/abs/0802.3005). The extinction in this geometry is proportional to the
+    single cycling transition's cross section in the weak-probe model.
+
+    Read the lowest blue marker at 35.4 MHz to set the center and 10.0% extinction scale, then
+    compare with a separate blue marker at 38.9 MHz. Values are read from markers and error bars.
+    The natural-width prediction misses by about 1.36 percentage points at that marker; the
+    probe linewidth and trapping field can broaden the line. The peak sets the normalization,
+    and the wing tests the shape. Neither value comes from the paper's Lorentzian fit.
+    The plotted bars mark one standard deviation. The propagated Totum measurement bounds,
+    which use three standard deviations as input, overlap.
+    """
+    decay = measured("26.24(4) ns", "volz-schmoranzer-1996")
+    trace = "tey-2008"
+    center = measured("35.4(1) MHz", trace)
+    at = measured("38.9(1) MHz", trace)
+    peak_extinction = 1 - measured("0.9000(15)", trace)
+    wing_extinction = 1 - measured("0.9435(15)", trace)
+    width = 1 / (2 * pi * decay)
+    # The other plotted line is about 19 MHz away and is probed in the opposite polarization.
+    # In the single cycling channel model, the other hyperfine branches do not couple.
+    separation = quantity("15 MHz")
+    predicted = peak_extinction * breit_wigner_fraction(at, center, width, separation)
+    miss = wing_extinction - predicted
+    return exact("0.013") < middle(miss) < exact("0.014") and abs(miss.value) <= miss.error

@@ -24,9 +24,7 @@ _qed = use("quantum_electrodynamics")
 # Where the measured numbers come from.
 _sources = use("sources")
 _PLANCK = _sources.planck_2018_vi
-_PLANCK_TABLE2 = "Planck 2018 results VI (arXiv:1807.06209), table 2, TT,TE,EE+lowE+lensing"
-_FIXSEN = "Fixsen et al., ApJ 473, 576 (1996), arXiv:astro-ph/9605054"
-_PAGE = "Page et al., ApJS 148, 233 (2003), arXiv:astro-ph/0302220"
+# Planck 2018 results VI (arXiv:1807.06209), table 2, TT,TE,EE+lowE+lensing
 _DIPOLE = _sources.planck_2018_i
 
 megaparsec = _expansion.megaparsec
@@ -34,19 +32,17 @@ temperature_today = _expansion.background_temperature
 
 # By Planck: the redshift when the light was let go, how far sound had gone by
 # then, and the angle that this fills in the sky.
-last_scattering = measured("1089.92(25)", _PLANCK)
+last_scattering = _expansion.last_scattering
 sound_horizon_measured = measured("144.43(26)", _PLANCK) * megaparsec
 angle_measured = measured("1.04110(31)e-2", _PLANCK)
 
 # Where WMAP saw the first peak, and how much the gas pulls it down.
-first_peak_measured = measured("220.1(8)", _PAGE + ", abstract")
-peak_shift = measured("0.265(6)", _PAGE + ", p. 7, from Doran and Lilley")
+first_peak_measured = measured("220.1(8)", "page-2003")
+peak_shift = measured("0.265(6)", "page-2003")
 
 # How curved space is, and when matter weighed as much as light.
-curvature_measured = measured(
-    "0.0007(19)", _PLANCK_TABLE2.replace("table 2, ", "eq. 47b, ") + "+BAO"
-)
-equality_measured = measured("3402(26)", _PLANCK_TABLE2 + ", z_eq")
+curvature_measured = measured("0.0007(19)", "planck-2018-vi")
+equality_measured = measured("3402(26)", "planck-2018-vi")
 
 # The dipole, the warmth that our own motion adds ahead of us, seen three times.
 dipole_planck = measured("3.36208(99) mK", _DIPOLE)
@@ -54,14 +50,14 @@ dipole_cobe = measured("3.358(24) mK", _DIPOLE)
 dipole_wmap = measured("3.355(8) mK", _DIPOLE)
 
 # Fixsen 1996 gives no error for the summaries below, so each has one unit in its last digit.
-firas_rms = measured("50(1)e-6", _FIXSEN + ", section 6.1 and abstract: 50 ppm of the peak")
-firas_dipole_rms = measured("14(1)", _FIXSEN + ", table 3 caption: 14 kJy/sr rms, in kJy/sr")
+firas_rms = measured("50(1)e-6", "fixsen-1996")
+firas_dipole_rms = measured("14(1)", "fixsen-1996")
 
 # Planck's fitted parameters at their middle, without their errors. The sound horizon and the angle
 # that Planck lists are computed from these same parameters by a Boltzmann code, so comparing with
 # them checks our integral against that code, and is not a second measurement.
 _hubble = quantity("67.36 km/s") / megaparsec  # table 2, H0 = 67.36
-_matter, _helium = exact("0.3153"), exact("0.2454")
+_matter, _helium = exact("0.3153"), _expansion.primordial_helium_fraction
 _baryons = _expansion.baryon_density_parameter.value
 
 # The weight of baryons is given for 100 km/s per Mpc. Then the glow today.
@@ -230,11 +226,7 @@ def half_ionised_temperature():
 
 def _rate_ratio(plus, matter, radiation, curvature):
     """How much faster space expanded when distances were 1 / plus of today's."""
-    # What is not matter, light, or curvature is dark energy.
-    dark = 1 - matter - radiation - curvature
-
-    # Matter thins as plus^3, light as plus^4, and curvature as plus^2.
-    square = matter * plus**3 + radiation * plus**4 + curvature * plus**2 + dark
+    square = _expansion.expansion_squared(1 / plus, matter, radiation, curvature)
     if not square > 0:
         raise ChemError(
             f"with curvature {curvature} the expansion stops before this size, so no distance "
@@ -298,6 +290,12 @@ def comoving_distance(redshift, curvature=0, slices=100):
     return reach * wave / root
 
 
+def baryon_loading(size):
+    """Three quarters of the ratio of baryon density to photon density at this scale factor."""
+    light = 4 * _constants.stefan_boltzmann * _background**4 / _c**3
+    return 3 * _baryons * _expansion.critical_density(_h100) * size / (4 * light)
+
+
 def sound_horizon(redshift, slices=100):
     """The distance that sound travelled in light and baryons before this redshift.
 
@@ -318,8 +316,7 @@ def sound_horizon(redshift, slices=100):
 
     # R: three quarters of the weight of baryons over that of light. It grows as
     # 1 / plus.
-    light = 4 * _constants.stefan_boltzmann * _background**4 / _c**3
-    weight = 3 * _baryons * _expansion.critical_density(_h100) / (4 * light)
+    weight = baryon_loading(1)
     points, width = _slices(top - start, slices)
     total = exact(0)
     for step in points:
@@ -639,7 +636,7 @@ def sound_travelled_144_megaparsecs_before_the_light_was_let_go():
     That is 0.12% below the middle value, and inside the bound of three standard errors. Planck's
     figure is computed from the same parameters, so this checks our integral.
     """
-    return agrees(sound_horizon(exact("1089.92")), sound_horizon_measured)
+    return agrees(sound_horizon(middle(last_scattering)), sound_horizon_measured)
 
 
 @theorem
@@ -649,7 +646,7 @@ def sound_horizon_over_distance_is_the_angle_of_1_04_hundredths_of_a_radian():
     The gap is the 0.12% of the sound horizon, less 0.03% of the distance. Planck's angle comes
     from the same parameters, so this checks our integral, and the gap is its size.
     """
-    z = exact("1089.92")
+    z = middle(last_scattering)
     distance = comoving_distance(z)
     angle = sound_horizon(z) / distance
     return (
@@ -665,7 +662,7 @@ def sound_horizon_over_distance_is_the_angle_of_1_04_hundredths_of_a_radian():
 @theorem
 def doubling_the_slices_changes_the_distances_by_less_than_a_hundredth_of_a_percent():
     """Twice the slices move the distance to the oldest light by under 1e-4."""
-    z = exact("1089.92")
+    z = middle(last_scattering)
     return abs(comoving_distance(z, slices=200) / comoving_distance(z) - 1) < exact("1e-4")
 
 
@@ -711,7 +708,7 @@ def a_closed_universe_would_make_the_spots_6_percent_larger():
     Only the angle is held against: other changes to the matter and expansion would undo it,
     which is why the CMB alone cannot fix the curvature.
     """
-    z = exact("1089.92")
+    z = middle(last_scattering)
 
     # Flat space, closed to -0.044, and closed a little, to -0.01.
     flat, closed = comoving_distance(z), comoving_distance(z, exact("-0.044"))

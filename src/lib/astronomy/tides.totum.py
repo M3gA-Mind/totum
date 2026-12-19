@@ -9,6 +9,8 @@ tears comets apart, keeps Saturn's rings from becoming a moon, and makes the Ear
 
 from totum.units import middle
 
+use("sources")
+
 _calculus = use("calculus")
 _constants = use("constants")
 _counting = use("counting")
@@ -231,10 +233,10 @@ def sea_rise(pull, distance, own_pull, radius):
     return 3 * pull / (2 * own_pull) * (radius / distance) ** 3 * radius
 
 
-# The Earth and Moon as two turning things. The first number says how hard the Earth is to turn:
-# https://hpiers.obspm.fr/eop-pc/models/constants.html (IAG 1999).
-_hard_to_turn = quantity("8.0365e37 kg m^2")
-_day = quantity("86164.0905 s")  # One turn of the Earth against the stars (the same page).
+# The Earth and Moon as two turning things.
+# The tidal model uses the central inertia as a fixed input.
+_hard_to_turn = middle(_constants.earth_moment_of_inertia)
+_day = _constants.earth_sidereal_day
 
 
 def _turns(distance):
@@ -467,7 +469,7 @@ def the_moon_makes_the_day_longer():
     away too (Williams and Boggs, Celest. Mech. Dyn. Astron. 126, 89, 2016).
     """
     # How far the Moon moves away in a century.
-    gone = measured("38.30(8) mm", "Williams and Boggs (2016)") * 100
+    gone = measured("38.30(8) mm", "williams-boggs-2016") * 100
     longer = day_when_moon_is_at(_moon.half_length + gone) - _day
     return quantity("2.0 ms") < longer < quantity("2.395 ms")
 

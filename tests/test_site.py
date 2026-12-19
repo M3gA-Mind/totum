@@ -45,7 +45,7 @@ def test_reports_what_holds_and_what_was_printed(
         "assert mass(water) == exact('18.015')\n"
         "@theorem\ndef it_weighs_something():\n"
         "    '''At least a little.'''\n"
-        "    return measured('1.0(1) g', 'a scale') > quantity('0 g')\n"
+        "    return measured('1.0(1) g', source('test-site-scale', 'A scale')) > quantity('0 g')\n"
         "@main\ndef show():\n    print(water)\n"
     )
     assert found["problems"] == []
@@ -57,7 +57,7 @@ def test_reports_what_holds_and_what_was_printed(
             "name": "it_weighs_something",
             "about": "At least a little.",
             "rests": ["measured"],
-            "sources": ["a scale"],
+            "sources": ["A scale"],
         },
     ]
 
@@ -79,11 +79,12 @@ def test_reports_measurement_contexts(
     check_program: Callable[[str], dict[str, Any]],
 ) -> None:
     found = check_program(
-        "reading = measured('1.0(1) m', 'a scale', temperature=quantity('293 K'), "
-        "ph=7, sample='gauge A')\n"
+        "source('test-site-scale', 'A scale')\n"
+        "reading = measured('1.0(1) m', 'test-site-scale', temperature=quantity('293 K'), "
+        "ph=7, organism='Escherichia coli')\n"
         "@theorem\ndef it_is_positive():\n    return reading > quantity('0 m')\n"
     )
-    assert found["claims"][0]["contexts"] == ["temperature 293 K, pH 7, sample gauge A"]
+    assert found["claims"][0]["contexts"] == ["temperature 293 K, pH 7, organism Escherichia coli"]
 
 
 def test_a_program_that_exits_is_a_problem_and_not_the_end(
@@ -194,6 +195,28 @@ def test_the_browser_checker_marks_unknowns_fixed_by_given_equations(
     ]
 
 
+def test_playground_reports_the_checked_hopf_classification(
+    check_program: Callable[[str], dict[str, Any]],
+) -> None:
+    result = check_program(
+        """
+x, y, mu = unknown("x"), unknown("y"), unknown("mu")
+
+@theorem
+def bifurcation():
+    return hopf_at(
+        [-y + mu*x - x**3, x], [x, y], mu, [0, 0, 0],
+        kind="supercritical", crossing="increasing",
+    )
+"""
+    )
+    assert not result["problems"]
+    [claim] = result["claims"]
+    [proved] = claim["proved"]
+    assert "supercritical Hopf bifurcation at (x, y, mu) = (0, 0, 0)" in proved
+    assert "trace crosses zero in the increasing direction" in proved
+
+
 def test_reports_outside_modules_by_name(check_program: Callable[[str], dict[str, Any]]) -> None:
     found = check_program("import random\n@theorem\ndef it_holds():\n    return True\n")
     assert found["problems"] == []
@@ -302,3 +325,104 @@ def test_the_full_guide_has_the_core_documents_and_the_library_laws() -> None:
     ):
         assert needle in full
     assert not full.startswith("---")
+
+
+def test_the_agent_guide_indexes_unknowns_beside_the_theorem_that_declares_or_uses_them(
+    tmp_path: Path,
+) -> None:
+    root = Path(__file__).parent.parent
+    made = run_path(str(root / "site/scripts/llms.py"))
+    layer = tmp_path / "src/lib/example"
+    layer.mkdir(parents=True)
+    (layer / "README.md").write_text("# Example\n\nAn example layer.\n", encoding="utf-8")
+    (layer / "roles.totum.py").write_text(
+        """
+raise RuntimeError("The guide must only read the source.")
+
+shared = unknown("x", description="the shared input")
+
+@theorem
+def with_roles():
+    doubled = unknown(
+        "twice x",
+        role="derived",
+        description="twice   the shared input",
+        definition=2 * shared,
+    )
+    gravity = measured_unknown("G", gravitational)
+    margin = unknown("margin", role="tolerance", description="the allowed error")
+    return show(doubled + margin > gravity)
+
+@theorem
+def shadows_the_shared_unknown():
+    shared = 2
+    return shared > 1
+
+@theorem
+def declarations_that_require_execution():
+    def helper():
+        return unknown("nested", description="belongs to the helper")
+    dynamic = unknown("dynamic", description=make_description())
+    return True
+
+@theorem
+def shadows_the_constructor():
+    def unknown(name, description):
+        return description
+    return bool(unknown("fake", description="not an unknown"))
+
+if condition:
+    shared = 1
+
+@theorem
+def uses_a_reassigned_name():
+    return shared == 1
+""",
+        encoding="utf-8",
+    )
+    library = made["library"]
+    library.__globals__["ROOT"] = tmp_path
+
+    assert library().split("### roles\n", 1)[1].strip().splitlines() == [
+        "- theorem `with_roles`",
+        "  - parameter `x`: the shared input",
+        "  - derived `twice x`: twice the shared input",
+        "  - constant `G`: measured constant",
+        "  - tolerance `margin`: the allowed error",
+        "- theorems: shadows_the_shared_unknown, declarations_that_require_execution, "
+        "shadows_the_constructor, uses_a_reassigned_name",
+    ]
+
+
+def test_reports_why_a_network_cannot_make_a_species(
+    check_program: Callable[[str], dict[str, Any]],
+) -> None:
+    found = check_program(
+        """
+model = network([({"feed": 1}, {"product": 1})])
+
+@theorem
+def no_product_without_feed():
+    return cannot_make(model, medium("empty", []), "product")
+"""
+    )
+    assert found["problems"] == []
+    assert found["claims"][0]["proved"] == [
+        "'product' is not weakly producible from no nutrients "
+        "by conservation of a weighted pool of 'feed', 'product'"
+    ]
+
+
+def test_the_browser_checker_shows_both_bounds_of_a_blocked_flux(
+    check_program: Callable[[str], dict[str, Any]],
+) -> None:
+    found = check_program(
+        'model = network([({"A": 1}, {"B": 1})])\n'
+        "@theorem\ndef no_flow():\n    return blocked(model, 0)\n"
+    )
+    assert found["problems"] == []
+    [claim] = found["claims"]
+    assert claim["proved"] == [
+        "in medium 'Closed', the steady-state maximum of (1) * reaction 1 is 0 mol/s",
+        "in medium 'Closed', the steady-state maximum of (-1) * reaction 1 is 0 mol/s",
+    ]

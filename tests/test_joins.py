@@ -5,10 +5,11 @@ from textwrap import dedent, indent
 
 import pytest
 
-from totum import joins
+from totum import certificates, joins
 from totum.checker import Result, check
 from totum.errors import ChemError
 from totum.prover import Claim, Placed
+from totum.witness import Book
 
 HEAD = """
 from totum import *
@@ -195,18 +196,16 @@ def test_show_uses_a_theorem_and_shows_what_it_was_given() -> None:
 def test_a_join_rests_on_what_is_missing_in_its_parts() -> None:
     result = run(
         """
-        @theorem
+        @theorem(example=[x == zero])
         def gap():
-            return lasts(MOTION, always=[], never_falls=[v >= k], throughout=[a >= 0 * a]) and (
-                sorry("more")
-            )
-        @theorem
-        def whole():
-            return joined([gap], MOTION, always=[v >= k], start=[v >= k], throughout=[a >= 0 * a])
+            return encloses([(x, quantity("1 m/s"))], start=[x == zero], time=quantity("1 s"),
+                            goal=[x > zero]) and sorry("more")
+        assert joined([gap], [(x, quantity("1 m/s"))], once=[x > zero], start=[x == zero])
         """
     )
-    assert result.ok
-    assert [gap.why for gap in result.theorems[-1].evidence.sorry] == ["more"]
+    assert result.ok, result.problems
+    [evidence] = result.assertions
+    assert [gap.why for gap in evidence.sorry] == ["more"]
 
 
 def test_a_join_can_be_joined() -> None:
@@ -268,7 +267,7 @@ def test_explains_what_is_wrong(arguments: str, message: str) -> None:
 
 def test_a_theorem_about_a_motion_is_not_about_numbers() -> None:
     result = run("\n@theorem\ndef whole():\n    return show(v >= k, using=[stays_fast])\n")
-    assert "is about a motion, so use it in `joined`" in why(result)
+    assert "is about a motion; give `rates` to `show` or use `joined`" in why(result)
 
 
 def test_a_helper_cannot_join_for_a_claim() -> None:
@@ -385,3 +384,150 @@ def test_a_part_that_does_not_fit_adds_nothing_to_what_is_fixed(
         """)
     assert result.ok, result.problems
     assert "taken as fixed, having no rate: k" in result.theorems[-1].evidence.assumed
+
+
+def _replays(body: str, *, uses_numeric_premise: bool = False) -> None:
+    result = run(body, "")
+    assert result.ok, result.problems
+    book = Book()
+    for theorem in result.theorems:
+        assert book.add(theorem)
+    data = book.data()
+    if uses_numeric_premise:
+        assert any(step[0] == "use" for step in data["statements"][-1]["proofs"][0])
+    replay = certificates.check(data)
+    assert not replay.problems, replay.problems
+
+
+def test_show_uses_each_n_at_a_proved_instance() -> None:
+    _replays(
+        """
+    x, n = unknown("x"), unknown("n")
+    @theorem
+    def row():
+        return for_each_n(n, x <= 0, each=[x * n <= 0], large=[n >= 1])
+    @theorem
+    def reuse():
+        with given(x * n <= 0, n >= 1):
+            return show(x <= 0, using=[row])
+    """,
+        uses_numeric_premise=True,
+    )
+
+
+def test_show_uses_the_initial_state_of_repeats() -> None:
+    _replays(
+        """
+    x, a, b = unknown("x"), unknown("a"), unknown("b")
+    @theorem
+    def induction():
+        return repeats([(x, x + 1)], [(x, a**2 + a + 1)], keeps=[x >= 0])
+    @theorem
+    def reuse():
+        return show(b**2 + 3 * b + 3 >= 0, using=[induction.where([(a, b + 1)])])
+    """,
+        uses_numeric_premise=True,
+    )
+
+
+def test_show_uses_the_endpoint_of_an_enclosure() -> None:
+    _replays("""
+    x = unknown("x")
+    rates = [(x, 1)]
+    @theorem
+    def bounded():
+        return encloses(rates, start=[x == 1], time=1, goal=[x > 3 / 2], always=[x < 3])
+    @theorem
+    def reuse():
+        return show(x > 3 / 2, using=[bounded], rates=rates, start=[x == 1])
+    """)
+
+
+def test_show_uses_the_return_moment_of_a_periodic_motion() -> None:
+    _replays("""
+    x, t = unknown("x"), unknown("t")
+    rates = [(x, 0), (t, 1)]
+    @theorem
+    def stays_put():
+        return lasts(rates, always=[], never_falls=[x >= 1, x <= 1])
+    @theorem
+    def reaches_one():
+        return happens(t >= 1, rates, counts_down=1 - t, by=1)
+    @theorem
+    def returns_to_start():
+        return joined([stays_put, reaches_one], rates, start=[x == 1, t == 0],
+                      once=[x == 1, t > 0])
+    @theorem
+    def periodic():
+        return comes_back(returns_to_start, rates, clock=t)
+    @theorem
+    def reuse():
+        return show(t > 0, using=[periodic], rates=rates, start=[x == 1, t == 0])
+    """)
+
+
+def test_show_uses_a_claim_common_to_a_methods_endings() -> None:
+    body = """
+    x, a = unknown("x"), unknown("a")
+    rates = [(x, 1)]
+    @theorem
+    def positive():
+        return lasts(rates, always=[x > 0])
+    @theorem
+    def at_least_one():
+        return lasts(rates, always=[], never_falls=[x >= 1])
+    high = ending("high", says(always=[x > 0, x >= 1]))
+    low = ending("low", says(always=[x > 0]))
+    @theorem
+    def method():
+        with given(a > 0):
+            return tells(rates, start=[x == a], endings=[high, low],
+                         method=asks(a >= 1, answers(high, [positive, at_least_one]),
+                                     answers(low, [positive])))
+    @theorem
+    def reuse():
+        return show(x > 0, using=[method.where([(a, 1 / 2)])], rates=rates, start=[x == 1 / 2])
+    """
+    _replays(body)
+    branch_only = body.replace(
+        "return show(x > 0, using=[method", "return show(x >= 1, using=[method"
+    )
+    assert "it fails for x = 1/2" in why(run(branch_only, ""))
+
+    invariant = body.replace(
+        "show(x > 0, using=[method.where([(a, 1 / 2)])], rates=rates, start=[x == 1 / 2])",
+        "joined([method.where([(a, 1 / 2)])], rates, always=[x > 0], start=[x == 1 / 2])",
+    )
+    _replays(invariant)
+
+
+def test_reuses_a_polynomial_premise_without_searching_for_a_counterexample(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from totum import prover_core
+
+    search = prover_core._a_case
+
+    def check_search(claims: Sequence[Claim], tries: int = 400) -> prover_core._Case | None:
+        if len(claims) == 2:
+            given, goal = claims
+            assert not (given.kind == ">=" and goal.kind == ">" and given.of.top == (-goal.of).top)
+        return search(claims, tries)
+
+    monkeypatch.setattr(prover_core, "_a_case", check_search)
+    result = check(
+        """
+x = unknown("x")
+
+@theorem
+def copies_the_premise():
+    with given(x**7 >= 1, example=[x == 1]):
+        return show(x**7 >= 1)
+"""
+    )
+    assert result.ok, result.problems
+    book = Book()
+    assert book.add(result.theorems[0])
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert checked.theorems

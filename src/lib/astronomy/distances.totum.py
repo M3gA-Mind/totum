@@ -8,6 +8,8 @@ faster and faster.
 
 from totum.units import middle
 
+use("sources")
+
 _constants = use("constants")
 _counting = use("counting")
 _c = _constants.speed_of_light
@@ -19,7 +21,7 @@ _light = use("starlight")
 # A parsec, about 3.26 light years, is where a star sways by one arcsecond. A
 # light year is how far light goes in a year of 365.25 days.
 parsec = _expansion.parsec
-light_year = _c * quantity("365.25 day")
+light_year = _c * quantity("1 yr")
 
 
 def distance_from_parallax(angle):
@@ -59,9 +61,7 @@ def _line(points):
     return height, slope, centre, middle(sqrt(1 / total)), middle(sqrt(1 / spread))
 
 
-# Where the near pulsing stars come from.
-_BENEDICT = "Benedict and others, AJ 133, 1810 (2007), tables 2 and 11"
-
+# Benedict et al., tables 2 and 11.
 # The period in days, the magnitudes in yellow and in near infrared light, and the yearly sway in
 # thousandths of an arcsecond with its error.
 _PULSING = """
@@ -98,7 +98,7 @@ def pulsing_stars():
 
             # The sway in thousandths of an arcsecond, with its error in the
             # last digits.
-            sway = middle(measured(f"{sway}({int(100 * error)})", _BENEDICT))
+            sway = middle(measured(f"{sway}({int(100 * error)})", "benedict-2007"))
             away = 5 * log(sway / 100) / log(exact(10))  # 10 parsecs sway by 100 of the units.
 
             # The real magnitude: what the star would have at 10 parsecs,
@@ -196,9 +196,7 @@ def distance_by_size(redshift):
     return distance_in_space(redshift) / (1 + redshift)
 
 
-# Where the exploding stars come from.
-_PANTHEON = "Pantheon: Scolnic and others, ApJ 859, 101 (2018), file lcparam_DS17f.txt"
-
+# Pantheon, file lcparam_DS17f.txt.
 # 1048 exploding stars of type Ia in 40 groups: the redshift, the magnitude at its brightest, and
 # its error by chance.
 _EXPLODING = """
@@ -253,7 +251,7 @@ def exploding_stars():
             redshift, seen, error = row.split()
 
             # Written to four decimals, with the error in the last digits.
-            magnitude = middle(measured(f"{seen}0({int(10_000 * exact(error))})", _PANTHEON))
+            magnitude = middle(measured(f"{seen}0({int(10_000 * exact(error))})", "pantheon-2018"))
             stars.append((exact(redshift), magnitude, exact(error)))
     return stars
 
@@ -301,7 +299,7 @@ def best_share_of_matter():
 # Gaia's third data release (DR3) gives each star's sway in thousandths of an
 # arcsecond, with the star's number in its catalogue.
 sways = {
-    name: measured(text, f"Gaia DR3 {number}") / 1000
+    name: measured(text, "gaia-dr3", sample=f"Gaia DR3 {number}") / 1000
     for name, text, number in (
         ("61 Cygni", "285.995(60)", "1872046609345556480"),
         ("Proxima Centauri", "768.067(50)", "5853498713190525696"),
@@ -347,7 +345,8 @@ def stars_that_pulse_more_slowly_are_brighter():
     """
     # The slope of the magnitude against the logarithm of the period.
     _, slope, _, _, error = _line(pulsing_stars())
-    cloud = measured("-3.29(1)", "OGLE, in Benedict and others (2007), table 15")
+    # OGLE, in Benedict and others (2007), table 15
+    cloud = measured("-3.29(1)", "benedict-2007")
     return slope < -3 * error and _same(slope, cloud, error, exact("0.01"))
 
 
@@ -367,9 +366,10 @@ def pulsing_stars_and_eclipses_agree_on_the_next_galaxy():
     real = middle(height + slope * (1 - centre))
 
     # The magnitude that the Cloud's pulsing stars are seen with at ten days.
-    seen = middle(measured("12.65(1)", "OGLE, in Benedict and others (2007), table 15"))
+    # OGLE, in Benedict and others (2007), table 15
+    seen = middle(measured("12.65(1)", "benedict-2007"))
     away = distance_from_magnitudes(seen, real) / (1000 * parsec)
-    pairs = measured("49.59(55)", "Pietrzynski and others (2019)")
+    pairs = measured("49.59(55)", "pietrzynski-2019")
 
     # An error in magnitudes is a share of the distance, by this factor.
     unsure = _errors.together(errors[0], errors[1] * (1 - centre), exact("0.01"))

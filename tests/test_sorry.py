@@ -91,9 +91,11 @@ def test_one_gap_in_a_loop_is_one_gap() -> None:
 def test_citing_a_theorem_passes_on_all_that_it_rests_on() -> None:
     result = checked(
         """
+        source("test-sorry-scale", "A scale")
+
         @theorem
         def weighed():
-            return measured("2.0(1)", "a scale") > 1
+            return measured("2.0(1)", "test-sorry-scale") > 1
 
         @theorem
         def again():
@@ -333,6 +335,11 @@ def test_a_gap_in_another_program_is_found_where_it_is_relied_on(
     user.write_text(
         HEADER + 'plan = use("plan")\n\n\n@theorem\ndef it_follows():\n'
         "    return plan.staying_together_can_be_proved()\n"
+    )
+    assert main([str(user)]) == 1
+    assert capsys.readouterr().err == (
+        f"{user}:1: error: this program checks no claim; add a checked instance, a lemma, "
+        "or an assertion\n"
     )
     assert main(["--sorries", str(user)]) == 0
     assert capsys.readouterr().out == (

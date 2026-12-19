@@ -18,11 +18,15 @@ from totum import (
     erf,
     exp,
     gamma,
+    gamma_median,
     log,
+    lower_gamma,
+    measured,
     pi,
     quantity,
     sin,
     sinh,
+    source,
     sqrt,
     tan,
     tanh,
@@ -37,6 +41,27 @@ SIN_1 = Fraction("0.84147098480789650665250232163029899962256306079837")
 COS_1 = Fraction("0.54030230586813971740093660744297660373231042061792")
 NONE = (0,) * 7
 WIDE = Context(prec=80)
+
+
+@pytest.mark.parametrize(
+    ("function", "reading"),
+    [
+        (atan, "0.00(0)"),
+        (erf, "0.00(0)"),
+        (gamma, "2.00(0)"),
+        (gamma, "0.50(0)"),
+    ],
+)
+def test_exact_special_function_inputs_keep_measurement_sources(
+    function: Callable[[object], Quantity], reading: str
+) -> None:
+    reference = source("special-function-test", "Exact arguments for special-function tests")
+    argument = measured(reading, reference, sample="test")
+
+    result = function(argument)
+
+    assert result.sources == {reference}
+    assert result.contexts == argument.contexts
 
 
 def holds(result: Quantity, truth: Fraction, slack: Fraction = Fraction(1, 10**49)) -> bool:
@@ -217,31 +242,30 @@ def test_hopelessly_small_powers_are_nearly_zero() -> None:
         (lambda: atan(quantity("1 m")), "cannot take atan of 1 m: divide by a unit first"),
         (lambda: atan(0.5), "0.5: it is not an exact number or quantity"),
         (
-            lambda: atan(unknown("x")),
-            "cannot take atan of x: it is not an exact number or quantity",
+            lambda: atan(unknown("x", "m")),
+            "cannot take atan of x: divide by a unit first",
         ),
         (lambda: erf(quantity("1 m")), "cannot take erf of 1 m: divide by a unit first"),
         (lambda: erf(0.5), "0.5: it is not an exact number or quantity"),
         (
-            lambda: erf(unknown("x")),
-            "cannot take erf of x: it is not an exact number or quantity",
+            lambda: erf(unknown("x", "m")),
+            "cannot take erf of x: divide by a unit first",
         ),
         (lambda: erf(2), "erf is only bounded for inputs from -1 to 1"),
         (
             lambda: erf(Quantity(Fraction(1), NONE, Fraction(1, 10))),
             "erf is only bounded for inputs from -1 to 1",
         ),
-        (lambda: gamma(0), "gamma takes only positive integers and half-integers"),
-        (lambda: gamma(Fraction(-1, 2)), "gamma takes only positive integers and half-integers"),
-        (lambda: gamma(Fraction(1, 3)), "gamma takes only positive integers and half-integers"),
+        (lambda: gamma(0), "gamma takes only positive numbers"),
+        (lambda: gamma(Fraction(-1, 2)), "gamma takes only positive numbers"),
         (lambda: gamma(0.5), "0.5: it is not an exact number or quantity"),
         (
             lambda: gamma(unknown("x")),
-            "cannot take gamma of x: it is not an exact number or quantity",
+            "cannot take gamma of x: its argument must be shown positive",
         ),
         (
             lambda: gamma(Quantity(Fraction(1, 2), NONE, Fraction(1, 100))),
-            "gamma takes an exact positive integer or half-integer, not an interval",
+            "gamma takes an exact positive number, not an interval",
         ),
         (lambda: tan(quantity("1 m")), "cannot take sin of 1 m: divide by a unit first"),
         (lambda: sinh(quantity("1 m")), "cannot take exp of 1 m: divide by a unit first"),
@@ -268,6 +292,14 @@ def test_the_error_of_a_power_covers_both_ends_but_little_more() -> None:
             low, high = exp(power - error), exp(power + error)
             assert result.least <= low.least < high.most <= result.most
             assert result.error < (high.most - low.least) * Fraction(54, 100)
+
+
+def test_gamma_bounds_a_positive_rational_between_lattice_points() -> None:
+    third = Fraction(1, 3)
+    result = gamma(third)
+    assert Fraction("2.678938534707") < result.least <= result.most < Fraction("2.678938534708")
+    assert result.error < Fraction(1, 10**40)
+    assert agrees(gamma(third + 3), (third + 2) * (third + 1) * third * result)
 
 
 def test_tangent_and_hyperbolic_values_keep_their_bounds() -> None:
@@ -326,3 +358,127 @@ def test_tangent_rejects_a_denominator_that_may_be_zero() -> None:
         tan(x)
     with pytest.raises(ChemError, match="could be zero"):
         tan(pi / 2)
+
+
+def test_symbolic_integral_functions_have_derivatives_and_monotonicity() -> None:
+    source = """\
+from totum import *
+x = unknown("x")
+b = unknown("b")
+
+@theorem
+def inverse_tangent():
+    show(change(atan(2*x), [(x, 1)]) == 2 / (1 + 4*x**2))
+    with given(b > 0):
+        return show(increases(atan(x), by=x, start=0, end=b, strict=True))
+
+@theorem
+def error_function():
+    show(change(erf(x), [(x, 1)]) == 2 * exp(-x**2) / sqrt(pi_angle))
+    with given(b > 0):
+        return show(increases(erf(x), by=x, start=0, end=b, strict=True))
+
+@theorem
+def gamma_function():
+    with given(b > 2):
+        with given(x >= 2):
+            f = gamma(x)
+            show(change(f, [(x, 3)]) == 3 * change(f, [(x, 1)]))
+        return show(increases(f, by=x, start=2, end=b, strict=True))
+"""
+    result = check(source, "integral_functions.totum.py")
+    assert result.ok, result.problems
+    book = Book()
+    for theorem in result.theorems:
+        assert book.add(theorem)
+    assert not certificates.check(book.data()).problems
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        "increases(sinh(x), by=x, start=0, end=1, strict=True)",
+        "increases(cosh(x), by=x, start=1, end=2, strict=True)",
+        "increases(tanh(x), by=x, start=0, end=1, strict=True)",
+    ],
+)
+def test_hyperbolic_monotonicity_replays(claim: str) -> None:
+    result = check(
+        f'x = unknown("x")\n@theorem\ndef rises():\n    return show({claim})\n',
+        "hyperbolic.totum.py",
+    )
+    assert result.ok, result.problems
+    book = Book()
+    assert book.add(result.theorems[0])
+    assert not certificates.check(book.data()).problems
+
+
+def test_tangent_positive_derivative_with_a_nonzero_angle_witness() -> None:
+    result = check(
+        """\
+x = unknown("x")
+
+
+@theorem
+def positive_slope():
+    with given(x == 1, cos(x) > 0):
+        return show(change(tan(x), [(x, 1)]) > 0)
+""",
+        "tangent.totum.py",
+    )
+    assert result.ok, result.problems
+    book = Book()
+    assert book.add(result.theorems[0])
+    assert not certificates.check(book.data()).problems
+
+
+def test_gamma_motion_derivative_replays_with_the_positive_domain_premise() -> None:
+    source = """\
+x = unknown("x")
+
+@theorem
+def gamma_rises_in_a_motion():
+    with given(x > 2):
+        return lasts([(x, 1)], always=[], never_falls=[gamma(x) >= 0], throughout=[x > 2])
+"""
+    result = check(source, "gamma_motion.totum.py")
+    assert result.ok, result.problems
+    book = Book()
+    assert all(book.add(theorem) for theorem in result.theorems)
+    assert not certificates.check(book.data()).problems
+
+
+def test_lower_gamma_encloses_the_exponential_integral() -> None:
+    area = lower_gamma(1, 3)
+    expected = 1 - exp(-3)
+    assert area.least <= expected.most and expected.least <= area.most
+    assert area.most - area.least < Fraction(1, 10**40)
+    assert lower_gamma(1, 0) == 0
+    assert lower_gamma(1, 10000).least > Fraction(999, 1000)
+
+
+def test_gamma_median_brackets_the_half_area() -> None:
+    median = gamma_median(2)
+    assert lower_gamma(2, median.least).most < Fraction(1, 2)
+    assert lower_gamma(2, median.most).least > Fraction(1, 2)
+    assert median.most - median.least < Fraction(1, 10**12)
+
+
+def test_lower_gamma_propagates_a_bounded_endpoint() -> None:
+    end = Quantity(Fraction(1), error=Fraction(1, 4), measured=True)
+    area = lower_gamma(1, end)
+    assert area.measured
+    assert area.least <= (1 - exp(-end.least)).most
+    assert area.most >= (1 - exp(-end.most)).least
+    assert area.most - area.least < Fraction(1, 5)
+
+
+def test_incomplete_gamma_refuses_arguments_outside_its_domain() -> None:
+    with pytest.raises(ChemError, match="above zero"):
+        lower_gamma(0, 1)
+    with pytest.raises(ChemError, match="nonnegative"):
+        lower_gamma(1, -1)
+    with pytest.raises(ChemError, match="at most 64"):
+        lower_gamma(65, 1)
+    with pytest.raises(ChemError, match="at least one"):
+        gamma_median(Fraction(1, 2))

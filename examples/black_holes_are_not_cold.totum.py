@@ -9,7 +9,9 @@ showed that black holes do shine (Nature 248, 30, 1974).
 This program takes only two laws, and shows that the view of 1973 breaks them:
 
 - the first law of black holes, from Einstein's gravity: dM = k dA / (8 pi), for a hole without
-  turn, whose edge has area A = 16 pi M^2 and pull k = 1 / (4 M), with G = c = 1;
+  turn, whose edge has area A = 16 pi M^2 and pull k = 1 / (4 M), with G = c = 1. The library
+  proves it for every mass and every turn, in `rotating_black_holes`; this takes the case of no
+  turn;
 - the second law of heat: the entropy of the world never goes down.
 
 If a black hole had no entropy, dropping a box of hot gas into it would take the box's entropy out
@@ -17,9 +19,12 @@ of the world, so the hole needs an entropy. Its edge is the only thing that neve
 any entropy eta A with eta above zero. Then the first law gives it a temperature above zero, and
 a warm body that only takes in heat breaks the second law in a colder room. So it must shine.
 
-What this does not give is the number eta. That needs quantum fields near the edge, which
-`hawking_radiation.totum.py` takes from Hawking's paper of 1975. Pi is an unknown above 3 here, so
-the proofs hold for any number in its place, and so for pi itself.
+The value of eta follows from horizon mode mixing in `hawking_quanta`. The argument here
+holds for any positive eta. Pi is an unknown above 3, so
+the proofs hold for any number in its place, and so for pi itself. The steps themselves, from an
+entropy to a temperature and from a temperature to the second law, are those of
+`rotating_black_holes`: `heat_per_entropy` and `entropy_given_to_the_world`, which that program
+proves for every mass and every turn. Here they are used for a hole without turn.
 """
 
 _holes = use("rotating_black_holes")
@@ -29,23 +34,22 @@ _solar = use("stars").solar_mass
 _pi = unknown("pi", above=3)
 
 
-def _area(mass_):
-    """The area of the edge of a hole without turn, with G = c = 1."""
-    return 16 * _pi * mass_**2
-
-
-def _pull(mass_):
-    """The pull at its edge, as measured from far away."""
-    return 1 / (4 * mass_)
-
-
 @theorem
 def the_first_law_of_black_holes_holds_for_every_mass():
     """Adding mass dM grows the edge so that dM = k dA / (8 pi), and the pull k is above zero."""
-    # The mass of the hole.
-    mass_ = unknown("M", above=0)
-    grows = change(_area(mass_), [(mass_, 1)])
-    return show(_pull(mass_) * grows / (8 * _pi) == 1) and show(_pull(mass_) > 0)
+    # The mass of the hole, and its turn, which is none. Its edge is of area 16 pi M^2, and its
+    # pull is 1 / 4M.
+    mass_, turn = unknown("M", above=0), unknown("a")
+    with given(turn == 0, example=[mass_ == 1, turn == 0]):
+        pull = _holes.edge_gravity(mass_, turn)
+        rates = [(mass_, 1), (turn, 0)]
+        grows = change(_holes.area_over_8pi(mass_, turn), rates)
+        return (
+            show(_holes.small_changes_balance(1, pull, grows, 0, 0))
+            and show(_holes.edge_area(mass_, turn, _pi) == 16 * _pi * mass_**2)
+            and show(pull == 1 / (4 * mass_))
+            and show(pull > 0)
+        )
 
 
 @theorem
@@ -55,10 +59,11 @@ def an_entropy_makes_a_black_hole_warm():
     Temperature is how much energy it takes to add a unit of entropy: T = dM / dS.
     """
     # The mass of the hole, and how much entropy each unit of area of its edge holds.
-    mass_, eta = unknown("M", above=0), unknown("eta", above=0)
-    gained = eta * change(_area(mass_), [(mass_, 1)])
-    warmth = 1 / gained
-    return show(warmth == _pull(mass_) / (8 * _pi * eta)) and show(warmth > 0)
+    mass_, turn, eta = unknown("M", above=0), unknown("a"), unknown("eta", above=0)
+    with given(turn == 0, example=[mass_ == 1, turn == 0, eta == 1, _pi == 4]):
+        warmth = _holes.heat_per_entropy(mass_, turn, eta, _pi)
+        pull = _holes.edge_gravity(mass_, turn)
+        return show(warmth == pull / (8 * _pi * eta)) and show(warmth > 0)
 
 
 @theorem
@@ -70,14 +75,16 @@ def a_warm_hole_that_never_shines_breaks_the_second_law():
     heat.
     """
     # The mass of the hole, its entropy per area, the heat it takes in, and the room's temperature.
-    mass_, eta = unknown("M", above=0), unknown("eta", above=0)
+    mass_, turn, eta = unknown("M", above=0), unknown("a"), unknown("eta", above=0)
     heat, room = unknown("Q", above=0), unknown("T_room", above=0)
-    hole = _pull(mass_) / (8 * _pi * eta)
+    tiny = exact("1/1000")
     with given(
-        room < hole,
-        example=[_pi == exact("22/7"), mass_ == 1, eta == 1, heat == 1, room == exact("1/1000")],
+        turn == 0,
+        example=[_pi == exact("22/7"), mass_ == 1, turn == 0, eta == 1, heat == 1, room == tiny],
     ):
-        return show(heat / hole - heat / room < 0)
+        hole = _holes.heat_per_entropy(mass_, turn, eta, _pi)
+        with given(room < hole):
+            return show(_holes.entropy_given_to_the_world(heat, hole, room) < 0)
 
 
 # Prints:

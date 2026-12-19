@@ -15,6 +15,7 @@ from textwrap import dedent, indent
 from typing import Any
 
 import pytest
+from conftest import add_normalized_construction
 
 from totum import certificates, joins
 from totum.certificates import Checked, main
@@ -66,7 +67,9 @@ def why(data: dict[str, Any]) -> str:
 def by_hand(rule: str = "numbers", **parts: Any) -> dict[str, Any]:
     """A file with one statement, for proofs that the prover would never write."""
     theorem = {"name": "it", "file": "", "shows": [0]}
-    return {"format": 1, "theorems": [theorem], "statements": [{"rule": rule, **parts}]}
+    return add_normalized_construction(
+        {"format": 2, "theorems": [theorem], "statements": [{"rule": rule, **parts}]}
+    )
 
 
 X = [["1", [[0, 1]]]]
@@ -108,6 +111,86 @@ def test_there_is_a_start_shown_by_a_witness() -> None:
     assert "witness does not meet the claim" in why(data)
 
 
+def test_there_is_a_start_shown_by_a_formula_of_another_unknown() -> None:
+    data = written("""
+        @theorem(example=[x == 1])
+        def it():
+            with given(x > 0):
+                return there_is(y > 0, witness=[(y, x)])
+        """)
+    assert not certificates.check(data).problems
+    [statement] = [one for one in data["statements"] if one["rule"] == "there_is_by"]
+    [[_, formula]] = statement["terms"]
+    formula[0][0] = "-1"
+    assert why(data)
+
+
+def test_witness_terms_can_bind_multiple_quantities_in_declared_ranges() -> None:
+    data = written("""
+        short = unknown("short", "m", between=(quantity("1 m"), quantity("2 m")))
+        long = unknown("long", "m", above=quantity("2 m"), below=quantity("5 m"))
+
+        @theorem
+        def it():
+            with given(r >= quantity("1 m"), r <= quantity("2 m")):
+                return there_is(long > short, witness=[(long, r + quantity("2 m")), (short, r)])
+        """)
+    assert not certificates.check(data).problems
+
+
+def test_replay_checks_the_declared_bounds_of_a_witness_in_the_givens() -> None:
+    data = written("""
+        @theorem
+        def it():
+            with given(x == 1):
+                return there_is(y > 0, witness=[(x, 1), (y, 1)])
+        """)
+    assert not certificates.check(data).problems
+    [statement] = [one for one in data["statements"] if one["rule"] == "there_is_by"]
+    [atom] = [one for one in statement["atoms"] if one["name"] == "x"]
+    atom["below"] = "1"
+    assert "the witness is outside a declared bound" in why(data)
+
+
+@pytest.mark.parametrize(
+    ("givens", "goal", "witness"),
+    [
+        ("x > 0", "y > 0", "[(y, x - 1)]"),
+        ("x > 0, y > x", "y > 0", "[(y, x)]"),
+        ("x < 0", "a < 1", "[(a, x)]"),
+    ],
+)
+def test_a_formula_witness_must_meet_the_claim_givens_and_bounds(
+    givens: str, goal: str, witness: str
+) -> None:
+    result = check(
+        HEAD
+        + f"""
+@theorem
+def it():
+    with given({givens}):
+        return there_is({goal}, witness={witness})
+"""
+    )
+    assert not result.ok
+    assert "witness" in result.problems[0].message
+
+
+def test_explicit_refutation_writes_without_searching_for_another_point() -> None:
+    data = written("""
+        @theorem(example=[x == 1234567])
+        def open_goal():
+            with stated("x is positive"):
+                with given(x**2 == 1234567**2, example=[x == 1234567]):
+                    return show(x > 0)
+
+        @theorem
+        def refutation():
+            return refutes(open_goal, witness=[(x, -1234567)])
+        """)
+    assert not certificates.check(data).problems
+
+
 def test_a_point_witness_cannot_be_used_as_a_universal_fact() -> None:
     data = written("""
         @theorem
@@ -123,7 +206,41 @@ def test_a_point_witness_cannot_be_used_as_a_universal_fact() -> None:
         }
     )
     data["theorems"].append({"name": "all_numbers_are_positive", "file": "", "shows": [1]})
-    assert "only a claim about every number can be used" in why(data)
+    assert "only a claim about every number or a checked row or start" in why(data)
+
+
+def test_an_induction_import_uses_the_start_instead_of_an_arbitrary_state() -> None:
+    data = one("repeats([(x, x + 1)], [(x, 0)], keeps=[x >= 0])")
+    data["statements"].append(
+        {
+            "rule": "numbers",
+            "atoms": [{"name": "x"}],
+            "always": [[">=", []]],
+            "construction": [["always", 0, [["number", "0"]]]],
+            "proofs": [[["use", 0, 0, [X], [], []]]],
+        }
+    )
+    data["theorems"].append({"name": "the_initial_state", "file": "", "shows": [1]})
+    assert not certificates.check(data).problems
+    data["statements"][1]["always"] = [[">=", X]]
+    assert "a proof shows something else" in why(data)
+
+
+def test_a_row_import_requires_both_the_row_and_size_facts() -> None:
+    data = one("for_each_n(x, y >= 1, each=[y >= x], large=[x >= 1])")
+    data["statements"].append(
+        {
+            "rule": "numbers",
+            "atoms": [],
+            "always": [[">=", []]],
+            "construction": [["always", 0, [["number", "0"]]]],
+            "proofs": [[["sum", ">=", [], []], ["use", 0, 0, [ONE, ONE], [0, 0], []]]],
+        }
+    )
+    data["theorems"].append({"name": "one_row_member", "file": "", "shows": [1]})
+    assert not certificates.check(data).problems
+    data["statements"][1]["proofs"][0][-1][4] = [0]
+    assert "each claim that is needed has to be shown" in why(data)
 
 
 def test_a_false_point_cannot_refute_an_existential_claim() -> None:
@@ -163,6 +280,43 @@ def test_a_refutation_is_checked_at_its_witness() -> None:
     statement["witness"][0][1] = "1/2"
     statement["of"] = 1
     assert "refutation names an earlier statement" in why(data)
+
+
+def test_a_refutation_can_exhibit_its_exact_witness() -> None:
+    data = written("""
+        @theorem(example=[x == 1, y == 1])
+        def open_goal():
+            with stated("x and y add up to at least two"):
+                with given(x > 0, y > 0):
+                    return show(x + y >= 2)
+
+        @theorem
+        def refutation():
+            return refutes(open_goal, witness=[(x, 1 / 7), (y, 1 / 11)])
+        """)
+    assert not certificates.check(data).problems
+    [statement] = [one for one in data["statements"] if one["rule"] == "refutes"]
+    assert {value for _, value in statement["witness"]} == {"1/7", "1/11"}
+
+
+def test_a_refutation_cannot_exhibit_a_point_outside_the_declared_range() -> None:
+    result = check(
+        HEAD
+        + """
+bounded = unknown("bounded", below=2)
+
+@theorem(example=[bounded == 1])
+def open_goal():
+    with stated("bounded is less than one and a half"):
+        return show(bounded < 3 / 2)
+
+@theorem
+def refutation():
+    return refutes(open_goal, witness=[(bounded, 2)])
+"""
+    )
+    [problem] = result.problems
+    assert "the witness is outside a declared bound" in problem.message
 
 
 def test_what_a_formula_is_divided_by_is_not_shown_with_that_formula() -> None:
@@ -553,6 +707,7 @@ def test_refuses_a_proof_that_takes_its_claim_for_true() -> None:
     data = by_hand(atoms=[{"name": "x"}], always=[[">", X]], proofs=[[["given", ">", X, True]]])
     assert why(data) == "it: a proof assumes what it may not"
     data["statements"][0]["given"] = [[">", X]]
+    data["statements"][0]["construction"].append(["given", 0, [["atom", 0]]])
     data["statements"][0]["witness"] = [[0, "1"]]
     assert not certificates.check(data).problems
 
@@ -597,6 +752,29 @@ def test_refuses_a_simplification_that_changes_the_constructed_polynomial() -> N
     assert "construction does not match the written polynomial" in why(data)
 
 
+@pytest.mark.parametrize("remove_field", [False, True])
+def test_refuses_missing_construction_records(remove_field: bool) -> None:
+    data = one("show((x - x) == 0)", "y > 0")
+    [statement] = data["statements"]
+    assert not certificates.check(data).problems
+    if remove_field:
+        del statement["construction"]
+    else:
+        statement["construction"] = [row for row in statement["construction"] if row[0] != "always"]
+    assert "a claim is missing its construction" in why(data)
+
+
+def test_refuses_a_different_claim_even_with_a_valid_proof() -> None:
+    data = one("show(x - x >= 0)")
+    [statement] = data["statements"]
+    other = one("show(x - x + 1 >= 0)")
+    assert not certificates.check(other).problems
+    [replacement] = other["statements"]
+    for field in ("always", "proofs"):
+        statement[field] = replacement[field]
+    assert "construction does not match the written polynomial" in why(data)
+
+
 def test_checks_a_reciprocal_of_a_declared_positive_unknown() -> None:
     data = one("show(a / a == 1)")
     [statement] = data["statements"]
@@ -611,9 +789,31 @@ def test_checks_a_reciprocal_of_a_declared_positive_unknown() -> None:
     assert "declared positive unknown" in why(data)
 
 
-def test_does_not_record_a_reciprocal_of_a_compound_divisor() -> None:
-    data = one("show(1 / (a + 1) > 0)")
-    assert "construction" not in data["statements"][0]
+@pytest.mark.parametrize("claim", ["show(1 / (a + 1) > 0)", "show(1 / (1 / a) == a)"])
+def test_does_not_record_a_reciprocal_of_a_compound_divisor(claim: str) -> None:
+    data = one(claim)
+    [statement] = data["statements"]
+    assert statement["construction"] == [["always", 0, [["normalized", statement["always"][0][1]]]]]
+    assert not certificates.check(data).problems
+
+
+def test_replays_a_substituted_reciprocal_in_a_law_range() -> None:
+    data = written("""
+        def positive(value):
+            '''The value is positive.'''
+            return value > 0
+
+        @law(when=positive, over=(x,), source="A positive number has a positive square")
+        def positive_square(value):
+            '''The square is positive.'''
+            return value**2 > 0
+
+        @theorem
+        def it():
+            '''A positive reciprocal has a positive square.'''
+            return show(positive_square(1 / (a + 1)))
+        """)
+    assert not certificates.check(data).problems
 
 
 def test_does_not_infer_a_reciprocal_guard_from_a_premise() -> None:
@@ -680,6 +880,53 @@ def test_refuses_a_changed_exact_function_operand(
     assert not certificates.check(data).problems
     steps[step[1]] = ["number", substitute]
     assert "construction does not match the written polynomial" in why(data)
+
+
+@pytest.mark.parametrize(
+    ("claim", "kind"),
+    [
+        ("show(sin(2 * x) == 2 * sin(x) * cos(x))", "sin"),
+        ("show(cos(x + y) == cos(x) * cos(y) - sin(x) * sin(y))", "cos"),
+        ("show(sin(x - x + pi_angle / 2) == 1)", "sin"),
+        ("show(sin(x + 2 * pi_angle * integer('k')) == sin(x))", "sin"),
+        ("show(cos(-(x * y + 1)) == cos(x * y + 1))", "cos"),
+        ("show(cos(100 * x) == cos(-100 * x))", "cos"),
+        ("show(sin(sin(x)) == -sin(-sin(x)))", "sin"),
+    ],
+)
+def test_refuses_a_changed_wave_argument(claim: str, kind: str) -> None:
+    data = one(claim)
+    [statement] = data["statements"]
+    assert not certificates.check(data).problems
+    [record] = statement["construction"]
+    steps = record[2]
+    step = next(step for step in steps if step[:2] == ["wave", kind])
+    steps[step[2]] = ["number", "17"]
+    assert "construction does not match the wave argument" in why(data)
+
+
+@pytest.mark.parametrize("angle", ["a / a + x", "1 / a + x", "a / a - a / a"])
+def test_replays_waves_of_guarded_reciprocals(angle: str) -> None:
+    data = one(f"show(sin({angle})**2 <= 1)")
+    assert not certificates.check(data).problems
+    [statement] = data["statements"]
+    [record] = statement["construction"]
+    assert any(step[0] == "wave" for step in record[2])
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        "show(sqrt(x - x) == 0)",
+        "show(sqrt(sqrt(a)**4) == a)",
+        "show(exp(sqrt(a)**2) == exp(a))",
+        "show(log(sqrt(a)**2) == log(a))",
+        "show(exp(a / a - 1) == 1)",
+        "show(log(a / a) == 0)",
+    ],
+)
+def test_replays_arguments_that_simplify_before_folding(claim: str) -> None:
+    assert not certificates.check(one(claim)).problems
 
 
 @pytest.mark.parametrize("argument", ["x + 1", "x - x"])
@@ -832,7 +1079,8 @@ def test_a_root_is_the_one_that_is_not_below_zero() -> None:
         "proofs": [[["sum", ">=", X_SQUARED, [["1", [], [X]]]], use]],
     }
     theorems = [{"name": "it", "file": "", "shows": [1]}]
-    data = {"format": 1, "theorems": theorems, "statements": [first, second]}
+    data = {"format": 2, "theorems": theorems, "statements": [first, second]}
+    add_normalized_construction(data)
     assert why(data) == "it: a root may be below zero"
 
 
@@ -867,12 +1115,14 @@ def it():
 
 
 def test_refuses_what_it_cannot_read() -> None:
-    assert "another format" in why({"format": 2, "theorems": [], "statements": []})
+    assert "another format" in why({"format": 1, "theorems": [], "statements": []})
     assert "cannot be read" in why({})
     assert "there is no rule 'trust'" in why(by_hand("trust", atoms=[]))
     assert "cannot be read" in why({**by_hand(), "statements": [{"rule": "numbers"}]})
     assert "shows nothing" in why(
-        {"format": 1, "theorems": [{"name": "it", "shows": []}], "statements": []}
+        add_normalized_construction(
+            {"format": 2, "theorems": [{"name": "it", "shows": []}], "statements": []}
+        )
     )
     twice = by_hand(atoms=[{"name": "x"}, {"name": "x"}], always=[], proofs=[])
     assert "two unknowns have the same name" in why(twice)
@@ -913,7 +1163,8 @@ def test_a_goal_taken_from_another_theorem_needs_a_value_here() -> None:
         "proofs": [],
     }
     theorems = [{"name": "it", "file": "", "shows": [1]}]
-    data = {"format": 1, "theorems": theorems, "statements": [zero, built]}
+    data = {"format": 2, "theorems": theorems, "statements": [zero, built]}
+    add_normalized_construction(data)
     assert why(data) == "it: each claim needs a proof"
     built["proofs"] = [[["given", ">=", root, False]]]
     assert why(data) == "it: what is given may have no value"
@@ -1297,7 +1548,7 @@ def test_writes_gzip_proofs_when_the_destination_ends_in_gz(
         "proofs.json.gz: ok (1 theorems about every case, checked again)" in capsys.readouterr().out
     )
     assert proofs.read_bytes().startswith(b"\x1f\x8b")
-    assert certificates.read(proofs)["format"] == 1
+    assert certificates.read(proofs)["format"] == 2
     assert main([str(proofs)]) == 0
     assert "proofs.json.gz: ok (1 theorems)" in capsys.readouterr().out
 

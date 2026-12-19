@@ -28,6 +28,7 @@ from totum import (
     prover,
     quantity,
     show,
+    source,
     unknown,
 )
 from totum.checker import check
@@ -123,7 +124,7 @@ def test_refuses_a_number_that_is_not_above_zero(number: Fraction) -> None:
 
 
 def test_refuses_a_number_with_a_bound_on_its_error_and_says_to_use_log() -> None:
-    for inexact in (pi, log(2), measured("2.0(1)", "a test")):
+    for inexact in (pi, log(2), measured("2.0(1)", source("test-exact_log-a-test", "A test"))):
         with pytest.raises(ChemError, match="is not exact: use `log` for a number with a bound"):
             exact_log(inexact)
 
@@ -375,15 +376,6 @@ def test_a_lower_bound_is_shown_with_e_to_the_opposite_power_named() -> None:
     accepted("exact_log(2) >= Fraction(1, 2), using=[exp(-exact_log(2)) >= 1 - exact_log(2)]")
 
 
-@pytest.mark.parametrize(
-    "claim", ["exact_log(2) < 1", "exact_log(2) >= Fraction(1, 2)", "exact_log(3) > 1"]
-)
-def test_a_bound_that_needs_a_name_that_is_not_made_is_still_left_open(claim: str) -> None:
-    """Each is true. The first needs the logs of two factors of 2, the second e to the opposite
-    power, and the third that e is below 3: nothing here has digits of e."""
-    assert "cannot show" in refusal(claim)
-
-
 # --- A case, where what is given was shown and has no digits that tell it from zero. ---
 
 
@@ -564,3 +556,33 @@ def test_given_and_claims_meet_the_log_of_a_number_like_any_formula() -> None:
     assert str(exact_log(2) * quantity("3 s")) == "3 log(2)"
     with pytest.raises(ChemError, match=r"cannot compare 0\.5 and an unknown"):
         assert exact_log(2) > 0.5
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        "exact_log(2) > 69 / 100",
+        "exact_log(2) < 1",
+        "exact_log(2) >= 1 / 2",
+        "exact_log(3) > 1",
+        "exact_log(2) < 7 / 10",
+        "exact_log(1 / 3) < -109 / 100",
+        "exact_log(17 / 8) > 3 / 4",
+    ],
+)
+def test_rational_log_bounds_replay(claim: str) -> None:
+    accepted(claim)
+
+
+def test_pi_in_a_symbolic_product_is_the_exact_angle() -> None:
+    accepted("pi * x == pi_angle * x")
+    accepted("x * pi == pi_angle * x")
+    assert pi.ball is not None
+
+
+def test_rational_log_keeps_its_bound_at_low_display_precision() -> None:
+    accepted('exact_log(2) > exact("0.693147180559945309417232121458176568")')
+
+
+def test_rational_log_refuses_a_comparison_on_the_wrong_side() -> None:
+    assert "there is no unknown in it, and it is false" in refusal("exact_log(2) < 69 / 100")

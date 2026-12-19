@@ -2,8 +2,8 @@
 
 The power goes as the charge squared and the acceleration squared (Larmor). Fast charges
 radiate far more (Lienard), which is why electron rings lose so much energy. This program has
-the power, the pattern on the sky, antennas, the collapse that a classical atom would suffer,
-the loss in a synchrotron, and the scattering of light by a free electron (Thomson).
+electric and magnetic dipole power, the pattern on the sky, antennas, classical atomic collapse,
+synchrotron loss, and the scattering of light by a free electron (Thomson).
 """
 
 # `middle` is the middle of a quantity's error bound, for a range that must
@@ -12,6 +12,7 @@ from totum.units import middle
 
 # The constants of nature: the speed of light, the charge of a proton, and the
 # constants of empty space, eps0 for electric fields and mu0 for magnetic ones.
+use("sources")
 _constants = use("constants")
 _c, _e = _constants.speed_of_light, _constants.elementary_charge
 _eps, _mu = _constants.vacuum_permittivity, _constants.vacuum_permeability
@@ -80,6 +81,156 @@ def _cross(a, b):
     )
 
 
+_RADIATION_SOURCE = "Jackson, Classical Electrodynamics, 3rd ed., §§14.1-14.3"
+
+
+def _retarded_geometry(displacement, velocity):
+    """Check the supplied retarded state, and return its distance, direction and velocity over c."""
+    _three("retarded displacement", displacement)
+    _three("retarded velocity", velocity)
+    _in("m", **{f"displacement component {i}": x for i, x in enumerate(displacement)})
+    _in("m/s", **{f"velocity component {i}": x for i, x in enumerate(velocity)})
+    distance_squared = _dot(displacement, displacement)
+    if not distance_squared > 0 * distance_squared:
+        raise ChemError("the observer must be away from the retarded charge")
+    if not _dot(velocity, velocity) < _c**2:
+        raise ChemError("the retarded charge must have speed below the speed of light")
+    distance = sqrt(distance_squared)
+    direction = tuple(x / distance for x in displacement)
+    beta = tuple(x / _c for x in velocity)
+    return distance, direction, beta
+
+
+def retarded_potentials(charge_, displacement, velocity):
+    """A point charge's scalar and vector Liénard-Wiechert potentials in SI units.
+
+    Supply the displacement from the source at emission to the observer, and the source
+    velocity at emission. The observation follows emission by the length of that displacement
+    divided by c. The input prescribes the retarded state of the trajectory.
+    """
+    _in("C", charge=charge_)
+    distance, direction, beta = _retarded_geometry(displacement, velocity)
+    voltage = _constants.coulomb * charge_ / (distance * (1 - _dot(direction, beta)))
+    return voltage, tuple(voltage * b / _c for b in beta)
+
+
+def _away_from_subluminal_charge(voltage, vector, charge_, displacement, velocity):
+    """The observer is away from the retarded charge, whose speed is below the speed of light."""
+    _three("retarded displacement", displacement)
+    _three("retarded velocity", velocity)
+    squared = _dot(displacement, displacement)
+    return squared > 0 * squared and _dot(velocity, velocity) < _c**2
+
+
+@law(when=_away_from_subluminal_charge, source=_RADIATION_SOURCE)
+def lienard_wiechert(voltage, vector, charge_, displacement, velocity):
+    """The potentials share the denominator R(1 - n·β), and A = φv/c²."""
+    _three("vector potential", vector)
+    expected_voltage, expected_vector = retarded_potentials(charge_, displacement, velocity)
+    return agrees(voltage, expected_voltage) and all(
+        agrees(a, b) for a, b in zip(vector, expected_vector, strict=True)
+    )
+
+
+def _acceleration_field(charge_, distance, direction, beta, acceleration):
+    """The part of the retarded electric field falling as one over distance."""
+    slant = 1 - _dot(direction, beta)
+    lean = tuple(x - y for x, y in zip(direction, beta, strict=True))
+    scale = _constants.coulomb * charge_ / (_c**2 * distance * slant**3)
+    return tuple(scale * x for x in _cross(direction, _cross(lean, acceleration)))
+
+
+def retarded_fields(charge_, displacement, velocity, acceleration):
+    """The point charge's electric and magnetic fields at its supplied retarded state."""
+    _in("C", charge=charge_)
+    _three("retarded acceleration", acceleration)
+    _in("m/s^2", **{f"acceleration component {i}": x for i, x in enumerate(acceleration)})
+    distance, direction, beta = _retarded_geometry(displacement, velocity)
+    slant = 1 - _dot(direction, beta)
+    near = _constants.coulomb * charge_ * (1 - _dot(beta, beta)) / (distance**2 * slant**3)
+    far = _acceleration_field(charge_, distance, direction, beta, acceleration)
+    electric = tuple(near * (n - b) + e for n, b, e in zip(direction, beta, far, strict=True))
+    return electric, tuple(x / _c for x in _cross(direction, electric))
+
+
+def _retarded_field_range(electric, magnetic, charge_, displacement, velocity, acceleration):
+    """The observer is away from the retarded charge, whose speed is below the speed of light."""
+    return _away_from_subluminal_charge(0, (), charge_, displacement, velocity)
+
+
+@law(when=_retarded_field_range)
+def lienard_wiechert_fields(electric, magnetic, charge_, displacement, velocity, acceleration):
+    """The retarded fields have velocity (1/R²) and acceleration (1/R) terms.
+
+    The magnetic field is cross(n, E)/c.
+
+    Certification from the potentials waits on #321 for differentiating an implicitly
+    defined retarded time and binding those derivatives in a named law.
+    """
+    _three("electric field", electric)
+    _three("magnetic field", magnetic)
+    expected_e, expected_b = retarded_fields(charge_, displacement, velocity, acceleration)
+    return all(
+        agrees(x, y)
+        for x, y in zip((*electric, *magnetic), (*expected_e, *expected_b), strict=True)
+    )
+
+
+_power, _scale = unknown("power", "W"), unknown("scale", "W")
+_beta2, _across_scale = unknown("beta_squared"), unknown("across_scale", "W")
+
+
+def _radiating_motion(power, scale, beta_squared, across_scale):
+    """The flux scale is nonnegative, beta squared is in [0, 1), and the correction
+    is in [0, beta_squared times scale].
+    """
+    return (
+        scale >= 0,
+        beta_squared >= 0,
+        beta_squared < 1,
+        across_scale >= 0,
+        across_scale <= beta_squared * scale,
+    )
+
+
+def _integrated_power(scale):
+    """The numerator of the integrated power in the Liénard formula."""
+    return exact("4/3") * scale
+
+
+@law(
+    when=_radiating_motion,
+    over=(_power, _scale, _beta2, _across_scale),
+    source=_RADIATION_SOURCE,
+    agreement=True,
+)
+def lienard_integrated_power(power, scale, beta_squared, across_scale):
+    """The total retarded radiation flux is Liénard's power, after angular integration.
+
+    The scale is q²a²/(8π ε₀ c³). The transverse correction uses the same scale
+    with |cross(v, a)|²/c² in place of a². Certification from the retarded field waits
+    on #321 for its full solid-angle integral and the named-law link to that integral.
+    """
+    return power * (1 - beta_squared) ** 3, _integrated_power(scale - across_scale)
+
+
+def _nonnegative_scale(power, scale):
+    """The flux scale is nonnegative."""
+    return scale >= 0
+
+
+@law(
+    when=_nonnegative_scale,
+    over=(_power, _scale),
+    from_=[(lienard_integrated_power, (_power, _scale, 0, 0))],
+    example=[_power == quantity("4 W"), _scale == quantity("3 W")],
+    agreement=True,
+)
+def larmor_at_rest(power, scale):
+    """Larmor's instantaneous rest-frame power is 4/3 of the azimuth-integrated flux scale."""
+    return power, _integrated_power(scale)
+
+
 def _add_up_the_flow(charge_, acceleration, speed):
     """Fly 1 km out and add up the flow of energy through 128 patches of equal solid angle.
 
@@ -103,7 +254,6 @@ def _add_up_the_flow(charge_, acceleration, speed):
 
     # The part of the field that is the same in every direction, and the area of
     # one patch.
-    scale = charge_ / (4 * pi * _eps * _c**2 * radius)
     patch = 4 * pi * radius**2 / (rings * around)
     total = quantity("0 W")
     for i in range(rings):
@@ -120,11 +270,10 @@ def _add_up_the_flow(charge_, acceleration, speed):
             # 1 - n . b is how far the charge lags its own light, sent in that
             # direction.
             slant = 1 - _dot(n, beta)
-            lean = tuple(x - y for x, y in zip(n, beta, strict=True))
 
             # The radiation fields there, and the energy that flows out through
             # the patch.
-            electric = tuple(scale * x / slant**3 for x in _cross(n, _cross(lean, push)))
+            electric = _acceleration_field(charge_, radius, n, beta, push)
             magnetic = tuple(x / _c for x in _cross(n, electric))
             flow = tuple(x / _mu for x in _cross(electric, magnetic))
             total += _dot(flow, n) * patch * slant
@@ -133,7 +282,8 @@ def _add_up_the_flow(charge_, acceleration, speed):
 
 def _larmor(charge_, acceleration):
     """Larmor's power, q^2 a^2 / (6 pi eps0 c^3), for a charge at rest or very slow."""
-    return charge_**2 * acceleration**2 / (6 * pi * _eps * _c**3)
+    scale = charge_**2 * acceleration**2 / (8 * pi * _eps * _c**3)
+    return _integrated_power(scale)
 
 
 def _slow_charge(charge_, acceleration, speed):
@@ -168,7 +318,11 @@ def _slow(power, charge_, acceleration, speed):
 
 @law(when=_slow)
 def larmor(power, charge_, acceleration, speed):
-    """A slow charge radiates the power q^2 a^2 / (6 pi eps0 c^3), to 1%, however it is pushed."""
+    """A slow charge radiates the power q²a²/(6π ε₀ c³), to 1%, however it is pushed.
+
+    The rest-frame power is certified by larmor_at_rest. A named-law proof of the
+    slow-speed bound from the full relativistic angular integral waits on #321.
+    """
     formula = larmor_power(charge_, acceleration, speed)
     return abs(power - formula) < formula / 100
 
@@ -181,18 +335,15 @@ def lienard_power(charge_, velocity, acceleration):
     _three("velocity", velocity)
     _three("acceleration", acceleration)
 
-    # gamma = 1 / sqrt(1 - v^2 / c^2), which grows without end as v nears c.
-    speed = sqrt(_dot(velocity, velocity))
-    stretch = _spacetime.gamma(speed)
-
-    # The part of the push across the motion, times the speed.
-    across = _cross(velocity, acceleration)
-    return (
-        charge_**2
-        * stretch**6
-        / (6 * pi * _eps * _c**3)
-        * (_dot(acceleration, acceleration) - _dot(across, across) / _c**2)
-    )
+    beta_squared = _dot(velocity, velocity) / _c**2
+    if not beta_squared < 1:
+        raise ChemError("the speed must be below the speed of light")
+    # Factor the velocity-cross-acceleration subtraction before evaluating it.
+    # For a transverse push the unfactored terms nearly cancel at high gamma.
+    gap = 1 - beta_squared
+    along = _dot(velocity, acceleration) / _c
+    proper_squared = _dot(acceleration, acceleration) / gap**2 + along**2 / gap**3
+    return _integrated_power(charge_**2 * proper_squared / (8 * pi * _eps * _c**3))
 
 
 @law
@@ -351,6 +502,94 @@ def dipole_power(moment, turning):
     # Larmor's power at the peak acceleration of the charge, halved: the mean of
     # cos^2 is a half.
     return moment**2 * turning**4 / (12 * pi * _eps * _c**3)
+
+
+magnetic_dipole_coefficient = _mu / (6 * pi * _c**3)
+"""The vacuum coefficient in the power of a changing magnetic dipole, μ₀/(6πc³)."""
+
+_dipole_acceleration_squared = unknown("dipole_acceleration_squared", "A^2 m^4/s^4")
+_dipole_coefficient = unknown("magnetic_dipole_coefficient", "W s^4 A^-2 m^-4")
+_source_size_ratio = unknown("source_size_over_reduced_wavelength")
+_distance_ratio = unknown("reduced_wavelength_over_distance")
+_source_speed_ratio = unknown("source_speed_over_c")
+
+
+def _magnetic_dipole_range(power, acceleration_squared, coefficient, size, distance, speed):
+    """The squared dipole acceleration is nonnegative and the vacuum coefficient is positive.
+    Source size over reduced wavelength, reduced wavelength over distance, and source speed
+    over c are each in [0, 1/40).
+    """
+    return (
+        acceleration_squared >= 0,
+        coefficient > 0,
+        size >= 0,
+        size < exact("1/40"),
+        distance >= 0,
+        distance < exact("1/40"),
+        speed >= 0,
+        speed < exact("1/40"),
+    )
+
+
+@law(
+    when=_magnetic_dipole_range,
+    over=(
+        _power,
+        _dipole_acceleration_squared,
+        _dipole_coefficient,
+        _source_size_ratio,
+        _distance_ratio,
+        _source_speed_ratio,
+    ),
+    source="Jackson, Classical Electrodynamics, 3rd ed., §9.3",
+    agreement=True,
+)
+def magnetic_dipole_radiation(power, acceleration_squared, coefficient, size, distance, speed):
+    """The leading vacuum magnetic-dipole power is μ₀ |m̈|² / (6πc³) at retarded time.
+
+    Pass the squared norm of the second time derivative of the magnetic moment and
+    `magnetic_dipole_coefficient`. The coefficient is a parameter so a proof can treat
+    the measured permeability as a fixed positive constant. The reduced wavelength is
+    λ/(2π). For multiple frequencies, require the ratios to hold for the relevant radiation.
+    A distance ratio of zero is the far-zone limit. The law gives the magnetic-dipole
+    contribution to the outgoing power. Higher multipoles and near fields are omitted.
+    """
+    return power, coefficient * acceleration_squared
+
+
+@theorem
+def a_small_current_loop_has_the_magnetic_dipole_power():
+    """A sinusoidal circular current loop at ka = 1/100 agrees within one part in 10,000.
+
+    The independent calculation integrates the finite loop's far field from Nikolova,
+    Loop Antennas, Eq. (12.23), which comes from the current around the wire.
+    https://www.ece.mcmaster.ca/faculty/nikolova/antenna_dload/current_lectures/L12_Loop.pdf
+    """
+    radius, peak_current = quantity("1 m"), quantity("1 A")
+    ka = exact("1/100")
+    turning = ka * _c / radius
+    peak_moment = peak_current * pi * radius**2
+    # The sinusoid's second derivative has mean square equal to half its peak square.
+    squared = (peak_moment * turning**2) ** 2 / 2
+    power = magnetic_dipole_coefficient * squared
+
+    # The finite loop radiates η π I₀² (ka)²/4 times the integral of
+    # J₁(ka sin θ)² sin θ. For x in [0, ka], the alternating series puts J₁(x)
+    # between x/2 - x³/16 and that sum plus x⁵/384. Squaring bounds the remainder
+    # after x²/4 - x⁴/16 between zero and x⁶/4.
+    # The integrals of sin³ θ and sin⁵ θ from 0 to π are 4/3 and 16/15.
+    scale = (_mu * _c) * pi * peak_current**2 * ka**4 / 12
+    loop_power = scale * (1 - ka**2 / 5)
+    remainder = scale * ka**4  # sin⁷ θ is no larger than sin³ θ.
+    inputs = (squared, magnetic_dipole_coefficient)
+    return (
+        magnetic_dipole_radiation(power, *inputs, ka, 0, 0)
+        and not magnetic_dipole_radiation(2 * power, *inputs, ka, 0, 0)
+        and abs(power - loop_power) + remainder < power / 10000
+        and not magnetic_dipole_radiation.applies(power, *inputs, 1, 0, 0)
+        and not magnetic_dipole_radiation.applies(power, *inputs, ka, 1, 0)
+        and not magnetic_dipole_radiation.applies(power, *inputs, ka, 0, 1)
+    )
 
 
 def thomson_area_from_radiation(field, wavelength):
@@ -589,7 +828,7 @@ def a_shaken_electron_scatters_the_thomson_area():
     # neither.
     here = thomson_area_from_radiation(quantity("100 V/m"), quantity("500 nm"))
     other = thomson_area_from_radiation(quantity("3 V/m"), quantity("2 um"))
-    published = quantity("6.6524587051e-29 m^2")
+    published = middle(_constants.thomson_cross_section_codata)
 
     # The area of Klein and Nishina at 6 keV and at 10 MeV, as a share of
     # Thomson's.
@@ -618,4 +857,176 @@ def a_speed_a_charge_or_an_antenna_that_makes_no_sense_is_refused():
         and not short_dipole_resistance.applies(quantity("-1 cm"), quantity("1 m"))
         and not short_dipole_resistance.applies(quantity("1 cm"), 0 * quantity("1 m"))
         and short_dipole_resistance.applies(quantity("1 cm"), quantity("1 m"))
+    )
+
+
+def _cherenkov_range(cosine, index, beta):
+    """The phase index exceeds one and the particle is subluminal but faster than the wave."""
+    return not isinstance(cosine, bool) and index > 1 and 0 < beta < 1 and index * beta > 1
+
+
+@law(when=_cherenkov_range)
+def cherenkov_angle(cosine, index, beta):
+    """The Cherenkov cone has cos θ = 1/(nβ) in a homogeneous transparent dielectric.
+
+    Use the phase index at the observed wavelength and uniform rectilinear motion.
+    Successive emissions arrive in phase when the projected particle speed along the
+    ray equals the phase speed. Certification from the dielectric wave equation
+    waits on #321 for a proof of the coherent far-field limit.
+    """
+    return agrees(cosine * index * beta, 1)
+
+
+def _cherenkov_index(threshold, index):
+    """The phase index exceeds one."""
+    return not isinstance(threshold, bool) and index > 1
+
+
+@law(when=_cherenkov_index)
+def cherenkov_onset(threshold, index):
+    """The lower endpoint of particle speeds that form a cone, in units of c, is 1/n.
+
+    At the endpoint the cone collapses to the forward direction. Certification waits
+    on #321 for taking the endpoint of the phase-matching range as a named law.
+    """
+    return agrees(threshold * index, 1)
+
+
+def cherenkov_threshold(index):
+    """Return the threshold speed as a fraction of c at the given phase index."""
+    if not cherenkov_onset.applies(0, index):
+        raise ChemError("the Cherenkov phase index must exceed one")
+    return exact(1) / index
+
+
+def _synchrotron_range(turning, gamma, radius):
+    """The curvature radius is positive and the Lorentz factor is at least ten."""
+    return radius > 0 * radius and gamma >= 10
+
+
+@law(when=_synchrotron_range)
+def synchrotron_critical_frequency(turning, gamma, radius):
+    """The leading ultrarelativistic critical angular frequency is 3 c gamma³/(2 radius).
+
+    Use classical emission in vacuum, locally circular motion, and negligible
+    photon recoil. At gamma ≥ 10 the speed differs from c by at most 0.51%. This is
+    the characteristic frequency of the asymptotic spectrum, in rad/s.
+    Certification from the retarded field waits on #321 for its Fourier
+    integral and the ultrarelativistic asymptotic expansion.
+    """
+    return agrees(2 * radius * turning, 3 * _c * gamma**3)
+
+
+def _slow_reaction(force, charge_, mass_, jerk, speed, timescale):
+    """Mass is positive, speed is below c/40, and the driving time exceeds 100 reaction times."""
+    reaction_time = (
+        2 * _constants.coulomb * charge_**2 / (3 * mass_ * _c**3) if mass_ > 0 * mass_ else 0
+    )
+    return mass_ > 0 * mass_ and 40 * abs(speed) < _c and timescale > 100 * reaction_time
+
+
+@law(when=_slow_reaction)
+def abraham_lorentz(force, charge_, mass_, jerk, speed, timescale):
+    """One component of the leading classical self-force is q²/(6π ε₀ c³) times jerk.
+
+    Supply a smooth prescribed nonrelativistic trajectory and its shortest driving
+    timescale. The point-particle formula uses the physical (renormalized) mass.
+    The force is evaluated on that trajectory. Certification from the potentials
+    waits on #321 for the near-source limit and the subtraction of the singular
+    self-field.
+    """
+    return agrees(3 * _c**3 * force, 2 * _constants.coulomb * charge_**2 * jerk)
+
+
+@theorem
+def synchrotron_frequency_and_self_force_depend_on_curvature_and_jerk():
+    """Doubling the radius halves the critical frequency, and constant acceleration has no jerk."""
+    radius = quantity("3 m")
+    gamma = 20
+    frequency = _c * gamma**3 / (2 * quantity("1 m"))
+    mass_ = _particles.electron.mass
+    time = quantity("1 ns")
+    jerk = quantity("1e20 m/s^3")
+    force = _constants.coulomb * _e**2 * jerk * 2 / (3 * _c**3)
+    return (
+        synchrotron_critical_frequency(frequency, gamma, radius)
+        and synchrotron_critical_frequency(frequency / 2, gamma, 2 * radius)
+        and not synchrotron_critical_frequency.applies(frequency, 2, radius)
+        and abraham_lorentz(force, _e, mass_, jerk, _none, time)
+        and abraham_lorentz(0 * force, _e, mass_, 0 * jerk, _none, time)
+        and not abraham_lorentz.applies(force, _e, mass_, jerk, _c / 10, time)
+        and not abraham_lorentz.applies(force, _e, mass_, jerk, _none, 0 * time)
+    )
+
+
+@theorem
+def the_water_cone_is_near_the_phototube_opening_angle():
+    """The Super-K electron-event fit is 2.17 to 2.29 degrees wider than the model cone.
+
+    Malek, Super-Kamiokande thesis, Fig. 5.16A, fitted combinations of three hit
+    phototubes and found a mean of 44.08 degrees. The bound covers the rounding
+    of the displayed mean. The optical input is the separate Daimon and Masumura
+    prism measurement at 404.77 nm and 19 °C. A representative beta of 0.9999
+    and that single wavelength give 41.8 to 41.9 degrees. The event was broadband,
+    and the reconstructed opening angle includes track scattering and detector effects.
+    """
+    angle = measured(
+        "44.080(2)",
+        "malek-super-k",
+    )
+    index = measured("1.343205(1)", "daimon-masumura-2007")
+    beta = exact("0.9999")
+    predicted = 1 / (index * beta)
+    return (
+        cherenkov_angle(predicted, index, beta)
+        and cos(exact("41.9") * pi / 180) < predicted < cos(exact("41.8") * pi / 180)
+        and exact("2.17") < angle - exact("41.9")
+        and angle - exact("41.8") < exact("2.29")
+        and cherenkov_onset(cherenkov_threshold(index), index)
+        and not cherenkov_onset.applies(1, 1)
+        and not cherenkov_angle.applies(1, index, exact("0.7"))
+    )
+
+
+@theorem
+def retarded_fields_reduce_to_coulomb_with_no_motion():
+    """At rest the scalar potential and radial electric field reduce to Coulomb's expressions."""
+    radius = quantity("2 m")
+    displacement = (radius, 0 * radius, 0 * radius)
+    still = (_none,) * 3
+    voltage, vector = retarded_potentials(_e, displacement, still)
+    electric, magnetic = retarded_fields(_e, displacement, still, (_no_push,) * 3)
+    return (
+        lienard_wiechert(voltage, vector, _e, displacement, still)
+        and lienard_wiechert_fields(electric, magnetic, _e, displacement, still, (_no_push,) * 3)
+        and agrees(electric[0], voltage / radius)
+        and not lienard_wiechert.applies(voltage, vector, _e, displacement, (_c, _none, _none))
+        and not lienard_wiechert_fields.applies(
+            electric, magnetic, _e, (0 * radius,) * 3, still, (_no_push,) * 3
+        )
+    )
+
+
+@theorem
+def the_lienard_integral_gives_larmor_at_rest():
+    """The exact rest limit gives 4 W for a flux scale of 3 W, and zero at zero scale."""
+    scale, power = quantity("3 W"), quantity("4 W")
+    zero = quantity("0 W")
+    return (
+        lienard_integrated_power(power, scale, 0, zero)
+        and larmor_at_rest(power, scale)
+        and larmor_at_rest(zero, zero)
+        and not lienard_integrated_power.applies(power, scale, 1, zero)
+        and not larmor_at_rest.applies(power, -scale)
+    )
+
+
+@theorem
+def the_rest_frame_flux_integral_has_the_larmor_factor():
+    """The polar cosine ranges from -1 to 1, and the azimuth is already integrated."""
+    cosine = unknown("polar_cosine")
+    primitive = _scale * (cosine - cosine**3 / 3)
+    rates = [(cosine, 1)]
+    return show(change(primitive, rates) == _scale * (1 - cosine**2)) and show(
+        integral(primitive, rates, by=cosine, start=-1, end=1) == _integrated_power(_scale)
     )

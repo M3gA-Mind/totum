@@ -11,6 +11,8 @@ uncertainty for its two constants, so the ones used here are worked out in this 
 scatter that the paper prints. The gauges also lie outside the range of the law.
 """
 
+use("sources")
+
 _constants = use("constants")
 _waves = use("waves")
 _g = _constants.standard_gravity
@@ -237,13 +239,12 @@ def step_height(height, depth1, depth2):
     _refuse_senseless(
         ("height", "start depth", "end depth"), (height, depth1, depth2), ("m", "m", "m")
     )
-    return height * 2 / (1 + sqrt(depth2 / depth1))
+    first = _waves.shallow_water_speed(depth1, _g)
+    second = _waves.shallow_water_speed(depth2, _g)
+    _, transmitted, _, _ = _waves.interface_coefficients(first, second)
+    return height * transmitted
 
 
-_HAYASHI = (
-    "Y. Hayashi, Earth Planets Space 62, 269-275 (2010), https://doi.org/10.5047/eps.2009.11.006, "
-    "Eq. (6) and (7): Hc = alpha Ho (ho / hc)^(1/4)"
-)
 # alpha is 1.065 from 26 pairs of initial heights, and 1.170 from 53 pairs of largest amplitudes of
 # tide gauges and offshore gauges, 1993-2007. The paper fits a straight line in log-log axes (its
 # Fig. 3) and gives the scatter of the LOG: the standard deviation of the log10 of the residuals
@@ -255,12 +256,10 @@ _HAYASHI = (
 # used.) It assumes that alpha is the mean of the log residuals, as for a line of slope one fitted
 # in log-log axes, and that the pairs are independent of each other, which they are not quite, as
 # one earthquake gave many. The language takes three times a bracketed number as the bound.
-_NOT_THE_PAPERS = (
-    "; the bracketed uncertainty is worked out here, not in the paper: the paper's scatter of "
-    "log10 of the residuals over the root of the number of pairs, taken to be the standard error"
-)
-_alpha_height = measured("1.065(67)", _HAYASHI + ", 26 pairs" + _NOT_THE_PAPERS)
-_alpha_amplitude = measured("1.170(64)", _HAYASHI + ", 53 pairs" + _NOT_THE_PAPERS)
+# ; the bracketed uncertainty is worked out here, not in the paper: the paper's scatter of
+# log10 of the residuals over the root of the number of pairs, taken to be the standard error
+_alpha_height = measured("1.065(67)", "hayashi-2010")
+_alpha_amplitude = measured("1.170(64)", "hayashi-2010")
 
 
 def _a_case(depth2, width2, length):

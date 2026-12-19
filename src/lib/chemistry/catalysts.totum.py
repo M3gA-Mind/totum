@@ -4,12 +4,15 @@ A catalyst is on both sides of its reaction, so it balances as before, and it lo
 both ways, so the equilibrium stays. This program holds the formula of Michaelis and Menten for an
 enzyme against all its steps followed in time, and the isotherm of Langmuir for a surface against
 molecules landing and leaving by chance. It also compares measured enzymes with how fast molecules
-can meet in water, and follows the Brusselator, a toy reaction that swings. The Brusselator is
-only a model: no real mixture is claimed to follow it. Measured yeast triosephosphate isomerase
+can meet in water. The dimensionless Brusselator model has a periodic orbit at A = 1 and
+B = 11/5, and a supercritical Hopf bifurcation at A = 1 and B = 2. Measured yeast
+triosephosphate isomerase
 is not shown to be a perfect enzyme: the numbers behind that claim do not settle it.
 """
 
 from math import lcm as _lcm
+
+use("sources")
 
 # The gas constant and Avogadro's number; Arrhenius,
 # Stokes and Einstein, and steps in time.
@@ -88,7 +91,11 @@ def top_speed(enzyme, turns_over):
 
 
 def saturation(substrate, enzyme, turns_over, michaelis):
-    """The rate of making product: it grows with the substrate, then levels off at the top."""
+    """The Michaelis-Menten rate for nonnegative substrate, enzyme, and turnover, and Km > 0.
+
+    The rate tends to the top speed as substrate increases. It rises strictly when the enzyme
+    concentration and turnover are both positive, and is zero when either is zero.
+    """
     return top_speed(enzyme, turns_over) * substrate / (michaelis + substrate)
 
 
@@ -248,31 +255,263 @@ def the_two_state_balance_matches_the_turnover_and_reciprocal_formulas():
     )
 
 
-def _let_the_enzyme_work(substrate, enzyme, binds, unbinds, turns_over):
-    """Follow enzyme, substrate, the two bound together, and product, in small steps in time.
+# Time is in waiting times and complex is a fraction of the complex at
+# the initial substrate. Depletion is the lost share of initial free substrate.
+_mm_time = unknown("enzyme_time", role="state", description="Time in units of the waiting time.")
+_mm_bound = unknown(
+    "enzyme_complex",
+    role="state",
+    description="Complex divided by its value at initial-substrate saturation.",
+)
+_mm_depletion = unknown(
+    "enzyme_substrate_depletion",
+    role="state",
+    description="Share of initial free substrate bound or turned into product.",
+)
+_mm_sink = unknown(
+    "enzyme_sink_factor",
+    role="state",
+    description="Integrating factor for unbinding and turnover of the complex.",
+)
+_mm_grow = unknown(
+    "enzyme_relaxation_factor",
+    role="state",
+    description="Integrating factor for relaxation at the initial substrate.",
+)
+_mm_on, _mm_drain, _mm_small, _mm_share = (
+    unknown("enzyme_relaxation", description="Initial relaxation rate times the waiting time."),
+    unknown(
+        "enzyme_drain",
+        description="Substrate share turned into product per waiting time at saturation.",
+    ),
+    unknown("enzyme_smallness", description="Total enzyme divided by initial substrate plus Km."),
+    unknown("enzyme_saturation", description="Bound enzyme share at initial-substrate saturation."),
+)
+_mm_model_parameters = (_mm_on, _mm_drain, _mm_small, _mm_share)
+_mm_stop = 5 / 4
+_mm_reading_example = [_mm_time == _mm_stop, _mm_grow == 1000, _mm_bound == 1]
+_mm_loss = 7 / 2000
+_mm_start = [(_mm_time, 0), (_mm_bound, 0), (_mm_depletion, 0), (_mm_sink, 1), (_mm_grow, 1)]
+_mm_clock_range = [_mm_time >= 0, _mm_time <= _mm_stop]
+_mm_parameter_range = [
+    _mm_on >= 6,
+    _mm_drain > 0,
+    _mm_drain <= 1 / 500,
+    _mm_small > 0,
+    _mm_small <= 1 / 1000,
+    _mm_share > 0,
+    _mm_share < 1,
+]
+_mm_initial_claims = [name == value for name, value in _mm_start]
+_mm_model_example = [
+    _mm_on == 8,
+    _mm_drain == 1 / 1000,
+    _mm_small == 1 / 1000,
+    _mm_share == 1 / 2,
+    *_mm_initial_claims,
+]
 
-    Enzyme and substrate join, come apart, or the joined pair gives product and a free enzyme.
-    After the pair has settled in time, the product made over the next stretch gives the rate.
+
+def _mm_rates(on, drain, small, share, bound, depletion):
+    """Mass action after eliminating free enzyme and substrate by conservation.
+
+    Free enzyme is E0 times (1 - share * bound), and free substrate is S0
+    times (1 - depletion). Substrate lost from solution is in the complex
+    or the product, so depletion rises with the sum of their rates.
     """
+    change = on * (1 - bound - depletion * (1 - share * bound))
+    return change, small * change + drain * bound
+
+
+def _mm_motion(on, drain, small, share):
+    """Mass action, a clock, and two integrating factors."""
+    bound, depletion = _mm_rates(on, drain, small, share, _mm_bound, _mm_depletion)
+    return [
+        (_mm_time, 1),
+        (_mm_bound, bound),
+        (_mm_depletion, depletion),
+        (_mm_sink, on * (1 - share) * _mm_sink),
+        (_mm_grow, on * _mm_grow),
+    ]
+
+
+_mm_factor_rates = _mm_motion(*_mm_model_parameters)[-2:]
+_mm_positive_factors = [_mm_sink > 0, _mm_grow > 0]
+
+
+@theorem
+def _mm_factors_stay_positive():
+    """The two positive integrating factors keep their sign."""
+    return lasts(_mm_factor_rates, always=_mm_positive_factors, example=_mm_model_example)
+
+
+_mm_conservation = [
+    _mm_bound >= 0,
+    _mm_bound <= 1,
+    _mm_depletion >= 0,
+    _mm_depletion <= _mm_small + _mm_drain * _mm_time,
+    1 - _mm_share * _mm_bound >= 0,
+]
+
+
+@theorem
+def _mm_substrate_stays_near_its_start():
+    """Conservation bounds the complex and the depletion from binding and product formation."""
+    on, drain, small, share = _mm_model_parameters
+    time, bound, depletion, sink, grow = _mm_time, _mm_bound, _mm_depletion, _mm_sink, _mm_grow
+    with given(*_mm_parameter_range, example=_mm_model_example):
+        return lasts(
+            _mm_motion(*_mm_model_parameters),
+            always=[1 - depletion > 0, 1 - share * bound > 0],
+            never_falls=[
+                # The first derivative is binding alone times the sink factor.
+                sink * bound >= 0,
+                # Depletion less the bound substrate is product, which only rises.
+                depletion - small * bound >= 0,
+                # The complex cannot overshoot the equilibrium for the initial substrate.
+                grow * (1 - bound) >= 0,
+                # Product rises at most as fast as it would with that complex.
+                drain * time - depletion + small * bound >= 0,
+            ],
+            throughout=[*_mm_clock_range, *_mm_positive_factors],
+            using=[
+                (1 - depletion) * (1 - share * bound) >= 0,
+                on * sink >= 0,
+                bound >= 0,
+                depletion >= 0,
+                depletion * (1 - share * bound) >= 0,
+                bound <= 1,
+                share * bound <= share,
+                depletion <= small + drain * time,
+                drain * time <= 1 / 400,
+            ],
+            so=_mm_conservation,
+            example=_mm_model_example,
+        )
+
+
+_mm_gap_tube = _mm_grow * (_mm_bound + _mm_loss - 1) >= -1
+
+
+@theorem
+def _mm_complex_tracks_the_initial_saturation():
+    """Multiplying the complex deficit by the integrating factor gives a Gronwall bound."""
+    on, drain, small, share = _mm_model_parameters
+    time, bound, depletion, grow = _mm_time, _mm_bound, _mm_depletion, _mm_grow
+    with given(on >= 6, drain <= 1 / 500, small <= 1 / 1000, share > 0, example=_mm_model_example):
+        return lasts(
+            _mm_motion(*_mm_model_parameters),
+            always=[],
+            never_falls=[_mm_gap_tube],
+            throughout=[*_mm_clock_range, *_mm_conservation, grow > 0],
+            using=[
+                drain * time <= 1 / 400,
+                depletion <= _mm_loss,
+                1 - share * bound <= 1,
+                depletion * (1 - share * bound) <= depletion,
+                depletion * (1 - share * bound) <= _mm_loss,
+                on * grow > 0,
+            ],
+            example=_mm_model_example,
+        )
+
+
+def _mm_taylor_bounds():
+    """Successive Taylor lower bounds for the relaxation factor."""
+    polynomial, term = 1, 1
+    bounds = [_mm_grow >= polynomial]
+    for k in range(1, 7):
+        term = term * 6 * _mm_time / k
+        polynomial += term
+        bounds.append(_mm_grow >= polynomial)
+    return bounds
+
+
+@theorem
+def _mm_transient_has_decayed():
+    """The relaxation factor exceeds the sixth Taylor polynomial of exp(6 t)."""
+    with given(_mm_on >= 6, example=_mm_model_example):
+        return lasts(
+            [(_mm_time, 1), _mm_factor_rates[-1]],
+            always=[],
+            never_falls=_mm_taylor_bounds(),
+            throughout=[_mm_time >= 0, _mm_grow > 0],
+            using=[_mm_on * _mm_grow >= 6 * _mm_grow],
+            example=_mm_model_example,
+        )
+
+
+@theorem
+def _mm_error_envelope():
+    """The mass-action complex stays in a checked tube around the initial-substrate approximation.
+
+    The smallness parameter E0/(Km + S0) is from Segel and Slemrod (1989),
+    https://doi.org/10.1137/1031091. See also Eilertsen, Schnell and Walcher,
+    https://arxiv.org/abs/2305.12602, on bounds using the complex's displacement
+    from its nullcline. Here the tube accounts for depletion before sampling.
+    The polynomial mass-action solution extends to the sampling time because
+    the complex and substrate stay bounded. The integrating factors are linear
+    with fixed rates, so they too stay finite on that time interval.
+    """
+    with given(*_mm_parameter_range, example=_mm_model_example):
+        joined(
+            [
+                _mm_factors_stay_positive,
+                _mm_substrate_stays_near_its_start,
+                _mm_complex_tracks_the_initial_saturation,
+                _mm_transient_has_decayed,
+            ],
+            _mm_motion(*_mm_model_parameters),
+            start=_mm_initial_claims,
+            throughout=_mm_clock_range,
+            always=[_mm_bound <= 1, _mm_gap_tube, _mm_taylor_bounds()[-1]],
+            example=_mm_model_example,
+        )
+
+    with given(
+        _mm_gap_tube, _mm_taylor_bounds()[-1], _mm_time == _mm_stop, example=_mm_reading_example
+    ):
+        return show(
+            _mm_bound >= 200 / 201,
+            using=[
+                _mm_grow >= 680,
+                (1 / 201 - _mm_loss) * _mm_grow >= 1,
+                (_mm_bound - 200 / 201) * _mm_grow >= 0,
+            ],
+        )
+
+
+def _mm_scales(substrate, enzyme, binds, unbinds, turns_over):
+    """Relaxation, product depletion, enzyme smallness, and saturation in model units."""
+    binding_rate = binds * substrate
+    relaxation = binding_rate + unbinds + turns_over
+    wait = 12 / (relaxation + unbinds + turns_over)
+    small = binds * enzyme / relaxation
+    return relaxation * wait, small * turns_over * wait, small, binding_rate / relaxation
+
+
+def _mm_model(substrate, enzyme, binds, unbinds, turns_over):
+    """The exact instantaneous production rate at five quarters of the waiting time."""
+    scales = _mm_scales(substrate, enzyme, binds, unbinds, turns_over)
+    rate_scale = turns_over * enzyme * scales[-1]
+    return _mm_motion(*scales), _mm_start, (_mm_time, _mm_stop), rate_scale * _mm_bound
+
+
+def _let_the_enzyme_work(substrate, enzyme, binds, unbinds, turns_over):
+    """Step the mass-action equations, then read the instantaneous product rate.
+
+    Start with free enzyme and substrate and no complexes or product. Read the
+    rate after five quarters of 12 / (kon [S0] + 2 koff + 2 kcat) seconds.
+    """
+    scales = _mm_scales(substrate, enzyme, binds, unbinds, turns_over)
 
     def rule(state):
-        """How fast free enzyme, substrate, the
-        pair, and product change, by mass action.
-        """
-        free, left, joined, _made = state
-        join, split, turn = binds * free * left, unbinds * joined, turns_over * joined
-        return (-join + split + turn, -join + split, join - split - turn, turn)
+        """The rates of formation of the bound pair and the product."""
+        return _mm_rates(*scales, *state)
 
-    # How fast the pair settles; each step is a
-    # quarter of the time that takes, or less.
-    quick = binds * (substrate + michaelis_constant(binds, unbinds, turns_over)) + unbinds
-    step = 1 / (4 * (quick + turns_over))
-
-    # Wait 48 steps for the pair to settle,
-    # then count the product made over 48 more.
-    wait = 48
-    path = _simulation.follow(rule, (enzyme, substrate, _none, _none), step, 2 * wait)
-    return (path[2 * wait][3] - path[wait][3]) / (wait * step)
+    steps = 80
+    bound, _depletion = _simulation.follow(rule, (0, 0), _mm_stop / steps, steps)[-1]
+    return turns_over * enzyme * scales[-1] * bound
 
 
 def _enzyme(substrate, enzyme, binds="1000000", unbinds="1000", turns_over="100"):
@@ -281,27 +520,41 @@ def _enzyme(substrate, enzyme, binds="1000000", unbinds="1000", turns_over="100"
     return (quantity(substrate), quantity(enzyme), *map(quantity, rates))
 
 
+_mm_over = (
+    unknown("initial_substrate", "mol/L", description="Free substrate concentration at the start."),
+    unknown("total_enzyme", "mol/L", description="Total enzyme concentration, initially free."),
+    unknown(
+        "binding_constant", "L/mol/s", description="Rate constant for enzyme and substrate binding."
+    ),
+    unknown(
+        "unbinding_constant", "s^-1", description="Rate constant for the complex coming apart."
+    ),
+    unknown(
+        "turnover_constant", "s^-1", description="Rate constant for the complex forming product."
+    ),
+)
+
+
 def _plenty(substrate, enzyme, binds, unbinds, turns_over):
-    """The enzyme is under a thousandth of the substrate plus the Michaelis constant, and uses
-    under 0.4% of the substrate while the rate is measured.
+    """Positive substrate, enzyme, binding and turnover, and nonnegative unbinding. Enzyme is at
+    most 1/1000 of Km + [S0], and 24 kcat [E0] / ((kon [S0] + 2 koff + 2 kcat) (Km + [S0])) is at
+    most 1/250.
 
-    The formula takes the bound pair to hold steady, and the substrate that the enzyme itself
-    holds to be none. Both fail when enzyme is not small next to `Km + [S]`. The steps also run
-    for 24 / (binds (Km + [S]) + unbinds + turns over) seconds before the rate is read, and the
-    substrate runs down meanwhile, while the formula is for the substrate at the start. That loss
-    is about (turns over) [E] times that time over `Km + [S]`. With kon 1e6, koff 1, kcat 1000,
-    1 umol/L of enzyme and 10 umol/L of substrate it was 1.2% and the steps were 0.82% from the
-    formula, more than `within`: the formula was right for the substrate that was left, and the
-    steps were read after some was gone.
+    The first bound controls substrate held by the enzyme. The second controls substrate loss
+    through product formation during twice the waiting time.
     """
-    reach = substrate + michaelis_constant(binds, unbinds, turns_over)
-    quick = binds * reach + unbinds
-
-    # The first keeps the enzyme small. The second keeps the
-    # share of substrate used while the steps run, which is
-    # 24 (turns over) [E] over (quick + turns over) times
-    # `reach`, at 1/250 or less.
-    return 1000 * enzyme <= reach and 6000 * turns_over * enzyme <= reach * (quick + turns_over)
+    relaxation = binds * substrate + unbinds + turns_over
+    return (
+        substrate > _none,
+        enzyme > _none,
+        binds > 0 * binds,
+        unbinds >= 0 * unbinds,
+        turns_over > 0 * turns_over,
+        relaxation > 0 * turns_over,
+        relaxation + unbinds + turns_over > 0 * turns_over,
+        1000 * binds * enzyme <= relaxation,
+        6000 * turns_over * binds * enzyme <= relaxation * (relaxation + unbinds + turns_over),
+    )
 
 
 @reduction(
@@ -316,12 +569,19 @@ def _plenty(substrate, enzyme, binds, unbinds, turns_over):
     ],
     within=exact("0.005"),
     when=_plenty,
+    over=_mm_over,
+    model=_mm_model,
+    example=_mm_reading_example,
+    proof=lambda *inputs: _mm_error_envelope.where(
+        list(zip(_mm_model_parameters, _mm_scales(*inputs), strict=True))
+    ),
 )
 def turnover_rate(substrate, enzyme, binds, unbinds, turns_over):
     """The rate of making product, from the formula of Michaelis and Menten.
 
-    It takes the bound pair to hold steady, which needs the enzyme to be a small share of the
-    substrate plus the Michaelis constant.
+    For inputs in range it is within 0.5% of the exact instantaneous mass-action rate,
+    sampled after five quarters of the waiting time. The numerical trials use the
+    same rates and sampling time.
     """
     michaelis = michaelis_constant(binds, unbinds, turns_over)
     return saturation(substrate, enzyme, turns_over, michaelis)
@@ -481,18 +741,15 @@ def swing(a, b, steps=600):
     The run starts a little off the steady point, in steps of a tenth.
     """
 
-    def rule(state):
-        """How fast X and Y change, by mass action, with A and B held fixed."""
-        x, y = state
-        return (a - (b + 1) * x + x * x * y, b * x - x * x * y)
-
     if not a > 0 or not b > 0:
         raise ChemError(f"A and B must be above zero: they are {a} and {b}")
     if steps < 2:
         raise ChemError(f"the run needs at least 2 steps to have a second half: it has {steps}")
 
     # Start a little off the steady point: X at A, and Y one above B over A.
-    path = _simulation.follow(rule, (a, b / a + 1), exact("1/10"), steps)
+    path = _simulation.follow(
+        lambda state: brusselator_rates(a, b, *state), (a, b / a + 1), exact("1/10"), steps
+    )
 
     # Only the second half counts, once the start has been forgotten.
     late = [x for x, _ in path[steps // 2 :]]
@@ -506,36 +763,17 @@ def steady_point(a, b):
     return a, b / a
 
 
-def _unstable(a, b, low, high):
-    """A is from 1/2 to 2, and B is from 10% to 20% above 1 plus A squared, as was compared.
-
-    Above 1 plus A squared the steady point is unstable. Just above it the push grows too slowly:
-    with A = 2 and B = 5.1 (2% above) the run of 60 time units ends with the highest X under
-    twice the lowest. Away from the range the run was not followed: with A = 5, A = 2 and B = 6.5,
-    and A = 1 and B = 5 it did not finish in 20 seconds, and with A = 1/2 and B = 3 X fell below
-    zero, in steps of a tenth.
-    """
-    return (
-        a >= exact("1/2")
-        and a <= 2
-        and exact("11/10") * (1 + a * a) <= b <= exact("6/5") * (1 + a * a)
-    )
-
-
-@law(when=_unstable)
-def sustained_swing(a, b, low, high):
-    """The amount of X keeps swinging, and its highest value is over twice its lowest.
-
-    Approximate: for the run of 60 time units in steps of a tenth, from a start a little off the
-    steady point. It was tried at A of 1/2, 1, and 2 on the edges of B, and at A of 3/4, 3/2,
-    and 7/4 inside, and it holds in each. The ratio of highest to lowest was at least 2.7.
-    """
-    return low > 0 and high > 2 * low
+def brusselator_rates(a, b, x, y):
+    """Mass-action rates of X and Y in the Brusselator with feeds A and B held fixed."""
+    # A → X, B + X → Y + D, 2 X + Y → 3 X, and X → E, with unit rate constants.
+    # Prigogine and Lefever (1968), https://doi.org/10.1063/1.1668896
+    transfer = b * x - x * x * y
+    return a - x - transfer, transfer
 
 
 # Water at 25 C, "about 0.89 mPa s" (https://en.wikipedia.org/wiki/Viscosity, the section on
 # temperature); no error is given, so one unit in the last digit is taken.
-_water = measured("0.89(1) mPa s", "Wikipedia: Viscosity, water at 25 C")
+_water = measured("0.89(1) mPa s", "wikipedia-viscosity")
 
 # 25 C, in kelvin.
 _room = quantity("298.15 K")
@@ -611,9 +849,20 @@ def kinetically_perfect(specificity):
 # kcat/Km of 6.6 x 10^6 M-1 s-1 is marked "Calculated as the ratio" of the two, so it is not a
 # measurement of its own and is not used. The errors are large (the bound is three standard
 # errors, so Km is 1.1 +- 0.6 mM).
-_source_tim = "Yeast TIM, pH 7.5, 25 C, Table 3 of PMC2890037, standard errors"
-_tim_turns_over = measured("7.3(4)e3 s^-1", _source_tim)
-_tim_michaelis = measured("1.1(2)e-3 mol/L", _source_tim)
+_tim_turns_over = measured(
+    "7.3(4)e3 s^-1",
+    "go-2010",
+    organism="Saccharomyces cerevisiae",
+    temperature=_room,
+    ph=exact("7.5"),
+)
+_tim_michaelis = measured(
+    "1.1(2)e-3 mol/L",
+    "go-2010",
+    organism="Saccharomyces cerevisiae",
+    temperature=_room,
+    ph=exact("7.5"),
+)
 
 # kcat/Km: how fast the enzyme acts when its
 # substrate is scarce, per mole of each.
@@ -626,8 +875,12 @@ _tim_specificity = _tim_turns_over / _tim_michaelis
 # Measured: human carbonic anhydrase II, kcat/Km of CO2 hydration at 25 C, by exchange of 18O
 # without buffer. "HCA II 120 +- 4" in M-1 us-1 (Table 2 of PMC4353399, "apparent values of pKa
 # and maximal rate constants"); the pH is not stated in the table.
-_source_ca = "Human carbonic anhydrase II, CO2, 25 C, Table 2 of PMC4353399"
-_ca_specificity = measured("1.20(4)e8 L/mol/s", _source_ca)
+_ca_specificity = measured(
+    "1.20(4)e8 L/mol/s",
+    "carbonic-anhydrase-pmc4353399",
+    organism="Homo sapiens",
+    temperature=_room,
+)
 
 # Published: the average enzyme has kcat/Km of about 10^5 s-1 M-1 (Bar-Even et al., Biochemistry
 # 2011, 50, 4402, as quoted at https://en.wikipedia.org/wiki/Enzyme_kinetics; a median over
@@ -712,7 +965,7 @@ def stepping_in_time_reaches_one_equilibrium_with_or_without_a_catalyst():
 
 @theorem
 def michaelis_and_menten_agree_with_every_step_when_substrate_is_plentiful():
-    """Inside its range the formula is within 1% of the steps. With equal amounts it is far off."""
+    """The simulated rate is within 1% in the dilute case and far off with equal amounts."""
     # A thousand times more substrate than
     # enzyme, then as much enzyme as substrate.
     inside, equal = _enzyme("1 mmol/L", "1 umol/L"), _enzyme("1 mmol/L", "1 mmol/L")
@@ -722,6 +975,65 @@ def michaelis_and_menten_agree_with_every_step_when_substrate_is_plentiful():
         and not turnover_rate.applies(*equal)
         and abs(turnover_rate.gap(*equal)) > exact("0.3")
     )
+
+
+_substrate = unknown("substrate", "mol/L", description="substrate concentration")
+_more_substrate = unknown("more substrate", "mol/L", description="higher substrate concentration")
+_enzyme_amount = unknown("enzyme", "mol/L", description="total enzyme concentration")
+_turnover = unknown("turnover", "s^-1", description="turnover rate per bound enzyme")
+_michaelis = unknown("Km", "mol/L", description="Michaelis constant")
+_rate_gap = unknown("rate gap", "mol/L/s", role="tolerance", description="allowed absolute gap")
+_mm_parameters = (
+    _enzyme_amount >= 0 * _enzyme_amount,
+    _turnover >= 0 * _turnover,
+    _michaelis > 0 * _michaelis,
+)
+_mm_example = [
+    _substrate == quantity("1 mmol/L"),
+    _enzyme_amount == quantity("1 umol/L"),
+    _turnover == quantity("100 s^-1"),
+    _michaelis == quantity("1 mmol/L"),
+]
+
+
+@theorem(example=_mm_example)
+def michaelis_menten_rate_stays_between_zero_and_top_speed():
+    """The model starts at zero, reaches half speed at Km, and never exceeds its top speed."""
+    with given(*_mm_parameters, _substrate >= 0 * _substrate):
+        top = top_speed(_enzyme_amount, _turnover)
+        rate = saturation(_substrate, _enzyme_amount, _turnover, _michaelis)
+        return (
+            show(saturation(0 * _substrate, _enzyme_amount, _turnover, _michaelis) == 0 * top)
+            and show(saturation(_michaelis, _enzyme_amount, _turnover, _michaelis) == top / 2)
+            and show(rate >= 0 * top)
+            and show(rate <= top)
+        )
+
+
+@theorem(example=[*_mm_example, _more_substrate == quantity("2 mmol/L")])
+def michaelis_menten_rate_rises_with_substrate():
+    """The rate is nondecreasing, and rises strictly with positive enzyme and turnover."""
+    with given(*_mm_parameters, _substrate >= 0 * _substrate, _more_substrate >= _substrate):
+        low = saturation(_substrate, _enzyme_amount, _turnover, _michaelis)
+        high = saturation(_more_substrate, _enzyme_amount, _turnover, _michaelis)
+        nondecreasing = show(high >= low)
+        with given(
+            _enzyme_amount > 0 * _enzyme_amount,
+            _turnover > 0 * _turnover,
+            _more_substrate > _substrate,
+        ):
+            return nondecreasing and show(high > low)
+
+
+@theorem(example=[*_mm_example, _rate_gap == quantity("100 umol/L/s")])
+def michaelis_menten_rate_approaches_top_speed():
+    """For any positive gap, the error is smaller once substrate is at least Vmax Km / gap."""
+    with given(*_mm_parameters, _substrate >= 0 * _substrate, _rate_gap > 0 * _rate_gap):
+        top = top_speed(_enzyme_amount, _turnover)
+        threshold = top * _michaelis / _rate_gap
+        with given(_substrate >= threshold):
+            rate = saturation(_substrate, _enzyme_amount, _turnover, _michaelis)
+            return show(top - rate < _rate_gap)
 
 
 @theorem
@@ -782,47 +1094,43 @@ def a_second_gas_crowds_out_the_first():
     )
 
 
-def _swings_at_both_edges(a):
-    """Whether the law is asked, and holds, at the lowest and the highest B of its range."""
-    # B at 10% and at 20% above 1 + A^2.
-    for edge in (exact("11/10"), exact("6/5")):
-        b = edge * (1 + a * a)
-        low, high = swing(a, b)
-        if not (sustained_swing.applies(a, b, low, high) and sustained_swing(a, b, low, high)):
-            return False
-    return True
+_swing_x = unknown("X", role="state", description="Amount of X in the Brusselator")
+_swing_y = unknown("Y", role="state", description="Amount of Y in the Brusselator")
+_swing_b = unknown("B", role="parameter", description="Fixed feed B in the Brusselator")
+_swing_rates = list(
+    zip((_swing_x, _swing_y), brusselator_rates(1, exact("11/5"), _swing_x, _swing_y), strict=True)
+)
 
 
 @theorem
-def the_brusselator_swings_above_its_threshold_and_settles_below_it():
-    """With A = 1, B = 11/5 is over 1 + A^2 and X swings; with B = 3/2 it settles.
+def the_brusselator_has_a_periodic_orbit():
+    """At A = 1 and B = 11/5, some nonconstant motion returns exactly to its start."""
+    return periodic_orbit(
+        _swing_rates,
+        section=_swing_x,
+        level=1,
+        interval=(exact("2.7267"), exact("2.7268")),
+        within=7,
+        digits=6,
+    )
 
-    Just above the threshold the run is too short for the push to grow: with A = 2, B = 5.1 the
-    law is not asked, and its claim is false there. At both edges of B, for A of 1/2, 1, and 2,
-    and inside for A of 3/4, 3/2, and 7/4, it holds. A of 5, and A of 1/4, are outside the range.
-    """
-    # Runs below the threshold, at the low edge of the range, just above
-    # the threshold, and two more in the range, for A = 2 and A = 1/2.
-    one, calm = exact(1), swing(exact(1), exact("3/2"))
-    edge = exact("11/5")
-    low, high = swing(one, edge)
-    slow = swing(exact(2), exact("51/10"))
-    big, small = swing(exact(2), exact("11/2")), swing(exact("1/2"), exact("7/5"))
-    return (
-        sustained_swing.applies(one, edge, low, high)
-        and sustained_swing(one, edge, low, high)
-        and not sustained_swing(one, edge, one, one)
-        and not sustained_swing.applies(one, exact("3/2"), *calm)
-        and calm[1] - calm[0] < exact("0.01")
-        and steady_point(one, exact(3)) == (1, 3)
-        and not sustained_swing.applies(exact(2), exact("51/10"), *slow)
-        and slow[1] < 2 * slow[0]
-        and sustained_swing(exact(2), exact("11/2"), *big)
-        and sustained_swing(exact("1/2"), exact("7/5"), *small)
-        and all(_swings_at_both_edges(exact(a)) for a in ("1/2", "3/4", "1", "3/2", "7/4", "2"))
-        and not sustained_swing.applies(exact(5), exact(30), exact(1), exact(3))
-        and not sustained_swing.applies(exact("1/4"), exact("1.3"), exact(1), exact(3))
-        and not sustained_swing.applies(exact(1), exact(3), low, high)
+
+@theorem
+def the_brusselator_goes_round_for_ever():
+    """At A = 1 and B = 11/5, the returning motion repeats for all future time."""
+    return comes_back(the_brusselator_has_a_periodic_orbit, _swing_rates)
+
+
+@theorem
+def the_brusselator_has_a_supercritical_hopf_bifurcation():
+    """At A = 1, a small attracting cycle emerges as B increases across 2."""
+    return hopf_at(
+        brusselator_rates(1, _swing_b, _swing_x, _swing_y),
+        (_swing_x, _swing_y),
+        _swing_b,
+        (1, 2, 2),
+        kind="supercritical",
+        crossing="increasing",
     )
 
 
@@ -853,13 +1161,7 @@ def a_brusselator_without_its_feed_and_a_rate_of_zero_or_less_are_refused():
         except ChemError as error:
             refused += "above zero" in str(error)
 
-    # The law's range refuses a negative A, and the law a negative lowest X.
-    one, three = exact(1), exact(3)
-    return (
-        refused == 2
-        and not sustained_swing.applies(-one, three, one, 3 * one)
-        and not sustained_swing(one, exact("11/5"), -one, one)
-    ) and _refused_for_zero_or_less()
+    return refused == 2 and _refused_for_zero_or_less()
 
 
 @theorem

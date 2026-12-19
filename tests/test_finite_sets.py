@@ -10,6 +10,7 @@ from textwrap import dedent
 from typing import Any
 
 import pytest
+from conftest import add_normalized_construction
 
 from totum import certificates
 from totum.checker import check, run
@@ -50,7 +51,9 @@ def written(body: str) -> dict[str, Any]:
 def by_hand(**parts: Any) -> dict[str, Any]:
     """A file with one statement about numbers, for proofs that the prover would never write."""
     theorem = {"name": "it", "file": "", "shows": [0]}
-    return {"format": 1, "theorems": [theorem], "statements": [{"rule": "numbers", **parts}]}
+    return add_normalized_construction(
+        {"format": 2, "theorems": [theorem], "statements": [{"rule": "numbers", **parts}]}
+    )
 
 
 def why(data: dict[str, Any]) -> str:
@@ -428,6 +431,7 @@ def test_refuses_a_lower_bound_before_the_least_has_a_value() -> None:
     data = by_hand(
         atoms=[{"name": "a"}, {"least": [[["1", [[0, 1]]]]]}],
         given=[[">=", [["1", [[0, 1]]]]]],
+        witness=[[0, "0"]],
         always=[[">=", [["1", [[1, 1]]]]]],
         proofs=[
             [["given", ">=", [["1", [[0, 1]]]], False], ["lower", ">=", [["1", [[1, 1]]]], 1, [0]]]
@@ -517,6 +521,7 @@ _UNDER_A_SINE = {
         {"sin": _a(3)},
     ],
     "given": [[">=", _a(0)], [">=", _a(1)]],
+    "witness": [[0, "0"], [1, "0"]],
     "always": [[">=", _p((1, {0: 1}), (-1, {6: 1}))]],
     "proofs": [
         [
@@ -550,7 +555,9 @@ def _used(statement: dict[str, Any], **parts: Any) -> dict[str, Any]:
     """A file in which a second statement uses the first, and is the theorem."""
     second = {"rule": "numbers", **parts}
     theorem = {"name": "it", "file": "", "shows": [1]}
-    return {"format": 1, "theorems": [theorem], "statements": [statement, second]}
+    return add_normalized_construction(
+        {"format": 2, "theorems": [theorem], "statements": [statement, second]}
+    )
 
 
 def test_refuses_other_members_for_a_least_under_a_sine() -> None:
@@ -576,6 +583,7 @@ def test_a_least_under_a_sine_is_used_where_its_members_stand_for_themselves() -
         _UNDER_A_SINE,
         atoms=[{"name": "x"}, {"name": "y"}, {"least": [_a(0), _a(1)]}, {"sin": _a(2)}],
         given=[[">=", _a(0)], [">=", _a(1)]],
+        witness=[[0, "0"], [1, "0"]],
         always=[[">=", _p((1, {0: 1}), (-1, {3: 1}))]],
         proofs=[
             [
@@ -615,6 +623,7 @@ def test_refuses_minus_one_from_a_least_under_a_sine() -> None:
         "rule": "numbers",
         "atoms": atoms,
         "given": [[">=", _a(0)]],
+        "witness": [[0, "0"]],
         "always": [[">=", _p((1, {0: 1}), (-1, {8: 1}))]],
         "proofs": [
             [
@@ -662,6 +671,7 @@ def test_refuses_minus_one_from_a_least_under_a_sine() -> None:
         "rule": "numbers",
         "atoms": atoms,
         "given": [[">", _a(0)], [">=", _p((1, {}), (-1, {0: 1}))]],
+        "witness": [[0, "1/2"]],
         "always": [[">=", _p((-1, {}))]],
         "proofs": [
             [
@@ -706,7 +716,8 @@ def test_refuses_minus_one_from_a_least_under_a_sine() -> None:
         ],
     }
     theorem = {"name": "minus_one_is_not_below_zero", "file": "", "shows": [2]}
-    data = {"format": 1, "theorems": [theorem], "statements": [first, second, third]}
+    data = {"format": 2, "theorems": [theorem], "statements": [first, second, third]}
+    add_normalized_construction(data)
     assert "an angle of a wave may stand only for itself" in why(data)
 
 
@@ -834,18 +845,18 @@ def test_the_product_of_gaps_is_not_built_for_a_least_of_many_members(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Above the member limit the product is skipped before it is built, not only left out."""
-    from totum import prover
+    from totum import prover_finite_sets
+    from totum.prover_core import _multiply
 
-    names = [f"v{n}" for n in range(prover._ATTAINED + 6)]
+    names = [f"v{n}" for n in range(prover_finite_sets._ATTAINED + 6)]
     sizes: list[int] = []
-    original = prover._multiply
 
     def counting(left: Any, right: Any) -> Any:
-        made = original(left, right)
+        made = _multiply(left, right)
         sizes.append(len(made))
         return made
 
-    monkeypatch.setattr(prover, "_multiply", counting)
+    monkeypatch.setattr(prover_finite_sets, "_multiply", counting)
     result = program(f"""
         @theorem
         def it():

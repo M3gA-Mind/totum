@@ -10,6 +10,7 @@ import dis
 import sys
 from bisect import bisect_right
 from collections.abc import Callable, Iterable, Mapping, Sequence
+from copy import deepcopy
 from dataclasses import dataclass, field
 from fractions import Fraction
 from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR, signature
@@ -20,6 +21,7 @@ from typing import Any, overload
 
 from totum.bonding import Fragment
 from totum.branches import every_path, reached_by
+from totum.certificates import Refused, _check_gene_reaction
 from totum.chemistry import Mixture, Reaction, Species, Structure, differences
 from totum.discovery import kept as kept
 from totum.discovery import reasons as reasons
@@ -27,11 +29,13 @@ from totum.discovery import rising as rising
 from totum.errors import ChemError, TheoremError
 from totum.evidence import (
     Evidence,
+    assume,
     begin_stating,
     body_of,
     declarations_here,
     end_stating,
     gather,
+    keep_shown,
     leave_out,
     note,
     shown_here,
@@ -39,12 +43,16 @@ from totum.evidence import (
     use_theorem,
 )
 from totum.fitting import fit as fit
+from totum.flows import _check_motion_example
 from totum.flows import encloses as encloses
 from totum.flows import enclosure as enclosure
 from totum.functions import atan as atan
 from totum.functions import cosh as cosh
 from totum.functions import erf as erf
+from totum.functions import fresnel as fresnel
 from totum.functions import gamma as gamma
+from totum.functions import gamma_median as gamma_median
+from totum.functions import lower_gamma as lower_gamma
 from totum.functions import sinh as sinh
 from totum.functions import tan as tan
 from totum.functions import tanh as tanh
@@ -59,6 +67,7 @@ from totum.law_derivations import LawDeclaration, declare
 from totum.linear_programs import infeasible as infeasible
 from totum.linear_programs import optimum as optimum
 from totum.markov import finite_state_projection_certificate as finite_state_projection_certificate
+from totum.markov import two_state_relaxation as two_state_relaxation
 from totum.methods import answers as answers
 from totum.methods import asks as asks
 from totum.methods import ending as ending
@@ -66,26 +75,43 @@ from totum.methods import goes_by as goes_by
 from totum.methods import goes_on as goes_on
 from totum.methods import says as says
 from totum.methods import tells as tells
+from totum.networks import Exchange
+from totum.networks import at_most as at_most
+from totum.networks import blocked as blocked
+from totum.networks import cannot_make as cannot_make
+from totum.networks import check_balance as check_balance
+from totum.networks import consistent as consistent
+from totum.networks import coupled as coupled
+from totum.networks import exchange as exchange
+from totum.networks import medium as medium
 from totum.networks import network as network
+from totum.networks import no_atp_cycle as no_atp_cycle
+from totum.networks import weakly_producible as weakly_producible
 from totum.prover import (
     Claim,
     Guard,
     Unknown,
     Usable,
     _as_claims,
+    _case_for_example,
     _instance_counterexample,
+    _mentions,
     _unknown_evidence,
 )
 from totum.prover import Motion as Motion
 from totum.prover import greatest as greatest
 from totum.prover import integral as integral
+from totum.prover import integral_substitution as integral_substitution
 from totum.prover import least as least
 from totum.prover import motion as motion
 from totum.prover import show as show
+from totum.prover_motion import Shown
+from totum.prover_proofs import Proof
 from totum.roots import root_between as root_between
 from totum.sequences import dna as dna
 from totum.sequences import protein as protein
 from totum.sequences import read_fasta as read_fasta
+from totum.sequences import read_gene_set as read_gene_set
 from totum.sequences import rna as rna
 from totum.series import counted_geometric_sum as counted_geometric_sum
 from totum.series import geometric_sum as geometric_sum
@@ -93,11 +119,13 @@ from totum.series import power_series_tail as power_series_tail
 from totum.solver import solve
 from totum.states import check_state_certificate as check_state_certificate
 from totum.states import finite_states as finite_states
+from totum.sums import indexed as indexed
 from totum.sums import product_prefix as product_prefix
 from totum.sums import sum_prefix as sum_prefix
 from totum.tables import Column as Column
 from totum.tables import Table as Table
 from totum.tables import read_csv_table as read_csv_table
+from totum.tables import read_nist_levels as read_nist_levels
 from totum.units import (
     LogReading as LogReading,
 )
@@ -202,6 +230,8 @@ def _mixture(value: Matter) -> Mixture:
 
 
 def _reaction(value: Reaction) -> Reaction:
+    if isinstance(value, Exchange):
+        raise ChemError("an exchange belongs in a network; give reaction() a balanced reaction")
     if not isinstance(value, Reaction):
         raise _not_text(value, "2 * hydrogen + oxygen >> 2 * water")
     return value
@@ -361,7 +391,7 @@ class Theorem(Usable):
     statement: str
     evidence: Evidence
     shown: tuple[object, ...] = field(default=(), compare=False, repr=False)
-    """What `show`, `lasts`, `gronwall`, `happens`, `settles`, `joined` showed in it."""
+    """The checked statements made by `show` and the rules for motions."""
     instance_checked: bool = field(default=False, compare=False, repr=False)
     """That an exact example checked a goal; this does not stand in for a proof."""
 
@@ -429,17 +459,22 @@ class stated:  # A word of the language, written in lower case as the others are
 
 
 @overload
-def theorem(claim: Callable[[], bool], *, example: Iterable[object] = ()) -> Theorem: ...
+def theorem(
+    claim: Callable[[], bool], *, example: Iterable[object] = (), example_time: object = None
+) -> Theorem: ...
 
 
 @overload
 def theorem(
-    claim: None = None, *, example: Iterable[object] = ()
+    claim: None = None, *, example: Iterable[object] = (), example_time: object = None
 ) -> Callable[[Callable[[], bool]], Theorem]: ...
 
 
 def theorem(
-    claim: Callable[[], bool] | None = None, *, example: Iterable[object] = ()
+    claim: Callable[[], bool] | None = None,
+    *,
+    example: Iterable[object] = (),
+    example_time: object = None,
 ) -> Theorem | Callable[[Callable[[], bool]], Theorem]:
     """Check a claim, raising `TheoremError` unless it returns `True`.
 
@@ -454,8 +489,14 @@ def theorem(
         def two_is_above_one():
             with stated("x is above 1"):
                 return show(x > 1)
+
+    For `happens` or `settles`, `example_time` gives the duration of a verified run from
+    the exact start. `happens` checks its goal at the end. `settles` checks the direction
+    of change and the floor or ceiling over the run.
     """
     examples = _as_claims(example, "example")
+    if example_time is not None and not examples:
+        raise ChemError("`example_time` needs an exact start in `example`")
 
     def check(function: Callable[[], bool]) -> Theorem:
         name, body = getattr(function, "__name__", repr(function)), body_of(function)
@@ -477,8 +518,24 @@ def theorem(
             function, shown, declarations, frozenset(evidence.fixed_unknowns)
         )
         checked = False
+        ran_motion = False
         if examples:
             for statement in shown:
+                if isinstance(statement, Shown) and statement.rule in {"happens", "settles"}:
+                    premises = (*statement.given, *statement.example_start, *statement.throughout)
+                    case = _case_for_example(examples, premises)
+                    if case is None:
+                        continue
+                    if example_time is None:
+                        raise ChemError(
+                            f"theorem '{name}' needs `example_time` for a {statement.rule} example"
+                        )
+                    try:
+                        _check_motion_example(statement, case, example_time)
+                    except ChemError as error:
+                        raise ChemError(f"theorem '{name}' motion example: {error}") from error
+                    ran_motion = checked = True
+                    continue
                 givens = getattr(statement, "given", ())
                 goals = (*getattr(statement, "always", ()), *getattr(statement, "goal", ()))
                 motion = getattr(statement, "rates", None) is not None
@@ -497,6 +554,15 @@ def theorem(
                     goals = ()
                 elif not goals:
                     continue
+                if isinstance(statement, Shown) and statement.witness_terms:
+                    givens = tuple(
+                        one
+                        for one in statement.given
+                        if not _mentions(one.of, statement.witness_terms)
+                    )
+                    goals = tuple(one.claim for one in statement.proofs if isinstance(one, Proof))
+                elif isinstance(statement, Shown) and statement.rule == "refutes":
+                    goals = tuple(goal.opposite() for goal in statement.always)
                 matches, failure = _instance_counterexample(examples, givens, goals)
                 if not matches:
                     continue
@@ -507,6 +573,8 @@ def theorem(
                 raise ChemError(
                     f"theorem example {examples!r} does not meet any path's givens in '{name}'"
                 )
+        if example_time is not None and not ran_motion:
+            raise ChemError("`example_time` is for an example of `happens` or `settles`")
         if not shown and _speaks_of_unknowns(function):
             raise ChemError(
                 f"theorem '{name}' speaks of unknowns, or of a word that proves, "
@@ -526,8 +594,26 @@ def theorem(
     return check if claim is None else check(claim)
 
 
+def show_gene_reaction(data: dict[str, object], *, enabled: bool) -> bool:
+    """Certify translation and a Boolean gene rule under explicit cited assignments.
+
+    The data include public coding sequences. Use the cells_gene_reactions library to
+    prepare them. The certificate retains the input and checks no bibliographic claims.
+    """
+    copied = deepcopy(data)
+    copied["enabled"] = enabled
+    try:
+        cited, _ = _check_gene_reaction(copied)
+    except Refused as error:
+        raise ChemError(str(error)) from None
+    assume(cited, sys._getframe(1).f_code)
+    keep_shown(Shown("gene_reaction", (), gene_reaction=copied))
+    return True
+
+
 _PROVING = (
     "show",
+    "partial",
     "measured_unknown",
     "there_is",
     "refutes",
@@ -536,12 +622,15 @@ _PROVING = (
     "hits",
     "returns",
     "settles",
+    "settles_at",
     "reaches",
     "encloses",
     "eventually",
     "joined",
     "repeats",
     "comes_back",
+    "periodic_orbit",
+    "hopf_at",
     "tells",
     "gronwall",
     "lift_angle",
@@ -553,9 +642,11 @@ _PROVING = (
     "taylor_bound",
     "optimum",
     "infeasible",
+    "show_gene_reaction",
     "geometric_sum",
     "counted_geometric_sum",
     "power_series_tail",
+    "indexed",
     "sum_prefix",
     "product_prefix",
 )

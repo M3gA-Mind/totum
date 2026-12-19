@@ -45,6 +45,49 @@ def states(n):
     return [(n, k, m, s) for k in range(n) for m in range(-k, k + 1) for s in ("up", "down")]
 
 
+_principal, _charge = unknown("n"), unknown("Z_eff")
+_scale, _level_energy = unknown("R", "J"), unknown("energy", "J")
+
+
+def _coulomb_range(n, charge, scale, energy):
+    """The principal number is at least one, with positive charge and Rydberg energy."""
+    return n >= 1, charge > 0, scale > 0
+
+
+def _coulomb_numerator(charge, scale):
+    return -scale * charge**2
+
+
+@law(
+    when=_coulomb_range,
+    over=(_principal, _charge, _scale, _level_energy),
+    source=(
+        "OpenStax University Physics, Vol. 3, Ch. 6 Key Equations, "
+        "https://openstax.org/books/university-physics-volume-3/pages/6-key-equations"
+    ),
+    agreement=True,
+)
+def coulomb_level(n, charge, scale, energy):
+    """In a nonrelativistic Coulomb field, n² times the bound energy is -R Z_eff².
+
+    Physical principal numbers are positive integers. The equation extends
+    algebraically to real n ≥ 1. A reduced-mass correction can be included in R.
+    Certifying the full radial eigenvalue problem, including the boundary conditions
+    that give integer n, awaits https://github.com/tinyhumansai/totum/issues/321.
+    """
+    return n**2 * energy, _coulomb_numerator(charge, scale)
+
+
+def coulomb_energy(n, charge, scale):
+    """Calculate a Coulomb bound energy for a positive integer principal number."""
+    _counting.no_truth_values(n=n, charge=charge, scale=scale)
+    if not isinstance(n, int) or n < 1:
+        raise ChemError("give a positive integer principal number")
+    if charge <= 0 or scale <= quantity("0 J"):
+        raise ChemError("effective charge and Rydberg energy must be positive")
+    return _coulomb_numerator(charge, scale) / n**2
+
+
 def energy(n, isotope_):
     """The energy of a level. It is negative, because zero means the electron is free."""
     _counting.no_truth_values(n=n)
@@ -56,7 +99,7 @@ def energy(n, isotope_):
     # A lighter effective electron binds a little less tightly, so the levels
     # shrink with it.
     lighter = _reduced_mass(isotope_) / _electron
-    return -rydberg_energy * lighter * isotope_.protons**2 / n**2
+    return _coulomb_numerator(isotope_.protons, rydberg_energy * lighter) / n**2
 
 
 def wavelength(upper, lower, isotope_):
@@ -113,7 +156,7 @@ def the_rydberg_constant_follows():
 def the_bohr_radius_follows():
     """The size of the hydrogen atom follows from constants measured in other
     ways."""
-    return agrees(bohr_radius, measured("5.29177210544(82)e-11 m", _CODATA_2022))
+    return agrees(bohr_radius, _constants.bohr_radius_codata)
 
 
 @theorem
@@ -192,3 +235,38 @@ def a_line_that_is_slightly_off_is_not_hydrogen():
     return not rydberg_formula(quantity("656.3 nm"), 3, 2, _hydrogen) and not any(
         allowed_transition(*case) for case in steep
     )
+
+
+def _central_field_point(radius, orbital, potential, energy, radial, curvature):
+    """The radius is positive and the orbital angular momentum is nonnegative."""
+    return radius > 0, orbital >= 0
+
+
+@law(
+    when=_central_field_point,
+    over=tuple(unknown(name) for name in ("r", "l", "V", "E", "u", "u_second")),
+    source="Zwiebach, MIT 8.04, Lectures 20-21, equation (4.6)",
+)
+def central_field_radial(radius, orbital, potential, energy, radial, curvature):
+    """The radial Schrödinger equation for u = rR in a spin-independent central field.
+
+    Use atomic units based on the electron's effective mass. Pass the local
+    potential V(r) and the value and second derivative of u at r. The centrifugal
+    term depends on l but not on its projection. Bound-state boundary conditions
+    still have to be imposed on the radial function.
+    https://ocw.mit.edu/courses/8-04-quantum-physics-i-spring-2016/d1dbe77bd49b6a2eab52401dba351f64_MIT8_04S16_LecNotes20_21.pdf
+    """
+    return -(radius**2) * curvature + orbital * (orbital + 1) * radial == (
+        2 * radius**2 * (energy - potential) * radial
+    )
+
+
+@theorem
+def the_hydrogen_one_s_radial_function_satisfies_the_central_field():
+    """For u = r exp(-r) and V = -1/r the radial equation gives E = -1/2.
+
+    Cancel the common exponential from u and its second derivative at each radius.
+    """
+    return all(
+        central_field_radial(r, 0, -1 / r, -1 / 2, r, r - 2) for r in (1, 2, 3)
+    ) and not central_field_radial.applies(0, 0, 0, 0, 0, 0)

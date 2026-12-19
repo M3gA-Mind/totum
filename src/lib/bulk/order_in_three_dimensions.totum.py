@@ -33,11 +33,11 @@ xenon, carbon dioxide, and sulfur hexafluoride near the liquid-gas critical poin
 lattice and no spins (Hocken and Moldover, 1976): beta is 0.33 there, not mean field's 1/2 and not
 the 1/8 of a flat sheet. Their critical temperatures, 290 to 319 K, and densities differ by a factor
 of 2 to 6, and the exponent does not. Dimension and symmetry set the exponents, and not the
-material. This program shows the agreement. It does not explain it: that is the renormalization
-group, which is not here.
+material. This program checks the Rushbrooke and Widom equalities from homogeneous free-energy
+scaling. A three-dimensional renormalization flow is outside its scope.
 
-What is not covered: the critical amplitudes, a proof of the exponents (nobody has one), the
-exponent alpha and the specific heat, Ising models with other lattices or longer reach (only the
+Open questions include critical amplitudes, an exact proof of the exponents, an
+independent measurement of alpha from the specific heat, Ising models on other lattices (only the
 quoted gamma of the body-centred cubic lattice is compared), liquids that are not at their
 critical point, and fluids whose measured exponent depends on how the data were fitted (the
 paper below says so for xenon).
@@ -45,33 +45,30 @@ paper below says so for xenon).
 
 from dataclasses import dataclass
 
+use("sources")
+
 _counting = use("counting")
 _ising = use("lined_up_spins")
 _J = quantity("10 meV")  # any coupling: K_c at the sheet's critical point does not depend on it
 
 # Where the quoted numbers come from. Each was read in this session.
-_FXL = (
-    "Ferrenberg, Xu and Landau, Phys. Rev. E 97, 043301 (2018), arXiv:1806.03558, "
-    "abstract and eq. 46, 47"
-)
-_DENG = "Deng and Blote, 2003, as listed in table X of arXiv:1806.03558"
-_BOOTSTRAP = "Kos, Poland, Simmons-Duffin and Vichi, JHEP 08 (2016) 036, arXiv:1603.04436, abstract"
-_SERIES = "Butera and Comi, arXiv:hep-lat/0006009, series for chi, in v = tanh(J/kT)"
-_FLUIDS = (
-    "Hocken and Moldover, Phys. Rev. Lett. 37, 29 (1976), table I (Wilcox-Estler equation of "
-    "state fitted to optical data at |T - Tc| / T of 1.5e-4 to 1.3e-3 reduced distance R)"
-)
+# Ferrenberg, Xu and Landau, Phys. Rev. E 97, 043301 (2018), arXiv:1806.03558, abstract and
+# eq. 46, 47
+# Deng and Blote, 2003, as listed in table X of arXiv:1806.03558
+# Kos, Poland, Simmons-Duffin and Vichi, JHEP 08 (2016) 036, arXiv:1603.04436, abstract
+# Hocken and Moldover, Phys. Rev. Lett. 37, 29 (1976), table I (Wilcox-Estler equation of
+# state fitted to optical data at |T - Tc| / T of 1.5e-4 to 1.3e-3 reduced distance R)
 
 # Monte Carlo on the simple cubic lattice, in v and K = J/kT.
-_K_C = measured("0.221654626(5)", _FXL)
-_K_C_DENG = measured("0.22165455(3)", _DENG)
-_BETA_MC = measured("0.32630(22)", _FXL)
-_GAMMA_MC = measured("1.23708(33)", _FXL)
-_NU_MC = measured("0.629912(86)", _FXL)
+_K_C = measured("0.221654626(5)", "ferrenberg-xu-landau-2018")
+_K_C_DENG = measured("0.22165455(3)", "deng-blote-2003")
+_BETA_MC = measured("0.32630(22)", "ferrenberg-xu-landau-2018")
+_GAMMA_MC = measured("1.23708(33)", "ferrenberg-xu-landau-2018")
+_NU_MC = measured("0.629912(86)", "ferrenberg-xu-landau-2018")
 
 # The conformal bootstrap for the 3d Ising class: dimensions of the spin and of the energy.
-_DELTA_SIGMA = measured("0.5181489(10)", _BOOTSTRAP)
-_DELTA_EPSILON = measured("1.412625(10)", _BOOTSTRAP)
+_DELTA_SIGMA = measured("0.5181489(10)", "kos-2016")
+_DELTA_EPSILON = measured("1.412625(10)", "kos-2016")
 
 # The susceptibility series through v^21, as published for the simple cubic lattice.
 _PUBLISHED = [
@@ -390,6 +387,102 @@ class Exponents:
     alpha: object  # the specific heat, as |t|^-alpha
 
 
+_degree, _gap, _denominator, _thermal_power, _field_power = (
+    unknown(name) for name in ("degree", "gap", "denominator", "thermal_power", "field_power")
+)
+_SCALING_SOURCE = (
+    "Kardar, Statistical Physics of Fields, III.A, equations III.4 and III.13-17, "
+    "https://ocw.mit.edu/courses/8-334-statistical-mechanics-ii-statistical-physics-of-fields-spring-2014/"
+    "31f360cf7db5b66068eacc5240c17aeb_MIT8_334S14_Lec6.pdf"
+)
+
+
+def _scaling_range(degree, gap, denominator, thermal_power, field_power):
+    """The free-energy degree, gap exponent, and power denominator are positive."""
+    return degree > 0, gap > 0, denominator > 0
+
+
+@law(
+    when=_scaling_range,
+    over=(_degree, _gap, _denominator, _thermal_power, _field_power),
+    source=_SCALING_SOURCE,
+)
+def free_energy_scaling(degree, gap, denominator, thermal_power, field_power):
+    """Widom's homogeneity hypothesis in power form near a continuous transition.
+
+    Rescale reduced temperature by s and field by s^gap. The singular free energy scales
+    by s^degree. A leading power with a nonzero amplitude therefore has thermal degree
+    thermal_power / denominator plus gap times field_power / denominator. Field derivatives
+    each lower its degree by gap. On the critical isotherm, integrating the order
+    h^(1/delta) gives a singular energy proportional to h^(1 + 1/delta).
+
+    The core declaration states this matching of powers. It models the leading singular part
+    where homogeneous scaling applies, with pure powers and finite nonzero leading amplitudes.
+    It excludes logarithmic corrections and makes no assumption about spatial correlations.
+    """
+    return degree * denominator == thermal_power + gap * field_power
+
+
+_alpha, _beta, _gamma, _delta = (unknown(name) for name in ("alpha", "beta", "gamma", "delta"))
+
+
+def _rushbrooke_range(alpha, beta, gamma, gap):
+    """The free-energy degree 2 - alpha and the gap exponent are positive."""
+    return 2 - alpha > 0, gap > 0
+
+
+_order_scaling = (free_energy_scaling, (2 - _alpha, _gap, 1, _beta, 1))
+_response_scaling = (free_energy_scaling, (2 - _alpha, _gap, 1, -_gamma, 2))
+
+
+@law(
+    when=_rushbrooke_range,
+    over=(_alpha, _beta, _gamma, _gap),
+    from_=[_order_scaling, _response_scaling],
+    example=[_alpha == 0, _beta == 1 / 2, _gamma == 1, _gap == 3 / 2],
+    agreement=True,
+)
+def rushbrooke_equality(alpha, beta, gamma, gap):
+    """A shared thermal scaling degree for order and response gives alpha + 2 beta + gamma = 2."""
+    return alpha + 2 * beta + gamma, 2
+
+
+def _widom_range(alpha, beta, gamma, gap, delta):
+    """The free-energy degree 2 - alpha, the gap exponent, and delta are positive."""
+    return 2 - alpha > 0, gap > 0, delta > 0
+
+
+@law(
+    when=_widom_range,
+    over=(_alpha, _beta, _gamma, _gap, _delta),
+    from_=[
+        _order_scaling,
+        _response_scaling,
+        (free_energy_scaling, (2 - _alpha, _gap, _delta, 0, _delta + 1)),
+    ],
+    example=[_alpha == 0, _beta == 1 / 2, _gamma == 1, _gap == 3 / 2, _delta == 3],
+    agreement=True,
+)
+def widom_equality(alpha, beta, gamma, gap, delta):
+    """Matching the critical isotherm to thermal scaling gives gamma = beta (delta - 1)."""
+    return gamma, beta * (delta - 1)
+
+
+@theorem
+def scaling_equalities_cover_shared_weights_and_refuse_degenerate_ones():
+    """The mean-field powers obey both identities with gap 3/2."""
+    return (
+        free_energy_scaling(2, 3 / 2, 1, 1 / 2, 1)
+        and not free_energy_scaling.applies(2, 3 / 2, 0, 1 / 2, 1)
+        and rushbrooke_equality(0, 1 / 2, 1, 3 / 2)
+        and not rushbrooke_equality(0, 1 / 2, 2, 3 / 2)
+        and not rushbrooke_equality.applies(0, 1 / 2, 1, 0)
+        and widom_equality(0, 1 / 2, 1, 3 / 2, 3)
+        and not widom_equality(0, 1 / 2, 1, 3 / 2, 4)
+        and not widom_equality.applies(0, 1 / 2, 1, 3 / 2, 0)
+    )
+
+
 def exponents_from_dimensions(delta_sigma, delta_epsilon):
     """The exponents of a class in three dimensions, from the dimensions of its spin and energy.
 
@@ -440,21 +533,21 @@ SHEET = Exponents(
 # no error, only a fit parameter: it shows that fixing beta at 0.340 for xenon leaves visible
 # systematic deviations (chi^2 1.33 against 0.84). So the bound here, 0.009, is chosen so that
 # 0.340 lies outside it, and it is an assumption, not a measurement of the error.
-_XENON = measured("0.329(3)", _FLUIDS)
-_SF6 = measured("0.321(3)", _FLUIDS)
-_CO2 = measured("0.321(3)", _FLUIDS)
+_XENON = measured("0.329(3)", "hocken-moldover-1976")
+_SF6 = measured("0.321(3)", "hocken-moldover-1976")
+_CO2 = measured("0.321(3)", "hocken-moldover-1976")
 
 # Their critical temperatures, to 0.01 K, taken from the same table in degrees Celsius.
-_T_XENON = measured("289.71(1) K", _FLUIDS)
-_T_SF6 = measured("318.70(1) K", _FLUIDS)
-_T_CO2 = measured("304.14(1) K", _FLUIDS)
+_T_XENON = measured("289.71(1) K", "hocken-moldover-1976")
+_T_SF6 = measured("318.70(1) K", "hocken-moldover-1976")
+_T_CO2 = measured("304.14(1) K", "hocken-moldover-1976")
 
 # The susceptibility exponent of the body-centred cubic lattice, which has 8 neighbours, not 6, and
 # a
 # critical coupling that is 29% smaller. Butera and Comi, same paper, from its series.
-_K_C_BCC = measured("0.1573725(6)", _SERIES)
-_GAMMA_BCC = measured("1.2375(6)", _SERIES)
-_GAMMA_SC = measured("1.2378(10)", _SERIES)
+_K_C_BCC = measured("0.1573725(6)", "butera-comi-0006009")
+_GAMMA_BCC = measured("1.2375(6)", "butera-comi-0006009")
+_GAMMA_SC = measured("1.2378(10)", "butera-comi-0006009")
 
 
 # ---------------------------------------------------------------------------------------------
@@ -583,9 +676,12 @@ def the_exponents_of_the_cube_follow_from_two_dimensions_and_agree_with_monte_ca
 
     The six exponents are built from two numbers, so that the scaling laws between them (Rushbrooke
     and Widom) hold by the arithmetic, and they check this program and not nature. The check on
-    nature is that a different method, Monte Carlo on a lattice, gives the same numbers.
+    nature is that a different method, Monte Carlo on a lattice, gives compatible numbers.
+    The bootstrap centers for nu, beta and gamma differ from the Monte Carlo centers
+    by about +0.000059, +0.000119 and -0.000005, respectively.
     """
     e = ISING_3D
+    gap = e.nu * (3 - _DELTA_SIGMA)
     return (
         agrees(e.nu, _NU_MC)
         and agrees(e.beta, _BETA_MC)
@@ -594,8 +690,30 @@ def the_exponents_of_the_cube_follow_from_two_dimensions_and_agree_with_monte_ca
         and abs(e.beta - exact("0.32642")) < exact("0.0001")
         and abs(e.gamma - exact("1.23707")) < exact("0.0001")
         # Rushbrooke: alpha + 2 beta + gamma = 2. Widom: gamma = beta (delta - 1).
-        and agrees(e.alpha + 2 * e.beta + e.gamma, 2)
-        and agrees(e.gamma, e.beta * (e.delta - 1))
+        and rushbrooke_equality(e.alpha, e.beta, e.gamma, gap)
+        and widom_equality(e.alpha, e.beta, e.gamma, gap, e.delta)
+    )
+
+
+@theorem
+def scaling_agrees_with_monte_carlo_order_and_response():
+    """Compare using Monte Carlo beta and gamma from Ferrenberg, Xu and Landau.
+
+    Use alpha and delta from the separate Kos et al. bootstrap calculation.
+    This is a cross-method check: the Monte Carlo beta and gamma are obtained
+    from finite-size scaling, so they are not independent of scaling in general.
+    The Rushbrooke residual is about -0.000233 and the Widom residual about
+    +0.000455. Both are within the propagated reported uncertainties.
+    """
+    e = ISING_3D
+    gap = e.nu * (3 - _DELTA_SIGMA)
+    rushbrooke_residual = (e.alpha + 2 * _BETA_MC + _GAMMA_MC - 2).value
+    widom_residual = (_GAMMA_MC - _BETA_MC * (e.delta - 1)).value
+    return (
+        rushbrooke_equality(e.alpha, _BETA_MC, _GAMMA_MC, gap)
+        and widom_equality(e.alpha, _BETA_MC, _GAMMA_MC, gap, e.delta)
+        and -exact("0.000234") < rushbrooke_residual < -exact("0.000232")
+        and exact("0.000454") < widom_residual < exact("0.000456")
     )
 
 

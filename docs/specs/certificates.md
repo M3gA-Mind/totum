@@ -31,6 +31,31 @@ projection certificate, it checks the supplied per-state outward-rate bounds, in
 duration, and exact flux-bound formula; it does not establish that those rates bound a countable
 process. See [finite Markov chains](markov.md) for the certificate fields and limits.
 
+A `network_production` statement records the ordered species, a target or flux formula, and the integer
+matrix of ordinary reactions. A conservation witness gives nonnegative weights that annihilate
+every column, vanish on the nutrient set, and are positive at the target. A weak flux witness
+gives signed reaction flux and nonnegative nutrient input, which together must produce a
+nonnegative amount in every row and at least one unit in the target row.
+
+A bounded statement also gives the medium, flux unit, exchange magnitudes, reaction bounds,
+and the source of each inequality row. The checker reconstructs both signs of each species
+balance, the finite bounds, and the target's signed output vector. It checks the LP rows
+against these declarations, then checks a primal and dual witness for a nonpositive maximum
+or a Farkas ray that uses a positive lower bound. A species balance row names its species
+and sign. A reaction bound row names the zero-based ordinary reaction index and direction.
+An exchange bound row names the exchanged species and direction. A `flux_bound` statement
+uses the declared exchanges and a list of coordinate and rational coefficient pairs in place
+of a target. Replay rebuilds the objective, checks its exact maximum, and writes the conclusion
+from the checked data. A blocked flux or fixed ratio has two such statements with opposite formulas.
+See [production in a network](networks.md#production-at-steady-state).
+
+A `box_root` atom is written as `{"box_root": [name, system, coordinate]}`. Coordinate zero
+includes the full Krawczyk witness. Each later coordinate names the earlier coordinate-zero atom
+by index. The checker verifies the witness before reading facts about the coordinates.
+`["box_bound", atom, upper]` adds the strict upper bound when `upper` is true and the strict lower
+bound otherwise. `["box_equation", atoms, index]` adds the zero equality of equation `index` after
+checking that `atoms` lists all coordinates from that system in order.
+
 `check_partial_derivative_certificate(data)` checks a standalone formal derivative of a rational
 polynomial. Its record has `kind: "polynomial_partial_derivative"`, ordered distinct `variables`,
 an integer `axis`, and `source` and `derivative` polynomials. Each polynomial is a list of
@@ -39,12 +64,29 @@ checker recomputes the derivative of `source` with respect to `variables[axis]` 
 rational coefficients. These are formal dimensionless variables. The record is not part of
 theorem proofs and does not establish units, domain assumptions, or a PDE residual.
 
+For a theorem that shows a comparison using `partial`, the proof has rule `partials`.
+Each such comparison has a residual in `residuals`, a list of operations with references to
+earlier results in the list. Formula entries use normalized exact formulas and retain their
+domain atoms. A `partial` operation gives its source result, the real unknown
+selected as the axis, its expanded derivative, and its domain and root proof references.
+The checker differentiates the source independently, checks the domain and the expanded result,
+and checks that the final residual matches the comparison shown by the algebraic proof. The
+printed theorem retains the derivatives, even if the expanded residual is zero.
+
 `rank_certificate(matrix)` writes a rational matrix, its proposed rank, row and column indices of a
 square minor, and `columns - rank` null vectors. `check_rank_certificate(data)` checks that the
 minor is nonzero, each vector is in the null space, and the listed free coordinates of the vectors
 form an identity matrix. The minor gives the lower bound on rank; rank-nullity and the independent
 kernel vectors give the upper bound. The certificate supports matrices up to 32 by 32 and rank at
 most 32, checking its minor by exact elimination. It accepts only exact rational entries.
+
+A theorem that uses `rank`, `null_space`, or `left_kernel` on a formula matrix writes a
+`matrix_rank` record in its scalar proof. It lists the source matrix, the pivot columns, their left
+inverse, and the null vectors. Entries are exact polynomials in the statement's atoms, including
+reciprocals. The first proof establishes that every operand has a value under the givens.
+The checker reconstructs the products for the left-inverse and null-vector identities and
+matches each to a checked scalar equality. It also checks the identity on the free coordinates
+of the null vectors. The number of pivot columns is the rank, and the null vectors form a basis.
 
 For example, this record says `d(2 x^2 + 3 t x)/dx = 4 x + 3 t`:
 
@@ -58,10 +100,10 @@ For example, this record says `d(2 x^2 + 3 t x)/dx = 4 x + 3 t`:
 }
 ```
 
-`check_exponential_certificate(data)` separately checks an exact nilpotent exponential or a Taylor value with its
-rational norm remainder. See [matrix exponentials](linear-motions.md).
-`check_linear_motion_certificate(data)` also verifies that the checked exponential sends the listed initial vector
-to the written state and propagates its error bound.
+`check_exponential_certificate(data)` checks `M' = A M` and `M(0) = I` for a symbolic matrix exponential.
+At rational time it checks the Taylor value and its rational norm remainder, including zero error for an
+exact value. `check_linear_motion_certificate(data)` verifies the pointwise matrix-vector product and
+propagated state error at rational time. See [matrix exponentials](linear-motions.md).
 
 ```text
 proofs.json: ok (4 theorems)
@@ -146,7 +188,7 @@ theorem could be used for `p = -2`. So it was "shown" that a thing which falls s
 
 - [The formulas and steps](certificates/format.md): the atoms that make formulas, the waves, the steps of a proof,
   and whole numbers.
-- [Integrals](certificates/integrals.md): definite integrals, with logs or roots, the size of a wave, and by parts.
+- [Integrals](certificates/integrals.md): definite integrals, change of variables, exponential tails, absolute waves, and by parts.
 - [Functions, increases, and boxes](certificates/functions.md): e and log, the least of some numbers, the step
   `increases`, and `encloses`.
 - [The rules](certificates/rules.md): what each kind of theorem has to show, and the words that have no rule of
@@ -154,23 +196,24 @@ theorem could be used for `p = -2`. So it was "shown" that a thing which falls s
 
 ## Adversarial coverage
 
-The [forgery tests](../../tests/test_certificates_forged.py) write and check a real certificate for each
-statement rule, then change one field and require the checker to refuse it. The table gives those mutations
-and the motion rules checked against exact trajectories. Mutations of individual primitive proof steps are
-covered in part, including the `sum` for a return equality.
+The [forgery tests](../../tests/test_certificates_forged.py) first replay an accepted certificate. They
+then change a statement or a proof step and check why the checker refuses it. The tests compare their
+cases with the checker's lists of statement rules and primitive steps.
 
-| Rule | Forged-certificate tests | Exact simulation |
+| Statement rule | Forged-certificate test | Exact simulation |
 | --- | --- | --- |
 | `numbers` | Remove its proof | — |
+| `partials` | Change the derivative axis or remove its source domain | — |
 | `cases` | Change the split to leave out equality | — |
-| `each_n` | Remove the claim for large n | — |
+| `each_n` | Remove the claim for large n or change either polynomial construction | — |
 | `eventually` | Replace its distance and rate with zero | — |
 | `lasts` | Reverse the rate | Constant rate |
 | `happens` | Replace its count and rate with zero | — |
-| `returns` | Change the rate or the equality proof | Affine rate |
+| `returns` | Change the rate or equality proof, or [give a fixed coefficient a rate](../../tests/test_returns.py#L119) | Affine rate, and quadratic rate for the moving-coefficient counterexample |
 | `hits` | Reverse the rate | Constant rate |
 | `settles` | Reverse the rate | Reciprocal of an affine path |
-| `repeats` | Change the step from adding one to subtracting one | — |
+| Indexed `repeats` | Change a recorded fold term while leaving its update alone, or identify two distinct family values | — |
+| `repeats` | Change the update from adding one to subtracting one | — |
 | `joined` | Remove its links | — |
 | `reaches` | Reverse the rate | Constant and affine rates |
 | `encloses` | Reverse the rate | Constant and affine rates |
@@ -178,12 +221,56 @@ covered in part, including the `sum` for a return equality.
 | `tells` | Remove the possible endings | — |
 | `root` | Change the lower bound | — |
 | `no_closed_orbit` | Replace the weight with zero | — |
+| `finite_states` | Claim an unreachable state is reachable | — |
+| `linear_program` | Change a coordinate of the proposed optimum to violate the constraints | — |
+| `finite_spectrum` | Replace the characteristic polynomial, break the skew imaginary part, drop or repeat a filling, or set the particle number to 0, to every site, or to a non-integer | — |
+| `network_production` | Add a nutrient to the conserved pool that supposedly has no supply | — |
+| `there_is` | Move the witness onto the excluded boundary | — |
+| `refutes` | Move the witness outside the givens | — |
 
-The exact-cycle test samples rational durations, rates, and starting values. Since the return rate is affine in the
-cycle coordinate, midpoint integration computes its net change exactly. It also changes the written rate and asks
-the independent checker to refuse the forgery. The constant-rate tests solve the motion at exact rational
-times, compare it with the certified claim, then reverse the signed rate in the certificate. The tube
-tests also follow a coupled motion with a clock and a quadratic trajectory.
+The motion tests sample rational coefficients and initial states with fixed seeds. They solve the
+constant-rate paths directly and integrate affine rates exactly by the midpoint rule. The tube tests
+include a clock coupled to a second coordinate with a quadratic trajectory. The moving-coefficient
+counterexample has a quadratic rate and drifts by `2/3` over the cycle, computed exactly by Simpson's
+rule. These are sampled checks of the certified claims for systems with exact trajectories.
+
+| Primitive step | Forged-certificate test |
+| --- | --- |
+| `given` | Strengthen a nonnegative given to a strictly positive one |
+| `moving` | Remove the step that gives the rate's reciprocal a value |
+| `above` | Cite an unknown with no lower bound |
+| `below` | Cite an unknown with no upper bound |
+| `between_bound` | Cite the opposite end of the range |
+| `exists` | Use the radicand as the root atom |
+| `sum` | Flip the sign of the polynomial the parts must sum to |
+| `absurd` | Replace the contradiction with a positive constant |
+| `equal` | Double the formula that the two inequalities constrain |
+| `nonzero` | Change the multiplier |
+| `factors` | Drop the facts about the factors |
+| `square` | Use a nonnegativity fact where a nonzero fact is required |
+| `integral` | Use the running unknown as the integral atom |
+| `least` | Choose the other member |
+| `lower` | Use an unknown as the least atom |
+| `use` | Use a substitution that changes the exponent |
+| `kept` | Use the fact after an update where the proof needs it before the update |
+| `window` | Use the order of a different pair of ends |
+| `import` | Import the interval's length in place of the coefficient bound |
+| `increases` | Change the upper end and keep the old order proof |
+| `exp` | Use the exponent as the exponential atom |
+| `exp_zero` | Select an exponential with a nonzero power |
+| `exp_add` | Repeat one of the two factors |
+| `exp_log` | Use the log's argument as the log atom |
+| `log_exp` | Use the power as the exponential atom |
+| `exp_mono` | Repeat one exponential but keep the original comparison of powers |
+| `log_mono` | Repeat one logarithm but keep the original comparison of arguments |
+| `exp_bound` | Use the exponent as the exponential atom |
+| `log_bound` | Use the log's argument as the log atom |
+| `floor` | Swap which side of the floor is proved |
+| `whole` | Replace a whole number with half of it |
+| `multiple` | Change the quotient while keeping the divisor and multiple |
+
+The prover writes the starting certificates except for `floor`, `whole`, and `multiple`. The tests
+handwrite and replay the valid starting records for those three checker steps.
 
 ## Open statements
 
@@ -248,6 +335,14 @@ authors.
 - For `settles`, we changed 1,948,047 files with limits in them. It took 36,250. We tried 30,323 of those against
   motions whose limits are known, in 528,108 runs, and none was false.
 
+## Premises from other theorems
+
+A `use` step for `for_each_n` checks `given`, `each`, and `large` at the chosen values.
+For `repeats`, it reads the conclusion checked by the base proof after substituting the
+initial formulas. Motion `show` writes a `joined` statement. Replay checks which facts are
+available from each link, including the enclosure endpoint, the return goal of `comes_back`,
+and the claims that every ending of `tells` gives from an exact rational start.
+
 ## What it refuses to print
 
 What the file says is printed, so the checker reads all of it first. It refuses:
@@ -263,58 +358,64 @@ What the file says is printed, so the checker reads all of it first. It refuses:
 
 ## Arithmetic construction records
 
-A statement may include a `construction` record for a `given`, `always`, `start`, `throughout`, or
-`goal` claim. An `each_n` statement can also record its `each` and `large` claims. The writer records the
-arithmetic shape retained on `Unknown` formulas in
-[`prover.py`](../../src/totum/prover.py#L408) and writes it in
-[`witness.py`](../../src/totum/witness.py#L408). The independent checker rebuilds the recorded polynomial
-using exact numbers, unknown atoms, addition, multiplication, negation, nonnegative whole powers,
-reciprocals of nonzero constants and of single unknowns declared above a nonnegative bound, and
-rational square roots of exact constants, symbolic root and logarithm arguments,
-exponential arguments, cross product components, and determinants of up to six rows. It compares the result with the polynomial
-printed for that claim. A changed polynomial with its original record is refused.
+Format 2 requires a `construction` record for every `given`, `always`, `start`, `throughout`, and
+`goal` claim, and for the `each` and `large` claims of `each_n`. Regenerate format 1 files with
+`totum --proofs`. The checker refuses a missing record or a polynomial that differs from the one
+the record builds.
 
-The record checks a symbolic root or logarithm atom against the argument recorded for that atom. This
-does not show that the atom has a value: the proof still has to establish its domain wherever the atom
-is used. In a claim about numbers, a reciprocal can be recorded for one unknown declared strictly
-above a nonnegative bound. The checker verifies the bound and the inverse atom's argument before
-using the reciprocal identity, including when the formula's numerator and denominator cancel.
-The bound is also a premise when another proof uses that claim. A positive
-fact supplied only as a theorem premise does not qualify. Compound divisors, unknowns with lower
-bounds below zero, and other variable divisors have no construction record. The record also covers
-division by nonzero constants and square roots of rational squares. Motion and iteration records
-are also omitted if simplifying a
-formula removed an unknown that the certificate otherwise never names. The field is optional: removing a
-record also removes this comparison.
-The trace checks consistency between two parts of a certificate; it does not prove that the Python source
-program made the claim or authenticate the code that performed an operation. The writer and the Python
-constructors remain trusted for that provenance. The trace for `cross` or `det` is checked directly from its
-recorded operands; see
-[`vectors`](vectors.md#vector-operations-in-certificates).
+The checker replays exact numbers, unknowns, addition, multiplication, negation, nonnegative whole
+powers, division by nonzero rational constants, roots, logarithms, exponentials, symbolic sines and
+cosines, cross product components, and determinants up to six rows. It can replay a reciprocal in a
+claim about numbers when the divisor is a single unknown declared strictly above a nonnegative
+bound. The checker verifies that bound and keeps it as a premise for reuse. Proof steps still
+check the domain of root and logarithm atoms used in the proof. Construction replay checks
+the operands of cancelled roots and logarithms without adding a separate domain proof.
 
-The relevant construction and translation sites are:
+For example, in `show(sin(2 * x) == 2 * sin(x) * cos(x))`, the written difference is zero. The
+construction records the angle `2 * x` and a reference to the sine and cosine of `x`. The checker
+verifies that the angle is twice `x`, applies the addition law, and checks the difference. It also
+checks signs of opposite angles, the exact values at whole and half multiples of pi, and periods
+of a whole number of turns.
 
-- [`Unknown.__init__`](../../src/totum/prover.py#L365) applies `_reduce_waves` to a polynomial containing
-  symbolic waves. The checker separately reduces sine and cosine identities in
-  [`_settle_waves`](../../src/totum/certificates.py#L1098).
-- [`Unknown.__add__`](../../src/totum/prover.py#L408), [`__mul__`](../../src/totum/prover.py#L453), and
-  [`__pow__`](../../src/totum/prover.py#L475) build polynomial arithmetic. Supported shapes from these paths
-  can be recorded and re-derived by the trace checker.
-- [`Unknown.__truediv__`](../../src/totum/prover.py#L563), [`_inverted`](../../src/totum/prover.py#L585),
-  [`_root`](../../src/totum/prover.py#L631), [`exponential`](../../src/totum/prover.py#L665), and
-  [`logarithm`](../../src/totum/prover.py#L680) construct inverse, root, exponential, or logarithm values.
-  The construction trace supports rational square roots and reciprocals for the cases above. For exponential
-  arguments it checks retained arguments against the root, logarithm, or exponential atom, including
-  `exp(0) = 1` and `log(1) = 0` when those arguments simplify to constants. This argument replay does
-  not replace the proof that a root or logarithm has a value. Outside this comparison, `exp` and `log`
-  atoms are opaque names in
-  [`_vanishes`](../../src/totum/certificates.py#L989).
-- [`_Table.formula`](../../src/totum/witness.py#L380) translates a prover formula into certificate
-  polynomials and atoms; [`_data`](../../src/totum/witness.py#L102) writes the polynomial terms. These are the
-  formulas the checker reads and verifies, whether or not a construction record is present.
-- [`cross`](../../src/totum/vectors.py#L310) and [`det`](../../src/totum/vectors.py#L355) retain vector
-  operands before the certificate is made. The series and Gronwall translations have separate limits
-  described below and in their own pages.
+### Where formulas become certificate data
+
+- [`Unknown.__init__`](../../src/totum/prover_core.py#L390) reduces symbolic wave polynomials.
+  [`_settle_waves`](../../src/totum/certificates.py#L1468) independently reduces the circle and exact angles.
+- [`Unknown.__add__`](../../src/totum/prover_core.py#L466), [`__neg__`](../../src/totum/prover_core.py#L492),
+  [`__mul__`](../../src/totum/prover_core.py#L513), [`_to_whole`](../../src/totum/prover_core.py#L602),
+  and [the comparisons](../../src/totum/prover_core.py#L892) construct arithmetic and the difference
+  used in each claim. The trace preserves sums, products, negations, and powers even when they cancel.
+- [`Unknown._inverted`](../../src/totum/prover_core.py#L653) factors denominators, and
+  [`_root`](../../src/totum/prover_core.py#L699), [`exponential`](../../src/totum/prover_core.py#L736),
+  and [`_log_where_above_zero`](../../src/totum/prover_core.py#L773) can fold their arguments.
+  [`_in_parts`](../../src/totum/prover_core.py#L1299) gives the polynomial in function atoms.
+  Records replay the supported cases, including `exp(0)` and `log(1)`. Compound or
+  premise-only divisors and rewrites of partial functions over fractions can still be supplied as
+  normalized polynomials, since their domain and denominator algebra belong to the proof.
+- [`_angle_of`](../../src/totum/prover_core.py#L3867) and [`wave`](../../src/totum/prover_core.py#L4081)
+  break up angles and expand the addition law. [`_construction_wave`](../../src/totum/certificates.py#L3416)
+  checks the supplied split and redoes the expansion without search.
+- [`cross`](../../src/totum/vectors.py#L358) and [`det`](../../src/totum/vectors.py#L401) retain
+  operands for replay before their operations become scalar formulas.
+- [`_Table.formula`](../../src/totum/witness.py#L415) translates normalized formulas into certificate
+  polynomials. [`_Table.construction`](../../src/totum/witness.py#L443) writes the separate arithmetic
+  record. A normalized entry marks an operation outside the trace or a construction that would
+  need to add atoms to a motion or an iteration. Those rules check their supplied formulas and
+  may require a fixed atom table for state, rates, and substitutions.
+- [`_say`](../../src/totum/witness.py#L1637) collects the other formulas that a rule uses, such as
+  rates, iteration updates, and expressions in side conditions. These are normalized inputs to
+  the respective proof rules. Partial derivative residuals
+  have their own operation list, written by
+  [`_partial_residual`](../../src/totum/witness.py#L1690).
+- [`power_series_tail`](../../src/totum/series.py#L167) and
+  [`gronwall`](../../src/totum/prover_motions.py#L698) supply auxiliary state and its law of change.
+  The checker verifies the resulting recurrences or rates. The interpretations of the starting
+  powers and the exponential are described below.
+
+An indexed `repeats` can record its position, family triples (current, first, next), and
+fold triples (operation, accumulator, term). The reader checks the state set, the counter that starts
+at zero and increments by one, and distinct unrestricted family values. It derives each fold's
+empty value and update from its recorded term. Then it checks the ordinary start and step proofs.
 
 Other translations remain explicit assumptions at the API boundary. The `repeats` certificate for
 [`power_series_tail`](series.md#power_series_tailpoint-size-shrink-majorant-coefficient-power1-power_size1)
@@ -328,20 +429,20 @@ Python writes text, so that a line break in it shows as `\n`.
 
 ## Limits
 
-- A construction record catches changes to the polynomial it records, but it is optional and only covers the
-  arithmetic operations described above. Construction-time algebra outside that trace, and the Python operation
-  that creates a claim, remain trusted. The checker does independently reduce sine and cosine identities in the
-  formulas it reads; it does not verify the Python source program that chose those formulas.
-- What was simplified before is not seen. Totum writes `x - x` as 0 when a formula is made, and `exp(x - x)` as 1,
-  and `log` of 1 as 0, and `sin(2 * u)` as `2 * sin(u) * cos(u)`. So a theorem that the rate of an energy is 0 is
-  written as `0 == 0`, and all of its work was in the arithmetic. Say it with `lasts` instead, and the checker
-  works out the rate itself.
-- `there_is` and `refutes` carry a finite exact point, and the checker evaluates every claim there. They accept only
-  plain rational and whole-number atoms. A witness formula that works for every value of other unknowns is not yet
-  represented in the file.
+- A construction record checks the polynomial against its recorded operands. The file supplies
+  both the statement and the operations. The connection between those operations and the original
+  Python execution depends on the writer. A different, internally consistent file proves its own
+  statement. Compare its statement with the one you intend to use.
+- A normalized entry preserves the formula for proof checking when there is no replayable
+  construction. Any simplification before that entry still depends on the constructor. Rates and
+  other rule inputs start at their written polynomials. For a claim about the rate of an energy,
+  use `lasts` to have the checker compute the rate itself.
+- `there_is` and `refutes` can carry an exact point, which the checker evaluates. `there_is_by` carries polynomial
+  terms. The checker substitutes them into the bound givens and goal and checks the proofs, including declared
+  bounds. See the [witness term format](certificates/format.md#witness-terms).
 - Units are not in the file. The prover has checked them.
-- It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `hits`, `settles`, `repeats`,
-  `joined`, and `reaches`, where they are used in a theorem. What a theorem does with them in Python is not in the
+- It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `hits`, `settles`, `settles_at`,
+  `repeats`, `joined`, and `reaches`, where they are used in a theorem. What a theorem does with them in Python is not in the
   file. Nor are comparisons of numbers, measurements, and claims in an `assert`.
 - What Totum asks itself is not in the file as something shown. `sqrt(k)` is only made where `k` is shown not to be
   below zero, and `log(k)` where it is above zero. That is a step, which each claim with that root or log proves
@@ -351,6 +452,7 @@ Python writes text, so that a line break in it shows as `\n`.
   the resulting interval leaves its comparison undecided.
 - An event's witness gives a state where its guard, the invariants and the assumptions of the flight hold.
   It gives no guarantee that a motion reaches the event or that a flight can follow it.
-- A `reaches` statement has only unknown atoms, roots, and one over something. It refuses a whole
-  number, an exact angle, or a wave, as its tubes are checked for those three only.
+- A `reaches` statement accepts unknown, root, reciprocal, exponential, and log atoms.
+  An `encloses` statement accepts unknown, reciprocal, exponential, and log atoms. Both
+  recompute the function bounds from rational data during replay.
 - A file says what follows from a law, and not that nature obeys it.

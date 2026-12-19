@@ -15,6 +15,9 @@ the strength of each effect vary, and asked the star how strong it is.
 """
 
 # The laws it builds on, the speed of light, and a degree in radians.
+source("gravity-2018", "GRAVITY Collaboration, A&A 615, L15 (2018)", year=2018)
+source("gravity-2020", "GRAVITY Collaboration, A&A 636, L5 (2020)", year=2020)
+
 constants = use("constants")
 curved = use("curved_spacetime")
 expansion = use("expansion")
@@ -28,11 +31,11 @@ degree = pi / 180
 # The measured orbit of S2, from the fit: how far away it is, half the length of
 # the orbit as an angle in the sky, its shape, its period, the year when it came
 # closest, and three angles that set the orbit in space.
-fit = "GRAVITY Collaboration, A&A 636, L5 (2020), table E.1"
-away = measured("8246.7(93)", fit) * expansion.parsec
-half_length = measured("0.125058(44)", fit) * curved.arcsecond * away
-eccentricity = measured("0.884649(79)", fit)
-period = measured("16.0455(13) yr", fit)
+# GRAVITY Collaboration, A&A 636, L5 (2020), table E.1
+away = measured("8246.7(93)", "gravity-2020") * expansion.parsec
+half_length = measured("0.125058(44)", "gravity-2020") * curved.arcsecond * away
+eccentricity = measured("0.884649(79)", "gravity-2020")
+period = measured("16.0455(13) yr", "gravity-2020")
 closest_in = exact("2018.379")
 tilt, node, pericentre = (exact(x) * degree for x in ("134.567", "228.171", "66.263"))
 
@@ -110,7 +113,7 @@ def drawing(width=40, height=15):
 @theorem
 def something_dark_weighs_4_million_suns():
     """As many suns would shine there, and nearly nothing does. The fit gives 4.261(12) million."""
-    return agrees(suns, measured("4.261(12)e6", fit), within=100_000)
+    return agrees(suns, measured("4.261(12)e6", "gravity-2020"), within=100_000)
 
 
 @theorem
@@ -133,7 +136,7 @@ def its_light_is_redder_than_its_speed_explains():
     """
     # How strong the effect is next to Einstein's, as the light of the star
     # measured it.
-    strength = measured("0.90(17)", "GRAVITY Collaboration, A&A 615, L15 (2018)")
+    strength = measured("0.90(17)", "gravity-2018")
     return (
         abs(redder - quantity("200 km/s")) < quantity("20 km/s")
         and agrees(strength, exact(1), within=1)
@@ -150,7 +153,7 @@ def its_orbit_turns_by_a_fifth_of_a_degree_each_time():
     """
     # How strong the turn is next to Einstein's, as measured, and the short
     # formula for weak gravity.
-    strength = measured("1.10(21)", fit)
+    strength = measured("1.10(21)", "gravity-2020")
     weak = curved.turn_per_orbit(middle(pull), path) / degree * 60
     return (
         abs(turn - 12) < exact("1/2")

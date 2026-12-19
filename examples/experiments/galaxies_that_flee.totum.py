@@ -12,6 +12,9 @@ of the Sun. That motion is left in here, so the slopes below are a little differ
 """
 
 # The laws this experiment builds on.
+use("sources")
+source("hubble-1929", "Hubble, Proc. Natl. Acad. Sci. 15, 168 (1929)", year=1929)
+
 constants = use("constants")
 distances = use("distances")
 expansion = use("expansion")
@@ -47,9 +50,13 @@ table = """
 """
 # Hubble gives no error for a single galaxy. So the bracket is only a 1 in the last printed digit,
 # to mark that these were measured, and `middle` drops it. The scatter about the line is far larger.
-paper = "Hubble, Proc. Natl. Acad. Sci. 15, 168 (1929), table 1"
+# Hubble, Proc. Natl. Acad. Sci. 15, 168 (1929), table 1
 galaxies = [
-    (name, middle(measured(f"{far}(1)", paper)), middle(measured(f"{speed}(1)", paper)))
+    (
+        name,
+        middle(measured(f"{far}(1)", "hubble-1929")),
+        middle(measured(f"{speed}(1)", "hubble-1929")),
+    )
     for name, far, speed in (row.split() for row in table.split("\n") if row.strip())
 ]
 
@@ -109,7 +116,7 @@ def far_galaxies_flee_faster():
 def the_slope_is_the_one_that_hubble_found():
     """They gave 465(50) for single galaxies, and said that 500 would do."""
     # Both lines fitted here, against the slope printed in the paper.
-    hubble = middle(measured("465(50)", paper))
+    hubble = middle(measured("465(50)", "hubble-1929"))
     return all(abs(found - hubble) < 50 for found in (slope, through_us))
 
 
@@ -133,8 +140,8 @@ def the_distances_were_wrong_and_not_the_speeds():
     """
     # Today's distances in millions of parsecs, each divided by the one in
     # Hubble's table.
-    cloud = measured("0.04959(55)", "Pietrzynski and others (2019)") / far["large_cloud"]
-    messier_87 = measured("16.8(8)", "Event Horizon Telescope, ApJL 875, L1 (2019)") / far["4486"]
+    cloud = measured("0.04959(55)", "pietrzynski-2019") / far["large_cloud"]
+    messier_87 = measured("16.8(8)", "eht-m87-2019") / far["4486"]
     return exact("1.4") < cloud < exact("1.55") and 7 < messier_87 < 10
 
 

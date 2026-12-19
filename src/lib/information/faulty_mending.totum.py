@@ -30,6 +30,8 @@ from functools import cache as _cache
 from itertools import pairwise as _pairwise
 from itertools import product as _product
 
+use("sources")
+
 _mending = use("error_correction")
 
 # The sources of the numbers that are quoted. None of them is computed here.
@@ -39,8 +41,6 @@ _DENNIS = (
 _FOWLER = (
     "Fowler, Mariantoni, Martinis and Cleland, Phys. Rev. A 86, 032324 (2012), arXiv:1208.0928"
 )
-_GOOGLE_2023 = "Google Quantum AI, Nature 614, 676 (2023), arXiv:2207.06431"
-_GOOGLE_2024 = "Google Quantum AI, arXiv:2408.13687 (2024)"
 
 # The most that is summed: what the readings of every round can say takes this many bits.
 _MOST_READINGS = 16
@@ -503,13 +503,13 @@ _FOWLER_THRESHOLD = exact("0.0057")
 _FOWLER_PREFACTOR = exact("0.03")
 """Fowler and others, Eq. 11: logical error per cycle about 0.03 (p / threshold)^((d + 1) / 2)."""
 
-_nearly_two = measured("2.14(2)", _GOOGLE_2024)
+_nearly_two = measured("2.14(2)", "google-quantum-ai-2024")
 """Google Quantum AI: the loss per cycle falls by this much for each step of 2 in the distance."""
-_google_7 = measured("0.143(3)", _GOOGLE_2024)
+_google_7 = measured("0.143(3)", "google-quantum-ai-2024")
 """Google Quantum AI: the loss of the distance 7 code, in per cent for each cycle."""
-_google_3 = measured("3.028(23)", _GOOGLE_2023)
+_google_3 = measured("3.028(23)", "google-quantum-ai-2023")
 """Google Quantum AI, 2023: the loss of the distance 3 code, in per cent for each cycle."""
-_google_5 = measured("2.914(16)", _GOOGLE_2023)
+_google_5 = measured("2.914(16)", "google-quantum-ai-2023")
 """Google Quantum AI, 2023: the loss of the distance 5 code, in per cent for each cycle."""
 
 

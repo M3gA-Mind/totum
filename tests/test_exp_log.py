@@ -6,17 +6,23 @@ for what it says, and refuses a claim that is false, or that is of a log that ha
 
 from collections.abc import Sequence
 from fractions import Fraction
+from textwrap import dedent
 from typing import Any
 
 import pytest
+from conftest import add_normalized_construction
 
 from totum import certificates
 from totum.certificates import Checked
+from totum.checker import check
+from totum.witness import Book
 
 
 def by_hand(rule: str = "numbers", **parts: Any) -> dict[str, Any]:
     theorem = {"name": "it", "file": "", "shows": [0]}
-    return {"format": 1, "theorems": [theorem], "statements": [{"rule": rule, **parts}]}
+    return add_normalized_construction(
+        {"format": 2, "theorems": [theorem], "statements": [{"rule": rule, **parts}]}
+    )
 
 
 def why(data: dict[str, Any]) -> str:
@@ -261,6 +267,14 @@ def test_refuses_e_to_a_power_that_is_strictly_above_one_plus_the_power() -> Non
     assert why(data) == "it: a proof shows something else"
 
 
+def test_refuses_the_strict_exp_bound_with_a_power_that_can_be_zero() -> None:
+    goal = claim_of(">", ("1", atom(2)), ("-1", ()), ("-1", atom(0)))
+    steps = [["given", ">=", X, False], ["exp", 2], ["exp_strict", 2, 0]]
+    assert why(numbers([*UNKNOWNS, {"exp": X}], goal, steps, [[">=", X]], [(0, "0")])) == (
+        "it: the power is not shown to differ from zero"
+    )
+
+
 def test_refuses_e_to_a_power_above_one() -> None:
     """e^x >= 1 is false for x < 0, and nothing given says otherwise."""
     goal = claim_of(">=", ("1", atom(2)), ("-1", ()))
@@ -398,7 +412,8 @@ def test_refuses_the_number_one_in_for_e_to_a_power() -> None:
         "proofs": [[["use", 0, 0, [None, ONE], [], []]]],
     }
     theorem = {"name": "it", "file": "", "shows": [1]}
-    data = {"format": 1, "theorems": [theorem], "statements": [first, second]}
+    data = {"format": 2, "theorems": [theorem], "statements": [first, second]}
+    add_normalized_construction(data)
     assert why(data) == "it: e to a power may stand only for e to a power, by itself"
 
 
@@ -525,3 +540,42 @@ def test_accepts_a_step_that_puts_e_to_the_power_after_it_for_e_to_a_power() -> 
         ],
     )
     accepted(data)
+
+
+def replay(body: str) -> None:
+    result = check('x, y = unknown("x"), unknown("y")\n' + dedent(body), "exp.totum.py")
+    assert result.ok, result.problems
+    book = Book()
+    assert result.theorems and all(book.add(one) for one in result.theorems)
+    accepted(book.data())
+
+
+@pytest.mark.parametrize("premise", ["x > 0", "x < 0", "x != 0", "x >= 1"])
+def test_show_finds_exp_above_one_plus_x(premise: str) -> None:
+    replay(f"""
+        @theorem
+        def strict_tangent():
+            with given({premise}):
+                return show(exp(x) > 1 + x)
+        """)
+
+
+def test_show_finds_exp_above_its_quadratic_taylor_polynomial() -> None:
+    replay("""
+        @theorem
+        def quadratic():
+            with given(x >= 0):
+                return show(exp(x) >= 1 + x + x**2 / 2)
+        """)
+
+
+def test_show_finds_exp_midpoint_convexity() -> None:
+    replay("""
+        @theorem
+        def convex():
+            return show((exp(x) + exp(y)) / 2 >= exp((x + y) / 2))
+
+        @theorem
+        def convex_with_zero_endpoint():
+            return show((exp(x) + 1) / 2 >= exp(x / 2))
+        """)

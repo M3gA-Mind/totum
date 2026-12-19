@@ -14,6 +14,8 @@ ratio of the two heat capacities of the gas, and 7/5 suits air that is not too h
 
 _calculus = use("calculus")
 _mechanics = use("mechanics")
+_euler = use("compressible_flow")
+_shocks = use("normal_shocks")
 _exp, _log = _calculus.exponential, _calculus.logarithm
 
 # The ratio of heat capacities of air, 7/5, as for a gas of two-atom
@@ -202,7 +204,13 @@ def pressure_moves_gas(flow):
     """The second law of Newton for a small piece of gas, with no friction (Euler)."""
     _, density, speed, pressure = flow
     gaining = _d(speed, 1) + speed.value * _d(speed, 0)
-    return _mechanics.newton_second(-_d(pressure, 0), density.value, gaining)
+    # Convert the nondimensional equation to the units of Newton's second law
+    # by taking a reference volume whose unit density gives one kilogram.
+    return _mechanics.newton_second(
+        -_d(pressure, 0) * quantity("1 N"),
+        density.value * quantity("1 kg"),
+        gaining * quantity("1 m/s^2"),
+    )
 
 
 @law
@@ -213,20 +221,76 @@ def no_heat_is_exchanged(flow, index):
     return agrees(_d(mixed, 1) + speed.value * _d(mixed, 0), 0)
 
 
-@law
-def front_keeps_everything(index, density, speed, pressure):
-    """Gas that the front runs over keeps its mass, momentum, and energy (Rankine and Hugoniot).
-
-    The gas ahead is at rest, has density 1, and has no pressure to speak of. The front moves
-    at speed 1.
+def _front_range(index, density, speed, pressure):
+    """The heat capacity ratio exceeds one, density is positive, lab speed lies
+    strictly between zero and the front speed, and pressure is nonnegative.
     """
-    through = density * (1 - speed)
-    heat = index / (index - 1) * pressure / density
+    return index > 1 and density > 0 and 0 < speed < 1 and pressure >= 0
+
+
+@law(when=_front_range)
+def front_keeps_everything(index, density, speed, pressure):
+    """Check the cold-upstream limit of the normal-shock jump in the frame of the front.
+
+    The upstream gas is at rest in the lab frame. Normalize the front speed and upstream
+    density to one, then subtract the lab-frame gas speed from the front speed.
+    The finite-Mach speed and pressure are affine in q, the upstream pressure in units
+    of upstream ram pressure. At fixed gamma > 1 the speed tends to (gamma - 1)/(gamma + 1)
+    and the pressure to 2/(gamma + 1) as q tends to zero. The density ratio is the reciprocal
+    of the front-frame speed ratio, so it tends to (gamma + 1)/(gamma - 1).
+    """
+    front_speed_unit = quantity("1 m/s")
+    rho = quantity("1 kg/m^3")
+    before = (rho, front_speed_unit, quantity("0 Pa"))
+    after = (density * rho, (1 - speed) * front_speed_unit, pressure * quantity("1 Pa"))
     return (
-        agrees(through, 1)
-        and agrees(pressure + density * (1 - speed) ** 2, 1)
-        and agrees(heat + (1 - speed) ** 2 / 2, exact("1/2"))
+        _euler.euler_mass_flux(*before[:2], *after[:2])
+        and _euler.euler_momentum_flux(*before, *after)
+        and _euler.euler_energy_flux(index, *before, *after)
     )
+
+
+@theorem
+def the_normal_shock_limit_obeys_the_front_fluxes():
+    """At zero upstream pressure the strong-shock state conserves all three fluxes for any gamma."""
+    index = unknown("gamma")
+    compression = unknown("compression")
+    speed_ratio = unknown("front_speed_ratio")
+    scaled_pressure = unknown("scaled_pressure")
+    with given(
+        index > 1,
+        compression > 0,
+        speed_ratio > 0,
+        scaled_pressure >= 0,
+        (index - 1) * compression == index + 1,
+        (index + 1) * speed_ratio == index - 1,
+        (index + 1) * scaled_pressure == 2,
+        example=[
+            index == air_index,
+            compression == 6,
+            speed_ratio == exact("1/6"),
+            scaled_pressure == exact("5/6"),
+        ],
+    ):
+        rho = quantity("1 kg/m^3")
+        speed = quantity("1 m/s")
+        pressure = quantity("1 Pa")
+        before = (rho, speed, 0 * pressure)
+        after = (rho * compression, speed * speed_ratio, pressure * scaled_pressure)
+        return (
+            show(_euler.euler_mass_flux(*before[:2], *after[:2]))
+            and show(_euler.euler_momentum_flux(*before, *after))
+            and show(_euler.euler_energy_flux(index, *before, *after))
+        )
+
+
+@theorem
+def the_cold_front_accepts_bounded_gas_states():
+    """A bounded value for the calibrated heat capacity ratio keeps its uncertainty."""
+    # 7/5 is the diatomic ideal-gas value. A bounded fraction tests agreement
+    # arithmetic without introducing an experimental claim.
+    index = Quantity.bounded(exact("7/5"), (0,) * 7, exact("0.001"))
+    return front_keeps_everything(index, 6, exact("5/6"), exact("5/6"))
 
 
 # Three gases: one with a ratio of 6/5, air, and a gas of single
@@ -262,8 +326,14 @@ def the_front_keeps_mass_momentum_and_energy():
         """
         blast, front = Blast(g), exact(1)
         pace, density = blast.pace(front), blast.density(front)
-        return density == (g + 1) / (g - 1) and front_keeps_everything(
-            g, density, pace, density * blast.heat(front)
+        pressure = density * blast.heat(front)
+        limit = (g, 0, density, 1 - pace, pressure)
+        return (
+            _shocks.normal_shock_velocity(*limit)
+            and _shocks.normal_shock_pressure(*limit)
+            and _shocks.normal_shock_density(*limit)
+            and front_keeps_everything(g, density, pace, pressure)
+            and not front_keeps_everything.applies(g, density, 0, pressure)
         )
 
     return all(jump(g) for g in _indices)

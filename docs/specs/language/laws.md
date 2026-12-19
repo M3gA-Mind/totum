@@ -140,6 +140,47 @@ of the ideal gas law. The public comparison and range depend only on the argumen
 in `over=`. Only the extra variables can be constrained by `assuming=`. A condition
 on a public argument belongs in `when=`, where a call can check it.
 
+### Laws with no narrower range
+
+- `ideal_mhd_induction` (`plasma_waves`): The three arguments are components for ideal, perfectly conducting MHD.
+
+These laws declare why their claim holds throughout the model they describe. The reason is explanatory, not a proof.
+
+- `interval_is_the_same_in_every_frame` (`spacetime`): Lorentz transformations preserve the interval for every permitted speed.
+- `independent_errors_add_as_squares` (`errors`): For independent errors with finite variances, the variance of their sum is the sum of their variances.
+- `readings_are_consistent` (`errors`): The three-sigma chi-square cutoff defines this test of consistency for readings with stated spreads.
+- `product_rule` (`calculus`): The product rule is an exact identity wherever both derivatives exist.
+- `fundamental_theorem` (`calculus`): The fundamental theorem equates the integral of a derivative with the endpoint change when that integral exists.
+- `observable` (`matrices`): A Hermitian matrix is exactly the condition for an operator to be observable.
+- `unitary` (`matrices`): A unitary matrix is exactly a square transformation that preserves inner products and total probability.
+- `chances_add_to_one` (`probability`): A probability distribution assigns shares between 0 and 1 that sum to one by definition.
+- `independent` (`probability`): Independence is defined by the product rule for joint probability.
+- `either` (`probability`): The probability of a union is the sum of both chances less their intersection.
+- `no_state_is_below_the_lowest` (`variation`): For a Hermitian Hamiltonian, positive-definite overlaps, and a nonzero state, the Rayleigh quotient is at least the least energy.
+- `conserved` (`least_action`): A quantity is conserved along a motion exactly when its time derivative is zero.
+- `newton_second` (`mechanics`): In Newtonian mechanics, net force is defined as mass times acceleration.
+- `newton_third` (`mechanics`): For a pairwise Newtonian interaction, the two forces are equal and opposite.
+- `equal_areas` (`orbits`): Angular momentum is conserved under a central force, so radius times transverse speed is constant along the orbit.
+- `energy_momentum` (`relativity`): A free body's energy, momentum, and rest mass obey the exact mass-shell identity in special relativity.
+- `torque_spins_up` (`turning_bodies`): For rotation about a fixed axis with constant moment of inertia, torque is inertia times angular acceleration.
+- `angular_momentum_kept` (`turning_bodies`): With zero external torque, angular momentum conservation keeps the sum of inertia times spin unchanged.
+- `parallel_axes` (`turning_bodies`): For parallel axes, the moment of inertia differs by the body's mass times the square of the distance between them.
+- `allowed_transition` (`hydrogen`): The electric-dipole selection rule requires the orbital quantum number to change by one and the magnetic quantum number by at most one.
+- `respects_exclusion` (`shells`): The Pauli exclusion principle limits each subshell to its number of available states.
+- `beats` (`waves`): The envelope of two tones has a beat frequency equal to the absolute difference of their frequencies.
+- `atoms_are_conserved` (`conservation`): Chemical reactions rearrange existing atoms and keep each element's identity.
+- `charge_is_conserved` (`conservation`): Every chemical reaction preserves net electric charge.
+- `mass_is_conserved` (`conservation`): In this chemistry model, atom counts are conserved and masses sum fixed atomic masses; the mass defect from chemical binding energy is omitted.
+- `probability_rate` (`schrodinger`): The product rule for squared amplitude holds for every solution of the equation.
+- `dirac_component` (`dirac`): The free equation holds at all momenta and both signs of energy.
+- `dirac_step_continuity` (`dirac`): A finite step keeps each component of a Dirac spinor continuous.
+- `dirac_step_current` (`dirac`): This is the current equation for real spinor coefficients in one helicity block.
+- `klein_gordon_equation` (`klein_gordon`): The free scalar equation is local; it applies at every point without a speed cutoff.
+- `momentum_balance` (`elasticity`): Local momentum balance in a Newtonian continuum.
+- `static_equilibrium` (`elasticity`): A body at rest has zero net force density in each direction.
+- `_bending_resultant` (`elasticity`): Axial stress is linear in distance from the neutral line in this resultant.
+- `_torsion_resultant` (`elasticity`): This is the torque resultant of a shear stress linear in radius.
+
 ## Reductions
 
 Much of science is compression. Nobody follows the light inside a body to learn what it weighs, because
@@ -179,8 +220,35 @@ even outside the range, and `fall_time.raw(height)` runs the raw physics.
   reduction 'two_body_period': 5 cases tried, off by at most 3.2e-05, about 5,000 times faster
 ```
 
-`within` is not added to the error of an answer. It was seen in the cases tried and is not a
-guarantee for others, so a claim that uses a reduction says that it rests on one.
+A reduction can also prove `within` across its range against an exact motion model. For
+example, `use("catalysts").turnover_rate.proof` is the checked error bound for
+Michaelis–Menten turnover. A reduction with only trials has `.proof` equal to `None`.
+
+For a proved reduction, give three more arguments:
+
+- `over` names the plain unknowns for the formula's inputs, in order. `when` gives a
+  polynomial comparison or tuple of comparisons on those inputs. The checker uses the
+  same comparisons for concrete calls. It also evaluates the formula it proved, on
+  exact inputs with the declared units.
+- `model` takes the same inputs and gives four things. Return the rates as in `lasts`,
+  pairs of each state and its exact starting expression, a pair of the clock and the
+  time to read it, and the exact reference expression to read. The clock is dimensionless,
+  starts at zero, and has rate one. Rates and the reference may divide by expressions
+  of the fixed inputs that have a value throughout the range.
+- `proof` gives a theorem that shows invariants from the start, for example with `lasts`.
+  Use `theorem.where(...)` to put input formulas in for its parameters. A function taking
+  the inputs from `over` can return this placement when it depends on the range. Totum checks that its assumptions follow from the range, the stated start and rates, and
+  the clock being between zero and the reading time. It then proves that the exact reference is
+  positive at the reading time and that the formula differs by at most `within` times that
+  reference. If the prover needs help finding a state that meets the invariants at that time,
+  give its state values as equalities in `example=` for the first trial's inputs. The second
+  checker replays both parts.
+
+The bound applies to the declared exact trajectory at the reading time, provided the trajectory
+exists until then. The numerical `of` function is still checked in the cases tried. Its
+discretization error is outside the proof. `within` is a separate model error and is never added
+to the numerical error on the value returned by the formula. Evidence distinguishes a reduction
+with a proved bound from one with trials alone.
 
 ## Searching
 

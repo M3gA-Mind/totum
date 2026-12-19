@@ -4,15 +4,12 @@ description: A fifteen minute tour of Totum, from balancing a reaction to units,
 
 # Learn Totum
 
-This tour takes about fifteen minutes. Every program in it is complete. On the website, you can
-change each one and check it in your browser. A test runs them all, so they work as written.
-
-You need no chemistry beyond knowing that water is H2O, and only a little Python.
+Edit and check each program in your browser. The tour needs a little Python and the fact that water is H2O.
+For editor completion and local checks, follow the [editor setup](specs/command.md#let-your-editor-know-the-names).
 
 ## Balance a reaction
 
-A reaction moves atoms around. It never makes or destroys them, so both sides must have the same
-atoms. This one does not balance. Check it, read what is off, and fix the numbers:
+A reaction moves atoms around, so both sides must have the same atoms. Check this one and fix the numbers.
 
 ```python totum fails
 burn = reaction(methane + oxygen >> carbon_dioxide + water)
@@ -24,11 +21,8 @@ def burn_methane():
     print(burn)
 ```
 
-Methane needs two molecules of oxygen, and gives two of water. Write `2 * oxygen` and `2 * water`,
-and the error goes away.
-
-`methane` and `water` are ready to use, like other common molecules. `@main` marks where the
-program starts. It runs last, and only if everything else holds.
+Write `2 * oxygen` and `2 * water`. Common molecules such as these are ready to use.
+`@main` runs after all the claims pass.
 
 ## Let it find the numbers
 
@@ -48,8 +42,7 @@ gives a formula, and `molecule` makes a substance of it.
 
 ## Claim something
 
-An `assert` is a claim on one line. A theorem is a claim with a name, and can take several steps.
-The checker reports every claim that is false:
+An `assert` is a one-line claim. A theorem names a claim and can take several steps.
 
 ```python totum fails
 assert mass(water) == exact("18.015")
@@ -67,8 +60,8 @@ def the_oxygen_runs_out():
 
 One of these is wrong, as ethanol is heavier than water. Turn its `<` around.
 
-An open theorem about unknowns needs one exact example. The example checks the givens and the goal
-at those values, but it is not a proof for every value:
+An open theorem about unknowns needs an exact example. It checks the givens and goal at those values.
+A witness can instead prove that a suitable value exists for every input:
 
 ```python totum
 x = unknown("x")
@@ -78,25 +71,37 @@ x = unknown("x")
 def x_is_positive():
     with stated("x is positive"):
         return show(x > 0)
+
+
+@theorem
+def every_number_has_a_larger_one():
+    y = unknown("y")
+    return there_is(y > x, witness=[(y, x + 1)])
 ```
 
-Numbers are exact. `18.015` would be rounded by the computer, so write `exact("18.015")`, and
-`1 / 10 + 2 / 10 == 3 / 10` is simply true.
+Write `exact("18.015")` to keep the decimal exact. Whole-number division is exact too.
+An example for `encloses` or `reaches` must meet the verified path's starting conditions.
+`--evidence` lists unknowns by role. An unknown declared with `role="derived"` and `definition=formula`
+stands for that formula in the proof.
+With `example_time=2`, the checker follows the motion for two time units and checks the endpoint goal.
 
-For a bounded motion, `encloses` checks a tube from one exact start, and `reaches` checks a path
-from its starting box. An exact example for either must meet that start; the verified path checks
-its goal within the stated interval.
+```python totum
+x = unknown("x", role="state", description="position of the moving point")
 
-Give an unknown a role and a short description to make its place in a claim clear. `--evidence`
-shows the unknowns named by each theorem, grouped by role. A formula that only names an expression
-can be declared with `role="derived"` and `definition=formula`; the proof uses the formula directly.
+
+@theorem(example=[x == 0], example_time=2)
+def passes_one():
+    return happens(x > 1, [(x, 1)], counts_down=1 - x, by=1)
+```
+
+A `settles` example checks the bound and direction of change. See [motion examples](specs/language.md#examples-of-motion).
+For a library example, find `aggregate_moments_give_exact_normal_equations` in `totum --llms`. A formula can also compare [an exact log](specs/exp-log/exact-log.md) with a fraction.
+[A periodic orbit](specs/rounds.md#a-return-map-on-a-section) is a motion that returns exactly to its start. The Brusselator proof shows one return and uses it to prove the motion repeats.
 
 ## Reuse a motion and derive its equilibrium
 
-With an inline rate and a separately named equilibrium coordinate, this simple one-state model has
-five unknowns. Put the rate in a `motion` once, then derive the equilibrium coordinate from where
-its rate is zero. There are four unknowns after the change: `limit` is a formula, not a fifth value
-that needs a separate equation.
+This model has five unknowns with an inline rate and a separate equilibrium coordinate. Put the rate
+in a `motion`, then derive the equilibrium coordinate from where the rate is zero. This leaves four unknowns because `limit` is a formula.
 
 ```python totum
 # Before: amount, total, forward, reverse, and a separately declared limit (5 unknowns).
@@ -122,9 +127,9 @@ def the_derived_equilibrium_stops_the_rate():
 
 `equilibrium` exactly solves affine rates in up to six changing states when the rate matrix is
 provably nonsingular. It refuses nonlinear rates or a matrix that may be singular. The same motion
-can be passed to `lasts`, `settles`, `happens`, or `reaches` in place of the inline rate pairs.
-The returned point is stationary; this does not show that the motion approaches it or is stable. The
-same exact solve handles coupled affine rates when the whole matrix is nonsingular:
+can be passed to `lasts`, `settles_at`, `happens`, or `reaches` in place of the inline rate pairs.
+The [logistic growth example](specs/every-case/in-the-end.md#approach-a-named-equilibrium) proves that
+a motion approaches its equilibrium. The exact solve also handles coupled nonsingular rates:
 
 ```python totum
 x, y = unknown("x"), unknown("y")
@@ -161,8 +166,7 @@ Leave out a hydrogen and the checker notices that an atom is missing a bond.
 ## Let a molecule react
 
 Chemists draw reactions with curly arrows, which show where electrons go. A `site` is an atom that takes
-part, an `arrow` moves a pair of electrons, and a `mechanism` is the two together. Here a base takes a
-hydrogen, bromine leaves, and a double bond forms between two carbons:
+part, an `arrow` moves a pair of electrons, and a `mechanism` is the two together. Here a base takes a hydrogen, bromine leaves, and a double bond forms between two carbons:
 
 ```python totum
 # The atoms that take part: a base, the hydrogen it takes, two carbons,
@@ -201,8 +205,7 @@ double bond, and not which one forms more. That depends on energy, which the lib
 
 ## Use units
 
-A quantity is a number with a unit. Units follow along in every step, and adding joules to kelvin
-is an error:
+A quantity is a number with a unit. Units follow along in every step, and adding joules to kelvin is an error:
 
 ```python totum
 # A mug of tea, the heat to warm 1 g of water by 1 degree, and a kettle.
@@ -224,13 +227,13 @@ def boil_water_for_tea():
 
 ## Use what was measured
 
-Measurements are never exact. `measured` keeps the error, and each later step carries it along.
+`measured` takes a registered source key. Arithmetic carries the citation and the bound on error.
 Where the errors leave a question open, the checker refuses to guess:
 
 ```python totum
 # The speed of light is exact, by definition. The electron mass is measured.
 speed_of_light = quantity("299792458 m/s")
-electron_mass = measured("9.1093837139(28)e-31 kg", "CODATA 2022")
+electron_mass = measured("9.1093837139(28)e-31 kg", "nist-codata-2022")
 
 # Einstein's E = m c^2: the energy that the mass of an electron stands for.
 energy = electron_mass * speed_of_light**2
@@ -248,14 +251,11 @@ def weigh_an_electron():
     print(energy.show("keV"))
 ```
 
-The result says that this theorem rests on a measurement. If the measurement is wrong, so may the
-theorem be.
+Run `totum --evidence` to see the citation. The theorem depends on the reported measurement bound.
 
 ## Repeat a measurement
 
-A bound is the worst case, so repeating a measurement does not shrink it. What chance does is
-another question, and `errors` answers it. Some errors differ each time and average out. Others, such
-as a ruler that is too short, are the same every time:
+Repeating a measurement can reduce its random spread. A short ruler adds the same error each time.
 
 ```python totum
 errors = use("errors")
@@ -283,13 +283,11 @@ def measure_again_and_again():
         print(times, errors.spread_of_mean(scatter, ruler, times).show("mm"))
 ```
 
-Interference and noise move results too. `decoherence` says how stripes fade as something learns the
-path, and `noise` how much a reading trembles from heat and from counting.
+Interference and noise move results too. `decoherence` says how stripes fade as something learns the path, and `noise` how much a reading trembles from heat and from counting.
 
 ## Build on the laws of nature
 
-The library describes the physical world, from quarks to the expansion of the universe. `use` brings
-in one part of it:
+Use `use` to bring in a part of the library:
 
 ```python totum
 hydrogen_atom = use("hydrogen")
@@ -312,12 +310,11 @@ def look_at_a_hydrogen_lamp():
     print(red.show("nm"))
 ```
 
-The [map of the library](specs/world.md) shows every part and what it rests on.
+The [map of the library](specs/world.md) gives the assumptions for model proofs such as [Michaelis–Menten saturation and turnover error](specs/world.md#chemistry). For lattice rotations, see [exact geometry](specs/geometry.md#rotations-of-periodic-lattices).
 
 ## Make a black hole
 
-Squeeze anything enough, and light can no longer leave it. How small would the Sun have to be, and
-what stops it from getting there?
+Squeeze anything enough, and light can no longer leave it. How small would the Sun have to be, and what stops it from getting there?
 
 ```python totum
 curved = use("curved_spacetime")
@@ -427,9 +424,9 @@ assert mutations.protein_change(gene, 9, "A", code.standard) == ("nonsense", "p.
 
 The library has real genes too. Change base 20 of `code.haemoglobin_beta_gene`, from RefSeq, to T,
 and you get `p.Glu7Val`, the change behind sickle cell. [Sequences and genomes](specs/sequences.md)
-has RNA, proteins, and FASTA files, and how a raw genome file from 23andMe or AncestryDNA is read
-on your own computer. [The chemistry of life](../src/lib/biochemistry) has the molecules of
-metabolism and the steps of glycolysis.
+shows how `read_gene_set("genes.tsv", dna)["demo"]` reads a gene from an annotated table and how
+to read a raw genome file on your own computer. [The chemistry of life](../src/lib/biochemistry) has the molecules of
+metabolism and the steps of glycolysis. [Follow a gene to a reaction](specs/cell-model-limits.md#gene-rules-and-their-evidence).
 
 ## Let time run
 
@@ -464,18 +461,20 @@ def watch_it_fall():
         print(time, start.at(quantity(time)).ball.place[0].show("m"))
 ```
 
-The first theorem rests on steps in time: the world moved tick by tick, which is close to the truth
-but has no bound on its error. The second does not, because the world remembers where it started.
+The first theorem uses time steps with no error bound. The second uses the recorded start.
 
 ## Respect the limits of a law
 
-Most laws hold only within a range. Newton's rule for the energy of motion fails for fast things,
-and the checker does not let you use it there:
+An allele at frequency 1/4 in a shared gamete pool gives a mixed pair with frequency 3/8.
+
+```python totum
+assert use("populations").hardy_weinberg_heterozygote_frequency(3 / 8, 1 / 4)
+```
+
+A law checks its range before it checks the claim. Allele frequencies must be between zero and one. Newton's rule for the energy of motion has a range too.
 
 ```python totum fails
 mechanics = use("mechanics")
-
-# Newton's energy of motion, half m v^2, at a third of the speed of light.
 mass_of_ball = quantity("1 kg")
 speed = quantity("100000 km/s")
 energy = mass_of_ball * speed**2 / 2
@@ -491,10 +490,7 @@ Try `100 km/s`, which is slow enough. For the fast ball, use `relativity`, the d
 
 ## Where next
 
-- Go on to [Prove things](prove.md): let a program search for claims, leave a step of a proof open,
-  and prove a claim for every number at once.
-- Read [the language reference](specs/language.md). It is one page, and beside it are
-  [the values](specs/values.md) that its words give back, and [the command](specs/command.md).
-- Open an experiment, such as the
-  [double slit](../examples/experiments/double_slit.totum.py), and change it.
+- [Prove claims](prove.md) for every case or [join theorems](specs/every-case/joining.md) to reuse a proof.
+- Read the [language reference](specs/language.md), [values](specs/values.md), and [command reference](specs/command.md).
+- Change an experiment such as the [double slit](../examples/experiments/double_slit.totum.py).
 - Ask on [Discord](https://discord.tinyhumans.ai/) when something is unclear.

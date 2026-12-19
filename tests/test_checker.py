@@ -13,6 +13,7 @@ from totum import certificates
 from totum.checker import check, check_file, run
 from totum.cli import _certified, main
 from totum.exactness import without_floats
+from totum.library import check_once
 from totum.records import frozen
 from totum.witness import Book
 
@@ -64,6 +65,64 @@ def test_evidence_says_a_theorem_rests_on_an_outside_module(
     assert evidence.outside_modules == {"random"}
     assert main(["--evidence", str(path)]) == 0
     assert "[computed, outside; outside modules: random]" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("late_use", [False, True])
+def test_evidence_includes_an_import_made_by_a_used_helper(
+    late_use: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setitem(sys.modules, "numpy", ModuleType("numpy"))
+    (tmp_path / "outside.totum.py").write_text("import numpy\n", encoding="utf-8")
+    load = "use('outside')" if late_use else "__import__('numpy')"
+    (tmp_path / "helper.totum.py").write_text(
+        f"def positive():\n    {load}\n    return 1\n", encoding="utf-8"
+    )
+    path = tmp_path / "caller.totum.py"
+    path.write_text(
+        "helper = use('helper')\n@theorem\ndef positive():\n    return helper.positive() > 0\n",
+        encoding="utf-8",
+    )
+    result = check_file(path)
+
+    assert result.ok
+    assert result.imports == {"numpy"}
+    assert result.evidence[0].outside_modules == {"numpy"}
+    assert main(["--certified", str(path)]) == 1
+    assert "theorem 'positive' is not certified and imports numpy" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("execute_main", [False, True])
+def test_imports_from_earlier_execution_do_not_taint_cached_helpers(
+    execute_main: bool,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setitem(sys.modules, "numpy", ModuleType("numpy"))
+    helper = tmp_path / "helper.totum.py"
+    helper.write_text(
+        "def load():\n    import numpy\n@main\ndef start():\n    load()\n",
+        encoding="utf-8",
+    )
+    caller = tmp_path / "caller.totum.py"
+    caller.write_text(
+        "helper = use('helper')\n@theorem\ndef positive():\n    return 1 > 0\n",
+        encoding="utf-8",
+    )
+    if execute_main:
+        checked_helper = check_once(helper)
+        assert run(checked_helper) == []
+        assert checked_helper.main_imports == {"numpy"}
+        assert checked_helper.main_outside_imports == {"numpy"}
+    else:
+        assert check("use('helper').load()", str(caller)).outside_imports == {"numpy"}
+
+    result = check_file(caller)
+    assert result.ok
+    assert result.imports == set()
+    assert result.evidence[0].outside_modules == set()
 
 
 def test_records_direct_imports_of_integer_math_without_an_outside_label() -> None:
@@ -259,12 +318,36 @@ def test_a_program_whose_only_theorem_is_sorry_fails_with_what_to_add(
     )
 
 
-def test_a_sorry_plan_with_one_checked_step_still_passes() -> None:
-    result = check(
+def test_a_program_whose_theorems_only_inherit_or_leave_gaps_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    program = tmp_path / "unfinished.totum.py"
+    program.write_text(
+        HEADER + "@theorem\ndef unfinished():\n    return sorry('a proof')\n"
+        "@theorem\ndef conclusion():\n    return unfinished()\n"
+    )
+    assert main([str(program)]) == 1
+    assert capsys.readouterr().err == (
+        f"{program}:4: error: this program checks no claim; add a checked instance, a lemma, "
+        "or an assertion\n"
+    )
+    assert main(["--sorries", str(program)]) == 0
+    assert "waiting for it: theorem 'conclusion'" in capsys.readouterr().out
+
+
+def test_a_sorry_plan_with_one_checked_step_still_passes(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    program = tmp_path / "plan.totum.py"
+    program.write_text(
         HEADER + "assert mass(water) > 18\n"
         "@theorem\ndef unfinished():\n    return sorry('a proof')\n"
+        "@theorem\ndef conclusion():\n    return unfinished()\n"
     )
-    assert result.ok
+    assert main([str(program)]) == 0
+    assert capsys.readouterr().out == (
+        f"{program}: not finished (1 assertions, 2 theorems; resting 2 on sorry)\n"
+    )
 
 
 def test_a_goal_in_an_uncalled_function_is_reported() -> None:
@@ -322,6 +405,22 @@ def test_dividing_whole_numbers_is_exact() -> None:
     assert problems(dedent(body)) == []
     assert problems("assert 1 / 10 + 2 / 10 > 3 / 10") == [
         (2, "this is false: 1 / 10 + 2 / 10 > 3 / 10")
+    ]
+
+
+@pytest.mark.parametrize(
+    "expression",
+    [
+        "2 ** 2_700_000",
+        "2 ** -2_700_000",
+        "(2 / 3) ** (1_300_000 / 1)",
+        "quantity('0.5') ** 2_700_000",
+        "quantity('2 m') ** -2_700_000",
+    ],
+)
+def test_oversized_exact_powers_report_the_limit_at_the_operation(expression: str) -> None:
+    assert problems(expression) == [
+        (2, "exact result exceeds 2000000 bits; keep the calculation in smaller numbers")
     ]
 
 
@@ -566,6 +665,8 @@ def test_each_example_starts_from_its_main_and_shows_what_it_prints(
     assert capsys.readouterr().out == ""
     with frozen():  # A record beside an example must already say all that the example finds.
         assert run(result) == []
+    outside = result.outside_imports | result.main_outside_imports
+    assert not outside, (path, sorted(outside))
     assert result.unproved == []  # nor does its @main leave one, as `--no-sorry` checks after it
     printed = capsys.readouterr().out
     assert printed
@@ -578,3 +679,22 @@ def test_each_example_starts_from_its_main_and_shows_what_it_prints(
     for theorem in result.theorems:
         book.add(theorem, str(path))
     assert certificates.check(json.loads(json.dumps(book.data()))).problems == []
+
+
+def test_exact_division_checks_the_reduced_fraction() -> None:
+    assert problems("n = 1 << 2_000_000\nassert n / n == 1") == []
+    assert problems("n = 1 << 2_000_000\n1 / n") == [
+        (3, "exact result exceeds 2000000 bits; keep the calculation in smaller numbers")
+    ]
+
+
+def test_power_size_limit_counts_bits_instead_of_exponent() -> None:
+    assert (
+        problems(
+            "assert (2 ** 1_999_999).bit_length() == 2_000_000\n"
+            "assert (-1) ** 2_700_001 == -1\n"
+            "assert (1 / 1) ** -2_700_000 == 1\n"
+            "assert 0 ** 2_700_000 == 0"
+        )
+        == []
+    )

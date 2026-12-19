@@ -4,6 +4,8 @@ A bond shares one, two, or three pairs of electrons, which is its order. `around
 atom of a molecule drawn with bonds, and `compound` at a small one with a single centre.
 """
 
+use("sources")
+
 # The library's electron shells, for valence electrons, and its table of
 # elements.
 _counting = use("counting")
@@ -310,7 +312,6 @@ def adding_hydrogen_to_a_double_bond_gives_heat():
 # Heats of formation in kJ/mol at 298.15 K. Atoms, CO, H2S, SiF4, HBr, HI, Br2, and I2: CODATA key
 # values (Cox, Wagman, and Medvedev, 1989). The rest: NIST Chemistry WebBook,
 # https://webbook.nist.gov. A stated error is taken as the standard uncertainty.
-_CODATA, _NIST = "CODATA key values 1989", "NIST Chemistry WebBook"
 
 # Free atoms in the gas, from CODATA: the heat to make each from its element.
 _ATOMS = {
@@ -378,7 +379,11 @@ _WITHOUT_ERROR = {
 # Every heat of formation above, as a measurement that names its source.
 _formation = {
     species: measured(f"{heat} kJ/mol", source)
-    for table, source in [(_KEY_VALUES, _CODATA), (_WITH_ERROR, _NIST), (_WITHOUT_ERROR, _NIST)]
+    for table, source in [
+        (_KEY_VALUES, "codata-key-values-1989"),
+        (_WITH_ERROR, "nist-webbook"),
+        (_WITHOUT_ERROR, "nist-webbook"),
+    ]
     for species, heat in table.items()
 }
 
@@ -388,7 +393,8 @@ def _taken_apart(species):
     # Make the free atoms from the elements, less what making the molecule
     # gave: Hess's law, one route against another.
     atoms = (
-        count(atom, species) * measured(f"{heat} kJ/mol", _CODATA) for atom, heat in _ATOMS.items()
+        count(atom, species) * measured(f"{heat} kJ/mol", "codata-key-values-1989")
+        for atom, heat in _ATOMS.items()
     )
     return sum(atoms, -_formation[species])
 

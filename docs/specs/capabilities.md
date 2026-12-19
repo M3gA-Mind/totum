@@ -17,15 +17,22 @@ Programs can describe molecules, reactions, sequences, and quantities with units
 measured values with bounds, define laws and their ranges, compare formulas with simulations, and
 build one program on another.
 
-Programs can read typed CSV tables, carry source citations through quantity calculations, define
-formal mass-action networks, and use Celsius points and pH or decibel readings.
+Programs can read typed CSV tables, carry registered citations and measurement conditions through
+quantity calculations, and list them in claim evidence. Programs can define formal mass-action
+networks and use Celsius points and pH or decibel readings.
 
 The prover can show exact claims about unknown numbers. Its rules cover polynomial and rational
 inequalities, cases, induction, integrals, exponentials and logarithms, waves, Taylor bounds, and
-motions. It also checks roots in rational polynomial boxes, explicit Boolean graphs, linear program
+motions. Partial derivatives can be replayed in comparisons of closed-form expressions,
+including the Gaussian heat equation. The library also checks the two-species Turing condition.
+Totum checks roots in rational polynomial boxes, explicit Boolean graphs, linear program
 witnesses, and exact numerical models of linear stability, finite Markov chains, and linear motions.
 Points and vectors can be used in scalar proofs of distance and angle relations. The independent
-certificate checker rechecks written proofs using only the Python standard library.
+certificate checker rechecks written proofs using only the Python standard library. Theorems can
+[use earlier proofs](every-case/joining.md#what-each-proof-contributes) about numbers, steps, and
+motions under the premises of each rule.
+The [optional sum-of-squares search](every-case.md#finding-a-sum-of-squares) finds candidates for
+polynomial nonnegativity proofs.
 
 ## What remains outside the language
 
@@ -33,7 +40,7 @@ The prover shows existence and uniqueness of a root between two ends for a one-v
 and rules out closed orbits in planar motions. The box root checker also handles square polynomial
 systems under a strict interval contraction. Stability certificates use a rational quadratic
 witness at a fixed equilibrium. These rules do not cover general roots in several variables,
-symbolic rank, arbitrary probability distributions, partial differential equations, or general
+symbolic rank, arbitrary probability distributions, validated PDE enclosures, or general
 geometric constructions. Tables, offset and logarithmic units, reaction networks, life science,
 Earth science, and statistics have only the specific forms described in their reference pages;
 they do not make those topics general features of the language.
@@ -53,23 +60,23 @@ These names are available to every program:
 
 `describe`, `det`, `digits`, `dna`, `dot`, `double`, `electron`, `encloses`.
 
-`enclosure`, `ending`, `event`, `eventually`, `exact`, `exact_log`, `exp`, `for_each_n`.
+`enclosure`, `ending`, `event`, `eventually`, `exact`, `exact_log`, `exchange`, `exp`, `for_each_n`.
 
 `formula`, `geometric_sum`, `given`, `goes_by`, `goes_on`, `greatest`, `gronwall`, `happens`.
 
-`hits`, `increases`, `integer`, `integral`, `ion`, `joined`, `kept`, `lasts`.
+`hits`, `hopf_at`, `increases`, `integer`, `integral`, `integral_substitution`, `ion`, `joined`, `kept`, `lasts`.
 
 `law`, `least`, `lift_angle`, `log`, `main`, `mass`, `matrix`, `mean_value`.
 
-`measured`, `measured_unknown`, `mechanism`, `molecule`, `motion`, `no_closed_orbit`, `norm_squared`, `phase`.
+`measured`, `measured_unknown`, `mechanism`, `medium`, `molecule`, `motion`, `no_closed_orbit`, `norm_squared`, `partial`, `phase`.
 
 `pi`, `pi_angle`, `power_series_tail`.
 
-`protein`, `quantity`, `question`, `reaches`, `reaction`, `read_fasta`, `read_genotypes`, `read_inchi`.
+`periodic_orbit`, `protein`, `quantity`, `question`, `reaches`, `reaction`, `read_fasta`, `read_gene_set`, `read_genotypes`, `read_inchi`.
 
 `read_smiles`, `reasons`, `record`, `reduction`, `repeats`, `returns`, `ring`, `rising`, `root_between`.
 
-`rna`, `rule`, `same_bonds`, `sample`, `says`, `settles`, `show`, `simulate`.
+`rna`, `rule`, `same_bonds`, `sample`, `says`, `settles`, `settles_at`, `show`, `show_gene_reaction`, `simulate`.
 
 `sin`, `single`, `site`, `sorry`, `sqrt`, `stated`, `taylor_bound`, `tells`.
 
@@ -94,7 +101,8 @@ These names are available to every program:
 `markov_chain`, `null_space`, `optimum`, `point`, `rank`, `rank_certificate`, `refutes`, `root_in`, `stable_at`,
 `there_is`, `unstable_at`.
 
-`sum_prefix`, `product_prefix`, `atan`, `tan`, `sinh`, `cosh`, `tanh`, `erf`, `gamma`.
+`indexed`, `sum_prefix`, `product_prefix`, `atan`, `tan`, `sinh`, `cosh`, `tanh`, `erf`, `gamma`,
+`lower_gamma`, `gamma_median`.
 
 `check_crystallographic_certificate`, `check_exponential_certificate`, `check_krawczyk_certificate`.
 
@@ -102,19 +110,25 @@ These names are available to every program:
 
 `check_instability_certificate`, `check_partial_derivative_certificate`, `check_rank_certificate`, `check_routh_hurwitz_certificate`, `check_stability_certificate`,
 `check_state_certificate`.
-`celsius`, `decibels`, `fit`, `network`, `ph`, `read_csv_table`, `source`.
+`celsius`, `decibels`, `exchange`, `fit`, `medium`, `network`, `ph`, `read_csv_table`, `read_nist_levels`, `source`.
+`check_balance`, `consistent`, and `no_atp_cycle` check reaction networks.
+`cannot_make` and `weakly_producible` give checked production claims for
+[reaction networks](networks.md#production-at-steady-state). `at_most`, `blocked`, and
+`coupled` certify [steady-state flux bounds and relations](networks.md#flux-bounds-at-steady-state).
 
 ### Types and errors
 
-`Algebraic`, `Amplitude`, `ChemError`, `Genotype`, `Genotypes`, `Law`, `Main`, `Matrix`,
+`Exchange`, `Medium`.
+
+`Algebraic`, `Amplitude`, `ChemError`, `Gene`, `Genotype`, `Genotypes`, `Law`, `Main`, `Matrix`,
 `Mechanism`, `Mixture`, `Motion`, `Quantity`, `Question`, `Reaction`, `Record`, `Reduction`, `Rule`,
-`Sequence`, `Species`, `Structure`, `Theorem`, `TheoremError`, `Thing`, `Unknown`, `Vector`,
+`Exchange`, `Medium`, `Sequence`, `Species`, `Structure`, `Theorem`, `TheoremError`, `Thing`, `Unknown`, `Vector`,
 `Verdict`, `World`.
 
 `ContinuousMarkovChain`, `CrystallographicRotation`, `FarkasCertificate`, `FiniteStates`,
 `LinearMotion`, `MarkovChain`, `MatrixExponential`, `MotionState`, `OptimumCertificate`,
 `RootBox`, `RouthHurwitzEvidence`, `StableEquilibrium`, `UnstableEquilibrium`.
-`Column`, `LogReading`, `MeasurementContext`, `ReactionNetwork`, `Source`, `Table`, `TemperaturePoint`.
+`Column`, `Exchange`, `LogReading`, `MeasurementContext`, `Medium`, `ReactionNetwork`, `Source`, `Table`, `TemperaturePoint`.
 
 ### Elements
 

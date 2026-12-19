@@ -25,7 +25,24 @@ from totum.chemistry import Mixture, Reaction, Species, Structure, electron
 from totum.errors import ChemError, TheoremError
 from totum.fitting import fit
 from totum.flows import encloses, enclosure
-from totum.functions import atan, cos, cosh, erf, exp, gamma, log, pi, sin, sinh, sqrt, tan, tanh
+from totum.functions import (
+    atan,
+    cos,
+    cosh,
+    erf,
+    exp,
+    fresnel,
+    gamma,
+    gamma_median,
+    log,
+    lower_gamma,
+    pi,
+    sin,
+    sinh,
+    sqrt,
+    tan,
+    tanh,
+)
 from totum.genotypes import Genotype, Genotypes, read_genotypes
 from totum.geometry import (
     CrystallographicRotation,
@@ -35,6 +52,7 @@ from totum.geometry import (
     distance_squared,
     point,
 )
+from totum.hopf import hopf_at
 from totum.inchi import read_inchi
 from totum.intervals import along_segment, increases, mean_value, taylor_bound
 from totum.joins import comes_back, joined
@@ -44,30 +62,38 @@ from totum.language import (
     Theorem,
     Thing,
     amount,
+    at_most,
     balance,
     balanced,
+    blocked,
+    cannot_make,
     charge,
     conserved,
     count,
+    coupled,
     describe,
     exact,
+    exchange,
     formula,
     ion,
     kept,
     law,
     main,
     mass,
+    medium,
     molecule,
     reaction,
     reasons,
     rising,
     same_bonds,
     sample,
+    show_gene_reaction,
     simulate,
     sorry,
     stated,
     theorem,
     thing,
+    weakly_producible,
 )
 from totum.library import use
 from totum.linear_motions import (
@@ -89,12 +115,22 @@ from totum.markov import (
     finite_state_projection_bound,
     finite_state_projection_certificate,
     markov_chain,
+    two_state_relaxation,
 )
 from totum.mechanisms import Mechanism, arrow, mechanism, site
 from totum.methods import answers, asks, ending, goes_by, goes_on, says, tells
 from totum.molecules import *
-from totum.networks import ReactionNetwork, network
+from totum.networks import (
+    Exchange,
+    Medium,
+    ReactionNetwork,
+    check_balance,
+    consistent,
+    network,
+    no_atp_cycle,
+)
 from totum.orbits import arrival, reaches
+from totum.periodic import periodic_orbit
 from totum.prover import (
     Motion,
     Unknown,
@@ -113,17 +149,20 @@ from totum.prover import (
     hits,
     integer,
     integral,
+    integral_substitution,
     lasts,
     least,
     lift_angle,
     measured_unknown,
     motion,
     no_closed_orbit,
+    partial,
     pi_angle,
     refutes,
     repeats,
     returns,
     settles,
+    settles_at,
     show,
     there_is,
     unknown,
@@ -133,7 +172,7 @@ from totum.questions import Question, Verdict, question
 from totum.records import Record, record
 from totum.reductions import Reduction, reduction
 from totum.roots import root_between
-from totum.sequences import Sequence, dna, protein, read_fasta, rna
+from totum.sequences import Gene, Sequence, dna, protein, read_fasta, read_gene_set, rna
 from totum.series import counted_geometric_sum, geometric_sum, power_series_tail
 from totum.smiles import read_smiles, write_smiles
 from totum.stability import (
@@ -145,8 +184,8 @@ from totum.stability import (
     unstable_at,
 )
 from totum.states import FiniteStates, check_state_certificate, finite_states
-from totum.sums import product_prefix, sum_prefix
-from totum.tables import Column, Table, read_csv_table
+from totum.sums import indexed, product_prefix, sum_prefix
+from totum.tables import Column, Table, read_csv_table, read_nist_levels
 from totum.turns import Algebraic, turn
 from totum.units import (
     LogReading,
@@ -189,8 +228,10 @@ __all__ = [
     "Column",
     "ContinuousMarkovChain",
     "CrystallographicRotation",
+    "Exchange",
     "FarkasCertificate",
     "FiniteStates",
+    "Gene",
     "Genotype",
     "Genotypes",
     "Law",
@@ -202,6 +243,7 @@ __all__ = [
     "MatrixExponential",
     "MeasurementContext",
     "Mechanism",
+    "Medium",
     "Mixture",
     "Motion",
     "MotionState",
@@ -241,15 +283,19 @@ __all__ = [
     "arrival",
     "arrow",
     "asks",
+    "at_most",
     "atan",
     "balance",
     "balanced",
+    "blocked",
     "bond",
     "by_parts",
+    "cannot_make",
     "celsius",
     "change",
     "char_poly",
     "charge",
+    "check_balance",
     "check_crystallographic_certificate",
     "check_exponential_certificate",
     "check_instability_certificate",
@@ -265,12 +311,14 @@ __all__ = [
     "clockwise",
     "comes_back",
     "conserved",
+    "consistent",
     "continuous_markov_chain",
     "cos",
     "cosh",
     "cosine",
     "count",
     "counted_geometric_sum",
+    "coupled",
     "cross",
     "crystallographic_restriction",
     "decibels",
@@ -290,6 +338,7 @@ __all__ = [
     "eventually",
     "exact",
     "exact_log",
+    "exchange",
     "exp",
     "expectation",
     "expm",
@@ -299,7 +348,9 @@ __all__ = [
     "fit",
     "for_each_n",
     "formula",
+    "fresnel",
     "gamma",
+    "gamma_median",
     "geometric_sum",
     "given",
     "goes_by",
@@ -308,10 +359,13 @@ __all__ = [
     "gronwall",
     "happens",
     "hits",
+    "hopf_at",
     "increases",
+    "indexed",
     "infeasible",
     "integer",
     "integral",
+    "integral_substitution",
     "inverse",
     "ion",
     "joined",
@@ -323,6 +377,7 @@ __all__ = [
     "lift_angle",
     "linear_motion",
     "log",
+    "lower_gamma",
     "main",
     "markov_chain",
     "mass",
@@ -331,13 +386,17 @@ __all__ = [
     "measured",
     "measured_unknown",
     "mechanism",
+    "medium",
     "molecule",
     "motion",
     "network",
+    "no_atp_cycle",
     "no_closed_orbit",
     "norm_squared",
     "null_space",
     "optimum",
+    "partial",
+    "periodic_orbit",
     "ph",
     "phase",
     "pi",
@@ -354,8 +413,10 @@ __all__ = [
     "reaction",
     "read_csv_table",
     "read_fasta",
+    "read_gene_set",
     "read_genotypes",
     "read_inchi",
+    "read_nist_levels",
     "read_smiles",
     "reasons",
     "record",
@@ -373,7 +434,9 @@ __all__ = [
     "sample",
     "says",
     "settles",
+    "settles_at",
     "show",
+    "show_gene_reaction",
     "simulate",
     "sin",
     "single",
@@ -395,10 +458,12 @@ __all__ = [
     "transpose",
     "triple",
     "turn",
+    "two_state_relaxation",
     "unknown",
     "unstable_at",
     "use",
     "vector",
+    "weakly_producible",
     "whole_turn",
     "world",
     "write_smiles",

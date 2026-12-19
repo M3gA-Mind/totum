@@ -8,6 +8,7 @@ const RESTS = {
   measured: "a measurement",
   agreement: "agreement within the errors",
   reduction: "a formula compared with a simulation",
+  proved_reduction: "a formula with a proved error bound",
   law: "a law of nature",
   steps: "steps in time",
   sorry: "a step that is still to be shown",
@@ -79,6 +80,9 @@ export function Outcome({
                 outside_modules,
                 sources,
                 contexts,
+                witnesses,
+                proof_steps,
+                proved,
               },
               i,
             ) => (
@@ -109,6 +113,30 @@ export function Outcome({
                   <span className="opacity-70">
                     , resting on {rests.map((r) => RESTS[r]).join(" and ")}
                   </span>
+                )}
+                {proof_steps && (
+                  <ul className="mt-2 space-y-1 text-sm">
+                    {proof_steps.map((step, index) => (
+                      <li key={index}>{step}</li>
+                    ))}
+                  </ul>
+                )}
+                {proved?.map((statement) => (
+                  <p key={statement} className="mt-2 whitespace-pre-line text-sm">
+                    {statement}
+                  </p>
+                ))}
+                {witnesses && (
+                  <div className="mt-2 text-sm">
+                    <p className="font-semibold">Witnesses</p>
+                    <ul className="space-y-1">
+                      {witnesses.map((witness) => (
+                        <li key={witness}>
+                          <code>{witness}</code>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 )}
                 {kind === "theorem" && unknowns && unknowns.length > 0 && (
                   <div className="mt-2 space-y-1 text-sm">
@@ -164,7 +192,7 @@ export function Outcome({
                 )}
                 {contexts && contexts.length > 0 && (
                   <span className="opacity-70">
-                    , measured at {contexts.join(", ")}
+                    , conditions ({contexts.join(", ")})
                   </span>
                 )}
               </div>

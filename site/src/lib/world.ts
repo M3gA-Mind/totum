@@ -69,12 +69,17 @@ export function above(name: string): string[] {
     .map((theory) => theory.name)
 }
 
+const rangePages = import.meta.glob<string>("../../../docs/specs/ranges/*.md", {
+  eager: true,
+  import: "default",
+  query: "?raw",
+})
+
 /** Where each law that computes its own range can be used. */
 export const ranges = new Map(
-  rows(titled("Ranges that are checked")).map(([law, , holds]) => [
-    plain(law),
-    plain(holds),
-  ])
+  [titled("Ranges that are checked"), ...Object.values(rangePages)]
+    .flatMap(rows)
+    .map(([law, , holds]) => [plain(law), plain(holds)])
 )
 
 /** What each reduction stands in for. */

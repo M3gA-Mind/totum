@@ -18,31 +18,34 @@ so does a test such as `isinstance(x, Quantity)`.
 | `LogReading` | `ph`, `decibels` | a bounded value on a named logarithmic scale, not a dimensionless quantity |
 | `Algebraic` | `turn` | an exact number made of turns, which may be complex |
 | `Amplitude` | `amplitude`, `phase` | a complex number whose two parts are quantities |
-| `Unknown` | `unknown`, `angle`, `integer`, and arithmetic with them | a formula in numbers that nobody has chosen |
+| `Unknown` | `unknown`, `angle`, `integer`, `integral`, indexed family members and prefixes, and arithmetic with them | a formula in numbers that nobody has chosen |
 | `Motion` | `motion`, `+` | immutable state and rate pairs; addition sums rates of shared states; `model.equilibrium(state)` derives a coordinate of a nonsingular affine system of up to six states |
 | `Vector`, `Matrix` | `vector`, `matrix`, `cross`, `transpose`, `@` | a fixed list or grid of numbers or formulas; vectors also admit exact algebraic entries for Hermitian dot products |
 | `Structure` | `H * 2 + O` | a formula: which atoms, and not how they are joined |
 | `Species` | `molecule`, `ion`, `read_smiles`, `read_inchi`, `water` | one substance |
 | `Mixture` | `2 * hydrogen + oxygen` | whole amounts of substances |
 | `Reaction` | `>>`, `reaction`, `balance` | one mixture that turns into another |
-| `ReactionNetwork` | `network` | reactions between formal species, with exact stoichiometry and mass-action rates |
+| `ReactionNetwork` | `network` | reactions with exact stoichiometry, with optional atomic composition and a boundary |
+| `Exchange` | `exchange` | one species crossing a network boundary, with exact uptake and secretion limits |
+| `Medium` | `medium` | a named group of exchange bounds |
 | `Mechanism` | `mechanism` | a kind of reaction |
 | `Sequence` | `dna`, `rna`, `protein`, `read_fasta` | a strand of DNA or RNA, or a protein, as letters |
+| `Gene` | `read_gene_set` | one coding region and its annotated protein on a stated reference build |
 | `Genotypes`, `Genotype` | `read_genotypes` | a person's genotypes from a raw file, and one row of them |
 | `Source` | `source` | the named edition of a publication cited for measured values |
-| `MeasurementContext` | `measured` | exact temperature and pH readings, and an optional sample label attached to a measurement |
-| `Table`, `Column` | `read_csv_table` | columns with their units, cells as quantities or text, and source citations for measurements |
+| `MeasurementContext` | `measured` | exact temperature and pH readings, with optional sample and organism labels |
+| `Table`, `Column` | `read_csv_table`, `read_nist_levels` | columns with their units, cells as quantities or text, and source citations for measurements |
 | `Theorem`, `Law`, `Reduction`, `Main` | `@theorem`, `@law`, `@reduction`, `@main` | what a marked function becomes |
 | `Thing`, `World`, `Rule` | `thing`, `world`, `@rule` | what exists, when, and how it changes |
 | `FiniteStates` | `finite_states` | explicit Boolean states and permitted transitions |
 | `MarkovChain`, `ContinuousMarkovChain` | `markov_chain`, `continuous_markov_chain` | exact finite transition probabilities or rates, with checked absorption probabilities and expected hitting times |
 | `OptimumCertificate`, `FarkasCertificate` | `optimum`, `infeasible` | a primal point and dual weights for an optimum, or nonnegative weights that prove infeasibility |
-| `RootBox` | `root_in` | an exact box containing the unique common root certified by the Krawczyk operator |
+| `RootBox` | `root_in` | the exact `bounds`, a Krawczyk `certificate`, and symbolic `coordinates` for the unique common root in variable order |
 | `StableEquilibrium` | `stable_at` | an exact polynomial equilibrium with a checked supplied or discovered quadratic Lyapunov witness and reusable Routh–Hurwitz evidence |
 | `RouthHurwitzEvidence` | `stable_at` | the exact Jacobian, characteristic coefficients, and leading Hurwitz determinants, with a certificate the independent checker can replay |
 | `UnstableEquilibrium` | `unstable_at` | an exact polynomial equilibrium with a positive rational eigenvalue and a nonzero rational eigenvector checked against its Jacobian |
-| `CrystallographicRotation` | `crystallographic_restriction` | a checked integer isometry of a planar lattice and its only possible rotation order |
-| `MatrixExponential`, `LinearMotion`, `MotionState` | `expm`, `linear_motion` | a rational matrix exponential with an exact value or a checked Taylor error bound, and a linear system's state |
+| `CrystallographicRotation` | `crystallographic_restriction` | an integer rotation of a 2D or 3D lattice, with its matrix trace, exact order, and certificate |
+| `MatrixExponential`, `LinearMotion`, `MotionState` | `expm`, `linear_motion` | a matrix exponential with a checked bound or an exact formula, a linear system, and its state at a rational time. At symbolic time, `LinearMotion.at` returns a `Vector` of scalar formulas |
 | `Question`, `Verdict`, `Record` | `@question`, `judge`, `record` | the cases of a search, and the fate of a guess |
 | `ChemError`, `TheoremError` | any word, and the checker | what is wrong with a program |
 
@@ -61,10 +64,11 @@ from fractions import Fraction
 
 # The gas constant, as an exact number, and the measured electron mass.
 gas_constant = quantity("8.314 J/mol/K")
-electron_mass = measured("9.1093837139(28)e-31 kg", "CODATA 2022")
+electron_mass = measured("9.1093837139(28)e-31 kg", "nist-codata-2022")
+gauge = source("gauge-a", "Illustrative gauge calibration")
 calibration = measured(
     "1.000(1) m",
-    "illustrative gauge calibration",
+    gauge,
     temperature=quantity("293 K"),
     ph=7,
     sample="gauge A",
@@ -81,6 +85,7 @@ assert electron_mass.measured and not gas_constant.measured
 assert electron_mass.least < electron_mass.value < electron_mass.most
 assert electron_mass.most - electron_mass.value == electron_mass.error
 assert (2 * calibration).contexts == calibration.contexts
+assert calibration.sources == {gauge}
 
 # A root has an error, as it has endless digits.
 # A turn and a phase are amplitudes.
@@ -90,7 +95,8 @@ assert isinstance(phase(1), Amplitude) and isinstance(phase(1).re, Quantity)
 ```
 
 Exact numbers are Python's whole numbers and fractions. [A program divides exactly](command.md#python-in-a-program),
-so `1 / 3` is a `Fraction`. All of Python's arithmetic works on them.
+so `1 / 3` is a `Fraction`. Exact division and powers, exact quantities, and their unit conversions
+follow the [size limit for exact results](language/numbers.md#size-of-exact-results).
 
 A `Quantity` is a number of SI base units. What it holds is exact, even when the number is not: the bounds
 are fractions. Some units also name a physical kind. `quantity("1 Hz")` is a frequency and
@@ -136,9 +142,13 @@ number as a fraction, or `None` if it is not one. `.rounded()` is a `Quantity` o
 An `Amplitude` has `.re` and `.im`, which are quantities, and `.conjugate` and `.probability`. It adds,
 subtracts, multiplies, and divides. It has no order, so `<` is an error.
 
+Inside an [indexed invariant](series.md#indexed-families-sums-and-products), the index exposes
+its `position`, a `family` member and the current `sum` or `product`. Each is an `Unknown` and
+can take part in a comparison. The bound index interprets those formulas during induction.
+
 An `Unknown` is a formula. Arithmetic on it gives another formula, and nothing is worked out until a claim
-is asked. `sqrt`, `exp`, `log`, `sin`, `cos`, `abs`, and `change` take one and give one. It prints as it would
-be written: `x**2 + 1` prints as `1 + x^2`. `**` takes a whole number, another exact number, or a formula as
+is asked. `sqrt`, `exp`, `log`, `sin`, `cos`, `abs`, `change`, `partial`, and the
+[other real functions](language/functions.md) take and return formulas. It prints as it would be written: `x**2 + 1` prints as `1 + x^2`. `**` takes a whole number, another exact number, or a formula as
 the power, and [a power that is not whole](exp-log/powers.md) is a root, or e to a
 log: `p ** y` prints as `exp(y log(p))`.
 
@@ -176,8 +186,18 @@ assert burn.fire(methane + oxygen) is None
 | `Reaction` | `r.fire(mixture)` | the mixture after the reaction ran once, or `None` if a reactant is short |
 | `ReactionNetwork` | `.species`, `.reactions`, `.stoichiometry` | the species and reactions in matrix order, and the net changes in each reaction |
 | `ReactionNetwork` | `.conservation`, `.deficiency`, `.weakly_reversible` | exact left-kernel basis, graph deficiency, and whether each reaction belongs to a cycle |
+| `ReactionNetwork` | `.internal_species`, `.boundary_species` | species without and with exchange columns, in matrix row order |
+| `ReactionNetwork` | `.exchange_columns`, `.medium`, `.composition` | the zero-based index and exchange for each boundary column, its optional named medium, and optional molecules or ions in row order |
+| `Exchange` | `.species`, `.taken_up`, `.given_off`, `.bounds` | the species name and unsigned limits with units, and the inclusive signed interval |
+| `Exchange`, `Medium` | `.allows(flux)`, `.allows(species, flux)` | whether a declared exchange admits the exact signed flux |
+| `Medium` | `.name`, `.exchanges` | the medium's name and its exchanges in declaration order |
 | `ReactionNetwork` | `.certificate` | a JSON-safe record whose matrix, full conservation basis, deficiency, and reversibility are independently replayed by `totum.certificates.check_network_certificate` |
 | `ReactionNetwork` | `.rates(states, constants)` | mass-action rates that motion proofs take |
+
+Use [network conservation checks](networks.md#check-what-a-network-conserves) for
+positive conserved weights, chemical balance, and closed ATP flux.
+The [production predicates](networks.md#production-at-steady-state) take a `ReactionNetwork`.
+They return Booleans and keep their checked witnesses in proofs.
 
 `>>` makes a reaction whether it is balanced or not. `reaction` refuses one that is not, and `balance` finds
 its coefficients. `mass`, `charge`, and `count` are the words for the first rows, and take a formula or a
@@ -192,9 +212,13 @@ A `Mechanism` is called with molecules, and gives every way that it happens to t
 | --- | --- | --- |
 | `Sequence` | `s.kind`, `s.letters`, `len(s)`, `s[i]`, `s[i:j]`, `s + t` | `"DNA"`, `"RNA"`, or `"protein"`; the letters; how many; one letter or a stretch, as a sequence; the two joined |
 | `Sequence` | `s.complement()`, `s.reverse_complement()`, `s.transcribed()` | the bases that pair with each; those read the other way; the RNA a strand of DNA is copied into |
+| `dict[str, Gene]` | `genes["demo"]` | the gene named `demo` in an [annotated gene set](sequences.md#annotated-gene-sets) |
+| `Gene` | `g.name`, `g.build`, `g.contig`, `g.start`, `g.end`, `g.strand` | the gene name, reference build, reference sequence name, 1-based inclusive coordinates, and strand |
+| `Gene` | `g.sequence`, `g.protein` | the DNA in coding order and the protein given by the file, both `Sequence` values |
 | `Genotypes` | `g.source`, `g.build`, `len(g)`, `"rs671" in g`, `g.called("rs671")` | the company, the reference genome, the rows, whether it has a row, and whether that row has a genotype |
 | `Genotypes` | `g["rs671"]` | a `Genotype`: `.rsid`, `.chromosome`, `.position`, `.build`, `.alleles` |
 
+Printing a `Gene` shows its annotation fields other than the DNA and protein sequences.
 Printing a `Genotypes` or a `Genotype` never shows a genotype. [Sequences and genomes](sequences.md)
 is their page, with what each refuses.
 
@@ -205,6 +229,9 @@ the number of its rows and of its columns, and `m.rows`. Both add, subtract, and
 and `m @ v` multiplies. [Vectors](vectors.md) has the words that take them.
 
 ## Claims
+
+`integral` returns an `Unknown` formula in the unit of the antiderivative.
+`integral_substitution` returns a pair of these formulas, with the original first.
 
 ```python totum
 def slow(energy, mass, speed):
@@ -244,7 +271,7 @@ A marked function is no longer a function. Each kind has `.name` and `.statement
 | --- | --- | --- |
 | `Theorem` | gives `True`, and only inside another theorem or an `assert`, which then rests on what it rests on | `.evidence`, which says [what it rests on](language/claims.md#what-a-result-rests-on) |
 | `Law` | tests a concrete case with `True` or `False`, or gives a comparison on unknown numbers after proving its range. Agreement laws compare concrete quantities within their bounds | `.applies(case)` for a concrete range check, `.standing` for core, empirical, or derived, and `.source` for a citation |
-| `Reduction` | uses the formula; outside its range it is an error | `.raw(case)`, `.gap(case)`, `.within`, `.trials`, `.speedup`, as [Reductions](language/laws.md#reductions) says |
+| `Reduction` | uses the formula; outside its range it is an error | `.raw(case)`, `.gap(case)`, `.within`, `.trials`, `.speedup`, and `.proof` (a checked theorem or `None`), as [Reductions](language/laws.md#reductions) says |
 | `Main` | is not called by a program: [the command](command.md) starts it | nothing more |
 
 `newton_kinetic(*fast)` is this error, and not `False`:
