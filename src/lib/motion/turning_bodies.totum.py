@@ -549,7 +549,7 @@ def the_fictitious_forces_match_the_turned_path_of_a_straight_one():
 _day = measured("23.9345(1) h", _NASA + " (sidereal rotation period)")
 _flattening = measured(
     "0.003353(1)",
-    "WGS 84 flattening, 1/298.257223563 = 0.0033528, Wikipedia, World Geodetic System",
+    "WGS 84 flattening, rounded, https://earth-info.nga.mil/?action=wgs84&dir=wgs84",
 )
 
 # The Earth's spin in radians per second, and the latitude of Paris, 48 deg 52
@@ -630,8 +630,8 @@ def the_first_order_rule_is_a_sixth_of_a_percent_off_for_the_exact_ellipsoid():
     measurement error to hide it: 0.16% for a ratio of 0.0035."""
     # WGS 84's equatorial radius, the Earth's spin, its flattening, and its
     # gravity at the equator and the pole.
-    a, w = quantity("6378137 m"), quantity("72.92115e-6 s^-1")
-    flattening = 1 / exact("298.257223563")
+    a, w = _constants.earth_wgs84_equatorial_radius, _constants.earth_wgs84_angular_velocity
+    flattening = _constants.earth_wgs84_flattening
     g_equator, g_pole = quantity("9.7803253359 m s^-2"), quantity("9.8321849378 m s^-2")
     ratio, pull = w**2 * a / g_equator, (g_pole - g_equator) / g_equator
     return (
@@ -678,7 +678,7 @@ def the_sun_and_moon_turn_the_earths_axis_once_in_25800_years():
     the sum is a formula."""
     # J2, the flattening of the Earth's gravity, over its moment of inertia as a
     # share of M a^2, gives the dynamical ellipticity (C - A) / C.
-    j2, inertia = measured("1082.63(1)e-6", _NASA), measured("0.3308(1)", _NASA)
+    j2, inertia = measured("1082.63(1)e-6", _NASA), _constants.earth_axial_inertia_factor
     ellipticity = j2 / inertia
 
     # The tilt of the Earth's axis against its orbit, in radians.
@@ -702,8 +702,8 @@ def the_sun_and_moon_turn_the_earths_axis_once_in_25800_years():
     sine_tilt = sin(measured("5.145(1)", _NASA_MOON) * pi / 180) ** 2
     moon = equator_precession(
         moon_pull,
-        measured("0.3844(1)e9 m", _NASA_MOON),
-        measured("0.0549(1)", _NASA_MOON),
+        _orbits.moon_mean_half_length,
+        _orbits.moon_mean_eccentricity,
         sine_tilt,
         ellipticity,
         obliquity,
@@ -714,7 +714,7 @@ def the_sun_and_moon_turn_the_earths_axis_once_in_25800_years():
     )
 
     # Turn radians per second into arcseconds a year.
-    year = quantity("365.25 day")
+    year = quantity("1 yr")
     arcsec = 180 * 3600 / pi
     total = (sun + moon) * year * arcsec
     return (
@@ -726,7 +726,7 @@ def the_sun_and_moon_turn_the_earths_axis_once_in_25800_years():
 def the_earth_holds_its_mass_deeper_than_a_uniform_ball():
     """NASA gives 0.3308 for the Earth's I over M R^2. A uniform ball is 0.4, as the sum of the
     pieces says, so the Earth's mass lies nearer its middle, in its dense core."""
-    earth = measured("0.3308(1)", _NASA)
+    earth = _constants.earth_axial_inertia_factor
     ball = moment_of_inertia("ball", _kg, _m) / (_kg * _m**2)
     return earth < ball and not earth < moment_of_inertia("rod", _kg, _m) / (_kg * _m**2)
 

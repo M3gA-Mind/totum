@@ -113,7 +113,7 @@ def the_rydberg_constant_follows():
 def the_bohr_radius_follows():
     """The size of the hydrogen atom follows from constants measured in other
     ways."""
-    return agrees(bohr_radius, measured("5.29177210544(82)e-11 m", _CODATA_2022))
+    return agrees(bohr_radius, _constants.bohr_radius_codata)
 
 
 @theorem

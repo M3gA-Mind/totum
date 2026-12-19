@@ -159,3 +159,42 @@ def test_an_antenna_needs_a_length_and_a_wavelength_in_metres() -> None:
         radiating.radiation_resistance(quantity("1 s"), quantity("1 m"), lambda u: 1)
     with pytest.raises(ChemError, match="the wavelength must be a quantity in m"):
         radiating.radiation_resistance(quantity("1 m"), 3, lambda u: 1)
+
+
+def test_morse_levels_satisfy_the_action_rule_only_below_dissociation() -> None:
+    semiclassical, constants = use("semiclassical"), use("constants")
+    depth, step = quantity("8 J"), quantity("4 J")
+    energy = semiclassical.morse_level(3, depth, step)
+    action = semiclassical.morse_action(energy, depth, step)
+    assert energy == quantity("7.875 J")
+    ground = semiclassical.morse_level(0, depth, step)
+    assert semiclassical.morse_transition(0, 3, depth, step) == energy - ground
+    with pytest.raises(ChemError, match="upper Morse level must exceed the lower level"):
+        semiclassical.morse_transition(3, 0, depth, step)
+    assert semiclassical.bohr_sommerfeld(3, action)
+    assert not semiclassical.bohr_sommerfeld(2, action)
+    with pytest.raises(ChemError, match="outside"):
+        semiclassical.morse_level(4, depth, step)
+    assert not semiclassical.bohr_sommerfeld.applies(True, constants.planck)
+    assert not semiclassical.bohr_sommerfeld.applies(0, quantity("1 J"))
+
+
+def test_the_quantum_virial_law_distinguishes_coulomb_and_harmonic_averages() -> None:
+    virial = use("semiclassical").quantum_virial
+    kinetic, potential = quantity("1 J"), quantity("-2 J")
+    assert virial(-1, kinetic, potential)
+    assert not virial(2, kinetic, potential)
+    assert virial(2, kinetic, kinetic)
+    assert not virial.applies(2, -kinetic, potential)
+    assert not virial.applies(2, kinetic, quantity("1 m"))
+
+
+def test_wkb_transmission_refuses_a_shallow_or_dimensionally_wrong_action() -> None:
+    semiclassical, constants = use("semiclassical"), use("constants")
+    hbar = constants.reduced_planck
+    assert not semiclassical.wkb_transmission.applies(exact("1/2"), hbar / 2)
+    assert not semiclassical.wkb_transmission.applies(exact("1/2"), quantity("1 J"))
+    with pytest.raises(ChemError, match=r"barrier action.*exceed.* hbar"):
+        semiclassical.tunnelling_probability(hbar / 2)
+    with pytest.raises(ChemError, match=r"barrier action.*exceed.* hbar"):
+        semiclassical.wkb_transmission(exact("1/2"), hbar / 2)
