@@ -7,24 +7,53 @@ After that the formula answers alone, however often it is used.
 """
 
 import sys
-from collections.abc import Callable, Iterable
-from dataclasses import dataclass, field
+from collections.abc import Callable, Iterable, Sequence
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from functools import partial
 from inspect import CO_VARARGS
 from time import perf_counter
 from types import CodeType, FunctionType, MethodType
 
+from totum import certificates
 from totum.errors import ChemError
-from totum.evidence import gather, note
-from totum.language import in_range
-from totum.prover import Guard
+from totum.evidence import gather, left_out, note, shown_here
+from totum.joins import joined
+from totum.language import Theorem, in_range, theorem
+from totum.prover import (
+    _PLAIN,
+    NUMBER_PREMISES,
+    Claim,
+    Guard,
+    Placed,
+    Unknown,
+    _all_names_in,
+    _alone,
+    _formula,
+    _is_defined,
+    _is_plain,
+    _number_alone,
+    _parts_of,
+    _put_into,
+    _rates,
+    _replaced,
+    given,
+    set_aside,
+    show,
+)
+from totum.prover_motion import Shown
 from totum.units import Quantity, as_quantity, printed
+from totum.witness import Book, NotWritten
 
 _LOOSEST = Fraction(1, 10)
 """The largest `within` there can be. A formula further off than this replaces nothing."""
 
-Formula = Callable[..., Quantity | Fraction | int]
+Formula = Callable[..., Quantity | Fraction | int | Unknown]
+Model = Callable[
+    ..., tuple[object, Sequence[tuple[Unknown, object]], tuple[Unknown, object], object]
+]
+MotionProof = Theorem | Placed
+ProofSource = MotionProof | Callable[..., MotionProof]
 
 
 def _formula_codes(formula: Formula) -> dict[CodeType, object | None]:
@@ -151,8 +180,14 @@ class Reduction:
     formula: Formula
     raw: Formula
     within: Fraction
-    when: Callable[..., bool] | None = None
+    when: Callable[..., object] | None = None
     trials: list[Trial] = field(default_factory=list, compare=False)
+    _bound: _Bound | None = field(default=None, repr=False, compare=False)
+
+    @property
+    def proof(self) -> Theorem | None:
+        """The independently checked error bound, if the reduction gives one."""
+        return None if self._bound is None else self._bound.proof
 
     @property
     def made_in(self) -> str | None:
@@ -162,6 +197,9 @@ class Reduction:
 
     def applies(self, *case: object) -> bool:
         """Whether a concrete case is inside the range of this reduction."""
+        if self._bound is not None:
+            arguments = self._bound.bind(case)
+            return all(bool(_put_into(claim, arguments)) for claim in self._bound.domain)
         return in_range(self.name, self.when, case)
 
     def __call__(self, *case: object) -> Quantity | Fraction | int:
@@ -173,8 +211,20 @@ class Reduction:
             raise ChemError(
                 f"reduction '{self.name}' does not cover this case; it holds when: {reason}"
             )
-        note(reduction=True)
-        return self.formula(*case)
+        note(reduction=self._bound is None, proved_reduction=self._bound is not None)
+        return self._short(case)
+
+    def _short(self, case: tuple[object, ...]) -> Quantity | Fraction | int:
+        if self._bound is None:
+            value = self.formula(*case)
+            if isinstance(value, Unknown):
+                raise ChemError(f"'{self.name}' needs a number from its formula, not {value!r}")
+            return value
+        value = _replaced(self._bound.formula, self._bound.bind(case))
+        number = _number_alone(value)
+        if number is None:
+            raise ChemError(f"the formula of '{self.name}' has no exact value here")
+        return Quantity(number, value.dimension)
 
     def gap(self, *case: object) -> Quantity:
         """How far the formula is from the raw physics, as a share of the latter.
@@ -205,7 +255,7 @@ class Reduction:
             raise ChemError(f"the raw physics of '{self.name}' calls its own formula")
         raw = self._number(raw_value, "its raw physics")
         middle = perf_counter()
-        short = self._number(self.formula(*case), "its formula")
+        short = self._number(self._short(case), "its formula")
         end = perf_counter()
         if abs(raw.value) <= raw.error:
             raise ChemError(
@@ -226,7 +276,11 @@ def reduction(
     of: Formula,
     tried: Iterable[tuple[object, ...]],
     within: int | Fraction,
-    when: Callable[..., bool] | None = None,
+    when: Callable[..., object] | None = None,
+    over: Sequence[Unknown] = (),
+    model: Model | None = None,
+    proof: ProofSource | None = None,
+    example: Sequence[Claim] = (),
 ) -> Callable[[Formula], Reduction]:
     """State a formula that replaces a simulation, and check it against that simulation.
 
@@ -240,7 +294,11 @@ def reduction(
             "The whole numbers up to n add up to n (n + 1) / 2."
             return n * (n + 1) / 2
 
-    This shows that the two agree in those cases, and not that they always do.
+    To prove a bound against an exact motion, also give `over` (the input unknowns), `model`
+    (the rates, initial values, clock and reading time, and exact observable), and `proof`
+    (a theorem of invariants). The checker proves the relative bound from those invariants at
+    the reading time. If needed, `example` names a state that meets the invariants at that time.
+    The numerical trials still compare with `of` separately.
     """
     cases = [case if isinstance(case, tuple) else (case,) for case in tried]
 
@@ -266,7 +324,17 @@ def reduction(
             raise ChemError(f"`within` of '{name}' must be an exact number from 0 to 1/10")
         if not cases:
             raise ChemError(f"reduction '{name}' was never tried against its raw physics")
-        result = Reduction(name, statement, formula, of, Fraction(within), when)
+        bound = None
+        if proof is not None or model is not None or over or example:
+            if proof is None or model is None or not over:
+                raise ChemError(f"reduction '{name}' needs over=, model= and a checked proof=")
+            try:
+                bound = _prove_bound(
+                    formula, when, over, model, proof, Fraction(within), cases[0], example
+                )
+            except (ChemError, NotWritten) as error:
+                raise ChemError(f"reduction '{name}' error bound: {error}") from error
+        result = Reduction(name, statement, formula, of, Fraction(within), when, _bound=bound)
         # What the trials rest on says nothing about any claim that happens to be open.
         with gather(f"reduction '{name}'"):
             for case in cases:
@@ -274,6 +342,201 @@ def reduction(
         return result
 
     return state
+
+
+@dataclass(frozen=True)
+class _Bound:
+    parameters: tuple[tuple[int, Unknown], ...]
+    domain: tuple[Claim, ...]
+    formula: Unknown
+    proof: Theorem
+
+    def bind(self, case: tuple[object, ...]) -> dict[int, Unknown]:
+        return _arguments(self.parameters, case)
+
+
+def _arguments(
+    parameters: tuple[tuple[int, Unknown], ...], case: tuple[object, ...]
+) -> dict[int, Unknown]:
+    if len(case) != len(parameters):
+        raise ChemError(f"the proved reduction takes {len(parameters)} arguments")
+    values = {}
+    for (number, parameter), argument in zip(parameters, case, strict=True):
+        quantity = as_quantity(argument)
+        if quantity is None or quantity.error or quantity.measured:
+            raise ChemError(f"the proved reduction needs an exact number for {parameter}")
+        value = _formula(quantity)
+        assert value is not None
+        if value.dimension != parameter.dimension:
+            raise ChemError(f"the argument for {parameter} has the wrong unit")
+        values[number] = value
+    return values
+
+
+def _number_of(variable: Unknown) -> int:
+    name = _alone(variable) if isinstance(variable, Unknown) else None
+    if (
+        name is None
+        or not _is_plain(variable)
+        or name.above is not None
+        or name.below is not None
+        or name.between is not None
+    ):
+        raise ChemError("use plain unknowns without implicit bounds for inputs and model states")
+    return name.number
+
+
+def _expression(value: object, allowed: set[int], divisors: set[int]) -> Unknown:
+    formula = _formula(value)
+    if formula is None:
+        raise ChemError("use an exact formula in the reduction model")
+    if any(name.number not in allowed for name in _all_names_in(*_parts_of(formula))):
+        raise ChemError("the formula uses unknowns outside the declared inputs and states")
+    if any(
+        name.number not in divisors for name in _all_names_in(*(key.base for key in formula.below))
+    ):
+        raise ChemError("a reduction model may divide only by fixed expressions in its inputs")
+    return formula
+
+
+def _prove_bound(
+    formula: Formula,
+    when: Callable[..., object] | None,
+    over: Sequence[Unknown],
+    model: Model,
+    proof: ProofSource,
+    within: Fraction,
+    first_case: tuple[object, ...],
+    reading_example: Sequence[Claim],
+) -> _Bound:
+    parameters = tuple((_number_of(value), value) for value in over)
+    inputs = {number for number, _ in parameters}
+    if len(inputs) != len(over):
+        raise ChemError("use distinct inputs in over=")
+    values = _arguments(parameters, first_case)
+    example = tuple(parameter == values[number] for number, parameter in parameters)
+    with (
+        left_out(),
+        set_aside() as choices,
+        gather("reduction model", _prove_bound.__code__) as evidence,
+    ):
+        answer = () if when is None else when(*over)
+        domain = (answer,) if isinstance(answer, Claim) else answer
+        if not isinstance(domain, tuple) or not all(isinstance(one, Claim) for one in domain):
+            raise ChemError("when= must give an exact comparison or a tuple of comparisons")
+        for condition in domain:
+            if not _is_plain(condition.of):
+                raise ChemError("the proved range must use polynomial comparisons")
+            _expression(condition.of, inputs, set())
+        with given(*domain, example=example):
+            premise = proof if isinstance(proof, Theorem | Placed) else proof(*over)
+            if not isinstance(premise, Theorem | Placed):
+                raise ChemError("proof= must give a theorem of the exact motion")
+            # Work out the declarations once. Concrete calls read these same formulas.
+            short = _expression(formula(*over), inputs, inputs)
+            stop_watching = _watch_formula(formula)
+            try:
+                rates, initial, (clock, stop), reference = model(*over)
+            finally:
+                if stop_watching():
+                    raise ChemError("the exact model calls its own reduction formula")
+            changing = _rates(rates)
+            starts = {
+                _number_of(state): _expression(value, inputs, inputs) for state, value in initial
+            }
+            states = set(changing)
+            if len(starts) != len(initial) or starts.keys() != states or inputs & states:
+                raise ChemError("initialize every model state once, apart from the fixed inputs")
+            time = _number_of(clock)
+            if (
+                clock.dimension != _PLAIN
+                or time not in states
+                or _number_alone(changing[time]) != 1
+                or _number_alone(starts[time]) != 0
+            ):
+                raise ChemError("the model clock must start at 0 and run at rate 1")
+            end = _expression(stop, inputs, inputs)
+            raw = _expression(reference, inputs | states, inputs)
+            for rate in changing.values():
+                _expression(rate, inputs | states, inputs)
+        if (
+            choices
+            or evidence.measured
+            or evidence.agreement
+            or evidence.steps
+            or evidence.reduction
+        ):
+            raise ChemError("declare the exact formula, model and range without taking cases")
+        start = tuple(state == value for state, value in initial)
+        time_domain = (clock >= 0 * clock, clock <= end)
+        start_example = (
+            *example,
+            *(state == _replaced(starts[_number_of(state)], values) for state, _ in initial),
+        )
+
+    placed = premise if isinstance(premise, Placed) else Placed(premise)
+    source = placed.of
+    if not isinstance(source, Theorem) or source.evidence.sorry:
+        raise ChemError("the proof must be a theorem with no open steps")
+    motion = tuple(
+        statement
+        for statement in source.shown
+        if isinstance(statement, Shown) and statement.rates is not None
+    )
+    invariants = tuple(
+        claim for statement in motion if not statement.goal for claim in statement.always
+    )
+    if not invariants:
+        raise ChemError("proof= must show invariants from the start of the motion")
+    motion_premise = Placed(replace(source, shown=motion), placed.by)
+    numbers = tuple(
+        statement
+        for statement in source.shown
+        if isinstance(statement, Shown) and statement.rule in NUMBER_PREMISES
+    )
+    endpoint_lemmas = [Placed(replace(source, shown=numbers), placed.by)] if numbers else []
+
+    with left_out(), set_aside():
+
+        @theorem
+        def error_bound() -> bool:
+            """Carry the model invariants to the reading time and bound the relative error."""
+            with given(*domain, example=example):
+                if not all(
+                    _is_defined(item)
+                    for item in (short, raw, end, *changing.values(), *starts.values())
+                ):
+                    raise ChemError("the range must give all formulas and rates a value")
+                show(end >= 0 * end)
+                placed_invariants = tuple(_put_into(claim, placed.by) for claim in invariants)
+                joined(
+                    [motion_premise],
+                    rates,
+                    always=placed_invariants,
+                    start=start,
+                    throughout=time_domain,
+                    example=start_example,
+                )
+                motion_bound = shown_here()[-1]
+                if not isinstance(motion_bound, Shown) or not motion_bound.at_once:
+                    raise ChemError("the motion proof must establish its invariants from the start")
+                at_reading = (*example, *reading_example) if reading_example else ()
+                with given(*placed_invariants, clock == end, example=at_reading):
+                    return (
+                        show(raw > 0 * raw, using=endpoint_lemmas)
+                        and show(short - raw <= within * raw, using=endpoint_lemmas)
+                        and show(raw - short <= within * raw, using=endpoint_lemmas)
+                    )
+
+        error_bound = replace(error_bound, name=f"{formula.__name__}_error_bound")
+        book = Book()
+        book.add(error_bound)
+        checked = certificates.check(book.data())
+        if checked.problems or not checked.theorems or checked.resting:
+            raise ChemError(
+                f"the error proof could not be checked independently: {checked.problems}"
+            )
+    return _Bound(parameters, domain, short, error_bound)
 
 
 def _shown(value: object) -> str:

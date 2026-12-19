@@ -9,6 +9,8 @@ as an area: a nucleus of 100 barns is hit as often as a disc of that size would 
 are for slow neutrons, at 2200 m/s.
 """
 
+use("sources")
+
 # Other programs of the library that this one builds on.
 _binding = use("binding")
 _decay = use("decay")
@@ -22,8 +24,7 @@ barn = quantity("1e-28 m^2")
 slow_speed = quantity("2200 m/s")
 
 # Where the measured areas come from.
-_HANDBOOK = "IAEA, Handbook of Nuclear Data for Safeguards, table A-5"
-_NIST = "Neutron News 3, 29 (1992), https://www.ncnr.nist.gov/resources/n-lengths/"
+# IAEA, Handbook of Nuclear Data for Safeguards, table A-5
 
 # The heavy nuclei of reactors: uranium-235 splits, uranium-238 mostly keeps the
 # neutron, and plutonium-239 is made from uranium-238 and splits too.
@@ -31,19 +32,19 @@ uranium_235, uranium_238 = _isotopes.isotope(U, 235), _isotopes.isotope(U, 238)
 plutonium_239 = _isotopes.isotope(Pu, 239)
 
 # How well each nucleus makes a slow neutron split it, or keeps it.
-split_area = {uranium_235: measured("582.6(11)", _HANDBOOK) * barn}
+split_area = {uranium_235: measured("582.6(11)", "iaea-nuclear-data-safeguards") * barn}
 capture_area = {
-    uranium_235: measured("98.8(8)", _HANDBOOK) * barn,
-    uranium_238: measured("2.683(12)", _HANDBOOK) * barn,
-    C: measured("0.00350(7)", _NIST) * barn,
-    O: measured("0.00019(2)", _NIST) * barn,
+    uranium_235: measured("98.8(8)", "iaea-nuclear-data-safeguards") * barn,
+    uranium_238: measured("2.683(12)", "iaea-nuclear-data-safeguards") * barn,
+    C: measured("0.00350(7)", "neutron-news-1992") * barn,
+    O: measured("0.00019(2)", "neutron-news-1992") * barn,
 }
 
 # How well it only bounces one off.
 bounce_area = {
-    U: measured("8.908(11)", _NIST) * barn,
-    C: measured("5.551(3)", _NIST) * barn,
-    O: measured("4.232(6)", _NIST) * barn,
+    U: measured("8.908(11)", "neutron-news-1992") * barn,
+    C: measured("5.551(3)", "neutron-news-1992") * barn,
+    O: measured("4.232(6)", "neutron-news-1992") * barn,
 }
 
 # How often uranium-235 throws out 0, 1, 2, ... neutrons at once: Holden and Zucker, report

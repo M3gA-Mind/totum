@@ -25,21 +25,31 @@ methane used to be compared less surely: CCCBDB states no error for its heat, an
 then gave these differences a bound of 16 to 17. The Active Thermochemical Tables state one (0.04
 kJ/mol), so those bounds are now 1.3 to 2.2, and `off_by` gives each difference with its bound.
 
-This set was picked among 13 that were tried, for being small and close on these five. So another
-program (PySCF) took five more reactions that had no say in that, by the same steps, with shapes,
-swings, and heats from CCCBDB too. They make ethylene from acetylene, methane from ethylene,
-formaldehyde, methane from formaldehyde, and methane and ammonia from hydrogen cyanide. They were 5,
-0, 1, 10, and 6 off with many orbitals, and up to 28 with few.
+The first five reactions helped pick this orbital set from 13 candidates. Five further reactions
+had no say in that choice. Here are their measured heats and the signed differences from them
+(Totum minus measured, in kJ/mol). `hydrogen_cyanide` is also available as `read_smiles("C#N")`.
 
-The bound printed after a heat, as in -71.3 ± 0.5, does not include any of this. It covers rounding
-and the measured swings only. So `<` and `agrees` settle what this model says, and not what nature
-does. The energies of the electrons are estimates without any bound.
+                                         measured       few      many     bound on difference
+    C2H2 + H2 -> C2H4                     -166.970   -12.341    -4.584            5.8
+    C2H4 + 2 H2 -> 2 CH4                  -194.052    -4.562    -0.033            3.9
+    CO + H2 -> CH2O                          8.951     7.885    -0.596            2.2
+    CH2O + 2 H2 -> CH4 + H2O              -200.573    28.326    10.452            2.3
+    HCN + 3 H2 -> CH4 + NH3               -237.857    28.135     6.161           13.9
+
+The bounds in the last column are rounded up. They include the formation heats, whose stated
+uncertainty for HCN alone is 4 kJ/mol. The earlier PySCF calculation by the same electronic method
+found absolute differences of 5, 0, 1, 10, and 6 with many orbitals, and up to 28 with few.
+
+A bound printed after a calculated heat, as in -71.3 ± 0.5, covers rounding and the measured
+swings only. The energies of the electrons are estimates without a bound on model error.
 
 Some theorems below say how far off a heat is. Their limits were set after the results were seen. So
 they keep the results from changing unnoticed, and do not predict anything.
 """
 
 from functools import cache as _cache
+
+use("sources")
 
 # Other programs of the library: electrons that dodge each other with care
 # (coupled clusters), constants, molecules, orbitals of molecules, and what many
@@ -58,6 +68,11 @@ _PER_MOLE = _orbitals.hartree * _constants.avogadro
 def _along(*places):
     """Nuclei on a line, as pairs of an atom and how many angstroms along it."""
     return [(atom, (0, 0, _steps(exact(z)))) for atom, z in places]
+
+
+def _in_plane(*places):
+    """Nuclei in the yz plane, as an atom and its y and z in angstroms."""
+    return [(atom, (0, _steps(exact(y)), _steps(exact(z)))) for atom, y, z in places]
 
 
 def _steps(angstroms):
@@ -96,7 +111,14 @@ def _tetrahedron(length):
     return [(C, (0, 0, 0)), *((H, tuple(side * x for x in corner)) for corner in corners)]
 
 
+hydrogen_cyanide = read_smiles("C#N")
+
 # Measured shapes, in angstroms and degrees: NIST CCCBDB, release 22, https://cccbdb.nist.gov.
+# The Cartesian coordinates and 0 K formation heats for the four additional gases are here:
+# https://cccbdb.nist.gov/exp2x.asp?casno=74862 (acetylene)
+# https://cccbdb.nist.gov/exp2x.asp?casno=74851 (ethylene)
+# https://cccbdb.nist.gov/exp2x.asp?casno=50000 (formaldehyde)
+# https://cccbdb.nist.gov/exp2x.asp?casno=74908 (hydrogen cyanide)
 _SHAPES = {
     hydrogen: _along((H, "0"), (H, "0.741")),
     nitrogen: _along((N, "0"), (N, "1.098")),
@@ -105,6 +127,22 @@ _SHAPES = {
     water: _bent("0.958", "104.4776"),
     ammonia: _pyramid("1.012", "106.67"),
     methane: _tetrahedron("1.087"),
+    acetylene: _along((C, "0.6013"), (C, "-0.6013"), (H, "1.6644"), (H, "-1.6644")),
+    ethylene: _in_plane(
+        (C, "0", "0.6695"),
+        (C, "0", "-0.6695"),
+        (H, "0.9289", "1.2321"),
+        (H, "-0.9289", "1.2321"),
+        (H, "0.9289", "-1.2321"),
+        (H, "-0.9289", "-1.2321"),
+    ),
+    formaldehyde: _in_plane(
+        (O, "0", "1.2050"),
+        (C, "0", "0"),
+        (H, "0.9429", "-0.5876"),
+        (H, "-0.9429", "-0.5876"),
+    ),
+    hydrogen_cyanide: _along((C, "0"), (H, "1.0640"), (N, "-1.1560")),
 }
 
 # How molecules swing, in waves per centimetre: NIST Chemistry WebBook, https://webbook.nist.gov.
@@ -116,7 +154,9 @@ _TWO_ATOMS = {
     carbon_monoxide: ("2169.81358(100000)", "13.28831"),
 }
 # For more atoms, each way to swing with how many there are of it (Shimanouchi, 1972). His ratings
-# A and C stand for errors of up to 1 and 6.
+# A through E stand for uncertainties of up to 1, 3, 6, 15, and 30 per centimetre.
+# For the four gases linked above, use the selected frequencies in the WebBook's
+# vibrational tables (Mask=800), with the same CAS numbers.
 #
 # For carbon dioxide, 1333 is not a line that anyone saw. That swing is about as fast as two bends
 # at once, so the two mix (Fermi resonance) and show up at 1285 and 1388. This is a value between.
@@ -125,10 +165,35 @@ _MORE_ATOMS = {
     carbon_dioxide: [("1333(6)", 1), ("667(1)", 2), ("2349(1)", 1)],
     ammonia: [("3337(1)", 1), ("950(6)", 1), ("3444(1)", 2), ("1627(1)", 2)],
     methane: [("2917(1)", 1), ("1534(1)", 2), ("3019(1)", 3), ("1306(6)", 3)],
+    # Use the selected CH stretch at 3289 once, between its two Fermi resonance lines.
+    acetylene: [("3374(6)", 1), ("1974(6)", 1), ("3289(3)", 1), ("612(6)", 2), ("730(1)", 2)],
+    # The selected twist at 1023 comes from an overtone or combination band.
+    ethylene: [
+        ("3026(3)", 1),
+        ("1623(15)", 1),
+        ("1342(3)", 1),
+        ("1023(30)", 1),
+        ("3103(3)", 1),
+        ("1236(6)", 1),
+        ("949(1)", 1),
+        ("943(6)", 1),
+        ("3106(3)", 1),
+        ("826(1)", 1),
+        ("2989(1)", 1),
+        ("1444(3)", 1),
+    ],
+    formaldehyde: [
+        ("2783(1)", 1),
+        ("1746(1)", 1),
+        ("1500(1)", 1),
+        ("2843(1)", 1),
+        ("1249(1)", 1),
+        ("1167(1)", 1),
+    ],
+    hydrogen_cyanide: [("3311(1)", 1), ("712(1)", 2), ("2097(1)", 1)],
 }
 
 # The source that each speed of swinging above is marked with.
-_WEBBOOK = "NIST Chemistry WebBook"
 
 # Heats of formation at absolute zero, from CCCBDB too. Nothing above uses them. CCCBDB states no
 # error for methane, so that one is from the Active Thermochemical Tables of Argonne (version 1.228,
@@ -137,11 +202,15 @@ _WEBBOOK = "NIST Chemistry WebBook"
 _FORMATION = {
     hydrogen: quantity("0 kJ/mol"),
     nitrogen: quantity("0 kJ/mol"),
-    carbon_monoxide: measured("-113.811(170) kJ/mol", "NIST CCCBDB"),
-    carbon_dioxide: measured("-393.145(130) kJ/mol", "NIST CCCBDB"),
-    water: measured("-238.902(29) kJ/mol", "NIST CCCBDB"),
-    ammonia: measured("-38.946(350) kJ/mol", "NIST CCCBDB"),
-    methane: measured("-66.531(21) kJ/mol", "ATcT 1.228"),
+    carbon_monoxide: measured("-113.811(170) kJ/mol", "nist-cccbdb-22"),
+    carbon_dioxide: measured("-393.145(130) kJ/mol", "nist-cccbdb-22"),
+    water: measured("-238.902(29) kJ/mol", "nist-cccbdb-22"),
+    ammonia: measured("-38.946(350) kJ/mol", "nist-cccbdb-22"),
+    methane: measured("-66.531(21) kJ/mol", "atct-1-228"),
+    acetylene: measured("227.96(80) kJ/mol", "nist-cccbdb-22"),
+    ethylene: measured("60.99(50) kJ/mol", "nist-cccbdb-22"),
+    formaldehyde: measured("-104.86(50) kJ/mol", "nist-cccbdb-22"),
+    hydrogen_cyanide: measured("132.38(400) kJ/mol", "nist-cccbdb-22"),
 }
 
 
@@ -205,11 +274,11 @@ def swinging(species):
     # wide ones lag.
     if _known(species) in _TWO_ATOMS:
         small, lag = _TWO_ATOMS[species]
-        waves = measured(small, _WEBBOOK) / 2 - exact(lag) / 4
+        waves = measured(small, "nist-webbook") / 2 - exact(lag) / 4
 
     # More atoms: half of each way to swing, times how many there are of it.
     else:
-        waves = sum(n * measured(speed, _WEBBOOK) for speed, n in _MORE_ATOMS[species]) / 2
+        waves = sum(n * measured(speed, "nist-webbook") for speed, n in _MORE_ATOMS[species]) / 2
 
     # One wave per centimetre as an energy: Planck's constant times the speed of
     # light, per cm.
@@ -235,7 +304,7 @@ def _change(r, worth):
 def heat_for_still_nuclei(r, dodging=True, wide=True):
     """The heat of a reaction if nuclei did not swing: electrons alone, with no measured energy.
 
-    Its bound covers rounding only. The true heat was 4 to 14 kJ/mol away in five reactions.
+    Its bound covers rounding only. Use `heat` to include the swings of the coldest molecule.
     """
     return _change(r, lambda species: still(species, dodging, wide)) * _PER_MOLE
 
@@ -243,10 +312,11 @@ def heat_for_still_nuclei(r, dodging=True, wide=True):
 def heat(r, dodging=True, wide=True):
     """The heat of a reaction between gases at absolute zero. It is negative if given off.
 
-    Its bound covers rounding and the measured swings only. The true heat was 4 to 14 kJ/mol away
-    in five reactions, so do not trust the direction of a smaller heat.
+    Every species must be one of the eleven listed gases. The bound covers rounding and measured
+    swings only. The central values in the ten comparisons differed by up to about 14 kJ/mol.
 
-    A large molecule takes long: carbon dioxide about 45 seconds, and the others up to about 20.
+    A first calculation can take minutes. For example, acetylene to ethylene took about three
+    minutes with many orbitals after the calculation with few, which took about one minute.
     """
     return heat_for_still_nuclei(r, dodging, wide) + _change(r, swinging)
 

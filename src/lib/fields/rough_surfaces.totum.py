@@ -15,6 +15,8 @@ from functools import cache as _cache
 from totum import *
 from totum.units import middle
 
+use("sources")
+
 _optics = use("optics")
 _polarization = use("polarization")
 _errors = use("errors")
@@ -221,13 +223,13 @@ def lambert_ball(geometric, bond):
 # NASA Moon Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html, rows "Bond
 # albedo" 0.11 and "Geometric albedo" 0.12. They are given to two digits, so each carries one unit
 # in the third.
-_NASA = "NASA Moon Fact Sheet (nssdc.gsfc.nasa.gov/planetary/factsheet/moonfact.html)"
-moon_bond = measured("0.110(2)", _NASA)
-moon_geometric = measured("0.120(2)", _NASA)
+moon_bond = measured("0.110(2)", "nasa-moon-fact-sheet")
+moon_geometric = measured("0.120(2)", "nasa-moon-fact-sheet")
 # Russell, Astrophysical Journal 43, 103 (1916), "The Stellar Magnitudes of the Sun, Moon, and
 # Planets": "the full moon is 8.7 times as bright as the half moon at the first quarter". The
 # paper gives no error for it, so it carries one unit in its last digit.
-moon_full_over_quarter = measured("8.7(1)", "Russell 1916, ApJ 43, 103, section on the moon")
+# Russell 1916, ApJ 43, 103, section on the moon
+moon_full_over_quarter = measured("8.7(1)", "russell-1916")
 
 
 def _bouncing(first, absorb, leave, p1):
@@ -375,8 +377,8 @@ def umov(polarization_a, albedo_a, polarization_b, albedo_b):
 # C1 log(h) + C2 for all 15 calibration asteroids, h in per cent per degree. The paper gives the
 # uncertainties of the fit, one standard deviation each; the correlation between C1 and C2 is not
 # given, so the bounds here are for the worst case.
-_CELLINO = "Cellino et al. 2015, arXiv:1506.00554, Table 1 (C1, C2), Table 2 (h), Table 3 (albedo)"
-_C1, _C2 = measured("-1.111(31)", _CELLINO), measured("-1.781(25)", _CELLINO)
+# Cellino et al. 2015, arXiv:1506.00554, Table 1 (C1, C2), Table 2 (h), Table 3 (albedo)
+_C1, _C2 = measured("-1.111(31)", "cellino-2015"), measured("-1.781(25)", "cellino-2015")
 # Table 3 of the same paper gives, for those 15, the albedo of Shevchenko and Tedesco (2006)
 # against that of the line, and their ratio runs from 0.61 (Pallas) to 1.40. The albedo is then
 # between 1 / 1.40 = 0.71 and 1 / 0.61 = 1.64 times the line's, so the line is good to a factor of
@@ -584,7 +586,7 @@ def _measured_asteroids():
         324: ("0.2890(46)", "0.066(5)", "0.051(3)"),
         704: ("0.3074(54)", "0.061(4)", "0.057(2)"),
     }
-    return {n: tuple(measured(text, _CELLINO) for text in texts) for n, texts in rows.items()}
+    return {n: tuple(measured(text, "cellino-2015") for text in texts) for n, texts in rows.items()}
 
 
 @theorem

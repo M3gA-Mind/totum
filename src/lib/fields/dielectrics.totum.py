@@ -5,6 +5,7 @@ a positive imaginary part means loss. Use angular frequencies in inverse seconds
 The models describe weak fields and local, linear response.
 """
 
+use("sources")
 _constants = use("constants")
 _SOURCE = "M. Fox, Optical Properties of Solids, 2nd ed., sections 1.3, 2.2 and 7.3.1"
 
@@ -488,7 +489,7 @@ def helium_refractivity_from_atomic_polarizability():
         + exact("9.800874e9") / wavelength_nm**6
     )
     polarizability = 3 * _constants.vacuum_permittivity * molar / _constants.avogadro
-    source_ = "Birch (1991), Table 1, measured refractivities"
+    source_ = "birch-1991"
     runs = (
         ("102179.1 Pa", "287.823 K", "3.3408(0)e-5", "8.6e-8", "8.8e-8"),
         ("102178.6 Pa", "287.822 K", "3.3421(0)e-5", "9.9e-8", "1.01e-7"),
@@ -517,8 +518,8 @@ def sodiums_plasma_edge_is_in_the_ultraviolet():
     https://doi.org/10.1364/OE.21.028182
     """
     # Use the tabulated density at 20 °C as a central value.
-    mass_density = measured("0.968(0) g/cm^3", "Merck Index, 13th ed., p. 1534, via PubChem")
-    molar_mass = measured("22.98976928(2) g/mol", "NIST PML, sodium atomic weight")
+    mass_density = measured("0.968(0) g/cm^3", "merck-index-13")
+    molar_mass = measured("22.98976928(2) g/mol", "nist-sodium-atomic-weight")
     density = mass_density * _constants.avogadro / molar_mass
     angular_frequency = use("plasma").plasma_frequency(density)
     light = 2 * pi * _constants.speed_of_light
@@ -528,7 +529,7 @@ def sodiums_plasma_edge_is_in_the_ultraviolet():
     ultraviolet = light / quantity("121.6 nm")
     visible = light / quantity("550 nm")
     ultraviolet_epsilon = lorentz_permittivity(ultraviolet, zero, zero, strength).re
-    observed_index = measured("0.842(0)", "Sutherland et al. (1967), Table I, interference index")
+    observed_index = measured("0.842(0)", "sutherland-1967")
     return (
         quantity("8.2 nm") < difference < quantity("8.4 nm")
         and ultraviolet_epsilon > 0

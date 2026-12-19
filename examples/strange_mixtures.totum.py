@@ -22,6 +22,8 @@ heats from electrons are at absolute zero. `carbon_monoxide_and_steam` does this
 
 from functools import cache
 
+use("sources")
+
 # Library programs: average bond energies, and heats of reaction from heats of
 # formation.
 bonds = use("molecules")
@@ -203,23 +205,22 @@ def lowest(start, could_be, electrons):
 # ozone and hydrazine, so 5 kJ/mol is assumed. That is not from the source.
 # For hydrazine it also lists two older values, 50 and 150, which do not fit the reviewed one here.
 _kj = quantity("1 kJ/mol")
-_nist = "NIST Chemistry WebBook"
 formation = {
     **dict.fromkeys([hydrogen, nitrogen, oxygen, fluorine, chlorine], 0 * _kj),
-    ozone: measured("142.67(500) kJ/mol", _nist),  # assumed error
-    water: measured("-241.826(40) kJ/mol", _nist),
-    ammonia: measured("-45.94(35) kJ/mol", _nist),
-    hydrazine: measured("95.35(500) kJ/mol", _nist),  # assumed error
-    hydrogen_fluoride: measured("-273.30(70) kJ/mol", _nist),
-    hydrogen_chloride: measured("-92.31(10) kJ/mol", _nist),
-    carbon_monoxide: measured("-110.53(17) kJ/mol", _nist),
-    carbon_dioxide: measured("-393.51(13) kJ/mol", _nist),
-    chloromethane: measured("-81.9(15) kJ/mol", _nist),
-    methane: measured("-74.6(3) kJ/mol", _nist),
-    acetylene: measured("227.4(8) kJ/mol", _nist),
-    benzene: measured("82.9(9) kJ/mol", _nist),
-    acetic_acid: measured("-433(3) kJ/mol", _nist),
-    cubane: measured("597.1(50) kJ/mol", _nist),
+    ozone: measured("142.67(500) kJ/mol", "nist-webbook"),  # assumed error
+    water: measured("-241.826(40) kJ/mol", "nist-webbook"),
+    ammonia: measured("-45.94(35) kJ/mol", "nist-webbook"),
+    hydrazine: measured("95.35(500) kJ/mol", "nist-webbook"),  # assumed error
+    hydrogen_fluoride: measured("-273.30(70) kJ/mol", "nist-webbook"),
+    hydrogen_chloride: measured("-92.31(10) kJ/mol", "nist-webbook"),
+    carbon_monoxide: measured("-110.53(17) kJ/mol", "nist-webbook"),
+    carbon_dioxide: measured("-393.51(13) kJ/mol", "nist-webbook"),
+    chloromethane: measured("-81.9(15) kJ/mol", "nist-webbook"),
+    methane: measured("-74.6(3) kJ/mol", "nist-webbook"),
+    acetylene: measured("227.4(8) kJ/mol", "nist-webbook"),
+    benzene: measured("82.9(9) kJ/mol", "nist-webbook"),
+    acetic_acid: measured("-433(3) kJ/mol", "nist-webbook"),
+    cubane: measured("597.1(50) kJ/mol", "nist-webbook"),
 }
 
 
@@ -372,7 +373,7 @@ def show(start):
 #         heat by bonds: -992 kJ, measured: -1026 within 35
 #         could not weigh NO, NO2, N2O
 #     8 NH3 + 3 Cl2 -> 6 NH3 + N2 + 6 HCl
-#         heat by bonds: -469 kJ, measured: -462 within 17
+#         heat by bonds: -469 kJ, measured: -462 within 4
 #     C8H8 + 10 O2 -> 4 H2O + 8 CO2
 #         heat by bonds: -3128 kJ, measured: -4712 within 19
 #     CH4 + CO2 -> C2H4O2

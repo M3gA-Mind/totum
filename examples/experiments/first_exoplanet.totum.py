@@ -13,6 +13,9 @@ Then it mixes the speeds up among the nights, to see how often chance would do a
 from totum.units import middle
 
 # The library's laws of planets and orbits, and chance that can be repeated.
+source("iau-circular-6251", "IAU Circular 6251 (1995)", year=1995)
+source("naef-2004", "Naef et al., A&A 414, 351 (2004), in the NASA Exoplanet Archive", year=2004)
+
 exoplanets = use("exoplanets")
 orbits = use("orbits")
 simulation = use("simulation")
@@ -37,7 +40,6 @@ measurements = (
 
 # The measurements: where they come from, each night as (day, speed, error), and
 # the first day.
-archive = "Naef et al., A&A 414, 351 (2004), in the NASA Exoplanet Archive"
 nights = [tuple(exact(x) for x in row.split()) for row in measurements.split(", ")]
 first = nights[0][0]
 
@@ -52,7 +54,7 @@ weights = [round(10_000 / error**2) for _, _, error in nights]
 # Whole numbers are quick, so the search uses these. What it finds is worked out again from
 # `readings`, which know that they were measured.
 speeds = [int(speed) for _, speed, _ in nights]
-readings = [middle(measured(f"{speed}({error})", archive)) for _, speed, error in nights]
+readings = [middle(measured(f"{speed}({error})", "naef-2004")) for _, speed, error in nights]
 
 
 def sums(speeds, turns):
@@ -191,7 +193,7 @@ def it_is_the_wave_that_they_published():
     """They gave 59(3) m/s (IAU Circular 6251). These are the same nights, worked out anew."""
     return agrees(
         swing * speed_unit,
-        measured("59(3) m/s", "IAU Circular 6251 (1995)"),
+        measured("59(3) m/s", "iau-circular-6251"),
         within=10 * speed_unit,
     )
 

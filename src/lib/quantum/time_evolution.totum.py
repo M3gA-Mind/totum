@@ -7,7 +7,7 @@ a proven bound on what is left out, so a result can be trusted as far as its err
 Energies and times may have units, with `hbar` from `constants`. With plain numbers hbar is 1.
 """
 
-from totum.units import middle
+from totum.units import _provenance, middle
 
 _constants = use("constants")
 _m = use("matrices")
@@ -71,7 +71,7 @@ def _turning(energy, time, hbar):
 
     The middle is made to equal its own dagger, as the true one does. Both sizes are the largest
     sum along a row: a matrix like these makes no state longer than by that factor. The last answer
-    says whether a measurement is behind any of it.
+    carries the citations and conditions from the quantities used.
     """
     _must_be_matrices(energy)
     _must_be_above_zero(hbar)
@@ -101,8 +101,8 @@ def _turning(energy, time, hbar):
         rows[i].append((j, re * _ROUND, im * _ROUND))
         sizes[i] += abs(re) + abs(im)
         gaps[i] += (a.error + b.error + c.error + d.error) / 2
-    traced = any(x.measured for pair in parts.values() for x in pair)
-    return rows, max(sizes), max(gaps), traced
+    provenance = _provenance(Quantity(exact(0)), *(x for pair in parts.values() for x in pair))
+    return rows, max(sizes), max(gaps), provenance
 
 
 def evolved(state, energy, time, hbar=1):
@@ -120,7 +120,7 @@ def evolved(state, energy, time, hbar=1):
     adds 0.03 to the error, as its bounds are three times the stated uncertainty.
     """
     _must_be_matrices(state, energy)
-    rows, size, gap, traced = _turning(energy, time, hbar)
+    rows, size, gap, energy_provenance = _turning(energy, time, hbar)
     if size > MOST_TURNING:
         raise ChemError(
             f"this state turns by up to {float(size):.4g} radians, and at most {MOST_TURNING} can "
@@ -134,7 +134,9 @@ def evolved(state, energy, time, hbar=1):
     pieces = int(size // 8) + 1
     each = size / pieces
     now = [_parts(x) for (x,) in state.rows]
-    traced = traced or any(x.measured for pair in now for x in pair)
+    provenance = _provenance(
+        Quantity(exact(0)), energy_provenance, *(x for pair in now for x in pair)
+    )
 
     # The error so far: that of the state, and what the error of the energy can
     # add.
@@ -162,12 +164,12 @@ def evolved(state, energy, time, hbar=1):
         # What the series left out, and what rounding added.
         off += 2 * ratio * bound + sum(re.error + im.error for re, im in total)
         now = total
-    # The norm bound limits every component but does not correlate their errors.
-    # Give each component its own uncertainty so opposite errors cannot cancel in a comparison.
-    after = (
-        [Amplitude(*(Quantity(part.value, _NONE, off, measured=traced) for part in pair))]
-        for pair in now
-    )
+
+    # The bound applies to each coordinate. The errors can have different signs.
+    def bounded(part):
+        return _provenance(Quantity(part.value, _NONE, off), provenance)
+
+    after = ([Amplitude(bounded(re), bounded(im))] for re, im in now)
 
     # The energy may link the parts of a system, but does not change which states belong to which.
     return _m.Matrix(after, (_m.cuts_that_fit(state.cuts[0], energy.cuts[0]), ()))
@@ -241,9 +243,9 @@ def dyson_second_order(segments, hbar=1):
     if not _dyson_schedule(segments, hbar):
         raise ChemError(_dyson_schedule.__doc__)
     first = second = None
-    bound, measured_ = exact(0), False
+    bound, inputs = exact(0), []
     for energy, time in segments:
-        _, size, gap, traced = _turning(energy, time, hbar)
+        _, size, gap, provenance = _turning(energy, time, hbar)
         factor = amplitude(0, -1) * (time / hbar)
         scaled = _m.Matrix(
             ([0 if _m.is_zero(x) else x * factor for x in row] for row in energy.rows),
@@ -254,9 +256,9 @@ def dyson_second_order(segments, hbar=1):
         second = second + scaled @ (first + scaled / 2)
         first = first + scaled
         bound += size + gap
-        measured_ = measured_ or traced
-    return _m.identity(first.shape[0]) + first + second, Quantity(
-        bound**3 / 6, _NONE, measured=measured_
+        inputs.append(provenance)
+    return _m.identity(first.shape[0]) + first + second, _provenance(
+        Quantity(bound**3 / 6, _NONE), *inputs
     )
 
 

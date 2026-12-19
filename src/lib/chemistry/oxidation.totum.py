@@ -10,6 +10,8 @@ Gibbs energies (not volts) add along a chain of steps.
 # The least common multiple, to make the electrons of two halves equal.
 from math import lcm as _lcm
 
+use("sources")
+
 # Other programs of the library that this one builds on, and Faraday's
 # constant: the charge of a mole of electrons.
 _counting = use("counting")
@@ -300,7 +302,7 @@ def _metal(atom, charge_, volts):
 def _book(text, unit):
     """A number from an OpenStax table. The book gives no uncertainty, so it is taken as one unit
     in the last digit printed, and the bound is three times that."""
-    return measured(f"{text}(1) {unit}", "OpenStax, Chemistry 2e")
+    return measured(f"{text}(1) {unit}", "openstax-chemistry-2e")
 
 
 # Standard potentials of half-reactions in acid at 25 degrees Celsius, in volts against

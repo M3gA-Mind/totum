@@ -15,6 +15,8 @@ into steps, so their bounds do not cover the size of the steps.
 
 from totum.units import middle
 
+use("sources")
+
 _constants = use("constants")
 _hbar = _constants.reduced_planck
 _particles = use("particles")
@@ -25,7 +27,7 @@ _schrodinger, _calculus = use("schrodinger"), use("calculus")
 _neutron, _proton = _particles.neutron, _particles.proton
 
 # The lengths, range and area below are row 6 of Table 4 (Houk and Wilson 1968, Houk 1971).
-_NP = "Babenko and Petrov, arXiv:0704.1024, Table 4, row Expt. [10, 12]"
+# Babenko and Petrov, arXiv:0704.1024, Table 4, row Expt. [10, 12]
 
 # `_round` keeps 30 decimal places. Below are a barn, 1e-28 m^2, the unit of
 # areas in nuclear physics, and other units used often.
@@ -794,10 +796,10 @@ def slow_neutron_wavenumber(energy):
 # The scattering lengths of a neutron and a proton with spins alike (triplet)
 # and opposite (singlet), the triplet's effective range, and the cross section
 # near zero energy.
-_triplet = measured("5.405(6) fm", _NP)
-_singlet = measured("-23.728(13) fm", _NP)
-_triplet_range = measured("1.738(7) fm", _NP)
-_np_area = measured("20.436(23)", _NP) * _barn
+_triplet = measured("5.405(6) fm", "babenko-petrov-0704-1024")
+_singlet = measured("-23.728(13) fm", "babenko-petrov-0704-1024")
+_triplet_range = measured("1.738(7) fm", "babenko-petrov-0704-1024")
+_np_area = measured("20.436(23)", "babenko-petrov-0704-1024") * _barn
 
 
 @theorem
@@ -1293,8 +1295,8 @@ def the_natural_rubidium_pole_underpredicts_the_trapped_atoms_wing():
     The plotted bars mark one standard deviation. The propagated Totum measurement bounds,
     which use three standard deviations as input, overlap.
     """
-    decay = measured("26.24(4) ns", "Volz and Schmoranzer, doi:10.1088/0031-8949/1996/T65/007")
-    trace = "Tey et al., doi:10.1038/nphys1096, Fig. 4, blue markers"
+    decay = measured("26.24(4) ns", "volz-schmoranzer-1996")
+    trace = "tey-2008"
     center = measured("35.4(1) MHz", trace)
     at = measured("38.9(1) MHz", trace)
     peak_extinction = 1 - measured("0.9000(15)", trace)

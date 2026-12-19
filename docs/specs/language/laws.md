@@ -220,8 +220,35 @@ even outside the range, and `fall_time.raw(height)` runs the raw physics.
   reduction 'two_body_period': 5 cases tried, off by at most 3.2e-05, about 5,000 times faster
 ```
 
-`within` is not added to the error of an answer. It was seen in the cases tried and is not a
-guarantee for others, so a claim that uses a reduction says that it rests on one.
+A reduction can also prove `within` across its range against an exact motion model. For
+example, `use("catalysts").turnover_rate.proof` is the checked error bound for
+Michaelis–Menten turnover. A reduction with only trials has `.proof` equal to `None`.
+
+For a proved reduction, give three more arguments:
+
+- `over` names the plain unknowns for the formula's inputs, in order. `when` gives a
+  polynomial comparison or tuple of comparisons on those inputs. The checker uses the
+  same comparisons for concrete calls. It also evaluates the formula it proved, on
+  exact inputs with the declared units.
+- `model` takes the same inputs and gives four things. Return the rates as in `lasts`,
+  pairs of each state and its exact starting expression, a pair of the clock and the
+  time to read it, and the exact reference expression to read. The clock is dimensionless,
+  starts at zero, and has rate one. Rates and the reference may divide by expressions
+  of the fixed inputs that have a value throughout the range.
+- `proof` gives a theorem that shows invariants from the start, for example with `lasts`.
+  Use `theorem.where(...)` to put input formulas in for its parameters. A function taking
+  the inputs from `over` can return this placement when it depends on the range. Totum checks that its assumptions follow from the range, the stated start and rates, and
+  the clock being between zero and the reading time. It then proves that the exact reference is
+  positive at the reading time and that the formula differs by at most `within` times that
+  reference. If the prover needs help finding a state that meets the invariants at that time,
+  give its state values as equalities in `example=` for the first trial's inputs. The second
+  checker replays both parts.
+
+The bound applies to the declared exact trajectory at the reading time, provided the trajectory
+exists until then. The numerical `of` function is still checked in the cases tried. Its
+discretization error is outside the proof. `within` is a separate model error and is never added
+to the numerical error on the value returned by the formula. Evidence distinguishes a reduction
+with a proved bound from one with trials alone.
 
 ## Searching
 

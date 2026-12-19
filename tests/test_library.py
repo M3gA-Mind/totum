@@ -22,20 +22,25 @@ from totum import (
     agrees,
     ammonia,
     amplitude,
+    benzene,
     carbon_monoxide,
     certificates,
     dna,
+    ethylene,
     exact,
+    formaldehyde,
     hydrogen,
     law,
     library,
     measured,
+    methane,
     nitrogen,
     oxygen,
     pi,
     protein,
     quantity,
     reaction,
+    read_smiles,
     source,
     use,
     water,
@@ -1295,10 +1300,37 @@ def test_the_heat_of_a_reaction_says_what_it_cannot_work_out(
         raise AssertionError("it should refuse before it solves anything")
 
     monkeypatch.setitem(heats.heat.__globals__, "still", solved)
-    with pytest.raises(ChemError, match="the shape of C2H2 is not listed here, only those of H2, "):
-        heats.heat(2 * carbon_monoxide + hydrogen >> acetylene + oxygen)
+    with pytest.raises(ChemError, match="the shape of C6H6 is not listed here, only those of H2, "):
+        heats.heat(3 * acetylene >> 1 * benzene)
     with pytest.raises(ChemError, match="not balanced: N2 \\+ H2 -> NH3"):
         heats.heat(nitrogen + hydrogen >> 1 * ammonia)
+
+
+def test_measured_heats_include_four_more_gases_at_absolute_zero() -> None:
+    """Use the CCCBDB 0 K entries and the sourced methane heat in balanced reactions."""
+    heats = use("reaction_heats")
+    cases = [
+        (acetylene + hydrogen >> 1 * ethylene, "-166.970"),
+        (ethylene + 2 * hydrogen >> 2 * methane, "-194.052"),
+        (carbon_monoxide + hydrogen >> 1 * formaldehyde, "8.951"),
+        (formaldehyde + 2 * hydrogen >> methane + water, "-200.573"),
+        (read_smiles("C#N") + 3 * hydrogen >> methane + ammonia, "-237.857"),
+    ]
+    for equation, expected in cases:
+        measured_heat = heats.measured_heat(equation)
+        assert measured_heat.value == quantity(f"{expected} kJ/mol").value
+        assert measured_heat.measured
+        assert measured_heat.error > 0
+
+
+@pytest.mark.xdist_group("library")
+def test_electronic_heat_can_compare_acetylene_and_ethylene() -> None:
+    """Record the signed difference seen with few orbitals, in kJ/mol."""
+    heats = use("reaction_heats")
+    hydrogenation = acetylene + hydrogen >> 1 * ethylene
+    difference = heats.off_by(hydrogenation, wide=False)
+    kj_per_mol = quantity("1 kJ/mol").value
+    assert -13 * kj_per_mol < difference.value < -12 * kj_per_mol
 
 
 def test_wide_orbitals_and_pairs_agree_with_an_independent_program() -> None:
