@@ -487,7 +487,7 @@ _early_area, _carried_area, _focusing_margin = (
 @law(
     when=_horizon_transport_range,
     over=(_early_area, _carried_area, _focusing_margin),
-    source="Reall, Black Holes (2020), §§4.9–4.11, "
+    source="Reall, Black Holes (2020), §§4.9-4.11, "
     "https://www.damtp.cam.ac.uk/user/hsr1000/black_holes_lectures_2020.pdf",
 )
 def integrated_horizon_focusing_bound(early_area, carried_area, margin):
