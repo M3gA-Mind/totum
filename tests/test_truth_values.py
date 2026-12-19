@@ -7,7 +7,7 @@ from types import GeneratorType
 import pytest
 from library_observations import Called
 
-from totum import ChemError, Law, Reduction, library, quantity, use
+from totum import ChemError, Law, Reduction, exact, library, quantity, use
 from totum.library import LIBRARY, check_once
 
 ANY_NUMBER = {
@@ -150,6 +150,15 @@ def _answer(function: object, given: dict[str, object]) -> str | None:
         ("titrations", "davies_ion", (0, None), "charge"),
         ("polymers", "self_avoiding_walks", (None,), "steps"),
         ("nuclides", "nuclides", (None,), "protons"),
+        ("compressible_flow", "area_mach", (exact("1.4"), None, 1), "mach"),
+        ("compressible_flow", "area_mach", (exact("1.4"), 1, None), "area_ratio"),
+        ("compressible_flow", "prandtl_meyer", (exact("1.4"), None, 0), "mach"),
+        ("cells_growth", "biomass_change", (None, 1, 2), "biomass"),
+        ("cells_growth", "biomass_change", (1, None, 1), "growth"),
+        ("cells_growth", "biomass_change", (1, 1, None), "dilution"),
+        ("effusion", "rate_ratio", (None, 4), "first_mass"),
+        ("effusion", "rate_ratio", (1, None), "second_mass"),
+        ("self_polarizing_beams", "against_or_along", (None, -1), "direction"),
     ],
 )
 def test_the_message_names_the_number_that_was_wrong(
