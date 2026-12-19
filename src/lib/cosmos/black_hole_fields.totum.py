@@ -367,15 +367,35 @@ def schutz_will_scalar_benchmark_for_gw150914():
     angular, damping = schutz_will_frequency(1, 2, 0)
     frequency = angular / (2 * pi * mass_time)
     decay = mass_time / damping
+    frequency_residual = frequency - quantity("245 Hz")
+    decay_residual = decay - quantity("0.0061 s")
     return (
-        show(quantity("238 Hz") < frequency)
-        and show(frequency < quantity("243 Hz"))
-        and show(quantity("0.0033 s") < decay)
-        and show(decay < quantity("0.0037 s"))
-        and show(quantity("-4.5 Hz") < frequency - quantity("245 Hz"))
-        and show(frequency - quantity("245 Hz") < quantity("-4.3 Hz"))
-        and show(quantity("-0.0027 s") < decay - quantity("0.0061 s"))
-        and show(decay - quantity("0.0061 s") < quantity("-0.0025 s"))
+        quantity("238 Hz") < frequency < quantity("243 Hz")
+        and quantity("0.0033 s") < decay < quantity("0.0037 s")
+        and quantity("-4.5 Hz") < frequency_residual < quantity("-4.3 Hz")
+        and quantity("-0.0027 s") < decay_residual < quantity("-0.0025 s")
+    )
+
+
+def _rejects_flat_peak(law_):
+    """Try the peak equation with no curvature term."""
+    try:
+        law_(2, 1, 3, 0)
+    except ChemError:
+        return True
+    return False
+
+
+@theorem
+def the_schutz_will_equations_require_positive_peak_terms():
+    """For a positive peak example the three equations hold, and a flat peak is refused."""
+    return all(
+        equation(2, 1, 3, 4) and _rejects_flat_peak(equation)
+        for equation in (
+            schutz_will_peak_height,
+            schutz_will_damping_product,
+            schutz_will_frequency_quartic,
+        )
     )
 
 

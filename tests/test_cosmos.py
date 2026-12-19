@@ -1297,8 +1297,12 @@ def scalar_field_proofs() -> dict[str, Any]:
     result = check_once(SCALAR_FIELDS)
     assert result.ok, result.problems
     book = Book()
+    numeric = {
+        "schutz_will_scalar_benchmark_for_gw150914",
+        "the_schutz_will_equations_require_positive_peak_terms",
+    }
     for theorem in result.theorems:
-        if theorem.name != "schutz_will_scalar_benchmark_for_gw150914":
+        if theorem.name not in numeric:
             assert book.add(theorem), theorem.name
     data = book.data()
     assert not certificates.check(data).problems
@@ -1330,6 +1334,7 @@ def test_the_peak_of_the_potential_approaches_the_light_ring(
         "the_scalar_potential_has_one_stationary_radius",
         "the_scalar_potential_rises_then_falls",
         "the_peak_of_the_potential_approaches_the_light_ring",
+        "the_peak_curvature_comes_from_the_tortoise_derivative",
     )
 
 
