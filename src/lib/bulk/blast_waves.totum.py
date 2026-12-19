@@ -202,7 +202,13 @@ def pressure_moves_gas(flow):
     """The second law of Newton for a small piece of gas, with no friction (Euler)."""
     _, density, speed, pressure = flow
     gaining = _d(speed, 1) + speed.value * _d(speed, 0)
-    return _mechanics.newton_second(-_d(pressure, 0), density.value, gaining)
+    # Convert the nondimensional equation to the units of Newton's second law
+    # by taking a reference volume whose unit density gives one kilogram.
+    return _mechanics.newton_second(
+        -_d(pressure, 0) * quantity("1 N"),
+        density.value * quantity("1 kg"),
+        gaining * quantity("1 m/s^2"),
+    )
 
 
 @law

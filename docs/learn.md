@@ -23,7 +23,8 @@ def burn_methane():
 
 Methane needs two molecules of oxygen, and gives two of water. Write `2 * oxygen` and `2 * water`, and the error goes away.
 
-`methane` and `water` are ready to use. The program runs `@main` after all its claims pass.
+`methane` and `water` are ready to use, like other common molecules. `@main` marks where the
+program starts. It runs last, and only if everything else holds.
 
 ## Let it find the numbers
 
@@ -38,11 +39,13 @@ def balance_some_reactions():
     print(balance(hydrogen_sulfide + sulfur_dioxide >> molecule(S * 8) + water))
 ```
 
-Each element is available by its symbol. Add and multiply atoms to write a formula, then pass it to `molecule`.
+`S` is an atom of sulfur, and every element is there under its symbol. Adding and multiplying atoms
+gives a formula, and `molecule` makes a substance of it.
 
 ## Claim something
 
-An `assert` is a claim on one line. A theorem has a name and can take several steps.
+An `assert` is a claim on one line. A theorem is a claim with a name, and can take several steps.
+The checker reports every claim that is false:
 
 ```python totum fails
 assert mass(water) == exact("18.015")
@@ -60,7 +63,8 @@ def the_oxygen_runs_out():
 
 One of these is wrong, as ethanol is heavier than water. Turn its `<` around.
 
-An open theorem checks its givens and goal on an exact example. A witness can prove that a value exists for every input.
+An open theorem about unknowns needs an exact example. It checks the givens and goal at those values.
+A witness can instead prove that a suitable value exists for every input:
 
 ```python totum
 x = unknown("x")
@@ -78,8 +82,10 @@ def every_number_has_a_larger_one():
     return there_is(y > x, witness=[(y, x + 1)])
 ```
 
-Write `exact("18.015")` to keep the decimal exact. Whole-number division is exact too. An example for `encloses` or `reaches` must meet the verified path's starting conditions.
-`--evidence` lists unknowns by role. With `role="derived"` and `definition=formula`, an unknown stands for its formula.
+Write `exact("18.015")` to keep the decimal exact. Whole-number division is exact too.
+An example for `encloses` or `reaches` must meet the verified path's starting conditions.
+`--evidence` lists unknowns by role. An unknown declared with `role="derived"` and `definition=formula`
+stands for that formula in the proof.
 With `example_time=2`, the checker follows the motion for two time units and checks the endpoint goal.
 
 ```python totum
@@ -459,15 +465,16 @@ def watch_it_fall():
 ```
 
 The first theorem uses time steps with no error bound. The second uses the recorded start.
+
 ## Respect the limits of a law
 
-A law checks its range before your claim. In a shared gamete pool, an allele at frequency 1/4 gives a mixed pair with frequency 3/8.
+An allele at frequency 1/4 in a shared gamete pool gives a mixed pair with frequency 3/8.
 
 ```python totum
 assert use("populations").hardy_weinberg_heterozygote_frequency(3 / 8, 1 / 4)
 ```
 
-Allele frequencies must be between zero and one. Newton's kinetic energy formula also has a range.
+A law checks its range before it checks the claim. Allele frequencies must be between zero and one. Newton's rule for the energy of motion has a range too.
 
 ```python totum fails
 mechanics = use("mechanics")
@@ -483,11 +490,11 @@ def a_ball_at_a_third_of_the_speed_of_light():
     return mechanics.energy_of_motion(energy, mass_of_ball, speed)
 ```
 
-Try `100 km/s`, which is slow enough. For the fast ball, use `relativity`.
+Try `100 km/s`, which is slow enough. For the fast ball, use `relativity`, the deeper theory.
 
 ## Where next
 
-- [Prove things](prove.md) for every case or search for claims, and [join theorems](specs/every-case/joining.md) to reuse a proof.
+- [Prove claims](prove.md) for every case or [join theorems](specs/every-case/joining.md) to reuse a proof.
 - Read the [language reference](specs/language.md), [values](specs/values.md), and [command reference](specs/command.md).
 - Change an experiment such as the [double slit](../examples/experiments/double_slit.totum.py).
 - Ask on [Discord](https://discord.tinyhumans.ai/) when something is unclear.
