@@ -423,7 +423,7 @@ _spin_rate = unknown("spin_rate", "s^-2")
 _spin = unknown("spin", "s^-1")
 _inertia = unknown("moment_of_inertia", "kg m^2")
 _perpendicular_squared = unknown("perpendicular_moment_squared", "A^2 m^4")
-_coefficient = unknown("magnetic_dipole_coefficient", "W s^4/(A^2 m^4)")
+_coefficient = unknown("magnetic_dipole_coefficient", "W s^4 A^-2 m^-4")
 _radius = unknown("source_radius", "m")
 _vacuum = unknown("vacuum")
 _fixed_dipole = unknown("fixed_dipole")
@@ -444,7 +444,7 @@ _spin_case = [
     _spin == quantity("1 s^-1"),
     _inertia == quantity("1 kg m^2"),
     _perpendicular_squared == quantity("1 A^2 m^4"),
-    _coefficient == quantity("0.01 W s^4/(A^2 m^4)"),
+    _coefficient == quantity("0.01 W s^4 A^-2 m^-4"),
     _radius == quantity("1 m"),
     _vacuum == 1,
     _fixed_dipole == 1,
@@ -512,9 +512,9 @@ def vacuum_dipole_spin_down(
     fixed_dipole,
     fixed_inertia,
 ):
-    """A rigid vacuum dipole loses spin at Ω̇ = −μ₀ m⊥² Ω³/(6π I c³).
+    """A rigid vacuum dipole loses spin at Ω̇ = -μ₀ m⊥² Ω³/(6π I c³).
 
-    All rotational energy lost, −I Ω Ω̇, goes into magnetic-dipole radiation.
+    All rotational energy lost, -I Ω Ω̇, goes into magnetic-dipole radiation.
     The magnetic field strength and inclination stay fixed, so m⊥ is constant.
     In the slow spin-down approximation, m̈ is the centripetal term of the rotating
     moment, with squared norm m⊥² Ω⁴. The tangential term from Ω̇ is omitted.
@@ -567,7 +567,7 @@ def the_vacuum_dipole_laws_stop_when_their_assumptions_fail():
     """A slowly rotating vacuum dipole spins down. Changing its field or inertia is outside."""
     rate, spin = quantity("-0.01 s^-2"), quantity("1 s^-1")
     inertia, moment_squared = quantity("1 kg m^2"), quantity("1 A^2 m^4")
-    coefficient, radius = quantity("0.01 W s^4/(A^2 m^4)"), quantity("1 m")
+    coefficient, radius = quantity("0.01 W s^4 A^-2 m^-4"), quantity("1 m")
     inputs = (spin, inertia, moment_squared, coefficient, radius)
     return (
         vacuum_dipole_spin_down(rate, *inputs, 1, 1, 1)
@@ -591,9 +591,9 @@ def the_crab_has_a_lower_braking_index_than_a_vacuum_dipole():
     """The six years of pulse timing up to the 1975 glitch give 2.519 ± 0.002, 0.481 below 3.
 
     Lyne et al. (2015), §4, fit the slope of the frequency derivative after correcting
-    for persistent glitch steps. The timing ratio ν ν̈ / ν̇² does not use the dipole model.
+    for persistent glitch steps. The index is computed from frequency and its derivatives alone.
     The miss rules out a fixed vacuum dipole as the whole spin-down model for this interval.
-    The same paper gives a separate 1968–2013 mean of 2.342(1) across glitches.
+    The same paper gives a separate 1968 to 2013 mean of 2.342(1) across glitches.
     """
     miss = vacuum_dipole_index - crab_braking_index
     return exact("0.474") < miss < exact("0.488")

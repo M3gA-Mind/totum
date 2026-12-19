@@ -2,8 +2,8 @@
 
 The power goes as the charge squared and the acceleration squared (Larmor). Fast charges
 radiate far more (Lienard), which is why electron rings lose so much energy. This program has
-electric and magnetic dipole power, the pattern on the sky, antennas, the collapse that a classical atom would suffer,
-the loss in a synchrotron, and the scattering of light by a free electron (Thomson).
+electric and magnetic dipole power, the pattern on the sky, antennas, classical atomic collapse,
+synchrotron loss, and the scattering of light by a free electron (Thomson).
 """
 
 # `middle` is the middle of a quantity's error bound, for a range that must
@@ -507,7 +507,7 @@ magnetic_dipole_coefficient = _mu / (6 * pi * _c**3)
 """The vacuum coefficient in the power of a changing magnetic dipole, μ₀/(6πc³)."""
 
 _dipole_acceleration_squared = unknown("dipole_acceleration_squared", "A^2 m^4/s^4")
-_dipole_coefficient = unknown("magnetic_dipole_coefficient", "W s^4/(A^2 m^4)")
+_dipole_coefficient = unknown("magnetic_dipole_coefficient", "W s^4 A^-2 m^-4")
 _source_size_ratio = unknown("source_size_over_reduced_wavelength")
 _distance_ratio = unknown("reduced_wavelength_over_distance")
 _source_speed_ratio = unknown("source_speed_over_c")
