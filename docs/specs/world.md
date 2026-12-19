@@ -3,10 +3,8 @@
 - **Status:** Accepted. Defined rows describe programs in the library. Planned rows record missing
   programs before anyone writes them. See [What is still missing](#what-is-still-missing).
 
-This is the map of the physical world that [`src/lib/`](../../src/lib) describes. It says what
-exists, what each theory claims, where each theory stops working, and which deeper theory
-takes over there. Give a proposed program a row in the
-[planned-program map](world/gaps.md#planned-programs) before writing it.
+This map records what [`src/lib/`](../../src/lib) describes, what each theory claims, where it holds,
+and which deeper theory it builds on. Propose each program in the [planned-program map](world/gaps.md#planned-programs).
 
 The [December coverage audit gaps](world-audit-gaps.md) list the textbook topics and the core laws each group would use.
 
@@ -17,8 +15,7 @@ temperature and density. The graph also lists laws still awaiting classification
 
 ## How to read it
 
-Physics is not one set of rules. It is a set of theories, each good within a range. So each
-row on the map describes one program and gives the following information.
+Each row describes one program and the range in which its theory holds.
 
 - **Things and state:** what exists at this level, and what you must know to describe it.
 - **Laws:** what the program claims.
