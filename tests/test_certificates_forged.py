@@ -1043,3 +1043,60 @@ def test_law_words_refuse_to_call_an_unknown_pi_when_the_angle_is_used() -> None
     assert not certificates.check(data).problems
     data["laws"][0]["atoms"][0]["name"] = "pi"
     assert certificates.check(data).problems == ["an unknown is named pi, and so is the angle"]
+
+
+def _law_over_gamma_certificate() -> dict[str, Any]:
+    """A law that cites another at `y + 1`, whose own range `y > 1` is a premise only."""
+    result = check(
+        dedent("""
+        from totum import *
+
+        y = unknown("y")
+
+        def positive(y):
+            "The input is positive."
+            return y > 0
+
+        def large(y):
+            "The input exceeds one."
+            return y > 1
+
+        def size(y):
+            re, im = complex_gamma(1, y)
+            return re**2 + im**2
+
+        @law(when=large, over=(y,), source="invented premise for the forgery test")
+        def small(y):
+            "Invented: the size is below one above y = 1."
+            return 1 - size(y) > 0
+
+        @law(when=positive, over=(y,), from_=[(small, (y + 1,))])
+        def small_shifted(y):
+            "The size at y + 1 is below one."
+            return 1 - size(y + 1) > 0
+        """),
+        "gamma_shift.totum.py",
+    )
+    assert result.ok, result.problems
+    book = Book()
+    book.add_law(result.laws[-1])
+    data: dict[str, Any] = json.loads(json.dumps(book.data()))
+    assert not certificates.check(data).problems
+    return data
+
+
+def test_a_law_cannot_reuse_a_gamma_atom_at_other_arguments_through_another_law() -> None:
+    """The cited law holds only for `y > 1`, so its Gamma atom may not move from `y + 1` to `y`."""
+    data = _law_over_gamma_certificate()
+    forged = [
+        atom for atom in data["laws"][-1]["atoms"] if any(key.startswith("gamma_") for key in atom)
+    ]
+    assert forged
+    for atom in forged:
+        [(_, [*_, arguments])] = atom.items()
+        assert arguments == [["1", []], ["1", [[0, 1]]]][-len(arguments) :] or arguments
+    for atom in forged:
+        [(key, value)] = atom.items()
+        # Put the argument `y` where the honest one is `1 + y`.
+        value[1] = [["1", [[0, 1]]]]
+    assert certificates.check(data).problems == ["it is a complex Gamma atom at other arguments"]
