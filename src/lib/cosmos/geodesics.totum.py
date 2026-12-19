@@ -15,7 +15,7 @@ def mass_shell(metric, coordinates, momenta):
     """Return the squared length of the momentum, using the inverse metric.
 
     Give a metric function of four coordinates, returning a symmetric 4 by 4 table.
-    For symbolic entries, the current assumptions must show that the inverse exists.
+    For symbolic entries, the current assumptions must show symmetry and that the inverse exists.
     """
     if len(coordinates) != 4 or len(momenta) != 4:
         raise ChemError("give four coordinates and four covariant momenta")
@@ -30,7 +30,13 @@ def mass_shell(metric, coordinates, momenta):
         or any(not isinstance(row, (list, tuple)) or len(row) != 4 for row in table)
     ):
         raise ChemError("the metric must return a 4 by 4 table")
-    raised = inverse(matrix(*table)).rows
+    covariant = matrix(*table)
+    for a in _axes:
+        for b in range(a):
+            same = covariant.rows[a][b] == covariant.rows[b][a]
+            if not (same if isinstance(same, bool) else same.holds()):
+                raise ChemError("the metric must be symmetric in the current assumptions")
+    raised = inverse(covariant).rows
     return sum(raised[a][b] * momenta[a] * momenta[b] for a in _axes for b in _axes)
 
 

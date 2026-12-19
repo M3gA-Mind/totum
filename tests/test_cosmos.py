@@ -566,3 +566,24 @@ def test_geodesic_rates_use_affine_time_in_a_time_dependent_metric() -> None:
     assert show(motion[1][1] == p_x / t**2)
     assert show(motion[4][1] == shell / t)
     assert show(motion[5][1] == 0)
+
+
+@pytest.mark.parametrize("symbolic", [False, True])
+def test_geodesic_rates_refuse_a_nonsymmetric_metric(symbolic: bool) -> None:
+    geodesics = use("geodesics")
+    coordinates = tuple(unknown(name) for name in "txyz")
+    momenta = tuple(unknown("p_" + name) for name in "txyz")
+    entry = coordinates[1] if symbolic else 1
+    table = matrix([-1, 0, 0, entry], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1])
+    with pytest.raises(ChemError, match="metric must be symmetric"):
+        geodesics.rates(lambda *_: table, coordinates, momenta)
+
+
+def test_geodesic_rates_raise_momenta_with_off_diagonal_entries() -> None:
+    geodesics = use("geodesics")
+    coordinates = tuple(unknown(name) for name in "txyz")
+    p_t, p_x, p_y, p_z = momenta = tuple(unknown("p_" + name) for name in "txyz")
+    table = matrix([-1, 0, 0, 1], [0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0])
+    motion = geodesics.rates(lambda *_: table, coordinates, momenta)
+    for (_, rate), expected in zip(motion, (p_z, p_x, p_y, p_t + p_z, 0, 0, 0, 0), strict=True):
+        assert show(rate == expected)
