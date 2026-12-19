@@ -53,11 +53,48 @@ def ends_at_walls(wave, walls):
     return all(agrees(wave(*_calculus.variables(*at)).value, 0) for at in walls)
 
 
-@law(source="Schrödinger, Quantisierung als Eigenwertproblem IV, doi:10.1002/andp.19263861802")
-def moves_as_schrodinger_says(real, imaginary, potential, points):
-    """The equation for a wave that changes in time, split into its two parts.
+_rate, _turning = unknown("state component rate"), unknown("rotated energy component")
 
-    If psi = a + i b, then da/dt = H b and db/dt = -H a. The last coordinate is the time.
+
+@law(
+    over=(_rate, _turning),
+    agreement=True,
+    source="Schrödinger, Quantisierung als Eigenwertproblem IV, doi:10.1002/andp.19263861802",
+)
+def time_dependent_equation(rate, turning):
+    """One real component of dψ/dt = -i H(t)ψ/ℏ, in common units.
+
+    For ψ = a + i b the real component uses (Hb)/ℏ and the imaginary
+    component uses -(Ha)/ℏ. H may vary with time.
+    """
+    return rate, turning
+
+
+_a, _b, _da, _db, _ha, _hb = (unknown(name) for name in ("a", "b", "da", "db", "Ha", "Hb"))
+
+
+@law(
+    over=(_a, _b, _da, _db, _ha, _hb),
+    from_=(
+        (time_dependent_equation, (_da, _hb)),
+        (time_dependent_equation, (_db, -_ha)),
+    ),
+    agreement=True,
+    always="The product rule for squared amplitude holds for every solution of the equation.",
+)
+def probability_rate(a, b, da, db, ha, hb):
+    """The local rate of squared amplitude is 2(a Hb - b Ha) with H in units of hbar.
+
+    The two premises are the real and imaginary components of the time-dependent equation.
+    """
+    return 2 * (a * da + b * db), 2 * (a * hb - b * ha)
+
+
+def moves_as_schrodinger_says(real, imaginary, potential, points, *, time_dependent=False):
+    """Check the two components of the time-dependent equation at space-time points.
+
+    The last coordinate is time. A potential takes spatial coordinates by default.
+    With time_dependent=True it also takes the time as its last argument.
     """
 
     def holds(at):
@@ -71,9 +108,12 @@ def moves_as_schrodinger_says(real, imaginary, potential, points):
             """The energy operator H applied to f: its potential energy less
             half its bending."""
             bending = sum(_d(f, i, i).value for i in range(time))
-            return potential(*at[:time]) * f.value - bending / 2
+            return here * f.value - bending / 2
 
-        return agrees(_d(a, time).value, h(b)) and agrees(_d(b, time).value, -h(a))
+        here = potential(*at) if time_dependent else potential(*at[:time])
+        return time_dependent_equation(_d(a, time).value, h(b)) and time_dependent_equation(
+            _d(b, time).value, -h(a)
+        )
 
     return all(holds(at) for at in points)
 

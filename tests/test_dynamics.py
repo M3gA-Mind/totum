@@ -226,3 +226,20 @@ def test_quanta_are_whole() -> None:
 def test_a_way_has_corners() -> None:
     with pytest.raises(ChemError, match="at least two corners"):
         use("geometric_phase").way_sum([], exact(1))
+
+
+
+def test_driven_spatial_schrodinger_uses_the_potential_at_each_time() -> None:
+    schrodinger, calculus = use("schrodinger"), use("calculus")
+
+    def real(x: Any, t: Any) -> Any:
+        return calculus.cosine(t**2 / 2) + 0 * x
+
+    def imaginary(x: Any, t: Any) -> Any:
+        return -calculus.sine(t**2 / 2) + 0 * x
+
+    points = [(exact(0), exact(t)) for t in (0, 1, 2)]
+    assert schrodinger.moves_as_schrodinger_says(
+        real, imaginary, lambda x, t: t, points, time_dependent=True
+    )
+    assert not schrodinger.moves_as_schrodinger_says(real, imaginary, lambda x: 1, points)
