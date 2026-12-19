@@ -10,7 +10,13 @@ independent tests of the rule. Where the draft also had elemental measurements (
 Mg2Si), the solid elements supply a separate estimate against the compound's own tabulated heat.
 """
 
+from collections import Counter as _Counter
+
 from totum import *
+
+_sources = use("sources")
+_constants = use("constants")
+_waves = use("waves_of_atoms")
 
 _J = quantity("1 J/mol/K")
 _K = quantity("1 K")
@@ -24,7 +30,10 @@ _TOLERANCE = exact("1/20")
 def _atoms(compound):
     if not isinstance(compound, Species) or not compound.atoms:
         raise ChemError("give a compound with atoms, such as molecule(Mg + O)")
-    return {element.symbol: count for element, count in compound.atoms.items()}
+    counts = _Counter()
+    for element, count in compound.atoms.items():
+        counts[element.symbol] += count
+    return counts
 
 
 def _weighted_sum(terms):
@@ -132,7 +141,7 @@ def neumann_kopp(compound, heat, values, temperature, debye):
 
 
 def _heat(number):
-    # JANAF reports no uncertainty in the table. Carry one last-place unit for tabulation
+    # JANAF reports no uncertainty in the table. Carry three last-place units for tabulation
     # rounding only. This is not an uncertainty estimate for the calorimetry.
     return measured(f"{number}(1) J/mol/K", "nist-janaf", temperature=_ROOM)
 
@@ -182,7 +191,7 @@ _ELEMENTS = {
 # Kittel, Introduction to Solid State Physics, 8th ed., ch. 5, table 1.
 # https://kaf70.mephi.ru/content/public/uploads/files/pdf/kittel_eng.pdf#page=137
 # Orthorhombic sulfur: the low-temperature calorimetric value reviewed by
-# Waldner et al., https://publikationen.bibliothek.kit.edu/1000180604/158399983#page=3
+# Ma et al., https://publikationen.bibliothek.kit.edu/1000180604/158399983#page=3
 # These are reference scales for the screening condition. For O, F, Cl and Br
 # the standard reference state at room temperature is not a crystal.
 _DEBYE = {
@@ -228,3 +237,76 @@ def both_molybdenum_disulfide_estimates_miss_the_screen():
     """The historical increments are about 23% high and the measured elemental sum about 9% high."""
     _, historical, elemental = room_temperature_comparisons()["MoS2"]
     return historical > exact("0.22") and elemental > exact("0.09")
+
+
+# An independent harmonic model from the draft illustrates why warm modes tend to the same
+# contribution. It models Cv of a chain, not the measured Cp of these compounds.
+_R = _constants.gas_constant
+_KG, _SPRING = quantity("1 kg"), quantity("1 N/m")
+_ATOM = quantity("1 g/mol") / _constants.avogadro
+
+
+def _mode_temperature(omega):
+    return _constants.reduced_planck * omega / _constants.boltzmann
+
+
+def _fastest_mode(light, heavy, stiffness):
+    return _mode_temperature(sqrt(2 * stiffness * (1 / light + 1 / heavy)))
+
+
+def _hot_chain(light, heavy, stiffness, temperature):
+    """The temperature is at least twice the characteristic temperature of the fastest mode."""
+    return (
+        _positive(light, _KG)
+        and _positive(heavy, _KG)
+        and _positive(stiffness, _SPRING)
+        and _positive(temperature, _K)
+        and temperature.least >= (2 * _fastest_mode(light, heavy, stiffness)).most
+    )
+
+
+def _chain_heat(light, heavy, stiffness, temperature):
+    """Sum the quantized acoustic and optical modes of an alternating chain in three directions."""
+    cells, spacing = 8, quantity("1 m")
+    total = exact(0)
+    for index in range(cells):
+        wave_number = pi * (2 * index + 1) / (4 * cells * spacing)
+        for optical in (False, True):
+            omega = _waves.diatomic_frequency(light, heavy, stiffness, spacing, wave_number, optical)
+            x = _mode_temperature(omega) / temperature
+            exponential = exp(x)
+            total += x**2 * exponential / (exponential - 1) ** 2
+    return 3 * _R * total / (2 * cells)
+
+
+@reduction(
+    of=_chain_heat,
+    when=_hot_chain,
+    tried=[
+        (23 * _ATOM, 35 * _ATOM, 10 * _SPRING, quantity("500 K")),
+        (23 * _ATOM, 35 * _ATOM, 10 * _SPRING, quantity("1000 K")),
+        (16 * _ATOM, 24 * _ATOM, 30 * _SPRING, quantity("940 K")),
+        (16 * _ATOM, 200 * _ATOM, 30 * _SPRING, quantity("1200 K")),
+    ],
+    within=exact("0.025"),
+)
+def warm_atoms_hold_3r(light, heavy, stiffness, temperature):
+    """Approximate the chain heat per mole of atoms by 3R within 2.5% of the mode sum.
+
+    The temperature is at least twice the characteristic temperature of the fastest mode.
+    At this cutoff each mode has x = hbar omega / kT at most 1/2. The ratio of the classical
+    value to a mode's quantum value is (sinh(x/2)/(x/2)) squared. For y = x/2 at most 1/4,
+    sinh(y)/y is at most 1/(1-y**2/6), by bounding successive series term ratios by y**2/6.
+    Squaring this bound gives a relative error below 2.5%, which also bounds the sum.
+    """
+    return 3 * _R
+
+
+@theorem
+def a_cold_chain_has_less_than_half_the_classical_heat():
+    """A chain at one fifth of its fastest mode's temperature is outside the reduction range."""
+    light, heavy, stiffness = 16 * _ATOM, 24 * _ATOM, 30 * _SPRING
+    cold = _fastest_mode(light, heavy, stiffness) / 5
+    return not warm_atoms_hold_3r.applies(light, heavy, stiffness, cold) and (
+        warm_atoms_hold_3r.gap(light, heavy, stiffness, cold) > 1
+    )
