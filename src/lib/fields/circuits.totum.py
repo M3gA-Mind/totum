@@ -8,13 +8,23 @@ _c, _eps = _constants.speed_of_light, _constants.vacuum_permittivity
 _electromagnetism = use("electromagnetism")
 
 
-@law
+_ohm_voltage = unknown("V", "V")
+_ohm_current = unknown("I", "A")
+_ohm_resistance = unknown("R", "ohm")
+
+
+@law(
+    over=(_ohm_voltage, _ohm_current, _ohm_resistance),
+    source="OpenStax, University Physics Volume 2, §9.4, Ohm's Law",
+    agreement=True,
+)
 def ohm(voltage, current, resistance):
     """The current through a resistor is proportional to the voltage across it.
 
+    Give voltage, current, and resistance as quantities in volts, amperes, and ohms.
     This suits metals at a steady temperature, but not diodes or lamps that heat up.
     """
-    return agrees(voltage, current * resistance)
+    return voltage, current * resistance
 
 
 def _small(size, frequency, currents):
