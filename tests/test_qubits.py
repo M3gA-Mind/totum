@@ -187,7 +187,7 @@ def test_entanglement_is_judged_only_where_the_rule_holds() -> None:
         entanglement.are_entangled(m.identity(4))
     with pytest.raises(ChemError, match="more than two states"):
         entanglement.pair_tangle(m.identity(4) / 4)
-    with pytest.raises(ChemError, match="leave the far qubit alone"):
+    with pytest.raises(ChemError, match="leaves the far qubit alone"):
         use("nonlocality").no_message(entanglement.singlet, use("qubits").flip(1), 1)
 
 

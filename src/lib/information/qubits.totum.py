@@ -355,7 +355,12 @@ def as_matrix(number, *circuit):
     return _m.Matrix([column.get(name, _none) for column in columns] for name in names)
 
 
-@law
+def _a_register(number, first, second):
+    """The number of qubits is a whole number, one or more."""
+    return isinstance(number, int) and number >= 1
+
+
+@law(when=_a_register)
 def circuits_do_the_same(number, first, second):
     """Two circuits are the same if they do the same to every outcome: the rest follows.
 
@@ -408,6 +413,14 @@ def some_gates_undo_themselves_and_some_need_eight():
         and same(*[quarter(0)] * 4)
         and same(*[eighth(0)] * 8)
         and not same(*[eighth(0)] * 4)
+    )
+
+
+@theorem
+def two_circuits_are_compared_on_a_register_of_whole_qubits():
+    """The same circuit, on no qubits or on half of one, is refused and not called the same."""
+    return circuits_do_the_same.applies(1, (flip(0),), (flip(0),)) and not any(
+        circuits_do_the_same.applies(number, (flip(0),), (flip(0),)) for number in (0, exact("1/2"))
     )
 
 

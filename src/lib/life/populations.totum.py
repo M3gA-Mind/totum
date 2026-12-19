@@ -11,14 +11,18 @@ For the predator-prey model see Volterra (1926), doi:10.1038/118558a0.
 For genotype proportions see Hardy (1908), doi:10.1126/science.28.706.49.
 """
 
+_counting = use("counting")
+
 
 def logistic_rate(population, capacity, growth):
     """The exact logistic rate, polynomial in the population and capacity."""
+    _counting.no_truth_values(population=population, capacity=capacity, growth=growth)
     return growth * population * (capacity - population)
 
 
 def _can_grow(rate, population, capacity, growth):
-    """Population is nonnegative, and capacity and the growth coefficient are positive."""
+    """Population is nonnegative, and capacity and the growth coefficient are positive numbers."""
+    _counting.no_truth_values(rate=rate, population=population, capacity=capacity, growth=growth)
     return population >= 0 * population and capacity > 0 * capacity and growth > 0 * growth
 
 

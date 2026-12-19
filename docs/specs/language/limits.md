@@ -53,10 +53,12 @@ operate on numbers and quantities.
 
 A law in the library is a statement of what people have found. Totum checks what follows from it.
 
-- Only [symbolic declarations](laws.md#core-derived-and-empirical-laws) with polynomial
-  comparisons can serve as proof premises. A citation alone records provenance. A derivation
-  can share model variables across its premises, but cannot hide a condition on a caller's
-  arguments in its proof context.
+- A [derived law](laws.md#core-derived-and-empirical-laws) can use symbolic law declarations
+  and checked numerical comparisons from a theorem. The law's range must establish the
+  theorem's hypotheses. Unfinished theorems are refused. The theorem and law share the same
+  unknown objects. Analytic expressions must use declared unknowns and have a value in the
+  range. Bounded agreement laws still use polynomials. Only extra model variables can be
+  constrained by the proof context.
 - Totum takes core laws as given. Testing a case against a law does not show that nature obeys it, and several laws are
   approximations, as their docstrings say. Each law has its range in [laws](laws.md#laws-and-the-library) and in
   [shortcuts and ranges](../ranges.md).
@@ -243,8 +245,9 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
 
 ## Sequences and genomes
 
-- `show_gene_reaction` retains its input coding sequences in the proof file. Supply public reference
-  sequences. Translation needs a whole coding sequence, and the reaction needs an explicit
+- `show_gene_reaction` retains its input coding sequences in the proof file, and its words print the
+  code, each coding sequence, and each protein in full. Supply public reference sequences. A gene name,
+  organism, or citation with a line break or another character that is not printable is refused. Translation needs a whole coding sequence, and the reaction needs an explicit
   organism and citation for each assignment.
 
 - `read_gene_set` reads a local table with one contiguous DNA coding region and one annotated protein

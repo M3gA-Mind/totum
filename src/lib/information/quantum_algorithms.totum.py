@@ -169,7 +169,12 @@ def fourier(*places):
     return tuple(steps)
 
 
-@law
+def _a_register(count):
+    """The number of qubits is a whole number, one or more."""
+    return isinstance(count, int) and count >= 1
+
+
+@law(when=_a_register)
 def is_a_fourier_sum(count):
     """The circuit gives each outcome y the amplitude exp(2 pi i x y / 2^n) / root(2^n)."""
     _counting.no_truth_values(count=count)
@@ -346,6 +351,14 @@ def a_few_gates_make_a_fourier_sum():
     that is where the speed of Shor's method comes from.
     """
     return all(is_a_fourier_sum(count) for count in (1, 2, 3, 4))
+
+
+@theorem
+def a_register_has_whole_qubits_and_at_least_one():
+    """No qubits, and half of one, are not a register, so the law refuses them."""
+    return is_a_fourier_sum.applies(1) and not any(
+        is_a_fourier_sum.applies(count) for count in (0, -1, exact("1/2"))
+    )
 
 
 @theorem

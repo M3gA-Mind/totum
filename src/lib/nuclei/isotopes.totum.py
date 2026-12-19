@@ -58,24 +58,45 @@ def isotopes_of(atom):
     return [nucleus(protons, n.mass_number) for n in _nuclides.nuclides(protons)]
 
 
-@law
+def _has_nucleon_numbers(isotope_):
+    """The nucleus has a mass number, protons, and neutrons."""
+    return all(name in isotope_.properties for name in ("mass_number", "protons", "neutrons"))
+
+
+@law(when=_has_nucleon_numbers)
 def mass_number_counts_nucleons(isotope_):
     """The mass number is the number of protons plus neutrons."""
     return isotope_.mass_number == isotope_.protons + isotope_.neutrons
 
 
-def average_weight(atom):
-    """The average atomic weight of an element, from its natural isotopes."""
+def _natural_isotopes(atom):
+    """The isotopes of an element found in nature, and how much of it they make up."""
     # Only isotopes found in nature have an abundance: the share of atoms that
     # are this one.
     found = [i for i in isotopes_of(atom) if "abundance" in i.properties]
-    total = sum(i.abundance for i in found)
+    return found, sum(i.abundance for i in found)
+
+
+def average_weight(atom):
+    """The average atomic weight of an element, from its natural isotopes."""
+    found, total = _natural_isotopes(atom)
     if abs(total - 1) > exact("0.001"):
         raise ChemError(f"the natural isotopes of {atom} make up only {float(total):.1%} of it")
     return sum(i.daltons * i.abundance for i in found) / total
 
 
-@law
+def _a_natural_mixture(atom, weight):
+    """The atom is one element whose natural isotopes make up all of it, to a part in 1000, and the
+    weight is above zero.
+    """
+    return (
+        len(atom.atoms) == 1
+        and weight > 0 * weight
+        and abs(_natural_isotopes(atom)[1] - 1) <= exact("0.001")
+    )
+
+
+@law(when=_a_natural_mixture)
 def isotopes_give_the_atomic_weight(atom, weight):
     """The weight of an element is the average over its isotopes, by how common each is.
 
@@ -85,12 +106,34 @@ def isotopes_give_the_atomic_weight(atom, weight):
 
 
 @theorem
+def only_a_nucleus_counts_nucleons():
+    """A free neutron lists no mass number, so the law refuses it and does not call it wrong."""
+    return mass_number_counts_nucleons.applies(isotope(C, 12)) and not (
+        mass_number_counts_nucleons.applies(_particles.neutron)
+    )
+
+
+@theorem
 def every_isotope_counts_its_nucleons():
     """Every isotope of tin adds up its nucleons.
 
     Tin is the element with the most stable isotopes.
     """
     return all(mass_number_counts_nucleons(i) for i in isotopes_of(Sn))
+
+
+@theorem
+def an_element_with_no_natural_isotopes_has_no_weight_to_average():
+    """Carbon is a natural mixture. Technetium has no isotope in nature, and water is no element."""
+    carbon = _natural_isotopes(C)[1]
+    return (
+        abs(carbon - 1) < exact("0.001")
+        and isotopes_give_the_atomic_weight.applies(C, exact("12.011"))
+        and not any(
+            isotopes_give_the_atomic_weight.applies(*case)
+            for case in ((Tc, exact(98)), (C, exact(0)), (water, exact(18)))
+        )
+    )
 
 
 @theorem

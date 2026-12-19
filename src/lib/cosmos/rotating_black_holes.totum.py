@@ -21,6 +21,7 @@ from totum.units import middle
 use("sources")
 
 _calculus = use("calculus")
+_causal = use("causal_structure")
 _constants = use("constants")
 _boltzmann, _c = _constants.boltzmann, _constants.speed_of_light
 _gravity, _hbar = _constants.gravitational, _constants.reduced_planck
@@ -103,9 +104,13 @@ def turn_with_last_orbit(distance):
     return _last_orbit_turn(sqrt(distance), sqrt(3 * distance - 2))
 
 
+def _still_temperature(mass_, gravity, light_speed, hbar, boltzmann, circle):
+    return hbar * light_speed**3 / (8 * circle * gravity * mass_ * boltzmann)
+
+
 def temperature(mass_):
     """How warm a black hole without turn looks from far away (Hawking, 1974)."""
-    return _hbar * _c**3 / (8 * pi * _gravity * mass_ * _boltzmann)
+    return _still_temperature(mass_, _gravity, _c, _hbar, _boltzmann, pi)
 
 
 def entropy(mass_):
@@ -116,14 +121,13 @@ def entropy(mass_):
     return _boltzmann * 4 * pi * radius**2 / (4 * smallest)
 
 
+def _blackbody_lifetime(mass_, gravity, light_speed, hbar, circle):
+    return 5120 * circle * gravity**2 * mass_**3 / (hbar * light_speed**4)
+
+
 def life_left(mass_):
-    """How long until it has shone itself away, if it gives out light alone and takes in none."""
-    return 5120 * pi * _gravity**2 * mass_**3 / (_hbar * _c**4)
-
-
-def _real_holes(before, after):
-    """Every hole has a mass above zero and a turn of at most its mass."""
-    return all(mass_ > 0 and abs(turn) <= mass_ for mass_, turn in (*before, after))
+    """Blackbody lifetime for a positive mass without spin or accretion."""
+    return _blackbody_lifetime(mass_, _gravity, _c, _hbar, pi)
 
 
 def heat_per_entropy(mass_, turn, share, circle):
@@ -145,21 +149,52 @@ def entropy_given_to_the_world(heat, hole, room):
     return heat / hole - heat / room
 
 
-@law(when=_real_holes)
-def edges_never_shrink(before, after):
-    """In a collision the total area of the edges cannot go down (Hawking, 1971).
-
-    Each black hole is a mass and a turn. The proof is Hawking's: light rays that leave the edge
-    spread out, and that needs the null energy condition, that matter never has a negative energy
-    for light that passes through it (Raychaudhuri's equation). Matter that obeys it is all that
-    classical physics has. So the law is for classical matter, and for holes that have settled.
-    It is broken by Hawking radiation (1974): quantum fields near the edge do not obey the null
-    energy condition, a hole that shines loses mass, and its edge shrinks, as
-    `shining_shrinks_the_edge_of_a_turning_hole` shows for every hole. The law also leaves out
-    the light that slowly escapes in any collision.
+def _merger_area_range(early_area, carried_area, late_area, margin):
+    """The early and carried areas and the margin are positive. If the carried area fell,
+    the margin is at most the loss. The late cut contains at least the carried area.
     """
-    total = sum(edge_area(*hole) for hole in before)
-    return agrees(total, edge_area(*after)) or total < edge_area(*after)
+    loss = early_area - carried_area
+    return (
+        early_area > 0,
+        carried_area > 0,
+        margin > 0,
+        loss * (loss - margin) >= 0,
+        late_area >= carried_area,
+    )
+
+
+_early, _carried, _late, _margin = (
+    unknown(name) for name in ("early_area", "carried_area", "late_area", "focusing_margin")
+)
+
+
+@law(
+    when=_merger_area_range,
+    over=(_early, _carried, _late, _margin),
+    from_=[(_causal.transported_horizon_area_never_shrinks, (_early, _carried, _margin))],
+    example=[_early == 2, _carried == 2, _late == 3, _margin == 1],
+)
+def edges_never_shrink(early_area, carried_area, late_area, margin):
+    """The total area of the horizon cuts cannot go down in a merger (Hawking, 1971).
+
+    Supply the early total area, the area of its image in the late cut under generator
+    transport, the late total area, and the finite focusing margin. All four can use
+    the same normalization, such as division by 8 pi. For settled Kerr cuts compute
+    the early and late totals with area_over_8pi, for positive masses and turns of
+    magnitude at most the mass. Use exact scalar inputs or symbolic formulas. Generic
+    numeric Kerr roots carry bounds, so those totals require a separate bounded
+    comparison if supplied as numbers.
+
+    Assume the null energy condition, smooth achronal horizon generators with no
+    future end points continuing through the focusing lookahead, and disjoint images
+    of the early components in the late cut. The late cut is at or to the future
+    along every transported generator. The generator map and its area measure
+    are supplied by the geometry. The early and carried areas and the margin are
+    positive. If the carried area fell, the margin is at most the loss. The late cut
+    contains at least the carried area. Hawking radiation can violate the null energy
+    condition, as shown by the effective flux in causal_structure.
+    """
+    return late_area >= early_area
 
 
 _mass_change = unknown("dM")
@@ -470,12 +505,13 @@ def shining_shrinks_the_edge_of_a_turning_hole():
 
 
 @theorem
-def the_area_law_is_refused_for_holes_that_cannot_be():
-    """A turn above the mass would show no edge at all, and a mass at zero or below, no hole."""
+def the_area_law_checks_transport_and_lookahead():
+    """Refuse insufficient lookahead or a transported image larger than the late cut."""
     return (
-        edges_never_shrink.applies([(exact(1), exact(0))], (exact(2), exact(1)))
-        and not edges_never_shrink.applies([(exact(1), exact(0))], (exact(1), exact(2)))
-        and not edges_never_shrink.applies([(exact(-1), exact(0))], (exact(1), exact(0)))
+        edges_never_shrink(2, 2, 3, 1)
+        and not edges_never_shrink(2, 1, 1, 1)
+        and not edges_never_shrink.applies(2, 1, 1, 2)
+        and not edges_never_shrink.applies(2, 2, 1, 1)
     )
 
 
@@ -489,7 +525,7 @@ def an_entropy_makes_a_black_hole_warm():
     """
     # The mass and the turn of the hole, the entropy of each unit of its area, and pi.
     mass_, turn, share = unknown("M", above=0), unknown("a"), unknown("eta", above=0)
-    circle = unknown("pi", above=3)
+    circle = unknown("circle", above=3)
     with given(turn**2 < mass_**2, example=[mass_ == 2, turn == 1, share == 1, circle == 4]):
         warmth = heat_per_entropy(mass_, turn, share, circle)
         pull = edge_gravity(mass_, turn)
@@ -500,7 +536,7 @@ def an_entropy_makes_a_black_hole_warm():
 def a_quarter_of_the_area_makes_the_temperature_the_pull_over_two_pi():
     """With eta = 1/4 the temperature is k / 2 pi, which is Hawking's, for every mass and turn."""
     mass_, turn = unknown("M", above=0), unknown("a")
-    circle = unknown("pi", above=3)
+    circle = unknown("circle", above=3)
     with given(turn**2 < mass_**2, example=[mass_ == 2, turn == 1, circle == 4]):
         warmth = heat_per_entropy(mass_, turn, exact("1/4"), circle)
         return show(warmth == edge_gravity(mass_, turn) / (2 * circle))
@@ -516,7 +552,11 @@ def a_warm_hole_that_never_shines_breaks_the_second_law():
     """
     # The mass and the turn, the entropy of each unit of area, pi, the heat, and the room.
     mass_, turn, share = unknown("M", above=0), unknown("a"), unknown("eta", above=0)
-    circle, heat, room = unknown("pi", above=3), unknown("Q", above=0), unknown("T_room", above=0)
+    circle, heat, room = (
+        unknown("circle", above=3),
+        unknown("Q", above=0),
+        unknown("T_room", above=0),
+    )
     with given(
         turn**2 < mass_**2,
         example=[
@@ -547,8 +587,8 @@ def the_first_collision_seen_obeyed_the_area_law():
     # The least mass with the area of the first two.
     least = sqrt(exact("35.8") ** 2 + exact("29.1") ** 2)
     return (
-        edges_never_shrink(before, after)
-        and not edges_never_shrink(before, (exact(45), exact(0)))
+        sum(area_over_8pi(*hole) for hole in before) < area_over_8pi(*after)
+        and area_over_8pi(exact(45), 0) < sum(area_over_8pi(*hole) for hole in before)
         and exact(46) < least < exact(47)
     )
 
@@ -567,6 +607,47 @@ def entropy_and_temperature_fit_together():
     """Adding energy E to a hole adds E / T to its entropy, as for anything warm."""
     slope = _calculus.slope(entropy, _solar)
     return agrees(slope * temperature(_solar) / _c**2, 1)
+
+
+@theorem
+def a_smaller_black_hole_is_hotter():
+    """Of two nonrotating holes of positive mass, the lighter one has higher Hawking temperature."""
+    light, heavy = unknown("m", "kg", above=0), unknown("M", "kg", above=0)
+    with given(light < heavy, example=[light == quantity("1 kg"), heavy == quantity("2 kg")]):
+        gravity = unknown("G", "m^3 kg^-1 s^-2", above=0)
+        light_speed = unknown("c", "m/s", above=0)
+        hbar = unknown("hbar", "J s", above=0)
+        boltzmann = unknown("k", "J/K", above=0)
+        circle = unknown("circle", above=3)
+        return show(
+            _still_temperature(light, gravity, light_speed, hbar, boltzmann, circle)
+            > _still_temperature(heavy, gravity, light_speed, hbar, boltzmann, circle)
+        )
+
+
+@theorem
+def blackbody_mass_cubed_falls_at_a_constant_rate():
+    """For a still hole of positive mass, blackbody emission drives M cubed to zero at a fixed rate.
+
+    Take the emitting surface to be the Schwarzschild horizon and the temperature to be
+    Hawking's. Assume emission into vacuum without accretion. The result extrapolates
+    this model to zero mass. It omits exterior scattering and other particle species.
+    """
+    mass_ = unknown("M", "kg", above=0)
+    gravity = unknown("G", "m^3 kg^-1 s^-2", above=0)
+    light_speed = unknown("c", "m/s", above=0)
+    hbar = unknown("hbar", "J s", above=0)
+    boltzmann = unknown("k", "J/K", above=0)
+    circle = unknown("circle", above=3)
+    radius = 2 * gravity * mass_ / light_speed**2
+    warmth = _still_temperature(mass_, gravity, light_speed, hbar, boltzmann, circle)
+    stefan = circle**2 * boltzmann**4 / (60 * hbar**3 * light_speed**2)
+    power = stefan * (4 * circle * radius**2) * warmth**4
+    lifetime = _blackbody_lifetime(mass_, gravity, light_speed, hbar, circle)
+    mass_rate = -power / light_speed**2
+    return show(change(mass_**3, [(mass_, mass_rate)]) * lifetime == -(mass_**3)) and show(
+        mass_ * light_speed**2 / (3 * power) == lifetime
+    )
 
 
 @theorem

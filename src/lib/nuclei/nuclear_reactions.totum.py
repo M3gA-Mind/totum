@@ -25,7 +25,14 @@ def energy_freed(before, after):
     return _binding.energy_released(before, after)
 
 
-@law
+def _nuclei_only(before, after):
+    """Every particle on each side is a nucleus, with a mass number and protons."""
+    return all(
+        "mass_number" in x.properties and "protons" in x.properties for x in (*before, *after)
+    )
+
+
+@law(when=_nuclei_only)
 def nucleons_are_kept(before, after):
     """Protons and neutrons together are never lost, and nor is charge. Use isotopes only."""
     # Count the mass numbers on each side, and then the protons.
@@ -197,6 +204,15 @@ def the_peak_is_where_the_two_chances_balance():
 
     # The slope times kT has no unit, so it can be compared with zero.
     return agrees(calculus.slope(exponent, peak) * heat, 0)
+
+
+@theorem
+def a_neutron_has_no_mass_number_so_the_law_leaves_it_out():
+    """The law counts nuclei, so a free neutron on a side is refused and not miscounted."""
+    nitrogen, oxygen = _isotopes.isotope(N, 14), _isotopes.isotope(O, 17)
+    return nucleons_are_kept.applies([_helium, nitrogen], [oxygen, _proton_atom]) and (
+        not nucleons_are_kept.applies([_helium, nitrogen], [oxygen, _particles.neutron])
+    )
 
 
 @theorem

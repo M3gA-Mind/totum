@@ -283,6 +283,19 @@ _STATEMENT_CASES = [
         "zero at nutrients",
     ),
     (
+        "gene_reaction",
+        "cells, code = use('cells_gene_reactions'), use('genetic_code')\n"
+        "make_water = reaction(2 * hydrogen + oxygen >> 2 * water)\n"
+        "note = cells.catalyses(protein('MA'), make_water, organism='Test organism', "
+        "source='Synthetic fixture')\n"
+        "data = cells.gene_reaction_data(make_water, (('a',),), {'a': dna('ATGGCTTAA')}, "
+        "{'a': note}, code.standard)\n"
+        "@theorem\ndef it():\n    return show_gene_reaction(data, enabled=True)\n",
+        ("gene_reaction", "enabled"),
+        False,
+        "the Boolean gene rule gives a different result",
+    ),
+    (
         "there_is",
         "x = unknown('x')\n@theorem\ndef it():\n    return there_is(x > 2)\n",
         ("witness", 0, 1),
@@ -548,6 +561,26 @@ _WRITER_STEPS: dict[str, tuple[str, tuple[int, ...], Any, str]] = {
         (1,),
         0,
         "only for an atom of the kind pi",
+    ),
+    "complex_gamma_value": (
+        _theorem_source(
+            "y = unknown('y')\ng, h = complex_gamma(1, y)\n",
+            "show(g**2 + h**2 >= 0)",
+        ),
+        (2,),
+        [],
+        "missing complex Gamma conditions",
+    ),
+    "complex_gamma_equation": (
+        _theorem_source(
+            "y = unknown('y')\n"
+            "g, h = complex_gamma(1, y)\n"
+            "a, b = gamma_integral(1, y, 0, 1, abel=True)\n",
+            "show(b == -g * exp(y*pi_angle/2))",
+        ),
+        (2,),
+        9,
+        "no such Gamma integral equation",
     ),
     "gamma_positive": (
         _theorem_source(_X, "show(gamma(x) > 0)", "x > 0"),
@@ -891,3 +924,280 @@ def test_words_of_a_density_chain_say_what_the_hamiltonian_is() -> None:
     assert "minus the hopping strength as the matrix entry of each nearest-neighbor hop" in words
     assert "a fixed real diagonal interaction" in words
     assert "the site potential times the occupations" in words
+
+
+def _theorem_law_certificate() -> dict[str, Any]:
+    result = check(
+        dedent("""
+        from totum import *
+
+        y, nu = unknown("y"), unknown("nu")
+
+        def positive(y, nu):
+            "Both frequencies are positive."
+            return y > 0, nu > 0
+
+        def projection(y, nu):
+            re, im = gamma_integral(1, y, 0, nu, abel=True)
+            return re**2 + im**2
+
+        @theorem
+        def projection_is_nonnegative():
+            with given(*positive(y, nu)):
+                return show(projection(y, nu) >= 0)
+
+        @law(when=positive, over=(y, nu), from_=[projection_is_nonnegative])
+        def nonnegative_projection(y, nu):
+            "The squared projection is nonnegative."
+            return projection(y, nu) >= 0
+        """),
+        "projection.totum.py",
+    )
+    assert result.ok, result.problems
+    book = Book()
+    book.add_law(result.laws[-1])
+    data = book.data()
+    assert not certificates.check(data).problems
+    return data
+
+
+def test_a_law_cannot_use_an_open_theorem() -> None:
+    data = _theorem_law_certificate()
+    statement = data["statements"][-1]
+    statement.pop("proofs")
+    statement["open"] = "the projection has no proof yet"
+    assert certificates.check(data).problems == ["a law premise theorem must be proved"]
+
+
+def test_a_law_refuses_a_changed_theorem_statement() -> None:
+    data = _theorem_law_certificate()
+    data["statements"][-1]["always"][0][0] = "=="
+    assert any(
+        "a proof shows something else" in problem for problem in certificates.check(data).problems
+    )
+
+
+def test_a_law_refuses_a_gamma_atom_at_moved_arguments() -> None:
+    data = _theorem_law_certificate()
+    application = data["laws"][-1]["uses"][0]["proof"][-1]
+    statement = data["statements"][application[1]]
+    [y] = [n for n, atom in enumerate(statement["atoms"]) if atom.get("name") == "y"]
+    [nu] = [n for n, atom in enumerate(statement["atoms"]) if atom.get("name") == "nu"]
+    into = application[3]
+    into[y] = into[nu]
+    assert certificates.check(data).problems == ["it is a complex Gamma atom at other arguments"]
+
+
+def test_a_law_refuses_a_theorem_with_a_different_checked_conclusion() -> None:
+    data = _theorem_law_certificate()
+    # Keep the theorem's proof intact and forge the conclusion claimed for its application.
+    data["laws"][-1]["uses"][0]["claim"][0] = "=="
+    assert certificates.check(data).problems == ["a proof shows something else"]
+
+
+def test_a_law_replays_gamma_arguments_after_a_nonidentity_binding() -> None:
+    result = check(
+        dedent("""
+        y, nu = unknown("y"), unknown("nu")
+
+        def range_(y, nu):
+            "Both inputs are positive."
+            return y > 0, nu > 0
+
+        @law(over=(y, nu), when=range_, source="test premise")
+        def positive(y, nu):
+            "The squared magnitude of the component is nonnegative."
+            re, im = gamma_integral(1, y / nu, 0, nu, abel=True)
+            return re**2 + im**2 >= 0
+
+        @law(over=(y, nu), when=range_, from_=[(positive, (y, 2 * nu))])
+        def positive_at_twice_the_frequency(y, nu):
+            "The same magnitude at twice the frequency is nonnegative."
+            re, im = gamma_integral(1, y / (2 * nu), 0, 2 * nu, abel=True)
+            return re**2 + im**2 >= 0
+        """),
+        "gamma_binding.totum.py",
+    )
+    assert result.ok, result.problems
+    book = Book()
+    book.add_law(result.laws[-1])
+    assert not certificates.check(book.data()).problems
+
+
+def test_law_words_refuse_to_call_an_unknown_pi_when_the_angle_is_used() -> None:
+    result = check(
+        dedent("""
+        x = unknown("x")
+
+        @law(over=(x,), source="test premise")
+        def comparison(x):
+            "The input exceeds the angle pi."
+            return x > pi_angle
+        """),
+        "angle.totum.py",
+    )
+    assert result.ok, result.problems
+    book = Book()
+    book.add_law(result.laws[-1])
+    data = book.data()
+    assert not certificates.check(data).problems
+    data["laws"][0]["atoms"][0]["name"] = "pi"
+    assert certificates.check(data).problems == ["an unknown is named pi, and so is the angle"]
+
+
+def _law_over_gamma_certificate() -> dict[str, Any]:
+    """A law that cites another at `y + 1`, whose own range `y > 1` is a premise only."""
+    result = check(
+        dedent("""
+        from totum import *
+
+        y = unknown("y")
+
+        def positive(y):
+            "The input is positive."
+            return y > 0
+
+        def large(y):
+            "The input exceeds one."
+            return y > 1
+
+        def size(y):
+            re, im = complex_gamma(1, y)
+            return re**2 + im**2
+
+        @law(when=large, over=(y,), source="invented premise for the forgery test")
+        def small(y):
+            "Invented: the size is below one above y = 1."
+            return 1 - size(y) > 0
+
+        @law(when=positive, over=(y,), from_=[(small, (y + 1,))])
+        def small_shifted(y):
+            "The size at y + 1 is below one."
+            return 1 - size(y + 1) > 0
+        """),
+        "gamma_shift.totum.py",
+    )
+    assert result.ok, result.problems
+    book = Book()
+    book.add_law(result.laws[-1])
+    data: dict[str, Any] = json.loads(json.dumps(book.data()))
+    assert not certificates.check(data).problems
+    return data
+
+
+def test_a_law_cannot_reuse_a_gamma_atom_at_other_arguments_through_another_law() -> None:
+    """The cited law holds only for `y > 1`, so its Gamma atom may not move from `y + 1` to `y`."""
+    data = _law_over_gamma_certificate()
+    gamma = [atom for atom in data["laws"][-1]["atoms"] if "gamma_re" in atom or "gamma_im" in atom]
+    assert len(gamma) == 2
+    for atom in gamma:
+        [arguments] = atom.values()
+        # The second argument is `1 + y`: put `y` there, where the cited law was never shown.
+        assert arguments[1] == [["1", []], ["1", [[0, 1]]]]
+        arguments[1] = [["1", [[0, 1]]]]
+    assert certificates.check(data).problems == ["it is a complex Gamma atom at other arguments"]
+
+
+def _two_theorem_law_certificate() -> dict[str, Any]:
+    """A law that cites one theorem, with another about the same unknowns written before it."""
+    result = check(
+        dedent("""
+        from totum import *
+
+        y, nu = unknown("y"), unknown("nu")
+
+        def positive(y, nu):
+            "Both frequencies are positive."
+            return y > 0, nu > 0
+
+        def projection(y, nu):
+            re, im = gamma_integral(1, y, 0, nu, abel=True)
+            return re**2 + im**2
+
+        @theorem
+        def frequencies_add_to_something_positive():
+            with given(*positive(y, nu)):
+                return show(y + nu > 0)
+
+        @theorem
+        def projection_is_nonnegative():
+            with given(*positive(y, nu)):
+                return show(projection(y, nu) >= 0)
+
+        @law(when=positive, over=(y, nu), from_=[projection_is_nonnegative])
+        def nonnegative_projection(y, nu):
+            "The squared projection is nonnegative."
+            return projection(y, nu) >= 0
+        """),
+        "two_theorems.totum.py",
+    )
+    assert result.ok, result.problems
+    book = Book()
+    for theorem in result.theorems:
+        assert book.add(theorem)
+    book.add_law(result.laws[-1])
+    data: dict[str, Any] = json.loads(json.dumps(book.data()))
+    assert not certificates.check(data).problems
+    assert [theorem["name"] for theorem in data["theorems"]] == [
+        "frequencies_add_to_something_positive",
+        "projection_is_nonnegative",
+    ]
+    return data
+
+
+def test_a_law_premise_refuses_a_theorem_that_does_not_show_the_statement_cited() -> None:
+    data = _two_theorem_law_certificate()
+    premise = data["laws"][-1]["uses"][0]
+    assert premise["theorem"] == 1
+    premise["theorem"] = 0
+    assert certificates.check(data).problems == ["a law premise must use its named theorem"]
+
+
+def test_a_law_premise_refuses_a_proof_that_also_reads_another_statement() -> None:
+    data = _two_theorem_law_certificate()
+    proof = data["laws"][-1]["uses"][0]["proof"]
+    *_, cited = proof
+    [other] = data["theorems"][0]["shows"]
+    assert other != cited[1]
+    # Apply the other theorem's statement to the same unknowns just before the cited one.
+    proof.insert(-1, ["use", other, 0, [cited[3][0], cited[3][1]], cited[4], []])
+    assert certificates.check(data).problems == [
+        "a law theorem application may use only its named statement"
+    ]
+
+
+def test_a_law_refuses_a_binding_that_differs_from_what_is_placed() -> None:
+    result = check(
+        dedent("""
+        y, nu = unknown("y"), unknown("nu")
+
+        def range_(y, nu):
+            "Both inputs are positive."
+            return y > 0, nu > 0
+
+        @law(over=(y, nu), when=range_, source="test premise")
+        def positive(y, nu):
+            "The squared magnitude of the component is nonnegative."
+            re, im = gamma_integral(1, y / nu, 0, nu, abel=True)
+            return re**2 + im**2 >= 0
+
+        @law(over=(y, nu), when=range_, from_=[(positive, (y, 2 * nu))])
+        def positive_at_twice_the_frequency(y, nu):
+            "The same magnitude at twice the frequency is nonnegative."
+            re, im = gamma_integral(1, y / (2 * nu), 0, 2 * nu, abel=True)
+            return re**2 + im**2 >= 0
+        """),
+        "gamma_binding_words.totum.py",
+    )
+    assert result.ok, result.problems
+    book = Book()
+    book.add_law(result.laws[-1])
+    data: dict[str, Any] = json.loads(json.dumps(book.data()))
+    assert not certificates.check(data).problems
+
+    [application] = data["laws"][-1]["uses"]
+    binding = application[1]
+    assert binding[1] == [["2", [[1, 1]]]]
+    # The words would say `positive(y, 3 * nu)` while the placement is still at `2 * nu`.
+    binding[1] = [["3", [[1, 1]]]]
+    assert certificates.check(data).problems == ["a law placement changes its stated binding"]

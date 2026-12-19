@@ -2,11 +2,10 @@
 
 import ast
 import re
+from collections import Counter
+from collections.abc import Iterator
 from graphlib import TopologicalSorter
 from pathlib import Path
-
-import pytest
-from conftest import Tried
 
 from totum.library import LIBRARY, check_once
 
@@ -158,124 +157,140 @@ def test_each_experiment_is_a_program_that_uses_what_the_map_says() -> None:
         assert set(NAME.findall(needs)) <= set(USE.findall(written[name])), name
 
 
-@pytest.mark.xdist_group("library")
-def test_each_range_is_on_the_map_and_is_seen_to_hold_and_to_stop(
-    tried_by_the_library: Tried,
-) -> None:
-    """A range that is wrong, or never refuses anything, is worse than none.
+def test_each_law_range_appears_once_in_the_catalog() -> None:
+    keys = [(law, program) for law, program, _ in RANGES]
+    duplicates = sorted(key for key, count in Counter(keys).items() if count > 1)
+    assert not duplicates, f"duplicate law ranges: {duplicates}"
 
-    The words on the map must be those of the code, and the library must try each law that has
-    a range on both sides of it.
-    """
-    ranges = []
+
+def check_ranges(roots: tuple[Path, ...]) -> None:
+    """Compare checked range descriptions with the catalog for these roots."""
+    found = []
+    for path in roots:
+        for law in check_once(path).laws:
+            if law.when is not None and Path(law.test.__code__.co_filename) == path:
+                words = first_paragraph(law.when.__doc__)
+                found.append([f"`{law.name}`", f"`{path.name.removesuffix('.totum.py')}`", words])
+    programs = {path.name.removesuffix(".totum.py") for path in roots}
+    assert sorted(found) == sorted(row for row in RANGES if row[1].strip("`") in programs)
+    assert all(row[1].strip("`") in STATUS for row in RANGES)
+
+
+UNREVIEWED_LAYERS = frozenset(
+    {
+        "bulk",
+        "chemistry",
+        "cosmos",
+        "fields",
+        "quantum",
+    }
+)
+"""Library folders whose laws are still being given a range or a reason (issue 306).
+
+Every other folder must state one for each law. Each change that finishes a folder removes it here.
+"""
+
+DEFERRED_LAWS = {
+    (
+        "accretion",
+        "light_holds_gas_off",
+    ): (
+        "the Eddington power depends on the composition of the gas and on the direction of the "
+        "light, and the law takes only power and mass"
+    ),
+    ("electroweak", "z_boson_pairs"): (
+        "the law holds for particles much lighter than the Z, and takes no mass"
+    ),
+}
+"""Laws that wait for a redesign, by program and name, and why a range cannot be stated yet."""
+
+
+def law_declarations() -> Iterator[tuple[Path, str, dict[str, ast.expr] | None]]:
+    """Each `@law` in the library: its file, its name, and its keywords, or None if it is bare."""
     for path in sorted(LIBRARY.rglob("*.totum.py")):
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-        if not any(
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Name)
-            and node.func.id == "law"
-            and any(keyword.arg == "when" for keyword in node.keywords)
-            for node in ast.walk(tree)
-        ):
-            continue
-        result = check_once(path)
-        assert result.ok, (path.name, result.problems)
-        for law in result.laws:
-            file = law.test.__code__.co_filename
-            if law.when is None or Path(file).resolve() != path.resolve():
-                continue
-            words = first_paragraph(law.when.__doc__)
-            ranges.append([f"`{law.name}`", f"`{path.name.removesuffix('.totum.py')}`", words])
-            assert tried_by_the_library[file, law.name] == {True, False}, f"{path.name}: {law.name}"
-    assert sorted(ranges) == sorted(RANGES)
-
-
-def test_law_reasons_are_cataloged_and_reviewed_layers_declare_their_range() -> None:
-    """Reviewed layers require a range, and the catalog lists each explicit reason."""
-    always: dict[tuple[str, str], str] = {}
-    for path in sorted(LIBRARY.rglob("*.totum.py")):
-        reviewed = path.parent.name in {"foundations", "motion"}
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         for node in ast.walk(tree):
             if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue
             for decorator in node.decorator_list:
-                if reviewed and isinstance(decorator, ast.Name) and decorator.id == "law":
-                    pytest.fail(f"{path.name}:{node.name} has a bare @law")
-                if not (
+                if isinstance(decorator, ast.Name) and decorator.id == "law":
+                    yield path, node.name, None
+                elif (
                     isinstance(decorator, ast.Call)
                     and isinstance(decorator.func, ast.Name)
                     and decorator.func.id == "law"
                 ):
-                    continue
-                keywords = {item.arg: item.value for item in decorator.keywords}
-                reason = keywords.get("always")
-                if "when" in keywords:
-                    assert "always" not in keywords, f"{path.name}:{node.name} has both"
-                elif (
-                    isinstance(reason, ast.Constant)
-                    and isinstance(reason.value, str)
-                    and reason.value.strip()
-                ):
-                    always[path.stem.removesuffix(".totum"), node.name] = reason.value
-                elif reviewed:
-                    pytest.fail(f"{path.name}:{node.name} needs @law(when=...) or @law(always=...)")
-
-    laws = (DOCS / "specs/language/laws.md").read_text(encoding="utf-8")
-    section = laws.split("### Laws with no narrower range", 1)[1].split("\n## ", 1)[0]
-    catalog = {
-        (program, name): reason
-        for name, program, reason in re.findall(
-            r"^- `([^`]+)` \(`([^`]+)`\): (.+)$", section, re.MULTILINE
-        )
-    }
-    assert catalog == always
+                    yield (
+                        path,
+                        node.name,
+                        {item.arg: item.value for item in decorator.keywords if item.arg},
+                    )
 
 
-@pytest.mark.xdist_group("library")
-def test_each_foundation_range_is_tried_inside_and_outside(
-    tried_by_the_library: Tried,
-) -> None:
-    """Every foundation range has a checked case on each side."""
-    ranges = []
-    for path in sorted((LIBRARY / "foundations").glob("*.totum.py")):
-        if "@law(when=" not in path.read_text(encoding="utf-8"):
+def test_a_bare_law_is_refused() -> None:
+    """A law gives its range with `when=`, or the reason that it has none with `always=`."""
+    bare: dict[str, list[str]] = {}
+    waiting: set[tuple[str, str]] = set()
+    for path, name, keywords in law_declarations():
+        if keywords is None or not ({"when", "always"} & keywords.keys()):
+            if (path.stem.removesuffix(".totum"), name) in DEFERRED_LAWS:
+                waiting.add((path.stem.removesuffix(".totum"), name))
+                continue
+            bare.setdefault(path.parent.name, []).append(f"{path.name}:{name}")
+    assert waiting == DEFERRED_LAWS.keys(), "a deferred law now has a range: take it off the list"
+    refused = {folder: names for folder, names in bare.items() if folder not in UNREVIEWED_LAYERS}
+    assert not refused, f"laws with neither when= nor always=: {refused}"
+    finished = sorted(UNREVIEWED_LAYERS - bare.keys())
+    assert not finished, (
+        f"these folders are finished, so take them off UNREVIEWED_LAYERS: {finished}"
+    )
+
+
+def law_reasons_catalog() -> dict[tuple[str, str], str]:
+    """The reasons listed in the specification, by program and law."""
+    pages = [
+        DOCS / "specs/language/laws.md",
+        *sorted((DOCS / "specs/language/reasons").glob("*.md")),
+    ]
+    catalog: dict[tuple[str, str], str] = {}
+    for page in pages:
+        text = page.read_text(encoding="utf-8")
+        if page.name == "laws.md":
+            text = text.split("### Laws with no narrower range", 1)[1].split("\n## ", 1)[0]
+        for name, program, reason in re.findall(r"^- `([^`]+)` \(`([^`]+)`\): (.+)$", text, re.M):
+            assert (program, name) not in catalog, f"{program}:{name} is listed twice"
+            catalog[program, name] = reason
+    return catalog
+
+
+def test_law_reasons_are_cataloged_and_a_law_never_has_both_a_range_and_a_reason() -> None:
+    """The catalog lists each explicit reason, in the words of the code."""
+    always: dict[tuple[str, str], str] = {}
+    for path, name, keywords in law_declarations():
+        if keywords is None:
             continue
-        result = check_once(path)
-        assert result.ok, (path.name, result.problems)
-        for law in result.laws:
-            if law.when is not None:
-                assert tried_by_the_library[str(path.resolve()), law.name] == {True, False}
-                ranges.append(
-                    [
-                        f"`{law.name}`",
-                        f"`{path.name.removesuffix('.totum.py')}`",
-                        first_paragraph(law.when.__doc__),
-                    ]
-                )
-    programs = {
-        path.stem.removesuffix(".totum") for path in (LIBRARY / "foundations").glob("*.totum.py")
-    }
-    catalog = [row for row in RANGES if row[1].strip("`") in programs]
-    assert sorted(ranges) == sorted(catalog)
+        reason = keywords.get("always")
+        if "when" in keywords:
+            assert reason is None, f"{path.name}:{name} has both"
+        elif isinstance(reason, ast.Constant) and isinstance(reason.value, str):
+            assert reason.value.strip(), f"{path.name}:{name} has an empty reason"
+            always[path.stem.removesuffix(".totum"), name] = reason.value
+        elif reason is not None:
+            always[path.stem.removesuffix(".totum"), name] = ast.literal_eval(reason)
+    assert law_reasons_catalog() == always
 
 
 def first_paragraph(text: str | None) -> str:
     return " ".join((text or "").split("\n\n")[0].split())
 
 
-@pytest.mark.xdist_group("library")
-def test_each_reduction_is_on_the_map_and_is_seen_to_hold_and_to_stop(
-    tried_by_the_library: Tried,
-) -> None:
-    """The map names the raw physics behind each formula, in the words of the code."""
+def check_reductions(roots: tuple[Path, ...]) -> None:
+    """Compare each checked reduction with its catalog entry."""
     found = []
-    for path in sorted(LIBRARY.rglob("*.totum.py")):
-        if "@reduction(" not in path.read_text(encoding="utf-8"):
-            continue
-        result = check_once(path)
-        assert result.ok, (path.name, result.problems)
-        for one in result.reductions:
+    for path in roots:
+        for one in check_once(path).reductions:
+            if Path(one.formula.__code__.co_filename) != path:
+                continue
             found.append(
                 [
                     f"`{one.name}`",
@@ -285,10 +300,16 @@ def test_each_reduction_is_on_the_map_and_is_seen_to_hold_and_to_stop(
                     first_paragraph(one.when.__doc__) if one.when else "Always.",
                 ]
             )
-            if one.when:
-                answers = tried_by_the_library[one.formula.__code__.co_filename, one.name]
-                assert answers == {True, False}, f"{path.name}: {one.name}"
-    assert sorted(found) == sorted(REDUCTIONS)
+    programs = {path.name.removesuffix(".totum.py") for path in roots}
+    assert sorted(found) == sorted(row for row in REDUCTIONS if row[1].strip("`") in programs)
+    assert all(row[1].strip("`") in STATUS for row in REDUCTIONS)
+
+
+def documented_ranges() -> set[tuple[str, str]]:
+    """Every cataloged law or reduction with a computed range."""
+    return {(row[1].strip("`"), row[0].strip("`")) for row in RANGES} | {
+        (row[1].strip("`"), row[0].strip("`")) for row in REDUCTIONS if row[-1] != "Always."
+    }
 
 
 def test_the_audit_proposes_only_planned_programs() -> None:

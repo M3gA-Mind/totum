@@ -99,6 +99,37 @@ angle.
   that was not shown. Nor may anything that the angle is made of, all the way down, whatever the kind of atom: an
   unknown under a root, below a line, in a member of a `least`, or anywhere in an integral.
 
+## Words that name every premise
+
+Someone who holds only the file trusts a theorem through its words. Most rules print the formulas that they
+checked. Six rules write words of their own from data that the file gives: `finite_spectrum`, `finite_states`,
+`gene_reaction`, `linear_program`, `hopf`, and `network_production`. The checker lists them as `_EXPLICIT_WORDS`. It refuses a
+statement of any other rule that writes its own words, and a statement of one of these that writes none.
+
+The words of such a rule name every premise that it replays: each field that it reads, apart from a witness
+that only shows how the claim holds. So two statements in the same words rest on the same data, and one file
+cannot hold two claims that seem to contradict each other because they are about two networks or two codes.
+
+- `finite_spectrum` prints the real and imaginary parts of the Hamiltonian and the polynomial, or the hoppings
+  and the number of particles of a chain. Its witness is `parents`.
+- `finite_states` prints every state and every transition.
+- `linear_program` prints every constraint and the objective. Its witnesses are `primal`, `dual`, and `ray`.
+- `hopf` prints both rates and the point.
+- `network_production` prints the species and each reaction as its column of the matrix, such as
+  `reaction 1: 'A' -> 'B'`. A bounded claim adds the limits of each reaction and each exchange in the medium,
+  with an outlet that the checker added for the target. Its witnesses are `witness` and the program's `primal`,
+  `dual`, and `ray`. The program's rows are rebuilt from the premises and must match them.
+- `gene_reaction` prints the genetic code as 64 letters, one per codon from `TTT` to `GGG` in the order of the
+  NCBI tables, with its start codons. It prints each coding sequence and each protein in full, the organism,
+  the reaction, and each citation.
+
+Free text, such as a gene name, an organism, a citation, a species, or a medium, is printed in quotes as Python
+writes a string. Text with a line break, a control character, or a mark that is not seen, such as one that turns
+text right to left, is refused. So a gene named `a) or (b` prints as `('a) or (b')`, and cannot pass for a
+rule with two genes. A test changes each premise of a valid certificate of each of these rules, one at a time,
+and fails if the checker accepts the change with the same words. The decision is
+[ADR 100](../../adr/0100-words-name-every-premise.md).
+
 ## Steps
 
 A proof is a list of steps. Each adds one fact, apart from `moving`, and can use the facts before it by number.
@@ -192,13 +223,24 @@ that use it. Each entry has a `name`, `file`, `standing` and `source`. The stand
 empty `uses`, `ranges` and `proof` fields. The derived entry records its dependencies
 in place of a separate source.
 
-Each entry has its own table of `atoms`, all unbounded unknowns. Its `parameters`
-list every atom once in argument order. The `range` lists comparisons and `claim`
-is the comparison the law states. Each item in `uses` is a pair containing an earlier
-law index and one polynomial per parameter of that earlier law. The `ranges`
-contain one list of proof steps for each instantiated dependency condition, in order.
-The `proof` contains the steps for the declared conclusion. Both kinds of proof
-use the current law's atom table.
+Each entry has its own table of `atoms` and a `parameters` list of its unbounded
+unknowns in argument order. The atom table can also hold the functions used in
+the law's formulas. The `range` lists comparisons and `claim` is the comparison
+the law states. For analytic laws, `domains` supplies one list of domain proof steps
+for each range comparison and then one for the claim. Only the last proof can use
+the law's range.
+
+Each law application in `uses` starts with an earlier law index and one formula
+per parameter of that law. An analytic application appends an atom placement
+and the proof steps that justify it. The reader checks those placements in the
+way it checks placed theorem atoms, with the arguments of each function put in.
+A theorem application has a `theorem` index into the top-level `theorems` array,
+a `claim` in the law's atoms, and a `proof` of the application. Its final `use` step
+identifies the statement proved by that theorem and checks its hypotheses here.
+
+The `ranges` contain one list of proof steps for each instantiated law premise
+condition, in order. The `proof` contains the steps for the declared conclusion.
+These proofs use the current law's atom table.
 
 With proof context, `arguments` is the length of the public prefix of `parameters`
 and `caller_ranges` is the length of the public prefix of `range`. The checker
@@ -209,7 +251,7 @@ equality. Its results are concrete checks and do not enter the derivation certif
 
 A classified concrete law with no symbolic declaration has `claim: null` and no
 atoms, range formulas, dependencies, or proofs. This records its provenance.
-A dependency reference must point to an earlier law with a symbolic proposition.
+A law premise must point to an earlier law with a symbolic proposition.
 
 ## Complex Gamma steps
 

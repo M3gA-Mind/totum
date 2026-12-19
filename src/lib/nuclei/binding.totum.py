@@ -60,13 +60,23 @@ def _coulomb_scaled(protons):
     return coulomb_coefficient * protons * (protons - 1)
 
 
-@law(over=(_a, _surface), fitted_on=_ROHLF)
+def _heavy_enough_for_the_fit(mass_number, surface):
+    """The nucleus has at least 40 protons and neutrons."""
+    return mass_number >= 40
+
+
+@law(when=_heavy_enough_for_the_fit, over=(_a, _surface), fitted_on=_ROHLF)
 def mass_formula_surface(mass_number, surface):
     """The mass formula's surface cost in MeV, multiplied by A^(1/3)."""
     return surface == _surface_scaled(mass_number)
 
 
-@law(over=(_z, _coulomb), fitted_on=_ROHLF)
+def _charged(protons, coulomb):
+    """The nucleus has at least one proton."""
+    return protons >= 1
+
+
+@law(when=_charged, over=(_z, _coulomb), fitted_on=_ROHLF)
 def mass_formula_coulomb(protons, coulomb):
     """The mass formula's Coulomb cost in MeV, multiplied by A^(1/3)."""
     return coulomb == _coulomb_scaled(protons)
@@ -129,6 +139,17 @@ def the_formula_fits_every_stable_heavy_isotope():
     heavy = [i for i in _stable if liquid_drop.applies(i)]
     lopsided = [_isotopes.isotope(*x) for x in ((Sn, 100), (Sn, 132))]
     return len(heavy) > 100 and all(liquid_drop(i) for i in heavy + lopsided)
+
+
+@theorem
+def the_pieces_of_the_formula_stop_where_the_fit_does():
+    """The surface cost is for 40 nucleons or more, and the Coulomb cost needs a proton."""
+    return (
+        mass_formula_surface.applies(exact(40), exact(712))
+        and not mass_formula_surface.applies(exact(39), exact(694))
+        and mass_formula_coulomb.applies(exact(26), exact(462))
+        and not mass_formula_coulomb.applies(exact(0), exact(0))
+    )
 
 
 @theorem

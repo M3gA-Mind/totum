@@ -16,6 +16,7 @@ program and fails if that comment is out of date.
 | Program | What it shows |
 | --- | --- |
 | [`bigger_term_by_term.totum.py`](bigger_term_by_term.totum.py) | Claims that one side is larger than the other because each part of it is: two sums each cubed, and a quotient of products. |
+| [`bell_circuit.totum.py`](bell_circuit.totum.py) | Entangles two qubits, checks their chances, and exports the circuit to OpenQASM 3. |
 | [`by_cases.totum.py`](by_cases.totum.py) | Proofs with an `if` on unknown numbers: a rope that only pulls, the larger of two lengths, and a push forwards or backwards. Each is shown on every path. |
 | [`carbon_monoxide_and_steam.totum.py`](carbon_monoxide_and_steam.totum.py) | A reaction that average bonds get wrong, worked out from electrons, and `mix` of `strange_mixtures` weighing molecules by them. Takes several minutes. |
 | [`combustion.totum.py`](combustion.totum.py) | Burning methane. Check this with `uv run totum examples/combustion.totum.py`. |
@@ -66,8 +67,8 @@ program and fails if that comment is out of date.
 | [`a_light_clock.totum.py`](a_light_clock.totum.py) | Einstein's light clock: light that bounces on a moving train ticks slower by exactly gamma, for every speed and height. |
 | [`a_torch_on_a_train.totum.py`](a_torch_on_a_train.totum.py) | Light shone from a train at any speed below c moves at exactly c, seen from the ground. |
 | [`lightning_on_the_platform.totum.py`](lightning_on_the_platform.totum.py) | Einstein's lightning at both ends of a platform: at once on the platform, not at once on the train, for every speed; all agree on the interval. |
-| [`black_holes_are_not_cold.totum.py`](black_holes_are_not_cold.totum.py) | Hawking's view of 1973, that black holes are at zero temperature, broken by the first law of black holes and the second law of heat: a black hole must be warm and must shine, for every mass. |
-| [`hawking_radiation.totum.py`](hawking_radiation.totum.py) | Uses the temperature and entropy derived in `hawking_quanta` to show why a smaller hole is hotter, why its edge shrinks, and how its lifetime scales in the blackbody approximation. |
+| [`black_holes_are_not_cold.totum.py`](black_holes_are_not_cold.totum.py) | Uses the Kerr first law and library entropy-budget theorems to show why positive entropy per area implies warmth, then prints the Hawking temperature of a one-solar-mass hole. |
+| [`hawking_radiation.totum.py`](hawking_radiation.totum.py) | Uses the library theorems for thermal occupation, entropy, horizon shrinkage and blackbody lifetime. Prints the temperature and lifetime for one solar mass and the lifetime for a smaller hole. |
 | [`the_twins.totum.py`](the_twins.totum.py) | Einstein's twins: the one who travels comes home younger, for every speed. |
 
 ## Experiments

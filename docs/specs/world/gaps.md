@@ -23,12 +23,6 @@ programs each proposal will need. Library tests do not require planned programs 
 | --- | --- | --- | --- | --- | --- |
 | `quantum_field_corrections` | quantum fields and particles | higher corrections to magnetic moments and scattering | perturbation theory converges at stated energies | `quantum_electrodynamics` | planned |
 
-### `information`
-
-| Program | Things and state | Laws | Holds when | Deeper theory | Status |
-| --- | --- | --- | --- | --- | --- |
-| `fault_tolerant_surface_code` | surface-code qubits under phase and bit faults | logical failure rates and a threshold over growing codes | finite sizes that can be summed and checked | `faulty_mending` | planned |
-
 ### `nuclei`
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
@@ -107,13 +101,9 @@ See the longstanding [library gaps](../world-gaps.md) and the [December audit](.
 
 ## Planned cell programs
 
-These proposals cover model claims under stated conditions. The
-[Cells layer](../world.md#cells) has an E. coli core network with yield and feasibility
-proofs. [ADR 89](../../adr/0089-state-what-a-cell-model-may-claim.md).
-
-| Program | Things and state | Laws | Holds when | Deeper theory | Status |
-| --- | --- | --- | --- | --- | --- |
-| `cells_populations` | hypothetical populations sharing a medium | bounds and long-term behaviour under stated population equations | stated division, loss, and medium assumptions | `populations`, `cells_growth` | planned |
+The [Cells layer](../world.md#cells) covers conserved pools, an E. coli core network with yield
+and feasibility proofs, and populations sharing a substrate.
+[ADR 89](../../adr/0089-state-what-a-cell-model-may-claim.md).
 
 ## Older issue lists
 
@@ -138,5 +128,8 @@ proofs. [ADR 89](../../adr/0089-state-what-a-cell-model-may-claim.md).
   Weakly repulsive condensates have a quadratic spectrum, sound speed, and a Thomas–Fermi
   ground state in a harmonic trap. The radial Gross–Pitaevskii calculation checks isotropic
   energies. Finite temperature, dipolar forces, and corrections beyond mean field remain open.
-  The faulty-measurement and gate model covers repetition codes against bit flips.
+  The faulty gate model covers repetition-code bit
+  flips. The stabilizer memory model covers bit and phase faults with faulty readings, including
+  the distance-3 and distance-5 surface codes. Finite-size crossings are certified for independent
+  data faults and a perfect final syndrome. The infinite-family circuit-level threshold remains open.
   [Issue 93](https://github.com/tinyhumansai/totum/issues/93)

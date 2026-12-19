@@ -3,7 +3,7 @@
 from types import SimpleNamespace
 
 import pytest
-from conftest import Tried
+from library_observations import Tried
 
 from totum import ChemError, amplitude, exact, use
 
@@ -85,7 +85,7 @@ def test_a_best_mean_refuses_a_spread_that_is_not_above_zero(
 
 
 def test_the_library_fixture_observes_the_range_of_a_used_reduction(
-    errors: SimpleNamespace, tried_by_the_library: Tried
+    tried_by_the_library: Tried,
 ) -> None:
-    file = errors.spread_after.formula.__code__.co_filename
+    file = use("errors").spread_after.formula.__code__.co_filename
     assert tried_by_the_library[file, "spread_after"] == {True, False}

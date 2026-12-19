@@ -216,7 +216,9 @@ Each ordinary reaction runs forward. To set tighter limits, give
 The lower bound is nonnegative. Use `None` for an unlimited upper bound. Give exact
 quantities in compatible units of amount per time or amount per mass per time.
 
-The certificate says which case applies.
+The certificate says which case applies. Its words list the species, each reaction, and the
+limits of each reaction and exchange that it used, so two claims about different networks never
+read alike.
 
 - A **conservation relation** rules out weak producibility whenever it includes the target
   and has zero weight on every species with positive allowed uptake. It uses only the
@@ -252,6 +254,7 @@ formal network, a closed boundary forces the first reaction to stop.
 ```python totum
 model = network([({"feed": 1}, {"product": 1})])
 closed = medium("closed", [])
+assert model.boundary_species == ()
 
 
 @theorem

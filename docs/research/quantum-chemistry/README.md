@@ -491,8 +491,7 @@ Primary sources opened for this review. Abstract-only or title-only reads are ma
 - Sun. Libcint. J. Comput. Chem. (2015). [10.1002/jcc.23981](https://doi.org/10.1002/jcc.23981) (title only)
 - Smith et al. Psi4 1.4. J. Chem. Phys. (2020). [10.1063/5.0006002](https://doi.org/10.1063/5.0006002)
   (title only); Smith et al. Psi4NumPy. JCTC (2018). [10.1021/acs.jctc.8b00286](https://doi.org/10.1021/acs.jctc.8b00286) (title only)
-- Sun et al. Recent developments in the PySCF program package. J. Chem. Phys. (2020).
-  [10.1063/5.0006074](https://doi.org/10.1063/5.0006074) (title only)
+- Sun et al. Recent developments in the PySCF program package. J. Chem. Phys. (2020). [10.1063/5.0006074](https://doi.org/10.1063/5.0006074) (title only)
 - Li, Sun, Zhang, Chan. GPU acceleration in PySCF. J. Phys. Chem. A 129, 1459 (2025).
   [10.1021/acs.jpca.4c05876](https://doi.org/10.1021/acs.jpca.4c05876); Wu et al. WIREs (2025).
   [10.1002/wcms.70008](https://doi.org/10.1002/wcms.70008) (abstract)
