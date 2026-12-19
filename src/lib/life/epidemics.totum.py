@@ -6,16 +6,28 @@ removals move from I to R at gamma I. There are no births or returns to suscepti
 The equations follow Kermack and McKendrick (1927), doi:10.1098/rspa.1927.0118.
 """
 
+_counting = use("counting")
+
 
 def sir_rates(susceptible, infectious, transmission, removal):
     """Return the rates of susceptible, infectious, and removed counts, in that order."""
+    _counting.no_truth_values(
+        susceptible=susceptible, infectious=infectious, transmission=transmission, removal=removal
+    )
     infections = transmission * susceptible * infectious
     removals = removal * infectious
     return -infections, infections - removals, removals
 
 
 def _sir_range(rate, susceptible, infectious, transmission, removal):
-    """Nonnegative S and I counts and positive inverse-time transmission and removal rates."""
+    """Nonnegative numerical S and I counts and positive inverse-time transmission and removal rates."""
+    _counting.no_truth_values(
+        rate=rate,
+        susceptible=susceptible,
+        infectious=infectious,
+        transmission=transmission,
+        removal=removal,
+    )
     per_time = quantity("0 s^-1")
     return (
         all(
