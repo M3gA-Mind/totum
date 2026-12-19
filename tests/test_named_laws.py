@@ -149,3 +149,12 @@ def test_what_makes_no_sense_is_refused(
 ) -> None:
     with pytest.raises(ChemError, match=message):
         call(use(program))
+
+
+def test_density_theorem_covers_four_fermions_and_refuses_a_degenerate_chain() -> None:
+    density = use("density_and_potential")
+    assert density.hohenberg_kohn((1, 2, 3, 4, 5), 4)
+    with pytest.raises(ChemError, match="positive hopping"):
+        density.hohenberg_kohn((0, 0), 1)
+    with pytest.raises(ChemError, match="fewer fermions than sites"):
+        density.hohenberg_kohn((1, 2), 3)
