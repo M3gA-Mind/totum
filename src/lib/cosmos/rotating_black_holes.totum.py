@@ -217,6 +217,11 @@ def circles_follow_from_the_curvature():
     )
 
 
+def _energy_slope_numerator(numerator, radicand, rates):
+    """Clear 2 D sqrt(D) from the derivative of N / sqrt(D)."""
+    return 2 * change(numerator, rates) * radicand - numerator * change(radicand, rates)
+
+
 def _last_orbit_polynomial(s, turn):
     """The zero of the fixed-spin energy slope, with s = sqrt(r)."""
     return s**4 - 6 * s**2 + 8 * turn * s - 3 * turn**2
@@ -236,7 +241,7 @@ def the_energy_derivatives_reduce_to_the_last_orbit_polynomial():
     rates = [(s, 1)]
     numerator, radicand = _orbit_energy_terms(s, turn)
     polynomial = _last_orbit_polynomial(s, turn)
-    gradient = 2 * change(numerator, rates) * radicand - numerator * change(radicand, rates)
+    gradient = _energy_slope_numerator(numerator, radicand, rates)
     return show(gradient == 2 * s**2 * polynomial) and show(
         change(gradient, rates) == 4 * s * polynomial + 8 * radicand / s
     )
@@ -251,7 +256,7 @@ def the_last_orbit_is_least_energy_for_every_radius():
     These polynomial identities also hold for r > 9, where the spin has magnitude
     greater than one. At r = 1 the positive denominator vanishes. See
     `the_last_orbit_at_full_prograde_spin_is_a_boundary` for that endpoint.
-    Bardeen, Press and Teukolsky (1972), ApJ 178, 347, equations (2.12) and (2.21).
+    Bardeen, Press and Teukolsky (1972), ApJ 178, 347, equations (2.12) and (2.20).
     """
     s, q = unknown("s", above=1), unknown("q", above=1)
     with given(q**2 == 3 * s**2 - 2, example=[s == 3, q == 5]):
@@ -273,16 +278,14 @@ def the_last_orbit_at_full_prograde_spin_is_a_boundary():
 
     At fixed a = 1, cancel a common factor s - 1 outside the horizon. The resulting
     energy extends to s = 1 with square 1/3 and a strictly positive one-sided slope.
+    The cancellation gives equation (2.14) of Bardeen, Press and Teukolsky (1972).
     """
     s = unknown("s")
     with given(s >= 1):
         numerator, radicand = _orbit_energy_terms(s, 1)
         reduced_numerator, reduced_radicand = s**2 + s - 1, s**3 * (s + 2)
         rates = [(s, 1)]
-        gradient = (
-            2 * change(reduced_numerator, rates) * reduced_radicand
-            - reduced_numerator * change(reduced_radicand, rates)
-        )
+        gradient = _energy_slope_numerator(reduced_numerator, reduced_radicand, rates)
         turn = turn_with_last_orbit(exact(1))
         return (
             turn == 1
