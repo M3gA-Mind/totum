@@ -141,7 +141,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   spins line up, neighbours that point opposite ways, and magnets that remember (one grain, one wall)
 - [frequency-dependent permittivity](docs/specs/world.md#fields), bounded glass indices, and prism deviation
 - turning bodies, dry and damped friction, strings and sound, flowing heat and convection, the
-  largest heat flux of boiling, drops and bubbles, and chaos
+  largest heat flux of boiling, vapor gaps and lifetimes of hovering puddles, drops and bubbles, and chaos
 - [isotropic elasticity](src/lib/bulk/elasticity.totum.py), with certified stress, strain, and wave relations, and comparisons with buckling loads and granite wave speeds
 - [fits for metals](src/lib/bulk/bent_metals.totum.py), covering tensile hardening, hot compression, and fatigue within measured ranges
 - phase transitions in Landau models, scaling identities, exact Ising-chain decimation, and
@@ -153,12 +153,14 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - what heat and pressure do to a balance and a heat, held against measured Haber constants
 - the force between two nucleons: the reach of the pion and a flat well that binds the deuteron
 - the first helium, deuterium, and lithium, one reaction at a time; the first atoms, and the oldest
-  light that they set free, with the spectrum that COBE saw; and how galaxies turn
+  light that they set free, with the spectrum that COBE saw; how galaxies turn; and where
+  Sérsic profiles follow and miss measured galaxy light
 - Hawking and Unruh temperatures from bosonic horizon mode mixing, and the quarter in the
   black-hole entropy from the Kerr first law
 - the crystallographic restriction for periodic lattices in two and three dimensions, with exact certificates
 - bands and junctions, semiconductors and the square-law transistor, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
   that scatter
+- certified vacuum magnetic-dipole spin-down and braking index, checked against Crab pulse timing
 - retarded fields of point charges, electric multipoles, radiation pressure, and Cherenkov
   cones, with Vlasov and ideal MHD plasma laws and certified shear Alfvén dispersion
 - warm plasma waves from a bounded Volterra response held against periodic charge sheets

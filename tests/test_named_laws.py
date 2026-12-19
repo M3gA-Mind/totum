@@ -92,6 +92,26 @@ def test_a_matte_ball_half_lit_looks_a_third_as_bright_as_a_full_one() -> None:
     assert ground.albedo(0, 0, 1) == 1  # grains that absorb nothing send all light back
 
 
+def test_sersic_exponential_disc_total_and_fractional_profile() -> None:
+    shapes = use("galaxy_shapes")
+    radius, edge = quantity("2 m"), quantity("3 W m^-2")
+    b = shapes.half_light_constant(1)
+    total = shapes.total_light(1, edge, radius)
+    assert agrees(total, 2 * pi * edge * exp(b) * (radius / b) ** 2)
+    assert total.error < exact("1e-12")
+    n = exact("13/7")
+    assert shapes.light_inside(n, exact("2/3")) < exact("1/2")
+    assert shapes.light_inside(n, exact("3/2")) > exact("1/2")
+    assert agrees(shapes.total_light(n, edge, 2 * radius), 4 * shapes.total_light(n, edge, radius))
+
+
+@pytest.mark.parametrize("index", ["4", None, True, quantity("4 m"), 0, -1, 21])
+def test_sersic_refuses_invalid_indices(index: object) -> None:
+    shapes = use("galaxy_shapes")
+    with pytest.raises(ChemError, match="index must be an exact dimensionless number from 1 to 20"):
+        shapes.half_light_constant(index)
+
+
 def test_coincident_sheets_share_a_push_and_keep_momentum_through_wrap() -> None:
     crowds = use("charged_crowds")
     places = (exact("3/4"), exact("3/4"), 0)
@@ -200,6 +220,10 @@ def test_lamm_at_zero_spin_uses_the_radial_diffusion_term() -> None:
 
 
 REFUSED: list[tuple[str, Callable[[Any], object], str]] = [
+    ("galaxy_shapes", lambda p: p.profile_magnitude(4, True, 1, 20), "radius must be a number"),
+    ("galaxy_shapes", lambda p: p.light_inside(4, 0), "radius must be above zero"),
+    ("galaxy_shapes", lambda p: p.light_inside(4, -1), "radius must be above zero"),
+    ("galaxy_shapes", lambda p: p.sersic_law(4, 0, 1, 20, 20), "does not cover this case"),
     ("charged_crowds", lambda p: p.langmuir_response("wave", 1, 1), "wave number must be"),
     ("charged_crowds", lambda p: p.langmuir_response(None, 1, 1), "wave number must be"),
     ("charged_crowds", lambda p: p.langmuir_response(True, 1, 1), "wave number must be"),
@@ -417,3 +441,36 @@ def test_weinberg_witten_certifies_both_bounds_and_the_forward_path() -> None:
     replayed = certificates.check(book.data())
     assert not replayed.problems
     assert {name for name, _ in replayed.theorems} == names
+
+
+def test_hovering_puddle_gap_grows_with_the_square_root_of_radius() -> None:
+    drops = use("hovering_drops")
+    liquid, plate = drops.boiling_water, quantity("573.15 K")
+    steam = drops.steam_in_the_gap(plate, liquid)
+    small, large = quantity("4 mm"), quantity("9 mm")
+    gap = drops.film_gap(small, plate, liquid, steam)
+    assert agrees(drops.film_gap(large, plate, liquid, steam), 3 * gap / 2)
+    assert drops.leidenfrost_gap(3 * gap / 2, large, plate, liquid, steam)
+    assert not drops.leidenfrost_gap(gap, large, plate, liquid, steam)
+    time = drops.shrinking_time(large, small, plate, liquid, steam)
+    assert quantity("200 s") < time < quantity("500 s")
+    assert drops.leidenfrost_lifetime(time, large, small, plate, liquid, steam)
+
+
+@pytest.mark.parametrize(
+    "radius", ["5 mm", None, True, quantity("5 s"), 0, -1, quantity("0 mm"), quantity("-1 mm")]
+)
+def test_a_hovering_puddle_refuses_an_invalid_radius(radius: object) -> None:
+    drops = use("hovering_drops")
+    plate, liquid = quantity("473.15 K"), drops.boiling_water
+    steam = drops.steam_in_the_gap(plate, liquid)
+    with pytest.raises(ChemError, match="positive radius in m"):
+        drops.film_gap(radius, plate, liquid, steam)
+
+
+def test_uniform_wall_injection_supports_the_mean_pressure_in_a_round_gap() -> None:
+    flow = use("viscous_flow")
+    fourth = flow.injected_gap_fourth_power(
+        quantity("2 m"), quantity("1 Pa s"), quantity("3 m^2/s"), quantity("2 Pa")
+    )
+    assert fourth == quantity("9 m^4")

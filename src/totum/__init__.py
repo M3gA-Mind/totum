@@ -26,7 +26,23 @@ from totum.complex_gamma import complex_gamma, gamma_axis_norm, gamma_integral
 from totum.errors import ChemError, TheoremError
 from totum.fitting import fit
 from totum.flows import encloses, enclosure
-from totum.functions import atan, cos, cosh, erf, exp, gamma, log, pi, sin, sinh, sqrt, tan, tanh
+from totum.functions import (
+    atan,
+    cos,
+    cosh,
+    erf,
+    exp,
+    gamma,
+    gamma_median,
+    log,
+    lower_gamma,
+    pi,
+    sin,
+    sinh,
+    sqrt,
+    tan,
+    tanh,
+)
 from totum.genotypes import Genotype, Genotypes, read_genotypes
 from totum.geometry import (
     CrystallographicRotation,
@@ -335,6 +351,7 @@ __all__ = [
     "gamma",
     "gamma_axis_norm",
     "gamma_integral",
+    "gamma_median",
     "geometric_sum",
     "given",
     "goes_by",
@@ -361,6 +378,7 @@ __all__ = [
     "lift_angle",
     "linear_motion",
     "log",
+    "lower_gamma",
     "main",
     "markov_chain",
     "mass",

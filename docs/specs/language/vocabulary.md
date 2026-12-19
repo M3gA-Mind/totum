@@ -96,6 +96,7 @@ Functions of a number or of an unknown. See [real functions with bounds](functio
 | `erf(x)` | the error function of a dimensionless formula; a numeric input interval must lie in `[-1, 1]` |
 | `complex_gamma(a, y)` | real and imaginary formulas for Gamma of `a + i*y` in the right half-plane and on the nonzero imaginary axis |
 | `gamma_axis_norm(y)` | the squared magnitude of Gamma of `i*y`, with checked reflection for nonzero `y` |
+| `lower_gamma(a, x)`, `gamma_median(a)` | bounded area below an endpoint and the endpoint at half the complete Gamma area |
 | `gamma(x)` | Gamma of an exact positive number or of a dimensionless formula shown positive |
 | `tan(x)` | `sin(x) / cos(x)`; a formula needs `cos(x) != 0` to be shown, and a quantity needs a cosine interval that excludes zero |
 | `sinh(x)`, `cosh(x)` | `(exp(x) - exp(-x)) / 2` and `(exp(x) + exp(-x)) / 2`; `x` is dimensionless |

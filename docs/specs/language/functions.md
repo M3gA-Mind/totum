@@ -74,3 +74,24 @@ These are symbolic proof rules. Complex Gamma components have no numeric
 enclosures or derivative rules, and their arguments cannot be changed
 through theorem placement. To apply the principal-branch Euler formula to
 an integral, use [`gamma_integral`](../integrals.md#power-law-integrals-with-an-oscillating-tail).
+
+## Incomplete Gamma
+
+Use the bounded half-area endpoint to recover half of the complete area:
+
+```python totum
+b = gamma_median(3 / 2)
+assert agrees(lower_gamma(3 / 2, b), gamma(3 / 2) / 2)
+```
+
+`lower_gamma(a, x)` encloses the integral of `t**(a - 1) * exp(-t)` from zero
+to `x`. The exact dimensionless shape `a` is above zero and at most 64.
+The dimensionless endpoint can carry a bound whose lower end is nonnegative.
+The routine integrates the positive series for `exp(x - t)` and bounds the
+omitted terms by a geometric series. For very large endpoints it encloses
+the integral between its value at a finite cutoff and complete Gamma.
+
+`gamma_median(a)` encloses the unique endpoint where this integral equals
+half of `gamma(a)`. It takes exact shapes from 1 to 64 and narrows a bracket
+only on certified signs. Before rounding, the width is at most
+`a / 2**min(64, precision_bits // 2)`. Both functions are numeric.

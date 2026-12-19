@@ -662,6 +662,13 @@ source(
     "CRC Handbook, Bond Dissociation Energies (Luo): copy at wiki.ch.ic.ac.uk CCbonddiss.pdf",
 )
 
+source(
+    "lyne-2015-crab",
+    "Lyne et al., 45 years of rotation of the Crab pulsar",
+    year=2015,
+    doi="10.1093/mnras/stu2118",
+)
+
 source("machta-hughes-1970", "Machta and Hughes 1970, oxygen in dry air", year=1970)
 
 source(
@@ -1368,4 +1375,33 @@ source(
     "Siiskonen et al., Phys. Med. Biol. 56 (2011) 2367-2374, IAEA Stopping Power Sn2011",
     year=2011,
     url="https://doi.org/10.1088/0031-9155/56/8/003",
+)
+
+
+source(
+    "bernardin-mudawar-1999",
+    "Bernardin and Mudawar, The Leidenfrost Point",
+    year=1999,
+    url="https://engineering.purdue.edu/mudawar/files/articles-all/1999/1999_10.pdf",
+)
+
+source(
+    "biance-clanet-quere-2003",
+    "Biance, Clanet, and Quéré, Leidenfrost drops",
+    year=2003,
+    doi="10.1063/1.1572161",
+)
+
+source(
+    "li-weisensee-2022",
+    "Li and Weisensee, Droplet impact and Leidenfrost dynamics on a heated post",
+    year=2022,
+    url="https://arxiv.org/abs/2209.07784",
+)
+
+source(
+    "pacheco-vazquez-2021",
+    "Pacheco-Vázquez et al., The triple Leidenfrost effect",
+    year=2021,
+    url="https://arxiv.org/abs/2107.00438",
 )
