@@ -25,6 +25,7 @@ burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
 
 assert mass(water) == exact("18.015")  # Compare with an exact decimal.
 
+
 # A theorem is a claim with a name, and can take several steps.
 @theorem
 def oxygen_runs_out():
@@ -462,7 +463,7 @@ faint = decoherence.chance(ways, exact("1/2"))
 assert unseen < faint < seen
 ```
 
-The full program fires 3000 of them and draws where they land:
+The full program fires 3000 of them and draws where they land.
 ```text
 Both slits open, 3000 electrons
                                           ##
