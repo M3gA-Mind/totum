@@ -12,6 +12,9 @@ describe where the available evidence supports each kind of claim.
   model's constraints. For example, the lactate fermentation network supplies at most two ATP
   per glucose taken up at steady state. Its reactions and exchanges define the scope of the
   yield. [Glycolysis network](../../src/lib/cells/cells_metabolism.totum.py).
+  In the E. coli core, closing ammonium uptake blocks net L-glutamate production at steady state.
+  Any growth that requires that precursor is ruled out in the model. The zero-flux steady state
+  still satisfies the medium. [E. coli core](../../src/lib/cells/ecoli_core.totum.py).
 - **Unavailable reactions or genes.** A blocked reaction or a result under the removal of a
   modelled function concerns the specified network and assumptions. The biological effect of
   a change requires evidence about the actual organism.

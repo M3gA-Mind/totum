@@ -57,6 +57,10 @@ Hydrolysis can use at most two ATP per glucose taken up and reaches 2 mmol/s at 
 The ceiling is exact and applies to the stated glycolysis and fermentation reactions.
 An aerobic whole-cell yield requires respiratory reactions and a separate medium.
 
+## E. coli core network
+
+The [E. coli core network](../../../src/lib/cells/ecoli_core.totum.py) conserves ATP + ADP + AMP, NAD+ + NADH, and NADP+ + NADPH for every flux. Carbon and phosphorus can change only through exchange. The anaerobic glucose medium allows glucose, ammonium, and phosphate uptake up to 1 mmol/s each and water and proton uptake up to 20 mmol/s each. Both directions of oxygen exchange are closed. Every other exchange allows secretion up to 20 mmol/s. At steady state, secretion is at most two D-lactate per glucose taken up, including zero lactate at zero glucose uptake. Closing ammonium uptake rules out positive net L-glutamate production at steady state, so the model cannot support growth requiring that precursor. The results are exact for these reactions, directions, and bounds.
+
 ## Cell populations and growth
 
 In `cells_growth`, positive biomass and zero biomass change force net growth to equal nonnegative dilution in a fixed-volume, well-mixed vessel with cell-free feed and no retention. Washout satisfies the balance even when growth and dilution differ. At steady carbon balance with positive biomass carbon, nonnegative fluxes, and glucose as the sole carbon input, growth times biomass carbon is at most six times the glucose uptake cap. Other carbon outflow can lower biomass yield.

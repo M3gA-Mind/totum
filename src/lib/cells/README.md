@@ -13,8 +13,17 @@ coefficients. [McGehee and Mori 2024](https://doi.org/10.1038/s41540-024-00461-2
 | [`cells_gene_reactions`](cells_gene_reactions.totum.py) | The public baker’s yeast ADH1 coding sequence spells the cited protein. Given the cited enzyme activity, the gene enables ethanol oxidation in the model. |
 | [`tumour_populations`](tumour_populations.totum.py) | Positive populations that start below capacity stay positive and bounded; the less affected population’s share cannot fall under unequal losses; growth without losses approaches capacity from below; a later onset reduces the integral of a constant signal up to the same observation time. |
 | [`cells_metabolism`](cells_metabolism.totum.py) | Every flux of the glycolysis network conserves the adenylate pool, the NAD pool, and total phosphorus when only glucose and pyruvate cross the boundary. Glucose uptake and pyruvate secretion account for the carbon flux. An ATP exchange lets the adenylate pool shrink during a transient and is blocked at steady state. The lactate fermentation network can supply at most two ATP per glucose. |
+| [`core_metabolites`](core_metabolites.totum.py) | Draws the species in the archived E. coli core and checks their formulas and charges. |
+| [`ecoli_core`](ecoli_core.totum.py) | Reuses the glycolysis reactions in a cited E. coli K-12 core. It proves conserved pools and a D-lactate yield ceiling. Removing ammonium uptake blocks net L-glutamate production. |
 | [`cells_growth`](cells_growth.totum.py) | At positive steady biomass, net growth equals dilution. Glucose uptake caps biomass production by carbon balance. Monod and Pirt are empirical fits. |
 | [`cells_populations`](cells_populations.totum.py) | Biomass stays nonnegative and within the shared medium's supply. It approaches a positive equilibrium or washes out. Gompertz and logistic fits describe LM2-4 breast carcinoma xenograft growth. |
+
+## E. coli core metabolism
+
+Load `use("ecoli_core")` to inspect the network as `core_network`, its column labels as
+`reaction_ids`, and the source of each column in `reaction_sources`. A label ending in
+`_reverse` is the reverse direction of the cited reaction. The hypothetical media cap
+exchange fluxes in mmol/s. [Exact ranges](../../../docs/specs/ranges/chemistry-and-life.md#e-coli-core-network).
 
 ## Growth in a chemostat
 

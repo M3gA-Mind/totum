@@ -289,6 +289,13 @@ source(
     year=1972,
 )
 
+source(
+    "chen-guo-hao-2013",
+    "Chen, Guo and Hao, Applied Optics 52, 3655, Table 1",
+    year=2013,
+    url="https://opg.optica.org/ao/abstract.cfm?uri=ao-52-16-3655",
+)
+
 source("choudhury-2024", "Choudhury et al., ApJL 971, L20", year=2024)
 
 source("clemence-1947", "Clemence, Rev. Mod. Phys. 19, 361", year=1947)
@@ -362,6 +369,13 @@ source(
     "Dickey et al., Science 265, 482 (1994), as quoted in arXiv:0908.0249",
     year=1994,
     url="https://arxiv.org/abs/0908.0249",
+)
+
+source(
+    "dollfus-bowell-1971",
+    "Dollfus and Bowell, Astronomy & Astrophysics 10, 29, Table 4",
+    year=1971,
+    url="https://articles.adsabs.harvard.edu/pdf/1971A%26A....10...29D#page=15",
 )
 
 source("dresselhaus-1955", "Dresselhaus, Kip and Kittel, Phys. Rev. 98, 368", year=1955)
@@ -959,6 +973,13 @@ source("russell-1916", "Russell 1916, ApJ 43, 103", year=1916)
 
 source("sakashita-2012", "Sakashita 2012, Int. J. Heat Mass Transfer 55, 7312", year=2012)
 
+source(
+    "samuri-2026",
+    "Samuri et al., Physics Education 61, 015039, Table 1(b)",
+    year=2026,
+    url="https://iopscience.iop.org/article/10.1088/1361-6552/ae2e73/pdf#page=7",
+)
+
 source("schaffer-2007", "Schaffer et al. 2007, bulk value, mean of 21 beads", year=2007)
 
 source(
@@ -971,6 +992,13 @@ source(
     "segur-oberstar-1951",
     "J. B. Segur and H. E. Oberstar, Ind. Eng. Chem. 43, 2117",
     year=1951,
+)
+
+source(
+    "selmi-2025",
+    "Selmi et al., Planetary Science Journal 6, 26, section 4.1 and Table 4",
+    year=2025,
+    url="https://doi.org/10.3847/PSJ/ada563",
 )
 
 source(

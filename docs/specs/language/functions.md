@@ -62,6 +62,23 @@ Definitions follow the NIST Digital Library of Mathematical Functions.
 The Fresnel integrals use the real-axis normalization in [DLMF §7.2(iii)](https://dlmf.nist.gov/7.2.iii).
 For large arguments the calculation subtracts a bounded tail from the limiting pair (1/2, 1/2).
 
+## Complex Gamma
+
+`complex_gamma(a, y)` gives a pair of exact formulas for the real and
+imaginary parts of `Gamma(a + i*y)`. It accepts `a > 0`, or exact zero for `a`
+with `y != 0`. On the imaginary axis it uses
+`Gamma(i*y) = Gamma(1 + i*y)/(i*y)`.
+
+`gamma_axis_norm(y)` gives an exact formula for `abs(Gamma(i*y))**2`
+when `y != 0`. Reflection certifies
+`gamma_axis_norm(y) * y * sinh(pi_angle*y) == pi_angle`.
+The cross-multiplied form uses the exact symbolic angle `pi_angle`.
+
+These are symbolic proof rules. Complex Gamma components have no numeric
+enclosures or derivative rules, and their arguments cannot be changed
+through theorem placement. To apply the principal-branch Euler formula to
+an integral, use [`gamma_integral`](../integrals.md#power-law-integrals-with-an-oscillating-tail).
+
 ## Incomplete Gamma
 
 Use the bounded half-area endpoint to recover half of the complete area:
