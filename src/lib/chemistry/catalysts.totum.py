@@ -255,16 +255,35 @@ def the_two_state_balance_matches_the_turnover_and_reciprocal_formulas():
 
 # Time is in waiting times and complex is a fraction of the complex at
 # the initial substrate. Depletion is the lost share of initial free substrate.
-_mm_time = unknown("enzyme_time")
-_mm_bound = unknown("enzyme_complex")
-_mm_depletion = unknown("enzyme_substrate_depletion")
-_mm_sink = unknown("enzyme_sink_factor")
-_mm_grow = unknown("enzyme_relaxation_factor")
+_mm_time = unknown("enzyme_time", role="state", description="Time in units of the waiting time.")
+_mm_bound = unknown(
+    "enzyme_complex",
+    role="state",
+    description="Complex divided by its value at initial-substrate saturation.",
+)
+_mm_depletion = unknown(
+    "enzyme_substrate_depletion",
+    role="state",
+    description="Share of initial free substrate bound or turned into product.",
+)
+_mm_sink = unknown(
+    "enzyme_sink_factor",
+    role="state",
+    description="Integrating factor for unbinding and turnover of the complex.",
+)
+_mm_grow = unknown(
+    "enzyme_relaxation_factor",
+    role="state",
+    description="Integrating factor for relaxation at the initial substrate.",
+)
 _mm_on, _mm_drain, _mm_small, _mm_share = (
-    unknown("enzyme_relaxation"),
-    unknown("enzyme_drain"),
-    unknown("enzyme_smallness"),
-    unknown("enzyme_saturation"),
+    unknown("enzyme_relaxation", description="Initial relaxation rate times the waiting time."),
+    unknown(
+        "enzyme_drain",
+        description="Substrate share turned into product per waiting time at saturation.",
+    ),
+    unknown("enzyme_smallness", description="Total enzyme divided by initial substrate plus Km."),
+    unknown("enzyme_saturation", description="Bound enzyme share at initial-substrate saturation."),
 )
 _mm_parameters = (_mm_on, _mm_drain, _mm_small, _mm_share)
 _mm_stop = 5 / 4
@@ -481,11 +500,17 @@ def _enzyme(substrate, enzyme, binds="1000000", unbinds="1000", turns_over="100"
 
 
 _mm_over = (
-    unknown("initial_substrate", "mol/L"),
-    unknown("total_enzyme", "mol/L"),
-    unknown("binding_constant", "L/mol/s"),
-    unknown("unbinding_constant", "s^-1"),
-    unknown("turnover_constant", "s^-1"),
+    unknown("initial_substrate", "mol/L", description="Free substrate concentration at the start."),
+    unknown("total_enzyme", "mol/L", description="Total enzyme concentration, initially free."),
+    unknown(
+        "binding_constant", "L/mol/s", description="Rate constant for enzyme and substrate binding."
+    ),
+    unknown(
+        "unbinding_constant", "s^-1", description="Rate constant for the complex coming apart."
+    ),
+    unknown(
+        "turnover_constant", "s^-1", description="Rate constant for the complex forming product."
+    ),
 )
 
 
