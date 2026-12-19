@@ -12,7 +12,7 @@ from totum.witness import Book
 
 
 @pytest.fixture(scope="module")
-def certified_claims() -> dict[str, list[str]]:
+def certified_claims() -> dict[str, list[list[str]]]:
     result = check_file(LIBRARY / "cells" / "cells_populations.totum.py")
     assert not result.problems
     assert not result.unproved
@@ -23,29 +23,44 @@ def certified_claims() -> dict[str, list[str]]:
     checked = certificates.check(data)
     assert not checked.problems
     assert {name for name, _ in checked.theorems} == {claim.name for claim in result.theorems}
-    return {
-        claim["name"]: [data["statements"][number]["rule"] for number in claim["shows"]]
-        for claim in data["theorems"]
-    }
+    return dict(checked.theorems)
 
 
-def test_a_population_never_goes_negative(certified_claims: dict[str, list[str]]) -> None:
-    assert certified_claims["a_seeded_population_stays_positive"] == ["lasts"]
-    assert "zero_biomass_stays_zero" in certified_claims
+def test_a_population_never_goes_negative(certified_claims: dict[str, list[list[str]]]) -> None:
+    [positive] = certified_claims["a_seeded_population_stays_positive"]
+    assert positive[-1] == "so, from then on: biomass > 0"
+    [unseeded] = certified_claims["zero_biomass_stays_zero"]
+    assert unseeded[-1].startswith("so, from then on: ")
+    assert "biomass == 0" in unseeded[-1]
+    assert "-substrate + feed == 0" in unseeded[-1]
 
 
 def test_a_population_on_a_bounded_medium_stays_bounded(
-    certified_claims: dict[str, list[str]],
+    certified_claims: dict[str, list[list[str]]],
 ) -> None:
-    assert "the_feed_total_is_preserved" in certified_claims
-    assert "a_population_on_a_bounded_medium_stays_bounded" in certified_claims
+    [balanced] = certified_claims["the_feed_total_is_preserved"]
+    assert balanced[-1].startswith("so, from then on: ")
+    assert "-biomass - substrate + feed == 0" in balanced[-1]
+    below, above, at = certified_claims["a_population_on_a_bounded_medium_stays_bounded"]
+    for case in (below, above, at):
+        assert case[-1].startswith("so, from then on: ")
+        assert "-biomass + feed >= 0" in case[-1]
 
 
 def test_the_population_settles_for_both_feed_regimes(
-    certified_claims: dict[str, list[str]],
+    certified_claims: dict[str, list[list[str]]],
 ) -> None:
-    assert certified_claims["a_seeded_population_settles_above_the_threshold"] == ["settles_at"]
-    assert certified_claims["a_population_washes_out_at_or_below_the_threshold"] == ["settles_at"]
+    [persists] = certified_claims["a_seeded_population_settles_above_the_threshold"]
+    [washes_out] = certified_claims["a_population_washes_out_at_or_below_the_threshold"]
+    for case in (persists, washes_out):
+        assert "the unique forward solution from each such start continues for all time" in case
+    assert persists[-1] == (
+        "so, from that moment on: -biomass + (feed minus break even) + margin > 0"
+        " and biomass - (feed minus break even) + margin > 0"
+    )
+    assert washes_out[-1] == (
+        "so, from that moment on: -biomass + margin > 0 and biomass + margin > 0"
+    )
 
 
 @pytest.mark.parametrize(
