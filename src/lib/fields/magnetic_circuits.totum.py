@@ -215,7 +215,12 @@ def gapped_ring(mmf, flux, iron_length, relative_permeability, gap, area, window
     return abs(flux - ideal) * 100 <= 12 * abs(ideal)
 
 
-@law
+def _a_coil_on_a_circuit(henries, turns, reluctance_):
+    """The turns and the reluctance are above zero."""
+    return turns > 0 and reluctance_ > 0 * reluctance_
+
+
+@law(when=_a_coil_on_a_circuit)
 def inductance_from_reluctance(henries, turns, reluctance_):
     """A coil's inductance is its turns squared over the reluctance of its circuit."""
     return agrees(henries, inductance(turns, reluctance_))
@@ -460,6 +465,17 @@ def a_toroid_in_air_obeys_ampere_hopkinson_and_the_inductance_of_a_coil():
         and inductance_from_reluctance(henries, turns, r)
         and not inductance_from_reluctance(2 * henries, turns, r)
         and agrees(turns * flux / current, henries)
+    )
+
+
+@theorem
+def a_coil_needs_turns_and_a_circuit_with_reluctance():
+    """No turns, or a reluctance of zero, is refused, and not found to fail."""
+    r = reluctance(quantity("40 cm"), _mu0, quantity("2 cm^2"))
+    henries = _coils.solenoid_inductance(500, quantity("2 cm^2"), quantity("40 cm"))
+    return inductance_from_reluctance.applies(henries, 500, r) and not any(
+        inductance_from_reluctance.applies(henries, turns, reluctance_)
+        for turns, reluctance_ in ((0, r), (500, 0 * r))
     )
 
 

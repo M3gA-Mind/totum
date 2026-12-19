@@ -35,7 +35,13 @@ def force_on_charge(charge_, velocity, electric, magnetic):
     return tuple(charge_ * (e + p) for e, p in zip(electric, push, strict=True))
 
 
-@law(source="OpenStax, University Physics Volume 2, §11.2, Magnetic Fields and Lines")
+@law(
+    always=(
+        "The Lorentz force is the force on a point charge, for every charge, velocity, "
+        "and pair of fields."
+    ),
+    source="OpenStax, University Physics Volume 2, §11.2, Magnetic Fields and Lines",
+)
 def lorentz_force(force, charge_, velocity, electric, magnetic):
     """Electric fields push a charge along them, and magnetic fields push it sideways."""
     expected = force_on_charge(charge_, velocity, electric, magnetic)

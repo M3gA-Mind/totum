@@ -464,7 +464,9 @@ def test_a_mixed_check_and_y_faults_are_read_in_both_bases(mending: Any) -> None
 
 def test_surface_faults_refuse_bad_chances_and_dependent_checks(mending: Any) -> None:
     noisy = use("fault_tolerant_surface_code")
-    for chance in ("1/10", None, True, exact("3/5"), quantity("1 m")):
+    with pytest.raises(ChemError, match=r"^`x` must be a number, not True$"):
+        noisy.logical_failures(mending.surface, 1, True, 0, 0, 0)
+    for chance in ("1/10", None, exact("3/5"), quantity("1 m")):
         with pytest.raises(ChemError, match="exact unitless chances from 0 to 1/2"):
             noisy.logical_failures(mending.surface, 1, chance, 0, 0, 0)
     with pytest.raises(ChemError, match="one of the checks follows from the others"):
@@ -497,3 +499,111 @@ def test_the_cutoff_can_omit_every_history(mending: Any) -> None:
     )
     with pytest.raises(ChemError, match="more than 200,000 retained fault histories"):
         noisy.independent_failures(noisy.surface_5, 2, HALF, HALF, HALF)
+
+
+def test_crossing_for_a_different_code_and_noise_model(mending: Any) -> None:
+    thresholds = use("code_thresholds")
+    code = mending.five_qubits
+
+    def family(distance: int) -> Any:
+        return {5: code, 7: mending.steane}[distance]
+
+    def noise(member: Any, distance: int) -> tuple[Any, ...]:
+        assert member is family(distance)
+        # 1/4 and 2p(1-p). The other root lies outside the requested range.
+        return (exact("1/4"),) if distance == 5 else (0, 2, 0)
+
+    low, high = thresholds.crossing(family, noise, 5)
+    assert 2 * low * (1 - low) < exact("1/4") < 2 * high * (1 - high)
+    assert high - low <= exact("1/1000000")
+    with pytest.raises(ChemError, match="no crossing"):
+        thresholds.crossing(family, noise, 5, low=exact("1/4"))
+
+
+def test_crossing_refuses_more_than_one_tie_that_changes_sign(mending: Any) -> None:
+    thresholds = use("code_thresholds")
+
+    def family(_: int) -> Any:
+        return mending.three_copies
+
+    def noise(_: Any, distance: int) -> tuple[Any, ...]:
+        # Difference is (p - 1/8)(p - 1/4) / 2.
+        a, b = exact("1/8"), exact("1/4")
+        constant = exact("1/2") + a * b / 2
+        return (
+            (exact("1/2"),)
+            if distance == 3
+            else (constant, 2 * constant - (a + b) / 2, constant + (1 - a - b) / 2)
+        )
+
+    with pytest.raises(ChemError, match="more than one crossing"):
+        thresholds.crossing(family, noise, 3)
+
+
+@pytest.mark.parametrize("value", ["0.1", None, True, quantity("1 m"), exact("3/4")])
+def test_crossing_refuses_non_chances(value: Any) -> None:
+    thresholds = use("code_thresholds")
+    with pytest.raises(ChemError, match="exact unitless chances from 0 to 1/2"):
+        thresholds.crossing(thresholds.repetition_code, thresholds.repetition_counts, 3, high=value)
+
+
+def test_crossing_refuses_an_even_distance() -> None:
+    thresholds = use("code_thresholds")
+    with pytest.raises(ChemError, match="odd whole number"):
+        thresholds.crossing(thresholds.repetition_code, thresholds.repetition_counts, 4)
+
+
+def test_crossing_ignores_endpoint_ties_and_tangencies(mending: Any) -> None:
+    thresholds = use("code_thresholds")
+    code = mending.three_copies
+
+    def noise(_: Any, d: int) -> tuple[Any, ...]:
+        # Difference p(p - 1/8)^2(p - 1/4) / 2.
+        return (
+            (exact("1/2"),)
+            if d == 3
+            else tuple(exact(a) for a in ("1/2", "1023/512", "1553/512", "933/512", "403/512"))
+        )
+
+    low, high = thresholds.crossing(lambda _: code, noise, 3)
+    assert low < exact("1/4") < high
+    with pytest.raises(ChemError, match="no crossing"):
+        thresholds.crossing(lambda _: code, noise, 3, high=exact("1/4"))
+
+
+@pytest.mark.parametrize("basis, x, z", [("Z", exact("1/5"), 0), ("X", 0, exact("1/5"))])
+def test_final_counts_match_the_exact_history_sum_for_two_rounds(
+    mending: Any, basis: str, x: Any, z: Any
+) -> None:
+    thresholds = use("code_thresholds")
+    noisy = use("fault_tolerant_surface_code")
+    code = mending.five_qubits
+    counts = thresholds.final_only_counts(code, 2, basis)
+    predicted = thresholds.loss(counts, x + z)
+    assert noisy.logical_failures(code, 2, x, z, 0, 0)["final_only"][basis] == (
+        predicted,
+        predicted,
+    )
+
+
+def test_repetition_at_fixed_storage_time_has_no_interior_crossing() -> None:
+    thresholds = use("code_thresholds")
+
+    def noise(code: Any, _: int) -> Any:
+        return thresholds.final_only_counts(code, 2, "Z")
+
+    with pytest.raises(ChemError, match="no crossing"):
+        thresholds.crossing(thresholds.repetition_code, noise, 3)
+
+
+def test_sizing_requires_a_chance_below_the_lower_crossing_bound() -> None:
+    thresholds = use("code_thresholds")
+    faulty = use("faulty_mending")
+    bounds = thresholds.crossing(thresholds.repetition_code, thresholds.repetition_counts, 3)
+    target, factor = exact("1/100"), exact("1/10")
+    p = bounds[0] / 10
+    assert faulty.distance_for(target, bounds, factor, p) == faulty.distance_for(
+        target, bounds[0], factor, p
+    )
+    with pytest.raises(ChemError, match="below the threshold"):
+        faulty.distance_for(target, bounds, factor, bounds[0])

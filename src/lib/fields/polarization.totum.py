@@ -56,7 +56,12 @@ def brightness(state):
     return _m.average(_m.identity(2) * amplitude(1), state)
 
 
-@law
+@law(
+    always=(
+        "The angle is the one between the filter and light that shakes along one line, "
+        "and the share is cos^2 of it at every angle."
+    )
+)
 def malus(share, angle):
     """A filter passes cos^2 of the angle between it and the light (Malus)."""
     return agrees(share, cos(angle) ** 2)
@@ -74,7 +79,12 @@ def stokes(state):
     return tuple(_m.average(s, state) for s in (z, x, y))
 
 
-@law
+def _a_filter_and_a_beam(filter_, state):
+    """The filter is a matrix of two by two, and the state is a column of two amplitudes."""
+    return filter_.shape == (2, 2) and state.shape == (2, 1)
+
+
+@law(when=_a_filter_and_a_beam)
 def filters_only_take_away(filter_, state):
     """No filter makes light brighter."""
     left, before = brightness(filter_ @ state), brightness(state)
@@ -326,6 +336,20 @@ def a_filter_twice_is_a_filter_once():
         _m.same(once @ once, once)
         and _m.observable(once)
         and filters_only_take_away(once, circular(1))
+    )
+
+
+@theorem
+def a_filter_takes_two_amplitudes_and_gives_two():
+    """A filter of three by three, or a state of three amplitudes, is refused, not found to fail."""
+    once, beam = filter_at(exact(1)), circular(1)
+    three = _m.identity(3)
+    return (
+        filters_only_take_away.applies(once, beam)
+        and not filters_only_take_away.applies(three, beam)
+        and not filters_only_take_away.applies(
+            once, _m.column(amplitude(1), amplitude(0), amplitude(0))
+        )
     )
 
 

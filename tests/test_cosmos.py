@@ -445,7 +445,7 @@ def test_a_closed_space_is_refused_where_its_sine_wraps_round() -> None:
 @pytest.mark.parametrize("shift", ["-2", "-1/2", "1", "3/2"])
 def test_the_first_peak_shift_is_a_share_from_0_to_1(shift: str) -> None:
     o = use("oldest_light")
-    with pytest.raises(ChemError, match="share from 0 to 1"):
+    with pytest.raises(ChemError, match=r"first_peak.*share from 0 to 1"):
         o.first_peak(o.first_peak_measured, o.angle_measured, exact(shift))
 
 
@@ -955,7 +955,6 @@ def the_inverse_of_a_dragged_block_is_an_inverse_at_every_event():
 
 
 BLACK_HOLES = LIBRARY / "cosmos/rotating_black_holes.totum.py"
-NOT_COLD = LIBRARY.parent.parent / "examples/black_holes_are_not_cold.totum.py"
 
 
 @pytest.fixture(scope="module")
@@ -1103,21 +1102,38 @@ def test_shining_shrinks_the_edge_of_a_turning_hole(black_hole_proofs: dict[str,
     proved(black_hole_proofs, "shining_shrinks_the_edge_of_a_turning_hole")
 
 
-def test_the_argument_of_the_example_is_made_of_library_theorems(
-    black_hole_proofs: dict[str, Any],
-) -> None:
-    """An entropy gives a temperature, and a warm hole that only absorbs breaks the second law."""
-    proved(
-        black_hole_proofs,
-        "an_entropy_makes_a_black_hole_warm",
-        "a_warm_hole_that_never_shines_breaks_the_second_law",
-        "a_quarter_of_the_area_makes_the_temperature_the_pull_over_two_pi",
-    )
-    source = NOT_COLD.read_text(encoding="utf-8")
-    assert "_holes.heat_per_entropy" in source
-    assert "_holes.entropy_given_to_the_world" in source
-    result = check(source, str(NOT_COLD))
+@pytest.mark.parametrize(
+    ("example", "claims"),
+    [
+        (
+            "black_holes_are_not_cold",
+            [
+                "_holes.the_first_law_holds_for_every_mass_and_spin()",
+                "_holes.an_entropy_makes_a_black_hole_warm()",
+                "_holes.a_warm_hole_that_never_shines_breaks_the_second_law()",
+            ],
+        ),
+        (
+            "hawking_radiation",
+            [
+                "_quanta.mode_mixing_gives_the_bose_einstein_number_for_every_frequency()",
+                "_quanta.the_entropy_must_be_a_quarter_of_the_area()",
+                "_quanta.the_area_entropy_accounts_for_heat_along_every_kerr_change()",
+                "_holes.a_smaller_black_hole_is_hotter()",
+                "_holes.shining_shrinks_the_edge_of_a_turning_hole()",
+                "_holes.blackbody_mass_cubed_falls_at_a_constant_rate()",
+            ],
+        ),
+    ],
+)
+def test_black_hole_examples_use_the_library_theorems(example: str, claims: list[str]) -> None:
+    path = LIBRARY.parent.parent / "examples" / f"{example}.totum.py"
+    result = check(path.read_text(encoding="utf-8"), str(path))
     assert result.ok, result.problems
+    assert [evidence.claim for evidence in result.assertions] == [
+        f"assert {claim}" for claim in claims
+    ]
+    assert not result.theorems
 
 
 def test_photon_sphere_is_at_three_masses_for_every_mass() -> None:
@@ -1295,16 +1311,6 @@ def test_the_laws_of_the_mixing_refuse_what_is_not_a_mode() -> None:
     assert not q.unit_norm.applies(0, -1)
     with pytest.raises(ChemError, match="both positive"):
         q.mode_mixing(1, 0)
-
-
-def test_the_example_uses_the_derived_quarter() -> None:
-    """The example no longer writes down 1/4: it takes the share that `hawking_quanta` proves."""
-    path = LIBRARY.parent.parent / "examples/hawking_radiation.totum.py"
-    source = path.read_text(encoding="utf-8")
-    assert "_quanta.entropy_share" in source
-    assert "taken from his paper" not in source
-    result = check(source, str(path))
-    assert result.ok, result.problems
 
 
 def test_geodesic_rates_keep_energy_and_angular_momentum_in_schwarzschild() -> None:

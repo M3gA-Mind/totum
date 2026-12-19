@@ -180,11 +180,6 @@ UNREVIEWED_LAYERS = frozenset(
     {
         "bulk",
         "chemistry",
-        "cosmos",
-        "fields",
-        "information",
-        "nuclei",
-        "particles",
         "quantum",
     }
 )
@@ -200,6 +195,17 @@ DEFERRED_LAWS = {
     ): (
         "the Eddington power depends on the composition of the gas and on the direction of the "
         "light, and the law takes only power and mass"
+    ),
+    ("circuits", "ohm"): (
+        "the law holds for a resistance that does not change with the current, and takes no input "
+        "that says so"
+    ),
+    ("noise", "shot_noise"): (
+        "the law holds for charges that arrive independently, and takes no input for how far "
+        "they are correlated"
+    ),
+    ("electroweak", "z_boson_pairs"): (
+        "the law holds for particles much lighter than the Z, and takes no mass"
     ),
 }
 """Laws that wait for a redesign, by program and name, and why a range cannot be stated yet."""

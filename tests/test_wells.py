@@ -79,5 +79,10 @@ def test_a_well_needs_a_depth_and_a_width(
 def test_a_level_of_a_flat_well_is_a_whole_number(
     wells: SimpleNamespace, electron: Quantity, level: object
 ) -> None:
-    with pytest.raises(ChemError, match="an energy level is a whole number from 0 up"):
+    message = (
+        "`level` must be a number, not True"
+        if level is True
+        else "an energy level is a whole number from 0 up"
+    )
+    with pytest.raises(ChemError, match=message):
         wells.well_energy(level, 10 * EV, NM, electron)
