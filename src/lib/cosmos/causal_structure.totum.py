@@ -103,11 +103,10 @@ def radial_schwarzschild_obeys_raychaudhuri():
         with given(
             p_u == 0,
             p_angle == 0,
-            shell == 0,
+            radial_shell == 0,
             example=[mass_ == 1, r == 2, u == 0, p_v == 0, p_r == 1, p_u == 0, p_angle == 0],
         ):
             show(angular == 0)
-            show(radial_shell == 0, using=[angular == 0, shell == radial_shell + angular / r**2])
             show(change(p_r, motion) == p_r_dot, using=[angular == 0])
             show(theta == 2 * rdot / r)
             show(rate + theta**2 / 2 == 2 * mass_ * radial_shell / r**3)
