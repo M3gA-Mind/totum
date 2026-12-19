@@ -37,7 +37,7 @@ Empty cells are `None`; a nonempty cell that cannot be read raises `ChemError` w
 row. A heading without a unit, a duplicate heading, a row of the wrong length, or an unknown unit
 is refused. Text columns keep their contents as strings and have no numerical unit.
 
-Pass one source for every measured column, or a mapping when columns come from different sources:
+Pass a registered source key or `Source` for every measured column, or a mapping when columns come from different sources:
 `read_csv_table("data.csv", {"mass": ame, "half_life": nubase})`. Exact values do not claim a
 measurement source. `Table.sources` lists the registered sources that actually contributed to
 its measured cells.

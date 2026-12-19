@@ -6,6 +6,8 @@ energy gap then protects them from every small disturbance (Bardeen, Cooper, and
 float.
 """
 
+use("sources")
+
 # Constants of nature: Boltzmann's constant, the charge of a proton, how a
 # vacuum carries a magnetic field, and Planck's constant, with h-bar, Planck's
 # constant over 2 pi.
@@ -297,15 +299,6 @@ def the_gl_density_gives_lengths_fields_and_an_interface_decomposition():
     )
 
 
-_NB = (
-    "Kozhevnikov et al., Equilibrium Properties of the Mixed State in Superconducting Niobium "
-    "in a Transverse Magnetic Field, section 3, "
-    "https://misportal.jlab.org/sti/publications/14291/attachments/558/"
-    "Kozhevnikov2018_Article_EquilibriumPropertiesOfTheMixedState_nomarkings.pdf"
-)
-_NB_MUONS = "McFadden et al., arXiv:2511.02913, table 1, https://arxiv.org/abs/2511.02913"
-
-
 @theorem
 def niobium_samples_have_different_margins_to_the_type_boundary():
     """A niobium crystal with a measured mixed state is 0.59 above the GL boundary.
@@ -321,8 +314,8 @@ def niobium_samples_have_different_margins_to_the_type_boundary():
     estimate is 0.0071 below the boundary and its uncertainty spans both types.
     The GL model needs sample-specific coefficients and gives no universal niobium kappa.
     """
-    crystal = measured("1.30(2)", _NB)
-    intrinsic = measured("0.70(5)", _NB_MUONS)
+    crystal = measured("1.30(2)", "kozhevnikov-niobium")
+    intrinsic = measured("0.70(5)", "mcfadden-2511-02913")
     threshold = sqrt(1 / 2)
     margin = crystal - threshold
     intrinsic_offset = intrinsic - threshold

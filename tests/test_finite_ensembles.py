@@ -2,7 +2,7 @@
 
 import pytest
 
-from totum import ChemError, agrees, log, measured, quantity, use
+from totum import ChemError, agrees, log, measured, quantity, source, use
 
 
 def test_canonical_probabilities_do_not_depend_on_the_energy_origin() -> None:
@@ -52,6 +52,9 @@ def test_canonical_normalized_observables_handle_large_energy_offsets() -> None:
 
 def test_canonical_normalization_explains_unresolved_weights() -> None:
     ensemble = use("canonical_ensemble")
-    energy = measured("1.000(1) J", "illustrative broad energy uncertainty")
+    energy = measured(
+        "1.000(1) J",
+        source("illustrative-broad-energy-uncertainty", "Illustrative broad energy uncertainty"),
+    )
     with pytest.raises(ChemError, match="state energies and temperature need tighter bounds"):
         ensemble.mean_energy([energy], quantity("300 K"))

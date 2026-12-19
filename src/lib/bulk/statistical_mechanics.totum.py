@@ -6,6 +6,7 @@ from math import factorial as _factorial
 
 # Planck's constant, the speed of light, and Boltzmann's constant, which turns a
 # temperature into an energy.
+use("sources")
 _constants = use("constants")
 _counting = use("counting")
 _h, _c, _k = _constants.planck, _constants.speed_of_light, _constants.boltzmann
@@ -16,6 +17,96 @@ _isotopes = use("isotopes")
 def boltzmann_ratio(energy_gap, temperature):
     """How much less likely a state is than one that lies lower by this energy."""
     return exp(-energy_gap / (_k * temperature))
+
+
+def _square_lattice(correlation, coupling, temperature):
+    """Square-lattice Ising spins with zero field, uniform nearest-neighbour coupling J > 0,
+    and exterior spins fixed at +1, or the limit of growing boxes with that boundary.
+    The absolute temperature T is positive and u = e^(-2J/kT) is at most 1/5.
+    """
+    return (
+        coupling > quantity("0 J")
+        and temperature > quantity("0 K")
+        and boltzmann_ratio(2 * coupling, temperature) <= exact("1/5")
+    )
+
+
+@law(when=_square_lattice)
+def ising_low_temp_correlation(correlation, coupling, temperature):
+    """The mean product of any two spins in a cold square Ising sheet is at least 1/2.
+
+    Each unlike bond costs 2J above the aligned energy in the Hamiltonian
+    H = -J sum(sigma_a sigma_b). Mark those bonds by edges on the dual lattice. Every
+    dual vertex has even degree, so the edges decompose into simple cycles. A ray
+    from a minus spin to the plus exterior crosses an odd number of marked edges,
+    so at least one of those cycles encloses the spin. For any fixed cycle of
+    length L, flipping every spin inside it is an injection that removes exactly L
+    unlike bonds. Hence the probability that all its edges are marked is at most u^L.
+
+    A cycle enclosing a site crosses its rightward ray at one of at most L/2
+    positions, since its horizontal span is at most L/2. Take the first such edge,
+    in either direction. There are at most three choices per step for L - 2
+    more steps, and the last step must return to the start. Thus there are at most
+    L * 3^(L-2) cycles of even length L >= 4. With r = 9 u^2, the single-site
+    probability of a minus spin is at most (2/9) times the sum of k r^k for k >= 2,
+    or (2/9) r^2 (2 - r) / (1 - r)^2. The counted geometric sum is checked in
+    peierls_order. This upper bound is at most 1/8 in the stated range.
+
+    Disagreement requires a minus spin at one of the sites, so its probability is
+    at most 1/4. The mean product is one minus twice that probability. This
+    estimate is uniform in the box and the choice of sites and therefore holds
+    in the plus Gibbs state, the limit of those boxes with the two sites fixed.
+
+    The checker proves the numerical bound on the sum and the step from the
+    marginal probabilities to the pair bound. The contour and limit arguments
+    above use the usual Peierls construction (Friedli and Velenik, The Ising Model,
+    section 3.7.2, https://www.unige.ch/~velenik/smbook/Ising_Model.pdf).
+    """
+    return correlation >= exact("1/2")
+
+
+_r = unknown("r")
+
+
+@theorem
+def the_cold_contour_sum_is_at_most_one_eighth():
+    """The cycle count bounds the minus probability by 1/8 for every r = 9 u^2 <= 9/25."""
+    with given(_r >= 0, _r <= exact("9/25")):
+        # Clear 72 times the positive denominator of (2/9) r^2 (2 - r) / (1 - r)^2 <= 1/8.
+        return show(16 * _r**2 * (2 - _r) <= 9 * (1 - _r) ** 2)
+
+
+_pp, _pm, _mp, _mm = (unknown(name) for name in ("pp", "pm", "mp", "mm"))
+_pair_correlation = unknown("pair_correlation")
+
+
+@theorem
+def the_minus_marginals_bound_the_mean_product():
+    """The four joint probabilities give a mean product of at least 1/2.
+
+    Each minus marginal is at most 1/8, even if the spins are dependent or coincide.
+    """
+    with given(
+        _mm >= 0,
+        _pm + _mm <= exact("1/8"),
+        _mp + _mm <= exact("1/8"),
+        _pp + _pm + _mp + _mm == 1,
+        _pair_correlation == _pp + _mm - _pm - _mp,
+    ):
+        return show(_pair_correlation >= exact("1/2"))
+
+
+@theorem
+def the_pair_bound_is_for_the_cold_sheet():
+    """At 10 meV the law covers 140 K and refuses 145 K."""
+    coupling = quantity("10 meV")
+    cold, warm = quantity("140 K"), quantity("145 K")
+    half = exact("1/2")
+    return (
+        ising_low_temp_correlation(half, coupling, cold)
+        and not ising_low_temp_correlation(half - exact("1/100"), coupling, cold)
+        and not ising_low_temp_correlation.applies(half, coupling, warm)
+    )
 
 
 def places(mass_, temperature):
@@ -445,7 +536,7 @@ def argon_entropy_at_its_normal_boiling_point():
     amount, temperature = quantity("1 mol"), quantity("87.3 K")
     volume = amount * _constants.gas_constant * temperature / quantity("1 atm")
     mass_ = mass(Ar) * _constants.dalton
-    observation = measured("128.8(3) J/K", "Paños and Pérez (2015), calorimetric argon")
+    observation = measured("128.8(3) J/K", "panos-perez-2015")
     prediction = sackur_tetrode(amount, volume, mass_, temperature)
     return quantity("129.20 J/K") < prediction < quantity("129.22 J/K") and monatomic_entropy(
         observation, amount, volume, mass_, temperature

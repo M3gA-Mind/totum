@@ -9,6 +9,8 @@ and the speed of the chain from following every concentration step by step. It s
 reaction does with a stated alkane and halogen, and not what any flask will give.
 """
 
+use("sources")
+
 # Other programs of the library: physical constants, the rate of crossing a
 # barrier (Eyring), and `simulation`, whose `middle` gives the centre of a
 # number's bounds.
@@ -183,28 +185,27 @@ def light_and_meeting_make_and_end_two_radicals_and_chlorine_gives_two_atoms():
 # kJ/mol, read from the copy at https://wiki.ch.ic.ac.uk/images/5/54/CCbonddiss.pdf. Table 1 has
 # the diatomics, Table 3 the polyatomic ones. Cl-Cl is twice the enthalpy of formation of a gas
 # Cl atom in its Table 2, 121.301(8), because the Cl-Cl row of the copy that was read is garbled.
-_CRC = "CRC Handbook, Bond Dissociation Energies (Luo): copy at wiki.ch.ic.ac.uk CCbonddiss.pdf"
 _H_X = {  # D(H-X), Table 1
-    "F": measured("569.680(11) kJ/mol", _CRC + ", Table 1, F-H"),
-    "Cl": measured("431.361(13) kJ/mol", _CRC + ", Table 1, Cl-H"),
-    "Br": measured("366.16(20) kJ/mol", _CRC + ", Table 1, Br-H"),
-    "I": measured("298.26(10) kJ/mol", _CRC + ", Table 1, H-I"),
+    "F": measured("569.680(11) kJ/mol", "luo-bond-dissociation"),
+    "Cl": measured("431.361(13) kJ/mol", "luo-bond-dissociation"),
+    "Br": measured("366.16(20) kJ/mol", "luo-bond-dissociation"),
+    "I": measured("298.26(10) kJ/mol", "luo-bond-dissociation"),
 }
 _X_X = {  # D(X-X), Table 1, and Table 2 for chlorine
-    "F": measured("158.670(96) kJ/mol", _CRC + ", Table 1, F-F"),
-    "Cl": measured("242.602(16) kJ/mol", _CRC + ", Table 2, 2 x 121.301(8) for Cl"),
-    "Br": measured("193.859(120) kJ/mol", _CRC + ", Table 1, Br-Br"),
-    "I": measured("152.25(57) kJ/mol", _CRC + ", Table 1, I-I"),
+    "F": measured("158.670(96) kJ/mol", "luo-bond-dissociation"),
+    "Cl": measured("242.602(16) kJ/mol", "luo-bond-dissociation"),
+    "Br": measured("193.859(120) kJ/mol", "luo-bond-dissociation"),
+    "I": measured("152.25(57) kJ/mol", "luo-bond-dissociation"),
 }
 _CH3_X = {  # D(CH3-X), Table 3
-    "F": measured("460.2(84) kJ/mol", _CRC + ", Table 3, F-CH3"),
-    "Cl": measured("350.2(17) kJ/mol", _CRC + ", Table 3, Cl-CH3"),
-    "Br": measured("294.1(21) kJ/mol", _CRC + ", Table 3, Br-CH3"),
-    "I": measured("238.9(21) kJ/mol", _CRC + ", Table 3, I-CH3"),
+    "F": measured("460.2(84) kJ/mol", "luo-bond-dissociation"),
+    "Cl": measured("350.2(17) kJ/mol", "luo-bond-dissociation"),
+    "Br": measured("294.1(21) kJ/mol", "luo-bond-dissociation"),
+    "I": measured("238.9(21) kJ/mol", "luo-bond-dissociation"),
 }
 
 # D(CH3-H), the C-H bond of methane that the first step breaks, Table 3.
-_CH3_H = measured("439.3(4) kJ/mol", _CRC + ", Table 3, CH3-H")
+_CH3_H = measured("439.3(4) kJ/mol", "luo-bond-dissociation")
 
 
 def step_heat(broken, formed):
@@ -287,9 +288,6 @@ def chlorine_takes_a_hydrogen_a_little_uphill_and_each_chain_turn_gives_off_heat
 # Whytock, Lee, Michael, Payne, Stief, J. Chem. Phys. 66 (1977), abstract opened at
 # https://ntrs.nasa.gov/citations/19770044144 . Only the fit is given there, with no error bar
 # on it, so the uncertainty here is the last digit of each number.
-_WHYTOCK = (
-    "Whytock et al., J. Chem. Phys. 66 (1977), NTRS 19770044144: k = 5.44e-19 T^2.50 exp(-608/T)"
-)
 
 
 def chlorine_atom_on_methane(temperature):
@@ -304,7 +302,10 @@ def chlorine_atom_on_methane(temperature):
     # is T^2 times root T.
     t = temperature / quantity("1 K")
     per_molecule = (
-        measured("5.44(1)e-19", _WHYTOCK) * t**2 * sqrt(t) * exp(-measured("608(1)", _WHYTOCK) / t)
+        measured("5.44(1)e-19", "whytock-1977")
+        * t**2
+        * sqrt(t)
+        * exp(-measured("608(1)", "whytock-1977") / t)
     )
 
     # Per mole instead of per molecule (times Avogadro's number), and 1 cm^3 is
@@ -375,7 +376,7 @@ def fluorine_gives_out_more_heat_in_one_turn_than_the_carbon_carbon_bond_of_etha
     carbons. For Cl it is 100 and for Br 27. It says nothing of how fast heat leaves. The
     C-C energy is from the CRC Handbook, Table 3, CH3-CH3, 377.4(8) kJ/mol.
     """
-    carbon_carbon = measured("377.4(8) kJ/mol", _CRC + ", Table 3, CH3-CH3")
+    carbon_carbon = measured("377.4(8) kJ/mol", "luo-bond-dissociation")
 
     # The heat given out by one turn, as a positive number, for each halogen
     # whose turn gives heat.
@@ -537,18 +538,6 @@ def share_follows_count_times_reactivity(
 
 # Measured shares of the monohalogenated products, as published (whole percents, so each is
 # known to half a percent). Where each comes from, all opened in this session:
-_LIBRE = (
-    "LibreTexts, Reusch, 13.5 Chlorination of Other Alkanes "
-    "(https://chem.libretexts.org/Bookshelves/Organic_Chemistry/"
-    "Map%3A_Organic_Chemistry_(Smith)/13%3A_Radical_Reactions/"
-    "13.05%3A_Chlorination_of_Other_Alkanes)"
-)
-_OPENSTAX = (
-    "OpenStax, Organic Chemistry, 10.2 Preparing alkyl halides from alkanes: radical "
-    "halogenation (https://openstax.org/books/organic-chemistry/pages/"
-    "10-2-preparing-alkyl-halides-from-alkanes-radical-halogenation)"
-)
-_NEUMAN = "Neuman, Organic Chemistry, ch. 11, 11.3C and Fig. 11.16 (https://chem.ucr.edu/media/2176/download)"
 
 
 def _share(percent, source):
@@ -561,21 +550,32 @@ def _share(percent, source):
 # Chlorine on propane, butane, and isobutane. Each share is keyed by the kind of
 # carbon that the halogen ends up on: 1 primary, 2 secondary, 3 tertiary.
 _CL_PROPANE = {
-    1: _share(45, _LIBRE + ", light-induced at 25 C"),
-    2: _share(55, _LIBRE + ", light-induced at 25 C"),
+    1: _share(45, "libretexts-reusch-chlorination"),
+    2: _share(55, "libretexts-reusch-chlorination"),
 }
-_NO_T = ", temperature not stated by the source: 298 K is assumed"
-_CL_BUTANE = {1: _share(30, _OPENSTAX + _NO_T), 2: _share(70, _OPENSTAX + _NO_T)}
-_CL_ISOBUTANE = {1: _share(65, _OPENSTAX + _NO_T), 3: _share(35, _OPENSTAX + _NO_T)}
+_CL_BUTANE = {
+    1: _share(30, "openstax-organic-chemistry"),
+    2: _share(70, "openstax-organic-chemistry"),
+}
+_CL_ISOBUTANE = {
+    1: _share(65, "openstax-organic-chemistry"),
+    3: _share(35, "openstax-organic-chemistry"),
+}
 # Bauld, "Statistical Effects Can Be Important in Unselective Reactions Like Chlorination",
 # https://research.cm.utexas.edu/nbauld/statistics.htm: "tertiary hydrogens are, per hydrogen, more
 # reactive than the primary hydrogens ... by a factor of 4.5". No uncertainty or temperature is
 # given, so the bound is one unit of the last digit.
-_BAULD_TERTIARY = measured("4.5(1)", "Bauld, UT Austin, statistics.htm: chlorination of isobutane")
+_BAULD_TERTIARY = measured("4.5(1)", "bauld-isobutane")
 
 # Bromine on propane and butane at 150 C, from Neuman.
-_BR_PROPANE_HOT = {1: _share(8, _NEUMAN + ", 150 C"), 2: _share(92, _NEUMAN + ", 150 C")}
-_BR_BUTANE_HOT = {1: _share(2, _NEUMAN + ", 150 C"), 2: _share(98, _NEUMAN + ", 150 C")}
+_BR_PROPANE_HOT = {
+    1: _share(8, "neuman-organic-chemistry"),
+    2: _share(92, "neuman-organic-chemistry"),
+}
+_BR_BUTANE_HOT = {
+    1: _share(2, "neuman-organic-chemistry"),
+    2: _share(98, "neuman-organic-chemistry"),
+}
 
 
 @theorem
@@ -636,8 +636,8 @@ def with_chlorine_isobutane_gives_more_primary_than_tertiary_product_in_spite_of
 
 # Bromine on propane at 25 C, to compare with the same reaction at 150 C.
 _BR_PROPANE_COLD = {
-    1: _share(3, _LIBRE + ", light-induced bromination at 25 C"),
-    2: _share(97, _LIBRE + ", light-induced bromination at 25 C"),
+    1: _share(3, "libretexts-reusch-chlorination"),
+    2: _share(97, "libretexts-reusch-chlorination"),
 }
 
 # 150 C and 25 C, in kelvin.

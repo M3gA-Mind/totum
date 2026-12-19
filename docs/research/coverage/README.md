@@ -119,7 +119,7 @@ The detailed gaps and likely core laws are in the [world map backlog](../../spec
 | Relativity and gravity | Strong | `spacetime`, `relativity`, `curved_spacetime`, `einstein_equations`, `rotating_black_holes`, `gravitational_waves` | mergers, which need a supercomputer |
 | Quantum mechanics | Strong | `schrodinger`, `dirac`, `perturbation`, `scattering`, `spin`, `angular_momentum`, `time_evolution`, `geometric_phase`, `path_integrals`, `many_particles`, `energy_slopes` | resonances of long life |
 | Quantum information | Strong | `qubits`, `physical_qubits`, `entanglement`, `nonlocality`, `mixed_states`, `measurement`, `open_systems`, `quantum_information`, `quantum_algorithms`, `stabilizers`, `error_correction`, `faulty_mending`, `limits` | universal certificates for the entropy and locality bounds, the surface code under faults, thresholds, programs for real hardware |
-| Cold atoms and quantum light | Part | `cold_atoms`, `identical_particles`, `quantum_light` | condensates whose atoms push each other |
+| Cold atoms and quantum light | Part | `cold_atoms`, `identical_particles`, `quantum_light`, `driven_atoms` | condensates whose atoms push each other |
 | Particles | Strong | `particles`, `hadrons`, `strong_force`, `weak_force`, `electroweak`, `neutrino_oscillation` | decays of the Higgs boson, quarks seen inside the proton, quantum fields in general |
 | Nuclei | Strong | `nuclides`, `binding`, `shell_model`, `nuclear_force`, `decay`, `fission`, `nuclear_reactions` | the force between nucleons beyond a fitted well (tensor force, short-range repulsion, three-body forces), nuclei that turn and ring as a whole, how radiation slows in matter, and dose |
 | Heat | Part | `thermodynamics`, `statistical_mechanics`, `gases`, `phases`, `heat_flow`, `heat_and_pressure`, `convection` | heat carried through pipes, bubbling boiling, a Nusselt number that is worked out and compared with measurements, the third law checked against measured heat capacities at low temperature (it is only stated for a Debye solid), entropy as information |
@@ -129,7 +129,7 @@ The detailed gaps and likely core laws are in the [world map backlog](../../spec
 | Solids | Part | `solids`, `bands`, `semiconductors`, `waves_of_atoms`, `crystal_bands`, `electron_gas`, `conduction`, `superconductivity`, `elasticity` | bands from a calculated potential, other crystals, tight binding, the fractional Hall effect, weak inversion and bipolar transistors, and elastic boundary-value proofs |
 | Soft matter | Part | `polymers`, `glasses` | liquid crystals, gels, foams, aged glasses, metallic and polymer glasses |
 | Plasma | Part | `plasma`, `starlight`, `star_fusion` | a plasma followed charge by charge, fluids that carry current in motion, the balance of forces in a fusion machine |
-| Stars and galaxies | Part | `stars`, `star_interiors`, `star_fusion`, `ageing_stars`, `small_stars`, `giants`, `starlight`, `compact_stars`, `neutron_stars`, `accretion`, `galaxies`, `distances`, `expansion` | the flash itself and the later shells of giants, how stars make elements past helium, the crust of a neutron star, the shape of the dark matter around a galaxy |
+| Stars and galaxies | Part | `stars`, `star_interiors`, `star_fusion`, `ageing_stars`, `small_stars`, `giants`, `starlight`, `compact_stars`, `neutron_stars`, `neutron_star_crust`, `accretion`, `galaxies`, `distances`, `expansion` | the flash itself and the later shells of giants, how stars make elements past helium, how changes in core composition affect the heaviest neutron stars, the shape of the dark matter around a galaxy |
 | The early universe | Part | `first_minutes`, `light_nuclei`, `first_atoms`, `oldest_light`, `expansion` with curvature and radiation, `inflation` with quadratic slow roll, and `cmb_perturbations` with the horizon test, ordinary Sachs-Wolfe, Silk diffusion and the DESI BAO ruler | the temperature and polarization power spectra, and the integrated Sachs-Wolfe effect |
 | Complex systems | Part | `chaos` | a pendulum that is driven, the Lorenz system, patterns that form by themselves, networks, oscillators that fall into step |
 
@@ -224,7 +224,7 @@ exchange amplitudes for bosons and fermions, and compares it with Rutherford sca
 
 | Program | What it would say | Check against |
 | --- | --- | --- |
-| `neutron_star_crust` | the crust of a neutron star: nuclei in a sea of electrons and then of neutrons, and where the nuclei dissolve | the measured mass-radius of pulsars, held against the stars of `neutron_stars` that have no crust |
+| `neutron_star_core_composition` | protons, muons, and strange particles in dense cores | the measured masses and radii of pulsars, and how different compositions change the heaviest mass |
 | `nuclear_rotation_and_vibration` | nuclei that turn and ring: rotational bands with levels J(J+1), and the vibrations of a surface | measured 2+ and 4+ levels of even-even nuclei |
 | `radiation_in_matter` | the stopping of a charged particle (Bethe) and the dose that a beam leaves in matter | tabulated stopping powers and ranges of protons in water |
 | `driven_oscillators` | a driven pendulum, the Lorenz system, and oscillators that fall into step | `oscillations` and `chaos` for the small-swing limit and the period doubling |

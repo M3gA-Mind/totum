@@ -2,7 +2,19 @@
 
 import pytest
 
-from totum import ChemError, agrees, amplitude, exact, measured, pi, quantity, sqrt, turn, use
+from totum import (
+    ChemError,
+    agrees,
+    amplitude,
+    exact,
+    measured,
+    pi,
+    quantity,
+    source,
+    sqrt,
+    turn,
+    use,
+)
 
 HALF = exact("1/2")
 NM = quantity("1 nm")
@@ -146,7 +158,7 @@ def test_states_whose_amplitudes_have_units_overlap() -> None:
 def test_entries_that_are_both_about_zero_are_held_against_the_whole_matrix() -> None:
     """Alone, nothing says how small their errors should be. Next to a 1 it is clear."""
     m = use("matrices")
-    tiny, wide = sqrt(2) ** 2 - 2, measured("0.0(1)", "a test")
+    tiny, wide = sqrt(2) ** 2 - 2, measured("0.0(1)", source("test-quantum-a-test", "A test"))
     good = m.Matrix([[1, tiny], [tiny, -1]])
     assert m.same(good, good.dagger) and m.observable(good)
     assert m.same(good * amplitude(0, 1), good * amplitude(0, 1))

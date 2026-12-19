@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from totum import ChemError, agrees, exact, log, measured, quantity, sqrt, thing, use
+from totum import ChemError, agrees, exact, log, measured, quantity, source, sqrt, thing, use
 
 
 def _setting() -> tuple[Any, Any]:
@@ -55,7 +55,7 @@ def test_single_slit_brightness_straight_ahead_is_one() -> None:
 
 
 def test_single_slit_brightness_straight_ahead_keeps_the_mark_of_a_measured_width() -> None:
-    width = measured("1.00(1) um", "a ruler")
+    width = measured("1.00(1) um", source("test-library_edges-a-ruler", "A ruler"))
     found = use("optics").one_slit_brightness(width, 0, quantity("550 nm"))
     assert found == 1 and found.measured
 
