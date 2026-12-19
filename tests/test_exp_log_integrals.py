@@ -12,6 +12,7 @@ from textwrap import dedent
 from typing import Any
 
 import pytest
+from conftest import add_normalized_construction
 
 from totum import certificates
 from totum.checker import check
@@ -598,11 +599,13 @@ def by_hand(
         "goal": [],
         "atoms": deepcopy(atoms),
     }
-    return {
-        "format": 1,
-        "theorems": [{"name": "it", "file": "", "shows": [0]}],
-        "statements": [statement],
-    }
+    return add_normalized_construction(
+        {
+            "format": 2,
+            "theorems": [{"name": "it", "file": "", "shows": [0]}],
+            "statements": [statement],
+        }
+    )
 
 
 def test_an_integral_with_a_log_is_not_its_value_until_its_step() -> None:
