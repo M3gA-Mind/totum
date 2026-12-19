@@ -4395,8 +4395,8 @@ def refutes(theorem: Usable) -> bool:
     if stating():
         raise ChemError("`refutes` is proved by its witness, so it cannot be inside `stated`")
     shown = [one for one in theorem.shown if isinstance(one, Shown) and one.always]
-    if len(shown) != 1 or len(shown[0].always) != 1 or shown[0].rates is not None:
-        raise ChemError("refutes takes a theorem with one claim about numbers")
+    if len(shown) != 1 or len(shown[0].always) != 1 or shown[0].rule not in ABOUT_NUMBERS:
+        raise ChemError("refutes takes a theorem with one claim about every number")
     original = shown[0]
     goal = original.always[0]
     case = _a_case([*original.given, goal.opposite()], 5000)

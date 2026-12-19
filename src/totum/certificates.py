@@ -49,7 +49,8 @@ Json = Any
 
 FORMAT = 1
 _KINDS = (">", ">=", "==", "!=")
-_NUMBERS = ("numbers", "cases", "there_is", "refutes")
+_UNIVERSAL_NUMBERS = ("numbers", "cases")
+_NUMBERS = (*_UNIVERSAL_NUMBERS, "there_is", "refutes")
 _OPPOSITE = {">": ">=", ">=": ">"}
 _MOTIONS = ("lasts", "happens", "hits", "settles", "joined", "reaches", "eventually")
 
@@ -2127,7 +2128,10 @@ class Run:
         """What another statement about numbers says, for other formulas."""
         _ask(type(number) is int and 0 <= number < len(self.statements), "no such statement yet")
         other = self.statements[number]
-        _ask(other.rule in _NUMBERS, "only what is about numbers can be used at one moment")
+        _ask(
+            other.rule in _UNIVERSAL_NUMBERS,
+            "only a claim about every number can be used at one moment",
+        )
         _ask(type(which) is int and 0 <= which < len(other.always), "it says no such thing")
         placed = Placed(self, other, into)
         placed.ask_for(other.given, given)
@@ -2841,9 +2845,6 @@ def _read_statement(data: Json) -> Statement:
             not statement.start and not statement.throughout and not statement.goal,
             "a point witness is only about numbers",
         )
-    _ask(
-        statement.rule == "refutes" or "of" not in data, "only a refutation names another statement"
-    )
     if statement.rule == "refutes":
         _ask(type(statement.refuted) is int, "a refutation names its statement")
     return statement
@@ -3154,9 +3155,16 @@ def _check_point(s: Statement, data: Json, before: Sequence[Statement]) -> None:
             "a refutation names an earlier statement",
         )
         assert s.refuted is not None
-        earlier = before[s.refuted]
+        earlier = before.statement(s.refuted) if isinstance(before, _Cited) else before[s.refuted]
         _ask(
-            earlier.rule in _NUMBERS and earlier.given == s.given and earlier.always == s.always,
+            earlier.rule in _UNIVERSAL_NUMBERS
+            and earlier.given == s.given
+            and earlier.always == s.always
+            and all(
+                0 <= atom < min(len(s.atoms), len(earlier.atoms))
+                and s.atoms[atom] == earlier.atoms[atom]
+                for atom in s.witness
+            ),
             "a refutation names a different statement",
         )
     else:
@@ -5664,8 +5672,8 @@ class Checked:
 class _Cited(Sequence["Statement"]):
     """The statements before one, which notes each that its proof reads.
 
-    A proof can build on an earlier statement only by reading it here, so what it reads is all
-    that it rests on. Reading one that it does not use is only safe: it then rests on more.
+    A proof imports a premise by indexing this sequence. A refutation reads the statement it is
+    disproving by `statement`, which does not take that claim as a premise.
     """
 
     def __init__(self, statements: Sequence[Statement]) -> None:
@@ -5678,9 +5686,13 @@ class _Cited(Sequence["Statement"]):
 
     def __getitem__(self, number: Any) -> Any:
         _ask(type(number) is int, "a statement is named by its number")
-        found = self.statements[number]
+        found = self.statement(number)
         self.read.add(number % len(self.statements))
         return found
+
+    def statement(self, number: int) -> Statement:
+        """Read a statement to identify its terms without assuming that they hold."""
+        return self.statements[number]
 
 
 def check(data: Json) -> Checked:

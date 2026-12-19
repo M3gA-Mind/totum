@@ -105,6 +105,40 @@ def test_there_is_a_start_shown_by_a_witness() -> None:
     assert "witness does not meet the claim" in why(data)
 
 
+def test_a_point_witness_cannot_be_used_as_a_universal_fact() -> None:
+    data = written("""
+        @theorem
+        def positive_example():
+            return there_is(x > 0)
+        """)
+    data["statements"].append(
+        {
+            "rule": "numbers",
+            "atoms": [{"name": "x"}],
+            "always": [[">", X]],
+            "proofs": [[["use", 0, 0, [X], [], []]]],
+        }
+    )
+    data["theorems"].append({"name": "all_numbers_are_positive", "file": "", "shows": [1]})
+    assert "only a claim about every number can be used" in why(data)
+
+
+def test_a_false_point_cannot_refute_an_existential_claim() -> None:
+    result = check(
+        HEAD
+        + """
+@theorem
+def positive_example():
+    return there_is(x > 0)
+
+@theorem
+def it_is_impossible():
+    return refutes(positive_example)
+"""
+    )
+    assert "refutes takes a theorem with one claim about every number" in result.problems[0].message
+
+
 def test_a_refutation_is_checked_at_its_witness() -> None:
     data = written("""
         @theorem
@@ -117,7 +151,9 @@ def test_a_refutation_is_checked_at_its_witness() -> None:
         def refutation():
             return refutes(open_goal)
         """)
-    assert not certificates.check(data).problems
+    checked = certificates.check(data)
+    assert not checked.problems
+    assert [name for name, _ in checked.theorems] == ["refutation"]
     [statement] = [one for one in data["statements"] if one["rule"] == "refutes"]
     statement["witness"][0][1] = "2"
     assert "witness does not meet the claim" in why(data)

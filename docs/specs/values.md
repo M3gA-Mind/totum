@@ -28,7 +28,8 @@ so does a test such as `isinstance(x, Quantity)`.
 | `Theorem`, `Law`, `Reduction`, `Main` | `@theorem`, `@law`, `@reduction`, `@main` | what a marked function becomes |
 | `Thing`, `World`, `Rule` | `thing`, `world`, `@rule` | what exists, when, and how it changes |
 | `FiniteStates` | `finite_states` | explicit Boolean states and permitted transitions |
-| `MarkovChain` | `markov_chain` | an exact finite transition matrix, with checked probabilities and expected hitting times |
+| `MarkovChain`, `ContinuousMarkovChain` | `markov_chain`, `continuous_markov_chain` | exact finite transition probabilities or rates, with checked absorption probabilities and expected hitting times |
+| `OptimumCertificate`, `FarkasCertificate` | `optimum`, `infeasible` | a primal point and dual weights for an optimum, or nonnegative weights that prove infeasibility |
 | `RootBox` | `root_in` | an exact box containing the unique common root certified by the Krawczyk operator |
 | `StableEquilibrium` | `stable_at` | an exact polynomial equilibrium with a checked quadratic Lyapunov witness |
 | `CrystallographicRotation` | `crystallographic_restriction` | a checked integer isometry of a planar lattice and its only possible rotation order |
