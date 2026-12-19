@@ -150,7 +150,9 @@ def _classical_beam(limit, time, energy, radius):
 
 @law(when=_classical_beam)
 def sokolov_ternov(limit, time, energy, radius):
-    """A beam in a bend polarizes to 8 / (5 sqrt 3) with time constant 8 m rho^3 / (5 sqrt 3 r_e hbar gamma^5).
+    """A beam in a uniform bend polarizes to 8 / (5 sqrt 3).
+
+    Its build-up time is 8 m rho^3 / (5 sqrt 3 r_e hbar gamma^5).
 
     The time is one exponential time constant in a uniform bend. The model describes a
     flat ring without spin rotators or depolarization. The computed range imposes a
