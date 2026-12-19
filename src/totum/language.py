@@ -67,6 +67,9 @@ from totum.methods import goes_by as goes_by
 from totum.methods import goes_on as goes_on
 from totum.methods import says as says
 from totum.methods import tells as tells
+from totum.networks import Exchange
+from totum.networks import exchange as exchange
+from totum.networks import medium as medium
 from totum.networks import network as network
 from totum.prover import (
     Claim,
@@ -209,6 +212,8 @@ def _mixture(value: Matter) -> Mixture:
 
 
 def _reaction(value: Reaction) -> Reaction:
+    if isinstance(value, Exchange):
+        raise ChemError("an exchange belongs in a network; give reaction() a balanced reaction")
     if not isinstance(value, Reaction):
         raise _not_text(value, "2 * hydrogen + oxygen >> 2 * water")
     return value

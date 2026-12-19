@@ -6,6 +6,9 @@ programs you trust.
 
 import ast
 import builtins
+from collections.abc import Iterator
+from contextlib import contextmanager
+from contextvars import ContextVar
 from dataclasses import dataclass, field
 from functools import cache, cached_property
 from pathlib import Path
@@ -70,9 +73,13 @@ class Result:
     """The comparisons whose answers made the formulas that this program defines. A program that
     uses it takes them on, so that a motion of its own asks them again."""
     imports: set[str] = field(default_factory=set)
-    """The qualified module names imported by this program or one it uses."""
+    """The qualified module names imported while checking this program and its dependencies."""
     outside_imports: set[str] = field(default_factory=set)
     """The imports outside the documented subset of helpers."""
+    main_imports: set[str] = field(default_factory=set)
+    """The modules imported while running this program's entry point."""
+    main_outside_imports: set[str] = field(default_factory=set)
+    """The entry point's imports outside the documented subset of helpers."""
     direct_proofs: dict[int, Theorem] = field(default_factory=dict)
     """Theorem objects that returned a proof directly through the original Totum words."""
 
@@ -108,6 +115,30 @@ class Result:
     def ok(self) -> bool:
         """Whether the program had no problems."""
         return not self.problems
+
+
+_IMPORT_SCOPE: ContextVar[tuple[set[str], set[str]] | None] = ContextVar(
+    "import_scope", default=None
+)
+
+
+@contextmanager
+def _import_scope(imports: set[str], outside: set[str]) -> Iterator[None]:
+    """Collect imports made during this program's execution, including in another program."""
+    token = _IMPORT_SCOPE.set((imports, outside))
+    try:
+        yield
+    finally:
+        _IMPORT_SCOPE.reset(token)
+
+
+def _take_imports(imports: set[str], outside: set[str]) -> None:
+    """Record imports in the active program even when a used program's function makes them."""
+    scope = _IMPORT_SCOPE.get()
+    if scope is not None:
+        observed, observed_outside = scope
+        observed.update(imports)
+        observed_outside.update(outside)
 
 
 def check_file(path: Path) -> Result:
@@ -169,10 +200,6 @@ def check(source: str, filename: str = "<totum>") -> Result:
         **_given(),
         **FUNCTIONS,
     }
-    imported = result.imports
-    outside = result.outside_imports
-    namespace["__totum_imports__"] = imported
-    namespace["__totum_outside_imports__"] = outside
     safe_builtins = dict(vars(builtins))
     original_import = builtins.__import__
 
@@ -193,15 +220,12 @@ def check(source: str, filename: str = "<totum>") -> Result:
                 for word in fromlist or ()
                 if isinstance(value := vars(module).get(word), ModuleType)
             )
-        exact_math = (
-            qualified == "math" and fromlist and all(word in _EXACT_MATH for word in fromlist)
-        )
-        imported.update(modules)
-        outside.update(
-            name
-            for name in modules
-            if name.split(".", 1)[0] not in _ALLOWED_IMPORTS and not (name == "math" and exact_math)
-        )
+        untrusted = {
+            module_name
+            for module_name in modules
+            if not _allows_import(module_name, fromlist if module_name == qualified else ())
+        }
+        _take_imports(modules, untrusted)
         return module
 
     safe_builtins["__import__"] = record_import
@@ -210,6 +234,7 @@ def check(source: str, filename: str = "<totum>") -> Result:
     with (
         Keeping(PRECISION),
         _source_scope(result._sources),
+        _import_scope(result.imports, result.outside_imports),
         opened() as records,
         left_out() as result.left_out,
         set_aside() as result.choices,
@@ -257,7 +282,7 @@ def check(source: str, filename: str = "<totum>") -> Result:
         if isinstance(value, Reduction) and value.made_in == filename
     ]
     for evidence in result.evidence:
-        evidence.outside_modules.update(outside)
+        evidence.outside_modules.update(result.outside_imports)
     return result
 
 
@@ -320,15 +345,27 @@ _ALLOWED_IMPORTS = frozenset(
 _EXACT_MATH = frozenset({"comb", "factorial", "gcd", "isqrt", "lcm", "perm"})
 
 
+def _allows_import(module: str, names: tuple[str, ...] = ()) -> bool:
+    """Whether an import is inside the trust boundary, including exact integer math helpers."""
+    return module.split(".", 1)[0] in _ALLOWED_IMPORTS or (
+        module == "math" and bool(names) and all(name in _EXACT_MATH for name in names)
+    )
+
+
 def run(result: Result) -> list[Problem]:
     """Start a checked program from its `@main`, if it has one, and return what went wrong.
 
-    The result only learns which records were opened, and which steps were left out. It has no new
-    problems, so other programs can still use this one if its `@main` fails.
+    Keep the entry point's imports apart from the imports observed while checking.
+    Other programs can still use this one if its `@main` fails.
     """
     if result.main is None or not result.ok:
         return []
-    with _source_scope(result._sources.copy()), opened() as records, left_out() as gaps:
+    with (
+        _source_scope(result._sources.copy()),
+        _import_scope(result.main_imports, result.main_outside_imports),
+        opened() as records,
+        left_out() as gaps,
+    ):
         try:
             result.main.start()
         except Exception as error:

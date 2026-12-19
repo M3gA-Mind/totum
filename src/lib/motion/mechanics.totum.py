@@ -1,6 +1,12 @@
 """Motion, force, and gravity, for things much slower than light."""
 
+from totum.units import as_quantity
+
 _constants = use("constants")
+_force = unknown("force", unit="N")
+_opposite_force = unknown("opposite_force", unit="N")
+_mass = unknown("mass", unit="kg")
+_acceleration = unknown("acceleration", unit="m s^-2")
 
 
 def _slow(speed):
@@ -13,19 +19,23 @@ def _slow(speed):
 @law(
     source="Newton, Principia (1687), Axioms or Laws of Motion, Law II",
     always="In Newtonian mechanics, net force is defined as mass times acceleration.",
+    over=(_force, _mass, _acceleration),
+    agreement=True,
 )
 def newton_second(force, mass_, acceleration):
     """Force equals mass times acceleration."""
-    return agrees(force, mass_ * acceleration)
+    return force, mass_ * acceleration
 
 
 @law(
     source="Newton, Principia (1687), Axioms or Laws of Motion, Law III",
     always="For a pairwise Newtonian interaction, the two forces are equal and opposite.",
+    over=(_force, _opposite_force),
+    agreement=True,
 )
 def newton_third(force_on_a, force_on_b):
     """When two things push on each other, the forces are equal and opposite."""
-    return agrees(force_on_a, -force_on_b)
+    return force_on_a, -force_on_b
 
 
 def momentum(mass_, speed):
@@ -86,6 +96,227 @@ def fall_time(height, acceleration):
 def rest_energy(mass_):
     """The energy equivalent of a mass at rest (Einstein)."""
     return mass_ * _constants.speed_of_light**2
+
+
+_time = quantity("1 s")
+_speed = quantity("1 m/s")
+_kg = quantity("1 kg")
+_energy = quantity("1 J")
+_momentum = quantity("1 kg m/s")
+
+
+def _rocket_range(gain, initial, final, exhaust):
+    """Mass remains positive, cannot increase, and exhaust speed and gain are Newtonian."""
+    return (
+        initial >= final > 0 * _kg
+        and exhaust > 0 * _speed
+        and _slow(exhaust)
+        and gain >= 0 * _speed
+        and _slow(gain)
+    )
+
+
+def rocket_velocity_gain(initial, final, exhaust):
+    """Speed gained in an ideal Newtonian burn at fixed backward relative exhaust speed."""
+    if not initial >= final > 0 * _kg:
+        raise ChemError("give an initial mass at least as large as the positive final mass")
+    if not exhaust > 0 * _speed or not _slow(exhaust):
+        raise ChemError("give a positive exhaust speed below a tenth of the speed of light")
+    gain = exhaust * log(initial / final)
+    if not _slow(gain):
+        raise ChemError("the velocity gain must be below a tenth of the speed of light")
+    return gain
+
+
+@law(when=_rocket_range)
+def rocket_equation(gain, initial, final, exhaust):
+    """An ideal rocket gains u log(m_initial/m_final) at fixed relative exhaust speed u.
+
+    The rocket starts at rest in the chosen frame and thrust stays on one line. No external
+    force acts. Mass is positive and cannot increase. Exhaust speed and gain are below a tenth
+    of the speed of light. An unchanged mass gives zero gain.
+
+    Conservation of momentum in infinitesimal ejection gives m dv = -u dm. Integrating from
+    the initial to the final mass gives the logarithm. A named-premise proof of the integrated
+    relation awaits nonpolynomial law declarations beyond #349 (prover epic #321).
+    """
+    return agrees(gain, rocket_velocity_gain(initial, final, exhaust))
+
+
+_impulse = unknown("impulse", unit="kg m/s")
+_first_mass = unknown("first_mass", unit="kg")
+_second_mass = unknown("second_mass", unit="kg")
+_approach = unknown("approach", unit="m/s")
+_restitution = unknown("restitution")
+_change_a = unknown("change_a", unit="m/s")
+
+
+def _impulse_times_total_mass(a, b, approach, restitution):
+    """Return the normal impulse multiplied by the sum of the masses."""
+    return (1 + restitution) * approach * a * b
+
+
+def _normal_collision_range(impulse, a, b, approach, restitution):
+    """Positive masses and approach speed, with restitution between zero and one."""
+    return (
+        a > 0,
+        b > 0,
+        approach > 0,
+        restitution >= 0,
+        restitution <= 1,
+    )
+
+
+@law(
+    when=_normal_collision_range,
+    over=(_impulse, _first_mass, _second_mass, _approach, _restitution),
+    from_=[
+        (newton_second, (-_impulse / _time, _first_mass, _change_a / _time)),
+        (
+            newton_second,
+            (_force, _second_mass, (_change_a + (1 + _restitution) * _approach) / _time),
+        ),
+        (newton_third, (-_impulse / _time, _force)),
+    ],
+    context=(_force, _change_a),
+    agreement=True,
+    example=[
+        _impulse == 6 * _momentum,
+        _first_mass == 2 * _kg,
+        _second_mass == 3 * _kg,
+        _approach == 5 * _speed,
+        _restitution == 0,
+        _change_a == -3 * _speed,
+        _force == 6 * quantity("1 N"),
+    ],
+)
+def normal_collision_impulse(impulse, a, b, approach, restitution):
+    """The contact impulse is (1 + e) times the approach speed times the reduced mass.
+
+    The masses are positive and the bodies approach along the contact normal before impact.
+    The relative separation speed after impact is e times the approach speed, with e from
+    zero through one. The impulses are Newton's force laws integrated over the contact.
+    Dividing each impulse and velocity change by a common reference time puts the
+    momentum equations in the units of Newton's laws.
+    """
+    return impulse * (a + b), _impulse_times_total_mass(a, b, approach, restitution)
+
+
+def _dot(a, b):
+    """The dot product of two planar vectors."""
+    return a[0] * b[0] + a[1] * b[1]
+
+
+def _planar_slow(v):
+    """A planar velocity has magnitude below a tenth of the speed of light."""
+    return _dot(v, v) * 100 < _constants.speed_of_light**2
+
+
+def _collision_inputs(a, b, first, second, normal, restitution):
+    """Both masses are positive, the normal has unit length, and the bodies approach."""
+    return (
+        all(len(v) == 2 for v in (first, second, normal))
+        and a > 0 * _kg
+        and b > 0 * _kg
+        and 0 <= restitution <= 1
+        and agrees(_dot(normal, normal), 1)
+        and _planar_slow(first)
+        and _planar_slow(second)
+        and _dot(first, normal) > _dot(second, normal)
+    )
+
+
+def collision_velocities(a, b, first, second, normal, restitution):
+    """Return the two velocities after a frictionless planar collision.
+
+    The unit normal points from the first body to the second at contact.
+    """
+    if not _collision_inputs(a, b, first, second, normal, restitution):
+        raise ChemError(
+            "give slow planar velocities, positive masses, a unit normal in the direction "
+            "of approach, and restitution between zero and one"
+        )
+    approach = _dot(first, normal) - _dot(second, normal)
+    impulse = _impulse_times_total_mass(a, b, approach, restitution) / (a + b)
+    first_out = tuple(v - impulse / a * n for v, n in zip(first, normal, strict=True))
+    second_out = tuple(v + impulse / b * n for v, n in zip(second, normal, strict=True))
+    if not (_planar_slow(first_out) and _planar_slow(second_out)):
+        raise ChemError("the outgoing velocities must be below a tenth of the speed of light")
+    return first_out, second_out
+
+
+def _oblique_range(first_out, second_out, a, b, first, second, normal, restitution):
+    """Positive masses, a unit normal, approach, Newtonian speeds, and restitution in [0, 1]."""
+    return _collision_inputs(a, b, first, second, normal, restitution) and all(
+        len(v) == 2 and _planar_slow(v) for v in (first_out, second_out)
+    )
+
+
+@law(when=_oblique_range)
+def oblique_collision(first_out, second_out, a, b, first, second, normal, restitution):
+    """Two smooth bodies exchange the certified normal impulse; tangential speeds stay fixed.
+
+    The masses are positive, the contact normal is a unit vector from first to second, the
+    bodies approach and restitution is in [0, 1]. All speeds lie below a tenth of light speed.
+    The scalar impulse is determined by normal_collision_impulse. With no tangential
+    contact force, its vector is the scalar times the contact normal. A named-premise proof
+    with vector arguments awaits support beyond the scalar declarations of #349 (prover epic #321).
+    """
+    approach = _dot(first, normal) - _dot(second, normal)
+    change_a = _dot(first_out, normal) - _dot(first, normal)
+    change_b = _dot(second_out, normal) - _dot(second, normal)
+    impulse = -a * change_a
+    tangent = -normal[1], normal[0]
+    return (
+        agrees(_dot(first_out, tangent), _dot(first, tangent))
+        and agrees(_dot(second_out, tangent), _dot(second, tangent))
+        and agrees(impulse, b * change_b)
+        and agrees(change_b - change_a, (1 + restitution) * approach)
+        and normal_collision_impulse(impulse, a, b, approach, restitution)
+    )
+
+
+def virial_balance(kinetic, surface, boundary):
+    """Return 2T less the surface term and the finite-time change of the virial per unit time."""
+    return 2 * kinetic - surface - boundary
+
+
+def _virial_range(kinetic, potential, exponent, surface, boundary):
+    """Mean kinetic energy is nonnegative, all energies have matching units, and the degree
+    is dimensionless.
+    """
+    degree = as_quantity(exponent)
+    return (
+        degree is not None
+        and degree.dimension == as_quantity(1).dimension
+        and isinstance(kinetic, Quantity)
+        and kinetic.dimension == _energy.dimension
+        and kinetic >= 0 * _energy
+        and all(
+            isinstance(value, Quantity) and value.dimension == _energy.dimension
+            for value in (potential, surface, boundary)
+        )
+    )
+
+
+@law(when=_virial_range)
+def power_law_virial(kinetic, potential, exponent, surface, boundary):
+    """For a homogeneous potential of degree n, 2⟨T⟩ = n⟨U⟩ + surface + boundary.
+
+    The inputs are energy averages over a nonzero time interval for Newtonian motion
+    where the potential is differentiable and homogeneous. Kinetic energy is nonnegative.
+    The signed surface term is minus the mean virial of external surface forces. The
+    boundary term is the change of Σ r · p over the interval divided by its duration.
+    In an isolated bound system with bounded Σ r · p both terms vanish in the long-time
+    average. For a confined sphere under steady surface pressure P, the surface term is 3PV.
+
+    Newton's second law gives d(Σ r · p)/dt = 2T + Σ r · F. Euler's homogeneous function
+    identity gives Σ r · F_internal = -nU. Taking the time average and keeping the
+    endpoints gives the claim. A named-premise proof over time averages and homogeneous
+    functions awaits indexed sums (#286) and integral premises beyond the exact polynomial
+    declarations of #349.
+    """
+    return agrees(virial_balance(kinetic, surface, boundary), exponent * potential)
 
 
 @theorem
@@ -172,3 +403,46 @@ def a_gram_holds_about_90_terajoules():
     squared.
     """
     return abs(rest_energy(quantity("1 g")) - quantity("89876 GJ")) < quantity("1 GJ")
+
+
+@theorem
+def an_oblique_bounce_changes_only_normal_velocity():
+    """A frictionless synthetic collision has both normal and tangential incoming motion."""
+    first, second = (5 * _speed, 5 * _speed), (0 * _speed, 0 * _speed)
+    normal = exact("3/5"), exact("4/5")
+    tangent = -normal[1], normal[0]
+    a, b, restitution = _kg, 3 * _kg, exact("1/2")
+    first_out, second_out = collision_velocities(a, b, first, second, normal, restitution)
+    approach = _dot(first, normal) - _dot(second, normal)
+    change_a = _dot(first_out, normal) - _dot(first, normal)
+    change_b = _dot(second_out, normal) - _dot(second, normal)
+    return (
+        normal_collision_impulse(-a * change_a, a, b, approach, restitution)
+        and not normal_collision_impulse.applies(0 * _momentum, a, b, approach, 2)
+        and oblique_collision(first_out, second_out, a, b, first, second, normal, restitution)
+        and not oblique_collision.applies(
+            first_out, second_out, a, b, second, first, normal, restitution
+        )
+        and change_b - change_a == (1 + restitution) * approach
+        and _dot(first_out, tangent) == _dot(first, tangent)
+        and _dot(second_out, tangent) == _dot(second, tangent)
+    )
+
+
+@theorem
+def an_ideal_burn_to_half_mass_gains_exhaust_speed_times_log_two():
+    """This model check uses the known logarithm of two, with no flight measurement."""
+    gain = rocket_velocity_gain(2 * _kg, _kg, _speed)
+    return (
+        abs(gain - exact("0.6931471805599453") * _speed) < quantity("1e-16 m/s")
+        and rocket_equation(gain, 2 * _kg, _kg, _speed)
+        and not rocket_equation.applies(gain, _kg, 2 * _kg, _speed)
+    )
+
+
+@theorem
+def an_isolated_periodic_harmonic_motion_keeps_equal_average_energies():
+    """A quadratic potential has degree two, with no surface or endpoint term over a period."""
+    return power_law_virial(
+        _energy, _energy, 2, 0 * _energy, 0 * _energy
+    ) and not power_law_virial.applies(-_energy, _energy, 2, 0 * _energy, 0 * _energy)

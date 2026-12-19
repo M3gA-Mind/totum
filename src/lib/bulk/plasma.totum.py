@@ -24,7 +24,6 @@ _electromagnetism, _statistical = use("electromagnetism"), use("statistical_mech
 
 # Where the measured and quoted numbers below come from.
 _NRL = "NRL Plasma Formulary, as tabulated in UWFDM-1268, https://fti.neep.wisc.edu/fti.neep.wisc.edu/pdf/fdm1268.pdf"
-_PLANCK = use("sources").planck_2018_vi
 _BOSCH_HALE = (
     "Bosch-Hale fit of D-T reactivity, coefficients in Table 5 of UWFDM-1268 "
     "(https://fti.neep.wisc.edu/fti.neep.wisc.edu/pdf/fdm1268.pdf), evaluated by hand at 28 keV"
@@ -261,9 +260,7 @@ def saha_equation(share, density, temperature):
 _SUN_IONIZED = measured("3(1)e-2", "Wikipedia, Sun: the extent of ionisation is about 3%")
 _BARYONS = _expansion.baryon_density_parameter  # Omega_b h^2, where h is the Hubble rate over 100.
 
-# Planck 2018 VI: the helium mass fraction, which they calculate from nucleosynthesis (PArthENoPE)
-# and do not measure, so it is no `measured` number.
-_HELIUM_SHARE = exact("0.2454")
+_HELIUM_SHARE = _expansion.primordial_helium_fraction
 
 # The density that makes space flat, for a Hubble rate of 100 km/s per
 # megaparsec. Times Omega_b h^2, it gives the density of ordinary matter today.
@@ -624,7 +621,7 @@ def saha_is_half_ionized_at_3700_kelvin_but_last_scattering_is_not_that_moment()
 
     # The glow's temperature when light last scattered: today's, times 1 + the
     # redshift. Then the share that Saha leaves ionized at that temperature.
-    last = _expansion.background_temperature * (1 + measured("1089.92(25)", _PLANCK))
+    last = _expansion.background_temperature * (1 + _expansion.last_scattering)
     there = saha_share(early_hydrogen_density(middle(last)), middle(last))
     return (
         quantity("3700 K") < saha < quantity("3770 K")

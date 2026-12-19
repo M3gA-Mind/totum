@@ -31,12 +31,34 @@ from totum import (
     reaction,
     use,
 )
-from totum.checker import check, check_file
+from totum.checker import _allows_import, check, check_file
 from totum.cli import main
 from totum.library import LIBRARY, check_once
 from totum.witness import Book
 
 HEADER = "from totum import *\n"
+
+
+def test_library_imports_only_the_allowlist() -> None:
+    """Check import statements even in functions that the checked cases do not run."""
+    root = Path(__file__).resolve().parents[1]
+    outside = []
+    for folder in ("src/lib", "examples"):
+        programs = sorted((root / folder).rglob("*.totum.py"))
+        assert programs, folder
+        for path in programs:
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"), filename=str(path))):
+                if isinstance(node, ast.Import):
+                    allowed = all(_allows_import(name.name) for name in node.names)
+                elif isinstance(node, ast.ImportFrom):
+                    allowed = not node.level and _allows_import(
+                        node.module or "", tuple(name.name for name in node.names)
+                    )
+                else:
+                    continue
+                if not allowed:
+                    outside.append(f"{path.relative_to(root)}:{node.lineno}: {ast.unparse(node)}")
+    assert not outside, "imports outside the allowlist:\n" + "\n".join(outside)
 
 
 @pytest.mark.xdist_group("library")
@@ -56,7 +78,9 @@ def test_every_library_program_is_tested_by_theorems() -> None:
     programs = sorted(LIBRARY.rglob("*.totum.py"))
     assert programs
     for path in programs:
-        assert check_once(path).theorems, path.name
+        result = check_once(path)
+        assert result.theorems, path.name
+        assert not result.outside_imports, (path, sorted(result.outside_imports))
 
 
 @pytest.mark.xdist_group("library")
@@ -247,11 +271,12 @@ def test_chemical_conservation_laws_explain_their_model_domain() -> None:
     )
 
 
-def test_a_program_beside_the_caller_comes_first(tmp_path: Path) -> None:
-    (tmp_path / "gases.totum.py").write_text("answer = 42\n")
+def test_use_finds_a_program_beside_the_caller(tmp_path: Path) -> None:
+    (tmp_path / "local_numbers.totum.py").write_text("answer = 42\n")
     program = tmp_path / "main.totum.py"
     program.write_text(
-        HEADER + "g = use('gases')\n\n@theorem\ndef local():\n    return g.answer == 42\n"
+        HEADER
+        + "local = use('local_numbers')\n\n@theorem\ndef loads():\n    return local.answer == 42\n"
     )
     assert check_file(program).ok
 
@@ -383,13 +408,14 @@ def test_use_explains_failure(tmp_path: Path) -> None:
 def test_use_names_the_new_suffix_for_a_program_that_still_has_the_old_one(
     tmp_path: Path,
 ) -> None:
-    (tmp_path / "gases.chem.py").write_text(HEADER)
+    (tmp_path / "old_numbers.chem.py").write_text(HEADER)
     program = tmp_path / "main.totum.py"
-    program.write_text(HEADER + "use('gases')\n")
+    program.write_text(HEADER + "use('old_numbers')\n")
     [problem] = check_file(program).problems
-    assert "programs end in '.totum.py' now: rename 'gases.chem.py' to 'gases.totum.py'" in (
-        problem.message
+    rename = (
+        "programs end in '.totum.py' now: rename 'old_numbers.chem.py' to 'old_numbers.totum.py'"
     )
+    assert rename in problem.message
 
 
 def test_a_law_refuses_cases_outside_its_range() -> None:
@@ -461,6 +487,30 @@ def it():
     book = Book()
     assert book.add(proved)
     assert not certificates.check(book.data()).problems
+
+
+@pytest.mark.xdist_group("library")
+def test_phase_transition_laws_have_certified_derivations() -> None:
+    for name, laws in (
+        ("order_in_three_dimensions", ("rushbrooke_equality", "widom_equality")),
+        (
+            "superconductivity",
+            (
+                "gl_thermodynamic_critical_field",
+                "gl_coherence_length",
+                "gl_penetration_depth",
+                "gl_length_ratio",
+                "gl_interface_energy",
+            ),
+        ),
+    ):
+        program = check_once(LIBRARY / "bulk" / f"{name}.totum.py")
+        assert not program.problems
+        by_name = {found.name: found for found in program.laws}
+        for law_name in laws:
+            derived = by_name[law_name]
+            assert derived.standing == "derived"
+            assert derived.declaration is not None and derived.declaration.proof is not None
 
 
 @pytest.mark.parametrize("argument", ['unknown("x")', '-unknown("x", above=0)'])
@@ -995,3 +1045,50 @@ def test_states_are_the_same_if_two_groups_are_solved_together() -> None:
     assert [round(exact(level) / one) for level, _ in found] == [-1, 1, 3, 7]
     assert all(not state[1] and not state[3] for _, state in found[:2])
     assert all(not state[0] and not state[2] for _, state in found[2:])
+
+
+def test_classical_partition_divides_out_particle_labels() -> None:
+    statistical = use("statistical_mechanics")
+    assert statistical.indistinguishable_partition(3, 4) == exact("81/24")
+    with pytest.raises(ChemError, match="nonnegative whole particle count"):
+        statistical.indistinguishable_partition(3, True)
+    with pytest.raises(ChemError, match=r"single_particle_partition.*must be a number"):
+        statistical.indistinguishable_partition(True, 4)
+    with pytest.raises(ChemError, match="positive dimensionless single-particle partition sum"):
+        statistical.indistinguishable_partition(quantity("3 J"), 4)
+
+
+def test_sommerfeld_law_refuses_temperatures_outside_the_degenerate_range() -> None:
+    gas = use("electron_gas")
+    energy = quantity("1 eV")
+    electrons = quantity("1 mol")
+    hot = quantity("1000 K")
+    with pytest.raises(ChemError, match="at most one hundredth"):
+        gas.sommerfeld_heat_capacity(quantity("0 J/K"), electrons, energy, hot)
+
+
+def test_lennard_jones_virial_coefficient_has_molar_units_and_cubic_length_scaling() -> None:
+    virial = use("virial_coefficients")
+    temperature, depth = quantity("300 K"), quantity("1e-21 J")
+    radius = quantity("3e-10 m")
+    small = virial.lennard_jones_second_virial(temperature, radius, depth)
+    large = virial.lennard_jones_second_virial(temperature, 2 * radius, depth)
+    assert small.dimension == quantity("1 m^3/mol").dimension
+    assert small.least > 0
+    assert large.value == 8 * small.value
+    assert large.error == 8 * small.error
+    assert not virial.lennard_jones_virial_bounds(
+        temperature, radius, depth, quantity("3.1 cm^3/mol"), quantity("4 cm^3/mol")
+    )
+
+
+def test_lennard_jones_virial_bounds_refuse_nonpositive_temperature() -> None:
+    virial = use("virial_coefficients")
+    with pytest.raises(ChemError, match="temperature, minimum separation, and well depth"):
+        virial.lennard_jones_virial_bounds(
+            quantity("0 K"),
+            quantity("3e-10 m"),
+            quantity("1e-21 J"),
+            quantity("-1 m^3/mol"),
+            quantity("1 m^3/mol"),
+        )

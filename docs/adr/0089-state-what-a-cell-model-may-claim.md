@@ -64,6 +64,19 @@ of guesses, and error messages. An error may name the variant's rsid. The librar
 no diagnosis or disease risk score. A listed variant is in scope only for its supported
 molecular effect.
 
+### Network boundaries
+
+The language supplies `exchange` and `medium` so construction can check which columns cross
+the boundary, whether their units agree, and whether the internal reactions balance. A named
+medium is an input to a model and can be named in a theorem. Specific medium recipes and the
+sources of their bounds belong in library programs. Putting individual recipes in the language
+would tie its checks to particular experimental conditions.
+
+The matrix follows the [BiGG convention](https://bigg.ucsd.edu/models/iML1515/reactions/EX_glc__D_e).
+An exchange is written as removal of one unit of a species, so negative flux adds it to the
+network. See the [network reference](../specs/networks.md#a-network-with-a-boundary) for the
+required composition and units.
+
 ## What was decided against
 
 - **Whole-cell simulation.** The [review of whole-cell models](../research/biology/README.md#whole-cell-models-the-honest-ones)
