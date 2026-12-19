@@ -166,6 +166,33 @@ def pushed_light_explains_the_color_of_heat():
 
 
 @theorem
+def a_hot_box_needs_shares_and_light_that_exists():
+    """A share above 1, no glow, a wavelength of nothing, and a temperature of zero are refused."""
+    wavelength, hot, glow = quantity("600 nm"), quantity("5000 K"), quantity("1e8 s^-1")
+    ratio = _statistical.boltzmann_ratio(_light.photon_energy(wavelength), hot)
+    high, low = ratio / (1 + ratio), 1 / (1 + ratio)
+    return balance_with_heat.applies(high, low, glow, wavelength, hot) and not any(
+        balance_with_heat.applies(*case)
+        for case in (
+            (exact(2), low, glow, wavelength, hot),
+            (high, exact("-1/2"), glow, wavelength, hot),
+            (high, low, 0 * glow, wavelength, hot),
+            (high, low, glow, 0 * wavelength, hot),
+            (high, low, glow, wavelength, 0 * hot),
+        )
+    )
+
+
+@theorem
+def a_number_of_atoms_cannot_be_below_zero():
+    """Fewer than no atoms is refused, and not read as an upside-down gas."""
+    atoms, growth = quantity("1e15 cm^-3"), quantity("1 m^-1")
+    return lasers_need_an_upside_down_gas.applies(growth, 2 * atoms, atoms) and not (
+        lasers_need_an_upside_down_gas.applies(growth, atoms, -atoms)
+    )
+
+
+@theorem
 def heat_alone_never_makes_a_laser():
     """At any temperature the lower level holds more atoms, so light fades."""
     # Even at 100,000 K, the upper level of a 633 nm line holds fewer atoms than

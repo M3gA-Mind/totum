@@ -215,7 +215,12 @@ def gapped_ring(mmf, flux, iron_length, relative_permeability, gap, area, window
     return abs(flux - ideal) * 100 <= 12 * abs(ideal)
 
 
-@law
+def _a_coil_on_a_circuit(henries, turns, reluctance_):
+    """The turns and the reluctance are above zero."""
+    return turns > 0 and reluctance_ > 0 * reluctance_
+
+
+@law(when=_a_coil_on_a_circuit)
 def inductance_from_reluctance(henries, turns, reluctance_):
     """A coil's inductance is its turns squared over the reluctance of its circuit."""
     return agrees(henries, inductance(turns, reluctance_))
