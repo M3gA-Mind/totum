@@ -84,7 +84,7 @@ def test_library_imports_only_the_allowlist() -> None:
     assert not outside, "imports outside the allowlist:\n" + "\n".join(outside)
 
 
-def test_collecting_tests_does_not_check_library_programs() -> None:
+def test_collection_groups_library_checks_without_running_programs() -> None:
     root = Path(__file__).resolve().parents[1]
     result = subprocess.run(
         [
@@ -101,8 +101,27 @@ def refuse(path):
     raise AssertionError(f"test collection checked {path}")
 
 
+class Collection:
+    def pytest_collection_finish(self, session):
+        audits = session.items[:4]
+        assert all(item.name.startswith("test_library_partition[") for item in audits)
+        enzyme_audit = next(
+            item for item in audits
+            if any(path.name == "enzymes.totum.py"
+                   for path in item.callspec.params["library_partition"][1])
+        )
+        enzyme_spot = next(
+            item for item in session.items if item.name == "test_every_listed_turnover_is_below_the_diffusion_limit"
+        )
+        for item in (enzyme_audit, enzyme_spot):
+            assert item.get_closest_marker("xdist_group") is not None
+        assert enzyme_audit.get_closest_marker("xdist_group").args == (
+            enzyme_spot.get_closest_marker("xdist_group").args
+        )
+
+
 with patch.object(library, "check_file", refuse):
-    raise SystemExit(pytest.main(["--collect-only", "-qq"]))
+    raise SystemExit(pytest.main(["--collect-only", "-qq"], plugins=[Collection()]))
 """,
         ],
         cwd=root,
@@ -113,7 +132,7 @@ with patch.object(library, "check_file", refuse):
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-@pytest.mark.xdist_group("library")
+@pytest.mark.library_program(argument="path")
 @pytest.mark.parametrize(
     ("path", "names"),
     [
@@ -226,14 +245,14 @@ def test_library_models_have_replayable_universal_proofs(path: str, names: set[s
     assert {name for name, _ in checked.theorems} == names
 
 
-@pytest.mark.xdist_group("library")
+@pytest.mark.library_program("biochemistry/enzymes")
 def test_an_enzyme_without_a_measured_turnover_gets_no_rate() -> None:
     enzymes = use("enzymes")
     with pytest.raises(ChemError, match=r"no measured turnover.*unlisted"):
         enzymes.turnover("unlisted")
 
 
-@pytest.mark.xdist_group("library")
+@pytest.mark.library_program("biochemistry/enzymes")
 def test_every_listed_turnover_is_below_the_diffusion_limit() -> None:
     enzymes = use("enzymes")
     result = check_once(LIBRARY / "biochemistry" / "enzymes.totum.py")
@@ -257,7 +276,7 @@ def test_every_listed_turnover_is_below_the_diffusion_limit() -> None:
         )
 
 
-@pytest.mark.xdist_group("library")
+@pytest.mark.library_program("biochemistry/enzymes")
 def test_every_enzyme_constant_names_its_organism_temperature_and_ph() -> None:
     enzymes = use("enzymes")
     assert enzymes.turnovers
@@ -701,7 +720,7 @@ def test_first_order_transition_weight_resolves_the_resonant_peak() -> None:
         )
 
 
-@pytest.mark.xdist_group("library")
+@pytest.mark.library_program("quantum/driven_atoms")
 def test_driven_atoms_use_angular_scattering_width_and_ordinary_ramsey_width() -> None:
     atoms = use("driven_atoms")
     drive = quantity("2 s^-1")
@@ -721,7 +740,7 @@ def test_driven_atoms_use_angular_scattering_width_and_ordinary_ramsey_width() -
         atoms.ramsey_linewidth(quantity("0.25 Hz"), quantity("0 s"))
 
 
-@pytest.mark.xdist_group("library")
+@pytest.mark.library_program("quantum/driven_atoms")
 def test_the_light_shift_bound_handles_weak_and_uncertain_drives() -> None:
     atoms = use("driven_atoms")
     assert atoms.light_shift(exact("1e-30"), exact(2))
@@ -742,7 +761,7 @@ def test_chemical_conservation_laws_explain_their_model_domain() -> None:
     )
 
 
-@pytest.mark.xdist_group("library")
+@pytest.mark.library_program("astronomy/neutron_stars")
 def test_vacuum_braking_index_replays_from_magnetic_dipole_radiation() -> None:
     program = check_once(LIBRARY / "astronomy" / "neutron_stars.totum.py")
     assert not program.problems
@@ -1070,7 +1089,7 @@ def it():
     assert not certificates.check(book.data()).problems
 
 
-@pytest.mark.xdist_group("library")
+@pytest.mark.library_program("bulk/superconductivity")
 def test_phase_transition_laws_have_certified_derivations() -> None:
     for name, laws in (
         ("order_in_three_dimensions", ("rushbrooke_equality", "widom_equality")),
@@ -1594,7 +1613,7 @@ def test_measured_heats_include_four_more_gases_at_absolute_zero() -> None:
         assert measured_heat.error > 0
 
 
-@pytest.mark.xdist_group("library")
+@pytest.mark.library_program("chemistry/reaction_heats")
 def test_electronic_heat_can_compare_acetylene_and_ethylene() -> None:
     """Record the signed difference seen with few orbitals, in kJ/mol."""
     heats = use("reaction_heats")
