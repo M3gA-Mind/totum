@@ -4,7 +4,9 @@ In one dimension with constant mobility and diffusion, the Itô Langevin model
 has drift along the force and random displacement with local variance 2 D dt.
 The Fokker–Planck equation moves probability according to those same two terms.
 For an equilibrium bath the Einstein relation in `equilibrium_diffusion` ties
-the two coefficients together.
+the two coefficients together. The density and current are per unit volume
+and cross-sectional area, respectively, with variation along one coordinate.
+Normalize the density with the volume measure.
 
 See Arovas, Thermodynamics and Statistical Mechanics, chapter 8, for Brownian
 motion and activated escape, and Kubo (1966), The fluctuation-dissipation
@@ -138,9 +140,13 @@ def classical_voltage_fluctuation(mean_square, impedance, temperature, band, hig
 
 
 def _activated(rate_scale, mobility, thermal, barrier, well_curvature, saddle_curvature):
-    """Positive mobility, thermal energy and barrier height, and positive curvature magnitudes."""
+    """Positive mobility, thermal energy and curvature magnitudes, with the barrier above the thermal energy."""
     return (
-        mobility > 0 and thermal > 0 and barrier > 0 and well_curvature > 0 and saddle_curvature > 0
+        mobility > 0
+        and thermal > 0
+        and barrier > thermal
+        and well_curvature > 0
+        and saddle_curvature > 0
     )
 
 
@@ -217,20 +223,35 @@ def green_kubo(transport, correlation, thermal):
 
 _lij, _lji = unknown("forward response", "J^-1"), unknown("reciprocal response", "J^-1")
 _cij, _cji = unknown("forward correlation integral"), unknown("reciprocal correlation integral")
-_reciprocity = (_lij, _lji, _cij, _cji, _temperature_energy)
+_time_reversal = unknown("time reversal symmetry indicator")
+_parity_product = unknown("product of current parities")
+_reciprocity = (_lij, _lji, _cij, _cji, _temperature_energy, _time_reversal, _parity_product)
+_reciprocal_example = [
+    _lij == quantity("3 J^-1"),
+    _lji == quantity("3 J^-1"),
+    _cij == 3,
+    _cji == 3,
+    _temperature_energy == quantity("1 J"),
+    _time_reversal == 1,
+    _parity_product == 1,
+]
 
 
-def _reversible(ij, ji, integrated_ij, integrated_ji, thermal):
+def _reversible(ij, ji, integrated_ij, integrated_ji, thermal, symmetry, parity_product):
     """Positive thermal energy, time reversal symmetry, and two currents of the same time reversal parity."""
-    return thermal > 0
+    return thermal > 0, symmetry == 1, parity_product == 1
 
 
 @law(when=_reversible, over=_reciprocity, source=_KUBO)
-def reversible_correlations(ij, ji, integrated_ij, integrated_ji, thermal):
+def reversible_correlations(
+    ij, ji, integrated_ij, integrated_ji, thermal, symmetry, parity_product
+):
     """Time reversal and stationarity exchange the order of the two current correlations.
 
     For currents of equal parity and in the absence of a time reversal breaking
     field, the resulting equilibrium correlation integrals are equal.
+    Supply a symmetry indicator of 1 for time reversal invariant dynamics
+    and the product of the two current parities, each +1 or -1.
     """
     return integrated_ij == integrated_ji
 
@@ -238,13 +259,14 @@ def reversible_correlations(ij, ji, integrated_ij, integrated_ji, thermal):
 @law(
     when=_reversible,
     over=_reciprocity,
+    example=_reciprocal_example,
     from_=[
         reversible_correlations,
         (green_kubo, (_lij, _cij, _temperature_energy)),
         (green_kubo, (_lji, _cji, _temperature_energy)),
     ],
 )
-def onsager_reciprocity(ij, ji, integrated_ij, integrated_ji, thermal):
+def onsager_reciprocity(ij, ji, integrated_ij, integrated_ji, thermal, symmetry, parity_product):
     """In conjugate coordinates the reciprocal linear responses agree.
 
     In the normalized units the correlation integral is dimensionless,
@@ -300,9 +322,10 @@ def reciprocal_responses_use_the_same_integral():
             quantity("2 J^-1 s^-1"), quantity("-2 s^-1"), 0, thermal
         )
         and green_kubo(response, 3, thermal)
-        and onsager_reciprocity(response, response, 3, 3, thermal)
+        and onsager_reciprocity(response, response, 3, 3, thermal, 1, 1)
         and not green_kubo.applies(response, 3, 0)
-        and not onsager_reciprocity.applies(response, response, 3, 3, 0)
+        and not onsager_reciprocity.applies(response, response, 3, 3, thermal, 1, -1)
+        and not onsager_reciprocity.applies(response, response, 3, 3, thermal, 0, 1)
     )
 
 
@@ -310,4 +333,8 @@ def reciprocal_responses_use_the_same_integral():
 def the_activated_factor_matches_a_given_barrier():
     """In normalized units take curvatures of 1 and 4, mobility 2 and barrier/kT of 20."""
     rate = 2 * exp(-20) / pi
-    return kramers_escape(rate, 2, 1, 20, 1, 4) and not kramers_escape.applies(rate, 2, 1, 20, 1, 0)
+    return (
+        kramers_escape(rate, 2, 1, 20, 1, 4)
+        and not kramers_escape.applies(rate, 2, 1, 20, 1, 0)
+        and not kramers_escape.applies(rate, 2, 1, exact("1/2"), 1, 4)
+    )
