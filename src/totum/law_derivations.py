@@ -97,6 +97,10 @@ class LawDeclaration:
         """Evaluate the frozen comparison on concrete arguments."""
         if self.agreement is not None:
             return agrees_on(self.agreement, self._quantities(case))
+        if self.theorems and not self.applications and self.argument_count == len(self.parameters):
+            # The caller checked the range. Every premise is proved on that range, even
+            # when a symbolic function in the conclusion has no numerical evaluator.
+            return True
         return bool(_law_put(self.claim, self._arguments(case)))
 
     def _quantities(self, case: Sequence[object]) -> dict[int, Quantity]:

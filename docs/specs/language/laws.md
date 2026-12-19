@@ -132,8 +132,10 @@ used as a named premise after it has a symbolic declaration.
 Symbolic declarations take exact formulas, including supported analytic atoms such as
 exponentials, logarithms, waves, Gamma and its Abel-limit integral. The formula and its
 arguments must have a value throughout the declared range. Totum checks units as the
-formulas are made and freezes the comparisons for calls. A symbolic Gamma comparison can
-be proved by its identities when numerical evaluation is unavailable. Concrete arguments
+formulas are made and freezes the comparisons for calls. A law whose only premises are
+checked theorems and whose entire range is public can use its proof for concrete inputs
+inside that range. This lets a law answer even when a symbolic Gamma atom has no numerical
+evaluator. Concrete arguments
 must be exact unless the declaration uses `agreement=True`. An agreement law returns
 two polynomial expressions being compared.
 The derivation proves their equality in the model. A concrete call evaluates the same

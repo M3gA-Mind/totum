@@ -574,7 +574,7 @@ _WRITER_STEPS: dict[str, tuple[str, tuple[int, ...], Any, str]] = {
             "y = unknown('y')\n"
             "g, h = complex_gamma(1, y)\n"
             "a, b = gamma_integral(1, y, 0, 1, abel=True)\n",
-            "show(a**2 + b**2 == exp(pi_angle * y) * (g**2 + h**2))",
+            "show(b == -g * exp(y*pi_angle/2))",
         ),
         (2,),
         9,

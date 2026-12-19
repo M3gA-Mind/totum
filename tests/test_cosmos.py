@@ -1223,6 +1223,7 @@ def test_the_laws_of_the_mixing_refuse_what_is_not_a_mode() -> None:
     """Both Fourier inputs must be positive and a square cannot be negative."""
     q = use("hawking_quanta")
     assert q.mode_mixing.applies(1, 1)
+    assert q.mode_mixing(1, 1)
     assert not q.mode_mixing.applies(0, 1)
     assert not q.mode_mixing.applies(1, 0)
     assert not q.unit_norm.applies(0, -1)
