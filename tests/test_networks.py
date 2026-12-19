@@ -659,7 +659,6 @@ def test_a_gene_whose_reaction_has_an_alternative_route_is_not_essential() -> No
     )
     model = network(
         [({"A": 1}, {"B": 1})],
-        medium=feed,
         gene_rules={0: (("a", "partner"), ("b",))},
         objective={0: 1},
     )
@@ -674,7 +673,7 @@ def test_essentiality_is_certified_in_both_directions() -> None:
 u = quantity("1 mol/s")
 feed = medium("feed", [exchange("A", taken_up=u), exchange("B", given_off=u)])
 model = network(
-    [({"A": 1}, {"B": 1})], medium=feed, gene_rules={0: (("a",),)}, objective={0: 1}
+    [({"A": 1}, {"B": 1})], gene_rules={0: (("a",),)}, objective={0: 1}
 )
 @theorem
 def a_is_essential():
