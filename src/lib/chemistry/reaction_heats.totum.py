@@ -25,15 +25,23 @@ methane used to be compared less surely: CCCBDB states no error for its heat, an
 then gave these differences a bound of 16 to 17. The Active Thermochemical Tables state one (0.04
 kJ/mol), so those bounds are now 1.3 to 2.2, and `off_by` gives each difference with its bound.
 
-This set was picked among 13 that were tried, for being small and close on these five. So another
-program (PySCF) took five more reactions that had no say in that, by the same steps, with shapes,
-swings, and heats from CCCBDB too. They make ethylene from acetylene, methane from ethylene,
-formaldehyde, methane from formaldehyde, and methane and ammonia from hydrogen cyanide. They were 5,
-0, 1, 10, and 6 off with many orbitals, and up to 28 with few.
+The first five reactions helped pick this orbital set from 13 candidates. Five further reactions
+had no say in that choice. Here are their measured heats and the signed differences from them
+(Totum minus measured, in kJ/mol). `hydrogen_cyanide` is also available as `read_smiles("C#N")`.
 
-The bound printed after a heat, as in -71.3 ± 0.5, does not include any of this. It covers rounding
-and the measured swings only. So `<` and `agrees` settle what this model says, and not what nature
-does. The energies of the electrons are estimates without any bound.
+                                         measured       few      many     bound on difference
+    C2H2 + H2 -> C2H4                     -166.97    -12.34     -4.58             5.80
+    C2H4 + 2 H2 -> 2 CH4                  -194.05     -4.56     -0.03             3.87
+    CO + H2 -> CH2O                          8.95      7.89     -0.60             2.16
+    CH2O + 2 H2 -> CH4 + H2O              -200.57     28.33     10.45             2.28
+    HCN + 3 H2 -> CH4 + NH3               -237.86     28.13      6.16            13.87
+
+The bounds in the last column are rounded up. They include the formation heats, whose stated
+uncertainty for HCN alone is 4 kJ/mol. The earlier PySCF calculation by the same electronic method
+found absolute differences of 5, 0, 1, 10, and 6 with many orbitals, and up to 28 with few.
+
+A bound printed after a calculated heat, as in -71.3 ± 0.5, covers rounding and the measured
+swings only. The energies of the electrons are estimates without a bound on model error.
 
 Some theorems below say how far off a heat is. Their limits were set after the results were seen. So
 they keep the results from changing unnoticed, and do not predict anything.
@@ -295,7 +303,7 @@ def _change(r, worth):
 def heat_for_still_nuclei(r, dodging=True, wide=True):
     """The heat of a reaction if nuclei did not swing: electrons alone, with no measured energy.
 
-    Its bound covers rounding only. The true heat was 4 to 14 kJ/mol away in five reactions.
+    Its bound covers rounding only. Use `heat` to include the swings of the coldest molecule.
     """
     return _change(r, lambda species: still(species, dodging, wide)) * _PER_MOLE
 
@@ -303,10 +311,11 @@ def heat_for_still_nuclei(r, dodging=True, wide=True):
 def heat(r, dodging=True, wide=True):
     """The heat of a reaction between gases at absolute zero. It is negative if given off.
 
-    Its bound covers rounding and the measured swings only. The true heat was 4 to 14 kJ/mol away
-    in five reactions, so do not trust the direction of a smaller heat.
+    Every species must be one of the eleven listed gases. The bound covers rounding and measured
+    swings only. The central values in the ten comparisons differed by up to about 14 kJ/mol.
 
-    A large molecule takes long: carbon dioxide about 45 seconds, and the others up to about 20.
+    A first calculation can take minutes. For example, acetylene to ethylene took about three
+    minutes with many orbitals after the calculation with few, which took about one minute.
     """
     return heat_for_still_nuclei(r, dodging, wide) + _change(r, swinging)
 
