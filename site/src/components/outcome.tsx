@@ -66,7 +66,7 @@ export function Outcome({
       )}
       {claims.length > 0 && (
         <ul className="mt-4 space-y-1.5 text-[0.9375rem] leading-snug">
-          {claims.map(({ kind, name, rests, paths, trust, outside_modules }, i) => (
+          {claims.map(({ kind, name, rests, paths, outside_modules }, i) => (
             <li key={i} className="flex gap-2">
               {rests.includes("sorry") ? (
                 <CircleDashedIcon
@@ -95,7 +95,6 @@ export function Outcome({
                     , resting on {rests.map((r) => RESTS[r]).join(" and ")}
                   </span>
                 )}
-                {trust && <span className="opacity-70">, {trust}</span>}
                 {outside_modules && outside_modules.length > 0 && (
                   <span className="opacity-70">
                     , outside code: {outside_modules.join(", ")}

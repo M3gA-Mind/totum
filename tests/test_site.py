@@ -14,7 +14,11 @@ import pytest
 
 from totum.evidence import Evidence
 
-MARKS = [field.name for field in fields(Evidence) if field.name not in ("claim", "paths")]
+MARKS = [
+    field.name
+    for field in fields(Evidence)
+    if field.name not in ("claim", "paths", "outside_modules")
+]
 DRIVER = Path(__file__).parent.parent / "site/src/lib/driver.py"
 
 
@@ -107,6 +111,13 @@ def test_says_on_how_many_paths_a_claim_was_shown(
     assert [claim["rests"] for claim in found["claims"]] == [[], []]
     page = (DRIVER.parent.parent / "components/outcome.tsx").read_text(encoding="utf-8")
     assert "shown on each of {paths} paths" in page
+
+
+def test_reports_outside_modules_by_name(check_program: Callable[[str], dict[str, Any]]) -> None:
+    found = check_program("import random\n@theorem\ndef it_holds():\n    return True\n")
+    assert found["problems"] == []
+    [claim] = found["claims"]
+    assert claim["outside_modules"] == ["random"]
 
 
 def test_a_gap_is_reported_even_if_its_theorem_was_replaced(

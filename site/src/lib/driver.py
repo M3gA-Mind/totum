@@ -28,8 +28,6 @@ def _claim(kind, name, about="", evidence=None):
         found["paths"] = len(evidence.paths)
     if evidence is not None and evidence.outside_modules:
         found["outside_modules"] = sorted(evidence.outside_modules)
-    if evidence is not None:
-        found["trust"] = "open" if evidence.sorry else "computed"
     return found
 
 

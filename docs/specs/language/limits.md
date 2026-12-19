@@ -142,6 +142,6 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
   `collections`, `copy`, `dataclasses`, `fractions`, `functools`, `itertools`, `operator`, `textwrap`, `types`,
   and `zlib`, as well as `totum`. Direct imports of `comb`, `factorial`, `gcd`, `isqrt`, `lcm`, and `perm`
   from `math` are allowed. `import math`, other imports from `math`, `random`, and `decimal` are outside imports.
-  This records imports observed during execution. `--certified` independently rechecks a direct proof and only
-  accepts theorem bodies that return a supported proof word from a `given` context, with no other Python
-  statements or Boolean composition. It does not sandbox code or validate the interpreter.
+  This records imports observed during execution. `--certified` independently rechecks a theorem that
+  directly returns a supported proof word. The return can be inside `with given(...)` and use the
+  original Totum words. Other Python control flow remains in the execution of the program.

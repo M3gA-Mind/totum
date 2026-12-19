@@ -111,8 +111,12 @@ theorem could be used for `p = -2`. So it was "shown" that a thing which falls s
 ## Adversarial coverage
 
 The checker is tested with altered proof files as well as files written by the prover. This table points to the
-tests that exercise each statement rule. The simulation column names tests that check certified motions against
-exact starts or exact arithmetic; a dash means the rule has no independent motion simulation.
+tests that exercise each statement rule. A listed suite may test an invalid proof made by the prover or mutate a
+serialized certificate; the table does not claim that every proof shape for that rule has its own mutation test.
+The focused mutations in `tests/test_certificates_forged.py` alter a valid `returns` rate and a valid `returns`
+proof step, and alter the rates in valid constant-rate certificates. The simulation column names tests that check
+certified motions against exact starts or exact arithmetic; a dash means the rule has no independent motion
+simulation.
 
 | Rule | Forged-certificate tests | Exact simulation |
 | --- | --- | --- |

@@ -48,15 +48,22 @@ def test_a_program_that_imports_totum_is_checked_as_one_that_does_not() -> None:
     assert "Fe" in given.names["atoms"]
 
 
-def test_records_imports_and_marks_outside_modules_on_theorem_evidence() -> None:
-    result = check(
+def test_evidence_says_a_theorem_rests_on_an_outside_module(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = (
         "import fractions\nimport random\n"
         "@theorem\ndef a_number_is_positive():\n    return fractions.Fraction(1) > 0\n"
     )
+    path = tmp_path / "outside.totum.py"
+    path.write_text(source, encoding="utf-8")
+    result = check(source)
     assert result.ok
     assert result.imports == {"fractions", "random"}
     [evidence] = result.evidence
     assert evidence.outside_modules == {"random"}
+    assert main(["--evidence", str(path)]) == 0
+    assert "[computed, outside; outside modules: random]" in capsys.readouterr().out
 
 
 def test_records_direct_imports_of_integer_math_without_an_outside_label() -> None:

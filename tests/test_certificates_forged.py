@@ -69,6 +69,20 @@ def test_rejects_a_forged_return_rate_and_simulates_exact_random_cycles() -> Non
         assert initial + net_change == initial
 
 
+def test_rejects_a_changed_proof_step_in_a_valid_return_certificate() -> None:
+    """Changing the equality step must invalidate an otherwise valid return proof."""
+    data = _returns_certificate()
+    [statement] = data["statements"]
+    [proof] = statement["proofs"]
+    [step] = proof
+    assert step[0] == "sum"
+    assert step[1] == "=="
+
+    step[1] = ">"
+
+    assert certificates.check(data).problems
+
+
 @pytest.mark.parametrize("rule", ["lasts", "hits", "settles", "reaches", "encloses"])
 def test_constant_rate_certificates_agree_with_exact_trajectories_and_reject_a_reversal(
     rule: str,
