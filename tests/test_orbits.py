@@ -1,6 +1,7 @@
 """Following all motions that start in a box, and the rule that checks it."""
 
 import copy
+import gzip
 import json
 import random
 from dataclasses import replace
@@ -235,6 +236,30 @@ def test_it_is_only_of_use_for_what_starts_in_its_box() -> None:
 )
 def test_says_what_is_wrong(claim: str, message: str) -> None:
     assert message in problem(claim)
+
+
+def test_streams_motion_steps_and_still_refuses_a_forgery(tmp_path: Any) -> None:
+    data = written(ran("reaches([(t, 1)], start=[t == 0], goal=t == 1, within=2)"))
+    path = tmp_path / "motion.json"
+    path.write_text(json.dumps(data), encoding="utf-8")
+
+    assert certificates.check_file(path) == certificates.check(data)
+    compressed = tmp_path / "motion.json.gz"
+    compressed.write_bytes(gzip.compress(path.read_bytes()))
+    assert certificates.check_file(compressed) == certificates.check(data)
+
+    data["statements"][0]["steps"][0]["time"] = "0"
+    path.write_text(json.dumps(data), encoding="utf-8")
+    assert certificates.check_file(path).problems
+
+    data = written(ran("reaches([(t, 1)], start=[t == 0], goal=t == 1, within=2)"))
+    data["unread"] = True
+    path.write_text(json.dumps(data), encoding="utf-8")
+    assert "field that is not read" in certificates.check_file(path).problems[0]
+
+    source = json.dumps(data).replace('"format": 1', '"format": 1, "format": 1', 1)
+    path.write_text(source, encoding="utf-8")
+    assert "key repeated" in certificates.check_file(path).problems[0]
 
 
 def test_says_that_it_went_past_the_moment_that_was_asked_for() -> None:

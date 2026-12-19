@@ -17,7 +17,8 @@ The first does what `totum` always does. Then it writes each theorem about every
 back, and checks it. The `.json` form is streamed plain JSON, as before. Use `.gz` to write gzip-compressed JSON;
 this keeps long motion proofs small while leaving the JSON proof format inside unchanged. It exits with 1 if a proof
 cannot be written down, or is refused. The checker reads both forms and reports unreadable files
-alongside proofs that fail replay.
+alongside proofs that fail replay. It spools the steps of long motion certificates and replays them
+one at a time. Other certificate data remains in memory.
 
 The second reads only the file. To run no other part of Totum, copy `certificates.py` out of it and run
 `python certificates.py proofs.json`, which needs nothing but Python. It prints what each theorem says, made from

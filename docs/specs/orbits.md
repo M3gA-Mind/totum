@@ -136,9 +136,11 @@ The time is that of `reaches`, with its check. `arrival` takes two thirds of it.
   initial conditions and rates from `examples/follow_an_orbit.totum.py`, add a clock starting at zero,
   and use `reaches` with `digits=9`, `bends=4`, and `within=exact("6.33")`. The goal is clock
   time 6.3259 with every position and velocity within 0.0002 of its starting value. The 106-step
-  certificate is 16,206,642 bytes of JSON or 2,168,316 bytes of gzip, 7.47 times smaller. The
-  independent checker took about 7.2 seconds and 127 MiB of peak memory to replay either file on
-  this machine. The reader still loads the full decoded JSON. For the spring above with a clock, a step is
+  certificate is 16,206,642 bytes of JSON or 2,168,316 bytes of gzip, 7.47 times smaller. On the
+  development machine, loading the plain JSON before replay took 7.21 seconds and 138 MiB of peak
+  memory. Replaying through `check_file` took 14.62 seconds and 35.5 MiB for plain JSON, and 14.82
+  seconds and 36.2 MiB for gzip. `check_file` spools individual steps before replay, so its memory
+  does not grow with the number of motion steps. For the spring above with a clock, a step is
   3.3 kB with 12 digits and 5.6 kB with 24, and the second checker reads it in a thousandth of a second or two. The
   2000 units in the table are 71 MB, which it reads in 23 s. The most steps that were tried are 96787: a decay beside
   a clock, `[(x, -x), (t, 1)]`, to a time of 70000 with `digits=40, steps=100000`. That took 57 s and 0.7 GB of

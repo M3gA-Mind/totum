@@ -3,6 +3,7 @@
 import ast
 import copy
 import gzip
+import io
 import json
 import shutil
 import subprocess
@@ -918,6 +919,24 @@ def test_refuses_a_truncated_compressed_file_and_checks_the_next_file(
     printed = capsys.readouterr()
     assert "truncated.json.gz: error: cannot read proof file" in printed.err
     assert "complete.json: ok (1 theorems)" in printed.out
+
+
+def test_stream_parser_handles_chunked_tokens_and_rejects_bad_numbers_early() -> None:
+    class ShortReads(io.StringIO):
+        def read(self, size: int | None = -1) -> str:
+            return super().read(1 if size is None or size < 0 else min(size, 1))
+
+    with io.StringIO() as spool:
+        assert certificates._JsonStream(ShortReads("[1.25e+2, true, null]"), spool).read() == [
+            125.0,
+            True,
+            None,
+        ]
+
+    source = ShortReads("[1e " + " " * 10_000 + "]")
+    with io.StringIO() as spool, pytest.raises(ValueError, match="invalid JSON number"):
+        certificates._JsonStream(source, spool).read()
+    assert source.tell() < 10
 
 
 def test_says_which_proof_could_not_be_written(
