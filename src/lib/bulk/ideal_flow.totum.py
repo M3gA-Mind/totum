@@ -477,6 +477,68 @@ _least_ball_drag = measured("0.070(2)", _NASA)
 _most_ball_drag = measured("0.50(2)", _NASA)
 
 
+_stream_density = unknown("rho", "kg m^-3")
+_stream_speed = unknown("speed", "m/s")
+_speed_gradient = unknown("speed_gradient", "s^-1")
+_pressure_gradient = unknown("pressure_gradient", "Pa/m")
+_enthalpy_gradient = unknown("enthalpy_gradient", "m s^-2")
+_stream = (_stream_density, _stream_speed, _speed_gradient, _pressure_gradient, _enthalpy_gradient)
+_stream_case = [
+    _stream_density == quantity("1 kg m^-3"),
+    _stream_speed == quantity("1 m/s"),
+    _speed_gradient == quantity("1 s^-1"),
+    _pressure_gradient == quantity("-1 Pa/m"),
+    _enthalpy_gradient == quantity("-1 m s^-2"),
+]
+
+
+def _positive_density(density, speed, speed_gradient, pressure_gradient, enthalpy_gradient):
+    """The density along the streamline is positive."""
+    return density > 0
+
+
+@law(when=_positive_density, over=_stream, source="Euler momentum balance for an inviscid fluid")
+def euler_streamline_momentum(density, speed, speed_gradient, pressure_gradient, enthalpy_gradient):
+    """In steady inviscid flow without body forces, pressure changes the streamline momentum."""
+    return density * speed * speed_gradient + pressure_gradient == 0
+
+
+@law(when=_positive_density, over=_stream, source="Gibbs relation dh = T ds + dp/rho")
+def isentropic_enthalpy_gradient(
+    density, speed, speed_gradient, pressure_gradient, enthalpy_gradient
+):
+    """At constant entropy, the enthalpy gradient is the pressure gradient per density."""
+    return density * enthalpy_gradient == pressure_gradient
+
+
+@law(
+    when=_positive_density,
+    over=_stream,
+    from_=[euler_streamline_momentum, isentropic_enthalpy_gradient],
+    example=_stream_case,
+)
+def bernoulli_streamline_differential(
+    density, speed, speed_gradient, pressure_gradient, enthalpy_gradient
+):
+    """The gradient of specific enthalpy plus specific kinetic energy vanishes."""
+    return speed * speed_gradient + enthalpy_gradient == 0
+
+
+@theorem
+def a_steady_isentropic_streamline_obeys_the_bernoulli_differential():
+    """The two premises fit a state with increasing speed and decreasing pressure."""
+    case = tuple(
+        quantity(text) for text in ("1 kg m^-3", "1 m/s", "1 s^-1", "-1 Pa/m", "-1 m s^-2")
+    )
+    invalid = (quantity("0 kg m^-3"), *case[1:])
+    laws = [
+        euler_streamline_momentum,
+        isentropic_enthalpy_gradient,
+        bernoulli_streamline_differential,
+    ]
+    return all(item(*case) and not item.applies(*invalid) for item in laws)
+
+
 @theorem
 def a_lopsided_body_feels_no_drag_and_the_sum_gets_exact_faster_than_any_power():
     """The sum is 0 over the width, and 16 to 64 panels shrink it by far more than a power.
