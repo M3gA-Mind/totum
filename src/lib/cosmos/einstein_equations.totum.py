@@ -34,26 +34,50 @@ def kerr(mass_, turn, stretch=0):
     Without turning it is the metric of Schwarzschild. `stretch` is a cosmological constant, and
     may be used only when nothing turns.
     """
-    if turn and stretch:
+    if not _is_zero(stretch) and not _is_zero(turn):
         raise ChemError("give either a turn or a cosmological constant, not both")
+
+    return _rotating_metric(mass_, turn, 0, stretch)
+
+
+def kerr_newman(mass_, turn, charge_):
+    """Outside a turning mass with electric charge (Newman et al., 1965).
+
+    The sign of the charge does not change the metric. The field is given by `rotating_field`.
+    Source: Newman et al., J. Math. Phys. 6, 918 (1965), doi:10.1063/1.1704351.
+    """
+    return _rotating_metric(mass_, turn, charge_, 0)
+
+
+def _rotating_metric(mass_, turn, charge_, stretch):
+    """The common metric for Kerr, Kerr-Newman, and nonrotating Kottler."""
 
     def metric(t, r, u, angle):
         """The metric at an event: time, distance, cosine u, and angle."""
         around = r**2 + turn**2 * u**2
 
         # `around` and `edge` are the Sigma and Delta of Kerr's metric.
-        edge = r**2 - 2 * mass_ * r + turn**2 - stretch * r**4 / exact(3)
+        pull = 2 * mass_ * r - charge_**2
+        edge = r**2 + turn**2 - pull - stretch * r**4 / exact(3)
         side = 1 - u**2
 
         # How the turning drags time along the angle round.
-        drag = -2 * mass_ * turn * r * side / around
+        drag = -turn * side * pull / around
         return [
-            [-1 + 2 * mass_ * r / around + stretch * r**2 / exact(3), 0, 0, drag],
+            [-1 + pull / around + stretch * r**2 / exact(3), 0, 0, drag],
             [0, around / edge, 0, 0],
             [0, 0, around / side, 0],
             [drag, 0, 0, side * (r**2 + turn**2 - turn * drag)],
         ]
 
+    if _is_zero(stretch):
+
+        def determinant_factors(t, r, u, angle):
+            """Factors of the time and azimuth block determinant, -Δ (1 - u^2)."""
+            edge = r**2 + turn**2 - 2 * mass_ * r + charge_**2
+            return {(0, 3): (-edge, 1 - u**2)}
+
+        metric._determinant_factors = determinant_factors
     return metric
 
 
@@ -84,6 +108,25 @@ def coulomb(charge_):
         """The field at an event: time, distance, cosine u, and angle."""
         push = -charge_ / r**2
         return [[0, push, 0, 0], [-push, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+
+    return field
+
+
+def rotating_field(turn, charge_):
+    """The field F = dA of a rotating charge, with both indices down.
+
+    The potential is A = -(Q r / Σ)(dt - a (1 - u^2) dφ), where Σ = r^2 + a^2 u^2.
+    The components below take its derivatives along r and u.
+    """
+
+    def field(t, r, u, angle):
+        """The field at an event in the coordinates of `kerr_newman`."""
+        around = r**2 + turn**2 * u**2
+        tr = charge_ * (turn**2 * u**2 - r**2) / around**2
+        tu = -2 * charge_ * r * turn**2 * u / around**2
+        rp = turn * (1 - u**2) * tr
+        up = -2 * charge_ * r * turn * u * (r**2 + turn**2) / around**2
+        return [[0, tr, tu, 0], [-tr, 0, 0, rp], [-tu, 0, 0, up], [0, -rp, -up, 0]]
 
     return field
 
@@ -153,25 +196,36 @@ def _blocks(table):
     return blocks
 
 
-def _inverse(table):
+def _inverse(table, determinant_factors):
     """The inverse of a table of fractions or formulas, block by block, from its cofactors.
 
-    One division is made for each block, by its determinant. Where that may be zero the table is
-    refused, and the message names it. Elimination on formulas would divide by a pivot of its
-    choice, such as the time entry of Kerr, which is zero inside the ergosphere where the table is
-    still fine.
+    Each cofactor is divided by its block determinant. If the metric supplies factors, their
+    product is checked against the computed determinant before dividing. Keeping those factors
+    separate avoids a search for the sign of a large expanded polynomial. The message names
+    any block whose determinant may be zero. Elimination on formulas would divide by a pivot of its
+    choice, such as the time entry of Kerr, which is zero at the stationary limit where the metric
+    is still invertible.
     """
     size = len(table)
     inverse = [[exact(0)] * size for _ in range(size)]
     for block in _blocks(table):
         rows = [[table[i][j] for j in block] for i in block]
         det = _determinant(rows)
+        if tuple(block) in determinant_factors:
+            first, second = determinant_factors[tuple(block)]
+            if not (det == first * second):
+                raise ChemError(f"the supplied determinant for directions {block} is wrong")
+            factors = (first, second)
+        else:
+            factors = (det,)
         for a, i in enumerate(block):
             for b, j in enumerate(block):
                 # The entry (i, j) of the inverse is the cofactor of (j, i) over the determinant.
                 cut = [r[:a] + r[a + 1 :] for k, r in enumerate(rows) if k != b]
                 cofactor = (-1) ** (a + b) * _determinant(cut)
-                inverse[i][j] = _divided(cofactor, det, block)
+                for factor in factors:
+                    cofactor = _divided(cofactor, factor, block)
+                inverse[i][j] = cofactor
     return inverse
 
 
@@ -251,7 +305,9 @@ class Curvature:
 
         # The metric, and its slopes along each direction, once and twice.
         at, first, second = _slopes(metric, event, True)
-        self.metric, self.inverse = at, _inverse(at)
+        factors = getattr(metric, "_determinant_factors", None)
+        self.metric = at
+        self.inverse = _inverse(at, factors(*event) if factors else {})
 
         # How falling things turn, with every index down (Christoffel).
         self.turning = [
@@ -501,6 +557,51 @@ def a_charged_mass_solves_einstein_and_maxwell_at_every_event():
     ):
         found = Curvature(charged(mass, charge_), (t, r, u, angle))
         field = coulomb(charge_)
+        return field_obeys_maxwell(found, field) and field_curves_space(found, field)
+
+
+@theorem
+def kerr_is_empty_at_every_event_outside_the_horizon():
+    """Kerr has zero Ricci curvature at every exterior event.
+
+    The mass satisfies M > 0 and the spin satisfies a^2 < M^2. The chart has -1 < u < 1
+    and r > M with Δ = r^2 - 2 M r + a^2 > 0, equivalent to r above the outer horizon.
+    Proof time: about 1.7 s. The terms of R_tφ have 221 numerator monomials before
+    adding them, counting repeats in different terms. The sum cancels exactly.
+    """
+    mass, turn = unknown("M", above=0), unknown("a")
+    t, r, u, angle = _everywhere()
+    with given(
+        turn**2 < mass**2,
+        r > mass,
+        r**2 - 2 * mass * r + turn**2 > 0,
+        u < 1,
+        u > -1,
+        example=[mass == 2, turn == -1, r == 7, u == exact("3/5")],
+    ):
+        return empty_space(Curvature(kerr(mass, turn), (t, r, u, angle)))
+
+
+@theorem
+def kerr_newman_solves_einstein_maxwell_for_every_event():
+    """Kerr-Newman solves Einstein and Maxwell at every exterior event.
+
+    The mass satisfies M > 0 and a^2 + Q^2 < M^2. The chart has -1 < u < 1 and r > M
+    with Δ = r^2 - 2 M r + a^2 + Q^2 > 0, equivalent to r above the outer horizon.
+    Both signs of the charge Q and spin a are included. Proof time: about 4.6 s.
+    """
+    mass, turn, charge_ = unknown("M", above=0), unknown("a"), unknown("Q")
+    t, r, u, angle = _everywhere()
+    with given(
+        turn**2 + charge_**2 < mass**2,
+        r > mass,
+        r**2 - 2 * mass * r + turn**2 + charge_**2 > 0,
+        u < 1,
+        u > -1,
+        example=[mass == 2, turn == -1, charge_ == 1, r == 7, u == exact("3/5")],
+    ):
+        found = Curvature(kerr_newman(mass, turn, charge_), (t, r, u, angle))
+        field = rotating_field(turn, charge_)
         return field_obeys_maxwell(found, field) and field_curves_space(found, field)
 
 
