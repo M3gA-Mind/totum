@@ -34,7 +34,7 @@ temperature); R. Skomski, "Micromagnetic Spin Structure", same volume, pp. 204-2
 single-domain radius, eq. 10.18, and Table 10.2).
 """
 
-from decimal import Decimal as _Decimal
+from fractions import Fraction as _Fraction
 
 from totum.units import middle
 
@@ -129,42 +129,139 @@ def astroid(field_along, field_across, anisotropy, saturation):
 # ---------------------------------------------------------------------------------------------
 
 
-def _plain(x):
-    """A dimensionless quantity as a plain number, to 28 digits."""
-    value = middle(x).value
-    return _Decimal(value.numerator) / value.denominator
+def _slope_coefficients(field, sine, cosine):
+    """Power coefficients of the independent energy slope, as exact intervals."""
+    s_low, s_high = sine
+    c_low, c_high = cosine
+    return [
+        (-field * s_high, -field * s_low),
+        (4 - 2 * field * c_high, 4 - 2 * field * c_low),
+        (_Fraction(0), _Fraction(0)),
+        (-4 - 2 * field * c_high, -4 - 2 * field * c_low),
+        (field * s_low, field * s_high),
+    ]
 
 
-def _sweep_until_it_turns(anisotropy, saturation, angle):
-    """Raise the field against a moment in steps, and let the moment roll downhill after each.
+def _bernstein_coefficients(power):
+    """The degree-four Bernstein coefficients on [0, 1], with interval bounds."""
+    weights = (
+        (1, 0, 0, 0, 0),
+        (1, _Fraction(1, 4), 0, 0, 0),
+        (1, _Fraction(1, 2), _Fraction(1, 6), 0, 0),
+        (1, _Fraction(3, 4), _Fraction(1, 2), _Fraction(1, 4), 0),
+        (1, 1, 1, 1, 1),
+    )
+    return [
+        (
+            sum(power[i][0] * weights[k][i] for i in range(k + 1)),
+            sum(power[i][1] * weights[k][i] for i in range(k + 1)),
+        )
+        for k in range(5)
+    ]
 
-    The moment is a unit vector (mx, my), the easy axis is x, and the field is at `angle` to it,
-    pushing against the moment. In units of K the energy is my^2 + g (cos(angle) mx - sin(angle)
-    my), with g = mu0 Ms H / K. Its slope along the circle is 2 mx my - g (sin mx + cos my),
-    found from that energy and not from the switching field. After each step of g by 1/100 the
-    moment is turned downhill by a tenth of the slope, until the slope is under 1e-9 or the
-    moment has crossed to the other side of the hard axis. The field at the middle of the step
-    where it crosses is the answer, and the formula is not used.
+
+def _split_bernstein(coefficients):
+    """The Bernstein coefficients on each half, by exact de Casteljau subdivision."""
+    rows = [coefficients]
+    while len(rows[-1]) > 1:
+        old = rows[-1]
+        rows.append(
+            [
+                (
+                    (old[i][0] + old[i + 1][0]) / 2,
+                    (old[i][1] + old[i + 1][1]) / 2,
+                )
+                for i in range(len(old) - 1)
+            ]
+        )
+    return [row[0] for row in rows], [row[-1] for row in reversed(rows)]
+
+
+def _nonpositive_on_unit_interval(coefficients, depth=0):
+    """Prove a polynomial nonpositive on [0, 1], or leave the interval unresolved.
+
+    A Bernstein polynomial is a weighted sum of its coefficients, with nonnegative weights that
+    add to one. If every coefficient's upper bound is at most zero, so is the polynomial. Splitting
+    the interval preserves that fact and tightens the bounds near a maximum.
     """
-    c, s = _plain(cos(angle)), _plain(sin(angle))
-    step, tenth, tiny = _Decimal("0.01"), _Decimal("0.1"), _Decimal("1e-9")
-    mx, my = _Decimal(1), _Decimal(0)
-    for n in range(1, 801):
-        g = step * n
-        for _ in range(60000):
-            slope = 2 * mx * my - g * (s * mx + c * my)
-            if abs(slope) < tiny:
-                break
-            # A turn by the angle 2 atan(t), which is a rotation that needs no sine or cosine.
-            t = -tenth * slope / 2
-            cos_t, sin_t = (1 - t * t) / (1 + t * t), 2 * t / (1 + t * t)
-            mx, my = mx * cos_t - my * sin_t, mx * sin_t + my * cos_t
-            if mx < 0:
-                break
-        if mx < 0:
-            # g is 2 H / H_K: the middle of the step is (2 n - 1) / 200 of K / (mu0 Ms).
-            return (2 * n - 1) / 200 * anisotropy / (_mu0 * saturation)
-    raise ChemError("the moment did not turn over in a field of eight times K / (mu0 Ms)")
+    if all(high <= 0 for _, high in coefficients):
+        return True
+    if depth == 20:
+        return False
+    left, right = _split_bernstein(coefficients)
+    return _nonpositive_on_unit_interval(left, depth + 1) and _nonpositive_on_unit_interval(
+        right, depth + 1
+    )
+
+
+def _has_positive_slope(power):
+    """Find a rational q where the slope numerator is certainly positive."""
+
+    def positive_at(q):
+        low = sum(coefficient[0] * q**i for i, coefficient in enumerate(power))
+        return low > 0
+
+    if any(positive_at(_Fraction(numerator, 1024)) for numerator in range(1, 1024)):
+        return True
+    constant, linear = power[:2]
+    if constant[0] < 0 and linear[0] > 0:
+        # Near the easy axis, the positive lobe is arbitrarily narrow. Its linear term dominates
+        # just beyond twice the largest possible zero of the constant-plus-linear part.
+        q = -2 * constant[0] / linear[0]
+        return q < 1 and positive_at(q)
+    return False
+
+
+def _switching_field_bounds(angle):
+    """Bracket the field where the local downhill minimum disappears, without the astroid law.
+
+    With q = tan(theta / 2), the slope numerator is
+    4q(1-q^2) - g [s(1-q^2) + 2cq](1+q^2). Its dependence on field g is decreasing for every
+    q in [0, 1], because the bracket is positive there for the angles in this reduction. A positive
+    value at one rational q proves the minimum still exists. Bernstein coefficients prove that no
+    positive value remains anywhere on the interval. The sine and cosine enter as their certified
+    rational bounds, and every polynomial operation below is exact.
+    """
+    s, c = sin(angle), cos(angle)
+    sine, cosine = (s.least, s.most), (c.least, c.most)
+    low, high = _Fraction(0), _Fraction(3)
+    if not _has_positive_slope(_slope_coefficients(low, sine, cosine)):
+        raise ChemError("the slope did not have a positive value at zero field")
+    if not _nonpositive_on_unit_interval(
+        _bernstein_coefficients(_slope_coefficients(high, sine, cosine))
+    ):
+        raise ChemError("could not prove that the local minimum is gone by three anisotropy fields")
+    while high - low > _Fraction(1, 1000):
+        middle_ = (low + high) / 2
+        power = _slope_coefficients(middle_, sine, cosine)
+        if _has_positive_slope(power):
+            low = middle_
+        elif _nonpositive_on_unit_interval(_bernstein_coefficients(power)):
+            high = middle_
+        else:
+            radius = _Fraction(1, 2000)
+            lower, upper = max(low, middle_ - radius), min(high, middle_ + radius)
+            advanced = False
+            if lower > low and _has_positive_slope(_slope_coefficients(lower, sine, cosine)):
+                low, advanced = lower, True
+            if upper < high and _nonpositive_on_unit_interval(
+                _bernstein_coefficients(_slope_coefficients(upper, sine, cosine))
+            ):
+                high, advanced = upper, True
+            if not advanced:
+                raise ChemError(f"the exact slope bounds did not decide g={middle_} at {angle}")
+    return low, high
+
+
+def _raw_switching_field_from_slope(anisotropy, saturation, angle):
+    """Find the disappearance field from the raw energy derivative, not the astroid formula.
+
+    The returned midpoint is within 0.001 in g = mu0 Ms H / K. At q=1/2, A=3/2 and B≤35/16,
+    so the switching field is at least 24/35 in the same units. The bracket contributes less than
+    0.08% relative error, below the reduction's 1% tolerance.
+    """
+    lower, upper = _switching_field_bounds(angle)
+    return exact((lower + upper) / 2) * anisotropy / (_mu0 * saturation)
 
 
 def _an_angle_inside(anisotropy, saturation, angle):
@@ -175,7 +272,7 @@ def _an_angle_inside(anisotropy, saturation, angle):
 
 
 @reduction(
-    of=_sweep_until_it_turns,
+    of=_raw_switching_field_from_slope,
     when=_an_angle_inside,
     tried=[
         # Cobalt and iron, at angles near the axis, at 15 and 45 degrees, and near the hard axis.
@@ -186,20 +283,22 @@ def _an_angle_inside(anisotropy, saturation, angle):
         (quantity("48 kJ/m^3"), quantity("1.71e6 A/m"), pi / 3),
         (quantity("48 kJ/m^3"), quantity("1.71e6 A/m"), 5 * pi / 12),
         (quantity("48 kJ/m^3"), quantity("1.71e6 A/m"), 8 * pi / 18),
-        # The nearest to the axis that the sweep follows without the moment sticking.
-        (quantity("530 kJ/m^3"), quantity("1.45e6 A/m"), pi / 360),
+        # Near both ends of the stated range, where the well's disappearance approaches an endpoint.
+        (quantity("530 kJ/m^3"), quantity("1.45e6 A/m"), pi / 10000),
+        (quantity("530 kJ/m^3"), quantity("1.45e6 A/m"), pi / 10**20),
+        (quantity("530 kJ/m^3"), quantity("1.45e6 A/m"), pi / 2 - pi / 100 - pi / 10000),
     ],
     within=exact("1/100"),
 )
 def switching_field(anisotropy, saturation, angle):
     """The field against the moment that flips a grain: H_K / (cos^(2/3) + sin^(2/3))^(3/2).
 
-    Approximate: for an angle above 0 and below 88.2 degrees, to 1% (the sweep moves in steps of
-    1/200 of K / (mu0 Ms), under 1% of the answer, and the moment needs an angle to leave the
-    unstable place at). Exactly along the axis the moment sits on the top of the hill and does
-    not roll at all, so the sweep says nothing there, and the formula gives H_K by the limit.
-    Too near the hard axis the moment turns smoothly, with no jump, and the sweep's mark
-    (crossing the hard axis) is a different thing from the jump.
+    Approximate: for an angle above 0 and below 88.2 degrees, to 1%. The independent raw model
+    brackets where the energy slope loses its positive interval before the hard axis; its exact
+    field bracket is narrower than 0.001 K / (mu0 Ms). Exactly along the axis the moment sits on the
+    top of the hill and does not roll at all, so the raw model says nothing there, and the formula
+    gives H_K by the limit. Too near the hard axis the moment turns smoothly, with no jump, so this
+    disappearance field is no longer the field where a grain switches by a jump.
     """
     return switching_field_at(anisotropy, saturation, angle)
 
@@ -499,11 +598,11 @@ def the_moment_flips_when_the_field_reaches_the_switching_field_and_not_before()
 
 
 @theorem
-def sweeping_the_field_step_by_step_finds_the_formula():
-    """The sweep, which follows the energy minimum with no formula, flips where the formula says.
+def a_raw_energy_slope_bracket_finds_the_switching_field():
+    """The exact raw energy-slope bracket finds the switching field at several angles.
 
-    Cobalt, at 5 and 15 degrees: within 1%, as `switching_field` was tried. Exactly on the axis the
-    sweep does not move: the moment sits on top of the hill and stays, and heat or a small
+    It agrees within 1% from near the easy axis to near the hard axis, as `switching_field` was
+    tried. Exactly on the axis the moment sits on top of the hill and stays, and heat or a small
     tilt is what makes it fall in a real grain.
     """
     k, ms = _K_CO, _MS_CO
