@@ -170,6 +170,8 @@ lists the decisions each step needs. Its recommendations are proposals, not comm
 - proving statements for all reactions at once.
   [Formal reaction networks](docs/specs/networks.md) now give exact stoichiometry,
   conservation, deficiency, and mass-action rates from a finite list of reactions.
+  [Open networks](docs/specs/networks.md#a-network-with-a-boundary) check internal atom and
+  charge balance and record exact, unit-bearing exchange bounds. Steady-state flux claims come next.
 - saying what will happen in any flask, and how much a reaction yields in a laboratory. A kind of reaction
   can be described, and a law can say which of its products wins where that was measured
   ([ADR 15](docs/adr/0015-describe-kinds-of-reactions.md)). Average bond energies get even the direction

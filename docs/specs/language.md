@@ -183,6 +183,14 @@ Every program in `examples/` does this, and a test fails if the comment differs 
 - An `assert` inside it is an error, because `use` would skip it. Write claims outside.
 - It is optional. A program that only defines laws, or only tests claims, does not need one.
 
+## Exchanges and media
+
+`exchange(species, taken_up=..., given_off=...)` gives a network column that crosses the
+boundary. `medium(name, exchanges)` names unit-bearing limits that a theorem can use.
+In a [network with a boundary](networks.md#a-network-with-a-boundary), internal reactions
+conserve atoms and charge. The [limits](language/limits.md#chemistry-and-drawings) say
+which fluxes the checker can compare.
+
 ## The parts of the reference
 
 Use `show(claim, sos=True)` with `totum[sos]` to search for an exact sum of squares for a
