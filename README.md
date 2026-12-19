@@ -66,8 +66,7 @@ burn.totum.py:9: error: not balanced: CH4 + O2 -> CO2 + H2O
   O: 2 on the left, 3 on the right
 ```
 
-An [integral](https://tinyhumansai.github.io/totum/specs/integrals/) can reach positive infinity when
-the checker can show that the tail decays. Here the derivative of `-exp(-t)` is `exp(-t)`.
+An [integral](https://tinyhumansai.github.io/totum/specs/integrals/) can reach positive infinity when the checker can show that the tail decays. Here the derivative of `-exp(-t)` is `exp(-t)`.
 
 ```python totum
 t = unknown("t")
@@ -85,8 +84,7 @@ pip install totum       # or into a Python 3.14 or later environment
 
 It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename `x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line.
 
-Run it on a file with `totum burn.totum.py` or a folder with `totum my_programs`.
-Checking a program runs it as Python, so only check programs you trust.
+Run it on a file with `totum burn.totum.py` or a folder with `totum my_programs`. Checking a program runs it as Python, so only check programs you trust.
 
 ## What you can write
 
@@ -131,11 +129,9 @@ With `model = network([({"A": 1}, {"B": 1})])`, `cannot_make(model, medium("empt
 
 ### Numbers with units
 
-Units follow every step. Adding joules to kelvin is an error. Division is exact for whole numbers, so `1 / 10` is one tenth. Use `//` to count whole things.
-Very large exact results can hit the [size limit](https://tinyhumansai.github.io/totum/specs/language/numbers/#size-of-exact-results).
+Units follow every step. Adding joules to kelvin is an error. Division is exact for whole numbers, so `1 / 10` is one tenth. Use `//` to count whole things. Very large exact results can hit the [size limit](https://tinyhumansai.github.io/totum/specs/language/numbers/#size-of-exact-results).
 
-Some units name a kind. Hertz is frequency, becquerel is activity, and joule is energy. Kinds stay distinct when dimensions match.
-Write `quantity("1 N m", kind="torque")` for torque and use `.as_kind(...)` to change the interpretation.
+Some units name a kind. Hertz is frequency, becquerel is activity, and joule is energy. Kinds stay distinct when dimensions match. Write `quantity("1 N m", kind="torque")` for torque and use `.as_kind(...)` to change the interpretation.
 
 ```python totum
 # How long does a kettle take to heat a mug of water from 20 to 100 degrees?
@@ -257,8 +253,7 @@ def a_supercritical_hopf():
 
 ### Let time run
 
-Some things have no formula. Put them into a world, say which rules act on them, and go to any
-moment, forwards or backwards:
+Some things have no formula. Put them into a world, say which rules act on them, and go to any moment, forwards or backwards:
 
 ```python totum
 bodies = use("moving_bodies")
@@ -285,8 +280,7 @@ The [logistic growth example](https://tinyhumansai.github.io/totum/play/?program
 
 ### Finite state graphs
 
-List the states and allowed steps of a switch. Totum checks that `on` is reachable from `off`
-and is the only attractor, a group of states that can reach each other and have no way out.
+List the states and allowed steps of a switch. Totum checks that `on` is reachable from `off` and is the only attractor, a group of states that can reach each other and have no way out.
 
 ```python totum
 off, on = (False,), (True,)
