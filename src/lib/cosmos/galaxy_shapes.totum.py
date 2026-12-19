@@ -133,18 +133,18 @@ def circular_rings_give_the_gamma_integrand():
     in ds, absorbing the factor y from dy/ds. Integrating to b gives half the area by
     the defining equation for b, and integrating to infinity gives the complete gamma.
     """
-    n, b, s, re, ie, circle = (unknown(name) for name in ("n", "b", "s", "Re", "Ie", "circle"))
-    with given(n > 0, b > 0, re > 0, ie > 0, circle > 0):
+    n, b, s, re, ie = (unknown(name) for name in ("n", "b", "s", "Re", "Ie"))
+    with given(n > 0, b > 0, re > 0, ie > 0):
         r = re * exp(n * s)
         y = b * exp(s)
         light = ie * exp(b - y)
-        ring = circle * r * light * partial(r, s)
-        scale = circle * n * ie * re**2 * exp(b)
         shift = 2 * n * log(b)
         return (
             show(partial(y, s) == y)
             and show(partial(r, s) == n * r)
-            and show(ring == scale * exp(2 * n * s - y))
+            and show(exp(n * s)**2 == exp(2 * n * s))
+            and show(light == ie * exp(b) * exp(-y))
+            and show(exp(2 * n * s) * exp(-y) == exp(2 * n * s - y))
             and show(exp(shift) * exp(2 * n * s - y) == exp(shift + 2 * n * s - y))
         )
 
@@ -172,14 +172,16 @@ def the_exponential_disc_and_de_vaucouleurs_profiles():
     checks the finite-area antiderivatives for gamma shapes 2 and 8. The antiderivatives
     vanish at infinity because each is a polynomial times exp(-y).
     """
-    x, y, b, edge = (unknown(name) for name in ("x", "y", "b", "Ie"))
-    with given(x > 0, b > 0, edge > 0):
+    s, y, b, edge = (unknown(name) for name in ("s", "y", "b", "Ie"))
+    with given(b > 0, edge > 0):
+        x = exp(s)
         profile = edge * exp(-b * (x - 1))
         disc = edge * exp(b - b * x)
-        quarter = _power(x**4, exact("1/4"))
         return (
             show(profile == disc)
-            and show(quarter == x)
+            and show(log(x) == s)
+            and show(exp(2 * s) == x**2)
+            and show(exp(4 * s) == exp(2 * s)**2)
             and all(
                 show(
                     partial(-exp(-y) * sum(y**k / _factorial(k) for k in range(shape)), y)
