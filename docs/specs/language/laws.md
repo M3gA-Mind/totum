@@ -55,7 +55,7 @@ def interval_is_the_same_in_every_frame(separation, speed):
 ```
 
 The reason is a domain annotation, not a proof. It must be nonempty text, and a law cannot have both
-`when` and `always`. A bare `@law` remains accepted while existing library laws are migrated. Prefer a
+`when` and `always`. A bare `@law` is refused in the library: a test (`test_a_bare_law_is_refused`) fails for a law with neither. Layers still being migrated, and the few laws that wait for a redesign, are listed in that test. Prefer a
 computed range when one can be stated.
 
 `use("gases")` looks for `gases.totum.py` beside your program first, then in every folder of
@@ -153,6 +153,7 @@ on a public argument belongs in `when=`, where a call can check it.
 - `ideal_mhd_induction` (`plasma_waves`): The three arguments are components for ideal, perfectly conducting MHD.
 
 These laws declare why their claim holds throughout the model they describe. The reason is explanatory, not a proof.
+Laws in the other layers of the library give theirs on a page for each layer: [biochemistry](reasons/biochemistry.md), [genetics](reasons/genetics.md), and [information](reasons/information.md).
 
 - `interval_is_the_same_in_every_frame` (`spacetime`): Lorentz transformations preserve the interval for every permitted speed.
 - `independent_errors_add_as_squares` (`errors`): For independent errors with finite variances, the variance of their sum is the sum of their variances.

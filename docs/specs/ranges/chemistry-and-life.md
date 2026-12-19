@@ -60,3 +60,18 @@ An aerobic whole-cell yield requires respiratory reactions and a separate medium
 ## E. coli core network
 
 The [E. coli core network](../../../src/lib/cells/ecoli_core.totum.py) conserves ATP + ADP + AMP, NAD+ + NADH, and NADP+ + NADPH for every flux. Carbon and phosphorus can change only through exchange. The anaerobic glucose medium allows glucose, ammonium, and phosphate uptake up to 1 mmol/s each and water and proton uptake up to 20 mmol/s each. Both directions of oxygen exchange are closed. Every other exchange allows secretion up to 20 mmol/s. At steady state, secretion is at most two D-lactate per glucose taken up, including zero lactate at zero glucose uptake. Closing ammonium uptake rules out positive net L-glutamate production at steady state, so the model cannot support growth requiring that precursor. The results are exact for these reactions, directions, and bounds.
+
+## Cell populations
+
+In `cells_populations`, the rate function takes nonnegative biomass and substrate, positive
+feed, uptake and dilution, and nonnegative death. Biomass and substrate use the same normalized
+resource units. The proofs start with biomass plus substrate equal to feed. They apply to a
+well-mixed vessel with cell-free feed, linear uptake, unit yield, and immediate recycling of
+dead biomass. Positive biomass settles to feed minus break-even when feed is above break-even.
+At or below break-even it tends to zero. Zero initial biomass stays zero.
+
+The Gompertz and logistic fits cover day 18 through day 38 after implantation for LM2-4
+breast carcinoma xenografts in female SCID mice. They use the fixed day-zero volume of 1 mm³
+and published median coefficients. The data supply no bound on prediction error. See
+[the cell library](../../../src/lib/cells/README.md#populations-on-a-shared-medium) for the
+calibration source and model assumptions.

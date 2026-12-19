@@ -1,0 +1,23 @@
+---
+description: Ranges for viscous layers, sphere drag, turbulent flow, and related fluid laws.
+---
+
+# Viscous flow
+
+The [range catalog](../ranges.md) lists the Prandtl pressure-gradient reduction. Its two numerical
+trials compare local pressure gradients from the full and reduced momentum equations, on the same
+independent velocity field. The 6% is a bound on those two comparisons. The range screens for
+a thin attached layer. An error bound for the full boundary-layer solution remains open.
+
+The Blasius theorem encloses a shot to similarity distance 7 and bounds its far-field velocity
+using monotonicity. A scaling of that velocity gives the strict interval (0.3315, 0.3325) for
+the unique wall curvature normalized to unit velocity at infinity.
+
+| Law | Program | Holds when |
+| --- | --- | --- |
+| `prandtl_boundary_layer` | `boundary_layers` | The layer is steady, two-dimensional, laminar and attached, with thickness at most a tenth of the streamwise scale, a Reynolds number of at least 100, and y >= 0. |
+| `blasius_equation` | `boundary_layers` | The dimensionless distance from the plate is nonnegative. |
+| `oseen_sphere_drag` | `viscous_flow` | Steady continuum flow past an isolated rigid no-slip sphere at diameter Re above 0 and below 0.4. |
+| `kolmogorov_four_fifths` | `turbulent_flow` | Homogeneous and isotropic incompressible turbulence in the stationary inertial limit. |
+| `inertial_spectrum` | `turbulent_flow` | Mid-layer longitudinal spectra for the two wind-tunnel runs in Figures 12-13. |
+| `cylinder_shedding` | `turbulent_flow` | The unheated circular-cylinder case in Hu and Koochesfahani (2011), nominal diameter Re 135. |
