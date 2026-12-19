@@ -107,8 +107,7 @@ Checking a program runs it as Python, so only check programs you trust.
 
 ### Molecules with bonds
 
-A formula is enough to balance a reaction or weigh something. But drinking alcohol and an old
-anaesthetic have the same formula, and only their bonds tell them apart. Draw bonds with `-`:
+A formula is enough to balance a reaction or weigh something. But drinking alcohol and an old anaesthetic have the same formula, and only their bonds tell them apart. Draw bonds with `-`:
 
 ```python totum
 # Brackets hang atoms from another atom, so `C(H * 3)` is a carbon with three hydrogens.
@@ -127,13 +126,9 @@ assert drinking_alcohol == read_smiles("OCC")
 
 ### Numbers with units
 
-Units follow along in every step. Adding joules to kelvin is an error. Dividing whole numbers is
-exact: `1 / 10` is one tenth, and not the nearest number a computer can store. Use `//` to count
-whole things.
+Units follow along in every step. Adding joules to kelvin is an error. Dividing whole numbers is exact: `1 / 10` is one tenth, and not the nearest number a computer can store. Use `//` to count whole things.
 
-Some units also name a kind: hertz is frequency, becquerel is activity, and joule is energy. Totum keeps
-those separate even where their dimensions match; write `quantity("1 N m", kind="torque")` for torque and
-use `.as_kind(...)` when a change of interpretation is intended.
+Some units also name a kind: hertz is frequency, becquerel is activity, and joule is energy. Totum keeps those separate even where their dimensions match; write `quantity("1 N m", kind="torque")` for torque and use `.as_kind(...)` when a change of interpretation is intended.
 
 ```python totum
 # How long does a kettle take to heat a mug of water from 20 to 100 degrees?
@@ -147,12 +142,20 @@ time = water_in_mug * heat_needed * quantity("80 K") / kettle
 assert quantity("41 s") < time < quantity("42 s")
 ```
 
-Measured numbers carry their error with them. If the error is too large to decide a claim, the
-checker says so and does not guess.
+Measured numbers carry their error with them. If the error is too large to decide a claim, the checker says so and does not guess.
 
 ## The laws of nature
 
-The [library](https://github.com/tinyhumansai/totum/blob/main/src/lib) describes nature in Totum. The [derivation graph](https://tinyhumansai.github.io/totum/derivations/) shows the premises of each derived law.
+The Landau model gives a zero-field susceptibility of 1/2 one degree above the critical temperature when the slope is 2.
+
+```python totum
+assert use("landau_order").landau_curie_weiss(2, 3, 5, 4, 1 / 2)
+```
+
+They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib)
+describes the world in the language itself. There is a folder each for particles, quantum
+mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk,
+fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
 
 ```python totum
 gases = use("gases")
@@ -166,14 +169,17 @@ assert use("crystals").crystallographic_restriction(((0, -1), (1, 0)), ((1, 0), 
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
 assert quantity("22.7 L") < volume < quantity("22.8 L")
 
+# Is it a liquid or a gas in an ordinary room?
 assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
-
-# The zero-field susceptibility is 1/2 one degree above Tc when the slope is 2.
-assert use("landau_order").landau_curie_weiss(2, 3, 5, 4, 1 / 2)
 ```
 
-The [world map](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists what the library claims, where each law holds, and which theories it uses. Using a law outside its computed range raises an error.
+Most laws only hold within a range. Where the range can be computed, using a law outside it is an
+error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
+lists every program, where its laws stop holding, which theory takes over there, and what is still
+missing.
+
+Some programs check Maxwell's equations or work out the exact curvature of spacetime around a black hole.
 
 ### Formulas, compared with the real thing
 
@@ -411,21 +417,13 @@ for star in (young, stars.older(young, stars.sun_age)):  # at birth, and today
     print(stars.look(star).power, "suns")  # 0.6716474599 suns, and then 0.9395577095 suns
 ```
 
-With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5
-to 2.1 suns. The [planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.totum.py)
-turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein.
-[Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.totum.py)
-leave the young universe with the helium that is seen, and three times too much lithium.
+With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5 to 2.1 suns. The [planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.totum.py) turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein. [Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.totum.py) leave the young universe with the helium that is seen, and three times too much lithium.
 
 ## Famous experiments
 
-[`examples/experiments/`](https://github.com/tinyhumansai/totum/blob/main/examples/experiments)
-repeats experiments that changed physics and chemistry, such as the eclipse that made Einstein
-famous, the first chain reaction, and the first teleportation. Each compares the library with a
-published measurement or a step-by-step simulation, and says where they disagree.
+[`examples/experiments/`](https://github.com/tinyhumansai/totum/blob/main/examples/experiments) repeats experiments that changed physics and chemistry, such as the eclipse that made Einstein famous, the first chain reaction, and the first teleportation. Each compares the library with a published measurement or a step-by-step simulation, and says where they disagree.
 
-In the [double slit](https://github.com/tinyhumansai/totum/blob/main/examples/experiments/double_slit.totum.py),
-electrons are fired one at a time at a wall with two slits. This is the heart of it:
+In the [double slit](https://github.com/tinyhumansai/totum/blob/main/examples/experiments/double_slit.totum.py), electrons are fired one at a time at a wall with two slits. This is the heart of it:
 
 ```python totum
 matter_waves = use("matter_waves")
