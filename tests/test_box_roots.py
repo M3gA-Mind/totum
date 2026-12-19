@@ -129,3 +129,17 @@ def misplaced():
         "misplaced.totum.py",
     )
     assert any("it is not free" in problem.message for problem in result.problems)
+
+
+def test_a_cited_coordinate_cannot_be_replaced_by_a_different_certified_root() -> None:
+    proof = _named_root_proofs()
+    consequence = proof["statements"][-1]
+    assert any(step[0] == "use" for run in consequence["proofs"] for step in run)
+    [system] = [
+        atom["box_root"][1]
+        for atom in consequence["atoms"]
+        if "box_root" in atom and isinstance(atom["box_root"][1], dict)
+    ]
+    system["polynomials"][0][0][0] = "-201/100"
+    assert check_krawczyk_certificate(system)
+    assert any("may stand only for itself" in msg for msg in certificates.check(proof).problems)

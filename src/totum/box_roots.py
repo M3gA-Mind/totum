@@ -18,7 +18,7 @@ _MAX_DIMENSION = 6
 
 @dataclass(frozen=True)
 class RootBox:
-    """A certified box containing the unique common root of a polynomial system."""
+    """A certified box with exact symbolic coordinates in the supplied variable order."""
 
     bounds: tuple[Interval, ...]
     certificate: dict[str, Any]
@@ -33,8 +33,9 @@ def root_in(
     """Prove a unique root in a rational box by finding and checking a Krawczyk witness.
 
     Equations must be rational polynomials in exactly the listed dimensionless variables. A
-    nonsingular inverse of the Jacobian at the box midpoint is the preconditioner. Failure to find
-    a strict Krawczyk inclusion raises `ChemError`.
+    rational rescaling of the inverse Jacobian at the box midpoint is the preconditioner.
+    Use the returned `coordinates` in formulas and proofs. Failure to find a strict Krawczyk
+    inclusion raises `ChemError`.
     """
     names = _variables(variables)
     polynomials = _equations(equations, names)

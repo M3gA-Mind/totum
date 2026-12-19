@@ -199,15 +199,25 @@ class _Table:
         self.made_of.append(made_of)
         return len(self.atoms) - 1
 
+    def _unique_name(self, text: str) -> str:
+        taken = {atom.name for atom in self.atoms}
+        label, index = text, 1
+        while label in taken:
+            index += 1
+            label = f"{text} #{index}"
+        return label
+
     def name(self, name: _Name) -> int:
         """The atom for a name: an unknown, a root, one over something, or an integral."""
         if name.box_root is not None:
             if name.number not in self._names:
                 first = name.box_root.numbers[0]
-                anchor = None if first == name.number else self.name(_names[first])
+                if first != name.number:
+                    self.name(_names[first])
                 index = name.box_root.numbers.index(name.number)
+                label = self._unique_name(name.text)
                 self._names[name.number] = self._new(
-                    Atom("box_root", name.text, by=anchor, coordinate=index), name
+                    Atom("box_root", label, coordinate=index), name
                 )
             return self._names[name.number]
         if name.integral is not None:
@@ -241,11 +251,7 @@ class _Table:
         if name.whole:
             key = ("whole", name.number)
             if key not in self._names:
-                taken = {one.name for one in self.atoms}
-                text, again = name.text, 1
-                while text in taken:
-                    again += 1
-                    text = f"{name.text} #{again}"
+                text = self._unique_name(name.text)
                 atom = self._new(Atom("whole", name=text), name)
                 self._names[key] = atom
             return self._names[key]
@@ -261,11 +267,7 @@ class _Table:
                 atom = self._new(Atom("root", of=self.polynomial(name.square)), name)
             else:
                 # The first free name: the display name itself, or one with a number no other has.
-                taken = {one.name for one in self.atoms}
-                text, again = name.text, 1
-                while text in taken:
-                    again += 1
-                    text = f"{name.text} #{again}"
+                text = self._unique_name(name.text)
                 atom = self._new(
                     Atom("unknown", text, above=name.above, below=name.below, range=name.between),
                     name,
@@ -540,7 +542,11 @@ class _Table:
                 name = self.made_of[len(found)]
                 root = name.box_root
                 assert root is not None
-                source = json.loads(root.certificate) if atom.by is None else atom.by
+                source = (
+                    self._names[root.numbers[0]]
+                    if atom.coordinate
+                    else json.loads(root.certificate)
+                )
                 found.append({"box_root": [atom.name, source, atom.coordinate]})
             elif atom.kind == "least":
                 found.append({"least": [_data(member) for member in atom.members]})

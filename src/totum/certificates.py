@@ -507,7 +507,10 @@ def _read_atoms(data: Json) -> list[Atom]:
                 )
             )
         elif "box_root" in one:
-            atoms.append(_read_box_root(one["box_root"], atoms))
+            root = _read_box_root(one["box_root"], atoms)
+            _ask(root.name not in names, "two atoms have the same name")
+            names.add(root.name)
+            atoms.append(root)
         elif "integral" in one:
             atoms.append(_read_integral(one["integral"], atoms))
         elif "open_integral" in one:
@@ -6715,7 +6718,14 @@ def check_krawczyk_certificate(data: object) -> bool:
 
 
 def _check_krawczyk_certificate(data: object) -> _CheckedBox:
-    """Read polynomials and recompute the Krawczyk operator using exact interval arithmetic."""
+    """Check a strict Krawczyk inclusion by exact interval arithmetic.
+
+    The image encloses the preconditioned Newton map. Each centered offset is symmetric, so
+    the image radius in a row is the sum of the absolute bounds on the derivative entries
+    times the corresponding box radii. Strict inclusion makes this sum smaller than that
+    row's box radius. The map is therefore a contraction in the weighted maximum norm and
+    has one fixed point inside the box. Nonsingularity makes it a zero of the system.
+    """
     words = {"polynomials", "box", "preconditioner"}
     _ask(isinstance(data, dict) and set(data) == words, "a Krawczyk witness has three fields")
     assert isinstance(data, dict)
