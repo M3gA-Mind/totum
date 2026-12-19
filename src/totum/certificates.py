@@ -8560,7 +8560,30 @@ def _production_names(data: Json) -> list[str]:
         and data == sorted(set(data)),
         "production species names must be distinct and in order",
     )
+    for name in data:
+        _quoted(name, "name of a species")
     return list(data)
+
+
+def _network_words(
+    names: list[str], matrix: list[list[int]], limits: list[str] | None = None
+) -> list[str]:
+    """The species, and each reaction as its column of the matrix: what it uses up -> what it
+    makes. For a bounded claim, `limits` says how fast each reaction may run."""
+
+    def side(column: Sequence[int], sign: int) -> str:
+        parts = [
+            ("" if abs(n) == 1 else f"{abs(n)} ") + repr(name)
+            for name, n in zip(names, column, strict=True)
+            if n * sign > 0
+        ]
+        return " + ".join(parts) or "nothing"
+
+    words = [f"species: {', '.join(map(repr, names))}"]
+    for i, column in enumerate(zip(*matrix, strict=True)):
+        limit = "" if limits is None else f", {limits[i]}"
+        words.append(f"reaction {i + 1}: {side(column, -1)} -> {side(column, 1)}{limit}")
+    return words
 
 
 def _production_words(data: Json) -> list[str]:
@@ -8634,8 +8657,9 @@ def _weak_production_words(
         )
         pool = ", ".join(repr(name) for name, value in zip(names, values, strict=True) if value)
         return [
+            *_network_words(names, matrix),
             f"{target!r} is not weakly producible from {supplies} by conservation of "
-            f"a weighted pool of {pool}"
+            f"a weighted pool of {pool}",
         ]
     _ask(len(values) == width + len(nutrients), "give a flux per reaction and nutrient")
     intake = dict(zip(nutrients, values[width:], strict=True))
@@ -8643,7 +8667,10 @@ def _weak_production_words(
     for name, row in zip(names, matrix, strict=True):
         net = sum(x * v for x, v in zip(row, values[:width], strict=True)) + intake.get(name, 0)
         _ask(net >= int(name == target), "the weak flux fails the net production requirements")
-    return [f"{target!r} is weakly producible from {supplies} by a reversible flux witness"]
+    return [
+        *_network_words(names, matrix),
+        f"{target!r} is weakly producible from {supplies} by a reversible flux witness",
+    ]
 
 
 def _bounded_production_words(
@@ -8651,6 +8678,7 @@ def _bounded_production_words(
 ) -> list[str]:
     medium, unit = data["medium"], data["unit"]
     _ask(type(medium) is str and bool(medium.strip()), "give the medium a name")
+    _quoted(medium, "name of the medium")
     _ask(unit in ("mol/s", "mol/kg/s"), "give the flux unit")
     exchanges = data["exchanges"]
     _ask(
@@ -8693,6 +8721,7 @@ def _bounded_production_words(
         "give two bound entries per reaction",
     )
     required: dict[int, str] = {}
+    runs: list[str] = []
     for i, (lower, upper) in enumerate(limits):
         lo = Fraction(0) if lower is None else _production_number(lower)
         hi = None if upper is None else _production_number(upper)
@@ -8700,6 +8729,9 @@ def _bounded_production_words(
             lo >= 0 and (hi is None or hi >= lo),
             "ordinary flux bounds must be ordered and nonnegative",
         )
+        bounds = [f"at least {lo} {unit}"] if lower is not None else []
+        bounds += [f"at most {hi} {unit}"] if hi is not None else []
+        runs.append(" ".join(["runs forward", " and ".join(bounds)]).strip())
         if lower is not None:
             if lo > 0:
                 required[len(expected)] = f"reaction {i + 1} requires at least {lo} {unit}"
@@ -8708,16 +8740,27 @@ def _bounded_production_words(
         if hi is not None:
             expected.append((unit_row(i), hi))
             provenance.append(["upper", i])
+    exchanged: list[str] = []
     for i, name in enumerate(boundary):
         index = reactions + 2 * i
         if name in outside:
             uptake, secretion = outside[name]
             expected.append((unit_row(index), secretion))
             provenance.append(["secretion", name])
+            given_off = f"at most {secretion} {unit}"
         else:
             uptake = Fraction(0)
+            given_off = "without limit"
         expected.append((unit_row(index + 1), uptake))
         provenance.append(["uptake", name])
+        exchanged.append(
+            f"in medium {medium!r}, {name!r} is taken up at most {uptake} {unit} "
+            f"and given off {given_off}"
+        )
+    premises = [
+        *_network_words(names, matrix, runs),
+        *(exchanged or [f"in medium {medium!r}, nothing is exchanged"]),
+    ]
     _ask(
         isinstance(data["rows"], list)
         and all(
@@ -8729,15 +8772,19 @@ def _bounded_production_words(
         "LP rows or their reaction provenance differ from the stated network constraints",
     )
     if target is None:
-        return _flux_bound_words(data["formula"], reactions, boundary, costs, value, medium, unit)
+        return [
+            *premises,
+            *_flux_bound_words(data["formula"], reactions, boundary, costs, value, medium, unit),
+        ]
     if value is None:
         used = [
             reason for i, reason in required.items() if _production_number(program["ray"][i]) > 0
         ]
         _ask(bool(used), "a Farkas proof must use a positive reaction lower bound")
         return [
+            *premises,
             f"for {target!r} in medium {medium!r}, a Farkas ray rules out steady state "
-            f"under the declared constraints ({'; '.join(used)})"
+            f"under the declared constraints ({'; '.join(used)})",
         ]
     output = reactions + 2 * boundary.index(target)
     _ask(
@@ -8747,8 +8794,9 @@ def _bounded_production_words(
     )
     _ask(value <= 0, "the production optimum allows positive export")
     return [
+        *premises,
         f"a primal and dual witness bounds steady-state production of {target!r} "
-        f"in medium {medium!r} above by {value} {unit}"
+        f"in medium {medium!r} above by {value} {unit}",
     ]
 
 
