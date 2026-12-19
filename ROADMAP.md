@@ -4,6 +4,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 
 ## Works today
 
+- Viscous flow covers thin-layer momentum, a checked Blasius wall-shear enclosure, Oseen sphere
+  drag against falling-sphere measurements, and empirical inertial spectra and cylinder shedding.
+
 - [editor types for the names given to programs](docs/specs/command.md#let-your-editor-know-the-names)
 - molecules, ions, and reactions built from variables; exact molar masses; atom and charge counts
 - reactions checked for balance, and a solver that finds coefficients
