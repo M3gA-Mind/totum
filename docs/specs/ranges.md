@@ -4,16 +4,11 @@ description: How far each formula and law in the library can be trusted, and how
 
 # Shortcuts and ranges
 
-The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail. For the hypotheses of the exact Gaussian and two-species Fourier-mode theorems, see [Matter in bulk](world.md#matter-in-bulk). The exact rotating proofs in [`einstein_equations`](world.md#the-cosmos) use the exterior chart with `-1 < u < 1` and `r > M` with `Δ > 0`. Kerr has `M > 0`, `a² < M²`, and `Δ = r² - 2 M r + a²`. Kerr–Newman has `M > 0`, `a² + Q² < M²`, and `Δ = r² - 2 M r + a² + Q²`. The axis and horizon are outside this chart. `geodesics.rates` uses a smooth symmetric metric with entries that Totum can differentiate and a determinant shown to be nonzero. Conservation holds while the path stays in that chart. For an equatorial timelike Schwarzschild circle at radius 4 around a unit mass, the rates are constant and there is no Runge–Kutta truncation error. The first eight steps preserve the sampled energy, angular momentum, and mass shell exactly.
+The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail. For the hypotheses of the exact Gaussian and two-species Fourier-mode theorems, see [Matter in bulk](world.md#matter-in-bulk). The exact rotating proofs in [`einstein_equations`](world.md#the-cosmos) use the exterior chart with `-1 < u < 1` and `r > M` with `Δ > 0`. Kerr has `M > 0`, `a² < M²`, and `Δ = r² - 2 M r + a²`. Kerr–Newman has `M > 0`, `a² + Q² < M²`, and `Δ = r² - 2 M r + a² + Q²`. The axis and horizon are outside this chart. The Carter constant in `geodesics` is conserved exactly for arbitrary initial momenta while a Kerr geodesic stays in this subextremal exterior chart. The proof includes timelike and null geodesics. `geodesics.rates` uses a smooth symmetric metric with entries that Totum can differentiate and a determinant shown to be nonzero. Conservation holds while the path stays in that chart. For an equatorial timelike Schwarzschild circle at radius 4 around a unit mass, the rates are constant and there is no Runge–Kutta truncation error. The first eight steps preserve the sampled energy, angular momentum, and mass shell exactly. See [metal fit ranges](ranges/metal-fits.md) for tensile hardening, hot compression, and fatigue.
 
 The [glycolysis network](../../src/lib/cells/cells_metabolism.totum.py) uses signed fluxes. The base medium allows glucose uptake and pyruvate secretion, each up to 1 mmol/s. ATP, ADP and AMP together, NAD+ and NADH together, and total phosphorus each stay constant for every flux. Carbon stays constant when both exchanges carry zero flux. Otherwise its change is minus six times glucose flux and minus three times pyruvate flux. In the ATP-open medium, ATP secretion of up to 1 mmol/s can lower the adenylate pool by that rate. These identities are exact.
 
-At steady state, ATP export in the ATP-open medium is zero because the adenylate pool
-has no source. The lactate fermentation model caps glucose uptake at 1 mmol/s and
-lactate and proton secretion at 2 mmol/s each. All other exchanges are closed.
-Hydrolysis can use at most two ATP per glucose taken up and reaches 2 mmol/s at full uptake.
-The ceiling is exact and applies to the stated glycolysis and fermentation reactions.
-An aerobic whole-cell yield requires respiratory reactions and a separate medium. See [guided-wave ranges](ranges/fields.md) for lines, conducting guides and cavities, and Gaussian beams. See [Ranges in cosmology](ranges/cosmology.md) for expansion, inflation, and the oldest light. See [molecular dispersion ranges](ranges/chemistry-and-life.md#molecular-dispersion) for finite molecular pairs.
+At steady state, ATP export in the ATP-open medium is zero because the adenylate pool has no source. The lactate fermentation model caps glucose uptake at 1 mmol/s and lactate and proton secretion at 2 mmol/s each. All other exchanges are closed. Hydrolysis can use at most two ATP per glucose taken up and reaches 2 mmol/s at full uptake. The ceiling is exact and applies to the stated glycolysis and fermentation reactions. An aerobic whole-cell yield requires respiratory reactions and a separate medium. See [guided-wave ranges](ranges/fields.md) for lines, conducting guides and cavities, and Gaussian beams. See [Ranges in cosmology](ranges/cosmology.md) for expansion, inflation, and the oldest light. See [molecular dispersion ranges](ranges/chemistry-and-life.md#molecular-dispersion) for finite molecular pairs.
 
 ## Shortcuts that were compared
 
@@ -22,6 +17,7 @@ Each reduction was compared with the raw physics it replaces and differed by at 
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |
 | `pressure_of_molecules` | `gases` | Let molecules fly, collide, and bounce off the walls, and add up what the walls are given. | 0.02 | The molecules fill less than 1/500 of the box. |
+| `oblique_turn` | `leaning_shocks` | March the steady Euler fluxes through 256 cells normal to a planar front, with energy diffusion. | 1e-09 | Exact rational inputs, a heat-capacity ratio from 11/10 to 5/3, and normal Mach squared from 3/2 to 16. |
 | `front_radius` | `moving_gas` | Cut the air into shells of 1 m, heat the innermost, and let them push each other. | 0.03 | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
 | `flow_between_plates` | `flowing_fluid` | Push still fluid between two plates, cell by cell, until its speed stops growing. | 0.01 | The flow stays smooth: a Reynolds number below 1000, from the mean speed and the gap. |
 | `spread_of_mean` | `errors` | Draw 4000 sets of readings, average each set, and see how far the averages scatter. | 0.05 | Always. |
@@ -35,6 +31,8 @@ Each reduction was compared with the raw physics it replaces and differed by at 
 | `swing_time` | `moving_nuclei` | Pull two nuclei apart, let go, and move them as their electrons push, until they turn back. | 0.01 | The atoms are H, He, Li, C, N, or O, and the molecule is not O2, so its electrons pair up. |
 | `bond_angle` | `bond_angles` | Put the nuclei down unevenly, and let their electrons push them until they rest. | 0.1 | C, N, or O has two or more bonds, a charge of 0 or 1, and no lone pair near a double bond. |
 | `turning_time` | `molecule_vibrations` | Pull one nucleus out, let go, and move all as their electrons push, until they turn back. | 0.02 | The molecule is water, of any isotopes, and the hydrogens turn back once or twice. |
+| `warm_wave_frequency` | `charged_crowds` | Read the period from independently advanced sheets with k λ_D = 1/2, a 1% ripple, 128 sheets per beam and time step 1/64. | 0.01 | Always. |
+| `warm_wave_damping` | `charged_crowds` | Read the slope decay from independently advanced sheets with k λ_D = 1/2, a 1% ripple, 128 sheets per beam and time step 1/64. | 0.05 | Always. |
 | `field_of_shell` | `electrostatics` | Cut a charged shell into 1600 equal pieces, and add up the push of every one. | 0.001 | The place is further from the centre than twice the radius of the shell. |
 | `lumped_lc_coefficient` | `guided_waves` | Evaluate a transfer coefficient of the distributed harmonic telegrapher solution. | 0.006 | Positive length, frequency, L, and C with electrical length at most 1/10 radian. The entry is a (row, column) pair of integers from 0 to 1. |
 | `two_body_period` | `orbits` | Let two bodies pull on each other, step by step, and time them from closest to furthest. | 0.0001 | The eccentricity is at most 0.9, and the orbit is over 1000 times larger than pull / c^2. |
@@ -166,23 +164,30 @@ Each reduction was compared with the raw physics it replaces and differed by at 
 | `ideal_chain_squared` | `polymers` | Take every walk of N steps of length b on a cubic lattice, and average its squared length. | 0 | Always. |
 | `entropic_pull` | `polymers` | Count the shapes of a chain on a line at two lengths, and read the pull from the loss. | 0.02 | The chain is stretched to less than a quarter of its full length, N b. |
 | `lift_from_circulation` | `ideal_flow` | The lift on a body per length, from the sum of the pressure over its surface. | 1e-09 | The circle clears both foci by a fifth of its radius, and the circulation is not small. |
+| `distance_sunk` | `settling` | Walk whole particles by drift and Brownian jumps in 320 closed radial cells. | 0.005 | Exact positive inputs, with the meniscus inside the bottom. A slice is narrower than D / (s omega^2 bottom). The front travels over 40 D / (s omega^2 meniscus) and leaves room for five diffusion spreads and the bottom pile-up. |
+| `slope_at_rest` | `settling` | Walk whole particles in 40 closed radial cells and compare the final end densities. | 0.01 | Exact inputs with positive diffusivity, nonnegative spin, and outward ordered radii. All slices lie outside the axis and the density changes by less than a factor of exp(3). |
 | `bundle_flux` | `seeping_flow` | Send water down straight pipes side by side, and add up what each one carries. | 0.03 | The widest pipe is at most a fifth wider than the narrowest, and they fit in the area. |
 | `gapped_ring_flux` | `magnetic_circuits` | Flux in the leg beside the gap of a square ring, found from the magnetic potential on a grid. | 0.05 | The ring fits the grid: legs of 6 to 8 cells, sides of 3 to 4 legs, at most 24, a gap of at most a sixth of a leg, and a relative permeability from 300 up, all in whole numbers. |
 | `share_sent_along` | `rough_surfaces` | Photons leave a hole in a box that is full of light going every way, equally. | 0.01 | The sideways travel is at most 6 times the downward one, which is within 80.6 degrees. |
 | `exitance_over_straight_on` | `rough_surfaces` | Add up what leaves a hole in a box, over rings of equal solid angle. | 0.01 | There are at least 4 rings, a whole number of them. |
 | `polarized_share` | `rough_surfaces` | The share of the light that comes out polarized, found by throwing photons at grains. | 0.05 | The chances are above 0 and below 1; at least 1/30 bounce off the top; each bounce inside ends the walk with a chance of at least 1/4; and the first touch polarizes by a share up to 1. |
+| `yield_instead_of_following` | `glowing_molecules` | Follow 32000 molecules one event at a time and count exits of the chosen kind. | 0.03 | The chosen exit kind has yield at least 1/3, in a ladder of at most 100 rungs. |
 
 The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind them yet, and are taken as given or checked against another formula. Nothing is simulated for particles, nuclei, or the universe as a whole. Molecules with one atom in the middle find their lengths, angles, and swings, but larger ones do not yet. The next ones to add are those whose raw physics is already in the library. The trial inputs for `two_body_period` and `places` use the lunar orbit centers and the IAU nominal solar temperature from the library. `reaction_heats.heat` accepts balanced reactions of the eleven gases listed in the [world map](world.md#chemistry) at absolute zero. Its bound covers rounding and the measured swings only.
 
 ## Ranges that are checked
 
-These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md), [fields, material response, and optics ranges](ranges/dielectrics.md), [rates in chemistry](ranges/chemical-rates.md), [atomic structure](ranges/atomic-structure.md), [chemistry and life ranges](ranges/chemistry-and-life.md), and [compressible flow](ranges/compressible-flow.md). In `cells_gene_reactions`, translation uses the `encodes` range. The Boolean rule applies to a balanced reaction with cited assignments for every gene in one organism. See the [electrode kinetics ranges](ranges/chemical-rates.md#electrode-kinetics) for the Butler–Volmer and Marcus limits.
+These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md), [fields, material response, and optics ranges](ranges/dielectrics.md), [rates in chemistry](ranges/chemical-rates.md), [atomic structure](ranges/atomic-structure.md), [chemistry and life ranges](ranges/chemistry-and-life.md), and [compressible flow](ranges/compressible-flow.md). In `cells_gene_reactions`, translation uses the `encodes` range. The Boolean rule applies to a balanced reaction with cited assignments for every gene in one organism. See the [electrode kinetics ranges](ranges/chemical-rates.md#electrode-kinetics) for the Butler–Volmer and Marcus limits. See the [linear and nonlinear wave ranges](ranges/waves.md) for the wave equation, interfaces, and traveling profiles.
+
+See the [electrode kinetics ranges](ranges/chemical-rates.md#electrode-kinetics) for the Butler–Volmer and Marcus limits.
 
 | Law | Program | Holds when |
 | --- | --- | --- |
 | `crystallographic_restriction` | `crystals` | The integer transform has determinant one and preserves a matching 2D or 3D positive definite rational Gram matrix. The proposed order is a positive integer. |
 | `line_satisfies_normal_equations` | `statistics` | At least two points have different x values, so the least-squares line is unique. |
 | `binomial_test_is_a_chance` | `statistics` | The observed and total counts are whole numbers with 0 ≤ observed ≤ total, the exact null chance is from 0 to 1, and the alternative is `less`, `greater`, or `two-sided`. The two-sided p-value sums outcomes no more likely than the observation, including ties. |
+| `charge_needs_helicity_up_to_half` | `massless_limits` | An exactly massless positive-energy finite-helicity state with a Lorentz-covariant conserved current whose spacelike forward normalization gives the charge. |
+| `momentum_needs_helicity_up_to_one` | `massless_limits` | An exactly massless positive-energy finite-helicity state with a Lorentz-covariant conserved stress tensor whose spacelike forward normalization gives the momentum. |
 | `quarks_come_in_three_colors` | `strong_force` | The energy is between 5 and 40 GeV, well below the Z boson, so that only photons matter. |
 | `flips_travel` | `spin_chains` | The ring has at least three spins, so each has two neighbours. |
 | `copies_only_what_can_be_told_apart` | `quantum_information` | The circuit copies both states. |
@@ -195,13 +200,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `lieb_robinson_bound` | `limits` | Nonnegative plain norms and coupling, a positive integer distance, and signed plain time. |
 | `box_levels` | `wells` | The particle's energy is below a thousandth of its rest energy. |
 | `cold_star_has_two_crust_layers` | `neutron_star_crust` | The exact central mass density is from 6e17 to 1.2e18 kg per cubic metre. |
-| `s_wave_binds` | `nuclear_force` | The depth, radius and mass are above zero, and the depth is under a tenth of m c^2. |
-| `liquid_drop` | `binding` | The nucleus has at least 40 protons and neutrons. |
-| `one_particle_sets_the_spin` | `shell_model` | One of the two numbers is magic, and the other is one more or one less than magic. |
-| `decay_goes_downhill` | `decay` | This way to decay was measured, and so were the masses before and after. |
-| `geiger_nuttall` | `alpha_tunnelling` | The numbers of protons and neutrons are both even, and it nearly always emits alphas. |
-| `fermi_rule` | `beta_spectrum` | The nucleus has at most 10 protons, so that its pull on the electron is gentle. |
-| `weisskopf_estimate` | `gamma_decay` | The photon has over 10 keV; below that, electrons of the atom take the energy. |
 | `harder_to_ionize_to_the_right` | `periodic_trends` | The two atoms are in the same row of the table. |
 | `smaller_to_the_right` | `periodic_trends` | The two atoms are in the same row of the table. |
 | `larger_and_looser_below` | `periodic_trends` | The two atoms have the same number of outer electrons, in different rows. |
@@ -291,6 +289,7 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `euler_streamline_momentum` | `ideal_flow` | The density along the streamline is positive. |
 | `isentropic_enthalpy_gradient` | `ideal_flow` | The density along the streamline is positive. |
 | `bernoulli_streamline_differential` | `ideal_flow` | The density along the streamline is positive. |
+| `lamm_equation` | `settling` | The density is a function, radius and diffusivity are positive, and time and spin are nonnegative. |
 | `below_diffusion_limit` | `enzymes` | A neutral substrate and positive specificity, viscosity, and absolute temperature. |
 | `brownian_motion` | `diffusion` | The time is over a thousand times as long as a grain remembers its last push. |
 | `smoluchowski_flux` | `equilibrium_diffusion` | Density, mobility, and thermal energy are positive. |
@@ -358,12 +357,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `top_precession` | `turning_bodies` | The top spins over 100 times faster than it precesses, and its sideways inertia is small. |
 | `foucault_turn` | `turning_bodies` | The pendulum swings less than 0.1 radians, and its own turn is under 1% of the Earth's. |
 | `clairaut` | `turning_bodies` | The outward acceleration at the equator is above zero, under a two-hundredth of gravity. |
-| `doppler` | `waves` | The source is slower than sound, and the listener does not run away faster than sound. |
-| `mach_cone` | `waves` | The source moves faster than sound, which is above zero. |
-| `shallow_water` | `waves` | The water is under a twentieth of a wavelength deep, and the waves are 25 cm or longer. |
-| `deep_water` | `waves` | The water is deeper than half a wavelength, and the waves are 25 cm or longer. |
-| `harmonic` | `waves` | The mode is a whole number from 1 up, and the lowest note is above zero. |
-| `closed_pipe_harmonic` | `waves` | The mode is a whole number from 1 up, and the lowest note is above zero. |
 | `green` | `shoaling_waves` | The same range as for `shoaled_height`: the end height is only what is being checked. |
 | `d_alembert` | `guided_motion` | The shift is not zero, and no constraint changes along it. |
 | `feigenbaum_scaling` | `chaos` | The last gap, between the second and third values, is below a two-hundredth. |
@@ -497,7 +490,7 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `lorentz_boost_component` | `spacetime` | The boost is subluminal, with its positive Lorentz factor. |
 | `time_dilation` | `spacetime` | The frame speed is below light speed. |
 
-See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions. The [radiation and plasma ranges](ranges/radiation-and-plasma.md) continue the checked ranges table. See the [quantum ranges](ranges/quantum.md) for free waves, step transmission, isolated poles, and driven systems. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges.
+See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions. See [mechanical wave ranges](ranges/mechanical-waves.md) for sound and water waves. The [radiation and plasma ranges](ranges/radiation-and-plasma.md) continue the checked ranges table. See the [quantum ranges](ranges/quantum.md) for free waves, step transmission, isolated poles, and driven systems. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges.
 
 ## Schwarzschild scalar waves
 

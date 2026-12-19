@@ -223,6 +223,9 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
 
 - Name tests after behavior: `test_rejects_floats_before_running_anything`.
 - Cover failure paths, including the message. Every bug fix starts with a failing test.
+- Load library programs with `use` inside a test or fixture. Pytest collects every module in
+  each worker before choosing a shard, so module-level loads repeat those program checks in workers
+  that may never run the test.
 - Tests are deterministic and offline. CI requires 90% line coverage overall.
 
 ## Git And Pull Requests
