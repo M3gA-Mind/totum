@@ -38,16 +38,19 @@ def energy_and_angular_momentum_stay():
 ```
 
 Here `u` is the cosine of the polar angle. The assumptions keep the chart away from
-the horizon and polar axis. More generally the metric must be a smooth symmetric
-four by four table, and the assumptions must establish that its inverse exists.
+the horizon and polar axis. For other metrics, give a four by four table of smooth
+expressions that Totum can differentiate. The assumptions must establish symmetry
+and a nonzero determinant on the chart.
 `geodesics.mass_shell(metric, coordinates, momenta)` gives the squared length of
-the momentum for use in a claim.
+the momentum for use in a claim. The Hamiltonian is half that squared length.
+Each coordinate rate is the slope of the Hamiltonian in its momentum. Each momentum
+rate is minus the slope in its coordinate.
 
 The rates are per unit of one affine parameter, which measures proper time for a massive
 body with momentum per unit mass. Coordinate time `t` moves at its own rate. Pass the
 rates to `kept`, `rising`, or `lasts`, or use `show(change(value, motion) == 0)` to
-prove conservation. If the claim mentions the affine parameter, append a pair `(parameter, 1)` for that independent
-clock. Conservation holds while the path stays in the chart.
+prove conservation. If the claim mentions the affine parameter, append a pair
+`(parameter, 1)` for that independent clock. Conservation holds while the path stays in the chart.
 
 ## How to check
 

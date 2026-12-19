@@ -337,13 +337,18 @@ def a_sampled_schwarzschild_orbit_keeps_its_constants():
 
     This equatorial timelike circle has zero radial pace and acceleration. In proper time its
     angle advances uniformly, so the angle gained divided by the watch's elapsed time gives
-    its angular velocity. The stepper carries no distant time. Normalizing the sampled tangent
-    gives the future-directed energy, and holding the initial energy instead checks the mass
-    shell. These checks on the samples are exact.
+    its angular velocity. The stepper carries no distant time, so use the zero radial
+    acceleration of the circle in the metric to recover its future-directed time velocity.
+    The sampled angular velocity and recovered time velocity give the energy, angular momentum,
+    and mass shell exactly. The Runge-Kutta steps are exact here because the rates are constant.
     """
     near, energy, turning = exact("1/4"), exact(1), exact(4)
     metric = _einstein.kerr(1, 0)
     path = follow(near, exact(0), energy, turning, 1)
+    # On a circle, Γ^r_tt (dt/dτ)^2 + Γ^r_φφ (dφ/dτ)^2 = 0.
+    bent = _einstein.Curvature(metric, (0, 1 / near, 0, 0))
+    radial = bent.paths[1]
+    time_per_angle = sqrt(-radial[3][3] / radial[0][0])
     _, _, last_angle, last_watch = next(path)
     for _ in range(8):
         position, pace, angle, watch = next(path)
@@ -353,12 +358,10 @@ def a_sampled_schwarzschild_orbit_keeps_its_constants():
 
         angular_speed = (angle - last_angle) / elapsed
         point = (0, 1 / position, 0, angle)
-        table = metric(*point)
-        p_phi = table[3][3] * angular_speed
-        # The norm of a unit-mass timelike tangent is -1. Compare E squared exactly.
-        energy_squared = -table[0][0] * (1 + p_phi * angular_speed)
-        shell = _geodesics.mass_shell(metric, point, (-energy, 0, 0, p_phi))
-        if energy_squared != energy**2 or p_phi != turning or shell != -1:
+        p_t = bent.metric[0][0] * time_per_angle * angular_speed
+        p_phi = bent.metric[3][3] * angular_speed
+        shell = _geodesics.mass_shell(metric, point, (p_t, 0, 0, p_phi))
+        if -p_t != energy or p_phi != turning or shell != -1:
             return False
         last_angle, last_watch = angle, watch
     return True

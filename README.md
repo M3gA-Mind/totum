@@ -176,7 +176,6 @@ error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/do
 lists every program, where its laws stop holding, which theory takes over there, and what is still
 missing.
 
-Some programs check Maxwell's equations or work out the curvature around a black hole.
 ### Formulas, compared with the real thing
 
 A formula is a shortcut for something that happens step by step. The library checks its shortcuts
