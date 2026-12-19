@@ -1132,3 +1132,30 @@ source(
     url="https://diverdi.colostate.edu/C372/experiments/ro-vib%20spectra%20of%201HCl%20and%202HCl/"
     "references/j_mol_spect_1993_v159_p1274.pdf",
 )
+
+source("birch-1991", "Birch, J. Opt. Soc. Am. A 8, 647", year=1991, doi="10.1364/JOSAA.8.000647")
+
+source(
+    "lee-2016", "Lee et al., Applied Optics 55, 6285-6291", year=2016, doi="10.1364/AO.55.006285"
+)
+
+source(
+    "merck-index-13",
+    "The Merck Index, as quoted by PubChem",
+    edition="13th",
+    year=2001,
+    url="https://pubchem.ncbi.nlm.nih.gov/compound/Sodium",
+)
+
+source(
+    "nist-sodium-atomic-weight",
+    "NIST Atomic Weights and Isotopic Compositions for Sodium",
+    url="https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ascii=html&ele=Na",
+)
+
+source(
+    "sutherland-1967",
+    "Sutherland et al., J. Opt. Soc. Am. 57, 645",
+    year=1967,
+    doi="10.1364/JOSA.57.000645",
+)
