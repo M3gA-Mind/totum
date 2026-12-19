@@ -198,6 +198,15 @@ In a [network with a boundary](networks.md#a-network-with-a-boundary), internal 
 conserve atoms and charge. The [limits](language/limits.md#chemistry-and-drawings) say
 which fluxes the checker can compare.
 
+## Network conservation
+
+`consistent(model)` gives positive rational weights conserved by every internal
+reaction. `check_balance(model)` checks atoms and charge and refuses missing data
+with a separate diagnostic. `no_atp_cycle(model, atp, adp, phosphate, proton, water)`
+certifies that a named ATP pool cannot support sustained hydrolysis with every
+exchange closed. See [network conservation](networks.md#check-what-a-network-conserves)
+for the inputs and the witnesses.
+
 ## Gene rules in proofs
 
 Use `use("cells_gene_reactions")` to associate a protein with a reaction using `catalyses`.

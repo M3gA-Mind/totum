@@ -200,6 +200,7 @@ from totum import celsius as celsius
 from totum import change as change
 from totum import char_poly as char_poly
 from totum import charge as charge
+from totum import check_balance as check_balance
 from totum import check_crystallographic_certificate as check_crystallographic_certificate
 from totum import check_exponential_certificate as check_exponential_certificate
 from totum import check_instability_certificate as check_instability_certificate
@@ -216,6 +217,7 @@ from totum import chlorine as chlorine
 from totum import clockwise as clockwise
 from totum import comes_back as comes_back
 from totum import conserved as conserved
+from totum import consistent as consistent
 from totum import continuous_markov_chain as continuous_markov_chain
 from totum import cos as cos
 from totum import cosh as cosh
@@ -310,6 +312,7 @@ from totum import nitric_oxide as nitric_oxide
 from totum import nitrogen as nitrogen
 from totum import nitrogen_dioxide as nitrogen_dioxide
 from totum import nitrous_oxide as nitrous_oxide
+from totum import no_atp_cycle as no_atp_cycle
 from totum import no_closed_orbit as no_closed_orbit
 from totum import norm_squared as norm_squared
 from totum import null_space as null_space
