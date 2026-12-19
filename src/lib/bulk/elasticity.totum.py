@@ -299,9 +299,12 @@ def hooke(stress, stiffness, strain):
 
 
 @theorem
-def uniaxial_hooke_refuses_strain_at_the_limit():
+def uniaxial_hooke_checks_both_sides_of_the_strain_limit():
     """The uniaxial specialization has a strict small-strain range."""
-    return not hooke.applies(quantity("200 MPa"), quantity("200 GPa"), _limit)
+    stiffness = quantity("200 GPa")
+    return hooke(quantity("100 MPa"), stiffness, _limit / 2) and not hooke.applies(
+        quantity("200 MPa"), stiffness, _limit
+    )
 
 
 @theorem
