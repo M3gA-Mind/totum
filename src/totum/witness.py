@@ -26,6 +26,8 @@ from totum.certificates import (
     Interval,
     Tube,
     _add,
+    _atom,
+    _polynomial,
     _atoms_in,
     _change,
     _has_a_value,
@@ -39,6 +41,7 @@ from totum.certificates import (
 )
 from totum.errors import ChemError
 from totum.intervals import Increase
+from totum.law_derivations import LawApplication, LawDeclaration, law_placement
 from totum.joins import _method_initial_claims
 from totum.methods import Asked, Method, Place, Went, WentBy
 from totum.prover import (
@@ -1519,9 +1522,12 @@ class Book:
         self.tables: list[_Table] = []
         self._numbers: dict[int, int] = {}
         self._keep: list[Shown] = []
+        self._theorem_numbers: dict[int, int] = {}
+        self._kept_theorems: list[Usable] = []
         self.laws: list[dict[str, Any]] = []
         self._law_numbers: dict[int, int] = {}
         self._kept_laws: list[Law] = []
+        self._law_tables: dict[int, _Table] = {}
 
     def data(self) -> dict[str, Any]:
         """All of it, as `json` can write it."""
@@ -1559,23 +1565,40 @@ class Book:
         parameters = [table.name(_names[_runner_number(value)]) for value in declaration.parameters]
         valid = [table.claim(claim) for claim in declaration.range]
         claim = table.claim(declaration.claim)
-        uses = [
-            [
-                self.add_law(application.law),
-                [_data(table.formula(argument)) for argument in application.arguments],
-            ]
-            for application in declaration.applications
-        ]
+        uses = [self._law_application(table, declaration, one) for one in declaration.applications]
+        for application in declaration.theorems:
+            self.add(application.theorem)
+            writer = _Writer(self, table, _one_of(declaration.range))
+            writer.use(application.use, declaration.range)
+            uses.append({
+                "theorem": self._theorem_numbers[id(application.theorem)],
+                "claim": table.claim(application.claim),
+                "proof": writer.steps,
+            })
+        domains = []
+        if any(atom.kind != "unknown" for atom in table.atoms):
+            for raw, given in [
+                *((condition, ()) for condition in valid),
+                (claim, declaration.range),
+            ]:
+                writer = _Writer(self, table, _one_of(given))
+                writer.let_exist(_atoms_in(_polynomial(raw[1], len(table.atoms))), given)
+                domains.append(writer.steps)
         ranges = [
             _Writer(self, table, _one_of(declaration.range)).end(proof)
             for proof in declaration.range_proofs
         ]
-        givens = [*declaration.range, *(one.claim for one in declaration.applications)]
+        givens = [
+            *declaration.range,
+            *(one.claim for one in declaration.applications),
+            *(one.claim for one in declaration.theorems),
+        ]
         proof = (
             _Writer(self, table, _one_of(givens)).end(declaration.proof)
             if declaration.proof is not None
             else []
         )
+        self._law_tables[len(self.laws)] = table
         return self._remember_law(
             law,
             {
@@ -1590,10 +1613,34 @@ class Book:
                 "range": valid,
                 "claim": claim,
                 "uses": uses,
+                **({"domains": domains} if domains else {}),
                 "ranges": ranges,
                 "proof": proof,
             },
         )
+
+    def _law_application(
+        self, table: _Table, declaration: LawDeclaration, application: LawApplication
+    ) -> list[Any]:
+        number = self.add_law(application.law)
+        bindings = [table.formula(argument) for argument in application.arguments]
+        binding = [_data(formula) for formula in bindings]
+        premise = application.law.declaration
+        assert premise is not None
+        other = self._law_tables[number]
+        formulas = [one.of for one in (*premise.range, premise.claim)]
+        needed = [other.formula(formula) for formula in formulas]
+        if all(atom.kind == "unknown" for atom in other.atoms) and all(
+            table.atoms[n].kind == "unknown" for formula in bindings for n in _atoms_in(formula)
+        ):
+            return [number, binding]
+        writer = _Writer(self, table, _one_of(declaration.range))
+        by = dict(zip(map(_runner_number, premise.parameters), application.arguments, strict=True))
+        with writer.within(declaration.range):
+            by = law_placement(formulas, by)
+        into = writer.into(other, [*needed, *(_atom(n) for n in range(len(premise.parameters)))],
+                           by, declaration.range)
+        return [number, binding, into, writer.steps]
 
     def _remember_law(self, law: Law, record: dict[str, Any]) -> int:
         number = len(self.laws)
@@ -1604,9 +1651,16 @@ class Book:
 
     def add(self, theorem: Usable, place: str = "") -> bool:
         """Write down what a theorem showed. Gives whether it showed anything for every case."""
+        previous = self._theorem_numbers.get(id(theorem))
+        if previous is not None:
+            if place and not self.theorems[previous]["file"]:
+                self.theorems[previous]["file"] = place
+            return True
         shown = [one for one in theorem.shown if isinstance(one, Shown)]
         if shown:
             numbers = [self.number(one) for one in shown]
+            self._theorem_numbers[id(theorem)] = len(self.theorems)
+            self._kept_theorems.append(theorem)
             self.theorems.append({"name": theorem.name, "file": place, "shows": numbers})
         return bool(shown)
 
