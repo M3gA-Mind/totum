@@ -42,6 +42,7 @@ from totum import (
     reaction,
     read_smiles,
     source,
+    theorem,
     use,
     water,
 )
@@ -255,6 +256,33 @@ def test_a_fitted_constant_cannot_be_tested_against_the_data_it_was_fitted_to() 
         def compares_to_training_uptake() -> bool:
             uptake = growth.pirt_uptake(growth.pirt_training_growth)
             return uptake * growth.pirt_yield == growth.pirt_training_growth
+
+
+def test_growth_fits_use_their_stated_ranges() -> None:
+    growth = use("cells_growth")
+    assert growth.monod_growth(quantity("12 ug/L")) == quantity("0 h^-1")
+    assert growth.monod_growth(quantity("0.54 mg/L")) > quantity("0 h^-1")
+    with pytest.raises(ChemError, match="at least 12 ug/L"):
+        growth.monod_growth(quantity("11 ug/L"))
+
+    assert growth.pirt_uptake(quantity("0.40 h^-1")) > growth.pirt_uptake(quantity("0.10 h^-1"))
+    for rate in ("0.09 h^-1", "0.41 h^-1"):
+        with pytest.raises(ChemError, match=r"from 0.10 to 0.40 h\^-1"):
+            growth.pirt_uptake(quantity(rate))
+
+
+def test_growth_yield_comparison_uses_independent_measurements() -> None:
+    result = check_file(LIBRARY / "cells" / "cells_growth.totum.py")
+    assert not result.problems
+    [comparison] = [
+        claim
+        for claim in result.theorems
+        if claim.name == "the_carbon_yield_bounds_an_independent_measurement"
+    ]
+    assert {source.key for source in comparison.evidence.sources} == {
+        "folsom-carlson-2015-carbon",
+        "sauer-1999-growth",
+    }
 
 
 def test_adenosine_is_conserved_for_every_flux() -> None:

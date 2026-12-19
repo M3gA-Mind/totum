@@ -4,13 +4,13 @@ The chemostat is well mixed and has fixed volume, no biomass in the feed, and no
 retention. Growth is net of any internal losses. At positive biomass the steady-state
 balance fixes net growth to dilution. At washout the balance is zero for any growth rate.
 
-Monod (1949, Fig. 4) fitted a saturation curve to E. coli on glucose at 37 °C, with
+Monod (1949, Fig. 4, https://doi.org/10.1146/annurev.mi.03.100149.002103) fitted a saturation curve to E. coli on glucose at 37 °C, with
 1.35 divisions per hour and a half-saturation concentration of 22 µmol/L. The figure
 does not identify a strain or pH. This program uses the later Franchini et al. calibration
 for E. coli K-12 MG1655, including their minimum substrate offset. Divisions per hour in
 the historical figure and the specific growth rate in the later fit use different scales.
 
-Pirt (1965) separated the uptake used in growth from a constant maintenance demand.
+Pirt (1965, https://doi.org/10.1098/rspb.1965.0069) separated the uptake used in growth from a constant maintenance demand.
 His coefficients depend on the material and conditions. This program uses Esquerré
 et al.'s later fit for the same laboratory strain, with glucose as the limiting substrate.
 Both evaluations carry provenance from fit inputs. Their parameter uncertainties are
@@ -26,7 +26,6 @@ use("sources")
 _organism = "Escherichia coli K-12 MG1655"
 _temperature = quantity("310.15 K")
 _ph = 7
-_per_hour = quantity("1 h^-1")
 
 
 def biomass_change(biomass, growth, dilution):
@@ -143,6 +142,6 @@ def the_carbon_yield_bounds_an_independent_measurement():
 
     Folsom and Carlson assayed biomass carbon separately from Sauer et al.'s measured
     yield for aerobic glucose-limited MG1655 at 37 °C and pH 7. The ceiling would require
-    all glucose carbon to enter biomass. The difference allows carbon to leave as waste.
+    all glucose carbon to enter biomass. The difference is consistent with carbon leaving as waste.
     """
     return _observed_yield < carbon_yield_ceiling
