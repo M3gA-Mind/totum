@@ -54,11 +54,19 @@ def _turn(h, a, b, slope):
     return 2 * (h * slope**2 - 1) / (slope * (a + b * slope**2))
 
 
+def _pressure_ratio(ratio, normal_mach_squared):
+    return (2 * ratio * normal_mach_squared - ratio + 1) / (ratio + 1)
+
+
+def _normal_speed_ratio(ratio, normal_mach_squared):
+    return (ratio - 1 + 2 / normal_mach_squared) / (ratio + 1)
+
+
 def _jump(ratio, square, slope):
     """Return turn tangent, pressure and density ratios, and downstream Mach squared."""
     normal = square * slope**2 / (1 + slope**2)
-    speed = (ratio - 1 + 2 / normal) / (ratio + 1)
-    pressure = (2 * ratio * normal - ratio + 1) / (ratio + 1)
+    speed = _normal_speed_ratio(ratio, normal)
+    pressure = _pressure_ratio(ratio, normal)
     return (
         _turn(*_coefficients(ratio, square), slope),
         pressure,
@@ -99,6 +107,11 @@ def theta_beta_mach(ratio, mach, slope, turn):
     the turn is dimensionless. Both angles are given by their tangents.
     """
     return agrees(turn, turn_slope(ratio, mach, slope))
+
+
+def _turn_slope_numerator(h, a, b, squared_lean):
+    """Half the numerator of the derivative of the turn tangent."""
+    return a + (h * a + 3 * b) * squared_lean - h * b * squared_lean**2
 
 
 def _peak(h, a, b):
@@ -194,7 +207,7 @@ def von_neumann_criterion(ratio, mach, slope):
     criterion. The model idealizes the stem as normal and leaves pattern selection open.
     """
     turn, pressure, _, square = _jump(ratio, mach**2, slope)
-    stem_pressure = (2 * ratio * mach**2 - ratio + 1) / (ratio + 1)
+    stem_pressure = _pressure_ratio(ratio, mach**2)
     normal = ((ratio + 1) * stem_pressure / pressure + ratio - 1) / (2 * ratio)
     if normal <= 1:
         return True
@@ -205,7 +218,7 @@ def von_neumann_criterion(ratio, mach, slope):
     # on the increasing part of the turn curve, then compare its turn with the first.
     z = normal / (square - normal)
     h, a, b = _coefficients(ratio, square)
-    if a + (h * a + 3 * b) * z - h * b * z**2 < 0:
+    if _turn_slope_numerator(h, a, b, z) < 0:
         return False
     return turn**2 * z * (a + b * z) ** 2 >= 4 * (h * z - 1) ** 2
 
@@ -219,8 +232,8 @@ _r, _k, _d = unknown("maximum_lean"), unknown("k"), unknown("discriminant_root")
 def the_oblique_jump_keeps_the_euler_fluxes():
     """Certify mass, normal momentum, tangential velocity, and energy for every oblique shock."""
     with given(_g > 1, _n > 1, _s > 0, example=[_g == air, _n == 2, _s == 1]):
-        v = (_g - 1 + 2 / _n) / (_g + 1)
-        p = (2 * _g * _n - _g + 1) / (_g + 1)
+        v = _normal_speed_ratio(_g, _n)
+        p = _pressure_ratio(_g, _n)
         assert v > 0
         assert p > 0
         q = 1 / (_g * _n)
@@ -242,7 +255,7 @@ def the_turn_is_the_cross_product_over_the_dot_product():
     """Certify the tangent from upstream and downstream velocity in the shock frame."""
     with given(_g > 1, _s > 0, _n > 0, example=[_g == air, _n == 4, _s == 1]):
         normal = _n * _s**2 / (1 + _s**2)
-        v = (_g - 1 + 2 / normal) / (_g + 1)
+        v = _normal_speed_ratio(_g, normal)
         assert v > 0
         return show((1 - v) / _s / (v + 1 / _s**2) == _turn(*_coefficients(_g, _n), _s))
 
@@ -285,7 +298,7 @@ def the_stationary_lean_gives_the_unique_largest_turn():
         s > 0,
         example=[h == 1, a == 4, b == 5, r == 2, k == 3, s == 3],
     ):
-        stationary = a + (h * a + 3 * b) * r**2 - h * b * r**4
+        stationary = _turn_slope_numerator(h, a, b, r**2)
         assert h * stationary == total * (k + 2) - b * k**2
         assert h * stationary == 0
         coefficient = r * b * (h * r**2 - 1) * s + a + b * r**2
@@ -293,6 +306,34 @@ def the_stationary_lean_gives_the_unique_largest_turn():
         assert difference == (s - r) ** 2 * coefficient + s * (r - s) * stationary
         return show(h * difference == h * (s - r) ** 2 * coefficient) and show(
             coefficient > 0, using=[h * r**2 - 1 > 0, r, b, h * r**2 - 1, s, a]
+        )
+
+
+@theorem
+def the_turn_rises_on_the_weak_branch_and_falls_on_the_strong_branch():
+    """Certify the derivative and its sign factorization around the maximum lean.
+
+    The second factor is positive, so the sign is that of r squared minus s squared.
+    The stationary lean r is the positive root established by the maximum theorems.
+    """
+    h, a, b, r, s = _h, _a, _b, _r, _s
+    stationary = _turn_slope_numerator(h, a, b, r**2)
+    with given(
+        h > 0,
+        a > 0,
+        b > 0,
+        r > 0,
+        s > 0,
+        stationary == 0,
+        example=[h == 1, a == 4, b == 5, r == 2, s == 3],
+    ):
+        numerator = _turn_slope_numerator(h, a, b, s**2)
+        denominator = s * (a + b * s**2)
+        slope = change(_turn(h, a, b, s), [(s, 1)])
+        return (
+            show(slope == 2 * numerator / denominator**2)
+            and show(r**2 * numerator == (r**2 - s**2) * (a + h * b * r**2 * s**2))
+            and show(a + h * b * r**2 * s**2 > 0)
         )
 
 
