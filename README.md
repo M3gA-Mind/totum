@@ -20,9 +20,11 @@ methane = molecule(C + H * 4)
 oxygen = molecule(O * 2)
 carbon_dioxide = molecule(C + O * 2)
 water = molecule(H * 2 + O)
+
 # `>>` is the arrow of a reaction. This line is an error unless both sides have
 # the same atoms and the same charge.
 burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
+
 # An assert is a claim on one line. `exact` keeps 18.015 from being rounded.
 assert mass(water) == exact("18.015")
 
@@ -204,14 +206,12 @@ A formula is a shortcut for something that happens step by step. The library che
 ```python totum
 orbits = use("orbits")
 sun = orbits.sun
-
 # Two stars as heavy as the Sun, three times as far apart as the Earth and the Sun,
 # on an orbit that is stretched a little (0.3, where 0 is a circle).
 stars = quantity("3 au"), exact("0.3"), sun.pull, sun.pull
 
 # How long one round takes, by the formula.
 year = orbits.two_body_period(*stars)
-
 # `gap` also moves the stars step by step, and says how far the formula is off.
 assert orbits.two_body_period.gap(*stars) < exact("0.0001")
 ```
