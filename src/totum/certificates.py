@@ -44,7 +44,7 @@ from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from functools import partial
 from graphlib import CycleError, TopologicalSorter
-from itertools import permutations, product
+from itertools import chain, permutations, product
 from math import ceil, comb, factorial, floor, gcd, isqrt
 from pathlib import Path
 from typing import Any
@@ -4897,6 +4897,8 @@ def _check_laws(
             )
         earlier.append(_LawFormula(name, atoms, tuple(parameters), valid, claim))
         checked.append((name, standing))
+    tables = chain((statement.atoms for statement in statements), (law.atoms for law in earlier))
+    _ask(not _pi_twice(tables), "an unknown is named pi, and so is the angle")
     return checked
 
 
@@ -8425,9 +8427,9 @@ def _check_finite_statement(s: Statement, data: Json, _before: Sequence[Statemen
 # --- Files. ---
 
 
-def _pi_twice(statements: Sequence[Statement]) -> bool:
+def _pi_twice(tables: Iterable[Sequence[Atom]]) -> bool:
     """Whether an unknown is named pi in a file that has the angle pi. The two print the same."""
-    atoms = [atom for statement in statements for atom in statement.atoms]
+    atoms = list(chain.from_iterable(tables))
     named = any(atom.kind in ("unknown", "whole") and atom.name == "pi" for atom in atoms)
     return named and any(atom.kind == "pi" for atom in atoms)
 
@@ -8537,7 +8539,7 @@ def check(data: Json) -> Checked:
                 statement = Statement("refused", [], [], [], [], [], [], {}, set())
             statements.append(statement)
             rests.append(rest)
-        _ask(not _pi_twice(statements), "an unknown is named pi, and so is the angle")
+        _ask(not _pi_twice(statement.atoms for statement in statements), "an unknown is named pi, and so is the angle")
         for one in data["theorems"]:
             known = all(type(n) is int and 0 <= n < len(statements) for n in one["shows"])
             _ask(known and bool(one["shows"]), f"{one['name']} shows nothing")
