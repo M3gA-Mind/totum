@@ -67,10 +67,11 @@ A message of Totum's own stands alone. Any other Python error has its name in fr
 | 1 | a program had a problem, a folder had no programs, or an option below refused something |
 | 2 | the command itself was wrong, such as no path or an unknown option |
 
-A program with theorems that all rest on unfinished steps must also contain a checked assertion when
-it is run normally. If it has none, checking fails with a message to add a checked instance, a lemma,
-or an assertion. `--sorries` and `--no-sorry` still report each unfinished step, so they can be used
-to inspect a plan that has no checked claim yet.
+By default, a program with theorems must have a theorem with no unfinished steps, a checked
+instance, or a passing top-level assertion. A gap inherited from another theorem counts as an unfinished
+step. If no claim was checked, the command exits with 1 and asks for a checked instance, a lemma,
+or an assertion. Use `--sorries` to list the gaps in a plan that checks nothing yet.
+`--no-sorry` reports each gap as an error.
 
 A path that is not a program is a problem too: `notes.py:1: error: the name of a program must end in
 '.totum.py'`, or `empty: error: no *.totum.py programs here` for a folder.
@@ -98,7 +99,7 @@ Options may come before or after the paths. `--cache-verdicts` goes with `--proo
 | `--cache-verdicts DIR` | reuses successful proof-file replay verdicts in `DIR` when the exact certificate bytes, checker, format, and Python version match; off by default |
 | `--llms` | prints the guide for an agent, and checks nothing; give it no path |
 
-`--evidence`, `--laws`, `--reductions`, and `--sorries` only say more. `--certified`, `--frozen`,
+`--evidence`, `--laws`, and `--reductions` add detail to the output. `--certified`, `--frozen`,
 `--no-sorry`, and `--proofs` can make the command exit with 1. CI holds them in its tests: it checks
 `src/lib` with `--no-sorry --proofs`, and runs each example once, held to all three.
 
