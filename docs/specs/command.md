@@ -121,10 +121,11 @@ arithmetic precision. Keep the directory trusted. Unreadable or invalid entries 
 Only the ordinary summary check and `--no-sorry` use program verdicts. Requests for proof
 files, more detail, or frozen records use fresh checks. A `use` call always needs the imported
 program's live definitions, even when its own summary was cached. The cache bypasses
-programs with a `@main`, nonliteral or circular `use` calls, sum-of-squares search options,
+programs with a `@main`, nonliteral or circular `use` calls, sum-of-squares search options, expanded keyword arguments,
 or common signs of outside inputs or side effects, including file readers, printing, and imports beyond a small set of helpers. The
 scan is a heuristic. Enable the cache only for programs whose checks have no side effects and
-depend solely on the files and toolchain above. Keep those inputs fixed while the command runs.
+depend solely on the files and toolchain above. Keep those inputs fixed while the command runs,
+including live definitions shared with other programs checked in the same command.
 Use `--no-cache` to get a fresh verdict.
 
 `--evidence` lists every claim, its trust label, and gene-rule proof steps, and the qualified names of outside modules the

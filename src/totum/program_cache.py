@@ -37,7 +37,9 @@ _UNCACHED_NAMES = {
     "print",
     "read_csv_table",
     "read_fasta",
+    "read_gene_set",
     "read_genotypes",
+    "read_nist_levels",
     "record",
     "reduction",
     "setattr",
@@ -111,7 +113,7 @@ def _uses(source: bytes) -> list[str] | None:
             calls[node.func] = argument.value
 
     for node in ast.walk(tree):
-        if isinstance(node, ast.keyword) and node.arg == "sos":
+        if isinstance(node, ast.keyword) and node.arg in {"sos", None}:
             return None
         if isinstance(node, ast.Name) and (
             node.id in _UNCACHED_NAMES
