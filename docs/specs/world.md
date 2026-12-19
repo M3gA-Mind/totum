@@ -6,8 +6,7 @@ This map describes the physical world in [`src/lib/`](../../src/lib). It lists w
 
 The [December coverage audit gaps](world-audit-gaps.md) list the textbook topics and the core laws each group would use.
 
-The [law derivation graph](https://tinyhumansai.github.io/totum/derivations/) follows individual proofs. For example, in `effusion`, `maxwell_mean_speed` and `flux_to_a_hole`
-give `effusive_flux`, which gives `graham` when applied to two gases at the same temperature and density. The graph also lists laws still awaiting classification.
+The [law derivation graph](https://tinyhumansai.github.io/totum/derivations/) follows individual proofs. For example, in `effusion`, `maxwell_mean_speed` and `flux_to_a_hole` give `effusive_flux`, which gives `graham` when applied to two gases at the same temperature and density. The graph also lists laws still awaiting classification.
 
 ## How to read it
 
@@ -16,10 +15,8 @@ Each row describes one program and the range in which its theory holds.
 - **Things and state:** what exists at this level, and what you must know to describe it.
 - **Laws:** what the program claims.
 - **Holds when:** its range. "Always" means that no exception is known.
-- **Deeper theory:** the program it should agree with inside that range. A dash means that
-  the library has nothing deeper.
-- **Status:** `defined` if the program holds everything in its row, `partial` if it exists
-  but lacks some of it, and `planned` if it does not exist.
+- **Deeper theory:** the program it should agree with inside that range. A dash means that the library has nothing deeper.
+- **Status:** `defined` if the program holds everything in its row, `partial` if it exists but lacks some of it, and `planned` if it does not exist.
 
 Each approximate theory has a theorem that builds on its deeper theory, where the library has both. A test checks that the two programs are linked. Where a range can be computed, using a law outside it is an error. [Shortcuts and ranges](ranges.md) lists those ranges, and the formulas that were compared with raw physics.
 
