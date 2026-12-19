@@ -672,3 +672,17 @@ def the_morse_levels_put_the_hydrogen_chloride_fundamental_low():
         and quantity("0.664 cm^-1") < _middle(residual) < quantity("0.670 cm^-1")
         and residual.error < quantity("0.004 cm^-1").value
     )
+
+
+@theorem
+def spectral_laws_refuse_turn_constants_and_masses_of_none():
+    """A turn constant of none, and a mass of none, are refused and not found wrong."""
+    origin = hcl_swing - 2 * hcl_anharmonic
+    args = hcl_swing, hcl_turn, _mu_hcl, dcl_swing, dcl_turn, _mu_dcl
+    return (
+        band_has_no_middle_line.applies(origin, hcl_r_zero, hcl_p_one, _hcl_B1, _hcl_B0)
+        and not band_has_no_middle_line.applies(origin, hcl_r_zero, hcl_p_one, 0 * _hcl_B1, _hcl_B0)
+        and not band_has_no_middle_line.applies(origin, hcl_r_zero, hcl_p_one, _hcl_B1, 0 * _hcl_B0)
+        and isotopes_scale_with_mass.applies(*args)
+        and not isotopes_scale_with_mass.applies(*args[:2], 0 * _mu_hcl, *args[3:])
+    )
