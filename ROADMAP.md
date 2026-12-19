@@ -16,6 +16,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - classified laws with named premises and [checked derivations](docs/specs/language/laws.md#core-derived-and-empirical-laws)
 - finite canonical and grand-canonical ensembles, ideal-gas entropy, the Sommerfeld heat-capacity term,
   and a bounded Lennard-Jones second virial coefficient
+- Boltzmann transport in relaxation time, dilute hard-sphere gas transport compared with argon,
+  and certified steady Drude and Wiedemann–Franz model relations
 - torque-free rigid-body rotation, the intermediate-axis instability, oblique collisions, the ideal
   rocket equation, the power-law virial theorem, and analytic closure in the two Bertrand potentials
 - quantities with checked dimensions and named kinds, and programs that build on other programs
