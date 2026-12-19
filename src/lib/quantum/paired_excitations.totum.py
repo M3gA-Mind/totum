@@ -418,8 +418,9 @@ def sodium_sound_residuals():
 
     Digitized centers (density in 10^14 cm^-3, speed in mm/s) are (0.80, 5.4) and (7.4, 10.0).
     The parenthesized digits read the plotted statistical bars to the displayed precision;
-    they omit systematic errors. The nominal misses are about +2.2 and +0.1 mm/s. The low-density
-    miss survives the plotted errors. The erratum notes that decompressing the trap makes it
+    they omit systematic errors. The nominal misses are about +2.2 and +0.1 mm/s. Totum’s
+    three-standard-uncertainty intervals contain zero at both points. The erratum notes that
+    decompressing the trap makes it
     less elongated, where the axial approximation may break down.
     """
     sodium = use("isotopes").isotope(Na, 23).mass
@@ -436,6 +437,11 @@ def sodium_sound_residuals():
 
 @theorem
 def the_corrected_sodium_plot_still_has_a_low_density_miss():
-    """The leftmost pulse is faster than predicted; the rightmost residual includes zero."""
+    """The nominal low-density miss exceeds 2 mm/s, with a smaller miss at high density."""
     low, high = sodium_sound_residuals()
-    return low > quantity("0 mm/s") and high.least <= 0 <= high.most
+    return (
+        low.value > quantity("2 mm/s").value
+        and abs(high.value) < quantity("0.2 mm/s").value
+        and low.least <= 0 <= low.most
+        and high.least <= 0 <= high.most
+    )
