@@ -297,3 +297,53 @@ def test_fixed_energy_action_of_a_path_in_four_coordinates() -> None:
     assert paths.maupertuis(kinetic, potential, exact(3), (0, 0, 0, 1), (2, 0, 0, 0))
     with pytest.raises(ChemError, match="E is strictly above V"):
         paths.abbreviated_action(kinetic, potential, exact(1), path, 0, 1)
+
+
+@pytest.mark.parametrize("energy", [0, -1])
+def test_jacobi_metric_refuses_energy_at_or_below_the_potential(energy: int) -> None:
+    paths = use("fixed_energy_paths")
+    args = (lambda q, w: w[0] ** 2 * exact("1/2"), lambda x: 0, energy, (0,), (1,))
+    with pytest.raises(ChemError, match="E is strictly above V"):
+        paths.jacobi_metric(*args)
+    with pytest.raises(ChemError, match="E is strictly above V"):
+        paths.jacobi_line_element_squared(*args)
+
+
+def test_maupertuis_handles_a_position_dependent_mass_metric() -> None:
+    paths = use("fixed_energy_paths")
+
+    def kinetic(q: Any, w: Any) -> Any:
+        return ((1 + q[0] ** 2) * w[0] ** 2 + (w[0] + w[1]) ** 2) * exact("1/2")
+
+    def potential(x: Any, y: Any) -> Any:
+        return x * y + y**3
+
+    args = (kinetic, potential, exact(6), (1, 1), (1, -1))
+    assert paths.maupertuis(kinetic, potential, exact(3), (1, 1), (1, -1))
+    assert paths.jacobi_metric(*args)
+    assert paths.path_without_time(*args, exact("3/2"))
+    with pytest.raises(ChemError, match="T \\+ V equals E"):
+        paths.maupertuis(*args)
+
+
+def test_fixed_energy_certificates_replay() -> None:
+    result = check_once(LIBRARY / "motion" / "fixed_energy_paths.totum.py")
+    assert result.ok, result.problems
+    names = {
+        "jacobi_and_lagrange_have_the_same_equations_at_fixed_energy",
+        "length_is_momentum_and_does_not_choose_a_clock",
+        "the_reference_arcs_solve_newtons_force_equations",
+    }
+    book = Book()
+    for theorem in result.theorems:
+        if theorem.name in names:
+            assert book.add(theorem), theorem.name
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert {name for name, _ in checked.theorems} == names
+
+
+def test_fixed_energy_search_refuses_an_unchecked_orbit() -> None:
+    paths = use("fixed_energy_paths")
+    with pytest.raises(ChemError, match="stated dimensionless harmonic or Kepler arc"):
+        paths.midpoint_by_action("pendulum")

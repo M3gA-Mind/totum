@@ -1,18 +1,20 @@
 """Maupertuis's principle: at fixed energy, Newton's paths are stationary paths of ∫ p · dq.
 
-For one body or a conservative system, write L = T − V. T is a smooth positive definite
+For one body or a conservative system, write L = T - V. T is a smooth positive definite
 quadratic form in the velocities, and V is a smooth, time-independent function of position.
 Use any finite number of coordinates. The result holds on regular paths with E > V throughout.
 At E = V the Jacobi metric degenerates, and at E < V there is no real velocity at that energy.
 
-Jacobi's metric is 2(E − V) times the mass metric. Its length is the abbreviated action.
-The fixed-endpoint first variation gives the Euler–Lagrange equation for this length.
+Jacobi's metric is 2(E - V) times the mass metric. Its length is the abbreviated action.
+The fixed-endpoint first variation gives the Euler-Lagrange equation for this length.
 The principle gives the shape of the path without choosing a time parametrization.
 Physical elapsed time can be recovered separately from the path and energy by integrating
-dt/ds = sqrt(T(q, dq/ds) / (E − V)). The time origin is free.
+dt/ds = sqrt(T(q, dq/ds) / (E - V)). The time origin is free.
 
 See Arnold, Mathematical Methods of Classical Mechanics, §46, Maupertuis' principle.
 """
+
+from totum.units import middle as _middle
 
 _calculus = use("calculus")
 _least_action = use("least_action")
@@ -94,7 +96,7 @@ def maupertuis(kinetic, potential, energy, places, speeds):
 
     The identity holds everywhere on the regular energy shell. Both functions of time have
     the same momenta along a curve on that shell, so their time derivatives agree as well.
-    Thus the two Euler–Lagrange residuals vanish together in every coordinate.
+    Thus the two Euler-Lagrange residuals vanish together in every coordinate.
     """
     count = len(places)
     lagrangian = _lagrangian(kinetic, potential, count)
@@ -108,7 +110,7 @@ def maupertuis(kinetic, potential, energy, places, speeds):
     lagrange_series = lagrangian(*variables)
     spatial = [_calculus.derivative(lagrange_series, i).value for i in range(count)]
     physical = [*spatial, *_least_action.momenta(lagrangian, places, speeds)]
-    return all(agrees(j, l) for j, l in zip(slopes, physical, strict=True))
+    return all(agrees(jacobi, ordinary) for jacobi, ordinary in zip(slopes, physical, strict=True))
 
 
 @law(when=_regular)
@@ -171,7 +173,7 @@ def jacobi_and_lagrange_have_the_same_equations_at_fixed_energy():
 def length_is_momentum_and_does_not_choose_a_clock():
     """Certify the length and clock identities for arbitrary positive kinetic energy and lapse.
 
-    Quadratic T has T(q, dq/ds) = lapse² (E − V) and p · dq/ds = 2 lapse (E − V).
+    Quadratic T has T(q, dq/ds) = lapse² (E - V) and p · dq/ds = 2 lapse (E - V).
     A positive square root is unique. A forward parameter change with rate c
     multiplies the density by c and divides ds by c, even if c varies along the path.
     Physical time is recovered with the separate energy relation for lapse.
@@ -180,6 +182,10 @@ def length_is_momentum_and_does_not_choose_a_clock():
     lapse = unknown("time_per_parameter", above=0)
     scale = unknown("parameter_rate", above=0)
     ds = unknown("parameter_element")
+    k = unknown("kinetic_energy_at_physical_speed", above=0)
+    factor = unknown("velocity_scale")
+    # Differentiating T(q, factor * v) gives p(q, factor * v) · v by the chain rule.
+    assert show(partial(factor**2 * k, factor) == 2 * factor * k)
     moving = lapse**2 * gap
     momentum = 2 * lapse * gap
     assert show(_length_squared(moving, gap) == momentum**2)
@@ -263,19 +269,17 @@ def midpoint_by_action(kind):
     from 0 to 0.12 in increments of 0.0075. Check the action bounds separate the winner
     from every other candidate. The comparison is for these two short arcs.
     """
-    from totum.units import middle
-
     x, y, energy, potential = _cases[kind]
     trials = []
     for n in range(17):
         bend = n * exact("0.0075")
 
-        def path(s):
+        def path(s, bend=bend):
             return (bend * (1 - s**2) + x, s * y), (-2 * bend * s, y)
 
         action = abbreviated_action(_unit_kinetic, potential, energy, path, -1, 1)
         trials.append((action, x + bend))
-    winner = min(trials, key=lambda trial: middle(trial[0]))
+    winner = min(trials, key=lambda trial: _middle(trial[0]))
     if any(winner[0].most >= trial[0].least for trial in trials if trial is not winner):
         raise ChemError("the action bounds must separate the best bend from every other bend")
     return winner[1]
@@ -285,7 +289,7 @@ def midpoint_by_action(kind):
 def mercury_apsides_match_the_elliptic_shape():
     """The Kepler ellipse agrees with the reported apsides of Mercury to four significant figures.
 
-    The JPL 1800–2050 fit supplies the J2000 semimajor axis and eccentricity. The
+    The JPL 1800 to 2050 fit supplies the J2000 semimajor axis and eccentricity. The
     NASA Mercury Fact Sheet tabulates the two apsides separately, to 1000 km.
     The ±500 km bounds account for rounding only. Both references describe a fitted
     orbit. This is a shape consistency check, since Newton's law fits it too.
