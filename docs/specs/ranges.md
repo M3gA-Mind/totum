@@ -423,3 +423,12 @@ These laws declare why their claim holds throughout the model they describe. The
 - `independent` (`probability`): Independence is defined by the product rule for joint probability.
 - `either` (`probability`): The probability of a union is the sum of both chances less their intersection.
 - `no_state_is_below_the_lowest` (`variation`): For a Hermitian Hamiltonian, positive-definite overlaps, and a nonzero state, the Rayleigh quotient is at least the least energy.
+- `conserved` (`least_action`): A quantity is conserved along a motion exactly when its time derivative is zero.
+- `newton_second` (`mechanics`): In Newtonian mechanics, net force is defined as mass times acceleration.
+- `newton_third` (`mechanics`): For a pairwise Newtonian interaction, the two forces are equal and opposite.
+- `equal_areas` (`orbits`): Angular momentum is conserved under a central force, so radius times transverse speed is constant along the orbit.
+- `energy_momentum` (`relativity`): A free body's energy, momentum, and rest mass obey the exact mass-shell identity in special relativity.
+- `torque_spins_up` (`turning_bodies`): For rotation about a fixed axis with constant moment of inertia, torque is inertia times angular acceleration.
+- `angular_momentum_kept` (`turning_bodies`): With zero external torque, angular momentum conservation keeps the sum of inertia times spin unchanged.
+- `parallel_axes` (`turning_bodies`): For parallel axes, the moment of inertia differs by the body's mass times the square of the distance between them.
+- `beats` (`waves`): The envelope of two tones has a beat frequency equal to the absolute difference of their frequencies.

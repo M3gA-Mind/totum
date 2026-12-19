@@ -157,17 +157,17 @@ def test_each_range_is_on_the_map_and_is_seen_to_hold_and_to_stop(
     assert sorted(ranges) == sorted(RANGES)
 
 
-def test_law_reasons_are_cataloged_and_foundation_laws_declare_their_range() -> None:
-    """Foundation laws declare a range, and the catalog lists every law's explicit reason."""
+def test_law_reasons_are_cataloged_and_reviewed_layers_declare_their_range() -> None:
+    """Reviewed layers require a range, and the catalog lists each explicit reason."""
     always: dict[tuple[str, str], str] = {}
     for path in sorted(LIBRARY.rglob("*.totum.py")):
-        foundation = path.parent.name == "foundations"
+        reviewed = path.parent.name in {"foundations", "motion"}
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         for node in ast.walk(tree):
             if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue
             for decorator in node.decorator_list:
-                if foundation and isinstance(decorator, ast.Name) and decorator.id == "law":
+                if reviewed and isinstance(decorator, ast.Name) and decorator.id == "law":
                     pytest.fail(f"{path.name}:{node.name} has a bare @law")
                 if not (
                     isinstance(decorator, ast.Call)
@@ -185,7 +185,7 @@ def test_law_reasons_are_cataloged_and_foundation_laws_declare_their_range() -> 
                     and reason.value.strip()
                 ):
                     always[path.stem.removesuffix(".totum"), node.name] = reason.value
-                elif foundation:
+                elif reviewed:
                     pytest.fail(f"{path.name}:{node.name} needs @law(when=...) or @law(always=...)")
 
     section = CHECKED.split("## Laws with no narrower range", 1)[1].split("\n## ", 1)[0]

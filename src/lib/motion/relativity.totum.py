@@ -25,7 +25,12 @@ def momentum_from_kinetic_energy(mass_, kinetic):
     return sqrt(kinetic**2 + 2 * kinetic * mass_ * _c**2) / _c
 
 
-@law
+@law(
+    always=(
+        "A free body's energy, momentum, and rest mass obey the exact mass-shell identity in "
+        "special relativity."
+    )
+)
 def energy_momentum(total_energy, momentum_, mass_):
     """Energy squared is momentum and mass, each in units of energy, squared and added.
 

@@ -10,13 +10,13 @@ def _slow(speed):
     return abs(speed) * 10 < _constants.speed_of_light
 
 
-@law
+@law(always="In Newtonian mechanics, net force is defined as mass times acceleration.")
 def newton_second(force, mass_, acceleration):
     """Force equals mass times acceleration."""
     return agrees(force, mass_ * acceleration)
 
 
-@law
+@law(always="For a pairwise Newtonian interaction, the two forces are equal and opposite.")
 def newton_third(force_on_a, force_on_b):
     """When two things push on each other, the forces are equal and opposite."""
     return agrees(force_on_a, -force_on_b)
