@@ -1,4 +1,4 @@
-# 87. Certify convergence to a named equilibrium
+# 88. Certify convergence to a named equilibrium
 
 - **Status:** Accepted
 - **Date:** 2026-12-19

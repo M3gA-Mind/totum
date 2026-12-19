@@ -55,7 +55,7 @@ is a number", as it only knows numbers that it is given.
 
 ## What it does not do, and what that would take
 
-[ADR 87](0087-certify-convergence-to-a-named-equilibrium.md) adds `settles_at` for named
+[ADR 88](0088-certify-convergence-to-a-named-equilibrium.md) adds `settles_at` for named
 limits of polynomial motions, including those that can approach from either direction.
 
 - **Say which number `w` is.** If `w <= room + e` for each margin, then `w <= room`. That step, from each margin to

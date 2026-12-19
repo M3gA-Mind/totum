@@ -148,7 +148,7 @@ next theorem, which then showed it with nothing given. The four programs of that
   unknown, with the laws that the page lists and no others.
 - `settles` finds an unnamed limit when a formula goes one way. `settles_at` checks a named equilibrium for a
   bounded autonomous polynomial motion. The checker trusts continuation for bounded solutions of smooth
-  fields and the omega-limit set argument in [ADR 87](../adr/0087-certify-convergence-to-a-named-equilibrium.md).
+  fields and the omega-limit set argument in [ADR 88](../adr/0088-certify-convergence-to-a-named-equilibrium.md).
   A row of paths cannot itself be given a limit path.
 - Sums of any length have a bound, but no value: [`geometric_sum` and `power_series_tail`](series.md) show a bound
   after any number of steps, not a limit, and no claim for a given n.

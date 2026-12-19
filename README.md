@@ -263,8 +263,7 @@ Other rules tie bodies together with springs, drag them through the air, or
 
 [Sand sinks through whirling water](https://github.com/tinyhumansai/totum/blob/main/examples/world_in_time.totum.py) in a cell-by-cell Navier–Stokes model with checked drag.
 The [logistic growth example](https://tinyhumansai.github.io/totum/play/?program=logistic_growth) uses
-`settles_at` to prove that a population starting between a positive lower bound and carrying capacity
-approaches that capacity.
+`settles_at` to prove convergence from a positive starting interval to carrying capacity.
 
 ### Molecules from nothing but nuclei and electrons
 
