@@ -11,8 +11,9 @@ from totum.cli import main
 from totum.library import LIBRARY
 
 
-def test_the_tumour_population_claims_have_standalone_certificates(tmp_path: Path) -> None:
-    """The independent checker confirms the named model claims."""
+@pytest.fixture(scope="module")
+def checked_proofs(tmp_path_factory: pytest.TempPathFactory) -> str:
+    tmp_path = tmp_path_factory.mktemp("tumour-proofs")
     model = LIBRARY / "cells" / "tumour_populations.totum.py"
     proof = tmp_path / "proof.json"
     assert main(["--no-sorry", "--proofs", str(proof), str(model)]) == 0
@@ -22,11 +23,16 @@ def test_the_tumour_population_claims_have_standalone_certificates(tmp_path: Pat
         text=True,
         check=True,
     )
-    assert "greater_loss_cannot_lower_the_resistant_share" in checked.stdout
-    assert "the_untreated_total_follows_the_logistic_equation" in checked.stdout
-    assert "the_untreated_population_approaches_capacity" in checked.stdout
-    assert "nonnegative_losses_preserve_positive_populations_below_capacity" in checked.stdout
-    assert "delaying_an_onset_reduces_exposure_within_the_observation_window" in checked.stdout
+    return checked.stdout
+
+
+def test_the_tumour_population_claims_have_standalone_certificates(checked_proofs: str) -> None:
+    """The independent checker confirms the named model claims."""
+    assert "greater_loss_cannot_lower_the_resistant_share" in checked_proofs
+    assert "the_untreated_total_follows_the_logistic_equation" in checked_proofs
+    assert "the_untreated_population_approaches_capacity" in checked_proofs
+    assert "nonnegative_losses_preserve_positive_populations_below_capacity" in checked_proofs
+    assert "delaying_an_onset_reduces_exposure_within_the_observation_window" in checked_proofs
 
 
 def test_tumour_populations_refuse_negative_losses() -> None:
@@ -34,3 +40,20 @@ def test_tumour_populations_refuse_negative_losses() -> None:
     model = use("tumour_populations")
     with pytest.raises(ChemError, match="abstract losses must be nonnegative"):
         model.resistant_share_derivative(1, 1, 1, -1)
+
+
+def test_the_resistant_share_never_falls_under_treatment(checked_proofs: str) -> None:
+    assert "the_resistant_share_never_falls_under_treatment" in checked_proofs
+
+
+def test_the_population_returns_after_treatment_stops(checked_proofs: str) -> None:
+    assert "the_population_returns_after_treatment_stops" in checked_proofs
+
+
+def test_two_populations_draw_on_and_return_biomass_to_the_same_medium() -> None:
+    rates = use("tumour_populations").mixed_medium_rates
+    assert rates(1, 2, 3, 6, 2, 1, 1, 3, 1) == (1, 6, -7)
+    assert rates(1, 2, 3, 7, 2, 1, 1, 3, 1) == (1, 6, -6)
+    assert rates(1, 2, 3, 6, 2, 1, 1, 0, 0) == (4, 8, -12)
+    with pytest.raises(ChemError, match="treatment losses must be nonnegative"):
+        rates(1, 2, 3, 6, 2, 1, 1, 0, -1)
