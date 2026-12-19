@@ -41,10 +41,10 @@ def test_a_population_on_a_bounded_medium_stays_bounded(
     [balanced] = certified_claims["the_feed_total_is_preserved"]
     assert balanced[-1].startswith("so, from then on: ")
     assert "-biomass - substrate + feed == 0" in balanced[-1]
-    below, above, at = certified_claims["a_population_on_a_bounded_medium_stays_bounded"]
-    for case in (below, above, at):
-        assert case[-1].startswith("so, from then on: ")
-        assert "-biomass + feed >= 0" in case[-1]
+    [bounded] = certified_claims["a_population_on_a_bounded_medium_stays_bounded"]
+    assert any("biomass changes at the rate biomass * substrate" in claim for claim in bounded)
+    assert bounded[-1].startswith("so, from then on: ")
+    assert "biomass >= 0 and substrate >= 0 and -biomass + feed >= 0" in bounded[-1]
 
 
 def test_the_population_settles_for_both_feed_regimes(
