@@ -6,11 +6,14 @@ description: How far each formula and law in the library can be trusted, and how
 
 - Status: accepted. A test keeps every line here the same as the code.
 
-The [map of the world](world.md) lists what each library program claims. Below are the ranges of reductions and laws.
+The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail.
 
 ## Shortcuts that were compared
 
-Each reduction is compared with raw physics when the library is checked. The raw physics cannot call the formula it checks, even indirectly. The error is at most the share under "Within".
+A formula spares us a simulation. Each was compared with the raw physics it replaces, where things interact one by
+one, and differed by at most the share under "Within". The comparison runs again whenever the library is checked,
+and a test keeps each line the same as the code. While a reduction is checked, its raw physics may not call the
+formula it checks, even through another function.
 
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |
@@ -164,15 +167,19 @@ Each reduction is compared with raw physics when the library is checked. The raw
 | `exitance_over_straight_on` | `rough_surfaces` | Add up what leaves a hole in a box, over rings of equal solid angle. | 0.01 | There are at least 4 rings, a whole number of them. |
 | `polarized_share` | `rough_surfaces` | The share of the light that comes out polarized, found by throwing photons at grains. | 0.05 | The chances are above 0 and below 1; at least 1/30 bounce off the top; each bounce inside ends the walk with a chance of at least 1/4; and the first touch polarizes by a share up to 1. |
 
-The raw physics is itself a model. Hard balls obey Newton and waves in a well obey Schrödinger. Most laws on the [map](world.md) are taken as given or checked against another formula.
-There are no simulations of particles, nuclei, or the whole universe. The library finds lengths, angles, and vibrations for molecules with one central atom. The next candidates already have raw physics in the library.
+The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey Newton, and the wave
+in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind them yet, and are taken as
+given or checked against another formula. Nothing is simulated for particles, nuclei, or the universe as a whole.
+Molecules with one atom in the middle find their lengths, angles, and swings, but larger ones do not yet. The next
+ones to add are those whose raw physics is already in the library.
 
 ## Ranges that are checked
 
-The [map](world.md) describes whole programs. These laws each compute their range and refuse cases outside it. A test compares each row to the code and checks that the library tries both in-range and out-of-range cases.
+These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range.
 
 | Law | Program | Holds when |
 | --- | --- | --- |
+| `crystallographic_restriction` | `crystals` | The integer transform has determinant one and preserves a matching 2D or 3D positive definite rational Gram matrix. The proposed order is a positive integer. |
 | `line_satisfies_normal_equations` | `statistics` | At least two points have different x values, so the least-squares line is unique. |
 | `binomial_test_is_a_chance` | `statistics` | The observed and total counts are whole numbers with 0 ≤ observed ≤ total, the exact null chance is from 0 to 1, and the alternative is `less`, `greater`, or `two-sided`. The two-sided p-value sums outcomes no more likely than the observation, including ties. |
 | `quarks_come_in_three_colors` | `strong_force` | The energy is between 5 and 40 GeV, well below the Z boson, so that only photons matter. |
