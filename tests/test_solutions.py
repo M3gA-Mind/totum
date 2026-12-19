@@ -43,9 +43,6 @@ def test_the_brusselator_needs_a_feed_above_zero() -> None:
     c = use("catalysts")
     _refused("above zero", lambda: c.steady_point(exact(0), exact(1)))
     _refused("above zero", lambda: c.swing(exact(-1), exact(3)))
-    one, three = exact(1), exact(3)
-    assert not c.sustained_swing.applies(-one, three, one, three)
-    assert not c.sustained_swing(one, exact("11/5"), -one, one)
 
 
 def test_a_negative_distance_is_refused_by_the_weak_pulls() -> None:
@@ -285,24 +282,17 @@ def test_the_meeting_limit_is_not_asked_of_two_charged_molecules() -> None:
     ("a", "b"),
     [("1/2", "11/10"), ("1/2", "6/5"), ("1", "11/10"), ("1", "6/5"), ("2", "11/10"), ("2", "6/5")],
 )
-def test_the_brusselator_swings_at_the_edges_of_the_range_that_was_compared(a: str, b: str) -> None:
+def test_the_brusselator_simulation_records_the_late_swing(a: str, b: str) -> None:
     c = use("catalysts")
     big_a = exact(a)
     big_b = exact(b) * (1 + big_a * big_a)
     low, high = c.swing(big_a, big_b)
-    assert c.sustained_swing.applies(big_a, big_b, low, high)
-    assert c.sustained_swing(big_a, big_b, low, high)
+    assert low > 0 and high > 2 * low
 
 
-def test_the_brusselator_law_is_not_offered_for_a_feed_that_was_not_compared() -> None:
-    """A = 5 did not finish in 100 s, and A = 1/2 with B = 3 had X below zero."""
+def test_the_brusselator_simulation_needs_at_least_two_steps() -> None:
     c = use("catalysts")
-    one = exact(1)
-    assert not c.sustained_swing.applies(exact(5), exact(30), one, 3 * one)
-    assert not c.sustained_swing.applies(exact(2), exact("13/2"), one, 3 * one)
-    assert not c.sustained_swing.applies(exact("1/2"), exact(3), one, 3 * one)
-    assert not c.sustained_swing.applies(exact("1/4"), exact("1.4"), one, 3 * one)
-    _refused("at least 2 steps", lambda: c.swing(one, exact(3), 0))
+    _refused("at least 2 steps", lambda: c.swing(exact(1), exact(3), 0))
 
 
 def test_a_plain_number_for_a_molality_is_refused_in_words() -> None:

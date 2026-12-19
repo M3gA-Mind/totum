@@ -88,6 +88,56 @@ that were there before do it:
 The third step works where each point of the line has another value of what is kept. A motion of two unknowns needs
 one kept number for that, and one of `n` unknowns needs `n - 1`.
 
+## A return map on a section
+
+When the start is unknown, give `periodic_orbit` a line it must start on and an interval along that
+line. Each start in the interval has a crossing in the last verified time step. The crossing defines
+a return map from each start to its position along the line at that crossing.
+
+Here the dimensionless Brusselator feeds are A = 1 and B = 11/5. The section is X = 1 and the
+starting interval is 2.7267 ≤ Y ≤ 2.7268.
+
+```python totum
+x, y = unknown("X"), unknown("Y")
+b = exact("11/5")
+rates = [(x, 1 - (b + 1) * x + x**2 * y), (y, b * x - x**2 * y)]
+
+
+@theorem
+def it_returns():
+    return periodic_orbit(
+        rates,
+        section=x,
+        level=1,
+        interval=(exact("2.7267"), exact("2.7268")),
+        within=7,
+        digits=6,
+    )
+
+
+@theorem
+def it_repeats():
+    return comes_back(it_returns, rates)
+```
+
+The return has positive time, and the normal rate has the specified strict sign on the starting
+interval and throughout the final tube. The map is smooth there by the implicit function theorem.
+The checker bounds its derivative by multiplying the ratio of the initial and final normal rates
+by the exponential of the integral of the field's divergence. In the plane, Liouville's formula
+gives the change in area of the flow, and dividing by the final normal rate accounts for returning
+to the section. It encloses the map at the interval midpoint and checks that a scalar Krawczyk
+step for `return - start = 0` lies strictly inside the interval. This proves a fixed point and
+uniqueness for the selected crossing on that interval. See the method for validating return maps
+and their derivatives. [Kapela, Wilczak and Zgliczyński](https://arxiv.org/abs/2104.08046)
+
+The interval supplies possible starts for one orbit. The proof gives neither an exact coordinate
+nor its least period. A crossing can be later than the first. `direction` is `"increasing"` by
+default and can be `"decreasing"`. The two rates must be autonomous rational polynomials, and
+`within`, `digits`, `bends`, and `steps` have the [verified path limits](orbits.md#limits).
+A passing return requires a strict Krawczyk inclusion, so a continuous family of periodic orbits
+such as those of a linear spring can use the exact-start technique above instead. To study how
+orbits first appear as a parameter changes, see [Hopf bifurcations](hopf.md).
+
 ## What it says
 
 The checker prints, for `it_goes_round`:
@@ -141,7 +191,7 @@ part of it.
 
 ## Limits
 
-- It builds on one exact start, or on a box of them in which each one comes back to itself. That the motion
+- The clock form builds on one exact start, or on a box of them in which each one comes back to itself. That the motion
   is *near* its start again, as [`reaches`](orbits.md) alone shows, is not enough, and is refused.
 - Polynomial rates only. A planet has a root and a division in its rates, and is refused, with
   "which is no polynomial".
