@@ -130,7 +130,7 @@ The detailed gaps and likely core laws are in the [world map backlog](../../spec
 | Soft matter | Part | `polymers`, `glasses` | liquid crystals, gels, foams, aged glasses, metallic and polymer glasses |
 | Plasma | Part | `plasma`, `starlight`, `star_fusion` | a plasma followed charge by charge, fluids that carry current in motion, the balance of forces in a fusion machine |
 | Stars and galaxies | Part | `stars`, `star_interiors`, `star_fusion`, `ageing_stars`, `small_stars`, `giants`, `starlight`, `compact_stars`, `neutron_stars`, `neutron_star_crust`, `accretion`, `galaxies`, `distances`, `expansion` | the flash itself and the later shells of giants, how stars make elements past helium, how changes in core composition affect the heaviest neutron stars, the shape of the dark matter around a galaxy |
-| The early universe | Part | `first_minutes`, `light_nuclei`, `first_atoms`, `oldest_light`, and the growth of lumps in `galaxies` | the heights of the peaks in the oldest light, inflation |
+| The early universe | Part | `first_minutes`, `light_nuclei`, `first_atoms`, `oldest_light`, `expansion` with curvature and radiation, `inflation` with quadratic slow roll, and `cmb_perturbations` with the horizon test, ordinary Sachs-Wolfe, Silk diffusion and the DESI BAO ruler | the temperature and polarization power spectra, and the integrated Sachs-Wolfe effect |
 | Complex systems | Part | `chaos` | a pendulum that is driven, the Lorenz system, patterns that form by themselves, networks, oscillators that fall into step |
 
 PhySH also lists accelerators, energy technology, and the physics of living things, which the map

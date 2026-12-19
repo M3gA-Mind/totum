@@ -80,6 +80,7 @@ export function Outcome({
                 sources,
                 contexts,
                 witnesses,
+                proof_steps,
                 proved,
               },
               i,
@@ -111,6 +112,13 @@ export function Outcome({
                   <span className="opacity-70">
                     , resting on {rests.map((r) => RESTS[r]).join(" and ")}
                   </span>
+                )}
+                {proof_steps && (
+                  <ul className="mt-2 space-y-1 text-sm">
+                    {proof_steps.map((step, index) => (
+                      <li key={index}>{step}</li>
+                    ))}
+                  </ul>
                 )}
                 {proved?.map((statement) => (
                   <p key={statement} className="mt-2 whitespace-pre-line text-sm">
