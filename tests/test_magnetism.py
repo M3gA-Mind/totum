@@ -415,3 +415,13 @@ def test_a_shorter_series_is_the_start_of_a_longer_one() -> None:
     """Boxes are summed to the order asked, and the lower terms do not depend on that order."""
     cube = use("order_in_three_dimensions")
     assert cube.susceptibility_series(4) == cube.SERIES[:5] == [1, 6, 30, 150, 726]
+
+
+@pytest.mark.parametrize("gap", [True, False])
+def test_a_ring_gap_range_requires_a_number_of_cells(gap: bool) -> None:
+    flux = use("magnetic_circuits").gapped_ring_flux
+    geometry = (quantity("100 A"), quantity("5 cm"), quantity("1 mm"), 18, 6)
+    assert flux.applies(*geometry, 1, 1000)
+    assert not flux.applies(*geometry, gap, 1000)
+    with pytest.raises(ChemError, match="range|gap must be a whole number"):
+        flux(*geometry, gap, 1000)
