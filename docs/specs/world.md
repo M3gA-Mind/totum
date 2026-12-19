@@ -3,7 +3,7 @@
 - **Status:** Accepted. Defined rows describe programs in the library. Planned rows record missing
   programs before anyone writes them. See [What is still missing](#what-is-still-missing).
 
-This is the map of the physical world that [`src/lib/`](../../src/lib) describes. It says what exists, what each theory claims, where each theory stops working, and which deeper theory takes over there. Give a proposed program a row in the [planned-program map](world/gaps.md#planned-programs) before writing it.
+This map describes the physical world in [`src/lib/`](../../src/lib). It lists what each theory claims, where it applies, and which deeper theory takes over. Add a proposed program to the [planned-program map](world/gaps.md#planned-programs) before writing it.
 
 The [December coverage audit gaps](world-audit-gaps.md) list the textbook topics and the core laws each group would use.
 
@@ -295,6 +295,7 @@ limits proofs to what the matrix, medium, and flux bounds force. See the
 | `waves_of_atoms` | a chain, ring, or cubic crystal of masses on springs; waves, heat, and a bond that is not symmetric | dispersion of a chain; the speed of sound; the gap of two kinds of atoms; Debye heat capacity and its T^3 limit; expansion from a lopsided bond | waves in the first zone; long waves; unequal masses; T^3 below a fortieth of the Debye temperature; Debye above a quarter of it; small lopsidedness | `oscillations`, `sources` | defined |
 | `plasma` | electrons and ions freed from atoms; density, temperature, field | Debye shielding (electrons and ions); plasma frequency; radio reflection; Saha ionization; frozen-in field; parallel Alfvén speed from ideal MHD; magnetic pressure and beta; Lawson's condition | many electrons in a shielding sphere and weak potential; field seeps slowly; bremsstrahlung under a fifth of alpha heat, up to 100 keV | `electromagnetism`, `plasma_waves`, `sources` | defined |
 | `plasma_waves` | collisionless distributions and perfectly conducting fluids | Vlasov transport; ideal MHD; certified shear Alfvén dispersion; fast and slow magnetosonic modes; Bohm–Gross and Landau damping; Bennett pinch | linear waves on uniform backgrounds; Maxwellian Langmuir series for 0 < k λ_D ≤ 0.1; pinch in a regular static cylindrical column | `constants`, `counting` | defined |
+| `charged_crowds` | periodic sheets of charge and a Maxwellian density ripple | Liouville conservation and linear Langmuir response against sheet dynamics | smooth collisionless field and small electrostatic waves | `plasma_waves` | defined |
 | `compressible_flow` | pressure, density, speed, and heat capacity ratio | Euler conservation of mass, momentum, and energy; Bernoulli, sound, isentropic flow, nozzles, and expansion fans | inviscid gas with constant heat capacity ratio for the derived gas formulas | `constants`, `sources` | defined |
 | `normal_shocks` | upstream and downstream states in the frame of a planar front | Rankine–Hugoniot relations from Euler fluxes and the cold-upstream limit | calorically perfect gas, with supersonic upstream flow for the compression-shock formulas | `compressible_flow`, `gases` | defined |
 | `ideal_flow` | a long body in steady flow, summed over panels; point whirls and loops of fluid carried along | `d_alembert`, `kutta_joukowski`, `vortex_lines_do_not_end`, `helmholtz_tube`, `lift_from_circulation`; steady isentropic Bernoulli differential from Euler's equation | panels: steady and inviscid, slower than 0.3 of sound; tubes younger than r^2 / 400 nu; Euler streamline: smooth, steady, inviscid and isentropic, without body forces | `fluids`, `viscous_flow`, `sources` | defined |
@@ -481,16 +482,16 @@ The library cannot define these, and does not guess:
 
 ## What cannot be computed
 
-Known laws do not make everything computable. Describing many quantum particles exactly takes effort that grows exponentially with their number, so a glass of water cannot be simulated
-from its electrons. A full state of qubits stops at 12 here if every outcome can happen, and only circuits without an eighth of a turn go further. Large magnets without a simple pattern,
-and the states behind the fractional quantum Hall effect, are out of reach for the same reason. A theorem about qubits is checked for the number of them that it names, and its docstring
-says why a finite check covers every state, where it does. Turbulent and chaotic motion loses its predictability over time. Each experiment uses the level of theory that suits it.
+Known laws do not make everything computable. Describing many quantum particles exactly takes effort that grows exponentially with their number, so a glass of water cannot be simulated from its electrons. A full state of qubits stops at 12 here if every outcome can happen, and only
+circuits without an eighth of a turn go further. Large magnets without a simple pattern, and the
+states behind the fractional quantum Hall effect, are out of reach for the same reason. A theorem
+about qubits is checked for the number of them that it names, and its docstring says why a finite
+check covers every state, where it does. Turbulent and chaotic motion loses its predictability over time.
 
-A cell cannot be computed from its parts either. Whole-cell models exist, but each is a list of the processes somebody wrote down, with constants borrowed from other organisms, and none
-has a range that can be computed. They help to find where biology is misunderstood, not to predict.
+Each experiment uses the level of theory that suits it. Whole-cell models list selected processes
+and often borrow constants from other organisms. They help identify gaps in understanding but have no computed range for prediction.
 
 ## Outside this map
 
-The map covers specific models of living systems and the Earth. Whole-cell predictions and personal health predictions remain outside its scope. For a person's genome, the library covers
-variants with a measured effect on a molecule. See [ADR 51](../adr/0051-describe-the-chemistry-of-life.md)
-and [ADR 79](../adr/0079-map-life-earth-and-statistics.md). The [limits of cell models](cell-model-limits.md) explain what whole-cell and patient-level claims would need.
+The map covers specific models of living systems and the Earth. For a person's genome, the library covers variants with a measured effect on a molecule. See [ADR 51](../adr/0051-describe-the-chemistry-of-life.md) and [ADR 79](../adr/0079-map-life-earth-and-statistics.md).
+The [limits of cell models](cell-model-limits.md) explain what whole-cell and patient-level predictions would need.
