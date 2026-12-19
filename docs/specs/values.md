@@ -166,6 +166,7 @@ assert burn.fire(methane + oxygen) is None
 | `Reaction` | `r.fire(mixture)` | the mixture after the reaction ran once, or `None` if a reactant is short |
 | `ReactionNetwork` | `.species`, `.reactions`, `.stoichiometry` | the species and reactions in matrix order, and the net changes in each reaction |
 | `ReactionNetwork` | `.conservation`, `.deficiency`, `.weakly_reversible` | exact left-kernel basis, graph deficiency, and whether each reaction belongs to a cycle |
+| `ReactionNetwork` | `.certificate` | a JSON-safe record whose matrix, full conservation basis, deficiency, and reversibility are independently replayed by `totum.certificates.check_network_certificate` |
 | `ReactionNetwork` | `.rates(states, constants)` | mass-action rates that motion proofs take |
 
 `>>` makes a reaction whether it is balanced or not. `reaction` refuses one that is not, and `balance` finds

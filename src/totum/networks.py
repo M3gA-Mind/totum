@@ -3,7 +3,9 @@
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from fractions import Fraction
+from typing import Any
 
+from totum.certificates import check_network_certificate
 from totum.errors import ChemError
 from totum.prover import Unknown, _alone, _formula, _is_ordinary_name
 from totum.solver import _reduce
@@ -25,6 +27,21 @@ class ReactionNetwork:
             tuple(right[index] - left[index] for left, right in self.reactions)
             for index in range(len(self.species))
         )
+
+    @property
+    def certificate(self) -> dict[str, Any]:
+        """A replayable, JSON-safe record of the network's structure and exact invariants."""
+        return {
+            "species": list(self.species),
+            "reactions": [[list(left), list(right)] for left, right in self.reactions],
+            "stoichiometry": [list(row) for row in self.stoichiometry],
+            "conservation": [
+                [[weight.numerator, weight.denominator] for weight in form]
+                for form in self.conservation
+            ],
+            "deficiency": self.deficiency,
+            "weakly_reversible": self.weakly_reversible,
+        }
 
     @property
     def deficiency(self) -> int:
@@ -138,7 +155,7 @@ def network(
             if not isinstance(side, Mapping):
                 raise ChemError("each reaction side is a map of species to coefficients")
             for species, count in side.items():
-                if not isinstance(species, str) or not species.strip():
+                if type(species) is not str or not species.strip():
                     raise ChemError("give each formal species a name")
                 if type(count) is not int or count <= 0:
                     raise ChemError("a stoichiometric coefficient must be a positive whole number")
@@ -149,7 +166,7 @@ def network(
     if not pairs:
         raise ChemError("a network needs at least one reaction")
     order = tuple(sorted(names))
-    return ReactionNetwork(
+    model = ReactionNetwork(
         order,
         tuple(
             (
@@ -159,3 +176,5 @@ def network(
             for left, right in pairs
         ),
     )
+    check_network_certificate(model.certificate)
+    return model

@@ -21,7 +21,13 @@ print(model.stoichiometry)
 The rows follow `model.species`, in alphabetical order, and the columns follow the reactions as
 supplied. In this example the amount of A stays the same as C is produced. The left-kernel rows
 in `model.conservation` give linear combinations of the state that every reaction leaves unchanged.
-The solver checks each row by multiplying it by the stoichiometric matrix.
+The solver checks each row by multiplying it by the stoichiometric matrix. `model.certificate` is a
+JSON-safe record of the formal complexes and these results. The standard-library-only function
+`totum.certificates.check_network_certificate` rebuilds the matrix from the complexes, checks each
+conservation form and that the forms span the whole left kernel, then recomputes exact deficiency
+and weak reversibility without using the network solver. It refuses a missing form or changed
+structural result. This certificate checks structure and conservation; it does not certify rate
+equations or the deficiency-zero theorem.
 
 `model.rates(states, constants)` makes mass-action rates. Supply one unknown concentration per
 species, in a dictionary keyed by name, and one exact number or formula per reaction. The result
