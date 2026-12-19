@@ -88,6 +88,71 @@ def pipe_flow(radius, drop, viscosity):
     return pi * drop * radius**4 / (8 * viscosity)
 
 
+def _gap_load_coefficient(radius, viscosity, supply):
+    """The area-averaged pressure times gap height to the fourth power."""
+    return 3 * viscosity * supply * radius**2 / 2
+
+
+def injected_gap_fourth_power(radius, viscosity, supply, load):
+    """The fourth power of the height of a round, flat gap under a mean pressure load.
+
+    The stationary walls impose no slip in the radial direction. One wall uniformly supplies
+    volume per area per time equal to supply divided by height, as in conduction-limited
+    evaporation. The fluid is incompressible and inertia is neglected. The rim is at ambient
+    pressure. The inputs are positive quantities in m, Pa s, m^2/s, and Pa, respectively.
+    """
+    for name, value, unit in (
+        ("radius", radius, "m"),
+        ("viscosity", viscosity, "Pa s"),
+        ("supply", supply, "m^2/s"),
+        ("load", load, "Pa"),
+    ):
+        if not isinstance(value, Quantity) or value.dimension != quantity(f"1 {unit}").dimension:
+            raise ChemError(f"{name} must be a positive quantity in {unit}")
+        if value.least <= 0:
+            raise ChemError(f"{name} must be a positive quantity in {unit}")
+    return _gap_load_coefficient(radius, viscosity, supply) / load
+
+
+@theorem
+def uniform_injection_gives_the_mean_load_of_a_round_gap():
+    """Certify radial mass balance, plate mobility and the mean pressure for any flat gap.
+
+    The flow per unit circumference times height is supply*r/2. The local pressure gradient
+    times height^4 is then 6*viscosity*supply*r by the parabolic no-slip profile. To get the mean
+    pressure, weight each gradient by the fraction of the disk it supports, r^2/R^2.
+    """
+    r, radius = unknown("radial coordinate", "m"), unknown("radius", "m")
+    z, height = unknown("wall coordinate", "m"), unknown("gap height", "m")
+    supply, viscosity = unknown("wall supply", "m^2/s"), unknown("fluid viscosity", "Pa s")
+    speed_scale = 6 * supply * r
+    scaled_speed = speed_scale * z * (height - z) / 2
+    primitive = speed_scale * (height * z**2 / 4 - z**3 / 6)
+    return (
+        show(partial(r * supply * r / 2, r) == supply * r)
+        and show(-viscosity * partial(partial(scaled_speed, z), z) == 6 * viscosity * supply * r)
+        and show(partial(primitive, z) == scaled_speed)
+        and show(
+            integral(primitive, [(z, 1)], by=z, start=quantity("0 m"), end=height)
+            == supply * r * height**3 / 2
+        )
+        and show(
+            partial(_gap_load_coefficient(r, viscosity, supply) * r**2, r)
+            == 6 * viscosity * supply * r**3
+        )
+        and show(
+            integral(
+                _gap_load_coefficient(r, viscosity, supply) * r**2,
+                [(r, 1)],
+                by=r,
+                start=quantity("0 m"),
+                end=radius,
+            )
+            == _gap_load_coefficient(radius, viscosity, supply) * radius**2
+        )
+    )
+
+
 def slow_drag(viscosity, radius, speed):
     """The drag on a small ball that creeps through a fluid (Stokes)."""
     return 6 * pi * viscosity * radius * speed

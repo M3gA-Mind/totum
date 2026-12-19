@@ -24,6 +24,7 @@ when the argument is itself a formula.
 | --- | --- | --- |
 | `atan(x)` | The integral of `1 / (1 + t**2)` from 0 to `x`. Reciprocal and angle identities reduce numerical work to an alternating series on `[-1/2, 1/2]`. The first omitted term bounds the tail. | `1 / (1 + x**2)`. Strictly increasing on the real line. |
 | `erf(x)` | The integral of `exp(-t**2)` from 0 to `x`, times `2 / sqrt(pi)`. On the numerical domain `[-1, 1]`, the first omitted term bounds the alternating tail. | `2 * exp(-x**2) / sqrt(pi)`. Strictly increasing on the real line. |
+| `fresnel(x)` | The pair of integrals of cos(πt²/2) and sin(πt²/2) from 0 to x. An integrated Taylor series or integration by parts encloses the pair, including the input error. | Numeric only. |
 | `gamma(x)` | The integral of `t**(x - 1) * exp(-t)` for positive `t`. Integers and half-integers use exact factorials and a bounded square root of pi. Other rational inputs use the positive integral series and a bounded tail. | The same integral with an extra factor `log(t)`. Strictly decreasing for `0 < x <= 1` and strictly increasing for `x >= 2`. |
 | `tan(x)` | `sin(x) / cos(x)`, using the bounded wave series. The cosine must exclude zero throughout the numerical enclosure or the symbolic interval under proof. | `1 / cos(x)**2`. Strictly increasing on every interval that avoids a pole. |
 | `sinh(x)` | `(exp(x) - exp(-x)) / 2`, with bounds propagated from the exponential series. | `cosh(x)`. Strictly increasing on the real line. |
@@ -57,3 +58,44 @@ that are hidden inside a function argument.
 Definitions follow the NIST Digital Library of Mathematical Functions.
 [Arctangent](https://dlmf.nist.gov/4.23.E3), [error function](https://dlmf.nist.gov/7.2.E1),
 [Gamma](https://dlmf.nist.gov/5.2.E1).
+
+The Fresnel integrals use the real-axis normalization in [DLMF §7.2(iii)](https://dlmf.nist.gov/7.2.iii).
+For large arguments the calculation subtracts a bounded tail from the limiting pair (1/2, 1/2).
+
+## Complex Gamma
+
+`complex_gamma(a, y)` gives a pair of exact formulas for the real and
+imaginary parts of `Gamma(a + i*y)`. It accepts `a > 0`, or exact zero for `a`
+with `y != 0`. On the imaginary axis it uses
+`Gamma(i*y) = Gamma(1 + i*y)/(i*y)`.
+
+`gamma_axis_norm(y)` gives an exact formula for `abs(Gamma(i*y))**2`
+when `y != 0`. Reflection certifies
+`gamma_axis_norm(y) * y * sinh(pi_angle*y) == pi_angle`.
+The cross-multiplied form uses the exact symbolic angle `pi_angle`.
+
+These are symbolic proof rules. Complex Gamma components have no numeric
+enclosures or derivative rules, and their arguments cannot be changed
+through theorem placement. To apply the principal-branch Euler formula to
+an integral, use [`gamma_integral`](../integrals.md#power-law-integrals-with-an-oscillating-tail).
+
+## Incomplete Gamma
+
+Use the bounded half-area endpoint to recover half of the complete area:
+
+```python totum
+b = gamma_median(3 / 2)
+assert agrees(lower_gamma(3 / 2, b), gamma(3 / 2) / 2)
+```
+
+`lower_gamma(a, x)` encloses the integral of `t**(a - 1) * exp(-t)` from zero
+to `x`. The exact dimensionless shape `a` is above zero and at most 64.
+The dimensionless endpoint can carry a bound whose lower end is nonnegative.
+The routine integrates the positive series for `exp(x - t)` and bounds the
+omitted terms by a geometric series. For very large endpoints it encloses
+the integral between its value at a finite cutoff and complete Gamma.
+
+`gamma_median(a)` encloses the unique endpoint where this integral equals
+half of `gamma(a)`. It takes exact shapes from 1 to 64 and narrows a bracket
+only on certified signs. Before rounding, the width is at most
+`a / 2**min(64, precision_bits // 2)`. Both functions are numeric.

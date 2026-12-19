@@ -1,3 +1,7 @@
+---
+description: Where the checked nuclear binding, decay, fission, capture, and stopping laws apply.
+---
+
 # Nuclear ranges
 
 | Law | Program | Holds when |

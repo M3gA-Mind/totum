@@ -2071,3 +2071,370 @@ def test_the_checker_refuses_a_distance_other_than_the_goals() -> None:
     statement = _eventually_statement(data)
     statement["counts"][0] = [["2", [[0, 1]]]]
     assert why(data)
+
+
+@pytest.mark.parametrize(
+    ("known", "claim"),
+    [
+        ("", "show(gamma_integral(a, y, 1, 0)[0] == complex_gamma(a, y)[0])"),
+        (
+            "a < 1",
+            "show(gamma_integral(a, y, 0, b)[0] == gamma_integral(a, y, 0, b, abel=True)[0])",
+        ),
+        (
+            "",
+            "show(gamma_integral(1, y, 0, 1, abel=True)[1] "
+            "== -complex_gamma(1, y)[0] * exp(y*pi_angle/2))",
+        ),
+        ("", "show(gamma_axis_norm(a) * a * sinh(pi_angle*a) == pi_angle)"),
+        ("y**2 > 0", "show(gamma_axis_norm(y) * y * sinh(pi_angle*y) == pi_angle)"),
+    ],
+)
+def test_complex_gamma_rules_replay(known: str, claim: str) -> None:
+    assert not certificates.check(one(claim, known)).problems
+
+
+def test_euler_transform_checks_both_components_in_the_open_right_half_plane() -> None:
+    data = written("""
+        @theorem
+        def the_euler_transform():
+            integral_re, integral_im = gamma_integral(a, y, b, z)
+            gamma_re, gamma_im = complex_gamma(a, y)
+            angle = atan(z / b)
+            log_radius = log(b**2 + z**2) / 2
+            scale = exp(y * angle - a * log_radius)
+            phase = -a * angle - y * log_radius
+            show(integral_re == scale * (gamma_re*cos(phase) - gamma_im*sin(phase)))
+            return show(integral_im == scale * (gamma_re*sin(phase) + gamma_im*cos(phase)))
+        """)
+    assert not certificates.check(data).problems
+
+
+def test_reflection_norm_is_the_squared_size_of_gamma_on_the_imaginary_axis() -> None:
+    data = written("""
+        @theorem
+        def the_norm():
+            real, imag = complex_gamma(0, -a)
+            return show(real**2 + imag**2 == gamma_axis_norm(-a))
+        """)
+    assert not certificates.check(data).problems
+
+
+def test_the_mixing_ratio_follows_from_the_fourier_coefficients_for_every_frequency() -> None:
+    data = written("""
+        @theorem
+        def the_fourier_ratio():
+            omega = unknown("omega", above=0)
+            kappa = unknown("kappa", above=0)
+            nu = unknown("nu", above=0)
+            y = omega / kappa
+            re, im = complex_gamma(1, y)
+            alpha_re, alpha_im = gamma_integral(1, y, 0, nu, abel=True)
+            beta_re, beta_im = gamma_integral(1, y, 0, -nu, abel=True)
+            base = log(nu**2) / 2
+            plus = exp(y*pi_angle/2 - base)
+            minus = exp(-y*pi_angle/2 - base)
+            alpha2 = alpha_re**2 + alpha_im**2
+            beta2 = beta_re**2 + beta_im**2
+            norm = re**2 + im**2
+            alpha_norm = alpha2 == plus**2 * norm
+            beta_norm = beta2 == minus**2 * norm
+            weight = exp(-2*y*pi_angle)
+            show(alpha_norm)
+            show(beta_norm)
+            show(minus == plus * exp(-y*pi_angle))
+            powers = minus**2 == weight * plus**2
+            show(powers, using=[
+                minus == plus * exp(-y*pi_angle),
+                exp(-y*pi_angle)**2 == weight,
+            ])
+            return show(beta2 == weight * alpha2, using=[alpha_norm, beta_norm, powers])
+        """)
+    assert not certificates.check(data).problems
+
+
+@pytest.mark.parametrize(
+    ("call", "message"),
+    [
+        ("gamma_integral(1, y, 0, 1)", "ordinary oscillatory integral needs Re s < 1"),
+        ("gamma_integral(1, y, 0, -1, abel=True, branch='other')", "principal branch"),
+        ("gamma_integral(1, y, -1, 1, abel=True)", "Re b < 0 is excluded"),
+        ("gamma_integral(1, y, 0, 0, abel=True)", "needs nonzero b"),
+        ("gamma_integral(0, y, 0, 1, abel=True)", "needs Re s > 0 at zero"),
+        ("gamma_axis_norm(0)", "Gamma reflection needs y != 0"),
+    ],
+)
+def test_complex_gamma_refuses_inputs_outside_its_domain(call: str, message: str) -> None:
+    result = check(dedent(HEAD) + call, "gamma.totum.py")
+    assert any(message in problem.message for problem in result.problems)
+
+
+@pytest.mark.parametrize(
+    ("b_real", "b_imag", "side", "abel", "message"),
+    [
+        ([], ONE, 1, False, "ordinary oscillation needs Re s < 1"),
+        ([], ONE, -1, True, "wrong principal branch"),
+        ([["-1", []]], [], 0, True, "interior branch needs Re b > 0"),
+    ],
+)
+def test_forged_gamma_integral_domain_is_refused(
+    b_real: list[Any], b_imag: list[Any], side: int, abel: bool, message: str
+) -> None:
+    positive = ["sum", ">", ONE, [["1", [], []]]]
+    zero = ["sum", "==", [], []]
+    reasons = [0, 1, 0] if side else [0, 0]
+    if not abel:
+        reasons.append(0)
+    data = by_hand(
+        atoms=[{"gamma_integral_re": [[ONE, [], b_real, b_imag], side, abel]}],
+        always=[["==", []]],
+        proofs=[[positive, zero, ["complex_gamma_value", 0, reasons]]],
+    )
+    assert message in why(data)
+
+
+def test_a_hand_written_gamma_integral_cannot_claim_the_wrong_value() -> None:
+    data = by_hand(
+        atoms=[{"gamma_integral_re": [[ONE, [], ONE, []], 0, False]}],
+        always=[["==", [["1", []], ["1", [[0, 1]]]]]],
+        proofs=[
+            [
+                ["sum", ">", ONE, [["1", [], []]]],
+                ["complex_gamma_equation", 0, 0, [0, 0]],
+            ]
+        ],
+    )
+    assert "a proof shows something else" in why(data)
+
+
+def test_forged_gamma_reflection_cannot_include_the_pole() -> None:
+    data = by_hand(
+        atoms=[{"gamma_axis_norm": [[]]}],
+        always=[["==", []]],
+        proofs=[[["sum", ">", ONE, [["1", [], []]]], ["complex_gamma_equation", 0, 1, [0]]]],
+    )
+    assert "Gamma reflection needs y != 0" in why(data)
+
+
+def test_a_complex_gamma_theorem_can_be_reused_at_the_same_arguments() -> None:
+    data = written("""
+        real, imag = gamma_integral(1, 0, 0, b, abel=True)
+
+        @theorem
+        def the_integral_is_imaginary():
+            return show(real == 0)
+
+        @theorem
+        def the_real_part_is_nonnegative():
+            return show(real >= 0, using=[the_integral_is_imaginary])
+        """)
+    assert not certificates.check(data).problems
+
+
+Y = [["1", [[0, 1]]]]
+Y_SQUARED = [["1", [[0, 2]]]]
+POSITIVE = ["sum", ">", ONE, [["1", [], []]]]
+ZERO = ["sum", "==", [], []]
+
+
+def reusing_gamma(
+    atom: dict[str, Any],
+    reasons: list[int],
+    *,
+    squared: bool = False,
+    put_for_y: list[Any] = ONE,
+) -> dict[str, Any]:
+    """A statement that proves an atom exists, and another that reuses it with `y` put for.
+
+    The second statement writes the atom with the same arguments, in `y`, and gives it to itself
+    in `into`, while `y` is put for `put_for_y`. With `squared`, `y**2 > 0` is given there, and
+    here it is given only if `y` stays `y`, as it is a fact about `1` otherwise.
+    """
+    given = [[">", Y_SQUARED]] if squared else []
+    there = {
+        "rule": "numbers",
+        "atoms": [{"name": "y"}, atom],
+        "given": given,
+        "always": [["==", []]],
+        "proofs": [
+            [
+                *([["given", ">", Y_SQUARED, False]] if squared else [POSITIVE, ZERO]),
+                ["complex_gamma_value", 1, reasons],
+            ]
+        ],
+        **({"witness": [[0, "1"]]} if squared else {}),
+    }
+    prefix = there["proofs"][0]
+    moved = put_for_y != Y
+    # A fact about `y`, or about what `y` is put for, which the use there asks of what it puts in.
+    fact = len(prefix) if moved else 0
+    into = [put_for_y, [["1", [[1, 1]]]]]
+    here = {
+        **there,
+        "proofs": [
+            [
+                *prefix,
+                *([POSITIVE] if moved and squared else []),
+                ["use", 0, 0, into, [fact] if squared else [], []],
+            ]
+        ],
+    }
+    data = {
+        "format": 2,
+        "theorems": [
+            {"name": "there", "file": "", "shows": [0]},
+            {"name": "here", "file": "", "shows": [1]},
+        ],
+        "statements": [there, copy.deepcopy(here)],
+    }
+    return add_normalized_construction(data)
+
+
+_GAMMA_ATOMS = [
+    ("gamma_axis_norm", {"gamma_axis_norm": [Y]}, [0], True, "gamma_axis_norm"),
+    ("gamma_re", {"gamma_re": [ONE, Y]}, [0], False, "gamma_re"),
+    ("gamma_im", {"gamma_im": [ONE, Y]}, [0], False, "gamma_im"),
+    (
+        "gamma_integral_re",
+        {"gamma_integral_re": [[ONE, Y, [], ONE], 1, True]},
+        [0, 1, 0],
+        False,
+        "",
+    ),
+    (
+        "gamma_integral_im",
+        {"gamma_integral_im": [[ONE, Y, [], ONE], 1, True]},
+        [0, 1, 0],
+        False,
+        "",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("atom", "reasons", "squared"),
+    [case[1:4] for case in _GAMMA_ATOMS],
+    ids=[c[0] for c in _GAMMA_ATOMS],
+)
+def test_rejects_reused_gamma_atom_whose_argument_moved(
+    atom: dict[str, Any], reasons: list[int], squared: bool
+) -> None:
+    data = reusing_gamma(atom, reasons, squared=squared)
+    assert "it is a complex Gamma atom at other arguments" in why(data)
+
+
+@pytest.mark.parametrize(
+    ("atom", "reasons", "squared"),
+    [case[1:4] for case in _GAMMA_ATOMS],
+    ids=[c[0] for c in _GAMMA_ATOMS],
+)
+def test_takes_reused_gamma_atom_whose_argument_stayed(
+    atom: dict[str, Any], reasons: list[int], squared: bool
+) -> None:
+    data = reusing_gamma(atom, reasons, squared=squared, put_for_y=Y)
+    assert not certificates.check(data).problems
+
+
+def test_rejects_reused_gamma_integral_whose_abel_mode_changed() -> None:
+    half = [["1/2", []]]
+    positive_half = ["sum", ">", half, [["1/2", [], []]]]
+    abel = {"gamma_integral_re": [[half, Y, [], ONE], 1, True]}
+    ordinary = {"gamma_integral_re": [[half, Y, [], ONE], 1, False]}
+    data = reusing_gamma(abel, [0, 1, 0])
+    # Here the same arguments are an ordinary integral, which is proved to have its value.
+    data["statements"][1]["atoms"][1] = ordinary
+    data["statements"][1]["proofs"] = [
+        [
+            POSITIVE,
+            ZERO,
+            positive_half,
+            ["complex_gamma_value", 1, [2, 1, 0, 2]],
+            ["use", 0, 0, [Y, [["1", [[1, 1]]]]], [], []],
+        ]
+    ]
+    data["statements"][0]["atoms"][1] = abel
+    data["statements"][0]["proofs"] = [
+        [POSITIVE, ZERO, positive_half, ["complex_gamma_value", 1, [2, 1, 0]]]
+    ]
+    assert "a real Gamma integral component may stand only for itself" in why(data)
+
+
+def test_rejects_boundary_gamma_integral_at_b_zero() -> None:
+    data = by_hand(
+        atoms=[{"gamma_integral_re": [[ONE, [], [], []], 1, True]}],
+        always=[["==", []]],
+        proofs=[[POSITIVE, ZERO, ["complex_gamma_value", 0, [0, 1, 0]]]],
+    )
+    assert "wrong principal branch or zero b" in why(data)
+
+
+def test_rejects_complex_gamma_value_where_the_real_part_is_not_above_zero() -> None:
+    data = by_hand(
+        atoms=[{"gamma_re": [[], []]}],
+        always=[["==", []]],
+        proofs=[[POSITIVE, ["complex_gamma_value", 0, [0]]]],
+    )
+    assert "complex Gamma needs Re s > 0" in why(data)
+
+
+def test_rejects_gamma_integral_norm_without_its_imaginary_partner() -> None:
+    data = by_hand(
+        atoms=[{"gamma_integral_re": [[ONE, [], ONE, []], 0, False]}],
+        always=[["==", [["1", []], ["-1", [[0, 2]]]]]],
+        proofs=[[POSITIVE, ["complex_gamma_equation", 0, 1, [0, 0]]]],
+    )
+    assert "the Gamma integral norm needs its imaginary component" in why(data)
+
+
+def test_rejects_gamma_integral_phase_without_the_atan_of_its_ratio() -> None:
+    data = by_hand(
+        atoms=[{"gamma_integral_re": [[ONE, [], ONE, ONE], 0, False]}],
+        always=[["==", []]],
+        proofs=[[POSITIVE, ["complex_gamma_equation", 0, 0, [0, 0]]]],
+    )
+    assert "the Gamma integral needs atan(Im b / Re b)" in why(data)
+
+
+@pytest.mark.parametrize("side", [2, -2, True, "1"])
+def test_rejects_gamma_integral_side_outside_the_three_branches(side: object) -> None:
+    data = by_hand(
+        atoms=[{"gamma_integral_re": [[ONE, [], [], ONE], side, True]}],
+        always=[["==", []]],
+        proofs=[[]],
+    )
+    assert "invalid principal branch of log(b)" in why(data)
+
+
+@pytest.mark.parametrize(
+    ("atom", "reasons", "index", "message"),
+    [
+        (
+            {"gamma_integral_re": [[ONE, [], ONE, []], 0, False]},
+            [0, 0],
+            2,
+            "no such Gamma integral equation",
+        ),
+        (
+            {"gamma_integral_im": [[ONE, [], ONE, []], 0, False]},
+            [0, 0],
+            1,
+            "no such Gamma integral equation",
+        ),
+        (
+            {"gamma_integral_re": [[ONE, [], ONE, []], 0, False]},
+            [0, 0],
+            "0",
+            "expected a complex Gamma equation index",
+        ),
+        ({"gamma_axis_norm": [ONE]}, [0], 2, "no such Gamma reflection equation"),
+    ],
+)
+def test_rejects_complex_gamma_equation_with_the_wrong_index(
+    atom: dict[str, Any], reasons: list[int], index: object, message: str
+) -> None:
+    data = by_hand(
+        atoms=[atom],
+        always=[["==", []]],
+        proofs=[[POSITIVE, ["complex_gamma_equation", 0, index, reasons]]],
+    )
+    assert message in why(data)

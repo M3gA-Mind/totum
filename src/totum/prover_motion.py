@@ -64,6 +64,8 @@ class Shown:
     """A coding sequence and gene rule checked under cited assignments."""
     linear_program: dict[str, object] | None = field(default=None, kw_only=True)
     """An independently checked primal/dual or Farkas witness."""
+    finite_spectrum: dict[str, object] | None = field(default=None, kw_only=True)
+    """A finite Hermitian spectrum or open-chain density proof."""
     hopf: dict[str, object] | None = field(default=None, kw_only=True)
     """The exact polynomial family and claims of a Hopf bifurcation."""
     production: dict[str, Any] | None = field(default=None, kw_only=True)

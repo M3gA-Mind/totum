@@ -22,10 +22,28 @@ from totum.certificates import (
     check_routh_hurwitz_certificate,
 )
 from totum.chemistry import Mixture, Reaction, Species, Structure, electron
+from totum.complex_gamma import complex_gamma, gamma_axis_norm, gamma_integral
 from totum.errors import ChemError, TheoremError
 from totum.fitting import fit
 from totum.flows import encloses, enclosure
-from totum.functions import atan, cos, cosh, erf, exp, gamma, log, pi, sin, sinh, sqrt, tan, tanh
+from totum.functions import (
+    atan,
+    cos,
+    cosh,
+    erf,
+    exp,
+    fresnel,
+    gamma,
+    gamma_median,
+    log,
+    lower_gamma,
+    pi,
+    sin,
+    sinh,
+    sqrt,
+    tan,
+    tanh,
+)
 from totum.genotypes import Genotype, Genotypes, read_genotypes
 from totum.geometry import (
     CrystallographicRotation,
@@ -98,6 +116,7 @@ from totum.markov import (
     finite_state_projection_bound,
     finite_state_projection_certificate,
     markov_chain,
+    two_state_relaxation,
 )
 from totum.mechanisms import Mechanism, arrow, mechanism, site
 from totum.methods import answers, asks, ending, goes_by, goes_on, says, tells
@@ -167,7 +186,7 @@ from totum.stability import (
 )
 from totum.states import FiniteStates, check_state_certificate, finite_states
 from totum.sums import indexed, product_prefix, sum_prefix
-from totum.tables import Column, Table, read_csv_table
+from totum.tables import Column, Table, read_csv_table, read_nist_levels
 from totum.turns import Algebraic, turn
 from totum.units import (
     LogReading,
@@ -292,6 +311,7 @@ __all__ = [
     "check_state_certificate",
     "clockwise",
     "comes_back",
+    "complex_gamma",
     "conserved",
     "consistent",
     "continuous_markov_chain",
@@ -330,7 +350,11 @@ __all__ = [
     "fit",
     "for_each_n",
     "formula",
+    "fresnel",
     "gamma",
+    "gamma_axis_norm",
+    "gamma_integral",
+    "gamma_median",
     "geometric_sum",
     "given",
     "goes_by",
@@ -357,6 +381,7 @@ __all__ = [
     "lift_angle",
     "linear_motion",
     "log",
+    "lower_gamma",
     "main",
     "markov_chain",
     "mass",
@@ -395,6 +420,7 @@ __all__ = [
     "read_gene_set",
     "read_genotypes",
     "read_inchi",
+    "read_nist_levels",
     "read_smiles",
     "reasons",
     "record",
@@ -436,6 +462,7 @@ __all__ = [
     "transpose",
     "triple",
     "turn",
+    "two_state_relaxation",
     "unknown",
     "unstable_at",
     "use",

@@ -17,8 +17,9 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`conservation`](conservation.totum.py) | What a reaction cannot change: atoms, charge, and mass. |
 | [`coupled_clusters`](coupled_clusters.totum.py) | Electrons that dodge each other in larger molecules, such as benzene, and where that method fails. |
 | [`covalent_bonds`](covalent_bonds.totum.py) | Why two hydrogen atoms bond, proved from the Schroedinger equation: bond length, vibration, and bond energy. |
+| [`crystal_shapes`](crystal_shapes.totum.py) | Rational intercepts and angles of lattice planes in every crystal system, with X-ray cells checked against face angles. Of 13 like-salt pairs, 12 share a form. Vegard’s cubic interpolation is compared with measured solid solutions. |
 | [`d3_dispersion`](d3_dispersion.totum.py) | D3(BJ) dispersion for finite H, C, N, and O geometries, with PBE and PBE0 parameters. |
-| [`density_functionals`](density_functionals.totum.py) | Molecules from the density of their electrons (Hohenberg, Kohn, and Sham), with three rules for how electrons dodge each other, and where these fail. |
+| [`density_functionals`](density_functionals.totum.py) | Molecules from electron densities, with three rules for how electrons dodge each other and where these fail. See [the finite-chain density proof](../quantum/density_and_potential.totum.py). |
 | [`dodging_pairs`](dodging_pairs.totum.py) | What electrons gain by dodging each other, one pair at a time: rough but quick, so that they can have many more orbitals. |
 | [`effusion`](effusion.totum.py) | Graham's rate ratio and how far the hydrogen and oxygen measurements fall from it. |
 | [`electrochemistry`](electrochemistry.totum.py) | Electrolysis and thermodynamic cell voltage, with the one-electron Nernst voltage proved from zero current. |
@@ -28,6 +29,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`flat_molecules`](flat_molecules.totum.py) | How the links or double bonds of a flat molecule limit how many levels lie above 1, between -1 and 1, or at zero, for all shapes at once. The proofs are by an AI, and nobody has checked them. |
 | [`gaussian_orbitals`](gaussian_orbitals.totum.py) | Orbitals spread over several nuclei, and the integrals a molecule needs, with bounds; small pushes can be left out, and the bound grows to cover them. |
 | [`glowing_molecules`](glowing_molecules.totum.py) | Exact fluorescence and triplet arrivals from excited-state ladders, with Kasha and El-Sayed rate bounds, event-by-event comparisons, and measured lifetimes and yields. |
+| [`heat_of_compounds`](heat_of_compounds.totum.py) | Additive properties by formula, with Kopp's heat-capacity rule and its misses for 19 solid compounds. |
 | [`heat_and_pressure`](heat_and_pressure.totum.py) | What temperature and pressure do to a balance and a heat: Kirchhoff's law from NIST-JANAF fits, van 't Hoff and Gibbs-Helmholtz, the Haber constant carried from 298 K to measurements at 1000 K and above, Le Chatelier for pressure, Maxwell's relations, Joule's law for a gas, a Debye solid at 0 K. |
 | [`ion_pairs`](ion_pairs.totum.py) | Ions that pair (Bjerrum's distance and integral, and magnesium sulfate's measured coefficients reached once the pairs are taken out of Davies' law), the critical micelle concentration of sodium alkyl sulfates (Klevens' rule) with the tension of the soap above it, and two water dipoles held against the measured binding of the water dimer, which they miss by a fifth. |
 | [`ionic_crystals`](ionic_crystals.totum.py) | A salt's energy by adding its ions: Madelung's sum, Born-Lande against the measured Born-Haber cycle (NaCl, KCl, NaF, AgCl), with its gap stated for each salt, and the radius-ratio rule with its exceptions. |
@@ -49,6 +51,64 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`titrations`](titrations.totum.py) | Several balances at once: the charge balance of an acid with up to three protons, or of a mixture of acids, solved as an enclosure; titration curves with their equivalence points (acetic, phosphoric, citric); phosphate and carbonate buffers at pH 6.865 and 10.012; and activity coefficients by Guentelberg and Davies against sodium chloride, with magnesium sulfate where they fail. |
 | [`swaying_together`](swaying_together.totum.py) | All atoms swaying at once, as coupled dipoles with a certain bound on the energy: London's pairs and the triples of Axilrod and Teller as its first two orders, and what is left for argon in a line, a triangle, a needle, and a plane. Short-range damping is available for molecules. |
 | [`weak_attractions`](weak_attractions.totum.py) | The weak pulls between molecules (dipole-dipole, Keesom, Debye, London) held against raw sums, with argon's pair, the Lennard-Jones shape, and a crude comparison that leaves water boiling 100 K later than its weak pulls suggest. |
+
+## Heat capacity of solid compounds
+
+`additive_property` reads element counts from a species and scales each supplied quantity
+by its count. For example, this adds two aluminium contributions and three oxygen contributions.
+
+```python totum
+heats = use("heat_of_compounds")
+alumina = molecule(Al * 2 + O * 3)
+assert heats.additive_property(alumina, heats.kopp_increments(alumina)) == quantity("103 J/mol/K")
+```
+
+The certificate checks the exact arithmetic for every formula length. To compare the result
+with a measured solid heat capacity, call `neumann_kopp(compound, heat, increments, temperature,
+debye)`. The Debye table must give a solid reference state for every element, in K, and the
+temperature must be strictly above every listed cutoff. The leading Debye-model deficit from
+the classical heat capacity is `(theta_D/T)^2/20`. Its value at the cutoff sets the 5% screen.
+The cutoff describes the elemental models. The compound can have different vibrational modes,
+and its measured heat is at fixed pressure.
+
+The table gives signed differences relative to the solid's JANAF heat capacity at 298.15 K.
+Bold entries miss the 5% screen. The Perry column uses increments fitted to compounds.
+The measured-element column uses the separately tabulated solid-element heat capacities
+for the three comparisons in the archive. The JANAF notes cite a secondary source for
+Mg2Si without identifying the heat-capacity method, so its residual compares tabulations.
+[Mg2Si source notes](https://janaf.nist.gov/pdf/JANAF-FourthEd-1998-Magnesium.pdf#page=34).
+
+A dash indicates that this second comparison
+was unavailable in the panel. Elemental reference states of O, Cl, and F are gases at this
+temperature, and Br is liquid. A known cutoff can rule a compound out even when another
+element's cutoff is missing. Heat capacity bounds cover tabulation rounding only.
+The elemental Debye scales come from Kittel's table and the calorimetric sulfur scale cited
+by Ma et al. The sources also describe the limitations of a single Debye scale for sulfur.
+[Perry increments](https://pages.hmc.edu/spjut/E82/lec/EstimatingCpAndDHV.pdf),
+[Kittel, chapter 5, table 1](https://kaf70.mephi.ru/content/public/uploads/files/pdf/kittel_eng.pdf#page=137),
+[Ma et al., §3.2](https://publikationen.bibliothek.kit.edu/1000180604/158399983#page=3).
+
+| Solid | JANAF Cp (J/mol/K) | Elemental Debye range | Perry increments | Measured elements |
+| --- | ---: | --- | ---: | ---: |
+| NaCl | [50.509](https://janaf.nist.gov/tables/Cl-053.html) | Undetermined (Cl) | +2.95% | — |
+| KCl | [51.287](https://janaf.nist.gov/tables/Cl-036.html) | Undetermined (Cl) | +1.39% | — |
+| CaF2 | [68.588](https://janaf.nist.gov/tables/Ca-014.html) | Undetermined (F) | −0.86% | — |
+| MgO | [37.106](https://janaf.nist.gov/tables/Mg-008.html) | At or below cutoff (Mg, 400 K) | **+15.88%** | — |
+| Al2O3 | [79.015](https://janaf.nist.gov/tables/Al-096.html) | At or below cutoff (Al, 428 K) | **+30.35%** | — |
+| NaF | [46.852](https://janaf.nist.gov/tables/F-033.html) | Undetermined (F) | +0.32% | — |
+| LiCl | [48.028](https://janaf.nist.gov/tables/Cl-041.html) | At or below cutoff (Li, 344 K) | **+8.27%** | — |
+| LiF | [41.815](https://janaf.nist.gov/tables/F-021.html) | At or below cutoff (Li, 344 K) | **+12.40%** | — |
+| MoS2 | [63.555](https://janaf.nist.gov/tables/Mo-018.html) | At or below cutoff (Mo, 450 K) | **+22.73%** | **+9.09%** |
+| KBr | [52.379](https://janaf.nist.gov/tables/Br-015.html) | Undetermined (Br) | −0.72% | — |
+| NaBr | [51.400](https://janaf.nist.gov/tables/Br-027.html) | Undetermined (Br) | +1.17% | — |
+| PbS | [49.438](https://janaf.nist.gov/tables/Pb-008.html) | In range (highest is S, 250 K) | **+5.18%** | +0.19% |
+| CsCl | [52.442](https://janaf.nist.gov/tables/Cl-005.html) | Undetermined (Cl) | −0.84% | — |
+| CaO | [42.120](https://janaf.nist.gov/tables/Ca-027.html) | Undetermined (O) | +2.09% | — |
+| CuO | [42.246](https://janaf.nist.gov/tables/Cu-015.html) | At or below cutoff (Cu, 343 K) | +1.78% | — |
+| MgF2 | [61.547](https://janaf.nist.gov/tables/F-072.html) | At or below cutoff (Mg, 400 K) | **+10.48%** | — |
+| SiO2 | [44.589](https://janaf.nist.gov/tables/O-037.html) | At or below cutoff (Si, 645 K) | **+12.14%** | — |
+| FeS2 | [62.124](https://janaf.nist.gov/tables/Fe-028.html) | At or below cutoff (Fe, 470 K) | **+25.56%** | — |
+| Mg2Si | [67.864](https://janaf.nist.gov/tables/Mg-034.html) | At or below cutoff (Si, 645 K) | +0.20% | +2.76% |
 
 ## Fluorescence yield
 

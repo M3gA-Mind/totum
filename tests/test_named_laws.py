@@ -1,12 +1,34 @@
 """Programs for the laws that are named after people: cases that they do not try, and refusals."""
 
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 import pytest
 
-from totum import ChemError, agrees, certificates, exact, exp, pi, quantity, read_smiles, use
+from totum import (
+    Al,
+    ChemError,
+    O,
+    Quantity,
+    agrees,
+    certificates,
+    exact,
+    exp,
+    matrix,
+    molecule,
+    pi,
+    quantity,
+    read_csv_table,
+    read_smiles,
+    source,
+    sqrt,
+    turn,
+    use,
+)
+from totum.certificates import check, check_spectral_certificate
 from totum.library import LIBRARY, check_once
+from totum.prover_motion import Shown
 from totum.witness import Book
 
 G = quantity("9.81 m/s^2")
@@ -49,7 +71,61 @@ def test_a_wave_keeps_its_height_where_nothing_changes() -> None:
     one = quantity("1 m")
     assert waves.step_height(one, depth, depth) == one
     grown = waves.step_height(one, 4 * depth, depth)
-    assert agrees(grown, one * 4 / 3)  # twice as fast before the step: 2 * 2 / (2 + 1)
+    assert grown == one * 4 / 3  # twice as fast before the step: 2 * 2 / (2 + 1)
+
+
+@pytest.mark.parametrize(
+    ("path", "name", "source_key"),
+    [
+        (
+            "bulk/uneven_flow",
+            "a_ball_in_a_real_pipe_lags_more_than_curvature_alone_predicts",
+            "goldsmith-mason-1962",
+        ),
+        (
+            "motion/shoaling_waves",
+            "a_free_long_wave_on_a_beach_first_grows_then_loses_height",
+            "van-dongeren-2007",
+        ),
+        (
+            "chemistry/effusion",
+            "helium_passes_through_a_nano_hole_about_three_times_as_fast_as_argon",
+            "ierardi-2014",
+        ),
+    ],
+)
+def test_the_library_checks_the_published_measurement(
+    path: str, name: str, source_key: str
+) -> None:
+    result = check_once(LIBRARY / f"{path}.totum.py")
+    assert result.ok, result.problems
+    checked = {theorem.name: theorem.evidence for theorem in result.theorems}
+    assert name in checked
+    assert source_key in {item.key for item in checked[name].sources}
+
+
+def test_green_refuses_the_wave_on_the_measured_delft_slope() -> None:
+    waves = use("shoaling_waves")
+    deep, shallow = quantity("11.4 cm"), quantity("3.7 cm")
+    case = (
+        quantity("14.7 mm"),
+        1 / quantity("0.1953 s^-1"),
+        deep,
+        shallow,
+        quantity("1 m"),
+        quantity("1 m"),
+        35 * (deep - shallow),
+    )
+    with pytest.raises(ChemError, match="law 'green' does not cover this case"):
+        waves.green(quantity("25.9 mm"), *case)
+
+
+def test_free_ball_speed_refuses_the_sphere_in_the_narrowest_measured_pipe() -> None:
+    flow = use("uneven_flow")
+    with pytest.raises(ChemError, match="The ball is at most a fifth as wide as the pipe"):
+        flow.free_ball_speed(
+            quantity("1 cm/s"), quantity("0.053 cm"), quantity("0.100 cm"), quantity("0 cm")
+        )
 
 
 def test_light_takes_longer_around_a_corner_and_in_glass() -> None:
@@ -58,6 +134,33 @@ def test_light_takes_longer_around_a_corner_and_in_glass() -> None:
     straight = light.light_time([start, end], [1])
     assert agrees(light.light_time([start, corner, end], [1, 1]) / straight, exact("7/5"))
     assert agrees(light.light_time([start, end], [exact("3/2")]) / straight, exact("3/2"))
+
+
+@pytest.mark.parametrize(
+    ("program", "names"),
+    [
+        ("least_time", {"water_refraction_misses_the_readings_by_less_than_half_a_degree"}),
+        (
+            "rough_surfaces",
+            {
+                "lunar_sites_show_where_the_inverse_albedo_rule_breaks",
+                "ivars_albedo_checks_the_line_outside_its_calibration_set",
+            },
+        ),
+    ],
+)
+def test_optics_measurements_are_checked(program: str, names: set[str]) -> None:
+    result = check_once(LIBRARY / "fields" / f"{program}.totum.py")
+    assert result.ok, result.problems
+    assert names <= {theorem.name for theorem in result.theorems}
+
+
+def test_umov_refuses_the_albedo_gap_between_proclus_and_tranquillitatis() -> None:
+    ground = use("rough_surfaces")
+    with pytest.raises(
+        ChemError, match=r"'umov' does not cover this case.*albedos are within a quarter"
+    ):
+        ground.umov(exact("0.037"), exact("0.180"), exact("0.136"), exact("0.064"))
 
 
 def test_twice_the_wavelength_is_twice_the_photons_and_twice_the_current() -> None:
@@ -103,6 +206,26 @@ def test_a_matte_ball_half_lit_looks_a_third_as_bright_as_a_full_one() -> None:
     assert ground.albedo(0, 0, 1) == 1  # grains that absorb nothing send all light back
 
 
+def test_sersic_exponential_disc_total_and_fractional_profile() -> None:
+    shapes = use("galaxy_shapes")
+    radius, edge = quantity("2 m"), quantity("3 W m^-2")
+    b = shapes.half_light_constant(1)
+    total = shapes.total_light(1, edge, radius)
+    assert agrees(total, 2 * pi * edge * exp(b) * (radius / b) ** 2)
+    assert total.error < exact("1e-12")
+    n = exact("13/7")
+    assert shapes.light_inside(n, exact("2/3")) < exact("1/2")
+    assert shapes.light_inside(n, exact("3/2")) > exact("1/2")
+    assert agrees(shapes.total_light(n, edge, 2 * radius), 4 * shapes.total_light(n, edge, radius))
+
+
+@pytest.mark.parametrize("index", ["4", None, True, quantity("4 m"), 0, -1, 21])
+def test_sersic_refuses_invalid_indices(index: object) -> None:
+    shapes = use("galaxy_shapes")
+    with pytest.raises(ChemError, match="index must be an exact dimensionless number from 1 to 20"):
+        shapes.half_light_constant(index)
+
+
 def test_coincident_sheets_share_a_push_and_keep_momentum_through_wrap() -> None:
     crowds = use("charged_crowds")
     places = (exact("3/4"), exact("3/4"), 0)
@@ -130,7 +253,216 @@ def test_volterra_prefix_for_a_constant_kernel_bounds_the_exponential() -> None:
         assert sample.error < exact("1e-8")
 
 
+def test_formula_counts_weight_exact_values_and_enclose_bounded_increments() -> None:
+    heat = use("heat_of_compounds")
+    alumina = molecule(Al * 2 + O * 3)
+    unit = quantity("1 cm^3/mol")
+    values = {"Al": 4 * unit / 3, "O": -unit / 2}
+    assert heat.additive_property(alumina, values) == 7 * unit / 6
+
+    values["Al"] = Quantity.bounded(exact("4/3") * unit.value, unit.dimension, unit.value / 100)
+    bounded = heat.additive_property(alumina, values)
+    assert bounded.least <= exact("7/6") * unit.value - exact("1/50") * unit.value
+    assert bounded.most >= exact("7/6") * unit.value + exact("1/50") * unit.value
+
+    with pytest.raises(ChemError, match="give a quantity for O"):
+        heat.additive_property(alumina, {"Al": unit})
+    with pytest.raises(ChemError, match="compatible units"):
+        heat.additive_property(alumina, {"Al": unit, "O": quantity("1 K")})
+
+
+def test_kopp_checks_every_element_cutoff_before_comparing_heat_capacities() -> None:
+    heat = use("heat_of_compounds")
+    alumina = molecule(Al * 2 + O * 3)
+    debye = {"Al": quantity("400 K"), "O": quantity("60 K")}
+    unit = quantity("1 J/mol/K")
+    increments = {"Al": 23 * unit, "O": 17 * unit}
+    assert heat.neumann_kopp(alumina, 100 * unit, increments, quantity("401 K"), debye)
+    assert not heat.neumann_kopp(alumina, 90 * unit, increments, quantity("401 K"), debye)
+    with pytest.raises(ChemError, match="above the Debye temperature of every elemental"):
+        heat.neumann_kopp(alumina, 100 * unit, increments, quantity("400 K"), debye)
+    assert not heat.neumann_kopp.applies(
+        alumina, 100 * unit, increments, quantity("401 K"), {"Al": debye["Al"]}
+    )
+
+
+@pytest.mark.parametrize(
+    "bad",
+    [
+        "100 J/mol/K",
+        None,
+        True,
+        quantity("1 m"),
+        0,
+        -1,
+        quantity("0 J/mol/K"),
+        quantity("-1 J/mol/K"),
+    ],
+)
+def test_kopp_refuses_heat_that_is_not_a_positive_heat_capacity(bad: object) -> None:
+    heat = use("heat_of_compounds")
+    alumina = molecule(Al * 2 + O * 3)
+    unit = quantity("1 J/mol/K")
+    increments = {"Al": 23 * unit, "O": 17 * unit}
+    debye = {"Al": quantity("400 K"), "O": quantity("60 K")}
+    with pytest.raises(ChemError, match="positive heat capacities in J/mol/K"):
+        heat.neumann_kopp(alumina, bad, increments, quantity("401 K"), debye)
+
+
+def test_kopp_keeps_every_archived_compound_and_reports_both_mos2_residuals() -> None:
+    report = use("heat_of_compounds").room_temperature_comparisons()
+    assert set(report) == {
+        "NaCl",
+        "KCl",
+        "CaF2",
+        "MgO",
+        "Al2O3",
+        "NaF",
+        "LiCl",
+        "LiF",
+        "MoS2",
+        "KBr",
+        "NaBr",
+        "PbS",
+        "CsCl",
+        "CaO",
+        "CuO",
+        "MgF2",
+        "SiO2",
+        "FeS2",
+        "Mg2Si",
+    }
+    status, historical, elemental = report["MoS2"]
+    assert status == "at or below cutoff"
+    assert historical.measured and elemental.measured
+    assert exact("0.227") < historical.least <= historical.most < exact("0.228")
+    elemental_centre = exact("69.329") / exact("63.555") - 1
+    assert elemental.least <= elemental_centre <= elemental.most
+    assert elemental.error < exact("0.0002")
+    assert report["NaCl"][0] == "undetermined"
+    assert report["PbS"][0] == "in range"
+
+
+def test_drift_and_diffusion_share_face_transfers_on_an_uneven_grid() -> None:
+    settling = use("settling")
+    geometry = ([2, 3, 4], [1, 2], [1, 2], [0, exact("1/2")])
+    amounts = [24, 0, 16]
+    # Six particles cross the first face and one crosses the other in the opposite direction.
+    assert settling.drift_diffusion(*geometry, 1, exact("1/2"), amounts, 1) == (18, 7, 15)
+    final = settling.drift_diffusion(*geometry, 1, exact("1/2"), amounts, 19)
+    assert all(value >= 0 for value in final)
+    assert amounts == [24, 0, 16]
+    assert sum(final) == sum(amounts)
+
+
+def test_a_floater_has_positive_svedberg_mass_and_a_reversed_slope() -> None:
+    settling = use("settling")
+    mass = settling.svedberg_mass(
+        quantity("-0.4 ps"),
+        quantity("1e-10 m^2/s"),
+        quantity("1.2 cm^3/g"),
+        quantity("1 g/cm^3"),
+        quantity("293.15 K"),
+    )
+    assert quantity("48 kg/mol") < mass < quantity("49 kg/mol")
+    D, omega, inner, outer = (
+        quantity("1e-10 m^2/s"),
+        quantity("720 s^-1"),
+        quantity("5 cm"),
+        quantity("6 cm"),
+    )
+    forward = settling.slope_at_rest(quantity("0.4 ps"), D, omega, inner, outer)
+    reverse = settling.slope_at_rest(quantity("-0.4 ps"), D, omega, inner, outer)
+    assert reverse < 1 < forward
+    assert agrees(forward * reverse, 1)
+
+
+@pytest.mark.parametrize(
+    ("rate", "message"),
+    [
+        ("fast", "diffusivity must be a quantity in m\\^2/s"),
+        (None, "diffusivity must be a quantity in m\\^2/s"),
+        (True, "diffusivity must be a quantity in m\\^2/s"),
+        (quantity("1 m/s"), "diffusivity must be a quantity in m\\^2/s"),
+        (quantity("0 m^2/s"), "diffusivity must be above zero"),
+        (quantity("-1 m^2/s"), "diffusivity must be above zero"),
+    ],
+)
+def test_svedberg_mass_refuses_invalid_diffusivity(rate: object, message: str) -> None:
+    with pytest.raises(ChemError, match=message):
+        use("settling").svedberg_mass(
+            quantity("1 ps"), rate, quantity("0.7 cm^3/g"), quantity("1 g/cm^3"), quantity("300 K")
+        )
+
+
+@pytest.mark.parametrize(
+    ("speed", "dt", "message"), [(3, 1, "refine the grid"), (0, 2, "shorten the time step")]
+)
+def test_counted_drift_refuses_invalid_jump_probabilities(
+    speed: int, dt: int, message: str
+) -> None:
+    with pytest.raises(ChemError, match=message):
+        use("settling").drift_diffusion([1, 1], [1], [1], [speed], 1, dt, [5, 0], 1)
+
+
+def test_lamm_at_zero_spin_uses_the_radial_diffusion_term() -> None:
+    settling = use("settling")
+    radius, clock = quantity("2 m"), quantity("3 s")
+    D, spin, s = quantity("2 m^2/s"), quantity("0 s^-1"), quantity("1 ps")
+    metre = quantity("1 m")
+
+    def radial_profile(r: Any, t: Any) -> Any:
+        # The radial Laplacian of r^2 is four, giving time derivative 4 D.
+        return (r**2 + 4 * D * t) / metre**2
+
+    def flat_profile(r: Any, t: Any) -> Any:
+        # This solves the Cartesian equation, whose Laplacian of r^2 is only two.
+        return (r**2 + 2 * D * t) / metre**2
+
+    assert settling.lamm_equation(radial_profile, s, D, spin, radius, clock)
+    assert not settling.lamm_equation(flat_profile, s, D, spin, radius, clock)
+
+
+def test_a_canonical_shear_mixes_both_creation_and_annihilation() -> None:
+    paired = use("paired_excitations")
+    mixing = matrix((1, 2), (0, 1))
+    assert paired.bogoliubov_keeps_commutators(mixing)
+    ((lower, raise_),) = paired.bosonic_modes(mixing)
+    one, i = turn(0), turn(exact("1/4"))
+    vacuum = {(0,): one}
+    assert lower(vacuum) == {(1,): i}
+    assert raise_(vacuum) == {(1,): one + i}
+    with pytest.raises(ChemError, match="preserving the symplectic form"):
+        paired.bosonic_modes(matrix((1, 2), (0, 2)))
+
+
+def test_quadratic_spectrum_is_gapless_and_the_sound_speed_scales_with_density() -> None:
+    paired = use("paired_excitations")
+    density, mass, length = quantity("2e19 m^-3"), quantity("3e-26 kg"), quantity("2 nm")
+    speed = paired.sound_speed(density, mass, length)
+    assert paired.bogoliubov_sound(2 * speed, 4 * density, mass, length, exact("1/10"))
+    assert paired.bogoliubov_spectrum(
+        quantity("0 J"), quantity("0 kg m/s"), density, mass, length, 0
+    )
+    with pytest.raises(ChemError, match="at most a tenth of its atoms thermally depleted"):
+        paired.bogoliubov_sound(speed, density, mass, length, exact("11/100"))
+
+
+@pytest.mark.parametrize(
+    "bad_density",
+    ["density", None, True, quantity("1 s"), 0, -1, quantity("0 m^-3"), quantity("-1 m^-3")],
+)
+def test_sound_speed_refuses_inputs_that_are_not_positive_densities(bad_density: object) -> None:
+    with pytest.raises(ChemError, match=r"the density must be a quantity in m\^-3 above zero"):
+        use("paired_excitations").sound_speed(bad_density, quantity("3e-26 kg"), quantity("2 nm"))
+
+
 REFUSED: list[tuple[str, Callable[[Any], object], str]] = [
+    ("effusion", lambda p: p.rate_ratio(0, 40), "both masses for effusion must be positive"),
+    ("galaxy_shapes", lambda p: p.profile_magnitude(4, True, 1, 20), "radius must be a number"),
+    ("galaxy_shapes", lambda p: p.light_inside(4, 0), "radius must be above zero"),
+    ("galaxy_shapes", lambda p: p.light_inside(4, -1), "radius must be above zero"),
+    ("galaxy_shapes", lambda p: p.sersic_law(4, 0, 1, 20, 20), "does not cover this case"),
     ("charged_crowds", lambda p: p.langmuir_response("wave", 1, 1), "wave number must be"),
     ("charged_crowds", lambda p: p.langmuir_response(None, 1, 1), "wave number must be"),
     ("charged_crowds", lambda p: p.langmuir_response(True, 1, 1), "wave number must be"),
@@ -174,6 +506,116 @@ def test_what_makes_no_sense_is_refused(
 ) -> None:
     with pytest.raises(ChemError, match=message):
         call(use(program))
+
+
+def test_density_theorem_covers_four_fermions_and_refuses_a_degenerate_chain() -> None:
+    density = use("density_and_potential")
+    assert density.hohenberg_kohn((1, 2, 3, 4, 5), 4)
+    with pytest.raises(ChemError, match="positive hopping"):
+        density.hohenberg_kohn((0, 0), 1)
+    with pytest.raises(ChemError, match="fewer fermions than sites"):
+        density.hohenberg_kohn((1, 2), 3)
+
+
+def test_rayleigh_ritz_certifies_an_irrational_ground_energy_of_a_complex_matrix() -> None:
+    matrices = use("matrices")
+    assert matrices.ground_energy_polynomial(((1, 1), (1, 0))) == (1, -1, -1)
+    assert matrices.ground_energy_polynomial(((1, 0), (0, 0)), ((0, 1), (-1, 0))) == (1, -1, -1)
+    with pytest.raises(ChemError, match="skew-symmetric"):
+        matrices.ground_energy_polynomial(((1, 0), (0, 0)), ((0, 1), (1, 0)))
+    with pytest.raises(ChemError, match=r"real part .* symmetric"):
+        matrices.ground_energy_polynomial(((0, 0), (1, 0)))
+    with pytest.raises(ChemError, match="exact rational"):
+        matrices.ground_energy_polynomial(((True,),))
+
+
+def test_density_proof_replays_and_rejects_a_broken_occupation_witness() -> None:
+    result = check_once(LIBRARY / "quantum/density_and_potential.totum.py")
+    book = Book()
+    for theorem in result.theorems:
+        assert book.add(theorem), theorem.name
+    replay = check(book.data())
+    assert not replay.problems
+    assert len(replay.theorems) == 3
+    statement = result.theorems[0].shown[0]
+    assert isinstance(statement, Shown)
+    claim = statement.finite_spectrum
+    assert claim is not None
+    assert check_spectral_certificate(claim)
+    assert not check_spectral_certificate({**claim, "parents": [-1] * 5})
+    assert not check_spectral_certificate({**claim, "hopping": ["1", "0", "1", "3"]})
+
+
+def test_rayleigh_ritz_rejects_an_excited_level_claimed_as_the_ground_energy() -> None:
+    certificate = {
+        "kind": "rayleigh_ritz",
+        "real": [["1", "0"], ["0", "2"]],
+        "imaginary": [],
+        "polynomial": ["1", "-3", "2"],
+    }
+    assert check_spectral_certificate(certificate)
+    # x = 2 is an eigenvalue, but the proposed (x - 2)^2 has dropped the lower one.
+    assert not check_spectral_certificate({**certificate, "polynomial": ["1", "-4", "4"]})
+
+
+def test_nondegenerate_ground_density_can_fail_to_fix_a_disconnected_potential() -> None:
+    matrices = use("matrices")
+    density = use("density_and_potential")
+    # On two isolated sites these two potentials have the same unique ground
+    # vector (1, 0) and density (1, 0), though their difference is not constant.
+    assert matrices.ground_energy_polynomial(((0, 0), (0, 1))) == (1, -1, 0)
+    assert matrices.ground_energy_polynomial(((0, 0), (0, 2))) == (1, -2, 0)
+    assert not density.hohenberg_kohn.applies((0,), 1)
+
+
+def test_displaced_ladders_can_have_missing_levels_and_unequal_scales() -> None:
+    atoms = use("stripped_atoms")
+    unit = quantity("1 cm^-1")
+    before = {"a": unit, "b": 2 * unit, "missing": 3 * unit}
+    after = {"a": 4 * unit, "b": 3 * unit, "extra": unit}
+    missing, extra, reversed_pairs, unresolved, residuals = atoms.compare_ladders(before, after, 4)
+    assert missing == {"missing"}
+    assert extra == {"extra"}
+    assert reversed_pairs == [("a", "b")]
+    assert not unresolved
+    assert residuals == {"a": 0, "b": exact("-5/8")}
+
+
+@pytest.mark.parametrize("bad", ["3", None, True, quantity("3 m"), 0, -1])
+def test_stripped_atoms_refuses_invalid_binding_wavenumbers(bad: object) -> None:
+    atoms = use("stripped_atoms")
+    with pytest.raises(ChemError, match="does not cover"):
+        atoms.hydrogen_like_outside_the_core(2, 3, 2, bad)
+    with pytest.raises(ChemError, match="positive binding wavenumbers"):
+        atoms.compare_ladders({"a": bad}, {"a": quantity("1 cm^-1")}, 2)
+
+
+def test_bent_metals_checks_an_intermediate_hot_compression_case() -> None:
+    metal = use("bent_metals")
+    # Equation 13 at 650 K and 0.01/s gives about 47 MPa.
+    rate, temperature = quantity("0.01 s^-1"), quantity("650 K")
+    assert metal.zener_hollomon(quantity("47 MPa"), rate, temperature)
+    assert not metal.zener_hollomon(quantity("110 MPa"), rate, temperature)
+
+
+@pytest.mark.parametrize("strain", ["0.2", None, True, quantity("0.2 m"), 0, -1])
+def test_bent_metals_refuses_outside_plastic_strain(strain: object) -> None:
+    with pytest.raises(ChemError, match="law 'hollomon' does not cover this case"):
+        use("bent_metals").hollomon(quantity("750 MPa"), strain)
+
+
+def test_bent_metals_compares_only_held_out_rows_as_independent_data(tmp_path: Path) -> None:
+    metal = use("bent_metals")
+    path = tmp_path / "stress.csv"
+    path.write_text("x [1],stress [MPa]\n1,10.00(1)\n4,20.00(1)\n9,30.00(1)\n", encoding="utf-8")
+    points = tuple(
+        (row["x"], row["stress"])
+        for row in read_csv_table(path, source("test-power-curve", "Synthetic power curve")).rows
+    )
+    curve = metal.fit_power_curve(points[:2])
+    assert metal.within_relative_error(curve(9), points[2][1], exact("0.01"))
+    with pytest.raises(ChemError, match="a fit cannot be tested on data it used"):
+        metal.within_relative_error(curve(4), points[1][1], exact("0.01"))
 
 
 def test_ladder_absorption_from_an_interior_rung() -> None:
@@ -262,3 +704,394 @@ def test_oblique_shock_certificates_replay() -> None:
     checked = certificates.check(book.data())
     assert not checked.problems
     assert {name for name, _ in checked.theorems} == names
+
+
+def test_massless_phases_distinguish_unbounded_signed_helicity() -> None:
+    from totum import turn
+
+    limits = use("massless_limits")
+    h, angle = exact("-7/2"), exact("1/11")
+    assert limits.helicity_phase(h, exact("1/7")) == -1
+    assert limits.opposite_momentum_phase(h, angle) == (
+        limits.helicity_phase(h, -angle).conjugate * limits.helicity_phase(h, angle)
+    )
+    assert limits.relative_phase(h, -1, angle) == turn(-6 * angle)
+    helicity = -(10**30)
+    angle = limits.separating_turn(helicity, 2)
+    assert angle * (2 * helicity - 2) == exact("1/2")
+    assert limits.relative_phase(helicity, 2, angle) == -1
+
+
+def test_weinberg_witten_bounds_apply_to_either_sign() -> None:
+    limits = use("massless_limits")
+    zero_mass, energy = quantity("0 kg"), 5
+    charge = limits.charge_needs_helicity_up_to_half
+    momentum = limits.momentum_needs_helicity_up_to_one
+    assert charge(exact("-1/2"), zero_mass, energy, -3, True)
+    assert charge(-3, zero_mass, energy, 0, True)
+    assert not charge(-3, zero_mass, energy, -3, True)
+    assert momentum(-1, zero_mass, energy, True)
+    assert not momentum(exact("-3/2"), zero_mass, energy, True)
+    with pytest.raises(ChemError, match="exactly massless positive-energy"):
+        momentum(2, quantity("1 kg"), energy, True)
+    with pytest.raises(ChemError, match="Lorentz-covariant conserved current"):
+        charge(1, zero_mass, energy, -3, False)
+
+
+@pytest.mark.parametrize("energy", ["5", None, True, quantity("5 s"), 0, -5])
+def test_massless_laws_refuse_malformed_or_nonpositive_energy(energy: object) -> None:
+    limits = use("massless_limits")
+    with pytest.raises(ChemError, match="energy must be a positive exact number"):
+        limits.charge_needs_helicity_up_to_half(1, quantity("0 kg"), energy, 1, True)
+    with pytest.raises(ChemError, match="energy must be a positive exact number"):
+        limits.momentum_needs_helicity_up_to_one(2, quantity("0 kg"), energy, True)
+
+
+def test_weinberg_witten_certifies_both_bounds_and_the_forward_path() -> None:
+    checked_program = check_once(LIBRARY / "particles" / "massless_limits.totum.py")
+    assert checked_program.ok, checked_program.problems
+    names = {
+        "weinberg_witten_current",
+        "weinberg_witten_stress_tensor",
+        "the_boost_and_spacelike_forward_path",
+    }
+    book = Book()
+    for proof in checked_program.theorems:
+        if proof.name in names:
+            assert book.add(proof), proof.name
+    replayed = certificates.check(book.data())
+    assert not replayed.problems
+    assert {name for name, _ in replayed.theorems} == names
+
+
+def test_hovering_puddle_gap_grows_with_the_square_root_of_radius() -> None:
+    drops = use("hovering_drops")
+    liquid, plate = drops.boiling_water, quantity("573.15 K")
+    steam = drops.steam_in_the_gap(plate, liquid)
+    small, large = quantity("4 mm"), quantity("9 mm")
+    gap = drops.film_gap(small, plate, liquid, steam)
+    assert agrees(drops.film_gap(large, plate, liquid, steam), 3 * gap / 2)
+    assert drops.leidenfrost_gap(3 * gap / 2, large, plate, liquid, steam)
+    assert not drops.leidenfrost_gap(gap, large, plate, liquid, steam)
+    time = drops.shrinking_time(large, small, plate, liquid, steam)
+    assert quantity("200 s") < time < quantity("500 s")
+    assert drops.leidenfrost_lifetime(time, large, small, plate, liquid, steam)
+
+
+@pytest.mark.parametrize(
+    "radius", ["5 mm", None, True, quantity("5 s"), 0, -1, quantity("0 mm"), quantity("-1 mm")]
+)
+def test_a_hovering_puddle_refuses_an_invalid_radius(radius: object) -> None:
+    drops = use("hovering_drops")
+    plate, liquid = quantity("473.15 K"), drops.boiling_water
+    steam = drops.steam_in_the_gap(plate, liquid)
+    with pytest.raises(ChemError, match="positive radius in m"):
+        drops.film_gap(radius, plate, liquid, steam)
+
+
+def test_uniform_wall_injection_supports_the_mean_pressure_in_a_round_gap() -> None:
+    flow = use("viscous_flow")
+    fourth = flow.injected_gap_fourth_power(
+        quantity("2 m"), quantity("1 Pa s"), quantity("3 m^2/s"), quantity("2 Pa")
+    )
+    assert fourth == quantity("9 m^4")
+
+
+def test_fixed_energy_action_of_a_path_in_four_coordinates() -> None:
+    paths = use("fixed_energy_paths")
+
+    def kinetic(q: Any, w: Any) -> Any:
+        return sum((i + 1) * v**2 for i, v in enumerate(w)) * exact("1/2")
+
+    def potential(*q: Any) -> Any:
+        return q[-1] ** 2
+
+    def path(s: Any) -> Any:
+        return (s, 0, 0, 1), (1, 0, 0, 0)
+
+    assert agrees(paths.abbreviated_action(kinetic, potential, exact(3), path, 0, 1), 2)
+    assert paths.maupertuis(kinetic, potential, exact(3), (0, 0, 0, 1), (2, 0, 0, 0))
+    with pytest.raises(ChemError, match="E is strictly above V"):
+        paths.abbreviated_action(kinetic, potential, exact(1), path, 0, 1)
+
+
+@pytest.mark.parametrize("energy", [0, -1])
+def test_jacobi_metric_refuses_energy_at_or_below_the_potential(energy: int) -> None:
+    paths = use("fixed_energy_paths")
+    args = (lambda q, w: w[0] ** 2 * exact("1/2"), lambda x: 0, energy, (0,), (1,))
+    with pytest.raises(ChemError, match="E is strictly above V"):
+        paths.jacobi_metric(*args)
+    with pytest.raises(ChemError, match="E is strictly above V"):
+        paths.jacobi_line_element_squared(*args)
+
+
+def test_maupertuis_handles_a_position_dependent_mass_metric() -> None:
+    paths = use("fixed_energy_paths")
+
+    def kinetic(q: Any, w: Any) -> Any:
+        return ((1 + q[0] ** 2) * w[0] ** 2 + (w[0] + w[1]) ** 2) * exact("1/2")
+
+    def potential(x: Any, y: Any) -> Any:
+        return x * y + y**3
+
+    args = (kinetic, potential, exact(6), (1, 1), (1, -1))
+    assert paths.maupertuis(kinetic, potential, exact(3), (1, 1), (1, -1))
+    assert paths.jacobi_metric(*args)
+    assert paths.path_without_time(*args, exact("3/2"))
+    with pytest.raises(ChemError, match="T \\+ V equals E"):
+        paths.maupertuis(*args)
+
+
+def test_fixed_energy_certificates_replay() -> None:
+    result = check_once(LIBRARY / "motion" / "fixed_energy_paths.totum.py")
+    assert result.ok, result.problems
+    names = {
+        "jacobi_and_lagrange_have_the_same_equations_at_fixed_energy",
+        "length_is_momentum_and_does_not_choose_a_clock",
+        "the_reference_arcs_solve_newtons_force_equations",
+    }
+    book = Book()
+    for theorem in result.theorems:
+        if theorem.name in names:
+            assert book.add(theorem), theorem.name
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert {name for name, _ in checked.theorems} == names
+
+
+def test_fixed_energy_search_refuses_an_unchecked_orbit() -> None:
+    paths = use("fixed_energy_paths")
+    with pytest.raises(ChemError, match="stated dimensionless harmonic or Kepler arc"):
+        paths.midpoint_by_action("pendulum")
+
+
+@pytest.mark.xdist_group("library")
+def test_spin_buildup_scales_with_energy_and_curvature() -> None:
+    beam = use("self_polarizing_beams")
+    energy, radius = quantity("6 GeV"), quantity("20 m")
+    time = beam.build_up_time(energy, radius)
+    assert agrees(beam.build_up_time(2 * energy, radius), time / 32)
+    assert agrees(beam.build_up_time(energy, 2 * radius), 8 * time)
+    assert beam.polarization_after(energy, radius, quantity("0 s")) == 0
+    assert beam.sokolov_ternov(beam.polarization_limit, time, energy, radius)
+
+
+@pytest.mark.xdist_group("library")
+@pytest.mark.parametrize(
+    ("radius", "message"),
+    [
+        ("20 m", "bending radius must be a quantity in m"),
+        (None, "bending radius must be a quantity in m"),
+        (True, "bending radius must be a quantity in m"),
+        (quantity("20 s"), "bending radius must be a quantity in m"),
+        (quantity("0 m"), "bending radius must be above zero"),
+        (quantity("-20 m"), "bending radius must be above zero"),
+    ],
+)
+def test_spin_buildup_refuses_a_bad_bending_radius(radius: object, message: str) -> None:
+    with pytest.raises(ChemError, match=message):
+        use("self_polarizing_beams").build_up_time(quantity("6 GeV"), radius)
+
+
+@pytest.mark.xdist_group("library")
+def test_spin_buildup_refuses_a_beam_outside_the_radiation_model() -> None:
+    beam = use("self_polarizing_beams")
+    with pytest.raises(ChemError, match="Lorentz factor must exceed 100"):
+        beam.build_up_time(quantity("20 MeV"), quantity("1 m"))
+    with pytest.raises(ChemError, match="critical photon energy must be below 1%"):
+        beam.flip_rates(quantity("100 GeV"), quantity("1 m"))
+
+
+def test_an_oblique_cell_uses_its_reciprocal_metric_for_faces() -> None:
+    shapes = use("crystal_shapes")
+    m = quantity("1 m")
+    cell = (2 * m, 3 * m, 5 * m, 0, 0, exact("3/5"))
+    assert shapes.axis_intercepts((2, -3, 0), 6) == (3, -2, None)
+    assert shapes.plane_spacing(cell, (1, 0, 0)) == 8 * m / 5
+    assert shapes.face_cosine(cell, (1, 0, 0), (0, 1, 0)) == exact("-3/5")
+    angle = shapes.face_angle(cell, (1, 0, 0), (0, 1, 0))
+    assert exact("1/3") < angle < exact("3/8")
+
+
+@pytest.mark.parametrize(
+    "edge", ["long", None, True, quantity("1 s"), quantity("0 m"), quantity("-1 m")]
+)
+def test_lattice_planes_refuse_invalid_edges(edge: object) -> None:
+    shapes = use("crystal_shapes")
+    m = quantity("1 m")
+    with pytest.raises(ChemError, match="cell edges must be lengths above zero"):
+        shapes.plane_spacing((edge, m, m, 0, 0, 0), (1, 0, 0))
+
+
+def test_face_angles_are_exact_for_special_angles_in_a_cube() -> None:
+    shapes = use("crystal_shapes")
+    cell = (quantity("1 m"),) * 3 + (0, 0, 0)
+    assert shapes.face_angle(cell, (1, 1, 0), (-1, 0, -1)) == exact("1/3")
+    assert shapes.face_angle(cell, (1, 2, 3), (-2, -4, -6)) == exact("1/2")
+    assert shapes.face_angle(cell, (1, 2, 3), (2, -1, 0)) == exact("1/4")
+
+
+def test_vegard_refuses_the_size_limit_itself() -> None:
+    shapes = use("crystal_shapes")
+    form, a, b = "Fm-3m", quantity("10 Å"), quantity("11 Å")
+    share = exact("1/2")
+    assert shapes.vegard.applies(share, (form, a), (form, quantity("10.999 Å")), a)
+    assert not shapes.vegard.applies(share, (form, a), (form, b), a)
+    with pytest.raises(ChemError, match="end-member mismatch below 10%"):
+        shapes.vegard(share, (form, a), (form, b), a)
+
+
+def test_triclinic_planes_match_normals_from_cartesian_edges() -> None:
+    shapes = use("crystal_shapes")
+    m = quantity("1 m")
+    # Cartesian edges (3, 0, 0), (3, 4, 0), (2, 3, 6).
+    cell = (3 * m, 5 * m, 7 * m, exact("18/35"), exact("2/7"), exact("3/5"))
+    assert shapes.plane_spacing(cell, (0, 0, 3)) == 2 * m
+    # The b-axis reciprocal normal has components (0, 1/4, -1/8).
+    assert agrees(shapes.face_cosine(cell, (0, 1, 0), (0, 0, 1)), -1 / sqrt(5))
+
+
+def test_hauy_lattice_intercepts_have_a_replayable_universal_certificate() -> None:
+    result = check_once(LIBRARY / "chemistry" / "crystal_shapes.totum.py")
+    assert result.ok, result.problems
+    name = "lattice_directions_give_universal_rational_intercepts"
+    theorem = next(theorem for theorem in result.theorems if theorem.name == name)
+    book = Book()
+    assert book.add(theorem)
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert {claim for claim, _ in checked.theorems} == {name}
+
+
+def test_fresnel_integrals_enclose_reference_values_and_are_odd() -> None:
+    from totum import fresnel
+
+    # NIST DLMF 7.2 defines the normalization. Reference values rounded to 15 decimal places.
+    for x, expected in (
+        (1, ("0.779893400376823", "0.438259147390355")),
+        (7, ("0.545467092546970", "0.499704789453447")),
+        (20, ("0.499987334972344", "0.484084535925954")),
+    ):
+        pair = fresnel(x)
+        for value, negative, reference in zip(pair, fresnel(-x), expected, strict=True):
+            assert abs(value - exact(reference)) < exact("1e-15")
+            assert agrees(value, -negative)
+    assert all(value == 0 for value in fresnel(0))
+
+
+def test_near_field_patterns_away_from_the_library_examples() -> None:
+    diffraction = use("near_diffraction")
+    wavelength, distance = quantity("625 nm"), quantity("5 m")
+    radius = quantity("2.5 mm")  # Fresnel number two.
+    assert abs(diffraction.circular_intensity(radius, distance, wavelength)) < exact("1e-12")
+    assert diffraction.arago_intensity(radius, distance, wavelength) == 1
+    offset = quantity("1 mm")
+    assert diffraction.edge_intensity(-offset, distance, wavelength) < exact("1/4")
+    assert diffraction.edge_intensity(offset, distance, wavelength) > exact("1/4")
+
+
+@pytest.mark.parametrize("bad", ["1 mm", None, True, quantity("1 s")])
+def test_diffraction_refuses_non_lengths(bad: object) -> None:
+    diffraction = use("near_diffraction")
+    with pytest.raises(ChemError, match="radius must be a length quantity with a unit"):
+        diffraction.circular_intensity(bad, quantity("2 m"), quantity("500 nm"))
+
+
+@pytest.mark.parametrize("bad", [quantity("0 m"), quantity("-1 mm")])
+def test_diffraction_refuses_nonpositive_lengths(bad: object) -> None:
+    diffraction = use("near_diffraction")
+    with pytest.raises(ChemError, match="radius must be strictly positive"):
+        diffraction.arago_intensity(bad, quantity("2 m"), quantity("500 nm"))
+
+
+def test_a_tilted_boundary_cell_encloses_an_open_or_closed_patch() -> None:
+    diffraction = use("near_diffraction")
+    m, zero = quantity("1 m"), quantity("0 m")
+    wavelength = quantity("500 nm")
+    screen = (zero, zero, m)
+    one = quantity("10 um")
+    cell = ((zero, zero, zero), (one, zero, one / 2), (zero, one, zero))
+    field = diffraction.wavelet_amplitude(wavelength, screen, [cell])
+    boundary = diffraction.wavelet_amplitude(wavelength, screen, [], [cell])
+    assert diffraction.wavelet_amplitude(wavelength, screen, []).probability == 0
+    assert field.im.most < 0
+    for edge, whole in ((boundary.re, field.re), (boundary.im, field.im)):
+        assert edge.least < 0 < edge.most
+        assert edge.least < whole.least <= whole.most < edge.most
+
+
+def test_temperature_paths_cancel_shared_reference_errors_and_keep_other_legs() -> None:
+    heat = use("heat_to_voltage")
+    a, b, c = (quantity(f"{t} K") for t in (300, 325, 400))
+    joule = quantity("1 J")
+    table = heat.tabulated_reference([(a, 0 * joule), (c, 8 * joule)], joule / 10)
+    assert heat.temperature_integral([(table, a, b), (table, b, c), (table, c, a)]) == 0 * joule
+
+    other = heat.tabulated_reference([(a, 0 * joule), (c, 4 * joule)], 0 * joule)
+    result = heat.temperature_integral([(table, a, b), (other, b, a)])
+    assert agrees(result, joule, within=joule / 4)
+    assert result.error > 0
+
+
+@pytest.mark.parametrize("bad", ["300 K", None, True, quantity("300 s"), 0, -1])
+def test_heat_to_voltage_refuses_bad_temperatures(bad: object) -> None:
+    heat = use("heat_to_voltage")
+    with pytest.raises(ChemError, match="temperature must be a positive exact quantity in K"):
+        heat.temperature_integral([(heat.type_t_reference, quantity("300 K"), bad)])
+    with pytest.raises(ChemError, match="does not cover"):
+        heat.mott(quantity("-2 uV/K"), bad, quantity("3 eV"), 1)
+    with pytest.raises(ChemError, match="does not cover"):
+        heat.ioffe_efficiency(exact(1), quantity("500 K"), bad, exact("0.08"))
+
+
+def test_temperature_path_induction_certificate_replays() -> None:
+    result = check_once(LIBRARY / "bulk" / "heat_to_voltage.totum.py")
+    assert result.ok, result.problems
+    book = Book()
+    name = "every_prefix_has_only_its_two_endpoints"
+    proof = next(theorem for theorem in result.theorems if theorem.name == name)
+    assert book.add(proof)
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert {label for label, _ in checked.theorems} == {name}
+
+
+def test_thermocouple_voltage_reverses_with_the_legs_and_checks_the_reference_range() -> None:
+    heat = use("heat_to_voltage")
+    cold, hot = quantity("300 K"), quantity("340 K")
+    volt = quantity("1 V")
+    first = heat.TemperatureReference(
+        lambda t: volt * ((t - cold) / (hot - cold)) ** 2, cold, hot, 0 * volt
+    )
+    second = heat.tabulated_reference([(cold, volt), (hot, 3 * volt)], 0 * volt)
+    assert heat.thermocouple_voltage(volt, first, second, cold, hot)
+    assert heat.thermocouple_voltage(-volt, second, first, cold, hot)
+    with pytest.raises(ChemError, match="temperature is outside the reference interval"):
+        heat.temperature_integral([(first, cold, quantity("341 K"))])
+    with pytest.raises(ChemError, match="temperature path legs must meet"):
+        heat.temperature_integral([(first, cold, hot), (first, cold, hot)])
+
+
+def test_ioffe_efficiency_at_a_rational_matched_load() -> None:
+    heat = use("heat_to_voltage")
+    # ZT = 3 gives matched load 2. At cold/hot = 1/2, efficiency is 1/5.
+    hot, cold = quantity("600 K"), quantity("300 K")
+    assert heat.ioffe_efficiency(3, hot, cold, exact("1/5"))
+    assert not heat.ioffe_efficiency(3, hot, cold, exact("1/4"))
+
+
+def test_tabulated_coefficient_integrates_the_linear_interpolant() -> None:
+    heat = use("heat_to_voltage")
+    a, b, c = (quantity(f"{t} K") for t in (300, 310, 330))
+    unit = quantity("1 uV/K")
+    ref = heat.tabulated_coefficient([(a, unit), (b, 3 * unit), (c, 7 * unit)], 0 * unit)
+    # From 305 to 320 K, the areas are 5 K times 2.5 uV/K and 10 K times 4 uV/K.
+    assert heat.temperature_integral([(ref, quantity("305 K"), quantity("320 K"))]) == quantity(
+        "52.5 uV"
+    )
+
+
+def test_positive_generator_efficiency_at_tiny_figure_of_merit() -> None:
+    heat = use("heat_to_voltage")
+    result = heat.generator_efficiency(exact("1e-100"), quantity("600 K"), quantity("300 K"))
+    assert result.least > 0
