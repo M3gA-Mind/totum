@@ -46,7 +46,7 @@ src/totum/
 ├── prover_proofs.py # records of how a proof was found, used by the prover
 ├── prover_events.py # events that interrupt a motion
 ├── prover_iterations.py # proof from claims for each natural number and one large enough
-├── prover_motion.py # records of what a motion claim showed
+├── prover_motion.py # records of motion claims, including convergence to a named equilibrium
 ├── branches.py     # taking cases: each way through an `if` on unknowns, run by itself
 ├── outside.py      # what a claim can reach outside itself, and whether it changed it
 ├── monotone.py     # bigger term by term: shows the parts of a claim, and gives them to its proof
@@ -55,7 +55,7 @@ src/totum/
 ├── box_roots.py    # brackets a unique root of a rational polynomial system
 ├── vectors.py     # exact vectors and matrices, with checked rank and kernel witnesses
 ├── geometry.py    # Euclidean coordinates and checked planar and spatial lattice rotations
-├── linear_motions.py # exact or bounded matrix exponentials and the states they give
+├── linear_motions.py # checked symbolic matrix exponentials, Taylor bounds, and linear states
 ├── linear_programs.py # finds and checks rational optimum and infeasibility witnesses
 ├── markov.py      # exact transition probabilities and rates on finite states
 ├── stability.py   # checks a quadratic Lyapunov witness at an exact equilibrium

@@ -122,9 +122,9 @@ def the_derived_equilibrium_stops_the_rate():
 
 `equilibrium` exactly solves affine rates in up to six changing states when the rate matrix is
 provably nonsingular. It refuses nonlinear rates or a matrix that may be singular. The same motion
-can be passed to `lasts`, `settles`, `happens`, or `reaches` in place of the inline rate pairs.
-The returned point is stationary; this does not show that the motion approaches it or is stable. The
-same exact solve handles coupled affine rates when the whole matrix is nonsingular:
+can be passed to `lasts`, `settles_at`, `happens`, or `reaches` in place of the inline rate pairs.
+The [logistic growth example](specs/every-case/in-the-end.md#approach-a-named-equilibrium) proves that
+a motion approaches its equilibrium. The exact solve also handles coupled nonsingular rates:
 
 ```python totum
 x, y = unknown("x"), unknown("y")

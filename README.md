@@ -261,9 +261,9 @@ assert later.before(quantity("2 s")) == start
 Other rules tie bodies together with springs, drag them through the air, or
 [steer a charge with a magnet](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/charges_in_fields.totum.py).
 
-Fluids flow the same way, cell by cell, by the equations of Navier and Stokes. In
-[one example](https://github.com/tinyhumansai/totum/blob/main/examples/world_in_time.totum.py),
-sand sinks through whirling water, with a drag formula for each grain that the program checks.
+[Sand sinks through whirling water](https://github.com/tinyhumansai/totum/blob/main/examples/world_in_time.totum.py) in a cell-by-cell Navier–Stokes model with checked drag.
+The [logistic growth example](https://tinyhumansai.github.io/totum/play/?program=logistic_growth) uses
+`settles_at` to prove convergence from a positive starting interval to carrying capacity.
 
 ### Molecules from nothing but nuclei and electrons
 
@@ -469,7 +469,7 @@ Both slits open, 3000 electrons
 ## What a checked claim means
 
 Totum checks claims by exact computation or with guaranteed error bounds. A theorem can cover [every mass, distance, or speed](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), and a [second checker](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md) can replay its proof. For example, `rank(matrix([unknown("x"), 1]))` is 1 for every `x`. See [ranks and kernels of formula matrices](https://github.com/tinyhumansai/totum/blob/main/docs/specs/vectors.md#rank-and-kernels-of-formula-matrices).
-Use `@theorem(example=[x == 0], example_time=2)` on a `happens` theorem to [follow one exact start](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md#examples-of-motion) for two time units and check the goal at the endpoint.
+Use `linear_motion([[-2]], [1]).at(t, rates=[-2])` with an unknown `t` to put an [exact state formula](https://github.com/tinyhumansai/totum/blob/main/docs/specs/linear-motions.md) in a theorem. Use `@theorem(example=[x == 0], example_time=2)` on a `happens` theorem to [follow one exact start](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md#examples-of-motion) for two time units and check the goal at the endpoint.
 Totum takes core laws as given and checks derived laws against their premises. It checks whether reactions balance. For open proofs, see [how to leave a step open](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sorry.md).
 The [language limits](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language/limits.md) describe what a proof covers, and the [roadmap](https://github.com/tinyhumansai/totum/blob/main/ROADMAP.md) lists what is missing.
 

@@ -69,7 +69,7 @@ These names are available to every program:
 
 `read_smiles`, `reasons`, `record`, `reduction`, `repeats`, `returns`, `ring`, `rising`, `root_between`.
 
-`rna`, `rule`, `same_bonds`, `sample`, `says`, `settles`, `show`, `simulate`.
+`rna`, `rule`, `same_bonds`, `sample`, `says`, `settles`, `settles_at`, `show`, `simulate`.
 
 `sin`, `single`, `site`, `sorry`, `sqrt`, `stated`, `taylor_bound`, `tells`.
 

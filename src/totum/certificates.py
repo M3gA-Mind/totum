@@ -39,7 +39,7 @@ import tempfile
 import unicodedata
 from collections.abc import Container, Iterable, Mapping, Sequence
 from contextlib import ExitStack, suppress
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from graphlib import CycleError, TopologicalSorter
 from itertools import permutations, product
@@ -60,7 +60,7 @@ _KINDS = (">", ">=", "==", "!=")
 _UNIVERSAL_NUMBERS = ("numbers", "cases")
 _NUMBERS = (*_UNIVERSAL_NUMBERS, "there_is", "refutes")
 _OPPOSITE = {">": ">=", ">=": ">"}
-_MOTIONS = ("lasts", "happens", "hits", "settles", "joined", "reaches", "eventually")
+_MOTIONS = ("lasts", "happens", "hits", "settles", "settles_at", "joined", "reaches", "eventually")
 
 
 class Refused(Exception):
@@ -2871,8 +2871,8 @@ class Statement:
     See `Shown` in `prover.py` for what each part means. Here it is read again by itself:
 
     - "numbers", "cases": if all of `given` is true, so is all of `always`.
-    - "lasts", "happens", "hits", "settles", "joined": for each motion that obeys `rates`, in
-      which the unknowns in `fixed` never change, and `given` and `throughout` are true at each
+    - "lasts", "happens", "hits", "settles", "settles_at", "joined": for each motion obeying
+      `rates`, where the unknowns in `fixed` never change and `given` and `throughout` hold at each
       moment. If `start` is true at a moment, there is a later one, or the same, at which all of
       `goal` is true, or the motion ends first. From that moment on, `always` is true. Without a
       `goal`, it is the first moment.
@@ -2882,6 +2882,8 @@ class Statement:
       its formula settles in this motion: the greatest floor of what never rises from some moment
       on, or the least ceiling of what never falls. That there is such a number rests on no claim
       that is about it, or about one that comes after it in `limits`.
+      "settles_at" proves existence for all forward time and two-sided convergence to the
+      checked point. Its `goal` is reached on the maximal solution and `always` holds thereafter.
     - "each_n": if there are numbers that meet `each` for each n, with `grows` as large as you like
       and the unknowns in `varies` other for each n, then all of `always` is true. `given` and
       `always` are about no unknown in `varies`. Each claim in `large` is `grows * a + b >= 0`,
@@ -2998,6 +3000,18 @@ _FIELDS = {
     "returns": {*_MOTION, "counts", "proofs"},
     "hits": {*_MOTION, "counts", "clocked", "proofs"},
     "settles": {*_MOTION, "limits", "margin", "bound", "falls", "proofs"},
+    "settles_at": {
+        *_MOTION,
+        "box",
+        "point",
+        "formula",
+        "margin",
+        "lyapunov",
+        "order",
+        "at_limit",
+        "invariant",
+        "proofs",
+    },
     "root": {"by", "at", "of", "low", "high", "rise", "proofs"},
     "repeats": {"first", "after", "new", "proofs"},
     "joined": {*_MOTION, "limits", "at_once", "links", "proofs"},
@@ -3491,6 +3505,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "returns": _check_returns,
         "hits": _check_hits,
         "settles": _check_settles,
+        "settles_at": _check_settles_at,
         "root": _check_root,
         "repeats": _check_repeats,
         "joined": _check_joined,
@@ -4513,6 +4528,104 @@ def _check_settles(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     _check_fixed(s, of, bound, _atom(limit), _atom(margin))
 
 
+def _check_settles_at(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """Every maximal forward solution stays in a compact box and tends to the named point.
+
+    Replay `lasts` without any conditions on the evolution besides the autonomous polynomial
+    rates. Its closed box bounds every moving coordinate, so local existence and uniqueness
+    for smooth fields extends the solution to every finite forward time. Its omega-limit set
+    is nonempty, compact and invariant. The Lyapunov polynomial decreases to a finite value
+    and is constant at that value on the omega-limit set. Consequently its first derivative
+    and each successive derivative vanish there. The checked zero conditions force every
+    point of this set to be the named point. Compactness then gives convergence to that point.
+
+    Each comparison of `at_limit` holds along the solution and defines a closed set, so it holds
+    at the limit as well. No assertion about an exact finite time or a strict limiting inequality
+    follows from this passage to the limit.
+    """
+    n = len(s.atoms)
+    margin, order = data["margin"], data["order"]
+    _ask_unknowns(s.atoms, [margin])
+    atom = s.atoms[margin]
+    _ask(
+        atom.above == 0 and atom.below is None and atom.range is None,
+        "the margin must range over every positive number",
+    )
+    _ask(type(order) is int and 0 <= order <= 4, "the derivative order must be from 0 through 4")
+    _ask(bool(s.rates) and not s.throughout, "convergence needs an autonomous motion")
+    box = {a: (_polynomial(lo, n), _polynomial(hi, n)) for a, lo, hi in data["box"]}
+    point = {a: _polynomial(of, n) for a, of in data["point"]}
+    _ask_unknowns(s.atoms, [*box, *point])
+    _ask(
+        box.keys() == point.keys() == s.rates.keys()
+        and len(box) == len(data["box"])
+        and len(point) == len(data["point"]),
+        "the box and point must cover each moving coordinate exactly once",
+    )
+    formula = _polynomial(data["formula"], n)
+    energy = _polynomial(data["lyapunov"], n)
+    closed = [(kind, _polynomial(of, n)) for kind, of in data["at_limit"]]
+    _ask(
+        all(kind in (">=", "==") for kind, _ in closed), "only closed comparisons pass to the limit"
+    )
+    endpoints = [*point.values(), *(bound for pair in box.values() for bound in pair)]
+    _ask(
+        not {a for of in endpoints for a in _atoms_in(of)} & s.rates.keys(),
+        "bounds and targets must be fixed",
+    )
+    polynomials = [
+        *s.rates.values(),
+        *endpoints,
+        formula,
+        energy,
+        *(of for _, of in [*s.given, *s.start, *closed]),
+    ]
+    atoms = {a for of in polynomials for a in _atoms_in(of)}
+    _ask_unknowns(s.atoms, atoms)
+    _ask(margin not in atoms and margin not in s.rates, "the margin must be fresh")
+    faces = [
+        face
+        for a in s.rates
+        for face in ((">=", _add(_atom(a), box[a][0], -1)), (">=", _add(box[a][1], _atom(a), -1)))
+    ]
+    for steps in data["invariant"]:
+        _only(steps, ("lasts", "share", "rest", "value"), "an invariant proof has an unread field")
+    invariant = replace(s, rule="lasts", always=[*s.start, *faces, *closed], goal=[])
+    _check_lasts(invariant, {"proofs": data["invariant"]}, before)
+    s.bounds |= invariant.bounds
+
+    def at_point(of: Polynomial) -> Polynomial:
+        return _put_atoms(of, point, keep=True)
+
+    rate = _change(s.atoms, energy, s.rates, set())
+    decrease = (">=", _add({}, rate, -1))
+    zeros = [("==", rate)]
+    for _ in range(order):
+        rate = _change(s.atoms, rate, s.rates, set())
+        zeros.append(("==", rate))
+    in_box = [*s.given, *faces]
+    obligations = [
+        *((("==", at_point(rate)), s.given) for rate in s.rates.values()),
+        ((">=", _add(energy, at_point(energy), -1)), in_box),
+        (decrease, in_box),
+        *((("==", _add(_atom(a), point[a], -1)), [*in_box, *zeros]) for a in s.rates),
+    ]
+    _ask(len(data["proofs"]) == len(obligations), "each convergence claim needs a proof")
+    for steps, ((kind, of), premises) in zip(data["proofs"], obligations, strict=True):
+        run = _run(s, steps, before)
+        _allow(run, premises)
+        _shows(run, kind, of)
+    delta = _add(formula, at_point(formula), -1)
+    near = [(">", _add(_atom(margin), delta, sign)) for sign in (-1, 1)]
+    _ask(
+        s.goal == near and s.always == [*near, *((kind, at_point(of)) for kind, of in closed)],
+        "it says something other than convergence to the named value",
+    )
+    s.bounds.add(margin)
+    _check_fixed(s, *polynomials, _atom(margin))
+    s.sure = True
+
+
 def _check_no_closed_orbit(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     """No path of the motion closes inside the region: Bendixson and Dulac, with Green's theorem.
 
@@ -4618,12 +4731,11 @@ def _check_repeats(s: Statement, data: Json, before: Sequence[Statement]) -> Non
 def _carried(s: Statement, followed: set[int]) -> bool:
     """Whether each unknown that moves here is sure to go on up to the goal of one link.
 
-    `followed` holds the unknowns that the link follows: each is, as one atom with the number 1 and
-    the power 1, what was put in for an unknown with a rate there. Then the statement that it
-    builds on shows that this unknown goes on up to the goal. It is the unknown in the tubes of
-    `reaches`, or one of a `joined` that is `sure` itself, and what is put in for it moves by the
-    rate there (checked in `_check_joined`), so by the theorem of Picard and Lindelof it is that
-    path as long as this motion goes on, and a motion that stays in a tube has not ended.
+    `followed` holds target coordinates mapped directly from source coordinates with a rate.
+    The source shows that those coordinates continue to the goal. On their common interval,
+    the joined proof equates their rates, so uniqueness identifies their paths. Their ambient
+    rates must be polynomials in moving or fixed coordinates: an equality of rates on their
+    common domain does not rule out a division that loses its value before the source goal.
 
     Any other unknown here is carried if its rate is a polynomial of plain unknowns each of which
     is carried or fixed, and which has no atom of itself in it: no root, no division, no `exp`, no
@@ -4637,6 +4749,9 @@ def _carried(s: Statement, followed: set[int]) -> bool:
     answer: `w' = w` goes on for ever, and is still left over.
     """
     carried = followed & s.rates.keys()
+    state_and_parameters = s.rates.keys() | s.fixed
+    if any(not _atoms_in(s.rates[atom]) <= state_and_parameters for atom in carried):
+        return False
     more = True
     while more:
         more = False
@@ -6056,6 +6171,7 @@ def in_words(s: Statement) -> list[str]:
         "repeats": "so, after any number of steps",
         "lasts": "so, from then on",
         "settles": "so, from that moment on",
+        "settles_at": "so, from that moment on",
         "eventually": "so, from that moment on",
         "joined": "so, from that moment on" if waits else "so, from then on",
     }
@@ -6089,6 +6205,8 @@ def in_words(s: Statement) -> list[str]:
             s.always if s.matrix_rank is None else [],
         ),
     ):
+        if word == goal and s.rule == "settles_at":
+            lines.append("the unique forward solution from each such start continues for all time")
         if found:
             lines.append(f"{word}: {claims(found)}")
     if s.matrix_rank is not None:
@@ -7197,13 +7315,16 @@ def _transpose_rational_matrix(matrix: Sequence[Sequence[Fraction]]) -> list[lis
     return [list(column) for column in zip(*matrix, strict=True)]
 
 
-# --- A rational Taylor or nilpotent matrix exponential. ---
+# --- Matrix exponentials at exact or symbolic time. ---
 
 
 def check_exponential_certificate(data: object) -> bool:
-    """Check a Taylor polynomial for a matrix exponential and its rational remainder bound."""
+    """Check a matrix exponential's Taylor bound or its symbolic differential equation."""
     try:
-        _check_exponential_certificate(data)
+        if isinstance(data, dict) and set(data) == {"generator", "terms"}:
+            _check_symbolic_exponential(data)
+        else:
+            _check_exponential_certificate(data)
     except Refused, TypeError, ValueError, KeyError, ZeroDivisionError:
         return False
     return True
@@ -7255,6 +7376,62 @@ def _check_exponential_certificate(data: object) -> None:
     _ask(argument < 1, "the Taylor remainder bound requires ||A||∞ times |time| below one")
     required = argument ** (degree + 1) / (factorial(degree + 1) * (1 - argument))
     _ask(bound >= required, "the written bound covers the Taylor remainder")
+
+
+def _check_symbolic_exponential(data: dict[str, Json]) -> None:
+    """Check M(0) = I and M' = AM coefficient by coefficient for polynomial-exponential M."""
+    raw_generator = data["generator"]
+    _ask(
+        isinstance(raw_generator, list) and 1 <= len(raw_generator) <= 6,
+        "a generator is 1 to 6 square",
+    )
+    assert isinstance(raw_generator, list)
+    size = len(raw_generator)
+    generator = _read_rational_matrix(raw_generator, size, "generator")
+    raw_terms = data["terms"]
+    _ask(isinstance(raw_terms, list) and 1 <= len(raw_terms) <= size, "one term per distinct rate")
+    assert isinstance(raw_terms, list)
+    zero = [[Fraction(0)] * size for _ in range(size)]
+    initial = [row[:] for row in zero]
+    seen: set[Fraction] = set()
+    remaining = size
+    for term in raw_terms:
+        _ask(
+            isinstance(term, dict) and set(term) == {"rate", "coefficients"},
+            "a symbolic exponential term lists its rate and polynomial coefficients",
+        )
+        assert isinstance(term, dict)
+        rate = _fraction(term["rate"], "the rate is an exact rational")
+        _ask(rate not in seen, "symbolic exponential rates are distinct")
+        seen.add(rate)
+        raw_coefficients = term["coefficients"]
+        _ask(
+            isinstance(raw_coefficients, list) and 1 <= len(raw_coefficients) <= remaining,
+            "the total number of coefficients is at most the matrix size",
+        )
+        assert isinstance(raw_coefficients, list)
+        remaining -= len(raw_coefficients)
+        coefficients = [
+            _read_rational_matrix(item, size, "polynomial coefficient") for item in raw_coefficients
+        ]
+        for i in range(size):
+            for j in range(size):
+                initial[i][j] += coefficients[0][i][j]
+        pairs = zip(coefficients, [*coefficients[1:], zero], strict=True)
+        for degree, (current, following) in enumerate(pairs):
+            product = _multiply_rational_matrices(generator, current)
+            _ask(
+                all(
+                    (degree + 1) * following[i][j] + rate * current[i][j] == product[i][j]
+                    for i in range(size)
+                    for j in range(size)
+                ),
+                "the derivative and the generator product agree at each degree",
+            )
+    _ask(
+        all(initial[i][j] == int(i == j) for i in range(size) for j in range(size)),
+        "the symbolic exponential starts at the identity",
+    )
 
 
 def check_linear_motion_certificate(data: object) -> bool:

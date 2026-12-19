@@ -76,6 +76,10 @@ proof.
   nonsingular. It refuses nonlinear rates or a matrix that may be singular. A zero rate at the
   derived point does not show that the motion approaches it or is stable. See
   [laws and worlds](laws.md#reusing-a-motion-in-proofs).
+- [`settles_at`](../every-case/in-the-end.md#approach-a-named-equilibrium) takes autonomous
+  polynomial rates with a closed bound on each moving coordinate. It checks the first Lyapunov
+  derivative and up to four more derivatives. It gives no arrival time and takes no events or
+  assumptions about what holds throughout a motion.
 - A world knows no events, such as a collision, other than what its rules do at each tick. See
   [worlds](../worlds.md).
 
@@ -94,6 +98,10 @@ proof.
 
 The [rank and kernels of a formula matrix](../vectors.md#rank-and-kernels-of-formula-matrices) need
 enough pivots that are provably nonzero and a kernel basis valid throughout the current givens.
+
+[Symbolic matrix exponentials](../linear-motions.md#use-a-state-in-a-theorem) use a dimensionless
+time formula and require the full rational spectrum of a rational matrix of size one to six.
+A nilpotent matrix uses rate zero by default.
 
 These limits are about what the prover can show for numbers that nobody has chosen. The prover also refuses a
 claim that it cannot show, with a case if it finds one.
