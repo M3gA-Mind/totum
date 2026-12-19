@@ -1216,7 +1216,7 @@ def test_shell_pole_and_area_for_a_d_wave() -> None:
         ([(0, 1)], 0, "radii must be positive and strictly increasing"),
         ([(-1, 1)], 0, "radii must be positive and strictly increasing"),
         ([(1, 1), (1, -1)], 0, "radii must be positive and strictly increasing"),
-        ([(1, 1)], True, "orbital must be a nonnegative integer"),
+        ([(1, 1)], True, "`orbital` must be a number, not True"),
         ([(1, 1)], -1, "orbital must be a nonnegative integer"),
         ([(1, 0)], 0, "wave number box contains no pole"),
     ],
