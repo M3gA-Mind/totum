@@ -65,6 +65,18 @@ def test_what_is_given_counts_inside_its_block() -> None:
         bool(x > y)
 
 
+def test_what_is_given_shows_itself_however_long_it_is() -> None:
+    """A claim of many terms is shown by what is given, as it is: no search for more is needed."""
+    k, a, b, c = unknown("k"), unknown("a"), unknown("b"), unknown("c")
+    m = k**2 + c**2 - a**2 - b**2
+    q = m**2 - 4 * k**2 * c**2 - 4 * a**2 * b**2
+    p = 64 * k**2 * a**2 * b**2 * c**2
+    with given(q**2 < p):
+        assert show(q**2 < p)
+        assert show(2 * q**2 < 2 * p)
+        assert show(q**2 <= p)
+
+
 def test_squares_can_be_named_to_help() -> None:
     x, y = unknown("x"), unknown("y")
     assert show(x**2 + x * y + y**2 >= 0, using=[2 * x + y, y])
