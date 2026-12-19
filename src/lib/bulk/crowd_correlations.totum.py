@@ -358,7 +358,7 @@ def rate_from_reduced(reduced, q, who, n, force, mass_, next_level="given", alik
 
 
 @law
-def bbgky_equation(ensemble, q, who, force, mass_, alike):
+def bbgky_equation(ensemble, q, who, force, mass_, alike: bool):
     """The average of any polynomial `q` of the particles in `who` changes as the equation says.
 
     The rate along the motion of the whole crowd equals the rate from the reduced distributions of

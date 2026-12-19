@@ -121,7 +121,7 @@ def phase_space_density(density, mass_, temperature):
 
 
 @law
-def degenerate_gas_condenses(condensed, density, mass_, temperature):
+def degenerate_gas_condenses(condensed: bool, density, mass_, temperature):
     """A uniform ideal Bose gas condenses once that number is 2.612 or more.
 
     The number is the sum of 1/n^(3/2). Atoms are then too close to be told apart.
@@ -274,7 +274,7 @@ def trap_condensate_fraction(share, number, temperature, critical):
 
 
 @law
-def landau_criterion(speed, spectrum, loses_energy):
+def landau_criterion(speed, spectrum, loses_energy: bool):
     """An object slows down only if it can create an excitation: speed x momentum >= energy.
 
     `spectrum` lists the momentum and energy of excitations. At lower speeds, energy and

@@ -135,7 +135,7 @@ def chain_speed_of_sound(mass_, stiffness, spacing):
 # Two kinds of atoms.
 
 
-def diatomic_frequency(light, heavy, stiffness, cell, wavenumber, optical):
+def diatomic_frequency(light, heavy, stiffness, cell, wavenumber, optical: bool):
     """The angular frequency of a wave on a chain of alternating atoms joined by equal springs.
 
     `cell` is the length that holds one of each. The acoustic branch starts at zero and the
