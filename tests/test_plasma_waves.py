@@ -1,6 +1,6 @@
 import pytest
 
-from totum import ChemError, agrees, exact, quantity, use
+from totum import ChemError, Quantity, agrees, exact, quantity, use
 
 
 def test_plasma_waves_obey_their_dispersion_and_keep_alfven_speed() -> None:
@@ -48,3 +48,21 @@ def test_oblique_magnetosonic_waves_give_distinct_fast_and_slow_roots() -> None:
     assert agrees(slow**2, quantity("5 m^2/s^2"))
     zero = quantity("0 m/s")
     assert waves.magnetosonic_speeds(zero, zero, cosine) == (zero, zero)
+    with pytest.raises(ChemError, match="`cosine` must be a number, not True"):
+        waves.magnetosonic_speeds(scale, scale, True)
+    with pytest.raises(ChemError, match="`cosine` must be a number, not False"):
+        waves.magnetosonic_dispersion(slow, scale, scale, False)
+
+
+def test_landau_damping_remains_negative_below_the_exponential_resolution() -> None:
+    waves = use("plasma_waves")
+    cold, x = quantity("1000 s^-1"), exact("1/400")
+    zero = quantity("0 s^-1")
+    assert waves.landau_damping.applies(zero, cold, x)
+    assert not waves.landau_damping(zero, cold, x)
+
+    # The asymptotic expression multiplied by 2**115405 is -5752617.9964... s^-1.
+    rounded = Quantity.bounded(-5752618, cold.dimension, 1) / 2**115405
+    assert waves.landau_damping(rounded, cold, x)
+    assert not waves.landau_damping(-rounded, cold, x)
+    assert not waves.landau_damping(2 * rounded, cold, x)

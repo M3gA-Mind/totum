@@ -7,6 +7,7 @@ low-frequency waves of the fluid and its magnetic field.
 """
 
 _constants = use("constants")
+_counting = use("counting")
 _mu = _constants.vacuum_permeability
 _MHD = "Fitzpatrick, Plasma Physics, https://farside.ph.utexas.edu/teaching/plasma/lectures1/node107.html"
 _KINETIC = "Fitzpatrick, Plasma Physics, https://farside.ph.utexas.edu/teaching/plasma/Plasmahtml/node90.html"
@@ -148,6 +149,7 @@ def alfven_speed(field, mass_density):
 
 def _magnetosonic_range(speed, sound, alfven, cosine):
     """Sound and Alfvén speeds are nonnegative, and the propagation cosine is in [-1, 1]."""
+    _counting.no_truth_values(cosine=cosine)
     return sound >= 0 * sound and alfven >= 0 * alfven and -1 <= cosine <= 1
 
 
@@ -205,7 +207,12 @@ def landau_damping(rate, cold_turning, debye_wave_number):
     not certify analytic continuation around a resonant pole or the remainder.
     """
     x = debye_wave_number
-    return agrees(rate * x**3, -sqrt(pi / 8) * cold_turning * exp(-1 / (2 * x**2) - 3 / 2))
+    magnitude = -rate / cold_turning
+    if not magnitude > 0:
+        return False
+    # Compare logarithms so the negative exponential need never be evaluated
+    # at wave numbers where its computed interval would include zero.
+    return agrees(log(magnitude), log(pi / 8) / 2 - 3 * log(x) - 1 / (2 * x**2) - 3 / 2)
 
 
 def _pinch_range(integrated_pressure, current, permeability):
@@ -235,10 +242,14 @@ def collisionless_transport_and_adiabatic_compression_obey_their_conservation_la
     stream = quantity("3 s^-1")
     density, pressure = quantity("2 kg/m^3"), quantity("3 Pa")
     divergence, gamma, poles = quantity("-1 s^-1"), exact("5/3"), quantity("0 T/m")
+    permeability = quantity("1 N/A^2")
+    acceleration, slope, tension = quantity("-2 m/s^2"), quantity("4 Pa/m"), quantity("0 T^2/m")
     # For f = exp((ax - v²/2)/σ²), streaming and force terms are opposite.
     return (
         vlasov(0 * stream, stream, -mass * stream, mass)
         and not vlasov.applies(0 * stream, stream, -mass * stream, -mass)
+        and ideal_mhd_momentum(density, permeability, acceleration, slope, tension)
+        and not ideal_mhd_momentum.applies(density, -permeability, acceleration, slope, tension)
         and ideal_mhd_continuity_and_closure(
             density, quantity("2 kg/m^3/s"), divergence, pressure, quantity("5 Pa/s"), gamma, poles
         )
