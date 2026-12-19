@@ -3,6 +3,10 @@
 - **Status:** Accepted
 - **Date:** 2026-12-14
 
+This record describes the original implementation. Checked [logarithm bounds](../specs/exp-log/exact-log.md) and symbolic products with
+[`pi`](../specs/language/numbers.md#exact-amplitudes) now cover the two extensions
+listed at the end of this record.
+
 ## Context
 
 A half-life is `log(2) / k`, and a pH is a log over `log(10)`. Neither could be stated in a proof for every

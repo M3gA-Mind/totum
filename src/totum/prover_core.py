@@ -22,8 +22,9 @@ from contextlib import contextmanager
 from copy import copy
 from dataclasses import dataclass, field, fields, is_dataclass
 from fractions import Fraction
+from functools import lru_cache
 from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
-from math import comb, isqrt, lcm
+from math import ceil, comb, floor, isqrt, lcm
 from types import CodeType, FrameType, FunctionType
 from typing import TYPE_CHECKING, Literal, Protocol, cast
 
@@ -58,6 +59,7 @@ from totum.polynomials import (
 from totum.prover_iterations import for_each_n as _for_each_n
 from totum.prover_motion import (
     ABOUT_NUMBERS,
+    Indexed,
     Shown,
     Steps,
 )
@@ -89,6 +91,16 @@ _COLUMNS = 600
 """The most products that one search looks at. More would take minutes and seldom help."""
 
 
+@dataclass(frozen=True)
+class _BoxRoot:
+    """The checked system shared by the names of its coordinates."""
+
+    certificate: str
+    numbers: tuple[int, ...]
+    equations: tuple[Polynomial, ...]
+    bounds: tuple[tuple[Fraction, Fraction], ...]
+
+
 @dataclass(eq=False)
 class _Name:
     """A number in a formula: one that nobody has chosen, or the root of a polynomial."""
@@ -116,13 +128,18 @@ class _Name:
     """For a natural log: what it is the log of, in the same way. It was shown above zero."""
     arg: Unknown | None = None
     """For e to a power, or a log: the formula that is its power, or that it is the log of."""
+    analytic: str | None = None
+    analytic_of: Polynomial | None = None
     least: tuple[Polynomial, ...] | None = None
     """For the least of some polynomials in unknowns: those polynomials, without repeats."""
     below: Fraction | None = None
     between: tuple[Fraction, Fraction] | None = None
     measured: bool = False
+    box_root: _BoxRoot | None = None
     role: str = "parameter"
     description: str = ""
+    index_scope: object | None = None
+    """For a family value or fold: the indexed proof that assigns its meaning."""
 
     trig: str | None = None
     """For a wave: "sin" or "cos". The name is the exact value at a symbolic angle."""
@@ -223,6 +240,9 @@ class _Cases(Protocol):
 
     def name(self, text: str, dimension: Dimension, above: Fraction | None) -> _Name:
         """An unknown made while the claim runs: the same one each time that it is run again."""
+
+
+_analytics: dict[tuple[str, frozenset[tuple[Monomial, Fraction]]], _Name] = {}
 
 
 _now = _Now()
@@ -355,6 +375,7 @@ class Unknown(OwnArithmetic):
     __slots__ = (
         "_construction",
         "_declaration",
+        "_has_partial",
         "below",
         "dimension",
         "everywhere",
@@ -392,6 +413,7 @@ class Unknown(OwnArithmetic):
         """
         self.top, self.below, self.dimension = top, below, dimension
         self._declaration: UnknownEvidence | None = None
+        self._has_partial = False
         self.needs = needs
         if _has_waves(top):
             # A sine squared is one less a cosine squared. Do it here, so that every formula,
@@ -422,7 +444,7 @@ class Unknown(OwnArithmetic):
     # --- Arithmetic. ---
 
     def _with(self, other: object, action: str) -> Unknown:
-        value = _formula(other)
+        value = _formula(other, partials=True)
         if value is None:
             if isinstance(other, Scaled):
                 raise ChemError(
@@ -462,6 +484,7 @@ class Unknown(OwnArithmetic):
             add(tops[0], tops[1]), below, value.dimension, both, pieces, everywhere, needs
         )
         total.shape = ("+", self, value)
+        total._has_partial = self._has_partial or value._has_partial
         return total
 
     __radd__ = __add__
@@ -478,6 +501,7 @@ class Unknown(OwnArithmetic):
             self.needs,
         )
         flipped.shape = ("neg", self)
+        flipped._has_partial = self._has_partial
         return flipped
 
     def __sub__(self, other: object) -> Unknown:
@@ -487,7 +511,9 @@ class Unknown(OwnArithmetic):
         return -self + other
 
     def __mul__(self, other: object) -> Unknown:
-        value = _formula(other)
+        from totum.functions import pi
+
+        value = pi_angle if other is pi else _formula(other, partials=True)
         if value is None:
             if isinstance(other, Scaled):
                 return NotImplemented  # `Vector.__rmul__` and `Matrix.__rmul__` scale it.
@@ -504,6 +530,7 @@ class Unknown(OwnArithmetic):
             _multiply(self.top, value.top), below, dimension, both, pieces, everywhere, needs
         )
         product.shape = ("*", self, value)
+        product._has_partial = self._has_partial or value._has_partial
         return product
 
     __rmul__ = __mul__
@@ -586,6 +613,7 @@ class Unknown(OwnArithmetic):
                 top = _multiply(top, _power(key.base, n))
             result = Unknown(top, dict(self.below), dimension, good, None, everywhere, self.needs)
             result.shape = ("^", self, power)
+            result._has_partial = self._has_partial
             return result
         below = {key: n * power for key, n in self.below.items()}
         pieces: _Pieces = {frozenset(): constant(1)}
@@ -594,12 +622,13 @@ class Unknown(OwnArithmetic):
         result = Unknown(
             _power(self.top, power), below, dimension, good, pieces, everywhere, self.needs
         )
+        result._has_partial = self._has_partial
         result.made_of = (self, power) if power > 1 else None
         result.shape = ("^", self, power)
         return result
 
     def __truediv__(self, other: object) -> Unknown:
-        value = _formula(other)
+        value = _formula(other, partials=True)
         if value is None:
             if isinstance(other, Scaled):
                 raise ChemError(
@@ -610,12 +639,13 @@ class Unknown(OwnArithmetic):
         return self * value._inverse()
 
     def __rtruediv__(self, other: object) -> Unknown:
-        value = _formula(other)
+        value = _formula(other, partials=True)
         if value is None:
             raise ChemError(f"cannot divide {other!r} by an unknown: it is not an exact number")
         return value * self._inverse()
 
     def _inverse(self) -> Unknown:
+        self._without_partial("divide by")
         result = self._inverted()
         result.shape = ("inv", self)
         return result
@@ -668,6 +698,7 @@ class Unknown(OwnArithmetic):
 
     def _root(self) -> Unknown:
         """The root of what has the square of a unit and is shown not to be below zero."""
+        self._without_partial("take the root of")
         half = tuple(power // 2 for power in self.dimension)
         top, below = self.top, dict(self.below)
         for key, power in self.below.items():
@@ -706,6 +737,7 @@ class Unknown(OwnArithmetic):
         """e to this power, which is a new number above zero. It is 1 for the power 0."""
         if any(self.dimension):
             raise ChemError(f"cannot take exp of {self}: its unit is not 1, so divide by a unit")
+        self._without_partial("take the exponential of")
         power = _in_parts(self)
         if not power:
             folded = Unknown(constant(1), {}, _PLAIN, True, None, True, self.needs)
@@ -740,6 +772,7 @@ class Unknown(OwnArithmetic):
 
     def _log_where_above_zero(self) -> Unknown | None:
         """The natural log of what has no unit, or `None` if it is not shown to be above zero."""
+        self._without_partial("take the logarithm of")
         if not _is_shown(self > 0):
             return None
         number = _in_parts(self)
@@ -760,6 +793,11 @@ class Unknown(OwnArithmetic):
         """Whether each root in this formula has a value in every case."""
         names = _all_names_in(self.top, *(key.base for key in self.below))
         return all(name.square is None or name.sure for name in names)
+
+    def _without_partial(self, operation: str) -> None:
+        """Refuse operations whose certificate cannot keep a partial derivative."""
+        if self._has_partial:
+            raise ChemError(f"cannot {operation} a partial derivative in this proof")
 
     # --- Change with time. ---
 
@@ -814,6 +852,10 @@ class Unknown(OwnArithmetic):
                             f"an integral by parts depends on {free.text}, which changes here, "
                             "and how it changes is not known"
                         )
+            elif name.analytic is not None:
+                assert name.arg is not None
+                inner = name.arg.change(rates)
+                rate = _analytic_slope(name) * inner if inner.top else None
             elif name.arg is not None:
                 # (e^p)' is e^p p', and (log p)' is p' / p, as p is above zero.
                 inner = name.arg.change(rates)
@@ -936,8 +978,10 @@ def _is_unknown(name: _Name) -> bool:
         and name.exp is None
         and name.log is None
         and name.trig is None
+        and name.analytic is None
         and not name.pi_symbol
         and not name.whole_turn
+        and name.box_root is None
     )
 
 
@@ -985,6 +1029,8 @@ def _said_of_forgotten(name: _Name) -> str:
     """Why a root or a log that cancelled still counts, for a message."""
     if name.log is not None:
         where = f"{_text(name.log)} is above zero"
+    elif name.analytic_of is not None:
+        where = f"{_text(name.analytic_of)} is above zero"
     else:
         assert name.square is not None
         where = f"{_text(name.square)} is not below zero"
@@ -1020,7 +1066,7 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
                 elif name.least is not None:
                     waiting += list(name.least)
                 else:
-                    inside = (name.square, name.inverse, name.exp, name.log)
+                    inside = (name.square, name.inverse, name.exp, name.log, name.analytic_of)
                     waiting += [a for a in inside if a is not None]
                 if name.whole_turn_of is not None:
                     waiting.append(name.whole_turn_of)
@@ -1146,8 +1192,10 @@ def _text(a: Polynomial) -> str:
     return " ".join(parts).removeprefix("+ ") or "0"
 
 
-def _formula(value: object) -> Unknown | None:
+def _formula(value: object, *, partials: bool = False) -> Unknown | None:
     if isinstance(value, Unknown):
+        if not partials:
+            value._without_partial("use this operation with")
         return value
     number = None if isinstance(value, OwnArithmetic) else as_quantity(value)
     if number is None:
@@ -1163,9 +1211,10 @@ def _as_power(power: object) -> Unknown:
     """What something is raised to, as a formula. A float and what is not a number are refused."""
     if isinstance(power, float | complex):
         raise ChemError(f"{power!r} is a rounded float, so it cannot be a power; use exact(...)")
-    value = _formula(power)
+    value = _formula(power, partials=True)
     if value is None:
         raise ChemError(f"the power of an unknown is an exact number or a formula, not {power!r}")
+    value._without_partial("use as an exponent")
     return value
 
 
@@ -1281,6 +1330,37 @@ def _one_over(base: Polynomial, squared: Polynomial | None) -> int:
     return name.number
 
 
+@lru_cache(maxsize=256)
+def _log_enclosure(argument: Fraction) -> tuple[Fraction, Fraction]:
+    """Propose dyadic endpoints with room for the replay checker's separate series."""
+    from totum.balls import Keeping
+    from totum.functions import log
+
+    with Keeping(160):
+        number = log(argument)
+    scale = 2**128
+    # The replay enclosure has width below (1 + |k|) * 2^-145, where k is the
+    # binary exponent of the argument. Reserve at least that much extra space.
+    margin = 2 + abs(argument.numerator.bit_length() - argument.denominator.bit_length())
+    return (
+        Fraction(floor(number.least * scale) - margin, scale),
+        Fraction(ceil(number.most * scale) + margin, scale),
+    )
+
+
+def _rational_log_facts(*formulas: Polynomial) -> list[_Fact]:
+    """Offer numerical enclosures only after the exact identities have been tried."""
+    facts = []
+    for name in _all_names_in(*formulas):
+        if name.log is None or set(name.log) != {ONE} or name.log[ONE] <= 0:
+            continue
+        low, high = _log_enclosure(name.log[ONE])
+        alone = _one(name)
+        facts.append(_Fact(add(alone, constant(-low)), False, FromName(name, "log lower")))
+        facts.append(_Fact(add(constant(high), alone, -1), False, FromName(name, "log upper")))
+    return facts
+
+
 def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> list[_Fact]:
     """All that is given, and what the names in it and in `about` say of themselves.
 
@@ -1299,6 +1379,7 @@ def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> lis
     if helped:
         names = [*names, *_names_that_help(names, about[0], [fact.of for fact in facts])]
     circled: set[frozenset[int]] = set()
+    systems: set[int] = set()
     for name in names:
         alone: Polynomial = {((name.number, 1),): Fraction(1)}
         if name.trig is not None and name.partner is not None:
@@ -1343,6 +1424,10 @@ def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> lis
             facts.append(_Fact(alone, True, FromName(name, "sign")))
             gap = add(add(alone, constant(-1)), name.exp, -1)
             facts.append(_Fact(gap, False, FromName(name, "exp bound")))
+        elif name.pi_symbol:
+            facts.append(_Fact(alone, True, FromName(name, "pi sign")))
+        elif name.analytic == "gamma":
+            facts.append(_Fact(alone, True, FromName(name, "gamma sign")))
         elif name.log is not None:
             # The log of x is not above x - 1. It has a value only where x is above zero.
             gap = add(add(name.log, constant(-1)), alone, -1)
@@ -1352,6 +1437,28 @@ def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> lis
             gap = add(alone, name.integral.value, -1)
             facts.append(_Fact(gap, False, FromName(name, "integral")))
             facts.append(_Fact(add({}, gap, -1), False, FromName(name, "integral turned")))
+        elif name.box_root is not None:
+            root = name.box_root
+            low, high = root.bounds[root.numbers.index(name.number)]
+            facts.extend(
+                (
+                    _Fact(add(alone, constant(low), -1), True, FromName(name, "box lower")),
+                    _Fact(add(constant(high), alone, -1), True, FromName(name, "box upper")),
+                )
+            )
+            if root.numbers[0] not in systems:
+                systems.add(root.numbers[0])
+                for index, equation in enumerate(root.equations):
+                    facts.extend(
+                        (
+                            _Fact(equation, False, FromName(name, "box equation", index)),
+                            _Fact(
+                                add({}, equation, -1),
+                                False,
+                                FromName(name, "box equation turned", index),
+                            ),
+                        )
+                    )
         elif name.least is not None:
             facts.extend(_least_facts(name, alone))
         elif name.above is not None and name.number not in _now.moving:
@@ -1371,16 +1478,84 @@ def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> lis
                 _Fact(add(constant(high), alone, -1), False, FromName(name, "between upper"))
             )
     # The order of two powers may need the sign of a name, as x > 0 from x > 1.
-    laws = _laws_of_e_and_log(names, given_facts, _with_signs(facts) if helped else None)
-    return facts + _window_facts(names, facts) + laws
+    laws = _laws_of_e_and_log(
+        names, about[0] if about else {}, given_facts, _with_signs(facts) if helped else None
+    )
+    return facts + _window_facts(names, facts) + laws + _gamma_signs(names, facts)
+
+
+def _gamma_signs(names: Sequence[_Name], facts: list[_Fact]) -> list[_Fact]:
+    """A supporting tangent of strictly convex Gamma has the sign given by its secant."""
+    found = []
+    for name in names:
+        if name.analytic != "gamma_prime":
+            continue
+        assert name.analytic_of is not None
+        for gap, direction, sign in (
+            (add(name.analytic_of, constant(2), -1), "gamma increasing", 1),
+            (add(constant(1), name.analytic_of, -1), "gamma decreasing", -1),
+        ):
+            parts = _searched(gap, False, (), facts, sorted(gap), quick=True)
+            if parts is not None:
+                bound = _Fact(gap, False, Sum(gap, False, parts))
+                found.append(
+                    _Fact(
+                        add({}, _one(name), sign), True, FromLaw(direction, (name,), False, bound)
+                    )
+                )
+    return found
 
 
 def _one(name: _Name) -> Polynomial:
     return {((name.number, 1),): Fraction(1)}
 
 
+def _exponential_bounds(
+    exps: Sequence[_Name],
+    goal: Polynomial,
+    given: Sequence[_Fact],
+    known: Sequence[_Fact] | None,
+    cases: Sequence[_Case],
+) -> list[_Fact]:
+    """Offer the strict tangent, quadratic Taylor, and midpoint bounds for e."""
+    relevant = {name.number for name in _names_in(goal)}
+    powers = {
+        _key(name.exp or {}): name for name in exps if name.number in relevant or not name.exp
+    }
+    found: list[_Fact] = []
+    for name in powers.values():
+        argument = name.exp or {}
+        if not argument:
+            continue
+        opposite = add({}, argument, -1)
+        square = _written_out(_multiply(argument, argument))
+        tangent = add(add(_one(name), constant(-1)), argument, -1)
+        orders = [fact for fact in given if fact.of in (argument, opposite, square)]
+        if known is not None:
+            for formula in (argument, opposite):
+                if not any(fact.of == formula for fact in orders):
+                    orders += _order(formula, known, cases)
+        for fact in orders:
+            if fact.strict:
+                found.append(_Fact(tangent, True, FromLaw("exp strict", (name,), fact=fact)))
+            if fact.of == argument:
+                quadratic = add(tangent, square, Fraction(-1, 2))
+                found.append(_Fact(quadratic, False, FromLaw("exp quadratic", (name,), fact=fact)))
+
+    for left, right in itertools.combinations(powers.values(), 2):
+        midpoint = add(add({}, left.exp or {}, Fraction(1, 2)), right.exp or {}, Fraction(1, 2))
+        middle = powers.get(_key(midpoint))
+        if middle is not None and middle.number in relevant:
+            gap = add(add(_one(left), _one(right)), _one(middle), -2)
+            found.append(_Fact(gap, False, FromLaw("exp midpoint", (left, right, middle))))
+    return found
+
+
 def _laws_of_e_and_log(
-    names: Sequence[_Name], given: Sequence[_Fact], known: Sequence[_Fact] | None = None
+    names: Sequence[_Name],
+    goal: Polynomial,
+    given: Sequence[_Fact],
+    known: Sequence[_Fact] | None = None,
 ) -> list[_Fact]:
     """What the laws of e and log say of the names that are here, and of what is given.
 
@@ -1390,8 +1565,8 @@ def _laws_of_e_and_log(
     """
     exps = [name for name in names if name.exp is not None]
     logs = [name for name in names if name.log is not None]
-    found: list[_Fact] = []
     cases = _cases_for_orders([*exps, *logs], known) if known is not None else []
+    found = _exponential_bounds(exps, goal, given, known, cases)
 
     def equal(gap: Polynomial, says: str, *of: _Name) -> None:
         found.append(_Fact(gap, False, FromLaw(says, of)))
@@ -1856,6 +2031,12 @@ def _found(
         # claim that was shown without them is shown as before.
         helped = _with_signs(_known(goal, *hints, split=split, helped=True))
         parts = _searched(goal, strict, hints, helped, sorted(goal), quick=True)
+        if parts is None:
+            enclosures = _rational_log_facts(goal, *hints, *(fact.of for fact in known))
+            if enclosures:
+                parts = _searched(
+                    goal, strict, hints, [*helped, *enclosures], sorted(goal), quick=True
+                )
     if parts is not None:
         return Sum(goal, strict, parts)
     alone = _one_fact(goal, strict, known)
@@ -2477,13 +2658,8 @@ def _not_zero(a: Polynomial) -> NotZero | None:
     return NotZero(a, factors=shown) if len(shown) == len(factors) else None
 
 
-def _is_defined(formula: Unknown) -> bool:
-    """Whether it has a value in every case that is open now: no division by zero, no bad root.
-
-    That was checked where it was made, but what was given there may no longer be given. So it is
-    asked again of every part, however deep: of one over something in e to a power, in a log, or
-    in a root, as of what the formula itself divides by.
-    """
+def _is_defined_value(formula: Unknown) -> bool:
+    """Check the domain of an expanded formula and its retained roots and logarithms."""
     names = _all_names_in(*_parts_of(formula))
     # What a wave divides by is in its angle, so it is asked for as it is for the formula itself.
     divisors = [
@@ -2497,12 +2673,31 @@ def _is_defined(formula: Unknown) -> bool:
         (name.sure or name.square is None or _shown(name.square, False) is not None)
         and (name.log is None or _shown(name.log, True) is not None)
         and (
+            name.analytic not in _POSITIVE_ARGUMENT
+            or _shown(name.analytic_of or {}, True) is not None
+        )
+        and (
             name.inverse is None
             or _is_not_zero(name.inverse)
             or (name.squared is not None and _is_not_zero(name.squared))
         )
         for name in names
     )
+
+
+def _is_defined(formula: Unknown) -> bool:
+    """Whether it has a value in every case that is open now: no division by zero, no bad root.
+
+    That was checked where it was made, but what was given there may no longer be given. So it is
+    asked again of every part, however deep: of one over something in e to a power, in a log, or
+    in a root, as of what the formula itself divides by.
+    """
+    if formula._has_partial:
+        if not all(_is_defined_value(part) for part in _partial_domain(formula)):
+            return False
+        if not all(_partial_roots_are_positive(source) for source, _ in _partial_sources(formula)):
+            return False
+    return _is_defined_value(formula)
 
 
 class Claim:
@@ -3056,6 +3251,18 @@ def _value(formula: Unknown, case: _Case) -> Quantity:
                     one = exp(of(one_name.exp))
                 elif one_name.log is not None:
                     one = log(of(one_name.log))
+                elif one_name.analytic is not None:
+                    from totum.functions import atan, erf, gamma, pi
+
+                    argument = of(one_name.analytic_of or {})
+                    if one_name.analytic == "atan":
+                        one = atan(argument)
+                    elif one_name.analytic == "erf_integral":
+                        one = erf(argument) * sqrt(pi) / 2
+                    elif one_name.analytic == "gamma":
+                        one = gamma(argument)
+                    else:
+                        raise ChemError("the checker has no numeric bound on a gamma derivative")
                 elif one_name.trig is not None:
                     wave_angle = one_name.wave_angle
                     assert wave_angle is not None
@@ -3146,11 +3353,15 @@ def _cases(
             inside = _all_names_in(angle.top, *(key.base for key in angle.below))
             if any(one.pi_symbol or one.whole_turn for one in inside):
                 return
+    involved = _all_names_in(
+        *(a for c in claims for a in (c.of.top, *(key.base for key in c.of.below))), *about
+    )
+    if any(name.box_root is not None for name in involved):
+        # Sampling rational coordinates does not produce a case of the certified system.
+        return
     names = [
         name
-        for name in _all_names_in(
-            *(a for c in claims for a in (c.of.top, *(key.base for key in c.of.below))), *about
-        )
+        for name in involved
         if name.square is None
         and name.least is None
         and name.integral is None
@@ -3158,6 +3369,7 @@ def _cases(
         and name.exp is None
         and name.log is None
         and name.trig is None
+        and name.analytic is None
         and not name.pi_symbol
         and not name.whole_turn
         and name.inverse is None
@@ -3466,6 +3678,11 @@ def _unknown_evidence(
     }
     facts = [claim for statement in shown for claim in (*statement.given, *statement.always)]
     used = {name.number for claim in facts for name in _all_names_in(*_parts_of(claim.of))}
+    for claim in facts:
+        if claim.of._has_partial:
+            for source, axis in _partial_sources(claim.of):
+                used.add(axis.number)
+                used.update(name.number for name in _all_names_in(*_parts_of(source)))
     used.update(
         name.number
         for statement in shown
@@ -3858,9 +4075,10 @@ def _wave_terms(
 
 def wave(value: object, kind: str) -> Unknown | None:
     """The exact sine or cosine of a symbolic angle, or `None` if it is not one."""
-    formula = _formula(value)
+    formula = _formula(value, partials=True)
     if formula is None:
         return None
+    formula._without_partial(f"take {kind} of")
     if formula.dimension != _PLAIN:
         raise ChemError(f"cannot take {kind} of {value}: an angle has no unit")
     note(trig=True)
@@ -3871,7 +4089,12 @@ def wave(value: object, kind: str) -> Unknown | None:
         for key, share in terms
         if _exact_wave("sin", key, share) is None
     )
-    return _wave_terms(kind, terms, parts <= _MAX_WAVE_TERMS)
+    result = copy(_wave_terms(kind, terms, parts <= _MAX_WAVE_TERMS))
+    result._construction = ("wave", formula)
+    return result
+
+
+_POSITIVE_ARGUMENT = frozenset(("gamma", "gamma_prime"))
 
 
 def _wave_change(name: _Name, rates: Mapping[int, Unknown]) -> Unknown | None:
@@ -3897,6 +4120,49 @@ def integer(name: str) -> Unknown:
     made = _named(name, _PLAIN)
     made.whole = True
     return Unknown({((made.number, 1),): Fraction(1)}, {}, _PLAIN)
+
+
+def analytic(argument: Unknown, kind: str) -> Unknown:
+    """An integral-defined scalar function, as an exact name."""
+    if any(argument.dimension):
+        label = "erf" if kind == "erf_integral" else kind
+        raise ChemError(f"cannot take {label} of {argument}: divide by a unit first")
+    positive = kind in _POSITIVE_ARGUMENT
+    if positive and not _is_shown(argument > 0):
+        raise ChemError(f"cannot take {kind} of {argument}: its argument must be shown positive")
+    of = _in_parts(argument)
+    if kind in ("atan", "erf_integral") and not of:
+        return Unknown({}, {}, _PLAIN, needs=argument.needs)
+    if kind == "gamma" and of in (constant(1), constant(2)):
+        return Unknown(constant(1), {}, _PLAIN, needs=argument.needs)
+    return _analytic_atom(argument, kind, of)
+
+
+def _analytic_atom(argument: Unknown, kind: str, of: Polynomial) -> Unknown:
+    """Keep the function's argument and domain, including on derived certificate atoms."""
+    key = (kind, _key(of))
+    with _new_waves:
+        name = _analytics.get(key)
+        if name is None:
+            name = _named(f"{kind}({_text(of)})", _PLAIN, arg=argument)
+            name.analytic, name.analytic_of = kind, of
+            _analytics[key] = name
+    needs = argument.needs | ({name.number} if kind in _POSITIVE_ARGUMENT else _NO_PARTS)
+    return Unknown(_one(name), {}, _PLAIN, needs=needs)
+
+
+def _analytic_slope(name: _Name) -> Unknown:
+    """Differentiate the defining integral with respect to its argument."""
+    argument = name.arg
+    assert argument is not None
+    if name.analytic == "atan":
+        return 1 / (1 + argument**2)
+    if name.analytic == "erf_integral":
+        return (-(argument**2)).exponential()
+    if name.analytic == "gamma":
+        assert name.analytic_of is not None
+        return _analytic_atom(argument, "gamma_prime", name.analytic_of)
+    raise ChemError("higher derivatives of gamma are not supported")
 
 
 def whole_turn(k: object) -> Unknown:
@@ -3936,12 +4202,13 @@ def exact_log(number: object) -> Unknown:
     """The exact natural log of an exact number above zero, as a name that a proof can use.
 
     `log(2)` is a number with digits and a bound on its error, so nothing is shown for every case
-    with it. This is the log itself, with no digits: e to it is the number, and it is in the order
+    with it. This is the log itself: e to it is the number, and it is in the order
     of the numbers. So `exact_log(2) / k` is the time in which half is left of what decays at the
     rate `k`, and `log(x) / exact_log(10)` is the log of `x` to the base ten. `exact_log(1)` is 0.
 
     It is the name that `log` makes of a formula that comes to this number, so the second checker
-    asks of it what it asks of any log: that the number is shown to be above zero.
+    asks of it what it asks of any log: that the number is shown to be above zero. It can also
+    replay rational lower and upper bounds computed from the logarithm series.
     """
     if isinstance(number, Unknown):
         raise ChemError(f"exact_log is for a number, not for {number}: for an unknown, use `log`")
@@ -3974,6 +4241,8 @@ def _as_claims(claims: Iterable[object], word: str) -> list[Claim]:
     for claim in claims:
         if claim is False or not isinstance(claim, Claim | bool):
             raise ChemError(f"{word} takes comparisons of unknowns, such as x > 0, not {claim!r}")
+        if isinstance(claim, Claim) and claim.of._has_partial:
+            raise ChemError("use show(...) for comparisons of partial derivatives")
     return [claim for claim in claims if isinstance(claim, Claim)]
 
 
@@ -4175,6 +4444,7 @@ def _instance_counterexample(
                 and name.exp is None
                 and name.log is None
                 and name.trig is None
+                and name.analytic is None
                 and not name.pi_symbol
                 and not name.whole_turn
                 and name.number not in case
@@ -4190,6 +4460,10 @@ def show(
     using: Sequence[object] = (),
     *,
     sos: Sequence[tuple[Fraction | int, Unknown]] | Literal[True] | None = None,
+    rates: object = None,
+    start: Sequence[object] = (),
+    throughout: Sequence[object] = (),
+    example: Sequence[object] = (),
 ) -> bool:
     """Show a claim for every case, with help for the search or an exact SOS decomposition.
 
@@ -4203,10 +4477,25 @@ def show(
 
     With the optional solver installed, `sos=True` searches for those squares.
 
-    `using` may also hold theorems that used `show`. If the theorem's givens follow from those
-    here, its conclusions count as given too. `theorem.where([(x, 2 * y)])` uses it with other
-    formulas for its unknowns.
+    Earlier theorems can supply claims once their premises are proved. `for_each_n` needs its
+    `given`, `each`, and `large` at the chosen values. `repeats` supplies claims at the initial
+    state. `using` may also hold theorems that used `show`: if the theorem's givens follow from
+    those here, its conclusions count as given too. `theorem.where([(x, 2 * y)])` puts other
+    formulas in for the unknowns of a theorem.
+
+    With `rates`, `using` gives the theorems of a motion in order. The claim is about the
+    last moment reached, as in `joined(..., once=[claim])`.
     """
+    if rates is not None:
+        from totum.joins import _joined
+
+        if sos is not None or stating():
+            raise ChemError("motion `show` takes neither `sos` nor `stated`")
+        return _joined(
+            sys._getframe(1).f_code, using, rates, (), [claim], start, throughout, (), example
+        )
+    if start or throughout or example:
+        raise ChemError("give `rates` to use motion premises in `show`")
     if isinstance(claim, bool):
         if sos is not None:
             raise ChemError("`sos` needs a comparison of unknowns, such as x**2 >= 0")
@@ -4215,6 +4504,8 @@ def show(
         raise ChemError(f"show takes a comparison of unknowns, such as x > 0, not {claim!r}")
     why = stating()
     if why:
+        if claim.of._has_partial:
+            raise ChemError("a claim about partial derivatives must be proved with show(...)")
         if using:
             raise ChemError("a stated claim uses nothing, as it is not shown; leave out `using`")
         if sos is not None:
@@ -4468,7 +4759,9 @@ def _alone(one: Unknown) -> _Name | None:
 
 def _is_plain_zero(value: Unknown) -> bool:
     """Whether it is a 0 without a unit, which fits any unit. A 0 with a unit fits only that one."""
-    return not value.top and not value.below and value.dimension == _PLAIN
+    return (
+        not value._has_partial and not value.top and not value.below and value.dimension == _PLAIN
+    )
 
 
 def _unknowns_in(formulas: Iterable[Unknown]) -> list[_Name]:
@@ -4486,6 +4779,100 @@ def _is_plain(formula: Unknown) -> bool:
     return all(_is_unknown(name) and not name.whole for name in _all_names_in(formula.top))
 
 
+def _partial_sources(formula: Unknown) -> list[tuple[Unknown, _Name]]:
+    """The sources and axes of partial derivatives composed into this formula."""
+    found: list[tuple[Unknown, _Name]] = []
+    waiting = [formula]
+    seen: set[int] = set()
+    while waiting:
+        one = waiting.pop()
+        if not one._has_partial or id(one) in seen:
+            continue
+        seen.add(id(one))
+        operation, *operands = one._construction or one.shape or ()
+        if operation == "partial":
+            source, axis = operands
+            assert isinstance(source, Unknown) and isinstance(axis, _Name)
+            found.append((source, axis))
+            waiting.append(source)
+        else:
+            waiting.extend(part for part in operands if isinstance(part, Unknown))
+    return found
+
+
+def _partial_domain(formula: Unknown) -> list[Unknown]:
+    """The constructed operands whose domains survive algebraic normalization."""
+    waiting: list[object] = [formula]
+    seen: set[int] = set()
+    found: list[Unknown] = []
+    while waiting:
+        part = waiting.pop()
+        if isinstance(part, Unknown) and id(part) not in seen:
+            seen.add(id(part))
+            found.append(part)
+            waiting.extend(part._construction or part.shape or ())
+        elif isinstance(part, tuple):
+            waiting.extend(part)
+    return found
+
+
+def _partial_roots_are_positive(source: Unknown) -> bool:
+    """A root used for differentiation must have a strictly positive argument."""
+    polynomials = [poly for part in _partial_domain(source) for poly in _parts_of(part)]
+    return all(
+        name.square is None or _shown(name.square, True) is not None
+        for name in _all_names_in(*polynomials)
+    )
+
+
+def partial(formula: object, by: object) -> Unknown:
+    """Differentiate a smooth formula in one real unknown, with every other unknown held fixed."""
+    source = _formula(formula, partials=True)
+    if source is None:
+        raise ChemError("partial takes an exact formula to differentiate")
+    axis = (
+        _alone(by)
+        if isinstance(by, Unknown) and by.shape is None and by._construction is None
+        else None
+    )
+    if axis is None or not _is_ordinary_name(axis):
+        raise ChemError("partial differentiates by one independent real unknown")
+    for name in _all_names_in(*_parts_of(source)):
+        if not (
+            _is_ordinary_name(name)
+            or name.square is not None
+            or name.inverse is not None
+            or name.exp is not None
+            or name.log is not None
+            or name.trig is not None
+            or name.pi_symbol
+        ):
+            raise ChemError("partial needs a smooth formula in real unknowns")
+    if not all(_is_defined_value(part) for part in _partial_domain(source)) or not (
+        _partial_roots_are_positive(source)
+    ):
+        raise ChemError(
+            "partial needs a defined formula with strictly positive square root arguments; "
+            "give the domain before differentiating"
+        )
+    rate = Unknown(constant(1), {}, _PLAIN)
+    derivative = source.change({axis.number: rate})
+    dimension = tuple(a - b for a, b in zip(source.dimension, axis.dimension, strict=True))
+    assert not derivative.top or derivative.dimension == dimension
+    result = Unknown(
+        derivative.top,
+        derivative.below,
+        dimension,
+        derivative.never_negative,
+        derivative.pieces,
+        derivative.everywhere,
+        derivative.needs,
+    )
+    result._construction = ("partial", source, axis)
+    result._has_partial = True
+    return result
+
+
 def _is_ordinary_name(name: _Name) -> bool:
     """Whether this is an ordinary unknown, rather than a compound or exact-angle atom."""
     return (
@@ -4497,9 +4884,11 @@ def _is_ordinary_name(name: _Name) -> bool:
         and name.exp is None
         and name.log is None
         and name.trig is None
+        and name.analytic is None
         and not name.pi_symbol
         and not name.whole
         and not name.whole_turn
+        and name.box_root is None
     )
 
 
@@ -4776,34 +5165,11 @@ def _used(what: Usable | Placed, caller: CodeType) -> list[Claim]:
             f"theorem '{placed.of.name}' keeps nothing to build on; "
             "state what it shows with `show`, `lasts`, `happens`, or `settles`"
         )
-    numbers = [one for one in about if one.rule in ABOUT_NUMBERS]
-    if not numbers and any(one.rule == "each_n" for one in about):
-        raise ChemError(
-            f"theorem '{placed.of.name}' is shown for each n, and says nothing of one number, so "
-            "it cannot be used here. Use `for_each_n` in a theorem of your own"
-        )
-    if not numbers and all(one.rule == "repeats" for one in about):
-        raise ChemError(
-            f"theorem '{placed.of.name}' holds after any number of steps, and not for every "
-            "number. Use it in `repeats` with the same steps, as in repeats(..., using=[it])"
-        )
-    if not numbers and all(one.rule == "encloses" for one in about):
-        raise ChemError(
-            f"theorem '{placed.of.name}' encloses one motion from one start, and nothing builds "
-            "on it yet: it can only be read as it is"
-        )
-    if not numbers and all(one.rule == "comes_back" for one in about):
-        raise ChemError(
-            f"theorem '{placed.of.name}' says that a motion goes round, and nothing builds on it "
-            "yet: it can only be read as it is"
-        )
-    if not numbers and all(one.rule == "tells" for one in about):
-        raise ChemError(
-            f"theorem '{placed.of.name}' says that a method tells how a motion ends, and nothing "
-            "builds on it yet: it can only be read as it is"
-        )
+    numbers = [one for one in about if one.rule in NUMBER_PREMISES]
     if not numbers:
-        raise ChemError(f"theorem '{placed.of.name}' is about a motion, so use it in `joined`")
+        raise ChemError(
+            f"theorem '{placed.of.name}' is about a motion; give `rates` to `show` or use `joined`"
+        )
     return _all_that_fit(placed, numbers, lambda shown: _fitted(placed, shown))
 
 
@@ -4839,7 +5205,13 @@ def _check_placement(placed: Placed, shown: Shown) -> None:
     angles = _wave_angles_in(shown)
     for number in placed.by:
         name = _names[number]
-        if name.trig is not None or name.pi_symbol or name.whole or name.whole_turn:
+        if (
+            name.trig is not None
+            or name.analytic is not None
+            or name.pi_symbol
+            or name.whole
+            or name.whole_turn
+        ):
             raise ChemError(f"cannot put a formula in for {name.text}: it is not a free number")
     _refuse_wave_placement(placed.by, angles, "where")
 
@@ -4847,14 +5219,13 @@ def _check_placement(placed: Placed, shown: Shown) -> None:
 def _fitted(placed: Placed, shown: Shown, helpers: Sequence[Claim] = ()) -> list[Claim]:
     """What a statement about numbers says here. All that it was given has to be shown here."""
     _check_placement(placed, shown)
-    names = _unknowns_in(claim.of for claim in (*shown.given, *shown.always))
+    premises, conclusions = _number_premises(shown), _number_conclusions(shown)
+    names = _unknowns_in(claim.of for claim in (*premises, *conclusions))
     bounds = _check_formulas(placed, names)
-    needs = tuple(
-        _need(_put_into(claim, placed.by), "it was given", helpers) for claim in shown.given
-    )
+    needs = tuple(_need(_put_into(claim, placed.by), "it was given", helpers) for claim in premises)
     return [
         _put_into(claim, placed.by).once_shown(Use(shown, which, placed.by, needs, bounds))
-        for which, claim in enumerate(shown.always)
+        for which, claim in enumerate(conclusions)
     ]
 
 
@@ -4906,6 +5277,21 @@ def _above(name: _Name) -> Claim:
     """That an unknown is above the bound that it was made with."""
     assert name.above is not None
     return Claim(_itself(name) - Quantity(name.above, name.dimension), ">")
+
+
+NUMBER_PREMISES = (*ABOUT_NUMBERS, "each_n", "repeats")
+
+
+def _number_premises(shown: Shown) -> tuple[Claim, ...]:
+    """The hypotheses of a statement used as a scalar implication."""
+    if shown.rule == "each_n":
+        return (*shown.given, *shown.each, *shown.large)
+    return shown.given
+
+
+def _number_conclusions(shown: Shown) -> tuple[Claim, ...]:
+    """The claims of a scalar implication or the checked initial claims of an induction."""
+    return shown.initial if shown.rule == "repeats" else shown.always
 
 
 def _put_into(claim: Claim, by: Mapping[int, Unknown]) -> Claim:
@@ -4997,6 +5383,8 @@ def _repeats(
     each: Sequence[object] = (),
     using: Sequence[object] = (),
     example: Sequence[object] = (),
+    *,
+    indexed: Indexed | None = None,
 ) -> bool:
     """`repeats`, for the theorem whose code is `caller`, so that words built on it can use it."""
     after = _pairs(steps, "steps")
@@ -5058,8 +5446,9 @@ def _repeats(
                 )
         _keep_earlier(earlier, first, after, "start")
         proofs: list[Proof] = []
-        for claim in kept:
-            proof = Claim(_replaced(claim.of, first), claim.kind).proof()
+        initial = tuple(Claim(_replaced(claim.of, first), claim.kind) for claim in kept)
+        for claim, at_start in zip(kept, initial, strict=True):
+            proof = at_start.proof()
             if not proof:
                 raise ChemError(f"'{claim}' is not so at the start, or that cannot be shown")
             proofs.append(proof)
@@ -5096,7 +5485,7 @@ def _repeats(
             _now.given.append(later.once_shown(proof))
     finally:
         _now.given[:], _now.moving = before, was_moving
-    in_steps = Steps(first, after, tuple(name.number for name in fresh))
+    in_steps = Steps(first, after, tuple(name.number for name in fresh), indexed)
     keep_shown(
         Shown(
             "repeats",
@@ -5105,6 +5494,7 @@ def _repeats(
             throughout=tuple(true),
             proofs=tuple(proofs),
             steps=in_steps,
+            initial=initial,
         )
     )
     return True
@@ -5205,7 +5595,14 @@ def _pairs(pairs: Sequence[object], word: str) -> dict[int, Unknown]:
         name, value = _alone(pair[0]), _formula(pair[1])
         if name is None or value is None:
             raise ChemError(f"`{word}` takes only a single unknown for each formula, not {pair[0]}")
-        if name.trig is not None or name.pi_symbol or name.whole or name.whole_turn:
+        if (
+            name.trig is not None
+            or name.analytic is not None
+            or name.pi_symbol
+            or name.whole
+            or name.whole_turn
+            or name.box_root is not None
+        ):
             raise ChemError(f"`{word}` cannot put a formula in for {name.text}: it is not free")
         if name.number in found:
             raise ChemError(f"{name.text} has two {word}")
@@ -5244,6 +5641,7 @@ def _replaced(formula: Unknown, by: Mapping[int, Unknown], with_e: bool = False)
     formula at an end of an interval or along a segment, and so do `where` and `joined`. The second
     checker takes that by ADR 72. `repeats` and an event do not ask for it, so they still refuse.
     """
+    formula._without_partial("substitute into")
     if not _mentions(formula, by):
         return formula
     names = _all_names_in(*_parts_of(formula))
@@ -5291,10 +5689,14 @@ def _total_integral(one: _Integral) -> bool:
 
 def _one_put_in(name: _Name, by: Mapping[int, Unknown], with_e: bool = False) -> Unknown:
     if name.number in by:
+        if name.box_root is not None:
+            raise ChemError(f"cannot put a formula in for {name.text}: it is a certified root")
         one = by[name.number]
         return Unknown(
             one.top, one.below, _PLAIN, one.never_negative, one.pieces, one.everywhere, one.needs
         )
+    if name.analytic is not None and name.arg is not None and _mentions(name.arg, by):
+        return analytic(_replaced(name.arg, by, with_e), name.analytic)
     if name.integral is not None and _total_integral(name.integral):
         return _put_in(name.integral.value, by, with_e)
     if with_e and name.arg is not None and _mentions(name.arg, by):
@@ -5308,7 +5710,7 @@ def _one_put_in(name: _Name, by: Mapping[int, Unknown], with_e: bool = False) ->
             put = wave(_replaced(angle, by, with_e), name.trig)
             assert put is not None
             return put
-    partial = name.square is not None or name.log is not None
+    partial = name.square is not None or name.log is not None or name.analytic in _POSITIVE_ARGUMENT
     alone = Unknown(
         {((name.number, 1),): Fraction(1)},
         {},

@@ -18,10 +18,13 @@ from dataclasses import field as field
 from dataclasses import fields as fields
 from dataclasses import is_dataclass as is_dataclass
 from fractions import Fraction as Fraction
+from functools import lru_cache as lru_cache
 from inspect import CO_ASYNC_GENERATOR as CO_ASYNC_GENERATOR
 from inspect import CO_COROUTINE as CO_COROUTINE
 from inspect import CO_GENERATOR as CO_GENERATOR
+from math import ceil as ceil
 from math import comb as comb
+from math import floor as floor
 from math import isqrt as isqrt
 from math import lcm as lcm
 from types import CodeType as CodeType
@@ -61,6 +64,7 @@ from totum.prover_core import _HELPERS as _HELPERS
 from totum.prover_core import _ORDER_CASES as _ORDER_CASES
 from totum.prover_core import _PLAIN as _PLAIN
 from totum.prover_core import _SIZES as _SIZES
+from totum.prover_core import NUMBER_PREMISES as NUMBER_PREMISES
 from totum.prover_core import Claim as Claim
 from totum.prover_core import Guard as Guard
 from totum.prover_core import Placed as Placed
@@ -74,11 +78,13 @@ from totum.prover_core import _adds_up as _adds_up
 from totum.prover_core import _all_names_in as _all_names_in
 from totum.prover_core import _all_that_fit as _all_that_fit
 from totum.prover_core import _alone as _alone
+from totum.prover_core import _analytic_slope as _analytic_slope
 from totum.prover_core import _as_claims as _as_claims
 from totum.prover_core import _as_powers as _as_powers
 from totum.prover_core import _ask_for_a_start as _ask_for_a_start
 from totum.prover_core import _Below as _Below
 from totum.prover_core import _bounds_of_harmonics as _bounds_of_harmonics
+from totum.prover_core import _BoxRoot as _BoxRoot
 from totum.prover_core import _by_bounds as _by_bounds
 from totum.prover_core import _Case as _Case
 from totum.prover_core import _case_for_example as _case_for_example
@@ -124,10 +130,16 @@ from totum.prover_core import _new_number as _new_number
 from totum.prover_core import _not_shown as _not_shown
 from totum.prover_core import _not_zero as _not_zero
 from totum.prover_core import _now as _now
+from totum.prover_core import _number_alone as _number_alone
+from totum.prover_core import _number_conclusions as _number_conclusions
+from totum.prover_core import _number_premises as _number_premises
 from totum.prover_core import _one_over as _one_over
 from totum.prover_core import _one_put_in as _one_put_in
 from totum.prover_core import _order as _order
 from totum.prover_core import _pairs as _pairs
+from totum.prover_core import _partial_domain as _partial_domain
+from totum.prover_core import _parts_of as _parts_of
+from totum.prover_core import _plain_name_or_refuse as _plain_name_or_refuse
 from totum.prover_core import _power as _power
 from totum.prover_core import _put_in as _put_in
 from totum.prover_core import _put_into as _put_into
@@ -147,6 +159,7 @@ from totum.prover_core import _value as _value
 from totum.prover_core import _wave_angles_in as _wave_angles_in
 from totum.prover_core import _with_signs as _with_signs
 from totum.prover_core import _written_out as _written_out
+from totum.prover_core import analytic as analytic
 from totum.prover_core import angle as angle
 from totum.prover_core import choices_of_a_claim as choices_of_a_claim
 from totum.prover_core import exact_log as exact_log
@@ -157,6 +170,7 @@ from totum.prover_core import kept_inside as kept_inside
 from totum.prover_core import may_be_caught as may_be_caught
 from totum.prover_core import measured_unknown as measured_unknown
 from totum.prover_core import nothing_given as nothing_given
+from totum.prover_core import partial as partial
 from totum.prover_core import pi_angle as pi_angle
 from totum.prover_core import reached as reached
 from totum.prover_core import refused_here as refused_here
@@ -184,6 +198,7 @@ from totum.prover_integrals import integral as integral
 from totum.prover_integrals import integral_substitution as integral_substitution
 from totum.prover_motion import ABOUT_NUMBERS as ABOUT_NUMBERS
 from totum.prover_motion import Convergence as Convergence
+from totum.prover_motion import Indexed as Indexed
 from totum.prover_motion import Jump as Jump
 from totum.prover_motion import Link as Link
 from totum.prover_motion import Rooted as Rooted

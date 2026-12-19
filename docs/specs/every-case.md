@@ -30,7 +30,9 @@ Give an unknown a role and a short meaning when declaring it. `state` is a value
 motion, `parameter` is chosen freely for a claim, `constant` names a fixed value, and `tolerance`
 names an allowed error. `--evidence` groups unknowns by role and includes their descriptions.
 A motion claim treats the values it gives rates to as states. For a theorem about numbers, the report
-flags local unknowns absent from all its assumptions and conclusions.
+flags local unknowns absent from all its assumptions and conclusions. The library index in
+`totum --llms` also shows literal declarations beside their theorems. Use `--evidence` to see
+descriptions computed by helpers and roles inferred from the rates in a motion.
 
 ```python totum
 distance = unknown("distance", "m", role="parameter", description="distance between two bodies")
@@ -47,7 +49,7 @@ bodies keep their energy, whatever they weigh and wherever they are.
 
 | Write | Meaning |
 | --- | --- |
-| `unknown(name, unit, above=, below=, between=, whole=, role=, description=)` | an unknown with a name, role, meaning, and unit; strict bounds, a closed range, or a whole-number kind can be declared up front |
+| `unknown(name, unit, above=, below=, between=, whole=, role=, description=, definition=)` | an unknown with a name, role, meaning, and unit. It can have bounds or be whole. A derived name stands for its definition |
 | `measured_unknown(name, value)` | an unknown within a measured quantity's closed bounds; proofs that use it rest on the measurement |
 | `with given(x > y, y > 0):` | what is assumed inside the block |
 | `show(claim, using=[...])`, `show(claim, sos=[(weight, polynomial), ...])`, `show(claim, sos=True)` | shows a claim with hints, checks supplied weighted squares, or asks the optional solver to find weighted squares for exact checking |
@@ -62,6 +64,7 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `eventually(goal, rates, by=..., throughout=[...])` | [`happens` with the distance to the goal as what counts down](every-case/in-the-end.md#when-the-goal-itself-counts-down-eventually), which falls at a fixed rate `by` above zero while the goal is not met |
 | `hits(level, rates, rising_by=..., clock=..., deadline=...)` | [a first hit](first-hits.md): what starts below zero comes to zero, and by when |
 | `settles(formula, rates, at=w, within=e, never_below=...)` | [what never rises and has a floor](every-case/in-the-end.md#what-it-settles-at) comes as near as you like to one number `w` |
+| `show(claim, using=[a, b], rates=..., start=[...])` | [a comparison at the last moment](every-case/joining.md#what-each-proof-contributes) of a chain of motion proofs |
 | `settles_at(formula, rates, at=[...], within=e, lyapunov=V, box=[...], always=[...])` | [a bounded polynomial motion approaches a named equilibrium](every-case/in-the-end.md#approach-a-named-equilibrium) |
 | `joined([a, b], rates, start=[...], always=[...])` | [theorems about one motion, put together](every-case/joining.md), with each join checked |
 | `comes_back(theorem, rates, clock=t)` | [a motion that is back where it began](rounds.md) goes round for ever |

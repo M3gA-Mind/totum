@@ -301,6 +301,7 @@ def _rates(rates: object) -> dict[int, Unknown]:
         if not isinstance(pair, tuple) or len(pair) != 2 or not isinstance(pair[0], Unknown):
             raise ChemError("say how each unknown changes as pairs, such as [(place, speed)]")
         one, rate = pair[0], _formula(pair[1])
+        one._without_partial("give a rate to")
         name = _alone(one)
         if rate is None or name is None:
             raise ChemError(f"only a single unknown has a rate of its own, and not {one}")
@@ -308,6 +309,8 @@ def _rates(rates: object) -> dict[int, Unknown]:
             raise ChemError(
                 f"give the rate of the angle whose wave {one} is, and not of the wave itself"
             )
+        if name.analytic is not None:
+            raise ChemError(f"give a rate for the argument of {one}, not for the function itself")
         if name.pi_symbol or name.whole or name.whole_turn:
             raise ChemError(f"{one} is a fixed number, and has no rate")
         if name.number in found:
@@ -358,9 +361,10 @@ def change(formula: object, rates: object) -> Unknown:
     `rates` is a list of pairs, such as `[(place, speed), (speed, force / mass)]`. An unknown that
     is not in it stays the same.
     """
-    value = _formula(formula)
+    value = _formula(formula, partials=True)
     if value is None:
         raise ChemError(f"change takes a formula, not {formula!r}")
+    value._without_partial("take the directional rate of")
     return value.change(_rates(rates))
 
 

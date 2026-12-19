@@ -78,6 +78,8 @@ class Shown:
     """For "hits", if it says when: the clock, and the deadline that it is not past at the hit."""
     steps: Steps | None = None
     links: tuple[Link, ...] = ()
+    initial: tuple[Claim, ...] = ()
+    """For "repeats": the claims proved at step zero, with the initial formulas substituted."""
     path: object = None
     """For "reaches": the steps in which `orbits.py` followed the motion."""
     events: tuple[Jump, ...] = ()
@@ -131,6 +133,11 @@ ABOUT_NUMBERS = ("numbers", "cases")
 """The rules for what is so whatever the numbers are: `show`, and two of those put together."""
 
 
+type Indexed = tuple[
+    Unknown, tuple[tuple[Unknown, Unknown, Unknown], ...], tuple[tuple[str, Unknown, Unknown], ...]
+]
+
+
 @dataclass(frozen=True)
 class Steps:
     """What `repeats` was told: where each unknown starts, what a step makes of it, what is new."""
@@ -138,6 +145,7 @@ class Steps:
     first: Mapping[int, Unknown]
     after: Mapping[int, Unknown]
     fresh: tuple[int, ...]
+    indexed: Indexed | None = None
 
 
 @dataclass(frozen=True)
