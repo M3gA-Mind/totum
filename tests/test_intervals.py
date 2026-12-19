@@ -9,6 +9,7 @@ from textwrap import dedent
 from typing import Any
 
 import pytest
+from conftest import add_normalized_construction
 
 from totum import certificates
 from totum.checker import check
@@ -408,28 +409,30 @@ def false_square() -> dict[str, Any]:
     """u^2 from -2 to 1, with `u >= 0` given. The proof inside would take that for the runner."""
     ends = [["-2", []]], [["1", []]]
     inside = [["import", 0], ["sum", ">=", [["2", [[0, 1]]]], [["2", [2], []]]]]
-    return {
-        "format": 1,
-        "theorems": [{"name": "it", "file": "", "shows": [0]}],
-        "statements": [
-            {
-                "rule": "numbers",
-                "proofs": [
-                    [
-                        ["given", ">=", [["1", [[0, 1]]]], False],
-                        ["sum", ">=", [["3", []]], [["3", [], []]]],
-                        ["increases", 0, ends[0], ends[1], [["1", [[0, 2]]]], 1, inside],
-                    ]
-                ],
-                "given": [[">=", [["1", [[0, 1]]]]]],
-                "always": [[">=", [["-3", []]]]],
-                "start": [],
-                "throughout": [],
-                "goal": [],
-                "atoms": [{"name": "u"}],
-            }
-        ],
-    }
+    return add_normalized_construction(
+        {
+            "format": 2,
+            "theorems": [{"name": "it", "file": "", "shows": [0]}],
+            "statements": [
+                {
+                    "rule": "numbers",
+                    "proofs": [
+                        [
+                            ["given", ">=", [["1", [[0, 1]]]], False],
+                            ["sum", ">=", [["3", []]], [["3", [], []]]],
+                            ["increases", 0, ends[0], ends[1], [["1", [[0, 2]]]], 1, inside],
+                        ]
+                    ],
+                    "given": [[">=", [["1", [[0, 1]]]]]],
+                    "always": [[">=", [["-3", []]]]],
+                    "start": [],
+                    "throughout": [],
+                    "goal": [],
+                    "atoms": [{"name": "u"}],
+                }
+            ],
+        }
+    )
 
 
 def test_the_second_checker_refuses_a_rate_shown_from_what_is_given_of_the_runner() -> None:
@@ -447,6 +450,7 @@ def test_the_second_checker_accepts_the_same_claim_when_it_is_true() -> None:
     step[6] = [["sum", ">=", [["2", [[0, 1]]]], [["2", [0], []]]]]
     statement["always"] = [[">=", [["1", []]]]]
     statement["given"] = []
+    statement["construction"] = [["always", 0, [["number", "1"]]]]
     steps[:] = [["sum", ">=", [["1", []]], [["1", [], []]]], steps[2]]
     steps[1][5] = 0
     steps[0] = ["sum", ">=", [["1", []]], [["1", [], []]]]
@@ -766,7 +770,7 @@ def test_the_second_checker_refuses_a_reciprocal_shown_from_a_fact_about_the_run
         ["sum", ">=", [["1", [[1, 2]]]], [["1", [], []]]],
     ]
     data = {
-        "format": 1,
+        "format": 2,
         "theorems": [{"name": "it", "file": "", "shows": [0]}],
         "statements": [
             {
@@ -777,7 +781,15 @@ def test_the_second_checker_refuses_a_reciprocal_shown_from_a_fact_about_the_run
                         ["sum", ">=", [["2", []]], [["2", [], []]]],
                         ["nonzero", [["1", [[0, 1]]]], [["1", []]], 0],
                         ["exists", 1, 2],
-                        ["increases", 0, [["-1", []]], [["1", []]], [["-1", [[1, 1]]]], 1, inside],
+                        [
+                            "increases",
+                            0,
+                            [["-1", []]],
+                            [["1", []]],
+                            [["-1", [[1, 1]]]],
+                            1,
+                            inside,
+                        ],
                     ]
                 ],
                 "given": [[">", [["1", [[0, 1]]]]]],
@@ -789,6 +801,7 @@ def test_the_second_checker_refuses_a_reciprocal_shown_from_a_fact_about_the_run
             }
         ],
     }
+    add_normalized_construction(data)
     assert "about the runner" in why(data)
 
 
