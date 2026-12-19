@@ -5,7 +5,7 @@ Atoms: hydrogen and one-electron ions, how electrons fill shells, the periodic t
 | Program | What it claims |
 | --- | --- |
 | [`atomic_spectra`](atomic_spectra.totum.py) | Screened Kα energies and sodium Rydberg levels, checked against spectroscopy. |
-| [`atomic_terms`](atomic_terms.totum.py) | LS and jj term multiplicities from occupied spin orbitals, Hund ordering, and the weak-field Landé factor. |
+| [`atomic_terms`](atomic_terms.totum.py) | LS levels and jj term multiplicities from occupied spin orbitals, Hund ordering, and the weak-field Landé factor. |
 | [`far_atoms`](far_atoms.totum.py) | Why any two atoms pull on each other: the constant for hydrogen from the Schroedinger equation, between two exact fractions, and that of three atoms. |
 | [`fine_structure`](fine_structure.totum.py) | The small splittings of hydrogen's levels: fine structure, the Lamb shift, hyperfine structure (the 21 cm line), Zeeman through Paschen–Back, and linear Stark splitting at n = 2. |
 | [`hydrogen`](hydrogen.totum.py) | One electron around a nucleus: the Rydberg formula, allowed transitions, and the quantum numbers n, l, and m. |
@@ -15,6 +15,16 @@ Atoms: hydrogen and one-electron ions, how electrons fill shells, the periodic t
 | [`two_electrons`](two_electrons.totum.py) | Helium, its relatives, and the hydride ion, with an upper bound on the energy from a variational search. |
 
 ## Count atomic levels
+
+In LS coupling one p electron gives two odd-parity doublet P levels. Each
+record has the orbital momentum L, spin S, total J, parity and count.
+
+```python totum
+atom = use("atomic_terms")
+half = exact("1/2")
+assert atom.ls_levels([(1, 1)]) == [(1, half, half, -1, 1), (1, half, 3 * half, -1, 1)]
+```
+
 
 For an atomic spectrum, two equivalent electrons in a p subshell with j = 3/2 can give total J = 0 or J = 2, each once.
 

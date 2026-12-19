@@ -61,7 +61,9 @@ CH4 + 2 O2 -> CO2 + 2 H2O
 burn.totum.py: ok (1 assertions, 1 theorems)
 ```
 
-Now forget the two numbers in the reaction, and write `burn = reaction(methane + oxygen >> carbon_dioxide + water)`. The checker counts the atoms and tells you which ones do not add up:
+Now forget the two numbers in the reaction, and write
+`burn = reaction(methane + oxygen >> carbon_dioxide + water)`. The checker counts the atoms and
+tells you which ones do not add up:
 
 ```text
 burn.totum.py:9: error: not balanced: CH4 + O2 -> CO2 + H2O

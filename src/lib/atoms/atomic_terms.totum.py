@@ -80,6 +80,25 @@ def terms(configuration):
     return result
 
 
+def ls_levels(configuration):
+    """Give the LS term-symbol data (L, S, J, parity, count), in increasing L, S, J.
+
+    The input gives the orbital number and occupancy of each distinct subshell,
+    as in `terms`. A label has spin multiplicity 2S+1 and the allowed totals J
+    from coupling L and S. Every occupied orbital contributes its spatial
+    parity (-1)^l. The total parity is +1 for even and -1 for odd.
+    The final count gives the number of copies of the same label.
+    """
+    subshells = [(orbital, n) for orbital, n in configuration]
+    ls_terms = terms(subshells)
+    parity = -1 if sum(orbital * n for orbital, n in subshells) % 2 else 1
+    return [
+        (orbital, spin, total, parity, count)
+        for orbital, spin, count in ls_terms
+        for total in _angular.possible_totals(orbital, spin)
+    ]
+
+
 def _jj_projections(orbital, j, electrons):
     """Pick distinct one-electron m_j states within one j subshell."""
     _counting.no_truth_values(orbital=orbital, j=j, electrons=electrons)

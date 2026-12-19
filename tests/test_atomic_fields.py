@@ -35,6 +35,26 @@ def test_hydrogen_n_two_stark_has_two_unshifted_orbitals() -> None:
         fine.linear_stark_shifts(3, field)
 
 
+def test_ls_levels_include_every_j_and_the_configuration_parity() -> None:
+    atom = use("atomic_terms")
+    subshells = (iter(shell) for shell in [(0, 2), (1, 2)])
+    assert atom.ls_levels(subshells) == [
+        (0, 0, 0, 1, 1),
+        (1, 1, 0, 1, 1),
+        (1, 1, 1, 1, 1),
+        (1, 1, 2, 1, 1),
+        (2, 0, 2, 1, 1),
+    ]
+    half = exact("1/2")
+    assert atom.ls_levels([(0, 2), (1, 1)]) == [
+        (1, half, half, -1, 1),
+        (1, half, 3 * half, -1, 1),
+    ]
+    assert (2, half, 3 * half, 1, 2) in atom.ls_levels([(2, 3)])
+    with pytest.raises(ChemError, match="available spin orbitals"):
+        atom.ls_levels([(1, 7)])
+
+
 def test_jj_counting_respects_pauli_within_each_subshell() -> None:
     atom = use("atomic_terms")
     half = exact("1/2")
