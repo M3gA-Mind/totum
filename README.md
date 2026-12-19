@@ -2,22 +2,14 @@
 
 **A formal programming language to understand our entire world, with the laws of nature built in.**
 
-In Totum you write down something you believe about the world, and the computer checks it. You can
-say that a reaction balances, that a satellite at 9 km/s stays in orbit, that liquid oxygen sticks
-to a magnet, or that changing one letter of a gene changes the protein. If a claim is false, the
-checker names the line and says what is wrong.
+Write down a claim about the world and Totum checks it. A reaction can balance, a satellite can stay
+in orbit, and a change to one gene letter can change the protein. If a claim is false, the checker
+names the line and explains what went wrong.
 
-The laws of nature come with it, written in the language itself: over 180 programs, from quarks to
-the expansion of the universe. Your own programs can build on any of them.
-
-For a mathematical tumour model, `use("tumour_populations")` checks claims about
-the populations under stated assumptions. See the
-[limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
-
-Totum is written inside Python, so a little Python is enough to read it. Programs are files whose
-names end in `.totum.py`.
-
-Euclidean points use exact coordinates too: the squared distance from `(0, 0)` to `(3, 4)` is exactly `25`.
+Over 180 library programs describe the world from quarks to the cosmos. They can check mathematical
+tumour models under [stated assumptions](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
+Totum programs are Python files ending in `.totum.py`. Coordinates are exact: the squared distance
+from `(0, 0)` to `(3, 4)` is `25`.
 
 - [Learn it](https://tinyhumansai.github.io/totum/learn/) in fifteen minutes
 - [Try it in your browser](https://tinyhumansai.github.io/totum/play/), with nothing to install
@@ -26,8 +18,7 @@ Euclidean points use exact coordinates too: the squared distance from `(0, 0)` t
   [`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt), or the whole guide in one file,
   [`llms-full.txt`](https://tinyhumansai.github.io/totum/llms-full.txt). After `pip install totum`,
   `totum --llms` prints that guide.
-- [Ask and share in the forum](https://github.com/tinyhumansai/totum/discussions), or
-  [talk to us on Discord](https://discord.tinyhumans.ai/)
+- [Ask and share in the forum](https://github.com/tinyhumansai/totum/discussions) or [on Discord](https://discord.tinyhumans.ai/)
 
 ## A first program
 
@@ -165,10 +156,8 @@ checker says so and does not guess.
 
 ## The laws of nature
 
-They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib)
-describes the world in the language itself. There is a folder each for particles, quantum
-mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk,
-fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
+[`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib) holds the library.
+`use` brings in a program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
 
 ```python totum
 gases = use("gases")
@@ -179,6 +168,9 @@ assert use("catalysts").hill_occupancy(1, 1 / 2, 1 / 2)
 # How much room does a mole of gas take, at freezing point and normal pressure?
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
 assert quantity("22.7 L") < volume < quantity("22.8 L")
+
+# At 300 K and 600 K, a refrigerator can remove at most one joule per joule of work.
+assert use("thermodynamics").refrigerator_carnot_limit(1, quantity("600 K"), quantity("300 K"))
 
 # Is it a liquid or a gas in an ordinary room?
 assert phases.state(water) == phases.liquid
