@@ -513,6 +513,43 @@ def test_uniform_wall_injection_supports_the_mean_pressure_in_a_round_gap() -> N
     assert fourth == quantity("9 m^4")
 
 
+@pytest.mark.xdist_group("library")
+def test_spin_buildup_scales_with_energy_and_curvature() -> None:
+    beam = use("self_polarizing_beams")
+    energy, radius = quantity("6 GeV"), quantity("20 m")
+    time = beam.build_up_time(energy, radius)
+    assert agrees(beam.build_up_time(2 * energy, radius), time / 32)
+    assert agrees(beam.build_up_time(energy, 2 * radius), 8 * time)
+    assert beam.polarization_after(energy, radius, quantity("0 s")) == 0
+    assert beam.sokolov_ternov(beam.polarization_limit, time, energy, radius)
+
+
+@pytest.mark.xdist_group("library")
+@pytest.mark.parametrize(
+    ("radius", "message"),
+    [
+        ("20 m", "bending radius must be a quantity in m"),
+        (None, "bending radius must be a quantity in m"),
+        (True, "bending radius must be a quantity in m"),
+        (quantity("20 s"), "bending radius must be a quantity in m"),
+        (quantity("0 m"), "bending radius must be above zero"),
+        (quantity("-20 m"), "bending radius must be above zero"),
+    ],
+)
+def test_spin_buildup_refuses_a_bad_bending_radius(radius: object, message: str) -> None:
+    with pytest.raises(ChemError, match=message):
+        use("self_polarizing_beams").build_up_time(quantity("6 GeV"), radius)
+
+
+@pytest.mark.xdist_group("library")
+def test_spin_buildup_refuses_a_beam_outside_the_radiation_model() -> None:
+    beam = use("self_polarizing_beams")
+    with pytest.raises(ChemError, match="Lorentz factor must exceed 100"):
+        beam.build_up_time(quantity("20 MeV"), quantity("1 m"))
+    with pytest.raises(ChemError, match="critical photon energy must be below 1%"):
+        beam.flip_rates(quantity("100 GeV"), quantity("1 m"))
+
+
 def test_an_oblique_cell_uses_its_reciprocal_metric_for_faces() -> None:
     shapes = use("crystal_shapes")
     m = quantity("1 m")

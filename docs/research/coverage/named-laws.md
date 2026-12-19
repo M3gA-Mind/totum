@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **93 are covered, 5 in part, and 3 not at all**.
+these, 101 entries are about physics or chemistry: **94 are covered, 5 in part, and 2 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -100,6 +100,7 @@ The program named holds the law or a theorem that shows it.
 | Schrödinger equation | `schrodinger` |
 | Sérsic's law | `galaxy_shapes` |
 | Snell's law | `optics` |
+| Sokolov-Ternov effect | `self_polarizing_beams` |
 | Stefan-Boltzmann law | `statistical_mechanics` |
 | Stokes' law | `viscous_flow` |
 | Stoletov's law | `photocurrents` |
@@ -125,7 +126,6 @@ The program named holds the law or a theorem that shows it.
 ## Missing
 
 - Kopp's law
-- Sokolov-Ternov effect
 - Sommerfeld-Kossel law
 
 ## Matter in fields

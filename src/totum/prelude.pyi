@@ -394,6 +394,7 @@ from totum import thing as thing
 from totum import transpose as transpose
 from totum import triple as triple
 from totum import turn as turn
+from totum import two_state_relaxation as two_state_relaxation
 from totum import unknown as unknown
 from totum import unstable_at as unstable_at
 from totum import urea as urea
