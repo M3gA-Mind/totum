@@ -1,4 +1,4 @@
-# Indexed folds use induction
+# 92. Indexed folds use induction
 
 Use a shared position and one arbitrary current value per family to verify sums and
 products of symbolic length. Each fold has a state that starts at the operation's
