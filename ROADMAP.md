@@ -88,7 +88,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [free fall in a metric](src/lib/cosmos/geodesics.totum.py), with affine rates and checked
   conservation of energy, angular momentum, and the mass shell in Schwarzschild spacetime
 - [null focusing](src/lib/cosmos/causal_structure.totum.py), with Raychaudhuri checked across the
-  Schwarzschild horizon and an affine first-hit bound under null convergence
+  Schwarzschild horizon, trapped spheres in Schwarzschild and subextremal Reissner–Nordström,
+  Penrose's spherical focusing step, and horizon area comparisons under supplied causal
+  and generator transport assumptions
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
   exact derivatives from the `calculus` program
 - the Schwarzschild exterior in `curved_spacetime`, with a sourced metric, a certified still-clock
