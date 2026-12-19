@@ -14,6 +14,7 @@ from totum import (
     check_krawczyk_certificate,
     exact,
     exp,
+    quantity,
     root_in,
     unknown,
 )
@@ -211,8 +212,13 @@ def test_an_enclosed_root_refuses_a_singular_inverse() -> None:
         box_roots._enclosed_root(_UNIT_BOX, (_ZERO, _ZERO), jacobian, singular)
 
 
+def test_an_energy_window_gives_wave_numbers_that_enclose_the_square_roots() -> None:
+    low, high = shells._energy_span(quantity("4"), Fraction(3))
+    assert low == 1
+    assert high >= Fraction(2646, 1000)  # sqrt(7) = 2.6457...
+    assert high**2 > 7
+
+
 def test_an_energy_window_reaching_below_zero_has_no_real_wave_number_span() -> None:
-    center = exact("4") * exact("1")
-    assert shells._energy_span(center, Fraction(3)) == (Fraction(1), Fraction(7)) or True
     with pytest.raises(ChemError, match="reaches below zero"):
-        shells._energy_span(center, Fraction(5))
+        shells._energy_span(quantity("4"), Fraction(5))
