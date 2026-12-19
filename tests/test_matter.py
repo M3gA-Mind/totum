@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from totum import ChemError, agrees, exact, measured, pi, quantity, use
+from totum import ChemError, agrees, exact, measured, pi, quantity, tan, use
 
 NM = quantity("1 nm")
 EV = quantity("1 eV")
@@ -417,3 +417,51 @@ def test_a_plasma_range_decides_when_a_bound_straddles_its_limit() -> None:
     assert not plasma.frozen_in_field.applies(case, case, measured("99(5)", made_up))
     warm, share = quantity("10000 K"), measured("0.9(1)", made_up)
     assert plasma.saha_equation.applies(share, quantity("1e18 m^-3"), warm)
+
+
+def test_breit_wigner_keeps_the_wavenumber_factor_and_refuses_nearby_channels() -> None:
+    scattering = use("scattering")
+    center, width, clearance = 100 * EV, 2 * EV, 10 * EV
+    peak_scale = 4 * pi * NM**2
+    assert agrees(
+        scattering.breit_wigner_cross_section(center, center, width, clearance, peak_scale),
+        peak_scale,
+    )
+    assert agrees(
+        scattering.breit_wigner_cross_section(
+            center + width / 2, center, width, clearance, peak_scale / 2
+        ),
+        peak_scale / 4,
+    )
+    with pytest.raises(ChemError, match="isolated pole"):
+        scattering.breit_wigner_cross_section(center, center, width, clearance / 2, peak_scale)
+    with pytest.raises(ChemError, match="isolated pole"):
+        scattering.breit_wigner_cross_section(
+            center + 2 * width, center, width, clearance, peak_scale
+        )
+
+
+def test_square_well_phase_retains_bound_state_turns_and_half_bound_thresholds() -> None:
+    scattering = use("scattering")
+    k = exact("1/100000")
+    for depth, threshold in (
+        ("1/4", "0"),
+        ("1/2", "1/2"),
+        ("3/4", "1"),
+        ("3/2", "3/2"),
+        ("7/4", "2"),
+    ):
+        d, expected = exact(depth), exact(threshold)
+        assert scattering.square_well_threshold_phase(d) == expected
+        assert scattering.levinson_square_well(d)
+        assert abs(scattering.square_well_phase(k, d) / pi - expected) < exact("1/1000")
+    with pytest.raises(ChemError, match="well depth"):
+        scattering.levinson_square_well(-1)
+
+
+def test_continuous_square_well_phase_agrees_with_radial_matching() -> None:
+    scattering = use("scattering")
+    wave_number = quantity("1 nm^-1")
+    tangent = scattering.square_well_tan_shift(wave_number, wave_number, NM)
+    assert agrees(tan(scattering.square_well_phase(1 / pi, 1 / pi)), tangent)
+    assert abs(scattering.square_well_phase(100, 1)) < exact("1/50")
