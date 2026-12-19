@@ -37,6 +37,7 @@ from totum import (
     hydrogen,
     law,
     library,
+    markov_chain,
     measured,
     methane,
     nitrogen,
@@ -147,6 +148,15 @@ with patch.object(library, "check_file", refuse):
         ("bulk/viscous_flow", {"uniform_injection_gives_the_mean_load_of_a_round_gap"}),
         ("bulk/diffusion", {"the_cloud_solves_the_diffusion_equation_everywhere"}),
         (
+            "bulk/markov_fluctuations",
+            {
+                "a_switch_replaces_the_old_boltzmann_weight",
+                "detailed_balance_preserves_switched_weights",
+                "summing_weighted_masses_gives_the_partition_ratio",
+                "weighted_paths_telescope",
+            },
+        ),
+        (
             "bulk/settling",
             {
                 "every_closed_grid_step_keeps_the_total_amount",
@@ -246,6 +256,58 @@ def test_library_models_have_replayable_universal_proofs(path: str, names: set[s
     assert {name for name, _ in checked.theorems} == names
 
 
+def test_johnson_nyquist_replays_from_classical_voltage_fluctuations() -> None:
+    program = check_once(LIBRARY / "fields" / "noise.totum.py")
+    assert not program.problems
+    [johnson] = [law for law in program.laws if law.name == "johnson_nyquist"]
+    book = Book()
+    book.add_law(johnson)
+    data = book.data()
+    premise, conclusion = data["laws"]
+    assert premise["name"] == "classical_voltage_fluctuation"
+    assert conclusion["standing"] == "derived"
+    assert [index for index, _ in conclusion["uses"]] == [0]
+    assert not certificates.check(data).problems
+
+    noise = use("noise")
+    boltzmann = use("constants").boltzmann
+    resistance, temperature, band = quantity("1 kohm"), quantity("300 K"), quantity("10 kHz")
+    variance = 4 * boltzmann * temperature * resistance * band
+    assert noise.thermal_noise(resistance, temperature, band) == variance
+    assert noise.johnson_nyquist(variance, resistance, temperature, band, band)
+    assert not noise.johnson_nyquist(2 * variance, resistance, temperature, band, band)
+    with pytest.raises(ChemError, match="highest frequency is so low"):
+        noise.johnson_nyquist(variance, resistance, temperature, band, quantity("10 THz"))
+
+
+def test_fluctuation_laws_cover_empty_and_multistep_reversible_protocols() -> None:
+    fluctuation = use("markov_fluctuations")
+    identity = markov_chain(((1, 0, 0), (0, 1, 0), (0, 0, 1)))
+    mix = markov_chain(
+        ((exact("1/2"), exact("1/2"), 0), (exact("1/4"), exact("3/4"), 0), (0, 0, 1))
+    )
+    weights = ((1, 3, 2), (4, 1, 6), (1, 2, 5), (2, 4, 8))
+    chains = (identity, mix, identity)
+    assert fluctuation.jarzynski(weights, chains)
+    assert fluctuation.crooks(weights, chains, (0, 0, 1, 1))
+    assert fluctuation.crooks(weights, chains, (0, 1, 1, 1))
+    assert fluctuation.jarzynski((weights[0],), ())
+    assert fluctuation.crooks((weights[0],), (), (1,))
+    with pytest.raises(ChemError, match="one valid state index per weight row"):
+        fluctuation.crooks(weights, chains, (0, 0, 1, 3))
+
+
+def test_fluctuation_laws_refuse_stationarity_without_detailed_balance() -> None:
+    fluctuation = use("markov_fluctuations")
+    cycle = markov_chain(((0, 1, 0), (0, 0, 1), (1, 0, 0)))
+    weights = ((1, 2, 3), (1, 1, 1))
+    cycle.stationary((exact("1/3"),) * 3)
+    assert not fluctuation.jarzynski.applies(weights, (cycle,))
+    with pytest.raises(ChemError, match="one detailed-balanced Markov step per switch"):
+        fluctuation.jarzynski(weights, (cycle,))
+
+
+@pytest.mark.xdist_group("library")
 @pytest.mark.library_program("biochemistry/enzymes")
 def test_an_enzyme_without_a_measured_turnover_gets_no_rate() -> None:
     enzymes = use("enzymes")
