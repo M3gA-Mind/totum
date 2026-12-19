@@ -280,6 +280,7 @@ def reduction(
     over: Sequence[Unknown] = (),
     model: Model | None = None,
     proof: ProofSource | None = None,
+    example: Sequence[Claim] = (),
 ) -> Callable[[Formula], Reduction]:
     """State a formula that replaces a simulation, and check it against that simulation.
 
@@ -296,7 +297,8 @@ def reduction(
     To prove a bound against an exact motion, also give `over` (the input unknowns), `model`
     (the rates, initial values, clock and reading time, and exact observable), and `proof`
     (a theorem of invariants). The checker proves the relative bound from those invariants at
-    the reading time. The numerical trials still compare with `of` separately.
+    the reading time. If needed, `example` names a state that meets the invariants at that time.
+    The numerical trials still compare with `of` separately.
     """
     cases = [case if isinstance(case, tuple) else (case,) for case in tried]
 
@@ -323,11 +325,13 @@ def reduction(
         if not cases:
             raise ChemError(f"reduction '{name}' was never tried against its raw physics")
         bound = None
-        if proof is not None or model is not None or over:
+        if proof is not None or model is not None or over or example:
             if proof is None or model is None or not over:
                 raise ChemError(f"reduction '{name}' needs over=, model= and a checked proof=")
             try:
-                bound = _prove_bound(formula, when, over, model, proof, Fraction(within), cases[0])
+                bound = _prove_bound(
+                    formula, when, over, model, proof, Fraction(within), cases[0], example
+                )
             except (ChemError, NotWritten) as error:
                 raise ChemError(f"reduction '{name}' error bound: {error}") from error
         result = Reduction(name, statement, formula, of, Fraction(within), when, _bound=bound)
@@ -403,6 +407,7 @@ def _prove_bound(
     proof: ProofSource,
     within: Fraction,
     first_case: tuple[object, ...],
+    reading_example: Sequence[Claim],
 ) -> _Bound:
     parameters = tuple((_number_of(value), value) for value in over)
     inputs = {number for number, _ in parameters}
@@ -515,7 +520,8 @@ def _prove_bound(
                 motion_bound = shown_here()[-1]
                 if not isinstance(motion_bound, Shown) or not motion_bound.at_once:
                     raise ChemError("the motion proof must establish its invariants from the start")
-                with given(*placed_invariants, clock == end):
+                at_reading = (*example, *reading_example) if reading_example else ()
+                with given(*placed_invariants, clock == end, example=at_reading):
                     return (
                         show(raw > 0 * raw, using=endpoint_lemmas)
                         and show(short - raw <= within * raw, using=endpoint_lemmas)

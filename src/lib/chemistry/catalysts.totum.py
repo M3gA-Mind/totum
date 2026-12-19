@@ -287,6 +287,7 @@ _mm_on, _mm_drain, _mm_small, _mm_share = (
 )
 _mm_parameters = (_mm_on, _mm_drain, _mm_small, _mm_share)
 _mm_stop = 5 / 4
+_mm_reading_example = [_mm_time == _mm_stop, _mm_grow == 1000, _mm_bound == 1]
 _mm_loss = 7 / 2000
 _mm_start = [(_mm_time, 0), (_mm_bound, 0), (_mm_depletion, 0), (_mm_sink, 1), (_mm_grow, 1)]
 _mm_clock_range = [_mm_time >= 0, _mm_time <= _mm_stop]
@@ -465,8 +466,9 @@ def _mm_error_envelope():
             example=_mm_example,
         )
 
-    sample = [_mm_time == _mm_stop, _mm_grow == 1000, _mm_bound == 1]
-    with given(_mm_gap_tube, _mm_taylor_bounds()[-1], _mm_time == _mm_stop, example=sample):
+    with given(
+        _mm_gap_tube, _mm_taylor_bounds()[-1], _mm_time == _mm_stop, example=_mm_reading_example
+    ):
         return show(
             _mm_bound >= 200 / 201,
             using=[
@@ -567,6 +569,7 @@ def _plenty(substrate, enzyme, binds, unbinds, turns_over):
     when=_plenty,
     over=_mm_over,
     model=_mm_model,
+    example=_mm_reading_example,
     proof=lambda *inputs: _mm_error_envelope.where(
         list(zip(_mm_parameters, _mm_scales(*inputs), strict=True))
     ),

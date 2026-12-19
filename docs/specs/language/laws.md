@@ -256,7 +256,9 @@ For a proved reduction, give three more arguments:
   the inputs from `over` can return this placement when it depends on the range. Totum checks that its assumptions follow from the range, the stated start and rates, and
   the clock being between zero and the reading time. It then proves that the exact reference is
   positive at the reading time and that the formula differs by at most `within` times that
-  reference. The second checker replays both parts.
+  reference. If the prover needs help finding a state that meets the invariants at that time,
+  give its state values as equalities in `example=` for the first trial's inputs. The second
+  checker replays both parts.
 
 The bound applies to the declared exact trajectory at the reading time, provided the trajectory
 exists until then. The numerical `of` function is still checked in the cases tried. Its
