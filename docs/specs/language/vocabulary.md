@@ -44,6 +44,9 @@ Substances, reactions, and kinds of reaction. [Chemistry](chemistry.md) says how
 | `consistent(model)` | positive rational weights conserved by every internal reaction, or a refusal |
 | `check_balance(model, composition=...)` | a balance message, or a refusal for an imbalance or missing formula or charge |
 | `no_atp_cycle(model, atp, adp, phosphate, proton, water, composition=...)` | `True` with [certified zero ATP hydrolysis flux](../networks.md#check-for-a-closed-atp-cycle) when every exchange is closed, or a refusal |
+| `at_most(model, medium, formula, flux_bounds=...)` | the maximum of a [linear flux formula](../networks.md#flux-bounds-at-steady-state), in exact units |
+| `blocked(model, reaction, medium=..., flux_bounds=...)` | whether the stated reaction or exchange is always zero at steady state |
+| `coupled(model, left, right, ratio, medium=..., flux_bounds=...)` | whether the left flux always equals the right flux times an exact rational ratio |
 | `cannot_make(model, medium, species, flux_bounds=...)` | whether a [certificate](../networks.md#production-at-steady-state) rules out positive net production in the stated model |
 | `weakly_producible(model, nutrients, species)` | whether reversible internal fluxes and the named nutrients can give positive net production, with a checked flux or conservation witness |
 | `balanced(x)` | whether a reaction conserves every element and the charge |
@@ -69,7 +72,7 @@ Exact numbers, numbers with a unit, and numbers with a bound on their error. See
 | --- | --- |
 | `exact(text)` | an exact number; a whole number or fraction stays as it is |
 | `quantity(text, kind=...)` | an exact number with units; `kind` explicitly names a quantity kind where dimensions are ambiguous |
-| `measured(text, source, temperature=..., ph=..., sample=...)` | a measured number with a source and optional exact conditions and sample label |
+| `measured(text, source_key, temperature=..., ph=..., sample=..., organism=...)` | a measured number with a registered citation and optional exact conditions, sample and organism |
 | `source(key, title, ...)`, `source(key)` | register or retrieve a named edition with a year, DOI, or URL |
 | `celsius(value)` | a `TemperaturePoint` in °C; use a K `Quantity` for a temperature difference |
 | `ph(concentration)` | a bounded `LogReading` from a concentration in mol/L |
@@ -91,6 +94,7 @@ Functions of a number or of an unknown. See [real functions with bounds](functio
 | `sin(x)`, `cos(x)`, `pi`, `pi_angle`, `angle(name)`, `integer(name)`, `whole_turn(k)` | waves, with angles in radians; `pi` is bounded for numeric arithmetic and uses `pi_angle` when multiplied by a formula |
 | `atan(x)` | the arctangent of a dimensionless number or formula; numeric results carry a guaranteed bound |
 | `erf(x)` | the error function of a dimensionless formula; a numeric input interval must lie in `[-1, 1]` |
+| `lower_gamma(a, x)`, `gamma_median(a)` | bounded area below an endpoint and the endpoint at half the complete Gamma area |
 | `gamma(x)` | Gamma of an exact positive number or of a dimensionless formula shown positive |
 | `tan(x)` | `sin(x) / cos(x)`; a formula needs `cos(x) != 0` to be shown, and a quantity needs a cosine interval that excludes zero |
 | `sinh(x)`, `cosh(x)` | `(exp(x) - exp(-x)) / 2` and `(exp(x) + exp(-x)) / 2`; `x` is dimensionless |
@@ -177,7 +181,7 @@ Words that state a rule of nature, and a formula that replaces a simulation. See
 | `@law(over=..., source=...)`, `@law(over=..., fitted_on=...)`, `@law(over=..., from_=...)` | declare a [core, empirical, or derived law](laws.md#core-derived-and-empirical-laws) |
 | `@law(always=reason)` | states why a law has no narrower range |
 | `@law(..., context=..., assuming=...)`, `@law(..., agreement=True)` | share variables in a derivation, or compare observations with bounded error |
-| `@reduction(of=raw, tried=cases, within=share)` | states a formula that replaces a simulation, after comparing the two |
+| `@reduction(of=raw, tried=cases, within=share)` | states a formula that replaces a simulation, with trials and an optional proof against an exact motion |
 | `@fit(using=data)` | records the table cells used by an already fitted formula; those cells cannot test it |
 | `thing(name, ...)` | something that exists, with its properties, which nobody can change later: `thing("photon", charge=0, spin=1)` |
 

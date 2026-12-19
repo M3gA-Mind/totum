@@ -21,10 +21,9 @@ are counted by going through them, for L up to 10, in `lattice_walls`, and held 
 bound is held to every state of a 3 by 3 sheet with its edge at +1, and to Yang's order from
 `lined_up_spins`, which it must stay under. The step "turning the spins inside a wall over takes
 away u^L" and the bound on the count for every L are the argument above: the code does not prove
-them. Only the order of the middle spin is bounded, in a sheet held at +1. A bound on the pair
-correlation of two spins needs one more inequality (FKG), and is not made. Nothing is said above
-u = 1/5 (kT = 1.24 J), where the sum stops being small: the sheet orders up to 2.27 J, but this
-argument stops short of that.
+them. This program bounds the mean of the middle spin. For the mean product of two spins,
+see `ising_low_temp_correlation` in `statistical_mechanics`. This bound applies up to u = 1/5
+(kT about 1.24 J), and the sheet orders up to kT about 2.27 J.
 """
 
 _ising = use("lined_up_spins")

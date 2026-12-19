@@ -24,6 +24,8 @@ from functools import cache as _cache
 # The middle of a bounded number, for estimates that say they are estimates.
 from totum.units import middle
 
+use("sources")
+
 # Other programs of the library that this one builds on.
 _angles = use("bond_angles")
 _clusters = use("coupled_clusters")
@@ -481,10 +483,9 @@ _HEAVY_WATER = (O, 16), ((H, 2), (H, 2))
 # In waves per centimetre, from NIST CCCBDB, release 22. First water as if its swings were tiny, as
 # they are here, and then both as they are. It states no errors there. One in the last digit is an
 # assumption, and not from the source.
-_CCCBDB = "NIST CCCBDB, release 22"
-_TINY = [measured(text, _CCCBDB) for text in ("1649(1)", "3832(1)", "3943(1)")]
-_LIGHT = [measured(text, _CCCBDB) for text in ("1595(1)", "3657(1)", "3756(1)")]
-_HEAVY = [measured(text, _CCCBDB) for text in ("1178(1)", "2671(1)", "2788(1)")]
+_TINY = [measured(text, "nist-cccbdb-22") for text in ("1649(1)", "3832(1)", "3943(1)")]
+_LIGHT = [measured(text, "nist-cccbdb-22") for text in ("1595(1)", "3657(1)", "3756(1)")]
+_HEAVY = [measured(text, "nist-cccbdb-22") for text in ("1178(1)", "2671(1)", "2788(1)")]
 
 # One wave per centimetre, the unit of the numbers above.
 _per_centimetre = quantity("100 m^-1")

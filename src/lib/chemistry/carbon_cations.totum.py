@@ -22,15 +22,16 @@ Nothing here says what a flask will do or how much it yields.
 
 from totum.units import middle
 
+use("sources")
+
 # Avogadro's number, which turns an energy per ion in eV into one per mole.
 _constants = use("constants")
 
-_NIST = "NIST Chemistry WebBook, SRD 69, webbook.nist.gov, gas phase pages of each species"
 
 # The hydrogen atom: 217.998(6) kJ/mol (CODATA, via NIST); electron affinity 0.754195(18) eV
 # (Lykke and others 1991, via NIST).
-_H_ATOM = measured("217.998(6) kJ/mol", _NIST)
-_H_AFFINITY = measured("0.754195(18) eV", _NIST) * _constants.avogadro
+_H_ATOM = measured("217.998(6) kJ/mol", "nist-webbook")
+_H_AFFINITY = measured("0.754195(18) eV", "nist-webbook") * _constants.avogadro
 
 # Heat of formation of the radical (Tsang 1996), its ionisation energy (photoelectron or
 # photoionisation, as NIST lists it), and the heat of formation of the molecule with one more H.
@@ -96,8 +97,8 @@ def cation_energy(name):
     formation, ionisation, _ = _RADICALS[name]
 
     # An energy per ion, in eV, times Avogadro's number is one per mole.
-    ionise = measured(ionisation + " eV", _NIST) * _constants.avogadro
-    return measured(formation + " kJ/mol", _NIST) + ionise
+    ionise = measured(ionisation + " eV", "nist-webbook") * _constants.avogadro
+    return measured(formation + " kJ/mol", "nist-webbook") + ionise
 
 
 def hydride_affinity(name):
@@ -109,7 +110,9 @@ def hydride_affinity(name):
     # Cation + H- -> parent. H- is an H atom that gained an electron:
     # the atom's heat of formation less the electron affinity. What
     # the two start with, less the parent, is given off.
-    return cation_energy(name) + _H_ATOM - _H_AFFINITY - measured(parent + " kJ/mol", _NIST)
+    return (
+        cation_energy(name) + _H_ATOM - _H_AFFINITY - measured(parent + " kJ/mol", "nist-webbook")
+    )
 
 
 def _a_step_of_the_ladder(fewer, more):
@@ -151,9 +154,7 @@ def each_carbon_steadies_by_tens_of_kilojoules():
 # corrected for the free energies of formation of alkene and alkane. The printed digits are the
 # uncertainty; their own G3 calculation gives 14.7, 33.8 and 5.0 for the same three. Their
 # tert-butyl value, 235 kcal/mol (note d of the table), is calculated and has no bound printed.
-_KEEFFE = (
-    "Keeffe and More O'Ferrall, ARKIVOC 2008 (x) 183-204, Table 3, arkat-usa.org/get-file/25357"
-)
+# Keeffe and More O'Ferrall, ARKIVOC 2008 (x) 183-204, Table 3, arkat-usa.org/get-file/25357
 _ABOVE_TERT_BUTYL = {"isopropyl": "14.5(1)", "ethyl": "34.8(1)", "benzyl": "4.5(1)"}
 
 
@@ -180,7 +181,8 @@ def hydride_affinities_follow_those_from_the_basicity_of_alkenes_but_sit_above_t
     # The middles of the bounds are compared, as the bounds themselves overlap: this states the
     # size of a one-way difference, which they cannot exclude, and does not prove it.
     gaps = {
-        name: middle(hydride_affinity(name) - base) - middle(measured(above, _KEEFFE) * kcal)
+        name: middle(hydride_affinity(name) - base)
+        - middle(measured(above, "keeffe-more-oferrall-2008") * kcal)
         for name, above in _ABOVE_TERT_BUTYL.items()
     }
 
@@ -210,12 +212,14 @@ _PROTON_ROUTE = {
 def _cation_by_proton_affinity(name):
     """The heat of formation of the cation, less that of the proton: alkene's, minus its PA."""
     formation, affinity = _PROTON_ROUTE[name]
-    return measured(formation + " kJ/mol", _NIST) - measured(affinity + " kJ/mol", _NIST)
+    return measured(formation + " kJ/mol", "nist-webbook") - measured(
+        affinity + " kJ/mol", "nist-webbook"
+    )
 
 
 # NIST WebBook, tert-butyl radical, heat of formation of the positive ion: 711 +- 4 kJ/mol, with no
 # method or reference named there.
-_ION = middle(measured("711(4) kJ/mol", _NIST))
+_ION = middle(measured("711(4) kJ/mol", "nist-webbook"))
 
 
 @theorem
@@ -479,9 +483,6 @@ def the_two_roads_treat_a_hand_differently():
 # by the one-step road, so the second column is the rate of solvolysis relative to ethyl, and
 # the isopropyl figure may include some one-step reaction (in 60 percent ethanol, March gives
 # a ratio under 2 for isopropyl against ethyl).
-_MARCH = (
-    "March, Advanced Organic Chemistry, 7th ed., 10.G.i, schoolbag.info/chemistry/organic/88.html"
-)
 
 # None marks ethyl, the reference, which is exactly 1.
 _ONE_STEP = {"methyl": "30(1)", "ethyl": None, "isopropyl": "0.025(1)"}
@@ -497,7 +498,7 @@ def relative_rate(road, name):
     if table is None or name not in table:
         listed = f"one step: {sorted(_ONE_STEP)}, cation: {sorted(_THROUGH_CATION)}"
         raise ChemError(f"no rate for {name} by '{road}' ({listed})")
-    return exact(1) if table[name] is None else measured(table[name], _MARCH)
+    return exact(1) if table[name] is None else measured(table[name], "march-7e")
 
 
 def _measured_on_both_roads(fewer, more):
@@ -650,10 +651,6 @@ def inverted_share(reach):
 # chloride, 154 for the chloride's own, so 5.45 degrees at its purity; the other two rows give
 # a rotation of about 52.6 for the pure alcohol) makes 10.4, between the two. So 10.4 is used, with
 # a bound that holds both printed values, and the three are one unit in the last digit or more.
-_MAUGER = (
-    "E. Mauger, thesis, Bedford College 1967, results tables, repository.royalholloway.ac.uk/"
-    "items/df9b24c2-c629-403f-bcad-9c2f07ea4eec/1"
-)
 
 # Net inversion as a share, by percent of dioxan.
 _NET_INVERSION = {70: "0.060(5)", 60: "0.065(5)", 50: "0.104(2)"}
@@ -668,7 +665,7 @@ def inverted_share_seen(dioxan_percent):
 
     # Net inversion is the inverted share less
     # the kept one, and the two add up to 1.
-    return (1 + measured(_NET_INVERSION[dioxan_percent], _MAUGER)) / 2
+    return (1 + measured(_NET_INVERSION[dioxan_percent], "mauger-1967")) / 2
 
 
 @theorem

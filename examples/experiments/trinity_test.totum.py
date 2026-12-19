@@ -16,6 +16,8 @@ Nuclear Technology 207, 321, 2021).
 from itertools import accumulate
 
 # The library's laws of blast waves, of fission, of nuclei, and of moving gas.
+source("selby-2021", "Selby et al. 2021", year=2021)
+
 blast_waves = use("blast_waves")
 constants = use("constants")
 fission = use("fission")
@@ -30,7 +32,7 @@ plutonium = fission.plutonium_239
 kiloton = quantity("4.184 TJ")  # By convention, 1000 tonnes of TNT.
 
 # The measurement of the energy, from what was left in the glass (see the top).
-found_later = measured("24.8(20)", "Selby et al. 2021") * kiloton
+found_later = measured("24.8(20)", "selby-2021") * kiloton
 whole = simulation.middle(found_later)
 
 # Part one: the chain, neutron by neutron.

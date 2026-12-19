@@ -3,16 +3,15 @@
 Nothing that the usual suspects offer: methane has no charge, no dipole, and no hydrogen bond. This
 program puts two molecules side by side, 0.37 nm apart, and solves their electrons from the density
 alone, with the functional PBE (`sloped`). It finds that they do not hold together at all. Then it
-adds that electrons of both sway together.
+adds two estimates of the dispersion energy from the electrons of both molecules.
 
 It also finds that pull for two hydrogen atoms from the equation of Schrodinger, between two
 fractions, and how three atoms differ from their three pairs. Takes about four minutes, as it
 checks the programs that it builds on first.
 
-The pull comes out too strong here: the pair holds 1.8 times as well as in the best calculations.
+The density-scaled pair correction makes the pair hold 1.8 times as strongly as the reference.
 More orbitals hardly help, as it is still 1.7 times with far more of them (found with PySCF 2.15).
-The method itself is only this good for such a small energy, and this pair is one of the 22 that it
-was fitted to.
+D3(BJ) reduces the error with its published damping parameters.
 """
 
 # The laws it builds on: the pull of electrons that sway together, functionals
@@ -20,6 +19,7 @@ was fitted to.
 # between atoms.
 attraction = use("cloud_attraction")
 functionals = use("density_functionals")
+d3 = use("d3_dispersion")
 far = use("far_atoms")
 orbitals = use("molecular_orbitals")
 weak = use("weak_attractions")
@@ -60,10 +60,20 @@ without, pull = (
 )
 
 
+# D3 needs just the positions, so both corrections can share the density calculation above.
+d3_pull = (
+    d3.energy(placed(1) + placed(-1), "pbe") - 2 * d3.energy(placed(1), "pbe")
+) * attraction.kilojoules
+
+
 @theorem
 def without_the_pull_methane_does_not_hold_together():
     """The functional alone does not bind the pair. With the pull it does, if too strongly."""
-    return without > quantity("0 kJ/mol") > best > without + pull > 2 * best
+    return (
+        without > quantity("0 kJ/mol") > best > without + pull > 2 * best
+        and without + d3_pull < quantity("0 kJ/mol")
+        and abs(without + d3_pull - best) < abs(without + pull - best)
+    )
 
 
 def _triangle(angle_cos, angle_sin):
@@ -92,8 +102,8 @@ def in_tiny_joules(energy):
 # Prints:
 #     Two molecules of methane, 0.37 nm apart:
 #       clouds alone      +0.11 kJ/mol
-#       swaying together  -4.18 kJ/mol
-#       both              -4.07 kJ/mol
+#       clouds plus TS    -4.07 kJ/mol
+#       clouds plus D3    -2.40 kJ/mol
 #       best calculation  -2.22 kJ/mol
 #     Two hydrogen atoms pull with C / R^6, and C is between
 #       6.499025 and 6.499039 atomic units
@@ -107,12 +117,11 @@ def what_holds_methane_together():
     # of each distance.
     low, high = far.london_constant(5)
 
-    # The pair without the pull, the pull alone, and both, beside the best
-    # calculation.
+    # The pair without dispersion and with each correction, beside the reference.
     print("Two molecules of methane, 0.37 nm apart:")
     print(f"  clouds alone      {in_kilojoules(without)}")
-    print(f"  swaying together  {in_kilojoules(pull)}")
-    print(f"  both              {in_kilojoules(without + pull)}")
+    print(f"  clouds plus TS    {in_kilojoules(without + pull)}")
+    print(f"  clouds plus D3    {in_kilojoules(without + d3_pull)}")
     print(f"  best calculation  {in_kilojoules(best)}")
     print("Two hydrogen atoms pull with C / R^6, and C is between")
     print(f"  {float(low):.6f} and {float(high):.6f} atomic units")

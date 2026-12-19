@@ -9,6 +9,8 @@ each law says where that stops.
 
 from totum.units import middle
 
+use("sources")
+
 # Constants of nature, and the programs whose laws this one builds on.
 _constants = use("constants")
 _c, _e = _constants.speed_of_light, _constants.elementary_charge
@@ -451,8 +453,7 @@ def the_period_is_refused_for_a_fast_charge_and_a_wrong_one_is_false():
 
 
 # The papers that the measured numbers below come from.
-_TRAP = "Hanneke, Fogwell Hoogerheide and Gabrielse, arXiv:1009.4831, Table I"
-_RING = "Bennett et al. (Muon g-2), Phys. Rev. D 73, 072003 (2006), arXiv:hep-ex/0602035"
+# Hanneke, Fogwell Hoogerheide and Gabrielse, arXiv:1009.4831, Table I
 
 
 @theorem
@@ -466,7 +467,10 @@ def a_single_electron_in_a_penning_trap_turns_at_150_ghz():
     """
     # The field of the trap, and how often the electron goes round (a GHz is 1e9
     # times a second).
-    field, frequency = measured("5.36(1) T", _TRAP), measured("150.0(1) GHz", _TRAP)
+    field, frequency = (
+        measured("5.36(1) T", "hanneke-1009-4831"),
+        measured("150.0(1) GHz", "hanneke-1009-4831"),
+    )
     mass_, speed = _particles.electron.mass, quantity("1e6 m/s")
 
     # One turn takes one over the frequency; twice that is false.
@@ -486,11 +490,11 @@ def muons_in_that_ring_turn_in_149_ns_where_the_slow_formula_gives_5():
     """
     # The field of the ring, and the momentum of a muon in it (a GeV, a billion
     # electronvolts, over the speed of light is a momentum).
-    mass_, field = _particles.muon.mass, measured("1.4513(1) T", _RING)
-    momentum = measured("3.094(1) GeV", _RING) / _c
+    mass_, field = _particles.muon.mass, measured("1.4513(1) T", "bennett-2006")
+    momentum = measured("3.094(1) GeV", "bennett-2006") / _c
 
     # The time of one turn that the paper gives.
-    seen = measured("149(1) ns", _RING)
+    seen = measured("149(1) ns", "bennett-2006")
 
     # The slow formula, at a slow speed, which its period does not depend on.
     slow_one = cyclotron_period(mass_, _e, field, quantity("1e5 m/s"))
@@ -498,7 +502,9 @@ def muons_in_that_ring_turn_in_149_ns_where_the_slow_formula_gives_5():
         # The radius follows from the momentum and the field. The relativistic
         # period fits, the slow law is out of range for the muons, and its
         # period is over 25 times too short.
-        agrees(_magnetism.circle_radius(momentum, _e, field), measured("7.112(1) m", _RING))
+        agrees(
+            _magnetism.circle_radius(momentum, _e, field), measured("7.112(1) m", "bennett-2006")
+        )
         and relativistic_cyclotron(seen, mass_, _e, field, momentum)
         and not cyclotron_law.applies(seen, mass_, _e, field, _c * exact("0.9994"))
         and seen / slow_one > 25

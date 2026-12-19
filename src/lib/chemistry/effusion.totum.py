@@ -6,6 +6,8 @@ the molecular mass is 8 k T / pi. Call this common energy scale e. Equal tempera
 and number density then leave only molecular mass to distinguish two fluxes.
 """
 
+use("sources")
+
 _statistical = use("statistical_mechanics")
 _constants = use("constants")
 _m, _other_m = unknown("m", "kg"), unknown("other_m", "kg")
@@ -112,9 +114,6 @@ def four_times_the_mass_halves_the_flux():
     )
 
 
-_GRAHAM = "T. Graham (1846), On the Motion of Gases, Phil. Trans. 136, 573-631, https://web.lemoyne.edu/Giunta/classicalcs/grahameff.html"
-
-
 @theorem
 def grahams_hydrogen_escaped_more_slowly_than_the_mass_ratio_predicts():
     """The observed H2/O2 rate ratio was 3.76 against 4.00 predicted, about 6% low.
@@ -125,7 +124,9 @@ def grahams_hydrogen_escaped_more_slowly_than_the_mass_ratio_predicts():
     no uncertainties, so assume one unit in each last digit. It does not establish
     a hole smaller than the mean free path. The comparison reports the discrepancy.
     """
-    observed = measured("909(1) s", _GRAHAM) / measured("242(1) s", _GRAHAM)
-    expected = rate_ratio(measured("0.06926(1)", _GRAHAM), measured("1.10563(1)", _GRAHAM))
+    observed = measured("909(1) s", "graham-1846") / measured("242(1) s", "graham-1846")
+    expected = rate_ratio(
+        measured("0.06926(1)", "graham-1846"), measured("1.10563(1)", "graham-1846")
+    )
     shortfall = 1 - observed / expected
     return exact("0.04") < shortfall < exact("0.08")

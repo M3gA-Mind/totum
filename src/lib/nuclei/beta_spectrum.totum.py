@@ -22,17 +22,16 @@ _rest = _particles.electron.mass * _c**2
 
 # Where the measured numbers come from.
 _CODATA = use("sources").codata_2022
-_PDG = "Particle Data Group 2025"
 
 # The strength of the weak force at low energy, G / (hbar c)^3.
 fermi_constant = measured("1.1663787(6)e-5 GeV^-2", _CODATA)
 
 # How strongly an up quark turns into a down quark, and the pull on spin next to that on charge.
-up_down_mixing = measured("0.97367(32)", _PDG)
-axial_ratio = measured("1.2754(13)", _PDG)
+up_down_mixing = measured("0.97367(32)", "pdg-2025")
+axial_ratio = measured("1.2754(13)", "pdg-2025")
 
 # The measured mean life of a free neutron: about a quarter of an hour.
-neutron_mean_life = measured("878.4(5) s", _PDG)
+neutron_mean_life = measured("878.4(5) s", "pdg-2025")
 
 # Photons that come and go during the decay speed it up by this factor (Czarnecki et al. 2018).
 _PHOTON_CORRECTION = exact("1.0390")

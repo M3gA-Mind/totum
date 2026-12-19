@@ -9,8 +9,9 @@ describe where the available evidence supports each kind of claim.
 ## Read a result with its assumptions
 
 - **Feasibility and bounds.** An impossibility result rules out the stated outcome under the
-  model's constraints. A yield ceiling bounds the yield under those constraints. Whether those
-  constraints describe a real cell is a separate experimental question.
+  model's constraints. For example, the lactate fermentation network supplies at most two ATP
+  per glucose taken up at steady state. Its reactions and exchanges define the scope of the
+  yield. [Glycolysis network](../../src/lib/cells/cells_metabolism.totum.py).
 - **Unavailable reactions or genes.** A blocked reaction or a result under the removal of a
   modelled function concerns the specified network and assumptions. The biological effect of
   a change requires evidence about the actual organism.

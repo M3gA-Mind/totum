@@ -14,6 +14,8 @@ from itertools import pairwise
 
 from totum.units import middle
 
+use("sources")
+
 _beta = use("beta_spectrum")
 _binding = use("binding")
 _constants = use("constants")
@@ -27,7 +29,6 @@ _c, _MEV, _SECOND = _constants.speed_of_light, quantity("1 MeV"), quantity("1 s"
 
 # Where the measured numbers come from: the review of the Particle Data Group.
 _PDG = "Particle Data Group, Review of Particle Physics 2024"
-_BBN = _PDG + ", review 24 'Big Bang Nucleosynthesis', rpp2024-rev-bbang-nucleosynthesis.pdf"
 
 # Inside, energies are in MeV and times in seconds, as plain numbers.
 _neutron_atom, _hydrogen, _deuterium = (
@@ -102,16 +103,17 @@ def _need_cooler_than_start(temperature):
 _ZETA3 = Quantity.bounded(exact("1.2020569031595942"), pi.dimension, exact("1e-15"))
 
 # The share of the mass in helium-4 that is seen, baryons per photon, and how
-# much heavier a neutron is than a proton.
-observed_helium = measured("0.245(3)", _BBN + ", eq. 24.3")
-baryons_per_photon = measured("6.143(190)e-10", _BBN + ", p. 1")
-mass_difference = measured(
-    "1.29333236(46) MeV", _PDG + ", listing for n, rpp2024-list-n.pdf, from CODATA 2018"
-)
+# much heavier a neutron is than a proton. The helium share is from equation 24.3 of
+# the Big Bang Nucleosynthesis review, and the baryon ratio is from its first page.
+observed_helium = measured("0.245(3)", "pdg-2024")
+baryons_per_photon = measured("6.143(190)e-10", "pdg-2024")
+# The neutron listing (rpp2024-list-n.pdf) cites CODATA 2018 for this mass difference.
+mass_difference = measured("1.29333236(46) MeV", "pdg-2024")
 
-# Lithium-7 per hydrogen atom: seen in old stars, and what the other abundances lead to.
-lithium_seen = measured("1.6(3)e-10", _BBN + ", eq. 24.4")
-lithium_expected = measured("4.72(70)e-10", _BBN + ", sec. 24.5")
+# Lithium-7 per hydrogen atom: seen in old stars (equation 24.4), and what the other abundances
+# lead to (section 24.5 of the same review).
+lithium_seen = measured("1.6(3)e-10", "pdg-2024")
+lithium_expected = measured("4.72(70)e-10", "pdg-2024")
 
 
 # Sums over momentum run from 0 to 24 times the temperature, in 36 steps.

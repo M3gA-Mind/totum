@@ -8,6 +8,8 @@ partly shared. The radius-ratio rule, which guesses a structure from ion sizes, 
 6 of the 14 salts tried here.
 """
 
+use("sources")
+
 _constants = use("constants")
 _counting = use("counting")
 _electrostatics = use("electrostatics")
@@ -17,7 +19,6 @@ _thermodynamics = use("thermodynamics")
 # Avogadro's number, the charge of a proton, and Coulomb's constant, 1 / (4 pi
 # epsilon_0).
 _N, _e, _k = _constants.avogadro, _constants.elementary_charge, _constants.coulomb
-_NIST = "NIST Chemistry WebBook, SRD 69"
 
 # The Madelung constant of rock salt, for distances measured between nearest ions, from
 # https://en.wikipedia.org/wiki/Madelung_constant (table of structures, sodium chloride).
@@ -294,24 +295,39 @@ def _per_mole(energy):
 # for each salt, element, and atom; the electron affinity of Cl is from Trainham et al. 1987
 # and of F from Blondel et al. 2001). Where NIST gives no uncertainty, one in the last digit
 # is assumed, or 0.2 kJ/mol for a heat of formation, and this is an assumption.
-_atom_Cl, _affinity_Cl = measured("121.301(8) kJ/mol", _NIST), measured("3.612709(87) eV", _NIST)
-_atom_F, _affinity_F = measured("79.38(30) kJ/mol", _NIST), measured("3.401191(26) eV", _NIST)
-_atom_Na, _ionization_Na = measured("107.5(7) kJ/mol", _NIST), measured("5.13908(1) eV", _NIST)
-_atom_K, _ionization_K = measured("89.0(8) kJ/mol", _NIST), measured("4.34066(1) eV", _NIST)
-_atom_Ag, _ionization_Ag = measured("284.9(8) kJ/mol", _NIST), measured("7.57624(1) eV", _NIST)
+_atom_Cl, _affinity_Cl = (
+    measured("121.301(8) kJ/mol", "nist-webbook"),
+    measured("3.612709(87) eV", "nist-webbook"),
+)
+_atom_F, _affinity_F = (
+    measured("79.38(30) kJ/mol", "nist-webbook"),
+    measured("3.401191(26) eV", "nist-webbook"),
+)
+_atom_Na, _ionization_Na = (
+    measured("107.5(7) kJ/mol", "nist-webbook"),
+    measured("5.13908(1) eV", "nist-webbook"),
+)
+_atom_K, _ionization_K = (
+    measured("89.0(8) kJ/mol", "nist-webbook"),
+    measured("4.34066(1) eV", "nist-webbook"),
+)
+_atom_Ag, _ionization_Ag = (
+    measured("284.9(8) kJ/mol", "nist-webbook"),
+    measured("7.57624(1) eV", "nist-webbook"),
+)
 
 # cation, anion, heat of formation of the solid, heat of making each gaseous atom and its
 # ionization energy or electron affinity, and the distance between nearest ions: half the edge
 # of the cube, from the pages of each salt on https://en.wikipedia.org (X-ray results).
 salts = {
-    "NaCl": (Na, Cl, measured("-411.12(20) kJ/mol", _NIST), _atom_Na, _ionization_Na,
-             _atom_Cl, _affinity_Cl, measured("282.01(1) pm", "Wikipedia: edge 564.02 pm"), 8),
-    "KCl": (K, Cl, measured("-436.68(20) kJ/mol", _NIST), _atom_K, _ionization_K,
-            _atom_Cl, _affinity_Cl, measured("314.60(5) pm", "Wikipedia: edge 629.2 pm"), 9),
-    "NaF": (Na, F, measured("-575.38(20) kJ/mol", _NIST), _atom_Na, _ionization_Na,
-            _atom_F, _affinity_F, measured("231.0(5) pm", "Wikipedia: edge 462 pm"), 7),
-    "AgCl": (Ag, Cl, measured("-127.01(5) kJ/mol", _NIST), _atom_Ag, _ionization_Ag,
-             _atom_Cl, _affinity_Cl, measured("277.5(5) pm", "Wikipedia: edge 555 pm"),
+    "NaCl": (Na, Cl, measured("-411.12(20) kJ/mol", "nist-webbook"), _atom_Na, _ionization_Na,
+             _atom_Cl, _affinity_Cl, measured("282.01(1) pm", "wikipedia-sodium-chloride"), 8),
+    "KCl": (K, Cl, measured("-436.68(20) kJ/mol", "nist-webbook"), _atom_K, _ionization_K,
+            _atom_Cl, _affinity_Cl, measured("314.60(5) pm", "wikipedia-potassium-chloride"), 9),
+    "NaF": (Na, F, measured("-575.38(20) kJ/mol", "nist-webbook"), _atom_Na, _ionization_Na,
+            _atom_F, _affinity_F, measured("231.0(5) pm", "wikipedia-sodium-fluoride"), 7),
+    "AgCl": (Ag, Cl, measured("-127.01(5) kJ/mol", "nist-webbook"), _atom_Ag, _ionization_Ag,
+             _atom_Cl, _affinity_Cl, measured("277.5(5) pm", "wikipedia-silver-chloride"),
              exact("9.5")),
 }  # fmt: skip
 # The Born exponent is 7 for ions like neon, 9 like argon, and 10 like krypton, and the average
@@ -405,8 +421,8 @@ def radius_ratio_rule(name):
 # Edge of the cube of magnesium oxide, 4.212 angstrom, from the infobox of
 # https://en.wikipedia.org/wiki/Magnesium_oxide; no error is given, so one unit in the last digit
 # of the edge is taken (0.001 angstrom), and it is halved here.
-_MgO_distance = measured("210.60(5) pm", "Wikipedia: Magnesium oxide, edge 4.212 angstrom")
-_NaCl_edge = measured("564.02(1) pm", "https://en.wikipedia.org/wiki/Sodium_chloride")
+_MgO_distance = measured("210.60(5) pm", "wikipedia-magnesium-oxide")
+_NaCl_edge = measured("564.02(1) pm", "wikipedia-sodium-chloride")
 
 
 @theorem
@@ -678,4 +694,5 @@ def the_cell_of_salt_holds_four_pairs_and_weighs_2_17_grams_per_cm3():
 
     # 2.17 g/cm3 is the measured density of salt, with one in the last digit as
     # its error.
-    return agrees(density, measured("2.17(1) g/cm^3", "CRC, via Wikipedia: Sodium chloride"))
+    # CRC, via Wikipedia: Sodium chloride
+    return agrees(density, measured("2.17(1) g/cm^3", "wikipedia-sodium-chloride"))

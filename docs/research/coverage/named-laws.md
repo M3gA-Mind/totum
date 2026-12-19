@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **81 are covered, 4 in part, and 16 not at all**.
+these, 101 entries are about physics or chemistry: **89 are covered, 4 in part, and 8 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -42,11 +42,12 @@ The program named holds the law or a theorem that shows it.
 | Dirac equation | `dirac` |
 | Doppler effect | `waves` |
 | Ehrenfest's theorem | `time_evolution` |
+| El-Sayed rule | `glowing_molecules` |
 | Einstein's relativity | `einstein_equations` |
 | Faraday's laws | `electromagnetism` |
 | Faxén's law | `uneven_flow` |
 | Fermat's principle | `least_time` |
-| Fermi's golden rule | `time_evolution` |
+| Fermi's golden rule | `perturbation`, `time_evolution` |
 | Fick's law | `diffusion` |
 | Fourier's law | `heat_flow` |
 | Gauss's law | `electromagnetism` |
@@ -60,22 +61,27 @@ The program named holds the law or a theorem that shows it.
 | Henry's law | `solutions` |
 | Hess's law | `thermodynamics` |
 | Hooke's law | `elasticity` and `solids` |
+| Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (fits for bending and breaking of metals) | `bent_metals` |
 | Hopkinson's law | `magnetic_circuits` |
 | Hubble's law | `expansion` |
 | Hund's rules | `atomic_terms` |
 | Joule's laws | `circuits`, `heat_and_pressure` |
 | Jurin's law | `surfaces` |
+| Kasha's rule | `glowing_molecules` |
 | Kepler's laws | `orbits` |
 | Kirchhoff's laws | `circuits`, `heat_flow` |
 | Lagrangian points | `tides` |
 | Lambert's cosine law | `rough_surfaces` |
 | Langmuir equation | `catalysts` |
+| Lamm equation | `settling` |
 | Larmor formula | `radiating_charges` |
 | Le Chatelier's principle | `heat_and_pressure` |
+| Leidenfrost effect | `hovering_drops` |
 | Lenz's law | `electromagnetism` |
+| Mach reflection | `leaning_shocks` |
 | Maxwell's equations and relations | `electromagnetism`, `maxwell` (including monochromatic fields in matter), `fundamental_thermodynamics` |
 | MSW effect | `neutrino_oscillation` |
-| Nernst equation | `electrochemistry` |
+| Nernst equation | `electrochemistry` (thermodynamic voltage and kinetic proof), `electrode_kinetics` (zero-current balance) |
 | Newton's laws | `mechanics`, `heat_flow` |
 | Noether's theorem | `least_action` |
 | Ohm's law | `circuits` |
@@ -88,6 +94,7 @@ The program named holds the law or a theorem that shows it.
 | Raoult's law | `solutions` |
 | Saha equation | `statistical_mechanics`, `starlight`, `plasma`, `oldest_light` |
 | Schrödinger equation | `schrodinger` |
+| Sérsic's law | `galaxy_shapes` |
 | Snell's law | `optics` |
 | Stefan-Boltzmann law | `statistical_mechanics` |
 | Stokes' law | `viscous_flow` |
@@ -96,7 +103,8 @@ The program named holds the law or a theorem that shows it.
 | Umov effect | `rough_surfaces` |
 | Van der Waals equation | `gases` |
 | Von Neumann entropy | `mixed_states` |
-| Vlasov equation | `plasma_waves` |
+| Vlasov equation | `plasma_waves`, `charged_crowds` |
+| Weinberg-Witten theorem | `massless_limits` |
 | Wien's law | `statistical_mechanics` |
 | Young-Laplace equation | `surfaces` |
 
@@ -113,20 +121,12 @@ The program named holds the law or a theorem that shows it.
 
 - Bogoliubov transformation
 - Boltzmann equation
-- El-Sayed rule
 - Haüy's law
-- Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (bending and breaking of metals)
-- Kasha's rule
 - Kopp's law
-- Lamm equation
-- Leidenfrost effect
-- Mach reflection
 - Mitscherlich's law
 - Seebeck effect
 - Sokolov-Ternov effect
 - Sommerfeld-Kossel law
-- Sérsic's law
-- Weinberg-Witten theorem
 
 ## Matter in fields
 
