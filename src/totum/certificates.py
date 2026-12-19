@@ -8539,7 +8539,10 @@ def check(data: Json) -> Checked:
                 statement = Statement("refused", [], [], [], [], [], [], {}, set())
             statements.append(statement)
             rests.append(rest)
-        _ask(not _pi_twice(statement.atoms for statement in statements), "an unknown is named pi, and so is the angle")
+        _ask(
+            not _pi_twice(statement.atoms for statement in statements),
+            "an unknown is named pi, and so is the angle",
+        )
         for one in data["theorems"]:
             known = all(type(n) is int and 0 <= n < len(statements) for n in one["shows"])
             _ask(known and bool(one["shows"]), f"{one['name']} shows nothing")
