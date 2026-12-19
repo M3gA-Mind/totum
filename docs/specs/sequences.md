@@ -39,8 +39,8 @@ same letters are different molecules, so `dna("ACG") != rna("ACG")`.
 
 Every letter must be known, so these are refused, each with a message that says what to write:
 
-- Letters that stand for more than one base, such as N for any base, or R for A or G. Cut the
-  sequence there.
+- Letters that stand for more than one base, such as N for any base, or R for A or G. Use a source that
+  states every base.
 - Lowercase letters. Some files use them to mark repeats. Decide what they mean, then write
   capitals.
 - Spaces and line breaks inside one sequence. `read_fasta` joins the lines of a record itself.
@@ -51,10 +51,42 @@ Every letter must be known, so these are refused, each with a message that says 
 A message names the place, counted from 1:
 
 ```text
-letter 4 of dna(...) is 'N', which stands for more than one base; cut the sequence there, since each base must be known
+letter 4 of dna(...) is 'N', which stands for more than one base; use a source that states every base
 ```
 
 A sequence is letters, not atoms. The library turns them into molecules, masses, and proteins.
+
+## Annotated gene sets
+
+Read a local table to look up a coding region and its annotated protein by gene name. Save this
+made-up table as `genes.tsv`, with tabs between the fields.
+
+```tsv
+# Made up for an example of Totum.
+# build: demo-v1
+name	contig	start	end	strand	sequence	protein
+demo	chr1	10	18	+	ATGGCCTAA	MA
+```
+
+In a program beside that file:
+
+```python totum
+genes = read_gene_set("genes.tsv", dna)
+assert genes["demo"].sequence == dna("ATGGCCTAA")
+assert genes["demo"].protein == protein("MA")
+assert genes["demo"].build == "demo-v1"
+```
+
+Write the reference build once before the header. The reader keeps the stated build as text.
+The file is UTF-8. Blank lines and other lines starting with `#` are ignored. Each row has a
+unique gene name, a named contig (the reference sequence that carries the gene), and positive
+start and end coordinates that count from 1 and include both endpoints.
+
+The interval covers one contiguous coding region. Give its DNA in coding order from the 5′ end,
+including for a row on the `-` strand. Give the protein as amino acid letters. All letters must
+be known, the DNA must contain whole codons, and its length must match the interval. GFF3, FASTA
+annotations, split coding regions, and alternative transcripts for the same gene are outside this
+table format. Translation and checking the protein annotation belong to the library.
 
 ## Genomes
 

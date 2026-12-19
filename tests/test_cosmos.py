@@ -18,6 +18,7 @@ from totum import (
     measured,
     quantity,
     show,
+    sqrt,
     unknown,
     use,
 )
@@ -30,6 +31,36 @@ from totum.witness import Book
 
 SOURCE = "test"
 MEV = quantity("1 MeV")
+
+
+def test_gravity_slows_time_is_derived_from_the_schwarzschild_metric() -> None:
+    curved = use("curved_spacetime")
+    metric, clock = curved.schwarzschild_metric, curved.gravity_slows_time
+    assert metric.standing == "core"
+    assert "Schwarzschild" in metric.source and "1916" in metric.source
+    assert metric(1, 4, 4, 1, 2, 2)
+    assert not metric(1, 4, 4, 1, 2, 3)
+    assert clock.standing == "derived"
+    assert clock.declaration is not None and clock.declaration.proof is not None
+    assert [application.law for application in clock.declaration.applications] == [metric]
+
+    light_speed = use("constants").speed_of_light
+    unit_mass = quantity("3 m") * light_speed**2
+    radius = quantity("8 m")
+    assert clock(quantity("1 s"), quantity("2 s"), unit_mass, radius)
+    assert not clock(quantity("3 s"), quantity("2 s"), unit_mass, radius)
+
+
+def test_a_derived_clock_rate_outside_its_range_is_refused() -> None:
+    curved = use("curved_spacetime")
+    light_speed = use("constants").speed_of_light
+    pull = quantity("1 m") * light_speed**2
+    duration = quantity("1 s")
+    assert curved.gravity_slows_time.applies(duration, duration, pull, quantity("3 m"))
+    for distance in (quantity("1 m"), quantity("2 m")):
+        assert not curved.gravity_slows_time.applies(duration, duration, pull, distance)
+        with pytest.raises(ChemError, match="beyond the Schwarzschild radius"):
+            curved.gravity_slows_time(duration, duration, pull, distance)
 
 
 def test_tully_fisher_constant_is_measured_so_the_factor_of_three_is_only_ruled_out_or_not() -> (
@@ -879,6 +910,68 @@ def test_the_argument_of_the_example_is_made_of_library_theorems(
     assert "_holes.entropy_given_to_the_world" in source
     result = check(source, str(NOT_COLD))
     assert result.ok, result.problems
+
+
+def test_photon_sphere_is_at_three_masses_for_every_mass() -> None:
+    curved = use("curved_spacetime")
+    assert curved.photon_sphere_radius(exact("7/3")) == exact(7)
+    result = check(
+        """
+curved = use("curved_spacetime")
+
+@theorem
+def the_only_stationary_photon_orbit_is_at_three_masses():
+    mass, distance = unknown("M", above=0), unknown("r")
+    with given(distance > 2 * mass, example=[mass == 2, distance == 7]):
+        potential = curved.effective_potential(mass, distance, 1, 0)
+        slope = change(potential, [(distance, 1)])
+        with given(slope == 0, example=[mass == 2, distance == 6]):
+            return show(distance == curved.photon_sphere_radius(mass))
+""",
+        "photon_sphere.totum.py",
+    )
+    assert not result.problems
+    _proved_again(result)
+
+
+def test_friedmann_includes_radiation_curvature_and_vacuum() -> None:
+    expansion = use("expansion")
+    # At a = 1/2 the four contributions to a^4 H^2/H0^2 are 1/8, 1/4, -1/16, 5/128.
+    assert expansion.friedmann_constraint(
+        exact("45/128"), exact("1/2"), exact("1/2"), exact("1/8"), exact("-1/4"), exact("5/8")
+    )
+    assert expansion.friedmann_acceleration(
+        exact("-1/4") + exact("5/128"), exact("1/2"), exact("1/2"), exact("1/8"), exact("5/8")
+    )
+
+
+def test_flat_friedmann_has_a_checked_derivation_and_keeps_the_old_rate() -> None:
+    expansion = use("expansion")
+    assert expansion.flat_friedmann.standing == "derived"
+    assert expansion.flat_friedmann(exact("9/32"), exact("1/2"), exact("1/2"))
+    size = exact("1/2")
+    predicted = middle(expansion.hubble_constant) * sqrt(1 + 7 * middle(expansion.matter_share))
+    assert agrees(expansion.expansion_rate(size), predicted)
+    assert expansion.friedmann(predicted, size)
+    assert not expansion.friedmann(-predicted, size)
+    assert not expansion.friedmann.applies(expansion.hubble_constant, exact("1/100"))
+
+
+def test_cmb_rulers_distinguish_last_scattering_from_drag() -> None:
+    cmb = use("cmb_perturbations")
+    assert cmb.drag_redshift < 1089
+    assert cmb.bao_ruler(140 * use("expansion").megaparsec, cmb.drag_redshift) is False
+    assert cmb.bao_ruler(cmb.drag_sound_horizon(), cmb.drag_redshift)
+    assert not cmb.bao_ruler.applies(cmb.drag_sound_horizon(), -1)
+
+
+def test_sachs_wolfe_sign_and_silk_diffusion_coefficient() -> None:
+    cmb = use("cmb_perturbations")
+    assert cmb.sachs_wolfe(exact("-3e-6"), exact("-1e-6"))
+    assert not cmb.sachs_wolfe(exact("-3e-6"), exact("1e-6"))
+    assert cmb.diffusion_per_distance(0, quantity("1 m^-1")) == exact("8/45") * quantity("1 m")
+    with pytest.raises(ChemError, match="positive opacity"):
+        cmb.diffusion_per_distance(0, quantity("0 m^-1"))
 
 
 def test_geodesic_rates_keep_energy_and_angular_momentum_in_schwarzschild() -> None:
