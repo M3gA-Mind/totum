@@ -72,7 +72,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   derivation, and exact circular-orbit proofs for every positive mass
 - Thomas–Wigner rotation certified for perpendicular Lorentz boosts, and the static Birkhoff converse checked on supplied rational profiles
 - scalar waves in the Schwarzschild exterior, with exact separation, a single potential peak
-  approaching the photon sphere, and a local mode energy balance
+  approaching the photon sphere, a local mode energy balance, and first-order Schutz–Will
+  ringing compared with the GW150914 damped-sinusoid fit
 - Kerr vacuum and Kerr–Newman Einstein–Maxwell proofs at every event in the subextremal exterior chart
 - WKB transmission from a barrier action, Bohr–Sommerfeld levels, and the quantum virial theorem
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
