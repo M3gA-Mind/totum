@@ -2264,20 +2264,20 @@ def reusing_gamma(
         ],
         **({"witness": [[0, "1"]]} if squared else {}),
     }
-    stays = put_for_y == Y
+    prefix = there["proofs"][0]
+    moved = put_for_y != Y
+    # A fact about `y`, or about what `y` is put for, which the use there asks of what it puts in.
+    fact = len(prefix) if moved else 0
     into = [put_for_y, [["1", [[1, 1]]]]]
     here = {
-        "rule": "numbers",
-        "atoms": [{"name": "y"}, atom],
-        "given": given if stays else [],
-        "always": [["==", []]],
+        **there,
         "proofs": [
             [
-                ["given", ">", Y_SQUARED, False] if stays and squared else POSITIVE,
-                ["use", 0, 0, into, [0] if squared else [], []],
+                *prefix,
+                *([POSITIVE] if moved and squared else []),
+                ["use", 0, 0, into, [fact] if squared else [], []],
             ]
         ],
-        **({"witness": [[0, "1"]]} if stays and squared else {}),
     }
     data = {
         "format": 2,
@@ -2285,7 +2285,7 @@ def reusing_gamma(
             {"name": "there", "file": "", "shows": [0]},
             {"name": "here", "file": "", "shows": [1]},
         ],
-        "statements": [there, here],
+        "statements": [there, copy.deepcopy(here)],
     }
     return add_normalized_construction(data)
 
