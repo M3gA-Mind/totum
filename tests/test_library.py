@@ -725,8 +725,8 @@ def test_driven_atoms_use_angular_scattering_width_and_ordinary_ramsey_width() -
 def test_the_light_shift_bound_handles_weak_and_uncertain_drives() -> None:
     atoms = use("driven_atoms")
     assert atoms.light_shift(exact("1e-30"), exact(2))
-    drive = source("test-light-shift-drive", "Synthetic drive for the light shift test")
-    assert atoms.light_shift(measured("1.00(1)", drive), exact(2))
+    fixture = source("synthetic-light-shift-input", "Synthetic light-shift input")
+    assert atoms.light_shift(measured("1.00(1)", fixture), exact(2))
 
 
 def test_chemical_conservation_laws_explain_their_model_domain() -> None:
