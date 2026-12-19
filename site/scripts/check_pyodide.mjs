@@ -74,7 +74,7 @@ print(json.dumps([json.loads(check(source)) for source in json.load(sys.stdin)])
   const python = await loadPyodide()
   // The driver adds /totum/src to sys.path. The wheel puts the library inside
   // totum/lib, which Totum discovers itself when it imports from the wheel.
-  python.unpackArchive(readFileSync(wheel), "zip", { extractDir: "/totum/src" })
+  python.unpackArchive(new Uint8Array(readFileSync(wheel)), "zip", { extractDir: "/totum/src" })
   python.runPython(read(driver))
   const check = python.globals.get("check_program")
   const failures = []
@@ -99,6 +99,9 @@ print(json.dumps([json.loads(check(source)) for source in json.load(sys.stdin)])
     check.destroy()
   }
   if (failures.length) throw new AggregateError(failures, "Playground checks failed")
+} catch (error) {
+  console.error(error)
+  process.exitCode = 1
 } finally {
   rmSync(work, { recursive: true, force: true })
 }
