@@ -11,6 +11,8 @@ of the other L - 1 steps has at most 3 ways to go. It does not go through length
 number of paths to look at grows as 3 to the length.
 """
 
+_counting = use("counting")
+
 _MOST = 10
 
 
@@ -55,6 +57,7 @@ def _extend(path, length, found):
 
 def most_walls(length):
     """The bound that the count is held to: L 3^(L-1) walls of length L."""
+    _counting.no_truth_values(length=length)
     return length * 3 ** (length - 1)
 
 
