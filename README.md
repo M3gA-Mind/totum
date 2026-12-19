@@ -83,13 +83,17 @@ def a_damped_fourier_mode():
 
 For two equivalent p electrons with j = 3/2, `use("atomic_terms").jj_terms([(1, exact("3/2"), 2)])` gives `[(0, 1), (2, 1)]` as the (J, count) pairs. For a positive-energy massless state of helicity 2, `use("massless_limits").momentum_needs_helicity_up_to_one(2, quantity("0 kg"), 1, True)` returns `False` under the [Weinberg–Witten stress-tensor hypotheses](https://tinyhumansai.github.io/totum/specs/ranges/). For electronic mass stopping power in liquid water at 10 MeV, call `use("stopping").proton_mass_stopping_power(quantity("10 MeV"))`.
 
+For a two-state energy switch followed by an identity transition,
+`use("markov_fluctuations").jarzynski(((1, 1), (2, 1)), (markov_chain(((1, 0), (0, 1))),))`
+checks the [Jarzynski equality](https://tinyhumansai.github.io/totum/specs/ranges/fluctuations/) exactly.
+
 ## Install it
 ```sh
 uv tool install totum   # the `totum` command, on its own
 pip install totum       # or into a Python 3.14 or later environment
 ```
 
-It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename `x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line. Run it on a file with `totum burn.totum.py` or a folder with `totum my_programs`. Checking a program runs it as Python, so only check programs you trust.
+It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename `x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line. Run it on a file with `totum burn.totum.py` or a folder with `totum my_programs`. Checking a program runs it as Python, so only check programs you trust. Use `totum --program-cache .totum-cache src/lib/foundations/constants.totum.py` to reuse a reproducible check. Add `--no-cache` for a fresh verdict.
 
 ## What you can write
 [Indexed sums](https://tinyhumansai.github.io/totum/specs/series/#indexed-families-sums-and-products) can prove a formula for every prefix length.
@@ -146,11 +150,7 @@ Measured numbers carry their error with them. If the error is too large to decid
 
 ## The laws of nature
 
-They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib) describes the world in the language itself. There is a folder each for particles, quantum mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk, fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/). [Guided waves](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/guided_waves.totum.py) covers transmission lines, rectangular guides and cavities, and Gaussian beams. The Michaelis–Menten [reduction](https://tinyhumansai.github.io/totum/reference/laws/#reductions) carries a proved 0.5% error bound against exact mass action in its range. In [wave theory](https://github.com/tinyhumansai/totum/blob/main/src/lib/motion/waves.totum.py), `use("waves").linear_dispersion(quantity("6 Hz"), quantity("2 m^-1"), quantity("3 m/s"))` checks the dispersion of a traveling wave. In a cold dilute condensate, `use("paired_excitations").excitation_energy(quantity("1 eV"), quantity("1 eV"))` gives √3 eV. The [paired excitations program](https://github.com/tinyhumansai/totum/blob/main/src/lib/quantum/paired_excitations.totum.py) checks the canonical mixing behind that spectrum and compares the sound speed with sodium pulse measurements.
-
-The [radial shell scattering example](https://github.com/tinyhumansai/totum/tree/main/src/lib/quantum#elastic-resonance-poles) derives a p-wave width of about 0.00000381 in units of ℏ²/(2 μ L²) from a square well.
-
-For a type T thermocouple, `use("heat_to_voltage").type_t_reference(quantity("373.15 K"))` gives about 4.2785 mV against an ice-point junction. The [thermoelectric program](https://github.com/tinyhumansai/totum/blob/main/src/lib/bulk/heat_to_voltage.totum.py) also certifies cancellation around a closed path of one material. For [two-state relaxation](https://github.com/tinyhumansai/totum/blob/main/docs/specs/markov.md#two-state-relaxation), `two_state_relaxation(2, 3)` gives equilibrium population `2/5` and decay rate `5`. The [Sokolov–Ternov program](https://github.com/tinyhumansai/totum/blob/main/src/lib/quantum/self_polarizing_beams.totum.py) uses these identities for electron beams.
+They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib) describes the world in the language itself. There is a folder each for particles, quantum mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk, fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/). [Guided waves](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/guided_waves.totum.py) covers transmission lines, rectangular guides and cavities, and Gaussian beams. The Michaelis–Menten [reduction](https://tinyhumansai.github.io/totum/reference/laws/#reductions) carries a proved 0.5% error bound against exact mass action in its range. In [wave theory](https://github.com/tinyhumansai/totum/blob/main/src/lib/motion/waves.totum.py), `use("waves").linear_dispersion(quantity("6 Hz"), quantity("2 m^-1"), quantity("3 m/s"))` checks the dispersion of a traveling wave. In a cold dilute condensate, `use("paired_excitations").excitation_energy(quantity("1 eV"), quantity("1 eV"))` gives √3 eV. The [paired excitations program](https://github.com/tinyhumansai/totum/blob/main/src/lib/quantum/paired_excitations.totum.py) checks the canonical mixing behind that spectrum and compares the sound speed with sodium pulse measurements. The [radial shell scattering example](https://github.com/tinyhumansai/totum/tree/main/src/lib/quantum#elastic-resonance-poles) derives a p-wave width of about 0.00000381 in units of ℏ²/(2 μ L²) from a square well. For a type T thermocouple, `use("heat_to_voltage").type_t_reference(quantity("373.15 K"))` gives about 4.2785 mV against an ice-point junction. The [thermoelectric program](https://github.com/tinyhumansai/totum/blob/main/src/lib/bulk/heat_to_voltage.totum.py) also certifies cancellation around a closed path of one material. For [two-state relaxation](https://github.com/tinyhumansai/totum/blob/main/docs/specs/markov.md#two-state-relaxation), `two_state_relaxation(2, 3)` gives equilibrium population `2/5` and decay rate `5`. The [Sokolov–Ternov program](https://github.com/tinyhumansai/totum/blob/main/src/lib/quantum/self_polarizing_beams.totum.py) uses these identities for electron beams.
 
 ```python totum
 gases = use("gases")
@@ -164,21 +164,18 @@ assert use("crystals").crystallographic_restriction(((0, -1), (1, 0)), ((1, 0), 
 assert use("membranes").sphere_minimizes_bending(1, 0, True)  # Round sphere: W / (4 pi) = 1.
 assert use("foams").minimum_faces_in_lattice_foam((14,), True, True)  # One Kelvin cell per period.
 assert use("klein_gordon").schrodinger_limit(42 / 440, 2 / 440)  # Free scalar wave at low momentum.
-
 # A one-electron transfer reaches zero Marcus barrier at ΔG° = −λ.
 electrodes = use("electrode_kinetics")
 reorganization = quantity("50 kJ/mol")
 assert electrodes.marcus_barrier(reorganization, -reorganization) == quantity("0 J/mol")
-
 # How much room does a mole of gas take, at freezing point and normal pressure?
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
 assert quantity("22.7 L") < volume < quantity("22.8 L")
 phases = use("phases")  # Liquid or gas at room conditions.
-assert phases.state(water) == phases.liquid
-assert phases.state(oxygen) == phases.gas
-assert use("guided_waves").characteristic_impedance(
-    quantity("2 ohm"), quantity("4 H/m"), quantity("1 F/m")
-)
+assert (phases.state(water), phases.state(oxygen)) == (phases.liquid, phases.gas)
+waves = use("guided_waves")
+assert waves.characteristic_impedance(quantity("2 ohm"), quantity("4 H/m"), quantity("1 F/m"))
+assert use("symmetries").goldstone_modes(4, 1, 1) == 3  # Goldstone modes at the broken minimum.
 # Isotropic elasticity gives the tensile stress under a small uniform dilation.
 assert use("elasticity").bulk_modulus(quantity("90 MPa"), quantity("90 GPa"), exact("1/1000"))
 assert use("bent_metals").basquin(quantity("497 MPa"), 4000)  # Plain 2024-T3 at 2000 cycles.

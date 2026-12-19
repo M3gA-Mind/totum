@@ -355,7 +355,12 @@ def as_matrix(number, *circuit):
     return _m.Matrix([column.get(name, _none) for column in columns] for name in names)
 
 
-@law
+def _a_register(number, first, second):
+    """The number of qubits is a whole number, one or more."""
+    return isinstance(number, int) and number >= 1
+
+
+@law(when=_a_register)
 def circuits_do_the_same(number, first, second):
     """Two circuits are the same if they do the same to every outcome: the rest follows.
 

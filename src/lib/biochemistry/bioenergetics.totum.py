@@ -59,7 +59,12 @@ burning_glucose = measured(
 _nothing = quantity("0 kJ/mol")
 
 
-@law
+@law(
+    always=(
+        "The second law at constant temperature and pressure: a reaction goes forwards only if its "
+        "Gibbs energy falls, whatever its rate or its enzymes."
+    )
+)
 def runs_downhill(energy):
     """A reaction or a pathway can go forwards only if its Gibbs energy falls.
 

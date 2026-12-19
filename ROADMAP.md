@@ -9,6 +9,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - reactions checked for balance, and a solver that finds coefficients
 - stoichiometric simulation
 - theorems and assertions checked by exact computation
+- opt-in reuse of [program verdicts](docs/specs/command.md) across runs
 - [optional search for sums of squares](docs/specs/every-case.md#finding-a-sum-of-squares), with exact replay for polynomial inequalities
 - [ranks and kernels of formula matrices](docs/specs/vectors.md#rank-and-kernels-of-formula-matrices) with replayable matrix identities
 - [elastic resonance poles of radial shells](src/lib/quantum/resonance_poles.totum.py), with certified locations and widths and a checked isolated-pole window
@@ -16,8 +17,12 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [exact state formulas for linear motions](docs/specs/linear-motions.md) with supplied rational eigenvalues, including repeated roots, and Taylor bounds at rational times
 - a [searchable graph of laws](https://tinyhumansai.github.io/totum/derivations/), including those still awaiting classification
 - classified laws with named premises and [checked derivations](docs/specs/language/laws.md#core-derived-and-empirical-laws)
+- free scalar and Dirac phase currents, the Goldstone count for a broken radial quartic at every
+  field dimension, finite free-mode energy signs, and light-hadron isospin
 - finite canonical and grand-canonical ensembles, ideal-gas entropy, the Sommerfeld heat-capacity term,
   and a bounded Lennard-Jones second virial coefficient
+- [overdamped thermal motion and finite Markov work protocols](docs/specs/ranges/fluctuations.md),
+  with checked Johnson–Nyquist and Onsager derivations and exact Jarzynski and Crooks relations
 - Boltzmann transport in relaxation time, dilute hard-sphere gas transport compared with argon,
   and certified steady Drude and Wiedemann–Franz model relations
 - [Seebeck path integrals](src/lib/bulk/heat_to_voltage.totum.py) with certified closed-path cancellation, NIST thermocouple references, Mott thermopower and Ioffe efficiency

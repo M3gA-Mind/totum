@@ -842,7 +842,7 @@ def test_fixed_energy_search_refuses_an_unchecked_orbit() -> None:
         paths.midpoint_by_action("pendulum")
 
 
-@pytest.mark.xdist_group("library")
+@pytest.mark.library_program("quantum/self_polarizing_beams")
 def test_spin_buildup_scales_with_energy_and_curvature() -> None:
     beam = use("self_polarizing_beams")
     energy, radius = quantity("6 GeV"), quantity("20 m")
@@ -853,7 +853,7 @@ def test_spin_buildup_scales_with_energy_and_curvature() -> None:
     assert beam.sokolov_ternov(beam.polarization_limit, time, energy, radius)
 
 
-@pytest.mark.xdist_group("library")
+@pytest.mark.library_program("quantum/self_polarizing_beams")
 @pytest.mark.parametrize(
     ("radius", "message"),
     [
@@ -870,7 +870,7 @@ def test_spin_buildup_refuses_a_bad_bending_radius(radius: object, message: str)
         use("self_polarizing_beams").build_up_time(quantity("6 GeV"), radius)
 
 
-@pytest.mark.xdist_group("library")
+@pytest.mark.library_program("quantum/self_polarizing_beams")
 def test_spin_buildup_refuses_a_beam_outside_the_radiation_model() -> None:
     beam = use("self_polarizing_beams")
     with pytest.raises(ChemError, match="Lorentz factor must exceed 100"):

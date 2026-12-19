@@ -17,3 +17,7 @@ These laws cover central-field levels, angular momentum coupling, and atomic spe
 | `spin_projection` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
 | `magnetic_projection` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
 | `lande_relation` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
+| `rydberg_formula` | `hydrogen` | The wavelength is above zero, the levels are whole numbers with lower from 1 and upper above it, and the nucleus has one proton. |
+| `predicts_ionization` | `many_electrons` | The atom is one from helium (2) to potassium (19), with the best functions in the table. |
+| `filling_rule` | `shells` | The structure is one element: the rule is for the atoms of the periodic table. |
+| `a_bound_from_above` | `two_electrons` | Both energies are below zero, so that a tenth of a percent above lies nearer zero. |

@@ -13,6 +13,7 @@ _m = use("matrices")
 _mixed = use("mixed_states")
 _q = use("qubits")
 _spin = use("spin")
+_superposition = use("superposition")
 
 # The identity and the three Pauli matrices:
 # the questions that can be asked of one spin.
@@ -45,7 +46,12 @@ def bell_operator(a, a2, b, b2):
     return _m.together(a, b - b2) + _m.together(a2, b + b2)
 
 
-@law
+def _a_gate_that_leaves_the_far_qubit_alone(state, what, far):
+    """The chances of the state add up to 1, and the gate leaves the far qubit alone."""
+    return _superposition.state_is_complete(state) and far not in what.places
+
+
+@law(when=_a_gate_that_leaves_the_far_qubit_alone)
 def no_message(state, what, far):
     """Nothing done to one qubit changes what can be seen of another (no signalling).
 
@@ -53,8 +59,6 @@ def no_message(state, what, far):
     first too, since a result that nobody passes on is like a gate with another system.
     """
     _counting.no_truth_values(far=far)
-    if far in what.places:
-        raise ChemError("the gate must leave the far qubit alone")
 
     # What the far qubit looks like before and after:
     # its own matrix, with the rest forgotten.
@@ -189,6 +193,13 @@ def no_message_goes_through_a_pair():
         _q.controlled_not(0, 2),
         1,
     )
+
+
+@theorem
+def a_gate_that_reaches_the_far_qubit_is_refused():
+    """The law is about what is done elsewhere, so a gate on the far qubit is outside it."""
+    far = _entanglement.singlet
+    return no_message.applies(far, _q.flip(0), 1) and not no_message.applies(far, _q.flip(1), 1)
 
 
 @theorem
