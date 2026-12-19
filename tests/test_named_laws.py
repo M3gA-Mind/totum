@@ -756,3 +756,27 @@ def test_a_tilted_boundary_cell_encloses_an_open_or_closed_patch() -> None:
     for edge, whole in ((boundary.re, field.re), (boundary.im, field.im)):
         assert edge.least < 0 < edge.most
         assert edge.least < whole.least <= whole.most < edge.most
+
+
+def test_temperature_paths_cancel_shared_reference_errors_and_keep_other_legs() -> None:
+    heat = use("heat_to_voltage")
+    a, b, c = (quantity(f"{t} K") for t in (300, 325, 400))
+    joule = quantity("1 J")
+    table = heat.tabulated_reference([(a, 0 * joule), (c, 8 * joule)], joule / 10)
+    assert heat.temperature_integral([(table, a, b), (table, b, c), (table, c, a)]) == 0 * joule
+
+    other = heat.tabulated_reference([(a, 0 * joule), (c, 4 * joule)], 0 * joule)
+    result = heat.temperature_integral([(table, a, b), (other, b, a)])
+    assert agrees(result, joule)
+    assert result.error > 0
+
+
+@pytest.mark.parametrize("bad", ["300 K", None, True, quantity("300 s"), 0, -1])
+def test_heat_to_voltage_refuses_bad_temperatures(bad: object) -> None:
+    heat = use("heat_to_voltage")
+    with pytest.raises(ChemError, match="temperature must be a positive exact quantity in K"):
+        heat.temperature_integral([(heat.type_t_reference, quantity("300 K"), bad)])
+    with pytest.raises(ChemError, match="does not cover"):
+        heat.mott(quantity("-2 uV/K"), bad, quantity("3 eV"), 1)
+    with pytest.raises(ChemError, match="does not cover"):
+        heat.ioffe_efficiency(exact(1), quantity("500 K"), bad, exact("0.08"))
