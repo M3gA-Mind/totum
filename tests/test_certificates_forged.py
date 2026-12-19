@@ -1088,15 +1088,11 @@ def _law_over_gamma_certificate() -> dict[str, Any]:
 def test_a_law_cannot_reuse_a_gamma_atom_at_other_arguments_through_another_law() -> None:
     """The cited law holds only for `y > 1`, so its Gamma atom may not move from `y + 1` to `y`."""
     data = _law_over_gamma_certificate()
-    forged = [
-        atom for atom in data["laws"][-1]["atoms"] if any(key.startswith("gamma_") for key in atom)
-    ]
-    assert forged
-    for atom in forged:
-        [(_, [*_, arguments])] = atom.items()
-        assert arguments == [["1", []], ["1", [[0, 1]]]][-len(arguments) :] or arguments
-    for atom in forged:
-        [(key, value)] = atom.items()
-        # Put the argument `y` where the honest one is `1 + y`.
-        value[1] = [["1", [[0, 1]]]]
+    gamma = [atom for atom in data["laws"][-1]["atoms"] if "gamma_re" in atom or "gamma_im" in atom]
+    assert len(gamma) == 2
+    for atom in gamma:
+        [arguments] = atom.values()
+        # The second argument is `1 + y`: put `y` there, where the cited law was never shown.
+        assert arguments[1] == [["1", []], ["1", [[0, 1]]]]
+        arguments[1] = [["1", [[0, 1]]]]
     assert certificates.check(data).problems == ["it is a complex Gamma atom at other arguments"]
