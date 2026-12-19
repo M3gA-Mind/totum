@@ -330,7 +330,9 @@ def the_population_returns_after_treatment_stops():
     Start the untreated motion at the balanced switch state, with total biomass above any
     chosen positive floor and below untreated capacity. The total approaches that capacity.
     """
-    with given(_death >= 0, _break_even, example=_vessel_example):
+    with given(
+        _death >= 0, _break_even, _floor < _capacity, example=[*_vessel_example, _floor == 1]
+    ):
         return joined(
             [
                 the_mixed_medium_preserves_the_feed_total.where(

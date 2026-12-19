@@ -61,3 +61,10 @@ def test_two_populations_draw_on_and_return_biomass_to_the_same_medium() -> None
     assert rates(1, 2, 3, 6, 2, 1, 1, 0, 0) == (4, 8, -12)
     with pytest.raises(ChemError, match="treatment losses must be nonnegative"):
         rates(1, 2, 3, 6, 2, 1, 1, 0, -1)
+    single_population = use("cells_populations").medium_rates
+    biomass, substrate = single_population(1, 5, 6, 2, 1, 1)
+    assert rates(1, 0, 5, 6, 2, 1, 1, 0, 0) == (biomass, 0, substrate)
+    with pytest.raises(ChemError, match="nonnegative pools and positive feed"):
+        rates(1, 2, -3, 6, 2, 1, 1, 3, 1)
+    with pytest.raises(ChemError, match="positive uptake and dilution and nonnegative death"):
+        rates(1, 2, 3, 6, 0, 1, 1, 3, 1)
