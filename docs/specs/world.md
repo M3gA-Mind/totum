@@ -222,7 +222,7 @@ Pass counts, indices and integer charges as integers, such as `0` or `1`. Boolea
 ## Cells
 
 The Cells layer covers gene-to-reaction rules, glycolysis and E. coli core metabolism, and growth in a chemostat, including populations sharing a substrate.
-The [objective-free rule](../adr/0089-state-what-a-cell-model-may-claim.md#objective-free-rule) limits metabolic proofs to what the matrix, medium, and flux bounds force. See the [planned cell programs](world/gaps.md#planned-cell-programs) and the [limits of cell models](cell-model-limits.md).
+The [objective-free rule](../adr/0089-state-what-a-cell-model-may-claim.md#objective-free-rule) limits metabolic proofs to what the matrix, medium, and flux bounds force. See the [planned cell programs](world/gaps.md#planned-cell-programs) and the [walkthrough from ADH1 to a certified network claim](cell-model-limits.md#gene-rules-and-their-evidence).
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |

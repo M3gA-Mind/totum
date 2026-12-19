@@ -1,3 +1,7 @@
+---
+description: Follow yeast ADH1 from DNA to a certified network claim and see where cell models need biological evidence.
+---
+
 # Limits of cell models
 
 A mathematical model describes selected processes under stated assumptions. A proof establishes

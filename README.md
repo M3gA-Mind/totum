@@ -122,7 +122,7 @@ assert drinking_alcohol != anaesthetic
 assert drinking_alcohol == read_smiles("OCC")
 ```
 
-`network([({"A": 1}, {"B": 1})])` gives the exact stoichiometry, conserved pools, and mass-action rates of a [formal reaction network](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md). With `use("cells_gene_reactions")`, the public baker’s yeast ADH1 coding sequence enables ethanol oxidation under a [cited enzyme assignment](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cell-model-limits.md#gene-rules-and-their-evidence).
+`network([({"A": 1}, {"B": 1})])` gives the exact stoichiometry, conserved pools, and mass-action rates of a [formal reaction network](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md). With `use("cells_gene_reactions")`, the public baker’s yeast ADH1 coding sequence enables ethanol oxidation under a cited enzyme assignment. The [walkthrough](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cell-model-limits.md#gene-rules-and-their-evidence) carries that reaction into a one-reaction network and certifies zero steady-state acetaldehyde output without an NAD⁺ supply.
 
 ```python totum
 cells = use("cells_gene_reactions")

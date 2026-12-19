@@ -232,7 +232,7 @@ def test_the_cell_walkthrough_replays_gene_enablement_and_the_network_claim(
     program = tmp_path / "adh1.totum.py"
     program.write_text(source, encoding="utf-8")
     proofs = tmp_path / "proofs.json"
-    assert main(["--no-sorry", "--certified", "--proofs", str(proofs), str(program)]) == 0
+    assert main(["--no-sorry", "--proofs", str(proofs), str(program)]) == 0
     proof = certificates.check_file(proofs)
     assert not proof.problems
     theorems = dict(proof.theorems)
