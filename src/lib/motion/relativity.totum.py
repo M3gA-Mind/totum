@@ -66,10 +66,7 @@ def _boost_range(beta, gamma, observed, emitted, cos_observed, cos_emitted):
     and cosines in [-1, 1].
     """
     return (
-        beta > -1,
-        beta < 1,
-        gamma > 0,
-        gamma**2 * (1 - beta**2) == 1,
+        *_spacetime.boost_range(beta, gamma),
         observed > 0,
         emitted > 0,
         cos_observed >= -1,
@@ -129,6 +126,72 @@ def a_perpendicular_observation_exhibits_aberration_and_time_dilation():
     invalid = (1, *case[1:])
     laws = [boosted_light_frequency, boosted_light_direction, light_aberration, transverse_doppler]
     return all(item(*case) and not item.applies(*invalid) for item in laws)
+
+
+_beta_x, _stretch_x = unknown("beta_x"), unknown("stretch_x")
+_beta_y, _stretch_y = unknown("beta_y"), unknown("stretch_y")
+_xx, _yy, _yx = unknown("xx"), unknown("yy"), unknown("yx")
+_ct_after_x = unknown("ct_after_x")
+_orthogonal_boosts = (_beta_x, _stretch_x, _beta_y, _stretch_y, _xx, _yy, _yx)
+
+
+def _orthogonal_boost_range(beta_x, stretch_x, beta_y, stretch_y, xx, yy, yx):
+    """Both boosts are subluminal with their positive Lorentz factors,
+    and the spatial trace is positive.
+    """
+    return (
+        *_spacetime.boost_range(beta_x, stretch_x),
+        *_spacetime.boost_range(beta_y, stretch_y),
+        xx + yy > 0,
+    )
+
+
+@law(
+    when=_orthogonal_boost_range,
+    over=_orthogonal_boosts,
+    context=(_ct_after_x,),
+    from_=[
+        (_spacetime.lorentz_boost_component, (_beta_x, _stretch_x, 0, 1, _xx)),
+        (_spacetime.lorentz_boost_component, (_beta_x, _stretch_x, 1, 0, _ct_after_x)),
+        (_spacetime.lorentz_boost_component, (_beta_y, _stretch_y, 0, 1, _yy)),
+        (_spacetime.lorentz_boost_component, (_beta_y, _stretch_y, _ct_after_x, 0, _yx)),
+    ],
+    example=[
+        _beta_x == 3 / 5,
+        _stretch_x == 5 / 4,
+        _beta_y == 5 / 13,
+        _stretch_y == 13 / 12,
+        _xx == 5 / 4,
+        _yy == 13 / 12,
+        _yx == 5 / 16,
+        _ct_after_x == -3 / 4,
+    ],
+)
+def thomas_precession(beta_x, stretch_x, beta_y, stretch_y, xx, yy, yx):
+    """An x boost followed by a y boost leaves a Thomas-Wigner rotation.
+
+    The boosts act on coordinates, first along x and then along the intermediate y
+    axis, with signed speeds in units of c. Factor their composition into a pure
+    boost followed by a spatial rotation. For its spatial block, the diagonal
+    entries are xx and yy, the lower off-diagonal entry is yx, and the upper one
+    is zero. In the proof the first column starts from the unit x vector, and the
+    second from the unit y vector.
+
+    The spatial block of the pure boost is symmetric with positive trace. Left
+    multiplication by the rotation multiplies its trace by cos(angle) and gives
+    a lower-minus-upper off-diagonal difference of that same pure-boost trace
+    times sin(angle). Thus yx / (xx + yy) is the tangent of the rotation angle,
+    with positive cosine. Its value is the product of both signed speeds and
+    both Lorentz factors divided by the sum of the factors.
+    """
+    return yx * (stretch_x + stretch_y) == (xx + yy) * stretch_y * stretch_x * beta_y * beta_x
+
+
+@theorem
+def perpendicular_boosts_leave_a_rotation():
+    """The tangent is 15/112 for boosts of 3/5 and 5/13 of light speed."""
+    case = (3 / 5, 5 / 4, 5 / 13, 13 / 12, 5 / 4, 13 / 12, 5 / 16)
+    return thomas_precession(*case) and not thomas_precession.applies(1, *case[1:])
 
 
 def _weigh_a_box_of_light(energy_, length, push):
