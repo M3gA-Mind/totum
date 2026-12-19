@@ -2349,11 +2349,11 @@ def test_rejects_reused_gamma_integral_whose_abel_mode_changed() -> None:
             ZERO,
             positive_half,
             ["complex_gamma_value", 1, [2, 1, 0, 2]],
-            ["use", 0, 0, [ONE, [["1", [[1, 1]]]]], [], []],
+            ["use", 0, 0, [Y, [["1", [[1, 1]]]]], [], []],
         ]
     ]
     data["statements"][0]["atoms"][1] = abel
     data["statements"][0]["proofs"] = [
         [POSITIVE, ZERO, positive_half, ["complex_gamma_value", 1, [2, 1, 0]]]
     ]
-    assert "a Gamma integral may stand only for itself" in why(data)
+    assert "a real Gamma integral component may stand only for itself" in why(data)
