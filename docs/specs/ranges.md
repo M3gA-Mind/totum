@@ -310,6 +310,8 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `pressure_holds_the_weight` | `star_interiors` | Gravity is weak: the layer is over 1000 times further out than G M / c^2. |
 | `a_boiling_star_is_lit_by_protons` | `small_stars` | The star has 0.35 suns or less, and the electrons in its middle are not far above ideal. |
 | `a_planet_hides_its_share_of_the_star` | `exoplanets` | The planet is smaller than the star. |
+| `schwarzschild_metric` | `curved_spacetime` | Radius is positive and strictly greater than twice the mass. |
+| `gravity_slows_time` | `curved_spacetime` | The clock is at a positive distance strictly beyond the Schwarzschild radius. |
 | `light_bends` | `curved_spacetime` | Light passes over 1000 times further out than pull / c^2. |
 | `orbits_turn` | `curved_spacetime` | The closest point of the orbit is over 1000 times further out than pull / c^2. |
 | `edges_never_shrink` | `rotating_black_holes` | Every hole has a mass above zero and a turn of at most its mass. |

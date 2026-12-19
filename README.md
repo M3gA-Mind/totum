@@ -406,6 +406,14 @@ turn each other's orbits a little, and leave 42 arcseconds a century of Mercury'
 [Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.totum.py)
 leave the young universe with the helium that is seen, and three times too much lithium.
 
+The [Schwarzschild metric](https://tinyhumansai.github.io/totum/derivations/) gives the still-clock
+rate and the radii of the photon sphere and marginally stable orbit, in units with G = c = 1.
+```python totum
+curved = use("curved_spacetime")
+assert curved.photon_sphere_radius(2) == 6
+assert curved.last_stable_orbit_radius(2) == 12
+```
+
 ## Famous experiments
 
 [`examples/experiments/`](https://github.com/tinyhumansai/totum/blob/main/examples/experiments)

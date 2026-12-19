@@ -16,6 +16,36 @@ SOURCE = "test"
 MEV = quantity("1 MeV")
 
 
+def test_gravity_slows_time_is_derived_from_the_schwarzschild_metric() -> None:
+    curved = use("curved_spacetime")
+    metric, clock = curved.schwarzschild_metric, curved.gravity_slows_time
+    assert metric.standing == "core"
+    assert "Schwarzschild" in metric.source and "1916" in metric.source
+    assert metric(1, 4, 4, 1, 2, 2)
+    assert not metric(1, 4, 4, 1, 2, 3)
+    assert clock.standing == "derived"
+    assert clock.declaration is not None and clock.declaration.proof is not None
+    assert [application.law for application in clock.declaration.applications] == [metric]
+
+    light_speed = use("constants").speed_of_light
+    unit_mass = quantity("3 m") * light_speed**2
+    radius = quantity("8 m")
+    assert clock(quantity("1 s"), quantity("2 s"), unit_mass, radius)
+    assert not clock(quantity("3 s"), quantity("2 s"), unit_mass, radius)
+
+
+def test_a_derived_clock_rate_outside_its_range_is_refused() -> None:
+    curved = use("curved_spacetime")
+    light_speed = use("constants").speed_of_light
+    pull = quantity("1 m") * light_speed**2
+    duration = quantity("1 s")
+    assert curved.gravity_slows_time.applies(duration, duration, pull, quantity("3 m"))
+    for distance in (quantity("1 m"), quantity("2 m")):
+        assert not curved.gravity_slows_time.applies(duration, duration, pull, distance)
+        with pytest.raises(ChemError, match="beyond the Schwarzschild radius"):
+            curved.gravity_slows_time(duration, duration, pull, distance)
+
+
 def test_tully_fisher_constant_is_measured_so_the_factor_of_three_is_only_ruled_out_or_not() -> (
     None
 ):
@@ -789,3 +819,25 @@ def test_the_argument_of_the_example_is_made_of_library_theorems(
     assert "_holes.entropy_given_to_the_world" in source
     result = check(source, str(NOT_COLD))
     assert result.ok, result.problems
+
+
+def test_photon_sphere_is_at_three_masses_for_every_mass() -> None:
+    curved = use("curved_spacetime")
+    assert curved.photon_sphere_radius(exact("7/3")) == exact(7)
+    result = check(
+        """
+curved = use("curved_spacetime")
+
+@theorem
+def the_only_stationary_photon_orbit_is_at_three_masses():
+    mass, distance = unknown("M", above=0), unknown("r")
+    with given(distance > 2 * mass, example=[mass == 2, distance == 7]):
+        potential = curved.effective_potential(mass, distance, 1, 0)
+        slope = change(potential, [(distance, 1)])
+        with given(slope == 0, example=[mass == 2, distance == 6]):
+            return show(distance == curved.photon_sphere_radius(mass))
+""",
+        "photon_sphere.totum.py",
+    )
+    assert not result.problems
+    _proved_again(result)

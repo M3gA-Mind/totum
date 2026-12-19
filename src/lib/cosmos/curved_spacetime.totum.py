@@ -18,12 +18,51 @@ def schwarzschild_radius(pull):
     return 2 * pull / _c**2
 
 
+def _schwarzschild_factor(mass_, radius):
+    """The factor multiplying the time component of the squared interval."""
+    return 1 - 2 * mass_ / radius
+
+
+def _outside_horizon(mass_, radius, time, outward, sideways, squared_interval):
+    """Radius is positive and strictly greater than twice the mass."""
+    return radius > 0, radius > 2 * mass_
+
+
+_mass, _radius = unknown("mass"), unknown("radius")
+_time, _outward, _sideways = unknown("time"), unknown("outward"), unknown("sideways")
+_squared_interval = unknown("squared interval")
+
+
+@law(
+    when=_outside_horizon,
+    over=(_mass, _radius, _time, _outward, _sideways, _squared_interval),
+    source="Schwarzschild, 1916, On the Gravitational Field of a Mass Point",
+)
+def schwarzschild_metric(mass_, radius, time, outward, sideways, squared_interval):
+    """The squared interval of nearby events outside a round, still mass.
+
+    In units with G = c = 1, radius is positive and strictly greater than twice the mass.
+    The time term has coefficient f = 1 - 2 M / r, or -g_tt in the opposite signature.
+    The radial term has coefficient -1/f. The squared transverse displacement is subtracted,
+    where the transverse displacement is measured along the sphere of areal radius r.
+    The equality is written with denominators cleared.
+
+    Schwarzschild's 1916 solution is available at https://arxiv.org/abs/physics/9905030.
+    The independent vacuum curvature check for every positive mass and exterior event is
+    `einstein_equations.schwarzschild_is_empty_at_every_event`.
+    """
+    above_horizon = radius - 2 * mass_
+    return (squared_interval + sideways**2) * radius * above_horizon == (
+        above_horizon**2 * time**2 - radius**2 * outward**2
+    )
+
+
 def clock_rate(pull, distance):
     """How fast a still clock runs at a distance, compared with one far away."""
-    ratio = schwarzschild_radius(pull) / distance
-    if not ratio < 1:
+    factor = _schwarzschild_factor(pull / _c**2, distance)
+    if not factor > 0:
         raise ChemError("nothing can stand still inside the Schwarzschild radius")
-    return sqrt(1 - ratio)
+    return sqrt(factor)
 
 
 def orbiting_clock_rate(pull, distance):
@@ -39,15 +78,144 @@ def interval(pull, distance, time, outward, sideways):
 
     `time` and `outward` are steps on the clocks and rulers of someone far away.
     """
-    # Clocks slow, and rulers that point outwards stretch, by the same factor.
-    slowing = 1 - schwarzschild_radius(pull) / distance
+    slowing = _schwarzschild_factor(pull / _c**2, distance)
     return slowing * (_c * time) ** 2 - outward**2 / slowing - sideways**2
 
 
-@law
+def _still_clock_range(shown, far_away, pull, distance):
+    """The clock is at a positive distance strictly beyond the Schwarzschild radius."""
+    return distance > 0, distance > schwarzschild_radius(pull)
+
+
+_shown, _far_away = unknown("shown", "s"), unknown("far away", "s")
+_pull, _distance = unknown("pull", "m^3/s^2"), unknown("distance", "m")
+_metre, _second = quantity("1 m"), quantity("1 s")
+
+
+@law(
+    when=_still_clock_range,
+    over=(_shown, _far_away, _pull, _distance),
+    from_=[
+        (
+            schwarzschild_metric,
+            (
+                _pull / (_c**2 * _metre),
+                _distance / _metre,
+                _far_away / _second,
+                0,
+                0,
+                (_shown / _second) ** 2,
+            ),
+        ),
+    ],
+    example=[
+        _shown == _second,
+        _far_away == 2 * _second,
+        _pull == 3 * _metre * _c**2,
+        _distance == 8 * _metre,
+    ],
+    agreement=True,
+)
 def gravity_slows_time(shown, far_away, pull, distance):
-    """A clock runs slower the deeper it sits in gravity."""
-    return agrees(shown, far_away * clock_rate(pull, distance))
+    """A still clock's squared rate is 1 - 2 M / r, where M = pull / c².
+
+    The clock is at a positive distance strictly beyond the Schwarzschild radius.
+    `shown` and `far_away` are elapsed durations on the still clock and a clock far away.
+    The spatial displacements in the metric are zero, so the squared durations agree after
+    multiplying the far-away one by the time coefficient. The comparison uses magnitudes
+    and does not tell the direction of a signed time step. For bounded inputs, the two
+    cleared polynomials are bounded separately, so their bounds can overlap even when the
+    bounds on the durations scaled by the positive `clock_rate` are disjoint.
+    """
+    return distance * shown**2, (distance - schwarzschild_radius(pull)) * far_away**2
+
+
+def effective_potential(mass_, radius, momentum_squared, normalization):
+    """The radial effective potential V in (dr/dλ)^2 + V = E^2, with G = c = 1.
+
+    λ is proper time for a massive body and an affine parameter for light. Use normalization
+    1 for a massive body and 0 for light, and pass the square of the conserved angular
+    momentum L. This formula describes equatorial geodesics outside the horizon.
+    """
+    _counting.no_truth_values(normalization=normalization)
+    return _schwarzschild_factor(mass_, radius) * (normalization + momentum_squared / radius**2)
+
+
+def photon_sphere_radius(mass_):
+    """The radius of a circular light ray around a positive mass, in units with G = c = 1."""
+    return 3 * mass_
+
+
+def last_stable_orbit_radius(mass_):
+    """The marginally stable circular orbit of a massive test body, with G = c = 1."""
+    return 6 * mass_
+
+
+@theorem
+def the_metric_gives_the_radial_effective_potential():
+    """The equatorial metric gives (dr/dλ)^2 + V = E^2 for any exterior motion.
+
+    Time and azimuth are cyclic coordinates of the geodesic Lagrangian. Their conserved
+    momenta are E = f dt/dλ and L = r^2 dφ/dλ, where f = 1 - 2M/r. The azimuthal step in
+    the metric is r dφ/dλ = L/r. Substitute those momenta into the interval of the tangent.
+    """
+    mass_, radius = unknown("M", above=0), unknown("r")
+    time, outward, momentum = unknown("time rate"), unknown("radial rate"), unknown("L")
+    normalization = unknown("normalization")
+    example = [mass_ == 1, radius == 4, time == 2, outward == 0, momentum == 4, normalization == 1]
+    with given(radius > 2 * mass_, example=example):
+        energy = _schwarzschild_factor(mass_, radius) * time
+        with given(
+            schwarzschild_metric(mass_, radius, time, outward, momentum / radius, normalization),
+            example=example,
+        ):
+            return show(
+                outward**2 + effective_potential(mass_, radius, momentum**2, normalization)
+                == energy**2
+            )
+
+
+@theorem
+def the_photon_sphere_is_the_only_circular_light_orbit():
+    """For every positive mass and nonzero angular momentum, V has a maximum at r = 3M."""
+    mass_, radius = unknown("M", above=0), unknown("r")
+    momentum_squared = unknown("L^2", above=0)
+    with given(radius > 2 * mass_, example=[mass_ == 1, radius == 4, momentum_squared == 1]):
+        potential = effective_potential(mass_, radius, momentum_squared, 0)
+        slope = change(potential, [(radius, 1)])
+        circle = photon_sphere_radius(mass_)
+        # The factor of radius to the fourth and L² are positive.
+        return show(slope * radius**4 == 2 * momentum_squared * (circle - radius)) and show(
+            change(slope, [(radius, 1)]) * radius**5 == 6 * momentum_squared * (radius - 4 * mass_),
+        )
+
+
+@theorem
+def the_last_stable_orbit_is_at_six_masses():
+    """For every positive mass, timelike circles exist above 3M and are stable above 6M.
+
+    Solve V' = 0 for L², then test V'' at that L², holding it fixed while taking both
+    derivatives. The marginal circle is at 6M. Below 6M the circles are unstable.
+    """
+    mass_, radius = unknown("M", above=0), unknown("r")
+    momentum_squared = unknown("L^2")
+    with given(radius > 2 * mass_, example=[mass_ == 1, radius == 7, momentum_squared == 1]):
+        potential = effective_potential(mass_, radius, momentum_squared, 1)
+        slope = change(potential, [(radius, 1)])
+        curvature = change(slope, [(radius, 1)])
+        if not show(
+            slope * radius**4 / 2 == mass_ * radius**2 - momentum_squared * (radius - 3 * mass_)
+        ):
+            return False
+        with given(
+            momentum_squared * (radius - 3 * mass_) == mass_ * radius**2,
+            momentum_squared > 0,
+            example=[mass_ == 1, radius == 6, momentum_squared == 12],
+        ):
+            return show(radius > 3 * mass_) and show(
+                curvature * radius**3 * (radius - 3 * mass_)
+                == 2 * mass_ * (radius - last_stable_orbit_radius(mass_)),
+            )
 
 
 def _weak(pull, distance):
@@ -98,7 +266,12 @@ def bend_from_path(pull, closest):
 
 @law(when=_weak_bend)
 def light_bends(angle, pull, distance):
-    """Gravity turns light twice as much as Newton's laws would suggest."""
+    """Gravity turns light twice as much as Newton's laws would suggest.
+
+    This is the leading weak-field term. The exact path uses a sine substitution and a
+    reciprocal square root. The symbolic integral rules cover polynomial substitutions and
+    cannot certify this expansion and its error throughout the weak-field range.
+    """
     return agrees(angle, bend_of_light(pull, distance))
 
 
@@ -220,6 +393,18 @@ def satellite_clocks_gain_38_microseconds_a_day():
     return gravity_slows_time(day * ground, day, _earth.pull, _earth.radius) and abs(
         gain - quantity("38.5 us")
     ) < quantity("0.2 us")
+
+
+@theorem
+def the_exterior_metric_and_clock_stop_at_the_horizon():
+    """The exterior law works above the horizon and refuses a clock on or below it."""
+    pull = _c**2 * quantity("1 m")
+    duration = quantity("1 s")
+    return (
+        schwarzschild_metric(1, 4, 4, 1, 2, 2)
+        and not schwarzschild_metric.applies(1, 2, 4, 0, 0, 0)
+        and not gravity_slows_time.applies(duration, duration, pull, quantity("1 m"))
+    )
 
 
 @theorem
