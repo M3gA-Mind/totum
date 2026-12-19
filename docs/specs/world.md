@@ -211,7 +211,7 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `gases` | pressure, volume, amount, and temperature | the ideal gas law, Boyle, Charles, and Dalton; gases that react in small whole volumes (Gay-Lussac); the van der Waals correction | low pressure and high temperature | `statistical_mechanics` | defined |
+| `gases` | pressure, volume, amount, and temperature | the ideal gas law, Boyle and Charles derived from the ideal-gas relation, and Dalton; gases that react in small whole volumes (Gay-Lussac); the van der Waals correction | low pressure and high temperature | `statistical_mechanics` | defined |
 | `colliding_molecules` | equal hard balls in a box, each with a place and a velocity | none of its own: they fly, collide, and bounce off the walls, and pressure comes out | molecules do not attract each other, and keep their shape | `mechanics` | defined |
 | `thermodynamics` | heat, work, energy, and entropy | the first and second laws; Gibbs energy; Hess's law; the Carnot limit | there are many particles | `statistical_mechanics` | defined |
 | `statistical_mechanics` | energy levels and how likely each is | the Boltzmann distribution; entropy from counting; molecular speeds; blackbody radiation | thermal equilibrium | `identical_particles` | defined |

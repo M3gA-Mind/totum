@@ -184,6 +184,10 @@ checks that the library tries every law here both inside its range and outside i
 
 | Law | Program | Holds when |
 | --- | --- | --- |
+| `helmholtz_ideal_pressure` | `gases` | Pressure, volume, amount, and temperature are positive. |
+| `ideal_gas` | `gases` | Pressure, volume, amount, and temperature are positive. |
+| `boyle` | `gases` | The pressures and volumes of both states are positive. |
+| `charles` | `gases` | The volumes and absolute temperatures of both states are positive. |
 | `quarks_come_in_three_colors` | `strong_force` | The energy is between 5 and 40 GeV, well below the Z boson, so that only photons matter. |
 | `flips_travel` | `spin_chains` | The ring has at least three spins, so each has two neighbours. |
 | `copies_only_what_can_be_told_apart` | `quantum_information` | The circuit copies both states. |

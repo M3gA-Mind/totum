@@ -10,25 +10,116 @@ _molecules = use("colliding_molecules")
 _statistical = use("statistical_mechanics")
 
 
-@law
+_p1, _p2 = unknown("p1", "Pa"), unknown("p2", "Pa")
+_v1, _v2 = unknown("v1", "m^3"), unknown("v2", "m^3")
+_t1, _t2 = unknown("T1", "K"), unknown("T2", "K")
+_n = unknown("n", "mol")
+_log_volume = unknown("log_volume")
+_state = (_p1, _v1, _n, _t1)
+_ideal_source = "University of Rochester PHY 418, unit 1-3, Helmholtz energy of an ideal gas"
+# https://www.pas.rochester.edu/~stte/phy418S21/units/unit_1-3.pdf
+
+
+def _positive_state(pressure, volume, n, temperature):
+    """Pressure, volume, amount, and temperature are positive."""
+    return pressure > 0, volume > 0, n > 0, temperature > 0
+
+
+@law(when=_positive_state, over=_state, source=_ideal_source)
+def helmholtz_ideal_pressure(pressure, volume, n, temperature):
+    """Pressure times volume is the negative Helmholtz slope in log volume."""
+    volume_energy = -n * _R * temperature * _log_volume
+    return pressure * volume == -change(volume_energy, [(_log_volume, 1)])
+
+
+_ideal_case = [
+    _v1 == quantity("1 m^3"),
+    _n == quantity("1 mol"),
+    _t1 == quantity("1 K"),
+    _p1 == _R * quantity("1 mol K/m^3"),
+]
+
+
+@law(
+    when=_positive_state,
+    over=_state,
+    from_=[helmholtz_ideal_pressure],
+    example=_ideal_case,
+    agreement=True,
+)
 def ideal_gas(pressure, volume, n, temperature):
     """Pressure times volume equals moles times the gas constant times temperature.
 
-    Approximate: it ignores the size of the molecules and the forces between them.
+    The model ignores interactions and the size of molecules. Concrete comparisons
+    can use quantities with error bounds, as with agrees.
     """
-    return agrees(pressure * volume, n * _R * temperature)
+    return pressure * volume, n * _R * temperature
 
 
-@law
+def _positive_pressures_and_volumes(p1, v1, p2, v2):
+    """The pressures and volumes of both states are positive."""
+    return p1 > 0, v1 > 0, p2 > 0, v2 > 0
+
+
+def _fixed_amount_and_temperature(p1, v1, p2, v2, n, temperature):
+    """The same positive amount and absolute temperature apply to both states."""
+    return n > 0, temperature > 0
+
+
+@law(
+    when=_positive_pressures_and_volumes,
+    over=(_p1, _v1, _p2, _v2),
+    context=(_n, _t1),
+    assuming=_fixed_amount_and_temperature,
+    from_=[(ideal_gas, _state), (ideal_gas, (_p2, _v2, _n, _t1))],
+    example=[*_ideal_case, _v2 == quantity("1 m^3"), _p2 == _R * quantity("1 mol K/m^3")],
+)
 def boyle(p1, v1, p2, v2):
     """At a fixed temperature and amount, pressure times volume stays the same."""
     return p1 * v1 == p2 * v2
 
 
-@law
+def _positive_volumes_and_temperatures(v1, t1, v2, t2):
+    """The volumes and absolute temperatures of both states are positive."""
+    return v1 > 0, t1 > 0, v2 > 0, t2 > 0
+
+
+def _fixed_amount_and_pressure(v1, t1, v2, t2, n, pressure):
+    """The same positive amount and pressure apply to both states."""
+    return n > 0, pressure > 0
+
+
+@law(
+    when=_positive_volumes_and_temperatures,
+    over=(_v1, _t1, _v2, _t2),
+    context=(_n, _p1),
+    assuming=_fixed_amount_and_pressure,
+    from_=[(ideal_gas, _state), (ideal_gas, (_p1, _v2, _n, _t2))],
+    example=[*_ideal_case, _v2 == quantity("2 m^3"), _t2 == quantity("2 K")],
+)
 def charles(v1, t1, v2, t2):
     """At a fixed pressure and amount, volume is proportional to absolute temperature."""
     return v1 * t2 == v2 * t1
+
+
+@theorem
+def the_ideal_gas_ranges_exclude_zero_volume():
+    """All three gas relations require positive volume for the states they compare."""
+    pressure, volume, temperature = quantity("1 Pa"), quantity("0 m^3"), quantity("1 K")
+    return (
+        not helmholtz_ideal_pressure.applies(pressure, volume, quantity("1 mol"), temperature)
+        and not ideal_gas.applies(pressure, volume, quantity("1 mol"), temperature)
+        and not boyle.applies(pressure, volume, pressure, volume)
+        and not charles.applies(volume, temperature, volume, temperature)
+    )
+
+
+@theorem
+def the_helmholtz_pressure_matches_the_ideal_case():
+    """For the same temperature and amount, the ideal gas case obeys the Helmholtz premise."""
+    temperature, amount = quantity("300 K"), quantity("1 mol")
+    pressure, volume = quantity("1 bar"), _R * temperature * amount / quantity("1 bar")
+    return helmholtz_ideal_pressure(pressure, volume, amount, temperature)
 
 
 @law

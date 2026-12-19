@@ -1257,6 +1257,8 @@ class Book:
                 "source": law.source,
                 "atoms": table.data(),
                 "parameters": parameters,
+                "arguments": declaration.argument_count,
+                "caller_ranges": declaration.caller_ranges,
                 "range": valid,
                 "claim": claim,
                 "uses": uses,

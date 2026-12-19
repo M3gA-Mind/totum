@@ -15,6 +15,7 @@ src/totum/
 ├── __init__.py     # everything a program is given, without importing it
 ├── language.py     # that vocabulary: molecule, reaction, theorem, mass, ...
 ├── law_derivations.py  # frozen law declarations and proofs from named premises
+├── law_values.py  # evaluates certified comparisons on bounded quantities
 ├── chemistry.py    # Structure, Species, Mixture, Reaction, and what they conserve
 ├── bonding.py      # drawing molecules with bonds, and which bonds atoms can form
 ├── graphs.py       # molecules as graphs, and when two are the same

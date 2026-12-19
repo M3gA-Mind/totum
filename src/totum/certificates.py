@@ -3044,6 +3044,8 @@ def _check_laws(data: Json) -> list[tuple[str, str]]:
                 "source",
                 "atoms",
                 "parameters",
+                "arguments",
+                "caller_ranges",
                 "range",
                 "claim",
                 "uses",
@@ -3070,6 +3072,20 @@ def _check_laws(data: Json) -> list[tuple[str, str]]:
         )
         valid = [_law_claim(condition, atoms) for condition in one["range"]]
         claim = _law_claim(one["claim"], atoms)
+        arguments = one.get("arguments", len(parameters))
+        caller = one.get("caller_ranges", len(valid))
+        _ask(
+            type(arguments) is int
+            and 0 <= arguments <= len(parameters)
+            and type(caller) is int
+            and 0 <= caller <= len(valid),
+            "invalid law arity or caller range",
+        )
+        public = set(parameters[:arguments])
+        _ask(
+            all(_atoms_in(of) <= public for _, of in [claim, *valid[:caller]]),
+            "a caller claim or range cannot depend on proof context",
+        )
         uses, range_proofs, proof = one["uses"], one["ranges"], one["proof"]
         _ask(
             all(isinstance(part, list) for part in (uses, range_proofs, proof)),
@@ -3084,7 +3100,12 @@ def _check_laws(data: Json) -> list[tuple[str, str]]:
             _law_proof(atoms, proof, [*valid, *premises], claim)
         else:
             _ask(
-                bool(source.strip()) and not uses and not range_proofs and not proof,
+                bool(source.strip())
+                and not uses
+                and not range_proofs
+                and not proof
+                and arguments == len(parameters)
+                and caller == len(valid),
                 "a core or empirical law needs a source and no proof",
             )
         earlier.append(_LawFormula(tuple(parameters), valid, claim))

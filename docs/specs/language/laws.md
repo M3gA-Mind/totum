@@ -109,9 +109,16 @@ of each dependency and the conclusion.
 
 Classified declarations currently take exact polynomial comparisons, with the units
 checked as the formulas are made. Totum freezes those comparisons so that concrete
-calls use the same formulas that were proved. Concrete arguments must be exact. The
-earlier law form supports concrete comparisons such as agreement within measurement
-errors.
+calls use the same formulas that were proved. Concrete arguments must be exact unless the declaration
+uses `agreement=True`. An agreement law returns the two expressions being compared.
+The derivation proves their equality in the model. A concrete call evaluates the same
+two expressions on its quantities and uses `agrees` to compare their error bounds.
+
+A derivation can also introduce shared model variables through `context=`. The
+`assuming=` function takes the inputs from `over=` followed by those variables. For
+example, Boyle's law uses the same positive amount and temperature in both applications
+of the ideal gas law. The public comparison and range depend only on the arguments
+in `over=`.
 
 ## Reductions
 

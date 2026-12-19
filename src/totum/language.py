@@ -546,7 +546,7 @@ class Law:
 
     name: str
     statement: str
-    test: Callable[..., bool | Claim]
+    test: Callable[..., object]
     when: Callable[..., object] | None = None
     standing: str | None = None
     source: str = ""
@@ -555,8 +555,7 @@ class Law:
     def applies(self, *case: object) -> bool:
         """Whether a concrete case is inside the range of this law."""
         if self.declaration is not None:
-            conditions, _ = self.declaration.bind(case)
-            return all(bool(condition) for condition in conditions)
+            return self.declaration.applies(case)
         return in_range(self.name, self.when, case)
 
     def __call__(self, *case: object) -> bool | Claim:
@@ -574,7 +573,7 @@ class Law:
         if not inside:
             raise self._outside_range()
         if self.declaration is not None:
-            return bool(self.declaration.bind(case)[1])
+            return self.declaration.evaluate(case)
         return _yes_or_no(self.name, self.test(*case))
 
     def _apply_to_unknowns(self, case: tuple[object, ...]) -> Claim:
@@ -612,7 +611,7 @@ def _yes_or_no(name: str, answer: object) -> bool:
 
 
 @overload
-def law(test: Callable[..., bool | Claim], /) -> Law:
+def law(test: Callable[..., object], /) -> Law:
     """Used bare, `@law` turns a test function into a `Law` with no range."""
 
 
@@ -625,12 +624,15 @@ def law(
     fitted_on: str | None = None,
     from_: Sequence[object] = (),
     example: Sequence[object] = (),
-) -> Callable[[Callable[..., bool | Claim]], Law]:
+    context: Sequence[object] = (),
+    assuming: Callable[..., object] | None = None,
+    agreement: bool = False,
+) -> Callable[[Callable[..., object]], Law]:
     """Declare a law with its range and any provenance or premises."""
 
 
 def law(
-    test: Callable[..., bool | Claim] | None = None,
+    test: Callable[..., object] | None = None,
     /,
     *,
     when: Callable[..., object] | None = None,
@@ -639,7 +641,10 @@ def law(
     fitted_on: str | None = None,
     from_: Sequence[object] = (),
     example: Sequence[object] = (),
-) -> Law | Callable[[Callable[..., bool | Claim]], Law]:
+    context: Sequence[object] = (),
+    assuming: Callable[..., object] | None = None,
+    agreement: bool = False,
+) -> Law | Callable[[Callable[..., object]], Law]:
     """State a law of nature. Its docstring says what it claims and when it applies.
 
     Totum takes a law as given: defining one does not show that nature obeys it.
@@ -653,7 +658,7 @@ def law(
     the same case, with a docstring that names the range. Cases outside it are then errors.
     """
 
-    def declared(test: Callable[..., bool | Claim]) -> Law:
+    def declared(test: Callable[..., object]) -> Law:
         statement = (test.__doc__ or "").strip()
         name = test.__name__
         if not statement:
@@ -661,7 +666,9 @@ def law(
         if when is not None and not (when.__doc__ or "").strip():
             raise ChemError(f"the range of law '{name}' needs a docstring naming it")
         markings = (source is not None, fitted_on is not None, bool(from_))
-        if not any(markings) and not over and not example:
+        if (context or assuming is not None) and not from_:
+            raise ChemError(f"only a derived law can declare proof context for '{name}'")
+        if not any(markings) and not over and not example and not agreement:
             return Law(name, statement, test, when)
         if sum(markings) != 1 or not over:
             raise ChemError(f"law '{name}' needs over= and one of source=, fitted_on=, or from_=")
@@ -669,7 +676,16 @@ def law(
         citation = source if source is not None else fitted_on
         if standing != "derived" and (not isinstance(citation, str) or not citation.strip()):
             raise ChemError(f"law '{name}' needs a source or a reference to its fitted data")
-        declaration = declare(test, when, over, from_, example)
+        declaration = declare(
+            test,
+            when,
+            over,
+            from_,
+            example,
+            context=context,
+            assuming=assuming,
+            agreement=agreement,
+        )
         return Law(name, statement, test, when, standing, citation or "", declaration)
 
     return declared if test is None else declared(test)
