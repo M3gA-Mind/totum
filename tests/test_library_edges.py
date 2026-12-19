@@ -183,7 +183,8 @@ def test_no_laws_about_a_molecule_without_atoms() -> None:
 def test_skeletons_need_at_least_one_atom(most: object) -> None:
     flat = use("flat_molecules")
     assert list(flat.skeletons(1)) == [(1, ())]
-    with pytest.raises(ChemError, match="at least 1 atom"):
+    message = "`most` must be a number, not True" if most is True else "at least 1 atom"
+    with pytest.raises(ChemError, match=message):
         list(flat.skeletons(most))
 
 
@@ -210,7 +211,8 @@ def test_links_must_be_pairs_of_numbered_atoms(count: int, links: object) -> Non
 @pytest.mark.parametrize("count", [2.0, "2", True, -1, None])
 def test_the_number_of_atoms_is_a_whole_number(count: object) -> None:
     for build in (use("conjugation").linked, use("flat_molecules").high_levels):
-        with pytest.raises(ChemError, match="number of atoms"):
+        message = "`count` must be a number, not True" if count is True else "number of atoms"
+        with pytest.raises(ChemError, match=message):
             build(count, [])
 
 
@@ -228,7 +230,12 @@ def test_membrane_bending_refuses_cases_outside_the_sphere_comparison(
     case: tuple[object, ...],
 ) -> None:
     bending = use("membranes").sphere_minimizes_bending
-    with pytest.raises(ChemError, match="genus-zero surface"):
+    message = "genus-zero surface"
+    if case[0] is True:
+        message = "`energy_ratio` must be a number, not True"
+    elif case[1] is False:
+        message = "`genus` must be a number, not False"
+    with pytest.raises(ChemError, match=message):
         bending(*case)
 
 

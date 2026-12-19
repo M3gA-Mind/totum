@@ -63,14 +63,24 @@ def test_a_centre_is_two_numbers(centre: object) -> None:
 @pytest.mark.parametrize("count", ["a", 0, -1, 2, 10.0, True, None])
 def test_a_fence_has_a_whole_number_of_edges(count: object) -> None:
     forces = use("invented_forces")
-    with pytest.raises(ChemError, match=r"edges of a fence .* whole number of at least 3"):
+    message = (
+        "`count` must be a number, not True"
+        if count is True
+        else r"edges of a fence .* whole number of at least 3"
+    )
+    with pytest.raises(ChemError, match=message):
         forces.fence(forces.force({"1": -4}), (0, 2), 1, count)
 
 
 @pytest.mark.parametrize("steps", [0, -1, 1.5, "3", True])
 def test_a_path_is_followed_in_a_whole_number_of_steps(steps: object) -> None:
     forces = use("invented_forces")
-    with pytest.raises(ChemError, match=r"steps of a path .* whole number of at least 1"):
+    message = (
+        "`steps` must be a number, not True"
+        if steps is True
+        else r"steps of a path .* whole number of at least 1"
+    )
+    with pytest.raises(ChemError, match=message):
         forces.follow(forces.three_beats, 3, 1, 1, steps)
 
 

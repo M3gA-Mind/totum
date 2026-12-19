@@ -818,7 +818,7 @@ def senseless_input_is_refused_with_a_message():
         _refuses(lambda: stiffening_spring("1"), "stiffness above zero")
         and _refuses(lambda: stiffening_spring(quantity("-1 N/m^3")), "stiffness above zero")
         and _refuses(lambda: stiffening_spring(None), "stiffness above zero")
-        and _refuses(lambda: crowd((_C0, _C1), True, 4), "two or more")
+        and _refuses(lambda: crowd((_C0, _C1), True, 4), "`particles` must be a number, not True")
         and _refuses(lambda: crowd((_C0, _C1), 1, 4), "two or more")
         and _refuses(lambda: crowd((_C0, _C1), "4", 4), "two or more")
         and _refuses(lambda: independent_crowd(_THREE, _THREE, 0), "two or more")
@@ -829,7 +829,7 @@ def senseless_input_is_refused_with_a_message():
         )
         and _refuses(
             lambda: mean_field_speed_change(_FIRST, _OTHERS, True, _K, _KG, quantity("1 s")),
-            "does not cover this case",
+            "`particles` must be a number, not True",
         )
         and _refuses(
             lambda: mean_field_speed_change(_FIRST, _OTHERS, 3, "1", _KG, quantity("1 s")),

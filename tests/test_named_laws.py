@@ -198,7 +198,12 @@ def test_sersic_exponential_disc_total_and_fractional_profile() -> None:
 @pytest.mark.parametrize("index", ["4", None, True, quantity("4 m"), 0, -1, 21])
 def test_sersic_refuses_invalid_indices(index: object) -> None:
     shapes = use("galaxy_shapes")
-    with pytest.raises(ChemError, match="index must be an exact dimensionless number from 1 to 20"):
+    message = (
+        "`n` must be a number, not True"
+        if index is True
+        else "index must be an exact dimensionless number from 1 to 20"
+    )
+    with pytest.raises(ChemError, match=message):
         shapes.half_light_constant(index)
 
 
@@ -281,7 +286,12 @@ def test_kopp_refuses_heat_that_is_not_a_positive_heat_capacity(bad: object) -> 
     unit = quantity("1 J/mol/K")
     increments = {"Al": 23 * unit, "O": 17 * unit}
     debye = {"Al": quantity("400 K"), "O": quantity("60 K")}
-    with pytest.raises(ChemError, match="positive heat capacities in J/mol/K"):
+    message = (
+        "`heat` must be a number, not True"
+        if bad is True
+        else "positive heat capacities in J/mol/K"
+    )
+    with pytest.raises(ChemError, match=message):
         heat.neumann_kopp(alumina, bad, increments, quantity("401 K"), debye)
 
 
@@ -358,7 +368,7 @@ def test_a_floater_has_positive_svedberg_mass_and_a_reversed_slope() -> None:
     [
         ("fast", "diffusivity must be a quantity in m\\^2/s"),
         (None, "diffusivity must be a quantity in m\\^2/s"),
-        (True, "diffusivity must be a quantity in m\\^2/s"),
+        (True, "`D` must be a number, not True"),
         (quantity("1 m/s"), "diffusivity must be a quantity in m\\^2/s"),
         (quantity("0 m^2/s"), "diffusivity must be above zero"),
         (quantity("-1 m^2/s"), "diffusivity must be above zero"),
@@ -429,19 +439,32 @@ def test_quadratic_spectrum_is_gapless_and_the_sound_speed_scales_with_density()
     ["density", None, True, quantity("1 s"), 0, -1, quantity("0 m^-3"), quantity("-1 m^-3")],
 )
 def test_sound_speed_refuses_inputs_that_are_not_positive_densities(bad_density: object) -> None:
-    with pytest.raises(ChemError, match=r"the density must be a quantity in m\^-3 above zero"):
+    message = (
+        "`density` must be a number, not True"
+        if bad_density is True
+        else r"the density must be a quantity in m\^-3 above zero"
+    )
+    with pytest.raises(ChemError, match=message):
         use("paired_excitations").sound_speed(bad_density, quantity("3e-26 kg"), quantity("2 nm"))
 
 
 REFUSED: list[tuple[str, Callable[[Any], object], str]] = [
     ("effusion", lambda p: p.rate_ratio(0, 40), "both masses for effusion must be positive"),
-    ("galaxy_shapes", lambda p: p.profile_magnitude(4, True, 1, 20), "radius must be a number"),
+    (
+        "galaxy_shapes",
+        lambda p: p.profile_magnitude(4, True, 1, 20),
+        "`radius` must be a number, not True",
+    ),
     ("galaxy_shapes", lambda p: p.light_inside(4, 0), "radius must be above zero"),
     ("galaxy_shapes", lambda p: p.light_inside(4, -1), "radius must be above zero"),
     ("galaxy_shapes", lambda p: p.sersic_law(4, 0, 1, 20, 20), "does not cover this case"),
     ("charged_crowds", lambda p: p.langmuir_response("wave", 1, 1), "wave number must be"),
     ("charged_crowds", lambda p: p.langmuir_response(None, 1, 1), "wave number must be"),
-    ("charged_crowds", lambda p: p.langmuir_response(True, 1, 1), "wave number must be"),
+    (
+        "charged_crowds",
+        lambda p: p.langmuir_response(True, 1, 1),
+        "`reach` must be a number, not True",
+    ),
     ("charged_crowds", lambda p: p.langmuir_response(quantity("1 m"), 1, 1), "wave number must be"),
     ("charged_crowds", lambda p: p.langmuir_response(0, 1, 1), "wave number must be"),
     ("charged_crowds", lambda p: p.langmuir_response(-1, 1, 1), "wave number must be"),
@@ -462,11 +485,23 @@ REFUSED: list[tuple[str, Callable[[Any], object], str]] = [
     ("seeping_flow", lambda p: p.carman_permeability(1, quantity("1 mm")), "between 0 and 1"),
     ("seeping_flow", lambda p: p.bundle_permeability((), quantity("1 m^2")), "a bundle needs"),
     ("magnetic_circuits", lambda p: p.in_series(), "at least one reluctance"),
-    ("magnetic_circuits", lambda p: p.pull(True, quantity("1 m^2")), "flux must be a quantity"),
+    (
+        "magnetic_circuits",
+        lambda p: p.pull(True, quantity("1 m^2")),
+        "`flux` must be a number, not True",
+    ),
     ("rough_surfaces", lambda p: p.ball_phase(4), "from 0 .full. to pi .new."),
     ("rough_surfaces", lambda p: p.albedo(0, 0, 0), "light must be able to leave"),
-    ("uneven_flow", lambda p: p.poiseuille(True, quantity("1 m")), "speed on the axis must be"),
-    ("crowd_correlations", lambda p: p.stiffening_spring(True), "a stiffness above zero"),
+    (
+        "uneven_flow",
+        lambda p: p.poiseuille(True, quantity("1 m")),
+        "`centre_speed` must be a number, not True",
+    ),
+    (
+        "crowd_correlations",
+        lambda p: p.stiffening_spring(True),
+        "`stiffness` must be a number, not True",
+    ),
     ("crowd_correlations", lambda p: p.crowd({}, 4, "4"), "total of the places must be a whole"),
     ("least_time", lambda p: p.light_time([], [1]), "stops must be a non-empty list"),
     ("least_time", lambda p: p.into_glass(0), "index must be"),
@@ -560,7 +595,8 @@ def test_displaced_ladders_can_have_missing_levels_and_unequal_scales() -> None:
 @pytest.mark.parametrize("bad", ["3", None, True, quantity("3 m"), 0, -1])
 def test_stripped_atoms_refuses_invalid_binding_wavenumbers(bad: object) -> None:
     atoms = use("stripped_atoms")
-    with pytest.raises(ChemError, match="does not cover"):
+    message = "`wavenumber` must be a number, not True" if bad is True else "does not cover"
+    with pytest.raises(ChemError, match=message):
         atoms.hydrogen_like_outside_the_core(2, 3, 2, bad)
     with pytest.raises(ChemError, match="positive binding wavenumbers"):
         atoms.compare_ladders({"a": bad}, {"a": quantity("1 cm^-1")}, 2)
@@ -576,7 +612,12 @@ def test_bent_metals_checks_an_intermediate_hot_compression_case() -> None:
 
 @pytest.mark.parametrize("strain", ["0.2", None, True, quantity("0.2 m"), 0, -1])
 def test_bent_metals_refuses_outside_plastic_strain(strain: object) -> None:
-    with pytest.raises(ChemError, match="law 'hollomon' does not cover this case"):
+    message = (
+        "`strain` must be a number, not True"
+        if strain is True
+        else "law 'hollomon' does not cover this case"
+    )
+    with pytest.raises(ChemError, match=message):
         use("bent_metals").hollomon(quantity("750 MPa"), strain)
 
 
@@ -616,7 +657,12 @@ def test_ladder_absorption_from_an_interior_rung() -> None:
 @pytest.mark.parametrize("rate", ["1 s^-1", None, True, quantity("1 s")])
 def test_ladder_refuses_rates_in_the_wrong_form(rate: object) -> None:
     glow = use("glowing_molecules")
-    with pytest.raises(ChemError, match="rate must be an exact quantity in s"):
+    message = (
+        "`down` must be a number, not True"
+        if rate is True
+        else "rate must be an exact quantity in s"
+    )
+    with pytest.raises(ChemError, match=message):
         glow.state(rate, quantity("1 s^-1"), quantity("0 s^-1"))
 
 
@@ -652,7 +698,12 @@ def test_a_leaning_shock_in_monatomic_gas_has_an_exact_jump() -> None:
 @pytest.mark.parametrize("bad", ["1", None, True, quantity("1 m")])
 def test_a_leaning_shock_refuses_non_numeric_or_unitful_slopes(bad: object) -> None:
     shocks = use("leaning_shocks")
-    with pytest.raises(ChemError, match=r"slope.*must be a plain number without a unit"):
+    message = (
+        "`slope` must be a number, not True"
+        if bad is True
+        else r"slope.*must be a plain number without a unit"
+    )
+    with pytest.raises(ChemError, match=message):
         shocks.oblique_jump(shocks.air, 3, bad)
 
 
@@ -717,9 +768,14 @@ def test_weinberg_witten_bounds_apply_to_either_sign() -> None:
 @pytest.mark.parametrize("energy", ["5", None, True, quantity("5 s"), 0, -5])
 def test_massless_laws_refuse_malformed_or_nonpositive_energy(energy: object) -> None:
     limits = use("massless_limits")
-    with pytest.raises(ChemError, match="energy must be a positive exact number"):
+    message = (
+        "`energy` must be a number, not True"
+        if energy is True
+        else "energy must be a positive exact number"
+    )
+    with pytest.raises(ChemError, match=message):
         limits.charge_needs_helicity_up_to_half(1, quantity("0 kg"), energy, 1, True)
-    with pytest.raises(ChemError, match="energy must be a positive exact number"):
+    with pytest.raises(ChemError, match=message):
         limits.momentum_needs_helicity_up_to_one(2, quantity("0 kg"), energy, True)
 
 
@@ -761,7 +817,8 @@ def test_a_hovering_puddle_refuses_an_invalid_radius(radius: object) -> None:
     drops = use("hovering_drops")
     plate, liquid = quantity("473.15 K"), drops.boiling_water
     steam = drops.steam_in_the_gap(plate, liquid)
-    with pytest.raises(ChemError, match="positive radius in m"):
+    message = "`radius` must be a number, not True" if radius is True else "positive radius in m"
+    with pytest.raises(ChemError, match=message):
         drops.film_gap(radius, plate, liquid, steam)
 
 
@@ -858,7 +915,7 @@ def test_spin_buildup_scales_with_energy_and_curvature() -> None:
     [
         ("20 m", "bending radius must be a quantity in m"),
         (None, "bending radius must be a quantity in m"),
-        (True, "bending radius must be a quantity in m"),
+        (True, "`radius` must be a number, not True"),
         (quantity("20 s"), "bending radius must be a quantity in m"),
         (quantity("0 m"), "bending radius must be above zero"),
         (quantity("-20 m"), "bending radius must be above zero"),
@@ -969,7 +1026,12 @@ def test_near_field_patterns_away_from_the_library_examples() -> None:
 @pytest.mark.parametrize("bad", ["1 mm", None, True, quantity("1 s")])
 def test_diffraction_refuses_non_lengths(bad: object) -> None:
     diffraction = use("near_diffraction")
-    with pytest.raises(ChemError, match="radius must be a length quantity with a unit"):
+    message = (
+        "`radius` must be a number, not True"
+        if bad is True
+        else "radius must be a length quantity with a unit"
+    )
+    with pytest.raises(ChemError, match=message):
         diffraction.circular_intensity(bad, quantity("2 m"), quantity("500 nm"))
 
 
@@ -1014,9 +1076,11 @@ def test_heat_to_voltage_refuses_bad_temperatures(bad: object) -> None:
     heat = use("heat_to_voltage")
     with pytest.raises(ChemError, match="temperature must be a positive exact quantity in K"):
         heat.temperature_integral([(heat.type_t_reference, quantity("300 K"), bad)])
-    with pytest.raises(ChemError, match="does not cover"):
+    message = "`temperature` must be a number, not True" if bad is True else "does not cover"
+    with pytest.raises(ChemError, match=message):
         heat.mott(quantity("-2 uV/K"), bad, quantity("3 eV"), 1)
-    with pytest.raises(ChemError, match="does not cover"):
+    message = "`cold` must be a number, not True" if bad is True else "does not cover"
+    with pytest.raises(ChemError, match=message):
         heat.ioffe_efficiency(exact(1), quantity("500 K"), bad, exact("0.08"))
 
 
