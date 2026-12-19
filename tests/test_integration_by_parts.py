@@ -6,6 +6,7 @@ from fractions import Fraction
 from typing import Any, cast
 
 import pytest
+from conftest import add_normalized_construction
 
 from totum import (
     ChemError,
@@ -566,11 +567,13 @@ def _forged_moving_end() -> dict[str, Any]:
         "goal": [],
         "atoms": [*names, opened],
     }
-    return {
-        "format": 1,
-        "theorems": [{"name": "good", "file": "", "shows": [0]}],
-        "statements": [statement],
-    }
+    return add_normalized_construction(
+        {
+            "format": 2,
+            "theorems": [{"name": "good", "file": "", "shows": [0]}],
+            "statements": [statement],
+        }
+    )
 
 
 def test_a_given_about_an_open_integral_depends_on_the_names_in_its_ends() -> None:
