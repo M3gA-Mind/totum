@@ -1,14 +1,32 @@
 """What the sky programs of the library refuse, and what they used to get wrong."""
 
+import json
 from itertools import pairwise
 from typing import Any
 
 import pytest
 
-from totum import ChemError, change, det, exact, exp, matrix, measured, quantity, show, unknown, use
+from totum import (
+    ChemError,
+    agrees,
+    certificates,
+    change,
+    det,
+    exact,
+    exp,
+    matrix,
+    measured,
+    quantity,
+    show,
+    unknown,
+    use,
+)
 from totum import given as assuming
+from totum.checker import check
 from totum.evidence import gather
+from totum.library import LIBRARY
 from totum.units import middle
+from totum.witness import Book
 
 SOURCE = "test"
 MEV = quantity("1 MeV")
@@ -489,6 +507,304 @@ def test_a_light_boost_requires_the_lorentz_factor_of_its_speed() -> None:
         light.transverse_doppler,
     ):
         assert not law.applies(*case)
+
+
+EVENT = """
+einstein = use("einstein_equations")
+
+def event():
+    \"\"\"The coordinates of an event outside a mass, as numbers that nobody has chosen.\"\"\"
+    return [unknown("t"), unknown("r", above=0), unknown("u"), unknown("angle")]
+"""
+
+
+def _checked(source: str) -> Any:
+    return check(EVENT + source, "every_event.totum.py")
+
+
+def _proved_again(result: Any) -> None:
+    book = Book()
+    assert all(book.add(proved) for proved in result.theorems)
+    assert not certificates.check(book.data()).problems
+
+
+def test_curvature_for_every_event_proves_schwarzschild_empty() -> None:
+    result = _checked(
+        """
+@theorem
+def schwarzschild_is_empty_at_every_event():
+    M = unknown("M", above=0)
+    t, r, u, angle = event()
+    with given(r > 2 * M, u < 1, u > -1, example=[M == 1, r == 7, u == exact("3/5")]):
+        found = einstein.Curvature(einstein.kerr(M, 0), (t, r, u, angle))
+        return einstein.empty_space(found)
+"""
+    )
+    assert not result.problems
+    [proved] = result.theorems
+    assert proved.name == "schwarzschild_is_empty_at_every_event"
+    _proved_again(result)
+
+
+def test_curvature_for_every_event_refuses_a_wrong_metric_and_names_a_case() -> None:
+    result = _checked(
+        """
+@theorem
+def a_wrong_metric_is_refused():
+    M = unknown("M", above=0)
+    t, r, u, angle = event()
+    with given(r > 2 * M, u < 1, u > -1, example=[M == 1, r == 7, u == exact("3/5")]):
+        f = 1 - 2 * M / r + M**2 / r**3
+
+        def wrong(t, r, u, angle):
+            \"\"\"Schwarzschild's metric with a wrong amount of slowing.\"\"\"
+            return [
+                [-f, 0, 0, 0],
+                [0, 1 / f, 0, 0],
+                [0, 0, r**2 / (1 - u**2), 0],
+                [0, 0, 0, r**2 * (1 - u**2)],
+            ]
+
+        return einstein.empty_space(einstein.Curvature(wrong, (t, r, u, angle)))
+"""
+    )
+    [problem] = result.problems
+    assert "does not hold in every case: it fails for" in problem.message
+    assert " r = " in problem.message
+
+
+def test_reissner_nordstrom_solves_einstein_maxwell_for_every_event() -> None:
+    result = _checked(
+        """
+@theorem
+def a_charged_mass_solves_einstein_and_maxwell():
+    M, Q = unknown("M", above=0), unknown("Q", above=0)
+    t, r, u, angle = event()
+    outside = r**2 - 2 * M * r + Q**2
+    example = [M == 2, Q == 1, r == 7, u == exact("3/5")]
+    with given(outside > 0, r > M, u < 1, u > -1, example=example):
+        found = einstein.Curvature(einstein.charged(M, Q), (t, r, u, angle))
+        field = einstein.coulomb(Q)
+        return einstein.field_obeys_maxwell(found, field) and einstein.field_curves_space(
+            found, field
+        )
+"""
+    )
+    assert not result.problems
+    _proved_again(result)
+
+
+def test_a_pivot_that_may_be_zero_is_refused_with_its_message() -> None:
+    result = _checked(
+        """
+@theorem
+def a_metric_that_may_not_invert_is_refused():
+    t, r, u, angle = event()
+    with given(u < 1, u > -1, r > 0):
+
+        def pinched(t, r, u, angle):
+            \"\"\"A metric that has no inverse where r is 1.\"\"\"
+            return [[-1, 0, 0, 0], [0, r - 1, 0, 0], [0, 0, r**2, 0], [0, 0, 0, r**2]]
+
+        return einstein.empty_space(einstein.Curvature(pinched, (t, r, u, angle)))
+"""
+    )
+    [problem] = result.problems
+    assert "the metric has no inverse where" in problem.message
+    assert "r - 1" in problem.message or "- 1 + r" in problem.message
+    assert "given" in problem.message
+
+
+def test_an_event_of_numbers_and_unknowns_together_is_refused() -> None:
+    result = _checked(
+        """
+@theorem
+def a_mixed_event_is_refused():
+    t, r, u, angle = event()
+    return einstein.empty_space(einstein.Curvature(einstein.flat, (0, r, 1, 2)))
+"""
+    )
+    [problem] = result.problems
+    assert "an event is four numbers or four unknowns" in problem.message
+
+
+def test_flat_space_has_no_curvature_at_every_event_in_round_coordinates() -> None:
+    result = _checked(
+        """
+@theorem
+def round_coordinates_alone_do_not_curve_space():
+    t, r, u, angle = event()
+    with given(r > 0, u < 1, u > -1, example=[r == 7, u == exact("3/5")]):
+        found = einstein.Curvature(einstein.kerr(0, 0), (t, r, u, angle))
+        return einstein.has_no_curvature(found)
+"""
+    )
+    assert not result.problems
+    _proved_again(result)
+
+
+def test_a_cosmological_constant_curves_empty_space_by_that_amount_at_every_event() -> None:
+    result = _checked(
+        """
+@theorem
+def dark_energy_curves_every_event_alike():
+    M, L = unknown("M", above=0), unknown("L", above=0)
+    t, r, u, angle = event()
+    # Where the clocks of those at rest run: between the two horizons.
+    example = [M == 1, L == exact("1/1000"), r == 7, u == exact("3/5")]
+    with given(r - 2 * M - L * r**3 / 3 > 0, r > 0, u < 1, u > -1, example=example):
+        found = einstein.Curvature(einstein.kerr(M, 0, L), (t, r, u, angle))
+        return show(einstein.dark_energy_curves_space(found, L))
+"""
+    )
+    assert not result.problems
+    _proved_again(result)
+
+
+def test_a_metric_with_a_cross_term_has_its_inverse_for_every_event() -> None:
+    result = _checked(
+        """
+@theorem
+def the_inverse_of_a_dragged_block_is_an_inverse_at_every_event():
+    t, r, u, angle = event()
+    def dragged(t, r, u, angle):
+        \"\"\"Time and the angle round are tied by a cross term, as in a turning mass.\"\"\"
+        drag = r * (1 - u**2)
+        return [[-1, 0, 0, drag], [0, 1, 0, 0], [0, 0, 1, 0], [drag, 0, 0, r**2]]
+
+    with given(u < 1, u > -1, r > 1, example=[r == 7, u == exact("3/5")]):
+        found = einstein.Curvature(dragged, (t, r, u, angle))
+        table, inverse = found.metric, found.inverse
+        return all(
+            sum(table[a][c] * inverse[c][b] for c in range(4)) == (1 if a == b else 0)
+            for a in range(4)
+            for b in range(4)
+        )
+"""
+    )
+    assert not result.problems
+    _proved_again(result)
+
+
+BLACK_HOLES = LIBRARY / "cosmos/rotating_black_holes.totum.py"
+NOT_COLD = LIBRARY.parent.parent / "examples/black_holes_are_not_cold.totum.py"
+
+
+@pytest.fixture(scope="module")
+def black_hole_proofs() -> dict[str, Any]:
+    """The proofs of the black hole program, as another program would read them from a file."""
+    result = check(BLACK_HOLES.read_text(encoding="utf-8"), str(BLACK_HOLES))
+    assert result.ok, result.problems
+    book = Book()
+    for one in result.theorems:
+        book.add(one)  # The theorems about numbers have no proof to write down.
+    data: dict[str, Any] = json.loads(json.dumps(book.data()))
+    assert not certificates.check(data).problems
+    return data
+
+
+def proved(data: dict[str, Any], *names: str) -> None:
+    """Every name is a theorem of the program, whose proof the independent checker accepted."""
+    assert set(names) <= {one["name"] for one in data["theorems"]}
+
+
+def refused(claim: str) -> str:
+    """What the prover says of a claim about the black holes that is false in some case."""
+    program = f"""
+_holes = use("rotating_black_holes")
+
+@theorem
+def wrong():
+    '''A claim that must be refused.'''
+    mass_, turn = unknown("M", above=0), unknown("a")
+    with given(turn**2 < mass_**2, example=[mass_ == 2, turn == 1]):
+        return show({claim})
+"""
+    result = check(program, "wrong.totum.py")
+    assert not result.ok
+    return result.problems[0].message
+
+
+def test_first_law_of_black_holes_for_every_mass_and_spin(
+    black_hole_proofs: dict[str, Any],
+) -> None:
+    """dM = k dA / 8 pi + W dJ for every mass above zero and every turn below the mass."""
+    proved(black_hole_proofs, "the_first_law_holds_for_every_mass_and_spin")
+    assert "does not hold in every case" in refused(
+        "_holes.edge_gravity(mass_, turn) * 2 * change(mass_ * _holes.horizon(mass_, turn),"
+        " [(mass_, 1)]) == 1"
+    )
+
+
+def test_smarr_formula_for_every_mass_and_spin(black_hole_proofs: dict[str, Any]) -> None:
+    """M = 2 W J + k A / 4 pi, and the first law along a change of scale gives it."""
+    proved(
+        black_hole_proofs,
+        "smarrs_formula_holds_for_every_mass_and_spin",
+        "the_first_law_along_a_change_of_scale_is_smarrs_formula",
+    )
+    assert "does not hold in every case" in refused(
+        "_holes.drag_at_edge(mass_, turn) * mass_ * turn"
+        " + _holes.edge_gravity(mass_, turn) * mass_ * _holes.horizon(mass_, turn) == mass_"
+    )
+
+
+def test_irreducible_mass_recovers_the_29_percent_at_full_turn(
+    black_hole_proofs: dict[str, Any],
+) -> None:
+    """M^2 = M_irr^2 + J^2 / (4 M_irr^2), and at a = M the irreducible mass is M / sqrt(2)."""
+    proved(
+        black_hole_proofs,
+        "the_irreducible_mass_is_what_the_edge_leaves",
+        "a_turning_hole_stores_energy",
+    )
+    holes = use("rotating_black_holes")
+    assert agrees(holes.irreducible_mass(exact(1), exact(1)) ** 2, exact("1/2"))
+    assert exact("0.292") < 1 - holes.irreducible_mass(exact(1), exact(1)) < exact("0.293")
+    assert agrees(holes.irreducible_mass(exact(7), exact(0)), 7)
+
+
+def test_the_pull_at_the_edge_is_above_zero_until_full_turn(
+    black_hole_proofs: dict[str, Any],
+) -> None:
+    """The third law in its static form: k > 0 for every a below M, and k = 0 at a = M."""
+    proved(black_hole_proofs, "the_pull_at_the_edge_is_above_zero_until_full_turn")
+    assert "does not hold in every case" in refused("_holes.edge_gravity(mass_, turn) > 1")
+
+
+def test_the_area_law_names_its_range() -> None:
+    """The law is refused for holes that do not exist, and says that radiation breaks it."""
+    holes = use("rotating_black_holes")
+    one, naked = [(exact(1), exact(0))], (exact(1), exact(2))
+    assert holes.edges_never_shrink.applies(one, (exact(2), exact(1)))
+    assert not holes.edges_never_shrink.applies(one, naked)
+    assert not holes.edges_never_shrink.applies([(exact(-1), exact(0))], (exact(1), exact(0)))
+    with pytest.raises(ChemError, match="turn of at most its mass"):
+        holes.edges_never_shrink(one, naked)
+    words = " ".join((holes.edges_never_shrink.statement).split())
+    assert "null energy condition" in words
+    assert "Hawking radiation" in words
+
+
+def test_shining_shrinks_the_edge_of_a_turning_hole(black_hole_proofs: dict[str, Any]) -> None:
+    proved(black_hole_proofs, "shining_shrinks_the_edge_of_a_turning_hole")
+
+
+def test_the_argument_of_the_example_is_made_of_library_theorems(
+    black_hole_proofs: dict[str, Any],
+) -> None:
+    """An entropy gives a temperature, and a warm hole that only absorbs breaks the second law."""
+    proved(
+        black_hole_proofs,
+        "an_entropy_makes_a_black_hole_warm",
+        "a_warm_hole_that_never_shines_breaks_the_second_law",
+        "a_quarter_of_the_area_makes_the_temperature_the_pull_over_two_pi",
+    )
+    source = NOT_COLD.read_text(encoding="utf-8")
+    assert "_holes.heat_per_entropy" in source
+    assert "_holes.entropy_given_to_the_world" in source
+    result = check(source, str(NOT_COLD))
+    assert result.ok, result.problems
 
 
 def test_geodesic_rates_keep_energy_and_angular_momentum_in_schwarzschild() -> None:
