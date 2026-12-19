@@ -44,7 +44,7 @@ from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from functools import partial
 from graphlib import CycleError, TopologicalSorter
-from itertools import chain, permutations, product
+from itertools import chain, pairwise, permutations, product
 from math import ceil, comb, factorial, floor, gcd, isqrt
 from pathlib import Path
 from typing import Any
@@ -9207,7 +9207,7 @@ def _essentiality_words(data: Json) -> list[str]:
         )
         _ask(
             alternatives == sorted(alternatives)
-            and all(a != b for a, b in zip(alternatives, alternatives[1:], strict=False))
+            and all(a != b for a, b in pairwise(alternatives))
             and all(part == sorted(set(part)) for part in alternatives),
             "the alternatives of a rule must be sorted, without repeats",
         )
