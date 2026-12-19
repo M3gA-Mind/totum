@@ -404,19 +404,17 @@ The same laws reach the sky. A white dwarf, the rest of a star like the Sun, is 
 ```python totum
 dead_stars, paths, stars = use("compact_stars"), use("black_hole_paths"), use("ageing_stars")
 
-# This one weighs 0.573 suns, as much as 40 Eridani B, a white dwarf near us.
 dwarf = dead_stars.white_dwarf_of(exact("0.573") * use("stars").solar_mass)
 assert abs(dwarf.radius / use("orbits").sun.radius - exact("0.0130")) < exact("0.0003")
-
-# How far to the side of the hole light is aimed. The unit is half the radius of the hole.
 assert paths.is_caught(exact("5.19")) and not paths.is_caught(exact("5.20"))
-
 young = stars.new_star(1)
-for star in (young, stars.older(young, stars.sun_age)):  # at birth, and today
-    print(stars.look(star).power, "suns")  # 0.6716474599 suns, and then 0.9395577095 suns
+print(stars.look(stars.older(young, stars.sun_age)).power, "suns")  # 0.9395577095 suns
+
+crust = use("neutron_star_crust").build(quantity("1e18 kg m^-3"))
+assert crust.core_radius < crust.drip_radius < crust.radius
 ```
 
-With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5 to 2.1 suns. The [planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.totum.py) turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein. [Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.totum.py) leave the young universe with the helium that is seen, and three times too much lithium.
+With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5 to 2.1 suns. The [SLy4 crust model](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/neutron_star_crust.totum.py) finds where neutrons drip out of nuclei and where the nuclei dissolve into the core. The [planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.totum.py) turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein. [Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.totum.py) leave the young universe with the helium that is seen, and three times too much lithium.
 
 ## Famous experiments
 
