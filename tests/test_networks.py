@@ -830,17 +830,17 @@ def test_refuses_a_knockout_that_differs_from_the_intact_network_without_the_del
     """Each donor is a valid knockout of another network, so only the comparison can refuse it."""
     claim = 'not essential(model, feed, "a"'
     donors = {
-        "matrix": _proof(_essentiality(claim.replace('"a"', '"c"') + ")")),
-        "bounds": _proof(_essentiality(claim + ", flux_bounds={1: (u / 2, u)})")),
-        "formula": _proof(_essentiality(claim + ")", objective=2)),
+        "remove exactly the disabled": [
+            _essentiality(claim.replace('"a"', '"c"') + ")"),
+            _essentiality(claim + ", flux_bounds={1: (u / 2, u)})"),
+        ],
+        "retain the intact objective": [_essentiality(claim + ")", objective=2)],
     }
-    for field, donor in donors.items():
-        data = _essentiality(claim + ")")
-        _proof(data)["knockout"] = donor["knockout"]
-        assert "remove exactly the disabled" in _refusals(data) or field == "formula"
-    data = _essentiality(claim + ")")
-    _proof(data)["knockout"] = donors["formula"]["knockout"]
-    assert "retain the intact objective" in _refusals(data)
+    for message, proofs in donors.items():
+        for donor in proofs:
+            data = _essentiality(claim + ")")
+            _proof(data)["knockout"] = _proof(donor)["knockout"]
+            assert message in _refusals(data)
 
 
 def test_refuses_a_fake_farkas_ray_for_a_knockout() -> None:
