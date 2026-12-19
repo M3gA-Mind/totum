@@ -79,9 +79,7 @@ uv tool install totum   # the `totum` command, on its own
 pip install totum       # or into a Python 3.14 or later environment
 ```
 
-It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename `x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line.
-
-Run it on a file with `totum burn.totum.py` or a folder with `totum my_programs`. Checking a program runs it as Python, so only check programs you trust.
+It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename `x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line. Run it on a file with `totum burn.totum.py` or a folder with `totum my_programs`. Checking a program runs it as Python, so only check programs you trust.
 
 ## What you can write
 
@@ -420,13 +418,13 @@ crust = use("neutron_star_crust").build(quantity("1e18 kg m^-3"))
 assert crust.core_radius < crust.drip_radius < crust.radius
 ```
 
-With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5 to 2.1 suns. The [SLy4 crust model](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/neutron_star_crust.totum.py) finds where neutrons drip out of nuclei and where the nuclei dissolve into the core. The [planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.totum.py) turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein. [Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.totum.py) leave the young universe with the helium that is seen, and three times too much lithium. [Horizon mode mixing](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/hawking_quanta.totum.py) gives Hawking and Unruh temperatures. The Kerr first law then fixes the entropy per Planck area. The [Friedmann constraint](https://tinyhumansai.github.io/totum/library/expansion/#friedmann_constraint) counts matter, radiation, curvature, and vacuum energy. For radiation alone at half today's size, `use("expansion").friedmann_constraint(1, exact("1/2"), 0, 1, 0, 0)` checks that a⁴(H/H₀)² is one.
+With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5 to 2.1 suns. The [SLy4 crust model](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/neutron_star_crust.totum.py) finds where neutrons drip out of nuclei and where the nuclei dissolve into the core. The [planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.totum.py) turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein. [Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.totum.py) leave the young universe with the helium that is seen, and three times too much lithium. [Horizon mode mixing](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/hawking_quanta.totum.py) gives Hawking and Unruh temperatures. The Kerr first law then fixes the entropy per Planck area. The [Friedmann constraint](https://tinyhumansai.github.io/totum/library/expansion/#friedmann_constraint) counts matter, radiation, curvature, and vacuum energy. For radiation alone at half today's size, `use("expansion").friedmann_constraint(1, exact("1/2"), 0, 1, 0, 0)` checks that a⁴(H/H₀)² is one. The [Schwarzschild metric](https://tinyhumansai.github.io/totum/derivations/) gives the still-clock rate and the radii of the photon sphere and marginally stable orbit, in units with G = c = 1. For a massless scalar wave, the metric gives a positive radial potential whose peak approaches the photon sphere as the spherical harmonic degree grows. The static vacuum converse checks the mass and clock normalization of a supplied spherical metric. Two perpendicular boosts at 3/5 and 5/13 of light speed leave a Thomas–Wigner rotation with tangent 15/112. [Einstein equations](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/einstein_equations.totum.py), [relativity](https://github.com/tinyhumansai/totum/blob/main/src/lib/motion/relativity.totum.py).
 
-The [Schwarzschild metric](https://tinyhumansai.github.io/totum/derivations/) gives the still-clock rate and the radii of the photon sphere and marginally stable orbit, in units with G = c = 1. The static vacuum converse checks the mass and clock normalization of a supplied spherical metric. Two perpendicular boosts at 3/5 and 5/13 of light speed leave a Thomas–Wigner rotation with tangent 15/112. [Einstein equations](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/einstein_equations.totum.py), [relativity](https://github.com/tinyhumansai/totum/blob/main/src/lib/motion/relativity.totum.py).
 ```python totum
 curved = use("curved_spacetime")
 assert curved.photon_sphere_radius(2) == 6
 assert curved.last_stable_orbit_radius(2) == 12
+assert use("black_hole_fields").regge_wheeler_potential(1, 4, 1) == exact("5/64")
 ```
 
 ## Famous experiments
