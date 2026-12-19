@@ -50,13 +50,13 @@ def _fifth_root(value):
     return exp(log(value) / 5)
 
 
-def _coupling(mass, length):
-    return 4 * pi * _HBAR**2 * length / mass
+def _coupling(mass, length, hbar, circle):
+    return 4 * circle * hbar**2 * length / mass
 
 
-def _chemical_potential(number, mass, length, wx, wy, wz):
+def _chemical_potential(number, mass, length, wx, wy, wz, hbar=_HBAR):
     # Eliminate the three radii from N = (8 pi / 15) (mu/g) Rx Ry Rz.
-    fifth = (15 * number * length * wx * wy * wz)**2 * mass * _HBAR**4
+    fifth = (15 * number * length * wx * wy * wz)**2 * mass * hbar**4
     return _JOULE * _fifth_root(fifth / _JOULE**5) / 2
 
 
@@ -77,7 +77,7 @@ def _range_error(number, mass, length, frequencies):
     mu = _chemical_potential(number, mass, length, wx, wy, wz)
     if any((mu - 3 * _HBAR * rate).least < 0 for rate in frequencies):
         return "the chemical potential must be at least three level spacings along every axis"
-    if (mu / _coupling(mass, length) * length**3).most >= _DILUTE:
+    if (mu / _coupling(mass, length, _HBAR, pi) * length**3).most >= _DILUTE:
         return "the peak gas parameter n a^3 must be below 1/1000; Lee-Huang-Yang terms are outside the model"
     return None
 
@@ -92,12 +92,12 @@ def _ground_state_range(number, mass, length, frequencies, temperature=0, intera
     )
 
 
-def _ground_state(number, mass, length, frequencies):
-    mu = _chemical_potential(number, mass, length, *frequencies)
+def _ground_state(number, mass, length, frequencies, hbar=_HBAR, circle=pi):
+    mu = _chemical_potential(number, mass, length, *frequencies, hbar)
     return (
         mu,
         tuple(_radius(mu, mass, rate) for rate in frequencies),
-        mu / _coupling(mass, length),
+        mu / _coupling(mass, length, hbar, circle),
         _energy(number, mu),
     )
 
@@ -166,13 +166,15 @@ def thomas_fermi_normalization_and_energy():
     number = unknown("N", above=0)
     mass, length = unknown("m", "kg", above=0), unknown("a", "m", above=0)
     rates = tuple(unknown(name, "s^-1", above=0) for name in ("wx", "wy", "wz"))
-    mu, radii, peak, energy = _ground_state(number, mass, length, rates)
-    coupling = _coupling(mass, length)
+    hbar = unknown("hbar", "J s", above=0)
+    circle = unknown("pi", above=0)
+    mu, radii, peak, energy = _ground_state(number, mass, length, rates, hbar, circle)
+    coupling = _coupling(mass, length, hbar, circle)
     rx, ry, rz = radii
     normalization = exact("1/3") - exact("1/5")
     trap = exact("1/5") - exact("1/7")
     interaction = (exact("1/3") - 2 * exact("1/5") + exact("1/7")) / 2
-    scale = 4 * pi * rx * ry * rz * peak
+    scale = 4 * circle * rx * ry * rz * peak
     density = unknown("trial density", "m^-3", at_least=0)
     potential = unknown("V", "J", at_least=0)
     return (
