@@ -63,6 +63,7 @@ from totum.prover import (
     _ends_gap,
     _Fact,
     _forgotten,
+    _is_met,
     _is_unknown,
     _itself,
     _key,
@@ -1200,6 +1201,33 @@ class _Inside(_Writer):
         return super().claim(claim, given)
 
 
+def _witness_names(claims: Sequence[Claim]) -> list[_Name]:
+    """The free unknowns in the claims to be checked against a witness."""
+    return [
+        name
+        for name in _all_names_in(
+            *(
+                formula
+                for claim in claims
+                for formula in (claim.of.top, *(key.base for key in claim.of.below))
+            )
+        )
+        if _is_unknown(name)
+    ]
+
+
+def _write_witness(
+    table: _Table, names: Iterable[_Name], witness: Mapping[int, Fraction]
+) -> list[list[int | str]]:
+    """The exact value for each unknown, in the statement's atom numbers."""
+    result: list[list[int | str]] = []
+    for name in names:
+        if name.number not in witness:
+            raise NotWritten(f"the exact witness has no value for {name.text}")
+        result.append([table.name(name), str(witness[name.number])])
+    return result
+
+
 class Book:
     """Statements with their proofs, each after those that it builds on."""
 
@@ -1288,21 +1316,18 @@ class Book:
                 statement = {"rule": shown.rule, **_WRITE[shown.rule](self, table, shown)}
             for word in ("given", "always", "start", "throughout", "goal"):
                 statement[word] = [table.claim(claim) for claim in getattr(shown, word)]
-            witness = _a_case(shown.given) if shown.given else {}
+            given_names = _witness_names(shown.given)
+            witness = shown.given_case
+            required = {name.number for name in given_names}
+            if (
+                witness is None
+                or not required <= witness.keys()
+                or not _is_met(shown.given, witness)
+            ):
+                witness = _a_case(shown.given, 5000) if shown.given else {}
             if witness is None:
                 raise NotWritten("no exact case meets all the given claims")
-            given_names = _all_names_in(
-                *(
-                    formula
-                    for claim in shown.given
-                    for formula in (claim.of.top, *(key.base for key in claim.of.below))
-                )
-            )
-            if any(name.number not in witness or name.square is not None for name in given_names):
-                raise NotWritten("the given claims have no exact rational witness")
-            statement["witness"] = [
-                [table.name(name), str(witness[name.number])] for name in given_names
-            ]
+            statement["witness"] = _write_witness(table, given_names, witness)
             if shown.limits:
                 statement["limits"] = [
                     [table.name(_names[n]), _data(table.formula(of))]
@@ -1490,6 +1515,11 @@ def _write_lasts(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
                 "steps": [[atom, _data(one)] for atom, one in steps.items()],
                 "when": [table.claim(claim) for claim in jump.when],
                 "proofs": written,
+                "witness": _write_witness(
+                    table,
+                    _witness_names([*shown.given, *shown.throughout, *lasting, *jump.when]),
+                    jump.case,
+                ),
             }
         )
     return {

@@ -32,7 +32,7 @@ import json
 import re
 import sys
 import unicodedata
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Container, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
 from itertools import product
@@ -2664,7 +2664,7 @@ _OPEN = {"numbers": frozenset({"proofs"}), "tells": frozenset({"method"})}
 """The rules whose statements can be open (`stated`), with the fields of their proofs, which an
 open one is without."""
 _PARTS = {
-    "lasts": ("events", {"steps", "when", "proofs"}),
+    "lasts": ("events", {"steps", "when", "proofs", "witness"}),
     "joined": (
         "links",
         {
@@ -2729,6 +2729,21 @@ def _read_fields(data: Json) -> None:
                     _only(proof, ("steps", "into"), "a proof has a field that is not read")
 
 
+def _read_witness(witness_data: Json) -> dict[int, Fraction]:
+    """Read a list of exact assignments, without duplicate atoms."""
+    _ask(isinstance(witness_data, list), "a witness is a list of exact values")
+    witness: dict[int, Fraction] = {}
+    for pair in witness_data:
+        _ask(
+            isinstance(pair, list) and len(pair) == 2 and type(pair[0]) is int,
+            "a witness gives each unknown one exact value",
+        )
+        atom, value = pair
+        _ask(atom not in witness, "a witness gives each unknown only once")
+        witness[atom] = _fraction(value, "a witness value is not exact")
+    return witness
+
+
 def _read_statement(data: Json) -> Statement:
     _read_fields(data)
     atoms = _read_atoms(data["atoms"])
@@ -2742,18 +2757,6 @@ def _read_statement(data: Json) -> Statement:
         found = [(kind, _polynomial(of, n)) for kind, of in data.get(word, [])]
         _ask(all(kind in _KINDS for kind, _ in found), "a claim is of no known kind")
         return found
-
-    witness_data = data.get("witness", [])
-    _ask(isinstance(witness_data, list), "a witness is a list of exact values")
-    witness: dict[int, Fraction] = {}
-    for pair in witness_data:
-        _ask(
-            isinstance(pair, list) and len(pair) == 2 and type(pair[0]) is int,
-            "a witness gives each unknown one exact value",
-        )
-        atom, value = pair
-        _ask(atom not in witness, "a witness gives each unknown only once")
-        witness[atom] = _fraction(value, "a witness value is not exact")
 
     rates = {atom: _polynomial(of, n) for atom, of in data.get("rates", [])}
     fixed = set(data.get("fixed", []))
@@ -2809,7 +2812,7 @@ def _read_statement(data: Json) -> Statement:
         goal=claims("goal"),
         rates=rates,
         fixed=fixed,
-        witness=witness,
+        witness=_read_witness(data.get("witness", [])),
         at_once=at_once,
         limits=limits,
         each=each,
@@ -2933,8 +2936,8 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "no_closed_orbit": _check_no_closed_orbit,
     }
     _ask(statement.rule in rules, f"there is no rule {statement.rule!r}")
-    if statement.given:
-        _check_witness(statement)
+    if statement.given or statement.witness:
+        _check_witness(statement.atoms, statement.given, statement.witness)
     rules[statement.rule](statement, data, before)
     # The least that a statement says: a claim, or, for "encloses", that the motion goes on, or, for
     # "tells", an ending.
@@ -2945,30 +2948,68 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
     )
 
 
-def _check_witness(s: Statement) -> None:
+def _check_witness(
+    atoms: Sequence[Atom],
+    claims: Sequence[Claim],
+    witness: dict[int, Fraction],
+    moving: Container[int] = (),
+) -> None:
     """Check an exact rational assignment against every given claim."""
+    reachable = _reachable(atoms, *(of for _, of in claims))
     _ask(
-        set(s.witness) == _unknowns(s.atoms, *[of for _, of in s.given]),
+        set(witness) == {atom for atom in reachable if atoms[atom].kind in ("unknown", "whole")},
         "the witness gives a value for every unknown in the givens, and no others",
     )
-    for kind, formula in s.given:
+    for atom, value in witness.items():
+        name = atoms[atom]
         _ask(
-            all(s.atoms[atom].kind == "unknown" for atom in _atoms_in(formula)),
-            "a witness can only check polynomial unknowns",
+            atom in moving or name.above is None or value > name.above,
+            "the witness is at or below the declared bound",
         )
-        value = Fraction(0)
+        _ask(name.kind != "whole" or value.denominator == 1, "the witness must give a whole number")
+    values = dict(witness)
+
+    def evaluate(formula: Polynomial) -> Fraction:
+        total = Fraction(0)
         for monomial, coefficient in formula.items():
-            term = coefficient
             for atom, power in monomial:
-                _ask(atom in s.witness, "the witness is missing an unknown in a given")
-                term *= s.witness[atom] ** power
-            value += term
+                coefficient *= values[atom] ** power
+            total += coefficient
+        return total
+
+    for atom in sorted(reachable - values.keys()):
+        one = atoms[atom]
+        if one.kind == "least":
+            values[atom] = min(evaluate(member) for member in one.members)
+            continue
+        _ask(
+            one.kind in ("inverse", "root", "floor", "sin", "cos", "exp", "log"),
+            "the checker cannot evaluate an atom in this witness exactly",
+        )
+        of = evaluate(one.of)
+        if one.kind == "inverse":
+            _ask(of != 0, "one over zero has no value in a witness")
+            values[atom] = 1 / of
+        elif one.kind == "root":
+            root = _exact_square_root({(): of})
+            _ask(root is not None, "the witness does not give an exact rational root")
+            assert root is not None
+            values[atom] = root
+        elif one.kind == "floor":
+            values[atom] = Fraction(of.numerator // of.denominator)
+        else:
+            _ask(
+                of == (1 if one.kind == "log" else 0), "the witness gives an inexact function value"
+            )
+            values[atom] = Fraction(one.kind in ("exp", "cos"))
+
+    for kind, formula in claims:
         holds = {
             ">": lambda item: item > 0,
             ">=": lambda item: item >= 0,
             "==": lambda item: item == 0,
             "!=": lambda item: item != 0,
-        }[kind](value)
+        }[kind](evaluate(formula))
         _ask(holds, "the witness does not meet every given")
 
 
@@ -3365,6 +3406,12 @@ def _check_event(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     _ask(bool(steps) and steps.keys() <= s.rates.keys(), "only what has a rate jumps at an event")
     when = [(kind, _polynomial(of, n)) for kind, of in data["when"]]
     _ask(all(kind in _KINDS for kind, _ in when), "a claim is of no known kind")
+    _check_witness(
+        s.atoms,
+        [*s.given, *s.throughout, *s.start, *when],
+        _read_witness(data.get("witness", [])),
+        s.rates,
+    )
     s.events.append((steps, when))
     proofs = data["proofs"]
     _ask(len(proofs) == len(s.start), "each claim needs a proof that the event keeps it")

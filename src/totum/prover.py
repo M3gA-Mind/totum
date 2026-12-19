@@ -133,6 +133,8 @@ class _Now(threading.local):
     def __init__(self) -> None:
         """Start with nothing."""
         self.given: list[Claim] = []
+        self.given_case: dict[int, Fraction] | None = None
+        """An assignment already checked against the active `given` block."""
         self.moving: frozenset[int] = frozenset()
         """Names that change with time, so that a bound on their start says nothing of later."""
         self.asking: list[object] = []
@@ -4161,19 +4163,21 @@ class given:
         before = len(_now.given)
         _now.given.extend(self._claims)
         try:
-            found = _has_a_case(self._example)
+            found = _case_for(self._example)
         except BaseException:
             del _now.given[before:]  # The block never opens, so nothing in it is given.
             raise
-        if not found:
+        if found is None:
             everything = " and ".join(f"'{claim}'" for claim in _now.given)
             del _now.given[before:]
             raise ChemError(
                 f"no case was found in which {everything}. If there is "
                 "one, name it with example=[x == 2, ...], with a number for each unknown"
             )
+        self._previous_case, _now.given_case = _now.given_case, found
 
     def __exit__(self, *failure: object) -> None:
+        _now.given_case = self._previous_case
         first = len(_now.given) - len(self._claims)
         last = _now.given[max(first, 0) :]
         if first < 0 or any(a is not b for a, b in zip(last, self._claims, strict=True)):
@@ -4236,6 +4240,7 @@ def set_aside() -> Iterator[list[_Choice]]:
     """
     given_here, moving, cases, path = _now.given[:], _now.moving, _now.cases, _now.path
     chosen, watch, used, refused = _now.choices, _now.watch, _now.used, _now.refused
+    given_case, _now.given_case = _now.given_case, None
     _now.given[:], _now.moving, _now.cases, _now.path = [], frozenset(), None, []
     _now.choices, _now.watch, _now.used, _now.refused = [], None, [], []
     try:
@@ -4244,6 +4249,7 @@ def set_aside() -> Iterator[list[_Choice]]:
         _now.given[:], _now.moving, _now.cases, _now.path = given_here, moving, cases, path
         _now.choices, _now.watch, _now.used = chosen, watch, used
         _now.refused = refused
+        _now.given_case = given_case
 
 
 def take_choices(chosen: Sequence[_Choice]) -> None:
@@ -4253,10 +4259,13 @@ def take_choices(chosen: Sequence[_Choice]) -> None:
 
 
 def _has_a_case(example: list[Claim]) -> bool:
+    return _case_for(example) is not None
+
+
+def _case_for(example: list[Claim]) -> _Case | None:
+    """Check an exact assignment supplied as equalities, or find one if none was supplied."""
     if not example:
-        return (
-            _a_case(_now.given, 5000) is not None
-        )  # Being refused for bad luck is worse than slow.
+        return _a_case(_now.given, 5000)  # Being refused for bad luck is worse than slow.
     case: _Case = {}
     for claim in example:
         names = _names_in(claim.of.top)
@@ -4279,22 +4288,12 @@ def _has_a_case(example: list[Claim]) -> bool:
     for name in _all_names_in(
         *(a for c in _now.given for a in (c.of.top, *(key.base for key in c.of.below)))
     ):
-        if (
-            name.square is None
-            and name.integral is None
-            and name.opened is None
-            and name.exp is None
-            and name.log is None
-            and name.trig is None
-            and not name.pi_symbol
-            and not name.whole_turn
-            and name.number not in case
-        ):
+        if _is_unknown(name) and name.number not in case:
             raise ChemError(f"the example gives no number for {name.text}")
     above = (None if x in _now.moving else _names[x].above for x in case)
     if not all(low is None or value > low for low, value in zip(above, case.values(), strict=True)):
-        return False
-    return _is_met(_now.given, case)
+        return None
+    return case if _is_met(_now.given, case) else None
 
 
 def show(claim: object, using: Sequence[object] = ()) -> bool:
@@ -6263,9 +6262,9 @@ def _keep_through(
     # That is not used below. An event that cannot be followed would keep any claim at all.
     before = len(_now.given)
     _now.given.extend(_after(claim, one, "`throughout`") for claim in nature)
-    lands = _has_a_case(example)
+    lands = _case_for(example)
     del _now.given[before:]
-    if not lands:
+    if lands is None:
         raise ChemError(
             f"no state was found from which the event '{one}' leads to one where all of "
             "`throughout` is true, so no flight could follow it. If there is one, name it with "
@@ -6287,7 +6286,7 @@ def _keep_through(
             )
         proofs.append(proof)
         _now.given.append(later.once_shown(proof))
-    return Jump(one.steps, one.when, tuple(proofs))
+    return Jump(one.steps, one.when, tuple(proofs), lands)
 
 
 def _after(claim: Claim, one: Event, where: str) -> Claim:
@@ -7322,6 +7321,8 @@ class Shown:
     """For "root": the formula, the unknown that runs, the ends, the rise, and the root."""
     weight: Unknown | None = None
     """For "dulac": the formula that the two rates are weighed by before their divergence."""
+    given_case: _Case | None = field(default_factory=lambda: _now.given_case, compare=False)
+    """A candidate witness checked by the program where it gave its assumptions."""
 
 
 ABOUT_NUMBERS = ("numbers", "cases")
@@ -7377,6 +7378,7 @@ class Jump:
     steps: Mapping[int, Unknown]
     when: tuple[Claim, ...]
     proofs: tuple[Proof, ...]
+    case: _Case
 
 
 @dataclass(frozen=True, eq=False)

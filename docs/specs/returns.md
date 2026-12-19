@@ -9,6 +9,7 @@ Use `returns` to show that a motion brings a formula back to its starting value 
 ```python totum
 q, x, length = unknown("q"), unknown("x"), unknown("length")
 
+
 @theorem
 def the_stroke_returns():
     with given(length > 0, example=[length == 2, q == 2, x == 0]):

@@ -488,6 +488,38 @@ def test_checker_refuses_a_witness_that_misses_one_given() -> None:
     assert why(data) == "it: the witness does not meet every given"
 
 
+def test_checker_refuses_a_witness_below_the_unknowns_bound() -> None:
+    data = one("show(x > 0)", "x > 0")
+    statement = data["statements"][0]
+    statement["atoms"][0]["above"] = "2"
+    statement["witness"] = [[0, "1"]]
+    assert "below the declared bound" in why(data)
+
+
+def test_writes_the_exact_instance_supplied_with_the_givens() -> None:
+    data = one("show(x > 0)", "x > 0, example=[x == 17]")
+    assert data["statements"][0]["witness"] == [[0, "17"]]
+    assert not certificates.check(data).problems
+
+
+def test_verifies_a_rational_root_in_a_given_from_the_witness() -> None:
+    data = written(
+        HEAD
+        + """
+@theorem
+def it():
+    with given(x >= 0):
+        with given(sqrt(x) == 2, example=[x == 4]):
+            return show(sqrt(x) >= 2)
+"""
+    )
+    [statement] = data["statements"]
+    assert statement["witness"] == [[0, "4"]]
+    assert not certificates.check(data).problems
+    statement["witness"] = [[0, "9"]]
+    assert "the witness does not meet every given" in why(data)
+
+
 @pytest.mark.parametrize(
     ("goal", "steps", "message"),
     [
@@ -664,6 +696,15 @@ def test_says_what_an_event_does_and_what_follows() -> None:
     lines = words(certificates.check(bounce()))
     assert "at each event, if r == 0 just before it: v becomes -v" in lines
     assert lines[-1] == "so, from then on: -2 * r * g - v**2 + 2 * g * far >= 0 and -r + far >= 0"
+
+
+def test_checker_refuses_an_event_witness_away_from_its_guard() -> None:
+    data = bounce()
+    [statement] = data["statements"]
+    [event] = statement["events"]
+    r = next(index for index, atom in enumerate(statement["atoms"]) if atom.get("name") == "r")
+    event["witness"] = [[index, "1" if index == r else value] for index, value in event["witness"]]
+    assert "the witness does not meet every given" in why(data)
 
 
 def flip_the_step(one: dict[str, Any]) -> None:

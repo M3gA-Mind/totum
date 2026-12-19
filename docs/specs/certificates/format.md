@@ -36,10 +36,15 @@ another is checked as well, and prints its terms in its own.
 A polynomial is a list of terms, each a fraction with powers of atoms: `[["-1/2", [[0, 2], [1, 1]]]]` is
 `-(1/2) x^2 y`. A claim is `[">", P]`, which says that P is above zero. The others are `>=`, `==`, and `!=`.
 
-Each statement with `given` claims also carries a `witness`, a list of pairs
-`[atom, "fraction"]`. The exact rational assignment must give every unknown in those claims one
-value and make every given true. The checker evaluates the claims with rational arithmetic. Atoms
-that are roots, waves, or other derived values cannot yet appear in a witness.
+Each checked statement with `given` claims carries a `witness`, a list of pairs
+`[atom, "fraction"]`. It gives each unknown in those claims one exact value that meets its
+declared bound and whole-number constraint. The checker evaluates the claims with rational
+arithmetic. It computes derived values such as reciprocals and rational square roots from
+the assignment. A function value the checker cannot evaluate exactly is refused.
+
+An event has a separate `witness` for its guard together with the motion's givens, invariants,
+and assumptions throughout the flight. An initial bound on a moving state does not constrain
+that state's value at the event.
 
 ## The waves
 

@@ -229,9 +229,10 @@ Python writes text, so that a line break in it shows as `\n`.
 - What Totum asks itself is not in the file as something shown. `sqrt(k)` is only made where `k` is shown not to be
   below zero, and `log(k)` where it is above zero. That is a step, which each claim with that root or log proves
   again, and not what the theorem says. So a theorem reads the same whether its proof takes a root or not.
-- If what is given can never be true, anything follows. The prover looks for a case, and the checker does not.
-- The checker does not look for a state in which an event can happen, or from which a flight can follow it. An
-  event that never happens keeps any claim, and the prover refuses one for which it finds no such state.
+- For a checked statement with givens, the file supplies an exact rational case and the checker evaluates
+  each given in that case. The checker refuses givens it cannot evaluate exactly at the supplied values.
+- An event's witness gives a state where its guard, the invariants and the assumptions of the flight hold.
+  It gives no guarantee that a motion reaches the event or that a flight can follow it.
 - A `reaches` statement has only unknown atoms, roots, and one over something. It refuses a whole
   number, an exact angle, or a wave, as its tubes are checked for those three only.
 - A file says what follows from a law, and not that nature obeys it.
