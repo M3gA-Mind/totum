@@ -71,6 +71,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - the Schwarzschild exterior in `curved_spacetime`, with a sourced metric, a certified still-clock
   derivation, and exact circular-orbit proofs for every positive mass
 - Kerr vacuum and Kerr–Newman Einstein–Maxwell proofs at every event in the subextremal exterior chart
+- the fixed-spin energy minimum at the last equatorial Kerr orbit and the two equatorial light
+  rings from affine geodesic rates for every subextremal spin
 - WKB transmission from a barrier action, Bohr–Sommerfeld levels, and the quantum virial theorem
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
   each other, and a proof that H2 is bound
