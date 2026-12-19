@@ -254,6 +254,30 @@ def test_library_models_have_replayable_universal_proofs(path: str, names: set[s
     assert {name for name, _ in checked.theorems} == names
 
 
+def test_johnson_nyquist_replays_from_classical_voltage_fluctuations() -> None:
+    program = check_once(LIBRARY / "fields" / "noise.totum.py")
+    assert not program.problems
+    [johnson] = [law for law in program.laws if law.name == "johnson_nyquist"]
+    book = Book()
+    book.add_law(johnson)
+    data = book.data()
+    premise, conclusion = data["laws"]
+    assert premise["name"] == "classical_voltage_fluctuation"
+    assert conclusion["standing"] == "derived"
+    assert [index for index, _ in conclusion["uses"]] == [0]
+    assert not certificates.check(data).problems
+
+    noise = use("noise")
+    boltzmann = use("constants").boltzmann
+    resistance, temperature, band = quantity("1 kohm"), quantity("300 K"), quantity("10 kHz")
+    variance = 4 * boltzmann * temperature * resistance * band
+    assert noise.thermal_noise(resistance, temperature, band) == variance
+    assert noise.johnson_nyquist(variance, resistance, temperature, band, band)
+    assert not noise.johnson_nyquist(2 * variance, resistance, temperature, band, band)
+    with pytest.raises(ChemError, match="highest frequency is so low"):
+        noise.johnson_nyquist(variance, resistance, temperature, band, quantity("10 THz"))
+
+
 def test_fluctuation_laws_cover_empty_and_multistep_reversible_protocols() -> None:
     fluctuation = use("markov_fluctuations")
     identity = markov_chain(((1, 0, 0), (0, 1, 0), (0, 0, 1)))
