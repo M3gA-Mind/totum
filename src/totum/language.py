@@ -52,7 +52,7 @@ from totum.methods import goes_by as goes_by
 from totum.methods import goes_on as goes_on
 from totum.methods import says as says
 from totum.methods import tells as tells
-from totum.prover import Guard, Usable
+from totum.prover import Claim, Guard, Unknown, Usable, show
 from totum.prover import greatest as greatest
 from totum.prover import integral as integral
 from totum.prover import least as least
@@ -538,31 +538,53 @@ def main(start: Callable[[], object]) -> Main:
 
 @dataclass(frozen=True)
 class Law:
-    """A rule of nature, stated as a test that a concrete case passes or fails.
+    """A rule of nature, stated as a test or a comparison of unknowns.
 
     `when` takes the same case and says whether it is inside the law's range.
     """
 
     name: str
     statement: str
-    test: Callable[..., bool]
-    when: Callable[..., bool] | None = None
+    test: Callable[..., bool | Claim]
+    when: Callable[..., bool | Claim] | None = None
 
     def applies(self, *case: object) -> bool:
         """Whether a concrete case is inside the range of this law."""
         return in_range(self.name, self.when, case)
 
-    def __call__(self, *case: object) -> bool:
-        """Whether a concrete case obeys this law. It is an error outside the law's range."""
+    def __call__(self, *case: object) -> bool | Claim:
+        """Test a concrete case or state a comparison on unknowns inside the law's range."""
+        if any(isinstance(argument, Unknown) for argument in case):
+            return self._apply_to_unknowns(case)
         with Guard() as range_check:  # Outside the range it is refused, and picks no formula.
             inside = range_check.passed(self.applies(*case))
         if not inside:
-            reason = " ".join((self.when.__doc__ or "").split())
-            raise ChemError(f"law '{self.name}' does not cover this case; it holds when: {reason}")
+            raise self._outside_range()
         return _yes_or_no(self.name, self.test(*case))
 
+    def _apply_to_unknowns(self, case: tuple[object, ...]) -> Claim:
+        if self.when is not None:
+            inside = self.when(*case)
+            if isinstance(inside, Claim):
+                try:
+                    show(inside)
+                except ChemError as error:
+                    raise ChemError(
+                        f"the range of law '{self.name}' is not proved: {error}"
+                    ) from error
+            elif not _yes_or_no(self.name, inside):
+                raise self._outside_range()
+        claim = self.test(*case)
+        if not isinstance(claim, Claim):
+            raise ChemError(f"law '{self.name}' must return a comparison when applied to unknowns")
+        return claim
 
-def in_range(name: str, when: Callable[..., bool] | None, case: tuple[object, ...]) -> bool:
+    def _outside_range(self) -> ChemError:
+        reason = " ".join((self.when.__doc__ or "").split())
+        return ChemError(f"law '{self.name}' does not cover this case; it holds when: {reason}")
+
+
+def in_range(name: str, when: Callable[..., bool | Claim] | None, case: tuple[object, ...]) -> bool:
     """Whether a case is inside a range, which is everything if there is none."""
     return when is None or _yes_or_no(name, when(*case))
 
@@ -574,18 +596,21 @@ def _yes_or_no(name: str, answer: object) -> bool:
 
 
 @overload
-def law(test: Callable[..., bool], /) -> Law:
+def law(test: Callable[..., bool | Claim], /) -> Law:
     """Used bare, `@law` turns a test function into a `Law` with no range."""
 
 
 @overload
-def law(*, when: Callable[..., bool]) -> Callable[[Callable[..., bool]], Law]:
+def law(*, when: Callable[..., bool | Claim]) -> Callable[[Callable[..., bool | Claim]], Law]:
     """Used as `@law(when=...)`, gives the range in which the law holds."""
 
 
 def law(
-    test: Callable[..., bool] | None = None, /, *, when: Callable[..., bool] | None = None
-) -> Law | Callable[[Callable[..., bool]], Law]:
+    test: Callable[..., bool | Claim] | None = None,
+    /,
+    *,
+    when: Callable[..., bool | Claim] | None = None,
+) -> Law | Callable[[Callable[..., bool | Claim]], Law]:
     """State a law of nature. Its docstring says what it claims and when it applies.
 
     Totum takes a law as given: defining one does not show that nature obeys it.
@@ -603,7 +628,7 @@ def law(
     return _law(test, when)
 
 
-def _law(test: Callable[..., bool], when: Callable[..., bool] | None) -> Law:
+def _law(test: Callable[..., bool | Claim], when: Callable[..., bool | Claim] | None) -> Law:
     statement = (test.__doc__ or "").strip()
     if not statement:
         raise ChemError(f"law '{test.__name__}' needs a docstring saying what it claims")

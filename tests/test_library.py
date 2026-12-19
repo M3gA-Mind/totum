@@ -25,7 +25,7 @@ from totum import (
     reaction,
     use,
 )
-from totum.checker import check_file
+from totum.checker import check, check_file
 from totum.cli import main
 from totum.library import LIBRARY, check_once
 
@@ -201,6 +201,48 @@ def test_a_law_needs_a_statement_and_a_yes_or_no_answer() -> None:
     assert vague.statement == "Something about numbers."
     with pytest.raises(ChemError, match="must return True or False"):
         vague(1)
+
+
+SYMBOLIC_LAW = '''def positive(x):
+    """The number is above zero."""
+    return x > 0
+
+@law(when=positive)
+def square_is_positive(x):
+    """The square of a positive number is positive."""
+    return x**2 > 0
+'''
+
+
+def test_a_law_applied_to_unknowns_gives_a_claim_and_to_numbers_a_bool() -> None:
+    result = check(
+        SYMBOLIC_LAW
+        + """
+assert square_is_positive(2) is True
+
+@theorem
+def it():
+    x = unknown("x", above=0)
+    return show(square_is_positive(x))
+""",
+        "symbolic_law.totum.py",
+    )
+    assert not result.problems
+
+
+def test_a_symbolic_law_refuses_an_unproved_range() -> None:
+    result = check(
+        SYMBOLIC_LAW
+        + """
+@theorem
+def it():
+    x = unknown("x")
+    return show(square_is_positive(x))
+""",
+        "symbolic_law.totum.py",
+    )
+    [problem] = result.problems
+    assert "range of law 'square_is_positive' is not proved" in problem.message
 
 
 def test_whole_numbers_in_a_series_never_turn_into_floats() -> None:
