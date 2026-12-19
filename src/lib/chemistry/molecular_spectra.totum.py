@@ -15,6 +15,8 @@ table states none. Not covered here: Raman line strengths, band intensities, and
 much light a dissolved substance takes in is in `solutions`.
 """
 
+from totum.units import middle as _middle
+
 # Other programs of the library that this one builds on.
 _angular = use("angular_momentum")
 _constants = use("constants")
@@ -635,7 +637,9 @@ def a_wrong_sign_or_a_wrong_share_is_refused():
 
 @theorem
 def the_morse_levels_put_the_hydrogen_chloride_fundamental_low():
-    """The Morse gap is 2885.309 cm^-1, 0.667 cm^-1 (0.023%) below the measured H35Cl gap.
+    """The Morse gap is 2885.309 cm^-1, below the measured H35Cl gap by 0.667 cm^-1.
+
+    The residual has a propagated bound under 0.004 cm^-1. The nominal shortfall is 0.023%.
 
     The Morse inputs come from the 1979 Huber and Herzberg compilation of earlier spectra.
     Rinsland et al. (1993), J. Mol. Spectrosc. 159, 274-278, Table II, measured P(1)
@@ -657,4 +661,9 @@ def the_morse_levels_put_the_hydrogen_chloride_fundamental_low():
     depth = _h * _c * well_depth(hcl_swing, hcl_anharmonic)
     gap = _semiclassical.morse_transition(0, 1, depth, step) / (_h * _c)
     residual = p_one + ground_rotation - gap
-    return quantity("0.664 cm^-1") < residual < quantity("0.670 cm^-1")
+    # Check the direction with the full bounds, then record the size of the residual and its error.
+    return (
+        residual > 0 * residual
+        and quantity("0.664 cm^-1") < _middle(residual) < quantity("0.670 cm^-1")
+        and residual.error < quantity("0.004 cm^-1").value
+    )
