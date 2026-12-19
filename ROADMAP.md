@@ -124,7 +124,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   spins line up, neighbours that point opposite ways, and magnets that remember (one grain, one wall)
 - [frequency-dependent permittivity](docs/specs/world.md#fields), bounded glass indices, and prism deviation
 - turning bodies, dry and damped friction, strings and sound, flowing heat and convection, the
-  largest heat flux of boiling, drops and bubbles, and chaos
+  largest heat flux of boiling, vapor gaps and lifetimes of hovering puddles, drops and bubbles, and chaos
 - [isotropic elasticity](src/lib/bulk/elasticity.totum.py), with certified stress, strain, and wave relations, and comparisons with buckling loads and granite wave speeds
 - phase transitions in Landau models, scaling identities, exact Ising-chain decimation, and
   Ginzburg–Landau lengths and critical fields

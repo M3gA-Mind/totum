@@ -20,6 +20,8 @@ The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membran
 | --- | --- | --- | --- | --- |
 | `pressure_of_molecules` | `gases` | Let molecules fly, collide, and bounce off the walls, and add up what the walls are given. | 0.02 | The molecules fill less than 1/500 of the box. |
 | `front_radius` | `moving_gas` | Cut the air into shells of 1 m, heat the innermost, and let them push each other in rational steps with rounded state. | 0.03 | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
+| `film_gap` | `hovering_drops` | Sum the six rings' pressure load and solve its inverse-fourth-power height dependence. | 1e-06 | Give a positive radius in m, a positive plate temperature in K, and positive liquid and steam properties. The plate is above the highest Leidenfrost point allowed by the given bound and above boiling. The radius is from 1 to 3.95 capillary lengths, and the gap is under a tenth of the puddle thickness. |
+| `shrinking_time` | `hovering_drops` | Boil a puddle from radius `first` to `last` in 40 steps of radius. | 0.0002 | Give a positive radius in m at both ends, in the range of film_gap, with the last smaller. |
 | `flow_between_plates` | `flowing_fluid` | Push still fluid between two plates, cell by cell, in rational steps with rounded grids and pressure modes, until its speed stops growing. | 0.01 | The flow stays smooth: a Reynolds number below 1000, from the mean speed and the gap. |
 | `spread_of_mean` | `errors` | Draw 4000 sets of readings, average each set, and see how far the averages scatter. | 0.05 | Always. |
 | `spread_after` | `errors` | Draw 4000 readings, put each into the formula, and see how far the results scatter. | 0.05 | The slope changes by less than a tenth anywhere within one spread of the value. |
@@ -169,20 +171,19 @@ The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membran
 | `exitance_over_straight_on` | `rough_surfaces` | Add up what leaves a hole in a box, over rings of equal solid angle. | 0.01 | There are at least 4 rings, a whole number of them. |
 | `polarized_share` | `rough_surfaces` | The share of the light that comes out polarized, found by throwing photons at grains. | 0.05 | The chances are above 0 and below 1; at least 1/30 bounce off the top; each bounce inside ends the walk with a chance of at least 1/4; and the first touch polarizes by a share up to 1. |
 
-The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind them yet, and are taken as
-given or checked against another formula. Nothing is simulated for particles, nuclei, or the universe as a whole.
-Molecules with one atom in the middle find their lengths, angles, and swings, but larger ones do not yet. The next
-ones to add are those whose raw physics is already in the library. The trial inputs for `two_body_period` and `places` use the lunar orbit centers and the IAU nominal solar temperature from the library. `reaction_heats.heat` accepts balanced reactions of the eleven gases listed in the [world map](world.md#chemistry) at absolute zero. Its bound covers rounding and the measured swings only.
+The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind them yet, and are taken as given or checked against another formula. Nothing is simulated for particles, nuclei, or the universe as a whole. Molecules with one atom in the middle find their lengths, angles, and swings, but larger ones do not yet. The next ones to add are those whose raw physics is already in the library. The trial inputs for `two_body_period` and `places` use the lunar orbit centers and the IAU nominal solar temperature from the library. `reaction_heats.heat` accepts balanced reactions of the eleven gases listed in the [world map](world.md#chemistry) at absolute zero. Its bound covers rounding and the measured swings only.
 
 ## Ranges that are checked
 
 These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md), [fields, material response, and optics ranges](ranges/dielectrics.md), [rates in chemistry](ranges/chemical-rates.md), [atomic structure](ranges/atomic-structure.md), [chemistry and life ranges](ranges/chemistry-and-life.md), and [compressible flow](ranges/compressible-flow.md).
 
-In `cells_gene_reactions`, translation uses the `encodes` range. The Boolean rule
-applies to a balanced reaction with cited assignments for every gene in one organism.
+In `cells_gene_reactions`, translation uses the `encodes` range. The Boolean rule applies to a balanced reaction with cited assignments for every gene in one organism.
 
 | Law | Program | Holds when |
 | --- | --- | --- |
+| `leidenfrost_gap` | `hovering_drops` | Give a positive gap in m and a puddle in the range of film_gap. The steam temperature is within 0.01 K of the mean of the plate temperature and the boiling point. |
+| `leidenfrost_lifetime` | `hovering_drops` | Give a positive time in s and two radii in the range of film_gap, with the last smaller. The steam temperature is within 0.01 K of the mean of the plate temperature and boiling point. |
+| `leidenfrost_effect` | `hovering_drops` | Give a Boolean, a positive plate temperature in K, and a positive Leidenfrost point. The plate temperature lies entirely outside the uncertainty band of that point. |
 | `crystallographic_restriction` | `crystals` | The integer transform has determinant one and preserves a matching 2D or 3D positive definite rational Gram matrix. The proposed order is a positive integer. |
 | `line_satisfies_normal_equations` | `statistics` | At least two points have different x values, so the least-squares line is unique. |
 | `binomial_test_is_a_chance` | `statistics` | The observed and total counts are whole numbers with 0 ≤ observed ≤ total, the exact null chance is from 0 to 1, and the alternative is `less`, `greater`, or `two-sided`. The two-sided p-value sums outcomes no more likely than the observation, including ties. |

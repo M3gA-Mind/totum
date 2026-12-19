@@ -110,3 +110,36 @@ def test_what_makes_no_sense_is_refused(
 ) -> None:
     with pytest.raises(ChemError, match=message):
         call(use(program))
+
+
+def test_hovering_puddle_gap_grows_with_the_square_root_of_radius() -> None:
+    drops = use("hovering_drops")
+    liquid, plate = drops.boiling_water, quantity("573.15 K")
+    steam = drops.steam_in_the_gap(plate, liquid)
+    small, large = quantity("4 mm"), quantity("9 mm")
+    gap = drops.film_gap(small, plate, liquid, steam)
+    assert agrees(drops.film_gap(large, plate, liquid, steam), 3 * gap / 2)
+    assert drops.leidenfrost_gap(3 * gap / 2, large, plate, liquid, steam)
+    assert not drops.leidenfrost_gap(gap, large, plate, liquid, steam)
+    time = drops.shrinking_time(large, small, plate, liquid, steam)
+    assert quantity("200 s") < time < quantity("500 s")
+    assert drops.leidenfrost_lifetime(time, large, small, plate, liquid, steam)
+
+
+@pytest.mark.parametrize(
+    "radius", ["5 mm", None, True, quantity("5 s"), 0, -1, quantity("0 mm"), quantity("-1 mm")]
+)
+def test_a_hovering_puddle_refuses_an_invalid_radius(radius: object) -> None:
+    drops = use("hovering_drops")
+    plate, liquid = quantity("473.15 K"), drops.boiling_water
+    steam = drops.steam_in_the_gap(plate, liquid)
+    with pytest.raises(ChemError, match="positive radius in m"):
+        drops.film_gap(radius, plate, liquid, steam)
+
+
+def test_uniform_wall_injection_supports_the_mean_pressure_in_a_round_gap() -> None:
+    flow = use("viscous_flow")
+    fourth = flow.injected_gap_fourth_power(
+        quantity("2 m"), quantity("1 Pa s"), quantity("3 m^2/s"), quantity("2 Pa")
+    )
+    assert fourth == quantity("9 m^4")
