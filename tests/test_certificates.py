@@ -2406,42 +2406,35 @@ def test_rejects_gamma_integral_side_outside_the_three_branches(side: object) ->
 
 
 @pytest.mark.parametrize(
-    ("atom", "index", "message"),
+    ("atom", "reasons", "index", "message"),
     [
         (
             {"gamma_integral_re": [[ONE, [], ONE, []], 0, False]},
+            [0, 0],
             2,
             "no such Gamma integral equation",
         ),
         (
             {"gamma_integral_im": [[ONE, [], ONE, []], 0, False]},
+            [0, 0],
             1,
             "no such Gamma integral equation",
         ),
         (
             {"gamma_integral_re": [[ONE, [], ONE, []], 0, False]},
+            [0, 0],
             "0",
             "expected a complex Gamma equation index",
         ),
-        ({"gamma_axis_norm": [[ONE]]}, 2, "no such Gamma reflection equation"),
+        ({"gamma_axis_norm": [ONE]}, [0], 2, "no such Gamma reflection equation"),
     ],
 )
 def test_rejects_complex_gamma_equation_with_the_wrong_index(
-    atom: dict[str, Any], index: object, message: str
+    atom: dict[str, Any], reasons: list[int], index: object, message: str
 ) -> None:
     data = by_hand(
         atoms=[atom],
         always=[["==", []]],
-        proofs=[
-            [
-                POSITIVE,
-                [
-                    "complex_gamma_equation",
-                    0,
-                    index,
-                    [0, 0][: 1 if "gamma_axis_norm" in atom else 2],
-                ],
-            ]
-        ],
+        proofs=[[POSITIVE, ["complex_gamma_equation", 0, index, reasons]]],
     )
     assert message in why(data)
