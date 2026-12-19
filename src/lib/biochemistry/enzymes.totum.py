@@ -21,9 +21,12 @@ _MILLER = source(
 )
 _TEMPERATURE = quantity("298.15 K")
 _PH = exact("7.6")
-_SAMPLE = "Escherichia coli K-12, wild-type glucokinase, D-glucose, 0.1 M Tris"
-# Table 1 and Enzyme Assays. Treat the printed uncertainties as standard
-# uncertainties: measured uses three times each as the bound.
+_SAMPLE = "Escherichia coli K-12, wild-type glucokinase, D-glucose"
+# Table 1 gives the fitted values and their uncertainties. The identical wild-type
+# values and assay temperature and pH are in Miller and Raines (2004), Table 2.
+# https://doi.org/10.1021/bi049424m
+# Treat the printed uncertainties as standard uncertainties: measured uses three
+# times each as the bound.
 # Glucokinase transfers phosphate from ATP to D-glucose, making ADP and
 # D-glucose 6-phosphate. Km is for glucose (the two-substrate fit varies ATP too).
 _ASSAYS = {
@@ -97,12 +100,16 @@ def every_listed_turnover_is_below_the_diffusion_limit():
     This assumes each fitted constant is within three times its printed uncertainty.
     """
     limit = _meeting_limit(_WATER_VISCOSITY, _TEMPERATURE)
+    # Replay the inequality using the lower endpoint of the model's meeting rate.
+    lower_limit = limit.least * quantity("1 m^3/mol/s")
     for enzyme, (kcat, km, substrate) in _ASSAYS.items():
         specificity = kcat / km
         if not below_diffusion_limit(specificity, substrate, _WATER_VISCOSITY, _TEMPERATURE):
             return False
-        bounded = measured_unknown(f"{enzyme} kcat/Km", specificity)
-        if not show(bounded < limit.least * quantity("1 m^3/mol/s")):
+        bounded_kcat = measured_unknown(f"{enzyme} kcat", kcat)
+        bounded_km = measured_unknown(f"{enzyme} Km", km)
+        # Division above checks that Km stays away from zero, and the assay Km is positive.
+        if not show(bounded_kcat < bounded_km * lower_limit):
             return False
     return True
 
