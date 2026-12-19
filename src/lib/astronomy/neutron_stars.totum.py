@@ -19,7 +19,7 @@ and electrons, the heaviest star moves by less than 1%, and the radius of one of
 up to 3%. That was worked out once outside the library, and is not checked here.
 
 A separate model follows the spin of a rigid magnetic dipole in vacuum. It predicts a
-braking index of 3, above the Crab's 1982–87 timing result of 2.509(1).
+braking index of 3, above the Crab's timing result of 2.519(2) for six years up to the 1975 glitch.
 """
 
 _constants = use("constants")
@@ -419,7 +419,6 @@ def a_middle_where_sound_outruns_light_is_refused():
     return False
 
 
-
 _spin_rate = unknown("spin_rate", "s^-2")
 _spin = unknown("spin", "s^-1")
 _inertia = unknown("moment_of_inertia", "kg m^2")
@@ -430,8 +429,15 @@ _vacuum = unknown("vacuum")
 _fixed_dipole = unknown("fixed_dipole")
 _fixed_inertia = unknown("fixed_inertia")
 _spin_args = (
-    _spin_rate, _spin, _inertia, _perpendicular_squared, _coefficient, _radius,
-    _vacuum, _fixed_dipole, _fixed_inertia,
+    _spin_rate,
+    _spin,
+    _inertia,
+    _perpendicular_squared,
+    _coefficient,
+    _radius,
+    _vacuum,
+    _fixed_dipole,
+    _fixed_inertia,
 )
 _spin_case = [
     _spin_rate == quantity("-0.01 s^-2"),
@@ -446,16 +452,33 @@ _spin_case = [
 ]
 
 
-def _vacuum_spin_range(rate, omega, inertia, perpendicular_squared, coefficient, radius,
-                       vacuum, fixed_dipole, fixed_inertia):
+def _vacuum_spin_range(
+    rate,
+    omega,
+    inertia,
+    perpendicular_squared,
+    coefficient,
+    radius,
+    vacuum,
+    fixed_dipole,
+    fixed_inertia,
+):
     """Spin, inertia, squared transverse moment, vacuum coefficient and radius are positive.
     Surface speed is below c/40, and the magnitude of spin acceleration is at most Ω²/40.
     Vacuum, fixed dipole and fixed inertia must each be 1.
     """
     return (
-        omega > 0, inertia > 0, perpendicular_squared > 0, coefficient > 0, radius > 0,
-        40 * radius * omega < _c, -omega**2 <= 40 * rate, 40 * rate <= omega**2,
-        vacuum == 1, fixed_dipole == 1, fixed_inertia == 1,
+        omega > 0,
+        inertia > 0,
+        perpendicular_squared > 0,
+        coefficient > 0,
+        radius > 0,
+        40 * radius * omega < _c,
+        -(omega**2) <= 40 * rate,
+        40 * rate <= omega**2,
+        vacuum == 1,
+        fixed_dipole == 1,
+        fixed_inertia == 1,
     )
 
 
@@ -478,8 +501,17 @@ def _vacuum_spin_range(rate, omega, inertia, perpendicular_squared, coefficient,
     example=_spin_case,
     agreement=True,
 )
-def vacuum_dipole_spin_down(rate, omega, inertia, perpendicular_squared, coefficient, radius,
-                          vacuum, fixed_dipole, fixed_inertia):
+def vacuum_dipole_spin_down(
+    rate,
+    omega,
+    inertia,
+    perpendicular_squared,
+    coefficient,
+    radius,
+    vacuum,
+    fixed_dipole,
+    fixed_inertia,
+):
     """A rigid vacuum dipole loses spin at Ω̇ = −μ₀ m⊥² Ω³/(6π I c³).
 
     All rotational energy lost, −I Ω Ω̇, goes into magnetic-dipole radiation.
@@ -508,8 +540,17 @@ vacuum_dipole_index = 3
     example=_spin_case,
     agreement=True,
 )
-def vacuum_dipole_braking_index(rate, omega, inertia, perpendicular_squared, coefficient, radius,
-                               vacuum, fixed_dipole, fixed_inertia):
+def vacuum_dipole_braking_index(
+    rate,
+    omega,
+    inertia,
+    perpendicular_squared,
+    coefficient,
+    radius,
+    vacuum,
+    fixed_dipole,
+    fixed_inertia,
+):
     """The braking index Ω Ω̈ / Ω̇² equals 3 in the fixed vacuum dipole model.
 
     Take the time derivative of the cubic spin-down law. Only Ω changes on its
@@ -518,7 +559,7 @@ def vacuum_dipole_braking_index(rate, omega, inertia, perpendicular_squared, coe
     inertia_times_acceleration = change(
         -coefficient * perpendicular_squared * omega**3, [(omega, rate)]
     )
-    return inertia * omega * inertia_times_acceleration, vacuum_dipole_index * (inertia * rate)**2
+    return inertia * omega * inertia_times_acceleration, vacuum_dipole_index * (inertia * rate) ** 2
 
 
 @theorem
@@ -539,19 +580,20 @@ def the_vacuum_dipole_laws_stop_when_their_assumptions_fail():
 
 
 crab_braking_index = measured(
-    "2.509(1)", "Lyne, Pritchard and Smith (1988), Crab Pulsar timing 1982–87, doi:10.1093/mnras/233.3.667"
+    "2.519(2)",
+    "Lyne et al. (2015), 45 years of rotation of the Crab pulsar, §4, doi:10.1093/mnras/stu2118",
 )
-"""The Crab's interglitch braking index from its 1982–87 timing fit."""
+"""The Crab's braking index from six years of timing up to MJD 42447 (the 1975 glitch)."""
 
 
 @theorem
 def the_crab_has_a_lower_braking_index_than_a_vacuum_dipole():
-    """The 1982–87 pulse timing gives 2.509 ± 0.001, 0.491 below the model's 3.
+    """The six years of pulse timing up to the 1975 glitch give 2.519 ± 0.002, 0.481 below 3.
 
-    The first and second frequency derivatives come from timing, independently of the
-    vacuum dipole law. The miss rules out a fixed vacuum dipole as the whole spin-down
-    model for this interval. Lyne et al. (2015), doi:10.1093/mnras/stu2118, give a separate
-    1968–2013 mean of 2.342(1) across glitches.
+    Lyne et al. (2015), §4, fit the slope of the frequency derivative after correcting
+    for persistent glitch steps. The timing ratio ν ν̈ / ν̇² does not use the dipole model.
+    The miss rules out a fixed vacuum dipole as the whole spin-down model for this interval.
+    The same paper gives a separate 1968–2013 mean of 2.342(1) across glitches.
     """
     miss = vacuum_dipole_index - crab_braking_index
-    return exact("0.487") < miss < exact("0.495")
+    return exact("0.474") < miss < exact("0.488")

@@ -561,7 +561,7 @@ def a_small_current_loop_has_the_magnetic_dipole_power():
     """A sinusoidal circular current loop at ka = 1/100 agrees within one part in 10,000.
 
     The independent calculation integrates the finite loop's far field from Nikolova,
-    Loop Antennas, Eq. (12.26), which comes from the current around the wire.
+    Loop Antennas, Eq. (12.23), which comes from the current around the wire.
     https://www.ece.mcmaster.ca/faculty/nikolova/antenna_dload/current_lectures/L12_Loop.pdf
     """
     radius, peak_current = quantity("1 m"), quantity("1 A")
@@ -580,14 +580,14 @@ def a_small_current_loop_has_the_magnetic_dipole_power():
     scale = (_mu * _c) * pi * peak_current**2 * ka**4 / 12
     loop_power = scale * (1 - ka**2 / 5)
     remainder = scale * ka**4  # sin⁷ θ is no larger than sin³ θ.
-    domain = (magnetic_dipole_coefficient, ka, 0, 0)
+    inputs = (squared, magnetic_dipole_coefficient)
     return (
-        magnetic_dipole_radiation(power, squared, *domain)
-        and not magnetic_dipole_radiation(2 * power, squared, *domain)
+        magnetic_dipole_radiation(power, *inputs, ka, 0, 0)
+        and not magnetic_dipole_radiation(2 * power, *inputs, ka, 0, 0)
         and abs(power - loop_power) + remainder < power / 10000
-        and not magnetic_dipole_radiation.applies(power, squared, domain[0], 1, 0, 0)
-        and not magnetic_dipole_radiation.applies(power, squared, domain[0], ka, 1, 0)
-        and not magnetic_dipole_radiation.applies(power, squared, domain[0], ka, 0, 1)
+        and not magnetic_dipole_radiation.applies(power, *inputs, 1, 0, 0)
+        and not magnetic_dipole_radiation.applies(power, *inputs, ka, 1, 0)
+        and not magnetic_dipole_radiation.applies(power, *inputs, ka, 0, 1)
     )
 
 

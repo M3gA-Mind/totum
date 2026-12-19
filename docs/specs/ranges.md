@@ -495,6 +495,6 @@ applies to a balanced reaction with cited assignments for every gene in one orga
 
 See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions.
 
-The [radiation and plasma ranges](ranges/radiation-and-plasma.md) continue the checked ranges table.
+The [radiation, pulsar and plasma ranges](ranges/radiation-and-plasma.md) continue the checked ranges table.
 
 See the [relativistic quantum and resonance ranges](ranges/quantum.md) for free waves, step transmission, and isolated poles.

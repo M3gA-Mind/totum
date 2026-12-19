@@ -134,6 +134,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - the crystallographic restriction for periodic lattices in two and three dimensions, with exact certificates
 - bands and junctions, semiconductors and the square-law transistor, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
   that scatter
+- certified vacuum magnetic-dipole spin-down and braking index, checked against Crab pulse timing
 - retarded fields of point charges, electric multipoles, radiation pressure, and Cherenkov
   cones, with Vlasov and ideal MHD plasma laws and certified shear Alfvén dispersion
 - kinds of organic reactions, drawn with the arrows of chemists: every product that each can give
