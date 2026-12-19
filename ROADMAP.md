@@ -134,6 +134,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   made in advance explains it. Circuits built from standard gates can be exported to OpenQASM 3.
 - stabilizer memory loss with bit, phase, and reading faults, including the rotated distance-3 and
   distance-5 patches, with exact probabilities or bounds from omitted faults.
+- certified finite-size logical loss crossings for repetition lines and rotated surface patches
+  with independent faults and a perfect final syndrome
 - quantum information limits for qubit measurements, three-qubit entropy, noiseless phase estimation,
   and the spread of observables along an open spin chain. Universal entropy and locality certificates
   still need matrix entropy and operator norm rules.
@@ -267,7 +269,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   bubbling boiling, wet and rolling friction, branched and ring polymers, three-dimensional bands of crystals other than silicon and germanium, and
   magnets with many grains that talk to each other
 - the rest of the small scale: the tensor force between nucleons, larger molecules, atoms of
-  molecules and of crystals that sway together, and the surface code where gates fail, with its threshold
+  molecules and of crystals that sway together, and the circuit-level threshold of growing surface codes
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given
 - what the map lists as still missing, such as atoms heavier than oxygen in computed

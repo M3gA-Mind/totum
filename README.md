@@ -2,7 +2,7 @@
 
 **A formal programming language to understand our entire world, with the laws of nature built in.**
 
-Totum checks whether a reaction balances or a satellite stays in orbit. If a claim fails, it points to the line and explains why. Python files ending in `.totum.py` can build on over 180 programs, from quarks to the expansion of the universe. For example, `use("transport")` checks [how scattering rates add](https://tinyhumansai.github.io/totum/library/). Euclidean points use exact coordinates, so the squared distance from `(0, 0)` to `(3, 4)` is `25`. The `tumour_populations` library checks mathematical claims under stated assumptions. The [excited-state ladder example](https://github.com/tinyhumansai/totum/tree/main/src/lib/chemistry#fluorescence-yield) computes exact photon yields from decay rates. See the [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
+Totum checks whether a reaction balances or a satellite stays in orbit. If a claim fails, it points to the line and explains why. Python files ending in `.totum.py` can build on over 180 programs, from quarks to the expansion of the universe. For example, `use("transport")` checks [how scattering rates add](https://tinyhumansai.github.io/totum/library/). Euclidean points use exact coordinates, so the squared distance from `(0, 0)` to `(3, 4)` is `25`. The `tumour_populations` library checks mathematical claims under stated assumptions. The [excited-state ladder example](https://github.com/tinyhumansai/totum/tree/main/src/lib/chemistry#fluorescence-yield) computes exact photon yields from decay rates. See the [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/). For quantum memories, `t = use("code_thresholds")` and `t.crossing(t.surface_code, t.surface_counts, 3)` certify the [finite-size loss crossing](https://github.com/tinyhumansai/totum/tree/main/src/lib/information#finding-a-finite-size-crossing) of two rotated patches.
 
 - [Learn it](https://tinyhumansai.github.io/totum/learn/) in fifteen minutes
 - [Try it in your browser](https://tinyhumansai.github.io/totum/play/), with nothing to install
@@ -83,9 +83,7 @@ def a_damped_fourier_mode():
 
 For two equivalent p electrons with j = 3/2, `use("atomic_terms").jj_terms([(1, exact("3/2"), 2)])` gives `[(0, 1), (2, 1)]` as the (J, count) pairs. For a positive-energy massless state of helicity 2, `use("massless_limits").momentum_needs_helicity_up_to_one(2, quantity("0 kg"), 1, True)` returns `False` under the [Weinberg–Witten stress-tensor hypotheses](https://tinyhumansai.github.io/totum/specs/ranges/). For electronic mass stopping power in liquid water at 10 MeV, call `use("stopping").proton_mass_stopping_power(quantity("10 MeV"))`.
 
-For a two-state energy switch followed by an identity transition,
-`use("markov_fluctuations").jarzynski(((1, 1), (2, 1)), (markov_chain(((1, 0), (0, 1))),))`
-checks the [Jarzynski equality](https://tinyhumansai.github.io/totum/specs/ranges/fluctuations/) exactly.
+For a two-state energy switch followed by an identity transition, `use("markov_fluctuations").jarzynski(((1, 1), (2, 1)), (markov_chain(((1, 0), (0, 1))),))` checks the [Jarzynski equality](https://tinyhumansai.github.io/totum/specs/ranges/fluctuations/) exactly.
 
 ## Install it
 ```sh

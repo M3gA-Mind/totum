@@ -13,6 +13,7 @@ algorithms, and the correction of errors. It builds on `foundations` (`constants
 | [`error_correction`](error_correction.totum.py) | How checks mend a qubit without looking at it, in codes of three to nine qubits. |
 | [`faulty_mending`](faulty_mending.totum.py) | Mending when gates and readings fail too: the loss of a bit summed over every fault, and the size that a target asks for. |
 | [`fault_tolerant_surface_code`](fault_tolerant_surface_code.totum.py) | Logical bit and phase loss under Pauli faults and wrong readings, with exact sums or bounds for any one-qubit stabilizer code. |
+| [`code_thresholds`](code_thresholds.totum.py) | Certified crossings of exact finite-size logical loss curves and a check of the Fowler sizing fit. |
 | [`limits`](limits.totum.py) | How much a measurement learns, how three parts share information, how precisely probes resolve a phase, and how fast observables can spread along a chain. |
 | [`nonlocality`](nonlocality.totum.py) | The quantum limit on correlations, two proofs that answers are not waiting to be found, and why no message gets through. |
 | [`physical_qubits`](physical_qubits.totum.py) | Real things as qubits: levels from spin, charge, mass, and g, and the pulses that make each gate. |
@@ -106,6 +107,40 @@ neural decoder uses device data. The model's fault chances were chosen independe
 experiments and its one-round result includes a perfect final syndrome.
 [Sycamore, Fig. 3](https://www.nature.com/articles/s41586-022-05434-1)
 [Willow, Fig. 4d](https://www.nature.com/articles/s41586-024-08449-y)
+
+## Finding a finite-size crossing
+
+```python totum
+thresholds = use("code_thresholds")
+low, high = thresholds.crossing(thresholds.surface_code, thresholds.surface_counts, 3)
+assert exact("0.092515") < low < high < exact("0.092517")
+```
+
+The distance-3 and distance-5 rotated patches store a bit for one round with independent X faults
+and a perfect final syndrome. A minimum-weight correction gives the exact logical loss at each
+distance. The crossing lies within the interval above. For repetition lines of length 3, 5 and 7
+stored for 1, 2 and 3 rounds, the adjacent crossings lie near 0.048642 and 0.040712, respectively.
+These are results for the specified finite sizes and storage times. They give no infinite-family
+threshold. The distance-7 surface patch exceeds the final syndrome table limit.
+
+For another family, supply a function taking a distance and returning a `Code`, and a noise
+function taking that code and distance and returning a tuple of loss counts ordered by number of
+faults. Each entry at weight `k` contributes `count[k] * p**k * (1-p)**(n-k)` for `n` independent
+fault locations. Use `final_only_counts(code, rounds, basis)` for X faults when storing Z or Z
+faults when storing X. The default search is the open interval from 0 to 1/2. Equal loss at its
+ends does not count, and the search refuses zero or multiple sign-changing crossings.
+
+Pass `(low, high)` as the threshold to `faulty_mending.distance_for`. It sizes the Fowler formula
+using the lower bound. Fitting the prefactor to distance 3 at a fault chance of 1/1000 gives a
+distance-5 estimate below 1/4,000,000. The exact distance-5 loss lies above that target.
+
+The surface noise shares the perfect-readout assumption of a case studied by Dennis et al.
+Their critical point concerns an infinite family and optimal decoding. Fowler's fit and Google's
+Willow suppression use noisy circuits and different decoders. The device does not provide a
+same-noise measurement for these loss curves.
+[Dennis et al.](https://arxiv.org/abs/quant-ph/0110143)
+[Fowler et al.](https://arxiv.org/abs/1208.0928)
+[Google Quantum AI](https://www.nature.com/articles/s41586-024-08449-y)
 
 ## How to check
 
