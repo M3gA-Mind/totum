@@ -17,12 +17,6 @@ the space-charge range. The diode is held against measurements below, and the ga
 Poisson's equation.
 """
 
-from decimal import Decimal as _Decimal
-from decimal import localcontext as _localcontext
-from fractions import Fraction as _Fraction
-
-from totum.units import middle
-
 _constants = use("constants")
 _circuits = use("circuits")
 _light = use("light")
@@ -64,75 +58,49 @@ def _check_yield(yield_):
         )
 
 
-def _plain(x, unit):
-    """A quantity as a plain number of some unit, to 30 digits."""
-    value = middle(x / quantity(f"1 {unit}")).value
-    return _Decimal(value.numerator) / value.denominator
+_QUADRATURE = 64
 
 
-_START = _Decimal("1e-10")
-_PER = 20
-_TURNS = 20
+def _dimensionless_integral(alpha):
+    """Bound the integral of t^2 / (1 + alpha t^4 / 2)^(1/4) from 0 to 1.
+
+    The second factor decreases with t for positive alpha. On each interval its endpoint values
+    therefore bound the integral when multiplied by the exact integral of t^2. `sqrt` carries
+    the rounding error of both square roots into each endpoint bound.
+    """
+    lower, upper = exact(0), exact(0)
+    for k in range(_QUADRATURE):
+        left, right = exact(k) / _QUADRATURE, exact(k + 1) / _QUADRATURE
+        weight = (right**3 - left**3) / 3
+        at_left = 1 / sqrt(sqrt(1 + alpha * left**4 / 2))
+        at_right = 1 / sqrt(sqrt(1 + alpha * right**4 / 2))
+        lower += weight * at_right.least
+        upper += weight * at_left.most
+    return Quantity((lower + upper) / 2, pi.dimension, (upper - lower) / 2, alpha.measured)
 
 
 def _by_poisson(voltage, gap, area):
-    """Step Poisson's equation across the gap, to find the current that gives the anode its voltage.
+    """Integrate relativistic Poisson flow between the cathode and the anode.
 
-    Electrons leave the cathode at rest, with no field there. At each place the potential V sets
-    their speed v (by energy, with the mass that grows near the speed of light), their density
-    is J / (e v), and Poisson's equation gives how fast the field changes. The gap is crossed in
-    steps of a twentieth of the length over which the field changes (fourth order), and the
-    current J is found by halving the range in which the voltage at the anode is the one asked
-    for. The start is a ten-billionth of the voltage, because the density is endless at zero.
+    Energy gives the relativistic momentum p(V) = m c sqrt((1 + e V / (m c^2))^2 - 1). From
+    Poisson's equation and zero field at the cathode, the squared field is 2 J p(V) / (epsilon e).
+    The gap width is its integral dV / field. Substituting V = U t^4 removes the integrable
+    cathode singularity and leaves t^2 / (1 + alpha t^4 / 2)^(1/4), where alpha = e U / (m c^2).
+    Its second factor decreases, so exact integrals of t^2 and bounded endpoint roots enclose each
+    of 64 intervals. The resulting current carries the quadrature and root errors.
     """
-    volts, width = _plain(voltage, "V"), _plain(gap, "m")
-    with _localcontext() as context:
-        context.prec = 30
-        eps = _plain(_constants.vacuum_permittivity, "F/m")
-        charge, mass, light = (
-            _plain(_e, "C"),
-            _plain(_particles.electron.mass, "kg"),
-            _plain(_c, "m/s"),
-        )
-        rest, one = mass * light**2 / charge, _Decimal(1)
-
-        def slowness(v):
-            """One over the speed of an electron that has fallen through v volts."""
-            lorentz = one + v / rest
-            return one / (light * (one - one / (lorentz * lorentz)).sqrt())
-
-        def potential_at_anode(current):
-            """The potential after the gap, if each metre of it is crossed by this current."""
-            k, place, v, slope = current / eps, _Decimal(0), volts * _START, _Decimal(0)
-
-            def push(v, slope):
-                return slope, k * slowness(v)
-
-            while place < width:
-                step = min((v / (k * slowness(v))).sqrt() / _PER, width - place)
-                a = push(v, slope)
-                b = push(v + step / 2 * a[0], slope + step / 2 * a[1])
-                c = push(v + step / 2 * b[0], slope + step / 2 * b[1])
-                d = push(v + step * c[0], slope + step * c[1])
-                v += step / 6 * (a[0] + 2 * b[0] + 2 * c[0] + d[0])
-                slope += step / 6 * (a[1] + 2 * b[1] + 2 * c[1] + d[1])
-                place += step
-            return v
-
-        # A first guess from the dimensions alone, doubled or halved until it brackets the answer.
-        low = high = eps * (2 * charge / mass).sqrt() * volts ** _Decimal("1.5") / width**2
-        while potential_at_anode(low) > volts:
-            low /= 2
-        while potential_at_anode(high) < volts:
-            high *= 2
-        for _ in range(_TURNS):
-            middle_ = (low + high) / 2
-            if potential_at_anode(middle_) < volts:
-                low = middle_
-            else:
-                high = middle_
-        found = (low + high) / 2
-    return quantity("1 A/m^2") * _Fraction(found) * area
+    electron = _particles.electron.mass
+    alpha = _e * voltage / (electron * _c**2)
+    integral = _dimensionless_integral(alpha)
+    return (
+        8
+        * _constants.vacuum_permittivity
+        * _e
+        * voltage**2
+        / (electron * _c * gap**2 * sqrt(2 * alpha))
+        * integral**2
+        * area
+    )
 
 
 def _slow(voltage, gap, area):
@@ -394,7 +362,7 @@ def a_gap_that_cannot_carry_the_current_is_outside_the_law():
 def the_space_charge_limit_follows_the_three_halves_power_law():
     """Child and Langmuir: V^(3/2) / d^2, for each area, checked against Poisson's equation.
 
-    The reduction `space_charge_limit` steps Poisson's equation across the gap, in four cases from
+    The reduction `space_charge_limit` bounds the relativistic Poisson integral, in four cases from
     1 V to 10 kV, so the 4/9 and both powers are checked, and not taken from a formula. At 100 kV
     the formula is out of its range and 2% off, because the electrons are fast. The formula keeps
     its scaling: twice the voltage gives 2^(3/2) times the current, twice the gap a quarter.
