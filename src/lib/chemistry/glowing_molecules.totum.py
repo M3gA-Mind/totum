@@ -181,23 +181,25 @@ def first_step_determines_every_arrival_probability():
 
 @theorem
 def one_step_preserves_kashas_bounds():
-    """Adding a rung adds its rate ratios to the two budgets.
+    """The first-step bounds compose from the bottom to every starting rung.
 
-    At the bottom the survival probability is one and the upper photon yield is zero.
-    Apply this step upwards to any starting rung. The loss budget bounds failure to reach
-    the bottom, and the photon budget bounds the total upper fluorescence. Upper rungs
-    skipped by starting lower can only reduce the two budgets.
+    At the bottom the failure to arrive and upper yield are zero. At a new rung, the
+    failure probability is the chance of an exit here plus the chance of stepping down
+    and failing below. Upper fluorescence follows the same recurrence with photon exits.
     """
+    down = unknown("step probability")
+    here, below = unknown("exit probability here"), unknown("exit probability below")
+    with given(down >= 0, down <= 1, below >= 0):
+        return show(here + down * below <= here + below)
+
+
+@theorem
+def a_step_exit_is_bounded_by_its_rate_over_the_downward_rate():
+    """Use rate ratios as budgets for either an individual channel or all exits."""
     down = unknown("downward rate", above=0)
-    glow, exits = unknown("glow rate"), unknown("total exit rate")
-    survival, upper = unknown("survival below"), unknown("upper yield below")
-    losses, photons = unknown("loss budget below"), unknown("photon budget below")
-    with given(glow >= 0, exits >= 0, survival >= 0, upper >= 0):
-        total = down + exits
-        with given(survival >= 1 - losses, upper <= photons):
-            return show(down * survival / total >= 1 - losses - exits / down) and show(
-                (glow + down * upper) / total <= photons + glow / down
-            )
+    exits, channel = unknown("total exit rate"), unknown("channel rate")
+    with given(exits >= 0, channel >= 0):
+        return show(channel / (down + exits) <= channel / down)
 
 
 @theorem
