@@ -3,8 +3,8 @@
 A carbon that has lost its pair of electrons wants them back, and the more carbons sit around
 it the less it wants them. That one fact picks the end of a double bond where H+ adds
 (Markovnikov), sets the order of speeds of substitution through a cation, and moves a hydrogen
-along a chain. The energies come from gas-phase measurements (NIST), through the radicals that
-the cations are made from.
+along a chain. The energy inputs are NIST radical thermochemistry and ionisation energies
+and gas-phase cation enthalpies from Active Thermochemical Tables (ATcT).
 
 Approximate, and only about order: gas-phase energies say which cation is steadier, not by how
 much in a solvent. Every bound is three times the printed uncertainty. Ion energies follow
@@ -17,7 +17,16 @@ for that ion.
 The radical route puts tert-butyl about 17 kJ/mol below where proton affinities and NIST's own
 value for the ion put it, so the steps above it are 8 to 17 kJ/mol larger here than those from
 the basicity of alkenes.
-Nothing here says what a flask will do or how much it yields.
+For ionic HBr addition to 1-butene, the bromide made from the lower-energy cation agrees with
+the measured major product. The peroxide experiment reverses the preference and is outside the
+law. The rule predicts product identity only. It gives no yield, product ratio or stereochemistry.
+
+Styrene is outside the checked range. The open 2-phenylethyl cation has no local gas-phase
+energy minimum (Kuck, Mass Spectrom. Rev. 9, 583–630 (1990), §V, ion 56).
+[Read the review](https://noah.nrw/ubbihs/download/pdf/5105943#page=24).
+2-Methyl-2-butene, methylenecyclohexane and 1-methylcyclohexene also lack a complete set of
+sourced cation energies here. The 2-pentene hydrogen count ties, and neither cation has a
+sourced energy here.
 """
 
 from totum.units import middle
@@ -70,13 +79,26 @@ _CROWD |= {"allyl": (1, True), "benzyl": (1, True)}
 _PROTON, _BROMIDE, _HYDROXIDE = ion(H, 1), ion(Br, -1), ion(O(H, charge=-1))
 _CH3 = C(H * 3)
 
-# Four cations drawn bond by bond, so that arrows can find
+# Cations drawn bond by bond, so that arrows can find
 # them. The charge sits on the carbon that lost its pair.
 _CATIONS = {
     "isopropyl": ion(_CH3 - C(H, charge=1) - _CH3),
     "n-propyl": ion(_CH3 - C(H * 2) - C(H * 2, charge=1)),
     "tert-butyl": ion(_CH3 - C(_CH3, _CH3, charge=1)),
     "isobutyl": ion(C(H * 2, charge=1) - C(H, _CH3, _CH3)),
+    "n-butyl": read_smiles("[CH2+]CCC"),
+    "sec-butyl": read_smiles("C[CH+]CC"),
+}
+
+# Gas-phase enthalpies of formation at 298.15 K, transcribed with the printed uncertainties.
+# ATcT labels each entry by the corresponding drawn ion. Its thermochemical network combines
+# experimental and calculated inputs. The n-butyl entry is used as tabulated, without claiming
+# the open primary drawing is an independently observed minimum.
+_CATION_ENTHALPIES = {
+    # https://atct.anl.gov/Thermochemical%20Data/version%201.228/species/?species_number=1062
+    "n-butyl": ("803.4(11) kJ/mol", "atct-1-228"),
+    # https://atct.anl.gov/Thermochemical%20Data/version%201.228/species/?species_number=2060
+    "sec-butyl": ("769.2(15) kJ/mol", "atct-1-228"),
 }
 
 
@@ -91,7 +113,9 @@ def _first(found):
 
 
 def cation_energy(name):
-    """The heat of formation of a gaseous cation: its radical's, plus the energy to ionise it."""
+    """The gas-phase heat of formation, tabulated or from the radical plus its ionisation."""
+    if name in _CATION_ENTHALPIES:
+        return measured(*_CATION_ENTHALPIES[name], temperature=quantity("298.15 K"))
     if name not in _RADICALS:
         raise ChemError(f"no radical is listed for {name}: choose from {sorted(_RADICALS)}")
     formation, ionisation, _ = _RADICALS[name]
@@ -286,40 +310,50 @@ _add_halide = mechanism((_halide, _cation), arrow(_halide, _halide - _cation))
 
 
 def cations(alkene):
-    """Every cation that a proton can make from the alkene, as the arrows give them."""
-    return [_first(found) for found in _add_proton(_PROTON, alkene)]
+    """Distinct formal protonation products of the drawn C=C bonds, including ring drawings."""
+    return list(dict.fromkeys(_first(found) for found in _add_proton(_PROTON, alkene)))
 
 
 def energy_of(cation):
-    """The heat of formation of a drawn cation, or None if none is measured here."""
+    """The sourced gas-phase heat of formation of a drawn cation, or None if unavailable."""
     for name, drawn in _CATIONS.items():
         if drawn == cation:
             return cation_energy(name)
     return None
 
 
-def _energies_known(alkene, cation):
-    """The alkene is drawn, and a measured energy is listed for every cation a proton can make."""
+def _ionic_with_sourced_energies(alkene, cation, conditions="ionic"):
+    """The case is ionic HX addition without peroxides or other radical initiation, to a drawn
+    hydrocarbon alkene with a sourced gas-phase energy for every candidate cation.
+    """
+    if conditions != "ionic":
+        return False
     try:
-        return all(energy_of(c) is not None for c in cations(alkene))
+        candidates = cations(alkene)
     except ChemError:
         return False
+    # Require a hydrocarbon to keep strongly withdrawing groups such as CF3 out of this model.
+    return (
+        bool(candidates)
+        and all(element.number in (1, 6) for element in candidates[0].atoms)
+        and all(energy_of(candidate) is not None for candidate in candidates)
+    )
 
 
-@law(when=_energies_known)
-def markovnikov(alkene, cation):
+@law(when=_ionic_with_sourced_energies)
+def markovnikov(alkene, cation, conditions="ionic"):
     """H+ goes to the end of the double bond that leaves the lower-energy cation.
 
-    Holds where the gas-phase energy of every cation is listed. It is not the rule of counting
-    hydrogens, which is a shortcut for this one. A primary cation's energy is the one at the
-    ionisation threshold of its radical, not that of a minimum (see the module's first lines),
-    so a case with a primary cation says only that the secondary or tertiary one is lower.
+    Use a drawn hydrocarbon alkene with a sourced gas-phase energy for every candidate.
+    The third argument describes the reaction conditions. The default "ionic" assumes HX
+    addition without peroxides or other radical initiation. A peroxide case is outside the
+    range. The hydrocarbon restriction also excludes strongly withdrawing groups such as CF3.
+    Some primary cation entries are radical ionisation thresholds. Equivalent ends give one
+    candidate, so there is no regioselectivity to rank.
     """
-    rivals = [c for c in cations(alkene) if c != cation]
-
-    # The cation must be one the proton can make, and lower than every other.
-    return cation in cations(alkene) and all(
-        energy_of(cation) < energy_of(other) for other in rivals
+    candidates = cations(alkene)
+    return cation in candidates and all(
+        energy_of(cation) < energy_of(other) for other in candidates if other != cation
     )
 
 
@@ -362,6 +396,41 @@ def a_proton_adds_to_make_the_steadier_cation_in_propene_and_isobutene():
         and gaps[1] > quantity("100 kJ/mol")
         and end_with_more_hydrogens(2, 1) == 0
     )
+
+
+@theorem
+def ionic_hbr_addition_to_one_butene_gives_the_observed_major_bromide():
+    """1-Butene gives 2-bromobutane as the major product under ionic conditions.
+
+    Lucas, Dillon and Young, JACS 52, 1949–1953 (1930), p. 1952, found at most 3% 1-bromobutane
+    in the bromide product, using refractive index and density against reference samples.
+    The product assignment is independent of the rule.
+    [Read the paper](https://doi.org/10.1021/ja01368a028).
+    Kharasch and Hinckley, JACS 56, 1212–1214 (1934), Table I, runs 3 and 7, report a
+    2-bromobutane to 1-bromobutane split of 100:0 with antioxidant and 0:100 with peroxide.
+    These are reported product shares. The authors interpreted the change of orientation
+    as a peroxide effect and identified the products by physical properties and derivatives.
+    [Read Table I](https://electronicsandbooks.com/edt/manual/Magazine/J/Journal%20of%20the%20American%20Chemical%20Society%20US/1934%20%20%28vol%20056%29/05%20%20%281005-1256%29/1212-1214.pdf#page=2).
+    """
+    alkene = read_smiles("C=CCC")
+    observed_major = read_smiles("CC(Br)CC")
+    (chosen,) = [candidate for candidate in cations(alkene) if markovnikov(alkene, candidate)]
+    products = [_first(found) for found in _add_halide(_BROMIDE, chosen)]
+    return products == [observed_major] and not markovnikov.applies(alkene, chosen, "peroxide")
+
+
+@theorem
+def both_ends_of_two_butene_give_the_same_cation():
+    """Both cis- and trans-2-butene lead to the same sec-butyl cation and 2-bromobutane.
+
+    Lucas, Dillon and Young (1930), p. 1952, report the same bromide from 1- and 2-butene.
+    Their paper gives a numerical product limit for 1-butene only.
+    """
+    secondary = _CATIONS["sec-butyl"]
+    return all(
+        cations(alkene) == [secondary] and markovnikov(alkene, secondary)
+        for alkene in (read_smiles("C/C=C/C"), read_smiles("C/C=C\\C"))
+    ) and [_first(found) for found in _add_halide(_BROMIDE, secondary)] == [read_smiles("CC(Br)CC")]
 
 
 @theorem

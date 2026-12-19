@@ -28,10 +28,11 @@ def test_markovnikov_refuses_styrene_without_sourced_cation_energies() -> None:
     carbon = use("carbon_cations")
     styrene = read_smiles("C=Cc1ccccc1")
     cations = carbon.cations(styrene)
-    assert len(cations) == 2
-    assert not carbon.markovnikov.applies(styrene, cations[0])
+    terminal = read_smiles("[CH2+]Cc1ccccc1")
+    assert terminal in cations
+    assert not carbon.markovnikov.applies(styrene, terminal)
     with pytest.raises(ChemError, match="sourced gas-phase energy for every candidate cation"):
-        carbon.markovnikov(styrene, cations[0])
+        carbon.markovnikov(styrene, terminal)
 
 
 def test_a_heavier_wheel_slows_an_atwood_machine_and_equal_masses_stay_put() -> None:
