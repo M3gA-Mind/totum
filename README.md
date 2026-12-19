@@ -193,6 +193,21 @@ For a bounded glass index, use `use("optics").fused_silica_index(quantity("550 n
 The library certifies Michaelis–Menten saturation, DNA melting and membrane voltage monotonicity, Hodgkin–Huxley gate bounds, and the Jukes–Cantor forward equation. It also checks Maxwell's equations and works out the exact curvature of spacetime around a black hole, at one event or for every event at once, with the coordinates as unknowns. It also proves that Kerr is empty and that Kerr–Newman solves Einstein and Maxwell at every event in the subextremal exterior chart. Use `use("einstein_equations").kerr_newman(2, 1, -1)` for the metric of a black hole with mass 2, spin parameter 1, and charge −1.
 For a Morse well 8 J deep with a 4 J harmonic step, `use("semiclassical").morse_level(3, quantity("8 J"), quantity("4 J"))` gives 7.875 J above the bottom.
 
+### Waves in a conducting plasma
+
+A small shear wave travels along a uniform magnetic field. Totum derives its
+speed from the ideal plasma momentum and induction equations.
+
+```python totum
+waves = use("plasma_waves")
+assert waves.alfven_dispersion(
+    quantity("3 m/s"), quantity("3 T"), quantity("1 kg/m^3"), quantity("1 N/A^2")
+)
+```
+
+The example uses exact model inputs. For context and the ranges of the other
+plasma and radiation laws, see the [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md).
+
 ### Formulas, compared with the real thing
 
 A formula is a shortcut for something that happens step by step. The library checks its shortcuts against a simulation: light bouncing between pushed mirrors must give E = m c^2, molecules colliding in a box the ideal gas law, and two stars pulling on each other Kepler's law. After that the formula answers alone, often thousands of times faster.

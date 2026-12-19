@@ -21,6 +21,7 @@ _m_e, _m_p = _particles.electron.mass, _particles.proton.mass
 _hydrogen, _isotopes = use("hydrogen"), use("isotopes")
 _expansion, _calculus = use("expansion"), use("calculus")
 _electromagnetism, _statistical = use("electromagnetism"), use("statistical_mechanics")
+_waves = use("plasma_waves")
 
 # Where the measured and quoted numbers below come from.
 _NRL = "NRL Plasma Formulary, as tabulated in UWFDM-1268, https://fti.neep.wisc.edu/fti.neep.wisc.edu/pdf/fdm1268.pdf"
@@ -334,9 +335,7 @@ def magnetic_pressure(field):
 
 def alfven_speed(field, mass_density):
     """How fast a kink travels along a field line that is loaded with matter (Alfven)."""
-    _in("T", field=field)
-    _need("kg m^-3", mass_density=mass_density)
-    return abs(field) / sqrt(_mu * mass_density)
+    return _waves.alfven_speed(field, mass_density)
 
 
 def _field_does_not_slip(before, after, reynolds):
