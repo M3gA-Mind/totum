@@ -6,8 +6,25 @@ from typing import Any
 
 import pytest
 
-from totum import ChemError, agrees, certificates, exact, exp, measured, quantity, sqrt, use
+from totum import (
+    ChemError,
+    agrees,
+    certificates,
+    change,
+    det,
+    exact,
+    exp,
+    matrix,
+    measured,
+    quantity,
+    show,
+    sqrt,
+    unknown,
+    use,
+)
+from totum import given as assuming
 from totum.checker import check
+from totum.evidence import gather
 from totum.library import LIBRARY, check_once
 from totum.units import middle
 from totum.witness import Book
@@ -955,6 +972,221 @@ def test_sachs_wolfe_sign_and_silk_diffusion_coefficient() -> None:
     assert cmb.diffusion_per_distance(0, quantity("1 m^-1")) == exact("8/45") * quantity("1 m")
     with pytest.raises(ChemError, match="positive opacity"):
         cmb.diffusion_per_distance(0, quantity("0 m^-1"))
+
+
+QUANTA = LIBRARY / "cosmos/hawking_quanta.totum.py"
+
+
+@pytest.fixture(scope="module")
+def quanta_proofs() -> dict[str, Any]:
+    """The proofs of the program on the mixing of waves at a horizon, read again from a file."""
+    result = check(QUANTA.read_text(encoding="utf-8"), str(QUANTA))
+    assert result.ok, result.problems
+    book = Book()
+    for one in result.theorems:
+        book.add(one)
+    for law in result.laws:
+        book.add_law(law)
+    data: dict[str, Any] = json.loads(json.dumps(book.data()))
+    assert not certificates.check(data).problems
+    return data
+
+
+def test_mode_mixing_gives_the_bose_einstein_number_for_every_frequency(
+    quanta_proofs: dict[str, Any],
+) -> None:
+    """|beta|^2 = 1 / (e^(2 pi omega / kappa) - 1), the Planck number at T = kappa / 2 pi."""
+    proved(
+        quanta_proofs,
+        "the_two_laws_leave_one_number_in_the_mode",
+        "mode_mixing_gives_the_bose_einstein_number_for_every_frequency",
+    )
+
+
+def test_a_mixing_relation_without_unit_norm_is_refused() -> None:
+    """With only |beta|^2 = w |alpha|^2, |alpha|^2 and so the number are free: no thermal number."""
+    program = """
+_quanta = use("hawking_quanta")
+
+@theorem
+def wrong():
+    '''The mixing law alone fixes the number of quanta.'''
+    alpha2, beta2, weight = unknown("alpha2"), unknown("beta2"), unknown("w")
+    case = [alpha2 == 4, beta2 == 2, weight == exact("1/2")]
+    with given(alpha2 > 0, beta2 >= 0, weight > 0, weight < 1, example=case):
+        with given(_quanta.mode_mixing(alpha2, beta2, weight), example=case):
+            return show(beta2 == _quanta.number_in_the_mode(weight))
+"""
+    result = check(program, "wrong.totum.py")
+    assert not result.ok
+    assert "does not hold in every case" in result.problems[0].message
+    quanta = use("hawking_quanta")
+    alpha2, beta2, weight = exact(4), exact(2), exact("1/2")
+    assert quanta.mode_mixing(alpha2, beta2, weight)
+    assert not quanta.unit_norm(alpha2, beta2)
+    assert not quanta.mixing_gives_the_number(alpha2, beta2, weight)
+
+
+def test_the_quarter_in_the_entropy_follows_from_the_first_law_and_the_temperature(
+    quanta_proofs: dict[str, Any],
+) -> None:
+    """eta = 1/4 for every mass and turn, and no other share gives T = kappa / 2 pi."""
+    proved(
+        quanta_proofs,
+        "the_entropy_must_be_a_quarter_of_the_area",
+        "the_area_entropy_accounts_for_heat_along_every_kerr_change",
+    )
+    program = """
+_holes = use("rotating_black_holes")
+_quanta = use("hawking_quanta")
+
+@theorem
+def wrong():
+    '''A third of the area as entropy gives the temperature of the horizon: false.'''
+    mass_, turn, circle = unknown("M", above=0), unknown("a"), unknown("pi", above=3)
+    with given(turn**2 < mass_**2, example=[mass_ == 5, turn == 3, circle == 4]):
+        warmth = _holes.heat_per_entropy(mass_, turn, exact("1/3"), circle)
+        pull = _holes.edge_gravity(mass_, turn)
+        return show(warmth == _quanta.hawking_temperature(pull, circle))
+"""
+    result = check(program, "wrong.totum.py")
+    assert not result.ok
+    assert "does not hold in every case" in result.problems[0].message
+    assert use("hawking_quanta").entropy_share == exact("1/4")
+
+
+def test_an_accelerated_observer_sees_the_same_spectrum_at_a_over_two_pi(
+    quanta_proofs: dict[str, Any],
+) -> None:
+    """Unruh's temperature is the law with kappa replaced by a, and a hole's is its pull's."""
+    proved(quanta_proofs, "an_accelerated_observer_sees_the_same_spectrum_at_a_over_two_pi")
+    q = use("hawking_quanta")
+    acceleration = quantity("9.81 m s^-2")
+    kelvin = (q.temperature_of_pull(acceleration) / quantity("1 K")).value
+    assert exact("3.9e-20") < kelvin < exact("4.0e-20")
+    mass_ = use("stars").solar_mass
+    assert agrees(
+        q.temperature_of_pull(q.pull_of_a_still_hole(mass_)),
+        use("rotating_black_holes").temperature(mass_),
+    )
+
+
+def test_the_laws_of_the_mixing_refuse_what_is_not_a_mode() -> None:
+    """The weight must be between 0 and 1, and a square is not below zero."""
+    q = use("hawking_quanta")
+    assert q.mode_mixing.applies(exact(2), exact(1), exact("1/2"))
+    assert not q.mode_mixing.applies(exact(2), exact(1), exact(2))
+    assert not q.unit_norm.applies(exact(0), exact(-1))
+    with pytest.raises(ChemError, match="between 0 and 1"):
+        q.mode_mixing(exact(2), exact(1), exact(1))
+
+
+def test_the_example_uses_the_derived_quarter() -> None:
+    """The example no longer writes down 1/4: it takes the share that `hawking_quanta` proves."""
+    path = LIBRARY.parent.parent / "examples/hawking_radiation.totum.py"
+    source = path.read_text(encoding="utf-8")
+    assert "_quanta.entropy_share" in source
+    assert "taken from his paper" not in source
+    result = check(source, str(path))
+    assert result.ok, result.problems
+
+
+def test_geodesic_rates_keep_energy_and_angular_momentum_in_schwarzschild() -> None:
+    geodesics, einstein = use("geodesics"), use("einstein_equations")
+    coordinates = tuple(unknown(name) for name in ("t", "r", "u", "phi"))
+    _, r, u, _ = coordinates
+    p_t, _, _, p_phi = momenta = tuple(unknown("p_" + name) for name in ("t", "r", "u", "phi"))
+    mass = unknown("mass", above=0)
+    with (
+        gather(
+            "conservation",
+            test_geodesic_rates_keep_energy_and_angular_momentum_in_schwarzschild.__code__,
+        ),
+        assuming(r > 2 * mass, u > -1, u < 1),
+    ):
+        rates = geodesics.rates(einstein.kerr(mass, 0), coordinates, momenta)
+        assert all(
+            variable is expected
+            for (variable, _), expected in zip(rates, (*coordinates, *momenta), strict=True)
+        )
+        assert show(change(-p_t, rates) == 0)
+        assert show(change(p_phi, rates) == 0)
+
+
+@pytest.mark.parametrize("kind", ["schwarzschild", "reissner_nordstrom", "kerr"])
+def test_geodesic_rates_keep_the_mass_shell_for_every_metric_tested(kind: str) -> None:
+    geodesics, einstein = use("geodesics"), use("einstein_equations")
+    coordinates = tuple(unknown(name) for name in ("t", "r", "u", "phi"))
+    _, r, u, _ = coordinates
+    momenta = tuple(unknown("p_" + name) for name in ("t", "r", "u", "phi"))
+    mass = unknown("mass", above=0)
+    metric = {
+        "schwarzschild": einstein.kerr(mass, 0),
+        "reissner_nordstrom": einstein.charged(mass, exact("1/2")),
+        "kerr": einstein.kerr(mass, exact("1/2")),
+    }[kind]
+    with (
+        gather(
+            "conservation", test_geodesic_rates_keep_the_mass_shell_for_every_metric_tested.__code__
+        ),
+        assuming(r > 2 * mass, u > -1, u < 1),
+    ):
+        determinant = det(matrix(*metric(*coordinates)))
+        sigma = r**2 + (u / 2) ** 2 if kind == "kerr" else r**2
+        # Establish the sign in its factored form. The expanded Kerr determinant is too
+        # large for the inverse's automatic sign search to find this cancellation.
+        assert show(determinant == -(sigma**2))
+        assert show(sigma > 0)
+        with assuming(determinant < 0):
+            rates = geodesics.rates(metric, coordinates, momenta)
+            assert show(change(geodesics.mass_shell(metric, coordinates, momenta), rates) == 0)
+
+
+@pytest.mark.parametrize("table", [[], [[0] * 3] * 4, [[0] * 4] * 5, [[0] * 4] * 3 + [[0] * 3]])
+def test_geodesic_rates_refuse_a_metric_that_is_not_a_four_by_four_table(
+    table: list[list[int]],
+) -> None:
+    geodesics = use("geodesics")
+    coordinates = tuple(unknown(name) for name in ("t", "r", "u", "phi"))
+    momenta = tuple(unknown("p_" + name) for name in ("t", "r", "u", "phi"))
+    with pytest.raises(ChemError, match="4 by 4 table"):
+        geodesics.rates(lambda *_: table, coordinates, momenta)
+
+
+def test_geodesic_rates_use_affine_time_in_a_time_dependent_metric() -> None:
+    geodesics, einstein = use("geodesics"), use("einstein_equations")
+    t = unknown("t", above=0)
+    coordinates = (t, *(unknown(name) for name in "xyz"))
+    p_t, p_x, p_y, p_z = momenta = tuple(unknown("p_" + name) for name in "txyz")
+    metric = einstein.expanding(lambda time: time)
+    shell = (-(p_t**2) + p_x**2 + p_y**2 + p_z**2) / t**2
+    motion = geodesics.rates(metric, coordinates, momenta)
+    assert show(geodesics.mass_shell(metric, coordinates, momenta) == shell)
+    assert show(motion[0][1] == -p_t / t**2)
+    assert show(motion[1][1] == p_x / t**2)
+    assert show(motion[4][1] == shell / t)
+    assert show(motion[5][1] == 0)
+
+
+@pytest.mark.parametrize("symbolic", [False, True])
+def test_geodesic_rates_refuse_a_nonsymmetric_metric(symbolic: bool) -> None:
+    geodesics = use("geodesics")
+    coordinates = tuple(unknown(name) for name in "txyz")
+    momenta = tuple(unknown("p_" + name) for name in "txyz")
+    entry = coordinates[1] if symbolic else 1
+    table = matrix([-1, 0, 0, entry], [0, 1, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1])
+    with pytest.raises(ChemError, match="metric must be symmetric"):
+        geodesics.rates(lambda *_: table, coordinates, momenta)
+
+
+def test_geodesic_rates_raise_momenta_with_off_diagonal_entries() -> None:
+    geodesics = use("geodesics")
+    coordinates = tuple(unknown(name) for name in "txyz")
+    p_t, p_x, p_y, p_z = momenta = tuple(unknown("p_" + name) for name in "txyz")
+    table = matrix([-1, 0, 0, 1], [0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 0, 0])
+    motion = geodesics.rates(lambda *_: table, coordinates, momenta)
+    for (_, rate), expected in zip(motion, (p_z, p_x, p_y, p_t + p_z, 0, 0, 0, 0), strict=True):
+        assert show(rate == expected)
 
 
 @pytest.mark.xdist_group("scalar_fields")

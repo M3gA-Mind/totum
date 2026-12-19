@@ -1,26 +1,25 @@
 """Hawking radiation: from the entropy of a black hole to its temperature, its light, and its end.
 
-In 1974 Hawking found that a black hole shines like a hot body, at a temperature of
-hbar c^3 / (8 pi G M k) (Nature 248, 30), and in 1975 that its entropy is a quarter of the area of
-its edge in Planck units, k c^3 A / (4 G hbar) (Commun. Math. Phys. 43, 199).
-`black_holes_are_not_cold` shows from the laws of heat that a black hole must be warm and must
-shine. This program shows what follows once the entropy is known, for every mass and every
-value of the constants:
+The temperature of a nonrotating black hole comes from `hawking_quanta`. The library takes
+the mixing of positive and negative frequencies at the horizon from Hawking (1975).
+Unruh (1976) gives the corresponding relation for uniform acceleration. The resulting
+temperature and the first law fix the entropy per unit area. This example uses the derived
+quarter and chooses zero additive entropy.
 
-- the temperature is exactly what the first law of heat, dE = T dS, makes of that entropy;
-- a smaller hole is hotter, so as it shines it heats up and shines faster;
-- shining shrinks the edge, which Hawking's own area theorem of 1971 had ruled out for matter
-  that obeys classical laws;
-- shining as a black body as large as its edge, it is gone after 5120 pi G^2 M^3 / (hbar c^4).
+- The temperature agrees with the first law of heat, dE = T dS.
+- Smaller holes are hotter, so a hole heats up as it shrinks.
+- Radiation shrinks the edge, which Hawking's classical area theorem had ruled out
+  for classical matter.
+- In the blackbody approximation the hole lasts 5120 pi G^2 M^3 / (hbar c^4).
 
-What it does not show is the quarter in the entropy. Hawking found it from quantum fields near the
-edge, which Totum does not have, so here it is taken from his paper. The light is also taken as
-that of a black body, leaving out the kinds of particle and the edge's own pull on the light, which
-change the life by a small factor. The constants, and pi, are unknowns above zero, so the proofs
-hold for every value of them; the printed numbers use the measured constants of the library.
+The lifetime treats the hole as a blackbody with the area of its horizon. Particle
+species and the scattering of waves outside the horizon can change that lifetime.
+The proofs use positive unknown constants and pi above 3. The printed numbers use
+the library constants.
 """
 
 _holes = use("rotating_black_holes")
+_quanta = use("hawking_quanta")
 _solar = use("stars").solar_mass
 _year = quantity("365.25 day")
 
@@ -44,12 +43,13 @@ def _area(mass_):
 
 def _entropy(mass_):
     """Hawking's entropy: a quarter of the area, in units of the Planck area hbar G / c^3."""
-    return _k * _area(mass_) * _c**3 / (4 * _hbar * _G)
+    return _quanta.entropy_share * _k * _area(mass_) * _c**3 / (_hbar * _G)
 
 
 def _temperature(mass_):
-    """Hawking's temperature."""
-    return _hbar * _c**3 / (8 * _pi * _G * mass_ * _k)
+    """The thermal scale of mode mixing, converted from acceleration to kelvin."""
+    pull = _c**4 / (4 * _G * mass_)
+    return _hbar * _quanta.hawking_temperature(pull, _pi) / (_c * _k)
 
 
 def _shining(mass_):
@@ -100,7 +100,8 @@ def a_black_hole_shines_itself_away_in_a_time_that_grows_as_its_mass_cubed():
 @main
 def watch_them_fade():
     """Print the temperature and the life of a hole of one sun, and the life of a small one."""
-    warmth = _holes.temperature(_solar) / quantity("1 K")
+    pull = _quanta.pull_of_a_still_hole(_solar)
+    warmth = _quanta.temperature_of_pull(pull) / quantity("1 K")
     sun = _holes.life_left(_solar) / _year
     small = _holes.life_left(quantity("1.7e11 kg")) / _year
     print(f"one sun: {float(warmth.value * 10**9):.1f} billionths of a kelvin, ", end="")
