@@ -213,6 +213,86 @@ def test_kopp_keeps_every_archived_compound_and_reports_both_mos2_residuals() ->
     assert report["PbS"][0] == "in range"
 
 
+def test_drift_and_diffusion_share_face_transfers_on_an_uneven_grid() -> None:
+    settling = use("settling")
+    geometry = ([2, 3, 4], [1, 2], [1, 2], [0, exact("1/2")])
+    amounts = [24, 0, 16]
+    # Six particles cross the first face and one crosses the other in the opposite direction.
+    assert settling.drift_diffusion(*geometry, 1, exact("1/2"), amounts, 1) == (18, 7, 15)
+    final = settling.drift_diffusion(*geometry, 1, exact("1/2"), amounts, 19)
+    assert all(value >= 0 for value in final)
+    assert amounts == [24, 0, 16]
+    assert sum(final) == sum(amounts)
+
+
+def test_a_floater_has_positive_svedberg_mass_and_a_reversed_slope() -> None:
+    settling = use("settling")
+    mass = settling.svedberg_mass(
+        quantity("-0.4 ps"),
+        quantity("1e-10 m^2/s"),
+        quantity("1.2 cm^3/g"),
+        quantity("1 g/cm^3"),
+        quantity("293.15 K"),
+    )
+    assert quantity("48 kg/mol") < mass < quantity("49 kg/mol")
+    D, omega, inner, outer = (
+        quantity("1e-10 m^2/s"),
+        quantity("720 s^-1"),
+        quantity("5 cm"),
+        quantity("6 cm"),
+    )
+    forward = settling.slope_at_rest(quantity("0.4 ps"), D, omega, inner, outer)
+    reverse = settling.slope_at_rest(quantity("-0.4 ps"), D, omega, inner, outer)
+    assert reverse < 1 < forward
+    assert agrees(forward * reverse, 1)
+
+
+@pytest.mark.parametrize(
+    ("rate", "message"),
+    [
+        ("fast", "diffusivity must be a quantity in m\\^2/s"),
+        (None, "diffusivity must be a quantity in m\\^2/s"),
+        (True, "diffusivity must be a quantity in m\\^2/s"),
+        (quantity("1 m/s"), "diffusivity must be a quantity in m\\^2/s"),
+        (quantity("0 m^2/s"), "diffusivity must be above zero"),
+        (quantity("-1 m^2/s"), "diffusivity must be above zero"),
+    ],
+)
+def test_svedberg_mass_refuses_invalid_diffusivity(rate: object, message: str) -> None:
+    with pytest.raises(ChemError, match=message):
+        use("settling").svedberg_mass(
+            quantity("1 ps"), rate, quantity("0.7 cm^3/g"), quantity("1 g/cm^3"), quantity("300 K")
+        )
+
+
+@pytest.mark.parametrize(
+    ("speed", "dt", "message"), [(3, 1, "refine the grid"), (0, 2, "shorten the time step")]
+)
+def test_counted_drift_refuses_invalid_jump_probabilities(
+    speed: int, dt: int, message: str
+) -> None:
+    with pytest.raises(ChemError, match=message):
+        use("settling").drift_diffusion([1, 1], [1], [1], [speed], 1, dt, [5, 0], 1)
+
+
+def test_lamm_at_zero_spin_uses_the_radial_diffusion_term() -> None:
+    settling = use("settling")
+    radius, clock = quantity("2 m"), quantity("3 s")
+    D, spin, s = quantity("2 m^2/s"), quantity("0 s^-1"), quantity("1 ps")
+    metre = quantity("1 m")
+
+    def radial_profile(r: Any, t: Any) -> Any:
+        # The radial Laplacian of r^2 is four, giving time derivative 4 D.
+        return (r**2 + 4 * D * t) / metre**2
+
+    def flat_profile(r: Any, t: Any) -> Any:
+        # This solves the Cartesian equation, whose Laplacian of r^2 is only two.
+        return (r**2 + 2 * D * t) / metre**2
+
+    assert settling.lamm_equation(radial_profile, s, D, spin, radius, clock)
+    assert not settling.lamm_equation(flat_profile, s, D, spin, radius, clock)
+
+
 REFUSED: list[tuple[str, Callable[[Any], object], str]] = [
     ("charged_crowds", lambda p: p.langmuir_response("wave", 1, 1), "wave number must be"),
     ("charged_crowds", lambda p: p.langmuir_response(None, 1, 1), "wave number must be"),
@@ -373,3 +453,61 @@ def test_oblique_shock_certificates_replay() -> None:
     checked = certificates.check(book.data())
     assert not checked.problems
     assert {name for name, _ in checked.theorems} == names
+
+
+def test_massless_phases_distinguish_unbounded_signed_helicity() -> None:
+    from totum import turn
+
+    limits = use("massless_limits")
+    h, angle = exact("-7/2"), exact("1/11")
+    assert limits.helicity_phase(h, exact("1/7")) == -1
+    assert limits.opposite_momentum_phase(h, angle) == (
+        limits.helicity_phase(h, -angle).conjugate * limits.helicity_phase(h, angle)
+    )
+    assert limits.relative_phase(h, -1, angle) == turn(-6 * angle)
+    helicity = -(10**30)
+    angle = limits.separating_turn(helicity, 2)
+    assert angle * (2 * helicity - 2) == exact("1/2")
+    assert limits.relative_phase(helicity, 2, angle) == -1
+
+
+def test_weinberg_witten_bounds_apply_to_either_sign() -> None:
+    limits = use("massless_limits")
+    zero_mass, energy = quantity("0 kg"), 5
+    charge = limits.charge_needs_helicity_up_to_half
+    momentum = limits.momentum_needs_helicity_up_to_one
+    assert charge(exact("-1/2"), zero_mass, energy, -3, True)
+    assert charge(-3, zero_mass, energy, 0, True)
+    assert not charge(-3, zero_mass, energy, -3, True)
+    assert momentum(-1, zero_mass, energy, True)
+    assert not momentum(exact("-3/2"), zero_mass, energy, True)
+    with pytest.raises(ChemError, match="exactly massless positive-energy"):
+        momentum(2, quantity("1 kg"), energy, True)
+    with pytest.raises(ChemError, match="Lorentz-covariant conserved current"):
+        charge(1, zero_mass, energy, -3, False)
+
+
+@pytest.mark.parametrize("energy", ["5", None, True, quantity("5 s"), 0, -5])
+def test_massless_laws_refuse_malformed_or_nonpositive_energy(energy: object) -> None:
+    limits = use("massless_limits")
+    with pytest.raises(ChemError, match="energy must be a positive exact number"):
+        limits.charge_needs_helicity_up_to_half(1, quantity("0 kg"), energy, 1, True)
+    with pytest.raises(ChemError, match="energy must be a positive exact number"):
+        limits.momentum_needs_helicity_up_to_one(2, quantity("0 kg"), energy, True)
+
+
+def test_weinberg_witten_certifies_both_bounds_and_the_forward_path() -> None:
+    checked_program = check_once(LIBRARY / "particles" / "massless_limits.totum.py")
+    assert checked_program.ok, checked_program.problems
+    names = {
+        "weinberg_witten_current",
+        "weinberg_witten_stress_tensor",
+        "the_boost_and_spacelike_forward_path",
+    }
+    book = Book()
+    for proof in checked_program.theorems:
+        if proof.name in names:
+            assert book.add(proof), proof.name
+    replayed = certificates.check(book.data())
+    assert not replayed.problems
+    assert {name for name, _ in replayed.theorems} == names
