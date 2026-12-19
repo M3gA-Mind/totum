@@ -2200,6 +2200,8 @@ class Run:
             actual = candidate.members if kind in _COMPLEX_COMPONENTS else (candidate.of,)
             if all(self.same(x, y) for x, y in zip(args, actual, strict=True)):
                 return _atom(n)
+            if kind in ("sin", "cos") and self.same(candidate.of, _times(_number(-1), arg)):
+                return _times(_number(-1 if kind == "sin" else 1), _atom(n))
         if kind in ("sin", "cos"):
             wave = _wave_by_laws(self.atoms, kind, arg)
             _ask(_atoms_in(wave) <= self.exist, "a Gamma integral wave has no value")
@@ -7373,7 +7375,7 @@ def _free(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
                 bound |= one.rates.keys() | _atoms_in_all(*one.rates.values())
             found |= _free(atoms, *inside) - bound
             found |= _free(atoms, *one.at_from.values(), *one.at_to.values())
-        elif one.kind == "least":
+        elif one.kind in ("least", *_COMPLEX_GAMMA):
             found |= _free(atoms, *one.members)
         else:
             found |= _free(atoms, one.of)
