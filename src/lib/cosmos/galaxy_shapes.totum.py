@@ -185,7 +185,7 @@ def the_exponential_disc_and_de_vaucouleurs_profiles():
             and all(
                 show(
                     partial(-exp(-y) * sum(y**k / _factorial(k) for k in range(shape)), y)
-                    == y ** (shape - 1) * exp(-y)
+                    == y ** (shape - 1) * exp(-y) / _factorial(shape - 1)
                 )
                 for shape in (2, 8)
             )
