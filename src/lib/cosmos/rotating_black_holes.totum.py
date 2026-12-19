@@ -104,9 +104,13 @@ def turn_with_last_orbit(distance):
     return _last_orbit_turn(sqrt(distance), sqrt(3 * distance - 2))
 
 
+def _still_temperature(mass_, gravity, light_speed, hbar, boltzmann, circle):
+    return hbar * light_speed**3 / (8 * circle * gravity * mass_ * boltzmann)
+
+
 def temperature(mass_):
     """How warm a black hole without turn looks from far away (Hawking, 1974)."""
-    return _hbar * _c**3 / (8 * pi * _gravity * mass_ * _boltzmann)
+    return _still_temperature(mass_, _gravity, _c, _hbar, _boltzmann, pi)
 
 
 def entropy(mass_):
@@ -117,9 +121,13 @@ def entropy(mass_):
     return _boltzmann * 4 * pi * radius**2 / (4 * smallest)
 
 
+def _blackbody_lifetime(mass_, gravity, light_speed, hbar, circle):
+    return 5120 * circle * gravity**2 * mass_**3 / (hbar * light_speed**4)
+
+
 def life_left(mass_):
-    """How long until it has shone itself away, if it gives out light alone and takes in none."""
-    return 5120 * pi * _gravity**2 * mass_**3 / (_hbar * _c**4)
+    """Blackbody lifetime for a positive mass without spin or accretion."""
+    return _blackbody_lifetime(mass_, _gravity, _c, _hbar, pi)
 
 
 def heat_per_entropy(mass_, turn, share, circle):
@@ -599,6 +607,47 @@ def entropy_and_temperature_fit_together():
     """Adding energy E to a hole adds E / T to its entropy, as for anything warm."""
     slope = _calculus.slope(entropy, _solar)
     return agrees(slope * temperature(_solar) / _c**2, 1)
+
+
+@theorem
+def a_smaller_black_hole_is_hotter():
+    """Of two nonrotating holes of positive mass, the lighter one has higher Hawking temperature."""
+    light, heavy = unknown("m", "kg", above=0), unknown("M", "kg", above=0)
+    with given(light < heavy, example=[light == quantity("1 kg"), heavy == quantity("2 kg")]):
+        gravity = unknown("G", "m^3 kg^-1 s^-2", above=0)
+        light_speed = unknown("c", "m/s", above=0)
+        hbar = unknown("hbar", "J s", above=0)
+        boltzmann = unknown("k", "J/K", above=0)
+        circle = unknown("circle", above=3)
+        return show(
+            _still_temperature(light, gravity, light_speed, hbar, boltzmann, circle)
+            > _still_temperature(heavy, gravity, light_speed, hbar, boltzmann, circle)
+        )
+
+
+@theorem
+def blackbody_mass_cubed_falls_at_a_constant_rate():
+    """For a still hole of positive mass, blackbody emission drives M cubed to zero at a fixed rate.
+
+    Take the emitting surface to be the Schwarzschild horizon and the temperature to be
+    Hawking's. Assume emission into vacuum without accretion. The result extrapolates
+    this model to zero mass. It omits exterior scattering and other particle species.
+    """
+    mass_ = unknown("M", "kg", above=0)
+    gravity = unknown("G", "m^3 kg^-1 s^-2", above=0)
+    light_speed = unknown("c", "m/s", above=0)
+    hbar = unknown("hbar", "J s", above=0)
+    boltzmann = unknown("k", "J/K", above=0)
+    circle = unknown("circle", above=3)
+    radius = 2 * gravity * mass_ / light_speed**2
+    warmth = _still_temperature(mass_, gravity, light_speed, hbar, boltzmann, circle)
+    stefan = circle**2 * boltzmann**4 / (60 * hbar**3 * light_speed**2)
+    power = stefan * (4 * circle * radius**2) * warmth**4
+    lifetime = _blackbody_lifetime(mass_, gravity, light_speed, hbar, circle)
+    mass_rate = -power / light_speed**2
+    return show(change(mass_**3, [(mass_, mass_rate)]) * lifetime == -(mass_**3)) and show(
+        mass_ * light_speed**2 / (3 * power) == lifetime
+    )
 
 
 @theorem

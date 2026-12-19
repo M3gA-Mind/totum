@@ -78,3 +78,13 @@ exact scalars or symbolic formulas. Generic numeric Kerr roots carry bounds, so 
 GW150914 check compares the bounded totals directly. The transported area and the
 focusing margin require separate geometric inputs.
 [Reall, §§4.9–4.11](https://www.damtp.cam.ac.uk/user/hsr1000/black_holes_lectures_2020.pdf)
+
+## Blackbody evaporation
+
+For a nonrotating hole of positive mass, the Schwarzschild Hawking temperature falls as
+the inverse of the mass. The lifetime calculation treats the horizon as a blackbody
+radiating into vacuum with no accretion. In this model, horizon area times the fourth
+power of temperature is proportional to the inverse mass squared. The mass cubed
+then falls at a constant rate, giving the lifetime
+`5120 pi G^2 M^3 / (hbar c^4)`. The model omits exterior scattering, other particle
+species and the breakdown of the semiclassical description near the endpoint.
