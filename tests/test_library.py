@@ -493,6 +493,28 @@ def test_chemical_conservation_laws_explain_their_model_domain() -> None:
     )
 
 
+@pytest.mark.xdist_group("library")
+def test_vacuum_braking_index_replays_from_magnetic_dipole_radiation() -> None:
+    program = check_once(LIBRARY / "astronomy" / "neutron_stars.totum.py")
+    assert not program.problems
+    laws = {found.name: found for found in program.laws}
+    braking = laws["vacuum_dipole_braking_index"]
+    book = Book()
+    book.add_law(braking)
+    data = book.data()
+    radiation, spin_down, index = data["laws"]
+    assert radiation["name"] == "magnetic_dipole_radiation"
+    assert radiation["standing"] == "core"
+    assert spin_down["name"] == "vacuum_dipole_spin_down"
+    assert index["name"] == braking.name
+    assert all(item["standing"] == "derived" and item["proof"] for item in (spin_down, index))
+    assert not certificates.check(data).problems
+    assert any(
+        theorem.name == "the_crab_brakes_more_slowly_than_a_vacuum_dipole"
+        for theorem in program.theorems
+    )
+
+
 def test_guided_wave_laws_check_ranges_and_replay_line_derivations(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
