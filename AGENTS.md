@@ -17,7 +17,7 @@ src/totum/
 ├── law_derivations.py  # frozen law declarations and proofs from named premises
 ├── law_values.py  # evaluates certified comparisons on bounded quantities
 ├── chemistry.py    # Structure, Species, Mixture, Reaction, and what they conserve
-├── networks.py     # formal species, stoichiometry, and mass-action rates
+├── networks.py     # species, stoichiometry, mass-action rates, and exchange bounds
 ├── bonding.py      # drawing molecules with bonds, and which bonds atoms can form
 ├── graphs.py       # molecules as graphs, and when two are the same
 ├── drawings.py     # every standard way to draw one molecule, for mechanisms to look at
@@ -32,6 +32,7 @@ src/totum/
 ├── solver.py       # finds balancing coefficients
 ├── elements.py     # the periodic table
 ├── checker.py      # runs a program and collects its problems
+├── exact_limits.py # size checks for exact numeric results
 ├── exactness.py    # keeps whole-number division exact, and floats out of comparisons
 ├── units.py        # quantities with units, and bounds on their error
 ├── fitting.py      # records the data an already fitted formula used
@@ -42,11 +43,15 @@ src/totum/
 ├── amplitudes.py   # complex quantum amplitudes
 ├── turns.py        # exact amplitudes, made of turns around a circle
 ├── functions.py    # roots, exponentials, logarithms, and waves
-├── prover.py       # unknowns, partial derivatives, and proofs for every case
+├── prover.py       # imports for unknown numbers and their proof rules
+├── prover_core.py  # symbolic arithmetic, proof search, and the context shared by the rules
 ├── prover_proofs.py # records of how a proof was found, used by the prover
-├── prover_events.py # events that interrupt a motion
+├── prover_events.py # events that interrupt a motion and proofs that claims survive each jump
+├── prover_finite_sets.py # least and greatest of finite sets of formulas
+├── prover_integrals.py # definite integrals, integration by parts, and interval proofs
 ├── prover_iterations.py # proof from claims for each natural number and one large enough
-├── prover_motion.py # records of motion claims, including convergence to a named equilibrium
+├── prover_motion.py # records of what a motion claim showed
+├── prover_motions.py # rates, invariants, timed goals, and convergence proofs
 ├── branches.py     # taking cases: each way through an `if` on unknowns, run by itself
 ├── outside.py      # what a claim can reach outside itself, and whether it changed it
 ├── monotone.py     # bigger term by term: shows the parts of a claim, and gives them to its proof
@@ -193,7 +198,7 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
   they can be simulated in about a second, state it with `@reduction`. The raw physics must not use
   the formula it checks. List it in `docs/specs/ranges.md` in the words of the code.
 - **No required runtime dependencies.** Adding a dependency needs an ADR. The `sos` extra finds
-  candidates for exact checking, as described in [ADR 89](docs/adr/0089-search-for-sums-of-squares.md).
+  candidates for exact checking, as described in [ADR 97](docs/adr/0097-search-for-sums-of-squares.md).
 - A new word in the language goes in `language.py`, `__init__.py`, and
   `docs/specs/language.md` in the same change, with tests.
 

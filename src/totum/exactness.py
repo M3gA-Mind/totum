@@ -16,6 +16,7 @@ from operator import index as _index
 from typing import Any, SupportsIndex, cast
 
 from totum.errors import ChemError
+from totum.exact_limits import check_power_size, checked_exact
 from totum.units import Quantity, _coprime
 
 _ROUNDED = (float, complex)
@@ -40,7 +41,7 @@ def integer_sumprod(left: Iterable[SupportsIndex], right: Iterable[SupportsIndex
 def divide(a: Any, b: Any) -> Any:
     """`a / b`, as a fraction if both are whole numbers."""
     kind = type(a)
-    if kind is Quantity or kind is Fraction:
+    if kind is Quantity:
         return a / b
     if kind is int and type(b) is int:
         if b == 0:
@@ -49,25 +50,29 @@ def divide(a: Any, b: Any) -> Any:
         common = gcd(a, b)
         if b < 0:
             common = -common
-        return _coprime(a // common, b // common)
+        return checked_exact(_coprime(a // common, b // common))
     if isinstance(a, int) and isinstance(b, int):
         if b == 0:
             raise ChemError("division by zero")
-        return Fraction(a, b)
-    return a / b
+        return checked_exact(Fraction(a, b))
+    result = a / b
+    return checked_exact(result) if type(result) is Fraction else result
 
 
 def power(a: Any, b: Any) -> Any:
     """`a ** b`, as a fraction if `a` is a whole number and `b` is a negative one."""
-    if type(b) is int:
-        # The most common powers, which are exact without any of the checks below.
-        kind = type(a)
-        if kind is Quantity or kind is Fraction or (kind is int and b >= 0):
-            return a**b
+    kind = type(a)
+    if kind is Quantity and type(b) is int:
+        return a**b
+    if kind in (int, bool, Fraction):
+        if type(b) in (int, bool):
+            check_power_size(a, b)
+        elif type(b) is Fraction and b.denominator == 1:
+            check_power_size(a, b.numerator)
     if isinstance(a, int) and isinstance(b, int) and b < 0:
         if a == 0:
             raise ChemError("division by zero")
-        return Fraction(a) ** b
+        return checked_exact(Fraction(a) ** b)
     if type(a) is Fraction and not isinstance(b, _NUMBERS):
         # Python 3.11 makes the fraction a float before the power sees it.
         raised = getattr(type(b), "__rpow__", None)
@@ -79,7 +84,7 @@ def power(a: Any, b: Any) -> Any:
         raise ChemError(
             f"{a} to the power {b} is not exact; use sqrt(x), or exp(y * log(x)) for x ** y"
         )
-    return result
+    return checked_exact(result) if type(result) in (int, Fraction) else result
 
 
 def comparable(value: Any) -> Any:

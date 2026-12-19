@@ -1,4 +1,4 @@
-# Check elementary rates in motions
+# 95. Check elementary rates in motions
 
 `encloses` and `reaches` can certify motions with exponential, logarithmic, and
 reciprocal rates. The certificates still carry rational boxes or polynomial tubes.

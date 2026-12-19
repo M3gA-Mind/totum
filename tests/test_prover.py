@@ -4,12 +4,14 @@ import itertools
 import re
 from collections.abc import Iterator
 from fractions import Fraction
+from importlib import import_module
 from textwrap import dedent, indent
 from threading import Thread
 from typing import Any
 
 import pytest
 
+import totum
 from totum import (
     ChemError,
     H,
@@ -46,6 +48,45 @@ def _inside_a_claim(request: pytest.FixtureRequest) -> Iterator[None]:
     """`given` and `lasts` are refused outside a claim, so each test is the body of one."""
     with gather("a test", request.function.__code__), nothing_given():
         yield
+
+
+@pytest.mark.parametrize(
+    ("module", "names"),
+    [
+        (
+            "prover_motions",
+            (
+                "Motion",
+                "change",
+                "eventually",
+                "gronwall",
+                "happens",
+                "hits",
+                "lasts",
+                "lift_angle",
+                "motion",
+                "no_closed_orbit",
+                "returns",
+                "settles",
+                "settles_at",
+            ),
+        ),
+        (
+            "prover_integrals",
+            ("abs_wave_integral", "by_parts", "integral", "integral_substitution"),
+        ),
+        ("prover_events", ("event",)),
+        ("prover_finite_sets", ("greatest", "least")),
+    ],
+)
+def test_claim_rules_live_in_their_modules_and_keep_their_exports(
+    module: str, names: tuple[str, ...]
+) -> None:
+    for name in names:
+        public = getattr(totum, name)
+        assert public is getattr(prover, name)
+        assert public.__module__ == f"totum.{module}"
+        assert public is getattr(import_module(public.__module__), name)
 
 
 def test_a_claim_covers_every_mass() -> None:

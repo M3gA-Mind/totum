@@ -14,7 +14,13 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [exact state formulas for linear motions](docs/specs/linear-motions.md) with supplied rational eigenvalues, including repeated roots, and Taylor bounds at rational times
 - a [searchable graph of laws](https://tinyhumansai.github.io/totum/derivations/), including those still awaiting classification
 - classified laws with named premises and [checked derivations](docs/specs/language/laws.md#core-derived-and-empirical-laws)
+- finite canonical and grand-canonical ensembles, ideal-gas entropy, the Sommerfeld heat-capacity term,
+  and a bounded Lennard-Jones second virial coefficient
+- torque-free rigid-body rotation, the intermediate-axis instability, oblique collisions, the ideal
+  rocket equation, the power-law virial theorem, and analytic closure in the two Bertrand potentials
 - quantities with checked dimensions and named kinds, and programs that build on other programs
+- [a size limit](docs/specs/language/numbers.md#size-of-exact-results) on exact scalar division and powers,
+  exact quantities, and their unit conversions
 - measured numbers, roots, exponentials, and waves with guaranteed error bounds. Arctangent, the error
   function, Gamma, tangent, and hyperbolic functions have bounded numeric values and symbolic derivatives.
 - [indexed sums and products](docs/specs/series.md#indexed-families-sums-and-products) with
@@ -54,6 +60,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   under stated assumptions about growth and losses
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
   exact derivatives from the `calculus` program
+- WKB transmission from a barrier action, Bohr–Sommerfeld levels, and the quantum virial theorem
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
   each other, and a proof that H2 is bound
 - molecules up to naphthalene from the density of their electrons (density functional theory), and
@@ -96,7 +103,11 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   spins line up, neighbours that point opposite ways, and magnets that remember (one grain, one wall)
 - turning bodies, dry and damped friction, strings and sound, flowing heat and convection, the
   largest heat flux of boiling, drops and bubbles, and chaos
+- phase transitions in Landau models, scaling identities, exact Ising-chain decimation, and
+  Ginzburg–Landau lengths and critical fields
 - long chains: polymers that swell, stretch, and form step by step, held against every walk
+- thermodynamic response and stability, Joule–Thomson throttling and its dilute-gas inversion limit,
+  ideal Otto and Diesel cycles, and the two-reservoir refrigerator bound
 - what heat and pressure do to a balance and a heat, held against measured Haber constants
 - the force between two nucleons: the reach of the pion and a flat well that binds the deuteron
 - the first helium, deuterium, and lithium, one reaction at a time; the first atoms, and the oldest
@@ -124,6 +135,11 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - a person's genome, from the raw file of 23andMe or AncestryDNA, read against five cited variants
   with a measured effect on a molecule each; never health
 
+- certified model claims for integrated kinetics through third order, exact radioactive decay,
+  and Gaussian diffusion, as well as Michaelis–Menten saturation, DNA melting concentration
+  monotonicity, the Jukes–Cantor forward equation, Hodgkin–Huxley gate bounds, and Nernst and
+  Goldman–Hodgkin–Katz voltage monotonicity
+
 ## Next
 
 - [core cell models](docs/specs/world/gaps.md#planned-cell-programs) with claims about what
@@ -136,13 +152,6 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - the rest of astronomy and the cosmos: the flash of helium itself and the later shells of giants, why
   0.35 suns is where stars stop boiling all through, what dust between the stars is made of (its dimming is in `dust`), inflation and the heights of
   the peaks in the oldest light, and the crust of a neutron star
-- the library's rates, equilibria, and decay proved for every case. Diffusion's Gaussian equation
-  has a universal proof with replayed partial derivatives, and the library checks the two-species
-  Turing condition for Fourier modes on unbounded space. Validated PDE enclosures remain open.
-  The exact first-order decay identity also has a universal proof. The measured decay function
-  still computes `log(2)` with a bounded value. First- and second-order mass-action solutions also
-  have universal proofs; general fitted orders, Michaelis–Menten, DNA melting, Jukes–Cantor,
-  Hodgkin–Huxley, and Nernst/GHK still need universal proofs or rules the prover does not yet have
 - the rest of matter and heat: a Nusselt number worked out and not quoted, heat carried through pipes,
   bubbling boiling, wet and rolling friction, branched and ring polymers, three-dimensional bands of crystals other than silicon and germanium, and
   magnets with many grains that talk to each other
@@ -171,6 +180,8 @@ lists the decisions each step needs. Its recommendations are proposals, not comm
 - proving statements for all reactions at once.
   [Formal reaction networks](docs/specs/networks.md) now give exact stoichiometry,
   conservation, deficiency, and mass-action rates from a finite list of reactions.
+  [Open networks](docs/specs/networks.md#a-network-with-a-boundary) check internal atom and
+  charge balance and record exact, unit-bearing exchange bounds. Steady-state flux claims come next.
 - saying what will happen in any flask, and how much a reaction yields in a laboratory. A kind of reaction
   can be described, and a law can say which of its products wins where that was measured
   ([ADR 15](docs/adr/0015-describe-kinds-of-reactions.md)). Average bond energies get even the direction

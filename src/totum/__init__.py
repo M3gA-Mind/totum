@@ -51,12 +51,14 @@ from totum.language import (
     count,
     describe,
     exact,
+    exchange,
     formula,
     ion,
     kept,
     law,
     main,
     mass,
+    medium,
     molecule,
     reaction,
     reasons,
@@ -93,7 +95,7 @@ from totum.markov import (
 from totum.mechanisms import Mechanism, arrow, mechanism, site
 from totum.methods import answers, asks, ending, goes_by, goes_on, says, tells
 from totum.molecules import *
-from totum.networks import ReactionNetwork, network
+from totum.networks import Exchange, Medium, ReactionNetwork, network
 from totum.orbits import arrival, reaches
 from totum.prover import (
     Motion,
@@ -192,6 +194,7 @@ __all__ = [
     "Column",
     "ContinuousMarkovChain",
     "CrystallographicRotation",
+    "Exchange",
     "FarkasCertificate",
     "FiniteStates",
     "Genotype",
@@ -205,6 +208,7 @@ __all__ = [
     "MatrixExponential",
     "MeasurementContext",
     "Mechanism",
+    "Medium",
     "Mixture",
     "Motion",
     "MotionState",
@@ -293,6 +297,7 @@ __all__ = [
     "eventually",
     "exact",
     "exact_log",
+    "exchange",
     "exp",
     "expectation",
     "expm",
@@ -336,6 +341,7 @@ __all__ = [
     "measured",
     "measured_unknown",
     "mechanism",
+    "medium",
     "molecule",
     "motion",
     "network",

@@ -39,6 +39,8 @@ PLANNED_LAYERS = [
 ]
 PLANNED = table_rows(PLANNED_TEXT)
 REDUCTIONS, RANGES = (table_rows(part) for part in CHECKED.split("## Ranges that are checked"))
+RANGES += table_rows((DOCS / "specs/ranges/phase-transitions.md").read_text(encoding="utf-8"))
+RANGES += table_rows((DOCS / "specs/ranges/thermodynamics.md").read_text(encoding="utf-8"))
 STATUS = {row[0].strip("`"): row[-1] for row in THEORIES}
 
 
@@ -219,7 +221,8 @@ def test_law_reasons_are_cataloged_and_reviewed_layers_declare_their_range() -> 
                 elif reviewed:
                     pytest.fail(f"{path.name}:{node.name} needs @law(when=...) or @law(always=...)")
 
-    section = CHECKED.split("## Laws with no narrower range", 1)[1].split("\n## ", 1)[0]
+    laws = (DOCS / "specs/language/laws.md").read_text(encoding="utf-8")
+    section = laws.split("### Laws with no narrower range", 1)[1].split("\n## ", 1)[0]
     catalog = {
         (program, name): reason
         for name, program, reason in re.findall(

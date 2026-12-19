@@ -1,4 +1,4 @@
-# 87. Use certified box roots in proofs
+# 91. Use certified box roots in proofs
 
 - **Status:** Accepted
 - **Date:** 2026-12-19

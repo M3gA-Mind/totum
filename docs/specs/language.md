@@ -29,6 +29,7 @@ depend on the one that failed. Float literals are rejected before the program ru
 Two operators differ from Python, which would round them to floats. Dividing whole numbers gives an exact
 fraction, so `1 / 10 + 2 / 10 == 3 / 10` is true. A negative power, such as `10**-1`, is exact too. Comparing
 a float made any other way, such as by `math.sqrt(2)`, is an error. Printing one is fine.
+[Exact division and powers have a size limit](language/numbers.md#size-of-exact-results).
 
 [The command](command.md) has its options, what it prints, and every way that Python differs in a program.
 
@@ -181,6 +182,14 @@ Every program in `examples/` does this, and a test fails if the comment differs 
 - A program has at most one `@main`. It takes no arguments and is not inside anything else.
 - An `assert` inside it is an error, because `use` would skip it. Write claims outside.
 - It is optional. A program that only defines laws, or only tests claims, does not need one.
+
+## Exchanges and media
+
+`exchange(species, taken_up=..., given_off=...)` gives a network column that crosses the
+boundary. `medium(name, exchanges)` names unit-bearing limits that a theorem can use.
+In a [network with a boundary](networks.md#a-network-with-a-boundary), internal reactions
+conserve atoms and charge. The [limits](language/limits.md#chemistry-and-drawings) say
+which fluxes the checker can compare.
 
 ## The parts of the reference
 
