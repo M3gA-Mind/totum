@@ -376,7 +376,7 @@ _reflected_scalar = unknown("reflected scalar component")
 
 
 def _dirac_bilinear_range(original, vector_sign, reflection_sign, image):
-    """A Hermitian Dirac bilinear component with gamma and derivative signs each equal to +1 or -1."""
+    """A Hermitian Dirac bilinear component with gamma and derivative signs of +1 or -1."""
     return vector_sign**2 == 1, reflection_sign**2 == 1
 
 
