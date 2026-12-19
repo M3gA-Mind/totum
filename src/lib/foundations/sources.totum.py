@@ -1473,6 +1473,26 @@ source(
 )
 
 source(
+    "woo-2007-mgf2",
+    "Woo et al., Wideband Antireflection Coatings of Porous MgF₂ Films",
+    doi="10.3938/JKPS.51.1501",
+    year=2007,
+)
+source(
+    "kennelly-1915-copper",
+    "Kennelly, Laws and Pierce, Experimental Researches on Skin Effect in Conductors, Table III",
+    doi="10.1109/PAIEE.1915.6590785",
+    year=1915,
+)
+source(
+    "liew-2014-copper-loss",
+    "Liew et al., Signal Transmission Loss due to Copper Surface Roughness in "
+    "High-Frequency Region",
+    url="https://www.electronics.org/system/files/technical_resource/E15%26S25_02.pdf",
+    year=2014,
+)
+
+source(
     "fresnel-crew-1900",
     "Fresnel, Memoir on the Diffraction of Light, in Crew, The Wave Theory of Light",
     year=1900,

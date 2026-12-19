@@ -190,7 +190,7 @@ The raw physics is a model too, and starts from the laws of a deeper program. Ha
 
 These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See [non-equilibrium ranges](ranges/fluctuations.md) for stochastic motion, response, and work relations. See also [transport ranges](ranges/transport.md), [phase-transition ranges](ranges/phase-transitions.md), [fields, material response, and optics ranges](ranges/dielectrics.md), [rates in chemistry](ranges/chemical-rates.md), [atomic structure](ranges/atomic-structure.md), [chemistry and life ranges](ranges/chemistry-and-life.md), and [compressible flow](ranges/compressible-flow.md). In `cells_gene_reactions`, translation uses the `encodes` range. The Boolean rule applies to a balanced reaction with cited assignments for every gene in one organism. See the [electrode kinetics ranges](ranges/chemical-rates.md#electrode-kinetics) for the Butler–Volmer and Marcus limits. See the [linear and nonlinear wave ranges](ranges/waves.md) for the wave equation, interfaces, and traveling profiles.
 
-See the [gravity ranges](ranges/gravity.md) for Schwarzschild and the null focusing hypotheses.
+See the [gravity ranges](ranges/gravity.md) for Schwarzschild and the null focusing hypotheses. See the [plane-interface ranges](ranges/dielectrics.md) for evanescent waves, thin films, skin depth, and images.
 
 See the [astronomy ranges](ranges/astronomy.md) for stars and compact stars.
 
