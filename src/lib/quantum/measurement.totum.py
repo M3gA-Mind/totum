@@ -245,3 +245,20 @@ def a_watched_spin_turns_more_slowly():
         and all(a < b for a, b in _pairwise(stays))
         and stays[-1] > exact("0.85")
     )
+
+
+@theorem
+def results_need_matrices_and_an_uncertainty_needs_observables_and_a_state():
+    """No results, a matrix that cannot be measured, and a non-state are refused, not false."""
+    x, y, _ = _m.pauli
+    up = _mixed.pure(_up)
+    ways = [_m.identity(2) * amplitude(1)]
+    return (
+        results_are_complete.applies(ways)
+        and not results_are_complete.applies([])
+        and not results_are_complete.applies([*ways, _m.identity(3) * amplitude(1)])
+        and no_two_sharp.applies(x, y, up)
+        and not no_two_sharp.applies(x * amplitude(0, 1), y, up)
+        and not no_two_sharp.applies(x, y, _m.identity(2) * 2)
+        and not no_two_sharp.applies(x, _m.identity(3), up)
+    )

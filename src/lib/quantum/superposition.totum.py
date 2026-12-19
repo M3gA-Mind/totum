@@ -141,3 +141,18 @@ def a_state_and_its_column_say_the_same():
     return (row.dagger @ column_).rows == ((overlap(first, second),),) and as_state(
         row, "ab"
     ) == first
+
+
+@theorem
+def a_state_and_its_ways_need_amplitudes():
+    """No amplitudes at all are refused, and not read as a chance of nothing."""
+    ways = [amplitude(1), amplitude(0, 1)]
+    half = exact("1/2")
+    return (
+        amplitudes_add.applies(half, ways)
+        and recorded_chances_add.applies(half, ways)
+        and state_is_complete.applies({"left": amplitude(1)})
+        and not amplitudes_add.applies(exact(0), [])
+        and not recorded_chances_add.applies(exact(0), [])
+        and not state_is_complete.applies({})
+    )

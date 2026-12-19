@@ -731,3 +731,17 @@ def the_instantaneous_rate_uses_the_current_energy():
     """An x drive starts to move population amplitude into the other basis state."""
     rate = _m.column(0, amplitude(0, -1))
     return moves_as_schrodinger_says(_up, rate, _x) and not moves_as_schrodinger_says(_up, rate, _z)
+
+
+@theorem
+def averages_need_matrices_and_a_constant_that_is_above_zero():
+    """A number for the energy, and a hbar of zero, are refused, and not found to fail."""
+    energy, time = _z * exact("3/2"), exact("2/3")
+    return (
+        averages_change_by_commutators.applies(_x, energy, _sideways, time, 1)
+        and not averages_change_by_commutators.applies(_x, exact(1), _sideways, time, 1)
+        and not averages_change_by_commutators.applies(_x, energy, _sideways, time, 0)
+        and stays_the_same.applies(_z, energy)
+        and not stays_the_same.applies(_z, exact(1))
+        and not stays_the_same.applies(_z, _m.identity(3))
+    )

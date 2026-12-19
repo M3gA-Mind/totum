@@ -349,3 +349,14 @@ def more_light_turns_the_atom_faster_by_the_root():
     state = {(0, 3): _m.root(1 / 2), (1, 2): _m.root(1 / 2)}
     column = _m.column(*(state.get(name, _none) for name in names))
     return _m.is_eigenstate(energy, column, _m.root(3))
+
+
+@theorem
+def only_chances_of_some_light_have_a_g2():
+    """Chances that add to 2, a chance below zero, and darkness are refused, not found false."""
+    return (
+        could_be_a_wave.applies({0: exact("1/2"), 4: exact("1/2")})
+        and not could_be_a_wave.applies({1: exact(2)})
+        and not could_be_a_wave.applies({1: exact(2), 2: exact(-1)})
+        and not could_be_a_wave.applies({0: exact(1)})
+    )

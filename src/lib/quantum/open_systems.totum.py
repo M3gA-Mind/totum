@@ -368,3 +368,11 @@ def knowing_less_and_less():
         1 > half > full == _half
         and _mixed.purity(through(loss(exact(1)), through(blur(exact(1)), _sideways))) == 1
     )
+
+
+@theorem
+def both_times_to_lose_energy_and_phase_are_above_zero():
+    """A time of zero, and a time below zero, are refused, and not found to fail."""
+    return times_fit.applies(exact(1), exact(2)) and not any(
+        times_fit.applies(*times) for times in ((exact(0), exact(1)), (exact(1), exact(-1)))
+    )

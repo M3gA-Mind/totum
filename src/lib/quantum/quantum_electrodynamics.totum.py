@@ -344,3 +344,13 @@ def the_anomaly_is_the_one_in_magnetic_moments():
     """The anomaly measured here agrees with the g of the electron in
     `magnetic_moments`."""
     return agrees(_moments.electron_g / 2 - 1, measured_anomaly)
+
+
+@theorem
+def light_that_scatters_has_an_energy_and_the_cosine_of_an_angle():
+    """An energy of zero, and a cosine above 1, are refused, and not found to fail."""
+    one = exact(1)
+    return klein_nishina.applies(one, one, one, exact("1/2")) and not any(
+        klein_nishina.applies(one, *case)
+        for case in ((0 * one, one, exact("1/2")), (one, one, exact(2)), (one, -one, one))
+    )

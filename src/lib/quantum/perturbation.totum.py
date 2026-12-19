@@ -396,3 +396,14 @@ def a_field_pulls_hydrogen_out_of_shape():
         and 2 * (1 + exact("5/2") / 2) == exact("9/2")
         and (polarizability_bound() == 4)
     )
+
+
+@theorem
+def a_well_with_a_lowest_energy_needs_a_strength_not_below_zero():
+    """A strength below zero, and a state of nothing, are refused, and not found to fail."""
+    state, lowest = {0: exact(1)}, exact("0.80377065")
+    return (
+        no_state_is_below_the_lowest.applies(state, exact(1), lowest)
+        and not no_state_is_below_the_lowest.applies(state, exact(-1), lowest)
+        and not no_state_is_below_the_lowest.applies({0: exact(0)}, exact(1), lowest)
+    )

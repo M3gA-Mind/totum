@@ -355,3 +355,14 @@ def the_matrix_gives_the_chances_of_superposition():
     rho = pure(_superposition.as_column(state, ("a", "b")))
     chances = _superposition.chances(state)
     return rho.rows[0][0] == chances["a"] and rho.rows[1][1] == chances["b"] and is_state(rho)
+
+
+@theorem
+def only_a_matrix_can_be_a_state_and_entropies_are_not_below_zero():
+    """A number, and an entropy below zero, are refused, and not found to fail."""
+    return (
+        is_state.applies(_m.identity(2) / 2)
+        and not is_state.applies(exact(1))
+        and whole_and_parts.applies(exact(1), exact(1), exact(0))
+        and not whole_and_parts.applies(exact(-1), exact(1), exact(0))
+    )

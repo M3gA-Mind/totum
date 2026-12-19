@@ -323,3 +323,13 @@ def paths_and_waves_agree_on_a_well_without_a_formula():
     paths = energy_from_paths(lambda x: x**4, exact("5/2"), exact("1/20"))
     wave = _wells.level_by_area.raw(0, 4)
     return abs(paths / wave - 1) < exact("0.001")
+
+
+@theorem
+def a_path_needs_a_place_between_its_ends():
+    """Two places alone are refused, and not found to be a path that bends."""
+    slice_ = exact("1/10")
+    places = newton(exact(1), exact("4/5"), lambda x: -4 * x**3, slice_, 7)
+    return phase_stands_still.applies(places, lambda x: x**4, slice_) and not (
+        phase_stands_still.applies(places[:2], lambda x: x**4, slice_)
+    )
