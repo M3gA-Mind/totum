@@ -1249,3 +1249,28 @@ source(
     edition="5992-0604",
     url="https://www.keysight.com/zz/en/assets/7018-04773/application-notes/5992-0604.pdf",
 )
+
+source(
+    "franchini-2015-growth",
+    "Franchini, Ihssen and Egli, Effect of Global Regulators RpoS and Cyclic-AMP/CRP",
+    url="https://doi.org/10.1371/journal.pone.0133793",
+    year=2015,
+)
+source(
+    "esquerre-2014-growth",
+    "Esquerré et al., Dual role of transcription and transcript stability in E. coli",
+    url="https://doi.org/10.1093/nar/gkt1150",
+    year=2014,
+)
+source(
+    "folsom-carlson-2015-carbon",
+    "Folsom and Carlson, Physiological, biomass elemental composition and proteomic analyses of E. coli",
+    url="https://doi.org/10.1099/mic.0.000118",
+    year=2015,
+)
+source(
+    "sauer-1999-growth",
+    "Sauer et al., Metabolic flux ratio analysis of E. coli central carbon metabolism",
+    url="https://doi.org/10.1128/JB.181.21.6679-6688.1999",
+    year=1999,
+)

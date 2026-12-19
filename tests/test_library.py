@@ -247,13 +247,14 @@ def test_a_fitted_constant_cannot_be_tested_against_the_data_it_was_fitted_to() 
 
         @theorem
         def compares_to_training_growth() -> bool:
-            return growth.monod_growth(growth.monod_training_glucose) == growth.monod_training_growth
+            return growth.monod_growth(quantity("0.54 mg/L")) == growth.monod_training_growth
 
     with pytest.raises(ChemError, match="a fit cannot be tested on data it used"):
 
         @theorem
         def compares_to_training_uptake() -> bool:
-            return growth.pirt_uptake(growth.pirt_training_growth) == growth.pirt_training_uptake
+            uptake = growth.pirt_uptake(growth.pirt_training_growth)
+            return uptake * growth.pirt_yield == growth.pirt_training_growth
 
 
 def test_adenosine_is_conserved_for_every_flux() -> None:
