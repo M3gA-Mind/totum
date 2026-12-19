@@ -36,7 +36,7 @@ src/totum/
 ├── exactness.py    # keeps whole-number division exact, and floats out of comparisons
 ├── units.py        # quantities with units, and bounds on their error
 ├── fitting.py      # records the data an already fitted formula used
-├── tables.py       # reads tabular measurements, their units, and their sources
+├── tables.py       # reads tabular measurements and NIST ASD levels with units and sources
 ├── prelude.pyi     # editor types for the names supplied to every program
 ├── evidence.py     # what each claim rests on: measurements, agreement, steps in time, ...
 ├── balls.py        # whole-number arithmetic on those bounds
@@ -62,6 +62,7 @@ src/totum/
 ├── geometry.py    # Euclidean coordinates and checked planar and spatial lattice rotations
 ├── linear_motions.py # checked symbolic matrix exponentials, Taylor bounds, and linear states
 ├── linear_programs.py # finds and checks rational optimum and infeasibility witnesses
+├── spectral.py     # exact finite Hermitian ground energies and density certificates
 ├── markov.py      # exact transition probabilities and rates on finite states
 ├── stability.py   # checks a quadratic Lyapunov witness at an exact equilibrium
 ├── states.py      # explicit Boolean transition graphs and checked graph claims

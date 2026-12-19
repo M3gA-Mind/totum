@@ -147,6 +147,7 @@ For [two-state relaxation](https://github.com/tinyhumansai/totum/blob/main/docs/
 gases = use("gases")
 catalysts = use("catalysts")
 assert catalysts.turnover_rate.proof is not None
+assert use("density_and_potential").hohenberg_kohn((1, 2), 2)  # Two fermions on three sites.
 assert catalysts.hill_occupancy(1, 1 / 2, 1 / 2)
 assert catalysts.saturation(1, 1, 2, 1) == 1  # Half speed at the Michaelis constant.
 assert use("crystal_shapes").axis_intercepts((2, -3, 0), 6) == (3, -2, None)
@@ -310,7 +311,7 @@ Graphs may have up to 4,096 states with one to 64 Boolean values each. Save this
 
 ### Molecules from nothing but nuclei and electrons
 
-The library can solve atoms and small molecules from quantum mechanics. You give it the nuclei, how far apart they are, and how many electrons are unpaired. Here it finds out why liquid oxygen sticks to a magnet:
+The library can solve atoms and small molecules from quantum mechanics. For measured spectra, `use("stripped_atoms").binding_ladder("Si IV")` reads the 12 labeled binding wavenumbers from [NIST ASD 5.12](https://www.nist.gov/pml/atomic-spectra-database). You give it the nuclei, how far apart they are, and how many electrons are unpaired. Here it finds out why liquid oxygen sticks to a magnet:
 
 ```python totum
 orbitals = use("molecular_orbitals")

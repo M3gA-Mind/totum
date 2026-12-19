@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **95 are covered, 4 in part, and 2 not at all**.
+these, 101 entries are about physics or chemistry: **97 are covered, 3 in part, and 1 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -62,6 +62,7 @@ The program named holds the law or a theorem that shows it.
 | Helmholtz's theorems | `ideal_flow` |
 | Henry's law | `solutions` |
 | Hess's law | `thermodynamics` |
+| Hohenberg-Kohn theorem | `density_and_potential` for spinless fermions on an open chain |
 | Hooke's law | `elasticity` and `solids` |
 | Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (fits for bending and breaking of metals) | `bent_metals` |
 | Hopkinson's law | `magnetic_circuits` |
@@ -100,6 +101,7 @@ The program named holds the law or a theorem that shows it.
 | Saha equation | `statistical_mechanics`, `starlight`, `plasma`, `oldest_light` |
 | Schrödinger equation | `schrodinger` |
 | Sérsic's law | `galaxy_shapes` |
+| Sommerfeld-Kossel law | `stripped_atoms` |
 | Snell's law | `optics` |
 | Sokolov-Ternov effect | `self_polarizing_beams` |
 | Stefan-Boltzmann law | `statistical_mechanics` |
@@ -119,14 +121,12 @@ The program named holds the law or a theorem that shows it.
 | Law | What is there |
 | --- | --- |
 | Boltzmann equation | relaxation-time approximation in `transport` |
-| Hohenberg-Kohn theorem | shown for one electron and used for molecules, not proved |
 | Markovnikov's rule | propene and isobutene only, by the energies of cations and not by measured products |
 | Seebeck effect | linear response in `transport` with supplied transport coefficients |
 
 ## Missing
 
 - Kopp's law
-- Sommerfeld-Kossel law
 
 ## Matter in fields
 

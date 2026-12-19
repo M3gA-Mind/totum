@@ -1515,3 +1515,11 @@ source(
     "NIST Atomic Weights and Isotopic Compositions for Argon",
     url="https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=Ar",
 )
+
+source(
+    "nist-asd-5.12",
+    "Kramida, Ralchenko, Reader, and NIST ASD Team, NIST Atomic Spectra Database",
+    edition="5.12",
+    year=2024,
+    url="https://physics.nist.gov/cgi-bin/ASD/levels_form.html",
+)
