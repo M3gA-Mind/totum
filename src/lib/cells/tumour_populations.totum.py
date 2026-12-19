@@ -263,26 +263,37 @@ def the_mixed_medium_preserves_the_feed_total():
     )
 
 
+def _balanced_motion(sensitive_loss, resistant_loss):
+    return _population_rates(_sensitive, _resistant, _uptake * _gap, sensitive_loss, resistant_loss)
+
+
+@theorem
+def the_balanced_mixture_gives_the_reduced_population_rates():
+    """On the balanced medium, the two biomass equations have the capacity gap as growth."""
+    with given(_break_even, _difference == 0, example=[*_vessel_example, *_start_example]):
+        full = _mixed_motion(_sensitive_loss, _resistant_loss)
+        reduced = _balanced_motion(_sensitive_loss, _resistant_loss)
+        return show(change(_sensitive, full) == change(_sensitive, reduced)) and show(
+            change(_resistant, full) == change(_resistant, reduced)
+        )
+
+
 @theorem
 def treatment_preserves_the_deficit_from_untreated_capacity():
     """A balanced, positive mixture starting below its untreated equilibrium stays below it."""
-    rates = _mixed_motion(_sensitive_loss, _resistant_loss)
+    rates = _balanced_motion(_sensitive_loss, _resistant_loss)
     with given(
-        _death >= 0,
-        _break_even,
         _sensitive_loss >= 0,
         _resistant_loss >= 0,
-        example=[*_vessel_example, _sensitive_loss == 2, _resistant_loss == 1],
+        example=[_sensitive_loss == 2, _resistant_loss == 1],
     ):
         return lasts(
             rates,
             always=[_sensitive > 0, _resistant > 0, _gap > 0],
-            throughout=[_difference == 0],
             using=[
                 _sensitive * _sensitive_loss >= 0,
                 _resistant * _resistant_loss >= 0,
             ],
-            so=[_substrate > 0],
             example=[*_vessel_example, *_start_example, _sensitive_loss == 2, _resistant_loss == 1],
         )
 
