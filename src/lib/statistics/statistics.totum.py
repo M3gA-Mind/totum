@@ -140,7 +140,10 @@ def binomial_test(successes, tries, chance, *, alternative="two-sided"):
 
 
 def _binomial_test_range(successes, tries, chance, alternative):
-    """Whether the exact test has a valid count, null chance, and tail choice."""
+    """The observed and total counts are whole numbers with 0 ≤ observed ≤ total, the exact null
+    chance is from 0 to 1, and the alternative is `less`, `greater`, or `two-sided`. The two-sided
+    p-value sums outcomes no more likely than the observation, including ties.
+    """
     return (
         isinstance(successes, int)
         and not isinstance(successes, bool)
