@@ -1080,6 +1080,7 @@ def _pole_box(
     return (exact(re_low), exact(re_high)), (exact(im_low), exact(im_high))
 
 
+@pytest.mark.library_program("quantum/resonance_poles")
 def test_shell_poles_certify_two_s_wave_levels_separately() -> None:
     poles = use("resonance_poles")
     shells = [(1, -7), (2, 100)]
@@ -1098,6 +1099,7 @@ def test_shell_poles_certify_two_s_wave_levels_separately() -> None:
         poles.resonance_pole(shells, 0, _pole_box("0.5", "6", "-1e-4", "-1e-10"))
 
 
+@pytest.mark.library_program("quantum/resonance_poles")
 def test_shell_pole_and_area_for_a_d_wave() -> None:
     poles = use("resonance_poles")
     shells = ((1, -exact("20.19")),)
@@ -1113,6 +1115,7 @@ def test_shell_pole_and_area_for_a_d_wave() -> None:
     assert exact("2.43e-6") < width / center < exact("2.44e-6")
 
 
+@pytest.mark.library_program("quantum/resonance_poles")
 @pytest.mark.parametrize(
     ("shells", "orbital", "message"),
     [
@@ -1138,6 +1141,7 @@ def test_shell_pole_refuses_an_invalid_model_or_empty_box(
         poles.resonance_pole(shells, orbital, _pole_box("1", "1.001", "-0.1", "-0.099"))
 
 
+@pytest.mark.library_program("quantum/resonance_poles")
 def test_shell_pole_refuses_a_box_touching_the_real_axis_and_wrong_units() -> None:
     poles = use("resonance_poles")
     with pytest.raises(ChemError, match="entire wave number box"):
