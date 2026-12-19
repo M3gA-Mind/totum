@@ -61,6 +61,7 @@ The program named holds the law or a theorem that shows it.
 | Henry's law | `solutions` |
 | Hess's law | `thermodynamics` |
 | Hooke's law | `elasticity` and `solids` |
+| Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (fits for bending and breaking of metals) | `bent_metals` |
 | Hopkinson's law | `magnetic_circuits` |
 | Hubble's law | `expansion` |
 | Hund's rules | `atomic_terms` |
@@ -118,7 +119,6 @@ The program named holds the law or a theorem that shows it.
 - Bogoliubov transformation
 - Boltzmann equation
 - Haüy's law
-- Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (bending and breaking of metals)
 - Kopp's law
 - Lamm equation
 - Leidenfrost effect
