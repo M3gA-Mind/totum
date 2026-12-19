@@ -33,4 +33,4 @@ def test_scope(tried_by_the_library: Tried) -> None:
                 bad.append(("row", row))
             if tried_by_the_library[file, law.name] != {True, False}:
                 bad.append(("sides", law.name, tried_by_the_library[file, law.name]))
-    assert not bad, bad
+    assert not bad, "\n".join(map(str, bad))
