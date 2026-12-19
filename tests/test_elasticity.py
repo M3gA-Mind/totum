@@ -35,6 +35,13 @@ def test_isotropic_moduli_are_certified_and_apply_to_auxetic_solids() -> None:
     assert elasticity.youngs_modulus(quantity("4.5 GPa"), bulk, shear)
     assert elasticity.poisson_ratio(exact("-1/4"), bulk, shear)
     assert not elasticity.youngs_modulus(quantity("4 GPa"), bulk, shear)
+    for derived in (
+        elasticity.youngs_modulus,
+        elasticity.poisson_ratio,
+        elasticity.bulk_modulus,
+        elasticity.shear_modulus,
+    ):
+        assert derived.standing == "derived"
     with pytest.raises(ChemError, match="bulk and shear moduli are positive"):
         elasticity.poisson_ratio(0, quantity("0 Pa"), shear)
 
@@ -45,10 +52,12 @@ def test_legacy_hooke_accepts_bounded_stress_and_keeps_the_strict_strain_limit()
     assert solids.hooke(stress, stiffness, exact("-0.0005"))
     assert not solids.hooke.applies(stress, stiffness, exact("-0.001"))
     assert solids.hooke.standing == "derived"
+    assert solids.hooke is use("elasticity").hooke
 
 
 def test_beam_bending_and_round_rod_torsion_reject_large_strain() -> None:
     elasticity = use("elasticity")
+    assert elasticity.beam_bending.standing == "derived"
     stiffness = quantity("6 GPa")
     curvature = quantity("0.01 m^-1")
     moment = quantity("6 N m")
