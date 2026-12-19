@@ -126,6 +126,7 @@ from totum.series import counted_geometric_sum, geometric_sum, power_series_tail
 from totum.smiles import read_smiles, write_smiles
 from totum.stability import StableEquilibrium, check_stability_certificate, stable_at
 from totum.states import FiniteStates, check_state_certificate, finite_states
+from totum.sums import product_prefix, sum_prefix
 from totum.turns import Algebraic, turn
 from totum.units import Quantity, agrees, digits, measured, quantity
 from totum.vectors import (
@@ -282,6 +283,7 @@ __all__ = [
     "pi_angle",
     "point",
     "power_series_tail",
+    "product_prefix",
     "protein",
     "quantity",
     "question",
@@ -317,6 +319,7 @@ __all__ = [
     "sqrt",
     "stable_at",
     "stated",
+    "sum_prefix",
     "taylor_bound",
     "tells",
     "theorem",
