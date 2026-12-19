@@ -20,9 +20,9 @@ _orbits = use("orbits")
 # The Sun, a day, and a century of 36525 days, and a degree and an arcsecond as
 # angles.
 _sun = _orbits.sun
-_day, _century = quantity("1 day"), quantity("36525 day")
+_day, _century = quantity("1 day"), quantity("100 yr")
 _degree = pi / 180
-_arcsecond = _degree / 3600
+_arcsecond = _constants.arcsecond
 
 
 def _moon(pull, radius, half_length, month):

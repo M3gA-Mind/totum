@@ -232,7 +232,8 @@ def sea_rise(pull, distance, own_pull, radius):
 
 
 # The Earth and Moon as two turning things.
-_hard_to_turn = _constants.earth_moment_of_inertia
+# The tidal model uses the central inertia as a fixed input.
+_hard_to_turn = middle(_constants.earth_moment_of_inertia)
 _day = _constants.earth_sidereal_day
 
 

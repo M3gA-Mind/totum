@@ -3,16 +3,19 @@
 The speed of light, the Planck constant, the elementary charge, and the Boltzmann and Avogadro
 constants are exact: they define the SI units. Other values are measured, follow from these, or are
 fixed by convention. The Earth radii here keep their distinct meanings: mean, equatorial and polar
-radii from JPL or NASA, and the reference sphere used by IGRF. The IAG supplies Earth's
-sidereal day and moment of inertia. CODATA values also serve as published references for
+radii from JPL or NASA, the WGS 84 ellipsoid, and the reference sphere used by IGRF.
+The rotation references give the conventional sidereal day, the WGS 84 angular velocity,
+and the measured axial moment of inertia. CODATA values also serve as published references for
 atomic units, scattering, and magnetic resonance.
 """
 
 # The nominal solar effective temperature, exact by convention (IAU 2015 Resolution B3).
 solar_effective_temperature = quantity("5772 K")
 
-# A parsec: where 1 au subtends one arcsecond in the small-angle convention.
-parsec = 648000 / pi * quantity("1 au")
+# A half circle holds this many arcseconds. A parsec uses the small-angle convention.
+_arcseconds_in_half_circle = 648000
+arcsecond = pi / _arcseconds_in_half_circle
+parsec = _arcseconds_in_half_circle / pi * quantity("1 au")
 
 # Where the measured constants below come from.
 _CODATA = use("sources").codata_2022
@@ -48,9 +51,17 @@ _EARTH = "NASA Earth Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet
 earth_equatorial_radius = measured("6378.137(1) km", _EARTH)
 earth_polar_radius = measured("6356.752(1) km", _EARTH)
 
-# IAG 1999, https://hpiers.obspm.fr/eop-pc/models/constants.html.
+# WGS 84 defining values, https://earth-info.nga.mil/?action=wgs84&dir=wgs84.
+earth_wgs84_equatorial_radius = quantity("6378137 m")
+earth_wgs84_angular_velocity = quantity("7.292115e-5 s^-1")
+earth_wgs84_flattening = 1 / exact("298.257223563")
+
+# The conventional sidereal day (Aoki et al. 1982), rounded for the tidal models.
+# The same IERS table gives the IAG 1999 axial moment of inertia.
+_IERS = "IERS numerical standards, https://hpiers.obspm.fr/eop-pc/models/constants.html"
 earth_sidereal_day = quantity("86164.0905 s")
-earth_moment_of_inertia = quantity("8.0365e37 kg m^2")
+earth_moment_of_inertia = measured("8.0365(2)e37 kg m^2", _IERS + ", IAG 1999")
+earth_axial_inertia_factor = measured("0.3308(1)", _EARTH)
 
 # The IGRF-13 reference sphere, a = 6371.2 km (https://www.ngdc.noaa.gov/IAGA/vmod/igrf.html).
 earth_igrf_reference_radius = quantity("6371.2 km")
@@ -68,7 +79,8 @@ vacuum_permeability = measured("1.25663706127(20)e-6 N A^-2", _CODATA)
 bohr_radius_codata = measured("5.29177210544(82)e-11 m", _CODATA)
 hartree_energy_codata = measured("4.3597447222060(48)e-18 J", _CODATA)
 thomson_cross_section_codata = measured("6.6524587051(62)e-29 m^2", _CODATA)
-proton_gyromagnetic_ratio_codata = measured("42.577478461(18) MHz", _CODATA)
+# Cycles per second per tesla, the angular gyromagnetic ratio divided by 2 pi.
+proton_resonance_per_tesla_codata = measured("42.577478461(18) MHz/T", _CODATA)
 
 # The dalton is a twelfth of the mass of a carbon-12 atom, with the CODATA
 # uncertainty carried by Totum's conversion from daltons to kilograms.

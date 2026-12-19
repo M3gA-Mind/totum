@@ -22,9 +22,6 @@ _electrostatics = use("electrostatics")
 _schrodinger, _calculus = use("schrodinger"), use("calculus")
 _neutron, _proton = _particles.neutron, _particles.proton
 
-# Where measured numbers come from: each CODATA value has its own key after this
-# address.
-
 # The lengths, range and area below are row 6 of Table 4 (Houk and Wilson 1968, Houk 1971).
 _NP = "Babenko and Petrov, arXiv:0704.1024, Table 4, row Expt. [10, 12]"
 

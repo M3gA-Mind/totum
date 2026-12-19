@@ -25,6 +25,8 @@ hubble_constant = measured("67.4(5) km/s", _PLANCK) / megaparsec
 matter_share = measured("0.315(7)", _PLANCK)
 baryon_density_parameter = measured("0.02237(15)", _PLANCK)
 last_scattering = measured("1089.92(25)", _PLANCK)
+# Planck 2018 VI calculates this primordial helium fraction from nucleosynthesis.
+primordial_helium_fraction = exact("0.2454")
 background_temperature = measured("2.7255(6) K", "Fixsen, ApJ 707, 916 (2009)")
 
 

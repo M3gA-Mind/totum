@@ -61,7 +61,7 @@ firas_dipole_rms = measured("14(1)", _FIXSEN + ", table 3 caption: 14 kJy/sr rms
 # that Planck lists are computed from these same parameters by a Boltzmann code, so comparing with
 # them checks our integral against that code, and is not a second measurement.
 _hubble = quantity("67.36 km/s") / megaparsec  # table 2, H0 = 67.36
-_matter, _helium = exact("0.3153"), exact("0.2454")
+_matter, _helium = exact("0.3153"), _expansion.primordial_helium_fraction
 _baryons = _expansion.baryon_density_parameter.value
 
 # The weight of baryons is given for 100 km/s per Mpc. Then the glow today.

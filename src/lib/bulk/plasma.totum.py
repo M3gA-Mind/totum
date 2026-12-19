@@ -260,9 +260,7 @@ def saha_equation(share, density, temperature):
 _SUN_IONIZED = measured("3(1)e-2", "Wikipedia, Sun: the extent of ionisation is about 3%")
 _BARYONS = _expansion.baryon_density_parameter  # Omega_b h^2, where h is the Hubble rate over 100.
 
-# Planck 2018 VI: the helium mass fraction, which they calculate from nucleosynthesis (PArthENoPE)
-# and do not measure, so it is no `measured` number.
-_HELIUM_SHARE = exact("0.2454")
+_HELIUM_SHARE = _expansion.primordial_helium_fraction
 
 # The density that makes space flat, for a Hubble rate of 100 km/s per
 # megaparsec. Times Omega_b h^2, it gives the density of ordinary matter today.

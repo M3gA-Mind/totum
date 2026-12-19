@@ -269,7 +269,7 @@ def a_particle_says_at_which_frequency_it_is_a_qubit():
     proton = frequency(_proton, _magnetic.proton_g, _tesla)
     return (
         agrees(electron, measured("28024.9513861(87) MHz", use("sources").codata_2022))
-        and agrees(proton, _constants.proton_gyromagnetic_ratio_codata)
+        and agrees(proton, _constants.proton_resonance_per_tesla_codata * _tesla)
         and agrees(
             electron, _magnetic.resonance(_magnetic.electron_g, _magnetic.bohr_magneton, _tesla)
         )

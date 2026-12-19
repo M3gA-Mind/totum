@@ -116,7 +116,7 @@ def both_magnetons_match_their_published_values():
 def hospital_scanners_listen_near_64_megahertz():
     """Hydrogen nuclei flip at 42.577 MHz for each tesla, and scanners often use 1.5 T."""
     each = resonance(proton_g, nuclear_magneton, _tesla)
-    return agrees(each, _constants.proton_gyromagnetic_ratio_codata) and abs(
+    return agrees(each, _constants.proton_resonance_per_tesla_codata * _tesla) and abs(
         each * exact("1.5") - quantity("63.87 MHz")
     ) < quantity("0.01 MHz")
 

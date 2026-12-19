@@ -11,9 +11,9 @@ The [map of the world](world.md) says what each program of the library claims. T
 ## Shortcuts that were compared
 
 Each formula was compared with raw physics within the share under "Within". The comparison runs
-when the library is checked. The raw physics may not call the formula it checks, even indirectly.
-Trial cases can use shared references. `two_body_period` gets the Moon's semi-major axis from
-`orbits`, and `places` gets the IAU nominal solar temperature through its reference Sun.
+when the library is checked, and a test keeps each row in step with the code. The raw physics may
+not call the formula it checks, even indirectly. For trial inputs, `two_body_period` uses the middle of
+the lunar orbit values in `orbits`, and `places` uses the reference Sun's IAU nominal temperature.
 
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |

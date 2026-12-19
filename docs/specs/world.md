@@ -39,9 +39,11 @@ Names are unique across the library.
 
 Use `use("constants").speed_of_light` for the SI value, `use("particles").electron.mass`
 for the CODATA electron mass, and `use("orbits").sun.temperature` for the IAU nominal solar
-temperature. `use("expansion")` supplies the background temperature and Planck's redshift at
-last scattering. A program that derives a quantity can compare it with a published value from
-its home program. For example, `hydrogen` compares its calculated Bohr radius with
+temperature. The nominal Earth used in `orbits` has the IAU radius. For Earth's other radii,
+choose the mean, NASA equatorial or polar, WGS 84 equatorial, or IGRF reference radius in
+`constants` according to the model. `use("expansion")` supplies today's measured background
+temperature and Planck's redshift at last scattering. Published reference values can also
+check a calculation. For example, `hydrogen` compares its calculated Bohr radius with
 `use("constants").bohr_radius_codata`.
 
 Pass counts, indices and integer charges as numbers, for example `0` or `1`.
@@ -51,7 +53,7 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `constants` | the exact SI constants, the gas and Faraday constants, gravity, CODATA reference values, the nominal solar temperature, the parsec, and Earth's distinct radii, sidereal day, and moment of inertia | how the constants fix one another | always | `sources` | defined |
+| `constants` | the exact SI constants, the gas and Faraday constants, gravity, CODATA reference values, the nominal solar temperature, the parsec and arcsecond, and Earth's distinct radii, WGS 84 spin and flattening, sidereal day, and axial inertia | how the constants fix one another | always | `sources` | defined |
 | `sources` | registered publications and editions used for measurements, including CODATA, Planck, AME, and NUBASE | one stable citation for each referenced edition | sources are registered when the library is checked | - | defined |
 | `counting` | numbers of things | 0 and 1 are numbers, and `False` and `True` are not, though Python takes them for such | always; how large a number may be is for each program to say | - | defined |
 | `crystals` | a rotation in the basis of a two- or three-dimensional periodic lattice, with its Gram matrix and a proposed order | the exact rotation has order 1, 2, 3, 4, or 6 | an integer transform of determinant one preserving a matching positive definite rational Gram matrix, with a positive integer proposed order | - | defined |
@@ -281,7 +283,7 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `electrostatics` | charges at rest, fields, and potentials | Coulomb's law; superposition; Gauss's law for a sphere | charges at rest | `electromagnetism` | defined |
+| `electrostatics` | charges at rest, fields, and potentials, with a shared rational Coulomb coefficient for exact goals | Coulomb's law; superposition; Gauss's law for a sphere | charges at rest | `electromagnetism` | defined |
 | `magnetism` | currents and magnetic fields | the field of a wire; the Lorentz force; coil induction from the change of linked flux | steady or slowly changing currents | `electromagnetism` | defined |
 | `circuits` | voltage, current, resistance, and capacitance | Ohm's law; Kirchhoff's laws; power; the heat of a current (Joule) | a circuit much smaller than the wavelength of its signals | `electromagnetism` | defined |
 | `noise` | a resistor at a temperature, a current of separate charges, and a steady hum | thermal noise (Johnson and Nyquist); shot noise; the spread of a count; signal against noise; a hum cancels over whole periods | noise as strong at every frequency that matters, and charges that arrive on their own | `statistical_mechanics` | defined |
@@ -356,8 +358,8 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 | `einstein_equations` | any metric, with its curvature at an event | R = 0 in empty space; matter sets curvature; the metrics of Schwarzschild, Kerr, and Friedmann, exactly | gravity where quantum effects do not matter | - | defined |
 | `rotating_black_holes` | black holes with mass and turn | the last orbit; dragging of space; area never shrinks; temperature and entropy | the hole is far larger than a Planck length | `einstein_equations` | defined |
 | `black_hole_paths` | light and bodies close to a black hole, still or turning | a steering rule that matches the curvature exactly; the shadow, the last orbit, falling in, and the way light winds round | the path stays over the equator, and the thing is far lighter than the hole | `einstein_equations` | defined |
-| `gravitational_waves` | two masses that circle each other | power from a changing shape; the chirp; shrinking orbits | slow masses in weak gravity, so not the last moment of a merger | `einstein_equations` | defined |
-| `expansion` | the universe on average, with its density and expansion rate, today's background temperature, and the redshift at last scattering | Hubble's law; the Friedmann equation; redshift | the same everywhere on the largest scales | `curved_spacetime` | defined |
+| `gravitational_waves` | two masses that circle each other, with the Hulse–Taylor pulsar period as a reference | power from a changing shape; the chirp; shrinking orbits | slow masses in weak gravity, so not the last moment of a merger | `einstein_equations` | defined |
+| `expansion` | the universe on average, with its density and expansion rate, today's background temperature, the redshift at last scattering, and Planck's calculated primordial helium mass fraction | Hubble's law; the Friedmann equation; redshift | the same everywhere on the largest scales | `curved_spacetime` | defined |
 | `first_minutes` | neutrons and protons cooling with light, electron pairs, and neutrinos, from 5 MeV to 50 keV | the Boltzmann balance of neutrons and protons; the weak rate against the expansion; neutron decay; why deuterium waits for fewer photons; helium as 2n/(n+p); more neutrino families give more helium | the weak rate is 20 times the expansion for the balance; a simple rule for when helium starts gives 6% too much of it; lithium is not explained | `expansion` | defined |
 | `light_nuclei` | neutrons, protons, and the nuclei up to beryllium-7, from 200 keV to 10 keV | none of its own: eleven measured reactions run both ways while space cools; helium and deuterium come out as seen, and lithium three times too high | nuclei up to mass 7; weak rates without small corrections, which would add 1.84% to helium | `first_minutes`, `nuclear_reactions` | defined |
 | `oldest_light` | the glow of the sky, hydrogen atoms forming, sound in the early gas | the Saha balance; photon counting; the blackbody spectrum; three measures of the dipole; the sound horizon and the angle of the spots; the first peak; flatness | the gas is in equilibrium; the sky is blackbody; small angles | `statistical_mechanics` | defined |
