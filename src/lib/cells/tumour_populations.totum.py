@@ -6,7 +6,21 @@ has a constant loss no greater than the other's. Under those assumptions its sha
 
 With losses absent, each population grows at the same per-cell rate growth * (1 - N),
 where N is the total divided by capacity. Their normalized total follows the logistic
-equation. The return claim starts below capacity and applies while that equation holds.
+equation. The normalized return claim starts below capacity and applies while that equation holds.
+
+The shared-medium version tracks one substrate pool as well as the two biomass pools. It uses
+the same vessel assumptions as cells_populations: unit yield, immediate recycling of deaths,
+and cell-free feed and washout. The populations are present from the start, with no mutation
+or switching between them. They have equal uptake and basal death, so resistance carries no
+untreated growth cost in this model. See Strobl et al. (2021),
+https://doi.org/10.1158/0008-5472.CAN-20-0806, for two-population competition models
+that distinguish the costs of resistance from turnover.
+
+A finite treatment phase adds constant mortality and ends with no jump in any pool. The
+less affected population's share cannot fall. Above the untreated break-even substrate
+requirement, a balanced positive mixture recovers to the positive untreated equilibrium
+after treatment is removed. Exposure integrates a constant abstract signal through a fixed
+observation time.
 """
 
 
@@ -311,16 +325,21 @@ def the_treatment_phase_preserves_the_recovery_start():
 
 @theorem
 def untreated_mixed_biomass_follows_the_logistic_equation_on_the_balanced_medium():
-    """At every balanced state, the two untreated rates sum to the logistic rate."""
+    """For positive balanced biomass, the untreated total is logistic and its share stays fixed."""
     with given(
         _death >= 0,
         _break_even,
         _difference == 0,
+        _total > 0,
         example=[*_vessel_example, *_start_example],
     ):
         rates = _mixed_motion(0, 0)
         rate = _uptake * _total * _gap
-        return show(change(_total, rates) == rate) and show(change(_substrate, rates) == -rate)
+        return (
+            show(change(_total, rates) == rate)
+            and show(change(_substrate, rates) == -rate)
+            and show(change(_resistant / _total, rates) == 0)
+        )
 
 
 _biomass = unknown("total biomass", role="state")
