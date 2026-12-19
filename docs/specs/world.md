@@ -1,19 +1,17 @@
 # The world
 
-- **Status:** Accepted. Defined rows describe programs in the library. Planned rows record missing
-  programs before anyone writes them. See [What is still missing](#what-is-still-missing).
+- **Status:** Accepted. Defined rows describe library programs. Planned rows record [what is still missing](#what-is-still-missing).
 
-This map describes what each [library program](../../src/lib) claims, where it holds, and which
-deeper theory it builds on. Add a [planned row](world/gaps.md#planned-programs) before writing a
-program. The [December coverage audit](world-audit-gaps.md) lists topics and their core laws.
+This map describes the physical world in [`src/lib/`](../../src/lib). It lists what each theory claims, where it applies, and which deeper theory takes over. Add a proposed program to the [planned-program map](world/gaps.md#planned-programs) before writing it.
 
-The [law derivation graph](https://tinyhumansai.github.io/totum/derivations/) follows proofs
-and lists laws awaiting classification. In `effusion`, `maxwell_mean_speed` and `flux_to_a_hole`
-give `effusive_flux`, which gives `graham` for two gases at the same temperature and density.
+The [December coverage audit gaps](world-audit-gaps.md) list the textbook topics and the core laws each group would use.
+
+The [law derivation graph](https://tinyhumansai.github.io/totum/derivations/) follows individual proofs. For example, in `effusion`, `maxwell_mean_speed` and `flux_to_a_hole`
+give `effusive_flux`, which gives `graham` when applied to two gases at the same temperature and density. The graph also lists laws still awaiting classification.
 
 ## How to read it
 
-Each row describes one program and its range.
+Each row describes one program and the range in which its theory holds.
 
 - **Things and state:** what exists at this level, and what you must know to describe it.
 - **Laws:** what the program claims.
@@ -23,12 +21,9 @@ Each row describes one program and its range.
 - **Status:** `defined` if the program holds everything in its row, `partial` if it exists
   but lacks some of it, and `planned` if it does not exist.
 
-Each approximate theory has a theorem that builds on its deeper theory, where the library
-has both. A test checks that the two programs are linked. Where a range can be computed, using a
-law outside it is an error. [Shortcuts and ranges](ranges.md) lists those ranges, and the formulas
-that were compared with raw physics.
+Each approximate theory has a theorem that builds on its deeper theory, where the library has both. A test checks that the two programs are linked. Where a range can be computed, using a law outside it is an error. [Shortcuts and ranges](ranges.md) lists those ranges, and the formulas that were compared with raw physics.
 
-Each section is a folder in `src/lib/`. Load a program by its unique name, as in `use("gases")`.
+Each section is a folder in `src/lib/`. Use a program by its unique name, as in `use("gases")`.
 
 Use `use("constants").speed_of_light` for the SI value, `use("particles").electron.mass`
 for the CODATA electron mass, and `use("orbits").sun.temperature` for the IAU nominal solar
@@ -39,7 +34,7 @@ temperature and Planck's redshift at last scattering. Published reference values
 check a calculation. For example, `hydrogen` compares its calculated Bohr radius with
 `use("constants").bohr_radius_codata`.
 
-Pass counts, indices and integer charges as numbers such as `0` or `1`. Booleans are refused.
+Pass counts, indices and integer charges as integers, such as `0` or `1`. Boolean values are refused.
 
 ## Foundations
 
@@ -58,7 +53,7 @@ Pass counts, indices and integer charges as numbers such as `0` or `1`. Booleans
 | `matrices` | square tables of amplitudes | observables, unitary changes, eigenstates, and energy levels; a whole that remembers the order of its parts | a finite number of states | - | defined |
 | `tensors` | tables of numbers with any number of indices | sums of products over shared indices, however they are grouped | entries stay below 2^7, and are rounded to 2^-56 | `matrices` | defined |
 | `variation` | a state as a mixture of chosen functions | every state has at least the lowest energy (Ritz); a search for the lowest one, whose result is computed again with bounds, from every digit that was found | the functions are not too much alike | `matrices` | defined |
-| `spacetime` | events, frames, and intervals | the interval is the same in every frame; time dilation, length contraction, and adding speeds | gravity is negligible | `curved_spacetime` | defined |
+| `spacetime` | events, frames, and intervals | axial Lorentz boosts; the interval is the same in every frame; time dilation, length contraction, and adding speeds | gravity is negligible | `curved_spacetime` | defined |
 
 ## Particles
 
@@ -71,6 +66,7 @@ Pass counts, indices and integer charges as numbers such as `0` or `1`. Booleans
 | `weak_force` | left-handed particles, and how quarks mix | lifetimes of the muon and tau; the rare decay of the pion; a broken mirror; matter against antimatter | energies far below the mass of the W | `electroweak`, `sources` | defined |
 | `electroweak` | the W, Z, photon, and the Higgs field | masses from the Higgs field; widths of the W and Z; charges that cancel | tree level, with the largest corrections | `sources` | defined |
 | `neutrino_oscillation` | three kinds of neutrino and three masses | change on the way, in empty space and in the Sun | they move at nearly the speed of light, as every neutrino seen so far did | `weak_force`, `sources` | defined |
+| `massless_limits` | massless helicity states and elastic matrix elements | Weinberg–Witten bounds from exact rotation phases | finite helicity, covariant conserved current or stress tensor, and the spacelike forward normalization | - | defined |
 
 ## Quantum
 
@@ -125,10 +121,11 @@ Pass counts, indices and integer charges as numbers such as `0` or `1`. Booleans
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `isotopes` | nuclei, as protons, neutrons, and atomic mass | mass number; average atomic weight from abundance | always | `nuclides` | defined |
-| `binding` | the energy that holds a nucleus together | mass defect; the semi-empirical mass formula; energy of fission and fusion | the formula suits nuclei of 40 nucleons and more, to 2% | `isotopes` | defined |
+| `binding` | the energy that holds a nucleus together | mass defect; the empirically fitted mass formula and its surface and Coulomb terms; energy of fission and fusion | the formula suits nuclei of 40 nucleons and more, to 2% | `isotopes` | defined |
 | `nuclear_force` | a neutron and a proton in a flat well, with the reach of the pion | the pion's reach, hbar / (m c); a well that binds the deuteron, and one that leaves two nucleons of opposite spin unbound; scattering length, effective range, and the binding energy they imply | slow nucleons in an s-wave; the range 2.1 fm and the depths were fitted, so the effective ranges are checks that are off by 2% and 15% | `schrodinger`, `scattering`, `sources` | defined |
 | `nuclear_matter` | protons and neutrons with the same density everywhere, from soft to stiff | energy and pressure from five numbers measured on nuclei; neutrons alone never hold together; the share of protons; sound is slower than light | slow nucleons; measured near the density of nuclei, and a guess far above it | `binding`, `identical_particles`, `sources` | defined |
-| `fission` | heavy nuclei that a neutron splits | the parts, and the energy at once and later; how many neutrons come out, and when; how likely nuclei of a reactor are to catch, split, or bounce one; the chance that a chain dies out | slow neutrons for the chances to hit; a few common ways to split | `binding`, `sources` | defined |
+| `fission` | heavy nuclei that a neutron splits | the parts, and the energy at once and later; how many neutrons come out, and when; how likely nuclei of a reactor are to catch, split, or bounce one; the chance that a chain dies out; certified Bohr–Wheeler stiffness and inverse-speed absorption | small quadrupole distortions of a heavy drop; single s-wave absorption pole with denominator within 1% of threshold for inverse speed | `binding`, `sources` | defined |
+| `stopping` | protons passing through liquid water | electronic Bethe–Bloch mass stopping power, compared with eight direct measurements | 4758 to 15243 keV inclusive; largest central difference 4.21%; general derivation open | `particles`, `constants`, `sources` | defined |
 | `nuclides` | all 3340 known kinds of nuclei, with mass, half-life, spin, and decays | spins of paired nuclei; which elements have a stable form | as measured up to 2020 | `sources` | defined |
 | `shell_model` | protons and neutrons on levels of their own | the magic numbers; spin and parity of a nucleus | one nucleon outside a closed or nearly closed shell | `wells` | defined |
 | `decay` | unstable nuclei and particles, with a half-life | exponential survival halves after one half-life and obeys the first-order rate; alpha, beta, positron, capture, and double beta decay; energy released; chains | nonnegative time and positive half-life for the survival proof; there are many nuclei, or the answer is a chance | `interactions` | defined |
@@ -190,6 +187,7 @@ Pass counts, indices and integer charges as numbers such as `0` or `1`. Booleans
 | `barriers` | a barrier crossed, a bond with a light or heavy hydrogen, steps in a row, and molecules that must meet | Eyring rate; Arrhenius energy is enthalpy plus RT; isotope ceiling from zero-point energy; steady state; slowest step; diffusion limit | the barrier is over 10 RT; the charges do not pull (the factor of 3 of the diffusion limit is read off its two measured cases); the isotope ceiling needs the wavenumbers of the bond in its molecule (methyl C-H 2960 cm^-1 gives 6.7 at 298 K, the diatomic CH 6.25); one step is 50 times slower; the intermediate is short-lived | `kinetics`, `statistical_mechanics`, `sources` | defined |
 | `catalysts` | catalysts, enzymes, and surfaces with gas on them | a catalyst keeps the balance and the equilibrium; Michaelis–Menten monotonicity and saturation and a proved 0.5% error bound against mass action, competitive and pure noncompetitive inhibition, Lineweaver–Burk, and Hill occupancy; Langmuir; a periodic orbit and a supercritical Hopf bifurcation of the Brusselator; the meeting limit of enzymes | the curve assumes nonnegative substrate, enzyme and turnover and positive Km; the reduction requires positive substrate, enzyme, binding and turnover, nonnegative unbinding, enzyme at most 1/1000 of substrate plus Km, and the scaled turnover in the [range catalog](ranges.md#shortcuts-that-were-compared); the first gas has half of the landings, a limit of the dice and not of Langmuir's law (Langmuir dice); Brusselator periodic orbit at A = 1 and B = 11/5, and local Hopf bifurcation at A = 1 and B = 2 (dimensionless toy model); the meeting limit is not asked of two charged molecules | `kinetics`, `sources` | defined |
 | `molecular_spectra` | diatomic molecules: turn (J), swing (v), isotopes, protons in a magnet | rotor lines, branches with a missing middle line, selection rules, Raman shifts, strongest line, isotope scaling, Morse levels and break, chemical shift | strongest line: kT from 10 to 2000 hcB; rotor lines: the next term is under a millionth of the line, J up to 12 for CO | `angular_momentum`, `semiclassical`, `sources` | defined |
+| `glowing_molecules` | excited-state ladders with fixed rates | fluorescence and triplet yields, Kasha and El-Sayed | fixed rates, adjacent downward steps, absorbing photon, dark and triplet exits | `simulation` | defined |
 | `heat_and_pressure` | gases N2, H2, and NH3 with Shomate fits of heat capacity; a reaction of gases, a temperature, a total pressure; a gas with a Helmholtz energy | Kirchhoff's law; the Gibbs-Helmholtz and van 't Hoff equations; the constant carried from 298 K and held against measured Haber constants; Le Chatelier for pressure (Kx from K); Helmholtz energy, Maxwell's relations, and Joule's law of energy and volume for ideal and van der Waals gases; the third law for a Debye solid | fits 298 to 1400 K (nitrogen 100 K, hydrogen to 2500 K); fixed heat: heat capacity change times the span under a tenth of the heat; ideal mixtures: total pressure at most 100 bar, and at 300 atm the measured NH3 fraction is 10 to 12% above the central prediction and out of reach of its error budget | `thermodynamics`, `equilibrium`, `sources` | defined |
 | `ionic_crystals` | a salt as a crystal of point ions | Madelung sum for rock salt; Born-Lande energy; Born-Haber cycle by Hess's law; radius-ratio rule | Born-Lande: the bond is mostly ionic (electronegativity difference above 1.7) and the Born exponent is from 5 to 12 | `thermodynamics`, `sources` | defined |
 | `metal_complexes` | a metal ion with point-charge ligands (octahedral or tetrahedral), its d electrons | splitting of the d orbitals (10 Dq, tetrahedral -4/9 of octahedral); high and low spin by gap against pairing energy; spin-only moment sqrt(n(n+2)); 18-electron count | point charges with the d electron inside the ligands, a ligand charge above zero and mean r^2 squared under mean r^4; spin from 4 to 7 d electrons, octahedral, with a gap not within 10% of the pairing energy; spin-only where t2g is empty, half or full; 18 electrons with pi-acid ligands only, a tendency, for Ca to Zn, Sr to Cd and Hf to Hg | `magnetic_moments`, `sources` | defined |
@@ -258,6 +256,7 @@ limits proofs to what the matrix, medium, and flux bounds force. See the
 | `superconductivity` | electrons in pairs that share one state | the gap against the critical temperature, London screening, flux and junctions, and the Ginzburg–Landau functional with lengths, thermodynamic field, and interface energy | weak pairing for the BCS gap ratio (lead and mercury are refused); near the transition for single-component isotropic Ginzburg–Landau; the type boundary is stated and compared with niobium | `superposition`, `sources` | defined |
 | `phases` | solid, liquid, gas, and the lines between them | latent heat; Clausius-Clapeyron | a vapour near its boiling point, acting as an ideal gas | `thermodynamics` | defined |
 | `elasticity` | symmetric stress and strain in isotropic solids | stress equilibrium, Hooke's law and elastic moduli, beam bending and buckling, round-rod torsion, elastic waves, and brittle fracture | small elastic strains, with geometry and loading conditions for each law | `tensors`, `sources` | defined |
+| `bent_metals` | tensile hardening, hot compression, and fatigue of metals | Hollomon, Ludwik, Swift, Voce, Zener–Hollomon, and Basquin fits, with proofs for Considère necking, the Voce ceiling, and the Basquin slope | measured windows for AISI 321, 7050 and 2024-T3 aluminium, and SAE 1015 and 1045 steels | `constants`, `sources` | defined |
 | `solids` | crystals, elastic bodies, and band gaps | density from the unit cell; Bragg's law; Hooke's law; heat capacity | small strains; the heat capacity is for warm solids | `identical_particles`, `elasticity`, `sources` | defined |
 | `electron_gas` | electrons in a uniform positive background | kinetic, exchange, and fitted correlation energies; leading Sommerfeld heat capacity, compared with sodium calorimetry | fluid correlation model up to 100 Bohr radii per electron; Sommerfeld term for free electrons with positive kT at most one hundredth of the Fermi energy | `identical_particles`, `sources` | defined |
 | `fluids` | pressure, density, speed, and viscosity | hydrostatics; a push passed on through a closed fluid (Pascal); buoyancy; continuity; Bernoulli from Euler energy conservation; the Reynolds number | steady flow, with no friction for Bernoulli | `compressible_flow`, `viscous_flow` | defined |
@@ -294,8 +293,10 @@ limits proofs to what the matrix, medium, and flux bounds force. See the
 | `waves_of_atoms` | a chain, ring, or cubic crystal of masses on springs; waves, heat, and a bond that is not symmetric | dispersion of a chain; the speed of sound; the gap of two kinds of atoms; Debye heat capacity and its T^3 limit; expansion from a lopsided bond | waves in the first zone; long waves; unequal masses; T^3 below a fortieth of the Debye temperature; Debye above a quarter of it; small lopsidedness | `oscillations`, `sources` | defined |
 | `plasma` | electrons and ions freed from atoms; density, temperature, field | Debye shielding (electrons and ions); plasma frequency; radio reflection; Saha ionization; frozen-in field; parallel Alfvén speed from ideal MHD; magnetic pressure and beta; Lawson's condition | many electrons in a shielding sphere and weak potential; field seeps slowly; bremsstrahlung under a fifth of alpha heat, up to 100 keV | `electromagnetism`, `plasma_waves`, `sources` | defined |
 | `plasma_waves` | collisionless distributions and perfectly conducting fluids | Vlasov transport; ideal MHD; certified shear Alfvén dispersion; fast and slow magnetosonic modes; Bohm–Gross and Landau damping; Bennett pinch | linear waves on uniform backgrounds; Maxwellian Langmuir series for 0 < k λ_D ≤ 0.1; pinch in a regular static cylindrical column | `constants`, `counting` | defined |
+| `charged_crowds` | periodic sheets of charge and a Maxwellian density ripple | Liouville conservation and linear Langmuir response against sheet dynamics | smooth collisionless field and small electrostatic waves | `plasma_waves` | defined |
 | `compressible_flow` | pressure, density, speed, and heat capacity ratio | Euler conservation of mass, momentum, and energy; Bernoulli, sound, isentropic flow, nozzles, and expansion fans | inviscid gas with constant heat capacity ratio for the derived gas formulas | `constants`, `sources` | defined |
 | `normal_shocks` | upstream and downstream states in the frame of a planar front | Rankine–Hugoniot relations from Euler fluxes and the cold-upstream limit | calorically perfect gas, with supersonic upstream flow for the compression-shock formulas | `compressible_flow`, `gases` | defined |
+| `leaning_shocks` | steady planar oblique shocks and wall reflection | Euler fluxes, maximum turn, detachment and von Neumann pressure criteria, with grid and wind-tunnel comparisons | calorically perfect gas, supersonic normal inflow, and straight steady fronts with a normal stem | `sources` | defined |
 | `ideal_flow` | a long body in steady flow, summed over panels; point whirls and loops of fluid carried along | `d_alembert`, `kutta_joukowski`, `vortex_lines_do_not_end`, `helmholtz_tube`, `lift_from_circulation`; steady isentropic Bernoulli differential from Euler's equation | panels: steady and inviscid, slower than 0.3 of sound; tubes younger than r^2 / 400 nu; Euler streamline: smooth, steady, inviscid and isentropic, without body forces | `fluids`, `viscous_flow`, `sources` | defined |
 | `seeping_flow` | flow through sand: pressure gradient, permeability, viscosity, grain width | Darcy's law; Kozeny and Carman's permeability of packed spheres; Kozeny's guess for a bundle of pipes | grain Reynolds number below 1; porosity between 0 and 1; pipes at most a fifth wider than the narrowest | `viscous_flow`, `sources` | defined |
 
@@ -346,9 +347,10 @@ limits proofs to what the matrix, medium, and flux bounds force. See the
 | `rubbing` | blocks on surfaces, and masses on springs with drag, with or without a push | Coulomb friction, static and kinetic; the angle where a block slides; damped swings, their three kinds and Q; the steady swing under a push, resonance, its lag, and its width | static: only without sliding; kinetic: only sliding; the peak: damping under sqrt(2 m k); steady swing by steps: Q from 1/2 to 10, pushes from half to twice the natural frequency | `oscillations`, `sources` | defined |
 | `orbits` | two bodies bound by gravity, the nominal Sun, Earth and Jupiter, and reference orbital elements and periods | Kepler's laws; escape speed; the turning of an ellipse | weak gravity | `curved_spacetime`, `sources` | defined |
 | `collinear_orbits` | three masses on a line, in any order of mass, under Newton's gravity | the pulls fit one common turning exactly where Euler's quintic in the ratio of the gaps is zero (an identity, for every mass and ratio); the turning has a rate squared above zero there; for any three masses above zero there is exactly one such ratio, by a sign change and a rise (`root_between`) | masses and ratio above zero; points, Newton's gravity, no other body; only the balance of the pulls at one moment, and not that the shape keeps for ever; the two other orders of the masses are the same quintic with the masses renamed | - | defined |
-| `relativity` | bodies at any speed, with energy and momentum | energy and momentum; mass and energy; longitudinal and transverse Doppler shifts and aberration | gravity is negligible | `spacetime` | defined |
+| `relativity` | bodies at any speed, with energy and momentum | energy and momentum; mass and energy; longitudinal and transverse Doppler shifts, aberration, and certified Thomas–Wigner rotation | gravity is negligible; the rotation is for two successive perpendicular subluminal boosts | `spacetime` | defined |
 | `turning_bodies` | rods, discs, balls, tops, turning frames, the Earth's turn | moment of inertia; torque; kept spin; parallel axes; rolling; top precession; centrifugal and Coriolis; Foucault; Clairaut; lunisolar precession | the top spins over 100 times faster than it precesses, with small sideways inertia; swing under 0.1 radians and its own (Airy) turn under 1%; the equator's outward pull under a two-hundredth of gravity; no slipping | `mechanics`, `sources` | defined |
-| `waves` | a string, a gas, or water that carries a wave | wave speed on a string; overtones; beats; sound speed in gas and liquid; Doppler shift; Mach cone; water waves by depth | Doppler: source slower than sound; Mach cone: faster; shallow water: depth under a twentieth of the wavelength; deep: over half; both only for waves of 25 cm or more, as shorter ones belong to surface tension | `oscillations`, `compressible_flow`, `sources` | defined |
+| `waves` | strings, sound and water | the linear wave equation and plane-wave dispersion; d'Alembert profiles; phase and group velocity; standing modes; impedance, interface scattering and power balance; sound intensity and level; Doppler, Mach cone, and gravity waves by depth | uniform linear media; normal incidence at a lossless interface; water gravity waves of 25 cm or longer for the shallow and deep approximations | `oscillations`, `compressible_flow`, `sources` | defined |
+| `nonlinear_waves` | traveling profiles on a line and growing waves between two fluids | KdV soliton and viscous Burgers shock by PDE substitution; Kelvin–Helmholtz and Rayleigh–Taylor growth from interface dispersion | positive dispersion and inverse width; positive viscosity and a compressive front; two deep inviscid layers with irrotational perturbations and zero surface tension | - | defined |
 | `shoaling_waves` | a long wave over a bed and a channel that change in a line | Green's law; the height past a step | long, small waves and a slow change | `waves`, `sources` | defined |
 | `chaos` | logistic map, doubling cycles, double pendulum, nearby paths | Feigenbaum scaling, exponent log 2 at r = 4, exponential growth of gaps | last gap below 0.005; r = 4 on a cycle; starts of 2^-30 of the limit or less; gaps below 0.01; a double pendulum step of at most 1/20 | `oscillations`, `sources` | defined |
 
@@ -380,11 +382,12 @@ limits proofs to what the matrix, medium, and flux bounds force. See the
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `curved_spacetime` | the space around one round, still mass | the Schwarzschild metric (core); still-clock time dilation (derived); the radial effective potential and circular orbits at 3M for light and 6M at marginal stability for massive bodies; bending of light; precession; Shapiro coordinate time excess over the flat chord between the same endpoints | outside the mass and its horizon; the delay requires a turn outside the photon sphere and both endpoints beyond the turn; circular orbit proofs use positive mass; the bending and precession formulas need weak gravity; the turn from the exact path is refused if 1 - s (2 near + far) is not above 0, where s is the Schwarzschild radius and near and far are the inverse closest and furthest distances | `einstein_equations` | defined |
-| `einstein_equations` | any metric, with its curvature at an event of numbers, or as formulas at every event of unknowns | R_ab = 0 in empty space; matter sets curvature; a field sets it by its stress, and obeys Maxwell on the curved background; the metrics of Schwarzschild, de Sitter, Reissner and Nordstrom, Kerr, Kerr–Newman, and Friedmann, exactly; for every event: Schwarzschild is empty, a cosmological constant gives R_ab = L g_ab, Reissner–Nordstrom and Kerr–Newman solve Einstein and Maxwell, and Kerr is empty | gravity where quantum effects do not matter; for every event, a metric of fractions in the coordinates, with units G = c = 1, and no constant that is measured; a table is refused where its determinant may be zero; the rotating proofs cover the subextremal exterior away from the axis | - | defined |
-| `geodesics` | free fall from a four by four metric | affine Hamiltonian rates; Schwarzschild keeps energy, axial angular momentum, and the mass shell | a smooth chart where the metric is invertible | `einstein_equations`, `hamiltonian_motion` | defined |
+| `einstein_equations` | any metric, with its curvature at an event of numbers, or as formulas at every event of unknowns | R_ab = 0 in empty space; matter sets curvature; a field sets it by its stress, and obeys Maxwell on the curved background; the metrics of Schwarzschild, de Sitter, Reissner and Nordstrom, Kerr, Kerr–Newman, and Friedmann, exactly; for every event: Schwarzschild is empty, a cosmological constant gives R_ab = L g_ab, Reissner–Nordstrom and Kerr–Newman solve Einstein and Maxwell, and Kerr is empty; Birkhoff’s static vacuum converse checks supplied radial profiles | gravity where quantum effects do not matter; for every event, a metric of fractions in the coordinates, with units G = c = 1, and no constant that is measured; a table is refused where its determinant may be zero; the rotating proofs cover the subextremal exterior away from the axis; Birkhoff’s converse uses a static spherical vacuum chart with rational radial profiles | - | defined |
+| `geodesics` | free fall from a four by four metric | affine Hamiltonian rates; Schwarzschild keeps energy, axial angular momentum, and the mass shell; Kerr keeps Carter’s constant, found by search | a smooth chart where the metric is invertible; the Carter proof uses the subextremal exterior away from the axis | `einstein_equations`, `hamiltonian_motion` | defined |
 | `rotating_black_holes` | black holes with mass and turn | the last orbit; dragging of space; the four laws of black holes for every mass and turn below it (first law, Smarr's formula, the irreducible mass, the pull that falls to zero at full turn); area never shrinks; temperature and entropy | the hole is far larger than a Planck length; the area law needs holes of mass above zero with a turn of at most the mass, and classical matter (null energy condition), so Hawking radiation breaks it | `einstein_equations`, `sources` | defined |
 | `hawking_quanta` | free bosonic modes at a horizon | frequency mixing and commutator normalization give Bose–Einstein occupation at T = κ / 2π and Unruh temperature at T = a / 2π; the Kerr first law fixes one quarter of the area as entropy in Planck units | late-time stationary horizon with κ > 0, positive frequency measured along the horizon, and negligible back-reaction, or uniform acceleration; exterior scattering is outside the calculation; the entropy uses zero additive constant | `rotating_black_holes`, `identical_particles` | defined |
 | `causal_structure` | families of light rays | Raychaudhuri's equation for radial Schwarzschild light, a conditional affine focusing bound, and the negative null contraction in a model of Hawking evaporation | regular charts in spherical symmetry for the radial check; zero twist, nonnegative squared shear, null convergence, and continuation for focusing; semiclassical ingoing negative flux for evaporation | `einstein_equations`, `geodesics` | defined |
+| `black_hole_fields` | one massless scalar mode outside a Schwarzschild black hole | metric wave operator, exact radial separation, positive Regge–Wheeler potential with one peak approaching the photon sphere, and local energy balance | positive mass, exterior away from the polar axis, and nonnegative harmonic degree; whole-mode energy conservation requires finite energy and zero flux at both ends | `einstein_equations`, `curved_spacetime` | defined |
 | `black_hole_paths` | light and bodies close to a black hole, still or turning | a steering rule that matches the curvature exactly; a sampled circle keeps the geodesic constants; the shadow, the last orbit, falling in, and the way light winds round | the path stays over the equator, and the thing is far lighter than the hole | `einstein_equations`, `geodesics`, `sources` | defined |
 | `gravitational_waves` | two masses that circle each other, with the Hulse–Taylor pulsar period as a reference | power from a changing shape; the chirp; shrinking orbits | slow masses in weak gravity, so not the last moment of a merger | `einstein_equations`, `sources` | defined |
 | `expansion` | the averaged universe, with matter, radiation, curvature and a cosmological constant | Hubble's law, the two Friedmann equations with their flat matter-and-Λ case, and growth of the curvature share during deceleration | homogeneous and isotropic space, with pressureless matter, relativistic radiation and constant vacuum energy | `curved_spacetime`, `sources` | defined |
@@ -465,36 +468,22 @@ The library cannot define these, and does not guess:
   rule, which predicts the chances without explaining them.
 - **More matter than antimatter:** how the early universe came to be lopsided.
 - **Neutrino masses:** their values. Only the differences between their squares are measured.
-- **Genotype to phenotype:** which trait, or which disease, a given genome produces. Over half of
-  the variants in ClinVar are of uncertain clinical significance, even where an effect on a
-  molecule is measured, and the methods that estimate a causal effect
-  from genetics rest on assumptions that no data can test.
-- **The glass transition:** whether a liquid that is cooled slowly enough would meet a true phase transition
-  into an ideal glass at about the Kauzmann temperature, or whether it only freezes in and nothing happens
-  below. The viscosity of many liquids fits a law that is infinite at a temperature T0, but the data stop 30
-  K or more above it, so it is not known that the viscosity ever diverges. Kauzmann's argument says the entropy
-  of the liquid would meet the crystal's, and nobody can wait long enough to see what stops it.
-- **Enzyme rates:** the turnover number of most enzymes. Even in *E. coli*, the best-studied
-  organism, about nine in ten pairs of an enzyme and its reaction have never been measured.
+- **Genotype to phenotype:** which trait, or which disease, a given genome produces. Over half of the variants in ClinVar are of uncertain clinical significance, even where an effect on a molecule is measured, and the methods that estimate a causal effect from genetics rest on assumptions that no data can test.
+- **The glass transition:** whether a liquid that is cooled slowly enough would meet a true phase transition into an ideal glass at about the Kauzmann temperature, or whether it only freezes in and nothing happens below. The viscosity of many liquids fits a law that is infinite at a temperature T0, but the data stop 30 K or more above it, so it is not known that the viscosity ever diverges. Kauzmann's argument says the entropy of the liquid would meet the crystal's, and nobody can wait long enough to see what stops it.
+- **Enzyme rates:** the turnover number of most enzymes. Even in *E. coli*, the best-studied organism, about nine in ten pairs of an enzyme and its reaction have never been measured.
 
 ## What cannot be computed
 
-Known laws do not make everything computable. Describing many quantum particles exactly takes
-effort that grows exponentially with their number, so a glass of water cannot be simulated
-from its electrons. A full state of qubits stops at 12 here if every outcome can happen, and only
+Known laws do not make everything computable. Describing many quantum particles exactly takes effort that grows exponentially with their number, so a glass of water cannot be simulated from its electrons. A full state of qubits stops at 12 here if every outcome can happen, and only
 circuits without an eighth of a turn go further. Large magnets without a simple pattern, and the
 states behind the fractional quantum Hall effect, are out of reach for the same reason. A theorem
 about qubits is checked for the number of them that it names, and its docstring says why a finite
-check covers every state, where it does. Turbulent and chaotic motion loses its predictability over time. Each
-experiment uses the level of theory that suits it.
+check covers every state, where it does. Turbulent and chaotic motion loses its predictability over time.
 
-A cell cannot be computed from its parts either. Whole-cell models exist, but each is a list of the
-processes somebody wrote down, with constants borrowed from other organisms, and none has a range
-that can be computed. They help to find where biology is misunderstood, not to predict.
+Each experiment uses the level of theory that suits it. Whole-cell models list selected processes
+and often borrow constants from other organisms. They help identify gaps in understanding but have no computed range for prediction.
 
 ## Outside this map
 
-The map covers specific models of living systems and the Earth. Whole-cell predictions and
-personal health predictions remain outside its scope. For a person's genome, the library covers
-variants with a measured effect on a molecule. See [ADR 51](../adr/0051-describe-the-chemistry-of-life.md)
-and [ADR 79](../adr/0079-map-life-earth-and-statistics.md). The [limits of cell models](cell-model-limits.md) explain what whole-cell and patient-level claims would need.
+The map covers specific models of living systems and the Earth. For a person's genome, the library covers variants with a measured effect on a molecule. See [ADR 51](../adr/0051-describe-the-chemistry-of-life.md) and [ADR 79](../adr/0079-map-life-earth-and-statistics.md).
+The [limits of cell models](cell-model-limits.md) explain what whole-cell and patient-level predictions would need.

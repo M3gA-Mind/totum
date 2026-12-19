@@ -75,6 +75,35 @@ def test_library_imports_only_the_allowlist() -> None:
     assert not outside, "imports outside the allowlist:\n" + "\n".join(outside)
 
 
+def test_collecting_tests_does_not_check_library_programs() -> None:
+    root = Path(__file__).resolve().parents[1]
+    result = subprocess.run(
+        [
+            sys.executable,
+            "-c",
+            """
+from unittest.mock import patch
+
+import pytest
+from totum import library
+
+
+def refuse(path):
+    raise AssertionError(f"test collection checked {path}")
+
+
+with patch.object(library, "check_file", refuse):
+    raise SystemExit(pytest.main(["--collect-only", "-qq"]))
+""",
+        ],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert result.returncode == 0, result.stdout + result.stderr
+
+
 @pytest.mark.xdist_group("library")
 def test_the_whole_library_checks_with_no_step_missing_and_its_proofs_checked_again(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
@@ -141,8 +170,25 @@ def test_every_library_program_is_tested_by_theorems() -> None:
             },
         ),
         (
+            "bulk/charged_crowds",
+            {
+                "sheets_conserve_number_momentum_and_energy",
+                "smooth_collisionless_flow_preserves_phase_space",
+            },
+        ),
+        (
             "chemistry/electrode_kinetics",
             {"a_tafel_step_multiplies_the_retained_branch_by_the_chosen_factor"},
+        ),
+        (
+            "chemistry/glowing_molecules",
+            {
+                "first_step_determines_every_arrival_probability",
+                "one_step_preserves_kashas_bounds",
+                "a_step_exit_is_bounded_by_its_rate_over_the_downward_rate",
+                "kashas_budgets_give_the_glow_share",
+                "the_same_race_and_all_earlier_rungs_preserve_the_crossing_ratio",
+            },
         ),
         ("genetics/dna_melting", {"more_strands_melt_higher"}),
         ("genetics/jukes_cantor", {"transition_probabilities_obey_the_forward_equation"}),

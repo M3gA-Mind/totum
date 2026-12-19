@@ -6,9 +6,26 @@ from textwrap import dedent
 
 import pytest
 
-from totum import ChemError, change, kept, quantity, reasons, rising, sqrt, unknown
+from totum import (
+    ChemError,
+    certificates,
+    change,
+    det,
+    kept,
+    matrix,
+    quantity,
+    reasons,
+    rising,
+    sqrt,
+    unknown,
+    use,
+)
+from totum import given as assuming
 from totum.checker import Result, check
+from totum.evidence import gather
+from totum.library import LIBRARY, check_once
 from totum.prover import Unknown, _is_plain_zero, _value, _written_out
+from totum.witness import Book
 
 x, v, k = unknown("x"), unknown("v"), unknown("k", above=0)
 a, b, c = unknown("a"), unknown("b"), unknown("c")
@@ -72,6 +89,46 @@ def test_finds_what_points_along_an_orbit() -> None:
     assert same(found[0], spin)
     assert any(same(one, 2 / r - across**2 - rise**2) for one in found)
     assert any(same(one, right / r - rise * spin) for one in found)
+
+
+def test_kept_finds_carters_constant_from_kerr_geodesics() -> None:
+    geodesics, einstein = use("geodesics"), use("einstein_equations")
+    coordinates = tuple(unknown(name) for name in ("t", "r", "u", "phi"))
+    _, r, u, _ = coordinates
+    momenta = tuple(unknown("p_" + name) for name in ("t", "r", "u", "phi"))
+    p_t, _, p_u, p_phi = momenta
+    mass, spin = unknown("M", above=0), unknown("a")
+    delta = r**2 - 2 * mass * r + spin**2
+    metric = einstein.kerr(mass, spin)
+
+    with (
+        gather("discovery", test_kept_finds_carters_constant_from_kerr_geodesics.__code__),
+        assuming(spin**2 < mass**2, r > mass, delta > 0, u > -1, u < 1),
+    ):
+        [found] = geodesics.discover_carters_constant(mass, spin, coordinates, momenta)
+        shell = geodesics.mass_shell(metric, coordinates, momenta)
+        motion = geodesics.rates(metric, coordinates, momenta)
+        assert same(change(found, motion), 0)
+        # Hide the metric's factor information to check the result against the generic inverse.
+        with assuming(det(matrix(*metric(*coordinates))) < 0):
+            generic_shell = geodesics.mass_shell(lambda *q: metric(*q), coordinates, momenta)
+            assert same(shell, generic_shell)
+        # Carter's Q, with p_theta^2 = (1 - u^2) p_u^2 and mu^2 = -shell.
+        q = (1 - u**2) * p_u**2 + u**2 * (p_phi**2 / (1 - u**2) - spin**2 * (shell + p_t**2))
+        # The search includes the already kept p_phi^2, and may choose either sign.
+        assert same(found, q + p_phi**2) or same(-found, q + p_phi**2)
+
+
+def test_carters_constant_is_kept_for_every_start() -> None:
+    result = check_once(LIBRARY / "cosmos/geodesics.totum.py")
+    assert result.ok, result.problems
+    assert result.unproved == []
+    [proved] = [
+        item for item in result.theorems if item.name == "carters_constant_is_kept_for_every_start"
+    ]
+    book = Book()
+    assert book.add(proved)
+    assert not certificates.check(book.data()).problems
 
 
 def test_leaves_out_what_follows_from_the_rest() -> None:
