@@ -74,6 +74,7 @@ from totum.language import (
     coupled,
     describe,
     exact,
+    essential,
     exchange,
     formula,
     ion,
@@ -95,6 +96,7 @@ from totum.language import (
     theorem,
     thing,
     weakly_producible,
+    without,
 )
 from totum.library import use
 from totum.linear_motions import (
@@ -340,6 +342,7 @@ __all__ = [
     "eventually",
     "exact",
     "exact_log",
+    "essential",
     "exchange",
     "exp",
     "expectation",
@@ -468,6 +471,7 @@ __all__ = [
     "use",
     "vector",
     "weakly_producible",
+    "without",
     "whole_turn",
     "world",
     "write_smiles",

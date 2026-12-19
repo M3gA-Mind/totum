@@ -251,6 +251,7 @@ from totum import event as event
 from totum import eventually as eventually
 from totum import exact as exact
 from totum import exact_log as exact_log
+from totum import essential as essential
 from totum import exchange as exchange
 from totum import exp as exp
 from totum import expectation as expectation
@@ -406,6 +407,7 @@ from totum import use as use
 from totum import vector as vector
 from totum import water as water
 from totum import weakly_producible as weakly_producible
+from totum import without as without
 from totum import whole_turn as whole_turn
 from totum import world as world
 from totum import write_smiles as write_smiles
