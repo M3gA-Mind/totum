@@ -43,7 +43,7 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from graphlib import CycleError, TopologicalSorter
 from itertools import permutations, product
-from math import comb, factorial, gcd, isqrt
+from math import ceil, comb, factorial, floor, gcd, isqrt
 from pathlib import Path
 from typing import Any
 from zlib import ZLIB_RUNTIME_VERSION, ZLIB_VERSION
@@ -5314,8 +5314,8 @@ def _read_tubes(data: Json, one: int, many: int, atoms: int, most: Sequence[int]
 def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     """Follow every motion that starts in a box, in steps of time.
 
-    Each atom, also a root or one over something, is a number that changes with time, at a rate
-    that is a polynomial in all of them. Each step has a polynomial P for each, and a width.
+    Each atom, including roots, reciprocals, exponentials, and logs, changes at a rate
+    that is a polynomial in the atoms. Each step has a polynomial P for each, and a width.
 
     **Why a step is right.** Let d be how far an atom is from its P, at most `off` at the start of
     the step. For all numbers within `off + grow` of their polynomials, the rate of d is shown to be
@@ -5335,7 +5335,7 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     one = 1 << bits
     n = len(s.atoms)
     _ask(
-        all(what.kind in ("unknown", "root", "inverse") for what in s.atoms),
+        all(what.kind in ("unknown", "root", "inverse", "exp", "log") for what in s.atoms),
         "a reach has no whole number, exact angle, or wave",
     )
     unknowns = {atom for atom, what in enumerate(s.atoms) if what.kind == "unknown"}
@@ -5366,6 +5366,7 @@ def _check_reaches(s: Statement, data: Json, before: Sequence[Statement]) -> Non
         wide = [Tube(t.terms, t.off + more, one) for t, more in zip(tubes, grow, strict=True)]
         made: dict[tuple[int, ...], Tube] = {}
         around = close.beside(wide, most)
+        _check_log_tubes(s.atoms, close.of, around, most)
         for change, tube, more in zip(close.changes, tubes, grow, strict=True):
             rate = _times(_number(lasting), change)
             if rate or any(powers[0] and number for powers, number in tube.terms.items()):
@@ -5472,7 +5473,7 @@ def _turned(
     - Each e is from -1 to 1.
     - x is as near to A + B e as its tube says. That is w - B C w, so it is small if C undoes B.
 
-    A root, or one over something, then has to solve its equation nearly, as at the start.
+    Each derived atom then needs a fresh bound, as at the start.
     """
     one, first = old[0].one, 1 + most[2]
     moving = sorted(s.rates)
@@ -5514,23 +5515,137 @@ def _turned(
         _ask(missed <= new[atom].off * one * one, "a tube does not hold the one before it")
     beside = close.beside(new, most)
     for atom, what in enumerate(s.atoms):
-        _ask(what.kind in ("unknown", "root", "inverse"), "a reach has no wave")
+        _ask(what.kind in ("unknown", "root", "inverse", "exp", "log"), "a reach has no wave")
         if what.kind != "unknown":
             _solves(what.kind, close.of[atom], new[atom], beside, most)
+
+
+def _check_log_tubes(
+    atoms: Sequence[Atom],
+    formulas: Sequence[Polynomial],
+    tubes: Sequence[Tube],
+    most: Sequence[int],
+) -> None:
+    for atom, of in zip(atoms, formulas, strict=True):
+        if atom.kind == "log":
+            _ask(_value(of, tubes, most).least() > 0, "a log argument may be zero or negative")
+
+
+def _dyadic_interval(low: Fraction, high: Fraction, one: int) -> Interval:
+    return Fraction(floor(low * one), one), Fraction(ceil(high * one), one)
+
+
+def _exp_point(x: Fraction, one: int) -> Interval:
+    """Enclose exp(x) using its positive Taylor series on [0, 1/2], then square."""
+    _ask(x <= 1024, "an exponential argument is too large to follow")
+    if x <= -one.bit_length():
+        # e > 2, so this is smaller than one grid unit.
+        return Fraction(0), Fraction(1, one)
+    y = abs(x)
+    shifts = max(0, y.numerator.bit_length() - y.denominator.bit_length() + 2)
+    y /= 1 << shifts
+    fine = one << (shifts + 8)
+    a, b = _dyadic_interval(y, y, fine)
+    low = high = term_low = term_high = Fraction(1)
+    n = 0
+    while term_high > Fraction(1, fine):
+        n += 1
+        term_low, term_high = _dyadic_interval(term_low * a / n, term_high * b / n, fine)
+        low, high = low + term_low, high + term_high
+    # The next term and the rest sum to at most the last term: b <= 1/2.
+    high += term_high
+    for _ in range(shifts):
+        low, high = _dyadic_interval(low * low, high * high, fine)
+    if x < 0:
+        low, high = 1 / high, 1 / low
+    return _dyadic_interval(low, high, one)
+
+
+def _log_unit(x: Fraction, one: int) -> Interval:
+    """Enclose log(x) for 1 <= x <= 2 by the odd series in (x - 1)/(x + 1)."""
+    z = (x - 1) / (x + 1)
+    a, b = _dyadic_interval(z, z, one)
+    low = high = Fraction(0)
+    power_low, power_high = a, b
+    n = 1
+    while power_high > Fraction(1, one):
+        low, high = low + 2 * power_low / n, high + 2 * power_high / n
+        power_low, power_high = _dyadic_interval(power_low * a * a, power_high * b * b, one)
+        n += 2
+    # b <= 1/2, so 2 times the first omitted power times 4/3 bounds the tail.
+    return low, high + 3 * power_high
+
+
+def _log_point(x: Fraction, one: int) -> Interval:
+    """Enclose log(x) by scaling to [1, 2] and bounding log(2) by the same series."""
+    _ask(x > 0, "a log argument may be zero or negative")
+    shift = x.numerator.bit_length() - x.denominator.bit_length()
+    y = x / (1 << shift) if shift >= 0 else x * (1 << -shift)
+    if y < 1:
+        shift, y = shift - 1, 2 * y
+    fine = one << (abs(shift).bit_length() + 8)
+    low, high = _log_unit(y, fine)
+    if shift:
+        a, b = _scaled(_log_unit(Fraction(2), fine), Fraction(shift))
+        low, high = low + a, high + b
+    return _dyadic_interval(low, high, one)
+
+
+def _elementary_tube(kind: str, of: Tube, most: Sequence[int]) -> Tube:
+    """Compose a tube with exp or log using Taylor at its polynomial's constant term.
+
+    The argument's width propagates through tube arithmetic. Ignored powers, coefficient
+    intervals and rounding add to the width, as does a Lagrange bound on the Taylor tail.
+    """
+    one = of.one
+    zero = (0,) * len(_any(of))
+    middle = Fraction(of.terms.get(zero, 0), one)
+    delta = of.plus(Tube({zero: -of.terms.get(zero, 0)}, 0, one))
+    low = min(middle, Fraction(of.least(), one))
+    high = max(middle, Fraction(-Tube({}, 0, one).plus(of, -1).least(), one))
+    radius = max(middle - low, high - middle)
+    degree = min(most[1], 10)
+    if kind == "exp":
+        at = _exp_point(middle, one)
+        coefficients = [_scaled(at, Fraction(1, factorial(n))) for n in range(degree + 1)]
+        tail = _exp_point(high, one)[1] * radius ** (degree + 1) / factorial(degree + 1)
+    else:
+        _ask(low > 0, "a log argument may be zero or negative")
+        # On a positive interval the log is increasing. A constant model is tighter when
+        # the Taylor tail around the polynomial's center covers the entire range many times.
+        if radius >= low:
+            a, b = _log_point(low, one)[0], _log_point(high, one)[1]
+            center = round((a + b) * one / 2)
+            return Tube({zero: center}, ceil(max(center - a * one, b * one - center)), one)
+        coefficients = [_log_point(middle, one)]
+        for n in range(1, degree + 1):
+            c = Fraction((-1) ** (n - 1), n) / middle**n
+            coefficients.append((c, c))
+        tail = (radius / low) ** (degree + 1) / (degree + 1)
+    result = Tube({zero: 0}, 0, one)
+    for a, b in reversed(coefficients):
+        center = round((a + b) * one / 2)
+        width = ceil(max(center - a * one, b * one - center))
+        result = result.times(delta, most).plus(Tube({zero: center}, width, one))
+    return Tube(result.terms, result.off + ceil(tail * one), one)
 
 
 def _solves(
     kind: str, formula: Polynomial, tube: Tube, tubes: Sequence[Tube], most: Sequence[int]
 ) -> None:
-    """Whether the tube of a root, or of one over something, holds it, if the others are right.
+    """Whether the tube of a derived atom holds it, if the others are right.
 
     It has to solve its equation nearly, and then is near the right number: for i = 1 / D and a
     guess g, |i - g| is |1 - g D| / |D|. For r = sqrt(p) and a guess g > 0, |r - g| is |p - g^2|
     over r + g.
     """
     one = tube.one
-    _ask(kind in ("root", "inverse"), "a tube is only for a root or one over something")
     guess, of = Tube(tube.terms, 0, one), _value(formula, tubes, most)
+    if kind in ("exp", "log"):
+        gap = _elementary_tube(kind, of, most).plus(guess, -1)
+        _ask(gap.size() + gap.off <= tube.off, "a tube misses what it is for")
+        return
+    _ask(kind in ("root", "inverse"), "an unsupported atom has a tube")
     if kind == "inverse":
         below = max(of.least(), Tube({}, 0, one).plus(of, -1).least())
         gap = guess.times(of, most).plus(Tube({(0,) * len(_any(tube)): one}, 0, one), -1)
@@ -5546,7 +5661,7 @@ def _check_start(s: Statement, tubes: Sequence[Tube], close: _Gaps, most: Sequen
     """Whether the tubes hold all that the start allows.
 
     Each unknown is between two numbers, with an s of its own for where, or is said to be equal to a
-    formula in others. See `_solves` for a root, or one over something.
+    formula in others. See `_solves` for derived atoms.
     """
     known = [*s.given, *s.start]
     beside = close.beside(tubes, most)
@@ -5557,7 +5672,7 @@ def _check_start(s: Statement, tubes: Sequence[Tube], close: _Gaps, most: Sequen
         left = []
         for atom in waiting:
             what, tube = s.atoms[atom], tubes[atom]
-            _ask(what.kind in ("unknown", "root", "inverse"), "a reach has no wave")
+            _ask(what.kind in ("unknown", "root", "inverse", "exp", "log"), "a reach has no wave")
             if what.kind != "unknown":
                 if not close.made_of(atom) <= settled:
                     left.append(atom)
@@ -5682,13 +5797,43 @@ def _derivative(a: Polynomial, atom: int) -> Polynomial:
     return {monomial: number for monomial, number in found.items() if number}
 
 
+def _flow_derivatives(
+    atoms: Sequence[Atom], rates: dict[int, Polynomial]
+) -> tuple[dict[int, dict[int, Polynomial]], dict[int, Polynomial]]:
+    """The Jacobian and the derivative of each rate along the solution."""
+    partials = {
+        n: {k: _change(atoms, rate, {k: _number(1)}, set()) for k in rates}
+        for n, rate in rates.items()
+    }
+    second = {n: _change(atoms, rate, rates, set()) for n, rate in rates.items()}
+    return partials, second
+
+
+def _flow_box(atoms: Sequence[Atom], box: dict[int, Interval]) -> dict[int, Interval]:
+    """Extend a state box with independent bounds on its derived atoms."""
+    found = dict(box)
+    for n, atom in enumerate(atoms):
+        if atom.kind == "unknown":
+            continue
+        low, high = _interval_of(atom.of, found, most_power=_MOST_POWER)
+        if atom.kind == "inverse":
+            _ask(low > 0 or high < 0, "a denominator may be zero")
+            found[n] = (1 / high, 1 / low)
+        else:
+            _ask(atom.kind in ("exp", "log"), "a rate uses an unsupported function")
+            point = _exp_point if atom.kind == "exp" else _log_point
+            found[n] = (point(low, 1 << 96)[0], point(high, 1 << 96)[1])
+    return found
+
+
 def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     """A motion from an exact start, in boxes that are shown to hold it: Picard and Lindelof.
 
-    Every unknown is a plain unknown. It has a rate that is a polynomial, or never changes, and
-    begins at one exact number. Each step has a time h above 0 and a box B, with a part for each
-    unknown that changes. Let S be where the step begins: the start at the first step, and the end
-    of the step before after that. Let F hold each rate at every point of B, and L be the greatest,
+    Every state variable begins at one exact number. Rates are smooth where their exp, log and
+    reciprocal atoms have values. Each step has a time h above 0 and a box B, with a part for
+    each unknown that changes. Derived atoms must be defined throughout B. Let S be where the
+    step begins: the exact start for the first step, and the previous step's end after that.
+    Let F hold each rate at every point of B, and L be the greatest,
     over the unknowns, of the sum over the unknowns that change of the largest size of the slope of
     its rate in that one, as far as B goes. All of it is worked out here, with whole numbers, by
     intervals. The checker asks:
@@ -5697,13 +5842,14 @@ def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> No
     2. For each unknown, S plus h times F, and S itself, are in B. So the map that takes a path x
        in B to `y + integral of the rates of x`, from 0 to t, takes it to a path in B, for each
        place y in S and each t from 0 to h.
-    3. h L is below 1. A rate is a polynomial and B is a box, so by the mean value theorem it
+    3. h L is below 1. Each rate is smooth on B, so by the mean value theorem it
        changes by at most L times the largest change of a place. So that map shrinks the distance
        between paths, in the largest distance of a place, by h L, and by Banach it has one fixed
        path. That path is a solution from y that is in B for all of the step.
-    4. A polynomial is smooth, so two solutions that meet are one from there on, and no other
-       solution begins at y. The solutions of the steps join, as the end of one is in the S of the
-       next. So there is one solution from the start, for the sum of the times, which has to be
+    4. The rates are smooth on their domain, so two solutions that meet are one from there on,
+       and no other solution begins at y. The solutions of the steps join, as each step ends
+       in the S of the next. So there is one solution from the start, for the sum of the times,
+       which has to be
        the `time` that is said. At the end of a step it is in S plus h F, and in B: that is its end.
 
     `goal` is each claim true of the last end, and `always` each claim true of all of the boxes
@@ -5713,7 +5859,11 @@ def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> No
     endpoint, but `always` is not carried beyond that endpoint.
     """
     _ask(not (s.given or s.throughout or s.limits or s.each or s.large or s.varies), "not for this")
-    _ask(all(a.kind == "unknown" for a in s.atoms), "only plain unknowns")
+    _ask(
+        all(a.kind in ("unknown", "inverse", "exp", "log") for a in s.atoms),
+        "a rate uses an unsupported function",
+    )
+    unknowns = {n for n, atom in enumerate(s.atoms) if atom.kind == "unknown"}
     moving = sorted(s.rates)
     _ask(
         all(
@@ -5725,7 +5875,7 @@ def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> No
         "a moving unknown has no bound of its own",
     )
     _ask(bool(moving), "nothing moves")
-    _ask(set(range(len(s.atoms))) == s.fixed | s.rates.keys(), "an unknown has no rate or start")
+    _ask(unknowns == s.fixed | s.rates.keys(), "an unknown has no rate or start")
     value = _starts(s)
     for atom in s.fixed:
         one = s.atoms[atom]
@@ -5739,9 +5889,13 @@ def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> No
     for polynomial in [*s.rates.values(), *(of for _, of in [*s.goal, *s.always])]:
         _ask(all(p <= _MOST_POWER for m in polynomial for _, p in m), "a power is too high")
     _ask(all(kind in (">", ">=") for kind, _ in [*s.goal, *s.always]), "a claim is not a bound")
+    _ask(
+        all(_atoms_in(of) <= unknowns for _, of in [*s.goal, *s.always]),
+        "a bound needs a polynomial",
+    )
     steps = data["steps"]
     _ask(isinstance(steps, (list, _StreamSteps)) and bool(steps), "there are no steps")
-    second = _second_changes(s.rates)
+    partials, second = _flow_derivatives(s.atoms, s.rates)
     place: dict[int, Interval] = {atom: (value[atom], value[atom]) for atom in value}
     hull = dict(place)
     elapsed = Fraction(0)
@@ -5757,7 +5911,8 @@ def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> No
             high = _fraction(pair[1], "a bound is not an exact number")
             _ask(low <= high, "a box has its ends the wrong way round")
             box[atom] = (low, high)
-        rates = {atom: _interval_of(s.rates[atom], box) for atom in moving}
+        extended = _flow_box(s.atoms, box)
+        rates = {atom: _interval_of(s.rates[atom], extended) for atom in moving}
         for atom in moving:
             low, high = place[atom]
             _ask(box[atom][0] <= low and high <= box[atom][1], "a step does not begin in its box")
@@ -5768,13 +5923,13 @@ def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> No
             )
         most = max(
             sum(
-                max(abs(end) for end in _interval_of(_derivative(s.rates[one], other), box))
+                max(abs(end) for end in _interval_of(partials[one][other], extended))
                 for other in moving
             )
             for one in moving
         )
         _ask(h * most < 1, "the step is too long for the law to be followed with the box")
-        worked = _end_of_step(s.rates, second, place, box, rates, h)
+        worked = _end_of_step(s.rates, second, place, box, rates, h, atoms=s.atoms)
         _ask(worked is not None, "a step ends in no place")
         assert worked is not None
         ends = step["end"]
@@ -5797,18 +5952,6 @@ def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> No
     s.sure = True
 
 
-def _second_changes(rates: dict[int, Polynomial]) -> dict[int, Polynomial]:
-    """How fast each rate changes along the motion: the sum of its slopes times the other rates."""
-    found: Polynomial
-    changes: dict[int, Polynomial] = {}
-    for atom, rate in rates.items():
-        found = {}
-        for other, speed in rates.items():
-            found = _add(found, _times(_derivative(rate, other), speed))
-        changes[atom] = found
-    return changes
-
-
 def _end_of_step(
     rates: dict[int, Polynomial],
     second: dict[int, Polynomial],
@@ -5816,6 +5959,8 @@ def _end_of_step(
     box: dict[int, Interval],
     speeds: dict[int, Interval],
     h: Fraction,
+    *,
+    atoms: Sequence[Atom] = (),
 ) -> dict[int, Interval] | None:
     """Where a step ends, if it begins in `place` and the path is in `box`. None if nowhere.
 
@@ -5827,11 +5972,12 @@ def _end_of_step(
     times the change. Each is shown by an interval, and x(h) is in all of them and in `box`.
     """
     end = dict(place)
+    initial, extended = _flow_box(atoms, place), _flow_box(atoms, box)
     for atom in rates:
         low = max(box[atom][0], place[atom][0] + h * speeds[atom][0])
         high = min(box[atom][1], place[atom][1] + h * speeds[atom][1])
-        here = _interval_of(rates[atom], place)
-        bend = _interval_of(second[atom], box)
+        here = _interval_of(rates[atom], initial)
+        bend = _interval_of(second[atom], extended)
         low = max(low, place[atom][0] + h * here[0] + h * h / 2 * bend[0])
         high = min(high, place[atom][1] + h * here[1] + h * h / 2 * bend[1])
         if low > high:
@@ -5851,7 +5997,10 @@ def _starts(s: Statement) -> dict[int, Fraction]:
         _ask(set(of) <= {(), alone}, "the start is not one number for each unknown")
         _ask(atom not in found, "an unknown begins at two numbers")
         found[atom] = -of.get((), Fraction(0)) / of[alone]
-    _ask(found.keys() == set(range(len(s.atoms))), "an unknown has no start")
+    _ask(
+        found.keys() == {n for n, atom in enumerate(s.atoms) if atom.kind == "unknown"},
+        "an unknown has no start",
+    )
     return found
 
 
