@@ -313,6 +313,8 @@ def surface_code(distance):
 
 def surface_counts(code, distance):
     """Count bit losses for one round of a rotated patch with a perfect final syndrome."""
+    if not _distance(distance):
+        raise ChemError("use an odd whole number for the distance, from 3 up")
     return final_only_counts(code, 1, "Z")
 
 
