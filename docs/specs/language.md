@@ -6,8 +6,8 @@ description: The language reference. How a program is written and run, with a ma
 
 Totum programs are Python files that check science. This page says how a program is written and started. The
 other pages, listed at the end, cover chemistry, numbers, claims, laws, and the limits.
-The [vocabulary](language/vocabulary.md) includes bounded numeric `atan` and `erf`, and real `tan`, `sinh`,
-`cosh`, and `tanh` formulas made from the checked sine, cosine, and exponential operations.
+The [vocabulary](language/vocabulary.md) includes numeric `atan`, bounded-domain `erf` and `gamma`, and real
+`tan`, `sinh`, `cosh`, and `tanh` formulas made from the checked sine, cosine, and exponential operations.
 
 ## Programs
 

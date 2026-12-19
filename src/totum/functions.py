@@ -21,7 +21,7 @@ that they are easy to check by hand:
 
 from fractions import Fraction
 from functools import cache, lru_cache
-from math import isqrt
+from math import factorial, isqrt
 from typing import TYPE_CHECKING, Any, cast, overload
 
 from totum import balls
@@ -298,6 +298,29 @@ def erf(x: object) -> Quantity:
     error += _spread(value, bits)
     series = _result(middle, error, bits, value)
     return series * (2 / sqrt(pi))
+
+
+def gamma(x: object) -> Quantity:
+    """Gamma on exact positive integers and half-integers only.
+
+    For a positive integer n it returns `(n - 1)!` exactly. For `n + 1/2`, n >= 0, it returns
+    `(2*n)! / (4**n * n!) * sqrt(pi)`, using the existing bounded square root of pi. An uncertain
+    input or any other real value is refused; no general-domain approximation is claimed.
+    """
+    argument = _plain(x, "gamma")
+    if argument.ball is not None:
+        raise ChemError("gamma takes an exact positive integer or half-integer, not an interval")
+    value = argument.value
+    if value <= 0:
+        raise ChemError("gamma takes only positive integers and half-integers")
+    if value.denominator == 1:
+        return Quantity(Fraction(factorial(value.numerator - 1)), measured=argument.measured)
+    if value.denominator != 2:
+        raise ChemError("gamma takes only positive integers and half-integers")
+    n = value.numerator // 2
+    factor = Fraction(factorial(2 * n), 4**n * factorial(n))
+    result = sqrt(pi) * factor
+    return result * Quantity(Fraction(1), measured=argument.measured)
 
 
 @overload

@@ -77,6 +77,7 @@ Functions of a number or of an unknown, from `exp` and `log` to the sine and cos
 | `sin(x)`, `cos(x)`, `pi`, `pi_angle`, `angle(name)`, `integer(name)`, `whole_turn(k)` | waves, with angles in radians; `pi` is inexact, the rest can be exact |
 | `atan(x)` | the arctangent of a dimensionless exact number or quantity, with a guaranteed error bound; it does not take formulas in unknowns |
 | `erf(x)` | the error function for a dimensionless quantity whose whole interval is in `[-1, 1]`; at the default 48-digit precision, `erf(1).error < 10^-47`; it does not take formulas in unknowns |
+| `gamma(x)` | Gamma for exact positive integers `n` as `(n-1)!`, and exact positive half-integers `n+1/2` as `(2n)! * sqrt(pi) / (4^n * n!)`; other inputs are refused. At default 48-digit precision, `gamma(1/2).error < 10^-47` |
 | `tan(x)` | `sin(x) / cos(x)`; a formula needs `cos(x) != 0` to be shown, and a quantity needs a cosine interval that excludes zero |
 | `sinh(x)`, `cosh(x)` | `(exp(x) - exp(-x)) / 2` and `(exp(x) + exp(-x)) / 2`; `x` is dimensionless |
 | `tanh(x)` | `(exp(x) - exp(-x)) / (exp(x) + exp(-x))`; `x` is dimensionless, and the existing exponential facts prove the denominator is nonzero |

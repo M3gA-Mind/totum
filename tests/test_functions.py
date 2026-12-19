@@ -17,6 +17,7 @@ from totum import (
     digits,
     erf,
     exp,
+    gamma,
     log,
     pi,
     quantity,
@@ -113,6 +114,28 @@ def test_erf_covers_input_error() -> None:
     assert high.most <= wide.most
 
 
+def test_gamma_positive_integer_and_half_integer_values_and_recurrence() -> None:
+    for integer_value, expected in ((1, 1), (2, 1), (5, 24), (7, 720)):
+        result = gamma(integer_value)
+        assert result.value == expected and result.error == 0
+
+    pi_decimal = WIDE.divide(Decimal(PI.numerator), Decimal(PI.denominator))
+    sqrt_pi_reference = Fraction(WIDE.sqrt(pi_decimal))
+    assert gamma(Fraction(1, 2)).error < Fraction(1, 10**47)
+    for half_value, factor in (
+        (Fraction(1, 2), Fraction(1)),
+        (Fraction(3, 2), Fraction(1, 2)),
+        (Fraction(5, 2), Fraction(3, 4)),
+        (Fraction(7, 2), Fraction(15, 8)),
+    ):
+        result = gamma(half_value)
+        assert holds(result, factor * sqrt_pi_reference)
+        assert agrees(gamma(half_value + 1), half_value * result)
+
+    assert gamma(5) == 4 * gamma(4)
+    assert gamma(Quantity(Fraction(1, 2), NONE, measured=True)).measured
+
+
 @pytest.mark.parametrize(
     ("function", "reference"),
     [(exp, WIDE.exp), (log, WIDE.ln), (sqrt, WIDE.sqrt)],
@@ -207,6 +230,18 @@ def test_hopelessly_small_powers_are_nearly_zero() -> None:
         (
             lambda: erf(Quantity(Fraction(1), NONE, Fraction(1, 10))),
             "erf is only bounded for inputs from -1 to 1",
+        ),
+        (lambda: gamma(0), "gamma takes only positive integers and half-integers"),
+        (lambda: gamma(Fraction(-1, 2)), "gamma takes only positive integers and half-integers"),
+        (lambda: gamma(Fraction(1, 3)), "gamma takes only positive integers and half-integers"),
+        (lambda: gamma(0.5), "0.5: it is not an exact number or quantity"),
+        (
+            lambda: gamma(unknown("x")),
+            "cannot take gamma of x: it is not an exact number or quantity",
+        ),
+        (
+            lambda: gamma(Quantity(Fraction(1, 2), NONE, Fraction(1, 100))),
+            "gamma takes an exact positive integer or half-integer, not an interval",
         ),
         (lambda: tan(quantity("1 m")), "cannot take sin of 1 m: divide by a unit first"),
         (lambda: sinh(quantity("1 m")), "cannot take exp of 1 m: divide by a unit first"),
