@@ -93,6 +93,26 @@ def test_a_matte_ball_half_lit_looks_a_third_as_bright_as_a_full_one() -> None:
     assert ground.albedo(0, 0, 1) == 1  # grains that absorb nothing send all light back
 
 
+def test_sersic_exponential_disc_total_and_fractional_profile() -> None:
+    shapes = use("galaxy_shapes")
+    radius, edge = quantity("2 m"), quantity("3 W m^-2")
+    b = shapes.half_light_constant(1)
+    total = shapes.total_light(1, edge, radius)
+    assert agrees(total, 2 * pi * edge * exp(b) * (radius / b) ** 2)
+    assert total.error < exact("1e-12")
+    n = exact("13/7")
+    assert shapes.light_inside(n, exact("2/3")) < exact("1/2")
+    assert shapes.light_inside(n, exact("3/2")) > exact("1/2")
+    assert agrees(shapes.total_light(n, edge, 2 * radius), 4 * shapes.total_light(n, edge, radius))
+
+
+@pytest.mark.parametrize("index", ["4", None, True, quantity("4 m"), 0, -1, 21])
+def test_sersic_refuses_invalid_indices(index: object) -> None:
+    shapes = use("galaxy_shapes")
+    with pytest.raises(ChemError, match="index must be an exact dimensionless number from 1 to 20"):
+        shapes.half_light_constant(index)
+
+
 def test_coincident_sheets_share_a_push_and_keep_momentum_through_wrap() -> None:
     crowds = use("charged_crowds")
     places = (exact("3/4"), exact("3/4"), 0)
@@ -120,7 +140,91 @@ def test_volterra_prefix_for_a_constant_kernel_bounds_the_exponential() -> None:
         assert sample.error < exact("1e-8")
 
 
+def test_drift_and_diffusion_share_face_transfers_on_an_uneven_grid() -> None:
+    settling = use("settling")
+    geometry = ([2, 3, 4], [1, 2], [1, 2], [0, exact("1/2")])
+    amounts = [24, 0, 16]
+    # Six particles cross the first face and one crosses the other in the opposite direction.
+    assert settling.drift_diffusion(*geometry, 1, exact("1/2"), amounts, 1) == (18, 7, 15)
+    final = settling.drift_diffusion(*geometry, 1, exact("1/2"), amounts, 19)
+    assert all(value >= 0 for value in final)
+    assert amounts == [24, 0, 16]
+    assert sum(final) == sum(amounts)
+
+
+def test_a_floater_has_positive_svedberg_mass_and_a_reversed_slope() -> None:
+    settling = use("settling")
+    mass = settling.svedberg_mass(
+        quantity("-0.4 ps"),
+        quantity("1e-10 m^2/s"),
+        quantity("1.2 cm^3/g"),
+        quantity("1 g/cm^3"),
+        quantity("293.15 K"),
+    )
+    assert quantity("48 kg/mol") < mass < quantity("49 kg/mol")
+    D, omega, inner, outer = (
+        quantity("1e-10 m^2/s"),
+        quantity("720 s^-1"),
+        quantity("5 cm"),
+        quantity("6 cm"),
+    )
+    forward = settling.slope_at_rest(quantity("0.4 ps"), D, omega, inner, outer)
+    reverse = settling.slope_at_rest(quantity("-0.4 ps"), D, omega, inner, outer)
+    assert reverse < 1 < forward
+    assert agrees(forward * reverse, 1)
+
+
+@pytest.mark.parametrize(
+    ("rate", "message"),
+    [
+        ("fast", "diffusivity must be a quantity in m\\^2/s"),
+        (None, "diffusivity must be a quantity in m\\^2/s"),
+        (True, "diffusivity must be a quantity in m\\^2/s"),
+        (quantity("1 m/s"), "diffusivity must be a quantity in m\\^2/s"),
+        (quantity("0 m^2/s"), "diffusivity must be above zero"),
+        (quantity("-1 m^2/s"), "diffusivity must be above zero"),
+    ],
+)
+def test_svedberg_mass_refuses_invalid_diffusivity(rate: object, message: str) -> None:
+    with pytest.raises(ChemError, match=message):
+        use("settling").svedberg_mass(
+            quantity("1 ps"), rate, quantity("0.7 cm^3/g"), quantity("1 g/cm^3"), quantity("300 K")
+        )
+
+
+@pytest.mark.parametrize(
+    ("speed", "dt", "message"), [(3, 1, "refine the grid"), (0, 2, "shorten the time step")]
+)
+def test_counted_drift_refuses_invalid_jump_probabilities(
+    speed: int, dt: int, message: str
+) -> None:
+    with pytest.raises(ChemError, match=message):
+        use("settling").drift_diffusion([1, 1], [1], [1], [speed], 1, dt, [5, 0], 1)
+
+
+def test_lamm_at_zero_spin_uses_the_radial_diffusion_term() -> None:
+    settling = use("settling")
+    radius, clock = quantity("2 m"), quantity("3 s")
+    D, spin, s = quantity("2 m^2/s"), quantity("0 s^-1"), quantity("1 ps")
+    metre = quantity("1 m")
+
+    def radial_profile(r: Any, t: Any) -> Any:
+        # The radial Laplacian of r^2 is four, giving time derivative 4 D.
+        return (r**2 + 4 * D * t) / metre**2
+
+    def flat_profile(r: Any, t: Any) -> Any:
+        # This solves the Cartesian equation, whose Laplacian of r^2 is only two.
+        return (r**2 + 2 * D * t) / metre**2
+
+    assert settling.lamm_equation(radial_profile, s, D, spin, radius, clock)
+    assert not settling.lamm_equation(flat_profile, s, D, spin, radius, clock)
+
+
 REFUSED: list[tuple[str, Callable[[Any], object], str]] = [
+    ("galaxy_shapes", lambda p: p.profile_magnitude(4, True, 1, 20), "radius must be a number"),
+    ("galaxy_shapes", lambda p: p.light_inside(4, 0), "radius must be above zero"),
+    ("galaxy_shapes", lambda p: p.light_inside(4, -1), "radius must be above zero"),
+    ("galaxy_shapes", lambda p: p.sersic_law(4, 0, 1, 20, 20), "does not cover this case"),
     ("charged_crowds", lambda p: p.langmuir_response("wave", 1, 1), "wave number must be"),
     ("charged_crowds", lambda p: p.langmuir_response(None, 1, 1), "wave number must be"),
     ("charged_crowds", lambda p: p.langmuir_response(True, 1, 1), "wave number must be"),
@@ -338,6 +442,39 @@ def test_weinberg_witten_certifies_both_bounds_and_the_forward_path() -> None:
     replayed = certificates.check(book.data())
     assert not replayed.problems
     assert {name for name, _ in replayed.theorems} == names
+
+
+def test_hovering_puddle_gap_grows_with_the_square_root_of_radius() -> None:
+    drops = use("hovering_drops")
+    liquid, plate = drops.boiling_water, quantity("573.15 K")
+    steam = drops.steam_in_the_gap(plate, liquid)
+    small, large = quantity("4 mm"), quantity("9 mm")
+    gap = drops.film_gap(small, plate, liquid, steam)
+    assert agrees(drops.film_gap(large, plate, liquid, steam), 3 * gap / 2)
+    assert drops.leidenfrost_gap(3 * gap / 2, large, plate, liquid, steam)
+    assert not drops.leidenfrost_gap(gap, large, plate, liquid, steam)
+    time = drops.shrinking_time(large, small, plate, liquid, steam)
+    assert quantity("200 s") < time < quantity("500 s")
+    assert drops.leidenfrost_lifetime(time, large, small, plate, liquid, steam)
+
+
+@pytest.mark.parametrize(
+    "radius", ["5 mm", None, True, quantity("5 s"), 0, -1, quantity("0 mm"), quantity("-1 mm")]
+)
+def test_a_hovering_puddle_refuses_an_invalid_radius(radius: object) -> None:
+    drops = use("hovering_drops")
+    plate, liquid = quantity("473.15 K"), drops.boiling_water
+    steam = drops.steam_in_the_gap(plate, liquid)
+    with pytest.raises(ChemError, match="positive radius in m"):
+        drops.film_gap(radius, plate, liquid, steam)
+
+
+def test_uniform_wall_injection_supports_the_mean_pressure_in_a_round_gap() -> None:
+    flow = use("viscous_flow")
+    fourth = flow.injected_gap_fourth_power(
+        quantity("2 m"), quantity("1 Pa s"), quantity("3 m^2/s"), quantity("2 Pa")
+    )
+    assert fourth == quantity("9 m^4")
 
 
 def test_an_oblique_cell_uses_its_reciprocal_metric_for_faces() -> None:
