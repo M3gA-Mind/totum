@@ -523,10 +523,10 @@ def copper_nickel_junction_heat_gives_an_independent_kelvin_comparison():
     """
     key = "newnham-thermoelectricity"
     conductivity = quantity("1 S/m")
-    for kelvins, peltier, seebeck, lower, upper in (
-        (273, "5.080", "20.40", "-0.51", "-0.47"),
-        (302, "6.730", "21.70", "0.16", "0.20"),
-        (373, "9.100", "24.90", "-0.21", "-0.17"),
+    for kelvins, peltier, seebeck, residual in (
+        (273, "5.080", "20.40", "-0.49"),
+        (302, "6.730", "21.70", "0.18"),
+        (373, "9.100", "24.90", "-0.19"),
     ):
         t = kelvins * _K
         observed = measured(f"{peltier}(2) mV", key, temperature=t, sample="Cu-Ni junction heat")
@@ -537,7 +537,8 @@ def copper_nickel_junction_heat_gives_an_independent_kelvin_comparison():
         miss = observed - s * t
         if not (
             _transport.kelvin_relation(conductivity, cross, cross, t, center, center * t)
-            and quantity(f"{lower} mV") < miss < quantity(f"{upper} mV")
+            and agrees(miss, quantity(f"{residual} mV"))
+            and not agrees(miss, 0 * _V)
         ):
             return False
     return True
