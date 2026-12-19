@@ -31,7 +31,8 @@ so does a test such as `isinstance(x, Quantity)`.
 | `MarkovChain`, `ContinuousMarkovChain` | `markov_chain`, `continuous_markov_chain` | exact finite transition probabilities or rates, with checked absorption probabilities and expected hitting times |
 | `OptimumCertificate`, `FarkasCertificate` | `optimum`, `infeasible` | a primal point and dual weights for an optimum, or nonnegative weights that prove infeasibility |
 | `RootBox` | `root_in` | an exact box containing the unique common root certified by the Krawczyk operator |
-| `StableEquilibrium` | `stable_at` | an exact polynomial equilibrium with a checked supplied or discovered quadratic Lyapunov witness |
+| `StableEquilibrium` | `stable_at` | an exact polynomial equilibrium with a checked supplied or discovered quadratic Lyapunov witness and reusable Routh–Hurwitz evidence |
+| `RouthHurwitzEvidence` | `stable_at` | the exact Jacobian, characteristic coefficients, and leading Hurwitz determinants, with a certificate the independent checker can replay |
 | `CrystallographicRotation` | `crystallographic_restriction` | a checked integer isometry of a planar lattice and its only possible rotation order |
 | `MatrixExponential`, `LinearMotion`, `MotionState` | `expm`, `linear_motion` | a rational matrix exponential with an exact value or a checked Taylor error bound, and a linear system's state |
 | `Question`, `Verdict`, `Record` | `@question`, `judge`, `record` | the cases of a search, and the fate of a guess |

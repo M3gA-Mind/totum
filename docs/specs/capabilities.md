@@ -92,7 +92,7 @@ These names are available to every program:
 
 `check_linear_motion_certificate`, `check_linear_program_certificate`, `check_markov_certificate`.
 
-`check_stability_certificate`, `check_state_certificate`.
+`check_routh_hurwitz_certificate`, `check_stability_certificate`, `check_state_certificate`.
 
 ### Types and errors
 
@@ -103,7 +103,7 @@ These names are available to every program:
 
 `ContinuousMarkovChain`, `CrystallographicRotation`, `FarkasCertificate`, `FiniteStates`,
 `LinearMotion`, `MarkovChain`, `MatrixExponential`, `MotionState`, `OptimumCertificate`,
-`RootBox`, `StableEquilibrium`.
+`RootBox`, `RouthHurwitzEvidence`, `StableEquilibrium`.
 
 ### Elements
 

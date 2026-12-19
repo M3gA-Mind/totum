@@ -14,7 +14,7 @@ from totum.amplitudes import Amplitude, amplitude, phase
 from totum.atoms import *
 from totum.bonding import anticlockwise, bond, clockwise, double, ring, single, triple
 from totum.box_roots import RootBox, check_krawczyk_certificate, root_in
-from totum.certificates import check_linear_program_certificate
+from totum.certificates import check_linear_program_certificate, check_routh_hurwitz_certificate
 from totum.chemistry import Mixture, Reaction, Species, Structure, electron
 from totum.errors import ChemError, TheoremError
 from totum.flows import encloses, enclosure
@@ -125,7 +125,12 @@ from totum.roots import root_between
 from totum.sequences import Sequence, dna, protein, read_fasta, rna
 from totum.series import counted_geometric_sum, geometric_sum, power_series_tail
 from totum.smiles import read_smiles, write_smiles
-from totum.stability import StableEquilibrium, check_stability_certificate, stable_at
+from totum.stability import (
+    RouthHurwitzEvidence,
+    StableEquilibrium,
+    check_stability_certificate,
+    stable_at,
+)
 from totum.states import FiniteStates, check_state_certificate, finite_states
 from totum.sums import product_prefix, sum_prefix
 from totum.turns import Algebraic, turn
@@ -174,6 +179,7 @@ __all__ = [
     "Record",
     "Reduction",
     "RootBox",
+    "RouthHurwitzEvidence",
     "Rule",
     "Sequence",
     "Species",
@@ -211,6 +217,7 @@ __all__ = [
     "check_linear_motion_certificate",
     "check_linear_program_certificate",
     "check_markov_certificate",
+    "check_routh_hurwitz_certificate",
     "check_stability_certificate",
     "check_state_certificate",
     "clockwise",

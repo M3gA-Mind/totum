@@ -24,6 +24,11 @@ This prints `((Fraction(0, 1), Fraction(1, 1)), (Fraction(-1, 1), Fraction(-2, 1
 certificate is `proof.certificate`. `check_stability_certificate` independently verifies that the
 point is an equilibrium, differentiates each rate exactly, checks `P` is symmetric positive
 definite, and checks `Jᵀ P + P J` is symmetric negative definite with exact Sylvester pivots.
+The result also has `proof.routh_hurwitz`, exact evidence from the Jacobian's characteristic
+polynomial. For this oscillator its coefficients after the leading one are `(2, 1)`, and its
+leading Hurwitz determinants are `(2, 2)`. `check_routh_hurwitz_certificate` checks that evidence
+again using exact rational arithmetic and only the standard library. For a real monic polynomial,
+positive leading Hurwitz determinants certify that every root has negative real part.
 
 Omit the Lyapunov matrix to solve `Jᵀ P + P J = -I` exactly:
 

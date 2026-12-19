@@ -1,15 +1,21 @@
 """Exact Lyapunov certificates for local stability of polynomial equilibria."""
 
+from __future__ import annotations
+
 from collections.abc import Sequence
 from dataclasses import dataclass
 from fractions import Fraction
 from typing import Any
 
 from totum.box_roots import _derivative, _equations, _evaluate, _variables, _write_polynomial
+from totum.certificates import (
+    check_routh_hurwitz_certificate as check_routh_hurwitz_certificate,
+)
 from totum.certificates import check_stability_certificate as check_stability_certificate
 from totum.errors import ChemError
 from totum.prover import Unknown
 from totum.solver import _reduce
+from totum.vectors import Matrix, char_poly, det
 
 Number = int | Fraction
 
@@ -21,6 +27,24 @@ class StableEquilibrium:
     point: tuple[Fraction, ...]
     jacobian: tuple[tuple[Fraction, ...], ...]
     lyapunov: tuple[tuple[Fraction, ...], ...]
+    certificate: dict[str, Any]
+
+    @property
+    def routh_hurwitz(self) -> RouthHurwitzEvidence:
+        """Reusable characteristic-polynomial evidence for this equilibrium's Jacobian."""
+        evidence = _routh_hurwitz(self.jacobian)
+        if not check_routh_hurwitz_certificate(evidence.certificate):
+            raise ChemError("the Jacobian failed its independent Routh-Hurwitz check")
+        return evidence
+
+
+@dataclass(frozen=True)
+class RouthHurwitzEvidence:
+    """Exact characteristic coefficients and Hurwitz determinants for a rational matrix."""
+
+    jacobian: tuple[tuple[Fraction, ...], ...]
+    characteristic: tuple[Fraction, ...]
+    determinants: tuple[Fraction, ...]
     certificate: dict[str, Any]
 
 
@@ -58,6 +82,30 @@ def stable_at(
     if not check_stability_certificate(certificate):
         raise ChemError("the equilibrium or Lyapunov conditions failed their independent check")
     return StableEquilibrium(place, jacobian, p, certificate)
+
+
+def _routh_hurwitz(jacobian: tuple[tuple[Fraction, ...], ...]) -> RouthHurwitzEvidence:
+    """Make exact Routh-Hurwitz evidence for the characteristic polynomial of `jacobian`."""
+    coefficients = char_poly(Matrix(jacobian))
+    size = len(jacobian)
+    hurwitz = [
+        [
+            coefficients[index] if 0 <= index <= size else Fraction(0)
+            for index in (2 * column - row + 1 for column in range(size))
+        ]
+        for row in range(size)
+    ]
+    determinants = tuple(
+        Fraction(det(Matrix([row[:minor] for row in hurwitz[:minor]])))
+        for minor in range(1, size + 1)
+    )
+    characteristic = tuple(Fraction(coefficient) for coefficient in coefficients[1:])
+    certificate = {
+        "jacobian": [[str(value) for value in row] for row in jacobian],
+        "characteristic": [str(value) for value in characteristic],
+        "determinants": [str(value) for value in determinants],
+    }
+    return RouthHurwitzEvidence(jacobian, characteristic, determinants, certificate)
 
 
 def _find_lyapunov(
