@@ -22,10 +22,16 @@ formal mass-action networks, and use Celsius points and pH or decibel readings.
 
 The prover can show exact claims about unknown numbers. Its rules cover polynomial and rational
 inequalities, cases, induction, integrals, exponentials and logarithms, waves, Taylor bounds, and
-motions. It also checks roots in rational polynomial boxes, explicit Boolean graphs, linear program
+motions. Partial derivatives can be replayed in comparisons of closed-form expressions,
+including the Gaussian heat equation. The library also checks the two-species Turing condition.
+Totum checks roots in rational polynomial boxes, explicit Boolean graphs, linear program
 witnesses, and exact numerical models of linear stability, finite Markov chains, and linear motions.
 Points and vectors can be used in scalar proofs of distance and angle relations. The independent
-certificate checker rechecks written proofs using only the Python standard library.
+certificate checker rechecks written proofs using only the Python standard library. Theorems can
+[use earlier proofs](every-case/joining.md#what-each-proof-contributes) about numbers, steps, and
+motions under the premises of each rule.
+The [optional sum-of-squares search](every-case.md#finding-a-sum-of-squares) finds candidates for
+polynomial nonnegativity proofs.
 
 ## What remains outside the language
 
@@ -33,7 +39,7 @@ The prover shows existence and uniqueness of a root between two ends for a one-v
 and rules out closed orbits in planar motions. The box root checker also handles square polynomial
 systems under a strict interval contraction. Stability certificates use a rational quadratic
 witness at a fixed equilibrium. These rules do not cover general roots in several variables,
-symbolic rank, arbitrary probability distributions, partial differential equations, or general
+symbolic rank, arbitrary probability distributions, validated PDE enclosures, or general
 geometric constructions. Tables, offset and logarithmic units, reaction networks, life science,
 Earth science, and statistics have only the specific forms described in their reference pages;
 they do not make those topics general features of the language.
@@ -57,11 +63,11 @@ These names are available to every program:
 
 `formula`, `geometric_sum`, `given`, `goes_by`, `goes_on`, `greatest`, `gronwall`, `happens`.
 
-`hits`, `increases`, `integer`, `integral`, `ion`, `joined`, `kept`, `lasts`.
+`hits`, `increases`, `integer`, `integral`, `integral_substitution`, `ion`, `joined`, `kept`, `lasts`.
 
 `law`, `least`, `lift_angle`, `log`, `main`, `mass`, `matrix`, `mean_value`.
 
-`measured`, `measured_unknown`, `mechanism`, `molecule`, `motion`, `no_closed_orbit`, `norm_squared`, `phase`.
+`measured`, `measured_unknown`, `mechanism`, `molecule`, `motion`, `no_closed_orbit`, `norm_squared`, `partial`, `phase`.
 
 `pi`, `pi_angle`, `power_series_tail`.
 
@@ -69,7 +75,7 @@ These names are available to every program:
 
 `read_smiles`, `reasons`, `record`, `reduction`, `repeats`, `returns`, `ring`, `rising`, `root_between`.
 
-`rna`, `rule`, `same_bonds`, `sample`, `says`, `settles`, `show`, `simulate`.
+`rna`, `rule`, `same_bonds`, `sample`, `says`, `settles`, `settles_at`, `show`, `simulate`.
 
 `sin`, `single`, `site`, `sorry`, `sqrt`, `stated`, `taylor_bound`, `tells`.
 
@@ -94,7 +100,7 @@ These names are available to every program:
 `markov_chain`, `null_space`, `optimum`, `point`, `rank`, `rank_certificate`, `refutes`, `root_in`, `stable_at`,
 `there_is`, `unstable_at`.
 
-`sum_prefix`, `product_prefix`, `atan`, `tan`, `sinh`, `cosh`, `tanh`, `erf`, `gamma`.
+`indexed`, `sum_prefix`, `product_prefix`, `atan`, `tan`, `sinh`, `cosh`, `tanh`, `erf`, `gamma`.
 
 `check_crystallographic_certificate`, `check_exponential_certificate`, `check_krawczyk_certificate`.
 

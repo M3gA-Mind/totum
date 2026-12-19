@@ -620,6 +620,9 @@ def tells(
 
     What is given about what moves, or about what the method keeps, is not used.
 
+    A motion chain can use a claim that holds from the start in every ending and is about the
+    motion's own numbers. Put an exact rational constant in for each fixed unknown of the method.
+
     Inside `stated` it has no `method`, and nothing that a method keeps or counts: it says only that
     there is such a method, and shows nothing.
     """

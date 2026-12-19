@@ -76,6 +76,8 @@ class Shown:
     """For "hits", if it says when: the clock, and the deadline that it is not past at the hit."""
     steps: Steps | None = None
     links: tuple[Link, ...] = ()
+    initial: tuple[Claim, ...] = ()
+    """For "repeats": the claims proved at step zero, with the initial formulas substituted."""
     path: object = None
     """For "reaches": the steps in which `orbits.py` followed the motion."""
     events: tuple[Jump, ...] = ()
@@ -83,6 +85,7 @@ class Shown:
     limits: Mapping[int, Unknown] = field(default_factory=dict)
     """Each in terms of those before it."""
     settling: Settling | None = None
+    convergence: Convergence | None = None
     on: Claim | None = None
     """For "cases": the comparison that the first proof takes for true, and the second for false."""
     each: tuple[Claim, ...] = ()
@@ -110,12 +113,27 @@ class Shown:
     """The candidate checked against the given assumptions."""
     witness_case: Mapping[int, Fraction] | None = None
     """An exact point that meets the givens and meets or refutes the conclusion."""
+    witness_terms: Mapping[int, Unknown] = field(default_factory=dict)
+    """Simultaneous polynomial witnesses for the bound unknowns of an existential claim."""
     refuted: Shown | None = None
     """For a refutation, the earlier statement the point makes false."""
+
+    def witness_assignments(self) -> list[str]:
+        """Show each choice made by a witness, in the prover's notation."""
+        from totum.prover import _names
+
+        if self.witness_case is not None:
+            return [f"{_names[n].text} = {value}" for n, value in self.witness_case.items()]
+        return [f"{_names[n].text} = {term}" for n, term in self.witness_terms.items()]
 
 
 ABOUT_NUMBERS = ("numbers", "cases")
 """The rules for what is so whatever the numbers are: `show`, and two of those put together."""
+
+
+type Indexed = tuple[
+    Unknown, tuple[tuple[Unknown, Unknown, Unknown], ...], tuple[tuple[str, Unknown, Unknown], ...]
+]
 
 
 @dataclass(frozen=True)
@@ -125,6 +143,7 @@ class Steps:
     first: Mapping[int, Unknown]
     after: Mapping[int, Unknown]
     fresh: tuple[int, ...]
+    indexed: Indexed | None = None
 
 
 @dataclass(frozen=True)
@@ -154,6 +173,20 @@ class Settling:
     margin: int
     bound: Unknown
     falls: bool
+
+
+@dataclass(frozen=True)
+class Convergence:
+    """A compact orbit, its Lyapunov polynomial, and the state it approaches."""
+
+    invariant: Shown
+    box: Mapping[int, tuple[Unknown, Unknown]]
+    point: Mapping[int, Unknown]
+    formula: Unknown
+    margin: int
+    lyapunov: Unknown
+    order: int
+    at_limit: tuple[Claim, ...]
 
 
 @dataclass(frozen=True)
@@ -207,6 +240,7 @@ def _about_motion(
     clocked: tuple[Unknown, Unknown] | None = None,
     *,
     example_start: Iterable[Claim] = (),
+    convergence: Convergence | None = None,
 ) -> Shown:
     """Build the common record for a theorem about a motion."""
     return Shown(
@@ -227,4 +261,5 @@ def _about_motion(
         limits=dict(limits or {}),
         settling=settling,
         clocked=clocked,
+        convergence=convergence,
     )

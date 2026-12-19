@@ -407,18 +407,14 @@ def it_goes_round():
 )
 
 
-def test_nothing_builds_on_it_with_joined() -> None:
-    claim = "joined([it_goes_round], STIFF, always=[x > 0], start=BEGUN)"
-    assert problem(claim, GOES_ROUND) == (
-        "theorem 'it_goes_round' says that a motion goes round, which `joined` does not take "
-        "yet: build on the theorem that it was made from"
-    )
+def test_return_goal_does_not_become_an_invariant() -> None:
+    claim = "joined([it_goes_round], STIFF, always=[x == first], start=BEGUN)"
+    assert "cannot show" in problem(claim, GOES_ROUND)
 
 
-def test_nothing_builds_on_it_with_show() -> None:
-    assert problem("show(first**2 >= 0, using=[it_goes_round])", GOES_ROUND) == (
-        "theorem 'it_goes_round' says that a motion goes round, and nothing builds on it yet: "
-        "it can only be read as it is"
+def test_show_requires_a_motion_for_the_return_goal() -> None:
+    assert "give `rates` to `show`" in problem(
+        "show(first**2 >= 0, using=[it_goes_round])", GOES_ROUND
     )
 
 

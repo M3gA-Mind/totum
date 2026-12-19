@@ -63,13 +63,15 @@ other side of the `if` is its own claim. A claim of `large` with a constant `a` 
 - It does not show that the row exists. If nothing meets `each` for large `count`, the claim is true and says
   nothing, as with `given`. A case that meets `given` and `each` is looked for, and `example=[...]` names one.
   One case does not show that `count` can be large.
-- Other theorems cannot use it. There is no claim about one number to build on, so `show(using=[...])` and
-  `joined` refuse it, and say so. A theorem that needs it states what it takes for each n and uses `for_each_n`
-  itself.
+- [Other theorems](every-case/joining.md#what-each-proof-contributes) can use its proof at one choice
+  of the varying numbers. Use `where` to put formulas in for those numbers. The consumer must prove
+  every claim of `given`, `each`, and `large` at that choice. The input row itself remains an assumption.
 - `for_each_n` does not take a margin to zero. For an ordinary number claim, theorem substitution can choose half
   the gap under the opposite case; see [from every positive margin to the limit](every-case.md#from-every-positive-margin-to-the-limit).
   This does not identify the limit of a motion: each margin may have its own end time, and the motion may stop first.
-  [ADR 29](../adr/0029-show-a-claim-for-each-n.md) explains why `for_each_n` is not that motion rule.
+  [ADR 29](../adr/0029-show-a-claim-for-each-n.md) explains this limit.
+  [`settles_at`](every-case/in-the-end.md#approach-a-named-equilibrium) can take the margin to
+  zero when it proves continuation and convergence of the motion itself.
 - It needs no `n` as a whole number, only that `count` passes every number.
 
 The rule is checked by `_check_each_n` in [`certificates.py`](../../src/totum/certificates.py).

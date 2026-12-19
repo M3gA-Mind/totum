@@ -4,31 +4,43 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 
 ## Works today
 
+- [editor types for the names given to programs](docs/specs/command.md#let-your-editor-know-the-names)
 - molecules, ions, and reactions built from variables; exact molar masses; atom and charge counts
 - reactions checked for balance, and a solver that finds coefficients
 - stoichiometric simulation
 - theorems and assertions checked by exact computation
+- [optional search for sums of squares](docs/specs/every-case.md#finding-a-sum-of-squares), with exact replay for polynomial inequalities
 - [ranks and kernels of formula matrices](docs/specs/vectors.md#rank-and-kernels-of-formula-matrices) with replayable matrix identities
+- [exact state formulas for linear motions](docs/specs/linear-motions.md) with supplied rational eigenvalues, including repeated roots, and Taylor bounds at rational times
 - a [searchable graph of laws](https://tinyhumansai.github.io/totum/derivations/), including those still awaiting classification
 - classified laws with named premises and [checked derivations](docs/specs/language/laws.md#core-derived-and-empirical-laws)
 - quantities with checked dimensions and named kinds, and programs that build on other programs
 - measured numbers, roots, exponentials, and waves with guaranteed error bounds. Arctangent, the error
   function, Gamma, tangent, and hyperbolic functions have bounded numeric values and symbolic derivatives.
-  to 3000
+- [indexed sums and products](docs/specs/series.md#indexed-families-sums-and-products) with
+  certificates for identities at every finite prefix length
+- [existential claims with exact polynomial witnesses and point refutations](docs/specs/language/claims.md#existential-claims-and-refutations)
 - proofs with steps still missing, and a list of what is left to show
 - proofs for every case, with unknown numbers, such as that three bodies keep their energy, that a ball is
   never above where it was dropped, through every flight and every bounce, that no reactant of a reaction
   runs out, nor does a cup of coffee cool past the room, that the speed of a sliding puck settles at some
   number, how far two nearby motions drift apart (Gronwall's inequality), definite integrals from an
   exhibited antiderivative (also with e to a power, and with a log, a division, or a root between ends where
-  each has a value), e to a power and the log of an unknown (the log only where it is above zero), a half-life with the exact log of 2 and checked rational bounds on that log, a power that is not a whole number, long proofs whose steps are checked to fit
+  each has a value), [polynomial changes of variable and exponential tails to positive infinity](docs/specs/integrals.md), e to a power and the log of an unknown (the log only where it is above zero), a half-life with the exact log of 2 and checked rational bounds on that log, a power that is not a whole number, long proofs whose steps are checked to fit
   together, and proofs that [take cases](docs/specs/cases.md) at an `if`. The search for a proof [uses signs, what
   is given as equal or as not zero, and squares of sums](docs/specs/every-case.md#what-the-search-finds). Each
   proof can be written to a file that [a small checker](docs/specs/certificates.md) goes through without the prover
+- [certified roots](docs/specs/roots.md) of fixed polynomial systems, with exact symbolic coordinates
+  that later proofs can use
+- [convergence to a named equilibrium](docs/specs/every-case/in-the-end.md#approach-a-named-equilibrium)
+  for bounded polynomial motions, including logistic growth and a finite-derivative case of LaSalle's principle
+- [theorems reused as premises](docs/specs/every-case/joining.md#what-each-proof-contributes),
+  including indexed claims, induction starts, and facts about a motion at certified moments
+- roles and meanings for unknowns in theorem evidence, with literal library declarations in the [agent guide](docs/specs/command.md)
 - a [search](docs/specs/discovery.md) for what a motion never changes, which finds the energy, the spin, and the
   momentum of three bodies from the law of gravity, and for the reason why something lasts for ever
 - [every motion from a box](docs/specs/orbits.md) followed to a goal, with a bound on each error, such as three bodies
-  through a whole period of the figure of eight
+  through a whole period of the figure of eight. Both tubes and exact-start boxes support exponential, logarithmic, and reciprocal rates
 - [one motion from an exact start](docs/specs/flows.md) shown to exist, to be the only one, and to stay in
   boxes for a whole time, with every box checked again by the small checker. A [theorem example](docs/specs/language.md#examples-of-motion)
   can check a `happens` goal at the endpoint or check a `settles` bound and direction over the run
@@ -66,6 +78,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - teleportation, keys that show who listened, searching and factoring with qubits, and codes that
   mend them, also where gates and readings fail, for a line of up to 7 qubits against bit flips
 - worlds that move through time, forwards and back, by rules that add up
+- [finite Boolean transition graphs](docs/specs/finite-states.md), with independently checked
+  proofs of reachability, non-reachability, invariants, and attractors
 - flat sheets of fluid followed cell by cell, with walls or without, and bodies that they carry
 - stars built shell by shell, white dwarfs and neutron stars up to the mass where they give in, the
   latter with the force between neutrons from experiments on nuclei, and light and bodies followed to
@@ -84,6 +98,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - the force between two nucleons: the reach of the pion and a flat well that binds the deuteron
 - the first helium, deuterium, and lithium, one reaction at a time; the first atoms, and the oldest
   light that they set free, with the spectrum that COBE saw; and how galaxies turn
+- the crystallographic restriction for periodic lattices in two and three dimensions, with exact certificates
 - bands and junctions, semiconductors and the square-law transistor, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
   that scatter
 - kinds of organic reactions, drawn with the arrows of chemists: every product that each can give
@@ -108,6 +123,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 
 ## Next
 
+- [core cell models](docs/specs/world/gaps.md#planned-cell-programs) with claims about what
+  the stated network constraints force
 - positions of atoms in a molecule, with exact coordinates (Euclidean points and distances are available now)
 - phases such as `(aq)` as part of a species, and hydrates
 - simulations over time that use reaction rates
@@ -117,7 +134,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   0.35 suns is where stars stop boiling all through, what dust between the stars is made of (its dimming is in `dust`), inflation and the heights of
   the peaks in the oldest light, and the crust of a neutron star
 - the library's rates, equilibria, and decay proved for every case. Diffusion's Gaussian equation
-  and the exact first-order decay identity now have universal proofs. The measured decay function
+  has a universal proof with replayed partial derivatives, and the library checks the two-species
+  Turing condition for Fourier modes on unbounded space. Validated PDE enclosures remain open.
+  The exact first-order decay identity also has a universal proof. The measured decay function
   still computes `log(2)` with a bounded value. First- and second-order mass-action solutions also
   have universal proofs; general fitted orders, Michaelis–Menten, DNA melting, Jukes–Cantor,
   Hodgkin–Huxley, and Nernst/GHK still need universal proofs or rules the prover does not yet have

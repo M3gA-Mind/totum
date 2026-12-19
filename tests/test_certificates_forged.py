@@ -119,6 +119,15 @@ _STATEMENT_CASES = [
         "a proof assumes what it may not",
     ),
     (
+        "partials",
+        "@theorem\ndef it():\n"
+        "    x, y = unknown('x'), unknown('y')\n"
+        "    return show(partial(x*y, x) == y)\n",
+        "residuals",
+        [],
+        "needs a residual with partial derivatives",
+    ),
+    (
         "each_n",
         "from totum import *\nG, c = unknown('G'), unknown('c')\nN = unknown('2^n', above=0)\n"
         "@theorem\ndef it():\n"
@@ -170,6 +179,16 @@ _STATEMENT_CASES = [
         "links",
         [],
         "a proof assumes what it may not",
+    ),
+    (
+        "settles_at",
+        "x, margin = unknown('x'), unknown('margin', above=0)\n"
+        "@theorem\ndef it():\n"
+        "    return settles_at(x, [(x, -x)], at=[(x, 0)], within=margin, "
+        "lyapunov=x**2, box=[(x, -1, 1)], always=[x > -1, x < 1])\n",
+        "box",
+        [],
+        "the box and point must cover each moving coordinate exactly once",
     ),
     (
         "comes_back",
@@ -230,6 +249,14 @@ _STATEMENT_CASES = [
         ("witness", 0, 1),
         "2",
         "witness does not meet the claim",
+    ),
+    (
+        "there_is_by",
+        "x, y = unknown('x'), unknown('y')\n@theorem(example=[x == 1])\n"
+        "def it():\n    with given(x > 0):\n        return there_is(y > 0, witness=[(y, x)])\n",
+        ("terms", 0, 1, 0, 0),
+        "-1",
+        "a proof shows something else",
     ),
     (
         "refutes",
@@ -313,6 +340,12 @@ inner = abs_wave_integral(None, [(t, 1)], by=t, wave=sin(t), start=a, end=b)
 def it():
     with given(a >= 0, b >= a):
         return show(inner <= outer)
+"""
+
+_BOX_ROOT = """\
+x, y = unknown("x"), unknown("y")
+box = root_in([x * y - 2, x - 1], [y, x], [(19/10, 21/10), (9/10, 11/10)])
+r, s = box.coordinates
 """
 
 # Source, path to the operand (empty removes the step), forged value, and replay error.
@@ -494,6 +527,18 @@ _WRITER_STEPS: dict[str, tuple[str, tuple[int, ...], Any, str]] = {
         (1,),
         0,
         "only for an atom of the kind log",
+    ),
+    "box_bound": (
+        _BOX_ROOT + "@theorem\ndef it():\n    return show(s < 11/10)\n",
+        (2,),
+        "upper",
+        "expected a box coordinate and a side",
+    ),
+    "box_equation": (
+        _BOX_ROOT + "@theorem\ndef it():\n    return show(r * s == 2)\n",
+        (2,),
+        5,
+        "no such box equation",
     ),
 }
 

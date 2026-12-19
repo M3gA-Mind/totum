@@ -268,9 +268,11 @@ from totum import hydrogen_fluoride as hydrogen_fluoride
 from totum import hydrogen_peroxide as hydrogen_peroxide
 from totum import hydrogen_sulfide as hydrogen_sulfide
 from totum import increases as increases
+from totum import indexed as indexed
 from totum import infeasible as infeasible
 from totum import integer as integer
 from totum import integral as integral
+from totum import integral_substitution as integral_substitution
 from totum import inverse as inverse
 from totum import iodine as iodine
 from totum import ion as ion
@@ -308,6 +310,7 @@ from totum import null_space as null_space
 from totum import optimum as optimum
 from totum import oxygen as oxygen
 from totum import ozone as ozone
+from totum import partial as partial
 from totum import ph as ph
 from totum import phase as phase
 from totum import phosphoric_acid as phosphoric_acid
@@ -345,6 +348,7 @@ from totum import same_bonds as same_bonds
 from totum import sample as sample
 from totum import says as says
 from totum import settles as settles
+from totum import settles_at as settles_at
 from totum import show as show
 from totum import simulate as simulate
 from totum import sin as sin

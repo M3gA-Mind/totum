@@ -113,17 +113,20 @@ from totum.prover import (
     hits,
     integer,
     integral,
+    integral_substitution,
     lasts,
     least,
     lift_angle,
     measured_unknown,
     motion,
     no_closed_orbit,
+    partial,
     pi_angle,
     refutes,
     repeats,
     returns,
     settles,
+    settles_at,
     show,
     there_is,
     unknown,
@@ -145,7 +148,7 @@ from totum.stability import (
     unstable_at,
 )
 from totum.states import FiniteStates, check_state_certificate, finite_states
-from totum.sums import product_prefix, sum_prefix
+from totum.sums import indexed, product_prefix, sum_prefix
 from totum.tables import Column, Table, read_csv_table
 from totum.turns import Algebraic, turn
 from totum.units import (
@@ -309,9 +312,11 @@ __all__ = [
     "happens",
     "hits",
     "increases",
+    "indexed",
     "infeasible",
     "integer",
     "integral",
+    "integral_substitution",
     "inverse",
     "ion",
     "joined",
@@ -338,6 +343,7 @@ __all__ = [
     "norm_squared",
     "null_space",
     "optimum",
+    "partial",
     "ph",
     "phase",
     "pi",
@@ -373,6 +379,7 @@ __all__ = [
     "sample",
     "says",
     "settles",
+    "settles_at",
     "show",
     "simulate",
     "sin",
