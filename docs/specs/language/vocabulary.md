@@ -95,6 +95,7 @@ Functions of a number or of an unknown. See [real functions with bounds](functio
 | `atan(x)` | the arctangent of a dimensionless number or formula; numeric results carry a guaranteed bound |
 | `erf(x)` | the error function of a dimensionless formula; a numeric input interval must lie in `[-1, 1]` |
 | `fresnel(x)` | the bounded Fresnel integrals C and S at a dimensionless number |
+| `lower_gamma(a, x)`, `gamma_median(a)` | bounded area below an endpoint and the endpoint at half the complete Gamma area |
 | `gamma(x)` | Gamma of an exact positive number or of a dimensionless formula shown positive |
 | `tan(x)` | `sin(x) / cos(x)`; a formula needs `cos(x) != 0` to be shown, and a quantity needs a cosine interval that excludes zero |
 | `sinh(x)`, `cosh(x)` | `(exp(x) - exp(-x)) / 2` and `(exp(x) + exp(-x)) / 2`; `x` is dimensionless |

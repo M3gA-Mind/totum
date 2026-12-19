@@ -446,21 +446,89 @@ def _gamma_integral(value: Fraction) -> Quantity:
     """Bound the defining integral for 0 < value <= 2."""
     bits = precision()
     cutoff = bits + bits.bit_length() + 8
-    decay = exp(-cutoff)
-    # On [0, cutoff], integrate the nonnegative series for exp(cutoff - t).
-    # The n-th integral is cutoff**value/value times the term below. Its ratio
-    # to the previous term is cutoff/(value+n), by integration by parts.
-    term = total = decay
+    finite = _lower_gamma(value, Fraction(cutoff))
+    # Beyond cutoff the integrand is bounded by t * exp(-t), whose integral
+    # there is (cutoff+1) * exp(-cutoff).
+    return finite + Quantity(Fraction(0), error=(cutoff + 1) * exp(-cutoff).most)
+
+
+def _lower_gamma(shape: Fraction, end: Fraction) -> Quantity:
+    """Integrate the positive series for exp(end - t) term by term."""
+    if not end:
+        return Quantity(Fraction(0))
+    # The integral of each term divided by the preceding integral is
+    # end/(shape+n), by integration by parts on t**(shape-1)*(end-t)**n.
+    term = total = exp(-end)
     n = 0
-    tolerance = Fraction(1, 1 << bits)
-    while n < 2 * cutoff or term.most > tolerance:
+    tolerance = Fraction(1, 1 << precision())
+    while shape + n < 2 * end or term.most > tolerance * total.least:
         n += 1
-        term = term * (cutoff / (value + n))
+        term *= end / (shape + n)
         total += term
-    # Subsequent ratios are at most 1/2. Beyond cutoff the integrand is bounded
-    # by t * exp(-t), whose integral there is (cutoff+1) * exp(-cutoff).
-    finite = (total + Quantity(Fraction(0), error=term.most)) * exp(value * log(cutoff)) / value
-    return finite + Quantity(Fraction(0), error=(cutoff + 1) * decay.most)
+    # Every remaining ratio is at most 1/2, so their sum is at most term.most.
+    return (total + Quantity(Fraction(0), error=term.most)) * exp(shape * log(end)) / shape
+
+
+def _gamma_shape(shape: object, minimum: int) -> Quantity:
+    """Read an exact, dimensionless shape within the series work limit."""
+    argument = _plain(shape, "incomplete gamma")
+    if argument.ball is not None or not minimum <= argument.value <= 64 or not argument.value:
+        low = "above zero" if minimum == 0 else "at least one"
+        raise ChemError(f"the gamma shape must be exact, {low}, and at most 64")
+    return argument
+
+
+def _enclosed(low: Fraction, high: Fraction) -> Quantity:
+    """Round a closed rational interval outwards."""
+    return Quantity((low + high) / 2, error=(high - low) / 2)
+
+
+def lower_gamma(shape: object, end: object) -> Quantity:
+    """Enclose the integral of t**(shape - 1) * exp(-t) from 0 to end.
+
+    The shape is exact, above zero and at most 64. The dimensionless end may
+    be bounded and its lower endpoint must be nonnegative. For far ends,
+    monotonicity and the complete gamma enclose the integral past the cutoff.
+    """
+    argument = _gamma_shape(shape, 0)
+    upper = _plain(end, "incomplete gamma")
+    if upper.least < 0:
+        raise ChemError("the incomplete gamma end must be nonnegative")
+    cutoff = Fraction(precision() + 2 * argument.value.__ceil__() + 8)
+    low = _lower_gamma(argument.value, min(upper.least, cutoff))
+    if upper.ball is None and upper.most <= cutoff:
+        return _provenance(low, argument, upper)
+    high = _lower_gamma(argument.value, upper.most) if upper.most <= cutoff else gamma(argument)
+    return _provenance(_enclosed(max(Fraction(0), low.least), high.most), argument, upper)
+
+
+@lru_cache(maxsize=128)
+def _gamma_median(shape: Fraction, bits: int, /) -> Quantity:
+    """Find the median using certified signs of the difference from half the total."""
+    from totum.roots import _enclose_increasing_root
+
+    target = gamma(shape) / 2
+    # The density is strictly positive for t > 0. The integral runs from zero to
+    # Gamma(shape), so it crosses the target once. Its mean is shape, by
+    # integration by parts. Markov's bound is strict at 2*shape since there
+    # is positive mass below that point, so the crossing lies in this bracket.
+    low, high = _enclose_increasing_root(
+        lambda end: _lower_gamma(shape, end) - target,
+        Fraction(0),
+        2 * shape,
+        shape / (1 << min(64, bits // 2)),
+    )
+    return _enclosed(low, high)
+
+
+def gamma_median(shape: object) -> Quantity:
+    """Enclose the unique positive end containing half the complete gamma area.
+
+    The dimensionless shape is exact and lies from 1 to 64. The sign bracket
+    has width at most shape / 2**min(64, precision_bits//2), before rounding.
+    """
+    argument = _gamma_shape(shape, 1)
+    return _provenance(_gamma_median(argument.value, precision()), argument)
 
 
 @overload

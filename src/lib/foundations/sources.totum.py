@@ -65,6 +65,53 @@ source(
 
 source("aoyama-2018", "Aoyama et al. 2018", year=2018)
 
+source(
+    "aragon-hahn-2006-protein-transport",
+    "Aragon and Hahn, Precise Boundary Element Computation of Protein Transport Properties",
+    edition="Biophysical Journal 91, 1591, Tables 2 and 3",
+    year=2006,
+    doi="10.1529/biophysj.105.078188",
+)
+
+source(
+    "erickson-2009-hemoglobin-sedimentation",
+    "Erickson, Size and Shape of Protein Molecules at the Nanometer Level",
+    edition="Biological Procedures Online 11, 32, Table 4",
+    year=2009,
+    doi="10.1007/s12575-009-9008-x",
+)
+
+source(
+    "colvin-1952-lysozyme-transport-quoted",
+    "Colvin's lysozyme transport coefficients as reproduced in Physical Chemistry of Food Process",
+    edition="Vol. 2, Table 7-3",
+    url="https://dokumen.pub/physical-chemistry-of-food-process-vol-2-first-edition.html",
+)
+
+source(
+    "colvin-1952-lysozyme-volume-quoted",
+    "Colvin's lysozyme specific volume as quoted by Sophianopoulos et al.",
+    edition="Journal of Biological Chemistry 237, 1109",
+    year=1962,
+    doi="10.1016/S0021-9258(18)60292-3",
+)
+
+source(
+    "brulle-schneider-stimming-2012",
+    "Brülle, Schneider and Stimming, Fundamental Investigation of the HER on a Pt(111) Surface",
+    edition="Zeitschrift für Physikalische Chemie 226, 919, Figure 2",
+    year=2012,
+    doi="10.1524/zpch.2012.0249",
+)
+
+source(
+    "hoth-2023-nist-f3",
+    "Hoth et al., NIST-F3, a Cesium Fountain Frequency Reference",
+    edition="PTTI, section II",
+    year=2023,
+    doi="10.33012/2023.18691",
+)
+
 source("armen-2007", "G. B. Armen, Hall Effect Experiment, Univ. of Tennessee, 2007", year=2007)
 
 source(
@@ -1328,4 +1375,32 @@ source(
     "Fresnel, Memoir on the Diffraction of Light, in Crew, The Wave Theory of Light",
     year=1900,
     url="https://archive.org/details/wavetheoryofligh00crewrich",
+)
+
+source(
+    "bernardin-mudawar-1999",
+    "Bernardin and Mudawar, The Leidenfrost Point",
+    year=1999,
+    url="https://engineering.purdue.edu/mudawar/files/articles-all/1999/1999_10.pdf",
+)
+
+source(
+    "biance-clanet-quere-2003",
+    "Biance, Clanet, and Quéré, Leidenfrost drops",
+    year=2003,
+    doi="10.1063/1.1572161",
+)
+
+source(
+    "li-weisensee-2022",
+    "Li and Weisensee, Droplet impact and Leidenfrost dynamics on a heated post",
+    year=2022,
+    url="https://arxiv.org/abs/2209.07784",
+)
+
+source(
+    "pacheco-vazquez-2021",
+    "Pacheco-Vázquez et al., The triple Leidenfrost effect",
+    year=2021,
+    url="https://arxiv.org/abs/2107.00438",
 )

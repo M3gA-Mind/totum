@@ -264,6 +264,7 @@ from totum import formaldehyde as formaldehyde
 from totum import formula as formula
 from totum import fresnel as fresnel
 from totum import gamma as gamma
+from totum import gamma_median as gamma_median
 from totum import geometric_sum as geometric_sum
 from totum import given as given
 from totum import glucose as glucose
@@ -298,6 +299,7 @@ from totum import left_kernel as left_kernel
 from totum import lift_angle as lift_angle
 from totum import linear_motion as linear_motion
 from totum import log as log
+from totum import lower_gamma as lower_gamma
 from totum import main as main
 from totum import markov_chain as markov_chain
 from totum import mass as mass

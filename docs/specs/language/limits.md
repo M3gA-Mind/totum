@@ -43,6 +43,12 @@ an exact amplitude cannot hold 1009 steps around the circle, as it would be too 
 exact result exceeds 2000000 bits; keep the calculation in smaller numbers
 ```
 
+## Real functions
+
+[Incomplete Gamma](functions.md#incomplete-gamma) takes an exact dimensionless shape
+above zero and at most 64. The median requires a shape from 1 to 64. These two words
+operate on numbers and quantities.
+
 ## Laws and models
 
 A law in the library is a statement of what people have found. Totum checks what follows from it.
