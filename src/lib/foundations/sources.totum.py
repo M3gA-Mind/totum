@@ -1515,3 +1515,10 @@ source(
     year=2024,
     url="https://physics.nist.gov/cgi-bin/ASD/levels_form.html",
 )
+
+source(
+    "nist-monograph-175",
+    "Burns et al., NIST Monograph 175, ITS-90 thermocouple reference functions and tables",
+    year=1993,
+    url="https://doi.org/10.6028/NIST.MONO.175",
+)
