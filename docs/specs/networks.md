@@ -126,6 +126,7 @@ declared fluxes cannot meet steady state at all.
 ```python totum
 plant = network([({"feed": 1}, {"product": 1})])
 empty = medium("empty", [])
+assert weakly_producible(plant, ["feed"], "product")
 
 
 @theorem
