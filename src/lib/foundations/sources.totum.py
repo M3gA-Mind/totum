@@ -1608,3 +1608,10 @@ source(
     "I. Deac, Transport Phenomena, lecture 6, thermopower table from Mizutani",
     url="https://phys.ubbcluj.ro/~iosif.deac/courses/TPS/transport_phenomena_6.pdf#page=21",
 )
+
+keio_glucose_2006 = source(
+    "baba-2006-keio-glucose",
+    "Baba et al., Construction of Escherichia coli K-12 in-frame, single-gene knockout mutants",
+    url="https://doi.org/10.1038/msb4100050",
+    year=2006,
+)
