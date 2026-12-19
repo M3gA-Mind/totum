@@ -600,7 +600,7 @@ def _light_ring_polynomial(root, signed_turn):
 
 @theorem
 def kerr_light_rings_for_every_spin():
-    """For each direction, there is one exterior equatorial light ring at r/M = s².
+    """For each direction, the light-ring cubic has one exterior root at r/M = s².
 
     For M > 0 and |a| < M, use signed turn a/M for increasing azimuth and -a/M for
     decreasing azimuth. The cubic is strictly increasing for s > 1. The signs at the

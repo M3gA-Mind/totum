@@ -3,9 +3,8 @@
 - **Status:** Accepted. Defined rows describe programs in the library. Planned rows record missing
   programs before anyone writes them. See [What is still missing](#what-is-still-missing).
 
-This is the map of the physical world that [`src/lib/`](../../src/lib) describes. It says what
-exists, what each theory claims, where each theory stops working, and which deeper theory
-takes over there. Give a proposed program a row in the
+This is the map of the physical world that [`src/lib/`](../../src/lib) describes.
+It says what exists, what each theory claims, where each theory stops working, and which deeper theory takes over there. Give a proposed program a row in the
 [planned-program map](world/gaps.md#planned-programs) before writing it.
 
 The [December coverage audit gaps](world-audit-gaps.md) list the textbook topics and the core laws each group would use.
@@ -484,12 +483,10 @@ The library cannot define these, and does not guess:
 
 Known laws do not make everything computable. Describing many quantum particles exactly takes
 effort that grows exponentially with their number, so a glass of water cannot be simulated
-from its electrons. A full state of qubits stops at 12 here if every outcome can happen, and only
-circuits without an eighth of a turn go further. Large magnets without a simple pattern, and the
-states behind the fractional quantum Hall effect, are out of reach for the same reason. A theorem
-about qubits is checked for the number of them that it names, and its docstring says why a finite
-check covers every state, where it does. Turbulent and chaotic motion loses its predictability over time. Each
-experiment uses the level of theory that suits it.
+from its electrons. A full state of qubits stops at 12 here if every outcome can happen, and only circuits without an eighth of a turn go further.
+Large magnets without a simple pattern, and the states behind the fractional quantum Hall effect, are out of reach for the same reason.
+A theorem about qubits is checked for the number of them that it names, and its docstring says why a finite check covers every state, where it does.
+Turbulent and chaotic motion loses its predictability over time. Each experiment uses the level of theory that suits it.
 
 A cell cannot be computed from its parts either. Whole-cell models exist, but each is a list of the
 processes somebody wrote down, with constants borrowed from other organisms, and none has a range
