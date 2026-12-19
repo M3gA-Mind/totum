@@ -62,7 +62,9 @@ energy = unknown("energy", above=0)
 @theorem
 def pressure_times_volume_stays_fixed():
     """The pressure-volume product is the same in both states of this model."""
-    with given(p * v == energy, q * w == energy, example=[p == 1, v == 2, q == 2, w == 1, energy == 2]):
+    with given(
+        p * v == energy, q * w == energy, example=[p == 1, v == 2, q == 2, w == 1, energy == 2]
+    ):
         return show(p * v == q * w)
 ```
 
