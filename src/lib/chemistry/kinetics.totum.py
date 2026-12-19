@@ -7,6 +7,7 @@ from random import Random as _Random
 # R, the gas constant: Boltzmann's constant for a mole of molecules rather than
 # one.
 _R = use("constants").gas_constant
+_counting = use("counting")
 _equilibrium = use("equilibrium")
 _statistical = use("statistical_mechanics")
 
@@ -29,27 +30,205 @@ def rate_law(rate_, constant, concentrations, orders):
 
 def left_zero_order(start, constant, time):
     """What is left with a constant loss, from the start through depletion."""
+    _counting.no_truth_values(start=start, constant=constant, time=time)
     left = start - constant * time
-    if not start > 0 or not constant > 0 or not time >= 0 or not left >= 0:
+    if (
+        not start > 0 * start
+        or not constant > 0 * constant
+        or not time >= 0 * time
+        or not left >= 0 * left
+    ):
         raise ChemError("zero-order loss needs a positive start and rate, through depletion")
     return left
 
 
 def left_first_order(start, constant, time):
     """What is left when the rate is proportional to the concentration."""
+    _counting.no_truth_values(start=start, constant=constant, time=time)
     return start * exp(-constant * time)
 
 
 def left_second_order(start, constant, time):
     """What is left when the rate is proportional to the concentration squared."""
+    _counting.no_truth_values(start=start, constant=constant, time=time)
     return start / (1 + constant * time * start)
 
 
 def left_third_order(start, constant, time):
     """What is left when the loss rate is proportional to the concentration cubed."""
-    if not start > 0 or not constant > 0 or not time >= 0:
+    _counting.no_truth_values(start=start, constant=constant, time=time)
+    if not start > 0 * start or not constant > 0 * constant or not time >= 0 * time:
         raise ChemError("third-order loss needs a positive start and rate and nonnegative time")
     return start / sqrt(1 + 2 * constant * time * start**2)
+
+
+def left_pseudo_first_order(start, constant, partner, time):
+    """The A left for A + B when free B is held at a fixed positive concentration.
+
+    The apparent rate constant is k[B]. No claim about a finite unbuffered
+    excess is made because such a partner is gradually depleted.
+    """
+    _counting.no_truth_values(start=start, constant=constant, partner=partner, time=time)
+    if (
+        not start > 0 * start
+        or not constant > 0 * constant
+        or not partner > 0 * partner
+        or not time >= 0 * time
+    ):
+        raise ChemError(
+            "pseudo-first-order loss needs positive start, rate and partner, and nonnegative time"
+        )
+    return left_first_order(start, constant * partner, time)
+
+
+# Concentrations and elapsed time below are numbers in a fixed choice of units.
+# Each k is in the corresponding rate units. Use the same rate() as the general
+# law above, with a single product of concentrations as the mass-action factor.
+# https://goldbook.iupac.org/terms/view/O04322
+_k, _c, _dc = unknown("k"), unknown("c"), unknown("dc")
+_t, _factor, _partner = unknown("time"), unknown("factor"), unknown("partner")
+_reciprocal = unknown("reciprocal")
+_motion = (_c, _dc, _k, _t)
+_start_case = [_c == 1, _dc == -1, _k == 1, _t == 0]
+
+
+def _loss_range(product, slope, constant):
+    """The concentration product is nonnegative and the rate constant positive."""
+    return product >= 0, constant > 0
+
+
+@law(
+    when=_loss_range,
+    over=(_factor, _dc, _k),
+    source="IUPAC Gold Book O04322, order of reaction, https://goldbook.iupac.org/terms/view/O04322",
+)
+def mass_action_loss(product, slope, constant):
+    """For a single irreversible loss, the slope is minus k times the concentration product."""
+    return slope == -rate(constant, [product], [1])
+
+
+def _loss_interval(c, slope, constant, time):
+    """Concentration and elapsed time are nonnegative and the rate constant positive."""
+    return c >= 0, time >= 0, constant > 0
+
+
+@law(
+    when=_loss_interval,
+    over=_motion,
+    from_=[(mass_action_loss, (1, _dc, _k))],
+    example=_start_case,
+)
+def zero_order_integral(c, slope, constant, time):
+    """Through depletion, C + kt stays at its initial value in zero-order loss."""
+    return change(c + constant * time, [(c, slope), (time, 1)]) == 0
+
+
+def _positive_factor(c, slope, constant, time, factor):
+    """Concentration, rate constant and exponential factor are positive and time is nonnegative."""
+    return c > 0, constant > 0, factor > 0, time >= 0
+
+
+@law(
+    when=_positive_factor,
+    over=(*_motion, _factor),
+    from_=[(mass_action_loss, (_c, _dc, _k))],
+    example=[*_start_case, _factor == 1],
+)
+def first_order_integral(c, slope, constant, time, factor):
+    """For first-order loss the product of C and exp(kt) is constant.
+
+    The integrating factor has derivative k times itself. The formula with
+    the exponential is differentiated again in the all-cases theorem below.
+    """
+    return change(c * factor, [(c, slope), (factor, constant * factor)]) == 0
+
+
+def _positive_reciprocal(c, slope, constant, time, reciprocal):
+    """Concentration and rate constant are positive, time nonnegative, and the reciprocal is 1/C."""
+    return c > 0, constant > 0, time >= 0, c * reciprocal == 1
+
+
+@law(
+    when=_positive_reciprocal,
+    over=(*_motion, _reciprocal),
+    from_=[(mass_action_loss, (_c**2, _dc, _k))],
+    example=[*_start_case, _reciprocal == 1],
+)
+def second_order_integral(c, slope, constant, time, reciprocal):
+    """For second-order loss, 1/C - kt is constant by the reciprocal derivative rule."""
+    return (
+        change(reciprocal - constant * time, [(reciprocal, -slope * reciprocal**2), (time, 1)]) == 0
+    )
+
+
+@law(
+    when=_positive_reciprocal,
+    over=(*_motion, _reciprocal),
+    from_=[(mass_action_loss, (_c**3, _dc, _k))],
+    example=[*_start_case, _reciprocal == 1],
+)
+def third_order_integral(c, slope, constant, time, reciprocal):
+    """For third-order loss, 1/C squared minus 2kt is constant."""
+    return (
+        change(
+            reciprocal**2 - 2 * constant * time, [(reciprocal, -slope * reciprocal**2), (time, 1)]
+        )
+        == 0
+    )
+
+
+def _fixed_partner(c, slope, constant, time, factor, partner):
+    """Concentration, rate constant, exponential factor and fixed partner are positive, with
+    nonnegative time.
+    """
+    return (*_positive_factor(c, slope, constant, time, factor), partner > 0)
+
+
+@law(
+    when=_fixed_partner,
+    over=(*_motion, _factor, _partner),
+    from_=[(mass_action_loss, (_c * _partner, _dc, _k))],
+    example=[*_start_case, _factor == 1, _partner == 1],
+)
+def pseudo_first_order_integral(c, slope, constant, time, factor, partner):
+    """Holding B fixed makes A exp(k[B]t) constant for a bimolecular loss."""
+    return change(c * factor, [(c, slope), (factor, constant * partner * factor)]) == 0
+
+
+@theorem
+def each_integrated_rate_has_a_case_and_a_boundary():
+    """Check the five invariants and exclude negative time and a depleted partner."""
+    return (
+        mass_action_loss(1, -1, 1)
+        and not mass_action_loss.applies(-1, -1, 1)
+        and zero_order_integral(0, -1, 1, 1)
+        and not zero_order_integral.applies(-1, -1, 1, 1)
+        and first_order_integral(2, -2, 1, 0, 1)
+        and not first_order_integral.applies(2, -2, 1, -1, 1)
+        and second_order_integral(2, -4, 1, 0, 1 / 2)
+        and not second_order_integral.applies(2, -4, 1, 0, 1)
+        and third_order_integral(2, -8, 1, 0, 1 / 2)
+        and not third_order_integral.applies(0, 0, 1, 0, 1)
+        and pseudo_first_order_integral(2, -6, 1, 0, 1, 3)
+        and not pseudo_first_order_integral.applies(2, 0, 1, 0, 1, 0)
+    )
+
+
+@theorem
+def a_fixed_partner_gives_the_bimolecular_rate_at_every_time():
+    """For every positive start, rate constant and held partner, the initial value and rate
+    agree.
+    """
+    start, k, partner = unknown("start", above=0), unknown("k", above=0), unknown("B", above=0)
+    t = unknown("t")
+    with given(t >= 0):
+        left = left_pseudo_first_order(start, k, partner, t)
+        factor = exp(k * partner * t)
+        return (
+            show(left_pseudo_first_order(start, k, partner, 0) == start)
+            and show(change(left, [(t, 1)]) == -rate(k, [left, partner], [1, 1]))
+            and show(change(factor, [(t, 1)]) == k * partner * factor)
+        )
 
 
 def half_life_first_order(constant):
@@ -298,9 +477,10 @@ def first_and_second_order_concentrations_obey_their_rates():
 def third_order_concentration_obeys_its_rate():
     """For a positive start and rate constant, the loss rate is the cube times the constant."""
     start, constant = unknown("start", above=0), unknown("k", above=0)
-    time = unknown("time", above=0)
-    left = left_third_order(start, constant, time)
-    return show(change(left, [(time, 1)]) == -constant * left**3)
+    time = unknown("time")
+    with given(time >= 0):
+        left = left_third_order(start, constant, time)
+        return show(change(left, [(time, 1)]) == -constant * left**3)
 
 
 @theorem

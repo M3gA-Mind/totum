@@ -30,7 +30,7 @@ The topic links lead to the leaf issues.
 | [Relativity](https://github.com/tinyhumansai/totum/issues/373) | Lorentz composition and Schwarzschild geometry | Thomas precession, aberration, equivalence principle, Shapiro delay, Birkhoff's theorem, pulsar spin-down, and singularity theorems. |
 | [Nuclei at low energy](https://github.com/tinyhumansai/totum/issues/374) | Nuclear mass formula and resonance laws | Fissility as a coverage topic, the inverse-speed law, resonances, and Bethe–Bloch stopping. Collective nuclear models and stellar nucleosynthesis remain separate gaps. |
 | [Electrode kinetics](https://github.com/tinyhumansai/totum/issues/375) | Butler–Volmer and Marcus relations | Nernst in the zero-current limit, Tafel, Brønsted, Bell–Evans–Polanyi, and Hammond. |
-| [Basic chemistry](https://github.com/tinyhumansai/totum/issues/376) | Kinetic theory, mass action, and binding | Graham diffusion, multiple proportions, integrated rate laws, Hill and inhibition equations, and Lineweaver–Burk. |
+| [Basic chemistry](https://github.com/tinyhumansai/totum/issues/376) | Kinetic theory, mass action, and binding | Covered in `effusion`, `matter`, `kinetics`, and `catalysts` for the molecular-flow, fixed-partner, and two-state binding models. Graham’s effusion ratio does not describe bulk diffusion. |
 
 Unassigned topics include nonlinear optics, birefringence, piezoelectricity, ferroelectricity,
 magnetoresistance, liquid crystals, polymer dynamics, defect and surface physics, phase growth,
