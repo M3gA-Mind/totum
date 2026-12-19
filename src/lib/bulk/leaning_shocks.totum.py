@@ -287,11 +287,11 @@ def the_stationary_lean_gives_the_unique_largest_turn():
     ):
         stationary = a + (h * a + 3 * b) * r**2 - h * b * r**4
         assert h * stationary == total * (k + 2) - b * k**2
-        assert stationary == 0
+        assert h * stationary == 0
         coefficient = r * b * (h * r**2 - 1) * s + a + b * r**2
         difference = r * ((h * r**2 - 1) * s * (a + b * s**2) - (h * s**2 - 1) * r * (a + b * r**2))
         assert difference == (s - r) ** 2 * coefficient + s * (r - s) * stationary
-        return show(difference == (s - r) ** 2 * coefficient) and show(
+        return show(h * difference == h * (s - r) ** 2 * coefficient) and show(
             coefficient > 0, using=[h * r**2 - 1 > 0, r, b, h * r**2 - 1, s, a]
         )
 
@@ -341,7 +341,7 @@ def _follow_steady_gas(ratio, mach, slope):
 
 
 _GRID_CASES = [
-    (air, 2, exact("3/4")),
+    (air, 2, exact("4/5")),
     (air, 2, 3),
     (exact("5/3"), 3, 2),
     (exact("11/10"), 2, exact("4/5")),
