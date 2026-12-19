@@ -8,6 +8,11 @@ The [range catalog](../ranges.md) describes how Totum checks these ranges.
 
 | Law | Program | Holds when |
 | --- | --- | --- |
+| `kepler_third` | `orbits` | Gravity is weak: the orbit is over 1000 times larger than pull / c^2. |
+| `collinear_balance` | `collinear_orbits` | The three masses and the ratio are all above zero. |
+| `pressure_holds_the_weight` | `star_interiors` | Gravity is weak: the layer is over 1000 times further out than G M / c^2. |
+| `a_boiling_star_is_lit_by_protons` | `small_stars` | The star has 0.35 suns or less, and the electrons in its middle are not far above ideal. |
+| `a_planet_hides_its_share_of_the_star` | `exoplanets` | The planet is smaller than the star. |
 | `schwarzschild_metric` | `curved_spacetime` | Radius is positive and strictly greater than twice the mass. |
 | `gravity_slows_time` | `curved_spacetime` | The clock is at a positive distance strictly beyond the Schwarzschild radius. |
 | `light_bends` | `curved_spacetime` | Light passes over 1000 times further out than pull / c^2. |

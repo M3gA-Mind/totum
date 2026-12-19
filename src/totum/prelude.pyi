@@ -262,6 +262,7 @@ from totum import fluorine as fluorine
 from totum import for_each_n as for_each_n
 from totum import formaldehyde as formaldehyde
 from totum import formula as formula
+from totum import fresnel as fresnel
 from totum import gamma as gamma
 from totum import gamma_median as gamma_median
 from totum import geometric_sum as geometric_sum
@@ -393,6 +394,7 @@ from totum import thing as thing
 from totum import transpose as transpose
 from totum import triple as triple
 from totum import turn as turn
+from totum import two_state_relaxation as two_state_relaxation
 from totum import unknown as unknown
 from totum import unstable_at as unstable_at
 from totum import urea as urea
