@@ -32,8 +32,8 @@ Each approximate theory has a theorem that builds on its deeper theory, where th
 has both. A test checks that the two programs are linked. Where a range can be computed, using a
 law outside it is an error. [Shortcuts and ranges](ranges.md) lists those ranges, and the formulas
 that were compared with raw physics.
-Each section is a folder in `src/lib/`. Bring a program in by name alone, as in `use("gases")`.
-Names are unique across the library.
+
+Each section is a folder in `src/lib/`. Use a program by its unique name, as in `use("gases")`.
 
 Use `use("constants").speed_of_light` for the SI value, `use("particles").electron.mass`
 for the CODATA electron mass, and `use("orbits").sun.temperature` for the IAU nominal solar
@@ -44,8 +44,7 @@ temperature and Planck's redshift at last scattering. Published reference values
 check a calculation. For example, `hydrogen` compares its calculated Bohr radius with
 `use("constants").bohr_radius_codata`.
 
-Pass counts, indices and integer charges as numbers, for example `0` or `1`.
-`False` and `True` express conditions, not counts, and are refused.
+Pass counts, indices and integer charges as integers, such as `0` or `1`. Boolean values are refused.
 
 ## Foundations
 

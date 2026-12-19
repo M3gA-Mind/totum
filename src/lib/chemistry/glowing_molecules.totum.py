@@ -221,7 +221,7 @@ def kashas_budgets_give_the_glow_share():
 
 @theorem
 def the_same_race_and_all_earlier_rungs_preserve_the_crossing_ratio():
-    """Dividing by a common total, then stepping back over any preceding rung, preserves the ratio."""
+    """Dividing by a common total or stepping back a rung preserves the crossing ratio."""
     changed, same = unknown("changed orbital rate"), unknown("same orbital rate")
     total = unknown("total rate", above=0)
     factor = unknown("downward probability")
@@ -361,14 +361,15 @@ def pyrene_upper_state_empties_faster_than_benzazulenes():
 
 
 # NBS SP 260-64, p. 51 and Fig. 7, relative photon yield in 0.05 mol/L H2SO4.
-# Each yield is within 5% of the common reference over 224–390 nm, so two yields
+# https://nvlpubs.nist.gov/nistpubs/Legacy/SP/nbsspecialpublication260-64.pdf
+# Each yield is within 5% of the common reference over 224 to 390 nm, so two yields
 # can differ by up to (1 + 0.05) / (1 - 0.05). This is a reported band.
 quinine_relative_yield_band = (exact("0.95"), exact("1.05"))
 
 _dye = source(
     "yushchenko-rndi-2015",
     "Yushchenko et al., Ultrafast Intersystem-Crossing Dynamics and Breakdown of the "
-    "Kasha–Vavilov’s Rule of Naphthalenediimides",
+    "Kasha-Vavilov's Rule of Naphthalenediimides",
     year=2015,
     url="https://archive-ouverte.unige.ch/unige:74041",
 )
