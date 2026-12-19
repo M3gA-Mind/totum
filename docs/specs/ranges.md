@@ -212,6 +212,11 @@ checks that the library tries every law here both inside its range and outside i
 | `levels_at_zero_cost_double_bonds` | `flat_molecules` | Every atom can be reached from every other along links, and has at most three. |
 | `outer_levels_need_double_bonds` | `flat_molecules` | No atom has more than three links, as for carbon in a flat molecule. |
 | `one_ratio_for_all` | `superconductivity` | The attraction is weak: the gap is below 2 k T_c, which leaves out lead and mercury. |
+| `landau_stationarity` | `landau_order` | The quartic coefficient is positive. |
+| `critical_isotherm` | `landau_order` | The quartic coefficient is positive and the quadratic coefficient vanishes. |
+| `ordered_zero_field` | `landau_order` | Positive quartic coefficient, zero field, and nonzero order. |
+| `ising_pair_weight` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
+| `ising_decimation` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
 | `clausius_clapeyron` | `phases` | The temperature is within 5% of the boiling point at one atmosphere. |
 | `fundamental_differential` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
 | `euler_differential` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
