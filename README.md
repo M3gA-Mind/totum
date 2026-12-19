@@ -174,7 +174,7 @@ missing.
 
 Some programs go down to the equations. One checks a field against Maxwell's equations. Another
 works out the curvature of spacetime around a black hole, and finds that Einstein's equation holds
-exactly.
+exactly, at one event or for every event at once, with the coordinates as unknowns.
 
 ### Formulas, compared with the real thing
 
