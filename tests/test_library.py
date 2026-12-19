@@ -18,6 +18,7 @@ from totum import (
     He,
     N,
     O,
+    Quantity,
     acetylene,
     agrees,
     ammonia,
@@ -254,13 +255,15 @@ def test_a_fitted_constant_cannot_be_tested_against_the_data_it_was_fitted_to() 
 
         @check_theorem
         def compares_to_calibration_dilution() -> bool:
-            return growth.monod_growth(quantity("0.54 mg/L")) == monod["chemostat dilution"]
+            predicted = cast(Quantity, growth.monod_growth(quantity("0.54 mg/L")))
+            return predicted == monod["chemostat dilution"]
 
     with pytest.raises(ChemError, match="a fit cannot be tested on data it used"):
 
         @check_theorem
         def compares_to_training_uptake() -> bool:
-            return growth.pirt_uptake(pirt["growth"]) == pirt["uptake"]
+            predicted = cast(Quantity, growth.pirt_uptake(pirt["growth"]))
+            return predicted == pirt["uptake"]
 
 
 def test_growth_fits_use_their_stated_ranges() -> None:
