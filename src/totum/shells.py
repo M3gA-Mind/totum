@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 from totum.amplitudes import Amplitude, amplitude, phase
-from totum.box_roots import Interval
+from totum.box_roots import Interval, _enclosed_root
 from totum.certificates import _krawczyk_image
 from totum.errors import ChemError
 from totum.functions import exp, sqrt
@@ -217,15 +217,19 @@ def _point(box: _Box) -> Amplitude:
     return amplitude(*(_bounded(low, high) for low, high in box))
 
 
-def _newton(box: _Box, value: Amplitude, derivative: Amplitude, inverse: Amplitude) -> _Box:
+def _newton_data(
+    value: Amplitude, derivative: Amplitude, inverse: Amplitude
+) -> tuple[
+    tuple[Interval, Interval],
+    tuple[tuple[Interval, Interval], tuple[Interval, Interval]],
+    tuple[tuple[Fraction, Fraction], tuple[Fraction, Fraction]],
+]:
     real, imag = _interval(derivative.re), _interval(derivative.im)
-    image = _krawczyk_image(
-        box,
+    return (
         (_interval(value.re), _interval(value.im)),
         ((real, (-imag[1], -imag[0])), (imag, real)),
         ((inverse.re.value, -inverse.im.value), (inverse.im.value, inverse.re.value)),
     )
-    return image[0], image[1]
 
 
 def _midpoint(box: _Box) -> Amplitude:
@@ -262,6 +266,8 @@ def shell_pole(shells: object, orbital: object, box: object) -> ShellPole:
     Shells are pairs of outer radius and signed potential, constant up to that radius.
     Radii increase from zero. The potential is zero beyond the last shell. The box is
     ((Re low, Re high), (Im low, Im high)) with Re k > -Im k > 0.
+    Away from k=0, the exterior incoming and outgoing solutions have a nonzero
+    Wronskian. The regular solution cannot match both, so the zero is a pole.
     """
     layers, orbital_number = _layers(shells, orbital)
     ends = [
@@ -280,11 +286,7 @@ def shell_pole(shells: object, orbital: object, box: object) -> ShellPole:
     if value.slope.re.value == value.slope.im.value == 0:
         raise ChemError("cannot certify exactly one simple pole in the wave number box")
     inverse = _inverse(value.slope)
-    image = _newton(bounds, value.value, enclosure.slope, inverse)
-    if any(d < a or b < c for (a, b), (c, d) in zip(bounds, image, strict=True)):
-        raise ChemError("the wave number box contains no pole")
-    if not all(a < c <= d < b for (a, b), (c, d) in zip(bounds, image, strict=True)):
-        raise ChemError("cannot certify exactly one simple pole in the wave number box")
+    image = _enclosed_root(bounds, *_newton_data(value.value, enclosure.slope, inverse))
 
     # The first strict inclusion proves uniqueness in the supplied box. Later
     # images only tighten the enclosure of that same known root.
@@ -293,7 +295,7 @@ def shell_pole(shells: object, orbital: object, box: object) -> ShellPole:
             break
         mid = _wronskian(_midpoint(image), layers, orbital_number)
         slopes = _wronskian(_point(image), layers, orbital_number).slope
-        narrowed = _newton(image, mid.value, slopes, _inverse(mid.slope))
+        narrowed = _krawczyk_image(image, *_newton_data(mid.value, slopes, inverse))
         image = (
             (max(image[0][0], narrowed[0][0]), min(image[0][1], narrowed[0][1])),
             (max(image[1][0], narrowed[1][0]), min(image[1][1], narrowed[1][1])),

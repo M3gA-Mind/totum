@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from typing import Any
 
+from totum.certificates import _krawczyk_image
 from totum.certificates import check_krawczyk_certificate as check_krawczyk_certificate
 from totum.errors import ChemError
 from totum.prover import _PLAIN, Unknown, _BoxRoot, _is_ordinary_name, _itself, _named, _names
@@ -72,6 +73,29 @@ def root_in(
                 name.box_root = root
             return RootBox(bounds, certificate, tuple(_itself(name) for name in coordinates))
     raise ChemError("no scaled Jacobian inverse gives a strict Krawczyk inclusion")
+
+
+def _enclosed_root(
+    box: tuple[Interval, Interval],
+    values: tuple[Interval, Interval],
+    jacobian: tuple[tuple[Interval, Interval], tuple[Interval, Interval]],
+    inverse: tuple[tuple[Fraction, Fraction], tuple[Fraction, Fraction]],
+) -> tuple[Interval, Interval]:
+    """Check inclusion for a differentiable two-coordinate system with enclosed data.
+
+    The caller bounds the midpoint value and the Jacobian over the whole box.
+    The exact interval image calculation is the same as for a polynomial witness.
+    """
+    (a, b), (c, d) = inverse
+    if a * d == b * c:
+        raise ChemError("cannot certify exactly one simple pole in the wave number box")
+    first, second = _krawczyk_image(box, values, jacobian, inverse)
+    image = first, second
+    if any(high < a or b < low for (a, b), (low, high) in zip(box, image, strict=True)):
+        raise ChemError("the wave number box contains no pole")
+    if not all(a < low <= high < b for (a, b), (low, high) in zip(box, image, strict=True)):
+        raise ChemError("cannot certify exactly one simple pole in the wave number box")
+    return image
 
 
 def _variables(variables: Sequence[Unknown]) -> tuple[int, ...]:
