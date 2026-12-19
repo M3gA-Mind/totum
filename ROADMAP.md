@@ -155,6 +155,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, why
   spins line up, neighbours that point opposite ways, and magnets that remember (one grain, one wall)
 - [frequency-dependent permittivity](docs/specs/world.md#fields), bounded glass indices, and prism deviation
+- [planar electromagnetic interfaces](src/lib/fields/interfaces.totum.py), with Fresnel amplitudes, evanescent waves, thin films, etalons, skin depth, and grounded-plane images
 - turning bodies, dry and damped friction, strings and sound, flowing heat and convection, the
   largest heat flux of boiling, vapor gaps and lifetimes of hovering puddles, drops and bubbles, and chaos
 - [isotropic elasticity](src/lib/bulk/elasticity.totum.py), with certified stress, strain, and wave relations, and comparisons with buckling loads and granite wave speeds

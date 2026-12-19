@@ -6,8 +6,7 @@ This map describes the physical world in [`src/lib/`](../../src/lib). It lists w
 
 The [December coverage audit gaps](world-audit-gaps.md) list the textbook topics and the core laws each group would use.
 
-The [law derivation graph](https://tinyhumansai.github.io/totum/derivations/) follows individual proofs. For example, in `effusion`, `maxwell_mean_speed` and `flux_to_a_hole`
-give `effusive_flux`, which gives `graham` when applied to two gases at the same temperature and density. The graph also lists laws still awaiting classification.
+The [law derivation graph](https://tinyhumansai.github.io/totum/derivations/) follows individual proofs. For example, in `effusion`, `maxwell_mean_speed` and `flux_to_a_hole` give `effusive_flux`, which gives `graham` when applied to two gases at the same temperature and density. The graph also lists laws still awaiting classification.
 
 ## How to read it
 
@@ -325,7 +324,7 @@ limits proofs to what the matrix, medium, and flux bounds force. See the
 | `light` | waves and photons | wave speed; photon energy; matter waves; the photoelectric effect | in a vacuum | `electromagnetism` | defined |
 | `photocurrents` | a metal, light of a power and a wavelength, and a plate that collects | Stoletov's law; the threshold; the Child-Langmuir limit compared with a bounded relativistic Poisson integral | one photon for each electron, below the space-charge limit of a flat gap; the current comparison runs from 1 V to 10 kV | `light`, `sources` | defined |
 | `polarization` | which way light shakes, and filters and plates | Malus; wave plates; glare; the spin of a photon; tangential Maxwell jumps, Fresnel amplitudes and power balance, Brewster tangent | light that does not change its color; Fresnel amplitudes: positive real admittances at a lossless interface | `angular_momentum` | defined |
-| `interfaces` | planar electromagnetic boundaries | field jumps, evanescent waves, films and etalons, skin depth, and images | planar homogeneous media and the stated optical, conducting, or electrostatic limits | `polarization`, `optics`, `electrostatics`, `constants`, `sources` | defined |
+| `interfaces` | planar electromagnetic boundaries | field jumps, total reflection, evanescent depth, films and etalons, skin depth, eddy currents, and images | planar homogeneous media and the stated optical, conducting, or electrostatic limits | `polarization`, `electrostatics`, `constants`, `sources` | defined |
 | `photon_scattering` | photons that bounce off electrons and atoms | the Compton shift; Klein and Nishina; Rayleigh; making pairs | free electrons, or particles far smaller than the wavelength | `quantum_electrodynamics`, `sources` | defined |
 | `attenuation` | light through a medium that takes it in, slab by slab | the share left is e to the minus the optical depth; depths and magnitudes add; each slab removes the same share, for every depth | scattered light does not come back into the beam; the medium does not depend on the light | - | defined |
 | `lasers` | atoms that give out and take in light | glow rates; light that makes more light; gain and width of a line | one strong transition | `light` | defined |
