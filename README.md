@@ -25,6 +25,7 @@ burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
 
 assert mass(water) == exact("18.015")  # Compare with an exact decimal.
 
+
 # A theorem is a claim with a name, and can take several steps.
 @theorem
 def oxygen_runs_out():
@@ -33,6 +34,7 @@ def oxygen_runs_out():
     after = simulate([burn], 5 * methane + 6 * oxygen, steps=100)
     # Each methane uses two oxygen, so three burn and two are left over.
     return amount(oxygen, after) == 0 and amount(methane, after) == 2
+
 
 # The program starts here, but only if every claim above is true.
 @main
@@ -85,6 +87,7 @@ It has no other dependencies. Totum used to be called Chemlean. To move an older
 
 ```python totum
 n = unknown("n")
+
 
 @theorem
 def odd_numbers_add_to_a_square():
@@ -228,6 +231,7 @@ A single motion from an exact start can be shown to exist, to be the only one, a
 # Where a weight on a spring is, and how fast it moves.
 x, v = unknown("x"), unknown("v")
 
+
 @theorem
 def the_spring_after_one_unit():
     """Let go from 1 at rest, one unit later it is near cos(1) = 0.5403."""
@@ -257,6 +261,7 @@ A [return map](https://github.com/tinyhumansai/totum/blob/main/docs/specs/rounds
 
 ```python totum
 x, y, mu = unknown("x"), unknown("y"), unknown("mu")
+
 
 @theorem
 def a_supercritical_hopf():
@@ -295,6 +300,7 @@ List the states and allowed steps of a switch. Totum checks that `on` is reachab
 ```python totum
 off, on = (False,), (True,)
 switch = finite_states([off, on], [(off, on), (on, on)], asynchronous=True)
+
 
 @theorem
 def on_is_an_attractor():
@@ -434,11 +440,13 @@ electron = use("particles").electron
 wavelength = matter_waves.wavelength_at_energy(electron.mass, quantity("600 eV"))
 slit_width, screen_distance = quantity("62.3 nm"), quantity("240 mm")
 
+
 def through(slit_position, spot):
     """The amplitude to reach a spot through one slit. Squared, it is a chance."""
     return matter_waves.opening_amplitude(
         slit_position, slit_width, spot, screen_distance, wavelength, strips=24
     )
+
 
 # Look at one spot, 20 micrometres from the middle of the screen. There are two ways to it.
 spot = quantity("20 um")
