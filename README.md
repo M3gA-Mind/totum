@@ -399,6 +399,7 @@ assert forces.rhythms_shown(forces.turning_drag, (0, 2), [1, exact("2.5")], 200)
 We do not know whether they are new. The stories of [the molecules](https://github.com/tinyhumansai/totum/blob/main/docs/research/flat-molecules/README.md) and [the forces](https://github.com/tinyhumansai/totum/blob/main/docs/research/invented-forces/README.md) say where we looked, what is open, and how the searches fooled us.
 
 ### Stars, planets, and black holes
+
 The same laws reach the sky. A white dwarf, the rest of a star like the Sun, is held up only by electrons that refuse to share a state, and comes out about as large as the Earth. Light that comes too close to a black hole is caught, which gives the shadow in the pictures of 2019 and 2022. A star like the Sun gets 94% of the real power, once one number is set to give it the right size:
 
 ```python totum
@@ -415,9 +416,7 @@ for star in (young, stars.older(young, stars.sun_age)):  # at birth, and today
     print(stars.look(star).power, "suns")  # 0.6716474599 suns, and then 0.9395577095 suns
 ```
 
-With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5 to 2.1 suns. The [planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.totum.py) turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein. [Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.totum.py) leave the young universe with the helium that is seen, and three times too much lithium. The [Friedmann constraint](https://tinyhumansai.github.io/totum/library/expansion/#friedmann_constraint) counts matter, radiation, curvature, and vacuum energy. For radiation alone at half today's size, `use("expansion").friedmann_constraint(1, exact("1/2"), 0, 1, 0, 0)` checks that a⁴(H/H₀)² is one.
-
-A [fixed vacuum dipole](https://tinyhumansai.github.io/totum/library/neutron_stars/#vacuum_dipole_braking_index) has braking index 3. For the Crab pulsar, `use("neutron_stars").crab_braking_index` gives the independent timing result of 2.519(2) for the six years up to the 1975 glitch.
+With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5 to 2.1 suns. The [planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.totum.py) turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein. [Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.totum.py) leave the young universe with the helium that is seen, and three times too much lithium. The [Friedmann constraint](https://tinyhumansai.github.io/totum/library/expansion/#friedmann_constraint) counts matter, radiation, curvature, and vacuum energy. For radiation alone at half today's size, `use("expansion").friedmann_constraint(1, exact("1/2"), 0, 1, 0, 0)` checks that a⁴(H/H₀)² is one. A [fixed vacuum dipole](https://tinyhumansai.github.io/totum/library/neutron_stars/#vacuum_dipole_braking_index) has braking index 3. For the Crab pulsar, `use("neutron_stars").crab_braking_index` gives the independent timing result of 2.519(2) for the six years up to the 1975 glitch.
 The [Schwarzschild metric](https://tinyhumansai.github.io/totum/derivations/) gives the still-clock
 rate and the radii of the photon sphere and marginally stable orbit, in units with G = c = 1.
 ```python totum

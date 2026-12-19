@@ -517,7 +517,8 @@ def vacuum_dipole_spin_down(
     All rotational energy lost, -I Ω Ω̇, goes into magnetic-dipole radiation.
     The magnetic field strength and inclination stay fixed, so m⊥ is constant.
     In the slow spin-down approximation, m̈ is the centripetal term of the rotating
-    moment, with squared norm m⊥² Ω⁴. The tangential term from Ω̇ is omitted.
+    moment, with squared norm m⊥² Ω⁴. The omitted tangential term from Ω̇ is
+    perpendicular to it and adds at most 1/1600 of this power in the stated range.
     Take the radiation in the far-zone limit and pass the coefficient from
     `radiating_charges.magnetic_dipole_coefficient`.
     """

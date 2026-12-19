@@ -507,6 +507,8 @@ def test_vacuum_braking_index_replays_from_magnetic_dipole_radiation() -> None:
     assert radiation["standing"] == "core"
     assert spin_down["name"] == "vacuum_dipole_spin_down"
     assert index["name"] == braking.name
+    assert [premise for premise, _ in spin_down["uses"]] == [0]
+    assert [premise for premise, _ in index["uses"]] == [1]
     assert all(item["standing"] == "derived" and item["proof"] for item in (spin_down, index))
     assert not certificates.check(data).problems
     assert any(
