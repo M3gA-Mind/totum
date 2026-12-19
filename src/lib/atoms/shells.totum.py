@@ -130,7 +130,12 @@ def respects_exclusion(filled):
     return all(number <= capacity(angular) for (_, angular), number in filled.items())
 
 
-@law
+def _a_known_element(atom):
+    """The atom is an element from 1 to 118, whose subshells are s, p, d, and f."""
+    return 1 <= _isotopes.atomic_number(atom) <= 118
+
+
+@law(when=_a_known_element)
 def filling_rule(atom):
     """Subshells fill in order of n + l, and then of n.
 
@@ -172,6 +177,13 @@ def chromium_and_copper_break_the_rule():
     one electron from 4s to make a d subshell half full or full.
     """
     return filling_rule(Fe) and not filling_rule(Cr) and not filling_rule(Cu)
+
+
+@theorem
+def the_rule_stops_at_the_last_known_element():
+    """Oganesson (118) fills 7p; the next atom would need an 8s that no one has seen."""
+    beyond = _isotopes.isotope(Og, 294)
+    return filling_rule.applies(Og) and filling_rule.applies(H) and _isotopes.atomic_number(beyond) == 118
 
 
 @theorem

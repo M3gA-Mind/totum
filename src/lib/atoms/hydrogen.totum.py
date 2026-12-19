@@ -110,7 +110,18 @@ def wavelength(upper, lower, isotope_):
     return _h * _c / (energy(upper, isotope_) - energy(lower, isotope_))
 
 
-@law
+def _a_hydrogen_line(wavelength_, upper, lower, isotope_):
+    """The wavelength is above zero, the levels are whole numbers with lower from 1 and upper above it, and the nucleus has one proton."""
+    return (
+        wavelength_ > quantity("0 m")
+        and isinstance(upper, int)
+        and isinstance(lower, int)
+        and 1 <= lower < upper
+        and isotope_.protons == 1
+    )
+
+
+@law(when=_a_hydrogen_line)
 def rydberg_formula(wavelength_, upper, lower, isotope_):
     """The spectrum follows the difference of two inverse squares.
 
@@ -225,6 +236,22 @@ def a_helium_ion_holds_its_electron_four_times_as_tightly():
     helium = _isotopes.isotope(He, 4)
     return abs(-energy(1, helium) - quantity("54.418 eV")) < quantity("0.003 eV") and agrees(
         energy(2, helium) * 4, energy(1, helium)
+    )
+
+
+@theorem
+def only_the_lines_of_a_hydrogen_atom_are_covered():
+    """Fine structure is one part in 100 000 only for one proton: He+, and levels that are not lines, are refused."""
+    helium = _isotopes.isotope(He, 4)
+    line = quantity("656.46 nm")
+    return rydberg_formula.applies(line, 3, 2, _hydrogen) and not any(
+        rydberg_formula.applies(*case)
+        for case in (
+            (line, 3, 2, helium),
+            (line, 2, 2, _hydrogen),
+            (line, 3, 0, _hydrogen),
+            (quantity("0 m"), 3, 2, _hydrogen),
+        )
     )
 
 
