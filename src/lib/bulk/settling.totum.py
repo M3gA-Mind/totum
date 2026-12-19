@@ -453,11 +453,33 @@ def lamm_accepts_the_equilibrium_profile_away_from_the_axis():
     )
 
 
-_ARAGON = "Aragon and Hahn (2006), Biophys. J. 91, 1591, https://pmc.ncbi.nlm.nih.gov/articles/PMC1544285/"
-_ERICKSON = "Erickson (2009), Table 4, https://doi.org/10.1007/s12575-009-9008-x"
-_COLVIN = "Colvin (1952), https://doi.org/10.1139/v52-100"
-_COLVIN_SD = "Physical Chemistry of Foods, vol. 2, Table 7-3, https://dokumen.pub/physical-chemistry-of-food-process-vol-2-first-edition.html"
-_COLVIN_V = "Sophianopoulos et al. (1962), p. 1109, https://doi.org/10.1016/S0021-9258(18)60292-3"
+_ARAGON = source(
+    "aragon-hahn-2006-protein-transport",
+    "Aragon and Hahn, Precise Boundary Element Computation of Protein Transport Properties",
+    edition="Biophysical Journal 91, 1591, Tables 2 and 3",
+    year=2006,
+    doi="10.1529/biophysj.105.078188",
+)
+_ERICKSON = source(
+    "erickson-2009-hemoglobin-sedimentation",
+    "Erickson, Size and Shape of Protein Molecules at the Nanometer Level",
+    edition="Biological Procedures Online 11, 32, Table 4",
+    year=2009,
+    doi="10.1007/s12575-009-9008-x",
+)
+_COLVIN_SD = source(
+    "colvin-1952-lysozyme-transport-quoted",
+    "Colvin's lysozyme transport coefficients as reproduced in Physical Chemistry of Food Process",
+    edition="Vol. 2, Table 7-3",
+    url="https://dokumen.pub/physical-chemistry-of-food-process-vol-2-first-edition.html",
+)
+_COLVIN_V = source(
+    "colvin-1952-lysozyme-volume-quoted",
+    "Colvin's lysozyme specific volume as quoted by Sophianopoulos et al.",
+    edition="Journal of Biological Chemistry 237, 1109",
+    year=1962,
+    doi="10.1016/S0021-9258(18)60292-3",
+)
 _WATER_20 = _fluids.water_density
 _T20 = quantity("293.15 K")
 
@@ -466,19 +488,18 @@ _T20 = quantity("293.15 K")
 def haemoglobin_mass_from_transport_is_about_three_percent_low():
     """The reported s and D give about 62.7 kg/mol, 3.0% below 64.6 from the 1HHO structure.
 
-    Erickson tabulates 4.4 S. UBC CHEM 305 gives 4.31 S, a difference of 0.09 S used here
+    Erickson tabulates 4.4 S. The UBC CHEM 305 sedimentation notes give 4.31 S, a difference
+    of 0.09 S used here
     as a bound on s, without a reported experimental uncertainty. Aragon and Hahn cite
     Sanders et al. (light scattering) for D and Svedberg and Pedersen for v. Their inputs
     come from different sources. The comparison assumes the same tetramer in water at 20 C.
+    UBC notes: https://groups.chem.ubc.ca/straus/C305_Sedimentation.pdf.
     The D bound uses the scale of the oxy/deoxy difference (6.78 versus 6.68 in Table 3),
     and the specific volume bound assumes two last-place digits as standard uncertainty.
     """
-    s = measured(
-        "4.40(3)e-13 s",
-        f"{_ERICKSON}; UBC CHEM 305, https://groups.chem.ubc.ca/straus/C305_Sedimentation.pdf",
-    )
-    D = measured("6.78(4)e-11 m^2/s", f"{_ARAGON}, Table 3, experimental oxyhaemoglobin A")
-    v = measured("0.749(2) cm^3/g", f"{_ARAGON}, Table 2, experimental oxyhaemoglobin")
+    s = measured("4.40(3)e-13 s", _ERICKSON, temperature=_T20)
+    D = measured("6.78(4)e-11 m^2/s", _ARAGON, temperature=_T20, sample="oxyhaemoglobin A")
+    v = measured("0.749(2) cm^3/g", _ARAGON, sample="oxyhaemoglobin A")
     reference = quantity("64.6 kg/mol")  # Aragon and Hahn, Table 2, tetramer from 1HHO.
     prediction = svedberg_mass(s, D, v, _WATER_20, _T20)
     miss = 1 - prediction.value / reference.value
@@ -489,7 +510,8 @@ def haemoglobin_mass_from_transport_is_about_three_percent_low():
 def lysozyme_mass_from_transport_is_about_two_percent_low():
     """Colvin's reported coefficients give about 14.0 kg/mol, 2.2% below the 2CDS value of 14.3.
 
-    Colvin measured s and D in the same study, corrected to water at 20 C. His original
+    Colvin (1952, doi:10.1139/v52-100) measured s and D in the same study, corrected to
+    water at 20 C. His original
     tables were inaccessible. The central s and D are reproduced in Physical Chemistry of
     Foods, and his v in Sophianopoulos et al. The brackets here cover rounding of those
     reproduced numbers only. The draft's experimental bounds of roughly 15% in mass could
@@ -497,9 +519,9 @@ def lysozyme_mass_from_transport_is_about_two_percent_low():
     abstract reports 14.1 +/- 0.5 kg/mol from his own analysis of the same measurements.
     The independent reference is the structural mass in Aragon and Hahn's Table 2.
     """
-    s = measured("1.870(2)e-13 s", f"{_COLVIN}, as quoted in {_COLVIN_SD}")
-    D = measured("10.40(2)e-11 m^2/s", f"{_COLVIN}, as quoted in {_COLVIN_SD}")
-    v = measured("0.6880(2) cm^3/g", f"{_COLVIN}, as quoted in {_COLVIN_V}")
+    s = measured("1.870(2)e-13 s", _COLVIN_SD, temperature=_T20)
+    D = measured("10.40(2)e-11 m^2/s", _COLVIN_SD, temperature=_T20)
+    v = measured("0.6880(2) cm^3/g", _COLVIN_V, temperature=quantity("298.15 K"))
     reference = quantity("14.3 kg/mol")  # Aragon and Hahn, Table 2, lysozyme from 2CDS.
     prediction = svedberg_mass(s, D, v, _WATER_20, _T20)
     miss = 1 - prediction.value / reference.value
