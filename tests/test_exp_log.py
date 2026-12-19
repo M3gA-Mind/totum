@@ -4,6 +4,7 @@ These files are written by hand, as the prover never writes them yet. The checke
 for what it says, and refuses a claim that is false, or that is of a log that has no value.
 """
 
+from collections.abc import Sequence
 from fractions import Fraction
 from typing import Any
 
@@ -58,8 +59,8 @@ def numbers(
     atoms: list[Any],
     always: list[Any],
     steps: list[Any],
-    given: list[Any] = (),
-    witness: list[tuple[int, str]] = (),
+    given: Sequence[Any] = (),
+    witness: Sequence[tuple[int, str]] = (),
 ) -> Any:
     return by_hand(
         atoms=atoms,
