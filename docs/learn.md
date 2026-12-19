@@ -4,10 +4,10 @@ description: A fifteen minute tour of Totum, from balancing a reaction to units,
 
 # Learn Totum
 
-This tour takes about fifteen minutes. Every program in it is complete. On the website, you can
-change each one and check it in your browser. A test runs them all, so they work as written.
-
-You need no chemistry beyond knowing that water is H2O, and only a little Python.
+This fifteen-minute tour needs only a little Python and the fact that water is H2O. You can edit and
+check each program in your browser. A test runs them all as written.
+For editor completion, import the names you use, for example `from totum.prelude import mass, water`.
+Follow the [Ruff and mypy setup](specs/command.md#let-your-editor-know-the-names) to check your files.
 
 ## Balance a reaction
 
