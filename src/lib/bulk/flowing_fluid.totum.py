@@ -6,32 +6,33 @@ own speed along, friction evens the speed out, something may push it, and pressu
 piling up. Put it into a `world`, and it flows.
 
 Speeds sit on the edges of the cells and pressure in their middles (Harlow and Welch, Phys. Fluids
-8, 2182, 1965), so what leaves one cell enters the next one. Numbers are kept to 28 digits.
+8, 2182, 1965), so what leaves one cell enters the next one. The solver uses fractions. It rounds
+scaled grids and pressure modes with `middle` to keep the fractions short over many ticks.
 
 This is an estimate. Its error comes from the size of the cells, and half the size leaves about a
 quarter of it. The flow is the same at every depth, so real turbulence, which needs depth, does not
 form. Whirls smaller than a few cells are lost.
 """
 
-from decimal import Decimal as _Decimal
 from functools import cache as _cache
-from operator import mul as _mul
+from math import lcm as _lcm
+
+from totum.exactness import integer_sumprod as _sumprod
+from totum.units import middle as _middle
 
 _fluids = use("fluids")
 _viscous = use("viscous_flow")
-_simulation = use("simulation")
 
 # Zero and a half as plain numbers, and the units in which the cells keep their
 # numbers.
-_NONE, _HALF = _Decimal(0), _Decimal("0.5")
+_NONE, _HALF = 0, exact("1/2")
 _METRE, _SPEED = quantity("1 m"), quantity("1 m/s")
 _GAIN, _SPREAD = quantity("1 m s^-2"), quantity("1 m^2/s")
 
 
 def _plain(x, unit):
-    """A quantity as a plain number of some unit, to 28 digits."""
-    value = _simulation.middle(x / unit).value
-    return _Decimal(value.numerator) / value.denominator
+    """A quantity as the midpoint of its bound in the given unit."""
+    return _middle(x / unit).value
 
 
 class Grid:
@@ -64,13 +65,15 @@ class Grid:
         by = by if isinstance(by, Quantity) else Quantity(exact(by))
         unit = Quantity(exact(1), by.dimension)
         size = _plain(by, unit)
-        along, up = ([[a * size for a in row] for row in part] for part in (self.along, self.up))
+        along, up = (
+            [[_middle(a * size) for a in row] for row in part] for part in (self.along, self.up)
+        )
         return Grid(along, up, self.unit * unit)
 
     @property
     def fastest(self):
         """The most that any cell can have, along x and y together."""
-        return exact(str(_largest(self.along) + _largest(self.up))) * self.unit
+        return (_largest(self.along) + _largest(self.up)) * self.unit
 
 
 def fluid(
@@ -112,7 +115,7 @@ def fluid(
     ]
 
     # Cosines and sines are off by a little, so one side may miss the other by that much.
-    tiny = _Decimal("1e-20") * (1 + _largest(along, up))
+    tiny = exact("1e-20") * (1 + _largest(along, up))
     for start, end, wall in (
         (along[0], along[-1], walls[0]),
         ([row[0] for row in up], [row[-1] for row in up], walls[1]),
@@ -168,9 +171,16 @@ def _waves(count, wall, /):
     return patterns, bends
 
 
+def _integers(vector):
+    """Write a vector of fractions as whole numbers with a common denominator."""
+    denominator = _lcm(*(x.denominator for x in vector))
+    return [x.numerator * (denominator // x.denominator) for x in vector], denominator
+
+
 def _times(a, b):
     """The product of two tables of numbers, the second given by its columns."""
-    return [[sum(map(_mul, row, column, strict=True)) for column in b] for row in a]
+    rows, columns = list(map(_integers, a)), list(map(_integers, b))
+    return [[_sumprod(row, column) / (d * e) for column, e in columns] for row, d in rows]
 
 
 def _pressure(pile, walls):
@@ -180,12 +190,13 @@ def _pressure(pile, walls):
     as quick for a sheet this small, and it leaves only the error of rounding.
     """
     # Write what piles up as a sum of waves, divide each by how strongly it
-    # bends, and add the waves back up into a pressure in each cell.
+    # bends, and add the waves back up into a pressure in each cell. The constant
+    # mode can be zero, since only pressure differences matter.
     (xs, bend_x), (ys, bend_y) = _waves(len(pile), walls[0]), _waves(len(pile[0]), walls[1])
     waves = _times(_times(xs, list(zip(*pile, strict=True))), ys)
     for i, a in enumerate(bend_x):
         for j, b in enumerate(bend_y):
-            waves[i][j] = waves[i][j] / (a + b) if i or j else _NONE  # The level is free.
+            waves[i][j] = _middle(waves[i][j] / (a + b)) if i or j else _NONE
     across = list(zip(*ys, strict=True))
     return _times(list(zip(*xs, strict=True)), list(zip(*_times(waves, across), strict=True)))
 
@@ -217,6 +228,22 @@ def _changes(here):
     carry = 1 / (4 * size)
     columns, rows = len(u), len(u[0])
     closed_x, closed_y = here.walls
+
+    # Give all speeds one denominator, and the four coefficients another.
+    # This lets the stencil use whole numbers until it has added up each gain.
+    scale = _lcm(
+        slide.denominator, *(x.denominator for part in (u, v) for row in part for x in row)
+    )
+
+    def scaled(x):
+        """Count steps of the common denominator."""
+        return x.numerator * (scale // x.denominator)
+
+    slide = scaled(slide)
+    u, v = ([[scaled(x) for x in row] for row in part] for part in (u, v))
+    (push_x, push_y, carry, rub), denominator = _integers(
+        (push_x, push_y, carry / scale**2, rub / scale)
+    )
     du, dv = [], []
     for i in range(columns):
         left, right = i - 1, (i + 1) % columns
@@ -239,32 +266,26 @@ def _changes(here):
                 gain_u.append(_NONE)
             else:
                 ahead, behind = x + u2[j], x + u0[j]
-                gain_u.append(
-                    push_x
-                    - carry
-                    * (
-                        ahead * ahead
-                        - behind * behind
-                        + (x + high) * (v1[above] + v0[above])
-                        - (x + low) * (y + v0[j])
-                    )
-                    + rub * (u2[j] + u0[j] + high + low - 4 * x)
+                carried = (
+                    ahead * ahead
+                    - behind * behind
+                    + (x + high) * (v1[above] + v0[above])
+                    - (x + low) * (y + v0[j])
                 )
+                spread = u2[j] + u0[j] + high + low - 4 * x
+                gain_u.append((push_x - carry * carried + rub * spread) / denominator)
             if closed_y and j == 0:
                 gain_v.append(_NONE)
             else:
                 ahead, behind = y + v1[above], y + v1[j - 1]
-                gain_v.append(
-                    push_y
-                    - carry
-                    * (
-                        ahead * ahead
-                        - behind * behind
-                        + (y + far) * (u2[j] + u2[j - 1])
-                        - (y + near) * (x + u1[j - 1])
-                    )
-                    + rub * (v1[above] + v1[j - 1] + far + near - 4 * y)
+                carried = (
+                    ahead * ahead
+                    - behind * behind
+                    + (y + far) * (u2[j] + u2[j - 1])
+                    - (y + near) * (x + u1[j - 1])
                 )
+                spread = v1[above] + v1[j - 1] + far + near - 4 * y
+                gain_v.append((push_y - carry * carried + rub * spread) / denominator)
         du.append(gain_u)
         dv.append(gain_v)
     largest = _largest(du, dv)  # Rounding is a share of these, even if pressure cancels them.
@@ -279,7 +300,7 @@ def _changes(here):
         dv[i] = [a if closed_y and j == 0 else a - (p[j] - p[j - 1]) for j, a in enumerate(dv[i])]
 
     # Do not trust the pressure: add up again what enters and leaves each cell.
-    if _largest(_piles(du, dv)) > largest * _Decimal("1e-18"):
+    if _largest(_piles(du, dv)) > largest * exact("1e-18"):
         raise ChemError("the pressure does not keep the fluid from piling up")
     return Grid(du, dv, _GAIN)
 
@@ -361,19 +382,19 @@ def speed_at(here, place):
     found = []
     for way, part in enumerate((here.flow.along, here.flow.up)):
         shifted = [x if k == way else x - _HALF for k, x in enumerate(spot)]
-        (i, a), (j, b) = ((int(x // 1) - (x < 0 and x % 1 != 0), x) for x in shifted)
+        (i, a), (j, b) = ((x // 1, x) for x in shifted)
         a, b = a - i, b - j
         mixed = (1 - a) * ((1 - b) * read(part, way, i, j) + b * read(part, way, i, j + 1)) + a * (
             (1 - b) * read(part, way, i + 1, j) + b * read(part, way, i + 1, j + 1)
         )
-        found.append(exact(str(mixed)) * _SPEED)
+        found.append(mixed * _SPEED)
     return tuple(found)
 
 
 def mean_speed(here):
     """The speed along x, on average over the whole fluid."""
     numbers = [a for row in here.flow.along for a in row]
-    return exact(str(sum(numbers) / len(numbers))) * _SPEED
+    return (sum(numbers) / len(numbers)) * _SPEED
 
 
 def _push_between_plates(gap, drop, density, viscosity):
@@ -387,7 +408,7 @@ def _push_between_plates(gap, drop, density, viscosity):
     here = fluid((1, 16), size, density, viscosity, walls=(False, True), push=(drop, 0 * drop))
 
     # Friction needs about this long to cross the gap, and a tick that is fine enough for it.
-    across = _simulation.middle(density * gap**2 / viscosity)
+    across = _middle(density * gap**2 / viscosity)
     now = world(across / 800).add("water", here).let(flows)
 
     # Step on until the mean speed grows by less than one part in ten thousand.
@@ -548,7 +569,7 @@ def nothing_piles_up_after_many_ticks():
     squeezed.
     """
     flow = _box(12).box.flow
-    return _largest(_piles(flow.along, flow.up)) < _Decimal("1e-18")
+    return _largest(_piles(flow.along, flow.up)) < exact("1e-18")
 
 
 @theorem

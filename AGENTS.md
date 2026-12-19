@@ -17,7 +17,7 @@ src/totum/
 ├── law_derivations.py  # frozen law declarations and proofs from named premises
 ├── law_values.py  # evaluates certified comparisons on bounded quantities
 ├── chemistry.py    # Structure, Species, Mixture, Reaction, and what they conserve
-├── networks.py     # formal species, stoichiometry, and mass-action rates
+├── networks.py     # species, stoichiometry, mass-action rates, and exchange bounds
 ├── bonding.py      # drawing molecules with bonds, and which bonds atoms can form
 ├── graphs.py       # molecules as graphs, and when two are the same
 ├── drawings.py     # every standard way to draw one molecule, for mechanisms to look at
@@ -32,6 +32,7 @@ src/totum/
 ├── solver.py       # finds balancing coefficients
 ├── elements.py     # the periodic table
 ├── checker.py      # runs a program and collects its problems
+├── exact_limits.py # size checks for exact numeric results
 ├── exactness.py    # keeps whole-number division exact, and floats out of comparisons
 ├── units.py        # quantities with units, and bounds on their error
 ├── fitting.py      # records the data an already fitted formula used
