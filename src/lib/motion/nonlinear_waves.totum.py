@@ -47,7 +47,7 @@ def burgers_shock(value, viscosity, left, right, centre, place, time):
     right velocity and the front travels at their mean. The substitution theorem
     checks the equation at every place and time. Named derivations of function-valued
     PDE solutions under #349 would need to accept the partials from #292. See
-    https://www.math.umd.edu/~mariakc/burgers.pdf, equation (9).
+    https://www.math.umd.edu/~mariakc/burgers.pdf, equation (2).
     """
     return agrees(value, _shock(viscosity, left, right, centre, place, time))
 
