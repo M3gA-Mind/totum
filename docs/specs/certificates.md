@@ -46,6 +46,14 @@ form an identity matrix. The minor gives the lower bound on rank; rank-nullity a
 kernel vectors give the upper bound. The certificate supports matrices up to 32 by 32 and rank at
 most 32, checking its minor by exact elimination. It accepts only exact rational entries.
 
+A theorem that uses `rank`, `null_space`, or `left_kernel` on a formula matrix writes a
+`matrix_rank` record in its scalar proof. It lists the source matrix, the pivot columns, their left
+inverse, and the null vectors. Entries are exact polynomials in the statement's atoms, including
+reciprocals. The first proof establishes that every operand has a value under the givens.
+The checker reconstructs the products for the left-inverse and null-vector identities and
+matches each to a checked scalar equality. It also checks the identity on the free coordinates
+of the null vectors. The number of pivot columns is the rank, and the null vectors form a basis.
+
 For example, this record says `d(2 x^2 + 3 t x)/dx = 4 x + 3 t`:
 
 ```json

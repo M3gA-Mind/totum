@@ -8,6 +8,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - reactions checked for balance, and a solver that finds coefficients
 - stoichiometric simulation
 - theorems and assertions checked by exact computation
+- [ranks and kernels of formula matrices](docs/specs/vectors.md#rank-and-kernels-of-formula-matrices) with replayable matrix identities
 - a [searchable graph of laws](https://tinyhumansai.github.io/totum/derivations/), including those still awaiting classification
 - classified laws with named premises and [checked derivations](docs/specs/language/laws.md#core-derived-and-empirical-laws)
 - quantities with checked dimensions and named kinds, and programs that build on other programs

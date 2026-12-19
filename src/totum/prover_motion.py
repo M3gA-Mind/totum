@@ -24,6 +24,16 @@ def _given_witness() -> _Case | None:
 
 
 @dataclass(frozen=True)
+class MatrixRank:
+    """Formula operands for the two bounds on a matrix rank."""
+
+    matrix: tuple[tuple[Unknown, ...], ...]
+    pivots: tuple[int, ...]
+    left_inverse: tuple[tuple[Unknown, ...], ...]
+    null_vectors: tuple[tuple[Unknown, ...], ...]
+
+
+@dataclass(frozen=True)
 class Shown:
     """One thing that a theorem showed, in full: what it took for true, and what follows.
 
@@ -50,6 +60,7 @@ class Shown:
     """For a finite-state theorem, the graph and proposition checked on it."""
     linear_program: dict[str, object] | None = field(default=None, kw_only=True)
     """An independently checked primal/dual or Farkas witness."""
+    matrix_rank: MatrixRank | None = field(default=None, kw_only=True)
     always: tuple[Claim, ...] = ()
     rates: Mapping[int, Unknown] | None = None
     fixed: frozenset[int] = frozenset()
