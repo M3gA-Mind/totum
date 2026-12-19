@@ -238,7 +238,7 @@ The trace checks consistency between two parts of a certificate; it does not pro
 program made the claim or authenticate the code that performed an operation. The writer and the Python
 constructors remain trusted for that provenance. The trace for `cross` or `det` is checked directly from its
 recorded operands; see
-[`vectors`](vectors.md#what-is-read-and-not-checked).
+[`vectors`](vectors.md#vector-operations-in-certificates).
 
 The relevant construction and translation sites are:
 
