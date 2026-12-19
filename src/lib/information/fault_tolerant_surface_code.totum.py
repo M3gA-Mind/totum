@@ -132,13 +132,17 @@ def _histories(code, rounds, x, z, y, reading, most):
     required = data_locations if not clean_data else []
     optional = (data_locations if clean_data else []) + read_locations
     room = most - len(required)
-    for many in range(min(room, len(optional)) + 1):
-        for places in _combinations(optional, many):
-            for faults in _product(*required, *places):
-                kinds_here = tuple(kind for _, _, kind in faults)
-                mass = weight(*(kinds_here.count(kind) for kind in range(4)))
-                if mass:
-                    yield faults, mass, denominator
+
+    def cases():
+        for many in range(min(room, len(optional)) + 1):
+            for places in _combinations(optional, many):
+                for faults in _product(*required, *places):
+                    kinds_here = tuple(kind for _, _, kind in faults)
+                    mass = weight(*(kinds_here.count(kind) for kind in range(4)))
+                    if mass:
+                        yield faults, mass
+
+    return denominator, cases()
 
 
 def _pack(bits):
@@ -194,8 +198,9 @@ def _losses(code, rounds, x, z, y, reading, most, /):
     signatures = _signature(code, rounds)
     records = {}
     final_only = {}
-    retained, over = 0, 1
-    for faults, mass, over in _histories(code, rounds, x, z, y, reading, most):
+    retained = 0
+    over, histories = _histories(code, rounds, x, z, y, reading, most)
+    for faults, mass in histories:
         history = syndrome = logical = error = 0
         for fault in faults:
             heard, signs, parity, mask = signatures[fault]
@@ -225,9 +230,6 @@ def _losses(code, rounds, x, z, y, reading, most, /):
                     totals[basis] += weights[kind] * lost
 
     # The missing mass is precisely the tail of the number of faulty locations.
-    # A zero retained mass is possible if every data location is certain to fault.
-    if not retained:
-        return ((0, 0), (0, 0)), exact(0)
     return tuple(tuple(_Fraction(n, over) for n in pair) for pair in losses), _Fraction(
         retained, over
     )
@@ -279,20 +281,17 @@ def _table_success(code, rounds, x, z, y, reading, most, /):
             table = _tables.apply(table, "sign_flip", place)
         return table
 
-    def reversed_signs(table):
+    @_lru_cache(maxsize=4096)
+    def read(table, /):
         # The Pauli gates only change signs. Each check is still a row of the
         # table, so its projective measurement has this one certain outcome.
         return tuple(
             row.power != start.power for row, start in zip(table, observables, strict=True)
         )
 
-    @_lru_cache(maxsize=4096)
-    def read(table, /):
-        return reversed_signs(table)
-
     records, cheapest = {}, {}
-    over = 1
-    for faults, mass, over in _histories(code, rounds, x, z, y, reading, most):
+    over, histories = _histories(code, rounds, x, z, y, reading, most)
+    for faults, mass in histories:
         table = observables
         heard = []
         by_round = [[] for _ in range(rounds)]
@@ -335,8 +334,8 @@ def _table_success(code, rounds, x, z, y, reading, most, /):
 
 def _trial_range(code, rounds, x, z, y, reading, most, decoder, basis):
     """A Code is read for at least one round across at most 256 fault locations and 200,000 retained
-    histories. Use exact unitless chances from 0 to 1/2, with the Pauli chances summing to at most 1,
-    decoder best or final_only, and basis Z or X.
+    histories. Use exact unitless chances from 0 to 1/2, with the Pauli chances summing to at most
+    1, decoder best or final_only, and basis Z or X.
     """
     try:
         _limits(code, rounds, x, z, y, reading, most)
@@ -403,7 +402,9 @@ def a_repetition_line_loses_phase_without_losing_its_bit_as_often():
 @theorem
 def a_wrong_basis_is_outside_the_reduction():
     """The reported probabilities refer to the two stored eigenbases."""
-    return not retained_success.applies(*_surface_cases[0], "best", "Y")
+    return retained_success.applies(
+        *_surface_cases[0], "best", "Z"
+    ) and not retained_success.applies(*_surface_cases[0], "best", "Y")
 
 
 @theorem
