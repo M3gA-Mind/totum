@@ -8,8 +8,9 @@ import json
 import shutil
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
+from fractions import Fraction
 from pathlib import Path
 from textwrap import dedent, indent
 from typing import Any
@@ -2233,7 +2234,7 @@ def _premises(rule: str, statement: dict[str, Any]) -> dict[str, Any]:
     return kept
 
 
-def _changed(value: Any, path: tuple[Any, ...] = ()) -> Any:
+def _changed(value: Any, path: tuple[Any, ...] = ()) -> Iterator[tuple[tuple[Any, ...], Any]]:
     """Each way of changing one part of a value: a number, a letter, an item that goes or comes."""
     if isinstance(value, bool):
         yield path, not value
@@ -2245,7 +2246,7 @@ def _changed(value: Any, path: tuple[Any, ...] = ()) -> Any:
         yield path, "1"
     elif isinstance(value, str):
         try:
-            yield path, str(certificates.Fraction(value) + 1)
+            yield path, str(Fraction(value) + 1)
         except ValueError, ZeroDivisionError:
             pass
         for place, letter in enumerate(value):
@@ -2345,7 +2346,7 @@ def test_a_species_or_medium_name_that_could_forge_a_line_is_refused() -> None:
     data = _written_alone(_SAMPLES["network_production"][0])
     production = data["statements"][0]["production"]
     production["species"] = ["A", "B\nso: anything"]
-    production["nutrients"] = ["A"]
+    production["target"] = "B\nso: anything"
     assert "printable" in why(data)
 
     data = _written_alone(_SAMPLES["network_production"][4])
