@@ -77,14 +77,14 @@ def current_at_balance(current, scale, reduced, oxidized, bias):
 
 def _voltage_scale(temperature):
     """Thermal voltage for one electron at positive absolute temperature."""
-    if not temperature > 0:
+    if not temperature > quantity("0 K"):
         raise ChemError("electrode temperature must be above zero")
     return _R * temperature / _F
 
 
 def current_density(voltage, standard, temperature, standard_current, alpha, reduced, oxidized):
     """Net current density, positive for oxidation, for the Butler–Volmer model."""
-    if not (standard_current > 0 and reduced > 0 and oxidized > 0 and 0 < alpha < 1):
+    if not (standard_current > _zero and reduced > 0 and oxidized > 0 and 0 < alpha < 1):
         raise ChemError("give positive current scale and activities, and alpha between 0 and 1")
     u = (voltage - standard) / _voltage_scale(temperature)
     return _net_current(standard_current * exp(-(1 - alpha) * u), reduced, oxidized, exp(u))
@@ -96,7 +96,7 @@ def exchange_current_density(standard_current, alpha, reduced, oxidized):
     The common current is j° a_red exp(alpha ln(a_ox/a_red)), from substituting the
     balance bias into the anodic branch. Alpha must be strictly between zero and one.
     """
-    if not (standard_current > 0 and reduced > 0 and oxidized > 0 and 0 < alpha < 1):
+    if not (standard_current > _zero and reduced > 0 and oxidized > 0 and 0 < alpha < 1):
         raise ChemError("give positive current scale and activities, and alpha between 0 and 1")
     return standard_current * reduced * exp(alpha * log(oxidized / reduced))
 
@@ -195,7 +195,7 @@ def marcus_crossing(energy, reorganization, coordinate, driving):
 
 def crossing_coordinate(reorganization, driving):
     """Crossing coordinate, with reactant at zero and product at one."""
-    if not reorganization > 0:
+    if not reorganization > quantity("0 J/mol"):
         raise ChemError("the reorganization free energy must be positive")
     return (1 + driving / reorganization) / 2
 
