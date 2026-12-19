@@ -71,3 +71,12 @@ def test_two_populations_draw_on_and_return_biomass_to_the_same_medium() -> None
         rates(1, 2, -3, 6, 2, 1, 1, 3, 1)
     with pytest.raises(ChemError, match="positive uptake and dilution and nonnegative death"):
         rates(1, 2, 3, 6, 0, 1, 1, 3, 1)
+
+
+@pytest.mark.parametrize("index", range(9))
+def test_mixed_medium_rates_reject_truth_values(index: int) -> None:
+    rates = use("tumour_populations").mixed_medium_rates
+    pools_and_rates: list[int] = [1, 2, 3, 6, 2, 1, 1, 3, 1]
+    pools_and_rates[index] = True
+    with pytest.raises(ChemError, match="must be a number"):
+        rates(*pools_and_rates)
