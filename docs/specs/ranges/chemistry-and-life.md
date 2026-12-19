@@ -33,3 +33,15 @@ The [range catalog](../ranges.md) explains how the checker uses these ranges.
 | `lotka_volterra_predator_rate` | `populations` | Nonnegative populations and four positive inverse-time coefficients. |
 | `hardy_weinberg_homozygote_frequency` | `populations` | The frequency of the allele in the shared gamete pool is between zero and one inclusive. |
 | `hardy_weinberg_heterozygote_frequency` | `populations` | The frequency of the allele in the shared gamete pool is between zero and one inclusive. |
+
+## Molecular dispersion
+
+`cloud_attraction.hold` compares two finite neutral, closed-shell fragments of H, C, N, and O
+using PBE or PBE0. Its MBD@TS option uses the density from rich orbitals, one isotropic oscillator
+per atom, and Fermi damping with the published range parameter. The calculation requires all
+squared mode frequencies to be strictly positive. Its numerical bounds cover the oscillator
+matrix calculation. The S22 comparisons in the program report errors against CCSD(T).
+
+D3(BJ) uses finite geometries and distinct positions, with coordination-dependent two-body
+C6 and C8 terms. The comparison with simple-dftd3 uses the same pair terms and reference data.
+Periodic lattices and overlap or exchange corrections are outside the oscillator model.

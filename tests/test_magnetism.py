@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from totum import ChemError, agrees, exact, exp, measured, quantity, use
+from totum import ChemError, agrees, exact, exp, measured, quantity, source, use
 
 HALF = exact("1/2")
 AMPERE = quantity("1 A")
@@ -314,7 +314,8 @@ def test_drude_checks_the_uncertainty_of_the_conductivity_after_division() -> No
     density, time = quantity("1e28 m^-3"), quantity("25 fs")
     nominal_mass = quantity("1000 kg")
     sigma = solid.conductivity(density, time, nominal_mass)
-    mass_ = measured("1000(32) kg", "inexact test mass")
+    mass_source = source("drude-mass-fixture", "Inexact mass for the Drude comparison test")
+    mass_ = measured("1000(32) kg", mass_source)
     assert solid.drude_conductivity(sigma, density, time, mass_)
     with pytest.raises(ChemError, match="over a tenth"):
         solid.drude(sigma, density, time, mass_, quantity("0 Hz"))
@@ -426,3 +427,13 @@ def test_a_shorter_series_is_the_start_of_a_longer_one() -> None:
     """Boxes are summed to the order asked, and the lower terms do not depend on that order."""
     cube = use("order_in_three_dimensions")
     assert cube.susceptibility_series(4) == cube.SERIES[:5] == [1, 6, 30, 150, 726]
+
+
+@pytest.mark.parametrize("gap", [True, False])
+def test_a_ring_gap_range_requires_a_number_of_cells(gap: bool) -> None:
+    flux = use("magnetic_circuits").gapped_ring_flux
+    geometry = (quantity("100 A"), quantity("5 cm"), quantity("1 mm"), 18, 6)
+    assert flux.applies(*geometry, 1, 1000)
+    assert not flux.applies(*geometry, gap, 1000)
+    with pytest.raises(ChemError, match="does not cover this case"):
+        flux(*geometry, gap, 1000)

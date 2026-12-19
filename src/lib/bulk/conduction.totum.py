@@ -11,6 +11,8 @@ electrons gets the sign of the Hall voltage wrong for some metals, such as beryl
 from bisect import bisect_right as _bisect
 from zlib import crc32 as _crc
 
+use("sources")
+
 # The charge of an electron, the constants of Boltzmann and Planck,
 # and the electron's mass.
 _constants = use("constants")
@@ -25,15 +27,10 @@ _magnetism = use("magnetism")
 _transport = use("transport")
 _electron_gas = use("electron_gas")
 
-_KITTEL = "C. Kittel, Introduction to Solid State Physics, 5th ed. (1976), p. 178, via https://hyperphysics.gsu.edu/hbase/thermo/thercond.html"
-_KIEL = (
-    "https://www.tf.uni-kiel.de/matwis/amat/mw2_ge/kap_2/backbone/r2_1_3.html"
-    " (cgs values times 9e13)"
-)
-_ARMEN = "G. B. Armen, Hall Effect Experiment, Univ. of Tennessee, 2007, table of values"
-_JANSSEN = (
-    "Janssen et al., Metrologia 49 (2012) 294, arXiv:1202.2985, section on the direct comparison"
-)
+# C. Kittel, Introduction to Solid State Physics, 5th ed. (1976), p. 178, via
+# https://hyperphysics.gsu.edu/hbase/thermo/thercond.html
+# G. B. Armen, Hall Effect Experiment, Univ. of Tennessee, 2007, table of values
+# Janssen et al., Metrologia 49 (2012) 294, arXiv:1202.2985, section on the direct comparison
 
 von_klitzing = _h / _e**2
 """The resistance quantum h / e^2. Each step of the Hall resistance is this over a whole number."""
@@ -402,7 +399,7 @@ def _degenerate(lorenz, temperature, fermi):
     )
 
 
-@law(when=_degenerate, fitted_on=_KITTEL + " (30% comparison band only)")
+@law(when=_degenerate, fitted_on="Kittel (1976), p. 178, 273 K column (30% comparison band only)")
 def wiedemann_franz(lorenz, temperature, fermi):
     """Compare observed heat conduction over (electric conduction times temperature) with
     the derived `wiedemann_franz_model` value pi^2/3 (k/e)^2.
@@ -440,7 +437,6 @@ def quantum_hall(resistance_, filling, gap, temperature):
 # CRC Handbook). Wikipedia's "Lattice constant" table is not used: its values for metals are
 # computed and too small (copper 359.7 pm; it is 361.50 pm). The infoboxes print five digits, so
 # the uncertainty is one unit in the last.
-_WIKI = "Wikipedia, article on the element, infobox: lattice constant at 20 C"
 
 
 def _density_of_cube(atoms, edge, electrons_per_atom):
@@ -457,13 +453,21 @@ def _density_of_hexagon(a, c, electrons_per_atom):
 # atom. A cubic cell holds two atoms in lithium (body-centred), and
 # four in the others (face-centred).
 _valence = {
-    "Li": _density_of_cube(2, measured("350.93(1) pm", _WIKI), 1),
-    "Cu": _density_of_cube(4, measured("361.50(1) pm", _WIKI), 1),
-    "Ag": _density_of_cube(4, measured("408.60(1) pm", _WIKI), 1),
-    "Au": _density_of_cube(4, measured("407.86(1) pm", _WIKI), 1),
-    "Al": _density_of_cube(4, measured("404.93(1) pm", _WIKI), 3),
-    "Be": _density_of_hexagon(measured("228.60(1) pm", _WIKI), measured("358.42(1) pm", _WIKI), 2),
-    "Zn": _density_of_hexagon(measured("266.46(1) pm", _WIKI), measured("494.55(1) pm", _WIKI), 2),
+    "Li": _density_of_cube(2, measured("350.93(1) pm", "wikipedia-element-infoboxes"), 1),
+    "Cu": _density_of_cube(4, measured("361.50(1) pm", "wikipedia-element-infoboxes"), 1),
+    "Ag": _density_of_cube(4, measured("408.60(1) pm", "wikipedia-element-infoboxes"), 1),
+    "Au": _density_of_cube(4, measured("407.86(1) pm", "wikipedia-element-infoboxes"), 1),
+    "Al": _density_of_cube(4, measured("404.93(1) pm", "wikipedia-element-infoboxes"), 3),
+    "Be": _density_of_hexagon(
+        measured("228.60(1) pm", "wikipedia-element-infoboxes"),
+        measured("358.42(1) pm", "wikipedia-element-infoboxes"),
+        2,
+    ),
+    "Zn": _density_of_hexagon(
+        measured("266.46(1) pm", "wikipedia-element-infoboxes"),
+        measured("494.55(1) pm", "wikipedia-element-infoboxes"),
+        2,
+    ),
 }
 
 
@@ -474,7 +478,7 @@ def _kiel(number):
     is only a place holder. The table prints one to four digits, so the uncertainty is one unit in
     the last digit printed.
     """
-    return measured(number + "e-24 m^3/C", _KIEL) * exact("9e13")
+    return measured(number + "e-24 m^3/C", "kiel-electrical-conductivity") * exact("9e13")
 
 
 # Armen's table is in 1e-12 ohm cm/G, which is 1e-10 m^3/C per unit; it prints one digit.
@@ -485,14 +489,14 @@ _hall = {
     "Ag": _kiel("-1.0(1)"),
     "Au": _kiel("-0.8(1)"),
     "Be": _kiel("2.7(1)"),
-    "Zn": measured("1.0(1)e-10 m^3/C", _ARMEN + ": +1.0e-12 ohm cm/G"),
+    "Zn": measured("1.0(1)e-10 m^3/C", "armen-2007"),
 }
 
 # Armen's values for the noble metals, to set beside Kiel's.
 _armen_hall = {
-    "Cu": measured("-5(1)e-11 m^3/C", _ARMEN + ": -0.5e-12 ohm cm/G"),
-    "Ag": measured("-8(1)e-11 m^3/C", _ARMEN + ": -0.8e-12 ohm cm/G"),
-    "Au": measured("-7(1)e-11 m^3/C", _ARMEN + ": -0.7e-12 ohm cm/G"),
+    "Cu": measured("-5(1)e-11 m^3/C", "armen-2007"),
+    "Ag": measured("-8(1)e-11 m^3/C", "armen-2007"),
+    "Au": measured("-7(1)e-11 m^3/C", "armen-2007"),
 }
 
 # Lorenz numbers at 273 K, in 1e-8 V^2 K^-2.
@@ -516,7 +520,7 @@ def _lorenz(metal):
     """The Lorenz number of this metal in Kittel's table, give or take
     one in its last digit.
     """
-    return measured(f"{_kittel[metal].replace('.', '')}(1)e-10 V^2 K^-2", _KITTEL)
+    return measured(f"{_kittel[metal].replace('.', '')}(1)e-10 V^2 K^-2", "kittel-1976")
 
 
 _THROWS = 1000  # a die is thrown this many times in `time`
@@ -616,7 +620,7 @@ def collisions_every_25_femtoseconds_make_the_resistivity_of_copper():
     """
     # The measured resistivity of copper, and the collision time that
     # gives it.
-    rho = measured("1.69(1)e-8 ohm m", _ARMEN + ": 1.69 uohm cm")
+    rho = measured("1.69(1)e-8 ohm m", "armen-2007")
     time = resistivity_time(_copper, rho)
 
     # Electrons at the top of the crowd move at the Fermi speed,
@@ -626,7 +630,7 @@ def collisions_every_25_femtoseconds_make_the_resistivity_of_copper():
 
     # Neighbouring atoms in copper's face-centred cube are half a face
     # diagonal apart.
-    spacing = measured("361.50(1) pm", _WIKI) / sqrt(2)
+    spacing = measured("361.50(1) pm", "wikipedia-element-infoboxes") / sqrt(2)
     return (
         quantity("20 fs") < time < quantity("30 fs")
         and path / spacing > 100
@@ -748,7 +752,7 @@ def aluminium_has_two_hall_coefficients_one_for_weak_and_one_for_strong_fields()
     `hall` is a weak-field law and refuses the strong field.
     """
     kiel = _kiel("1.136(1)")
-    armen = measured("-4(1)e-11 m^3/C", _ARMEN + ": -0.4e-12 ohm cm/G")
+    armen = measured("-4(1)e-11 m^3/C", "armen-2007")
 
     # Three free electrons per atom, against one positive carrier, a
     # hole, per atom.
@@ -832,12 +836,7 @@ def fermi_electrons_carry_less_heat_but_move_faster_and_their_number_stays_the_s
 
 # Electrons in gallium arsenide move as if they had 0.063 of the mass
 # of a free electron.
-_gaas_mass = (
-    measured(
-        "0.063(1)", "https://www.ioffe.ru/SVA/NSM/Semicond/GaAs/bandstr.html: m_Gamma = 0.063 m_o"
-    )
-    * _electron
-)
+_gaas_mass = measured("0.063(1)", "ioffe-gaas") * _electron
 
 
 @theorem
@@ -865,7 +864,7 @@ def graphene_and_gallium_arsenide_have_steps_that_differ_by_under_a_part_in_1e9(
     """
     # The relative difference between the two steps, give or take
     # 8.6e-11.
-    both = measured("-4.7(86)e-11", _JANSSEN + ": (-4.7 +- 8.6)e-11")
+    both = measured("-4.7(86)e-11", "janssen-2012")
     return (
         agrees(both, 0)
         and abs(both) < exact("5e-10")

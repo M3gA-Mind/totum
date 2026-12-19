@@ -7,6 +7,8 @@ Hammett's relation says that a group on a benzene ring acts alike on benzoic aci
 up to a factor that belongs to the reaction. It is held where the group acts only through the ring.
 """
 
+use("sources")
+
 # The constants of acids and of water from
 # OpenStax, and the general law of mass action.
 _acids = use("acids")
@@ -14,8 +16,6 @@ _equilibrium = use("equilibrium")
 
 # The two tables of pKa that the measured values
 # below come from, and one mole per litre.
-_REICH = "Reich, pKa tables, organicchemistrydata.org/hansreich/resources/pka (DMSO p.7, water p.9)"
-_WILLIAMS = "Williams, pKa Data, organicchemistrydata.org/hansreich/resources/pka, pages 7 and 9"
 _MOLAR = quantity("1 mol/L")
 
 # The sources give each pKa to its last digit and no uncertainty. One unit of that digit is taken
@@ -56,23 +56,23 @@ hydrofluoric = molecule(F - H)
 
 # Acids in DMSO (Bordwell's scale) and in water, from Reich's tables.
 in_dmso = {
-    "ethanol": Acid(ethanol, measured("29.8(1)", _REICH), "DMSO"),
-    "water": Acid(water, measured("31.4(1)", _REICH), "DMSO"),
-    "phenol": Acid(phenol, measured("18.0(1)", _REICH), "DMSO"),
-    "acetic acid": Acid(acetic_acid, measured("12.6(1)", _REICH), "DMSO"),
-    "ammonium": Acid(ammonium, measured("10.5(1)", _REICH), "DMSO"),
-    "acetone": Acid(acetone, measured("26.5(1)", _REICH), "DMSO"),
-    "phenylacetylene": Acid(phenylacetylene, measured("28.8(1)", _REICH), "DMSO"),
+    "ethanol": Acid(ethanol, measured("29.8(1)", "reich-pka-tables"), "DMSO"),
+    "water": Acid(water, measured("31.4(1)", "reich-pka-tables"), "DMSO"),
+    "phenol": Acid(phenol, measured("18.0(1)", "reich-pka-tables"), "DMSO"),
+    "acetic acid": Acid(acetic_acid, measured("12.6(1)", "reich-pka-tables"), "DMSO"),
+    "ammonium": Acid(ammonium, measured("10.5(1)", "reich-pka-tables"), "DMSO"),
+    "acetone": Acid(acetone, measured("26.5(1)", "reich-pka-tables"), "DMSO"),
+    "phenylacetylene": Acid(phenylacetylene, measured("28.8(1)", "reich-pka-tables"), "DMSO"),
 }
 
 # Water as an acid is 14.0 here: the constant of H+ times OH-, as the table says. 15.7 is the same
 # acid on the scale that counts water as a solute.
 in_water = {
-    "acetic acid": Acid(acetic_acid, measured("4.8(1)", _REICH), "water"),
-    "ammonium": Acid(ammonium, measured("9.2(1)", _REICH), "water"),
-    "phenol": Acid(phenol, measured("10.0(1)", _REICH), "water"),
-    "hydrofluoric acid": Acid(hydrofluoric, measured("3.2(1)", _REICH), "water"),
-    "water": Acid(water, measured("14.0(1)", _REICH), "water"),
+    "acetic acid": Acid(acetic_acid, measured("4.8(1)", "reich-pka-tables"), "water"),
+    "ammonium": Acid(ammonium, measured("9.2(1)", "reich-pka-tables"), "water"),
+    "phenol": Acid(phenol, measured("10.0(1)", "reich-pka-tables"), "water"),
+    "hydrofluoric acid": Acid(hydrofluoric, measured("3.2(1)", "reich-pka-tables"), "water"),
+    "water": Acid(water, measured("14.0(1)", "reich-pka-tables"), "water"),
 }
 
 
@@ -193,9 +193,9 @@ def lowest_pka_leaves(candidates, chosen):
 
 # Benzohydroxamic acid has an N-H and an O-H. Each pKa is of a model compound with the other
 # hydrogen replaced, in DMSO, from Reich's table (page 7).
-_N_H = Acid(None, measured("14.4(1)", _REICH), "DMSO")  # PhC(O)NHOBn
-_O_H = Acid(None, measured("18.0(1)", _REICH), "DMSO")  # PhC(O)NMeOH
-_WHOLE = measured("13.7(1)", _REICH)  # PhC(O)NHOH itself
+_N_H = Acid(None, measured("14.4(1)", "reich-pka-tables"), "DMSO")  # PhC(O)NHOBn
+_O_H = Acid(None, measured("18.0(1)", "reich-pka-tables"), "DMSO")  # PhC(O)NMeOH
+_WHOLE = measured("13.7(1)", "reich-pka-tables")  # PhC(O)NHOH itself
 
 # The two anions that benzohydroxamic acid can
 # make: without its N-H, or without its O-H.
@@ -231,22 +231,22 @@ _CASES = {  # substituent, position: (benzoic acid pKa, phenol pKa)
 
 # Benzoic acid and phenol themselves, with H
 # in place of any group, from the same tables.
-_BENZOIC_H = measured("4.20(1)", _WILLIAMS)
-_PHENOL_H = measured("9.95(1)", _WILLIAMS)
+_BENZOIC_H = measured("4.20(1)", "williams-pka-tables")
+_PHENOL_H = measured("9.95(1)", "williams-pka-tables")
 
 
 def sigma(substituent, position):
     """The constant of a group, by definition: pKa of benzoic acid less that with the group."""
     if (substituent, position) not in _CASES:
         raise ChemError(f"no benzoic acid with {position}-{substituent} is listed: see _CASES")
-    return _BENZOIC_H - measured(_CASES[substituent, position][0] + "(1)", _WILLIAMS)
+    return _BENZOIC_H - measured(_CASES[substituent, position][0] + "(1)", "williams-pka-tables")
 
 
 def phenol_shift(substituent, position):
     """How far a group lowers the pKa of phenol, the log of K over K0, measured."""
     if (substituent, position) not in _CASES:
         raise ChemError(f"no phenol with {position}-{substituent} is listed: see _CASES")
-    return _PHENOL_H - measured(_CASES[substituent, position][1] + "(1)", _WILLIAMS)
+    return _PHENOL_H - measured(_CASES[substituent, position][1] + "(1)", "williams-pka-tables")
 
 
 def hammett_miss(log_ratio, sigma_, anchor_log_ratio, anchor_sigma):
@@ -448,15 +448,15 @@ def the_whole_molecule_sits_near_its_nitrogen_model_and_far_from_its_oxygen_mode
 def two_hydrogens_two_and_a_half_units_apart_are_outside_the_rule():
     """In acetohydroxamic acid the models give 17.1 and 19.6: a gap of 2.5, too near 2 to settle."""
     # The N-H and O-H models of acetohydroxamic acid, in DMSO.
-    nitrogen = Acid(None, measured("17.1(1)", _REICH), "DMSO")
-    oxygen = Acid(None, measured("19.6(1)", _REICH), "DMSO")
+    nitrogen = Acid(None, measured("17.1(1)", "reich-pka-tables"), "DMSO")
+    oxygen = Acid(None, measured("19.6(1)", "reich-pka-tables"), "DMSO")
 
     # The second case mixes an acid of pKa 5.0 in
     # water with the O-H model in DMSO: no one scale.
     return not lowest_pka_leaves.applies(
         [nitrogen, oxygen], nitrogen
     ) and not lowest_pka_leaves.applies(
-        [Acid(None, measured("5.0(1)", _REICH), "water"), _O_H], _O_H
+        [Acid(None, measured("5.0(1)", "reich-pka-tables"), "water"), _O_H], _O_H
     )
 
 

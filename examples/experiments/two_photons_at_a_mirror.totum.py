@@ -12,12 +12,14 @@ in the last digit is assumed here.
 """
 
 # The laws this experiment rests on, each a program in the library.
+source("hong-ou-mandel-1987", "Hong, Ou, and Mandel, Phys. Rev. Lett. 59, 2044 (1987)", year=1987)
+
 constants = use("constants")
 light = use("quantum_light")
 
 # The speed of light, and the paper that every measured number comes from.
 c = constants.speed_of_light
-source = "Hong, Ou, and Mandel, Phys. Rev. Lett. 59, 2044 (1987)"
+source = "hong-ou-mandel-1987"
 
 # The filters in front of the detectors let a band "of order 5e12 Hz" pass. This is no more than a
 # rough size, so what follows from it is rough as well.

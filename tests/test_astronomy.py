@@ -926,6 +926,30 @@ def test_the_lightest_and_the_heaviest_star_can_be_asked_for_by_their_own_mass()
             stars.star_of(nuclear.usual, end)
 
 
+def test_a_neutron_star_has_distinct_inner_and_outer_crusts() -> None:
+    crust = use("neutron_star_crust")
+    light, heavy = (
+        crust.build(quantity(density)) for density in ("7e17 kg m^-3", "1.1e18 kg m^-3")
+    )
+    for star in (light, heavy):
+        assert star.core_radius < star.drip_radius < star.radius
+        assert quantity("0 kg") < star.crust_mass < star.mass / 30
+    assert light.mass < heavy.mass
+    assert light.radius - light.core_radius > heavy.radius - heavy.core_radius
+
+
+@pytest.mark.parametrize("density", ["5.99e17 kg m^-3", "1.201e18 kg m^-3", "1e18 Pa"])
+def test_the_crust_model_requires_a_central_density_in_range(density: str) -> None:
+    with pytest.raises(ChemError, match=r"central mass density from 6e17 to 1\.2e18 kg"):
+        use("neutron_star_crust").build(quantity(density))
+
+
+@pytest.mark.parametrize("steps", [31, 513, exact("128"), True])
+def test_the_crust_model_requires_an_integer_shell_count(steps: int | Fraction) -> None:
+    with pytest.raises(ChemError, match="integer from 32 to 512 steps per region"):
+        use("neutron_star_crust").build(quantity("1e18 kg m^-3"), steps)
+
+
 def test_a_moon_inside_ten_radii_is_refused_by_the_lagging_tide() -> None:
     friction, earth = use("tidal_friction"), use("orbits").earth
     with pytest.raises(ChemError, match="10 radii or more"):

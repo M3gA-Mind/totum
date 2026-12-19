@@ -21,6 +21,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`compressible_flow`](compressible_flow.totum.py) | Euler conservation, finite Bernoulli, sound speed, stagnation ratios, nozzles and expansion fans. |
 | [`normal_shocks`](normal_shocks.totum.py) | Planar gas jumps from the Euler fluxes, including the strong-shock limit. |
 | [`fluids`](fluids.totum.py) | Liquids and gases at rest and in steady flow: hydrostatics, Pascal's law, buoyancy, continuity, and Bernoulli. |
+| [`foams`](foams.totum.py) | At least fourteen faces per cell in a dry lattice foam with equal pressures and uniform face counts. |
 | [`gases`](gases.totum.py) | Gas laws as approximations: ideal gas, Boyle, Charles, Dalton, Gay-Lussac's volumes, and van der Waals. |
 | [`heat_flow`](heat_flow.totum.py) | Heat conduction (Fourier), the heat equation, cooling, expansion, Kirchhoff's law, and the onset of convection at a Rayleigh number of 1708. |
 | [`stream_exchange`](stream_exchange.totum.py) | The exact effectiveness of ideal equal-rate counterflow heat exchange. |
@@ -30,6 +31,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`peierls_order`](peierls_order.totum.py) | A cold square Ising sheet is ordered: Peierls' count of the walls that undo the middle spin, with the sum proved for every length and held to a 3 by 3 sheet and to Yang. A lower bound on the order of one spin, and no more. |
 | [`magnetic_materials`](magnetic_materials.totum.py) | Curie's law, the Brillouin function, Curie-Weiss, and Langevin diamagnetism, checked against measured susceptibilities of oxygen, Mn and Gd salts, gadolinium, and helium. |
 | [`moving_gas`](moving_gas.totum.py) | Gas pushing gas, followed shell by shell from Newton's laws alone, compared with the blast wave. |
+| [`membranes`](membranes.totum.py) | Round spheres attain the least mean-curvature bending energy at fixed area and genus zero. |
 | [`order_in_three_dimensions`](order_in_three_dimensions.totum.py) | The Ising model on a cube, which nobody has solved: two proved walls for the critical coupling, a series counted from small boxes and equal to the published one, its estimate of the coupling against Monte Carlo, and the exponents of the bootstrap against Monte Carlo, three fluids, and two lattices. Homogeneous scaling gives the Rushbrooke and Widom equalities. |
 | [`opposite_spins`](opposite_spins.totum.py) | Antiferromagnets in mean field (Neel point, Curie-Weiss with a plus sign, theta above T_N in MnO and MnF2) and free-electron magnetism (Pauli, Landau), measured against sodium and potassium, where free electrons fall short. |
 | [`phases`](phases.totum.py) | Solids, liquids, and gases, and the heat to change between them: Clausius-Clapeyron and latent heat. |

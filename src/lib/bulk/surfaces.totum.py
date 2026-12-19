@@ -7,6 +7,8 @@ pressure of small drops (Kelvin). Each formula is held against a raw search for 
 Gravity matters only on scales above the capillary length, which is about 2.7 mm for water.
 """
 
+use("sources")
+
 _constants = use("constants")
 _fluids = use("fluids")
 _calculus = use("calculus")
@@ -437,9 +439,9 @@ def kelvin(ratio, tension, molar_volume, temperature, radius, other=None):
 # Table 1 in the IAPWS Revised Release on the Surface Tension of Ordinary Water Substance,
 # R1-76(2014), https://iapws.org/documents/release/Surf-H2O.download. Table 1 gives 72.74 +- 0.36
 # and 58.92 +- 0.29 mN/m. They are taken as standard uncertainties, which is the safe reading.
-_RELEASE = "IAPWS R1-76(2014), Table 1"
-water_tension_20 = measured("72.74(36) mN/m", _RELEASE)
-water_tension_100 = measured("58.92(29) mN/m", _RELEASE)
+# IAPWS R1-76(2014), Table 1
+water_tension_20 = measured("72.74(36) mN/m", "iapws-r1-76-2014")
+water_tension_100 = measured("58.92(29) mN/m", "iapws-r1-76-2014")
 
 # 20 and 100 degrees Celsius, and the volume of a mole of water: its mass over
 # its density.
@@ -555,8 +557,8 @@ def water_is_lifted_as_far_as_measured_in_a_thin_tube():
     by 3.4%, which is inside the bounds below.
     """
     # The radius of the tube, and how far water rose in it, both from the paper.
-    radius = measured("0.525(9) mm", "Barozzi 2017, Phi = 1.05 +- 0.05 mm, halved")
-    rise = measured("28.7(2) mm", "Barozzi 2017, H0 = 28.7 +- 0.2 mm")
+    radius = measured("0.525(9) mm", "barozzi-2017")
+    rise = measured("28.7(2) mm", "barozzi-2017")
     density = _fluids.water_density
     predicted = jurin_height(water_tension_20, density, radius, 0 * pi)
 

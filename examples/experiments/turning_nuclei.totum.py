@@ -14,10 +14,13 @@ from itertools import combinations
 
 # The laws it builds on: magnets of nuclei, and spins turned by waves, as in
 # qubits.
+source("rabi-1939", "Rabi and others, Phys. Rev. 55, 526 (1939)", year=1939)
+source("stone-0794", "Stone, INDC(NDS)-0794")
+
 magnetic_moments = use("magnetic_moments")
 physical_qubits = use("physical_qubits")
 
-source = "Rabi and others, Phys. Rev. 55, 526 (1939)"
+source = "rabi-1939"
 
 # Table I: megacycles per second, the field in gauss at which the beam was weakest, and the first
 # over the second, as printed there.
@@ -38,9 +41,9 @@ spins = {"Li-6": exact(1), "Li-7": exact("3/2"), "F-19": exact("1/2")}
 # What is known today, in nuclear magnetons. These come from nuclei in liquids and gases, with far
 # better fields, and not from the beams (Stone, INDC(NDS)-0794, 2019).
 today = {
-    "Li-6": measured("0.822043(3)", "Stone, INDC(NDS)-0794"),
-    "Li-7": measured("3.256407(12)", "Stone, INDC(NDS)-0794"),
-    "F-19": measured("2.628321(4)", "Stone, INDC(NDS)-0794"),
+    "Li-6": measured("0.822043(3)", "stone-0794"),
+    "Li-7": measured("3.256407(12)", "stone-0794"),
+    "F-19": measured("2.628321(4)", "stone-0794"),
 }
 
 # A gauss is a ten-thousandth of a tesla.

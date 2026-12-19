@@ -104,7 +104,17 @@ def check_program(source):
     claims = [
         *(_claim("assert", e.claim.removeprefix("assert "), "", e) for e in result.assertions),
         *(_claim("law", law.name) for law in result.laws),
-        *(_claim("reduction", reduction.name) for reduction in result.reductions),
+        *(
+            {
+                **_claim("reduction", reduction.name),
+                "proved": [
+                    "Error bound proved against the exact model."
+                    if reduction.proof is not None
+                    else "Error bound checked in the cases tried."
+                ],
+            }
+            for reduction in result.reductions
+        ),
         *(_claim("question", q.name, q.statement, q.evidence) for q in result.questions),
         *(_theorem(t) for t in result.theorems),
     ]

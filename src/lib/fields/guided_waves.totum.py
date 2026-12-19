@@ -7,6 +7,7 @@ have perfectly conducting walls. The Gaussian beam solves the scalar paraxial eq
 
 from totum.units import as_quantity as _as_quantity
 
+use("sources")
 _light_speed = use("constants").speed_of_light
 _maxwell = use("maxwell")
 _circuits = use("circuits")
@@ -677,8 +678,8 @@ def rg58_matches_its_pulse_delay_and_echo():
     The predicted voltage echo is 0.39 percent of the incident pulse, below about
     2 percent readable on the trace (one tenth of a 200 mV division for a 1 V pulse).
     """
-    lc_source = "Johnson and Graham, High-Speed Signal Propagation (2003), Fig. 2.7"
-    pulse_source = "https://www.jensign.com/Discovery/cablespeed/index.html"
+    lc_source = "johnson-graham-2003"
+    pulse_source = "jensign-coax-pulse"
     # The sources give no instrument uncertainty. Allow half a last reported digit,
     # rounded outwards to what measured() can represent. These are reading bounds.
     specimen = quantity("0.254 m")
@@ -713,7 +714,7 @@ def wr90_cutoff_predicts_the_measured_dispersion():
     width, height = quantity("22.86 mm"), quantity("10.16 mm")
     round_trip = 2 * quantity("0.762 m")
     cutoff = sqrt(_mode_frequency_squared((width, height), (1, 0)))
-    citation = "Keysight, Techniques for Advanced Cable Testing, 5992-0604, Fig. 13"
+    citation = "keysight-5992-0604"
     # Allow three counts of the last displayed delay digit. This is a reading
     # allowance, since the application note gives no uncertainty for the markers.
     markers = (

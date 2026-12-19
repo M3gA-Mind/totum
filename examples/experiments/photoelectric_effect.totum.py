@@ -9,6 +9,8 @@ those to h / e, which they never used. Its own voltages come from Einstein's for
 only show that the formula is a line of that slope, and not that nature follows it.
 """
 
+use("sources")
+
 # The laws this experiment rests on, each a program in the library.
 constants = use("constants")
 electron = use("particles").electron
@@ -87,9 +89,10 @@ def brighter_light_frees_more_electrons_but_not_faster_ones():
 # 4.124(7). Each of the nine got from 1 to 4 per cent when it was taken, so the bound
 # used for each is 4 per cent, which is 4/3 per cent in the brackets, rounded up. The
 # paper does not say which is which.
-millikan_slope = measured("4.124(7)e-15 V s", "Millikan 1916, p. 374: 1 in 200")
+millikan_slope = measured("4.124(7)e-15 V s", "millikan-1916")
+# Millikan 1916, Table II, p. 375
 table_two = [
-    measured(f"{slope * 10}({-(-slope * 2 // 15)})e-18 V s", "Millikan 1916, Table II, p. 375")
+    measured(f"{slope * 10}({-(-slope * 2 // 15)})e-18 V s", "millikan-1916")
     for slope in (411, 414, 410, 412, 424, 398, 404, 424, 421)
 ]
 

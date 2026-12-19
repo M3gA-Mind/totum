@@ -8,6 +8,8 @@ require different relaxation times.
 
 from fractions import Fraction as _Fraction
 
+use("sources")
+
 _streaming = unknown("streaming", "s^-1")
 _population, _equilibrium = unknown("population"), unknown("equilibrium")
 _time = unknown("time", "s")
@@ -392,30 +394,21 @@ def each_discrete_velocity_contributes_nonpositive_relative_h_rate():
             return show(rate == 0)
 
 
-_argon_mass = measured(
-    "39.948(1) Da",
-    "NIST Atomic Weights and Isotopic Compositions for Argon, "
-    "https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=Ar",
-)
-# This is a geometrical proxy, not a fit to either transport measurement.
-# On the face diagonal of the cubic crystal, two nearest-neighbour intervals
-# span the square root of two times the edge.
+_argon_mass = measured("39.948(1) Da", "nist-argon-atomic-weight")
+# The face diagonal of the cubic crystal spans two nearest-neighbour intervals.
+# At 4.2 K the X-ray lattice constant gives this geometrical diameter proxy.
 _argon_diameter = measured(
-    "531.18(5) pm",
-    "Barrett and Meyer, X-Ray Diffraction Study of Solid Argon (1964), "
-    "https://pubs.aip.org/aip/jcp/article-abstract/41/4/1078/208500",
+    "531.18(5) pm", "barrett-meyer-1964", temperature=quantity("4.2 K")
 ) / sqrt(2)
+# Table III, argon/helium capillary ratio on the helium reference scale at zero density.
+_viscosity_temperature = quantity("298.15 K")
 _argon_viscosity = measured(
-    "22.570(16) uPa s",
-    "May, Berg and Moldover (2007), Table III, argon/helium capillary ratio "
-    "on the helium reference scale, 298.15 K and zero density, "
-    "https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=830996#page=12",
+    "22.570(16) uPa s", "may-berg-moldover-2007", temperature=_viscosity_temperature
 )
+# Table 4, transient hot-wire data extrapolated to zero density from 0 to 7 mol/L.
+_conductivity_temperature = quantity("300.65 K")
 _argon_conductivity = measured(
-    "0.017836(179) W m^-1 K^-1",
-    "Nieto de Castro and Roder (1981), Table 4, transient hot-wire data "
-    "extrapolated to zero density from 0 to 7 mol/L at 300.65 K, "
-    "https://nvlpubs.nist.gov/nistpubs/jres/086/jresv86n3p293_A1b.pdf",
+    "0.017836(179) W m^-1 K^-1", "nieto-de-castro-roder-1981", temperature=_conductivity_temperature
 )
 
 
@@ -430,8 +423,8 @@ def the_hard_sphere_argon_model_underpredicts_both_measurements():
     The diameter is the solid nearest-neighbour spacing at 4.2 K, a proxy
     for the gas scattering diameter. The discrepancy includes that choice.
     """
-    momentum_298 = thermal_momentum(_argon_mass, quantity("298.15 K"))
-    momentum_300 = thermal_momentum(_argon_mass, quantity("300.65 K"))
+    momentum_298 = thermal_momentum(_argon_mass, _viscosity_temperature)
+    momentum_300 = thermal_momentum(_argon_mass, _conductivity_temperature)
     viscosity = exact("5/16") * momentum_298 / _argon_diameter**2
     conductivity = exact("75/64") * _k * momentum_300 / (_argon_mass * _argon_diameter**2)
     # The leading model coefficients are independent of density. Use a dilute
