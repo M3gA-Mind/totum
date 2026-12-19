@@ -562,21 +562,19 @@ class Law:
     def __call__(self, *case: object) -> bool | Claim:
         """Test a concrete case or state a comparison on unknowns inside the law's range."""
         symbolic = any(isinstance(argument, Unknown) for argument in case)
-        if self.declaration is not None:
-            conditions, proposition = self.declaration.bind(case)
-            if symbolic:
+        if symbolic:
+            if self.declaration is not None:
+                conditions, proposition = self.declaration.bind(case)
                 for condition in conditions:
                     self._prove_range(condition)
                 return proposition
-            if not all(bool(condition) for condition in conditions):
-                raise self._outside_range()
-            return bool(proposition)
-        if symbolic:
             return self._apply_to_unknowns(case)
         with Guard() as range_check:  # Outside the range it is refused, and picks no formula.
             inside = range_check.passed(self.applies(*case))
         if not inside:
             raise self._outside_range()
+        if self.declaration is not None:
+            return bool(self.declaration.bind(case)[1])
         return _yes_or_no(self.name, self.test(*case))
 
     def _apply_to_unknowns(self, case: tuple[object, ...]) -> Claim:
