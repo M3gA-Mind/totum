@@ -65,6 +65,7 @@ The program named holds the law or a theorem that shows it.
 | Hopkinson's law | `magnetic_circuits` |
 | Hubble's law | `expansion` |
 | Hund's rules | `atomic_terms` |
+| Huygens-Fresnel principle | `near_diffraction` |
 | Joule's laws | `circuits`, `heat_and_pressure` |
 | Jurin's law | `surfaces` |
 | Kasha's rule | `glowing_molecules` |
@@ -92,7 +93,6 @@ The program named holds the law or a theorem that shows it.
 | Raoult's law | `solutions` |
 | Saha equation | `statistical_mechanics`, `starlight`, `plasma`, `oldest_light` |
 | Schrödinger equation | `schrodinger` |
-| Huygens-Fresnel principle | `near_diffraction` |
 | Snell's law | `optics` |
 | Stefan-Boltzmann law | `statistical_mechanics` |
 | Stokes' law | `viscous_flow` |
