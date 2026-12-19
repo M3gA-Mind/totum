@@ -111,7 +111,9 @@ def wavelength(upper, lower, isotope_):
 
 
 def _a_hydrogen_line(wavelength_, upper, lower, isotope_):
-    """The wavelength is above zero, the levels are whole numbers with lower from 1 and upper above it, and the nucleus has one proton."""
+    """The wavelength is above zero, the levels are whole numbers with lower from 1 and upper
+    above it, and the nucleus has one proton.
+    """
     return (
         wavelength_ > quantity("0 m")
         and isinstance(upper, int)
@@ -241,7 +243,7 @@ def a_helium_ion_holds_its_electron_four_times_as_tightly():
 
 @theorem
 def only_the_lines_of_a_hydrogen_atom_are_covered():
-    """Fine structure is one part in 100 000 only for one proton: He+, and levels that are not lines, are refused."""
+    """Fine structure is one part in 100 000 for one proton only. He+ and non-lines are refused."""
     helium = _isotopes.isotope(He, 4)
     line = quantity("656.46 nm")
     return rydberg_formula.applies(line, 3, 2, _hydrogen) and not any(

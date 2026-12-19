@@ -212,7 +212,10 @@ DEFERRED_LAWS = {
     (
         "accretion",
         "light_holds_gas_off",
-    ): "the Eddington power depends on the composition of the gas and on the direction of the light, and the law takes only power and mass",
+    ): (
+        "the Eddington power depends on the composition of the gas and on the direction of the "
+        "light, and the law takes only power and mass"
+    ),
 }
 """Laws that wait for a redesign, by program and name, and why a range cannot be stated yet."""
 

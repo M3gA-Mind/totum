@@ -157,7 +157,7 @@ def one_number_already_explains_most_of_helium():
 
 @theorem
 def an_energy_above_zero_is_no_bound_of_a_bound_state():
-    """The window of a tenth of a percent points the wrong way for a positive energy, so it is refused."""
+    """The window of a tenth of a percent points the wrong way for a positive energy."""
     return a_bound_from_above.applies(helium, _HELIUM) and not any(
         a_bound_from_above.applies(*case) for case in ((exact(1), _HELIUM), (helium, exact(0)))
     )
