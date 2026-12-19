@@ -94,6 +94,7 @@ programs each proposal will need. Library tests do not require planned programs 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `causal_structure` | families of light rays and round trapped spheres | Raychaudhuri's equation for radial light, a conditional affine focusing bound, trapped-sphere signs, and area growth on a supplied horizon | one regular chart, spherical symmetry for sphere claims, zero twist and null convergence for focusing, and explicit continuation and causal premises for horizon claims | `einstein_equations` | planned |
+| `black_hole_fields` (ringing extension) | a Schwarzschild scalar mode and the GW150914 remnant | first-order Schutz–Will peak formula and detector-frame ringdown benchmark | large whole harmonic degree, fundamental and first overtone | `curved_spacetime`, `orbits` | planned |
 | `relativistic_collapse` | collapsing stars, merging black holes, and magnetized jets | strong-gravity motion coupled to fields and matter | stated numerical model and scale | `curved_spacetime` | planned |
 
 ### `earth`

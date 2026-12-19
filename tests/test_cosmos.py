@@ -1341,3 +1341,39 @@ def test_mode_energy_has_a_local_balance(scalar_field_proofs: dict[str, Any]) ->
     fields = use("black_hole_fields")
     assert fields.mode_energy_density(1, 4, 1, 8, 3, 4) == 15
     assert fields.mode_energy_flux(3, 4) == -12
+
+
+@pytest.mark.xdist_group("scalar_fields")
+def test_schutz_will_scalar_benchmark_for_gw150914_reports_the_residuals(
+    scalar_field_proofs: dict[str, Any],
+) -> None:
+    proved(scalar_field_proofs, "schutz_will_scalar_benchmark_for_gw150914")
+
+
+@pytest.mark.xdist_group("scalar_fields")
+def test_schutz_will_ringing_uses_peak_curvature_for_both_lowest_modes() -> None:
+    fields = use("black_hole_fields")
+    # Evaluate the first-order WKB equation at the positive root of the peak quadratic.
+    # The expected intervals round out the components in units G = c = M = 1.
+    for degree, overtone, real_bounds, decay_bounds in (
+        (2, 0, ("0.50631", "0.50632"), ("0.09612", "0.09613")),
+        (2, 1, ("0.56109", "0.56110"), ("0.26021", "0.26022")),
+        (30, 0, ("5.87183", "5.87184"), ("0.09622", "0.09623")),
+    ):
+        for mass in (1, 2):
+            real, decay = fields.schutz_will_frequency(mass, degree, overtone)
+            assert exact(real_bounds[0]) < mass * real < exact(real_bounds[1])
+            assert exact(decay_bounds[0]) < mass * decay < exact(decay_bounds[1])
+
+
+@pytest.mark.xdist_group("scalar_fields")
+def test_schutz_will_ringing_refuses_inputs_outside_its_range() -> None:
+    fields = use("black_hole_fields")
+    for mass, degree, overtone, message in (
+        (0, 2, 0, "mass"),
+        (1, 1, 0, "degree"),
+        (1, exact("5/2"), 0, "degree"),
+        (1, 2, 2, "overtone"),
+    ):
+        with pytest.raises(ChemError, match=message):
+            fields.schutz_will_frequency(mass, degree, overtone)
