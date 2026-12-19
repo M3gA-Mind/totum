@@ -14,6 +14,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [exact state formulas for linear motions](docs/specs/linear-motions.md) with supplied rational eigenvalues, including repeated roots, and Taylor bounds at rational times
 - a [searchable graph of laws](https://tinyhumansai.github.io/totum/derivations/), including those still awaiting classification
 - classified laws with named premises and [checked derivations](docs/specs/language/laws.md#core-derived-and-empirical-laws)
+- finite canonical and grand-canonical ensembles, ideal-gas entropy, the Sommerfeld heat-capacity term,
+  and a bounded Lennard-Jones second virial coefficient
 - torque-free rigid-body rotation, the intermediate-axis instability, oblique collisions, the ideal
   rocket equation, the power-law virial theorem, and analytic closure in the two Bertrand potentials
 - quantities with checked dimensions and named kinds, and programs that build on other programs

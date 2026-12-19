@@ -253,6 +253,16 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `hooke` | `solids` | The solid stretches by less than a thousandth. |
 | `dulong_petit` | `solids` | The solid is warmer than its Einstein temperature. |
 | `matches_simulation` | `electron_gas` | The spacing is at most 100 Bohr radii. At about that, electrons settle into a crystal. |
+| `canonical_mean_energy` | `canonical_ensemble` | Positive absolute temperature and a nonempty list or tuple of microstate energies. |
+| `canonical_pressure` | `canonical_ensemble` | Positive absolute temperature and a nonempty list or tuple of differentiable levels. |
+| `canonical_free_energy` | `canonical_ensemble` | The absolute temperature is positive. |
+| `helmholtz_entropy` | `canonical_ensemble` | The absolute temperature is positive. |
+| `canonical_entropy` | `canonical_ensemble` | The absolute temperature is positive. |
+| `quadratic_equipartition` | `statistical_mechanics` | Positive stiffness in energy units and positive absolute temperature. |
+| `monatomic_entropy` | `statistical_mechanics` | Positive amount, volume, particle mass and temperature, with fewer than one particle per 100 thermal cells. |
+| `identical_gas_mixing` | `statistical_mechanics` | Both amounts are positive, at the same temperature and molar volume, and have fewer than one particle per 100 thermal cells. |
+| `sommerfeld_heat_capacity` | `electron_gas` | Positive electron amount and Fermi energy, with positive kT at most one hundredth of the Fermi energy. |
+| `lennard_jones_virial_bounds` | `virial_coefficients` | Absolute temperature, minimum separation, and well depth are positive. The well depth is at most 60000 k T for the bounded exponential. |
 | `stokes_drag` | `viscous_flow` | The fluid must flow far more smoothly than in a tap: a Reynolds number below 0.1. |
 | `helmholtz_ideal_pressure` | `gases` | Pressure, volume, amount, and temperature are positive. |
 | `ideal_gas` | `gases` | Pressure, volume, amount, and temperature are positive. |
