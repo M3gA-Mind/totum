@@ -1,6 +1,7 @@
 """What all tests share."""
 
 import json
+import os
 import sys
 from collections import defaultdict
 from collections.abc import Iterator
@@ -185,7 +186,15 @@ def pytest_runtest_logreport(report: pytest.TestReport) -> None:
 
 
 def pytest_sessionfinish(session: pytest.Session) -> None:
-    """Write the times down, if asked, from the process that heard from all the others."""
+    """Write test times, or print the slowest library programs in CI."""
+    if os.environ.get("CI"):
+        slowest = sorted(library._check_seconds.items(), key=lambda item: item[1], reverse=True)[
+            :10
+        ]
+        if slowest:
+            print("\nSlowest library checks:")
+            for path, seconds in slowest:
+                print(f"  {path.relative_to(library.LIBRARY)}: {seconds:.2f}s")
     if not session.config.getoption("--write-durations") or hasattr(session.config, "workerinput"):
         return
     times = {name: round(t, 1) for name, t in sorted(_measured.items()) if t >= 0.1}

@@ -8,12 +8,15 @@ Totum finds [proofs for every case](every-case.md). It can also write them down,
 something that does not trust it can check them.
 
 ```sh
-totum --proofs proofs.json src/lib examples    # check programs, and write their proofs
-python -m totum.certificates proofs.json       # check the proofs, without the prover
+totum --proofs proofs.json src/lib examples    # write plain JSON proofs
+totum --proofs proofs.json.gz src/lib examples # write gzip-compressed JSON proofs
+python -m totum.certificates proofs.json.gz    # check the proofs, without the prover
 ```
 
 The first does what `totum` always does. Then it writes each theorem about every case to the file, reads the file
-back, and checks it. It exits with 1 if a proof cannot be written down, or is refused.
+back, and checks it. The `.json` form is streamed plain JSON, as before. Use `.gz` to write gzip-compressed JSON;
+this keeps long motion proofs small while leaving the JSON proof format inside unchanged. It exits with 1 if a proof
+cannot be written down, or is refused. The checker reads both forms.
 
 The second reads only the file. To run no other part of Totum, copy `certificates.py` out of it and run
 `python certificates.py proofs.json`, which needs nothing but Python. It prints what each theorem says, made from

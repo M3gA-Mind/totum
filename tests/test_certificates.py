@@ -2,6 +2,7 @@
 
 import ast
 import copy
+import gzip
 import json
 import shutil
 import subprocess
@@ -866,6 +867,9 @@ def test_runs_where_totum_is_not_installed(tmp_path: Path) -> None:
     run = [sys.executable, "-I", "-S", str(alone), str(proofs)]
     done = subprocess.run(run, capture_output=True, text=True, check=True)
     assert "ok (1 theorems)" in done.stdout
+    proofs.write_bytes(gzip.compress(json.dumps(one("show(x**2 >= 0)")).encode()))
+    done = subprocess.run(run, capture_output=True, text=True, check=True)
+    assert "ok (1 theorems)" in done.stdout
 
 
 def test_writes_proofs_and_checks_the_file(
@@ -879,11 +883,27 @@ def test_writes_proofs_and_checks_the_file(
     printed = capsys.readouterr().out
     assert "proofs.json: ok (3 theorems)" in printed
     assert "\ngets_there\n  r changes at the rate v\n" in printed
-    data = json.loads(proofs.read_text(encoding="utf-8"))
+    data = certificates.read(proofs)
+    assert proofs.read_bytes().startswith(b"{")
     data["statements"][0]["proofs"] = []
     proofs.write_text(json.dumps(data), encoding="utf-8")
     assert main([str(proofs)]) == 1
     assert "error: stays_fast: each claim needs a proof" in capsys.readouterr().err
+
+
+def test_writes_gzip_proofs_when_the_destination_ends_in_gz(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    program, proofs = tmp_path / "a.totum.py", tmp_path / "proofs.json.gz"
+    program.write_text('x = unknown("x")\n\n@theorem\ndef square():\n    return show(x**2 >= 0)\n')
+    assert totum(["--proofs", str(proofs), str(program)]) == 0
+    assert (
+        "proofs.json.gz: ok (1 theorems about every case, checked again)" in capsys.readouterr().out
+    )
+    assert proofs.read_bytes().startswith(b"\x1f\x8b")
+    assert certificates.read(proofs)["format"] == 1
+    assert main([str(proofs)]) == 0
+    assert "proofs.json.gz: ok (1 theorems)" in capsys.readouterr().out
 
 
 def test_says_which_proof_could_not_be_written(

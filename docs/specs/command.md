@@ -182,6 +182,7 @@ In Python alone the first line is false, because `1 / 10` is rounded there.
 | `2j` | refused the same way: write `amplitude(0, 2)` |
 | `a / b` of whole numbers | an exact fraction; by zero it is the error `division by zero` |
 | `a ** b` of whole numbers | exact, also when `b` is negative |
+| exact division or a power with a numerator or denominator above 1,000,000 bits | refused with a message that names the result size and the limit |
 | `2 ** (1 / 2)` | an error: `2 to the power 1/2 is not exact; use sqrt(x), or exp(y * log(x)) for x ** y` |
 | `quantity("3 m") ** exact("2")` | a power that comes to a whole number is taken, however it is written; `quantity("4 m^2") ** exact("1/2")` is the error above |
 | `p ** y`, `2 ** n` of an unknown | a formula: [a power that is not a whole number](exp-log/powers.md) |
@@ -200,6 +201,9 @@ A float that reaches a comparison gets this message, whichever way it was made:
 
 `sqrt`, `exp`, `log`, `sin`, `cos`, and `pi` come with Totum. Each gives a quantity with a bound on its
 error, and never a float. [Error bounds](language/numbers.md#error-bounds) says how those compare.
+
+Exact divisions and powers are refused when either reduced part exceeds 1,000,000 bits. This limit keeps
+one exact operation from allocating an impractically large integer. Other Python arithmetic is unchanged.
 
 ## Limits
 

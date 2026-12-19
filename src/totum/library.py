@@ -2,6 +2,7 @@
 
 import sys
 from pathlib import Path
+from time import perf_counter
 from types import SimpleNamespace
 
 from totum.checker import OLD_SUFFIX, SUFFIX, Result, check_file
@@ -17,6 +18,8 @@ _checked: dict[Path, Result] = {}
 _loading: list[Path] = []
 _library_files: dict[Path, bytes] = {}
 """What the library held when its programs were last looked at afresh."""
+_check_seconds: dict[Path, float] = {}
+"""How long each program took to check most recently."""
 
 
 def _name(path: Path) -> str:
@@ -35,9 +38,11 @@ def check_once(path: Path) -> Result:
         cycle = " -> ".join(p.name for p in [*_loading[_loading.index(path) :], path])
         raise ChemError(f"programs cannot use each other in a circle: {cycle}")
     _loading.append(path)
+    started = perf_counter()
     try:
         result = _checked[path] = check_file(path)
     finally:
+        _check_seconds[path] = perf_counter() - started
         _loading.pop()
     return result
 

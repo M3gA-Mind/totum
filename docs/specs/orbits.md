@@ -132,7 +132,13 @@ The time is that of `reaches`, with its check. `arrival` takes two thirds of it.
   the motions were still followed. With steps as long as these, all of `within` takes about 14000 steps: ask for more
   with `steps=14000`, or lower `within` if the goal comes sooner." That is not the same as losing track, and more
   digits do not help it.
-- Each step is in the certificate, so a long proof is a large file. For the spring above with a clock, a step is
+- Each step is in the certificate, so a long proof is a large file. For the figure of eight, take the
+  initial conditions and rates from `examples/follow_an_orbit.totum.py`, add a clock starting at zero,
+  and use `reaches` with `digits=9`, `bends=4`, and `within=exact("6.33")`. The goal is clock
+  time 6.3259 with every position and velocity within 0.0002 of its starting value. The 106-step
+  certificate is 16,206,642 bytes of JSON or 2,168,316 bytes of gzip, 7.47 times smaller. The
+  independent checker took about 7.2 seconds and 127 MiB of peak memory to replay either file on
+  this machine. The reader still loads the full decoded JSON. For the spring above with a clock, a step is
   3.3 kB with 12 digits and 5.6 kB with 24, and the second checker reads it in a thousandth of a second or two. The
   2000 units in the table are 71 MB, which it reads in 23 s. The most steps that were tried are 96787: a decay beside
   a clock, `[(x, -x), (t, 1)]`, to a time of 70000 with `digits=40, steps=100000`. That took 57 s and 0.7 GB of

@@ -28,6 +28,7 @@ And that the formulas written down are those of the program, which is up to `wit
 says nothing of units, as the prover has checked those.
 """
 
+import gzip
 import json
 import re
 import sys
@@ -5357,11 +5358,27 @@ def check(data: Json) -> Checked:
     return checked
 
 
+def read(path: str | Path) -> Json:
+    """Read a proof file, whether it is plain JSON or gzip-compressed JSON.
+
+    Gzip keeps the proof's JSON representation unchanged while allowing long motions to be written
+    and read without making a second, full-size text copy. The magic bytes distinguish it from
+    proof files written before compression was added.
+    """
+    with Path(path).open("rb") as source:
+        compressed = source.read(2) == b"\x1f\x8b"
+    if compressed:
+        with gzip.open(path, "rt", encoding="utf-8") as source:
+            return json.load(source)
+    with Path(path).open("rt", encoding="utf-8") as source:
+        return json.load(source)
+
+
 def main(arguments: Sequence[str] | None = None) -> int:
     """Check files of proofs, say what each theorem shows, and return 1 if anything is wrong."""
     failed = False
     for name in sys.argv[1:] if arguments is None else arguments:
-        checked = check(json.loads(Path(name).read_text(encoding="utf-8")))
+        checked = check(read(name))
         for problem in checked.problems:
             print(f"{name}: error: {problem}", file=sys.stderr)
         if not checked.problems:

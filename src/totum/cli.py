@@ -1,6 +1,8 @@
 """The `totum` command."""
 
 import argparse
+import gzip
+import io
 import json
 import sys
 from collections.abc import Sequence
@@ -189,8 +191,19 @@ def _written(result: Result, file: Path, book: Book) -> bool:
 
 def _proved_again(book: Book, file: Path) -> bool:
     """Write a file of proofs, and check what is in it as anyone who is given it would."""
-    file.write_text(json.dumps(book.data()) + "\n", encoding="utf-8")
-    checked = certificates.check(json.loads(file.read_text(encoding="utf-8")))
+    if file.suffix == ".gz":
+        with (
+            file.open("wb") as raw,
+            gzip.GzipFile(fileobj=raw, mode="wb", mtime=0) as compressed,
+            io.TextIOWrapper(compressed, encoding="utf-8") as stream,
+        ):
+            json.dump(book.data(), stream)
+            stream.write("\n")
+    else:
+        with file.open("w", encoding="utf-8") as stream:
+            json.dump(book.data(), stream)
+            stream.write("\n")
+    checked = certificates.check(certificates.read(file))
     for problem in checked.problems:
         print(f"{file}: error: {problem}", file=sys.stderr)
     if not checked.problems:
