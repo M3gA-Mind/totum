@@ -432,14 +432,14 @@ def test_a_gene_sequence_reaches_its_reaction_through_translation(
     assert name == proved.name
     assert any(step.startswith("exact translation: ") for step in steps)
     assert any(step.startswith("exact Boolean rule: ") and "enabled" in step for step in steps)
-    assert any(step.startswith("cited: Saccharomyces cerevisiae") for step in steps)
+    assert any(step.startswith("cited: 'Saccharomyces cerevisiae") for step in steps)
 
     assert main(["--certified", "--evidence", str(path)]) == 0
     output = capsys.readouterr().out
     assert "[certified]" in output
-    assert "exact translation: ADH1 spells its cited protein" in output
+    assert "exact translation: the 'ADH1' coding sequence ATGTCTATC" in output
     assert "exact Boolean rule:" in output
-    assert "cited: Saccharomyces cerevisiae" in output
+    assert "cited: 'Saccharomyces cerevisiae" in output
 
     for index, changed, reason in (
         (1, "M", "translation differs"),
