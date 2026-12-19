@@ -189,9 +189,16 @@ The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/spec
 
 For a bounded glass index, use `use("optics").fused_silica_index(quantity("550 nm"))`. See the [refraction example](https://github.com/tinyhumansai/totum/tree/main/src/lib/fields#bounded-refraction). The library certifies Michaelis–Menten saturation, DNA melting and membrane voltage monotonicity, Hodgkin–Huxley gate bounds, and the Jukes–Cantor forward equation. It also checks Maxwell's equations and works out the exact curvature of spacetime around a black hole, at one event or for every event at once, with the coordinates as unknowns. It also proves that Kerr is empty and that Kerr–Newman solves Einstein and Maxwell at every event in the subextremal exterior chart. Use `use("einstein_equations").kerr_newman(2, 1, -1)` for the metric of a black hole with mass 2, spin parameter 1, and charge −1. The [glycolysis network](https://github.com/tinyhumansai/totum/blob/main/src/lib/cells/cells_metabolism.totum.py) certifies conserved pools for every flux when only glucose and pyruvate cross the boundary. For a Morse well 8 J deep with a 4 J harmonic step, `use("semiclassical").morse_level(3, quantity("8 J"), quantity("4 J"))` gives 7.875 J above the bottom.
 
+A two-cell [drift and diffusion grid](https://github.com/tinyhumansai/totum/blob/main/src/lib/bulk/settling.totum.py) with unit geometry, no drift and a quarter-unit time step moves two of eight particles to the second cell.
+
+```python totum
+settling = use("settling")
+assert settling.drift_diffusion([1, 1], [1], [1], [0], 1, 1 / 4, [8, 0], 1) == (6, 2)
+```
+
 ### Waves in a conducting plasma
 
-A small shear wave travels along a uniform magnetic field. Totum derives its speed from the ideal plasma momentum and induction equations.
+Totum derives the speed of a small shear wave along a uniform magnetic field from the ideal plasma momentum and induction equations.
 
 ```python totum
 waves = use("plasma_waves")

@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **81 are covered, 4 in part, and 16 not at all**.
+these, 101 entries are about physics or chemistry: **82 are covered, 4 in part, and 15 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -72,6 +72,7 @@ The program named holds the law or a theorem that shows it.
 | Langmuir equation | `catalysts` |
 | Larmor formula | `radiating_charges` |
 | Le Chatelier's principle | `heat_and_pressure` |
+| Lamm equation | `settling` |
 | Lenz's law | `electromagnetism` |
 | Maxwell's equations and relations | `electromagnetism`, `maxwell` (including monochromatic fields in matter), `fundamental_thermodynamics` |
 | MSW effect | `neutrino_oscillation` |
@@ -118,7 +119,6 @@ The program named holds the law or a theorem that shows it.
 - Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (bending and breaking of metals)
 - Kasha's rule
 - Kopp's law
-- Lamm equation
 - Leidenfrost effect
 - Mach reflection
 - Mitscherlich's law
