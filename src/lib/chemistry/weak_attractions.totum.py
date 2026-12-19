@@ -985,7 +985,7 @@ def the_heavier_hydrides_boil_later_as_their_polarizability_grows():
 @theorem
 def the_pair_has_a_depth_a_size_and_a_distance_above_zero():
     """A pair at no distance, or with no depth, is refused and not found to be wrong."""
-    depth, size = quantity("1 kJ/mol"), quantity("3 angstrom")
+    depth, size = quantity("1 kJ/mol"), quantity("300 pm")
     return lennard_jones.applies(0 * depth, depth, size, size) and not any(
         lennard_jones.applies(0 * depth, e, s, r)
         for e, s, r in ((0 * depth, size, size), (depth, 0 * size, size), (depth, size, 0 * size))
