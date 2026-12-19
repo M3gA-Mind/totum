@@ -124,7 +124,7 @@ def test_the_programs_on_the_pages_of_the_language_pass(
             r"^```python totum\n(.*?)^```", page.read_text(encoding="utf-8"), re.M | re.S
         )
     ]
-    assert len(sources) == 7
+    assert len(sources) == 8
     for source in sources:
         result = check(source)
         assert not result.problems, result.problems

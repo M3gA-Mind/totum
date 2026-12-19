@@ -24,6 +24,20 @@ Load `use("ecoli_core")` to inspect the network as `core_network`, its column la
 `_reverse` is the reverse direction of the cited reaction. The hypothetical media cap
 exchange fluxes in mmol/s. [Exact ranges](../../../docs/specs/ranges/chemistry-and-life.md#e-coli-core-network).
 
+## Growth after a single gene deletion
+
+Read `use("ecoli_core").essential_genes` for the five genes required to produce any biomass
+in the aerobic glucose model medium. The `growth_network` uses the published biomass column
+alongside the same metabolic reactions used by the chemical network. Each file row in
+`ecoli_core_growth_witnesses.csv` supplies a sparse optimum witness for the intact model or
+one distinct set of deleted columns. Omitted coordinates are zero. The checker reconstructs
+both LPs from the program and validates the exact witnesses before accepting the result.
+
+The [Keio comparison](../../../examples/experiments/keio_glucose.totum.py) runs separately
+and prints agreement counts and all discrepancies. The screen was performed with BW25113.
+The modeled reaction rules describe MG1655.
+
+
 ## Growth in a chemostat
 
 A chemostat is a vessel fed and drained continuously. This model keeps its volume fixed, mixes
