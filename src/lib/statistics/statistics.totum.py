@@ -19,6 +19,13 @@ def _no_floats(**numbers):
             raise ChemError(f"`{name}` must be exact; use `exact(...)` instead of a float")
 
 
+def _line_from_moments(count, sum_x, sum_y, sum_xx, sum_xy, determinant):
+    """The exact least-squares coefficients from the five aggregate moments."""
+    intercept = (sum_y * sum_xx - sum_x * sum_xy) / determinant
+    slope = (count * sum_xy - sum_x * sum_y) / determinant
+    return intercept, slope
+
+
 def least_squares_line(points):
     """Return the exact intercept and slope minimizing squared vertical residuals.
 
@@ -39,8 +46,7 @@ def least_squares_line(points):
     determinant = n * sum_xx - sum_x * sum_x
     if determinant == 0:
         raise ChemError("a line fit needs at least two different x values")
-    intercept = (sum_y * sum_xx - sum_x * sum_xy) / determinant
-    slope = (n * sum_xy - sum_x * sum_y) / determinant
+    intercept, slope = _line_from_moments(n, sum_x, sum_y, sum_xx, sum_xy, determinant)
     if not _normal_equations_hold(points, intercept, slope):
         raise ChemError("the computed line does not satisfy its normal equations")
     return intercept, slope
@@ -63,6 +69,22 @@ def _line_range(points, intercept, slope):
 def line_satisfies_normal_equations(points, intercept, slope):
     """A least-squares line has residuals summing to zero and residuals times x summing to zero."""
     return _normal_equations_hold(points, intercept, slope)
+
+
+@theorem
+def aggregate_moments_give_exact_normal_equations():
+    """With positive count and determinant, the moment coefficients satisfy both equations."""
+    count = unknown("count")
+    sum_x = unknown("sum_x")
+    sum_y = unknown("sum_y")
+    sum_xx = unknown("sum_xx")
+    sum_xy = unknown("sum_xy")
+    determinant = count * sum_xx - sum_x * sum_x
+    with given(count > 0, determinant > 0):
+        intercept, slope = _line_from_moments(count, sum_x, sum_y, sum_xx, sum_xy, determinant)
+        residuals_sum_to_zero = show(count * intercept + sum_x * slope == sum_y)
+        residuals_times_x_sum_to_zero = show(sum_x * intercept + sum_xx * slope == sum_xy)
+        return residuals_sum_to_zero and residuals_times_x_sum_to_zero
 
 
 def bayes(prior, likelihood):
