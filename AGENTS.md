@@ -147,7 +147,13 @@ change it when the repository is renamed; CI refuses a build for another name. C
 npm ci
 npm run lint
 npm run build
+npm run check:pyodide
 ```
+
+The site job also runs `npm run check:pyodide`. It needs `uv` and uses CPython 3.14
+and the pinned Pyodide package on Node to check the same programs with the playground driver.
+It builds a wheel from the checkout, compares the complete results, and prints and checks each
+Pyodide program's time. The times include libraries a program uses for the first time.
 
 Never skip, ignore, or delete a failing test to make a command pass.
 
