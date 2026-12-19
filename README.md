@@ -163,18 +163,18 @@ mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, 
 fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
 
 ```python totum
-gases = use("gases")
-phases = use("phases")
 # The two-state binding equations give half occupancy at unit activity.
 assert use("catalysts").hill_occupancy(1, 1 / 2, 1 / 2)
-
 # How much room does a mole of gas take, at freezing point and normal pressure?
-volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
+volume = use("gases").ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
 assert quantity("22.7 L") < volume < quantity("22.8 L")
-
 # Is it a liquid or a gas in an ordinary room?
-assert phases.state(water) == phases.liquid
-assert phases.state(oxygen) == phases.gas
+phases = use("phases")
+assert phases.state(water) == phases.liquid and phases.state(oxygen) == phases.gas
+# Free fall in flat spacetime keeps the time momentum.
+q = tuple(unknown(name) for name in "txyz")
+p = tuple(unknown(name) for name in ("p_t", "p_x", "p_y", "p_z"))
+assert change(p[0], use("geodesics").rates(use("einstein_equations").flat, q, p)) == 0
 ```
 
 Most laws only hold within a range. Where the range can be computed, using a law outside it is an

@@ -38,6 +38,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   [map of the world](docs/specs/world.md)
 - certified statements about [hypothetical tumour cell populations](src/lib/cells/README.md),
   under stated assumptions about growth and losses
+- [free fall in a metric](src/lib/cosmos/geodesics.totum.py), with affine rates and checked
+  conservation of energy, angular momentum, and the mass shell in Schwarzschild spacetime
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
   exact derivatives from the `calculus` program
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge

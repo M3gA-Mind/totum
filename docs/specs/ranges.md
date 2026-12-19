@@ -8,11 +8,11 @@ description: How far each formula and law in the library can be trusted, and how
 
 The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail.
 
+`geodesics.rates` uses a smooth metric where its entries exist and its determinant is nonzero. Conservation holds while the path stays in that chart. The numerical comparison checks the first eight steps of one equatorial timelike Schwarzschild circle at radius 4 around a unit mass. Its sampled energy, angular momentum, and mass shell agree exactly.
+
 ## Shortcuts that were compared
 
-A formula spares us a simulation. Each was compared with the raw physics it replaces, where things interact one by
-one, and differed by at most the share under "Within". The comparison runs again whenever the library is checked,
-and a test keeps each line the same as the code. While a reduction is checked, its raw physics may not call the
+Each formula was compared with the simulation it replaces and differed by at most the share under "Within". The library reruns the comparison, and a test keeps each line the same as the code. While a reduction is checked, its raw physics may not call the
 formula it checks, even through another function.
 
 | Reduction | Program | Raw physics it replaces | Within | Holds when |

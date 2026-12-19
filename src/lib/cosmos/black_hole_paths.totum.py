@@ -20,6 +20,7 @@ _c = _constants.speed_of_light
 _curved = use("curved_spacetime")
 _einstein = use("einstein_equations")
 _expansion = use("expansion")
+_geodesics = use("geodesics")
 _holes = use("rotating_black_holes")
 _orbits = use("orbits")
 _simulation = use("simulation")
@@ -328,6 +329,39 @@ def the_steps_obey_einstein():
     # Distance, turn, energy, turning, and weight: two rays of light and a body.
     cases = [(7, "0", "1", "9", 0), (7, "3/5", "1", "-9", 0), (5, "3/5", "11/10", "3", 1)]
     return all(holds_at(r, exact(a), exact(e), exact(j), weight) for r, a, e, j, weight in cases)
+
+
+@theorem
+def a_sampled_schwarzschild_orbit_keeps_its_constants():
+    """At r = 4 around a unit mass, the first eight steps preserve E = 1, L = 4 and norm = -1.
+
+    This equatorial timelike circle has zero radial pace and acceleration. In proper time its
+    angle advances uniformly, so the angle gained divided by the watch's elapsed time gives
+    its angular velocity. The stepper carries no distant time. Normalizing the sampled tangent
+    gives the future-directed energy, and holding the initial energy instead checks the mass
+    shell. These checks on the samples are exact.
+    """
+    near, energy, turning = exact("1/4"), exact(1), exact(4)
+    metric = _einstein.kerr(1, 0)
+    path = follow(near, exact(0), energy, turning, 1)
+    _, _, last_angle, last_watch = next(path)
+    for _ in range(8):
+        position, pace, angle, watch = next(path)
+        elapsed = watch - last_watch
+        if position != near or pace != 0 or elapsed <= 0:
+            return False
+
+        angular_speed = (angle - last_angle) / elapsed
+        point = (0, 1 / position, 0, angle)
+        table = metric(*point)
+        p_phi = table[3][3] * angular_speed
+        # The norm of a unit-mass timelike tangent is -1. Compare E squared exactly.
+        energy_squared = -table[0][0] * (1 + p_phi * angular_speed)
+        shell = _geodesics.mass_shell(metric, point, (-energy, 0, 0, p_phi))
+        if energy_squared != energy**2 or p_phi != turning or shell != -1:
+            return False
+        last_angle, last_watch = angle, watch
+    return True
 
 
 @theorem
