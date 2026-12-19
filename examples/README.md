@@ -26,6 +26,7 @@ program and fails if that comment is out of date.
 | [`series_bounds.totum.py`](series_bounds.totum.py) | A geometric sum, and the tail of a power series, are bounded after any number of terms, with a bound on the coefficients. |
 | [`bond_strengths.totum.py`](bond_strengths.totum.py) | How strongly four small molecules hold together, found in four ways and measured. Takes about a minute. |
 | [`nothing_runs_out.totum.py`](nothing_runs_out.totum.py) | A reaction never uses up all of what it runs on, no part of an epidemic goes below zero, and a cup of coffee never cools past the room, for every rate. |
+| [`a_small_population_keeps_falling.totum.py`](a_small_population_keeps_falling.totum.py) | An abstract population starting below its growth threshold eventually stays below any positive margin for as long as the motion continues. |
 | [`capillary_rise_has_a_limit.totum.py`](capillary_rise_has_a_limit.totum.py) | The exact ideal capillary balance bounds the rise of water under stated ranges for a cylindrical tube. |
 | [`one_resource_limits_competitors.totum.py`](one_resource_limits_competitors.totum.py) | A weighted combination cancels the shared resource and bounds the second population once its margin is reached. |
 | [`prey_with_a_refuge.totum.py`](prey_with_a_refuge.totum.py) | A refuge and the carrying capacity bound an abstract prey population, with a proof for every case and a checked sample trajectory. |
