@@ -46,7 +46,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   including indexed claims, induction starts, and facts about a motion at certified moments
 - roles and meanings for unknowns in theorem evidence, with literal library declarations in the [agent guide](docs/specs/command.md)
 - a [search](docs/specs/discovery.md) for what a motion never changes, which finds the energy, the spin, and the
-  momentum of three bodies from the law of gravity, and for the reason why something lasts for ever
+  momentum of three bodies from the law of gravity, Carter’s constant from Kerr geodesic rates, and
+  the reason why something lasts for ever
 - [every motion from a box](docs/specs/orbits.md) followed to a goal, with a bound on each error, such as three bodies
   through a whole period of the figure of eight. Both tubes and exact-start boxes support exponential, logarithmic, and reciprocal rates
 - [one motion from an exact start](docs/specs/flows.md) shown to exist, to be the only one, and to stay in
@@ -92,6 +93,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - exact quantum amplitudes, so that facts such as "never found here" are equalities
 - the free Klein–Gordon equation and certified free Schrödinger limits for it and Dirac; Klein step
   transmission, a certified isolated elastic resonance line shape, and the square-well Levinson relation
+- liquid-drop quadrupole stiffness and the inverse-speed limit of a single absorption resonance,
+  with certificates and a boron-10 shape check. Bethe–Bloch proton stopping is compared with
+  time-of-flight measurements in liquid water. Its general derivation remains open.
 - what moves a result: errors that shrink when repeated and errors that do not, interference that
   fades, and the noise of heat, of counting, and of traps that flip (1/f)
 - qubits, gates, and circuits; mixtures, measurements, and entanglement; and the proofs that no plan
@@ -111,7 +115,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   proofs of reachability, non-reachability, invariants, and attractors
 - flat sheets of fluid followed cell by cell, with walls or without, and bodies that they carry
 - Euler mass, momentum, and energy balances for ideal flow, with finite Bernoulli and normal-shock
-  relations certified, and choked mass flow compared with a measured nozzle
+  relations certified, oblique shocks with a certified maximum turn, steady wall reflection
+  compared with wind-tunnel angles, and choked mass flow compared with a measured nozzle
 - stars built shell by shell, white dwarfs and neutron stars up to the mass where they give in, the
   latter with the force between neutrons from experiments on nuclei, and light and bodies followed to
   the edge of a black hole, with a picture of one. SLy4 gives a cold neutron star's inner and
@@ -121,6 +126,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - how stars burn and age, with the Sun from its birth on, red dwarfs that boil all through and the
   mass below which fusion fails, helium burning in a giant's core, what their light tells, and how far
   away things are, up to exploding stars half way across the universe
+- one-dimensional wave dispersion, phase and group speeds, lossless interface scattering, and sound levels.
+  KdV solitons and viscous Burgers fronts have exact substitution proofs. Kelvin–Helmholtz and
+  Rayleigh–Taylor growth follow from the two-fluid interface dispersion relation.
 - guided waves in uniform transmission lines, rectangular waveguides and cavities, and paraxial Gaussian beams
 - Friedmann expansion with curvature and radiation, causal horizons, quadratic slow-roll
   inflation, the ordinary Sachs-Wolfe shift, Silk diffusion, and a BAO ruler checked against DESI
