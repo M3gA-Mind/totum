@@ -51,12 +51,14 @@ from totum.language import (
     count,
     describe,
     exact,
+    exchange,
     formula,
     ion,
     kept,
     law,
     main,
     mass,
+    medium,
     molecule,
     reaction,
     reasons,
@@ -93,7 +95,7 @@ from totum.markov import (
 from totum.mechanisms import Mechanism, arrow, mechanism, site
 from totum.methods import answers, asks, ending, goes_by, goes_on, says, tells
 from totum.molecules import *
-from totum.networks import ReactionNetwork, network
+from totum.networks import Exchange, Medium, ReactionNetwork, network
 from totum.orbits import arrival, reaches
 from totum.prover import (
     Motion,
@@ -120,6 +122,7 @@ from totum.prover import (
     measured_unknown,
     motion,
     no_closed_orbit,
+    partial,
     pi_angle,
     refutes,
     repeats,
@@ -147,7 +150,7 @@ from totum.stability import (
     unstable_at,
 )
 from totum.states import FiniteStates, check_state_certificate, finite_states
-from totum.sums import product_prefix, sum_prefix
+from totum.sums import indexed, product_prefix, sum_prefix
 from totum.tables import Column, Table, read_csv_table
 from totum.turns import Algebraic, turn
 from totum.units import (
@@ -191,6 +194,7 @@ __all__ = [
     "Column",
     "ContinuousMarkovChain",
     "CrystallographicRotation",
+    "Exchange",
     "FarkasCertificate",
     "FiniteStates",
     "Genotype",
@@ -204,6 +208,7 @@ __all__ = [
     "MatrixExponential",
     "MeasurementContext",
     "Mechanism",
+    "Medium",
     "Mixture",
     "Motion",
     "MotionState",
@@ -292,6 +297,7 @@ __all__ = [
     "eventually",
     "exact",
     "exact_log",
+    "exchange",
     "exp",
     "expectation",
     "expm",
@@ -311,6 +317,7 @@ __all__ = [
     "happens",
     "hits",
     "increases",
+    "indexed",
     "infeasible",
     "integer",
     "integral",
@@ -334,6 +341,7 @@ __all__ = [
     "measured",
     "measured_unknown",
     "mechanism",
+    "medium",
     "molecule",
     "motion",
     "network",
@@ -341,6 +349,7 @@ __all__ = [
     "norm_squared",
     "null_space",
     "optimum",
+    "partial",
     "ph",
     "phase",
     "pi",
