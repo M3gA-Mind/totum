@@ -218,6 +218,53 @@ def test_refuses_forged_writer_certificates(
     assert expected in problem
 
 
+@pytest.mark.parametrize(
+    ("source", "step_kind", "replacement", "expected"),
+    [
+        (
+            "from totum import *\nx = unknown('x')\n"
+            "@theorem\ndef it():\n    with given(x > 0):\n"
+            "        return show(exp(x) >= 1 + x)\n",
+            "exp_bound",
+            0,
+            "only for an atom of the kind exp",
+        ),
+        (
+            "from totum import *\nx = unknown('x')\n"
+            "@theorem\ndef it():\n    with given(x > 0):\n"
+            "        return show(log(x) <= x - 1)\n",
+            "log_bound",
+            0,
+            "only for an atom of the kind log",
+        ),
+        (
+            "from totum import *\na, b = unknown('a'), unknown('b')\n"
+            "@theorem\ndef it():\n    with given(a > 0, b > 0):\n"
+            "        return show(least(a, b) > 0)\n",
+            "lower",
+            0,
+            "only a least has members",
+        ),
+    ],
+    ids=["exp-bound", "log-bound", "lower-bound"],
+)
+def test_refuses_a_forged_writer_proof_step(
+    source: str, step_kind: str, replacement: int, expected: str
+) -> None:
+    """A proof step cannot be reassigned to an unrelated atom in a writer record."""
+    data = _written(source)
+    [statement] = data["statements"]
+    [proof] = statement["proofs"]
+    [step] = [one for one in proof if one[0] == step_kind]
+    if step_kind == "lower":
+        step[3] = replacement
+    else:
+        step[1] = replacement
+
+    [problem] = certificates.check(data).problems
+    assert expected in problem
+
+
 @pytest.mark.parametrize("rule", ["lasts", "hits", "settles", "reaches", "encloses"])
 def test_constant_rate_certificates_agree_with_exact_trajectories_and_reject_a_reversal(
     rule: str,
