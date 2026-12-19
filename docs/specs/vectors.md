@@ -171,11 +171,12 @@ Units go through as they do for scalars: `dot` of lengths and forces is a work, 
 
 ## Vector operations in certificates
 
-For supported symbolic formulas, [`cross`](../../src/totum/vectors.py#L310) records both vectors
-and the component of their cross product. [`det`](../../src/totum/vectors.py#L355) records the matrix.
+For supported symbolic formulas, [`cross`](../../src/totum/vectors.py#L358) records both vectors
+and the component of their cross product. [`det`](../../src/totum/vectors.py#L401) records the matrix.
 The checker uses the cyclic component formula or the sum over column permutations, respectively,
-and checks the result against the scalar formula in the proof. Quantities whose entries use
-division or partial functions remain outside these [construction records](certificates.md#arithmetic-construction-records).
+and checks the result against the scalar formula in the proof. Operands outside the supported
+scalar operations can enter the proof as normalized polynomials. See the
+[construction limits](certificates.md#limits).
 
 What the tests do about this independent library-code obligation:
 

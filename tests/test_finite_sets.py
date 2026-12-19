@@ -10,6 +10,7 @@ from textwrap import dedent
 from typing import Any
 
 import pytest
+from conftest import add_normalized_construction
 
 from totum import certificates
 from totum.checker import check, run
@@ -50,7 +51,9 @@ def written(body: str) -> dict[str, Any]:
 def by_hand(**parts: Any) -> dict[str, Any]:
     """A file with one statement about numbers, for proofs that the prover would never write."""
     theorem = {"name": "it", "file": "", "shows": [0]}
-    return {"format": 1, "theorems": [theorem], "statements": [{"rule": "numbers", **parts}]}
+    return add_normalized_construction(
+        {"format": 2, "theorems": [theorem], "statements": [{"rule": "numbers", **parts}]}
+    )
 
 
 def why(data: dict[str, Any]) -> str:
@@ -552,7 +555,9 @@ def _used(statement: dict[str, Any], **parts: Any) -> dict[str, Any]:
     """A file in which a second statement uses the first, and is the theorem."""
     second = {"rule": "numbers", **parts}
     theorem = {"name": "it", "file": "", "shows": [1]}
-    return {"format": 1, "theorems": [theorem], "statements": [statement, second]}
+    return add_normalized_construction(
+        {"format": 2, "theorems": [theorem], "statements": [statement, second]}
+    )
 
 
 def test_refuses_other_members_for_a_least_under_a_sine() -> None:
@@ -711,7 +716,8 @@ def test_refuses_minus_one_from_a_least_under_a_sine() -> None:
         ],
     }
     theorem = {"name": "minus_one_is_not_below_zero", "file": "", "shows": [2]}
-    data = {"format": 1, "theorems": [theorem], "statements": [first, second, third]}
+    data = {"format": 2, "theorems": [theorem], "statements": [first, second, third]}
+    add_normalized_construction(data)
     assert "an angle of a wave may stand only for itself" in why(data)
 
 

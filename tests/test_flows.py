@@ -9,6 +9,7 @@ from textwrap import dedent, indent
 from typing import Any
 
 import pytest
+from conftest import add_normalized_construction
 
 from totum import ChemError, certificates, cos, enclosure, sin, unknown
 from totum.checker import Result, check
@@ -429,7 +430,8 @@ def test_a_step_that_is_not_shorter_than_the_law_is_refused() -> None:
         "time": "1",
         "steps": [{"time": "1", "box": [["0", "1"]], "end": [["0", "1"]]}],
     }
-    data = {"format": 1, "theorems": [{"name": "it", "shows": [0]}], "statements": [one]}
+    data = {"format": 2, "theorems": [{"name": "it", "shows": [0]}], "statements": [one]}
+    add_normalized_construction(data)
     assert "too long for the law" in why(data)
     # In two halves, h L is a half, and the boxes [1/2, 1] and [0, 1] hold it, to [1/4, 15/32].
     one["steps"] = [
@@ -510,7 +512,8 @@ def test_what_is_not_made_of_plain_unknowns_is_refused() -> None:
         one = {**base, "atoms": atoms}
         if len(atoms) == 1:
             one["rates"] = [[0, [["1", [[0, 1]]]]]]
-        data = {"format": 1, "theorems": [{"name": "it", "shows": [0]}], "statements": [one]}
+        data = {"format": 2, "theorems": [{"name": "it", "shows": [0]}], "statements": [one]}
+        add_normalized_construction(data)
         assert not accepted(data)
 
 

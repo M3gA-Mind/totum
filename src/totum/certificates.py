@@ -42,6 +42,7 @@ from collections.abc import Callable, Container, Iterable, Mapping, Sequence
 from contextlib import ExitStack, suppress
 from dataclasses import dataclass, field, replace
 from fractions import Fraction
+from functools import partial
 from graphlib import CycleError, TopologicalSorter
 from itertools import permutations, product
 from math import ceil, comb, factorial, floor, gcd, isqrt
@@ -56,7 +57,7 @@ Claim = tuple[str, Polynomial]
 Json = Any
 """What `json` gives. Each part is checked where it is read, and whatever else fails is refused."""
 
-FORMAT = 1
+FORMAT = 2
 _KINDS = (">", ">=", "==", "!=")
 _UNIVERSAL_NUMBERS = ("numbers", "cases", "partials")
 _NUMBERS = (*_UNIVERSAL_NUMBERS, "there_is", "there_is_by", "refutes")
@@ -3398,6 +3399,89 @@ def _positive_simple_unknown(atoms: Sequence[Atom], divisor: Polynomial) -> int 
     return atom if above is not None and above >= 0 else None
 
 
+def _construction_zero(
+    atoms: Sequence[Atom], difference: Polynomial, bounds: Container[int], *, roots: bool = False
+) -> bool:
+    """Compare constructions using the circle and the explicitly allowed rewrites."""
+    if _has_waves(atoms, difference):
+        difference = _settle_waves(atoms, difference)
+    if not difference:
+        return True
+    return all(
+        _is_opaque(atoms[n])
+        or (roots and atoms[n].kind == "root")
+        or (atoms[n].kind == "inverse" and _positive_simple_unknown(atoms, atoms[n].of) in bounds)
+        for n in _reachable(atoms, difference)
+    ) and _vanishes(atoms, difference)
+
+
+def _construction_wave(
+    atoms: Sequence[Atom],
+    kind: str,
+    argument: Polynomial,
+    parts: Json,
+    earlier: Callable[[Json], Polynomial],
+    bounds: Container[int],
+) -> Polynomial:
+    """Replay the addition, opposite-angle, and exact-angle laws on the recorded parts."""
+    _ask(isinstance(parts, list), "a wave construction has a list of angle parts")
+    angle: Polynomial = {}
+    waves = (_number(0), _number(1))
+    budget = 10
+    for part in parts:
+        match part:
+            case [index]:
+                term = earlier(index)
+                sine = _exact_angle_wave(atoms, "sin", term)
+                cosine = _exact_angle_wave(atoms, "cos", term)
+                _ask(sine is not None and cosine is not None, "a wave part needs an exact angle")
+                assert sine is not None and cosine is not None
+                pair = (_number(sine), _number(cosine))
+            case [multiple, sine_atom, cosine_atom]:
+                _ask(
+                    type(multiple) is int and 0 < abs(multiple) <= budget,
+                    "a wave construction expands at most ten nonexact angles",
+                )
+                budget -= abs(multiple)
+                _ask(
+                    type(sine_atom) is int
+                    and type(cosine_atom) is int
+                    and 0 <= sine_atom < len(atoms)
+                    and 0 <= cosine_atom < len(atoms)
+                    and atoms[sine_atom].kind == "sin"
+                    and atoms[cosine_atom].kind == "cos"
+                    and atoms[sine_atom].of == atoms[cosine_atom].of,
+                    "a wave part needs the sine and cosine of one angle",
+                )
+                term = _add({}, atoms[sine_atom].of, multiple)
+                base = (_atom(sine_atom), _atom(cosine_atom))
+                pair = base
+                for _ in range(abs(multiple) - 1):
+                    pair = _waves_added(pair, base)
+                if multiple < 0:
+                    pair = (_add({}, pair[0], -1), pair[1])
+            case _:
+                raise Refused("a wave part needs an exact angle or two wave atoms")
+        angle = _add(angle, term)
+        waves = _waves_added(waves, pair)
+
+    difference = _add(angle, argument, -1)
+    pi = next((n for n, atom in enumerate(atoms) if atom.kind == "pi"), None)
+    if pi is not None and difference:
+        turns = {
+            n: _times(_add({}, atoms[n].of, 2), _atom(pi))
+            for n in _atoms_in(difference)
+            if atoms[n].kind == "whole_turn"
+        }
+        if turns:
+            difference = _put_atoms(difference, turns, keep=True)
+    _ask(
+        _construction_zero(atoms, difference, bounds),
+        "the construction does not match the wave argument",
+    )
+    return waves[0 if kind == "sin" else 1]
+
+
 def _read_construction(
     atoms: Sequence[Atom], records: Json, claims: dict[str, list[Claim]], *, variable_inverses: bool
 ) -> set[int]:
@@ -3413,6 +3497,9 @@ def _read_construction(
         )
         return known[index]
 
+    def matches(left: Polynomial, right: Polynomial) -> bool:
+        return _construction_zero(atoms, _add(left, right, -1), bounds, roots=True)
+
     def entries(known: list[Polynomial], row: Json, size: int) -> list[Polynomial]:
         _ask(isinstance(row, list) and len(row) == size, "a construction row has the wrong size")
         return [earlier(known, entry) for entry in row]
@@ -3425,8 +3512,15 @@ def _read_construction(
         _ask((field, index) not in seen, "a claim has two constructions")
         seen.add((field, index))
         _ask(isinstance(operations, list) and bool(operations), "a construction has operations")
+        if len(operations) == 1:
+            match operations[0]:
+                case ["normalized", of]:
+                    _ask(
+                        _polynomial(of, len(atoms)) == claims[field][index][1],
+                        "the construction does not match the written polynomial",
+                    )
+                    continue
         known: list[Polynomial] = []
-
         for operation in operations:
             match operation:
                 case ["number", value]:
@@ -3435,8 +3529,8 @@ def _read_construction(
                     _ask(
                         type(atom) is int
                         and 0 <= atom < len(atoms)
-                        and atoms[atom].kind in ("unknown", "whole"),
-                        "a construction atom is an unknown",
+                        and atoms[atom].kind in ("unknown", "whole", "pi", "whole_turn"),
+                        "a construction atom is an unknown or an exact angle",
                     )
                     result = _atom(atom)
                 case ["+", left, right]:
@@ -3473,56 +3567,62 @@ def _read_construction(
                     assert positive is not None
                     bounds.add(positive)
                     result = _atom(atom)
-                case ["sqrt", part]:  # Older proof files record only an exact rational root.
-                    root = _exact_square_root(earlier(known, part))
-                    _ask(root is not None, "a construction square root must be an exact number")
-                    assert root is not None
+                case ["sqrt", part, None, number]:
+                    root = _fraction(number, "a construction square root must be an exact number")
+                    _ask(
+                        root >= 0 and matches(earlier(known, part), _number(root**2)),
+                        "the construction does not match the written polynomial",
+                    )
                     result = _number(root)
                 case ["sqrt", part, atom]:
                     argument = earlier(known, part)
-                    if atom is None:
-                        root = _exact_square_root(argument)
-                        _ask(root is not None, "a construction square root must be an exact number")
-                        assert root is not None
-                        result = _number(root)
-                    else:
-                        _ask(
-                            type(atom) is int
-                            and 0 <= atom < len(atoms)
-                            and atoms[atom].kind == "root"
-                            and bool(argument)
-                            and atoms[atom].of == argument,
-                            "the construction does not match the square root argument",
-                        )
-                        result = _atom(atom)
+                    _ask(
+                        type(atom) is int
+                        and 0 <= atom < len(atoms)
+                        and atoms[atom].kind == "root"
+                        and matches(argument, atoms[atom].of),
+                        "the construction does not match the square root argument",
+                    )
+                    result = _atom(atom)
                 case ["log", part, atom]:
                     argument = earlier(known, part)
                     if atom is None:
-                        _ask(argument == _number(1), "a construction log without an atom is log(1)")
+                        _ask(
+                            matches(argument, _number(1)),
+                            "a construction log without an atom is log(1)",
+                        )
                         result = {}
                     else:
                         _ask(
                             type(atom) is int
                             and 0 <= atom < len(atoms)
                             and atoms[atom].kind == "log"
-                            and atoms[atom].of == argument,
+                            and matches(argument, atoms[atom].of),
                             "the construction does not match the logarithm argument",
                         )
                         result = _atom(atom)
                 case ["exp", part, atom]:
                     argument = earlier(known, part)
                     _ask(
-                        (atom is None and not argument)
+                        (atom is None and matches(argument, {}))
                         or (
                             type(atom) is int
                             and 0 <= atom < len(atoms)
                             and atoms[atom].kind == "exp"
-                            and bool(argument)
-                            and atoms[atom].of == argument
+                            and matches(argument, atoms[atom].of)
                         ),
                         "the construction does not match the exponential argument",
                     )
                     result = _number(Fraction(1)) if atom is None else _atom(atom)
+                case ["wave", ("sin" | "cos") as kind, part, parts]:
+                    result = _construction_wave(
+                        atoms,
+                        kind,
+                        earlier(known, part),
+                        parts,
+                        partial(earlier, known),
+                        bounds,
+                    )
                 case ["cross", axis, left, right]:
                     _ask(type(axis) is int and 0 <= axis < 3, "a cross product has three axes")
                     u, v = entries(known, left, 3), entries(known, right, 3)
@@ -3538,24 +3638,15 @@ def _read_construction(
                     result = _determinant_construction(matrix)
                 case _:
                     raise Refused("there is no such polynomial construction operation")
-            known.append(result)
-        difference = _add(known[-1], claims[field][index][1], -1)
+            known.append(_settle_waves(atoms, result) if _has_waves(atoms, result) else result)
         _ask(
-            known[-1] == claims[field][index][1]
-            or (
-                variable_inverses
-                and all(
-                    atoms[atom].kind in ("unknown", "whole", "inverse")
-                    and (
-                        atoms[atom].kind != "inverse"
-                        or _positive_simple_unknown(atoms, atoms[atom].of) in bounds
-                    )
-                    for atom in _atoms_in(difference)
-                )
-                and _vanishes(atoms, difference)
-            ),
+            _construction_zero(atoms, _add(known[-1], claims[field][index][1], -1), bounds),
             "the construction does not match the written polynomial",
         )
+    _ask(
+        len(seen) == sum(map(len, claims.values())),
+        "a claim is missing its construction",
+    )
     return bounds
 
 
@@ -7704,16 +7795,16 @@ def check(data: Json) -> Checked:
                     cited = _Cited(statements)
                     _check(statement, one, cited)
                     rest = frozenset().union(*(rests[n] for n in cited.read))
-                if "construction" in one:
-                    claims = {field: getattr(statement, field) for field in _CLAIM_FIELDS}
-                    if statement.rule == "each_n":
-                        claims.update(each=statement.each, large=statement.large)
-                    statement.bounds |= _read_construction(
-                        statement.atoms,
-                        one["construction"],
-                        claims,
-                        variable_inverses=statement.rule in ("numbers", "partials"),
-                    )
+                claims = {field: getattr(statement, field) for field in _CLAIM_FIELDS}
+                if statement.rule == "each_n":
+                    claims.update(each=statement.each, large=statement.large)
+                _ask("construction" in one, "a claim is missing its construction")
+                statement.bounds |= _read_construction(
+                    statement.atoms,
+                    one["construction"],
+                    claims,
+                    variable_inverses=statement.rule in ("numbers", "partials"),
+                )
             except Exception as error:  # A file that cannot be read is refused, whatever is wrong.
                 why = error if isinstance(error, Refused) else f"it cannot be read: {error!r}"
                 problems.append(f"{names.get(number, 'a step')}: {why}")

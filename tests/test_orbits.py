@@ -12,6 +12,7 @@ from types import SimpleNamespace
 from typing import Any
 
 import pytest
+from conftest import add_normalized_construction
 
 from totum import (
     ChemError,
@@ -290,7 +291,7 @@ def test_streams_motion_steps_and_still_refuses_a_forgery(tmp_path: Any) -> None
     path.write_text(json.dumps(data), encoding="utf-8")
     assert "field that is not read" in certificates.check_file(path).problems[0]
 
-    source = json.dumps(data).replace('"format": 1', '"format": 1, "format": 1', 1)
+    source = json.dumps(data).replace('"format": 2', '"format": 2, "format": 2', 1)
     path.write_text(source, encoding="utf-8")
     assert "key repeated" in certificates.check_file(path).problems[0]
 
@@ -770,7 +771,8 @@ def test_what_a_root_is_of_may_not_get_to_zero() -> None:
         ],
     }
     theorems = [{"name": "it", "file": "", "shows": [0]}]
-    data = {"format": 1, "theorems": theorems, "statements": [statement]}
+    data = {"format": 2, "theorems": theorems, "statements": [statement]}
+    add_normalized_construction(data)
     assert "needs one over that root" in why(data)
     statement["atoms"].append({"inverse": [["1", [[1, 1]]]]})
     statement["steps"][0]["tubes"].append([[[[0], 2**20]], 0])
