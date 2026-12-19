@@ -8934,16 +8934,24 @@ def _production_names(data: Json) -> list[str]:
     return list(data)
 
 
-
 def _essentiality_words(data: Json) -> list[str]:
-    _ask(set(data) == {"kind", "gene", "rules", "intact", "knockout"},
-         "wrong fields in essentiality certificate")
+    _ask(
+        set(data) == {"kind", "gene", "rules", "intact", "knockout"},
+        "wrong fields in essentiality certificate",
+    )
     gene, rules, intact, knockout = (data[key] for key in ("gene", "rules", "intact", "knockout"))
-    _ask(type(gene) is str and gene.strip() and isinstance(rules, list), "invalid knockout gene or rules")
-    _ask(isinstance(intact, dict) and intact.get("kind") == "flux_bound",
-         "essentiality needs an intact optimum")
-    _ask(isinstance(knockout, dict) and knockout.get("kind") in ("flux_bound", "flux_infeasible"),
-         "essentiality needs a knockout optimum or Farkas ray")
+    _ask(
+        type(gene) is str and gene.strip() and isinstance(rules, list),
+        "invalid knockout gene or rules",
+    )
+    _ask(
+        isinstance(intact, dict) and intact.get("kind") == "flux_bound",
+        "essentiality needs an intact optimum",
+    )
+    _ask(
+        isinstance(knockout, dict) and knockout.get("kind") in ("flux_bound", "flux_infeasible"),
+        "essentiality needs a knockout optimum or Farkas ray",
+    )
     _production_words(intact)
     _production_words(knockout)
     width = len(intact["matrix"][0])
@@ -8951,16 +8959,25 @@ def _essentiality_words(data: Json) -> list[str]:
     present = False
     deleted = set()
     for entry in rules:
-        _ask(isinstance(entry, list) and len(entry) == 2, "each rule needs a reaction and alternatives")
+        _ask(
+            isinstance(entry, list) and len(entry) == 2,
+            "each rule needs a reaction and alternatives",
+        )
         index, alternatives = entry
-        _ask(type(index) is int and 0 <= index < width and index not in seen,
-             "each rule must name a distinct ordinary reaction")
+        _ask(
+            type(index) is int and 0 <= index < width and index not in seen,
+            "each rule must name a distinct ordinary reaction",
+        )
         seen.add(index)
         _ask(
-            isinstance(alternatives, list) and bool(alternatives)
-            and all(isinstance(part, list) and bool(part)
-                    and all(type(name) is str and name.strip() for name in part)
-                    for part in alternatives),
+            isinstance(alternatives, list)
+            and bool(alternatives)
+            and all(
+                isinstance(part, list)
+                and bool(part)
+                and all(type(name) is str and name.strip() for name in part)
+                for part in alternatives
+            ),
             "each rule needs nonempty alternatives of gene names",
         )
         present |= any(gene in part for part in alternatives)
@@ -8968,10 +8985,12 @@ def _essentiality_words(data: Json) -> list[str]:
             deleted.add(index)
     _ask(present, "the knockout gene must occur in the rules")
     kept = [index for index in range(width) if index not in deleted]
-    _ask(all(knockout[key] == intact[key] for key in ("medium", "exchanges", "species"))
-         and knockout["matrix"] == [[row[i] for i in kept] for row in intact["matrix"]]
-         and knockout["reaction_bounds"] == [intact["reaction_bounds"][i] for i in kept],
-         "the knockout must remove exactly the disabled reaction columns and bounds")
+    _ask(
+        all(knockout[key] == intact[key] for key in ("medium", "exchanges", "species"))
+        and knockout["matrix"] == [[row[i] for i in kept] for row in intact["matrix"]]
+        and knockout["reaction_bounds"] == [intact["reaction_bounds"][i] for i in kept],
+        "the knockout must remove exactly the disabled reaction columns and bounds",
+    )
     indices = {old: new for new, old in enumerate(kept)}
     intact_lp = intact["program"]
     value = _production_value(intact_lp)
@@ -8988,14 +9007,18 @@ def _essentiality_words(data: Json) -> list[str]:
         remaining = _production_value(knockout["program"])
         _ask(remaining >= 0, "the knockout objective must be nonnegative")
         outcome = f"the knockout objective attains {remaining} {intact['unit']}"
-    return [f"for deletion of {gene!r} in medium {intact['medium']!r}, the intact objective "
-            f"attains {value} {intact['unit']} and {outcome}"]
+    return [
+        f"for deletion of {gene!r} in medium {intact['medium']!r}, the intact objective "
+        f"attains {value} {intact['unit']} and {outcome}"
+    ]
 
 
 def _production_value(program: Json) -> Fraction:
     return sum(
-        (_production_number(c) * _production_number(v)
-         for c, v in zip(program["objective"], program["primal"], strict=True)),
+        (
+            _production_number(c) * _production_number(v)
+            for c, v in zip(program["objective"], program["primal"], strict=True)
+        ),
         Fraction(),
     )
 
@@ -9007,14 +9030,21 @@ def _production_words(data: Json) -> list[str]:
     if kind == "essentiality":
         return _essentiality_words(data)
     _ask(
-        kind in ("conservation", "weak_flux", "optimum", "infeasible", "flux_bound", "flux_infeasible"),
+        kind
+        in ("conservation", "weak_flux", "optimum", "infeasible", "flux_bound", "flux_infeasible"),
         "unknown production certificate form",
     )
     structural = kind in ("conservation", "weak_flux")
     _ask(
         set(data)
         == {"kind", "species", "matrix"}
-        | ({"formula"} if kind == "flux_bound" else set() if kind == "flux_infeasible" else {"target"})
+        | (
+            {"formula"}
+            if kind == "flux_bound"
+            else set()
+            if kind == "flux_infeasible"
+            else {"target"}
+        )
         | (
             {"nutrients", "witness"}
             if structural
@@ -9110,7 +9140,9 @@ def _bounded_production_words(
     width = reactions + 2 * len(boundary)
     program = data["program"]
     costs, constraints, variables, value = _check_linear_program_certificate(program)
-    kind = {"flux_bound": "optimum", "flux_infeasible": "infeasible"}.get(data["kind"], data["kind"])
+    kind = {"flux_bound": "optimum", "flux_infeasible": "infeasible"}.get(
+        data["kind"], data["kind"]
+    )
     _ask(program["kind"] == kind and variables == width, "the LP form or width differs")
 
     def unit_row(index: int, sign: int = 1) -> tuple[Fraction, ...]:

@@ -655,7 +655,8 @@ def test_a_gene_whose_reaction_has_an_alternative_route_is_not_essential() -> No
     from totum import essential, without
 
     feed = medium(
-        "feed", [exchange("A", taken_up=quantity("1 mol/s")), exchange("B", given_off=quantity("1 mol/s"))]
+        "feed",
+        [exchange("A", taken_up=quantity("1 mol/s")), exchange("B", given_off=quantity("1 mol/s"))],
     )
     model = network(
         [({"A": 1}, {"B": 1})],

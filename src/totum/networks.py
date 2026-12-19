@@ -513,17 +513,19 @@ def network(
         raise ChemError("give a nonzero objective")
     ordinary = len(_internal_columns(model))
     for key, _ in terms:
-        if not (type(key) is int and 0 <= key < ordinary or type(key) is str and key in names):
+        if not ((type(key) is int and 0 <= key < ordinary) or (type(key) is str and key in names)):
             raise ChemError("name a zero-based ordinary reaction index or an exchange species")
     return replace(
-        model, gene_rules=rules, objective=terms,
+        model,
+        gene_rules=rules,
+        objective=terms,
         genes=frozenset(gene for _, rule in rules for part in rule for gene in part),
     )
 
 
-
 def _checked_gene_rules(
-    rules: Mapping[int, GeneRule] | None, width: int,
+    rules: Mapping[int, GeneRule] | None,
+    width: int,
 ) -> tuple[tuple[int, GeneRule], ...]:
     if rules is None:
         return ()
@@ -533,9 +535,11 @@ def _checked_gene_rules(
         if type(index) is not int or not 0 <= index < width:
             raise ChemError("gene_rules uses zero-based indices of ordinary reactions")
         if (
-            type(rule) is not tuple or not rule
+            type(rule) is not tuple
+            or not rule
             or any(
-                type(part) is not tuple or not part
+                type(part) is not tuple
+                or not part
                 or any(type(gene) is not str or not gene.strip() for gene in part)
                 for part in rule
             )
@@ -563,7 +567,8 @@ def _without(model: ReactionNetwork, gene: str, kept: Mapping[int, int]) -> Reac
     ordinary = _internal_columns(model)
     dropped = {column for i, column in enumerate(ordinary) if i not in kept}
     indices = {
-        column: index for index, column in enumerate(
+        column: index
+        for index, column in enumerate(
             col for col in range(len(model.reactions)) if col not in dropped
         )
     }
@@ -573,11 +578,13 @@ def _without(model: ReactionNetwork, gene: str, kept: Mapping[int, int]) -> Reac
         exchange_columns=tuple((indices[index], item) for index, item in model.exchange_columns),
         gene_rules=tuple(
             (kept[index], tuple(part for part in rule if gene not in part))
-            for index, rule in model.gene_rules if index in kept
+            for index, rule in model.gene_rules
+            if index in kept
         ),
         objective=tuple(
             (kept[key] if isinstance(key, int) else key, value)
-            for key, value in model.objective if isinstance(key, str) or key in kept
+            for key, value in model.objective
+            if isinstance(key, str) or key in kept
         ),
         genes=model.genes - {gene},
     )
@@ -601,9 +608,7 @@ def essential(
     # Pass validated bounds through in the retained ordinary-column order.
     bounds = {kept[i]: pair for i, pair in (flux_bounds or {}).items() if i in kept}
     try:
-        value, knockout = _flux_maxima(
-            deleted, medium, dict(deleted.objective), bounds, (1,)
-        )[0]
+        value, knockout = _flux_maxima(deleted, medium, dict(deleted.objective), bounds, (1,))[0]
     except _NoFluxMaximum:
         rows, limits, names, knockout = _steady_state_constraints(
             deleted, _internal_matrix(deleted), medium, bounds
@@ -613,19 +618,28 @@ def essential(
         if ray is None:
             raise
         value = Fraction(0)
-        knockout.update(kind="flux_infeasible", program={
-            "kind": "infeasible", "constraints": _written_constraints(rows, limits),
-            "variables": width, "ray": list(map(str, ray.ray)),
-        })
+        knockout.update(
+            kind="flux_infeasible",
+            program={
+                "kind": "infeasible",
+                "constraints": _written_constraints(rows, limits),
+                "variables": width,
+                "ray": list(map(str, ray.ray)),
+            },
+        )
     if value < 0:
         raise ChemError("the knockout objective must be nonnegative")
-    _keep_production({
-        "kind": "essentiality", "gene": gene, "rules": [
-            [index, [list(part) for part in rule]] for index, rule in model.gene_rules
-        ],
-        "intact": intact, "knockout": knockout,
-    })
+    _keep_production(
+        {
+            "kind": "essentiality",
+            "gene": gene,
+            "rules": [[index, [list(part) for part in rule]] for index, rule in model.gene_rules],
+            "intact": intact,
+            "knockout": knockout,
+        }
+    )
     return value == 0
+
 
 def _check_internal_reactions(
     pairs: Sequence[tuple[dict[str, int], dict[str, int]]],
