@@ -140,8 +140,10 @@ def test_ladder_refuses_rates_in_the_wrong_form(rate: object) -> None:
 
 @pytest.mark.parametrize(
     ("rate", "message"),
-    [(quantity("0 s^-1"), "a rung must have a positive total rate"),
-     (quantity("-1 s^-1"), "a rate cannot be negative")],
+    [
+        (quantity("0 s^-1"), "a rung must have a positive total rate"),
+        (quantity("-1 s^-1"), "a rate cannot be negative"),
+    ],
 )
 def test_ladder_refuses_zero_total_and_negative_rates(rate: object, message: str) -> None:
     glow = use("glowing_molecules")

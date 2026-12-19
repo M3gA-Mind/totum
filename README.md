@@ -301,6 +301,14 @@ def on_is_an_attractor():
 
 Graphs may have up to 4,096 states with one to 64 Boolean values each. Save this as `switch.totum.py` and run `totum --proofs switch.json switch.totum.py` to write and independently check the proof. See [finite state graphs](https://github.com/tinyhumansai/totum/blob/main/docs/specs/finite-states.md).
 
+With assumed decay rates, [`glowing_molecules`](https://github.com/tinyhumansai/totum/blob/main/src/lib/chemistry/glowing_molecules.totum.py) computes the exact photon yield of an excited state.
+
+```python totum
+glow = use("glowing_molecules")
+rung = glow.state(quantity("0 s^-1"), quantity("2 s^-1"), quantity("1 s^-1"))
+assert glow.fluorescence_yield(glow.ladder(rung)) == exact("2/3")
+```
+
 ### Molecules from nothing but nuclei and electrons
 
 The library can solve atoms and small molecules from quantum mechanics. You give it the nuclei, how far apart they are, and how many electrons are unpaired. Here it finds out why liquid oxygen sticks to a magnet:

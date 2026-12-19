@@ -168,6 +168,7 @@ The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membran
 | `share_sent_along` | `rough_surfaces` | Photons leave a hole in a box that is full of light going every way, equally. | 0.01 | The sideways travel is at most 6 times the downward one, which is within 80.6 degrees. |
 | `exitance_over_straight_on` | `rough_surfaces` | Add up what leaves a hole in a box, over rings of equal solid angle. | 0.01 | There are at least 4 rings, a whole number of them. |
 | `polarized_share` | `rough_surfaces` | The share of the light that comes out polarized, found by throwing photons at grains. | 0.05 | The chances are above 0 and below 1; at least 1/30 bounce off the top; each bounce inside ends the walk with a chance of at least 1/4; and the first touch polarizes by a share up to 1. |
+| `yield_instead_of_following` | `glowing_molecules` | Follow 32000 molecules one event at a time and count exits of the chosen kind. | 0.03 | The chosen exit kind has yield at least 1/3, in a ladder of at most 100 rungs. |
 
 The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind them yet, and are taken as
 given or checked against another formula. Nothing is simulated for particles, nuclei, or the universe as a whole.
@@ -217,6 +218,8 @@ applies to a balanced reaction with cited assignments for every gene in one orga
 | `one_high_level_takes_three_links` | `flat_molecules` | Every atom can be reached from every other along links. |
 | `weak_levels_and_double_bonds_share_the_links` | `flat_molecules` | Every atom can be reached from every other along links. |
 | `weak_levels_take_two_links` | `flat_molecules` | Every atom can be reached from every other along links, and has at most three. |
+| `kasha_rule` | `glowing_molecules` | The lowest rung has positive fluorescence yield. Over upper rungs, total exit rate divided by downward rate sums to at most 1/2, and photon rate divided by downward rate sums to at most 1/200 of the lowest rung's fluorescence yield. |
+| `el_sayed_rule` | `glowing_molecules` | The indicated singlet rung has a positive same-orbital triplet crossing rate and its orbital-changing triplet crossing rate is at least ten times as large. |
 | `levels_at_zero_take_three_links` | `flat_molecules` | Every atom can be reached from every other along links, and has at most three. |
 | `levels_at_zero_cost_double_bonds` | `flat_molecules` | Every atom can be reached from every other along links, and has at most three. |
 | `outer_levels_need_double_bonds` | `flat_molecules` | No atom has more than three links, as for carbon in a flat molecule. |

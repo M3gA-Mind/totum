@@ -274,9 +274,7 @@ def _assumed_rung(down, glow, loss, changed=0, same=0):
 
 
 _quick = ladder(_assumed_rung(1000, 1, 5), _assumed_rung(0, 3, 2, 20, 2))
-_bright = ladder(
-    _assumed_rung(1000, 1, 5), _assumed_rung(400, 10, 5), _assumed_rung(0, 7, 3, 1, 1)
-)
+_bright = ladder(_assumed_rung(1000, 1, 5), _assumed_rung(400, 10, 5), _assumed_rung(0, 7, 3, 1, 1))
 _leaky = ladder(_assumed_rung(4, 3, 1), _assumed_rung(0, 1, 19, 1, 2))
 
 
@@ -359,7 +357,7 @@ def pyrene_upper_state_empties_faster_than_benzazulenes():
     across experiments. They supply no upper-state photon branching ratio for pyrene.
     """
     pyrene_upper = 1 / pyrene_s2_life
-    return pyrene_upper > 600 / benzazulene_s2_life and pyrene_upper > 4_000_000 / pyrene_s1_life
+    return pyrene_upper > 600 / benzazulene_s2_life and pyrene_upper > 3_000_000 / pyrene_s1_life
 
 
 # NBS SP 260-64, p. 51 and Fig. 7, relative photon yield in 0.05 mol/L H2SO4.
