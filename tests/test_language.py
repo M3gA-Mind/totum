@@ -195,6 +195,7 @@ def test_the_words_of_the_proofs_are_words_of_the_language() -> None:
         "least",
         "greatest",
         "geometric_sum",
+        "counted_geometric_sum",
         "power_series_tail",
         "encloses",
         "enclosure",
