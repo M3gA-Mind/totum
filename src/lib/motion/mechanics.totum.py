@@ -151,6 +151,11 @@ _restitution = unknown("restitution")
 _change_a = unknown("change_a", unit="m/s")
 
 
+def _impulse_times_total_mass(a, b, approach, restitution):
+    """Return the normal impulse multiplied by the sum of the masses."""
+    return (1 + restitution) * approach * a * b
+
+
 def _normal_collision_range(impulse, a, b, approach, restitution):
     """Positive masses and approach speed, with restitution between zero and one."""
     return (
@@ -194,7 +199,7 @@ def normal_collision_impulse(impulse, a, b, approach, restitution):
     Dividing each impulse and velocity change by a common reference time puts the
     momentum equations in the units of Newton's laws.
     """
-    return impulse * (a + b), (1 + restitution) * approach * a * b
+    return impulse * (a + b), _impulse_times_total_mass(a, b, approach, restitution)
 
 
 def _dot(a, b):
@@ -232,7 +237,7 @@ def collision_velocities(a, b, first, second, normal, restitution):
             "of approach, and restitution between zero and one"
         )
     approach = _dot(first, normal) - _dot(second, normal)
-    impulse = (1 + restitution) * approach * a * b / (a + b)
+    impulse = _impulse_times_total_mass(a, b, approach, restitution) / (a + b)
     first_out = tuple(v - impulse / a * n for v, n in zip(first, normal, strict=True))
     second_out = tuple(v + impulse / b * n for v, n in zip(second, normal, strict=True))
     if not (_planar_slow(first_out) and _planar_slow(second_out)):
