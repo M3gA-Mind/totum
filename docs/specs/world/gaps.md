@@ -123,8 +123,9 @@ and feasibility proofs, and populations sharing a substrate.
   molecules, computed shapes, and the carbon-dioxide hydrogenation discrepancy remain open.
   [Issue 92](https://github.com/tinyhumansai/totum/issues/92)
 - **Quantum laws.** Finite wells, delta wells, Schmidt form, and Mott scattering are in the library.
-  The isolated elastic scattering line shape is covered, and the qubit library exports standard
-  gates to OpenQASM 3. Predicting long-lived resonance poles from potentials remains open.
+  The isolated elastic scattering line shape is covered, and finite radial shells now give
+  certified elastic poles and widths. Poles of smooth or coupled-channel potentials remain open.
+  The qubit library exports standard gates to OpenQASM 3.
   Weakly repulsive condensates have a quadratic spectrum, sound speed, and a Thomas–Fermi
   ground state in a harmonic trap. The radial Gross–Pitaevskii calculation checks isotropic
   energies. Finite temperature, dipolar forces, and corrections beyond mean field remain open.
