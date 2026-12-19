@@ -3202,6 +3202,9 @@ class Placed:
     the same one, and never for a formula that merely has the same kind. Nor may an angle that a
     wave is made of be replaced, as the wave would then no longer be the one that was shown. That
     holds for each atom in the angle, all the way down, such as the members of a least in it.
+
+    A complex Gamma atom or integral is also only itself, and at the same arguments: each of its
+    arguments, with the formulas put in, is the argument of the atom that stands for it.
     """
 
     def __init__(self, run: Run, other: Statement, into: Json) -> None:

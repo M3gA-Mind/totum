@@ -227,3 +227,8 @@ real component gives the squared magnitude, using the matching imaginary
 component. For the axis norm, index 0 gives `Y**2 * norm == abs(Gamma(1+i*Y))**2`
 and index 1 gives `Y * sinh(pi*Y) * norm == pi`. The checker reconstructs
 each equality from the declared arguments and elementary function atoms.
+
+A theorem about a complex Gamma atom can be reused with `use`, but only at the same
+arguments. Its entry in `into` must be one atom of the same kind, side and mode, whose
+arguments are each the declared argument with the formulas put in. So a claim about
+`Gamma(1 + i*y)` cannot stand for one about `Gamma(1 + i)`.
