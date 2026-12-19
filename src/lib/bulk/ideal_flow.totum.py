@@ -477,6 +477,8 @@ _least_ball_drag = measured("0.070(2)", _NASA)
 _most_ball_drag = measured("0.50(2)", _NASA)
 
 
+# https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/dynamic-pressure/
+# https://engineering.purdue.edu/~wassgren/teaching/ME30800/NotesAndReading/BernoullisEquation_Reading.pdf
 _stream_density = unknown("rho", "kg m^-3")
 _stream_speed = unknown("speed", "m/s")
 _speed_gradient = unknown("speed_gradient", "s^-1")
@@ -497,13 +499,17 @@ def _positive_density(density, speed, speed_gradient, pressure_gradient, enthalp
     return density > 0
 
 
-@law(when=_positive_density, over=_stream, source="Euler momentum balance for an inviscid fluid")
+@law(
+    when=_positive_density,
+    over=_stream,
+    source="NASA Glenn, Dynamic Pressure, differential momentum equation",
+)
 def euler_streamline_momentum(density, speed, speed_gradient, pressure_gradient, enthalpy_gradient):
     """In steady inviscid flow without body forces, pressure changes the streamline momentum."""
     return density * speed * speed_gradient + pressure_gradient == 0
 
 
-@law(when=_positive_density, over=_stream, source="Gibbs relation dh = T ds + dp/rho")
+@law(when=_positive_density, over=_stream, source="Purdue ME 308, Bernoulli's equation, Eq. 5.355")
 def isentropic_enthalpy_gradient(
     density, speed, speed_gradient, pressure_gradient, enthalpy_gradient
 ):
