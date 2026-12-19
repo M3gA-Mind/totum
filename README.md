@@ -73,7 +73,6 @@ assert integral(-exp(-t), [(t, 1)], by=t, start=0, end=None) == 1
 For two equivalent p electrons with j = 3/2, `use("atomic_terms").jj_terms([(1, exact("3/2"), 2)])` gives `[(0, 1), (2, 1)]` as the (J, count) pairs. For a positive-energy massless state of helicity 2, `use("massless_limits").momentum_needs_helicity_up_to_one(2, quantity("0 kg"), 1, True)` returns `False` under the [Weinberg–Witten stress-tensor hypotheses](https://tinyhumansai.github.io/totum/specs/ranges/). For electronic mass stopping power in liquid water at 10 MeV, call `use("stopping").proton_mass_stopping_power(quantity("10 MeV"))`.
 
 ## Install it
-
 ```sh
 uv tool install totum   # the `totum` command, on its own
 pip install totum       # or into a Python 3.14 or later environment
@@ -82,7 +81,6 @@ pip install totum       # or into a Python 3.14 or later environment
 It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename `x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line. Run it on a file with `totum burn.totum.py` or a folder with `totum my_programs`. Checking a program runs it as Python, so only check programs you trust.
 
 ## What you can write
-
 [Indexed sums](https://tinyhumansai.github.io/totum/specs/series/#indexed-families-sums-and-products) can prove a formula for every prefix length.
 
 ```python totum

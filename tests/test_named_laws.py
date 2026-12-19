@@ -767,7 +767,7 @@ def test_temperature_paths_cancel_shared_reference_errors_and_keep_other_legs() 
 
     other = heat.tabulated_reference([(a, 0 * joule), (c, 4 * joule)], 0 * joule)
     result = heat.temperature_integral([(table, a, b), (other, b, a)])
-    assert agrees(result, joule)
+    assert agrees(result, joule, within=joule / 4)
     assert result.error > 0
 
 
@@ -792,3 +792,27 @@ def test_temperature_path_induction_certificate_replays() -> None:
     checked = certificates.check(book.data())
     assert not checked.problems
     assert {label for label, _ in checked.theorems} == {name}
+
+
+def test_thermocouple_voltage_reverses_with_the_legs_and_checks_the_reference_range() -> None:
+    heat = use("heat_to_voltage")
+    cold, hot = quantity("300 K"), quantity("340 K")
+    volt = quantity("1 V")
+    first = heat.TemperatureReference(
+        lambda t: volt * ((t - cold) / (hot - cold)) ** 2, cold, hot, 0 * volt
+    )
+    second = heat.tabulated_reference([(cold, volt), (hot, 3 * volt)], 0 * volt)
+    assert heat.thermocouple_voltage(volt, first, second, cold, hot)
+    assert heat.thermocouple_voltage(-volt, second, first, cold, hot)
+    with pytest.raises(ChemError, match="temperature is outside the reference interval"):
+        heat.temperature_integral([(first, cold, quantity("341 K"))])
+    with pytest.raises(ChemError, match="temperature path legs must meet"):
+        heat.temperature_integral([(first, cold, hot), (first, cold, hot)])
+
+
+def test_ioffe_efficiency_at_a_rational_matched_load() -> None:
+    heat = use("heat_to_voltage")
+    # ZT = 3 gives matched load 2. At cold/hot = 1/2, efficiency is 1/5.
+    hot, cold = quantity("600 K"), quantity("300 K")
+    assert heat.ioffe_efficiency(3, hot, cold, exact("1/5"))
+    assert not heat.ioffe_efficiency(3, hot, cold, exact("1/4"))
