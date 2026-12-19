@@ -107,6 +107,13 @@ source(
 
 source("bauld-isobutane", "Bauld, UT Austin, statistics.htm: chlorination of isobutane")
 
+source(
+    "ben-dor-2002-shock-reflection",
+    "Ben-Dor et al., Prog. Aerosp. Sci. 38, 347-387",
+    year=2002,
+    doi="10.1016/S0376-0421(02)00009-X",
+)
+
 source("benedict-2007", "Benedict and others, AJ 133, 1810", year=2007)
 
 source(
@@ -1248,4 +1255,70 @@ source(
     "Keysight, Techniques for Advanced Cable Testing",
     edition="5992-0604",
     url="https://www.keysight.com/zz/en/assets/7018-04773/application-notes/5992-0604.pdf",
+)
+
+cumin_aisi321_2023 = source(
+    "cumin-aisi321-2023",
+    "Cumin et al., Statistical analysis of different mathematical models for stress-strain "
+    "curves of AISI 321 stainless steel",
+    year=2023,
+    url="https://hrcak.srce.hr/300999",
+)
+
+maric_aisi321_2022 = source(
+    "maric-aisi321-2022",
+    "Marić et al., Quality Analysis of AISI 321 Welds of Bellow Compensators Used in Shipbuilding",
+    year=2022,
+    doi="10.3390/jmse10040452",
+)
+
+xu_7050_2026 = source(
+    "xu-7050-2026",
+    "Xu et al., Effects of Hot Compression Parameters on Flow Behavior and Microstructural "
+    "Evolution of 7050 Aluminum Alloy",
+    year=2026,
+    doi="10.3390/met16070733",
+)
+
+dantuono_fatigue_2019 = source(
+    "dantuono-fatigue-2019",
+    "D'Antuono, An analytical relation between Weibull's and Basquin's laws for smooth and "
+    "notched specimens and application to constant amplitude fatigue",
+    year=2019,
+    url="https://arxiv.org/abs/1909.10741",
+)
+
+waterloo_sae1015_keshavan = source(
+    "waterloo-sae1015-keshavan",
+    "Waterloo FD&E archive, normalized SAE 1015 tensile data digitized from Keshavan's 1967 thesis",
+    url="https://fde.uwaterloo.ca/Fde/Materials/Steel/Lowcarbon/sae1015KeshavanTens.html",
+)
+
+waterloo_sae1045_rexnord = source(
+    "waterloo-sae1045-rexnord",
+    "SAE FD&E and Rexnord, normalized SAE 1045 strain-life data, Waterloo FD&E archive",
+    year=1999,
+    url="https://fde.uwaterloo.ca/Fde/Materials/Steel/Sae1045/sae1045_187BHN.html",
+)
+
+illg_naca_tn_3866 = source(
+    "illg-naca-tn-3866",
+    "Illg, Fatigue tests on notched and unnotched sheet specimens",
+    edition="NACA Technical Note 3866",
+    year=1956,
+    url="https://ntrs.nasa.gov/citations/19930084699",
+)
+
+source(
+    "safford-1960-boron",
+    "Safford et al., Phys. Rev. 119, 1291 (1960), IAEA EXFOR 11234004",
+    year=1960,
+    url="https://github.com/IAEA-NDS/exfor_master/blob/main/exforall/112/11234.x4",
+)
+
+source(
+    "siiskonen-2011-water",
+    "Siiskonen et al., Phys. Med. Biol. 56 (2011) 2367-2374, IAEA Stopping Power Sn2011",
+    year=2011,
+    url="https://doi.org/10.1088/0031-9155/56/8/003",
 )
