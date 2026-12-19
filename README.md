@@ -25,6 +25,7 @@ burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
 
 assert mass(water) == exact("18.015")  # Compare with an exact decimal.
 
+
 # A theorem is a claim with a name, and can take several steps.
 @theorem
 def oxygen_runs_out():
@@ -492,8 +493,7 @@ Give your agent [`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt). The
 
 ```sh
 git clone https://github.com/tinyhumansai/totum
-cd totum
-uv sync
+cd totum && uv sync
 uv run totum examples                      # every program in a folder uv run totum examples/combustion.totum.py   # one program
 ```
 
