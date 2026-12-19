@@ -341,7 +341,7 @@ def _drawn_ring(mmf, depth, cell, side, leg, gap, mu_r):
         _like(mmf, "1 A")
         and _like(depth, "1 m")
         and _like(cell, "1 m")
-        and all(isinstance(v, int) for v in (side, leg, gap, mu_r))
+        and all(isinstance(v, int) and not isinstance(v, bool) for v in (side, leg, gap, mu_r))
         and depth > 0 * depth
         and cell > 0 * cell
         and 6 <= leg <= 8
