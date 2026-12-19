@@ -293,6 +293,21 @@ def _theorem_name(name: object) -> bool:
     )
 
 
+def _quoted(text: object, what: str) -> str:
+    """Free text from the file, such as a name or a citation, as it goes into the words.
+
+    It is written as Python writes a string, in quotes, so a name such as `a) or (b` cannot seem
+    to be part of the sentence around it. Text with a line break, a control character, or a mark
+    that is not seen, such as one that turns text right to left, is refused, as it could make the
+    words seem to say something else.
+    """
+    _ask(
+        type(text) is str and bool(text.strip()) and text.isprintable(),
+        f"the {what} is printable text with no line break or control character",
+    )
+    return repr(text)
+
+
 # --- Polynomials. ---
 
 
@@ -3307,6 +3322,13 @@ _FIELDS = {
     "refutes": {"witness", "of"},
 }
 """The fields of a statement that each rule reads, beside those in `_CLAIMS` and `_GATED`."""
+_EXPLICIT_WORDS = frozenset(
+    ("finite_states", "gene_reaction", "linear_program", "hopf", "network_production")
+)
+"""The rules that write their own words from data that the file gives, such as a network or a
+genetic code. Their words name every premise that the rule replays: what the rule reads, beside
+the witnesses that only show how a claim holds. Two such statements in the same words rest on
+the same data, and a file cannot hold two that seem to contradict each other."""
 _OPEN = {"numbers": frozenset({"proofs", "matrix_rank"}), "tells": frozenset({"method"})}
 """The rules whose statements can be open (`stated`), with the fields of their proofs, which an
 open one is without."""
@@ -3915,19 +3937,16 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
     if statement.rule not in ("there_is", "refutes") and (statement.given or statement.witness):
         _check_witness(statement.atoms, statement.given, statement.witness)
     rules[statement.rule](statement, data, before)
+    _ask(
+        bool(statement.explicit_words) == (statement.rule in _EXPLICIT_WORDS),
+        "only the rules that name every premise write their own words, and each of them does",
+    )
     # The least that a statement says: a claim, or, for "encloses", that the motion goes on, or, for
-    # "tells", an ending.
+    # a rule that writes its own words, those words.
     _ask(
         bool(statement.always or statement.goal or statement.endings)
-        or statement.rule
-        in (
-            "encloses",
-            "finite_states",
-            "gene_reaction",
-            "linear_program",
-            "hopf",
-            "network_production",
-        )
+        or statement.rule == "encloses"
+        or bool(statement.explicit_words)
         or statement.section is not None,
         "it says nothing",
     )
