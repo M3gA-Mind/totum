@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **80 are covered, 4 in part, and 17 not at all**.
+these, 101 entries are about physics or chemistry: **81 are covered, 4 in part, and 16 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -96,6 +96,7 @@ The program named holds the law or a theorem that shows it.
 | Umov effect | `rough_surfaces` |
 | Van der Waals equation | `gases` |
 | Von Neumann entropy | `mixed_states` |
+| Vlasov equation | `plasma_waves` |
 | Wien's law | `statistical_mechanics` |
 | Young-Laplace equation | `surfaces` |
 
@@ -107,12 +108,6 @@ The program named holds the law or a theorem that shows it.
 | Huygens-Fresnel principle | flat openings far away only |
 | Markovnikov's rule | propene and isobutene only, by the energies of cations and not by measured products |
 | Maupertuis's principle | in the form of Euler and Lagrange |
-
-## Fields and plasma
-
-- Liénard–Wiechert potentials and fields, Larmor and Liénard power, Cherenkov onset and angle, synchrotron critical frequency, and Abraham–Lorentz reaction
-- Electric multipoles, Maxwell stress, and radiation pressure
-- Vlasov equation, ideal MHD, Bohm–Gross dispersion, leading Landau damping, Alfvén and magnetosonic waves, and Bennett pinch
 
 ## Missing
 
