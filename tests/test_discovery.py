@@ -101,24 +101,22 @@ def test_kept_finds_carters_constant_from_kerr_geodesics() -> None:
     metric = einstein.kerr(mass, spin)
 
     with assuming(spin**2 < mass**2, r > mass, delta > 0, u > -1, u < 1):
-        found = geodesics.discover_carters_constant(mass, spin, coordinates, momenta)
+        [found] = geodesics.discover_carters_constant(mass, spin, coordinates, momenta)
         with assuming(det(matrix(*metric(*coordinates))) < 0):
             shell = geodesics.mass_shell(metric, coordinates, momenta)
         # Carter's Q, with p_theta^2 = (1 - u^2) p_u^2 and mu^2 = -shell.
         q = (1 - u**2) * p_u**2 + u**2 * (p_phi**2 / (1 - u**2) - spin**2 * (shell + p_t**2))
-        # The search is free to choose the sign and to add the already kept p_phi^2.
-        assert any(
-            same(sign * one, expected)
-            for one in found
-            for sign in (1, -1)
-            for expected in (q, q + p_phi**2)
-        )
+        # The search includes the already kept p_phi^2, and may choose either sign.
+        assert same(found, q + p_phi**2) or same(-found, q + p_phi**2)
 
 
 def test_carters_constant_is_kept_for_every_start() -> None:
     result = check_once(LIBRARY / "cosmos/geodesics.totum.py")
     assert result.ok, result.problems
-    [proved] = [item for item in result.theorems if item.name == "kerr_keeps_carters_constant"]
+    assert result.unproved == []
+    [proved] = [
+        item for item in result.theorems if item.name == "carters_constant_is_kept_for_every_start"
+    ]
     book = Book()
     assert book.add(proved)
     assert not certificates.check(book.data()).problems
