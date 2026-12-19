@@ -1,5 +1,6 @@
 """The programs in the documentation must do what the text around them says."""
 
+import ast
 import re
 from pathlib import Path
 
@@ -152,6 +153,37 @@ def test_a_link_to_a_part_of_a_page_finds_its_heading() -> None:
                 assert part in parts(target), f"{page.relative_to(DOCS)}: {name}#{part}"
                 checked += 1
     assert checked > 50
+
+
+def test_the_black_hole_papers_link_to_library_theorems() -> None:
+    research = DOCS / "research"
+    assert "(gravity/papers.md)" in (research / "README.md").read_text(encoding="utf-8")
+    page = (research / "gravity/papers.md").read_text(encoding="utf-8")
+    rows = re.findall(r"^\| \[.*? \| ([^|]+) \|", page, re.M)
+    assert len(rows) == 11
+
+    cosmos = DOCS.parent / "src/lib/cosmos"
+    theorems = {}
+    for path in cosmos.glob("*.totum.py"):
+        tree = ast.parse(path.read_text(encoding="utf-8"))
+        theorems[path.name.removesuffix(".totum.py")] = {
+            node.name
+            for node in tree.body
+            if isinstance(node, ast.FunctionDef)
+            and any(
+                isinstance(mark, ast.Name)
+                and mark.id == "theorem"
+                or isinstance(mark, ast.Call)
+                and isinstance(mark.func, ast.Name)
+                and mark.func.id == "theorem"
+                for mark in node.decorator_list
+            )
+        }
+    for row in rows:
+        references = re.findall(r"`([a-z_]+)\.([a-z_0-9]+)`", row)
+        assert references, row
+        for program, theorem in references:
+            assert theorem in theorems.get(program, set()), f"{program}.{theorem}"
 
 
 def test_each_rule_of_a_proof_file_has_one_row() -> None:
