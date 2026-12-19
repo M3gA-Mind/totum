@@ -154,6 +154,12 @@ assert use("crystals").crystallographic_restriction(((0, -1), (1, 0)), ((1, 0), 
 assert use("membranes").sphere_minimizes_bending(1, 0, True)  # Round sphere: W / (4 pi) = 1.
 assert use("foams").minimum_faces_in_lattice_foam((14,), True, True)  # One Kelvin cell per period.
 assert use("klein_gordon").schrodinger_limit(42 / 440, 2 / 440)  # Free scalar wave at low momentum.
+
+# A one-electron transfer reaches zero Marcus barrier at ΔG° = −λ.
+electrodes = use("electrode_kinetics")
+reorganization = quantity("50 kJ/mol")
+assert electrodes.marcus_barrier(reorganization, -reorganization) == quantity("0 J/mol")
+
 # How much room does a mole of gas take, at freezing point and normal pressure?
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
 assert quantity("22.7 L") < volume < quantity("22.8 L")
@@ -184,7 +190,7 @@ assert change(p[0], use("geodesics").rates(use("einstein_equations").flat, q, p)
 
 The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists each program, its range, and what takes over there. The checker enforces computed ranges. The geometry calls take stated assumptions about a smooth closed membrane and a dry equal-pressure Plateau foam. Two zero-energy states have a partition sum of two, as `use("canonical_ensemble").partition([quantity("0 J")] * 2, quantity("300 K"))` finds.
 
-For a bounded glass index, use `use("optics").fused_silica_index(quantity("550 nm"))`. See the [refraction example](https://github.com/tinyhumansai/totum/tree/main/src/lib/fields#bounded-refraction). The library certifies Michaelis–Menten saturation, DNA melting and membrane voltage monotonicity, Hodgkin–Huxley gate bounds, and the Jukes–Cantor forward equation. It also checks Maxwell's equations and works out the exact curvature of spacetime around a black hole, at one event or for every event at once, with the coordinates as unknowns. It also proves that Kerr is empty and that Kerr–Newman solves Einstein and Maxwell at every event in the subextremal exterior chart. Use `use("einstein_equations").kerr_newman(2, 1, -1)` for the metric of a black hole with mass 2, spin parameter 1, and charge −1. The [glycolysis network](https://github.com/tinyhumansai/totum/blob/main/src/lib/cells/cells_metabolism.totum.py) certifies conserved pools and bounds steady-state lactate fermentation at two ATP per glucose. For a Morse well 8 J deep with a 4 J harmonic step, `use("semiclassical").morse_level(3, quantity("8 J"), quantity("4 J"))` gives 7.875 J above the bottom.
+For a bounded glass index, use `use("optics").fused_silica_index(quantity("550 nm"))`. See the [refraction example](https://github.com/tinyhumansai/totum/tree/main/src/lib/fields#bounded-refraction). The library certifies Michaelis–Menten saturation, DNA melting and membrane voltage monotonicity, Hodgkin–Huxley gate bounds, and the Jukes–Cantor forward equation. It also checks Maxwell's equations and works out the exact curvature of spacetime around a black hole, at one event or for every event at once, with the coordinates as unknowns. It also proves that Kerr is empty and that Kerr–Newman solves Einstein and Maxwell at every event in the subextremal exterior chart. Use `use("einstein_equations").kerr_newman(2, 1, -1)` for the metric of a black hole with mass 2, spin parameter 1, and charge −1. The [glycolysis network](https://github.com/tinyhumansai/totum/blob/main/src/lib/cells/cells_metabolism.totum.py) certifies conserved pools and bounds steady-state lactate fermentation at two ATP per glucose. For a Morse well 8 J deep with a 4 J harmonic step, `use("semiclassical").morse_level(3, quantity("8 J"), quantity("4 J"))` gives 7.875 J above the bottom. For measured enzyme turnover at stated assay conditions, use `use("enzymes").turnover("glucokinase")`. Unlisted names raise an error.
 
 ### Waves in a conducting plasma
 
