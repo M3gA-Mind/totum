@@ -211,6 +211,13 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 
 ## Cells
 
+The Cells layer has a hypothetical tumour population model and plans for core metabolism,
+growth under stated conditions, and populations that share a medium. For a metabolic
+network, the [objective-free rule](../adr/0087-state-what-a-cell-model-may-claim.md#objective-free-rule)
+limits proofs to what the matrix, medium, and flux bounds force. See the
+[planned cell programs](world/gaps.md#planned-cell-programs) and the
+[limits of cell models](cell-model-limits.md).
+
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `tumour_populations` | two hypothetical tumour cell populations with shared density-dependent growth | initially positive populations below capacity stay positive and bounded; the less affected population's share cannot fall; the untreated total approaches capacity from below; delayed onset changes exposure within a fixed window | equal density-dependent growth and nonnegative losses, ordered for the share claim; exposure is a constant signal until observation | - | defined |
@@ -454,7 +461,8 @@ that can be computed. They help to find where biology is misunderstood, not to p
 
 ## Outside this map
 
-Whole-cell physiology, organisms, ecology, geology, weather, and engineering need maps of their
-own. The cells layer here covers only hypothetical populations with stated equations. Of a
-person's genome, only the variants with a measured effect on a molecule are in scope
-([ADR 51](../adr/0051-describe-the-chemistry-of-life.md)).
+Whole-cell physiology, whole-cell simulation, and patient-level predictions are outside
+the Cells layer. Whole organisms, ecology, geology, weather, and engineering need maps
+of their own.
+Of a person's genome, only the variants with a measured effect on a molecule are in scope.
+[ADR 51](../adr/0051-describe-the-chemistry-of-life.md).

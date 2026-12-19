@@ -75,6 +75,26 @@ def test_every_planned_row_names_its_layer_and_what_it_needs() -> None:
             assert row[0].strip("`").split("_")[0] in {"life", "earth", "statistics"}
 
 
+def test_cells_map_links_its_claim_rule_and_planned_programs() -> None:
+    cells = MAP.split("## Cells\n", 1)[1].split("\n## ", 1)[0]
+    rule = re.search(r"\(\.\./adr/([^/#]+\.md)#objective-free-rule\)", cells)
+    assert rule is not None, "the Cells map must link to its objective-free rule"
+    decision = (DOCS / "adr" / rule[1]).read_text(encoding="utf-8")
+    assert "## Objective-free rule\n" in decision
+    adr_51 = (DOCS / "adr/0051-describe-the-chemistry-of-life.md").read_text(encoding="utf-8")
+    assert f"]({rule[1]})" in adr_51
+
+    assert "(world/gaps.md#planned-cell-programs)" in cells
+    planned_cells = GAPS.split("## Planned cell programs\n", 1)[1].split("\n## ", 1)[0]
+    programs = {row[0] for row in table_rows(cells) + table_rows(planned_cells)}
+    assert {
+        "`cells_metabolism`",
+        "`cells_growth`",
+        "`cells_populations`",
+        "`cells_gene_reactions`",
+    } <= programs
+
+
 def test_the_map_and_the_library_hold_the_same_programs() -> None:
     written = [path.name.removesuffix(".totum.py") for path in LIBRARY.rglob("*.totum.py")]
     assert len(written) == len(set(written)), "library names must be unique"

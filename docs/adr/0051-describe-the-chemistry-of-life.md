@@ -49,8 +49,8 @@ can be checked:
   goes into a file of proofs, a record of guesses, or an error message; a message may name the
   rsid. The language does not reach the network, and this decision does not change that.
 - **Still out:** whole-cell physiology, organisms, ecology, geology, weather, and engineering.
-  The [map](../specs/world.md#cells) covers mathematical claims about hypothetical cell
-  populations under stated assumptions.
+  [ADR 87](0087-state-what-a-cell-model-may-claim.md) maps constrained cell models
+  under stated assumptions, including hypothetical cell populations.
 
 ## What was decided against
 
@@ -60,9 +60,9 @@ can be checked:
   measured.
 - **Predicting traits or disease from a whole genome.** No method has a range or a bound on its
   error, so the library could only guess, and [it never guesses](0014-keep-every-guess-and-believe-none.md).
-- **Flux balance analysis.** It needs a solver for linear programs, which would be a runtime
-  dependency, and its answer depends on an objective that someone chose. A theorem that a
-  pattern of flows breaks the stoichiometry needs neither, and may come later.
+- **An optimum of flux balance analysis as a law.** Its answer depends on an objective
+  that someone chose. [ADR 87](0087-state-what-a-cell-model-may-claim.md#objective-free-rule)
+  admits objective-free infeasibility proofs and records the in-tree solver.
 - **Proteins as shapes in space.** A protein of 300 residues can be written as atoms and bonds,
   but nothing here could say how it folds.
 - **Physiology, such as what a fitness tracker measures.** It was left for a later decision. It
@@ -73,9 +73,8 @@ can be checked:
 [ADR 79](0079-map-life-earth-and-statistics.md) maps additional population, Earth science, and statistics programs.
 
 - ADR 3 still holds, except that biochemistry and genetics are now inside the map.
-- The rows for the new programs go into [the map of the world](../specs/world.md), in the changes
-  that write them.
-- A test of the map requires every row to be `defined`, so each row arrives with its program.
+- The [map of the world](../specs/world.md) records proposed programs as planned before
+  they are written. A row becomes defined when its program arrives.
 - Each variant on the list is checked against the genetic code: the change of amino acid that the
   library computes from the codon must be the one that its source states.
 - The list stays short. Adding a variant needs a primary source for its effect on a molecule,
