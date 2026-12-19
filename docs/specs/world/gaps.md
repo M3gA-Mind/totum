@@ -71,6 +71,12 @@ programs each proposal will need. Library tests do not require planned programs 
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
+| `near_diffraction` | aperture wavelets and their phase | straight edge, round opening and Arago spot | scalar diffraction, wide openings and distant screens | `optics` | planned |
+
+### `fields`
+
+| Program | Things and state | Laws | Holds when | Deeper theory | Status |
+| --- | --- | --- | --- | --- | --- |
 | `field_mediated_forces` | moving charges and electromagnetic fields | momentum exchange between fields and charges | fields on a stated spatial grid | `electroweak` | planned |
 
 ### `motion`
