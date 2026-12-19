@@ -132,9 +132,9 @@ def _scattering_leg_range(s, u, energy_squared, rate):
     return s >= 0, 3 * s < 2, u > 0, u < 1
 
 
-def _ray_rate_numerator(s, u):
+def _ray_rate_numerator(s, u, one_minus_u):
     """The numerator of the squared affine rate of x = sqrt(r^2 - 1)."""
-    return 1 + u - s * (1 + u + u**2)
+    return (1 - 3 * s / 2) * (1 + u) + s * one_minus_u * (1 + 2 * u) / 2
 
 
 @law(
@@ -155,7 +155,7 @@ def shapiro_radial_rate(s, u, energy_squared, rate):
     certified equality has the positive factor 1 - u on both sides, and thus fixes rate.
     The numerator extends to u = 1 by continuity, where it is 2 - 3 s.
     """
-    return (1 - u) * rate == (1 - u) * _ray_rate_numerator(s, u)
+    return (1 - u) * rate == (1 - u) * _ray_rate_numerator(s, u, 1 - u)
 
 
 def _shapiro_range(pull, closest, start, end, delay=None):
@@ -163,7 +163,7 @@ def _shapiro_range(pull, closest, start, end, delay=None):
     and both endpoints are beyond the turn.
     """
     edge = schwarzschild_radius(pull)
-    return edge >= 0 and 2 * closest > 3 * edge and start > closest and end > closest
+    return edge >= quantity("0 m") and 2 * closest > 3 * edge and start > closest and end > closest
 
 
 def _shapiro_leg(f, limit):
