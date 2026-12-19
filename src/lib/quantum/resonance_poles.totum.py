@@ -2,7 +2,7 @@
 
 A resonance is purely outgoing beyond the last shell. Continue the solution regular
 at the origin through all interfaces and match its value and slope to the outgoing
-Riccati–Hankel wave. The matching determinant is analytic in the wave number. A
+Riccati-Hankel wave. The matching determinant is analytic in the wave number. A
 strict Krawczyk inclusion certifies a single simple zero in the supplied box. The
 imaginary part of the resulting complex energy gives the decay width.
 
@@ -84,7 +84,7 @@ def _window(shells, orbital, box, k):
 
 
 def _estimate(pole, k, length, energy_unit):
-    """Evaluate the library's Breit–Wigner cross section and its unitarity area."""
+    """Evaluate the library's Breit-Wigner cross section and its unitarity area."""
     area = 4 * pi * (2 * pole.orbital + 1) * (length / k) ** 2
     center, width = energy_unit * pole.center, energy_unit * pole.width
     # The window checks a disk of radius 5/2 times the upper width bound.
@@ -118,7 +118,7 @@ _samples = [exact(k) for k in ("0.01619", "0.01635", "0.01651")]
 
 
 def _step_in_shell(start, end, height, k, u, slope, steps):
-    """Step the real p-wave equation with fourth-order Runge–Kutta."""
+    """Step the real p-wave equation with fourth-order Runge-Kutta."""
     h = (end - start) / steps
     for n in range(steps):
         r = start + n * h
@@ -136,11 +136,11 @@ def _step_in_shell(start, end, height, k, u, slope, steps):
     return u, slope
 
 
-def _march_fraction(k, steps=512):
+def _march_phase(k, steps=512):
     """March the benchmark p-wave from near the origin and project onto free real waves.
 
     Match the regular solution and its slope at the last edge to the real j and n
-    waves. Their relative weight gives sin²(delta). The bounds do not include
+    waves to read the phase shift on the branch from 0 to pi. The bounds do not include
     start-up, rounding, or step error in the march.
     """
     (edge, well), (outer, barrier) = _shells
@@ -156,7 +156,7 @@ def _march_fraction(k, steps=512):
     j, n = sine / x - cosine, -cosine / x - sine
     along_j = u * k * (sine - j / x) - slope * j
     along_n = u * k * (-cosine - n / x) - slope * n
-    return along_j**2 / (along_j**2 + along_n**2)
+    return pi / 2 - atan(along_n / along_j)
 
 
 def _benchmark_window(k):
@@ -167,31 +167,30 @@ def _benchmark_window(k):
 @reduction(
     of=_march_fraction, when=_benchmark_window, tried=[(k,) for k in _samples], within=1 / 20
 )
-def benchmark_pole_fraction(k):
+def benchmark_pole_phase(k):
     """Use the certified pole instead of stepping the benchmark p-wave equation.
 
-    Both readings are sin²(delta) at the same incident wave number, after the wave
-    has crossed the two shells. The interval error bound against exact matching
-    excludes the discretization error of the independent 512-step march in each shell.
+    Both sides read the phase shift at the same incident wave number after crossing
+    the two shells. The cross-section bound against exact matching excludes the
+    discretization error of the independent march.
     """
-    estimate, area = _estimate(
-        resonance_pole(_shells, 1, _box), k, quantity("1 nm"), quantity("1 eV")
-    )
-    return estimate / area
+    pole = resonance_pole(_shells, 1, _box)
+    return pi / 2 + atan(2 * (k**2 - pole.center) / pole.width)
 
 
 @theorem
 def the_derived_width_follows_the_exact_cross_section():
     """Compare at the peak and on both flanks using the width derived from the shells."""
-    return all(shell_breit_wigner(_shells, 1, _box, k) for k in _samples)
+    return all(
+        shell_breit_wigner(_shells, 1, _box, k) and benchmark_pole_phase.applies(k)
+        for k in _samples
+    )
 
 
 @theorem
 def doubling_the_march_resolves_the_same_phase():
-    """Doubling the steps changes the three trial fractions by less than 1/1000."""
-    return all(
-        agrees(_march_fraction(k), _march_fraction(k, 1024), within=1 / 1000) for k in _samples
-    )
+    """Doubling the steps changes the three trial phase shifts by less than 1/1000."""
+    return all(agrees(_march_phase(k), _march_phase(k, 1024), within=1 / 1000) for k in _samples)
 
 
 @theorem
@@ -200,4 +199,8 @@ def the_pole_approximation_fails_outside_its_window():
     k = exact("0.8")
     pole = resonance_pole(_shells, 1, _box)
     extrapolated = 1 / (1 + (2 * (k**2 - pole.center) / pole.width) ** 2)
-    return not _benchmark_window(k) and exact_shell_fraction(_shells, 1, k) - extrapolated > 1 / 5
+    return (
+        not shell_breit_wigner.applies(_shells, 1, _box, k)
+        and not benchmark_pole_phase.applies(k)
+        and exact_shell_fraction(_shells, 1, k) - extrapolated > 1 / 5
+    )
