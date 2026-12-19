@@ -348,24 +348,8 @@ See the [electrode kinetics ranges](ranges/chemical-rates.md#electrode-kinetics)
 | `kinetic_friction` | `rubbing` | The surfaces slide on each other, at any speed above zero. |
 | `resonance_peak` | `rubbing` | The damping is above zero and below sqrt(2 m k), so that the swing is widest at a frequency above zero. |
 | `patches_keep_their_area` | `hamiltonian_motion` | Nothing rubs: the share of its momentum that a body loses each second is zero. |
-| `kepler_third` | `orbits` | Gravity is weak: the orbit is over 1000 times larger than pull / c^2. |
-| `collinear_balance` | `collinear_orbits` | The three masses and the ratio are all above zero. |
-| `pressure_holds_the_weight` | `star_interiors` | Gravity is weak: the layer is over 1000 times further out than G M / c^2. |
-| `a_boiling_star_is_lit_by_protons` | `small_stars` | The star has 0.35 suns or less, and the electrons in its middle are not far above ideal. |
-| `a_planet_hides_its_share_of_the_star` | `exoplanets` | The planet is smaller than the star. |
-| `schwarzschild_metric` | `curved_spacetime` | Radius is positive and strictly greater than twice the mass. |
-| `gravity_slows_time` | `curved_spacetime` | The clock is at a positive distance strictly beyond the Schwarzschild radius. |
-| `light_bends` | `curved_spacetime` | Light passes over 1000 times further out than pull / c^2. |
-| `schwarzschild_null_ray` | `curved_spacetime` | The turn is outside the horizon and the inverse radius u is in (0, 1]. |
-| `shapiro_time_density` | `curved_spacetime` | The mass is nonnegative, the turn is outside the photon sphere, and 0 < u < 1. |
-| `shapiro_time_excess` | `curved_spacetime` | The mass is nonnegative, the turn is outside the photon sphere, and both endpoints are beyond the turn. |
-| `orbits_turn` | `curved_spacetime` | The closest point of the orbit is over 1000 times further out than pull / c^2. |
 | `null_raychaudhuri` | `causal_structure` | The squared shear and twist norms are both nonnegative. |
 | `hawking_null_stress` | `causal_structure` | The radius is positive, the mass rate is negative, and the advanced-time rate is positive. |
-| `edges_never_shrink` | `rotating_black_holes` | Every hole has a mass above zero and a turn of at most its mass. |
-| `orbits_shrink` | `gravitational_waves` | The masses move slowly: one orbit takes over 10,000 times G M / c^3. |
-| `friedmann` | `expansion` | Distances were over a hundredth of what they are today. |
-| `hubble_law` | `expansion` | The galaxy moves away at less than a tenth of the speed of light. |
 | `rolling_acceleration` | `turning_bodies` | The friction needed to keep the body from slipping is no more than the ground can give. |
 | `top_precession` | `turning_bodies` | The top spins over 100 times faster than it precesses, and its sideways inertia is small. |
 | `foucault_turn` | `turning_bodies` | The pendulum swings less than 0.1 radians, and its own turn is under 1% of the Earth's. |
@@ -514,19 +498,4 @@ The [radiation and plasma ranges](ranges/radiation-and-plasma.md) continue the c
 
 See the [quantum ranges](ranges/quantum.md) for free waves, step transmission, isolated poles, and driven systems. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges.
 
-## Null focusing
-
-The radial Schwarzschild proof uses the ingoing Eddington–Finkelstein chart at positive mass
-and radius, away from the polar axis. It includes the future horizon. Spherical radial rays
-have zero shear and twist.
-
-The [first hit](first-hits.md) starts with negative expansion and requires zero twist,
-nonnegative squared shear and nonnegative null Ricci curvature throughout. Under Einstein's
-equation the null energy condition gives the curvature sign. The affine deadline is
-conditional on continuation of the reciprocal-expansion motion. The scalar example with
-`theta = -1` and `Rkk = -1/2` stays at reciprocal expansion `-1` for all affine times.
-
-The negative Hawking flux uses the effective ingoing Vaidya stress near a slowly evaporating
-spherical horizon in the s-wave approximation. Its contraction on outgoing radial light
-is negative, so the classical area law's null energy premise fails in this model.
-[Matsuo, §2.2](https://doi.org/10.1007/JHEP12(2023)050)
+See the [gravity ranges](ranges/gravity.md#null-focusing) for the hypotheses of the null focusing proof.

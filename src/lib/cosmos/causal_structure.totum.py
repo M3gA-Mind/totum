@@ -31,6 +31,11 @@ def ingoing_schwarzschild(mass_):
     return metric
 
 
+def _expansion_rate(theta, shear_squared, twist_squared, ricci):
+    """Evaluate the optical rate in the null Raychaudhuri equation."""
+    return -(theta**2) / 2 - shear_squared + twist_squared - ricci
+
+
 def _optical_range(theta, rate, shear_squared, twist_squared, ricci):
     """The squared shear and twist norms are both nonnegative."""
     return shear_squared >= 0, twist_squared >= 0
@@ -53,7 +58,7 @@ def null_raychaudhuri(theta, rate, shear_squared, twist_squared, ricci):
     shear and twist norms are nonnegative. Ricci is R_ab k^a k^b for the affine tangent k.
     The identity for a general supplied congruence is a geometric premise.
     """
-    return rate, -(theta**2) / 2 - shear_squared + twist_squared - ricci
+    return rate == _expansion_rate(theta, shear_squared, twist_squared, ricci)
 
 
 @theorem
@@ -92,11 +97,6 @@ def radial_schwarzschild_obeys_raychaudhuri():
             )
 
 
-def _twist_free_expansion_rate(theta, shear_squared, ricci):
-    """The expansion rate in Raychaudhuri's equation with zero twist."""
-    return -(theta**2) / 2 - shear_squared - ricci
-
-
 def inverse_expansion_rate(q, shear_squared, ricci):
     """Return the regular rate of reciprocal expansion for a twist-free null congruence.
 
@@ -112,7 +112,7 @@ def inverse_expansion_is_the_reciprocal_before_the_hit():
     """Differentiating 1/theta on the converging branch gives the regular rate at q = 1/theta."""
     theta, shear_squared, ricci = (unknown(name) for name in ("theta", "shear_squared", "Rkk"))
     with given(theta < 0, shear_squared >= 0):
-        dq = change(1 / theta, [(theta, _twist_free_expansion_rate(theta, shear_squared, ricci))])
+        dq = change(1 / theta, [(theta, _expansion_rate(theta, shear_squared, 0, ricci))])
         return show(dq == inverse_expansion_rate(1 / theta, shear_squared, ricci))
 
 
