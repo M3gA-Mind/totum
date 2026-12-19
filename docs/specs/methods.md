@@ -204,6 +204,10 @@ the method has to stop also where nothing moves.
 - That the numbers of the start are fractions is in the words, and no proof can use it yet: one is for all real numbers.
 - It takes no `throughout`. What has to hold of the motion is shown, or is part of an ending.
 - A number in `some` may have a root in it, as it is there and the method need not work it out. What `asks` compares may not.
-- Nothing builds on what it shows but `goes_by`: `joined` and `show` refuse it.
+- `joined` and motion `show` can use claims shared by every ending from the start onward. Put an
+  exact rational constant in for each fixed unknown, and show the method's start and assumptions.
+  A shared claim may refer to the motion and its fixed values. A claim about a number chosen
+  inside an ending, or one stated only after a goal, stays in that ending. `goes_by` reuses the
+  method itself and keeps its full set of possible answers.
 - With long formulas the search takes long. Show what is hard for a few plain unknowns first, and put formulas in with
   `where`, as `do_they_part.totum.py` does. Two bodies in a plane then take about 20 seconds.
