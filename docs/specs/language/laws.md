@@ -142,6 +142,8 @@ on a public argument belongs in `when=`, where a call can check it.
 
 ### Laws with no narrower range
 
+- `ideal_mhd_induction` (`plasma_waves`): The three arguments are components for ideal, perfectly conducting MHD.
+
 These laws declare why their claim holds throughout the model they describe. The reason is explanatory, not a proof.
 
 - `interval_is_the_same_in_every_frame` (`spacetime`): Lorentz transformations preserve the interval for every permitted speed.

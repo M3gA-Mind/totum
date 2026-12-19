@@ -108,6 +108,12 @@ The program named holds the law or a theorem that shows it.
 | Markovnikov's rule | propene and isobutene only, by the energies of cations and not by measured products |
 | Maupertuis's principle | in the form of Euler and Lagrange |
 
+## Fields and plasma
+
+- Liénard–Wiechert potentials and fields, Larmor and Liénard power, Cherenkov onset and angle, synchrotron critical frequency, and Abraham–Lorentz reaction
+- Electric multipoles, Maxwell stress, and radiation pressure
+- Vlasov equation, ideal MHD, Bohm–Gross dispersion, leading Landau damping, Alfvén and magnetosonic waves, and Bennett pinch
+
 ## Missing
 
 - Bogoliubov transformation
@@ -125,5 +131,4 @@ The program named holds the law or a theorem that shows it.
 - Sokolov-Ternov effect
 - Sommerfeld-Kossel law
 - Sérsic's law
-- Vlasov equation
 - Weinberg-Witten theorem
