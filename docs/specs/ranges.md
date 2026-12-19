@@ -176,14 +176,7 @@ The raw physics is a model too, and starts from the laws of a deeper program. Ha
 in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind them yet, and are taken as
 given or checked against another formula. Nothing is simulated for particles, nuclei, or the universe as a whole.
 Molecules with one atom in the middle find their lengths, angles, and swings, but larger ones do not yet. The next
-ones to add are those whose raw physics is already in the library. The trial inputs for `two_body_period` and `places` use the lunar orbit centers and the IAU nominal solar temperature from the library.
-
-### Reaction heats from electrons
-
-`reaction_heats.heat` accepts balanced reactions of H2, N2, CO, CO2, H2O, NH3, CH4,
-acetylene, ethylene, formaldehyde, and hydrogen cyanide as gases at absolute zero.
-The bound covers rounding and the measured swings only. See the program's comparisons
-with measured heats for the size of the model error in the ten reactions tried.
+ones to add are those whose raw physics is already in the library. The trial inputs for `two_body_period` and `places` use the lunar orbit centers and the IAU nominal solar temperature from the library. `reaction_heats.heat` accepts balanced reactions of the eleven gases listed in the [world map](world.md#chemistry) at absolute zero. Its bound covers rounding and the measured swings only.
 
 ## Ranges that are checked
 
