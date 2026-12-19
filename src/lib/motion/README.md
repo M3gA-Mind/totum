@@ -4,6 +4,7 @@ Classical motion for things much slower than light, plus relativistic energy and
 
 | Program | What it claims |
 | --- | --- |
+| [`bendixson_dulac`](bendixson_dulac.totum.py) | No path closes where the divergence of two rates keeps one sign, in a region made of half-planes (Bendixson and Dulac): shown with `no_closed_orbit` for prey and predators that crowd themselves, with the weight 1 / (x y), and for a spring with drag; refused where the divergence is zero or changes sign. |
 | [`central_pulls`](central_pulls.totum.py) | Three bodies that pull along the line between each pair keep their total momentum and spin for ever, whatever the strengths, and their energy under gravity while no two meet. A planet with spin, an energy of at most E and a pull mu / d^2 stays beyond f from a fixed centre if 2 E f^2 + 2 mu f < h^2. One lemma is shared. |
 | [`chaos`](chaos.totum.py) | Period doubling in the logistic map has the published Feigenbaum ratio, every cycle at r = 4 has exponent log 2, and tiny differences grow exponentially in a wide double pendulum but not in a gentle one. |
 | [`guided_motion`](guided_motion.totum.py) | D'Alembert's principle: along any shift the constraints allow, force minus mass times acceleration does no work. It solves the Atwood machine (also with a turning pulley), a block on a movable wedge, and the pendulum without their constraint forces, for every mass where it is algebra. Friction and a moved wire break it. |

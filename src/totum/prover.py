@@ -5932,6 +5932,138 @@ def lift_angle(
     )
 
 
+def _linear_in_the_plane(claim: Claim, plane: Container[int]) -> bool:
+    """Whether a claim is a half-plane of the two names in `plane`: at most degree 1 in them, and
+    nothing else in it made of them."""
+    if claim.kind not in (">", ">=") or claim.of.below:
+        return False
+    names = _all_names_in(*_parts_of(claim.of))
+    for name in names:
+        if name.number not in plane and (
+            name.square is not None
+            or name.inverse is not None
+            or name.exp is not None
+            or name.log is not None
+            or name.trig is not None
+            or name.integral is not None
+            or name.opened is not None
+            or name.least is not None
+            or name.whole
+            or name.pi_symbol
+            or name.whole_turn
+        ):
+            return False
+    for monomial in claim.of.top:
+        if sum(power for number, power in monomial if number in plane) > 1:
+            return False
+    return True
+
+
+def no_closed_orbit(
+    rates: object,
+    weight: object = 1,
+    where: Sequence[object] = (),
+    using: Sequence[object] = (),
+) -> bool:
+    """Show that a motion in the plane has no closed orbit in a region (Bendixson and Dulac).
+
+    `rates` is `[(x, p), (y, q)]`: how fast `x` and `y` change, as formulas of both. `weight` is a
+    formula `B` of both, one by default. The divergence is the slope of `B p` in `x` plus the
+    slope of `B q` in `y`. If it is above zero at every place of the region, or below zero at
+    every one, then no closed orbit lies in the region. `where` says what the region is: each claim
+    is a half-plane, such as `x > 0`, or `x + y <= c`, linear in `x` and `y`, and what else is in
+    it is a number that does not change. What is given of those numbers is taken as it stands.
+
+        no_closed_orbit([(x, y), (y, -x - x**3 - drag * y)])
+
+    **Why it is sound.** A path that closes is the boundary of a patch of the plane, and a patch
+    inside a region that has no holes lies in the region. A half-plane is convex, and so is their
+    overlap, so the region has none. Along a closed orbit, the field `(B p, B q)` has no part
+    across the path, as the path goes along `(p, q)`. Green's theorem turns that flux into the
+    integral of the divergence over the patch. If the divergence is above zero everywhere in it,
+    the integral is above zero, and the flux is zero: a contradiction. Likewise below zero. `B`,
+    `p`, and `q` have to have a value and be smooth where they are used, which is asked here as for
+    `lasts`, and `B` is not asked to be above zero.
+
+    **What is assumed, and not shown.** Green's theorem is the usual one of analysis, and the
+    second checker takes it as a rule of its own, `_check_no_closed_orbit`. Its divergence is
+    worked out there again, from the formulas that it was written with. The region has to be
+    given by half-planes, so that it has no hole: a ring, or a plane with a hole, is refused. The
+    divergence has to have a sign that is shown for every case: zero somewhere, or both signs, is
+    refused, as the search then finds no proof.
+    """
+    caller = sys._getframe(1).f_code
+    changing = _rates(rates)
+    if len(changing) != 2:
+        raise ChemError("`no_closed_orbit` takes the rates of two unknowns, as [(x, p), (y, q)]")
+    (xn, p), (yn, q) = changing.items()
+    for number in (xn, yn):
+        name = _names[number]
+        if not _is_ordinary_name(name) or name.above is not None:
+            raise ChemError(
+                f"{name.text} is a place of the plane: give an unknown without a bound, and say "
+                "where it may be in `where`"
+            )
+    weighed = _formula(weight)
+    if weighed is None:
+        raise ChemError(f"`weight` is a formula of x and y, and not {weight!r}")
+    region = _as_claims(where, "where")
+    plane = {xn, yn}
+    for claim in region:
+        if not _linear_in_the_plane(claim, plane):
+            raise ChemError(
+                f"'{claim}' is not a half-plane: each claim of `where` is `>` or `>=` and linear "
+                "in the two places, so that the region has no hole"
+            )
+    _choices_hold("no_closed_orbit", plane)
+    before = _now.given[:]
+    fixed = [claim for claim in before if not _mentions(claim.of, plane)]
+    _now.given[:] = fixed
+    try:
+        _now.given.extend(region)
+        for formula in (p, q, weighed):
+            if not _is_defined(formula):
+                raise ChemError(
+                    f"'{formula}' may have no value somewhere in the region, as it divides by what "
+                    "could be zero, or takes a root of what could be below it. Say in `where` "
+                    "why not"
+                )
+        one = _formula(1)
+        assert one is not None
+        spread = (weighed * p).change({xn: one}) + (weighed * q).change({yn: one})
+        if not _is_defined(spread):
+            raise ChemError("the divergence may have no value somewhere in the region")
+        squares = _help_from(using, caller)
+        found = None
+        for claim in (Claim(spread, ">"), Claim(-spread, ">")):
+            proof = claim.proof(squares)
+            if proof:
+                found = claim, proof
+                break
+        if found is None:
+            case = _a_case([*_now.given, Claim(spread, ">=").opposite()])
+            raise ChemError(
+                f"the divergence '{spread}' is not above zero everywhere in the region, or below "
+                "it"
+                + (f": it is not so at {_spoken(case)}" if case else ", or that cannot be shown")
+            )
+    finally:
+        _now.given[:] = before
+    claim, proof = found
+    keep_shown(
+        Shown(
+            "no_closed_orbit",
+            given=tuple(fixed),
+            always=(claim,),
+            rates=changing,
+            throughout=tuple(region),
+            proofs=(proof,),
+            weight=weighed,
+        )
+    )
+    return True
+
+
 @dataclass(frozen=True, eq=False)
 class InProportion:
     """Why `p > 0` lasts: its change is at least `share` times p, and `share` has a value.
@@ -7162,6 +7294,8 @@ class Shown:
     then, and what builds on it rests on it."""
     root: Rooted | None = None
     """For "root": the formula, the unknown that runs, the ends, the rise, and the root."""
+    weight: Unknown | None = None
+    """For "dulac": the formula that the two rates are weighed by before their divergence."""
 
 
 ABOUT_NUMBERS = ("numbers", "cases")

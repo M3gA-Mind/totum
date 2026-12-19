@@ -2615,6 +2615,8 @@ class Statement:
     open: str = ""
     """What is still to be shown, for a statement that is stated and not shown. It has no proof,
     and is not checked. What a proof reads of it rests on it: see `check`."""
+    weight: Polynomial | None = None
+    """For "no_closed_orbit": the formula that the two rates are weighed by."""
     sure: bool = False
     """That the moment of `goal` comes, as the motion does not end before it. "reaches" shows
     that, for the unknowns that it follows. "joined" passes it on from what it waits for, but only
@@ -2653,6 +2655,7 @@ _FIELDS = {
     "encloses": {*_MOTION, "time", "steps"},
     "comes_back": {*_MOTION, "back"},
     "tells": {*_MOTION, "endings", "method"},
+    "no_closed_orbit": {*_MOTION, "weight", "proofs"},
 }
 """The fields of a statement that each rule reads, beside those in `_CLAIMS` and `_GATED`."""
 _OPEN = {"numbers": frozenset({"proofs"}), "tells": frozenset({"method"})}
@@ -2802,6 +2805,7 @@ def _read_statement(data: Json) -> Statement:
         root_at=data["at"] if data["rule"] == "root" and type(data.get("at")) is int else -1,
         endings=_read_endings(data["endings"], atoms) if data["rule"] == "tells" else [],
         open=" ".join(data["open"].split()) if "open" in data else "",
+        weight=_polynomial(data["weight"], n) if data["rule"] == "no_closed_orbit" else None,
     )
     if statement.rule == "tells":
         _ask_what_it_tells(statement)
@@ -2911,6 +2915,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "encloses": _check_encloses,
         "comes_back": _check_comes_back,
         "tells": _check_tells,
+        "no_closed_orbit": _check_no_closed_orbit,
     }
     _ask(statement.rule in rules, f"there is no rule {statement.rule!r}")
     rules[statement.rule](statement, data, before)
@@ -3541,6 +3546,78 @@ def _check_settles(s: Statement, data: Json, before: Sequence[Statement]) -> Non
         _shows(run, ">=", goal, atoms)
     s.bounds.add(margin)
     _check_fixed(s, of, bound, _atom(limit), _atom(margin))
+
+
+def _check_no_closed_orbit(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """No path of the motion closes inside the region: Bendixson and Dulac, with Green's theorem.
+
+    The statement has two rates, for two unknowns `x` and `y` that have no bound of their own, and
+    a weight `B`. The region is `throughout`: each claim is `>` or `>=` and linear in `x` and `y`
+    with only unknowns besides, so it is a half-plane and the region is convex. Nothing given is
+    about `x` or `y`. Suppose that a path closed in the region. It bounds a patch, which is in the
+    region as the region is convex. The field `(B p, B q)` is along the path wherever `(p, q)` is,
+    so its flux out of the patch is zero. By Green's theorem that flux is the integral over the
+    patch of the divergence, the slope of `B p` in `x` plus the slope of `B q` in `y`, which
+    is above zero everywhere in the region, or below it everywhere, so the integral is not zero.
+    That is a contradiction. It needs `B`, `p`, and `q` to be smooth, and `_is_smooth` takes only
+    atoms that are, where they have a value. They are asked to have a value in the whole region.
+
+    The divergence is worked out here from the formulas, and the one claim of `always` is it, or
+    its opposite, above zero. One proof shows that claim from `given` and `throughout`, and that
+    each atom of the three formulas and of the divergence has a value. `B` is not asked to be
+    above zero: the path goes along `(p, q)`, so it goes along any multiple `(B p, B q)` too, and
+    the flux of that is zero whatever `B` is.
+    """
+    _ask(not s.fixed and not s.start and not s.goal, "this is not about a moment")
+    _ask(len(s.rates) == 2, "it needs the rates of two unknowns")
+    x, y = sorted(s.rates)
+    plane = {x, y}
+    _ask(
+        all(s.atoms[atom].kind == "unknown" and s.atoms[atom].above is None for atom in plane),
+        "a place of the plane is an unknown with no bound of its own",
+    )
+    _ask(s.weight is not None, "it needs a weight")
+    assert s.weight is not None
+    for kind, of in s.throughout:
+        _ask(kind in (">", ">="), "the region is made of half-planes")
+        _ask(
+            all(s.atoms[atom].kind == "unknown" for atom in _atoms_in(of)),
+            "a half-plane is a formula in unknowns",
+        )
+        _ask(
+            all(sum(p for atom, p in monomial if atom in plane) <= 1 for monomial in of),
+            "the region is made of half-planes, so each claim is linear in the two places",
+        )
+    _ask(
+        not _unknowns(s.atoms, *(of for _, of in s.given)) & plane,
+        "what is given is about the places",
+    )
+    _ask(
+        len(s.always) == 1 and s.always[0][0] == ">", "one claim says that the divergence is above"
+    )
+    formulas = (s.weight, *s.rates.values())
+    _ask(
+        all(_is_smooth(s.atoms, one) for one in formulas),
+        "a weight and a rate are of unknowns, roots, one over, e, logs, and waves only",
+    )
+    needed = {atom for one in formulas for atom in _atoms_in(one)}
+    spread: Polynomial = {}
+    for place in (x, y):
+        slope = _change(s.atoms, _times(s.weight, s.rates[place]), {place: _number(1)}, needed)
+        spread = _add(spread, slope)
+    proofs = data["proofs"]
+    _ask(len(proofs) == 1, "one claim needs one proof")
+    run = Run(s.atoms, before, set())
+    run.go(proofs[0])
+    s.bounds |= run.bounds
+    _ask("moving" not in {step[0] for step in proofs[0]}, "nothing moves here")
+    _allow(run, [*s.given, *s.throughout])
+    goal = s.always[0][1]
+    _ask(
+        run.same(goal, spread) or run.same(goal, _times(_number(-1), spread)),
+        "it is not the divergence",
+    )
+    _shows(run, ">", goal, needed)
 
 
 def _check_repeats(s: Statement, data: Json, before: Sequence[Statement]) -> None:
@@ -4908,7 +4985,7 @@ def in_words(s: Statement) -> list[str]:
         f"{s.atoms[atom].name} changes at the rate {_formula_in_words(s.atoms, rate)}"
         for atom, rate in sorted(s.rates.items())
     ]
-    said = [*s.rates.values(), *s.limits.values()]
+    said = [*s.rates.values(), *s.limits.values(), *([s.weight] if s.weight is not None else [])]
     said += [of for _, of in [*s.given, *s.always, *s.start, *s.throughout, *s.goal]]
     said += [of for _, of in [*s.each, *s.large]]
     said += [of for steps, when in s.events for of in [*steps.values(), *(f for _, f in when)]]
@@ -4963,7 +5040,10 @@ def in_words(s: Statement) -> list[str]:
     # A later moment comes only if the motion does not end first, unless that was shown.
     unless = "" if s.sure else ", unless the motion ends first"
     waits = bool(s.goal) and not s.at_once
+    if s.rule == "no_closed_orbit" and s.weight is not None:
+        lines.append(f"both rates are weighed by {_formula_in_words(s.atoms, s.weight)}")
     words = {
+        "no_closed_orbit": "so, no path closes in the region, as their divergence, or minus it, is",
         "numbers": "so",
         "cases": "so",
         "each_n": "so",
@@ -4988,7 +5068,14 @@ def in_words(s: Statement) -> list[str]:
         goal = f"so, at the start or later{unless}"
     for word, found in (
         ("given", [*s.given, *above]),
-        ("at every step" if s.rule == "repeats" else "at every moment", s.throughout),
+        (
+            "at every step"
+            if s.rule == "repeats"
+            else "at every place"
+            if s.rule == "no_closed_orbit"
+            else "at every moment",
+            s.throughout,
+        ),
         ("at first", s.start),
         (goal, s.goal),
         (f"so, at every moment up to {s.time}" if encloses else words.get(s.rule, "so"), s.always),
