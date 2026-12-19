@@ -5,7 +5,6 @@ from math import comb as _count
 # Planck's constant, the speed of light, and Boltzmann's constant, which turns a
 # temperature into an energy.
 _constants = use("constants")
-_sun = use("orbits").sun
 _counting = use("counting")
 _h, _c, _k = _constants.planck, _constants.speed_of_light, _constants.boltzmann
 _identical = use("identical_particles")
@@ -243,7 +242,7 @@ def the_blackbody_peak_is_where_wien_says():
     to either side.
     """
     # The temperature of the surface of the Sun.
-    hot = _sun.temperature
+    hot = _constants.solar_effective_temperature
     peak = peak_wavelength(hot)
     top = blackbody(peak, hot)
     return all(blackbody(peak * exact(factor), hot) < top for factor in ("0.999", "1.001"))
@@ -254,7 +253,7 @@ def adding_up_all_wavelengths_gives_stefan_boltzmann():
     """Add slices from 100 nm to 100 micrometres, each 3.5% wider than the last."""
     # Slices equal in the logarithm of the wavelength, each weighed at its
     # middle.
-    hot, slices = _sun.temperature, 200
+    hot, slices = _constants.solar_effective_temperature, 200
     step = log(1000) / slices
     widths = [quantity("100 nm") * exp((i + exact("1/2")) * step) for i in range(slices)]
     total = sum(blackbody(wavelength, hot) * wavelength * step for wavelength in widths)

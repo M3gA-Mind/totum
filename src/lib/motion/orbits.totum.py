@@ -7,7 +7,8 @@ Earth, and Jupiter used in orbit calculations, as well as reference orbital elem
 
 from totum.units import middle
 
-_c = use("constants").speed_of_light
+_constants = use("constants")
+_c = _constants.speed_of_light
 _bodies = use("interacting_bodies")
 _counting = use("counting")
 
@@ -17,7 +18,7 @@ sun = thing(
     pull=quantity("1.3271244e20 m^3 s^-2"),
     radius=quantity("6.957e8 m"),
     brightness=quantity("3.828e26 W"),
-    temperature=quantity("5772 K"),
+    temperature=_constants.solar_effective_temperature,
 )
 earth = thing("Earth", pull=quantity("3.986004e14 m^3 s^-2"), radius=quantity("6378.1 km"))
 jupiter = thing("Jupiter", pull=quantity("1.2668653e17 m^3 s^-2"), radius=quantity("71492 km"))

@@ -15,8 +15,8 @@ _orbits = use("orbits")
 # Where the measured numbers come from.
 _PLANCK = use("sources").planck_2018_vi
 
-# A parsec: where 1 au looks one arcsecond wide. A megaparsec is a million.
-parsec = 648000 / pi * quantity("1 au")
+# A megaparsec is a million parsecs.
+parsec = _constants.parsec
 megaparsec = 1_000_000 * parsec
 
 # The rate of expansion today, the shares of matter and baryons, and the heat of the glow left

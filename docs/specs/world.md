@@ -50,7 +50,7 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `constants` | the exact SI constants, the gas and Faraday constants, gravity, CODATA reference values, and Earth's distinct radii, sidereal day, and moment of inertia | how the constants fix one another | always | `sources` | defined |
+| `constants` | the exact SI constants, the gas and Faraday constants, gravity, CODATA reference values, the nominal solar temperature, the parsec, and Earth's distinct radii, sidereal day, and moment of inertia | how the constants fix one another | always | `sources` | defined |
 | `sources` | registered publications and editions used for measurements, including CODATA, Planck, AME, and NUBASE | one stable citation for each referenced edition | sources are registered when the library is checked | - | defined |
 | `counting` | numbers of things | 0 and 1 are numbers, and `False` and `True` are not, though Python takes them for such | always; how large a number may be is for each program to say | - | defined |
 | `probability` | outcomes and their chances | chances add to 1; independent chances multiply; mean and spread | always | - | defined |

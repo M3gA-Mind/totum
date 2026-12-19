@@ -8,6 +8,12 @@ sidereal day and moment of inertia. CODATA values also serve as published refere
 atomic units, scattering, and magnetic resonance.
 """
 
+# The nominal solar effective temperature, exact by convention (IAU 2015 Resolution B3).
+solar_effective_temperature = quantity("5772 K")
+
+# A parsec: where 1 au subtends one arcsecond in the small-angle convention.
+parsec = 648000 / pi * quantity("1 au")
+
 # Where the measured constants below come from.
 _CODATA = use("sources").codata_2022
 

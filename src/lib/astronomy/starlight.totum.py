@@ -20,7 +20,7 @@ _statistical = use("statistical_mechanics")
 # Hydrogen-1, whose levels give the lines of hydrogen.
 _proton = _isotopes.isotope(H, 1)
 
-_parsec = use("expansion").parsec
+_parsec = _constants.parsec
 _faintest = quantity("3.0128e28 W")
 """A star with this power has absolute magnitude 0, by definition (IAU, 2015, resolution B2)."""
 

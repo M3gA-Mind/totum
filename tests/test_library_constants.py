@@ -24,7 +24,7 @@ CONSTANTS = {
     "1.3271244": "motion/orbits.totum.py",
     "6.957": "motion/orbits.totum.py",
     "3.828e26": "motion/orbits.totum.py",
-    "5772": "motion/orbits.totum.py",
+    "5772": "foundations/constants.totum.py",
     "3.986004": "motion/orbits.totum.py",
     "6378.1": "motion/orbits.totum.py",
     "1.2668653": "motion/orbits.totum.py",
