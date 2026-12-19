@@ -67,6 +67,45 @@ plan.totum.py: not finished (2 theorems; resting 2 on sorry)
 - Questions and simulations have no gaps. A `@question` judges the guesses of a search, and the raw side of a
   `@reduction` judges a formula. So `sorry` in either is an error.
 
+## Stating a piece
+
+`sorry` stands for a missing step, but says nothing that a proof can use: it is only `True`. So nobody can check
+that the pieces of a plan give its goal. `stated` can. Inside `with stated(why):`, `show` and `tells` say their
+claim for every case, and look for no proof. The claim is a gap, as with `sorry(why)`, and the rest of the plan is
+shown from it, by `using`, or by `goes_by`:
+
+```python
+@theorem
+def for_a_fast_one():
+    with stated("a fast one goes past every mark"):
+        with given(w > 0):
+            return tells(slide, [x == a], [gets_away])
+
+
+@theorem
+def for_a_slow_one():
+    with given(w <= 0):
+        return tells(slide, [x == a], [stays], answers(stays, [it_stays_behind], some=[(R, a)]))
+
+
+@theorem
+def it():
+    return tells(
+        slide, [x == a], BOTH, asks(w > 0, goes_by(for_a_fast_one), goes_by(for_a_slow_one))
+    )
+```
+
+`it` is shown, for every case, from the statement of `for_a_fast_one` and the proof of `for_a_slow_one`. With
+`--proofs`, the stated piece is written as an open statement, which has no proof, and the second checker says
+that `it` holds if that one does ([open statements](certificates.md#open-statements)). It never counts `it`
+among the theorems that are shown. Once someone shows the piece, in the same words, the plan holds with
+nothing open.
+
+- A stated piece has the words of the same claim shown, so it can be pinned and answered by itself.
+- A stated method has no `method`, nor `begins`, `keeps`, `counts_down`, or `by`: it says only that there is one.
+- A stated claim uses nothing. Only `show` and `tells` can be stated, so far.
+- A claim is stated once: one `stated` holds all that it says.
+
 ## The command
 
 | Run | What it does |
@@ -92,4 +131,5 @@ CI checks the library and the examples with `--no-sorry`, so neither can hold an
   To claim every case, write the piece with unknowns, so that it needs a proof
   ([Proofs for every case](every-case.md)). Read what replaced a `sorry` as carefully as any proof.
 - It does not know whether the pieces together imply the goal. `a() and b()` says that the author thinks so.
+  [Stated pieces](#stating-a-piece) are the way to have that checked.
 - A law is a test and not a claim, so `sorry` in one is an error.

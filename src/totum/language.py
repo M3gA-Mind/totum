@@ -12,7 +12,7 @@ from bisect import bisect_right
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 from fractions import Fraction
-from inspect import signature
+from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR, signature
 from itertools import accumulate
 from random import Random
 from types import CodeType, FunctionType, MappingProxyType
@@ -25,7 +25,17 @@ from totum.discovery import kept as kept
 from totum.discovery import reasons as reasons
 from totum.discovery import rising as rising
 from totum.errors import ChemError
-from totum.evidence import Evidence, body_of, gather, leave_out, shown_here, use_theorem
+from totum.evidence import (
+    Evidence,
+    begin_stating,
+    body_of,
+    end_stating,
+    gather,
+    leave_out,
+    shown_here,
+    stating,
+    use_theorem,
+)
 from totum.flows import encloses as encloses
 from totum.flows import enclosure as enclosure
 from totum.genotypes import read_genotypes as read_genotypes
@@ -318,6 +328,47 @@ def sorry(why: str = "") -> bool:
     caller = sys._getframe(1)
     leave_out(why, caller.f_code, caller.f_lineno)
     return True
+
+
+# A claim is stated in a plain function: one that stops part way could leave it stated after it.
+_STOPS = CO_GENERATOR | CO_COROUTINE | CO_ASYNC_GENERATOR
+
+
+class stated:  # A word of the language, written in lower case as the others are.
+    """Say a claim for every case without showing it, so that other claims can be shown from it.
+
+    `show` and `tells` inside the block state what they say, and look for no proof. The claim is
+    a gap, as with `sorry(why)`, and each claim that builds on it rests on it. Written down with
+    `--proofs`, it is a statement that is open: the second checker shows the rest from it, and says
+    which open statements each theorem rests on. So a plan can be checked to give its goal from its
+    pieces, before any piece is shown:
+
+        @theorem
+        def for_a_fast_one():
+            with stated("a fast one goes past every mark"):
+                with given(w > 0):
+                    return tells(slide, [x == a], [gets_away])
+
+    A method that is stated has no `method`: it says only that there is one.
+    """
+
+    def __init__(self, why: str) -> None:
+        """Remember what is still to be shown."""
+        self.why = why
+
+    def __enter__(self) -> None:
+        """Begin: what the claim says from here is stated, and it rests on that."""
+        caller = sys._getframe(1)
+        if caller.f_code.co_flags & _STOPS:
+            raise ChemError("`stated` cannot be used in a generator or a coroutine")
+        if stating():
+            raise ChemError("a claim is stated once: write one `stated` around what it says")
+        leave_out(self.why, caller.f_code, caller.f_lineno)
+        begin_stating(self.why)
+
+    def __exit__(self, *_: object) -> None:
+        """End: what is said after it is shown again."""
+        end_stating()
 
 
 def theorem(claim: Callable[[], bool]) -> Theorem:

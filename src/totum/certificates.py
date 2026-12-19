@@ -2607,6 +2607,9 @@ class Statement:
     """For "encloses": how long the motion is followed, from the start."""
     endings: list[Ending] = field(default_factory=list)
     """For "tells": the answers that the method may give."""
+    open: str = ""
+    """What is still to be shown, for a statement that is stated and not shown. It has no proof,
+    and is not checked. What a proof reads of it rests on it: see `check`."""
     sure: bool = False
     """That the moment of `goal` comes, as the motion does not end before it. "reaches" shows
     that, for the unknowns that it follows. "joined" passes it on from what it waits for, but only
@@ -2645,6 +2648,9 @@ _FIELDS = {
     "tells": {*_MOTION, "endings", "method"},
 }
 """The fields of a statement that each rule reads, beside those in `_CLAIMS` and `_GATED`."""
+_OPEN = {"numbers": frozenset({"proofs"}), "tells": frozenset({"method"})}
+"""The rules whose statements can be open (`stated`), with the fields of their proofs, which an
+open one is without."""
 _PARTS = {
     "lasts": ("events", {"steps", "when", "proofs"}),
     "joined": (
@@ -2684,6 +2690,15 @@ def _read_fields(data: Json) -> None:
     # belong, with a message that says why. "repeats" has no motion, and never asks of one.
     gated = _GATED - _MOTION if rule == "repeats" else _GATED
     read = _CLAIMS | gated | _FIELDS[rule]
+    if "open" in data:
+        _ask(rule in _OPEN, "only a claim about numbers or a method can be left open")
+        why = data["open"]
+        _ask(
+            type(why) is str and bool(why.strip()),
+            "an open statement says what is still to be shown",
+        )
+        _ask(not data.keys() & _OPEN[rule], "an open statement has no proof")
+        read = (read - _OPEN[rule]) | {"open"}
     _only(data, read, "a statement has a field that its rule does not read")
     if rule in _PARTS:
         word, fields = _PARTS[rule]
@@ -2778,6 +2793,7 @@ def _read_statement(data: Json) -> Statement:
         grows=grows if data["rule"] == "each_n" else None,
         time=time,
         endings=_read_endings(data["endings"], atoms) if data["rule"] == "tells" else [],
+        open=" ".join(data["open"].split()) if "open" in data else "",
     )
     if statement.rule == "tells":
         _ask_what_it_tells(statement)
@@ -2895,6 +2911,28 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         or statement.rule == "encloses",
         "it says nothing",
     )
+
+
+def _check_open(s: Statement) -> None:
+    """What an open statement says is checked as for one that is shown. Only its proof is not there.
+
+    Its rule's checks that are not about a proof are made here: a claim about numbers is not about
+    a motion, and it says something. `_read_statement` has checked the words of a method. A proof
+    may take an unknown to be above its bound, and whoever builds on it then has to show the bound.
+    So an open statement takes each bound that a proof of it could take (for a method, those of the
+    exact numbers of the start), and whoever builds on it shows each.
+    """
+    if s.rule == "numbers":
+        motion = (s.rates, s.fixed, s.start, s.throughout, s.goal)
+        _ask(not any(motion), "what is said of numbers is not about a motion")
+    _ask(bool(s.always or s.endings), "it says nothing")
+    s.bounds = {
+        n for n, atom in enumerate(s.atoms) if atom.kind == "unknown" and atom.above is not None
+    }
+    if s.rule == "tells":
+        # A proof of a method takes only bounds of the exact numbers of the start (`_check_tells`):
+        # what moves, or what an ending speaks of, is not above its bound for being declared so.
+        s.bounds &= s.fixed
 
 
 def _run(s: Statement, steps: Json, before: Sequence[Statement], phase: str = "") -> Run:
@@ -4876,7 +4914,40 @@ class Checked:
     problems: list[str] = field(default_factory=list)
     """What is wrong. All of it holds if there is nothing here."""
     theorems: list[tuple[str, list[list[str]]]] = field(default_factory=list)
-    """Each theorem by its name, with what it shows, in words."""
+    """Each theorem by its name, with what it shows, in words. Each rests on no open statement:
+    all that it says is shown, for every case."""
+    resting: list[tuple[str, list[list[str]], list[tuple[str, str, list[str]]]]] = field(
+        default_factory=list
+    )
+    """Each theorem that rests on an open statement, by its name, with what it says, in words, and
+    each open statement that it rests on: the theorem that states it ("" if none does), what is
+    still to be shown, and the statement in words. What it says holds if every one of those does.
+    It is not among `theorems`."""
+    rests: list[bool] = field(default_factory=list)
+    """For each theorem of the file, in its order, whether it rests on an open statement: so the
+    file's theorems that are in `theorems`, and those in `resting`, are known one by one."""
+
+
+class _Cited(Sequence["Statement"]):
+    """The statements before one, which notes each that its proof reads.
+
+    A proof can build on an earlier statement only by reading it here, so what it reads is all
+    that it rests on. Reading one that it does not use is only safe: it then rests on more.
+    """
+
+    def __init__(self, statements: Sequence[Statement]) -> None:
+        """Begin with nothing read."""
+        self.statements = statements
+        self.read: set[int] = set()
+
+    def __len__(self) -> int:
+        return len(self.statements)
+
+    def __getitem__(self, number: Any) -> Any:
+        _ask(type(number) is int, "a statement is named by its number")
+        found = self.statements[number]
+        self.read.add(number % len(self.statements))
+        return found
 
 
 def check(data: Json) -> Checked:
@@ -4898,23 +4969,43 @@ def check(data: Json) -> Checked:
             )
             _ask(isinstance(one.get("file", ""), str), "the file of a theorem is not a text")
         names = {n: one["name"] for one in data["theorems"] for n in one["shows"]}
+        # The open statements that each statement rests on, by their numbers: itself, if it is
+        # open; otherwise those that each statement which its proof read rests on.
+        rests: list[frozenset[int]] = []
         for number, one in enumerate(data["statements"]):
+            rest: frozenset[int] = frozenset()
             try:
                 statement = _read_statement(one)
-                _check(statement, one, statements)
+                if statement.open:
+                    _check_open(statement)
+                    rest = frozenset({number})
+                else:
+                    cited = _Cited(statements)
+                    _check(statement, one, cited)
+                    rest = frozenset().union(*(rests[n] for n in cited.read))
             except Exception as error:  # A file that cannot be read is refused, whatever is wrong.
                 why = error if isinstance(error, Refused) else f"it cannot be read: {error!r}"
                 problems.append(f"{names.get(number, 'a step')}: {why}")
                 # Others may build on it.
                 statement = Statement("refused", [], [], [], [], [], [], {}, set())
             statements.append(statement)
+            rests.append(rest)
         _ask(not _pi_twice(statements), "an unknown is named pi, and so is the angle")
         for one in data["theorems"]:
             known = all(type(n) is int and 0 <= n < len(statements) for n in one["shows"])
             _ask(known and bool(one["shows"]), f"{one['name']} shows nothing")
             if not problems:
                 shown = [in_words(statements[n]) for n in one["shows"]]
-                checked.theorems.append((one["name"], shown))
+                rest = frozenset().union(*(rests[n] for n in one["shows"]))
+                checked.rests.append(bool(rest))
+                if rest:
+                    opened = [
+                        (names.get(n, ""), statements[n].open, in_words(statements[n]))
+                        for n in sorted(rest)
+                    ]
+                    checked.resting.append((one["name"], shown, opened))
+                else:
+                    checked.theorems.append((one["name"], shown))
     except Exception as error:
         why = error if isinstance(error, Refused) else f"the file cannot be read: {error!r}"
         problems.append(str(why))
@@ -4929,10 +5020,17 @@ def main(arguments: Sequence[str] | None = None) -> int:
         for problem in checked.problems:
             print(f"{name}: error: {problem}", file=sys.stderr)
         if not checked.problems:
-            print(f"{name}: ok ({len(checked.theorems)} theorems)")
+            resting = f", {len(checked.resting)} resting on what is open" * bool(checked.resting)
+            print(f"{name}: ok ({len(checked.theorems)} theorems{resting})")
             for theorem, shown in checked.theorems:
                 print(f"\n{theorem}")
                 print("\n\n".join("\n".join(f"  {line}" for line in lines) for lines in shown))
+            for theorem, shown, opened in checked.resting:
+                print(f"\n{theorem}, if what is open holds")
+                print("\n\n".join("\n".join(f"  {line}" for line in lines) for lines in shown))
+                for stating, why, lines in opened:
+                    print(f"  open, in {stating or 'no theorem'}: {why}")
+                    print("\n".join(f"    {line}" for line in lines))
         failed |= bool(checked.problems)
     return int(failed)
 

@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from types import CodeType
 
 from totum.errors import ChemError
-from totum.evidence import assume, keep_shown, use_theorem
+from totum.evidence import assume, keep_shown, stating, use_theorem
 from totum.joins import _is_one_formula, _placed, put_together
 from totum.prover import (
     Claim,
@@ -584,7 +584,7 @@ def tells(
     rates: object,
     start: Sequence[object],
     endings: Sequence[object],
-    method: object,
+    method: object = None,
     begins: Sequence[object] = (),
     keeps: Sequence[object] = (),
     counts_down: object = None,
@@ -619,8 +619,12 @@ def tells(
     show from that what the ending says. `certificates.py` has the rule.
 
     What is given about what moves, or about what the method keeps, is not used.
+
+    Inside `stated` it has no `method`, and nothing that a method keeps or counts: it says only that
+    there is such a method, and shows nothing.
     """
     caller = sys._getframe(1).f_code
+    open_why = stating()
     changing = _rates(rates)
     if not changing:
         raise ChemError("nothing moves; say how each unknown changes, such as [(place, speed)]")
@@ -630,7 +634,17 @@ def tells(
         raise ChemError("`endings` takes what `ending` makes, as in endings=[it_falls, it_leaves]")
     if len({one.name.lower() for one in ways}) != len(ways):
         raise ChemError("two endings have the same name")
-    if not isinstance(method, Asks | GoesOn | GoesBy | Answers):
+    if open_why:
+        if method is not None or begins or keeps or counts_down is not None or by is not None:
+            raise ChemError(
+                "a stated method has no method: give only the rates, `start`, `endings`, and an "
+                "`example`, and show it later"
+            )
+    elif method is None:
+        raise ChemError(
+            "say how, in `method`, or state it without one inside `stated`, for others to show"
+        )
+    elif not isinstance(method, Asks | GoesOn | GoesBy | Answers):
         raise ChemError(
             f"a method is made of `asks`, `goes_on`, `goes_by`, and `answers`, and not {method!r}"
         )
@@ -646,6 +660,22 @@ def tells(
     _ask_for_one_start(changing, begun, not_exact)
     what = "all claims of `start`"
     _ask_for_a_start(begun, _as_claims(example, "example"), not_exact, what, checked_later=False)
+    if open_why:
+        assume(_said_of_fixed([_names[number] for number in sorted(exact)]), caller)
+        keep_shown(
+            Shown(
+                "tells",
+                given=tuple(fixed),
+                rates=dict(changing),
+                fixed=frozenset(exact),
+                start=tuple(begun),
+                endings=tuple(ways),
+                open=open_why,
+            )
+        )
+        return True
+    # Only a stated method is without one, and that has returned above.
+    assert isinstance(method, Asks | GoesOn | GoesBy | Answers)
     count = _count(counts_down, by, first, exact)
     going = _Going(changing, begun, ways, first, kept, count, {*exact, *first}, caller, waits=[])
     for number, value in first.items():

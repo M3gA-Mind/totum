@@ -48,6 +48,7 @@ from totum.language import (
     sample,
     simulate,
     sorry,
+    stated,
     theorem,
     thing,
 )
@@ -230,6 +231,7 @@ __all__ = [
     "site",
     "sorry",
     "sqrt",
+    "stated",
     "taylor_bound",
     "tells",
     "theorem",
