@@ -14,10 +14,13 @@ Nuclei allow a range, from soft to stiff, and the middle of a heavy neutron star
 denser than any of them. So this gives a range as well: the heaviest has between 1.5 and 2.1 suns.
 How hard nuclei are to squeeze is not sure either, and moves each of these by about 0.1.
 
-Left out are the few protons and the crust, where neutrons still sit in nuclei. Built with protons
+This model leaves out protons and the crust. See `neutron_star_crust` for a star built with
+the cold SLy4 equation of state, with nuclei in its crust. Built with protons
 and electrons, the heaviest star moves by less than 1%, and the radius of one of 1.4 suns shrinks by
 up to 3%. That was worked out once outside the library, and is not checked here.
 """
+
+use("sources")
 
 _constants = use("constants")
 _c, _gravity = _constants.speed_of_light, _constants.gravitational
@@ -33,17 +36,14 @@ _MEV = quantity("1 MeV")
 _rest = _middle(_neutron.mass * _c**2 / _MEV)
 
 # Where the measured pulsars come from.
-_FONSECA = "Fonseca et al., ApJL 915, L12 (2021)"
-_CHOUDHURY = "Choudhury et al., ApJL 971, L20 (2024)"
-_ROMANI = "Romani et al., ApJL 934, L17 (2022), arXiv:2207.05124"
 
-heavy_pulsar = measured("2.08(7)", _FONSECA)
+heavy_pulsar = measured("2.08(7)", "fonseca-2021")
 """The mass of J0740+6620 in suns, from how the gravity of its partner delays its radio pulses."""
-heaviest_pulsar = measured("2.35(17)", _ROMANI)
+heaviest_pulsar = measured("2.35(17)", "romani-2022")
 """The mass of J0952-0607 in suns, from the speed and the light of the star next to it."""
 # The radius of J0437-4715 is 11.36 km, with an error of 0.95 upwards and 0.63 downwards.
-_size_up = measured("11.36(95) km", _CHOUDHURY)
-_size_down = measured("11.36(63) km", _CHOUDHURY)
+_size_up = measured("11.36(95) km", "choudhury-2024")
+_size_down = measured("11.36(63) km", "choudhury-2024")
 
 
 def _one_error(seen):

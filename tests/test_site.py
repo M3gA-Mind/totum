@@ -45,7 +45,7 @@ def test_reports_what_holds_and_what_was_printed(
         "assert mass(water) == exact('18.015')\n"
         "@theorem\ndef it_weighs_something():\n"
         "    '''At least a little.'''\n"
-        "    return measured('1.0(1) g', 'a scale') > quantity('0 g')\n"
+        "    return measured('1.0(1) g', source('test-site-scale', 'A scale')) > quantity('0 g')\n"
         "@main\ndef show():\n    print(water)\n"
     )
     assert found["problems"] == []
@@ -57,7 +57,7 @@ def test_reports_what_holds_and_what_was_printed(
             "name": "it_weighs_something",
             "about": "At least a little.",
             "rests": ["measured"],
-            "sources": ["a scale"],
+            "sources": ["A scale"],
         },
     ]
 
@@ -79,11 +79,12 @@ def test_reports_measurement_contexts(
     check_program: Callable[[str], dict[str, Any]],
 ) -> None:
     found = check_program(
-        "reading = measured('1.0(1) m', 'a scale', temperature=quantity('293 K'), "
-        "ph=7, sample='gauge A')\n"
+        "source('test-site-scale', 'A scale')\n"
+        "reading = measured('1.0(1) m', 'test-site-scale', temperature=quantity('293 K'), "
+        "ph=7, organism='Escherichia coli')\n"
         "@theorem\ndef it_is_positive():\n    return reading > quantity('0 m')\n"
     )
-    assert found["claims"][0]["contexts"] == ["temperature 293 K, pH 7, sample gauge A"]
+    assert found["claims"][0]["contexts"] == ["temperature 293 K, pH 7, organism Escherichia coli"]
 
 
 def test_a_program_that_exits_is_a_problem_and_not_the_end(
@@ -409,4 +410,19 @@ def no_product_without_feed():
     assert found["claims"][0]["proved"] == [
         "'product' is not weakly producible from no nutrients "
         "by conservation of a weighted pool of 'feed', 'product'"
+    ]
+
+
+def test_the_browser_checker_shows_both_bounds_of_a_blocked_flux(
+    check_program: Callable[[str], dict[str, Any]],
+) -> None:
+    found = check_program(
+        'model = network([({"A": 1}, {"B": 1})])\n'
+        "@theorem\ndef no_flow():\n    return blocked(model, 0)\n"
+    )
+    assert found["problems"] == []
+    [claim] = found["claims"]
+    assert claim["proved"] == [
+        "in medium 'Closed', the steady-state maximum of (1) * reaction 1 is 0 mol/s",
+        "in medium 'Closed', the steady-state maximum of (-1) * reaction 1 is 0 mol/s",
     ]

@@ -1,0 +1,30 @@
+---
+description: The checked ranges of radiation, electric multipoles, Maxwell stress, and plasma laws.
+---
+
+# Radiation and plasma ranges
+
+These laws continue the [ranges catalog](../ranges.md#ranges-that-are-checked).
+
+| Law | Program | Holds when |
+| --- | --- | --- |
+| `electric_multipoles` | `electrostatics` | The observation radius is positive and exceeds the radius of every source charge. |
+| `lienard_wiechert` | `radiating_charges` | The observer is away from the retarded charge, whose speed is below the speed of light. |
+| `lienard_wiechert_fields` | `radiating_charges` | The observer is away from the retarded charge, whose speed is below the speed of light. |
+| `lienard_integrated_power` | `radiating_charges` | The flux scale is nonnegative, beta squared is in [0, 1), and the correction is in [0, beta_squared times scale]. |
+| `larmor_at_rest` | `radiating_charges` | The flux scale is nonnegative. |
+| `cherenkov_angle` | `radiating_charges` | The phase index exceeds one and the particle is subluminal but faster than the wave. |
+| `cherenkov_onset` | `radiating_charges` | The phase index exceeds one. |
+| `synchrotron_critical_frequency` | `radiating_charges` | The curvature radius is positive and the Lorentz factor is at least ten. |
+| `abraham_lorentz` | `radiating_charges` | Mass is positive, speed is below c/40, and the driving time exceeds 100 reaction times. |
+| `maxwell_stress_component` | `electromagnetism` | The diagonal energy term is nonnegative, or zero for an off-diagonal entry. |
+| `plane_wave_energy_flux` | `electromagnetism` | The cycle-averaged energy density is nonnegative. |
+| `radiation_pressure` | `electromagnetism` | The intensity of the incident wave is nonnegative. |
+| `vlasov` | `plasma_waves` | The species has strictly positive particle mass. |
+| `ideal_mhd_momentum` | `plasma_waves` | Mass density and permeability are strictly positive. |
+| `ideal_mhd_continuity_and_closure` | `plasma_waves` | The mass density is positive, the pressure is nonnegative, and gamma exceeds one. |
+| `alfven_dispersion` | `plasma_waves` | A uniform ideal-MHD background has positive mass density and permeability. |
+| `magnetosonic_dispersion` | `plasma_waves` | Sound and Alfvén speeds are nonnegative, and the propagation cosine is in [-1, 1]. |
+| `bohm_gross` | `plasma_waves` | The cold plasma frequency is positive and 0 < k λ_D ≤ 0.1. |
+| `landau_damping` | `plasma_waves` | The cold plasma frequency is positive and 0 < k λ_D ≤ 0.1. |
+| `bennett_pinch` | `plasma_waves` | Integrated excess pressure is nonnegative and permeability is positive. |

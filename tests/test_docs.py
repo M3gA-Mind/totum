@@ -241,7 +241,7 @@ def test_the_readme_shows_what_the_checker_says(
         assert f"```text\n{(printed.out + printed.err).rstrip()}\n```" in README
 
 
-@pytest.mark.parametrize(("page", "programs"), [("values", 4), ("command", 2), ("networks", 2)])
+@pytest.mark.parametrize(("page", "programs"), [("values", 4), ("command", 2), ("networks", 3)])
 def test_the_programs_that_specify_values_networks_and_the_command_pass(
     page: str, programs: int
 ) -> None:
@@ -275,7 +275,7 @@ assert charge(water) == 1, "water has no charge"
 heavy = mass(watr)
 assert mass(methane) > mass(water)
 """
-RESTS = """electron_mass = measured("9.1093837139(28)e-31 kg", "CODATA 2022")
+RESTS = """electron_mass = measured("9.1093837139(28)e-31 kg", "nist-codata-2022")
 x = unknown("x")
 
 assert electron_mass < quantity("1e-30 kg")

@@ -10,6 +10,7 @@ from pathlib import PurePath
 sys.path.insert(0, "/totum/src")
 
 from totum import certificates, checker
+from totum.certificates import _check_gene_reaction
 from totum.evidence import Evidence
 from totum.prover_motion import Shown
 from totum.witness import Book
@@ -65,6 +66,10 @@ def _theorem(theorem):
         for statement in theorem.shown
         if isinstance(statement, Shown) and (assignments := statement.witness_assignments())
     ]
+    for statement in theorem.shown:
+        if isinstance(statement, Shown) and statement.gene_reaction is not None:
+            cited, steps = _check_gene_reaction(statement.gene_reaction)
+            claim.setdefault("proof_steps", []).extend([*cited, *steps])
     if witnesses:
         claim["witnesses"] = list(dict.fromkeys(witnesses))
     book = Book()
@@ -99,7 +104,17 @@ def check_program(source):
     claims = [
         *(_claim("assert", e.claim.removeprefix("assert "), "", e) for e in result.assertions),
         *(_claim("law", law.name) for law in result.laws),
-        *(_claim("reduction", reduction.name) for reduction in result.reductions),
+        *(
+            {
+                **_claim("reduction", reduction.name),
+                "proved": [
+                    "Error bound proved against the exact model."
+                    if reduction.proof is not None
+                    else "Error bound checked in the cases tried."
+                ],
+            }
+            for reduction in result.reductions
+        ),
         *(_claim("question", q.name, q.statement, q.evidence) for q in result.questions),
         *(_theorem(t) for t in result.theorems),
     ]

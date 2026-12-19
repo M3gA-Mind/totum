@@ -468,6 +468,7 @@ def inverse(m: Matrix) -> Matrix:
                 f"{_LARGEST_DETERMINANT} by {_LARGEST_DETERMINANT}"
             )
         determinant = _cofactor_sum(tuple(tuple(row) for row in rows))
+        reciprocal = _divided(1, determinant)
         cofactors = []
         for row_index in range(size):
             made_row = []
@@ -480,7 +481,7 @@ def inverse(m: Matrix) -> Matrix:
                 cofactor = 1 if size == 1 else _cofactor_sum(minor)
                 made_row.append(cofactor if (row_index + column_index) % 2 == 0 else -cofactor)
             cofactors.append(made_row)
-        return Matrix([[_divided(value, determinant) for value in row] for row in cofactors])
+        return Matrix([[value * reciprocal for value in row] for row in cofactors])
 
     augmented = [row + [Fraction(i == j) for j in range(size)] for i, row in enumerate(rows)]
     pivots = _row_reduce(augmented)

@@ -118,6 +118,75 @@ For a network with exchange columns, `rates` raises an error and `deficiency_zer
 returns false because those tools require ordinary mass-action reactions.
 
 
+## Check what a network conserves
+
+Even without formulas, `consistent` can check whether the species admit positive weights
+that every internal reaction conserves.
+
+```python
+from totum import consistent, network
+
+model = network([({"A": 2}, {"B": 1})])
+print(*consistent(model))
+```
+
+```text
+1 2
+```
+
+The returned rational weights follow `model.species`. Each is strictly positive and
+each internal column has dot product zero with them. An exchange is left out because it
+moves matter across the boundary. The weights need only be possible masses. To check
+chemical formulas, use `check_balance`. Totum uses the positive left-kernel criterion
+of [Gevorgyan, Poolman and Fell](https://doi.org/10.1093/bioinformatics/btn425).
+It writes each weight as a nonnegative variable plus a common lower bound and maximizes
+that bound up to 1. If positive weights exist, scaling them makes the bound reach 1.
+Otherwise the exact optimum certifies refusal.
+
+`check_balance(model)` returns `"Internal reactions are balanced."` when each internal
+reaction conserves every element and charge. A mismatch raises an error with the counts
+or charges on each side. Missing data raises a separate error naming the species and
+whether its formula or charge is missing. For a formal network, supply a composition map
+as the second argument. An omitted entry signals a missing formula. A bare formula such
+as `H * 2 + O` gives the atoms but leaves the charge unknown. Use `water` or
+`molecule(H * 2 + O)` to state zero charge. Only species in internal reactions need data
+for this check.
+
+### Check for a closed ATP cycle
+
+The ATP check adds a one-way probe for
+ATP⁴⁻ + H₂O → ADP³⁻ + HPO₄²⁻ + H⁺. Give the five distinct species names in that order.
+The check verifies their formulas and charges and requires internal atom and charge
+balance. It accepts declared composition, or `composition=...` for a formal network.
+
+```python totum
+model = network([({"ATP": 1, "water": 1}, {"ADP": 1, "Pi": 1, "H+": 1})])
+composition = {
+    "ATP": ion(C * 10 + H * 12 + N * 5 + O * 13 + P * 3, -4),
+    "ADP": ion(C * 10 + H * 12 + N * 5 + O * 10 + P * 2, -3),
+    "Pi": ion(H + O * 4 + P, -2),
+    "H+": ion(H, 1),
+    "water": water,
+}
+assert no_atp_cycle(model, "ATP", "ADP", "Pi", "H+", "water", composition=composition)
+```
+
+At steady state, each species has zero net change. The probe consumes ATP so that ATP
+production can be detected even at steady state. Totum sets all exchange fluxes to
+zero and gives each directed internal reaction a nonnegative flux. A reversible
+reaction takes two directed columns in this model. The probe flux is capped at 1 to
+normalize the witness. Any positive solution can be rescaled to attain 1. An exact
+zero optimum certifies that the network cannot supply the probe. A positive optimum
+raises an error with a checkable steady-state flux. The diagnostic lists nonzero
+internal fluxes by one-based reaction number and gives the probe flux separately.
+This follows the dissipation test of [Fritzemeier et al.](https://doi.org/10.1371/journal.pcbi.1005494).
+
+Run the check for each ATP pool you want to audit. The result applies to the named
+pool, the protonation shown above, and the reaction directions supplied. Broader
+thermodynamic claims need data beyond stoichiometry. The weights and fluxes use exact
+rational arithmetic. In a theorem, the two linear programs write independently
+replayable [optimum certificates](linear-programs.md).
+
 ## Production at steady state
 
 Use `cannot_make` to prove a ceiling on positive net output, or to show that the
@@ -174,3 +243,37 @@ These are exact rational results about the declared model. They give no time cou
 biological growth prediction, or thermodynamic test. The search is intended for small
 networks. See [what a cell model may claim](cell-model-limits.md) and
 [proof replay](certificates.md).
+
+## Flux bounds at steady state
+
+Use `at_most` to check what any steady-state flux can do within a medium. In this
+formal network, a closed boundary forces the first reaction to stop.
+
+```python totum
+model = network([({"feed": 1}, {"product": 1})])
+closed = medium("closed", [])
+
+
+@theorem
+def no_flux_without_feed():
+    return at_most(model, closed, {0: 1}) == quantity("0 mol/s") and blocked(model, 0)
+```
+
+The formula maps zero-based ordinary reaction indices and declared exchange species names
+to exact rational coefficients. Exchanges are signed, positive for secretion and negative
+for uptake. The supplied medium sets the whole boundary, and every omitted exchange is closed.
+The default for `blocked` and `coupled` uses the network's own boundary, which may be closed.
+All three accept the same optional `flux_bounds` as `cannot_make`.
+
+The result of `at_most` is the attained maximum, as an exact quantity in mol/s or mol/kg/s.
+A feasible flux attains it, and adding the constraints with nonnegative dual weights bounds
+the formula for every feasible flux. An infeasible or unbounded problem has no finite maximum.
+`at_most` raises an error in either case. A positive result from `blocked` or `coupled` records
+both signed bounds. `coupled(model, left, right, ratio)` bounds
+`left_flux - ratio * right_flux` and its negative by zero. This equality includes the case
+where both fluxes are zero, so it involves no division. Both predicates return false when
+the two bounds cannot establish zero on a feasible steady-state set.
+
+The [lactate fermentation example](../../src/lib/cells/cells_metabolism.totum.py) bounds ATP
+hydrolysis flux plus twice the signed glucose exchange by zero. It checks a ceiling of
+two ATP per glucose without dividing by glucose uptake or prescribing a cellular objective.

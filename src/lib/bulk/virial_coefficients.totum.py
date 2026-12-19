@@ -13,6 +13,7 @@ Source: Daniel Arovas, Thermodynamics and Statistical Mechanics, §6.2.
 https://phys.libretexts.org/Bookshelves/Thermodynamics_and_Statistical_Mechanics/Book%3A_Thermodynamics_and_Statistical_Mechanics_(Arovas)/06%3A_Classical_Interacting_Systems/6.02%3A_Nonideal_Classical_Gases
 """
 
+use("sources")
 _constants = use("constants")
 _k = _constants.boltzmann
 _zero_temperature = quantity("0 K")
@@ -138,7 +139,7 @@ def argon_pair_well_overestimates_the_attraction():
     # https://doi.org/10.21014/acta_imeko.v11i2.1153
     observed = measured(
         "-16.100(124) cm^3/mol",
-        "Avdiaj and Delija (2022), Acta IMEKO 11, Table 2",
+        "avdiaj-delija-2022",
         temperature=temperature,
     )
     return lennard_jones_virial_bounds(

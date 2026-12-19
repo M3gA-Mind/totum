@@ -27,17 +27,134 @@ baryon_density_parameter = measured("0.02237(15)", _PLANCK)
 last_scattering = measured("1089.92(25)", _PLANCK)
 # Planck 2018 VI calculates this primordial helium fraction from nucleosynthesis.
 primordial_helium_fraction = exact("0.2454")
-background_temperature = measured("2.7255(6) K", "Fixsen, ApJ 707, 916 (2009)")
+background_temperature = measured("2.7255(6) K", "fixsen-2009")
+
+
+_SOURCE = "David Tong, Lectures on Cosmology (2019), §1, The Expanding Universe"
+_scaled_h2, _scaled_accel, _a, _m, _r, _k, _dark = (
+    unknown(name)
+    for name in (
+        "scaled H squared",
+        "scaled acceleration",
+        "a",
+        "matter",
+        "radiation",
+        "curvature",
+        "vacuum",
+    )
+)
+
+
+def _friedmann_terms(size, matter, radiation, curvature, vacuum):
+    """The Friedmann sum multiplied by the fourth power of the scale factor."""
+    return radiation + size * (matter + size * (curvature + size**2 * vacuum))
+
+
+def _components(squared, size, matter, radiation, curvature, vacuum):
+    """The scale factor is positive, and matter and radiation shares are nonnegative."""
+    return size > 0, matter >= 0, radiation >= 0
+
+
+@law(when=_components, over=(_scaled_h2, _a, _m, _r, _k, _dark), source=_SOURCE)
+def friedmann_constraint(scaled_h2, size, matter, radiation, curvature, vacuum):
+    """Friedmann's constraint for a homogeneous, isotropic universe.
+
+    The left side is a^4 (H/H_ref)^2. The density parameters are referred to the
+    critical density of the reference rate. Negative curvature share means closed space.
+    With today's rate as reference, the four shares add to one at a = 1.
+    """
+    return scaled_h2 == _friedmann_terms(size, matter, radiation, curvature, vacuum)
+
+
+def _acceleration_range(scaled_accel, size, matter, radiation, vacuum):
+    """The scale factor is positive, and matter and radiation shares are nonnegative."""
+    return size > 0, matter >= 0, radiation >= 0
+
+
+@law(when=_acceleration_range, over=(_scaled_accel, _a, _m, _r, _dark), source=_SOURCE)
+def friedmann_acceleration(scaled_accel, size, matter, radiation, vacuum):
+    """Friedmann's acceleration equation, with left side a^4 (ä/a)/H0².
+
+    Radiation gravitates with twice its density because of its pressure. Vacuum
+    energy has negative pressure. The acceleration equation is independent of curvature.
+    """
+    return scaled_accel == vacuum * size**4 - matter * size / 2 - radiation
+
+
+def _decelerating(scaled_accel, size, matter, radiation, vacuum):
+    """Expansion decelerates at a positive scale factor with nonnegative matter and radiation."""
+    return (*_acceleration_range(scaled_accel, size, matter, radiation, vacuum), scaled_accel < 0)
+
+
+@law(
+    when=_decelerating,
+    over=(_scaled_accel, _a, _m, _r, _dark),
+    from_=[friedmann_acceleration],
+    example=[_scaled_accel == -1, _a == 1, _m == 0, _r == 1, _dark == 0],
+)
+def curvature_growth(scaled_accel, size, matter, radiation, vacuum):
+    """In a decelerating expansion, the magnitude of a nonzero curvature share grows.
+
+    Write F = a^4 H²/H0². Then |Ω - 1| = |Ω_k0| a²/F. Its derivative with
+    respect to a has the sign of 2F - a F', the numerator proved positive here.
+    This holds pointwise during deceleration on the expanding branch with H > 0.
+    """
+    return 2 * radiation + matter * size - 2 * vacuum * size**4 > 0
+
+
+@theorem
+def differentiating_the_curvature_share_gives_the_growth_numerator():
+    """Differentiate the Friedmann polynomial to get the numerator in the flatness problem."""
+    terms = _friedmann_terms(_a, _m, _r, _k, _dark)
+    slope = change(terms, [(_a, 1)])
+    return show(2 * terms - _a * slope == 2 * _r + _m * _a - 2 * _dark * _a**4)
+
+
+def _flat_with_radiation(scaled_h2, size, matter, radiation, vacuum):
+    """The scale factor and radiation share are positive, and matter and vacuum are nonnegative."""
+    return size > 0, radiation > 0, matter >= 0, vacuum >= 0
+
+
+@law(
+    when=_flat_with_radiation,
+    over=(_scaled_h2, _a, _m, _r, _dark),
+    from_=[(friedmann_constraint, (_scaled_h2, _a, _m, _r, 0, _dark))],
+    example=[_scaled_h2 == 1, _a == 1, _m == 0, _r == 1, _dark == 0],
+)
+def radiation_bounds_expansion(scaled_h2, size, matter, radiation, vacuum):
+    """In this flat model, radiation alone is a lower bound on a^4 (H/H0)^2."""
+    return scaled_h2 >= radiation
+
+
+def _flat_range(scaled_h2, size, matter):
+    """Distances exceed a hundredth of today's, and the matter share is nonnegative."""
+    return size > exact("1/100"), matter >= 0
+
+
+@law(
+    when=_flat_range,
+    over=(_scaled_h2, _a, _m),
+    from_=[(friedmann_constraint, (_scaled_h2, _a, _m, 0, 0, 1 - _m))],
+    example=[_scaled_h2 == 1, _a == 1, _m == exact("1/2")],
+)
+def flat_friedmann(scaled_h2, size, matter):
+    """For flat space with matter and vacuum only, a^4 (H/H0)^2 is m a + (1 - m) a^4."""
+    return scaled_h2 == _friedmann_terms(size, matter, 0, 0, 1 - matter)
+
+
+def expansion_squared(size, matter, radiation, curvature):
+    """The square of H/H0, with vacuum fixed by today's four shares summing to one."""
+    if not size > 0:
+        raise ChemError(f"the scale factor must be above zero: it is {size}")
+    return (
+        _friedmann_terms(size, matter, radiation, curvature, 1 - matter - radiation - curvature)
+        / size**4
+    )
 
 
 def expansion_rate(size, now=hubble_constant, matter=matter_share):
-    """The rate at which distances grow, when the universe had this size (Friedmann).
-
-    What is not matter is dark energy, which does not thin out as space grows. The formula
-    leaves out radiation, which mattered only when `size` was below about 1/1000.
-    """
-    # Matter thins out as 1 / size^3, and dark energy not at all.
-    return now * sqrt(matter / size**3 + 1 - matter)
+    """The positive expansion rate in the flat matter-and-vacuum model."""
+    return now * sqrt(expansion_squared(size, matter, 0, 0))
 
 
 def _after_radiation(rate, size):
@@ -47,8 +164,36 @@ def _after_radiation(rate, size):
 
 @law(when=_after_radiation)
 def friedmann(rate, size):
-    """What fills the universe sets how fast it expands. Space on the whole is flat."""
+    """What fills the universe sets how fast it expands. Space on the whole is flat.
+
+    The normalized equation is certified in `flat_friedmann`. This check uses its
+    positive root with Planck's bounded inputs and measures agreement in the rate.
+    """
     return agrees(rate, expansion_rate(size))
+
+
+@theorem
+def the_flat_rate_is_the_positive_branch_of_the_constraint():
+    """The certified flat case gives today's rate at today's size."""
+    return flat_friedmann(1, 1, exact("0.315")) and not flat_friedmann.applies(
+        1, exact("1/100"), exact("0.315")
+    )
+
+
+@theorem
+def curvature_grows_in_radiation_but_not_in_vacuum_domination():
+    """The curvature trend reverses between decelerating radiation and accelerating vacuum."""
+    return (
+        friedmann_acceleration(-1, 1, 0, 1, 0)
+        and curvature_growth(-1, 1, 0, 1, 0)
+        and friedmann_acceleration(1, 1, 0, 0, 1)
+        and not curvature_growth.applies(1, 1, 0, 0, 1)
+        and not friedmann_acceleration.applies(0, 0, 0, 0, 0)
+        and not friedmann_constraint.applies(0, 0, 0, 0, 0, 0)
+        and friedmann_constraint(1, 1, 0, 1, 0, 0)
+        and radiation_bounds_expansion(1, 1, 0, 1, 0)
+        and not radiation_bounds_expansion.applies(1, 1, 0, 0, 0)
+    )
 
 
 def _nearby(speed, distance):
