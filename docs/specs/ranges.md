@@ -4,7 +4,7 @@ description: How far each formula and law in the library can be trusted, and how
 
 # Shortcuts and ranges
 
-The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail. For the hypotheses of the exact Gaussian and two-species Fourier-mode theorems, see [Matter in bulk](world.md#matter-in-bulk).
+The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail. For the hypotheses of the exact Gaussian and two-species Fourier-mode theorems, see [Matter in bulk](world.md#matter-in-bulk). The exact rotating proofs in [`einstein_equations`](world.md#the-cosmos) use the exterior chart with `-1 < u < 1` and `r > M` with `Δ > 0`. Kerr has `M > 0`, `a² < M²`, and `Δ = r² - 2 M r + a²`. Kerr–Newman has `M > 0`, `a² + Q² < M²`, and `Δ = r² - 2 M r + a² + Q²`. The axis and horizon are outside this chart.
 
 ## Shortcuts that were compared
 
@@ -172,7 +172,7 @@ ones to add are those whose raw physics is already in the library. The trial inp
 
 ## Ranges that are checked
 
-These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also the ranges for [elasticity](ranges/elasticity.md), [phase transitions](ranges/phase-transitions.md), and [rates in chemistry](ranges/chemical-rates.md).
+These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md), [fields, material response, and optics ranges](ranges/dielectrics.md), and [rates in chemistry](ranges/chemical-rates.md).
 
 | Law | Program | Holds when |
 | --- | --- | --- |
@@ -250,6 +250,23 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `dilute_van_der_waals_inversion` | `fundamental_thermodynamics` | Positive temperature and positive van der Waals constants a and b. |
 | `van_t_hoff` | `heat_and_pressure` | The change in heat capacity times the temperature span is under a tenth of the heat. |
 | `ideal_mixture_balance` | `heat_and_pressure` | The total pressure is at most 100 bar. |
+| `isotropic_hooke` | `elasticity` | The strain component has magnitude below 1/1000 and the diagonal trace below 3/1000. |
+| `poisson_ratio` | `elasticity` | The bulk and shear moduli are positive, and Poisson's ratio is between -1 and 1/2. |
+| `youngs_modulus` | `elasticity` | The bulk and shear moduli are positive. |
+| `bulk_modulus_from_young` | `elasticity` | The two moduli are positive, and Poisson's ratio is between -1 and 1/2. |
+| `shear_modulus_from_young` | `elasticity` | The two moduli are positive, and Poisson's ratio is between -1 and 1/2. |
+| `bulk_modulus` | `elasticity` | The volume strain has magnitude below 3/1000 and the bulk modulus is positive. |
+| `shear_modulus` | `elasticity` | The engineering shear strain has magnitude below 2/1000 and the shear modulus is positive. |
+| `hooke` | `elasticity` | The strain has magnitude below one thousandth. |
+| `beam_bending` | `elasticity` | Positive modulus, area moment and outer distance, with strain magnitude below 1/1000. |
+| `euler_buckling` | `elasticity` | Young's modulus, the second area moment, and the effective column length are positive. |
+| `_torsion_with_polar_moment` | `elasticity` | Positive radius, shear modulus and polar area moment, and surface strain below 2/1000. |
+| `round_rod_torsion` | `elasticity` | The radius and shear modulus are positive and the surface shear strain is below 2/1000. |
+| `p_wave_speed` | `elasticity` | Speed, bulk modulus, shear modulus, and density are positive. |
+| `s_wave_speed` | `elasticity` | Speed, shear modulus, and density are positive. |
+| `rayleigh_wave_speed` | `elasticity` | Rayleigh speed is positive and sub-shear, and the inferred bulk modulus is positive. |
+| `griffith_fracture` | `elasticity` | Tensile stress, Young's modulus, crack half-length, and surface energy are positive. |
+| `hooke` | `solids` | The strain has magnitude below one thousandth. |
 | `dulong_petit` | `solids` | The solid is warmer than its Einstein temperature. |
 | `matches_simulation` | `electron_gas` | The spacing is at most 100 Bohr radii. At about that, electrons settle into a crystal. |
 | `canonical_mean_energy` | `canonical_ensemble` | Positive absolute temperature and a nonempty list or tuple of microstate energies. |
@@ -283,17 +300,8 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `johnson_nyquist` | `noise` | The highest frequency is so low that h f is below a fiftieth of k T. |
 | `hooge` | `flicker_noise` | The frequency is from 10 Hz to 30 kHz, and the sample has carriers (more than none). |
 | `rayleigh` | `photon_scattering` | The particle is at most a tenth of a wavelength across. |
-| `thin_lens` | `optics` | The opening is over 100 wavelengths wide, so light can be drawn as rays. |
-| `coulomb_law` | `electrostatics` | Two point charges are at a positive separation. |
 | `wave_speed` | `light` | A vacuum wave has positive wavelength and frequency. |
 | `photoelectric` | `light` | One photon has enough energy to free an electron from a metal with positive work function. |
-| `tangential_electric_is_continuous` | `polarization` | Both wave admittances are positive. |
-| `tangential_magnetic_is_continuous` | `polarization` | Both wave admittances are positive. |
-| `fresnel_reflection` | `polarization` | Both wave admittances are positive. |
-| `fresnel_transmission` | `polarization` | Both wave admittances are positive. |
-| `fresnel_preserves_power` | `polarization` | Both wave admittances are positive. |
-| `fermat` | `least_time` | The nearest the light comes to a surface or an edge is over 100 wavelengths. |
-| `equal_times` | `least_time` | The nearest the light comes to a surface or an edge is over 100 wavelengths. |
 | `stoletov` | `photocurrents` | The current is below the Child and Langmuir limit of a flat gap, so no cloud forms. |
 | `wkb_transmission` | `semiclassical` | The barrier action is in units of angular momentum and exceeds hbar. |
 | `bohr_sommerfeld` | `semiclassical` | The level is a nonnegative integer and the one-way action is positive, in J s. |
@@ -364,11 +372,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `kelvin` | `surfaces` | The smallest radius of the surface is at least 9 nm, and the rest are above zero. |
 | `film_pull` | `surfaces` | The tension and the length are above zero. |
 | `rayleigh_plateau` | `surfaces` | The radius and the wavelength are above zero. |
-| `biot_savart` | `currents` | The piece is shorter than a tenth of the distance from it to the place. |
-| `cyclotron_law` | `charges_in_fields` | The speed is above zero and below a tenth of light's, and mass and field are above zero. |
-| `drift_law` | `charges_in_fields` | The electric field is across the magnetic one, and E / B is below a tenth of light's. |
-| `velocity_filter` | `charges_in_fields` | The speed is below a tenth of the speed of light, and the magnetic field is not zero. |
-| `magnetic_mirror` | `charges_in_fields` | The circle is under a twentieth of the bottle, and the pitch sine is 3/5 up to below 1. |
 | `induction` | `magnetism` | The number of turns and the elapsed time are positive. |
 | `long_coil` | `coils` | The coil is at least ten times as long as it is wide. |
 | `curie_law` | `magnetic_materials` | The magnetic energy g mu_B S B is below a tenth of k T. |
@@ -414,10 +417,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `gap_between_branches` | `waves_of_atoms` | The two masses differ. |
 | `cold_solid` | `waves_of_atoms` | The temperature is below a fortieth of the Debye temperature. |
 | `debye` | `waves_of_atoms` | The temperature is at least a quarter of the Debye temperature. |
-| `debye_shielding` | `plasma` | The shielding sphere holds at least ten electrons, and an electron in the potential has less energy than k T. |
-| `saha_equation` | `plasma` | The Debye sphere of the freed electrons holds at least ten of them. |
-| `frozen_in_field` | `plasma` | The field takes 100 times longer to seep through the matter than the matter to move. |
-| `lawson_criterion` | `plasma` | Bremsstrahlung is under a fifth of the helium heat, and the temperature is at most 100 keV, where the table of reactivities ends. |
 | `low_energy_area` | `scattering` | The wave is slow: k times the scattering length is below 1/20 and k times the reach is below 1/10, and the length is not far below the reach: at least 50 k^2 reach^3. |
 | `born_shift` | `scattering` | The well is shallow: k0 a is below 1/2. |
 | `rutherford` | `scattering` | The two particles differ, the screen is wide (q L above 20), and Born holds: C / (hbar v) is below 1/10. |
@@ -480,10 +479,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `helmholtz_tube` | `ideal_flow` | Friction has spread the vorticity by under a tenth of the radius of the tube: 400 nu t < r^2. |
 | `darcy` | `seeping_flow` | The Reynolds number of the grains is below 1, which is where flow between them is smooth. |
 | `kozeny_carman` | `seeping_flow` | The pores are open: the share of the volume that is empty is above 0 and below 1. |
-| `hopkinson` | `magnetic_circuits` | The flux density is below three quarters of the density where the material saturates. |
-| `gapped_ring_floor` | `magnetic_circuits` | The gap is at most one sixteenth of the root of the area, and the iron is above one. |
-| `gapped_ring` | `magnetic_circuits` | The gap is between one seventieth and one sixteenth of the square root of the area, the window is at least four gaps high, and the iron is above one. |
-| `electromagnet_pull` | `magnetic_circuits` | The gap is at most one fiftieth of the square root of the area, so the field is even. |
 | `lambert_cosine` | `rough_surfaces` | The angle is less than a quarter turn from the normal, so the patch can be seen at all. |
 | `umov` | `rough_surfaces` | The albedos are within a quarter, and all four numbers are above 0 and at most 1. |
 | `slope_albedo` | `rough_surfaces` | The slope is from 0.04 to 0.31 per cent per degree, as for the asteroids it was fitted to. |

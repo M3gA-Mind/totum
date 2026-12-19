@@ -62,6 +62,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   under stated assumptions about growth and losses
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
   exact derivatives from the `calculus` program
+- Kerr vacuum and Kerr–Newman Einstein–Maxwell proofs at every event in the subextremal exterior chart
 - WKB transmission from a barrier action, Bohr–Sommerfeld levels, and the quantum virial theorem
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
   each other, and a proof that H2 is bound
@@ -100,6 +101,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   away things are, up to exploding stars half way across the universe
 - magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, why
   spins line up, neighbours that point opposite ways, and magnets that remember (one grain, one wall)
+- [frequency-dependent permittivity](docs/specs/world.md#fields), bounded glass indices, and prism deviation
 - turning bodies, dry and damped friction, strings and sound, flowing heat and convection, the
   largest heat flux of boiling, drops and bubbles, and chaos
 - [isotropic elasticity](src/lib/bulk/elasticity.totum.py), with certified stress, strain, and wave relations, and comparisons with buckling loads and granite wave speeds
@@ -139,6 +141,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   and Gaussian diffusion, as well as Michaelis–Menten saturation, DNA melting concentration
   monotonicity, the Jukes–Cantor forward equation, Hodgkin–Huxley gate bounds, and Nernst and
   Goldman–Hodgkin–Katz voltage monotonicity
+
+- [steady-state production proofs](docs/specs/networks.md#production-at-steady-state) using
+  conservation, exact production ceilings, and infeasibility witnesses
 
 ## Next
 
@@ -181,7 +186,7 @@ lists the decisions each step needs. Its recommendations are proposals, not comm
   [Formal reaction networks](docs/specs/networks.md) now give exact stoichiometry,
   conservation, deficiency, and mass-action rates from a finite list of reactions.
   [Open networks](docs/specs/networks.md#a-network-with-a-boundary) check internal atom and
-  charge balance and record exact, unit-bearing exchange bounds. Steady-state flux claims come next.
+  charge balance and record exact, unit-bearing exchange bounds.
 - saying what will happen in any flask, and how much a reaction yields in a laboratory. A kind of reaction
   can be described, and a law can say which of its products wins where that was measured
   ([ADR 15](docs/adr/0015-describe-kinds-of-reactions.md)). Average bond energies get even the direction
