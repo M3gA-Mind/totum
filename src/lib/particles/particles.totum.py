@@ -172,7 +172,7 @@ hadrons = (
 
 def _a_hadron(hadron):
     """The particle lists its quarks."""
-    return getattr(hadron, "quarks", None) is not None
+    return "quarks" in hadron.properties
 
 
 @law(when=_a_hadron)
