@@ -3954,6 +3954,7 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
     waits = False
     sure = True
     settled: dict[int, Polynomial] = {}
+    advanced = False
 
     def at(steps: Json, moment: bool) -> Run:
         run = _run(s, steps, before)
@@ -3967,7 +3968,7 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
         number = link["statement"]
         _ask(type(number) is int and 0 <= number < len(before), "no such statement yet")
         other = before[number]
-        _ask(other.rule in _MOTIONS, "it is not about a motion")
+        _ask(other.rule in _MOTIONS or other.rule == "encloses", "it is not about a motion")
         run = at(link["fits"], False)
         placed = Placed(run, other, link["into"])
         changes = dict(link["changes"])
@@ -4004,8 +4005,18 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
             _ask(_atoms_in(known) <= run.exist, "what settles may have no value")
             _ask(run.same(here, known), "a limit is where something else settles")
             settled[limit] = known
+        if other.rule == "encloses":
+            _ask(not advanced, "an enclosure has to start at the exact start of the joined motion")
+            # `always` is proved on the closed time interval, so it holds at the endpoint. It
+            # cannot be carried past that point. The exact endpoint facts are available only to
+            # the next link's start checks.
+            begun, now = [], [*says["goal"], *says["always"]]
+            waits = advanced = True
+            sure = sure and other.sure and _carried(s, following)
+            continue
         if other.goal and not other.at_once:
             begun, now, waits = [], [], True
+            advanced = True
             # The motion gets to the moment that this waits for only if it gets to each of them,
             # and if each unknown here goes on as long: each link has to show that by itself.
             sure = sure and other.sure and _carried(s, following)
@@ -4974,8 +4985,9 @@ def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> No
 
     `goal` is each claim true of the last end, and `always` each claim true of all of the boxes
     together, each as far as an interval for its formula shows. Nothing is said of the time
-    between, or of the place at it, but that it is in the box of its step. `_MOTIONS` has no
-    "encloses", so `joined` does not take it.
+    between, or of the place at it, but that it is in the box of its step. `joined` may use an
+    enclosure as its first temporal link: its `goal` and `always` are known at the certified
+    endpoint, but `always` is not carried beyond that endpoint.
     """
     _ask(not (s.given or s.throughout or s.limits or s.each or s.large or s.varies), "not for this")
     _ask(all(a.kind == "unknown" and a.above is None for a in s.atoms), "only plain unknowns")
@@ -5041,6 +5053,7 @@ def _check_encloses(s: Statement, data: Json, before: Sequence[Statement]) -> No
         for kind, of in claims:
             low = _interval_of(of, where)[0]
             _ask(low > 0 or (kind == ">=" and low >= 0), "a claim is not shown by the boxes")
+    s.sure = True
 
 
 def _second_changes(rates: dict[int, Polynomial]) -> dict[int, Polynomial]:

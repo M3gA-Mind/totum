@@ -83,7 +83,10 @@ def encloses(
     box are: a multiple of 1 / 16^digits. `steps` is how many steps to use at least: more of them
     make the boxes at the end narrower, at the cost of time. It takes more where it has to.
 
-    It says nothing of any other start, or of a time past the end. Nothing builds on it yet.
+    It says nothing of any other start, or of a time past the end. As the first temporal link in
+    `joined`, its `goal` and `always` claims are available at the certified end time. The `always`
+    claims are not carried past that time. No later theorem can reuse the enclosure from another
+    start.
     """
     motion = _read("encloses", rates, start, time, digits, steps)
     claims = {word: _claims(found, word) for word, found in (("goal", goal), ("always", always))}

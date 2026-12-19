@@ -122,8 +122,9 @@ def joined(
     """Put theorems together to one about a motion, and check that each builds on those before it.
 
     `rates` says how the unknowns change, as in `lasts`. `theorems` are gone through in the order
-    given. Each may be one that used `show`, `lasts`, `happens`, `settles`, or `joined`, and
-    `theorem.where([(x, r - a)])` puts formulas in for its unknowns. For each, this shows that:
+    given. Each may be one that used `show`, `lasts`, `happens`, `settles`, `joined`, or
+    `encloses`, and `theorem.where([(x, r - a)])` puts formulas in for its unknowns. For each,
+    this shows that:
 
     - its unknowns change here as they do there, and what it takes as fixed is fixed here,
     - what it was given, and what it says is true at every moment, is true at every moment here,
@@ -132,6 +133,11 @@ def joined(
     Then what it says is known from here on. After one that used `happens`, we have come to the
     moment at which its goal is met. What was true at each moment is still so, and what was
     only true at the moment before is forgotten.
+
+    An `encloses` theorem may be the first link that waits. Its exact `goal` and its `always`
+    claims are available at the certified end time. The `always` claims are not known after that
+    instant, and an enclosure cannot be placed after another link has waited: it is about its one
+    exact start.
 
     `always` is what is then to be shown for every moment from the last one on, and `once` for that
     moment itself. `start` is what is true at the start, and `throughout` at every moment. **Both
@@ -570,10 +576,23 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
     def one(shown: Shown) -> list[Claim]:
         if shown.rule in ABOUT_NUMBERS:
             return _about_numbers(told, placed, shown)
+        if shown.rule == "encloses" and told.later:
+            raise ChemError(
+                f"theorem '{placed.of.name}' encloses a motion from its exact start, so put "
+                "it before any theorem that waits for a later moment"
+            )
         try:
             goal, always = _about_this_motion(told, placed, shown)
         except ChemError as error:
             raise ChemError(f"{error}{_why_so_early(told, placed, shown)}") from error
+        if shown.rule == "encloses":
+            told.now.clear()
+            told.later = True
+            waited.extend(goal)
+            # `always` includes the certified endpoint, but says nothing after it. Keep these
+            # claims only at this moment so a following theorem may use them in its start.
+            told.now += [*goal, *always]
+            return [*goal, *always]
         if shown.goal and not shown.at_once:
             told.now.clear()  # That was true at an earlier moment.
             told.later = True
@@ -586,16 +605,8 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
     about = [
         one
         for one in placed.of.shown
-        if isinstance(one, Shown)
-        and one.rule not in ("repeats", "each_n", "encloses", "comes_back", "tells")
+        if isinstance(one, Shown) and one.rule not in ("repeats", "each_n", "comes_back", "tells")
     ]
-    if not about and any(
-        isinstance(one, Shown) and one.rule == "encloses" for one in placed.of.shown
-    ):
-        raise ChemError(
-            f"theorem '{placed.of.name}' is an enclosure of one motion from one start, which "
-            "`joined` does not take: it says nothing of other starts"
-        )
     if not about and any(
         isinstance(one, Shown) and one.rule == "comes_back" for one in placed.of.shown
     ):
@@ -673,8 +684,14 @@ def _about_this_motion(
     throughout = [told.need(claim, placed, every) for claim in shown.throughout]
     begins = "it has to be true when that begins"
     start = [told.need(claim, placed, begins, moment=True) for claim in shown.start]
-    goal = _known_from_then_on(told, placed, shown.goal)
-    always = _known_from_then_on(told, placed, shown.always)
+    if shown.rule == "encloses":
+        # The independent enclosure checker proves these at the exact endpoint; they need not
+        # already follow from facts at the start of the trajectory.
+        goal = [_put_into(claim, placed.by) for claim in shown.goal]
+        always = [_put_into(claim, placed.by) for claim in shown.always]
+    else:
+        goal = _known_from_then_on(told, placed, shown.goal)
+        always = _known_from_then_on(told, placed, shown.always)
     with told.at(False):
         limits = _settled(told, placed, shown.limits)
     told.limits = limits
