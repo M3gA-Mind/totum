@@ -35,7 +35,7 @@ programs each proposal will need. Library tests do not require planned programs 
 | --- | --- | --- | --- | --- | --- |
 | `nuclear_forces` | two and three nucleons and their quarks | tensor force, short-range repulsion, and three-nucleon terms | nonrelativistic nucleons below pion-production energies | `nuclear_force` | planned |
 | `nuclear_rotation_and_vibration` | deformed nuclei and their measured energy levels | rotational bands with levels proportional to J(J+1), and surface vibrations | low-lying collective levels in even-even nuclei | `angular_momentum`, `nuclear_matter` | planned |
-| `radiation_in_matter` | charged particles passing through matter | Bethe stopping power, range, and deposited energy | stated projectile energies and material, with proton stopping powers and ranges checked in water | `scattering`, `particles` | planned |
+| `radiation_in_matter` | charged particles passing through matter | range and deposited energy | stated projectile energies and material, with proton ranges checked in water | `stopping`, `particles` | planned |
 
 ### `chemistry`
 
@@ -116,7 +116,6 @@ organism model with feasibility and yield bounds is tracked in
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `cells_growth` | growth and substrate use under specified conditions | consequences of stated growth equations, with fitted parameters identified | the named model and its stated range and conditions | `populations` | planned |
 | `cells_populations` | hypothetical populations sharing a medium | bounds and long-term behaviour under stated population equations | stated division, loss, and medium assumptions | `populations`, `cells_growth` | planned |
 
 ## Older issue lists
