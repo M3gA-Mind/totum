@@ -4,7 +4,9 @@ A wave moves at a speed that the medium fixes. For a string it is set by tension
 sound in a gas by how fast the molecules fly and how stiffly they spring back, and for water waves
 by gravity and depth. The two formulas for strings and gas are held against a chain of beads and
 a tube of gas cells that follow Newton's second law, and the speed of sound is held against
-measurements. Sound speed in a liquid and the Doppler shift are here too.
+measurements. The wave equation gives the nondispersive relation. Surface gravity waves
+use their own depth-dependent relation. Interface coefficients, sound intensity, and the
+Doppler shift are here too.
 """
 
 # Other programs of the library that this one builds on: the constants of
@@ -124,6 +126,132 @@ def _standing_frequency(speed, wavelength):
 def _string_speed(tension, density):
     """The string's tension supplies the restoring term and its line density supplies inertia."""
     return sqrt(tension / density)
+
+
+_INTERFACE_SOURCE = (
+    "George, Ketcheson and LeVeque, Shoaling on Steep Continental Slopes, "
+    "https://arxiv.org/abs/1901.04148, equations 1.5–1.6"
+)
+_y, _r, _transmitted = (unknown(name) for name in ("admittance_ratio", "reflected", "transmitted"))
+
+
+def _positive_admittance_ratio(ratio, *amplitudes):
+    """The ratio of transmitted-side to incident-side admittance is positive."""
+    return ratio > 0
+
+
+@law(when=_positive_admittance_ratio, over=(_y, _r, _transmitted), source=_INTERFACE_SOURCE)
+def interface_field_continuity(ratio, reflected, transmitted):
+    """At a lossless normal interface the incident and reflected fields add to the transmitted one.
+
+    The amplitude ratios are relative to the incident amplitude. The field is string transverse
+    velocity, sound pressure, or shallow-water elevation, according to the interface.
+    """
+    return 1 + reflected == transmitted
+
+
+@law(when=_positive_admittance_ratio, over=(_y, _r, _transmitted), source=_INTERFACE_SOURCE)
+def interface_flux_continuity(ratio, reflected, transmitted):
+    """The conjugate field is continuous, with opposite sign for the reflected wave.
+
+    The admittance is the positive multiplier from the primary field to its conjugate for a
+    forward wave. These balances assume a stationary interface and propagating linear modes.
+    """
+    return 1 - reflected == ratio * transmitted
+
+
+@law(
+    when=_positive_admittance_ratio,
+    over=(_y, _r),
+    from_=[
+        (_law, (_y, _r, _transmitted))
+        for _law in (interface_field_continuity, interface_flux_continuity)
+    ],
+    context=(_transmitted,),
+    example=[_y == 1, _r == 0, _transmitted == 1],
+    agreement=True,
+)
+def interface_reflection(ratio, reflected):
+    """The reflected amplitude is (1 - ratio)/(1 + ratio), from continuity of both fields."""
+    return (1 + ratio) * reflected, 1 - ratio
+
+
+@law(
+    when=_positive_admittance_ratio,
+    over=(_y, _transmitted),
+    from_=[
+        (_law, (_y, _r, _transmitted))
+        for _law in (interface_field_continuity, interface_flux_continuity)
+    ],
+    context=(_r,),
+    example=[_y == 1, _r == 0, _transmitted == 1],
+    agreement=True,
+)
+def interface_transmission(ratio, transmitted):
+    """The transmitted amplitude is 2/(1 + ratio), from continuity of both fields."""
+    return (1 + ratio) * transmitted, 2
+
+
+def interface_coefficients(incident, other):
+    """Return reflected and transmitted amplitudes, then reflected and transmitted power shares.
+
+    Use positive conjugate-field multipliers in the same units on both sides. Power is
+    proportional to the multiplier times amplitude squared. For transverse string velocity use
+    string impedance. For sound pressure use reciprocal acoustic impedance. For surface height at
+    an equal-width shallow-water depth step use sqrt(g depth), since discharge per width on
+    each side is wave speed times elevation.
+    """
+    _above_zero("incident admittance", incident)
+    _above_zero("transmitted admittance", other)
+    reflected = (incident - other) / (incident + other)
+    transmitted = 2 * incident / (incident + other)
+    return reflected, transmitted, reflected**2, (other / incident) * transmitted**2
+
+
+@theorem
+def lossless_interface_conserves_power():
+    """Cross-multiply the power shares by the squared sum of the admittances."""
+    return show((1 - _y) ** 2 + 4 * _y == (1 + _y) ** 2)
+
+
+def string_impedance(tension, density):
+    """For a taut string the transverse force per transverse velocity is mass per length times c."""
+    _above_zero("tension", tension)
+    _above_zero("line density", density)
+    return density * _string_speed(tension, density)
+
+
+def sound_impedance(density, speed):
+    """For a progressive plane sound wave the pressure per particle velocity is rho c.
+
+    Density and sound speed are positive. The acoustic linearization from Euler awaits #321,
+    as does the sound-speed derivation in compressible_flow.
+    """
+    _above_zero("density", density)
+    _above_zero("sound speed", speed)
+    return density * speed
+
+
+def _positive_sound_impedance(intensity, rms_pressure, impedance):
+    """The acoustic impedance is positive and the RMS pressure is nonnegative."""
+    return impedance > 0 * impedance and rms_pressure >= 0 * rms_pressure
+
+
+@law(when=_positive_sound_impedance)
+def sound_intensity(intensity, rms_pressure, impedance):
+    """Mean intensity of a progressive plane wave is RMS pressure squared over impedance.
+
+    Pressure and particle velocity are in phase, so their mean product is mean pressure
+    squared divided by the real characteristic impedance. The averaging derivation from
+    the acoustic equations awaits #321.
+    """
+    return agrees(intensity * impedance, rms_pressure**2)
+
+
+def sound_level(intensity):
+    """Return the intensity level in dB relative to 10⁻¹² W/m², for positive intensity."""
+    _above_zero("sound intensity", intensity)
+    return decibels(intensity / quantity("1e-12 W/m^2"))
 
 
 def _quarter_swing(accelerations, shape, size, step):
@@ -359,14 +487,14 @@ def _a_whole_mode(frequency, lowest, mode):
 def harmonic(frequency, lowest, mode):
     """The overtones of a string or an open pipe are whole multiples of its lowest note."""
     _counting.no_truth_values(mode=mode)
-    return agrees(frequency, mode * lowest)
+    return agrees(frequency, _standing_frequency(lowest, 1 / mode))
 
 
 @law(when=_a_whole_mode)
 def closed_pipe_harmonic(frequency, lowest, mode):
     """A pipe closed at one end has only odd multiples of its lowest note."""
     _counting.no_truth_values(mode=mode)
-    return mode % 2 == 1 and agrees(frequency, mode * lowest)
+    return mode % 2 == 1 and harmonic(frequency, lowest, mode)
 
 
 @law(
@@ -400,22 +528,34 @@ def _thick(speed, wavelength, depth, gravity):
     return _gravity_waves(wavelength, depth, gravity) and depth * 2 > wavelength
 
 
-def water_wave_speed(wavelength, depth, gravity):
-    """Speed of gravity waves on water: sqrt(g L / 2 pi * tanh(2 pi depth / L)).
+def water_dispersion(wavenumber, depth, gravity):
+    """Angular frequency sqrt(g k tanh(k h)) for linear surface gravity waves.
 
-    Surface tension is left out. It lifts the speed of real water by 0.23% at a wavelength of 25 cm,
-    1.5% at 10 cm, 5.7% at 5 cm, and by 98% (to twice the speed) at 1 cm, where the formula is no
-    good, so use it for waves that are 25 cm or longer.
+    Positive wavenumber, depth and gravity, uniform depth, small amplitude, no current or
+    surface tension. The finite-depth free-surface and bed derivation awaits #321.
     """
-    _above_zero("wavelength", wavelength)
+    _above_zero("wavenumber", wavenumber)
     _above_zero("depth", depth)
     _above_zero("gravity", gravity)
-    return sqrt(gravity * wavelength / (2 * pi) * _tanh(2 * pi * depth / wavelength))
+    return sqrt(gravity * wavenumber * tanh(wavenumber * depth))
 
 
-def _tanh(x):
-    """The hyperbolic tangent, from exponentials."""
-    return (1 - exp(-2 * x)) / (1 + exp(-2 * x))
+def water_wave_speed(wavelength, depth, gravity):
+    """The phase speed of a linear surface gravity wave of wavelength L.
+
+    Surface tension increases the model speed by 0.23% at a wavelength of 25 cm, 1.5% at
+    10 cm, 5.7% at 5 cm and 98% at 1 cm. Use the model for waves of 25 cm or longer.
+    """
+    _above_zero("wavelength", wavelength)
+    k = 2 * pi / wavelength
+    return phase_velocity(water_dispersion(k, depth, gravity), k)
+
+
+def shallow_water_speed(depth, gravity):
+    """The long-wave speed from tanh(k h) approaching k h in water_dispersion."""
+    _above_zero("depth", depth)
+    _above_zero("gravity", gravity)
+    return sqrt(gravity * depth)
 
 
 def _speed_with_surface_tension(wavelength, depth, gravity, tension, density):
@@ -425,7 +565,7 @@ def _speed_with_surface_tension(wavelength, depth, gravity, tension, density):
     The second term is what makes ripples faster the shorter they are.
     """
     k = 2 * pi / wavelength
-    return sqrt((gravity / k + tension * k / density) * _tanh(k * depth))
+    return sqrt((gravity / k + tension * k / density) * tanh(k * depth))
 
 
 @law(when=_thin)
@@ -437,7 +577,7 @@ def shallow_water(speed, wavelength, depth, gravity):
     25 cm. A tsunami in the ocean is such a wave. It is not for ripples shorter than 25 cm, which
     surface tension speeds up.
     """
-    return abs(speed - sqrt(gravity * depth)) < speed * exact("0.02")
+    return abs(speed - shallow_water_speed(depth, gravity)) < speed * exact("0.02")
 
 
 @law(when=_thick)
