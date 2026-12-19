@@ -360,13 +360,7 @@ def hammond_exergonic(energy, reorganization, coordinate, driving):
     return coordinate**2 < (coordinate - 1) ** 2
 
 
-_HER = source(
-    "brulle-her-2012",
-    "Brülle, Schneider and Stimming, Fundamental investigation of the HER on a Pt(111) "
-    "surface at temperatures down to 120 K",
-    year=2012,
-    doi="10.1524/zpch.2012.0249",
-)
+_HER = "Brülle, Schneider & Stimming (2012), Fig. 2, https://doi.org/10.1524/zpch.2012.0249"
 
 
 @theorem
@@ -380,7 +374,7 @@ def platinum_hydrogen_evolution_slope_is_about_two_millivolts_above_the_model():
     no slope uncertainty. The check assumes a standard uncertainty of 1 mV/dec, with
     Totum rounding that bound outward. This comparison does not identify a mechanism.
     """
-    observed = measured("120(1) mV", _HER, sample="Fig. 2, Pt(111)")
+    observed = measured("120(1) mV", _HER)
     expected = tafel_slope(quantity("297 K"), exact("0.5"))
     gap = quantity("120 mV") - expected
     return (
