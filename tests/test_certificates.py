@@ -2071,3 +2071,15 @@ def test_the_checker_refuses_a_distance_other_than_the_goals() -> None:
     statement = _eventually_statement(data)
     statement["counts"][0] = [["2", [[0, 1]]]]
     assert why(data)
+
+
+@pytest.mark.parametrize(
+    "claim",
+    [
+        "show(gamma_integral(a, y, 1, 0)[0] == complex_gamma(a, y)[0])",
+        "show(gamma_integral(1, y, 0, 1, abel=True)[1] == -complex_gamma(1, y)[0] * exp(y*pi_angle/2))",
+        "show(gamma_axis_norm(a) * a * sinh(pi_angle*a) == pi_angle)",
+    ],
+)
+def test_complex_gamma_rules_replay(claim: str) -> None:
+    assert not certificates.check(one(claim)).problems
