@@ -62,6 +62,7 @@ programs each proposal will need. Library tests do not require planned programs 
 | `magnetic_domains` | interacting magnetic grains at finite temperature | coercive fields and antiferromagnetic order beyond mean field | stated lattice and temperature range | `remembering_magnets` | planned |
 | `alloy_phase_diagrams` | multicomponent solids and liquids | mixing energies and multicomponent phase rules | sourced phase boundaries and compositions | `alloys` | planned |
 | `heat_transfer` | flow through pipes and boiling surfaces | heat transfer rates against measured data | stated geometry, flow, and heater size | `convection` | planned |
+| `heat_to_voltage` | temperature paths and thermoelectric carriers | Seebeck voltage, Mott thermopower and Ioffe efficiency | homogeneous legs, degenerate free electrons and constant generator properties | `transport`, `identical_particles` | planned |
 | `bulk_electronic_structure` | crystals, carriers, and spin-orbit-coupled bands | converged band structures and transistor behavior | material parameters and measured devices | `semiconductors` | planned |
 | `polymer_rheology` | branched, ring, copolymer, and tangled chains | crystallization and viscoelastic flow | stated polymer and temperature | `polymers` | planned |
 | `spin_lattices` | spins on noncubic lattices and with more than two states | critical points, amplitudes, and exponents | stated lattice, spin, and dimension | `order_in_three_dimensions` | planned |
