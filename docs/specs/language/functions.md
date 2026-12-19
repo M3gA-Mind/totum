@@ -60,6 +60,13 @@ Definitions follow the NIST Digital Library of Mathematical Functions.
 
 ## Incomplete Gamma
 
+Use the bounded half-area endpoint to recover half of the complete area:
+
+```python totum
+b = gamma_median(3 / 2)
+assert agrees(lower_gamma(3 / 2, b), gamma(3 / 2) / 2)
+```
+
 `lower_gamma(a, x)` encloses the integral of `t**(a - 1) * exp(-t)` from zero
 to `x`. The exact dimensionless shape `a` is above zero and at most 64.
 The dimensionless endpoint can carry a bound whose lower end is nonnegative.
