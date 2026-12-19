@@ -26,6 +26,7 @@ program and fails if that comment is out of date.
 | [`series_bounds.totum.py`](series_bounds.totum.py) | A geometric sum, and the tail of a power series, are bounded after any number of terms, with a bound on the coefficients. |
 | [`bond_strengths.totum.py`](bond_strengths.totum.py) | How strongly four small molecules hold together, found in four ways and measured. Takes about a minute. |
 | [`nothing_runs_out.totum.py`](nothing_runs_out.totum.py) | A reaction never uses up all of what it runs on, no part of an epidemic goes below zero, and a cup of coffee never cools past the room, for every rate. |
+| [`one_resource_limits_competitors.totum.py`](one_resource_limits_competitors.totum.py) | A weighted combination cancels the shared resource and bounds the second population once its margin is reached. |
 | [`prey_with_a_refuge.totum.py`](prey_with_a_refuge.totum.py) | A refuge and the carrying capacity bound an abstract prey population, with a proof for every case and a checked sample trajectory. |
 | [`three_reservoirs_keep_their_contents.totum.py`](three_reservoirs_keep_their_contents.totum.py) | Three abstract pools exchange material, keeping every pool positive and their total fixed. |
 | [`two_stage_recurrence_grows_by_lam.totum.py`](two_stage_recurrence_grows_by_lam.totum.py) | An abstract two-stage recurrence grows by at least a factor that meets its exact coefficient condition. |
