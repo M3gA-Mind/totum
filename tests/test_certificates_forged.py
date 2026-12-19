@@ -869,3 +869,25 @@ def test_refuses_a_chain_that_is_not_partially_filled(particles: Any) -> None:
     claim["particles"] = particles
     [problem] = _refusals(data)
     assert "the chain is partially filled" in problem
+
+
+def _words(data: dict[str, Any]) -> str:
+    checked = certificates.check(data)
+    assert not checked.problems, checked.problems
+    [(_, shown)] = checked.theorems
+    return "\n".join(line for claim in shown for line in claim)
+
+
+def test_words_of_a_ground_energy_say_which_way_the_coefficients_run() -> None:
+    data, _ = _spectrum_claim(_COMPLEX_SPECTRUM)
+    words = _words(data)
+    assert "coefficients 1, -1, -1, highest power first" in words
+    assert "Hermitian Hamiltonian H = real part + i * imaginary part" in words
+
+
+def test_words_of_a_density_chain_say_what_the_hamiltonian_is() -> None:
+    data, _ = _spectrum_claim(_CHAIN_SPECTRUM)
+    words = _words(data)
+    assert "minus the hopping strength as the matrix entry of each nearest-neighbor hop" in words
+    assert "a fixed real diagonal interaction" in words
+    assert "the site potential times the occupations" in words
