@@ -267,6 +267,14 @@ _STATEMENT_CASES = [
         "primal",
     ),
     (
+        "finite_spectrum",
+        "m = use('matrices')\n@theorem\ndef it():\n"
+        "    return m.ground_energy_polynomial(((1, 0), (0, 2))) == (1, -3, 2)\n",
+        ("finite_spectrum", "polynomial"),
+        ["1", "-4", "4"],
+        "the determinant differs",
+    ),
+    (
         "network_production",
         "model = network([({'A': 1}, {'B': 1})])\n"
         "@theorem\ndef it():\n    return cannot_make(model, medium('empty', []), 'B')\n",
@@ -810,3 +818,89 @@ def test_tubes_agree_with_exact_quadratic_paths(rule: str) -> None:
         for term in rate:
             term[0] = str(-Fraction(term[0]))
         assert certificates.check(data).problems
+
+
+_COMPLEX_SPECTRUM = (
+    "m = use('matrices')\n@theorem\ndef it():\n"
+    "    return m.ground_energy_polynomial(((1, 0), (0, 0)), ((0, 1), (-1, 0))) == (1, -1, -1)\n"
+)
+_CHAIN_SPECTRUM = (
+    "d = use('density_and_potential')\n@theorem\ndef it():\n"
+    "    return d.hohenberg_kohn((1, 2, 1), 2)\n"
+)
+
+
+def _spectrum_claim(source: str) -> tuple[dict[str, Any], dict[str, Any]]:
+    """A certificate accepted from the writer, and the finite spectrum record inside it."""
+    data = _written(source)
+    [statement] = [one for one in data["statements"] if one["rule"] == "finite_spectrum"]
+    return data, statement["finite_spectrum"]
+
+
+def _refusals(data: dict[str, Any]) -> list[str]:
+    return certificates.check(data).problems
+
+
+def test_refuses_a_wrong_polynomial_for_a_complex_hamiltonian() -> None:
+    """The complex branch compares the doubled determinant with the squared polynomial."""
+    data, claim = _spectrum_claim(_COMPLEX_SPECTRUM)
+    assert claim["imaginary"] != []
+    # (x - 1)(x + 1) = x^2 - 1 has the other roots, but it is not the polynomial of H.
+    claim["polynomial"] = ["1", "0", "-1"]
+    [problem] = _refusals(data)
+    assert "the determinant differs" in problem
+
+
+def test_refuses_an_imaginary_part_that_is_not_skew() -> None:
+    """A symmetric imaginary part would make the matrix non-Hermitian."""
+    data, claim = _spectrum_claim(_COMPLEX_SPECTRUM)
+    claim["imaginary"] = [["0", "1"], ["1", "0"]]
+    [problem] = _refusals(data)
+    assert "the imaginary part is skew-symmetric" in problem
+
+
+def test_refuses_a_chain_with_a_missing_filling() -> None:
+    data, claim = _spectrum_claim(_CHAIN_SPECTRUM)
+    del claim["fillings"][-1], claim["parents"][-1]
+    [problem] = _refusals(data)
+    assert "there is one entry for each filling" in problem
+
+
+def test_refuses_a_chain_with_a_repeated_filling() -> None:
+    """The count is right, but one filling stands in for another."""
+    data, claim = _spectrum_claim(_CHAIN_SPECTRUM)
+    claim["fillings"][-1] = claim["fillings"][0]
+    claim["parents"][-1] = claim["parents"][0]
+    [problem] = _refusals(data)
+    assert "the fillings are distinct and therefore complete" in problem
+
+
+@pytest.mark.parametrize("particles", [0, 4, True, "2"], ids=["none", "all", "bool", "text"])
+def test_refuses_a_chain_that_is_not_partially_filled(particles: Any) -> None:
+    """With no fermion or no empty site the density does not fix the potential."""
+    data, claim = _spectrum_claim(_CHAIN_SPECTRUM)
+    claim["particles"] = particles
+    [problem] = _refusals(data)
+    assert "the chain is partially filled" in problem
+
+
+def _words(data: dict[str, Any]) -> str:
+    checked = certificates.check(data)
+    assert not checked.problems, checked.problems
+    [(_, shown)] = checked.theorems
+    return "\n".join(line for claim in shown for line in claim)
+
+
+def test_words_of_a_ground_energy_say_which_way_the_coefficients_run() -> None:
+    data, _ = _spectrum_claim(_COMPLEX_SPECTRUM)
+    words = _words(data)
+    assert "coefficients 1, -1, -1, highest power first" in words
+    assert "Hermitian Hamiltonian H = real part + i * imaginary part" in words
+
+
+def test_words_of_a_density_chain_say_what_the_hamiltonian_is() -> None:
+    data, _ = _spectrum_claim(_CHAIN_SPECTRUM)
+    words = _words(data)
+    assert "minus the hopping strength as the matrix entry of each nearest-neighbor hop" in words
+    assert "a fixed real diagonal interaction" in words
+    assert "the site potential times the occupations" in words

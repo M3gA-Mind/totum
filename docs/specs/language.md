@@ -9,9 +9,11 @@ other pages, listed at the end, cover chemistry, numbers, claims, laws, and the 
 The [real functions](language/functions.md) include `atan`, `erf`, `gamma`, `tan`, `sinh`, `cosh`,
 and `tanh`, with numeric bounds and derivative rules for formulas. The numeric functions
 `lower_gamma` and `gamma_median` enclose the incomplete Gamma area and its half-area endpoint.
+Use `fresnel(x)` for the two bounded Fresnel integrals at a numeric, dimensionless argument.
 
 [Integrals](integrals.md) can change variables by a polynomial map, or extend to positive infinity
-when the antiderivative has a checked exponential tail.
+when the antiderivative has a checked exponential tail. The [Euler integral rule](integrals.md#power-law-integrals-with-an-oscillating-tail)
+also checks ordinary convergence and Abel limits for oscillating power laws, using [complex Gamma](language/functions.md#complex-gamma).
 
 ## Programs
 
@@ -245,7 +247,7 @@ Each page below is a part of this reference. Start with the one that matches wha
 - [Vectors and matrices](vectors.md): fixed-size exact vectors and matrices, including ranks and kernels of formula matrices with replayable proof identities.
 - [Exact geometry](geometry.md): squared distances, cosines, and checked rotation orders of 2D and 3D lattices.
 - [Matrix exponentials and linear motions](linear-motions.md): exact state formulas for theorems and Taylor bounds at rational times.
-- [Tables](tables.md): read CSV columns as quantities, with their units, bounds, and sources.
+- [Tables](tables.md): read unit-labeled CSV and NIST ASD energy-level exports with bounds and sources.
 - [Claims](language/claims.md): unit tests with `assert`, and the things that a passing claim can rest on.
   [Joining theorems](every-case/joining.md#what-each-proof-contributes) explains what `show` and
   `joined` can use from earlier proofs.
@@ -254,10 +256,11 @@ Each page below is a part of this reference. Start with the one that matches wha
 - [Indexed sums and products](series.md#indexed-families-sums-and-products): prove a comparison
   for every finite prefix of a family.
 - [Limits](language/limits.md): what the language does not do, in groups by topic, with a link to the page that
-  explains each limit.
+  explains each limit. It also states the `use` rule that a local program
+  cannot hide a library program, and the limits of [linear programs](linear-programs.md) and the `statistics` program.
 
 - [Finite state graphs](finite-states.md) describes explicit Boolean states, paths, and attractors.
-- [Finite Markov processes](markov.md) describes exact finite transition matrices and a checked escape bound from supplied outward-rate bounds.
+- [Finite Markov processes](markov.md) describes exact finite transition matrices, two-state relaxation, and checked escape bounds.
 
 [Values](values.md) says what kind of value each word gives back.
 The reusable `Motion` value and the exact affine equilibria it can derive are described under

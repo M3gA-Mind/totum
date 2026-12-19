@@ -93,7 +93,6 @@ programs each proposal will need. Library tests do not require planned programs 
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `causal_structure` | families of light rays and round trapped spheres | Raychaudhuri's equation for radial light, a conditional affine focusing bound, trapped-sphere signs, and area growth on a supplied horizon | one regular chart, spherical symmetry for sphere claims, zero twist and null convergence for focusing, and explicit continuation and causal premises for horizon claims | `einstein_equations` | planned |
 | `relativistic_collapse` | collapsing stars, merging black holes, and magnetized jets | strong-gravity motion coupled to fields and matter | stated numerical model and scale | `curved_spacetime` | planned |
 
 ### `earth`
@@ -109,10 +108,8 @@ See the longstanding [library gaps](../world-gaps.md) and the [December audit](.
 ## Planned cell programs
 
 These proposals cover model claims under stated conditions. The
-[Cells layer](../world.md#cells) already has a program for conserved pools. A larger
-organism model with feasibility and yield bounds is tracked in
-[issue 338](https://github.com/tinyhumansai/totum/issues/338).
-[ADR 89](../../adr/0089-state-what-a-cell-model-may-claim.md).
+[Cells layer](../world.md#cells) has an E. coli core network with yield and feasibility
+proofs. [ADR 89](../../adr/0089-state-what-a-cell-model-may-claim.md).
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
@@ -127,7 +124,7 @@ organism model with feasibility and yield bounds is tracked in
   temperature and polarization power spectra, and planet formation remain open.
   [Issue 90](https://github.com/tinyhumansai/totum/issues/90)
 - **Named laws.** Beer–Lambert, Gay-Lussac, Gibbs–Helmholtz, Joule, Le Chatelier, Maxwell relations,
-  and Pascal are covered. The named-law audit lists four partial laws and the missing measurements.
+  Pascal and Seebeck are covered. The named-law audit lists three partial laws and the missing measurements.
   [Named laws audit](../../research/coverage/named-laws.md) and
   [issue 91](https://github.com/tinyhumansai/totum/issues/91)
 - **Reaction heats and mixtures.** Methane's formation heat now uses ATcT, and the mixtures example
@@ -136,7 +133,8 @@ organism model with feasibility and yield bounds is tracked in
   molecules, computed shapes, and the carbon-dioxide hydrogenation discrepancy remain open.
   [Issue 92](https://github.com/tinyhumansai/totum/issues/92)
 - **Quantum laws.** Finite wells, delta wells, Schmidt form, and Mott scattering are in the library.
-  The isolated elastic scattering line shape is covered. Predicting long-lived resonance poles
-  from potentials, interacting condensates, and OpenQASM export remain open. The faulty-measurement
+  The isolated elastic scattering line shape is covered, and the qubit library exports standard
+  gates to OpenQASM 3. Predicting long-lived resonance poles from potentials remains open.
+  Weakly repulsive condensates have a quadratic spectrum and sound speed. The faulty-measurement
   and gate model covers repetition codes against bit flips.
   [Issue 93](https://github.com/tinyhumansai/totum/issues/93)

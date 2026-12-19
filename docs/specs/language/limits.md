@@ -64,6 +64,8 @@ A law in the library is a statement of what people have found. Totum checks what
   may cut time or space into steps. A proved reduction bounds the error against a positive
   exact reference at a stated time. The motion must exist up to that time. The proof covers
   neither the discretization error of a trial nor departures from the model in nature.
+- `read_nist_levels` reads local ASD CSV in cm⁻¹ with the uncertainty column enabled. It refuses
+  qualified levels and missing uncertainties unless the caller explicitly allows rounding bounds.
 - `@fit` marks an already fitted formula and the table cells used to choose it. Totum does not find the
   coefficients; it refuses to compare predictions with those same cells, including arithmetic copies.
   See [fitting a formula](../tables.md#fitting-a-formula).
@@ -119,6 +121,9 @@ proof.
   irrational value, such as `given(t == exact_log(2))`, has no such witness. See
   [the log of a number](../exp-log/exact-log.md).
 
+- [Fresnel integrals](functions.md) take numeric dimensionless arguments. Each output radius
+  includes the input radius, since neither integrand exceeds one in magnitude.
+
 ## Proofs for every case
 
 The [rank and kernels of a formula matrix](../vectors.md#rank-and-kernels-of-formula-matrices) need
@@ -127,6 +132,9 @@ enough pivots that are provably nonzero and a kernel basis valid throughout the 
 [Symbolic matrix exponentials](../linear-motions.md#use-a-state-in-a-theorem) use a dimensionless
 time formula and require the full rational spectrum of a rational matrix of size one to six.
 A nilpotent matrix uses rate zero by default.
+
+[`two_state_relaxation`](../markov.md#two-state-relaxation) needs nonnegative rates whose sum is
+provably positive. Rates share a unit and are unitless or in inverse time.
 
 These limits are about what the prover can show for numbers that nobody has chosen. The prover also refuses a
 claim that it cannot show, with a case if it finds one.
@@ -189,6 +197,11 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
   with negative rational slope. Substitution of the integration variable uses a polynomial map
   with finite ends. Theorem placement uses the endpoint value of a total integral.
   See [definite integrals](../integrals.md).
+- [`gamma_integral`](../integrals.md#power-law-integrals-with-an-oscillating-tail) handles the
+  power-law family with `Re s > 0` and `Re b > 0`, or nonzero purely imaginary `b` of known sign.
+  The latter requires `Re s < 1` for ordinary convergence, or `abel=True` for the Abel limit.
+  Only the principal branch is supported. Complex Gamma rules have no numeric examples, rates
+  with changing arguments, or substitution into their arguments.
 - `abs_wave_integral` splits only at the half multiples of pi, takes no `t` in its factor, and gives a symbolic
   end a value only for an antiderivative that is zero where the wave is. See
   [the size of a wave](../integrals/waves.md#what-it-does-not-do).
@@ -255,6 +268,18 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
   functions that checking does not call. `--certified` independently rechecks a theorem that
   directly returns a supported proof word. The return can be inside `with given(...)` and use the
   original Totum words. Other Python control flow remains in the execution of the program.
+
+- `use("name")` looks beside the calling program and then in the library. A local program with the same
+  name as a library program is refused, not preferred: `use` raises a `ChemError` that says to rename the
+  local one. Every library file name is unique, so the name alone says which program is meant. A library program
+  that uses its own sibling is not a collision. See [how `use` finds a program](../../../src/lib/README.md#how-use-finds-a-program).
+- [Linear programs](../linear-programs.md) take constraints `A x <= b` with `x >= 0` and rational numbers.
+  An unbounded optimum and a feasible system have no certificate of the other kind, and the search raises
+  `ValueError`. The exact simplex suits small programs: sparse systems of 72 by 95 took 0.03 s, 150 by 200
+  took 3 s, and 300 by 400 took 255 s.
+- The [`statistics`](../../../src/lib/statistics/statistics.totum.py) program refuses floats. Its fits, updates and tests
+  describe the stated model and exact data only, with no measurement error, selection, or model chosen after
+  seeing the data. Poisson tails carry the error bound of `exp`, and a line fit needs two different x values.
 
 ## Existential claims
 

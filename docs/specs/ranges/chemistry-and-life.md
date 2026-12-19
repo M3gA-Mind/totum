@@ -16,6 +16,23 @@ The [range catalog](../ranges.md) explains how the checker uses these ranges.
 | `lotka_volterra_predator_rate` | `populations` | Nonnegative populations and four positive inverse-time coefficients. |
 | `hardy_weinberg_homozygote_frequency` | `populations` | The frequency of the allele in the shared gamete pool is between zero and one inclusive. |
 | `hardy_weinberg_heterozygote_frequency` | `populations` | The frequency of the allele in the shared gamete pool is between zero and one inclusive. |
+| `hauy` | `crystal_shapes` | A nonzero integer triple and an exact nonzero rational plane level. |
+| `mitscherlich` | `crystal_shapes` | Two different listed salts with the same anion and cation radii within 15% of the smaller. |
+| `vegard` | `crystal_shapes` | An interior mole fraction and positive cubic edges of one form, with end-member mismatch below 10% of the smaller edge. |
+
+## Crystal shapes
+
+Haüy’s rational intercepts are exact. An axis with zero Miller index is parallel to the
+plane at a nonzero level. Face angles use the reciprocal metric for any positive definite
+cell. The calcite comparison uses Wright’s optical reading and a separate X-ray cell.
+
+Mitscherlich’s tally describes the listed salts. Twelve of 13 pairs share a crystal
+form. Rubidium chloride and caesium chloride are the exception.
+
+Vegard’s acceptance band is within 0.5% of the mole-fraction-weighted mean. The
+KBr–KI and RbCl–RbBr measurements are about 0.12% and 0.25% above the line. Measured
+NaCl–KCl end members differ by about 11.55%, outside the range, and the near-equimolar
+cell is about 0.43% above the line.
 
 ## Molecular dispersion
 
@@ -39,3 +56,7 @@ lactate and proton secretion at 2 mmol/s each. All other exchanges are closed.
 Hydrolysis can use at most two ATP per glucose taken up and reaches 2 mmol/s at full uptake.
 The ceiling is exact and applies to the stated glycolysis and fermentation reactions.
 An aerobic whole-cell yield requires respiratory reactions and a separate medium.
+
+## E. coli core network
+
+The [E. coli core network](../../../src/lib/cells/ecoli_core.totum.py) conserves ATP + ADP + AMP, NAD+ + NADH, and NADP+ + NADPH for every flux. Carbon and phosphorus can change only through exchange. The anaerobic glucose medium allows glucose, ammonium, and phosphate uptake up to 1 mmol/s each and water and proton uptake up to 20 mmol/s each. Both directions of oxygen exchange are closed. Every other exchange allows secretion up to 20 mmol/s. At steady state, secretion is at most two D-lactate per glucose taken up, including zero lactate at zero glucose uptake. Closing ammonium uptake rules out positive net L-glutamate production at steady state, so the model cannot support growth requiring that precursor. The results are exact for these reactions, directions, and bounds.

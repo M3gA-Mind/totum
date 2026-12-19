@@ -11,11 +11,15 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - theorems and assertions checked by exact computation
 - [optional search for sums of squares](docs/specs/every-case.md#finding-a-sum-of-squares), with exact replay for polynomial inequalities
 - [ranks and kernels of formula matrices](docs/specs/vectors.md#rank-and-kernels-of-formula-matrices) with replayable matrix identities
+- [finite-chain Hohenberg–Kohn proofs](src/lib/quantum/density_and_potential.totum.py) and exact Rayleigh–Ritz certificates for finite Hermitian matrices
 - [exact state formulas for linear motions](docs/specs/linear-motions.md) with supplied rational eigenvalues, including repeated roots, and Taylor bounds at rational times
 - a [searchable graph of laws](https://tinyhumansai.github.io/totum/derivations/), including those still awaiting classification
 - classified laws with named premises and [checked derivations](docs/specs/language/laws.md#core-derived-and-empirical-laws)
 - finite canonical and grand-canonical ensembles, ideal-gas entropy, the Sommerfeld heat-capacity term,
   and a bounded Lennard-Jones second virial coefficient
+- Boltzmann transport in relaxation time, dilute hard-sphere gas transport compared with argon,
+  and certified steady Drude and Wiedemann–Franz model relations
+- [Seebeck path integrals](src/lib/bulk/heat_to_voltage.totum.py) with certified closed-path cancellation, NIST thermocouple references, Mott thermopower and Ioffe efficiency
 - torque-free rigid-body rotation, the intermediate-axis instability, oblique collisions, the ideal
   rocket equation, the power-law virial theorem, and analytic closure in the two Bertrand potentials
 - geometry laws for lattice rotations, genus-zero membrane bending, and uniform face counts in equal-pressure lattice foams
@@ -24,6 +28,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   exact quantities, and their unit conversions
 - measured numbers, roots, exponentials, and waves with guaranteed error bounds. Arctangent, the error
   function, Gamma, tangent, and hyperbolic functions have bounded numeric values and symbolic derivatives.
+- [ordinary and Abel integrals of oscillating power laws](docs/specs/integrals.md#power-law-integrals-with-an-oscillating-tail),
+  with exact complex Gamma components and imaginary-axis reflection
 - [indexed sums and products](docs/specs/series.md#indexed-families-sums-and-products) with
   certificates for identities at every finite prefix length
 - registered measurement sources and reported conditions that travel through arithmetic and appear in claim evidence
@@ -61,21 +67,31 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   a ball thrown up from a planet, and for two bodies that pull on each other
 - `src/lib/`: the physical world from particles to the cosmos, as laid out in the
   [map of the world](docs/specs/world.md)
+- [Sokolov–Ternov spin polarization](src/lib/quantum/self_polarizing_beams.totum.py) from certified two-state relaxation, with measured build-up times and their gaps
 - [conserved pools in a glycolysis network](src/lib/cells/cells_metabolism.totum.py),
   proved for every reaction flux with explicit accounting for exchanges, plus certified steady-state ATP yield and blocked export
+- a [cited E. coli core network](src/lib/cells/ecoli_core.totum.py), with checked molecular
+  structures, conserved pools, a D-lactate yield ceiling, and precursor infeasibility without nitrogen uptake
 - [chemostat growth](src/lib/cells/README.md#growth-in-a-chemostat), with a certified dilution equality and uptake ceiling, a measured yield comparison, and marked Monod and Pirt fits
 - certified statements about [hypothetical tumour cell populations](src/lib/cells/README.md),
   under stated assumptions about growth and losses
 - [free fall in a metric](src/lib/cosmos/geodesics.totum.py), with affine rates and checked
   conservation of energy, angular momentum, and the mass shell in Schwarzschild spacetime
+- [null focusing](src/lib/cosmos/causal_structure.totum.py), with Raychaudhuri checked across the
+  Schwarzschild horizon and an affine first-hit bound under null convergence
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
   exact derivatives from the `calculus` program
 - the Schwarzschild exterior in `curved_spacetime`, with a sourced metric, a certified still-clock
   derivation, and exact circular-orbit proofs for every positive mass
 - Thomas–Wigner rotation certified for perpendicular Lorentz boosts, and the static Birkhoff converse checked on supplied rational profiles
 - scalar waves in the Schwarzschild exterior, with exact separation, a single potential peak
-  approaching the photon sphere, and a local mode energy balance
+  approaching the photon sphere, a local mode energy balance, and first-order Schutz–Will
+  ringing compared with the GW150914 damped-sinusoid fit
 - Kerr vacuum and Kerr–Newman Einstein–Maxwell proofs at every event in the subextremal exterior chart
+- the fixed-spin energy minimum at the last equatorial Kerr orbit and the two equatorial light
+  rings from affine geodesic rates for every subextremal spin
+- Maupertuis’s fixed-energy paths and Jacobi length for smooth conservative systems, with bounded
+  searches against Newton’s harmonic and Kepler paths
 - WKB transmission from a barrier action, Bohr–Sommerfeld levels, and the quantum virial theorem
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
   each other, and a proof that H2 is bound
@@ -94,6 +110,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   swings of bonds, to a few percent when electrons dodge each other, the angles between them, and
   how molecules such as water swing as a whole, and molecules of any shape, with the symmetry of each swing
 - exact quantum amplitudes, so that facts such as "never found here" are equalities
+- exact bosonic Bogoliubov commutators, the spectrum of a dilute condensate, and its sound speed
+  compared with corrected sodium pulse measurements
 - the free Klein–Gordon equation and certified free Schrödinger limits for it and Dirac; Klein step
   transmission, a certified isolated elastic resonance line shape, and the square-well Levinson relation
 - liquid-drop quadrupole stiffness and the inverse-speed limit of a single absorption resonance,
@@ -102,11 +120,15 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - what moves a result: errors that shrink when repeated and errors that do not, interference that
   fades, and the noise of heat, of counting, and of traps that flip (1/f)
 - qubits, gates, and circuits; mixtures, measurements, and entanglement; and the proofs that no plan
-  made in advance explains it
+  made in advance explains it. Circuits built from standard gates can be exported to OpenQASM 3.
 - quantum information limits for qubit measurements, three-qubit entropy, noiseless phase estimation,
   and the spread of observables along an open spin chain. Universal entropy and locality certificates
   still need matrix entropy and operator norm rules.
 - quantum states that change in time, with a proven error: leaks, lost phases, phases from loops, and ordered drive pulses
+- sodium and its isoelectronic ions through Si IV, with NIST checks of term patterns and Coulomb
+  binding-energy scaling
+- near-field scalar diffraction from aperture grids, with bounded Fresnel integrals and laws for a
+  straight edge, a circular opening and the Arago spot
 - two-level driven atoms: scattering, power broadening, light shifts, and clock fringes
 - many particles of one kind, rings of spins, light counted photon by photon, sums over every path,
   and the real things that can be qubits, from the spin, charge, mass, and g of a particle to the
@@ -157,6 +179,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - Hawking and Unruh temperatures from bosonic horizon mode mixing, and the quarter in the
   black-hole entropy from the Kerr first law
 - the crystallographic restriction for periodic lattices in two and three dimensions, with exact certificates
+- rational crystal faces, interfacial angles checked against independent calcite goniometry, and measured salt forms and mixed cells
 - bands and junctions, semiconductors and the square-law transistor, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
   that scatter
 - certified vacuum magnetic-dipole spin-down and braking index, checked against Crab pulse timing
@@ -202,9 +225,16 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [steady-state production proofs](docs/specs/networks.md#production-at-steady-state) using
   conservation, exact production ceilings, and infeasibility witnesses
 
+- additive properties of solid compounds, with Kopp's heat capacities checked against 19 solids
+  in the [chemistry library](src/lib/chemistry/README.md#heat-capacity-of-solid-compounds)
+
 - molecular dispersion with Tkatchenko-Scheffler pairs, D3(BJ), or finite coupled oscillators
   in the [chemistry library](docs/specs/world.md#chemistry)
 - Shortcuts with proved error bounds against exact motion models, starting with Michaelis–Menten turnover.
+- [exact linear programs](docs/specs/linear-programs.md): `optimum` and `infeasible` return primal and dual
+  or Farkas witnesses that `certificates.py` checks again without the search
+- a [`statistics` program](src/lib/statistics/statistics.totum.py): exact least-squares lines checked by their
+  normal equations, finite Bayes updates, and exact binomial and Poisson tails
 
 ## Next
 

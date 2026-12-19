@@ -39,6 +39,7 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `gene_reaction` | the checker redoes translation and evaluates the Boolean alternatives. The code, public coding sequences, and cited protein-to-reaction assignments are premises, and the words print each of them in full. Names, the organism, the reaction, and citations are quoted, and text that is not printable is refused. |
 | `finite_states` | reachability, invariance, or the attractors of an explicit Boolean graph. The checker walks its edges and verifies its strongly connected components. See [finite state graphs](../finite-states.md). |
 | `linear_program` | the maximum in a rational linear program or proof that it has no feasible point. The checker verifies the primal and dual inequalities and their common value, or a Farkas ray. See [linear programs](../linear-programs.md). |
+| `finite_spectrum` | the least root of the characteristic polynomial of an exact Hermitian matrix is its ground energy, or the ground density of spinless fermions on a partly filled open chain fixes the site potential up to a constant. The checker evaluates the determinant at distinct points, or checks that the fillings are complete and linked by hops. |
 | `network_production` | a conservation obstruction, a weak flux witness, a steady-state production ceiling, a linear flux maximum, or proof that the declared steady-state constraints are infeasible. The checker derives the reason from the model and witness. See [production at steady state](../networks.md#production-at-steady-state). |
 | Markov certificate | an exact absorption probability or expected hitting time for a finite transition matrix, checked by first-step equations; or a finite-state projection escape bound from supplied outward-rate premises, checked by exact arithmetic. See [finite Markov chains](../markov.md). |
 | `root` | a scalar sign change and a positive lower bound on the rate between the ends, checked as in [one root between two ends](../roots.md) |
@@ -191,6 +192,26 @@ rates and no clock or extra premises. [Going round](../rounds.md) says why that 
 A `hopf` statement stores two rational polynomials with axes for the two states followed by the
 parameter, a rational `point` in the same order, a `kind`, and a `crossing`. The checker derives
 both signs from the polynomials. See [Hopf bifurcations](../hopf.md).
+
+## A finite spectrum
+
+A `finite_spectrum` statement has one record in `finite_spectrum` and no atoms, givens, or rates. Its `kind`
+is `rayleigh_ritz` or `density_chain`.
+
+A `rayleigh_ritz` record has the `real` and `imaginary` parts of a Hamiltonian as rational strings, and the
+coefficients of its monic characteristic `polynomial`, highest power first. The `imaginary` part is empty for a
+real matrix. The checker asks that the real part is symmetric and the imaginary part skew-symmetric. It then
+compares the determinant of `x - H` with the polynomial at as many distinct whole numbers as the matrix has rows.
+For a complex matrix it works on the doubled real matrix, whose determinant is the square of the polynomial.
+
+A `density_chain` record has the `hopping` strengths of an open chain, the number of `particles`, every
+occupation of the sites in `fillings`, and for each a `parents` entry: the bond across which a particle hops
+left into an empty site, or `-1` for the packed filling. The checker asks that every hopping is positive,
+that the particle number is a whole number above 0 and below the number of sites, that the fillings are exactly
+all those with that many particles, that the parents lead each filling to the packed one, and that the hops
+span every bond. The words say the Hamiltonian: minus the hopping on each hop, a fixed real diagonal
+interaction, and a site potential. The proof of the density claim is in the program
+[`density_and_potential`](../../../src/lib/quantum/density_and_potential.totum.py).
 
 ## A method
 

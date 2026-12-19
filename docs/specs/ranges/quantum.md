@@ -12,6 +12,7 @@ print(atoms.ramsey_width(quantity("2 s")).show("Hz"))  # 0.25 Hz
 
 | Law | Program | Holds when |
 | --- | --- | --- |
+| `hohenberg_kohn` | `density_and_potential` | An open chain has exact positive hopping strengths and at least one fermion. There must be fewer fermions than sites. |
 | `schrodinger_limit` | `dirac` | Positive-energy free waves with momentum magnitude at most mc/10 and (E-mc²)/(mc²) ≥ 0. |
 | `schrodinger_limit` | `klein_gordon` | Positive-energy free waves with momentum magnitude at most mc/10 and (E-mc²)/(mc²) ≥ 0. |
 | `klein_paradox` | `dirac` | The outgoing-to-incident spinor ratio is positive for the two positive-current modes. |
