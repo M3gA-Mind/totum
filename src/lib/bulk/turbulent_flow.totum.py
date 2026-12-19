@@ -33,7 +33,7 @@ def kolmogorov_four_fifths(moment, dissipation, separation, homogeneous, isotrop
     d(r^4 S_3)/dr = -4 epsilon r^4, with the integration constant zero by regularity.
     The exact coefficient follows by integration. Deriving that statistical balance and
     taking its limit in a certificate from navier_stokes remain open under #321.
-    See Frisch (1995), Turbulence, §6.2.5, and Saddoughi and Veeravalli (1994), eq. (4).
+    See Frisch (1995), Turbulence, §6.2.4, and Saddoughi and Veeravalli (1994), eq. (4).
     """
     return agrees(5 * moment, -4 * dissipation * separation)
 
@@ -120,8 +120,8 @@ def mid_layer_spectra_are_nearly_flat_after_compensation():
 
 @theorem
 def shedding_frequency_is_compared_with_the_unheated_wake():
-    """Hu and Koochesfahani, Figure 19 and §4.3, read the dominant wake frequency from its FFT."""
-    # Allow three last-place digits for reporting precision. No frequency uncertainty is quoted.
+    """Hu and Koochesfahani, Figure 19 and §4.4, read shedding from a wake velocity time series."""
+    # Allow three last-place digits for reporting precision. The paper shows finite-sample error bars in Figure 19.
     observed = measured("0.171(1)", "hu-koochesfahani-2011-cylinder")
     return cylinder_shedding(observed, 135, True) and not cylinder_shedding.applies(
         observed, 135, False
