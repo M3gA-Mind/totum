@@ -63,6 +63,8 @@ programs each proposal will need. Library tests do not require planned programs 
 | --- | --- | --- | --- | --- | --- |
 | `magnetic_domains` | interacting magnetic grains at finite temperature | coercive fields and antiferromagnetic order beyond mean field | stated lattice and temperature range | `remembering_magnets` | planned |
 | `alloy_phase_diagrams` | multicomponent solids and liquids | mixing energies and multicomponent phase rules | sourced phase boundaries and compositions | `alloys` | planned |
+| `membranes` | closed membranes | Willmore bending energy is minimized by a round sphere | stated smooth embedded genus-zero surface | - | planned |
+| `foams` | periodic dry foams | at least fourteen faces per cell | stated Plateau geometry and equal pressure, uniform face counts | - | planned |
 | `heat_transfer` | flow through pipes and boiling surfaces | heat transfer rates against measured data | stated geometry, flow, and heater size | `convection` | planned |
 | `bulk_electronic_structure` | crystals, carriers, and spin-orbit-coupled bands | converged band structures and transistor behavior | material parameters and measured devices | `semiconductors` | planned |
 | `polymer_rheology` | branched, ring, copolymer, and tangled chains | crystallization and viscoelastic flow | stated polymer and temperature | `polymers` | planned |
