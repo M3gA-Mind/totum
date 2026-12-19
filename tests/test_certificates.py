@@ -582,6 +582,18 @@ def test_refuses_a_changed_exact_function_operand(
     assert "construction does not match the written polynomial" in why(data)
 
 
+@pytest.mark.parametrize("argument", ["x + 1", "x - x"])
+def test_refuses_a_changed_exponential_construction(argument: str) -> None:
+    data = one(f"show(exp({argument}) >= 0)")
+    [statement] = data["statements"]
+    [record] = statement["construction"]
+    steps = record[2]
+    step = next(step for step in steps if step[0] == "exp")
+    assert not certificates.check(data).problems
+    steps[step[1]] = ["number", "2"]
+    assert "construction does not match the exponential argument" in why(data)
+
+
 def test_verifies_a_rational_root_in_a_given_from_the_witness() -> None:
     data = written(
         HEAD

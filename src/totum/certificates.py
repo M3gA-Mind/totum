@@ -2806,6 +2806,20 @@ def _read_construction(
                     _ask(root is not None, "a construction square root must be an exact number")
                     assert root is not None
                     result = _number(root)
+                case ["exp", part, atom]:
+                    argument = earlier(known, part)
+                    _ask(
+                        (atom is None and not argument)
+                        or (
+                            type(atom) is int
+                            and 0 <= atom < len(atoms)
+                            and atoms[atom].kind == "exp"
+                            and bool(argument)
+                            and atoms[atom].of == argument
+                        ),
+                        "the construction does not match the exponential argument",
+                    )
+                    result = _number(Fraction(1)) if atom is None else _atom(atom)
                 case ["cross", axis, left, right]:
                     _ask(type(axis) is int and 0 <= axis < 3, "a cross product has three axes")
                     u, v = entries(known, left, 3), entries(known, right, 3)

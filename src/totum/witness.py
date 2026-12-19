@@ -436,6 +436,8 @@ class _Table:
                     step = ["^", visit(a), power]
                 case (("inv" | "sqrt") as op, Unknown() as a) if set(a.top) <= {()}:
                     step = [op, visit(a)]
+                case ("exp", Unknown() as a):
+                    step = ["exp", visit(a), _alone_in(one)]
                 case ("cross", axis, tuple() as left, tuple() as right):
                     step = ["cross", axis, entries(left), entries(right)]
                 case ("det", tuple() as rows):
@@ -457,13 +459,14 @@ class _Table:
             visit(formula)
         except NotWritten:
             return []
+        references = [(step, 1) for step in nodes if step[0] == "atom"]
+        references.extend((step, 2) for step in nodes if step[0] == "exp" and step[2] is not None)
         if not new_atoms and any(
-            step[1].number not in self._names for step in nodes if step[0] == "atom"
+            step[index].number not in self._names for step, index in references
         ):
             return []
-        for step in nodes:
-            if step[0] == "atom":
-                step[1] = self.name(step[1])
+        for step, index in references:
+            step[index] = self.name(step[index])
         return nodes
 
     def data(self) -> list[Any]:

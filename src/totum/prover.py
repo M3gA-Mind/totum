@@ -675,14 +675,18 @@ class Unknown(OwnArithmetic):
             raise ChemError(f"cannot take exp of {self}: its unit is not 1, so divide by a unit")
         power = _in_parts(self)
         if not power:
-            return Unknown(constant(1), {}, _PLAIN, True, None, True, self.needs)
+            folded = Unknown(constant(1), {}, _PLAIN, True, None, True, self.needs)
+            folded._construction = ("exp", self)
+            return folded
         one = _exps.get(_key(power))
         if one is None:
             one = _named(f"exp({_text(power)})", _PLAIN, exp=power, arg=self)
             _exps[_key(power)] = one
         # It is so for every value of what it is made of: nothing is divided by or rooted here.
         alone: Polynomial = {((one.number, 1),): Fraction(1)}
-        return Unknown(alone, {}, _PLAIN, True, None, self.everywhere, self.needs)
+        result = Unknown(alone, {}, _PLAIN, True, None, self.everywhere, self.needs)
+        result._construction = ("exp", self)
+        return result
 
     def logarithm(self) -> Unknown:
         """The natural log, which has a value where this is above zero, and is refused otherwise.
