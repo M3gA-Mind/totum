@@ -144,11 +144,17 @@ def _march_phase(k, steps=512):
     start-up, rounding, or step error in the march.
     """
     (edge, well), (outer, barrier) = _shells
-    first = edge / steps
+    # Start both resolutions at the same radius. Starting one step from zero
+    # puts the first RK stages in the region where 2/r² changes on the step scale.
+    first = edge / 16
     q = (k**2 - well) * first**2
-    u = first**2 * (1 - q / 10 + q**2 / 280)
-    slope = first * (2 - 4 * q / 10 + 6 * q**2 / 280)
-    u, slope = _step_in_shell(first, edge, well, k, u, slope, steps - 1)
+    term, value, derivative = exact(1), exact(1), exact(2)
+    for order in range(1, 7):
+        term *= -q / (2 * order * (2 * order + 3))
+        value += term
+        derivative += (2 * order + 2) * term
+    u, slope = first**2 * value, first * derivative
+    u, slope = _step_in_shell(first, edge, well, k, u, slope, steps)
     u, slope = _step_in_shell(edge, outer, barrier, k, u, slope, steps)
 
     x = k * outer
