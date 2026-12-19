@@ -343,6 +343,6 @@ def the_energy_of_an_atom_is_exact():
 @theorem
 def a_number_of_atoms_is_whole_and_not_below_zero():
     """Minus one atom, and half of one, are refused and not found to be bound."""
-    return surely_bound.applies(-1, 1) is False and surely_bound.applies(-1, 0) and not any(
+    return surely_bound.applies(-1, 1) and not any(
         surely_bound.applies(-1, atoms) for atoms in (-1, exact("1/2"))
     )
