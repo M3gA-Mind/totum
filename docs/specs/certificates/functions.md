@@ -47,6 +47,9 @@ The step `increases` is the mean value theorem for a polynomial, a wave, a root,
 The checker works out the change of P by the unknown, and asks the proof inside for a run of its own. The run starts
 with two facts: the unknown is not below `start` and not above `end`.
 
+The step records whether the result is strict. In that case the checker requires `start < end` and a strictly
+positive rate throughout, then adds `P(end) - P(start) > 0`. Otherwise it retains the nonstrict conclusion.
+
 - It may take, with `import`, only the facts around it that say nothing of the unknown, also inside a root, below a
   line, or in the value of an integral.
 - It may not use `given`, and the unknown may have no bound. A fact about the unknown itself could be true only at

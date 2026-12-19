@@ -67,6 +67,22 @@ def test_a_cube_does_not_fall_between_0_and_2() -> None:
     accepted(CUBE)
 
 
+def test_strictly_increasing_from_a_positive_rate() -> None:
+    accepted("""
+        @theorem
+        def it():
+            return increases(u, by=u, start=0, end=2, strict=True)
+        """)
+
+
+def test_strict_increase_requires_a_strict_rate_and_interval() -> None:
+    refused_by_prover("""
+        @theorem
+        def it():
+            return increases(u**2, by=u, start=0, end=2, strict=True)
+        """)
+
+
 def test_an_interval_may_have_unknown_ends_that_are_in_order() -> None:
     accepted("""
         @theorem
@@ -104,6 +120,15 @@ def test_a_taylor_bound_for_a_quartic(order: int) -> None:
         def it():
             with given(b >= 0):
                 return all(taylor_bound(u**4, by=u, at=0, end=b, order={order}, bound={bound}))
+        """)
+
+
+def test_taylor_bound_finds_its_own_m() -> None:
+    accepted("""
+        @theorem
+        def it():
+            with given(b >= 0):
+                return all(taylor_bound(u**4, by=u, at=0, end=b, order=2))
         """)
 
 
@@ -308,6 +333,13 @@ def test_the_second_checker_refuses_a_rate_that_is_another_one() -> None:
     step = next(one for one in steps if one[0] == "increases")
     step[4] = [["1", [[0, 4]]]]
     assert "another rate" in why(data)
+
+
+def test_the_second_checker_refuses_to_make_a_nonstrict_increase_strict() -> None:
+    data, steps = cube()
+    step = next(one for one in steps if one[0] == "increases")
+    step.append(True)
+    assert why(data)
 
 
 def test_the_second_checker_refuses_a_polynomial_that_has_a_least_in_it() -> None:

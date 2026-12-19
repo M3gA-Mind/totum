@@ -19,17 +19,19 @@ build one program on another.
 
 The prover can show exact claims about unknown numbers. Its rules cover polynomial and rational
 inequalities, cases, induction, integrals, exponentials and logarithms, waves, Taylor bounds, and
-motions. The independent certificate checker rechecks written proofs using only the Python standard
-library.
+motions. It also checks roots in rational polynomial boxes, explicit Boolean graphs, linear program
+witnesses, and exact numerical models of linear stability, finite Markov chains, and linear motions.
+Points and vectors can be used in scalar proofs of distance and angle relations. The independent
+certificate checker rechecks written proofs using only the Python standard library.
 
 ## What remains outside the language
 
-The language has no general table or CSV value, no offset or logarithmic units, and no general
-reaction network value. The prover can show existence and uniqueness of a root between two ends for a function of one
-variable, and can rule out closed orbits in planar motions. It has no general rule for roots in
-several variables, stability, linear
-algebra, probability, finite-state systems, partial differential equations, or geometry. The
-library does not yet have dedicated layers for life science, Earth science, or statistics.
+Tables, offset and logarithmic units, and reaction networks remain outside this vocabulary.
+The box root checker works with a square polynomial system and a strict interval contraction.
+Stability certificates use a rational quadratic witness at a fixed equilibrium. Symbolic rank,
+arbitrary distributions, partial differential equations, and general geometric constructions
+remain outside the prover. The library still lacks dedicated layers for life science, Earth
+science, and statistics.
 
 See [the language reference](language.md), [the values](values.md), and [the gaps audit](../research/gaps/README.md)
 for the full vocabulary and detailed limits.
@@ -80,12 +82,32 @@ These names are available to every program:
 
 `sucrose`, `sulfur_dioxide`, `sulfur_trioxide`, `sulfuric_acid`, `urea`, `water`.
 
+`char_poly`, `continuous_markov_chain`, `cosine`, `crystallographic_restriction`, `distance_squared`, `expectation`.
+
+`expm`, `finite_state_projection_bound`, `finite_state_projection_certificate`, `finite_states`, `infeasible`, `inverse`, `left_kernel`, `linear_motion`.
+
+`markov_chain`, `null_space`, `optimum`, `point`, `rank`, `rank_certificate`, `refutes`, `root_in`, `stable_at`,
+`there_is`, `unstable_at`.
+
+`sum_prefix`, `product_prefix`, `atan`, `tan`, `sinh`, `cosh`, `tanh`, `erf`, `gamma`.
+
+`check_crystallographic_certificate`, `check_exponential_certificate`, `check_krawczyk_certificate`.
+
+`check_linear_motion_certificate`, `check_linear_program_certificate`, `check_markov_certificate`.
+
+`check_instability_certificate`, `check_partial_derivative_certificate`, `check_rank_certificate`, `check_routh_hurwitz_certificate`, `check_stability_certificate`,
+`check_state_certificate`.
+
 ### Types and errors
 
 `Algebraic`, `Amplitude`, `ChemError`, `Genotype`, `Genotypes`, `Law`, `Main`, `Matrix`,
 `Mechanism`, `Mixture`, `Motion`, `Quantity`, `Question`, `Reaction`, `Record`, `Reduction`, `Rule`,
 `Sequence`, `Species`, `Structure`, `Theorem`, `TheoremError`, `Thing`, `Unknown`, `Vector`,
 `Verdict`, `World`.
+
+`ContinuousMarkovChain`, `CrystallographicRotation`, `FarkasCertificate`, `FiniteStates`,
+`LinearMotion`, `MarkovChain`, `MatrixExponential`, `MotionState`, `OptimumCertificate`,
+`RootBox`, `RouthHurwitzEvidence`, `StableEquilibrium`, `UnstableEquilibrium`.
 
 ### Elements
 

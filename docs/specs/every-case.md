@@ -50,7 +50,7 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `unknown(name, unit, above=, below=, between=, whole=, role=, description=)` | an unknown with a name, role, meaning, and unit; strict bounds, a closed range, or a whole-number kind can be declared up front |
 | `measured_unknown(name, value)` | an unknown within a measured quantity's closed bounds; proofs that use it rest on the measurement |
 | `with given(x > y, y > 0):` | what is assumed inside the block |
-| `show(claim, using=[...])` | shows a claim, with formulas whose squares may help, or claims to show first |
+| `show(claim, using=[...])`, `show(claim, sos=[(weight, polynomial), ...])` | shows a claim, with formulas whose squares may help or claims to show first, or checks a supplied exact sum-of-squares decomposition |
 | `if x > 0:` in a theorem | [takes cases](cases.md): the theorem has to hold where it is so, and where it is not |
 | `change(formula, [(x, v), (v, a)])` | how fast a formula changes, if `x` changes at the rate `v`, and `v` at `a` |
 | `lasts(rates, always=[...], never_falls=[...])` | [what is true at the start is true at every later time](every-case/lasts.md) |
@@ -81,6 +81,46 @@ A comparison of unknowns is a claim, and asking whether it is true asks for a pr
   was shown, which does not mean that the claim is false. In a theorem, an `if` does not stop there: it
   [takes cases](cases.md).
 
+## From every positive margin to the limit
+
+For ordinary number claims, an open statement about every positive margin can be used at a margin chosen from
+the gap. If `x > y`, choose `(x - y) / 2`; the premise then says `x <= y + (x - y) / 2`, which contradicts
+`x > y`. The existing theorem substitution and number proof are enough, so the certificate checker replays this
+as an ordinary derivation:
+
+```python totum
+x, y = unknown("x"), unknown("y")
+margin = unknown("margin", above=0)
+
+
+@theorem
+def every_positive_margin():
+    with stated("x is at most y plus every positive margin"):
+        with given(margin > 0):
+            return show(x <= y + margin)
+
+
+@theorem
+def x_is_at_most_y():
+    if x > y:
+        half_gap = (x - y) / 2
+        return show(x <= y, using=[every_positive_margin.where([(margin, half_gap)])])
+    return show(x <= y)
+```
+
+The first theorem is an open premise, not a proved fact. The second theorem is therefore checked conditionally: its
+certificate says that `x <= y` follows if the premise holds. This composition does not identify the limit of a
+motion proved by `settles`; each margin for a motion can have its own end time, and the motion may stop first.
+
+Checking the file writes the derivation, then runs the independent checker. It reports:
+
+```text
+margin_to_zero.totum.py: not finished (2 theorems; resting 2 on sorry, 1 on assumptions)
+proofs.json: ok (0 theorems about every case, 2 resting on what is open, checked again)
+```
+
+The open premise is why the plan is not finished; the final line shows that the conditional derivation was checked.
+
 ## What the search finds
 
 A proof is a list of things that are not below zero and add up to the claim. The search builds them from what
@@ -92,6 +132,12 @@ take. What it finds this way is not everything that is true.
 - Not zero, and equal. Given `x != y`, `(x - y)**2 > 0`. What is given as equal may be put in for either
   side: given `x == y + 1`, `x**2 == y**2 + 2 * y + 1`.
 - Squares. A sum that is a square is found by completing the square, as in `(x + y + z)**2 + 1 > 0`.
+- Supplied sums of squares. `show(claim, sos=[(weight, polynomial), ...])` checks an exact decomposition
+  before it records the ordinary proof. For example, `x**4 + x**2 * y**2 + y**4 >= 0` follows from the
+  three squares `x**2`, `x * y`, and `y**2`. Each weight must be a positive rational number, each term a
+  polynomial in plain unknowns, and every square must have the claim's unit. The terms must add up exactly.
+  This lets a program use a decomposition found elsewhere without trusting how it was found; `--proofs`
+  checks the resulting standard proof again. Totum does not find these decompositions for you.
 - Bigger term by term. When a claim `x <= y` is refused, the search reads how the two sides were written
   and tries what Lean's `gcongr` does. A sum is larger if its parts are. A product is larger if its factors are
   and none is below zero, and so are powers and roots. A quotient is larger if its top is larger and its bottom is

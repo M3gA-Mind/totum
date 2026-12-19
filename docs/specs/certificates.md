@@ -19,6 +19,45 @@ The second reads only the file. To run no other part of Totum, copy `certificate
 `python certificates.py proofs.json`, which needs nothing but Python. It prints what each theorem says, made from
 the formulas that it checked:
 
+The same file has `check_markov_certificate(data)`, a separate entry point for exact finite Markov-chain
+solutions and finite-state projection bounds. It checks the stochastic matrix, target reachability,
+first-step equations, and stationary distributions without importing the chain solver. For a
+projection certificate, it checks the supplied per-state outward-rate bounds, initial distribution,
+duration, and exact flux-bound formula; it does not establish that those rates bound a countable
+process. See [finite Markov chains](markov.md) for the certificate fields and limits.
+
+`check_partial_derivative_certificate(data)` checks a standalone formal derivative of a rational
+polynomial. Its record has `kind: "polynomial_partial_derivative"`, ordered distinct `variables`,
+an integer `axis`, and `source` and `derivative` polynomials. Each polynomial is a list of
+`[coefficient, [[variable_index, power], ...]]` terms; an empty power list is a constant. The
+checker recomputes the derivative of `source` with respect to `variables[axis]` and compares exact
+rational coefficients. These are formal dimensionless variables. The record is not part of
+theorem proofs and does not establish units, domain assumptions, or a PDE residual.
+
+`rank_certificate(matrix)` writes a rational matrix, its proposed rank, row and column indices of a
+square minor, and `columns - rank` null vectors. `check_rank_certificate(data)` checks that the
+minor is nonzero, each vector is in the null space, and the listed free coordinates of the vectors
+form an identity matrix. The minor gives the lower bound on rank; rank-nullity and the independent
+kernel vectors give the upper bound. The certificate supports matrices up to 32 by 32 and rank at
+most 32, checking its minor by exact elimination. It accepts only exact rational entries.
+
+For example, this record says `d(2 x^2 + 3 t x)/dx = 4 x + 3 t`:
+
+```json
+{
+  "kind": "polynomial_partial_derivative",
+  "variables": ["t", "x"],
+  "axis": 1,
+  "source": [["2", [[1, 2]]], ["3", [[0, 1], [1, 1]]]],
+  "derivative": [["4", [[1, 1]]], ["3", [[0, 1]]]]
+}
+```
+
+`check_exponential_certificate(data)` separately checks an exact nilpotent exponential or a Taylor value with its
+rational norm remainder. See [matrix exponentials](linear-motions.md).
+`check_linear_motion_certificate(data)` also verifies that the checked exponential sends the listed initial vector
+to the written state and propagates its error bound.
+
 ```text
 proofs.json: ok (4 theorems)
 
@@ -288,6 +327,13 @@ Python writes text, so that a line break in it shows as `\n`.
   arithmetic operations described above. Construction-time algebra outside that trace, and the Python operation
   that creates a claim, remain trusted. The checker does independently reduce sine and cosine identities in the
   formulas it reads; it does not verify the Python source program that chose those formulas.
+- What was simplified before is not seen. Totum writes `x - x` as 0 when a formula is made, and `exp(x - x)` as 1,
+  and `log` of 1 as 0, and `sin(2 * u)` as `2 * sin(u) * cos(u)`. So a theorem that the rate of an energy is 0 is
+  written as `0 == 0`, and all of its work was in the arithmetic. Say it with `lasts` instead, and the checker
+  works out the rate itself.
+- `there_is` and `refutes` carry a finite exact point, and the checker evaluates every claim there. They accept only
+  plain rational and whole-number atoms. A witness formula that works for every value of other unknowns is not yet
+  represented in the file.
 - Units are not in the file. The prover has checked them.
 - It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `hits`, `settles`, `repeats`,
   `joined`, and `reaches`, where they are used in a theorem. What a theorem does with them in Python is not in the

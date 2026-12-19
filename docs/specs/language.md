@@ -6,6 +6,8 @@ description: The language reference. How a program is written and run, with a ma
 
 Totum programs are Python files that check science. This page says how a program is written and started. The
 other pages, listed at the end, cover chemistry, numbers, claims, laws, and the limits.
+The [vocabulary](language/vocabulary.md) includes numeric `atan`, bounded-domain `erf` and `gamma`, and real
+`tan`, `sinh`, `cosh`, and `tanh` formulas made from the checked sine, cosine, and exponential operations.
 
 ## Programs
 
@@ -130,11 +132,15 @@ Each page below is a part of this reference. Start with the one that matches wha
   returns. Look here when you meet a word.
 - [Numbers](language/numbers.md): quantities with units, numbers with a bound on their error, and exact
   amplitudes made of turns.
+- [Vectors and matrices](vectors.md): fixed-size exact vectors and matrices, including replayable rational rank certificates.
 - [Claims](language/claims.md): unit tests with `assert`, and the seven things that a passing claim can rest on.
 - [Laws, searches, and worlds](language/laws.md): a law and its range, a reduction that replaces a simulation,
   a search for new laws, and a world with a clock.
 - [Limits](language/limits.md): what the language does not do, in groups by topic, with a link to the page that
   explains each limit.
+
+- [Finite state graphs](finite-states.md) describes explicit Boolean states, paths, and attractors.
+- [Finite Markov processes](markov.md) describes exact finite transition matrices and a checked escape bound from supplied outward-rate bounds.
 
 [Values](values.md) says what kind of value each word gives back.
 The reusable `Motion` value and the exact affine equilibria it can derive are described under

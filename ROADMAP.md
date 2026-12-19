@@ -104,7 +104,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 
 ## Next
 
-- positions of the atoms in a drawn molecule, with exact coordinates
+- positions of atoms in a molecule, with exact coordinates (Euclidean points and distances are available now)
 - phases such as `(aq)` as part of a species, and hydrates
 - simulations over time that use reaction rates
 - more molecules whose heats of reaction are worked out from electrons, and shapes found instead of

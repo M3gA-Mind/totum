@@ -59,6 +59,27 @@ def test_a_divergence_below_zero_everywhere_leaves_no_closed_orbit() -> None:
     assert any(line.startswith("so, no path closes in the region, as") for line in lines)
 
 
+def test_lotka_volterra_with_crowding_has_no_closed_orbit() -> None:
+    source = """
+    @theorem
+    def crowded_prey_and_predators():
+        library = use("bendixson_dulac")
+        prey, predator = unknown("prey", above=0), unknown("predator", above=0)
+        rates = library.prey_and_predators(push, prey, predator, x, y)
+        with given(x > 0, y > 0):
+            weight = 1 / (x * y)
+            proof = show(library.divergence(rates, weight) == -prey / y - predator / x)
+        return proof and no_closed_orbit(rates, weight, where=[x > 0, y > 0])
+    """
+    result = run(source)
+    assert result.ok, result.problems
+    book = Book()
+    assert book.add(result.theorems[0])
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert checked.theorems
+
+
 def test_a_divergence_of_zero_is_refused_with_a_place_where_it_is_not_above_zero() -> None:
     message = refused(
         """
@@ -134,6 +155,23 @@ def test_the_checker_refuses_rates_that_are_not_those_of_the_claim() -> None:
     data = written()
     rates = data["statements"][0]["rates"]
     rates[1][1] = [["-1", [[0, 1]]]]  # the drag is gone, and with it the divergence
+    assert why(data)
+
+
+def test_checker_refuses_a_divergence_that_changes_sign() -> None:
+    data = written()
+    statement = data["statements"][0]
+    statement["rates"] = [
+        [statement["rates"][0][0], [["1", [[1, 1]]]]],
+        [
+            statement["rates"][1][0],
+            [
+                ["-1", [[0, 1]]],
+                ["1", [[1, 1], [2, 1]]],
+                ["-1", [[0, 2], [1, 1], [2, 1]]],
+            ],
+        ],
+    ]
     assert why(data)
 
 

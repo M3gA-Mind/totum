@@ -75,6 +75,12 @@ Functions of a number or of an unknown, from `exp` and `log` to the sine and cos
 | `x ** y` | a power. A whole number as the power is the product. Of an unknown, a half is `sqrt`, and any other power is `exp(y * log(x))`, for a base that is shown above zero: [a power that is not a whole number](../exp-log/powers.md) |
 | `exact_log(n)` | the natural logarithm of an exact number above zero, with no digits, for proofs: `exact_log(2) / k` is a half-life. `log(2)` has digits and a bound: [the log of a number](../exp-log/exact-log.md) |
 | `sin(x)`, `cos(x)`, `pi`, `pi_angle`, `angle(name)`, `integer(name)`, `whole_turn(k)` | waves, with angles in radians; `pi` is inexact, the rest can be exact |
+| `atan(x)` | the arctangent of a dimensionless exact number or quantity, with a guaranteed error bound; it does not take formulas in unknowns |
+| `erf(x)` | the error function for a dimensionless quantity whose whole interval is in `[-1, 1]`; at the default 48-digit precision, `erf(1).error < 10^-47`; it does not take formulas in unknowns |
+| `gamma(x)` | Gamma for exact positive integers `n` as `(n-1)!`, and exact positive half-integers `n+1/2` as `(2n)! * sqrt(pi) / (4^n * n!)`; other inputs are refused. At default 48-digit precision, `gamma(1/2).error < 10^-47` |
+| `tan(x)` | `sin(x) / cos(x)`; a formula needs `cos(x) != 0` to be shown, and a quantity needs a cosine interval that excludes zero |
+| `sinh(x)`, `cosh(x)` | `(exp(x) - exp(-x)) / 2` and `(exp(x) + exp(-x)) / 2`; `x` is dimensionless |
+| `tanh(x)` | `(exp(x) - exp(-x)) / (exp(x) + exp(-x))`; `x` is dimensionless, and the existing exponential facts prove the denominator is nonzero |
 
 ## Claims and proofs
 
@@ -83,13 +89,14 @@ The plainest claims, and the words that begin a proof for every case. See [claim
 | Name | Result |
 | --- | --- |
 | `assert x == y` | checks one line, without a name |
-| `@theorem`, `@theorem(example=[x == 2, ...])` | checks that a function returns `True`; an example checks its stated goals at exact values or against a verified bounded motion path, but is not a proof for every value |
+| `@theorem`, `@theorem(example=[x == 2, ...])` | checks that a function returns `True`; a theorem can be called inside another claim, and an example checks its stated goals at exact values or against a verified bounded motion path, but is not a proof for every value |
+| `there_is(claim)`, `refutes(theorem)` | find an exact rational point meeting a claim, or meeting the givens of a one-claim numerical theorem while making its claim false; the certificate checker evaluates the point again |
 | `sorry(why)` | stands in for a step of a proof that is [still missing](../sorry.md) |
 | `with stated(why):` | `show` and `tells` inside it [state a piece](../sorry.md#stating-a-piece) for every case and show nothing; what is shown from it rests on it, also in the [certificate](../certificates.md#open-statements) |
 | `unknown(name, unit, above=, below=, between=, whole=, role=, description=, definition=)` | an unknown with a role and meaning, and optional strict bounds, a closed interval, or whole-number kind; `definition` makes a derived name return its formula directly |
 | `measured_unknown(name, value)` | an unknown within a measured quantity's closed bounds; proofs that use it rest on the measurement |
 | `motion([(state, rate), ...])`, `motion_a + motion_b` | reusable state rates accepted by motion proofs; addition sums rates of shared states; `model.equilibrium(state)` derives a coordinate of a nonsingular affine system of up to six states |
-| `given(x > y)`, `show(x > y)`, `change(x, rates)`, `lasts(rates, always)`, `event(steps, when)`, `happens(goal, rates, counts_down, by)`, `returns(goal, rates, cycles, by)`, `eventually(goal, rates, by, throughout)`, `hits(level, rates, rising_by, clock, deadline)`, `settles(formula, rates, at, within, never_below)`, `gronwall(g, rates, grows_by, adds, starts_below, growth, total)`, `lift_angle(x, z, rates, theta, throughout)`, `no_closed_orbit(rates, weight, where)`, `joined(theorems, rates, always, once)`, `repeats(steps, start, keeps, using=[earlier])`, `for_each_n(count, claim, each, large)`, `geometric_sum(ratio, first)`, `counted_geometric_sum(ratio, first)`, `power_series_tail(point, size, shrink, majorant, coefficient, power, power_size)` | proofs [for every case](../every-case.md), and after any number of steps; `hits` shows a [first hit](../first-hits.md), and by when; an `if` on unknowns [takes cases](../cases.md) |
+| `given(x > y)`, `show(x > y, using=[...])`, `show(x > y, sos=[(weight, polynomial), ...])`, `change(x, rates)`, `lasts(rates, always)`, `event(steps, when)`, `happens(goal, rates, counts_down, by)`, `returns(goal, rates, cycles, by)`, `eventually(goal, rates, by, throughout)`, `hits(level, rates, rising_by, clock, deadline)`, `settles(formula, rates, at, within, never_below)`, `gronwall(g, rates, grows_by, adds, starts_below, growth, total)`, `lift_angle(x, z, rates, theta, throughout)`, `no_closed_orbit(rates, weight, where)`, `joined(theorems, rates, always, once)`, `repeats(steps, start, keeps, using=[earlier])`, `for_each_n(count, claim, each, large)`, `geometric_sum(ratio, first)`, `counted_geometric_sum(ratio, first)`, `power_series_tail(point, size, shrink, majorant, coefficient, power, power_size)` | claims, searches for exact counterexamples, proofs [for every case](../every-case.md), and after any number of steps; `hits` shows a [first hit](../first-hits.md), and by when; an `if` on unknowns [takes cases](../cases.md) |
 
 ## Intervals, integrals, vectors, and finite sets
 
@@ -97,14 +104,31 @@ Claims about how a formula changes between two points, about the sum of a change
 
 | Name | Result |
 | --- | --- |
-| `increases(F, by=u, start=a, end=b)`, `mean_value(f, by=u, start=a, end=b, lower=m, upper=M)`, `taylor_bound(f, by=u, at=a, end=b, order=n, bound=M)` | claims that a formula does not fall on an interval, the [mean value theorem](../intervals.md) as an inequality, and the Taylor remainder bound; the formula is a polynomial, or has waves, roots, division, `exp`, and `log` in it where each has a value between the ends; the bound on the derivative is shown for a `u` between the ends, not taken |
+| `increases(F, by=u, start=a, end=b, strict=True)`, `mean_value(f, by=u, start=a, end=b, lower=m, upper=M)`, `taylor_bound(f, by=u, at=a, end=b, order=n, bound=M)` | claims that a formula does not fall (or strictly rises with `strict=True`) on an interval, the [mean value theorem](../intervals.md) as an inequality, and the Taylor remainder bound; Taylor can find a conservative polynomial bound when `bound` is omitted |
 | `root_between(f, by=u, start=a, end=b, rising_by=c, at=r)` | claims that `f` is zero at exactly one number `r` between the ends, from a sign change and a rise: the intermediate value theorem and the mean value theorem, see [roots](../roots.md); `f` is as for `increases`, `c` is above zero, and `r` is a new unknown that nothing else speaks of |
 | `along_segment(f, [x, y], [a, b], [c, d], by=t)` | `f` at the point `(a, b) + t * ((c, d) - (a, b))`, as a formula of `t`, so that `increases`, `mean_value`, and `taylor_bound` from 0 to 1 are about `f` between two points |
-| `vector(x, y, z)`, `matrix([a, b], [c, d])`, `dot(u, v)`, `cross(u, v)`, `norm_squared(u)`, `det(m)`, `transpose(m)`, `m @ v` | [fixed-size vectors and matrices](../vectors.md), written out as the scalar formulas they stand for |
+| `sum_prefix(term, by=n, closed=formula)`, `product_prefix(factor, by=n, closed=formula)` | proves the stated closed form for the first n indexed terms, using [induction](../series.md#closed-forms-for-indexed-prefixes) |
+| `vector(x, y, z)`, `matrix([a, b], [c, d])`, `dot(u, v)`, `cross(u, v)`, `norm_squared(u)`, `det(m)`, `transpose(m)`, `m @ v` | [fixed-size vectors and matrices](../vectors.md), written out as scalar formulas; `dot` conjugates the left vector for exact algebraic entries |
 | `integral(F, rates, by=x, start=a, end=b)` | the definite integral of how fast the exhibited `F` changes along `rates`, from `a` to `b`, by [FTC part 2](../integrals.md); `F` is a polynomial in `x` and fixed names, with e to a power of these, or in the narrow fragment `x`, `sin(x)`, `cos(x)` and fixed ordinary coefficients; with a log, a division, or a root it needs the order of its ends and a value at each point between them |
 | `by_parts(u, v, rates, by=x, start=a, end=b, at_start=[(e, e_a)], at_end=[(e, e_b)])` | integration by parts: the open integral of `u v'` and the integral of `u' v`, whose value is `[u v]` at the ends less the first; see [integrals](../integrals/by-parts.md) |
 | `abs_wave_integral(F, rates, by=t, wave=sin(t), start=a, end=b, factor=P)` | the integral of `P * \|sin t\|` or `P * \|cos t\|`, split where the wave changes sign, with `F` changing at `P * wave`; `F=None` gives a window with no value, bounded by another by [the window rule](../integrals/waves.md) |
 | `least(a, b, c)`, `greatest(a, b, c)` | the least, or the greatest, of finitely many written-out polynomials in unknowns: a number that is one of them and not above (or below) any of them, as in [finite sets](../finite-sets.md); only for claims about numbers |
+
+## Linear programs
+
+| Name | Result |
+| --- | --- |
+| `optimum(objective, constraints)`, `infeasible(constraints)` | the exact optimum or a Farkas proof of infeasibility for constraints `A x <= b`, `x >= 0`; search returns primal and dual witnesses that are checked again: [linear programs](../linear-programs.md) |
+| `inverse(m)`, `rank(m)`, `null_space(m)`, `left_kernel(m)`, `char_poly(m)`, `rank_certificate(m)` | [exact matrix operations](../vectors.md); rank and kernels take rational entries, and an inverse of formulas needs a proven nonzero determinant; `rank_certificate` writes a replayable rational rank witness |
+| `point(x, y)`, `distance_squared(p, q)`, `cosine(u, v)`, `crystallographic_restriction(transform, metric)` | [exact geometry](../geometry.md), with a check of the possible orders of planar lattice rotations |
+| `root_in(equations, variables, box)`, `stable_at(rates, variables, point, lyapunov=None)` | a [unique polynomial root in a box](../roots.md#a-unique-root-in-a-box), or [local asymptotic stability](../stability.md) of a polynomial equilibrium with a supplied witness or an exactly discovered rational Lyapunov matrix, with reusable exact Routh–Hurwitz evidence |
+| `unstable_at(rates, variables, point, eigenvalue, eigenvector)` | checks a supplied positive rational eigenpair of the exact Jacobian as a sufficient witness of local instability |
+| `expm(matrix, time)`, `linear_motion(matrix, initial)` | a [matrix exponential](../linear-motions.md), exact for nilpotent matrices or with a rational Taylor bound, and the motion obtained from its initial state |
+| `markov_chain(rows)`, `continuous_markov_chain(rates)`, `expectation(probabilities, values)`, `finite_state_projection_bound(outward_rate, duration)`, `finite_state_projection_certificate(outward_rates, initial, duration)` | [finite Markov processes](../markov.md), with exact expectations and independently checked bounds from supplied outward rates |
+| `check_krawczyk_certificate`, `check_stability_certificate`, `check_routh_hurwitz_certificate`, `check_instability_certificate`, `check_crystallographic_certificate` | independently check a recorded witness for a root, stable equilibrium, Routh–Hurwitz condition, unstable equilibrium, or planar lattice rotation |
+| `check_linear_program_certificate`, `check_exponential_certificate`, `check_linear_motion_certificate`, `check_markov_certificate` | independently check recorded exact witnesses for optimization, matrix exponentials, linear states, and finite stochastic systems |
+| `check_partial_derivative_certificate` | independently check a standalone polynomial partial derivative in exact dimensionless variables |
+| `check_rank_certificate` | independently check rational matrix rank from a nonzero minor and an identity-normalized null basis |
 
 ## Following motions and searching for what lasts
 
@@ -150,6 +174,8 @@ Things with a clock and rules, and the record of a search. See [worlds](../world
 | Name | Result |
 | --- | --- |
 | `world(tick)` | an empty world with a clock, which ticks in 1 ms unless told otherwise |
+| [`finite_states`](../finite-states.md) | an explicit Boolean graph with checked claims about paths and attractors |
+| [`check_state_certificate`](../finite-states.md) | whether reachable states and components agree with a graph record |
 | `@rule`, `@rule(reverses=True)` | says how fast things in a world change |
 | `@question(holds=claims, fails=claims)` | lists cases that judge the guesses of a search, once it gives the known answers |
 | `record(question, file)` | keeps every guess of a search, and what became of it |

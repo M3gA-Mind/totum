@@ -93,6 +93,75 @@ def test_takes_what_the_prover_finds(given: str, claim: str) -> None:
     assert not certificates.check(one(claim, given)).problems
 
 
+def test_there_is_a_start_shown_by_a_witness() -> None:
+    data = written("""
+        @theorem
+        def it():
+            return there_is(x > 2)
+        """)
+    assert not certificates.check(data).problems
+    [statement] = [one for one in data["statements"] if one["rule"] == "there_is"]
+    statement["witness"][0][1] = "1"
+    assert "witness does not meet the claim" in why(data)
+
+
+def test_a_point_witness_cannot_be_used_as_a_universal_fact() -> None:
+    data = written("""
+        @theorem
+        def positive_example():
+            return there_is(x > 0)
+        """)
+    data["statements"].append(
+        {
+            "rule": "numbers",
+            "atoms": [{"name": "x"}],
+            "always": [[">", X]],
+            "proofs": [[["use", 0, 0, [X], [], []]]],
+        }
+    )
+    data["theorems"].append({"name": "all_numbers_are_positive", "file": "", "shows": [1]})
+    assert "only a claim about every number can be used" in why(data)
+
+
+def test_a_false_point_cannot_refute_an_existential_claim() -> None:
+    result = check(
+        HEAD
+        + """
+@theorem
+def positive_example():
+    return there_is(x > 0)
+
+@theorem
+def it_is_impossible():
+    return refutes(positive_example)
+"""
+    )
+    assert "refutes takes a theorem with one claim about every number" in result.problems[0].message
+
+
+def test_a_refutation_is_checked_at_its_witness() -> None:
+    data = written("""
+        @theorem(example=[x == 1])
+        def open_goal():
+            with stated("x is at least one"):
+                with given(x > 0):
+                    return show(x >= 1)
+
+        @theorem
+        def refutation():
+            return refutes(open_goal)
+        """)
+    checked = certificates.check(data)
+    assert not checked.problems
+    assert [name for name, _ in checked.theorems] == ["refutation"]
+    [statement] = [one for one in data["statements"] if one["rule"] == "refutes"]
+    statement["witness"][0][1] = "2"
+    assert "witness does not meet the claim" in why(data)
+    statement["witness"][0][1] = "1/2"
+    statement["of"] = 1
+    assert "refutation names an earlier statement" in why(data)
+
+
 def test_what_a_formula_is_divided_by_is_not_shown_with_that_formula() -> None:
     """That s > 0 comes from its parts, and not from the energy, which is divided by s."""
     data = written("""
@@ -1249,6 +1318,19 @@ def test_takes_a_definite_integral_from_the_fundamental_theorem() -> None:
             u = unknown("u")
             area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=3)
             return show(area == exact("9/2"))
+        """)
+    assert not certificates.check(data).problems
+
+
+def test_adds_adjacent_integrals_with_a_common_antiderivative() -> None:
+    data = written("""
+        @theorem
+        def it():
+            u, a, b, c = (unknown(name) for name in ("u", "a", "b", "c"))
+            left = integral(u**2 / 2, [(u, 1)], by=u, start=a, end=b)
+            right = integral(u**2 / 2, [(u, 1)], by=u, start=b, end=c)
+            whole = integral(u**2 / 2, [(u, 1)], by=u, start=a, end=c)
+            return show(whole == left + right)
         """)
     assert not certificates.check(data).problems
 

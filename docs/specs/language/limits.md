@@ -54,6 +54,10 @@ A law in the library is a statement of what people have found. Totum checks what
 
 ## Searches and worlds
 
+[Finite state graphs](../finite-states.md) have up to 4,096 explicitly listed Boolean states with one to 64 coordinates each. A claim about a graph is relative to its transition table.
+
+The [finite-state projection bound](../markov.md#finite-markov-chains) proves an escape-probability bound only from outward-rate bounds supplied by the caller. It does not derive those bounds or model a countable process.
+
 These words look for something, or follow things in time. They give data, and a result of "nothing found" is not a
 proof.
 
@@ -88,6 +92,10 @@ claim that it cannot show, with a case if it finds one.
 - A power of an unknown that is not a whole number or a half is `exp` of a `log`, so its base has to be shown above
   zero, and `(-1) ** n` is refused for a whole `n`. Six of its laws need a hint. See
   [a power that is not a whole number](../exp-log/powers.md).
+- `show(..., sos=...)` checks a supplied sum of positive rational multiples of polynomial squares. The claim has
+  to be polynomial and `>= 0`; squares must use plain unknowns and have the same unit when squared. Their exact
+  sum must equal the claim. This checks a decomposition but does not search for one or call an outside solver. See
+  [proofs for every case](../every-case.md#what-the-search-finds).
 - A claim that chose by what is given in it, or by the side of an `if`, must change nothing outside itself. It
   is looked at through names, lists, dicts, sets, objects, classes, functions, iterators, and generators, but not
   into objects of Totum, objects written in C, or an error that the program catches. A cache of `functools`
@@ -112,13 +120,13 @@ claim that it cannot show, with a case if it finds one.
 
 An `integral` is for a narrow set of formulas, and the page on integrals gives the exact edge. The short version:
 
-- An `integral` is for polynomials and e to a power of them, with a separate path only for polynomials in `t`,
-  `sin(t)`, and `cos(t)` on the exact rate map `t' = 1`. That path has only zero, fixed ordinary-angle, and
-  whole-turn ends.
+- An `integral` is for polynomials and e to a power of them, with a separate path for polynomials in `t`,
+  `sin(t)`, and `cos(t)` (also multiplied by e to a polynomial) on the exact rate map `t' = 1`. That path has
+  only zero, fixed ordinary-angle, and whole-turn ends.
 - With a log, a division, or a root, an integral has its value only between ends in a known order, where each of
   them has a value, and it does not move in a motion.
-- Waves do not mix with any of these, no end is at infinity, there is no generic substitution, and an integral
-  cannot be put in for another name. See [definite integrals](../integrals.md#what-it-does-not-do).
+- Waves do not mix with logs, division, or roots; no end is at infinity, there is no generic substitution, and an
+  integral cannot be put in for another name. See [definite integrals](../integrals.md#what-it-does-not-do).
 - `abs_wave_integral` splits only at the half multiples of pi, takes no `t` in its factor, and gives a symbolic
   end a value only for an antiderivative that is zero where the wave is. See
   [the size of a wave](../integrals/waves.md#what-it-does-not-do).
@@ -127,8 +135,10 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
 
 ## Chemistry and drawings
 
-- A drawing has no distances or angles. It cannot show a bond shared by three atoms, as in diborane, or
-  handedness other than at an atom with four neighbours or three and a lone pair. See [bonds](chemistry.md#bonds).
+- A molecular drawing has no coordinate data, so it cannot report a molecule's distances or angles. Exact Euclidean
+  points, squared distances, and cosines are available separately in [geometry](../geometry.md). A drawing cannot
+  show a bond shared by three atoms, as in diborane, or handedness other than at an atom with four neighbours or
+  three and a lone pair. See [bonds](chemistry.md#bonds).
 - Two molecules that differ only in where their double bonds are count as one.
 - InChI gives an amino acid and its form with a charge at each end the same text, so `read_inchi` gives the one
   with the fewest charges.
@@ -153,3 +163,15 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
   This records imports observed during execution. `--certified` independently rechecks a theorem that
   directly returns a supported proof word. The return can be inside `with given(...)` and use the
   original Totum words. Other Python control flow remains in the execution of the program.
+
+## Existential claims
+
+`there_is(claim)` searches for one exact point that meets the current givens and the claim. `refutes(theorem)` does
+the same for the givens of a theorem with one numerical claim, but searches for a point where that claim fails.
+The certificate contains values for every unknown in those claims. The independent checker evaluates them as exact
+rational numbers and checks the givens and the claim again.
+
+These are point witnesses. They do not yet bind an unknown to a formula that works for every value of the other
+unknowns. The checker accepts only plain rational unknowns and whole unknowns in these point statements; roots,
+waves, and other derived atoms need a checker rule for their exact values first. If the finite search does not find a
+point, Totum refuses the claim rather than treating that as proof that no point exists.

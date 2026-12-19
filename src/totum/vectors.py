@@ -1,10 +1,11 @@
 """Vectors and small matrices, written out as the scalar formulas that they stand for.
 
 A vector or a matrix here is a fixed list of numbers or formulas. Every operation on one is worked
-out at once, entry by entry, with the scalar arithmetic that already exists. `dot` is a sum of
-products, `cross` is three differences of products, and `det` is a cofactor sum. What comes out is
-an ordinary formula, or a list of them. The certificate records the operands of a symbolic
-cross product or determinant when it can also record the arithmetic that formed its entries.
+out at once, entry by entry, with scalar arithmetic. The dot product conjugates the left entry when
+a vector contains exact algebraic values. The cross product uses real entries, and the determinant
+uses a cofactor sum. The certificate records operands of symbolic cross products and determinants
+when it can record the arithmetic that formed their entries. The independent checker verifies a
+rational rank witness from a nonzero minor and a set of independent null vectors.
 
 The sizes are fixed when a vector is made, and a mismatch is an error. There is no
 broadcasting, and no float entry.
@@ -15,23 +16,33 @@ from fractions import Fraction
 from functools import reduce
 from typing import Any, overload
 
+from totum.certificates import _determinant as _rational_determinant
+from totum.certificates import check_rank_certificate
 from totum.errors import ChemError
 from totum.prover import Scaled, Unknown, _formula
+from totum.solver import _reduce as _row_reduce
+from totum.turns import Algebraic
 from totum.units import Quantity
 
 _LARGEST_DETERMINANT = 6
 """A cofactor sum has n! terms. Six is enough for a Jacobian of two bodies, and is still quick."""
 
 
-def _entry(x: object) -> Any:
-    """An entry must be a real exact number, a quantity, or a formula in unknowns.
-
-    A complex number is refused. `dot(u, u)` has no conjugate, so `norm_squared` of a vector with
-    an entry `i` would be negative, and that is no squared length.
-    """
-    if isinstance(x, bool) or not isinstance(x, int | Fraction | Quantity | Unknown):
+def _entry(x: object, *, allow_algebraic: bool = False) -> Any:
+    """Check one exact entry, optionally admitting algebraic turns in vectors."""
+    allowed = (
+        (int, Fraction, Quantity, Unknown, Algebraic)
+        if allow_algebraic
+        else (
+            int,
+            Fraction,
+            Quantity,
+            Unknown,
+        )
+    )
+    if isinstance(x, bool) or not isinstance(x, allowed):
         raise ChemError(
-            f"cannot use {x!r} as an entry: it is not a real exact number, quantity, or formula"
+            f"cannot use {x!r} as an entry: it is not an exact number, quantity, or formula"
         )
     if isinstance(x, Quantity) and not _real_value(x):
         raise ChemError(f"cannot use {x!r} as an entry: its value is not a real number")
@@ -49,8 +60,27 @@ def _real_vector(u: object, action: str) -> Vector:
     if not isinstance(u, Vector):
         raise ChemError(f"{action} takes a vector")
     for x in u.entries:
-        _entry(x)
+        _entry(x, allow_algebraic=True)
+        if isinstance(x, Algebraic) and not x.is_real:
+            raise ChemError(f"{action} takes real vectors; use dot for complex exact vectors")
     return u
+
+
+def _vector_entries(u: object, action: str) -> tuple[Any, ...]:
+    """Validate vector entries and return them, allowing exact algebraic complex values."""
+    if not isinstance(u, Vector):
+        raise ChemError(f"{action} takes a vector")
+    entries = tuple(_entry(value, allow_algebraic=True) for value in u.entries)
+    _check_algebraic_mix(entries, action)
+    return entries
+
+
+def _check_algebraic_mix(entries: Sequence[object], action: str) -> None:
+    """Keep exact algebraic arithmetic separate from formulas and quantities."""
+    if any(isinstance(value, Algebraic) for value in entries) and any(
+        isinstance(value, Quantity | Unknown) for value in entries
+    ):
+        raise ChemError(f"{action} cannot mix exact algebraic values with quantities or formulas")
 
 
 def _real_matrix(m: object, action: str) -> Matrix:
@@ -95,9 +125,10 @@ class Vector(Scaled):
 
     def __init__(self, entries: Iterable[object]) -> None:
         """Make a vector from one or more entries. Use `vector(...)`."""
-        made = tuple(_entry(x) for x in entries)
+        made = tuple(_entry(x, allow_algebraic=True) for x in entries)
         if not made:
             raise ChemError("a vector needs at least one entry")
+        _check_algebraic_mix(made, "a vector")
         object.__setattr__(self, "entries", made)
 
     def __setattr__(self, name: str, value: object) -> None:
@@ -129,22 +160,26 @@ class Vector(Scaled):
 
     def __add__(self, other: object) -> Vector:
         o = self._same_size(other, "add")
-        _real_vector(self, "add")
+        left, right = _vector_entries(self, "add"), _vector_entries(o, "add")
+        _check_algebraic_mix((*left, *right), "add")
         return Vector(a + b for a, b in zip(self.entries, o.entries, strict=True))
 
     def __sub__(self, other: object) -> Vector:
         o = self._same_size(other, "subtract")
-        _real_vector(self, "subtract")
+        left, right = _vector_entries(self, "subtract"), _vector_entries(o, "subtract")
+        _check_algebraic_mix((*left, *right), "subtract")
         return Vector(a - b for a, b in zip(self.entries, o.entries, strict=True))
 
     def __neg__(self) -> Vector:
+        _vector_entries(self, "negate")
         return Vector(-a for a in self.entries)
 
     def __mul__(self, other: object) -> Vector:
         _refuse_float(other, "a vector")
         if not _is_scalar(other):
             raise ChemError("a vector is scaled by a number: use dot(u, v) or cross(u, v)")
-        _real_vector(self, "scale")
+        entries = _vector_entries(self, "scale")
+        _check_algebraic_mix((*entries, other), "scale")
         return Vector(a * other for a in self.entries)
 
     def __rmul__(self, other: object) -> Vector:
@@ -153,6 +188,8 @@ class Vector(Scaled):
     def __truediv__(self, other: object) -> Vector:
         if not _is_scalar(other):
             raise ChemError("a vector is divided by a number")
+        entries = _vector_entries(self, "divide")
+        _check_algebraic_mix((*entries, other), "divide")
         return Vector(_divided(a, other) for a in self.entries)
 
     def __rtruediv__(self, other: object) -> Vector:
@@ -298,12 +335,20 @@ def matrix(*rows: Iterable[object]) -> Matrix:
 
 
 def dot(u: Vector, v: Vector) -> Any:
-    """The dot product: the sum of the products of the entries."""
+    """The Hermitian dot product for exact algebraic values, and the real dot product otherwise."""
     if not isinstance(u, Vector) or not isinstance(v, Vector):
         raise ChemError("dot takes two vectors")
+    u._same_size(v, "take the dot product of")
+    left, right = _vector_entries(u, "dot"), _vector_entries(v, "dot")
+    algebraic = any(isinstance(value, Algebraic) for value in (*left, *right))
+    if algebraic:
+        _check_algebraic_mix((*left, *right), "dot")
+        return _sum(
+            (a.conjugate if isinstance(a, Algebraic) else a) * b
+            for a, b in zip(left, right, strict=True)
+        )
     _real_vector(u, "dot")
     _real_vector(v, "dot")
-    u._same_size(v, "take the dot product of")
     return _sum(a * b for a, b in zip(u.entries, v.entries, strict=True))
 
 
@@ -360,6 +405,7 @@ def det(m: Matrix) -> Any:
         raise ChemError(
             f"det is only for matrices up to {_LARGEST_DETERMINANT} by {_LARGEST_DETERMINANT}"
         )
+
     value = _cofactor_sum(m.rows)
     if (
         n > 1
@@ -371,3 +417,173 @@ def det(m: Matrix) -> Any:
         rows = tuple(tuple(_formula(entry) for entry in row) for row in m.rows)
         value._construction = ("det", rows)
     return value
+
+
+def _exact_rows(m: object, action: str, *, formulas: bool = False) -> list[list[Any]]:
+    """Copy a matrix whose entries form a field for exact row reduction."""
+    made = _real_matrix(m, action)
+    allowed = (int, Fraction, Unknown) if formulas else (int, Fraction)
+    if any(isinstance(x, bool) or not isinstance(x, allowed) for row in made.rows for x in row):
+        entries = "exact numbers or formulas" if formulas else "exact rational numbers"
+        raise ChemError(f"{action} takes a matrix of {entries}")
+    return [[Fraction(x) if isinstance(x, int) else x for x in row] for row in made.rows]
+
+
+def _square_rows(m: object, action: str, *, formulas: bool = False) -> list[list[Any]]:
+    """Validate and copy a square matrix for an exact linear algebra operation."""
+    rows = _exact_rows(m, action, formulas=formulas)
+    if len(rows) != len(rows[0]):
+        raise ChemError(f"{action} is only for square matrices, not {len(rows)} by {len(rows[0])}")
+    return rows
+
+
+def _rational_reduction(
+    m: Matrix, action: str
+) -> tuple[list[list[Fraction]], list[list[Fraction]], list[int]]:
+    """Return the source rows, exact reduced rows, and pivot columns of a rational matrix."""
+    original = _exact_rows(m, action)
+    reduced = [row[:] for row in original]
+    pivots = _row_reduce(reduced)
+    return original, reduced, pivots
+
+
+def inverse(m: Matrix) -> Matrix:
+    """The inverse of an exact rational or symbolic matrix.
+
+    Rational entries use exact row reduction. Formula entries use the adjugate divided by the
+    determinant, so the current proof context must establish that determinant is nonzero. The
+    identity is still proved entry by entry as ordinary scalar claims; no pivot choices are made.
+    """
+    rows = _square_rows(m, "inverse", formulas=True)
+    size = len(rows)
+    if any(isinstance(x, Unknown) for row in rows for x in row):
+        # The cofactor formula avoids choosing a pivot whose value may depend on unknowns. Scalar
+        # division itself refuses a denominator that has not been shown nonzero in this context.
+        if size > _LARGEST_DETERMINANT:
+            raise ChemError(
+                f"inverse of a formula matrix is only for matrices up to "
+                f"{_LARGEST_DETERMINANT} by {_LARGEST_DETERMINANT}"
+            )
+        determinant = _cofactor_sum(tuple(tuple(row) for row in rows))
+        cofactors = []
+        for row_index in range(size):
+            made_row = []
+            for column_index in range(size):
+                minor = tuple(
+                    tuple(value for j, value in enumerate(row) if j != row_index)
+                    for i, row in enumerate(rows)
+                    if i != column_index
+                )
+                cofactor = 1 if size == 1 else _cofactor_sum(minor)
+                made_row.append(cofactor if (row_index + column_index) % 2 == 0 else -cofactor)
+            cofactors.append(made_row)
+        return Matrix([[_divided(value, determinant) for value in row] for row in cofactors])
+
+    augmented = [row + [Fraction(i == j) for j in range(size)] for i, row in enumerate(rows)]
+    pivots = _row_reduce(augmented)
+    if pivots[:size] != list(range(size)):
+        raise ChemError("inverse is only for nonsingular matrices")
+    found = Matrix(row[size:] for row in augmented)
+    identity = Matrix([[int(i == j) for j in range(size)] for i in range(size)])
+    if m @ found != identity or found @ m != identity:
+        raise AssertionError("exact row reduction produced an incorrect matrix inverse")
+    return found
+
+
+def rank(m: Matrix) -> int:
+    """The rank of a matrix of exact rational numbers, found by exact row reduction."""
+    _, _, pivots = _rational_reduction(m, "rank")
+    return len(pivots)
+
+
+def null_space(m: Matrix) -> tuple[Vector, ...]:
+    """A basis for the null space of a matrix of exact rational numbers.
+
+    Each returned vector `v` has `m @ v == vector(0, ...)`. The vectors are the free-column basis
+    from exact reduced row echelon form.
+    """
+    _, rows, pivots = _rational_reduction(m, "null_space")
+    free = [column for column in range(len(rows[0])) if column not in pivots]
+    basis: list[Vector] = []
+    for column in free:
+        values = [Fraction(0)] * len(rows[0])
+        values[column] = Fraction(1)
+        for row, pivot in enumerate(pivots):
+            values[pivot] = -rows[row][column]
+        basis.append(Vector(values))
+    return tuple(basis)
+
+
+def rank_certificate(m: Matrix) -> dict[str, Any]:
+    """Write an exact rational rank certificate from a minor and a normalized null basis.
+
+    Certificates are limited to 32 by 32 matrices. The independent checker verifies both rank
+    bounds from the written data, using rational elimination to check the minor.
+    """
+    sized = _real_matrix(m, "rank_certificate")
+    row_count, column_count = sized.shape
+    if row_count > 32 or column_count > 32:
+        raise ChemError("rank_certificate is only for matrices up to 32 by 32")
+    original, reduced, pivots = _rational_reduction(m, "rank_certificate")
+    rank = len(pivots)
+    free_columns = [column for column in range(column_count) if column not in pivots]
+    null_vectors: list[list[Fraction]] = []
+    for column in free_columns:
+        values = [Fraction(0)] * column_count
+        values[column] = Fraction(1)
+        for row, pivot in enumerate(pivots):
+            values[pivot] = -reduced[row][column]
+        null_vectors.append(values)
+    if rank:
+        rows_by_pivot_column = [
+            [original[row][column] for row in range(row_count)] for column in pivots
+        ]
+        minor_rows = _row_reduce(rows_by_pivot_column)
+        minor_columns = pivots
+        minor = [[original[row][column] for column in minor_columns] for row in minor_rows]
+        if not _rational_determinant(minor):
+            raise AssertionError("exact row reduction did not find a nonzero rank minor")
+    else:
+        minor_rows = []
+        minor_columns = []
+    certificate = {
+        "kind": "rational_matrix_rank",
+        "matrix": [[str(value) for value in row] for row in original],
+        "rank": rank,
+        "minor_rows": minor_rows,
+        "minor_columns": minor_columns,
+        "null_vectors": [[str(value) for value in vector] for vector in null_vectors],
+        "free_columns": free_columns,
+    }
+    if not check_rank_certificate(certificate):
+        raise AssertionError("the exact rank certificate failed its independent check")
+    return certificate
+
+
+def left_kernel(m: Matrix) -> tuple[Vector, ...]:
+    """A basis of vectors `w` with `transpose(m) @ w == 0`, for rational matrices."""
+    _real_matrix(m, "left_kernel")
+    return null_space(transpose(m))
+
+
+def char_poly(m: Matrix) -> tuple[Any, ...]:
+    """The characteristic polynomial coefficients, highest degree first.
+
+    For a square matrix of exact numbers or formulas, return coefficients of
+    `x**n + c[1]*x**(n-1) + ... + c[n]`. The divisions in the Faddeev-LeVerrier recurrence are
+    by positive whole numbers, so exact scalar formulas stay exact. Quantities are refused because
+    powers of a dimensioned matrix cannot be added in that recurrence.
+    """
+    rows = _square_rows(m, "char_poly", formulas=True)
+    size = len(rows)
+    matrix_rows = Matrix(rows)
+    identity = Matrix([[int(i == j) for j in range(size)] for i in range(size)])
+    power = identity
+    coefficients: list[Any] = [1]
+    for k in range(1, size + 1):
+        product = matrix_rows @ power
+        trace = _sum(product.rows[i][i] for i in range(size))
+        coefficient = _divided(-trace, k)
+        coefficients.append(coefficient)
+        power = product + identity * coefficient
+    return tuple(coefficients)

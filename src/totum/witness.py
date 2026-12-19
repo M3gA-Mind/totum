@@ -1122,6 +1122,7 @@ class _Writer:
             _data(self.table.formula(proof.of)),
             ordered,
             steps,
+            proof.strict,
         )
 
     def _valued_inside(self, proof: Increase) -> set[int]:
@@ -1424,11 +1425,16 @@ class Book:
         """The number of a statement, which is written down if it was not."""
         if id(shown) not in self._numbers:
             table = _Table()
+            of = self.number(shown.refuted) if shown.refuted is not None else None
             _say(table, shown)
             if shown.open:
                 statement = {"rule": shown.rule, "open": shown.open, **_stated(table, shown)}
             else:
-                statement = {"rule": shown.rule, **_WRITE[shown.rule](self, table, shown)}
+                statement = {
+                    "rule": shown.rule,
+                    **({"of": of} if of is not None else {}),
+                    **_WRITE[shown.rule](self, table, shown),
+                }
             words: tuple[str, ...] = ("given", "always", "start", "throughout", "goal")
             for word in words:
                 statement[word] = [table.claim(claim) for claim in getattr(shown, word)]
@@ -1464,6 +1470,11 @@ class Book:
                 statement["limits"] = [
                     [table.name(_names[n]), _data(table.formula(of))]
                     for n, of in shown.limits.items()
+                ]
+            if shown.witness_case is not None:
+                statement["witness"] = [
+                    [table.name(_names[n]), str(value)]
+                    for n, value in sorted(shown.witness_case.items())
                 ]
             statement["atoms"] = table.data()
             # Atoms that were found later have no entry there.
@@ -1536,6 +1547,15 @@ def _proofs(shown: Shown) -> list[Proof]:
 def _write_numbers(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     whole = _one_of(shown.given)
     return {"proofs": [_Writer(book, table, whole).end(proof) for proof in _proofs(shown)]}
+
+
+def _write_point(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """A point witness is checked by evaluating its givens and goal again."""
+    if shown.proofs:
+        raise NotWritten(f"a point witness for `{shown.rule}` has no polynomial proof steps")
+    if shown.rule == "refutes" and shown.refuted is None:
+        raise NotWritten("a refutation does not name the statement it refutes")
+    return {}
 
 
 def _write_each_n(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
@@ -2173,8 +2193,25 @@ def _placed_in(method: dict[str, Any]) -> list[Any]:
     return found
 
 
+def _write_finite_states(_book: Book, _table: _Table, shown: Shown) -> dict[str, Any]:
+    """Write the explicit graph and the claim made on it."""
+    assert shown.finite_claim is not None
+    graph, claim = shown.finite_claim
+    return {"graph": graph, "finite_claim": claim}
+
+
+def _write_linear_program(_book: Book, _table: _Table, shown: Shown) -> dict[str, Any]:
+    """Write the LP and its rational witness."""
+    assert shown.linear_program is not None
+    return {"linear_program": shown.linear_program}
+
+
 _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
+    "finite_states": _write_finite_states,
+    "linear_program": _write_linear_program,
     "numbers": _write_numbers,
+    "there_is": _write_point,
+    "refutes": _write_point,
     "cases": _write_cases,
     "each_n": _write_each_n,
     "eventually": _write_eventually,

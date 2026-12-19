@@ -18,7 +18,7 @@ so does a test such as `isinstance(x, Quantity)`.
 | `Amplitude` | `amplitude`, `phase` | a complex number whose two parts are quantities |
 | `Unknown` | `unknown`, `angle`, `integer`, and arithmetic with them | a formula in numbers that nobody has chosen |
 | `Motion` | `motion`, `+` | immutable state and rate pairs; addition sums rates of shared states; `model.equilibrium(state)` derives a coordinate of a nonsingular affine system of up to six states |
-| `Vector`, `Matrix` | `vector`, `matrix`, `cross`, `transpose`, `@` | a fixed list, or grid, of numbers or formulas |
+| `Vector`, `Matrix` | `vector`, `matrix`, `cross`, `transpose`, `@` | a fixed list or grid of numbers or formulas; vectors also admit exact algebraic entries for Hermitian dot products |
 | `Structure` | `H * 2 + O` | a formula: which atoms, and not how they are joined |
 | `Species` | `molecule`, `ion`, `read_smiles`, `read_inchi`, `water` | one substance |
 | `Mixture` | `2 * hydrogen + oxygen` | whole amounts of substances |
@@ -28,6 +28,15 @@ so does a test such as `isinstance(x, Quantity)`.
 | `Genotypes`, `Genotype` | `read_genotypes` | a person's genotypes from a raw file, and one row of them |
 | `Theorem`, `Law`, `Reduction`, `Main` | `@theorem`, `@law`, `@reduction`, `@main` | what a marked function becomes |
 | `Thing`, `World`, `Rule` | `thing`, `world`, `@rule` | what exists, when, and how it changes |
+| `FiniteStates` | `finite_states` | explicit Boolean states and permitted transitions |
+| `MarkovChain`, `ContinuousMarkovChain` | `markov_chain`, `continuous_markov_chain` | exact finite transition probabilities or rates, with checked absorption probabilities and expected hitting times |
+| `OptimumCertificate`, `FarkasCertificate` | `optimum`, `infeasible` | a primal point and dual weights for an optimum, or nonnegative weights that prove infeasibility |
+| `RootBox` | `root_in` | an exact box containing the unique common root certified by the Krawczyk operator |
+| `StableEquilibrium` | `stable_at` | an exact polynomial equilibrium with a checked supplied or discovered quadratic Lyapunov witness and reusable Routh–Hurwitz evidence |
+| `RouthHurwitzEvidence` | `stable_at` | the exact Jacobian, characteristic coefficients, and leading Hurwitz determinants, with a certificate the independent checker can replay |
+| `UnstableEquilibrium` | `unstable_at` | an exact polynomial equilibrium with a positive rational eigenvalue and a nonzero rational eigenvector checked against its Jacobian |
+| `CrystallographicRotation` | `crystallographic_restriction` | a checked integer isometry of a planar lattice and its only possible rotation order |
+| `MatrixExponential`, `LinearMotion`, `MotionState` | `expm`, `linear_motion` | a rational matrix exponential with an exact value or a checked Taylor error bound, and a linear system's state |
 | `Question`, `Verdict`, `Record` | `@question`, `judge`, `record` | the cases of a search, and the fate of a guess |
 | `ChemError`, `TheoremError` | any word, and the checker | what is wrong with a program |
 

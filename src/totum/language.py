@@ -40,6 +40,13 @@ from totum.evidence import (
 )
 from totum.flows import encloses as encloses
 from totum.flows import enclosure as enclosure
+from totum.functions import atan as atan
+from totum.functions import cosh as cosh
+from totum.functions import erf as erf
+from totum.functions import gamma as gamma
+from totum.functions import sinh as sinh
+from totum.functions import tan as tan
+from totum.functions import tanh as tanh
 from totum.genotypes import read_genotypes as read_genotypes
 from totum.graphs import match, without_marks
 from totum.intervals import along_segment as along_segment
@@ -48,6 +55,9 @@ from totum.intervals import mean_value as mean_value
 from totum.intervals import taylor_bound as taylor_bound
 from totum.joins import comes_back as comes_back
 from totum.law_derivations import LawDeclaration, declare
+from totum.linear_programs import infeasible as infeasible
+from totum.linear_programs import optimum as optimum
+from totum.markov import finite_state_projection_certificate as finite_state_projection_certificate
 from totum.methods import answers as answers
 from totum.methods import asks as asks
 from totum.methods import ending as ending
@@ -79,7 +89,12 @@ from totum.series import counted_geometric_sum as counted_geometric_sum
 from totum.series import geometric_sum as geometric_sum
 from totum.series import power_series_tail as power_series_tail
 from totum.solver import solve
+from totum.states import check_state_certificate as check_state_certificate
+from totum.states import finite_states as finite_states
+from totum.sums import product_prefix as product_prefix
+from totum.sums import sum_prefix as sum_prefix
 from totum.units import Quantity, agrees, as_quantity
+from totum.vectors import rank_certificate as rank_certificate
 
 Atoms = Structure | Fragment
 """Atoms that are not a substance yet: a formula, or a drawing with bonds."""
@@ -494,6 +509,8 @@ def theorem(
 _PROVING = (
     "show",
     "measured_unknown",
+    "there_is",
+    "refutes",
     "lasts",
     "happens",
     "hits",
@@ -514,9 +531,13 @@ _PROVING = (
     "root_between",
     "mean_value",
     "taylor_bound",
+    "optimum",
+    "infeasible",
     "geometric_sum",
     "counted_geometric_sum",
     "power_series_tail",
+    "sum_prefix",
+    "product_prefix",
 )
 """The words that prove something about unknowns. A theorem that names one has meant to."""
 _LOADS = frozenset({"LOAD_GLOBAL", "LOAD_NAME", "LOAD_DEREF", "LOAD_FROM_DICT_OR_GLOBALS"})

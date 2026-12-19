@@ -99,6 +99,26 @@ def what_is_left_after_any_number_of_terms_is_at_most_c_over_one_less_q_s():
         return power_series_tail(x, s, q, m, a, example=[x == 0, s == 0, q == 0, m == 0, a == 0])
 ```
 
+## Closed forms for indexed prefixes
+
+`sum_prefix` proves a formula for adding the first `n` terms of a sequence whose term depends on
+its index. The index starts at zero. For example, the first `n` odd numbers add to `n**2`.
+
+```python totum
+n = unknown("n")
+
+
+@theorem
+def odd_numbers_add_to_a_square():
+    return sum_prefix(2 * n + 1, by=n, closed=n**2)
+```
+
+`product_prefix` multiplies instead, with an empty product of one and dimensionless factors.
+Both use `repeats` to show the formula for the empty prefix and after one more term. The
+certificate checker verifies those ordinary induction steps. They establish one formula for
+every nonnegative integer length. The proof supplies a closed form to check, and the result
+is a theorem about the prefix rather than a sum value to put inside another expression.
+
 ## What the words ask for
 
 - The theorem is given what the bound needs. `repeats` refuses it if a fact is missing: the signs of `shrink`,

@@ -4552,18 +4552,29 @@ def _instance_counterexample(
     return True, None
 
 
-def show(claim: object, using: Sequence[object] = ()) -> bool:
-    """Show a claim for every case, with help for the search.
+def show(
+    claim: object,
+    using: Sequence[object] = (),
+    *,
+    sos: Sequence[tuple[Fraction | int, Unknown]] | None = None,
+) -> bool:
+    """Show a claim for every case, with help for the search or an exact SOS decomposition.
 
     `using` holds formulas whose squares may help, and claims that are shown first:
 
         show(x**2 + x * y + y**2 >= 0, using=[2 * x + y, y])
+
+    `sos` supplies positive rational weights and polynomial squares that add up to a claim:
+
+        show(x**4 + y**4 + x**2 * y**2 >= 0, sos=[(1, x**2), (1, y**2), (1, x * y)])
 
     It may also hold theorems that used `show`. What such a theorem was given has to follow from
     what is given here, and then what it showed counts as given too. `theorem.where([(x, 2 * y)])`
     uses it with other formulas for its unknowns.
     """
     if isinstance(claim, bool):
+        if sos is not None:
+            raise ChemError("`sos` needs a comparison of unknowns, such as x**2 >= 0")
         return claim
     if not isinstance(claim, Claim):
         raise ChemError(f"show takes a comparison of unknowns, such as x > 0, not {claim!r}")
@@ -4571,18 +4582,26 @@ def show(claim: object, using: Sequence[object] = ()) -> bool:
     if why:
         if using:
             raise ChemError("a stated claim uses nothing, as it is not shown; leave out `using`")
+        if sos is not None:
+            raise ChemError("a stated claim uses nothing, as it is not shown; leave out `sos`")
         keep_shown(Shown("numbers", given=tuple(_now.given), always=(claim,), open=why))
         return True
     before = len(_now.given)
+    proof: Proof | None
     try:
-        hints = _help_from(using, sys._getframe(1).f_code)
-        proof = claim.proof(hints)
-        if not proof:
-            # What is shown without help stays as it was found. Only a claim that is refused gets
-            # more, so that no proof is lost or made slower by the facts that are added.
-            from totum.monotone import term_by_term  # It builds on this module.
+        if sos is not None:
+            if using:
+                raise ChemError("`using` and `sos` cannot be combined in one `show`")
+            proof = _sos_proof(claim, sos)
+        else:
+            hints = _help_from(using, sys._getframe(1).f_code)
+            proof = claim.proof(hints)
+            if not proof:
+                # What is shown without help stays as it was found. Only a claim that is refused
+                # gets more, so that no proof is lost or made slower by the facts that are added.
+                from totum.monotone import term_by_term  # It builds on this module.
 
-            proof = term_by_term(claim, hints)
+                proof = term_by_term(claim, hints)
         if not proof:
             raise _not_shown(claim)
         if _now.proved is not None:
@@ -4601,6 +4620,110 @@ def show(claim: object, using: Sequence[object] = ()) -> bool:
         # Where it fails, the program would go on in its `except`, so this picks the other way.
         said = f"'{claim}' was shown{_placed_in(asked_in)} inside a `try`, which may pick a formula"
         _chose(_Choice(claim, said))
+    return True
+
+
+def _sos_proof(claim: Claim, decomposition: Sequence[tuple[Fraction | int, Unknown]]) -> Proof:
+    """Check a supplied polynomial sum of squares and put it in the ordinary proof format."""
+    if claim.kind != ">=" or claim.of.below:
+        raise ChemError("`sos` proves only a polynomial claim of the kind >=")
+    if not _is_defined(claim.of):
+        raise ChemError("the `sos` claim must have a value in every case here")
+    if not decomposition:
+        raise ChemError("`sos` needs at least one weighted square")
+    goal = _written_out(claim.of.top)
+    parts: list[_Part] = []
+    for part in decomposition:
+        if not isinstance(part, tuple) or len(part) != 2:
+            raise ChemError("each `sos` part is a (positive exact weight, polynomial) pair")
+        weight, formula = part
+        if isinstance(weight, bool) or not isinstance(weight, int | Fraction) or weight <= 0:
+            raise ChemError("each `sos` weight has to be a positive exact number")
+        if not isinstance(formula, Unknown) or formula.below:
+            raise ChemError("each `sos` square has to be a polynomial in unknowns")
+        if not _is_defined(formula):
+            raise ChemError("each `sos` square must have a value in every case here")
+        polynomial = _written_out(formula.top)
+        if any(not _is_unknown(name) for name in _names_in(polynomial)):
+            raise ChemError("each `sos` square has to use plain unknowns, not roots or waves")
+        if tuple(2 * dimension for dimension in formula.dimension) != claim.of.dimension:
+            raise ChemError("an `sos` square has a different unit from the claim")
+        parts.append((Fraction(weight), (), (polynomial,)))
+    if not _adds_up(goal, False, parts, []):
+        raise ChemError("the supplied `sos` squares do not add up to the claim")
+    return Proof(claim, tuple(_now.given), by=(Sum(goal, False, parts),))
+
+
+def there_is(claim: object) -> bool:
+    """Show that a claim holds somewhere by finding and recording one exact case.
+
+    This is a point witness: every unknown in the givens and claim gets an exact rational value.
+    The independent checker evaluates the givens and claim at that point. For example:
+
+        @theorem
+        def a_positive_number_can_exceed_two():
+            with given(x > 0):
+                return there_is(x > 2)
+
+    A missing point, an inexact value, or a formula the checker cannot evaluate is refused. This
+    does not yet express a witness formula that works for every value of other unknowns.
+    """
+    if not isinstance(claim, Claim):
+        raise ChemError(f"there_is takes a comparison of unknowns, such as x > 0, not {claim!r}")
+    if stating():
+        raise ChemError("`there_is` is proved by its witness, so it cannot be inside `stated`")
+    case = _a_case([*_now.given, claim], 5000)
+    if case is None:
+        raise ChemError(f"no exact witness was found for '{claim}'")
+    needed = {
+        name.number
+        for one in [*_now.given, claim]
+        for name in _all_names_in(one.of.top, *(key.base for key in one.of.below))
+        if _is_unknown(name)
+    }
+    if not needed <= case.keys():
+        raise ChemError(f"the exact witness for '{claim}' does not give every unknown a value")
+    keep_shown(
+        Shown("there_is", tuple(_now.given), (claim,), witness_case={n: case[n] for n in needed})
+    )
+    return True
+
+
+def refutes(theorem: Usable) -> bool:
+    """Refute one shown or stated numerical claim at an exact point.
+
+    The checker records a rational assignment that meets the theorem's givens and makes its claim
+    false. The prover's search only finds the point; the certificate checker evaluates it again.
+    """
+    if not isinstance(theorem, Usable):
+        raise ChemError(f"refutes takes a theorem, not {theorem!r}")
+    if stating():
+        raise ChemError("`refutes` is proved by its witness, so it cannot be inside `stated`")
+    shown = [one for one in theorem.shown if isinstance(one, Shown) and one.always]
+    if len(shown) != 1 or len(shown[0].always) != 1 or shown[0].rule not in ABOUT_NUMBERS:
+        raise ChemError("refutes takes a theorem with one claim about every number")
+    original = shown[0]
+    goal = original.always[0]
+    case = _a_case([*original.given, goal.opposite()], 5000)
+    if case is None:
+        raise ChemError(f"no exact refutation was found for '{goal}'")
+    needed = {
+        name.number
+        for one in [*original.given, goal]
+        for name in _all_names_in(one.of.top, *(key.base for key in one.of.below))
+        if _is_unknown(name)
+    }
+    if not needed <= case.keys():
+        raise ChemError(f"the exact refutation of '{goal}' does not give every unknown a value")
+    keep_shown(
+        Shown(
+            "refutes",
+            original.given,
+            (goal,),
+            witness_case={n: case[n] for n in needed},
+            refuted=original,
+        )
+    )
     return True
 
 
@@ -4993,6 +5116,24 @@ def _is_wave_polynomial(formula: Unknown, by: _Name) -> bool:
     return True
 
 
+def _is_exp_wave_polynomial(formula: Unknown, by: _Name) -> bool:
+    """Whether this is a polynomial in t, sin(t), cos(t), and e to a polynomial in t."""
+    if formula.below:
+        return False
+    parameter = {((by.number, 1),): Fraction(1)}
+    for name in _names_in(formula.top):
+        if name.trig is not None:
+            angle = name.wave_angle
+            if angle is None or angle.below or angle.top != parameter:
+                return False
+        elif name.exp is not None:
+            if any(not _is_ordinary_name(inner) for inner in _all_names_in(name.exp)):
+                return False
+        elif not _is_ordinary_name(name):
+            return False
+    return True
+
+
 def _is_wave_end(formula: Unknown, by: _Name) -> bool:
     """Whether an end is zero, one fixed ordinary angle, or one direct whole turn."""
     if formula.below:
@@ -5022,14 +5163,15 @@ def integral(
         integral_a^b F' du = F(b) - F(a).
 
     `by` is the parameter and changes at the rate 1. The value is `F(end) - F(start)`. The original
-    path takes polynomials in the parameter and fixed ordinary names. A separate path takes only
-    polynomials in `t`, `sin(t)`, `cos(t)`, and fixed ordinary coefficients, on exactly the rate map
-    `t' = 1`, with zero, fixed ordinary-angle, or direct whole-turn ends.
+    path takes polynomials in the parameter and fixed ordinary names. A separate path takes
+    polynomials in `t`, `sin(t)`, and `cos(t)`, optionally multiplied by e to a polynomial in `t`
+    and fixed ordinary coefficients, on exactly the rate map `t' = 1`, with zero, fixed
+    ordinary-angle, or direct whole-turn ends.
 
-    That wave path rebuilds every endpoint wave semantically. It takes no other angle or rate, and
-    neither path takes roots, fractions, or nested integrals. A name in the value may move in the
-    surrounding motion, and then the integral moves at the rate of that value. An integral cannot
-    yet be put in for another name, or used by another theorem.
+    That wave path rebuilds every endpoint wave and exponential semantically. It takes no other
+    angle or rate. Neither path takes roots, formula denominators, or nested integrals. A name in
+    the value may move in the surrounding motion, and then the integral moves at the rate of that
+    value. An integral cannot yet be put in for another name, or used by another theorem.
     """
     formula = _formula(antiderivative)
     parameter = _formula(by)
@@ -5055,11 +5197,18 @@ def integral(
             "without that"
         )
     wave_aware = _has_wave(formula)
+    exp_wave = False
     if wave_aware:
-        if not _is_wave_polynomial(formula, name):
+        exp_wave = _has_e(formula)
+        allowed = (
+            _is_exp_wave_polynomial(formula, name)
+            if exp_wave
+            else _is_wave_polynomial(formula, name)
+        )
+        if not allowed:
             raise ChemError(
                 "a wave integral antiderivative has to be a polynomial in unknowns and "
-                "sin(t), cos(t) of its parameter t"
+                "sin(t), cos(t), and allowed e to a power of its parameter t"
             )
     elif not _is_entire(formula) and not _is_between(formula):
         raise ChemError(
@@ -5067,7 +5216,7 @@ def integral(
             "division, with no integral, least, whole number, or exact angle in it"
         )
     between = not wave_aware and not _is_entire(formula)
-    with_e = not wave_aware and _has_e(formula)
+    with_e = _has_e(formula)
     if not wave_aware and (not _is_plain(first) or not _is_plain(last)):
         raise ChemError("the start and end of an integral have to be polynomials in unknowns")
     changing = _rates(rates)
@@ -5124,8 +5273,15 @@ def integral(
     to_end = {name.number: last}
     integrand = formula.change(changing)
     if wave_aware:
-        if not _is_wave_polynomial(integrand, name):
-            raise ChemError("the wave integrand is not a polynomial in t, sin(t), and cos(t)")
+        allowed = (
+            _is_exp_wave_polynomial(integrand, name)
+            if exp_wave
+            else _is_wave_polynomial(integrand, name)
+        )
+        if not allowed:
+            raise ChemError(
+                "the wave integrand is not a polynomial in t, sin(t), cos(t), and e to a power"
+            )
     elif not _is_entire(integrand):
         raise ChemError("the integrand is not a polynomial in unknowns and in e to a power")
     # e to a power is made again at each end, as the second checker makes it.
@@ -7741,6 +7897,10 @@ class Shown:
     rule: str
     """The rule that shows it: "numbers" for `show`, or the word that the program used."""
     given: tuple[Claim, ...]
+    finite_claim: tuple[dict[str, Any], list[Any]] | None = field(default=None, kw_only=True)
+    """For a finite-state theorem, the explicit graph and the proposition checked on it."""
+    linear_program: dict[str, object] | None = field(default=None, kw_only=True)
+    """An independently checked primal/dual or Farkas witness."""
     always: tuple[Claim, ...] = ()
     rates: Mapping[int, Unknown] | None = None
     fixed: frozenset[int] = frozenset()
@@ -7788,6 +7948,10 @@ class Shown:
     """For "dulac": the formula that the two rates are weighed by before their divergence."""
     given_case: _Case | None = field(default_factory=lambda: _now.given_case, compare=False)
     """A candidate witness checked by the program where it gave its assumptions."""
+    witness_case: Mapping[int, Fraction] | None = None
+    """An exact point that meets `given` and either meets or refutes `always`."""
+    refuted: Shown | None = None
+    """For `refutes`, the statement whose claim the point makes false."""
 
 
 ABOUT_NUMBERS = ("numbers", "cases")
