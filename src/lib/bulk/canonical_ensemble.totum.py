@@ -11,6 +11,7 @@ https://phys.libretexts.org/Bookshelves/Thermodynamics_and_Statistical_Mechanics
 """
 
 _constants = use("constants")
+_statistical = use("statistical_mechanics")
 
 
 def _distribution(microstates, temperature):
@@ -21,7 +22,7 @@ def _distribution(microstates, temperature):
     energies = tuple(microstates)
     if not energies:
         raise ChemError("give a canonical ensemble at least one microstate")
-    weights = tuple(exp(-energy / thermal_energy) for energy in energies)
+    weights = tuple(_statistical.boltzmann_ratio(energy, temperature) for energy in energies)
     return thermal_energy, energies, weights, sum(weights)
 
 
