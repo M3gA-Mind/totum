@@ -17,8 +17,9 @@ from fractions import Fraction
 from functools import lru_cache as _remembered
 from itertools import product as _product
 from math import isqrt as _isqrt
-from math import sumprod as _sumprod  # exact for whole numbers, and raises if the lengths differ
 from operator import itemgetter as _itemgetter
+
+from totum.exactness import integer_sumprod as _sumprod
 
 _counting = use("counting")
 _variation = use("variation")
