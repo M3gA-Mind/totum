@@ -29,8 +29,10 @@ describe where the available evidence supports each kind of claim.
   amounts are changing. [Glycolysis network](../../src/lib/cells/cells_metabolism.totum.py).
 - **Population changes.** A claim about a population's share, bounds, or long-term behaviour
   follows from the specified rates and starting conditions. See the
-  [hypothetical tumour population model](../../src/lib/cells/README.md) and the
-  [shared-medium equations](../../src/lib/cells/README.md#populations-on-a-shared-medium).
+  [hypothetical tumour population model](../../src/lib/cells/README.md#mixed-populations-under-treatment)
+  for selection among pre-existing types and return to an untreated equilibrium. The
+  exposure theorem integrates a constant abstract signal through a fixed observation time.
+  See also the [shared-medium equations](../../src/lib/cells/README.md#populations-on-a-shared-medium).
   The Gompertz and logistic curves describe the cited mouse tumour data. The medium model's
   proofs give no evidence for either fitted curve.
 - **Fits and optima.** A fit describes data through a chosen equation. Report a cell-model
