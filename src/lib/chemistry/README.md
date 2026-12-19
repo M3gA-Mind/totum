@@ -72,7 +72,11 @@ and its measured heat is at fixed pressure.
 The table gives signed differences relative to the solid's JANAF heat capacity at 298.15 K.
 Bold entries miss the 5% screen. The Perry column uses increments fitted to compounds.
 The measured-element column uses the separately tabulated solid-element heat capacities
-for the three comparisons in the archive. A dash indicates that this second comparison
+for the three comparisons in the archive. The JANAF notes cite a secondary source for
+Mg2Si without identifying the heat-capacity method, so its residual compares tabulations.
+[Mg2Si source notes](https://janaf.nist.gov/pdf/JANAF-FourthEd-1998-Magnesium.pdf#page=34).
+
+A dash indicates that this second comparison
 was unavailable in the panel. Elemental reference states of O, Cl, and F are gases at this
 temperature, and Br is liquid. A known cutoff can rule a compound out even when another
 element's cutoff is missing. Heat capacity bounds cover tabulation rounding only.

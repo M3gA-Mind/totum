@@ -72,10 +72,10 @@ The program named holds the law or a theorem that shows it.
 | Langmuir equation | `catalysts` |
 | Larmor formula | `radiating_charges` |
 | Le Chatelier's principle | `heat_and_pressure` |
+| Kopp's law | `heat_of_compounds` (elemental Debye range and residuals against measured solid heat capacities) |
 | Lenz's law | `electromagnetism` |
 | Maxwell's equations and relations | `electromagnetism`, `maxwell` (including monochromatic fields in matter), `fundamental_thermodynamics` |
 | MSW effect | `neutrino_oscillation` |
-| Kopp's law | `heat_of_compounds` (elemental Debye range and residuals against measured solid heat capacities) |
 | Nernst equation | `electrochemistry` (thermodynamic voltage and kinetic proof), `electrode_kinetics` (zero-current balance) |
 | Newton's laws | `mechanics`, `heat_flow` |
 | Noether's theorem | `least_action` |

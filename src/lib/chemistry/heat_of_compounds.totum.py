@@ -8,6 +8,8 @@ at the cutoff. See the chemistry README for the signed residuals and the element
 Kopp's tabulated increments were fitted to compounds. They are historical predictions, not
 independent tests of the rule. Where the draft also had elemental measurements (PbS, MoS2 and
 Mg2Si), the solid elements supply a separate estimate against the compound's own tabulated heat.
+The JANAF notes give a secondary source for Mg2Si without identifying its Cp method. Its
+residual is reported as a comparison of tabulations.
 """
 
 from collections import Counter as _Counter
