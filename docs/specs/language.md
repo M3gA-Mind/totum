@@ -77,6 +77,12 @@ exact start and duration, so the example must name that same start. `reaches` ch
 bounded path from its starting box, so the example must meet that box. Other motion claims cannot
 yet be checked by an exact example because they have no bounded path to follow.
 
+## Named limits of motions
+
+Use [`settles_at`](every-case/in-the-end.md#approach-a-named-equilibrium) to prove that a
+polynomial motion continues forever and approaches a chosen equilibrium. It checks a compact
+bound and a Lyapunov polynomial. See the [limits](language/limits.md#searches-and-worlds).
+
 ## Where a program starts
 
 Mark the function that a program starts from with `@main`:

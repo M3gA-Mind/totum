@@ -37,11 +37,13 @@ from totum.evidence import (
     Limit,
     UnknownEvidence,
     assume,
+    forget_shown,
     keep_declaration,
     keep_shown,
     mark_fixed_unknown,
     note,
     settle,
+    shown_here,
     stating,
     use_theorem,
 )
@@ -60,6 +62,7 @@ from totum.polynomials import (
 from totum.prover_events import Event as Event
 from totum.prover_iterations import for_each_n as _for_each_n
 from totum.prover_motion import ABOUT_NUMBERS as ABOUT_NUMBERS
+from totum.prover_motion import Convergence
 from totum.prover_motion import Jump as Jump
 from totum.prover_motion import Link as Link
 from totum.prover_motion import Rooted as Rooted
@@ -7457,6 +7460,189 @@ def settles(
         )
     )
     return True
+
+
+def settles_at(
+    formula: object,
+    rates: object,
+    *,
+    at: Sequence[object],
+    within: object,
+    lyapunov: object,
+    box: Sequence[object],
+    always: Sequence[object] = (),
+    never_falls: Sequence[object] = (),
+    order: int = 0,
+    at_limit: Sequence[object] = (),
+    using: Sequence[object] = (),
+    example: Sequence[object] = (),
+) -> bool:
+    """Prove that a polynomial motion continues forever and approaches a named equilibrium.
+
+    Give each moving unknown a target in `at=[(x, target), ...]` and closed bounds in
+    `box=[(x, lower, upper), ...]`. The targets and bounds are fixed polynomials. From
+    `always` and `never_falls` at the start, `lasts` shows that the motion stays in the box.
+    Unknowns without rates are fixed.
+
+    On the box, the Lyapunov polynomial must be least at the target and never increase.
+    Where its rate and the next `order` derivatives all vanish, the state must be the target.
+    Use 0 for strict decrease away from the target or up to 4 for LaSalle's invariance
+    principle. Every accumulation point lies on a path where the Lyapunov polynomial is
+    constant, so these polynomial equalities must hold at each accumulation point.
+
+    The formula eventually stays within every positive margin of its value at the target.
+    Use a fresh `unknown(..., above=0)` for `within`, in the formula's units. Each weak
+    inequality or equality in `at_limit` must hold along the motion by `lasts`. Its value
+    at the target follows by continuity, taking the margin to zero.
+    """
+    caller = sys._getframe(1).f_code
+    changing = _rates(rates)
+    if not changing or type(order) is not int or not 0 <= order <= 4:
+        raise ChemError("settles_at needs rates and an order from 0 through 4")
+    margin = _new_number(within, "within")
+    if margin.above != 0 or margin.below is not None or margin.between is not None:
+        raise ChemError("within needs a fresh margin declared with only above=0")
+    value = _convergence_polynomial(formula)
+    energy = _convergence_polynomial(lyapunov)
+    bounds = _convergence_coordinates(box, changing, "box", 2)
+    point = {
+        number: target
+        for number, (target,) in _convergence_coordinates(at, changing, "at", 1).items()
+    }
+    region = {number: (low, high) for number, (low, high) in bounds.items()}
+    faces = [
+        face
+        for number, (low, high) in region.items()
+        for face in (_itself(_names[number]) >= low, _itself(_names[number]) <= high)
+    ]
+    strict, weak = _as_claims(always, "always"), _as_claims(never_falls, "never_falls")
+    closed = _as_claims(at_limit, "at_limit")
+    if any(claim.kind not in (">=", "==") for claim in closed):
+        raise ChemError("at_limit takes closed comparisons with >=, <=, or ==")
+    fixed = [claim for claim in _now.given if not _mentions(claim.of, changing)]
+    polynomials = [
+        *changing.values(),
+        value,
+        energy,
+        *point.values(),
+        *(bound for pair in region.values() for bound in pair),
+        *(claim.of for claim in [*strict, *weak, *closed, *fixed]),
+    ]
+    for polynomial in polynomials:
+        _convergence_polynomial(polynomial)
+    if margin.number in changing or any(
+        _mentions(polynomial, {margin.number})
+        for polynomial in [*polynomials, *(claim.of for claim in _now.given)]
+    ):
+        raise ChemError(
+            "within must be a fresh margin, separate from the motion and its assumptions"
+        )
+    target_value = _replaced(value, point)
+    delta = value - target_value
+    near = (Claim(_itself(margin) - delta, ">"), Claim(_itself(margin) + delta, ">"))
+    proofs = _convergence_proofs(
+        changing, point, fixed, faces, energy, order, _as_claims(using, "using")
+    )
+    earlier = len(shown_here())
+    try:
+        _lasts(caller, rates, strict, weak, using=using, example=example, so=[*faces, *closed])
+        (invariant,) = shown_here()[earlier:]
+        assert isinstance(invariant, Shown)
+    finally:
+        forget_shown(earlier)
+    still = _taken_as_fixed(changing, [*polynomials, _itself(margin)], [])
+    fixed_names = still + [_names[number] for number in sorted(invariant.fixed)]
+    assume(_said_of_fixed(fixed_names), caller)
+    keep_shown(
+        _about_motion(
+            "settles_at",
+            changing,
+            fixed_names,
+            fixed,
+            start=invariant.start,
+            goal=near,
+            always=(*near, *(Claim(_replaced(c.of, point), c.kind) for c in closed)),
+            proofs=proofs,
+            convergence=Convergence(
+                invariant, region, point, value, margin.number, energy, order, tuple(closed)
+            ),
+        )
+    )
+    return True
+
+
+def _convergence_polynomial(value: object) -> Unknown:
+    found = _formula(value)
+    if found is None or not _is_plain(found):
+        raise ChemError("settles_at takes only polynomials in ordinary unknowns and exact numbers")
+    return found
+
+
+def _convergence_coordinates(
+    entries: Sequence[object], changing: Mapping[int, Unknown], word: str, size: int
+) -> dict[int, tuple[Unknown, ...]]:
+    coordinates = {}
+    for entry in _listed(entries, word, "coordinate tuples"):
+        if not isinstance(entry, tuple) or len(entry) != size + 1:
+            raise ChemError(f"{word} needs one tuple for each moving unknown")
+        name = _new_number(entry[0], word)
+        if name.number not in changing or name.number in coordinates:
+            raise ChemError(f"{word} needs each moving unknown exactly once")
+        values = tuple(_convergence_polynomial(one) for one in entry[1:])
+        for value in values:
+            if _mentions(value, changing):
+                raise ChemError(f"{word} needs fixed bounds or targets")
+            _itself(name) - value  # Check the units, allowing a plain zero.
+        coordinates[name.number] = values
+    if coordinates.keys() != changing.keys():
+        raise ChemError(f"{word} needs each moving unknown exactly once")
+    return {number: coordinates[number] for number in changing}
+
+
+def _convergence_proofs(
+    changing: Mapping[int, Unknown],
+    point: Mapping[int, Unknown],
+    fixed: Sequence[Claim],
+    faces: Sequence[Claim],
+    energy: Unknown,
+    order: int,
+    helpers: Sequence[Claim],
+) -> list[Proof]:
+    def prove(claim: Claim, what: str) -> Proof:
+        proof = _proof_with(claim, helpers)
+        if proof is None:
+            raise _not_at_each_moment(what, claim)
+        return proof
+
+    before, was_moving = _now.given[:], _now.moving
+    _now.given[:] = fixed
+    _now.moving = was_moving | changing.keys()
+    try:
+        proofs = [
+            prove(Claim(_replaced(rate, point), "=="), "that the target is an equilibrium")
+            for rate in changing.values()
+        ]
+        _now.given[:] = [*fixed, *faces]
+        proofs.append(
+            prove(Claim(energy - _replaced(energy, point), ">="), "that the target is least")
+        )
+        rate = energy.change(changing)
+        proofs.append(prove(Claim(-rate, ">="), "that the Lyapunov function never increases"))
+        zeros = [Claim(rate, "==")]
+        for _ in range(order):
+            rate = rate.change(changing)
+            zeros.append(Claim(rate, "=="))
+        _now.given[:] = [*fixed, *faces, *zeros]
+        proofs.extend(
+            prove(
+                Claim(_itself(_names[number]) - target, "=="),
+                "that the zero derivatives isolate the target",
+            )
+            for number, target in point.items()
+        )
+        return proofs
+    finally:
+        _now.given[:], _now.moving = before, was_moving
 
 
 def _new_number(one: object, word: str) -> _Name:

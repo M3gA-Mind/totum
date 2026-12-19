@@ -1860,6 +1860,35 @@ def _write_settles(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     return {**data, "margin": margin, "bound": _data(bound), "falls": told.falls, "proofs": proofs}
 
 
+def _write_settles_at(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """Write the closed-box invariant and the Lyapunov arguments in the same atom table."""
+    told = shown.convergence
+    assert told is not None
+    _, data = _motion(table, shown)
+    invariant = _write_lasts(book, table, told.invariant)
+    whole = _one_of(shown.given)
+    return {
+        **data,
+        "box": [
+            [table.name(_names[n]), _data(table.formula(low)), _data(table.formula(high))]
+            for n, (low, high) in told.box.items()
+        ],
+        "point": [
+            [table.name(_names[n]), _data(table.formula(value))] for n, value in told.point.items()
+        ],
+        "formula": _data(table.formula(told.formula)),
+        "margin": table.name(_names[told.margin]),
+        "lyapunov": _data(table.formula(told.lyapunov)),
+        "order": told.order,
+        "at_limit": [table.claim(claim) for claim in told.at_limit],
+        "invariant": invariant["proofs"],
+        "proofs": [
+            _Writer(book, table, whole, frozenset(shown.rates or {})).end(proof)
+            for proof in _proofs(shown)
+        ],
+    }
+
+
 def _write_repeats(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     steps = shown.steps
     assert steps is not None
@@ -2245,6 +2274,7 @@ _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "hits": _write_hits,
     "root": _write_root,
     "settles": _write_settles,
+    "settles_at": _write_settles_at,
     "repeats": _write_repeats,
     "joined": _write_joined,
     "reaches": _write_reaches,

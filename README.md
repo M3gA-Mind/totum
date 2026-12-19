@@ -2,20 +2,15 @@
 
 **A formal programming language to understand our entire world, with the laws of nature built in.**
 
-In Totum you write down something you believe about the world, and the computer checks it. You can
-say that a reaction balances, that a satellite at 9 km/s stays in orbit, that liquid oxygen sticks
-to a magnet, or that changing one letter of a gene changes the protein. If a claim is false, the
-checker names the line and says what is wrong.
+Totum checks claims about the world. You can say that a reaction balances, a satellite at 9 km/s stays
+in orbit, liquid oxygen sticks to a magnet, or a gene variant changes a protein. If a claim is false,
+the checker names the line and explains why.
 
-The laws of nature come with it, written in the language itself: over 180 programs, from quarks to
-the expansion of the universe. Your own programs can build on any of them.
+Totum includes over 180 laws and models, from quarks to the expansion of the universe. Your programs can build on any of them.
 
-For a mathematical tumour model, `use("tumour_populations")` checks claims about
-the populations under stated assumptions. See the
-[limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
+For a tumour model, `use("tumour_populations")` checks population claims under stated assumptions. See the [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
 
-Totum is written inside Python, so a little Python is enough to read it. Programs are files whose
-names end in `.totum.py`.
+Totum programs are Python files whose names end in `.totum.py`.
 
 Euclidean points use exact coordinates too: the squared distance from `(0, 0)` to `(3, 4)` is exactly `25`.
 
@@ -23,11 +18,8 @@ Euclidean points use exact coordinates too: the squared distance from `(0, 0)` t
 - [Try it in your browser](https://tinyhumansai.github.io/totum/play/), with nothing to install
 - [Read the documentation](https://tinyhumansai.github.io/totum/)
 - [Use it with an agent](https://tinyhumansai.github.io/totum/agents/): give a coding agent
-  [`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt), or the whole guide in one file,
-  [`llms-full.txt`](https://tinyhumansai.github.io/totum/llms-full.txt). After `pip install totum`,
-  `totum --llms` prints that guide.
-- [Ask and share in the forum](https://github.com/tinyhumansai/totum/discussions), or
-  [talk to us on Discord](https://discord.tinyhumans.ai/)
+  [`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt) or [`llms-full.txt`](https://tinyhumansai.github.io/totum/llms-full.txt). `totum --llms` also prints the full guide.
+- [Ask and share in the forum](https://github.com/tinyhumansai/totum/discussions) or [talk to us on Discord](https://discord.tinyhumans.ai/)
 
 ## A first program
 
@@ -261,9 +253,10 @@ assert later.before(quantity("2 s")) == start
 Other rules tie bodies together with springs, drag them through the air, or
 [steer a charge with a magnet](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/charges_in_fields.totum.py).
 
-Fluids flow the same way, cell by cell, by the equations of Navier and Stokes. In
-[one example](https://github.com/tinyhumansai/totum/blob/main/examples/world_in_time.totum.py),
-sand sinks through whirling water, with a drag formula for each grain that the program checks.
+[Sand sinks through whirling water](https://github.com/tinyhumansai/totum/blob/main/examples/world_in_time.totum.py) in a cell-by-cell Navier–Stokes model with checked drag.
+The [logistic growth example](https://tinyhumansai.github.io/totum/play/?program=logistic_growth) uses
+`settles_at` to prove that a population starting between a positive lower bound and carrying capacity
+approaches that capacity.
 
 ### Molecules from nothing but nuclei and electrons
 

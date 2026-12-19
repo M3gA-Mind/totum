@@ -345,6 +345,7 @@ from totum import same_bonds as same_bonds
 from totum import sample as sample
 from totum import says as says
 from totum import settles as settles
+from totum import settles_at as settles_at
 from totum import show as show
 from totum import simulate as simulate
 from totum import sin as sin

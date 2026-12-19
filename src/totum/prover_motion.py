@@ -70,6 +70,7 @@ class Shown:
     limits: Mapping[int, Unknown] = field(default_factory=dict)
     """Each in terms of those before it."""
     settling: Settling | None = None
+    convergence: Convergence | None = None
     on: Claim | None = None
     """For "cases": the comparison that the first proof takes for true, and the second for false."""
     each: tuple[Claim, ...] = ()
@@ -144,6 +145,20 @@ class Settling:
 
 
 @dataclass(frozen=True)
+class Convergence:
+    """A compact orbit, its Lyapunov polynomial, and the state it approaches."""
+
+    invariant: Shown
+    box: Mapping[int, tuple[Unknown, Unknown]]
+    point: Mapping[int, Unknown]
+    formula: Unknown
+    margin: int
+    lyapunov: Unknown
+    order: int
+    at_limit: tuple[Claim, ...]
+
+
+@dataclass(frozen=True)
 class Jump:
     """An event that `lasts` was given: what it makes of the unknowns, and what holds before it.
 
@@ -192,6 +207,7 @@ def _about_motion(
     limits: Mapping[int, Unknown] | None = None,
     settling: Settling | None = None,
     clocked: tuple[Unknown, Unknown] | None = None,
+    convergence: Convergence | None = None,
 ) -> Shown:
     """Build the common record for a theorem about a motion."""
     return Shown(
@@ -211,4 +227,5 @@ def _about_motion(
         limits=dict(limits or {}),
         settling=settling,
         clocked=clocked,
+        convergence=convergence,
     )
