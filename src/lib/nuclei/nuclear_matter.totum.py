@@ -371,7 +371,8 @@ def one_in_twenty_is_a_proton():
 def the_speed_of_sound_needs_matter_and_a_density():
     """No matter and no density are refused, which is not the same as sound outrunning light."""
     return sound_is_slower_than_light.applies(stiff, exact(9)) and not any(
-        sound_is_slower_than_light.applies(*case) for case in ((stiff, exact(0)), (exact(1), exact(9)))
+        sound_is_slower_than_light.applies(*case)
+        for case in ((stiff, exact(0)), (exact(1), exact(9)))
     )
 
 

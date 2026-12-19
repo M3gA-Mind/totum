@@ -35,9 +35,7 @@ def age(remaining, half_life):
 
 def _a_decay_in_time(at_start, left, time, half_life):
     """The half-life is above zero, and the time and the numbers of nuclei are not below zero."""
-    return (
-        half_life > 0 * half_life and time >= 0 * time and at_start >= 0 and left >= 0
-    )
+    return half_life > 0 * half_life and time >= 0 * time and at_start >= 0 and left >= 0
 
 
 @law(when=_a_decay_in_time)

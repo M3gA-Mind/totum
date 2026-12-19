@@ -374,7 +374,10 @@ def _a_split_into_nuclei(heavy, way):
     """The nuclei have protons and mass numbers, and the loose neutrons are a whole number, not below zero."""
     first, second, neutrons = way
     return (
-        all("protons" in x.properties and "mass_number" in x.properties for x in (heavy, first, second))
+        all(
+            "protons" in x.properties and "mass_number" in x.properties
+            for x in (heavy, first, second)
+        )
         and isinstance(neutrons, int)
         and neutrons >= 0
     )

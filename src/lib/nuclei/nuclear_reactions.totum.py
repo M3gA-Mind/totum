@@ -207,6 +207,15 @@ def the_peak_is_where_the_two_chances_balance():
 
 
 @theorem
+def a_neutron_has_no_mass_number_so_the_law_leaves_it_out():
+    """The law counts nuclei, so a free neutron on a side is refused and not miscounted."""
+    nitrogen, oxygen = _isotopes.isotope(N, 14), _isotopes.isotope(O, 17)
+    return nucleons_are_kept.applies([_helium, nitrogen], [oxygen, _proton_atom]) and (
+        not nucleons_are_kept.applies([_helium, nitrogen], [oxygen, _particles.neutron])
+    )
+
+
+@theorem
 def breaking_deuterium_takes_2_2_megaelectronvolts():
     """A photon of this energy can split it into a proton and a neutron."""
     taken = -energy_freed([_deuterium], [_proton_atom, _particles.neutron])
