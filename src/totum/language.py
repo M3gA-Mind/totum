@@ -56,6 +56,7 @@ from totum.prover import Guard, Usable
 from totum.prover import greatest as greatest
 from totum.prover import integral as integral
 from totum.prover import least as least
+from totum.roots import root_between as root_between
 from totum.sequences import dna as dna
 from totum.sequences import protein as protein
 from totum.sequences import read_fasta as read_fasta
@@ -427,6 +428,7 @@ _PROVING = (
     "no_closed_orbit",
     "for_each_n",
     "increases",
+    "root_between",
     "mean_value",
     "taylor_bound",
     "geometric_sum",

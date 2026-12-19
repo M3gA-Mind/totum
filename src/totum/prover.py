@@ -7292,6 +7292,8 @@ class Shown:
     open: str = ""
     """What is still to be shown, if this was stated in `stated` and not shown. It has no proofs
     then, and what builds on it rests on it."""
+    root: Rooted | None = None
+    """For "root": the formula, the unknown that runs, the ends, the rise, and the root."""
     weight: Unknown | None = None
     """For "dulac": the formula that the two rates are weighed by before their divergence."""
 
@@ -7307,6 +7309,23 @@ class Steps:
     first: Mapping[int, Unknown]
     after: Mapping[int, Unknown]
     fresh: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class Rooted:
+    """What `root_between` was told: a formula of a runner, an interval, a rise, and the root.
+
+    The proofs of the statement are, in order: that the ends are in order, that the formula is not
+    above zero at the start and not below it at the end, that the rise is above zero, and that
+    the formula less rise times runner does not fall from the start to the end.
+    """
+
+    runner: Unknown
+    of: Unknown
+    start: Unknown
+    end: Unknown
+    rise: Unknown
+    at: Unknown
 
 
 @dataclass(frozen=True)

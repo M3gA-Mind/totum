@@ -1263,6 +1263,11 @@ def _say(table: _Table, shown: Shown) -> None:
         table.formula(shown.weight)
     for formula in (shown.limits or {}).values():
         table.formula(formula)
+    if shown.root is not None:
+        table.name(_names[_runner_number(shown.root.runner)])
+        table.name(_names[_runner_number(shown.root.at)])
+        for formula in (shown.root.of, shown.root.start, shown.root.end, shown.root.rise):
+            table.formula(formula)
     for values in (shown.steps.first, shown.steps.after) if shown.steps is not None else ():
         for number, formula in values.items():
             table.name(_names[number])
@@ -1532,6 +1537,24 @@ def _write_hits(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         )
     ]
     return {**data, "counts": [_data(level), _data(rise)], "clocked": clocked, "proofs": proofs}
+
+
+def _write_root(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """What the root is of, where it runs, the ends and the rise, and the five proofs."""
+    told = shown.root
+    if told is None:
+        raise NotWritten("a root does not say what it is the root of")
+    whole = _one_of(shown.given)
+    proofs = [_Writer(book, table, whole).end(proof) for proof in _proofs(shown)]
+    return {
+        "by": table.name(_names[_runner_number(told.runner)]),
+        "at": table.name(_names[_runner_number(told.at)]),
+        "of": _data(table.formula(told.of)),
+        "low": _data(table.formula(told.start)),
+        "high": _data(table.formula(told.end)),
+        "rise": _data(table.formula(told.rise)),
+        "proofs": proofs,
+    }
 
 
 def _write_settles(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
@@ -1919,6 +1942,7 @@ _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "happens": _write_happens,
     "returns": _write_returns,
     "hits": _write_hits,
+    "root": _write_root,
     "settles": _write_settles,
     "repeats": _write_repeats,
     "joined": _write_joined,

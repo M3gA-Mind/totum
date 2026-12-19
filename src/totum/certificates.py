@@ -1512,6 +1512,8 @@ class Run:
         """For the proof inside `increases`: the atoms that had a value around it."""
         self.free: int | None = None
         """For the proof inside `increases`: the unknown that runs over the interval."""
+        self.increased: list[tuple[int, Polynomial, Polynomial, Polynomial]] = []
+        """Each `increases` step of this proof: the unknown that runs, the ends, and the formula."""
 
     def _waves_follow(self) -> None:
         """A wave has a value wherever its angle has one, so it is there with the angle.
@@ -2104,6 +2106,7 @@ class Run:
         # The same atoms at the two ends, which are not points that the proof inside spoke of.
         _ask(_atoms_in(gap) <= self.exist, "the polynomial may have no value at an end")
         self.facts.append((">=", gap))
+        self.increased.append((by, low, high, poly))
 
     def _use(self, number: Json, which: Json, into: Json, given: Json, bounds: Json) -> None:
         """What another statement about numbers says, for other formulas."""
@@ -2603,6 +2606,8 @@ class Statement:
     """For "each_n": the unknowns that are other numbers for each n."""
     grows: int | None = None
     """For "each_n": the unknown among them that is as large as you like."""
+    root_at: int = -1
+    """For "root": the unknown that stands for the root."""
     time: Fraction | None = None
     """For "encloses": how long the motion is followed, from the start."""
     endings: list[Ending] = field(default_factory=list)
@@ -2643,6 +2648,7 @@ _FIELDS = {
     "returns": {*_MOTION, "counts", "proofs"},
     "hits": {*_MOTION, "counts", "clocked", "proofs"},
     "settles": {*_MOTION, "limits", "margin", "bound", "falls", "proofs"},
+    "root": {"by", "at", "of", "low", "high", "rise", "proofs"},
     "repeats": {"first", "after", "new", "proofs"},
     "joined": {*_MOTION, "limits", "at_once", "links", "proofs"},
     "reaches": {*_MOTION, "many", "most", "bits", "when", "gaps", "steps"},
@@ -2796,6 +2802,7 @@ def _read_statement(data: Json) -> Statement:
         varies=set(varies),
         grows=grows if data["rule"] == "each_n" else None,
         time=time,
+        root_at=data["at"] if data["rule"] == "root" and type(data.get("at")) is int else -1,
         endings=_read_endings(data["endings"], atoms) if data["rule"] == "tells" else [],
         open=" ".join(data["open"].split()) if "open" in data else "",
         weight=_polynomial(data["weight"], n) if data["rule"] == "no_closed_orbit" else None,
@@ -2901,6 +2908,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "returns": _check_returns,
         "hits": _check_hits,
         "settles": _check_settles,
+        "root": _check_root,
         "repeats": _check_repeats,
         "joined": _check_joined,
         "reaches": _check_reaches,
@@ -3397,6 +3405,98 @@ def _check_hits(s: Statement, data: Json, before: Sequence[Statement]) -> None:
         _allow(run, [*s.given, *s.throughout], taken)
         _shows(run, wanted, of, more)
     _check_fixed(s, level, rise, deadline)
+
+
+def _check_root(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """A formula that is rising has one root between two ends, if it is below zero at the first
+    and not below zero at the last.
+
+    The statement is: for every number of which `given` is true, there is a number `at`, with
+    `start <= at <= end` and the formula zero at `at`, and no other number from `start` to `end`
+    has the formula at zero. The statement is made here from the fields, and has to be the one that
+    the file has. Five things are shown, each by a proof of its own:
+
+    1. `start <= end`.
+    2. The formula is not above zero at `start`.
+    3. The formula is not below zero at `end`.
+    4. `rise` is above zero.
+    5. The formula less `rise` times `by` does not fall from `start` to `end`, by an `increases`
+       step that this checks is of that very formula and of those ends.
+
+    **Why that is enough.** By the step of 5, the formula has a value at each number from `start`
+    to `end`, and a rate there, so it is continuous there. The rate of the formula less `rise`
+    times `by` is not below zero at any point between, so the rate of the formula is at least
+    `rise`. By 2 and 3 the formula goes from not above zero to not below zero, so by the
+    intermediate value theorem it is zero at some `at` between. For two numbers x < y between the
+    ends, the mean value theorem gives that the formula at y less that at x is at least `rise`
+    times y - x, which by 4 is above zero. So there is no second root. The formula at `at` has a
+    value, as `at` is between the ends.
+
+    `at` and `by` are no number that anything else says a word of: not what is given, the ends, the
+    rise, and, for `at`, not the formula. Else `at` would be any number, and the proofs say nothing
+    of the number that `at` stands for. Nothing builds on a "root" statement, as the rule is not
+    among those that other rules use.
+    """
+    n = len(s.atoms)
+    _ask(not any((s.rates, s.fixed, s.start, s.throughout, s.always, s.limits)), "not for this")
+    by, at = data["by"], data["at"]
+    _ask_unknowns(s.atoms, [by, at])
+    _ask(by != at, "the unknown that runs is not the root")
+    _ask(s.atoms[by].above is None and s.atoms[at].above is None, "the root or runner has a bound")
+    poly, low, high, rise = (_polynomial(data[word], n) for word in ("of", "low", "high", "rise"))
+    _ask(_is_smooth(s.atoms, poly), "a root is only of a formula that has a rate")
+    ends = _unknowns(s.atoms, low, high, rise)
+    _ask(by not in ends and at not in ends, "an end or the rise is about the runner or the root")
+    _ask(at not in _unknowns(s.atoms, poly), "the formula is about the root")
+    _ask(
+        not {by, at} & _unknowns(s.atoms, *(of for _, of in s.given)),
+        "what is given is about the runner or the root",
+    )
+    place = _atom(at)
+    wanted = [
+        (">=", _add(place, low, -1)),
+        (">=", _add(high, place, -1)),
+        ("==", _at(s.atoms, poly, by, place)),
+    ]
+    _ask(
+        len(s.goal) == 3
+        and all(
+            a[0] == b[0] and _vanishes(s.atoms, _add(a[1], b[1], -1))
+            for a, b in zip(s.goal, wanted, strict=True)
+        ),
+        "a root says something else than it shows",
+    )
+    rising = _add(poly, _times(rise, _atom(by)), -1)
+    at_low, at_high = _at(s.atoms, poly, by, low), _at(s.atoms, poly, by, high)
+    gap = _add(_at(s.atoms, rising, by, high), _at(s.atoms, rising, by, low), -1)
+    _ask(len(data["proofs"]) == 5, "five things have to be shown")
+    for number, (steps, (kind, goal)) in enumerate(
+        zip(
+            data["proofs"],
+            (
+                (">=", _add(high, low, -1)),
+                (">=", _add({}, at_low, -1)),
+                (">=", at_high),
+                (">", rise),
+                (">=", gap),
+            ),
+            strict=True,
+        )
+    ):
+        run = _run(s, steps, before)
+        _allow(run, s.given)
+        _shows(run, kind, goal)
+        if number == 4:
+            _ask(
+                any(
+                    done[0] == by
+                    and run.same(done[1], low)
+                    and run.same(done[2], high)
+                    and run.same(done[3], rising)
+                    for done in run.increased
+                ),
+                "nothing shows that the formula rises between the ends",
+            )
 
 
 def _check_settles(s: Statement, data: Json, before: Sequence[Statement]) -> None:
@@ -4957,6 +5057,8 @@ def in_words(s: Statement) -> list[str]:
     if encloses:
         lines.append(f"there is one motion from the start, and it goes on for the time {s.time}")
         goal = f"so, at the moment {s.time}"
+    elif s.rule == "root":
+        goal = f"so, there is exactly one number {s.atoms[s.root_at].name} with"
     elif s.at_once:
         goal = "so, at that moment too"
     elif s.rule == "comes_back":

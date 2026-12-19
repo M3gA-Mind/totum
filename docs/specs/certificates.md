@@ -166,6 +166,8 @@ authors.
 - For `hits`, the tests change the statement, the clock, the fixed names, and the proofs of a file, and each is
   refused. Motions were also followed in small steps, 300 of them, as a guess and not a proof: each hit zero by its
   deadline.
+- For `root`, the tests change the rise, the ends, the goal, the root, and the proofs of a file, and each is
+  refused: [roots](roots.md).
 - For `settles`, we changed 1,948,047 files with limits in them. It took 36,250. We tried 30,323 of those against
   motions whose limits are known, in 528,108 runs, and none was false.
 
