@@ -4,6 +4,8 @@ import pytest
 
 from totum import ChemError, agrees, amplitude, exact, quantity, use
 
+pytestmark = pytest.mark.library_program("fields/interfaces")
+
 
 def test_total_internal_reflection_retains_polarization_phase() -> None:
     interfaces = use("interfaces")

@@ -205,6 +205,9 @@ def fresnel_amplitudes(index_a, index_b, cosine_in, cosine_out):
     refracted rays, measured from the normal. A negative real amplitude reverses the field's
     phase by half a turn. When one cosine vanishes, the pairs are their grazing limits.
     """
+    _counting.no_truth_values(
+        index_a=index_a, index_b=index_b, cosine_in=cosine_in, cosine_out=cosine_out
+    )
     across = _tangential_amplitudes(index_a * cosine_in, index_b * cosine_out)
     # For p, multiply both admittances n/cos(theta) by the product of the cosines.
     within = _tangential_amplitudes(index_a * cosine_out, index_b * cosine_in)
@@ -245,6 +248,7 @@ def brewster_tangent(index_a, index_b, tangent):
 
 def glare_angle_tangent(index_a, index_b):
     """The tangent of the angle at which reflected light shakes in one direction (Brewster)."""
+    _counting.no_truth_values(index_a=index_a, index_b=index_b)
     # Solve brewster_tangent for the incident tangent.
     return index_b / index_a
 

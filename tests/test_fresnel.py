@@ -4,6 +4,8 @@ import pytest
 
 from totum import ChemError, exact, use
 
+pytestmark = pytest.mark.library_program("fields/polarization")
+
 
 def test_grazing_limits_keep_the_finite_power_ratios() -> None:
     optics = use("polarization")
