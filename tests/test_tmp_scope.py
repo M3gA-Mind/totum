@@ -18,6 +18,8 @@ def test_scope(tried_by_the_library: Tried) -> None:
             file = law.test.__code__.co_filename
             if law.when is None or Path(file).resolve() != path.resolve():
                 continue
+            if law.name not in os.environ["LAWS"].split(","):
+                continue
             row = [f"`{law.name}`", f"`{path.stem.removesuffix('.totum')}`", w.first_paragraph(law.when.__doc__)]
             assert row in w.RANGES, row
             assert tried_by_the_library[file, law.name] == {True, False}, law.name
