@@ -239,6 +239,12 @@ def test_matter_maxwell_refuses_boolean_scalars(parameter: str, truth: bool) -> 
     slopes = (zero,) * 3
     with pytest.raises(ChemError, match=f"`{parameter}` must be a number, not {truth}"):
         model.matter_maxwell(
-            scalars["angular_frequency"], zero, zero, slopes, slopes,
-            scalars["eps"], scalars["rho"], zero,
+            scalars["angular_frequency"],
+            zero,
+            zero,
+            slopes,
+            slopes,
+            scalars["eps"],
+            scalars["rho"],
+            zero,
         )
