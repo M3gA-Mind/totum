@@ -13,8 +13,10 @@ from totum.library import LIBRARY
 PROFILE = Path(__file__).with_name("library-profile.json")
 
 
-def library_partitions(profile_path: Path, count: int) -> tuple[tuple[Path, ...], ...]:
-    """Balance replay roots by the measured cost of each root's complete `use` closure."""
+def library_partitions(
+    profile_path: Path, count: int
+) -> tuple[tuple[tuple[Path, ...], float], ...]:
+    """Return each partition's roots and the estimated cost of checking its closure."""
     profile: dict[str, Any] = json.loads(profile_path.read_text(encoding="utf-8"))
     files = sorted(LIBRARY.rglob(f"*{SUFFIX}"))
     actual = {path.relative_to(LIBRARY).as_posix(): path for path in files}
@@ -105,4 +107,7 @@ def library_partitions(profile_path: Path, count: int) -> tuple[tuple[Path, ...]
         counts[target].update(closures[root])
         loads[origin] = cost(set(counts[origin]))
         loads[target] = cost(set(counts[target]))
-    return tuple(tuple(actual[name] for name in sorted(part)) for part in roots)
+    return tuple(
+        (tuple(actual[name] for name in sorted(part)), load)
+        for part, load in zip(roots, loads, strict=True)
+    )

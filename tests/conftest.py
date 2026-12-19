@@ -183,9 +183,11 @@ def pytest_generate_tests(metafunc: pytest.Metafunc) -> None:
         "library_partition",
         [
             pytest.param(
-                (part, roots), id=str(part + 1), marks=pytest.mark.xdist_group(f"lib-{part}")
+                (part, roots),
+                id=str(part + 1),
+                marks=pytest.mark.xdist_group(f"lib-{part}", seconds=seconds),
             )
-            for part, roots in enumerate(library_partitions(profile, count))
+            for part, (roots, seconds) in enumerate(library_partitions(profile, count))
         ],
     )
 
@@ -226,7 +228,12 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 
     def weight(name: str) -> float:
         # A test that was never measured, or took under a tenth of a second, counts as that.
-        return sum(known.get(item.nodeid, 0.1) for item in units[name])
+        total = 0.0
+        for item in units[name]:
+            group = item.get_closest_marker("xdist_group")
+            estimate = group.kwargs.get("seconds", 0.1) if group else 0.1
+            total += max(0.1, known.get(item.nodeid, estimate))
+        return total
 
     loads = [0.0] * int(count)
     mine: set[str] = set()
