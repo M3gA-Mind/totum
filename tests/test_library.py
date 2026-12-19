@@ -128,12 +128,14 @@ def test_library_models_have_replayable_universal_proofs(path: str, names: set[s
     assert {name for name, _ in checked.theorems} == names
 
 
+@pytest.mark.xdist_group("library")
 def test_an_enzyme_without_a_measured_turnover_gets_no_rate() -> None:
     enzymes = use("enzymes")
     with pytest.raises(ChemError, match=r"no measured turnover.*unlisted"):
         enzymes.turnover("unlisted")
 
 
+@pytest.mark.xdist_group("library")
 def test_every_listed_turnover_is_below_the_diffusion_limit() -> None:
     enzymes = use("enzymes")
     result = check_once(LIBRARY / "biochemistry" / "enzymes.totum.py")
@@ -150,8 +152,14 @@ def test_every_listed_turnover_is_below_the_diffusion_limit() -> None:
     [(name, statements)] = checked.theorems
     assert name == proved.name
     assert len(statements) == len(enzymes.turnovers) > 0
+    for enzyme, statement in zip(enzymes.turnovers, statements, strict=True):
+        assert any(
+            line.startswith("so:") and f"({enzyme} kcat)" in line and f"({enzyme} Km)" in line
+            for line in statement
+        )
 
 
+@pytest.mark.xdist_group("library")
 def test_every_enzyme_constant_names_its_organism_temperature_and_ph() -> None:
     enzymes = use("enzymes")
     assert enzymes.turnovers
