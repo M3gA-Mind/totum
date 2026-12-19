@@ -95,7 +95,14 @@ def lepton_rate(parent, child):
     return plain * spread(child.mass / parent.mass) * photons
 
 
-@law
+def _a_lepton_that_decays(lifetime, parent, child, share):
+    """The lifetime is above zero, the child is lighter than the parent, and the share is above 0
+    and at most 1.
+    """
+    return lifetime > 0 * lifetime and child.mass < parent.mass and 0 < share <= 1
+
+
+@law(when=_a_lepton_that_decays)
 def lepton_lifetime(lifetime, parent, child, share):
     """The rate grows as the fifth power of the mass, for every lepton alike.
 

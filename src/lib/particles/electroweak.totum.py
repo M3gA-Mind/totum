@@ -99,7 +99,12 @@ def grip(particle):
     return sqrt(2) * energy(particle) / field_strength
 
 
-@law
+@law(
+    always=(
+        "Weak hypercharge is defined so that electric charge is weak spin plus hidden charge, for "
+        "every particle of the standard model."
+    )
+)
 def charge_is_a_mixture(charge_, spin, hidden):
     """Electric charge is weak spin plus hidden charge, for every particle."""
     _counting.no_truth_values(charge_=charge_)

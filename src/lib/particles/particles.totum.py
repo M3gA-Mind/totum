@@ -170,16 +170,30 @@ hadrons = (
 )
 
 
-@law
+def _a_hadron(hadron):
+    """The particle lists its quarks."""
+    return getattr(hadron, "quarks", None) is not None
+
+
+@law(when=_a_hadron)
 def quarks_give_a_hadron_its_charge(hadron):
     """The charge of a hadron is the sum of the charges of its quarks."""
     return sum(quark.charge for quark in hadron.quarks) == hadron.charge
 
 
-@law
+@law(when=_a_hadron)
 def quarks_give_a_hadron_its_baryon_number(hadron):
     """The baryon number of a hadron is the sum over its quarks, a third for each."""
     return sum(quark.baryon_number for quark in hadron.quarks) == hadron.baryon_number
+
+
+@theorem
+def only_a_hadron_has_quarks_to_add_up():
+    """An electron lists no quarks, so the laws of quarks refuse it and do not call it a failure."""
+    return quarks_give_a_hadron_its_charge.applies(proton) and not any(
+        law.applies(electron)
+        for law in (quarks_give_a_hadron_its_charge, quarks_give_a_hadron_its_baryon_number)
+    )
 
 
 @theorem
