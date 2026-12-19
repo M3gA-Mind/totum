@@ -2,6 +2,7 @@
 
 import checked from "../../../docs/specs/ranges.md?raw"
 import phaseTransitions from "../../../docs/specs/ranges/phase-transitions.md?raw"
+import quantum from "../../../docs/specs/ranges/quantum.md?raw"
 import source from "../../../docs/specs/world.md?raw"
 
 export type Theory = {
@@ -72,7 +73,7 @@ export function above(name: string): string[] {
 
 /** Where each law that computes its own range can be used. */
 export const ranges = new Map(
-  [...rows(titled("Ranges that are checked")), ...rows(phaseTransitions)].map(
+  [...rows(titled("Ranges that are checked")), ...rows(phaseTransitions), ...rows(quantum)].map(
     ([law, , holds]) => [plain(law), plain(holds)]
   )
 )

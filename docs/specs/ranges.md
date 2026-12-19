@@ -172,7 +172,7 @@ ones to add are those whose raw physics is already in the library. The trial inp
 
 ## Ranges that are checked
 
-These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md).
+These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md) and [quantum and atomic ranges](ranges/quantum.md).
 
 | Law | Program | Holds when |
 | --- | --- | --- |
@@ -180,9 +180,7 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `line_satisfies_normal_equations` | `statistics` | At least two points have different x values, so the least-squares line is unique. |
 | `binomial_test_is_a_chance` | `statistics` | The observed and total counts are whole numbers with 0 ≤ observed ≤ total, the exact null chance is from 0 to 1, and the alternative is `less`, `greater`, or `two-sided`. The two-sided p-value sums outcomes no more likely than the observation, including ties. |
 | `quarks_come_in_three_colors` | `strong_force` | The energy is between 5 and 40 GeV, well below the Z boson, so that only photons matter. |
-| `flips_travel` | `spin_chains` | The ring has at least three spins, so each has two neighbours. |
 | `copies_only_what_can_be_told_apart` | `quantum_information` | The circuit copies both states. |
-| `box_levels` | `wells` | The particle's energy is below a thousandth of its rest energy. |
 | `s_wave_binds` | `nuclear_force` | The depth, radius and mass are above zero, and the depth is under a tenth of m c^2. |
 | `liquid_drop` | `binding` | The nucleus has at least 40 protons and neutrons. |
 | `one_particle_sets_the_spin` | `shell_model` | One of the two numbers is magic, and the other is one more or one less than magic. |
@@ -190,13 +188,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `geiger_nuttall` | `alpha_tunnelling` | The numbers of protons and neutrons are both even, and it nearly always emits alphas. |
 | `fermi_rule` | `beta_spectrum` | The nucleus has at most 10 protons, so that its pull on the electron is gentle. |
 | `weisskopf_estimate` | `gamma_decay` | The photon has over 10 keV; below that, electrons of the atom take the energy. |
-| `fine_structure_rule` | `fine_structure` | The nucleus has at most 10 protons. |
-| `spin_projection` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
-| `magnetic_projection` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
-| `lande_relation` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
-| `harder_to_ionize_to_the_right` | `periodic_trends` | The two atoms are in the same row of the table. |
-| `smaller_to_the_right` | `periodic_trends` | The two atoms are in the same row of the table. |
-| `larger_and_looser_below` | `periodic_trends` | The two atoms have the same number of outer electrons, in different rows. |
 | `weak_acid` | `acids` | The acid makes at least a hundred times more H+ than water does. |
 | `buffer` | `acids` | Both forms are at least a hundred times more common than H+ and OH-. |
 | `dodging_is_found` | `coupled_clusters` | No two electrons leave their orbitals with an amount over 1/4, as in bonds at rest. |
@@ -296,10 +287,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `fermat` | `least_time` | The nearest the light comes to a surface or an edge is over 100 wavelengths. |
 | `equal_times` | `least_time` | The nearest the light comes to a surface or an edge is over 100 wavelengths. |
 | `stoletov` | `photocurrents` | The current is below the Child and Langmuir limit of a flat gap, so no cloud forms. |
-| `wkb_transmission` | `semiclassical` | The barrier action is in units of angular momentum and exceeds hbar. |
-| `bohr_sommerfeld` | `semiclassical` | The level is a nonnegative integer and the one-way action is positive, in J s. |
-| `quantum_virial` | `semiclassical` | Rational power and energy averages in J or exact atomic units, with T >= 0. |
-| `hellmann_feynman` | `energy_slopes` | H and dH are real symmetric matrices of one size at x, `index` counts a level of H from 0 at the bottom, and no other level touches it at x or a thousandth to either side. |
 | `mean_field_closure` | `crowd_correlations` | Every other particle is distributed as a product with the particles in `who`, so each distribution of `who` with one more is the product of the two. |
 | `momentum_is_conserved` | `mechanics` | Every speed is below a tenth of the speed of light. |
 | `boosted_light_frequency` | `relativity` | The boost is subluminal with its positive Lorentz factor, positive frequencies, and cosines in [-1, 1]. |
@@ -419,13 +406,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `saha_equation` | `plasma` | The Debye sphere of the freed electrons holds at least ten of them. |
 | `frozen_in_field` | `plasma` | The field takes 100 times longer to seep through the matter than the matter to move. |
 | `lawson_criterion` | `plasma` | Bremsstrahlung is under a fifth of the helium heat, and the temperature is at most 100 keV, where the table of reactivities ends. |
-| `low_energy_area` | `scattering` | The wave is slow: k times the scattering length is below 1/20 and k times the reach is below 1/10, and the length is not far below the reach: at least 50 k^2 reach^3. |
-| `born_shift` | `scattering` | The well is shallow: k0 a is below 1/2. |
-| `rutherford` | `scattering` | The two particles differ, the screen is wide (q L above 20), and Born holds: C / (hbar v) is below 1/10. |
-| `mott` | `scattering` | The spin is 0, 1/2, 1, ...; the speed is under a fifth of light; both screens are wide (q L above 20, for the angle and for pi - angle); and Born holds: C / (hbar v) is below 1/10. |
-| `trap_condensate_fraction` | `cold_atoms` | The temperature is at or below the transition temperature that counting gives, which is `transition_temperature` and not the large-N `critical_temperature`, and there are at least 10,000 atoms. |
-| `doppler_floor` | `cold_atoms` | The atom has two levels: one ground state, so that `ground_sublevels` is 1. |
-| `quantized_whirls` | `cold_atoms` | The phase of the condensate turns a whole number of times around the loop. |
 | `larmor` | `radiating_charges` | The charge moves at under a fortieth of the speed of light. |
 | `raoult` | `solutions` | The solvent is more than nine tenths of the molecules, and at most all of them. |
 | `henry` | `solutions` | The dissolved gas is under 0.1 mol/L, which is under 0.2% of the molecules. |
@@ -515,15 +495,5 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `logistic_growth_rate` | `populations` | Population is nonnegative, and capacity and the growth coefficient are positive. |
 | `length_contraction` | `spacetime` | The frame speed is below light speed. |
 | `time_dilation` | `spacetime` | The frame speed is below light speed. |
-| `fermi_golden_rule` | `perturbation` | The state density per energy is positive and the proposed rate is nonnegative. |
-| `dyson_remainder` | `time_evolution` | Give a nonempty list or tuple of square matrices of the same size with durations. The durations are nonnegative and hbar is positive. The centre of each segment turns by at most 400 radians. |
-| `follows_the_lower_level` | `time_evolution` | The link is positive, the sweep speed nonnegative, and the transition chance from zero to one. Use hbar = 1. |
-| `landau_zener` | `time_evolution` | The link and sweep speed are positive and the transition chance is from zero to one. Use hbar = 1. |
-| `optical_bloch` | `driven_atoms` | The Bloch vector has length at most one and the spontaneous decay rate is nonnegative. |
-| `steady_scattering` | `driven_atoms` | The spontaneous decay rate is positive. |
-| `power_broadening` | `driven_atoms` | The spontaneous decay rate is positive and the drive is nonzero. |
-| `light_shift` | `driven_atoms` | The detuning is nonzero and the drive magnitude is at most the detuning magnitude. |
-| `ramsey_fringe` | `driven_atoms` | The dark time is nonnegative. |
-| `ramsey_linewidth` | `driven_atoms` | The dark time is positive. |
 
 See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions.

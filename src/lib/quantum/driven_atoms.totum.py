@@ -319,7 +319,7 @@ def two_pulses_make_a_ramsey_fringe():
     )
 
 
-_NIST_F3 = "Hoth et al., PTTI 2023, §II, https://doi.org/10.33012/2023.18691"
+_NIST_F3 = "Hoth et al., PTTI 2023, §II, https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=936233"
 
 
 @theorem
@@ -331,6 +331,7 @@ def the_nist_fountain_resolves_about_one_hertz():
     They give rounded numbers, so the bounds below reflect the reporting precision and carry
     no claim about the experiment's statistical uncertainty.
     """
+    # Three times the parenthetical number rounds half of the last reported digit up.
     dark_time = measured("0.3800(17) s", _NIST_F3)
     observed = measured("1.300(17) Hz", _NIST_F3)
     nominal_gap = ramsey_width(middle(dark_time)) - middle(observed)
