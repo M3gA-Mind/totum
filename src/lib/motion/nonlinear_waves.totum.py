@@ -8,10 +8,18 @@ def _kdv_range(value, dispersion, inverse_width, centre, place, time):
     return dispersion > quantity("0 m^3/s") and inverse_width > quantity("0 m^-1")
 
 
-def _soliton(dispersion, inverse_width, centre, place, time):
+def _phase_direction(phase, direction):
+    """Choose the decaying exponential numerically and the requested branch symbolically."""
+    if isinstance(phase, Unknown):
+        return direction
+    return -1 if middle(phase) < 0 * phase else 1
+
+
+def _soliton(dispersion, inverse_width, centre, place, time, direction=1):
     speed = 4 * dispersion * inverse_width**2
     phase = inverse_width * (place - centre - speed * time)
-    return speed / (2 * cosh(phase) ** 2)
+    decay = exp(-2 * _phase_direction(phase, direction) * phase)
+    return 2 * speed * decay / (1 + decay) ** 2
 
 
 @law(when=_kdv_range)
@@ -32,11 +40,13 @@ def _burgers_range(value, viscosity, left, right, centre, place, time):
     return viscosity > quantity("0 m^2/s") and left > right
 
 
-def _shock(viscosity, left, right, centre, place, time):
+def _shock(viscosity, left, right, centre, place, time, direction=1):
     speed = (left + right) / 2
     jump = left - right
     phase = jump * (place - centre - speed * time) / (4 * viscosity)
-    return speed - jump * tanh(phase) / 2
+    direction = _phase_direction(phase, direction)
+    decay = exp(-2 * direction * phase)
+    return speed - jump * direction * (1 - decay) / (2 * (1 + decay))
 
 
 @law(when=_burgers_range)
@@ -58,10 +68,12 @@ def kdv_soliton_solves_kdv():
     beta = unknown("dispersion", "m^3/s", above=0)
     width = unknown("inverse width", "m^-1", above=0)
     centre, x, t = unknown("centre", "m"), unknown("x", "m"), unknown("t", "s")
-    u = _soliton(beta, width, centre, x, t)
-    ux = partial(u, x)
-    uxxx = partial(partial(ux, x), x)
-    return show(partial(u, t) + 6 * u * ux + beta * uxxx == quantity("0 m/s^2"))
+    for direction in (1, -1):
+        u = _soliton(beta, width, centre, x, t, direction)
+        ux = partial(u, x)
+        uxxx = partial(partial(ux, x), x)
+        assert show(partial(u, t) + 6 * u * ux + beta * uxxx == quantity("0 m/s^2"))
+    return True
 
 
 @theorem
@@ -71,9 +83,11 @@ def burgers_shock_solves_viscous_burgers():
     left, right = unknown("left", "m/s"), unknown("right", "m/s")
     centre, x, t = unknown("centre", "m"), unknown("x", "m"), unknown("t", "s")
     with given(left > right):
-        u = _shock(viscosity, left, right, centre, x, t)
-        ux = partial(u, x)
-        return show(partial(u, t) + u * ux == viscosity * partial(ux, x))
+        for direction in (1, -1):
+            u = _shock(viscosity, left, right, centre, x, t, direction)
+            ux = partial(u, x)
+            assert show(partial(u, t) + u * ux == viscosity * partial(ux, x))
+    return True
 
 
 _growth = unknown("growth", "s^-1")

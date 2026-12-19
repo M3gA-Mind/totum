@@ -182,8 +182,8 @@ def interface_flux_continuity(ratio, reflected, transmitted):
     when=_positive_admittance_ratio,
     over=(_y, _r),
     from_=[
-        (_law, (_y, _r, _transmitted))
-        for _law in (interface_field_continuity, interface_flux_continuity)
+        (interface_field_continuity, (_y, _r, _transmitted)),
+        (interface_flux_continuity, (_y, _r, _transmitted)),
     ],
     context=(_transmitted,),
     example=[_y == 1, _r == 0, _transmitted == 1],
@@ -198,8 +198,8 @@ def interface_reflection(ratio, reflected):
     when=_positive_admittance_ratio,
     over=(_y, _transmitted),
     from_=[
-        (_law, (_y, _r, _transmitted))
-        for _law in (interface_field_continuity, interface_flux_continuity)
+        (interface_field_continuity, (_y, _r, _transmitted)),
+        (interface_flux_continuity, (_y, _r, _transmitted)),
     ],
     context=(_r,),
     example=[_y == 1, _r == 0, _transmitted == 1],
