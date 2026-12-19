@@ -93,7 +93,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   spins line up, neighbours that point opposite ways, and magnets that remember (one grain, one wall)
 - turning bodies, dry and damped friction, strings and sound, flowing heat and convection, the
   largest heat flux of boiling, drops and bubbles, and chaos
-- [isotropic elasticity](src/lib/bulk/elasticity.totum.py), with certified relations between stress, strain, and elastic moduli, and checks against buckling loads and granite wave speeds
+- [isotropic elasticity](src/lib/bulk/elasticity.totum.py), with certified stress, strain, and wave relations, and comparisons with buckling loads and granite wave speeds
 - long chains: polymers that swell, stretch, and form step by step, held against every walk
 - what heat and pressure do to a balance and a heat, held against measured Haber constants
 - the force between two nucleons: the reach of the pion and a flat well that binds the deuteron

@@ -75,6 +75,8 @@ def test_beam_bending_and_round_rod_torsion_reject_large_strain() -> None:
 def test_p_wave_is_faster_than_s_wave_in_the_same_solid() -> None:
     elasticity = use("elasticity")
     bulk, shear, density = quantity("11 GPa"), quantity("3 GPa"), quantity("3000 kg/m^3")
+    assert elasticity.s_wave_speed.standing == "derived"
+    assert elasticity.p_wave_speed.standing == "derived"
     assert elasticity.s_wave_speed(quantity("1000 m/s"), shear, density)
     assert elasticity.p_wave_speed(quantity("1000 m/s") * sqrt(5), bulk, shear, density)
     assert not elasticity.p_wave_speed(quantity("1000 m/s"), bulk, shear, density)

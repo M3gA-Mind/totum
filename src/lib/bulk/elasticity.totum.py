@@ -73,18 +73,32 @@ _divergence = unknown("stress divergence component", "N/m^3")
 _force = unknown("body force density component", "N/m^3")
 
 
+_density = unknown("mass density", "kg/m^3")
+_acceleration = unknown("acceleration", "m/s^2")
+
+
+@law(
+    always="Local momentum balance in a Newtonian continuum.",
+    over=(_divergence, _force, _density, _acceleration),
+    source="Landau and Lifshitz, Theory of Elasticity, 3rd ed., sections 2 and 22",
+    agreement=True,
+)
+def momentum_balance(divergence, body_force, density, acceleration):
+    """The divergence of stress plus body force per volume equals density times acceleration."""
+    return divergence + body_force, density * acceleration
+
+
 @law(
     always="A body at rest has zero net force density in each direction.",
     over=(_divergence, _force),
-    source=_source,
+    from_=[(momentum_balance, (_divergence, _force, quantity("1 kg/m^3"), quantity("0 m/s^2")))],
     agreement=True,
 )
 def static_equilibrium(divergence, body_force):
     """In static equilibrium each component of div(stress) + body force is zero.
 
-    Supply the sum over j of the x_j derivatives of stress_ij and the body force per volume
-    in the same direction. Applying equilibrium directly to a stress field waits on partial
-    derivatives (#292).
+    Supply the sum over j of the x_j partial derivatives of stress_ij and the body force
+    per volume in the same direction.
     """
     return divergence + body_force, quantity("0 N/m^3")
 
@@ -260,7 +274,14 @@ def a_pull_can_expand_the_solid_sideways():
 def gravity_is_balanced_by_a_stress_gradient():
     """A compressive stress that decreases upwards balances a downwards body force."""
     weight = quantity("25 kN/m^3")
-    return static_equilibrium(weight, -weight) and not static_equilibrium(weight, weight)
+    height = unknown("height", "m")
+    normal_stress = weight * height
+    gradient = partial(normal_stress, height)
+    return (
+        show(gradient == weight)
+        and static_equilibrium(weight, -weight)
+        and not static_equilibrium(weight, weight)
+    )
 
 
 _moment = unknown("bending moment", "N m")
@@ -357,7 +378,8 @@ def euler_buckling(load, young, second_moment, effective_length):
     with K = 1 for pinned ends, 2 for one fixed end and one free end, and 1/2
     for two fixed ends. The modulus, area moment, and effective length are positive.
     The derivation needs the least eigenvalue of the beam boundary-value
-    problem, beyond the partial-derivative work in #292.
+    problem. The closed-form partial derivatives from #292 can check a candidate
+    mode. Excluding lower loads needs a boundary spectrum proof (#321).
     """
     return agrees(load, _buckling_load(young, second_moment, effective_length))
 
@@ -460,52 +482,115 @@ def radial_moment_of_a_disk():
     )
 
 
+_speed = unknown("elastic wave speed", "m/s")
+_zero_speed = quantity("0 m/s")
+_zero_density = quantity("0 kg/m^3")
+# Divide the mode's momentum equation by its nonzero spatial curvature.
+# An exact reference strain / length represents unit curvature per metre.
+_reference_length = quantity("1 m") * _pull
+_unit_curvature = quantity("1 m^-1")
+_wave_momentum = (
+    momentum_balance,
+    (_divergence, quantity("0 N/m^3"), _density, _speed**2 * _unit_curvature),
+)
+_p_mode_response = (
+    isotropic_hooke,
+    (_divergence * _reference_length, _pull, _pull, _bulk, _shear),
+)
+_s_mode_response = (
+    shear_modulus,
+    (_divergence * _reference_length, _shear, _pull),
+)
+
+
 def _p_wave_range(speed, bulk, shear, density):
     """Speed, bulk modulus, shear modulus, and density are positive."""
-    return (
-        speed > quantity("0 m/s")
-        and bulk > _zero_stress
-        and shear > _zero_stress
-        and density > quantity("0 kg/m^3")
-    )
+    return speed > _zero_speed, bulk > _zero_stress, shear > _zero_stress, density > _zero_density
 
 
 def _s_wave_range(speed, shear, density):
     """Speed, shear modulus, and density are positive."""
-    return speed > quantity("0 m/s") and shear > _zero_stress and density > quantity("0 kg/m^3")
+    return speed > _zero_speed, shear > _zero_stress, density > _zero_density
+
+
+def _longitudinal_modulus(bulk, shear):
+    return _stress_component(1, 1, bulk, shear)
 
 
 def _p_wave_speed(bulk, shear, density):
-    return sqrt(_stress_component(1, 1, bulk, shear) / density)
+    return sqrt(_longitudinal_modulus(bulk, shear) / density)
 
 
 def _s_wave_speed(shear, density):
     return sqrt(shear / density)
 
 
-@law(when=_p_wave_range)
+@law(
+    when=_p_wave_range,
+    over=(_speed, _bulk, _shear, _density),
+    context=(_divergence,),
+    from_=[_wave_momentum, _p_mode_response],
+    example=[
+        _speed == quantity("1000 m/s"),
+        _bulk == quantity("1 GPa"),
+        _shear == quantity("1.5 GPa"),
+        _density == quantity("3000 kg/m^3"),
+        _divergence == quantity("3 GN/m^3"),
+    ],
+    agreement=True,
+)
 def p_wave_speed(speed, bulk, shear, density):
     """A longitudinal plane wave travels at sqrt((K + 4G/3) / density).
 
     The wave is of small amplitude in a homogeneous isotropic linear elastic
     solid. Speed, bulk modulus, shear modulus, and density are positive.
-    The derivation uses the axial part of isotropic Hooke with no transverse
-    strain and the spatial derivative of stress in momentum balance. Its
-    checked partial derivative step waits on #292.
+    Uniaxial strain produces normal stress by isotropic Hooke. The partial
+    derivatives of the plane mode give the same spatial curvature in the stress
+    divergence and, multiplied by speed squared, in the acceleration.
     """
-    return agrees(speed, _p_wave_speed(bulk, shear, density))
+    return density * speed**2, _longitudinal_modulus(bulk, shear)
 
 
-@law(when=_s_wave_range)
+@law(
+    when=_s_wave_range,
+    over=(_speed, _shear, _density),
+    context=(_divergence,),
+    from_=[_wave_momentum, _s_mode_response],
+    example=[
+        _speed == quantity("1000 m/s"),
+        _shear == quantity("3 GPa"),
+        _density == quantity("3000 kg/m^3"),
+        _divergence == quantity("3 GN/m^3"),
+    ],
+    agreement=True,
+)
 def s_wave_speed(speed, shear, density):
     """A transverse plane wave travels at sqrt(G / density).
 
     The wave is of small amplitude in a homogeneous isotropic linear elastic
-    solid. Speed, shear modulus, and density are positive. The derivation uses
-    only shear stress in momentum balance. Its checked partial derivative
-    step waits on #292.
+    solid. Speed, shear modulus, and density are positive. The engineering
+    shear strain is the spatial derivative of the transverse displacement.
+    The plane mode has the same spatial curvature in the shear stress
+    divergence and, multiplied by speed squared, in the acceleration.
     """
-    return agrees(speed, _s_wave_speed(shear, density))
+    return density * speed**2, shear
+
+
+@theorem
+def plane_wave_momentum_residual_factors():
+    """For a plane mode the inertial and restoring terms have a common spatial curvature."""
+    x, t = unknown("place", "m"), unknown("time", "s")
+    wavenumber = unknown("wavenumber", "m^-1")
+    amplitude = unknown("displacement amplitude", "m")
+    modulus = unknown("directional modulus", "Pa")
+    displacement = amplitude * cos(wavenumber * (x - _speed * t))
+    strain = partial(displacement, x)
+    curvature = partial(strain, x)
+    inertia = _density * partial(partial(displacement, t), t)
+    stress_gradient = partial(modulus * strain, x)
+    return show(curvature == -(wavenumber**2) * displacement) and show(
+        inertia - stress_gradient == (_density * _speed**2 - modulus) * curvature
+    )
 
 
 def _rayleigh_range(speed, p_speed, s_speed):
@@ -530,7 +615,8 @@ def rayleigh_wave_speed(speed, p_speed, s_speed):
     r³ - 8r² + (24 - 16b)r - 16(1 - b) = 0. The surface-wave speed is positive
     and below the shear speed. The P speed is positive and 4 S² < 3 P², as for
     positive bulk modulus. The derivation from decaying elastic waves and zero
-    surface traction waits on partial derivatives and boundary conditions (#292).
+    surface traction needs a certificate for the decaying half-space modes with the
+    boundary traction conditions (#321).
     """
     return agrees(_rayleigh_cubic((speed / s_speed) ** 2, (s_speed / p_speed) ** 2), 0)
 
@@ -572,7 +658,8 @@ def griffith_fracture(stress, young, half_crack, surface_energy):
     the two new surfaces. Tensile stress, Young's modulus, crack half-length,
     and surface energy gamma are positive. Elastic energy released per area is
     pi a stress² / E. The derivation of that release rate from the elastic
-    crack-tip boundary-value problem waits on #292 and boundary-value proofs.
+    crack-tip boundary-value problem needs a proof for the crack-face tractions and
+    the far-field loading (#321).
     """
     return pi * half_crack * stress**2 >= 2 * young * surface_energy
 

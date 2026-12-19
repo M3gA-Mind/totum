@@ -65,6 +65,15 @@ def test_every_library_program_is_tested_by_theorems() -> None:
     [
         ("bulk/diffusion", {"the_cloud_solves_the_diffusion_equation_everywhere"}),
         (
+            "bulk/elasticity",
+            {
+                "gravity_is_balanced_by_a_stress_gradient",
+                "radial_moment_of_a_disk",
+                "plane_wave_momentum_residual_factors",
+                "the_rayleigh_cubic_has_one_sub_shear_root",
+            },
+        ),
+        (
             "chemistry/kinetics",
             {
                 "zero_order_concentration_is_linear",
