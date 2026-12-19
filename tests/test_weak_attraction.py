@@ -341,7 +341,7 @@ def test_true_is_not_the_number_of_an_atom_or_of_electrons() -> None:
         pair.part([0, 1], rounds=True)
 
 
-def test_d3_interaction_excludes_the_ghost_atoms_of_each_fragment() -> None:
+def test_dispersion_choices_use_the_same_counterpoise_fragments() -> None:
     orbitals, pull = use("molecular_orbitals"), use("cloud_attraction")
     functionals = use("density_functionals")
     half = exact("0.7")
@@ -352,5 +352,9 @@ def test_d3_interaction_excludes_the_ghost_atoms_of_each_fragment() -> None:
     assert abs(d3 - exact("-0.00016872583510943445")) < exact("1e-11")
     assert abs(plain - same_plain) < exact("1e-12")
     assert abs(d3 - ts) > exact("1e-6")
+    many_body_plain, many_body = pull.hold(pair, 2, functionals.sloped, dispersion="many_body")
+    assert abs(plain - many_body_plain) < exact("1e-12")
+    assert many_body < 0
+    assert many_body.error < exact("1e-11")
     with pytest.raises(ChemError, match="choose dispersion"):
         pull.hold(pair, 2, functionals.sloped, dispersion="unknown")
