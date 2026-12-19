@@ -7296,11 +7296,11 @@ def _check_linear_motion_certificate(data: object) -> None:
     )
 
 
-# --- The integer trace of a planar lattice isometry. ---
+# --- The integer trace of a planar or spatial lattice isometry. ---
 
 
 def check_crystallographic_certificate(data: object) -> bool:
-    """Check the exact hypotheses and trace conclusion of the 2D crystallographic restriction."""
+    """Check the hypotheses and trace-derived order of a 2D or 3D lattice rotation."""
     try:
         _check_crystallographic_certificate(data)
     except Refused, TypeError, ValueError, KeyError, ZeroDivisionError:
@@ -7316,17 +7316,18 @@ def _check_crystallographic_certificate(data: object) -> None:
     transform = data["transform"]
     _ask(
         isinstance(transform, list)
-        and len(transform) == 2
-        and all(isinstance(row, list) and len(row) == 2 for row in transform),
-        "a lattice transform is a 2 by 2 matrix",
+        and len(transform) in (2, 3)
+        and all(isinstance(row, list) and len(row) == len(transform) for row in transform),
+        "a lattice transform is a 2 by 2 or 3 by 3 matrix",
     )
     assert isinstance(transform, list)
+    size = len(transform)
     _ask(
         all(type(value) is int for row in transform for value in row),
         "lattice transform entries are integers",
     )
     transform_q = [[Fraction(value) for value in row] for row in transform]
-    metric = _read_rational_matrix(data["metric"], 2, "lattice metric")
+    metric = _read_rational_matrix(data["metric"], size, "lattice metric")
     _ask(_symmetric(metric), "the lattice metric is symmetric")
     _ask(_positive_definite(metric), "the lattice metric is positive definite")
     _ask(_determinant(transform_q) == 1, "the lattice isometry preserves orientation")
@@ -7335,15 +7336,18 @@ def _check_crystallographic_certificate(data: object) -> None:
         transform_q,
     )
     _ask(gram_after == metric, "the transform preserves the lattice metric")
-    trace = transform[0][0] + transform[1][1]
+    trace = sum(row[index] for index, row in enumerate(transform))
     _ask(
         type(data["trace"]) is int and data["trace"] == trace,
         "the trace is the integer matrix trace",
     )
     orders = {-2: 2, -1: 3, 0: 4, 1: 6, 2: 1}
-    _ask(trace in orders, "a planar rotation has integer trace from -2 to 2")
+    # In odd dimension the conjugate eigenvalue pairs leave a real eigenvalue.
+    # A metric-preserving real eigenvalue is ±1, and determinant one guarantees a +1.
+    planar_trace = trace - (size - 2)
+    _ask(planar_trace in orders, "the rotating plane has integer trace from -2 to 2")
     _ask(
-        type(data["order"]) is int and data["order"] == orders[trace],
+        type(data["order"]) is int and data["order"] == orders[planar_trace],
         "the trace gives the only possible rotation order",
     )
 

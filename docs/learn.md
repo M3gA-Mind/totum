@@ -288,8 +288,7 @@ path, and `noise` how much a reading trembles from heat and from counting.
 
 ## Build on the laws of nature
 
-The library describes the physical world, from quarks to the expansion of the universe. `use` brings
-in one part of it:
+Use `use` to bring in a part of the library:
 
 ```python totum
 hydrogen_atom = use("hydrogen")
@@ -312,7 +311,8 @@ def look_at_a_hydrogen_lamp():
     print(red.show("nm"))
 ```
 
-The [map of the library](specs/world.md) shows every part and what it rests on.
+The [map of the library](specs/world.md) shows every part and what it rests on. To check the order of
+a rotation of a square or cubic lattice, see [exact geometry](specs/geometry.md#rotations-of-periodic-lattices).
 
 ## Make a black hole
 

@@ -54,7 +54,7 @@ src/totum/
 ├── certificates.py # checks written proofs, and shares no code with what found them
 ├── box_roots.py    # brackets a unique root of a rational polynomial system
 ├── vectors.py     # exact vectors and matrices, with checked rank and kernel witnesses
-├── geometry.py    # Euclidean coordinates and checked planar lattice rotations
+├── geometry.py    # Euclidean coordinates and checked planar and spatial lattice rotations
 ├── linear_motions.py # exact or bounded matrix exponentials and the states they give
 ├── linear_programs.py # finds and checks rational optimum and infeasibility witnesses
 ├── markov.py      # exact transition probabilities and rates on finite states
