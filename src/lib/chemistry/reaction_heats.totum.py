@@ -60,6 +60,11 @@ def _along(*places):
     return [(atom, (0, 0, _steps(exact(z)))) for atom, z in places]
 
 
+def _in_plane(*places):
+    """Nuclei in the yz plane, as an atom and its y and z in angstroms."""
+    return [(atom, (0, _steps(exact(y)), _steps(exact(z)))) for atom, y, z in places]
+
+
 def _steps(angstroms):
     """A length in angstroms, in the Bohr radii that place nuclei."""
     return _orbitals.steps(angstroms * _orbitals.angstrom)
@@ -96,6 +101,8 @@ def _tetrahedron(length):
     return [(C, (0, 0, 0)), *((H, tuple(side * x for x in corner)) for corner in corners)]
 
 
+hydrogen_cyanide = read_smiles("C#N")
+
 # Measured shapes, in angstroms and degrees: NIST CCCBDB, release 22, https://cccbdb.nist.gov.
 _SHAPES = {
     hydrogen: _along((H, "0"), (H, "0.741")),
@@ -105,6 +112,22 @@ _SHAPES = {
     water: _bent("0.958", "104.4776"),
     ammonia: _pyramid("1.012", "106.67"),
     methane: _tetrahedron("1.087"),
+    acetylene: _along((C, "0.6013"), (C, "-0.6013"), (H, "1.6644"), (H, "-1.6644")),
+    ethylene: _in_plane(
+        (C, "0", "0.6695"),
+        (C, "0", "-0.6695"),
+        (H, "0.9289", "1.2321"),
+        (H, "-0.9289", "1.2321"),
+        (H, "0.9289", "-1.2321"),
+        (H, "-0.9289", "-1.2321"),
+    ),
+    formaldehyde: _in_plane(
+        (O, "0", "1.2050"),
+        (C, "0", "0"),
+        (H, "0.9429", "-0.5876"),
+        (H, "-0.9429", "-0.5876"),
+    ),
+    hydrogen_cyanide: _along((C, "0"), (H, "1.0640"), (N, "-1.1560")),
 }
 
 # How molecules swing, in waves per centimetre: NIST Chemistry WebBook, https://webbook.nist.gov.
@@ -116,7 +139,7 @@ _TWO_ATOMS = {
     carbon_monoxide: ("2169.81358(100000)", "13.28831"),
 }
 # For more atoms, each way to swing with how many there are of it (Shimanouchi, 1972). His ratings
-# A and C stand for errors of up to 1 and 6.
+# A through E stand for uncertainties of up to 1, 3, 6, 15, and 30 per centimetre.
 #
 # For carbon dioxide, 1333 is not a line that anyone saw. That swing is about as fast as two bends
 # at once, so the two mix (Fermi resonance) and show up at 1285 and 1388. This is a value between.
@@ -125,6 +148,32 @@ _MORE_ATOMS = {
     carbon_dioxide: [("1333(6)", 1), ("667(1)", 2), ("2349(1)", 1)],
     ammonia: [("3337(1)", 1), ("950(6)", 1), ("3444(1)", 2), ("1627(1)", 2)],
     methane: [("2917(1)", 1), ("1534(1)", 2), ("3019(1)", 3), ("1306(6)", 3)],
+    # Use the selected CH stretch at 3289 once, between its two Fermi resonance lines.
+    acetylene: [("3374(6)", 1), ("1974(6)", 1), ("3289(3)", 1), ("612(6)", 2), ("730(1)", 2)],
+    # The selected twist at 1023 comes from an overtone or combination band.
+    ethylene: [
+        ("3026(3)", 1),
+        ("1623(15)", 1),
+        ("1342(3)", 1),
+        ("1023(30)", 1),
+        ("3103(3)", 1),
+        ("1236(6)", 1),
+        ("949(1)", 1),
+        ("943(6)", 1),
+        ("3106(3)", 1),
+        ("826(1)", 1),
+        ("2989(1)", 1),
+        ("1444(3)", 1),
+    ],
+    formaldehyde: [
+        ("2783(1)", 1),
+        ("1746(1)", 1),
+        ("1500(1)", 1),
+        ("2843(1)", 1),
+        ("1249(1)", 1),
+        ("1167(1)", 1),
+    ],
+    hydrogen_cyanide: [("3311(1)", 1), ("712(1)", 2), ("2097(1)", 1)],
 }
 
 # The source that each speed of swinging above is marked with.
@@ -142,6 +191,10 @@ _FORMATION = {
     water: measured("-238.902(29) kJ/mol", "NIST CCCBDB"),
     ammonia: measured("-38.946(350) kJ/mol", "NIST CCCBDB"),
     methane: measured("-66.531(21) kJ/mol", "ATcT 1.228"),
+    acetylene: measured("227.96(80) kJ/mol", "NIST CCCBDB"),
+    ethylene: measured("60.99(50) kJ/mol", "NIST CCCBDB"),
+    formaldehyde: measured("-104.86(50) kJ/mol", "NIST CCCBDB"),
+    hydrogen_cyanide: measured("132.38(400) kJ/mol", "NIST CCCBDB"),
 }
 
 
