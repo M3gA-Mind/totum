@@ -270,7 +270,12 @@ def _nonnegative_variance(variance, information):
     source="Braunstein and Caves (1994), https://doi.org/10.1103/PhysRevLett.72.3439",
 )
 def _pure_unitary_fisher_information(variance, information):
-    """The pure-state quantum Fisher information of a unitary phase is four times its variance."""
+    """The pure-state quantum Fisher information of a unitary phase is four times its variance.
+
+    For a normalized state psi and Hermitian generator G, the phase derivative is i G psi.
+    The squared norm of the derivative transverse to psi is <G^2> - <G>^2. Pure-state
+    quantum Fisher information is four times that transverse squared norm.
+    """
     return information == _variance_information(variance)
 
 
@@ -290,6 +295,36 @@ def _normalized_moments(bias_squared, centered_second, information):
 def _normalized_phase_information_bound(bias_squared, centered_second, information):
     """A unit-width phase generator has quantum Fisher information at most one."""
     return information <= 1
+
+
+_probe_count = unknown("probe_count")
+
+
+@theorem
+def independent_phase_information_adds_to_at_most_the_probe_count():
+    """For every list length, the sum of pure-qubit Fisher contributions is at most the length."""
+
+    def bound(index):
+        """Add one Bernoulli variance contribution at each step."""
+        chance = index.family("probability of one")
+        return index.sum(_variance_information(chance * (1 - chance))) <= index.position
+
+    return indexed(_probe_count, bound)
+
+
+@theorem
+def weighted_centered_second_moment_is_at_most_a_quarter():
+    """The weighted second moment about one half is at most a quarter of the total weight."""
+    outcome, probability = unknown("outcome"), unknown("probability")
+    weight, moment = unknown("weight"), unknown("moment")
+    return repeats(
+        [(weight, weight + probability), (moment, moment + probability * (outcome - 1 / 2) ** 2)],
+        start=[(weight, 0), (moment, 0)],
+        keeps=[moment <= weight / 4],
+        new=[outcome, probability],
+        each=[outcome >= 0, outcome <= 1, probability >= 0],
+        example=[weight == 0, moment == 0, outcome == 1 / 2, probability == 1],
+    )
 
 
 def _independent_probes(probes):
@@ -333,9 +368,10 @@ def standard_quantum_limit(probes):
     Each qubit receives diag(1, exp(i phase)) once. The generator counts the ones. Its
     variance adds for independent probes by the Born product rule. The certified unit-width
     bound applies with the second moment about one half equal to one quarter. Adding one
-    bound per probe gives N. For one locally unbiased estimate this gives standard deviation
-    at least 1/sqrt(N), by the quantum Cramér-Rao inequality. Totum compares the sum with N.
-    A single certificate needs law declarations over lists of arbitrary length (#321).
+    bound per probe gives N. The indexed theorem certifies the summation for every N.
+    For one locally unbiased estimate this gives standard deviation at least 1/sqrt(N),
+    by the quantum Cramér-Rao inequality. Linking arbitrary-length law arguments to the
+    indexed certificate and the Born product rule waits on #321.
     """
     return product_phase_information(probes) <= len(probes)
 
@@ -347,11 +383,12 @@ def heisenberg_limit(count, weights):
     A positive integer probe count and exact probabilities on weights from zero to that count.
     Each qubit receives diag(1, exp(i phase)) once. Its joint generator counts the ones.
     Under the Born rule the count divided by N takes values from zero to one. Its squared
-    distance from one half is at most one quarter, and its variance is its second moment
+    distance from one half is at most one quarter. The weight-sum theorem certifies the
+    same bound for its average with weights summing to one. The variance is its second moment
     about one half less the squared bias. That variance is nonnegative.
     Apply the certified unit-width bound and restore N squared. For one locally unbiased
     estimate this gives standard deviation at least 1/N, by quantum Cramér-Rao.
-    A single certificate needs law declarations over arbitrary-length moment sums (#321).
+    Linking the moment-sum certificate and the Born distribution within this law waits on #321.
     """
     return pure_phase_information(count, weights) <= count**2
 
@@ -469,17 +506,21 @@ def balanced_independent_and_ghz_probes_reach_their_respective_limits():
 
 @theorem
 def two_spins_in_a_chain_respect_the_commutator_bound():
-    """For an XX bond, exact evolution at pi/12 gives norm one for the two end Z observables."""
+    """For an XX bond, the evolved Z commutator obeys the bound before the front arrives."""
     x, _, z = _m.pauli
     one = _m.identity(2)
     h = _m.together(x, x)
     a, b = _m.together(z, one), _m.together(one, z)
-    angle = turn(1 / 24)
+    time = pi / 60
+    angle = turn(1 / 120)
     # H^2 = I, so exp(-i t H) = cos(t) I - i sin(t) H.
     unitary = _m.identity(4) * angle.re - h * (turn(1 / 4) * angle.im)
     bracket = _m.commutator(unitary.dagger @ a @ unitary, b)
+    norm = 2 * turn(1 / 60).im
     return (
-        _m.same(bracket.dagger @ bracket, _m.identity(4))
-        and lieb_robinson_bound(1, 1, 1, 1, 1, pi / 12)
+        lieb_robinson_velocity(1) * time < 1
+        and norm > 0
+        and _m.same(bracket.dagger @ bracket, _m.identity(4) * norm**2)
+        and lieb_robinson_bound(norm, 1, 1, 1, 1, time)
         and not lieb_robinson_bound.applies(0, 1, 1, 0, 1, 0)
     )

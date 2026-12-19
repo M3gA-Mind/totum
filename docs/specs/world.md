@@ -124,7 +124,7 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 | `error_correction` | one qubit that is spread over several | which errors a code can mend; codes of 5, 7, and 9 qubits; a small turn becomes a whole flip or none | the checks themselves are measured without errors | `stabilizers` | defined |
 | `faulty_mending` | a line of qubits whose checks are read by faulty gates and measurements, again and again | the loss of a stored bit summed exactly over every fault, for 3, 5, and 7 qubits; the best decoder over all rounds against one that mends each round; the size a target loss asks for | bit flips on a line, not phases; at most 16 readings in all; the threshold, and the form that gives the size, are quoted | `error_correction` | defined |
 | `nonlocality` | results of measurements far apart | the quantum limit for every state; plans made in advance fail even without averages; no message can be sent | always | `entanglement` | defined |
-| `limits` | qubit ensembles, three-qubit states, phase probes, and local spin observables | Holevo, strong subadditivity, phase precision, and Lieb–Robinson bounds | finite qubit ensembles and measurements, three qubits, noiseless phase encoding, and finite open chains | `measurement`, `mixed_states`, `matrices` | defined |
+| `limits` | qubit ensembles, three-qubit states, phase probes, and local spin observables | Holevo, strong subadditivity, phase precision, and Lieb–Robinson bounds | finite qubit ensembles and measurements, three qubits, noiseless phase encoding, and finite open chains | `measurement`, `mixed_states`, `matrices`, `probability` | defined |
 
 ## Nuclei
 

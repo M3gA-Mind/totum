@@ -111,12 +111,15 @@ def test_quantum_phase_information_counts_independent_and_entangled_probes() -> 
         limits.heisenberg_limit(5, {6: 1})
 
 
-def test_the_unit_width_phase_bound_replays_from_its_named_premise() -> None:
+def test_phase_certificates_replay_the_named_premise_and_indexed_bound() -> None:
     result = check_once(LIBRARY / "information" / "limits.totum.py")
     assert result.ok, result.problems
     [derived] = [law for law in result.laws if law.standing == "derived"]
     book = Book()
     book.add_law(derived)
+    by_name = {theorem.name: theorem for theorem in result.theorems}
+    assert book.add(by_name["independent_phase_information_adds_to_at_most_the_probe_count"])
+    assert book.add(by_name["weighted_centered_second_moment_is_at_most_a_quarter"])
     replayed = certificates.check(book.data())
     assert not replayed.problems
     assert replayed.laws == [

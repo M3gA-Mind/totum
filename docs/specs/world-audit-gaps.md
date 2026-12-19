@@ -37,10 +37,10 @@ The topic links lead to the leaf issues.
 For four ideal phase probes, the local per-trial standard deviation floors are 0.5 radians
 for independent probes and 0.25 radians for arbitrary probes. Sun et al. reported
 0.291 ± 0.001 radians for a four-photon twin-Fock interferometer near phase zero.
-They inferred the precision from the measured fringe and its slope, independently of the two
+They inferred the precision from the fitted coincidence fringe and its slope, independently of the two
 floors. Their result is 0.041 ± 0.001 radians above the Heisenberg floor and 0.209 ± 0.001
 radians below the independent-probe floor. The comparison uses the paper's ideal-efficiency
-normalization for four-photon coincidence events. [Sun et al., Figure 5 and discussion of efficiency](https://arxiv.org/abs/0710.2922).
+normalization for four-photon coincidence events. [Sun et al., Figure 5 and discussion of efficiency](https://arxiv.org/html/0710.2922).
 
 ## Other gaps
 
