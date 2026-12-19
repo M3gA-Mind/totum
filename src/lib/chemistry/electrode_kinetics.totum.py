@@ -203,3 +203,111 @@ def crossing_coordinate(reorganization, driving):
 def marcus_barrier(reorganization, driving):
     """Forward activation free energy above the reactant minimum."""
     return reorganization * crossing_coordinate(reorganization, driving)**2
+
+
+_driving = unknown("normalized_driving")
+_barrier = (_energy, _lambda, _driving)
+
+
+def _positive_barrier(energy, reorganization, driving):
+    """The reorganization free energy is positive."""
+    return reorganization > 0
+
+
+@law(
+    when=_positive_barrier,
+    over=_barrier,
+    from_=[(marcus_surface, (_energy, _lambda, (1 + _driving) / 2))],
+)
+def marcus_activation(energy, reorganization, driving):
+    """The barrier at the crossing is λ(1+g)²/4, where g = ΔG°/λ and λ is positive."""
+    return 4 * energy == reorganization * (1 + driving)**2
+
+
+_other_energy = unknown("other_energy", "J/mol")
+_other_driving = unknown("other_driving")
+
+
+def _inverted_range(energy, lower, reorganization, driving, milder):
+    """At positive λ, both normalized driving energies are below −1 and strictly ordered."""
+    return reorganization > 0, driving < milder, milder < -1
+
+
+@law(
+    when=_inverted_range,
+    over=(_energy, _other_energy, _lambda, _driving, _other_driving),
+    from_=[(marcus_activation, _barrier),
+           (marcus_activation, (_other_energy, _lambda, _other_driving))],
+    example=[_energy == quantity("1 J/mol"), _other_energy == quantity("0.25 J/mol"),
+             _lambda == quantity("1 J/mol"), _driving == -3, _other_driving == -2],
+)
+def marcus_inverted(energy, lower, reorganization, driving, milder):
+    """Beyond ΔG° = −λ a more exergonic transfer has a higher barrier.
+
+    At fixed temperature and prefactor this lowers the rate. Both transfers use the same
+    positive λ, and both normalized driving energies are below −1.
+    """
+    return energy > lower
+
+
+def _linear_range(energy, reorganization, driving):
+    """The absolute driving energy is at most one fifth of the positive reorganization energy."""
+    return reorganization > 0, -exact("0.2") <= driving, driving <= exact("0.2")
+
+
+@law(when=_linear_range, over=_barrier, from_=[marcus_activation])
+def bell_evans_polanyi(energy, reorganization, driving):
+    """Near thermoneutrality the barrier rises by half the change in reaction free energy.
+
+    With |ΔG°| at most λ/5 and λ positive, the free-energy version of the Bell–Evans–Polanyi
+    line is λ/4 + ΔG°/2. Its exact shortfall is (ΔG°)²/(4λ), at most λ/100.
+    An enthalpy line requires the entropy terms to stay fixed across the series.
+    """
+    return 4 * energy - reorganization * (1 + 2 * driving) == reorganization * driving**2
+
+
+_gain, _acidity = unknown("gain"), unknown("acidity")
+
+
+def _bronsted_range(gain, reorganization, acidity):
+    """The acidity change expressed in energy units is at most one fifth of positive λ."""
+    return _linear_range(gain, reorganization, acidity)
+
+
+@law(
+    when=_bronsted_range,
+    over=(_gain, _lambda, _acidity),
+    from_=[(bell_evans_polanyi, (_lambda * (exact("0.25") - _gain), _lambda, -_acidity))],
+)
+def bronsted(gain, reorganization, acidity):
+    """For a proton-transfer series the limiting slope of log10(k/k0) against ΔpKa is one half.
+
+    ΔpKa is acceptor conjugate acid pKa minus donor acid pKa. Acidity is
+    RT ln(10) ΔpKa/λ and gain is RT ln(10) log10(k/k0)/λ. Here k0 is the rate
+    at ΔpKa = 0. With shared temperature, prefactor, and positive λ, the
+    linear gain acidity/2 overstates the gain by acidity²/4. The acidity
+    magnitude is at most 1/5, so the error in gain is at most 1/100.
+    """
+    return 4 * gain == 2 * acidity - acidity**2
+
+
+def _endothermic_crossing(energy, reorganization, coordinate, driving):
+    """The endergonic driving energy is positive and no larger than the positive λ."""
+    return reorganization > 0, driving > 0, driving <= reorganization
+
+
+def _exothermic_crossing(energy, reorganization, coordinate, driving):
+    """The exergonic driving energy is negative and no smaller than minus the positive λ."""
+    return reorganization > 0, driving < 0, driving >= -reorganization
+
+
+@law(when=_endothermic_crossing, over=_crossing, from_=[marcus_crossing])
+def hammond_endergonic(energy, reorganization, coordinate, driving):
+    """For 0 < ΔG° ≤ λ the Marcus crossing is closer to the product minimum."""
+    return (coordinate - 1)**2 < coordinate**2
+
+
+@law(when=_exothermic_crossing, over=_crossing, from_=[marcus_crossing])
+def hammond_exergonic(energy, reorganization, coordinate, driving):
+    """For −λ ≤ ΔG° < 0 the Marcus crossing is closer to the reactant minimum."""
+    return coordinate**2 < (coordinate - 1)**2

@@ -103,6 +103,7 @@ def test_every_library_program_is_tested_by_theorems() -> None:
             {
                 "cell_voltage_falls_as_the_reaction_quotient_rises",
                 "cell_voltage_is_zero_exactly_at_equilibrium",
+                "one_electron_current_is_zero_exactly_at_nernst_voltage",
             },
         ),
         ("genetics/dna_melting", {"more_strands_melt_higher"}),
@@ -520,6 +521,19 @@ def test_nernst_zero_current_certificate_replays_with_the_kinetic_premise() -> N
     assert not nernst(scale, 2, 6, 4)
     with pytest.raises(ChemError, match="does not cover this case"):
         nernst(0 * scale, 2, 6, 3)
+
+
+def test_tafel_ranges_admit_only_the_dominant_current_branch() -> None:
+    model = use("electrode_kinetics")
+    scale = quantity("1 A/m^2")
+    assert model.anodic_tafel(99 * scale, scale, 1, 1, 100)
+    assert not model.anodic_tafel(98 * scale, scale, 1, 1, 100)
+    assert model.cathodic_tafel(-99 * scale, scale, 1, 100, 1)
+    assert not model.cathodic_tafel(-98 * scale, scale, 1, 100, 1)
+    with pytest.raises(ChemError, match="does not cover this case"):
+        model.anodic_tafel(98 * scale, scale, 1, 1, 99)
+    with pytest.raises(ChemError, match="does not cover this case"):
+        model.cathodic_tafel(-98 * scale, scale, 1, 99, 1)
 
 
 @pytest.mark.parametrize("argument", ['unknown("x")', '-unknown("x", above=0)'])

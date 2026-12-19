@@ -4,6 +4,7 @@ _constants = use("constants")
 _counting = use("counting")
 _faraday, _R = _constants.faraday, _constants.gas_constant
 _matter = use("matter")
+_electrode = use("electrode_kinetics")
 _thermodynamics = use("thermodynamics")
 
 # Room temperature, 25 degrees Celsius, at which standard potentials are given.
@@ -55,16 +56,6 @@ def cell_voltage(standard, electrons, quotient, temperature=_ROOM):
     # The quotient is products over reactants; as products build up, its
     # logarithm grows and the voltage falls by RT/(nF) for each factor of e.
     return standard - _R * temperature / (electrons * _faraday) * log(quotient)
-
-
-@law
-def nernst(voltage, standard, electrons, quotient, temperature=_ROOM):
-    """A cell loses voltage as its products build up.
-
-    Approximate: it uses concentrations in place of activities, which suits dilute solutions.
-    """
-    _counting.no_truth_values(electrons=electrons)
-    return agrees(voltage, cell_voltage(standard, electrons, quotient, temperature))
 
 
 @theorem
@@ -126,7 +117,7 @@ def a_cell_runs_down_exactly_at_equilibrium():
     return (
         agrees(cell_gibbs_change(2, voltage), _thermodynamics.gibbs_at(standard, _ROOM, 10))
         and constant > exact("1e37")
-        and nernst(quantity("0 V"), _daniell, 2, constant)
+        and agrees(cell_voltage(_daniell, 2, constant), quantity("0 V"))
     )
 
 
@@ -175,3 +166,35 @@ def cell_voltage_is_zero_exactly_at_equilibrium():
         voltage = cell_voltage(standard, electrons, quotient, temperature)
         with given(voltage == zero, example=example):
             return at_equilibrium and show(quotient == equilibrium)
+
+
+@theorem
+def one_electron_current_is_zero_exactly_at_nernst_voltage():
+    """Butler–Volmer balances at the thermodynamic Nernst voltage, and only there.
+
+    Fix positive temperature and quotient Q = a_red/a_ox. The positive current scale
+    cancels, as does the positive oxidized activity, so choose it as the activity unit
+    in the balance. The bias is measured from the standard potential, which is fixed
+    before supplying Q. The thermodynamic cell formula also covers multielectron cells.
+    """
+    standard = unknown("standard", "V")
+    voltage = unknown("voltage", "V")
+    temperature = unknown("T", "K")
+    quotient = unknown("Q")
+    scale = unknown("scale", "A/m^2")
+    zero = quantity("0 A/m^2")
+    example = [standard == quantity("0 V"), voltage == standard, temperature == _ROOM,
+               quotient == 1, scale == quantity("1 A/m^2")]
+    with given(temperature > 0, quotient > 0, scale > 0, example=example):
+        u = (voltage - standard) / (_R * temperature / _faraday)
+        bias = exp(u)
+        equilibrium = cell_voltage(standard, 1, quotient, temperature)
+        with given(_electrode.butler_volmer(zero, scale, quotient, 1, bias), example=example):
+            balance = show(_electrode.nernst_zero_current(scale, quotient, 1, bias))
+            with given(quotient * bias == 1, example=example):
+                only_there = show(voltage == equilibrium)
+        with given(voltage == equilibrium, example=example):
+            at_equilibrium = show(quotient * bias == 1)
+            with given(quotient * bias == 1, example=example):
+                zero_current = show(_electrode.butler_volmer(zero, scale, quotient, 1, bias))
+        return balance and only_there and at_equilibrium and zero_current
