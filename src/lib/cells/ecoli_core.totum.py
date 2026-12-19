@@ -219,14 +219,18 @@ reaction_sources = {
 
 def _pool_changes(weights):
     """Calculate pool change and the part of that change due to exchange."""
-    fluxes = vector([unknown(f"flux_{i + 1}") for i in range(len(reaction_ids))])
-    row = vector([weights.get(species, 0) for species in core_network.species])
-    return (
-        dot(row, matrix(*core_network.stoichiometry) @ fluxes),
-        -sum(
-            weights.get(entry.species, 0) * fluxes[i] for i, entry in core_network.exchange_columns
-        ),
+    fluxes = [unknown(f"flux_{i + 1}") for i in range(len(reaction_ids))]
+    change = sum(
+        weights[name] * coefficient * flux
+        for name, row in zip(core_network.species, core_network.stoichiometry, strict=True)
+        if weights.get(name, 0)
+        for coefficient, flux in zip(row, fluxes, strict=True)
+        if coefficient
     )
+    exchange_change = -sum(
+        weights.get(entry.species, 0) * fluxes[i] for i, entry in core_network.exchange_columns
+    )
+    return change, exchange_change
 
 
 @theorem
