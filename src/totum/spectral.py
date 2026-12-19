@@ -76,9 +76,7 @@ def certify_density_chain(
     parents = []
     for filling in fillings:
         edge = next((i for i, pair in enumerate(pairwise(filling)) if pair == (0, 1)), None)
-        parents.append(
-            -1 if edge is None else edge
-        )
+        parents.append(-1 if edge is None else edge)
     _record(
         {
             "kind": "density_chain",
