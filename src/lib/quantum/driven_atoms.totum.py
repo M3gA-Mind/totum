@@ -90,6 +90,9 @@ def scattering_rate(drive, detuning, decay):
 def steady_scattering(drive, detuning, decay):
     """The steady state emits Γ Ω²/(Γ² + 2 Ω² + 4 Δ²) photons per unit time.
 
+    The three stationary Bloch equations have determinant
+    -Γ (Γ² + 2 Ω² + 4 Δ²)/4, so positive decay gives one stationary vector.
+    Emission counts Γ times its excited population (1 - z)/2.
     The symbolic law link to Lindblad waits on matrix-valued premises.
     See https://github.com/tinyhumansai/totum/issues/321.
     """
@@ -175,7 +178,11 @@ def ramsey_probability(detuning, time):
 def ramsey_fringe(chance, detuning, time):
     """Two ideal in-phase π/2 pulses give excited probability (1 + cos(2 π Δν T))/2.
 
-    Δν is the detuning in cycles per unit time. The symbolic law link to Schrödinger
+    The first pulse sends the ground state to (|0⟩ - i |1⟩)/√2. In the dark the
+    components acquire opposite phases ±π Δν T. The second pulse adds both paths
+    to the excited state with amplitude -i cos(π Δν T). Squaring and doubling
+    the angle gives the fringe. Δν is in cycles per unit time.
+    The symbolic law link to Schrödinger
     waits on composing propagators and certifying trigonometric identities.
     See https://github.com/tinyhumansai/totum/issues/321.
     """
