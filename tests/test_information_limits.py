@@ -2,7 +2,9 @@ from fractions import Fraction
 
 import pytest
 
-from totum import ChemError, exact, use
+from totum import ChemError, certificates, exact, use
+from totum.library import LIBRARY, check_once
+from totum.witness import Book
 
 
 def test_holevo_bound_accounts_for_the_actual_measurement() -> None:
@@ -75,6 +77,20 @@ def test_quantum_phase_information_counts_independent_and_entangled_probes() -> 
     assert limits.heisenberg_limit(5, {0: half, 5: half})
     with pytest.raises(ChemError, match="weights from zero to that count"):
         limits.heisenberg_limit(5, {6: 1})
+
+
+def test_the_unit_width_phase_bound_replays_from_its_named_premise() -> None:
+    result = check_once(LIBRARY / "information" / "limits.totum.py")
+    assert result.ok, result.problems
+    [derived] = [law for law in result.laws if law.standing == "derived"]
+    book = Book()
+    book.add_law(derived)
+    replayed = certificates.check(book.data())
+    assert not replayed.problems
+    assert replayed.laws == [
+        ("_pure_unitary_fisher_information", "core"),
+        ("_normalized_phase_information_bound", "derived"),
+    ]
 
 
 def test_lieb_robinson_bound_uses_site_distance_and_absolute_time() -> None:
