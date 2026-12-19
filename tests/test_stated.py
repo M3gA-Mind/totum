@@ -360,3 +360,24 @@ def it():
     return all(steps())
 """
     )
+
+
+def test_an_open_method_takes_the_bounds_of_the_start_and_not_of_what_moves() -> None:
+    program = """
+x = unknown("x", above=0)
+a = unknown("a", above=0)
+here = ending("it is where it is", says(always=[x == x]))
+
+
+@theorem
+def it():
+    with stated("a method that says so"):
+        return tells([(x, 1)], [x == a], [here])
+"""
+    data = written(ran(program))
+    checked = certificates.check(data)
+    assert checked.problems == []
+    assert [name for name, _, _ in checked.resting] == ["it"]
+    one = certificates._read_statement(data["statements"][0])
+    certificates._check_open(one)
+    assert {one.atoms[n].name for n in one.bounds} == {"a"}

@@ -2919,7 +2919,8 @@ def _check_open(s: Statement) -> None:
     Its rule's checks that are not about a proof are made here: a claim about numbers is not about
     a motion, and it says something. `_read_statement` has checked the words of a method. A proof
     may take an unknown to be above its bound, and whoever builds on it then has to show the bound.
-    So an open statement takes each bound of its unknowns, and whoever builds on it shows each.
+    So an open statement takes each bound that a proof of it could take (for a method, those of the
+    exact numbers of the start), and whoever builds on it shows each.
     """
     if s.rule == "numbers":
         motion = (s.rates, s.fixed, s.start, s.throughout, s.goal)
@@ -2929,7 +2930,9 @@ def _check_open(s: Statement) -> None:
         n for n, atom in enumerate(s.atoms) if atom.kind == "unknown" and atom.above is not None
     }
     if s.rule == "tells":
-        _ask(s.bounds <= s.fixed, "a bound is used of what is not fixed")
+        # A proof of a method takes only bounds of the exact numbers of the start (`_check_tells`):
+        # what moves, or what an ending speaks of, is not above its bound for being declared so.
+        s.bounds &= s.fixed
 
 
 def _run(s: Statement, steps: Json, before: Sequence[Statement], phase: str = "") -> Run:
