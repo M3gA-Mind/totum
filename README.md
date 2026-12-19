@@ -170,6 +170,9 @@ assert quantity("22.7 L") < volume < quantity("22.8 L")
 phases = use("phases")
 assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
+
+# A refrigerator can remove at most one joule per joule of work at these temperatures.
+assert use("thermodynamics").refrigerator_carnot_limit(1, quantity("600 K"), quantity("300 K"))
 ```
 
 The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists each program, its range, and what takes over there. The checker enforces computed ranges. [Life models](https://github.com/tinyhumansai/totum/tree/main/src/lib/life) include proofs of the SIR threshold, logistic approach to capacity, Lotka–Volterra conservation, and Hardy–Weinberg in one generation.
@@ -177,7 +180,7 @@ The library certifies Michaelis–Menten saturation, DNA melting and membrane vo
 
 ### Formulas, compared with the real thing
 
-The library checks its formulas against simulations of light bouncing between mirrors, molecules colliding in a box, and stars pulling on each other. The formulas then give answers on their own, often thousands of times faster.
+A formula is a shortcut for something that happens step by step. The library checks its shortcuts against a simulation: light bouncing between pushed mirrors must give E = m c^2, molecules colliding in a box the ideal gas law, and two stars pulling on each other Kepler's law. After that the formula answers alone, often thousands of times faster.
 
 ```python totum
 orbits = use("orbits")
@@ -270,9 +273,7 @@ Graphs may have up to 4,096 states with one to 64 Boolean values each. Save this
 
 ### Molecules from nothing but nuclei and electrons
 
-The library can solve atoms and small molecules from quantum mechanics. You give it the nuclei, how
-far apart they are, and how many electrons are unpaired. Here it finds out why liquid oxygen sticks
-to a magnet:
+The library can solve atoms and small molecules from quantum mechanics. You give it the nuclei, how far apart they are, and how many electrons are unpaired. Here it finds out why liquid oxygen sticks to a magnet:
 
 ```python totum
 orbitals = use("molecular_orbitals")
@@ -302,14 +303,7 @@ apart = 2 * orbitals.alone(N, unpaired=3)
 assert apart - dodging.energy > 3 * (apart - nitrogen.energy)
 ```
 
-Benzene has 24 million billion ways to arrange its electrons, but `coupled_clusters` only needs each
-separate event. [`benzene`](https://github.com/tinyhumansai/totum/blob/main/examples/benzene.totum.py)
-finds how much stronger benzene is than its bonds, and
-[`carbon_monoxide_and_steam`](https://github.com/tinyhumansai/totum/blob/main/examples/carbon_monoxide_and_steam.totum.py)
-works out a heat of reaction where bond energies fail (five such heats were 4 to 14 kJ/mol off).
-[`bond_strengths`](https://github.com/tinyhumansai/totum/blob/main/examples/bond_strengths.totum.py)
-compares three density functionals: nitrogen comes out at 994 kJ/mol, where 958 is measured, and the
-library refuses them for bonds that are pulled apart.
+Benzene has 24 million billion ways to arrange its electrons, but `coupled_clusters` only needs each separate event. [`benzene`](https://github.com/tinyhumansai/totum/blob/main/examples/benzene.totum.py) finds how much stronger benzene is than its bonds, and [`carbon_monoxide_and_steam`](https://github.com/tinyhumansai/totum/blob/main/examples/carbon_monoxide_and_steam.totum.py) works out a heat of reaction where bond energies fail (five such heats were 4 to 14 kJ/mol off). [`bond_strengths`](https://github.com/tinyhumansai/totum/blob/main/examples/bond_strengths.totum.py) compares three density functionals: nitrogen comes out at 994 kJ/mol, where 958 is measured, and the library refuses them for bonds that are pulled apart.
 
 Two molecules that share no bond still pull on each other, because their electrons sway together. For two
 hydrogen atoms far apart, at a distance R, the pull is C / R^6. The Schrodinger equation alone puts C
