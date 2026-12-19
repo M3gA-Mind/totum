@@ -42,11 +42,15 @@ src/totum/
 ├── amplitudes.py   # complex quantum amplitudes
 ├── turns.py        # exact amplitudes, made of turns around a circle
 ├── functions.py    # roots, exponentials, logarithms, and waves
-├── prover.py       # unknowns, partial derivatives, and proofs for every case
+├── prover.py       # imports for unknown numbers and their proof rules
+├── prover_core.py  # symbolic arithmetic, proof search, and the context shared by the rules
 ├── prover_proofs.py # records of how a proof was found, used by the prover
-├── prover_events.py # events that interrupt a motion
+├── prover_events.py # events that interrupt a motion and proofs that claims survive each jump
+├── prover_finite_sets.py # least and greatest of finite sets of formulas
+├── prover_integrals.py # definite integrals, integration by parts, and interval proofs
 ├── prover_iterations.py # proof from claims for each natural number and one large enough
-├── prover_motion.py # records of motion claims, including convergence to a named equilibrium
+├── prover_motion.py # records of what a motion claim showed
+├── prover_motions.py # rates, invariants, timed goals, and convergence proofs
 ├── branches.py     # taking cases: each way through an `if` on unknowns, run by itself
 ├── outside.py      # what a claim can reach outside itself, and whether it changed it
 ├── monotone.py     # bigger term by term: shows the parts of a claim, and gives them to its proof
@@ -193,7 +197,7 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
   they can be simulated in about a second, state it with `@reduction`. The raw physics must not use
   the formula it checks. List it in `docs/specs/ranges.md` in the words of the code.
 - **No required runtime dependencies.** Adding a dependency needs an ADR. The `sos` extra finds
-  candidates for exact checking, as described in [ADR 89](docs/adr/0089-search-for-sums-of-squares.md).
+  candidates for exact checking, as described in [ADR 97](docs/adr/0097-search-for-sums-of-squares.md).
 - A new word in the language goes in `language.py`, `__init__.py`, and
   `docs/specs/language.md` in the same change, with tests.
 
