@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **84 are covered, 4 in part, and 13 not at all**.
+these, 101 entries are about physics or chemistry: **85 are covered, 4 in part, and 12 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -61,6 +61,7 @@ The program named holds the law or a theorem that shows it.
 | Henry's law | `solutions` |
 | Hess's law | `thermodynamics` |
 | Hooke's law | `elasticity` and `solids` |
+| Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (fits for bending and breaking of metals) | `bent_metals` |
 | Hopkinson's law | `magnetic_circuits` |
 | Hubble's law | `expansion` |
 | Hund's rules | `atomic_terms` |
@@ -117,7 +118,6 @@ The program named holds the law or a theorem that shows it.
 - Bogoliubov transformation
 - Boltzmann equation
 - Haüy's law
-- Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (bending and breaking of metals)
 - Kopp's law
 - Lamm equation
 - Leidenfrost effect
