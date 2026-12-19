@@ -59,6 +59,8 @@ programs each proposal will need. Library tests do not require planned programs 
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
+| `boundary_layers` | a thin viscous layer over a wall | Prandtl equations and Blasius wall shear | attached laminar layers | `viscous_flow` | planned |
+| `turbulent_flow` | velocity increments, spectra, and wakes | four-fifths law, inertial spectra, and cylinder shedding | stated statistical or experimental range | `viscous_flow`, `sources` | planned |
 | `magnetic_domains` | interacting magnetic grains at finite temperature | coercive fields and antiferromagnetic order beyond mean field | stated lattice and temperature range | `remembering_magnets` | planned |
 | `alloy_phase_diagrams` | multicomponent solids and liquids | mixing energies and multicomponent phase rules | sourced phase boundaries and compositions | `alloys` | planned |
 | `heat_transfer` | flow through pipes and boiling surfaces | heat transfer rates against measured data | stated geometry, flow, and heater size | `convection` | planned |
