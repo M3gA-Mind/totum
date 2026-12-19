@@ -9,7 +9,7 @@ See Dalfovo et al., Rev. Mod. Phys. 71, 463 (1999), doi:10.1103/RevModPhys.71.46
 from math import isqrt as _isqrt
 
 _HBAR = use("constants").reduced_planck
-_KG, _METRE, _RATE, _JOULE = (quantity("1 " + unit) for unit in ("kg", "m", "s^-1", "J"))
+_KG, _METRE, _RATE = (quantity("1 " + unit) for unit in ("kg", "m", "s^-1"))
 _STRONG = 50
 _DILUTE = exact("1/1000")
 
@@ -54,14 +54,18 @@ def _coupling(mass, length, hbar, circle):
     return 4 * circle * hbar**2 * length / mass
 
 
-def _chemical_potential(number, mass, length, wx, wy, wz, hbar=_HBAR):
-    # Eliminate the three radii from N = (8 pi / 15) (mu/g) Rx Ry Rz.
-    fifth = (15 * number * length * wx * wy * wz)**2 * mass * hbar**4
-    return _JOULE * _fifth_root(fifth / _JOULE**5) / 2
+_SPEED = quantity("1 m/s")
 
 
-def _radius(mu, mass, rate):
-    return sqrt(2 * mu / mass) / rate
+def _edge_speed_fifth(number, mass, length, frequencies, hbar):
+    wx, wy, wz = frequencies
+    return 15 * number * length * wx * wy * wz * hbar**2 / mass**2
+
+
+def _edge_speed(number, mass, length, frequencies, hbar):
+    # The classical turning speed sqrt(2 mu / m) gives each radius as speed / omega.
+    fifth = _edge_speed_fifth(number, mass, length, frequencies, hbar)
+    return _SPEED * _fifth_root(fifth / _SPEED**5)
 
 
 def _energy(number, mu):
@@ -74,7 +78,8 @@ def _range_error(number, mass, length, frequencies):
     strength = (number * length)**6 * (mass / _HBAR)**3 * wx * wy * wz
     if strength.least < _STRONG**6:
         return "Thomas–Fermi requires N a / a_ho at least 50; use ladder_states in the ideal-gas limit"
-    mu = _chemical_potential(number, mass, length, wx, wy, wz)
+    speed = _edge_speed(number, mass, length, frequencies, _HBAR)
+    mu = mass * speed**2 / 2
     if any((mu - 3 * _HBAR * rate).least < 0 for rate in frequencies):
         return "the chemical potential must be at least three level spacings along every axis"
     if (mu / _coupling(mass, length, _HBAR, pi) * length**3).most >= _DILUTE:
@@ -93,10 +98,15 @@ def _ground_state_range(number, mass, length, frequencies, temperature=0, intera
 
 
 def _ground_state(number, mass, length, frequencies, hbar=_HBAR, circle=pi):
-    mu = _chemical_potential(number, mass, length, *frequencies, hbar)
+    speed = _edge_speed(number, mass, length, frequencies, hbar)
+    return _ellipsoid(number, mass, length, frequencies, hbar, circle, speed)
+
+
+def _ellipsoid(number, mass, length, frequencies, hbar, circle, speed):
+    mu = mass * speed**2 / 2
     return (
         mu,
-        tuple(_radius(mu, mass, rate) for rate in frequencies),
+        tuple(speed / rate for rate in frequencies),
         mu / _coupling(mass, length, hbar, circle),
         _energy(number, mu),
     )
@@ -168,7 +178,8 @@ def thomas_fermi_normalization_and_energy():
     rates = tuple(unknown(name, "s^-1", above=0) for name in ("wx", "wy", "wz"))
     hbar = unknown("hbar", "J s", above=0)
     circle = unknown("pi", above=0)
-    mu, radii, peak, energy = _ground_state(number, mass, length, rates, hbar, circle)
+    speed = unknown("edge speed", "m/s", above=0)
+    mu, radii, peak, energy = _ellipsoid(number, mass, length, rates, hbar, circle, speed)
     coupling = _coupling(mass, length, hbar, circle)
     rx, ry, rz = radii
     normalization = exact("1/3") - exact("1/5")
@@ -181,14 +192,24 @@ def thomas_fermi_normalization_and_energy():
         all(show(mass * (radius * rate)**2 / 2 == mu)
             for rate, radius in zip(rates, radii, strict=True))
         and show(coupling * peak == mu)
-        and show(scale * normalization == number)
-        and show(mu * scale * (trap + interaction) == energy)
+        and show(scale * normalization * _edge_speed_fifth(number, mass, length, rates, hbar)
+                 == number * speed**5)
+        and show(mu * (trap + interaction) == 3 * mu * normalization / 7)
+        and show(energy == 3 * number * mu / 7)
         and show(
             (potential - mu) * density + coupling * density**2 / 2
             + (mu - potential)**2 / (2 * coupling)
             == coupling * (density - (mu - potential) / coupling)**2 / 2
         )
     )
+
+
+@theorem
+def the_positive_fifth_root_solves_the_normalization():
+    """The closed formula gives the positive root used by the ellipsoid normalization."""
+    fifth = unknown("scaled fifth power", above=0)
+    root = _fifth_root(fifth)
+    return show(root > 0) and show(root**5 == fifth)
 
 
 def _radial_grid_energy(strength, divisions):
