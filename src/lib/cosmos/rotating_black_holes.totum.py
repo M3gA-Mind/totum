@@ -4,7 +4,9 @@ A black hole has only a mass, a turn, and a charge. It drags space around with i
 never shrinks in a collision, just as disorder never shrinks, and quantum mechanics says that
 this is no accident: a black hole has an entropy, a temperature, and an end.
 
-Where no units are given, G = c = 1 and lengths are in units of the mass.
+Where no units are given, G = c = 1 and lengths are in units of the mass. The energy of
+an equatorial timelike circle is least at the last stable orbit. For light, the Kerr
+geodesic rates give an equatorial ring in each direction at every subextremal spin.
 
 The four laws of black holes are proved here for every mass above zero and every turn below the
 mass, not at chosen holes: the first law, the formula of Smarr, the irreducible mass of
