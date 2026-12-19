@@ -17,13 +17,14 @@ from types import CodeType, FunctionType, MethodType
 
 from totum import certificates
 from totum.errors import ChemError
-from totum.evidence import gather, left_out, note
+from totum.evidence import gather, left_out, note, shown_here
 from totum.joins import joined
 from totum.language import Theorem, in_range, theorem
 from totum.prover import (
     Claim,
     Guard,
     Unknown,
+    _PLAIN,
     _all_names_in,
     _alone,
     _formula,
@@ -288,7 +289,10 @@ def reduction(
             "The whole numbers up to n add up to n (n + 1) / 2."
             return n * (n + 1) / 2
 
-    This shows that the two agree in those cases, and not that they always do.
+    To prove a bound against an exact motion, also give `over` (the input unknowns), `model`
+    (the rates, initial values, clock and reading time, and exact observable), and `proof`
+    (a theorem of invariants). The checker proves the relative bound from those invariants at
+    the reading time. The numerical trials still compare with `of` separately.
     """
     cases = [case if isinstance(case, tuple) else (case,) for case in tried]
 
@@ -422,7 +426,8 @@ def _prove_bound(
             raise ChemError("initialize every model state once, apart from the fixed inputs")
         time = _number_of(clock)
         if (
-            time not in states
+            clock.dimension != _PLAIN
+            or time not in states
             or _number_alone(changing[time]) != 1
             or _number_alone(starts[time]) != 0
         ):
@@ -467,6 +472,9 @@ def _prove_bound(
                     throughout=time_domain,
                     example=start_example,
                 )
+                motion_bound = shown_here()[-1]
+                if not isinstance(motion_bound, Shown) or not motion_bound.at_once:
+                    raise ChemError("the motion proof must establish its invariants from the start")
                 with given(*invariants, clock == end):
                     return (
                         show(raw > 0 * raw)

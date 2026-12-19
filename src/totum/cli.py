@@ -63,7 +63,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         help="fail if a theorem is not checked from a proof file",
     )
     parser.add_argument(
-        "--reductions", action="store_true", help="say how each formula compares with raw physics"
+        "--reductions", action="store_true", help="show proved bounds and raw physics trials"
     )
     parser.add_argument("--laws", action="store_true", help="say what each law rests on")
     parser.add_argument(
