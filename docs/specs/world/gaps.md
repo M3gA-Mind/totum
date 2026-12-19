@@ -21,6 +21,7 @@ programs each proposal will need. Library tests do not require planned programs 
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
+| `resonance_poles` | a particle in concentric constant shells | certified elastic scattering poles and widths, with an isolated-pole line shape checked against matching and stepping | real finite shells and a box certifying a single pole | `scattering` | planned |
 | `quantum_field_corrections` | quantum fields and particles | higher corrections to magnetic moments and scattering | perturbation theory converges at stated energies | `quantum_electrodynamics` | planned |
 
 ### `information`
