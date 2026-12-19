@@ -426,9 +426,7 @@ The [Carter constant example](https://github.com/tinyhumansai/totum/blob/main/ex
 
 ## Famous experiments
 
-[`examples/experiments/`](https://github.com/tinyhumansai/totum/blob/main/examples/experiments) repeats experiments that changed physics and chemistry, such as the eclipse that made Einstein famous, the first chain reaction, and the first teleportation. Each compares the library with a published measurement or a step-by-step simulation, and says where they disagree.
-
-In the [double slit](https://github.com/tinyhumansai/totum/blob/main/examples/experiments/double_slit.totum.py), electrons are fired one at a time at a wall with two slits. This is the heart of it:
+[`examples/experiments/`](https://github.com/tinyhumansai/totum/blob/main/examples/experiments) repeats experiments that changed physics and chemistry, such as the eclipse that made Einstein famous, the first chain reaction, and the first teleportation. Each compares the library with a published measurement or a step-by-step simulation, and says where they disagree. In the [double slit](https://github.com/tinyhumansai/totum/blob/main/examples/experiments/double_slit.totum.py), electrons are fired one at a time at a wall with two slits. This is the heart of it:
 
 ```python totum
 matter_waves = use("matter_waves")
@@ -474,9 +472,7 @@ Both slits open, 3000 electrons
      ######### ###########################################  ########## ########
 ```
 
-[Near-field diffraction](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/near_diffraction.totum.py)
-adds spherical wavelets across an aperture and encloses their sum. For the straight edge, a
-closed form gives a quarter of the unobstructed intensity on the edge of the geometric shadow.
+[Near-field diffraction](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/near_diffraction.totum.py) adds spherical wavelets across an aperture and encloses their sum. For the straight edge, a closed form gives a quarter of the unobstructed intensity on the edge of the geometric shadow.
 
 ```python totum
 diffraction = use("near_diffraction")

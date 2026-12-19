@@ -206,3 +206,23 @@ def test_optional_proof_search_does_not_cache_its_verdict(
     main(["--program-cache", str(cache), str(program)])
     capsys.readouterr()
     assert not cache.exists()
+
+
+def test_a_program_reading_nist_levels_uses_the_current_file(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    data = tmp_path / "levels.csv"
+    header = "Configuration,Term,J,Prefix,Level (cm-1),Suffix,Uncertainty (cm-1)\n"
+    data.write_text(header + "2p6.3s,2S,1/2,,0.00,,0\n")
+    program = tmp_path / "levels.totum.py"
+    program.write_text(
+        'table = read_nist_levels("levels.csv", source("asd-test", "ASD test"))\n'
+        'assert table["Level"].cells[0].value == 0\n'
+    )
+    arguments = ["--program-cache", str(tmp_path / "cache"), str(program)]
+
+    assert main(arguments) == 0
+    capsys.readouterr()
+    data.write_text(header + "2p6.3s,2S,1/2,,1.00,,0\n")
+    assert main(arguments) == 1
+    assert "this is false" in capsys.readouterr().err
