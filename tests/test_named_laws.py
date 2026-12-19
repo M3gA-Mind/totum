@@ -5,11 +5,33 @@ from typing import Any
 
 import pytest
 
-from totum import ChemError, agrees, certificates, exact, exp, pi, quantity, use
+from totum import ChemError, agrees, certificates, exact, exp, pi, quantity, read_smiles, use
 from totum.library import LIBRARY, check_once
 from totum.witness import Book
 
 G = quantity("9.81 m/s^2")
+
+
+def test_markovnikov_picks_secondary_butyl_only_under_ionic_conditions() -> None:
+    carbon = use("carbon_cations")
+    butene = read_smiles("C=CCC")
+    primary, secondary = read_smiles("[CH2+]CCC"), read_smiles("C[CH+]CC")
+    assert set(carbon.cations(butene)) == {primary, secondary}
+    assert carbon.markovnikov(butene, secondary)
+    assert not carbon.markovnikov(butene, primary)
+    assert not carbon.markovnikov.applies(butene, secondary, "peroxide")
+    with pytest.raises(ChemError, match="ionic HX addition without peroxides"):
+        carbon.markovnikov(butene, secondary, "peroxide")
+
+
+def test_markovnikov_refuses_styrene_without_sourced_cation_energies() -> None:
+    carbon = use("carbon_cations")
+    styrene = read_smiles("C=Cc1ccccc1")
+    cations = carbon.cations(styrene)
+    assert len(cations) == 2
+    assert not carbon.markovnikov.applies(styrene, cations[0])
+    with pytest.raises(ChemError, match="sourced gas-phase energy for every candidate cation"):
+        carbon.markovnikov(styrene, cations[0])
 
 
 def test_a_heavier_wheel_slows_an_atwood_machine_and_equal_masses_stay_put() -> None:
