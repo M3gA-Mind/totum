@@ -283,6 +283,19 @@ _STATEMENT_CASES = [
         "zero at nutrients",
     ),
     (
+        "gene_reaction",
+        "cells, code = use('cells_gene_reactions'), use('genetic_code')\n"
+        "make_water = reaction(2 * hydrogen + oxygen >> 2 * water)\n"
+        "note = cells.catalyses(protein('MA'), make_water, organism='Test organism', "
+        "source='Synthetic fixture')\n"
+        "data = cells.gene_reaction_data(make_water, (('a',),), {'a': dna('ATGGCTTAA')}, "
+        "{'a': note}, code.standard)\n"
+        "@theorem\ndef it():\n    return show_gene_reaction(data, enabled=True)\n",
+        ("gene_reaction", "enabled"),
+        False,
+        "the Boolean gene rule gives a different result",
+    ),
+    (
         "there_is",
         "x = unknown('x')\n@theorem\ndef it():\n    return there_is(x > 2)\n",
         ("witness", 0, 1),

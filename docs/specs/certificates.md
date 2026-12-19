@@ -47,6 +47,9 @@ An exchange bound row names the exchanged species and direction. A `flux_bound` 
 uses the declared exchanges and a list of coordinate and rational coefficient pairs in place
 of a target. Replay rebuilds the objective, checks its exact maximum, and writes the conclusion
 from the checked data. A blocked flux or fixed ratio has two such statements with opposite formulas.
+The words name the species, each reaction as its column of the matrix, and, for a bounded statement, the
+limits of each reaction and each exchange, before the conclusion. See
+[words that name every premise](certificates/format.md#words-that-name-every-premise).
 See [production in a network](networks.md#production-at-steady-state).
 
 A `box_root` atom is written as `{"box_root": [name, system, coordinate]}`. Coordinate zero
@@ -225,6 +228,7 @@ cases with the checker's lists of statement rules and primitive steps.
 | `linear_program` | Change a coordinate of the proposed optimum to violate the constraints | — |
 | `finite_spectrum` | Replace the characteristic polynomial, break the skew imaginary part, drop or repeat a filling, or set the particle number to 0, to every site, or to a non-integer | — |
 | `network_production` | Add a nutrient to the conserved pool that supposedly has no supply | — |
+| `gene_reaction` | Mark the reaction disabled while its one gene is present | — |
 | `there_is` | Move the witness onto the excluded boundary | — |
 | `refutes` | Move the witness outside the givens | — |
 

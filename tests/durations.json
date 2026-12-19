@@ -422,7 +422,6 @@
 "tests/test_library.py::test_the_core_network_proofs_replay_from_certificates": 1.2,
 "tests/test_library.py::test_the_core_network_reuses_the_glycolysis_reactions_of_the_pathways_program": 1.2,
 "tests/test_library.py::test_the_gaps_of_screening_cover_what_sums_of_pushes_lose": 0.1,
-"tests/test_library.py::test_the_whole_library_checks_with_no_step_missing_and_its_proofs_checked_again": 328.4,
 "tests/test_library.py::test_wide_orbitals_and_pairs_agree_with_an_independent_program": 2.0,
 "tests/test_limits.py::test_a_joined_theorem_keeps_what_its_limit_stands_for": 0.1,
 "tests/test_limits.py::test_a_limit_is_not_there_because_something_is_assumed_of_it": 0.4,
