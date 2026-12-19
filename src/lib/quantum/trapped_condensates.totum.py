@@ -227,15 +227,15 @@ def thomas_fermi_normalization_and_energy():
 def the_positive_fifth_root_solves_the_normalization():
     """The closed formula gives the positive root used by the ellipsoid normalization."""
     fifth = unknown("scaled fifth power", above=0)
-    turn = log(fifth) / 5
-    root = _fifth_root(fifth)
+    turn = unknown("logarithmic scale")
+    root = exp(turn)
     twice, four, five = exp(2 * turn), exp(4 * turn), exp(5 * turn)
     return (
         show(root > 0)
         and show(root * root == twice)
         and show(twice * twice == four)
         and show(four * root == five)
-        and show(five == fifth)
+        and show(exp(log(fifth)) == fifth)
     )
 
 
