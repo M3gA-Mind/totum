@@ -61,6 +61,19 @@ def test_use_shares_what_a_program_defines() -> None:
     assert use("conservation") is conservation
 
 
+def test_chemical_conservation_laws_explain_their_model_domain() -> None:
+    conservation = use("conservation")
+
+    assert all(
+        law.always
+        for law in (
+            conservation.atoms_are_conserved,
+            conservation.charge_is_conserved,
+            conservation.mass_is_conserved,
+        )
+    )
+
+
 def test_a_program_beside_the_caller_comes_first(tmp_path: Path) -> None:
     (tmp_path / "gases.totum.py").write_text("answer = 42\n")
     program = tmp_path / "main.totum.py"

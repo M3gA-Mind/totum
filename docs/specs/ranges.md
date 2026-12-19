@@ -440,3 +440,6 @@ These laws declare why their claim holds throughout the model they describe. The
 - `allowed_transition` (`hydrogen`): The electric-dipole selection rule requires the orbital quantum number to change by one and the magnetic quantum number by at most one.
 - `respects_exclusion` (`shells`): The Pauli exclusion principle limits each subshell to its number of available states.
 - `beats` (`waves`): The envelope of two tones has a beat frequency equal to the absolute difference of their frequencies.
+- `atoms_are_conserved` (`conservation`): Chemical reactions rearrange existing atoms and keep each element's identity.
+- `charge_is_conserved` (`conservation`): Every chemical reaction preserves net electric charge.
+- `mass_is_conserved` (`conservation`): In this chemistry model, atom counts are conserved and masses sum fixed atomic masses; the mass defect from chemical binding energy is omitted.
