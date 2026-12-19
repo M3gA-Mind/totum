@@ -182,7 +182,7 @@ def chromium_and_copper_break_the_rule():
 @theorem
 def the_rule_is_for_one_element_and_not_for_a_molecule():
     """Oganesson is the last element, and water is no atom, so it has no filling."""
-    return filling_rule.applies(Og) and not filling_rule.applies(H2O)
+    return filling_rule.applies(Og) and not filling_rule.applies(water)
 
 
 @theorem

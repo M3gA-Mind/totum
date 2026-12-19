@@ -73,7 +73,12 @@ def net(steps):
     return reaction(used >> made)
 
 
-@law
+@law(
+    always=(
+        "Atoms and charge are conserved in every chemical step, so a pathway of balanced steps "
+        "adds up to a balanced reaction."
+    )
+)
 def each_step_balances(steps):
     """Each step of a pathway keeps every element and the charge.
 

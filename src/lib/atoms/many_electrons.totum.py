@@ -661,7 +661,7 @@ def the_second_row_follows_from_the_equation():
 def calcium_is_off_by_a_sixth_so_the_prediction_stops_at_potassium():
     """Calcium comes out 16% low, so it is outside the range, and so are hydrogen and chromium."""
     return predicts_ionization.applies(K) and not any(
-        predicts_ionization.applies(atom) for atom in (H, Ca, Cr, H2O)
+        predicts_ionization.applies(atom) for atom in (H, Ca, Cr, water)
     )
 
 
