@@ -296,7 +296,7 @@ def test_guided_wave_laws_check_ranges_and_replay_line_derivations(
 
     ohm = use("circuits").ohm
     assert ohm(quantity("4 V"), quantity("2 A"), quantity("2 ohm"))
-    with pytest.raises(ChemError, match="the argument for voltage has the wrong unit"):
+    with pytest.raises(ChemError, match="the argument for V has the wrong unit"):
         ohm(4, 2, 2)
 
     waves = use("guided_waves")
