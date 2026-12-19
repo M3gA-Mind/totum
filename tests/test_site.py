@@ -17,7 +17,8 @@ from totum.evidence import Evidence
 MARKS = [
     field.name
     for field in fields(Evidence)
-    if field.name not in (
+    if field.name
+    not in (
         "claim",
         "paths",
         "unknowns",

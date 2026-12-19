@@ -17,7 +17,8 @@ FILENAME = "/programs/program.totum.py"
 MARKS = [
     field.name
     for field in fields(Evidence)
-    if field.name not in (
+    if field.name
+    not in (
         "claim",
         "paths",
         "unknowns",
