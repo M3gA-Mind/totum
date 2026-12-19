@@ -67,7 +67,7 @@ def _forward_mode(omega, wavenumber, speed):
 @law(
     when=_forward_mode,
     over=(_omega, _k, _c),
-    from_=[(wave_equation, (-_omega**2, -_k**2, _c))],
+    from_=[(wave_equation, (-(_omega**2), -(_k**2), _c))],
     example=[_omega == quantity("6 Hz"), _k == quantity("2 m^-1"), _c == quantity("3 m/s")],
     agreement=True,
 )
@@ -347,7 +347,9 @@ def string_frequency(tension, density, length, mode):
     coefficient by passing from discrete bead dynamics to the continuum awaits #321.
     """
     _counting.no_truth_values(mode=mode)
-    return _harmonic_frequency(_standing_frequency(_string_speed(tension, density), 2 * length), mode)
+    return _harmonic_frequency(
+        _standing_frequency(_string_speed(tension, density), 2 * length), mode
+    )
 
 
 def _let_gas_cells_swing(ratio, molar_mass, temperature):

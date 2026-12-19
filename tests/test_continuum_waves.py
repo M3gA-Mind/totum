@@ -40,7 +40,10 @@ def test_wave_speeds_and_interface_conventions() -> None:
 
     first, second = quantity("1 kg/s"), quantity("3 kg/s")
     assert waves.interface_coefficients(first, second) == (
-        Fraction(-1, 2), Fraction(1, 2), Fraction(1, 4), Fraction(3, 4)
+        Fraction(-1, 2),
+        Fraction(1, 2),
+        Fraction(1, 4),
+        Fraction(3, 4),
     )
     assert waves.interface_coefficients(first, first) == (0, 1, 0, 1)
     with pytest.raises(ChemError, match="admittance must be above zero"):
@@ -48,6 +51,4 @@ def test_wave_speeds_and_interface_conventions() -> None:
     sound = waves.sound_impedance(quantity("2 kg/m^3"), speed)
     assert sound == quantity("6 Pa s/m")
     assert waves.sound_intensity(quantity("6 W/m^2"), quantity("6 Pa"), sound)
-    assert agrees(
-        waves.sound_level(quantity("0.001 W/m^2")).level, 90
-    )
+    assert agrees(waves.sound_level(quantity("0.001 W/m^2")).level, 90)

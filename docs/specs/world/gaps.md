@@ -103,7 +103,6 @@ programs each proposal will need. Library tests do not require planned programs 
 | --- | --- | --- | --- | --- | --- |
 | `planetary_climate` | air, oceans, and planetary energy balance | greenhouse layers, weather, and climate evolution | stated atmosphere and forcing | `energy_balance` | planned |
 | `earth_oceans` | ocean heat, salinity, and circulation | heat transport and mixing | stated basins and observed boundary conditions | `energy_balance` | planned |
-| `nonlinear_waves` | traveling profiles on an infinite line | KdV soliton and viscous Burgers shock | positive soliton width and viscosity, compressive shock | - | planned |
 | `earth_rocks` | rocks, layers, and seismic waves | geological structure and wave propagation | stated material properties and scale | `waves` | planned |
 
 See the longstanding [library gaps](../world-gaps.md) and the [December audit](../world-audit-gaps.md) for the surrounding coverage notes.
