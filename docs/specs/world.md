@@ -25,14 +25,7 @@ Each approximate theory has a theorem that builds on its deeper theory, where th
 
 Each section is a folder in `src/lib/`. Use a program by its unique name, as in `use("gases")`.
 
-Use `use("constants").speed_of_light` for the SI value, `use("particles").electron.mass`
-for the CODATA electron mass, and `use("orbits").sun.temperature` for the IAU nominal solar
-temperature. The nominal Earth used in `orbits` has the IAU radius. For Earth's other radii,
-choose the mean, NASA equatorial or polar, WGS 84 equatorial, or IGRF reference radius in
-`constants` according to the model. `use("expansion")` supplies today's measured background
-temperature and Planck's redshift at last scattering. Published reference values can also
-check a calculation. For example, `hydrogen` compares its calculated Bohr radius with
-`use("constants").bohr_radius_codata`.
+Use `use("constants").speed_of_light` for the SI value, `use("particles").electron.mass` for the CODATA electron mass, and `use("orbits").sun.temperature` for the IAU nominal solar temperature. The nominal Earth used in `orbits` has the IAU radius. For Earth's other radii, choose the mean, NASA equatorial or polar, WGS 84 equatorial, or IGRF reference radius in `constants` according to the model. `use("expansion")` supplies today's measured background temperature and Planck's redshift at last scattering. Published reference values can also check a calculation. For example, `hydrogen` compares its calculated Bohr radius with `use("constants").bohr_radius_codata`.
 
 Pass counts, indices and integer charges as integers, such as `0` or `1`. Boolean values are refused.
 
@@ -115,7 +108,8 @@ Pass counts, indices and integer charges as integers, such as `0` or `1`. Boolea
 | `quantum_algorithms` | a circuit that asks a question about every outcome at once | finding a hidden sum, one among many, a phase, and the factors of 15; the Fourier circuit | gates without errors, and at most 12 qubits | `qubits` | defined |
 | `stabilizers` | many qubits, by the products of Pauli matrices that are sure | gates and measurements as changes of a short table, which says the same as the full state | Hadamard gates, quarter turns, and controlled flips, but no eighth of a turn | `qubits` | defined |
 | `error_correction` | one qubit that is spread over several | which errors a code can mend; codes of 5, 7, and 9 qubits; a small turn becomes a whole flip or none | the checks themselves are measured without errors | `stabilizers` | defined |
-| `faulty_mending` | a line of qubits whose checks are read by faulty gates and measurements, again and again | the loss of a stored bit summed exactly over every fault, for 3, 5, and 7 qubits; the best decoder over all rounds against one that mends each round; the size a target loss asks for | bit flips on a line, not phases; at most 16 readings in all; the threshold, and the form that gives the size, are quoted | `error_correction`, `sources` | defined |
+| `faulty_mending` | a line of qubits whose checks are read by faulty gates and measurements, again and again | the loss of a stored bit summed exactly over every fault, for 3, 5, and 7 qubits; the best decoder over all rounds against one that mends each round; the size a target loss asks for | line-code bit flips; at most 16 readings in the exact all-readings sums; the threshold, and the form that gives the size, are quoted | `error_correction`, `sources` | defined |
+| `fault_tolerant_surface_code` | one logical qubit under Pauli faults and wrong check readings | exact or bounded bit and phase loss with optimal and final-syndrome decoders; rotated distance-3 and distance-5 patches | independent fault locations, a perfect final syndrome, up to 256 locations and 200,000 retained histories | `error_correction`, `stabilizers`, `sources` | defined |
 | `nonlocality` | results of measurements far apart | the quantum limit for every state; plans made in advance fail even without averages; no message can be sent | always | `entanglement` | defined |
 | `limits` | qubit ensembles, three-qubit states, phase probes, and local spin observables | Holevo, strong subadditivity, phase precision, and Lieb–Robinson bounds | finite qubit ensembles and measurements, three qubits, noiseless phase encoding, and finite open chains | `measurement`, `mixed_states`, `matrices`, `probability` | defined |
 

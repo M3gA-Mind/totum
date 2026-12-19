@@ -23,12 +23,6 @@ programs each proposal will need. Library tests do not require planned programs 
 | --- | --- | --- | --- | --- | --- |
 | `quantum_field_corrections` | quantum fields and particles | higher corrections to magnetic moments and scattering | perturbation theory converges at stated energies | `quantum_electrodynamics` | planned |
 
-### `information`
-
-| Program | Things and state | Laws | Holds when | Deeper theory | Status |
-| --- | --- | --- | --- | --- | --- |
-| `fault_tolerant_surface_code` | stabilizer memories under bit, phase, and reading faults | logical failure in both bases | finite fault histories and exact bounds on omitted histories | `error_correction`, `stabilizers`, `sources` | planned |
-
 ### `nuclei`
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
@@ -135,6 +129,7 @@ proofs. [ADR 89](../../adr/0089-state-what-a-cell-model-may-claim.md).
 - **Quantum laws.** Finite wells, delta wells, Schmidt form, and Mott scattering are in the library.
   The isolated elastic scattering line shape is covered, and the qubit library exports standard
   gates to OpenQASM 3. Predicting long-lived resonance poles from potentials remains open.
-  Weakly repulsive condensates have a quadratic spectrum and sound speed. The faulty-measurement
-  and gate model covers repetition codes against bit flips.
+  Weakly repulsive condensates have a quadratic spectrum and sound speed. The faulty gate model covers repetition-code bit
+  flips. The stabilizer memory model covers bit and phase faults with faulty readings, including
+  the distance-3 and distance-5 surface codes. [Issue 539](https://github.com/tinyhumansai/totum/issues/539) tracks the threshold.
   [Issue 93](https://github.com/tinyhumansai/totum/issues/93)
