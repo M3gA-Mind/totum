@@ -213,6 +213,13 @@ checks that the library tries every law here both inside its range and outside i
 | `outer_levels_need_double_bonds` | `flat_molecules` | No atom has more than three links, as for carbon in a flat molecule. |
 | `one_ratio_for_all` | `superconductivity` | The attraction is weak: the gap is below 2 k T_c, which leaves out lead and mercury. |
 | `clausius_clapeyron` | `phases` | The temperature is within 5% of the boiling point at one atmosphere. |
+| `fundamental_differential` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
+| `euler_differential` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
+| `gibbs_duhem` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
+| `phase_field_count` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
+| `one_constraint_per_phase` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
+| `freedom_after_constraints` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
+| `gibbs_phase_rule` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
 | `van_t_hoff` | `heat_and_pressure` | The change in heat capacity times the temperature span is under a tenth of the heat. |
 | `ideal_mixture_balance` | `heat_and_pressure` | The total pressure is at most 100 bar. |
 | `hooke` | `solids` | The solid stretches by less than a thousandth. |
