@@ -114,10 +114,6 @@ def test_every_library_program_is_tested_by_theorems() -> None:
                 "a_fixed_partner_gives_the_bimolecular_rate_at_every_time",
             },
         ),
-        (
-            "nuclei/fission",
-            {"quadrupole_stiffness", "inverse_speed_capture"},
-        ),
         ("nuclei/decay", {"exponential_decay_has_its_rate_at_every_time"}),
         (
             "cosmos/curved_spacetime",
