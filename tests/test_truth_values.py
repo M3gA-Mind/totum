@@ -189,3 +189,29 @@ def test_logistic_populations_refuse_boolean_numbers(parameter: str, truth: bool
         model.logistic_rate(**arguments)
     with pytest.raises(ChemError, match=error):
         model.logistic_growth_rate(rate, *arguments.values())
+
+
+@pytest.mark.parametrize("truth", [False, True])
+@pytest.mark.parametrize("bad_count", ["susceptible", "infectious"])
+def test_sir_rates_refuse_boolean_counts(bad_count: str, truth: bool) -> None:
+    model = use("epidemics")
+    rate = quantity("1 s^-1")
+    arguments = {"susceptible": 1, "infectious": 1, "transmission": rate, "removal": rate}
+    arguments[bad_count] = truth
+    functions = (
+        model.sir_rates,
+        model.sir_susceptible_rate,
+        model.sir_infectious_rate,
+        model.sir_removed_rate,
+    )
+    for function in functions:
+        extra = {} if function is model.sir_rates else {"rate": rate}
+        with pytest.raises(ChemError, match=f"`{bad_count}` must be a number, not {truth}"):
+            function(**extra, **arguments)
+
+
+@pytest.mark.parametrize("truth", [False, True])
+def test_superconductor_type_refuses_a_boolean_ratio(truth: bool) -> None:
+    model = use("superconductivity")
+    with pytest.raises(ChemError, match=f"`kappa_squared` must be a number, not {truth}"):
+        model.gl_superconductor_type(truth, "II")
