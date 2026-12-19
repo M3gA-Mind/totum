@@ -107,7 +107,8 @@ Checking a program runs it as Python, so only check programs you trust.
 
 ### Molecules with bonds
 
-A formula is enough to balance a reaction or weigh something. But drinking alcohol and an old anaesthetic have the same formula, and only their bonds tell them apart. Draw bonds with `-`:
+A formula is enough to balance a reaction or weigh something. But drinking alcohol and an old
+anaesthetic have the same formula, and only their bonds tell them apart. Draw bonds with `-`:
 
 ```python totum
 # Brackets hang atoms from another atom, so `C(H * 3)` is a carbon with three hydrogens.
@@ -126,9 +127,13 @@ assert drinking_alcohol == read_smiles("OCC")
 
 ### Numbers with units
 
-Units follow along in every step. Adding joules to kelvin is an error. Dividing whole numbers is exact: `1 / 10` is one tenth, and not the nearest number a computer can store. Use `//` to count whole things.
+Units follow along in every step. Adding joules to kelvin is an error. Dividing whole numbers is
+exact: `1 / 10` is one tenth, and not the nearest number a computer can store. Use `//` to count
+whole things.
 
-Some units also name a kind: hertz is frequency, becquerel is activity, and joule is energy. Totum keeps those separate even where their dimensions match; write `quantity("1 N m", kind="torque")` for torque and use `.as_kind(...)` when a change of interpretation is intended.
+Some units also name a kind: hertz is frequency, becquerel is activity, and joule is energy. Totum keeps
+those separate even where their dimensions match; write `quantity("1 N m", kind="torque")` for torque and
+use `.as_kind(...)` when a change of interpretation is intended.
 
 ```python totum
 # How long does a kettle take to heat a mug of water from 20 to 100 degrees?
@@ -142,15 +147,10 @@ time = water_in_mug * heat_needed * quantity("80 K") / kettle
 assert quantity("41 s") < time < quantity("42 s")
 ```
 
-Measured numbers carry their error with them. If the error is too large to decide a claim, the checker says so and does not guess.
+Measured numbers carry their error with them. If the error is too large to decide a claim, the
+checker says so and does not guess.
 
 ## The laws of nature
-
-The Landau model gives a zero-field susceptibility of 1/2 one degree above the critical temperature when the slope is 2.
-
-```python totum
-assert use("landau_order").landau_curie_weiss(2, 3, 5, 4, 1 / 2)
-```
 
 They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib)
 describes the world in the language itself. There is a folder each for particles, quantum
@@ -203,8 +203,7 @@ year = orbits.two_body_period(*stars)
 assert orbits.two_body_period.gap(*stars) < exact("0.0001")
 ```
 
-A single motion from an exact start can be shown to exist, to be the only one, and to stay in boxes
-for a whole time. `encloses` follows it in steps, and the checker works every box out again.
+A single motion from an exact start can be shown to exist, to be the only one, and to stay in boxes for a whole time. `encloses` follows it in steps, and the checker works every box out again.
 
 ```python totum
 # Where a weight on a spring is, and how fast it moves.
@@ -231,6 +230,14 @@ checks an exponential rate. Division and log work where their domains can be est
 [`tells`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/methods.md) shows that one method says, for
 every exact start, whether a ball thrown up from a planet comes back, and that it always stops.
 
+### Landau phase transitions
+
+The Landau model gives a zero-field susceptibility of 1/2 one degree above the critical temperature when the slope is 2.
+
+```python totum
+assert use("landau_order").landau_curie_weiss(2, 3, 5, 4, 1 / 2)
+```
+
 ### Let time run
 
 Some things have no formula. Put them into a world, say which rules act on them, and go to any
@@ -253,8 +260,7 @@ assert later.ball.place[0] < quantity("0.4 m")
 assert later.before(quantity("2 s")) == start
 ```
 
-Other rules tie bodies together with springs, drag them through the air, or
-[steer a charge with a magnet](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/charges_in_fields.totum.py).
+Other rules tie bodies together with springs, drag them through the air, or [steer a charge with a magnet](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/charges_in_fields.totum.py).
 
 [Sand sinks through whirling water](https://github.com/tinyhumansai/totum/blob/main/examples/world_in_time.totum.py) in a cell-by-cell Navier–Stokes model with checked drag.
 The [logistic growth example](https://tinyhumansai.github.io/totum/play/?program=logistic_growth) uses
@@ -296,8 +302,7 @@ all_paired = orbitals.in_pairs(O, O, distance)
 assert magnetic.energy < all_paired.energy
 ```
 
-Electrons also dodge each other, and that helps to hold molecules together. In nitrogen, taking it
-into account makes the bond more than three times stronger:
+Electrons also dodge each other, and that helps to hold molecules together. In nitrogen, taking it into account makes the bond more than three times stronger:
 
 ```python totum
 orbitals = use("molecular_orbitals")
@@ -397,10 +402,7 @@ and [the forces](https://github.com/tinyhumansai/totum/blob/main/docs/research/i
 
 ### Stars, planets, and black holes
 
-The same laws reach the sky. A white dwarf, the rest of a star like the Sun, is held up only by
-electrons that refuse to share a state, and comes out about as large as the Earth. Light that comes
-too close to a black hole is caught, which gives the shadow in the pictures of 2019 and 2022. A star
-like the Sun gets 94% of the real power, once one number is set to give it the right size:
+The same laws reach the sky. A white dwarf, the rest of a star like the Sun, is held up only by electrons that refuse to share a state, and comes out about as large as the Earth. Light that comes too close to a black hole is caught, which gives the shadow in the pictures of 2019 and 2022. A star like the Sun gets 94% of the real power, once one number is set to give it the right size:
 
 ```python totum
 dead_stars, paths, stars = use("compact_stars"), use("black_hole_paths"), use("ageing_stars")
