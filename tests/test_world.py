@@ -182,7 +182,6 @@ UNREVIEWED_LAYERS = frozenset(
         "chemistry",
         "cosmos",
         "fields",
-        "quantum",
     }
 )
 """Library folders whose laws are still being given a range or a reason (issue 306).
