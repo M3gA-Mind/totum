@@ -15,6 +15,10 @@ weighed.
 """
 
 # The laws this experiment builds on.
+source("dewey-2006", "Dewey et al. 2006", year=2006)
+source("rainville-2005", "Rainville et al. 2005", year=2005)
+source("smith-1939", "Smith 1939", year=1939)
+
 calculus = use("calculus")
 constants = use("constants")
 binding = use("binding")
@@ -84,8 +88,7 @@ def it_is_the_mass_of_newton_that_goes():
 # does the same, and subtracting it removes the neutron, which is too slippery to weigh.
 # Wavelengths: Dewey et al., Phys. Rev. C 73, 044303 (2006), table 7, as measured. Masses: the
 # same paper, table 9, from Rainville et al., Nature 438, 1096 (2005).
-_WAVES = "Dewey et al. 2006, table 7"
-_MASSES = "Rainville et al. 2005"
+# Dewey et al. 2006, table 7
 
 
 def energy_given_off(wavelengths, atom):
@@ -93,7 +96,7 @@ def energy_given_off(wavelengths, atom):
 
     The kick is tiny, and follows from the momentum of light alone, without E = mc^2.
     """
-    waves = [measured(f"{text}e-12 m", _WAVES) for text in wavelengths]
+    waves = [measured(f"{text}e-12 m", "dewey-2006") for text in wavelengths]
     return sum(
         light.photon_energy(w) + light.photon_momentum(w) ** 2 / (2 * atom.mass) for w in waves
     )
@@ -107,12 +110,12 @@ hydrogen = energy_given_off(["0.557671328(99)"], isotope(H, 2))
 caught = {
     "silicon": (
         energy_given_off(["0.35034013(15)", "0.25128808(21)"], isotope(Si, 29)) - hydrogen,
-        measured("0.00670861569(47)", _MASSES) * constants.dalton,
+        measured("0.00670861569(47)", "rainville-2005") * constants.dalton,
     ),
     "sulfur": (
         energy_given_off(["1.47429265(47)", "0.52103883(24)", "0.228730944(95)"], isotope(S, 33))
         - hydrogen,
-        measured("0.00688901053(50)", _MASSES) * constants.dalton,
+        measured("0.00688901053(50)", "rainville-2005") * constants.dalton,
     ),
 }
 
@@ -317,7 +320,7 @@ def splitting_lithium_agreed_already_in_the_1930s():
     This is a weaker test than the one above: tables of masses are partly made from the energies
     of reactions, so the two sides are not fully independent.
     """
-    seen = measured("17.28(3) MeV", "Smith 1939")
+    seen = measured("17.28(3) MeV", "smith-1939")
     from_mass = binding.energy_released([isotope(Li, 7), isotope(H, 1)], [isotope(He, 4)] * 2)
     return agrees(seen, from_mass) and abs(seen / from_mass - 1) < exact("0.01")
 

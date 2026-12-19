@@ -11,6 +11,8 @@ noon on 1 January 2000.
 
 from totum.units import middle
 
+use("sources")
+
 _constants = use("constants")
 _bodies = use("interacting_bodies")
 _curved = use("curved_spacetime")
@@ -434,7 +436,7 @@ def newton_leaves_42_arcseconds_of_mercury_unexplained():
         for name, other in planets.items()
         if name != "mercury"
     }
-    clemence = "Clemence, Rev. Mod. Phys. 19, 361 (1947)"
+    clemence = "clemence-1947"
 
     # What is seen, less the turning of the Earth's axis, less what the planets
     # do.

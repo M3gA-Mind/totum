@@ -13,6 +13,8 @@ smallest charge.
 
 from itertools import pairwise
 
+source("hopper-laby-1941", "Hopper and Laby 1941", year=1941)
+
 constants = use("constants")
 diffusion = use("diffusion")
 fluids = use("fluids")
@@ -36,7 +38,7 @@ path_over_radius = exact("0.034")  # How far air molecules fly between hits, fro
 millikan_viscosity = quantity("1.824e-5 Pa s")
 
 # Hopper and Laby, Proc. R. Soc. A 178, 243 (1941). Also at 23 degrees.
-better_viscosity = measured("1.83006(250)e-5 Pa s", "Hopper and Laby 1941")
+better_viscosity = measured("1.83006(250)e-5 Pa s", "hopper-laby-1941")
 
 
 def average(text):

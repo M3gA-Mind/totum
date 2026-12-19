@@ -19,6 +19,8 @@ Both are called approximate, and the program says so.
 
 from totum.units import middle
 
+use("sources")
+
 _constants = use("constants")
 _heat = use("heat_flow")
 _phases = use("phases")
@@ -274,11 +276,11 @@ def cooling_time_constant(heat_capacity, coefficient, area):
 # Liquid water at 20 C, from Wikipedia, "Water (data page)", the 20 C row, as in `heat_flow`:
 # volume 1.0018 dm^3/kg, heat capacity 4.183 kJ/(kg K), conductivity 598.4 mW/(m K), viscosity
 # 1001 uPa s. One unit in the last digit each.
-_WATER = "Wikipedia, Water (data page), 20 C row"
-_water_density = 1 / measured("1.0018(1)e-3 m^3/kg", _WATER)
-_water_capacity = measured("4183(1) J kg^-1 K^-1", _WATER)
-_water_conductivity = measured("0.5984(1) W m^-1 K^-1", _WATER)
-_water_viscosity = measured("1001(1)e-6 Pa s", _WATER)
+# Wikipedia, Water (data page), 20 C row
+_water_density = 1 / measured("1.0018(1)e-3 m^3/kg", "wikipedia-water-data")
+_water_capacity = measured("4183(1) J kg^-1 K^-1", "wikipedia-water-data")
+_water_conductivity = measured("0.5984(1) W m^-1 K^-1", "wikipedia-water-data")
+_water_viscosity = measured("1001(1)e-6 Pa s", "wikipedia-water-data")
 
 
 def _a_slab_in_a_flow(amplitude, half, conductivity, heat_per_volume, coefficient, time):
@@ -467,10 +469,10 @@ def a_flat_plate_has_a_biot_number_below_a_tenth_if_it_is_thin_or_copper():
 # Saturated water at 0.1 MPa (372.76 K), from the NIST Chemistry WebBook, fluid properties
 # (IAPWS-95 formulation), row at 0.10000 MPa. One unit in the last digit. 1 atm is 1.3% more
 # pressure, which raises the vapour density by 1.3% and the critical flux by under 1%.
-_NIST = "NIST Chemistry WebBook, saturated water, 0.10000 MPa row"
-liquid_density_at_boiling = measured("958.63(1) kg/m^3", _NIST)
-vapour_density_at_boiling = measured("0.59034(1) kg/m^3", _NIST)
-tension_at_boiling = measured("0.058988(1) N/m", _NIST)
+# NIST Chemistry WebBook, saturated water, 0.10000 MPa row
+liquid_density_at_boiling = measured("958.63(1) kg/m^3", "nist-webbook-fluids")
+vapour_density_at_boiling = measured("0.59034(1) kg/m^3", "nist-webbook-fluids")
+tension_at_boiling = measured("0.058988(1) N/m", "nist-webbook-fluids")
 # The heat of boiling in the NIST table is 2257.4 kJ/kg. `phases` gives it from OpenStax,
 # 40.656 kJ/mol, over the molar mass: a second value to compare, and the one used.
 
@@ -596,8 +598,7 @@ def water_boiling_at_one_atmosphere_cannot_pass_much_more_than_1_1_megawatts_per
 # Two runs both gave a critical heat flux of 1.31 MW/m^2 (fig. 6). The paper states no error for
 # it, so the bound is one unit of the last printed digit as a standard uncertainty, which does not
 # include the thermocouples or the heat lost from the block: it is a floor for the true error.
-_SAKASHITA = "Sakashita 2012, Int. J. Heat Mass Transfer 55, 7312, fig. 6, uncoated surface"
-measured_flux_of_a_small_heater = measured("1.31(1) MW/m^2", _SAKASHITA)
+measured_flux_of_a_small_heater = measured("1.31(1) MW/m^2", "sakashita-2012")
 heater_width = quantity("12 mm")
 
 

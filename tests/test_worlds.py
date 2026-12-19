@@ -19,6 +19,7 @@ from totum import (
     measured,
     quantity,
     rule,
+    source,
     thing,
     turn,
     world,
@@ -186,7 +187,7 @@ def test_a_finer_world_remembers_its_past() -> None:
 
 
 def test_a_measured_start_is_still_measured_later() -> None:
-    warm = measured("2.00(1) J", "a test")
+    warm = measured("2.00(1) J", source("test-worlds-a-test", "A test"))
     cup = world().add("cup", thing("cup", heat=warm)).let(cools).after(2 * MS)
     assert cup.cup.heat.measured
 
@@ -198,7 +199,10 @@ def test_a_measured_start_is_still_measured_later() -> None:
         (lambda w: w.after(quantity("1 m")), "1 m is not a time"),
         (lambda w: w.after(5), "5 is not a time"),
         (lambda w: w.after(-1 * MS), "use `after` for later and `before` for earlier"),
-        (lambda w: w.after(measured("1.0(1) s", "a watch")), "needs an exact time"),
+        (
+            lambda w: w.after(measured("1.0(1) s", source("test-worlds-a-watch", "A watch"))),
+            "needs an exact time",
+        ),
         (lambda w: w.finer(0), "cut into 1, 2, 3"),
         (lambda w: w.add("bob", BOB), "there already is a 'bob'"),
         (lambda w: w.add("after", BOB), "'after' cannot name a thing"),
@@ -337,7 +341,7 @@ def test_a_quantum_state_moves_and_goes_back(one: Any) -> None:
 
 
 def test_a_moving_amplitude_drops_its_bound_like_any_number() -> None:
-    uncertain = amplitude(measured("1.000(1)", "a lab"))
+    uncertain = amplitude(measured("1.000(1)", source("test-worlds-a-lab", "A lab")))
     start = world(MS / 10).add("spin", thing("spin", state={"up": uncertain, "down": 0}))
     found = start.let(trades).after(MS).spin.state["up"]
     assert isinstance(found, Amplitude)

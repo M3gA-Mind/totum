@@ -14,6 +14,9 @@ measured again a thousand times, with the errors of the real ones.
 
 # Library programs: curved space and time, the equation of Einstein, the Sun,
 # and tools to simulate. c is the speed of light.
+source("dyson-1920", "Dyson, Eddington and Davidson, eclipse of 29 May 1919 (1920)", year=1920)
+source("shapiro-2004", "Shapiro et al., PRL 92, 121101 (2004)", year=2004)
+
 curved = use("curved_spacetime")
 einstein = use("einstein_equations")
 orbits = use("orbits")
@@ -115,11 +118,13 @@ worlds = {
 
 # The paper gives probable errors, which hold half of all results. A standard error is 1.48 times
 # that. These are in arcseconds, at the edge of the Sun.
-sobral = measured("1.98(18)", "Dyson et al. 1920, 4-inch lens: 1.98 with a probable error of 0.12")
-principe = measured("1.61(45)", "Dyson et al. 1920: 1.61 with a probable error of 0.30")
+# Dyson et al. 1920, 4-inch lens: 1.98 with a probable error of 0.12
+sobral = measured("1.98(18)", "dyson-1920")
+# Dyson et al. 1920: 1.61 with a probable error of 0.30
+principe = measured("1.61(45)", "dyson-1920")
 
 # Radio telescopes across the Earth measured 541 distant sources, as a share of the forecast.
-radio = measured("0.99992(23)", "Shapiro et al., PRL 92, 121101 (2004)")
+radio = measured("0.99992(23)", "shapiro-2004")
 
 
 @theorem

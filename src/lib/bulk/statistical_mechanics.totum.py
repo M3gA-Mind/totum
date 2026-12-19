@@ -6,6 +6,7 @@ from math import factorial as _factorial
 
 # Planck's constant, the speed of light, and Boltzmann's constant, which turns a
 # temperature into an energy.
+use("sources")
 _constants = use("constants")
 _counting = use("counting")
 _h, _c, _k = _constants.planck, _constants.speed_of_light, _constants.boltzmann
@@ -535,7 +536,7 @@ def argon_entropy_at_its_normal_boiling_point():
     amount, temperature = quantity("1 mol"), quantity("87.3 K")
     volume = amount * _constants.gas_constant * temperature / quantity("1 atm")
     mass_ = mass(Ar) * _constants.dalton
-    observation = measured("128.8(3) J/K", "Paños and Pérez (2015), calorimetric argon")
+    observation = measured("128.8(3) J/K", "panos-perez-2015")
     prediction = sackur_tetrode(amount, volume, mass_, temperature)
     return quantity("129.20 J/K") < prediction < quantity("129.22 J/K") and monatomic_entropy(
         observation, amount, volume, mass_, temperature

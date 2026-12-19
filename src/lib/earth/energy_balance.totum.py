@@ -8,6 +8,8 @@ convection, seasons, and oceans are outside this model.
 
 from totum.units import middle
 
+use("sources")
+
 _constants = use("constants")
 
 # The unadjusted CERES budget for 2000-09 reports 340, 102, and 238 W/m^2 incoming,
@@ -20,12 +22,9 @@ _constants = use("constants")
 # uncertainty estimates do not adjust the separately reported central fluxes. The larger 6.5
 # W/m^2 absolute CERES calibration uncertainty is discussed by Trenberth et al. (2011),
 # https://doi.org/10.1007/s10712-011-9150-2.
-_CERES = "L'Ecuyer et al., J. Climate 28, 2015, doi:10.1175/JCLI-D-14-00556.1"
-_solar_mean = measured("340.2(1) W/m^2", "Kopp and Lean, GRL 38, 2011, doi:10.1029/2010GL045777")
-_reflected_mean = measured("102.0(41) W/m^2", _CERES + ", reflected flux; albedo uncertainty 0.012")
-observed_outgoing_flux = measured(
-    "238.0(20) W/m^2", _CERES + ", outgoing flux; emission temperature 254.5(5) K"
-)
+_solar_mean = measured("340.2(1) W/m^2", "kopp-lean-2011")
+_reflected_mean = measured("102.0(41) W/m^2", "lecuyer-2015")
+observed_outgoing_flux = measured("238.0(20) W/m^2", "lecuyer-2015")
 
 
 def mean_solar_flux(solar_constant):

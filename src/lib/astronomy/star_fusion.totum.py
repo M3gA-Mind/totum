@@ -11,6 +11,8 @@ meet carbon and nitrogen, which come back unharmed.
 
 from totum.units import middle
 
+use("sources")
+
 _constants = use("constants")
 _counting = use("counting")
 _errors = use("errors")
@@ -34,7 +36,7 @@ _barn = quantity("1e-28 m^2")
 _keV = quantity("1 keV")
 
 # Where the strengths of fusion come from.
-_SFII = "Adelberger et al., Rev. Mod. Phys. 83, 195 (2011), table I"
+# Adelberger et al., Rev. Mod. Phys. 83, 195 (2011), table I
 
 
 def _pair(name, a, b, at_rest, slope, spread):
@@ -47,7 +49,7 @@ def _pair(name, a, b, at_rest, slope, spread):
         name,
         a=a,
         b=b,
-        strength=measured(spread, _SFII) * exact(at_rest) * _keV * _barn,
+        strength=measured(spread, "adelberger-2011") * exact(at_rest) * _keV * _barn,
         slope=exact(slope) / exact(at_rest) / _keV,
     )
 
@@ -438,7 +440,7 @@ def sixty_five_billion_neutrinos_cross_each_square_centimetre_every_second():
     # Neutrinos from protons, and from beryllium-7, in units of 10^10 per cm^2
     # each second.
     per_area = quantity("1e10 cm^-2 s^-1")
-    seen = measured("6.1(7)", "Borexino (2019)") + measured("0.499(14)", "Borexino (2019)")
+    seen = measured("6.1(7)", "borexino-2019") + measured("0.499(14)", "borexino-2019")
     expected = neutrinos_at(_orbits.sun.brightness, quantity("1 au")) / per_area
     spread = _errors.together(exact("0.7"), exact("0.014"))
     return abs(middle(expected) - middle(seen)) < 2 * spread
@@ -454,7 +456,7 @@ def two_of_three_fast_neutrinos_change_on_the_way():
     error. That gives 0.35(5), and they agree if they differ by under two standard errors.
     """
     # Electron neutrinos, and all kinds, as SNO counted them.
-    some, all_ = measured("1.76(10)", "SNO (2002)"), measured("5.09(64)", "SNO (2002)")
+    some, all_ = measured("1.76(10)", "sno-2002"), measured("5.09(64)", "sno-2002")
     arrived = middle(some) / middle(all_)
     spread = arrived * _errors.together(
         exact("0.10") / exact("1.76"), exact("0.64") / exact("5.09")

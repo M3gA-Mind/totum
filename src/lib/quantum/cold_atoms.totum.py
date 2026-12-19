@@ -10,6 +10,8 @@ anything down (Landau), and its whirls come in steps of h / m.
 
 from totum.units import middle
 
+use("sources")
+
 # Planck's constant h, hbar = h / (2 pi), and Boltzmann's constant k, which
 # turns a temperature into an energy.
 _constants = use("constants")
@@ -19,9 +21,6 @@ _isotopes = use("isotopes")
 _lasers = use("lasers")
 
 # Where the measured numbers below come from.
-_STECK = "Steck, Rubidium 87 D Line Data, https://steck.us/alkalidata/rubidium87numbers.pdf"
-_STECK_NA = "Steck, Sodium D Line Data, https://steck.us/alkalidata/sodiumnumbers.pdf"
-_ANDERSON = "Anderson et al., Science 269, 198 (1995), https://homepages.physik.uni-muenchen.de/~vondelft/Lehre/09qm/lec15-16-BoseEinsteinCondensation/Anderson1995.pdf"
 
 
 def _need(**values):
@@ -402,31 +401,27 @@ def doppler_floor(temperature, lifetime, ground_sublevels):
 # 87.
 _rubidium = _isotopes.isotope(Rb, 87).mass
 _helium = _isotopes.isotope(He, 4).mass
-_rb_lifetime = measured("26.2348(77) ns", _STECK)
-_na_lifetime = measured("16.2492(77) ns", _STECK_NA)
-_rb_wavelength = measured("780.241209686(13) nm", _STECK)
-_VASILIEV = (
-    "Vasiliev, arXiv:1101.1229, section 3.1.2 (quoting the measured density and lambda point)"
-)
-_NIST = "Rolston, NIST SP 958, https://nvlpubs.nist.gov/nistpubs/sp958-lide/html/331-333.html"
+_rb_lifetime = measured("26.2348(77) ns", "steck-rubidium-87")
+_na_lifetime = measured("16.2492(77) ns", "steck-sodium")
+_rb_wavelength = measured("780.241209686(13) nm", "steck-rubidium-87")
+# Vasiliev, arXiv:1101.1229, section 3.1.2 (quoting the measured density and lambda point)
 
 # The lowest temperatures two groups reached with sodium in optical molasses,
 # light from all sides that slows the atoms like syrup.
-_chu_molasses = measured("240(1) uK", _NIST + ": Bell Laboratories sodium molasses")
-_lett_molasses = measured("40(1) uK", _NIST + ": NBS sodium molasses, six times lower")
+_chu_molasses = measured("240(1) uK", "rolston-nist-sp958")
+_lett_molasses = measured("40(1) uK", "rolston-nist-sp958")
 
 # Liquid helium 4: atoms per volume near the lambda point, and the lambda point,
 # the temperature where it turns superfluid.
-_helium_density = measured("0.145(1) g cm^-3", _VASILIEV) / _helium
-_lambda_point = measured("2.172(1) K", _VASILIEV)
+_helium_density = measured("0.145(1) g cm^-3", "vasiliev-1101-1229") / _helium
+_lambda_point = measured("2.172(1) K", "vasiliev-1101-1229")
 
 # The roton and the sound of helium 4, as Fetter gives them. He quotes each to its last digit and
 # no error, so one unit of it is taken as the error. That is an assumption, not his number.
-_FETTER = "Fetter, arXiv:1203.3183, roton minimum and sound of superfluid helium 4"
-_roton_gap = measured("8.7(1) K", _FETTER) * _constants.boltzmann
-_roton_wave_number = measured("1.9(1)e10 m^-1", _FETTER)
-_roton_mass = measured("0.16(1)", _FETTER)
-_helium_sound = measured("240(10) m/s", _FETTER)
+_roton_gap = measured("8.7(1) K", "fetter-1203-3183") * _constants.boltzmann
+_roton_wave_number = measured("1.9(1)e10 m^-1", "fetter-1203-3183")
+_roton_mass = measured("0.16(1)", "fetter-1203-3183")
+_helium_sound = measured("240(10) m/s", "fetter-1203-3183")
 
 
 @theorem
@@ -516,10 +511,8 @@ def the_cloud_at_the_edge_of_the_first_condensate_had_a_ninth_of_the_ideal_phase
     rounded numbers. The ideal gas says there is no condensate here, so nature and the formula
     disagree by a factor of 9 or so, unless the size of the cloud was off by about 2.
     """
-    density = measured(
-        "2.6(1)e12 cm^-3", _ANDERSON + ", text: number density of the 4.25 MHz cloud"
-    )
-    temperature = measured("170(1) nK", _ANDERSON + ", text: temperature of the 4.25 MHz cloud")
+    density = measured("2.6(1)e12 cm^-3", "anderson-1995")
+    temperature = measured("170(1) nK", "anderson-1995")
 
     # Atoms in a cube whose side is the thermal wavelength: an ideal gas needs
     # 2.612 to condense.
@@ -625,9 +618,10 @@ def helium_flows_below_60_metres_a_second():
         middle(_helium_sound),
     )
     speed = landau_speed(spectrum)
+    # Varoquaux, arXiv:cond-mat/0611405: v_L about 60 m/s at low pressure; the error is assumed
     seen = measured(
         "60(1) m/s",
-        "Varoquaux, arXiv:cond-mat/0611405: v_L about 60 m/s at low pressure; the error is assumed",
+        "varoquaux-0611405",
     )
     least, most = _landau_speeds_at_the_corners()
 

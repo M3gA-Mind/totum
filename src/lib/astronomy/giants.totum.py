@@ -33,6 +33,8 @@ state, which matters at low heat (Suda and others). Models differ in both.
 
 from totum.units import middle
 
+use("sources")
+
 _binding = use("binding")
 _compact = use("compact_stars")
 _constants = use("constants")
@@ -53,8 +55,6 @@ _beryllium = _isotopes.isotope(Be, 8)
 _carbon = _isotopes.isotope(C, 12)
 
 # Where the numbers that were read come from.
-_ERIKSEN = "Eriksen et al., Phys. Rev. C 102, 024320 (2020), arXiv:2007.15374"
-_KIBEDI = "Kibedi et al., Phys. Rev. Lett. 125, 182701 (2020)"
 _DELLAQUILA = "Dell'Aquila et al., arXiv:2401.18026 (2024)"
 _SUDA = "Suda, Hirschi, and Fujimoto, ApJ 741, 61 (2011), arXiv:1107.4984"
 _SERENELLI = "Serenelli et al., A&A 606, A33 (2017), arXiv:1706.09910"
@@ -66,15 +66,15 @@ _SMARTT = "Smartt, Annu. Rev. Astron. Astrophys. 47, 63 (2009), arXiv:0908.0700"
 # The Hoyle state of carbon-12, a 0+ level, as given in all of those papers: 7.654 MeV above the
 # ground state. Four digits are given, and the last is
 # good to 0.5 keV, so the 17 makes the bound (three times it) 0.5 keV.
-hoyle_level = measured("7654.00(17) keV", _ERIKSEN)
+hoyle_level = measured("7654.00(17) keV", "eriksen-2020")
 
 # How strongly the Hoyle state sends out light, in meV, which is the only way that it makes carbon
 # that lasts. It cannot be measured directly: it is a product of three measured numbers. The first
 # is the one adopted in reviews (Freer and Fynbo, 2014, and NACRE) and the second what Eriksen and
 # others made of one more precise number. The third is another group's different result.
-adopted_width = measured("3.7(4) meV", _ERIKSEN)
-eriksen_width = measured("3.28(20) meV", _ERIKSEN)
-kibedi_width = measured("5.1(6) meV", _KIBEDI)
+adopted_width = measured("3.7(4) meV", "eriksen-2020")
+eriksen_width = measured("3.28(20) meV", "eriksen-2020")
+kibedi_width = measured("5.1(6) meV", "kibedi-2020")
 
 
 def reaction_energy():

@@ -79,7 +79,16 @@ from totum.prover_proofs import (
     _Fact,
     _Part,
 )
-from totum.units import Dimension, OwnArithmetic, Quantity, _unit_name, as_quantity, parse_unit
+from totum.units import (
+    Dimension,
+    MeasurementContext,
+    OwnArithmetic,
+    Quantity,
+    Source,
+    _unit_name,
+    as_quantity,
+    parse_unit,
+)
 from totum.units import agrees as _agrees
 
 if TYPE_CHECKING:
@@ -135,6 +144,8 @@ class _Name:
     below: Fraction | None = None
     between: tuple[Fraction, Fraction] | None = None
     measured: bool = False
+    sources: frozenset[Source] = frozenset()
+    contexts: frozenset[MeasurementContext] = frozenset()
     box_root: _BoxRoot | None = None
     role: str = "parameter"
     description: str = ""
@@ -1076,6 +1087,13 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
                 if name.partner is not None:
                     waiting.append({((name.partner, 1),): Fraction(1)})
     return list(found.values())
+
+
+def _note_measurements(names: Iterable[_Name]) -> None:
+    """Record which measurements supplied the bounds of these names."""
+    for name in names:
+        if name.measured:
+            note(measured=True, sources=name.sources, contexts=name.contexts)
 
 
 def _wave_angles_in_names(names: Iterable[_Name]) -> set[int]:
@@ -2769,15 +2787,9 @@ class Claim:
         return found
 
     def _proof(self, hints: Sequence[Polynomial], quickly: bool) -> Proof | None:
-        if any(
-            name.measured
-            for name in _all_names_in(self.of.top, *(key.base for key in self.of.below))
-        ):
-            note(measured=True)
-        if any(
-            name.trig is not None or name.pi_symbol or name.whole_turn
-            for name in _all_names_in(self.of.top, *(key.base for key in self.of.below))
-        ):
+        names = _all_names_in(self.of.top, *(key.base for key in self.of.below))
+        _note_measurements(names)
+        if any(name.trig is not None or name.pi_symbol or name.whole_turn for name in names):
             note(trig=True)
         if not _is_defined(self.of):
             lost = _forgotten(self.of)
@@ -2791,6 +2803,21 @@ class Claim:
                 f"'{self}' {what}. If that was ruled out in a `with given(...):` block, ask for "
                 "the proof inside the block, as in `return show(...)`"
             )
+        # A verbatim polynomial premise already is a proof. Joins can carry large
+        # nonlinear contexts in which even an unsuccessful counterexample search is costly.
+        if self.kind != "!=" and self.of.top and _is_plain(self.of):
+            for known in reversed(_now.given):
+                if (
+                    known.kind == self.kind
+                    and known.of.dimension == self.of.dimension
+                    and known.of.top == self.of.top
+                    and _is_plain(known.of)
+                ):
+                    copies = tuple(
+                        Sum(fact.of, fact.strict, [(Fraction(1), (fact,), ())])
+                        for fact in known.facts()
+                    )
+                    return Proof(self, tuple(_now.given), by=copies)
         # Before the squares of roots are written out, which can take long. Even the quick search
         # is long for a goal of high degree, as a wave of a multiple is, so that gets every try now.
         every = _degree(self.of.top) >= _HIGH_DEGREE
@@ -3836,7 +3863,10 @@ def measured_unknown(name: str, value: Quantity) -> Unknown:
         role="constant",
         description="measured constant",
     )
-    _names[min(found.top)[0][0]].measured = True
+    measured_name = _names[min(found.top)[0][0]]
+    measured_name.measured = True
+    measured_name.sources = value.sources
+    measured_name.contexts = value.contexts
     return found
 
 
@@ -4289,6 +4319,8 @@ class given:
                 ):
                     mark_fixed_unknown(_names[variables[0][0][0][0]].text)
         assume([f"given: '{claim}'" for claim in self._claims], caller)
+        for claim in self._claims:
+            _note_measurements(_all_names_in(claim.of.top, *(key.base for key in claim.of.below)))
         before = len(_now.given)
         _now.given.extend(self._claims)
         try:

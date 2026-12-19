@@ -47,9 +47,8 @@ earth_mean_radius = quantity("6371.0084 km")
 # Earth's equatorial and polar radii, from the NASA Earth Fact Sheet. The source
 # gives these rounded values without an uncertainty; retain the bounds already
 # used in the comparison with Clairaut's rule.
-_EARTH = "NASA Earth Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html"
-earth_equatorial_radius = measured("6378.137(1) km", _EARTH)
-earth_polar_radius = measured("6356.752(1) km", _EARTH)
+earth_equatorial_radius = measured("6378.137(1) km", "nasa-earth-fact-sheet")
+earth_polar_radius = measured("6356.752(1) km", "nasa-earth-fact-sheet")
 
 # WGS 84 defining values, https://earth-info.nga.mil/?action=wgs84&dir=wgs84.
 earth_wgs84_equatorial_radius = quantity("6378137 m")
@@ -58,10 +57,9 @@ earth_wgs84_flattening = 1 / exact("298.257223563")
 
 # The conventional sidereal day (Aoki et al. 1982), rounded for the tidal models.
 # The same IERS table gives the IAG 1999 axial moment of inertia.
-_IERS = "IERS numerical standards, https://hpiers.obspm.fr/eop-pc/models/constants.html"
 earth_sidereal_day = quantity("86164.0905 s")
-earth_moment_of_inertia = measured("8.0365(2)e37 kg m^2", _IERS + ", IAG 1999")
-earth_axial_inertia_factor = measured("0.3308(1)", _EARTH)
+earth_moment_of_inertia = measured("8.0365(2)e37 kg m^2", "iers-numerical-standards")
+earth_axial_inertia_factor = measured("0.3308(1)", "nasa-earth-fact-sheet")
 
 # The IGRF-13 reference sphere, a = 6371.2 km (https://www.ngdc.noaa.gov/IAGA/vmod/igrf.html).
 earth_igrf_reference_radius = quantity("6371.2 km")

@@ -10,6 +10,8 @@ to a like one, which is a whole fraction at each temperature that the programs t
 
 from totum.units import middle
 
+use("sources")
+
 # Boltzmann's constant k, which turns a temperature into an energy.
 _constants = use("constants")
 _counting = use("counting")
@@ -18,8 +20,8 @@ _statistical = use("statistical_mechanics")
 _simulation = use("simulation")
 
 # Where the measured numbers below come from.
-_MAGNETS = "Universal Window for Two Dimensional Critical Exponents, arXiv:0802.0480, table A1"
-_CURIE = "supermagnete.de, Curie temperature table"
+# Universal Window for Two Dimensional Critical Exponents, arXiv:0802.0480, table A1
+# supermagnete.de, Curie temperature table
 
 
 def _cold_is_above_zero(temperature):
@@ -563,8 +565,8 @@ def mean_field_finds_order_in_a_chain_that_has_none():
 
 
 # The power with which order grows below Tc, measured in two layered magnets.
-_RB2COF4 = measured("0.119(8)", _MAGNETS)
-_K2COF4 = measured("0.123(8)", _MAGNETS)
+_RB2COF4 = measured("0.119(8)", "ising-universal-window")
+_K2COF4 = measured("0.123(8)", "ising-universal-window")
 
 
 @theorem
@@ -594,5 +596,7 @@ def the_exponent_of_the_formulas_is_what_real_flat_magnets_show():
 def iron_cobalt_and_nickel_order_far_above_room_temperature():
     """These Curie points are data, and nothing here predicts them. All three are above 600 K."""
     # The table gives whole kelvin, so the uncertainty is one unit in the last digit.
-    iron, cobalt, nickel = (measured(v, _CURIE) for v in ("1043(1) K", "1388(1) K", "627(1) K"))
+    iron, cobalt, nickel = (
+        measured(v, "supermagnete-curie") for v in ("1043(1) K", "1388(1) K", "627(1) K")
+    )
     return nickel < iron < cobalt and quantity("600 K") < nickel

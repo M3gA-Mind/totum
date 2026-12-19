@@ -3,6 +3,7 @@
 export type Claim = {
   kind: "law" | "theorem" | "reduction" | "rule" | "question"
   name: string
+  declaresErrorProof: boolean
   parameters: string
   about: string
   line: number
@@ -20,6 +21,7 @@ export function claims(source: string): Claim[] {
   const found = [...source.matchAll(MARKED)].map((match) => ({
     kind: match[1] as Claim["kind"],
     name: match[2],
+    declaresErrorProof: match[1] === "reduction" && /\bproof=/.test(match[0].split("\ndef ")[0]),
     parameters: match[3].replace(/\s+/g, " ").trim().replace(/,$/, ""),
     about: undent(match[4] ?? ""),
     line:
