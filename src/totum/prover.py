@@ -28,6 +28,7 @@ from types import CodeType as CodeType
 from types import FrameType as FrameType
 from types import FunctionType as FunctionType
 from types import NotImplementedType as NotImplementedType
+from typing import Literal as Literal
 from typing import Protocol as Protocol
 from typing import cast as cast
 
