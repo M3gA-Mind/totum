@@ -3,14 +3,14 @@
 As in `orbits`, gravity is written as `pull`: the gravitational constant times the mass.
 """
 
-_c = use("constants").speed_of_light
+_constants = use("constants")
+_c = _constants.speed_of_light
 _calculus = use("calculus")
 _counting = use("counting")
 _orbits = use("orbits")
 _spacetime = use("spacetime")
 
-# An arcsecond in radians: a half circle, pi, holds 648,000 of them.
-arcsecond = pi / 648000
+arcsecond = _constants.arcsecond
 
 
 def schwarzschild_radius(pull):
@@ -187,7 +187,7 @@ def turn_from_geodesic(pull, path, steps=24):
 
 # The Sun and the Earth, and a century of 36525 days.
 _sun, _earth = _orbits.sun, _orbits.earth
-_century = 36525 * quantity("1 day")
+_century = quantity("100 yr")
 
 
 @theorem

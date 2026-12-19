@@ -320,3 +320,82 @@ def columns_give_the_same_energies():
         abs(exchange(x, up, 2 - up) + correlation(x, up, 2 - up) - y) < exact("1e-20")
         for x, up, y in zip(spacings, ups, found.numbers(), strict=True)
     )
+
+
+def _degenerate(electrons, fermi_energy, temperature):
+    return (
+        electrons > quantity("0 mol")
+        and fermi_energy > quantity("0 J")
+        and quantity("0 K") < temperature
+        and _constants.boltzmann * temperature <= fermi_energy / 100
+    )
+
+
+def sommerfeld_coefficient(electrons, fermi_energy):
+    """The linear heat-capacity coefficient for a positive amount of free electrons.
+
+    In three dimensions the Fermi surface has density of states 3N/(2 E_F).
+    The leading Sommerfeld term multiplies it by pi² k² / 3.
+    """
+    if not electrons > quantity("0 mol") or not fermi_energy > quantity("0 J"):
+        raise ChemError("give a positive amount of electrons and positive Fermi energy")
+    return pi**2 * electrons * _constants.gas_constant * _constants.boltzmann / (2 * fermi_energy)
+
+
+def sommerfeld_heat(electrons, fermi_energy, temperature):
+    """Leading fixed-volume electronic heat capacity of the three-dimensional free Fermi gas."""
+    if not _degenerate(electrons, fermi_energy, temperature):
+        raise ChemError("give a positive state with kT at most one hundredth of the Fermi energy")
+    return sommerfeld_coefficient(electrons, fermi_energy) * temperature
+
+
+def _sommerfeld_range(capacity, electrons, fermi_energy, temperature):
+    """Positive electron amount and Fermi energy, with positive kT at most one hundredth
+    of the Fermi energy.
+    """
+    return _degenerate(electrons, fermi_energy, temperature)
+
+
+@law(when=_sommerfeld_range)
+def sommerfeld_heat_capacity(capacity, electrons, fermi_energy, temperature):
+    """The leading electronic heat capacity at fixed particle number and volume is gamma T.
+
+    Expanding the grand-ensemble Fermi occupation integrals at fixed N gives
+    U(T) - U(0) = pi² N (kT)² / (4 E_F) to second order. Its temperature slope is
+    gamma T, with the next term cubic in T. The cutoff selects low temperatures.
+    The formula supplies only the leading term and excludes interactions and lattice heat.
+    Certification under #378 still needs the continuum limit of the level sums
+    and a Fermi-integral remainder and derivative rule. The polynomial folds of
+    #286 and the exponential-tail integrals of #285 do not supply these steps.
+    See Kittel and Kroemer, Thermal Physics (1980), chapter 7.
+    """
+    return agrees(capacity, sommerfeld_heat(electrons, fermi_energy, temperature))
+
+
+@theorem
+def the_leading_heat_is_linear_and_leaves_the_range_when_hot():
+    """At fixed number and volume the leading heat capacity doubles with temperature."""
+    amount, fermi, temperature = quantity("1 mol"), quantity("1 eV"), quantity("1 K")
+    return sommerfeld_heat_capacity(
+        2 * sommerfeld_heat(amount, fermi, temperature), amount, fermi, 2 * temperature
+    ) and not sommerfeld_heat_capacity.applies(quantity("0 J/K"), amount, fermi, quantity("1000 K"))
+
+
+@theorem
+def the_free_electron_heat_capacity_falls_short_of_sodium():
+    """Free electrons give 1.09 mJ/(mol K²), about 0.29 or 21% below the measured 1.38.
+
+    Kittel and Kroemer, Thermal Physics (1980), table 7.2, report the calorimetric
+    coefficient supplied by N. E. Phillips. Lien and Phillips measured heat capacity
+    from about 0.15 to 1 K and fitted linear and cubic terms. The prediction uses
+    one free electron per atom and the cell edge from independent X-ray diffraction
+    (Barrett, Acta Cryst. 9, 671-677, 1956).
+    https://doi.org/10.1103/PhysRev.118.958
+    """
+    edge = measured("4.225(1)e-10 m", "Barrett (1956), body-centred sodium at 5 K")
+    density = _solids.body_centred / edge**3
+    fermi = _identical.fermi_energy(density, _particles.electron.mass)
+    prediction = sommerfeld_heat(quantity("1 mol"), fermi, quantity("1 K")) / quantity("1 K")
+    # The compilation lists a central value without an uncertainty.
+    observation = measured("1.38(0)e-3 J/K^2", "Kittel and Kroemer (1980), table 7.2, calorimetry")
+    return exact("0.20") < 1 - prediction / observation < exact("0.22")

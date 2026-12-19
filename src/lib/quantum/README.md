@@ -24,6 +24,7 @@ Quantum mechanics: amplitudes, matter waves, the Schroedinger and Dirac equation
 | [`quantum_light`](quantum_light.totum.py) | Photons counted one by one: pairs at a mirror, three kinds of light, and an atom alone with light. |
 | [`scattering`](scattering.totum.py) | Waves that bounce off a force: phase shifts of a hard ball and a square well, the low-energy area 4 pi a^2, the optical theorem, Born, Rutherford, and Mott for identical charges. |
 | [`schrodinger`](schrodinger.totum.py) | The equation for slow quantum particles, checked point by point: stationary states, motion, and the flow of probability. |
+| [`semiclassical`](semiclassical.totum.py) | WKB transmission from a barrier action, Bohr-Sommerfeld quantization, Morse levels, and the quantum virial theorem. |
 | [`spin_chains`](spin_chains.totum.py) | Small magnets solved: flips that travel, and the order that is lost in a strong field. |
 | [`spin`](spin.totum.py) | Spin one half: measuring along any axis, the half-angle rule, and the local limit (CHSH) against the quantum limit. |
 | [`superposition`](superposition.totum.py) | The central rule: amplitudes add unless something records the alternative, then chances add. |

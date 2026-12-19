@@ -25,6 +25,7 @@ _repulsion = _constants.coulomb * _constants.elementary_charge**2
 _decay = use("decay")
 _isotopes = use("isotopes")
 _wells = use("wells")
+_semiclassical = use("semiclassical")
 
 # An alpha particle is the nucleus of helium-4: two protons and two neutrons.
 _helium = _isotopes.isotope(He, 4)
@@ -57,7 +58,8 @@ def gamow_exponent(energy, protons_a, protons_b, reduced_mass, start):
     """The chance to tunnel through the repulsion between two nuclei is e to minus this.
 
     `start` is where the nuclei touch. The particle comes out where the repulsion equals its
-    energy. This is the WKB approximation, which is good for thick barriers.
+    energy. This is the Coulomb-barrier action in the shared WKB approximation,
+    which gives the leading exponential for thick barriers.
     """
     _counting.no_truth_values(protons_a=protons_a, protons_b=protons_b)
     # The far side of the wall: where the repulsion has fallen to the particle's
@@ -65,7 +67,9 @@ def gamow_exponent(energy, protons_a, protons_b, reduced_mass, start):
     end = protons_a * protons_b * _repulsion / energy
     if not start < end:
         raise ChemError("this energy is above the barrier, so there is nothing to tunnel through")
-    return 2 * sqrt(2 * reduced_mass * energy) / _hbar * end * _action(start / end)
+    # With x = r / end, V(r) - E = E * (1 / x - 1).
+    action = sqrt(2 * reduced_mass * energy) * end * _action(start / end)
+    return _semiclassical.wkb_exponent(action)
 
 
 def log_half_life(isotope_):
@@ -104,8 +108,11 @@ def _even_and_alpha(isotope_):
 def geiger_nuttall(isotope_):
     """The half-life follows from the energy and the charge, by tunnelling.
 
-    Approximate: the prediction is too short by up to a hundred times, or too long by up to
-    three. Over the whole table, lives differ by more than thirty powers of ten.
+    The decay energies come from the measured AME2020 masses. The table checks the
+    prediction against NUBASE2020 half-lives, which were measured independently of
+    this calculation. Approximate: the prediction is too short by up to about a hundred
+    times, or too long by up to three. Over the whole table, lives differ by more than
+    thirty powers of ten.
     """
     # The measured half-life, as a power of ten in seconds.
     observed = log(isotope_.half_life / quantity("1 s")) / log(10)
