@@ -24,6 +24,24 @@
    are textbook laws with published measurements to check against. A few need units or a design
    decision first, and some physics cannot be computed at all.
 
+## What each law rests on
+
+Run `uv run pytest -s tests/test_law_inventory.py` to list the laws without a standing.
+It also shows unclassified laws that call another law by name, in the same program or
+through `use`. These are candidates for a derivation. A call can be part of a larger
+calculation, and a formula can repeat another one without calling it. The report cannot
+settle either question on its own.
+
+The ideal gas law in `gases` now follows from the slope of the Helmholtz energy.
+Boyle and Charles each apply it to two states with a common amount of gas. In
+`electromagnetism`, the average loop voltage follows from the change of linked flux.
+The same integral gives `magnetism.induction` for a coil of identical turns.
+Use `uv run totum --laws src/lib/bulk/gases.totum.py` to see the named links.
+
+Recording the source of a premise or the data of a fit says where the statement came
+from. To use it in a derivation, the checker also needs its symbolic formula. See
+[how to state a law](../../specs/language/laws.md).
+
 ## How this was done
 
 Every law, formula, and theorem in `src/lib/` was listed from its code on that day: 90 programs, with 168

@@ -53,6 +53,15 @@ export const routes: Route[] = [
     },
   },
   {
+    path: "/derivations/",
+    title: "Law derivations",
+    about: "Search every law and follow its premises and dependants.",
+    load: async () => {
+      const { default: Derivations } = await import("@/pages/derivations")
+      return <Derivations />
+    },
+  },
+  {
     path: "/experiments/",
     title: "Experiments",
     about: "Famous experiments, done again as programs that you can run.",

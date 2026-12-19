@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 
 from totum.errors import ChemError
 from totum.evidence import gather
+from totum.law_values import agrees_on, condition
 from totum.prover import (
     Claim,
     Proof,
@@ -22,6 +23,7 @@ from totum.prover import (
     given,
     set_aside,
 )
+from totum.units import Quantity, as_quantity
 
 if TYPE_CHECKING:
     from totum.language import Law
@@ -47,38 +49,90 @@ class LawDeclaration:
     applications: tuple[LawApplication, ...]
     range_proofs: tuple[Proof, ...]
     proof: Proof | None
+    argument_count: int
+    caller_ranges: int
+    agreement: tuple[Unknown, Unknown] | None
 
     def bind(self, case: Sequence[object]) -> tuple[tuple[Claim, ...], Claim]:
         """Instantiate the exact range and proposition with the same argument formulas."""
-        _, by = _binding(self.parameters, case)
-        return tuple(_put_into(claim, by) for claim in self.range), _put_into(self.claim, by)
+        _, by = _binding(self.parameters[: self.argument_count], case)
+        valid = tuple(_put_into(claim, by) for claim in self.range[: self.caller_ranges])
+        return valid, _put_into(self.claim, by)
+
+    def applies(self, case: Sequence[object]) -> bool:
+        """Test the concrete range, including bounds if this is an agreement law."""
+        if self.agreement is not None:
+            inputs = self._quantities(case)
+            return all(condition(claim, inputs) for claim in self.range[: self.caller_ranges])
+        return all(bool(claim) for claim in self.bind(case)[0])
+
+    def evaluate(self, case: Sequence[object]) -> bool:
+        """Evaluate the frozen comparison on concrete arguments."""
+        if self.agreement is not None:
+            return agrees_on(self.agreement, self._quantities(case))
+        return bool(self.bind(case)[1])
+
+    def _quantities(self, case: Sequence[object]) -> dict[int, Quantity]:
+        parameters = self.parameters[: self.argument_count]
+        if len(parameters) != len(case):
+            raise ChemError(f"the law takes {len(parameters)} arguments, got {len(case)}")
+        inputs = {}
+        for parameter, value in zip(parameters, case, strict=True):
+            argument = as_quantity(value)
+            if argument is None:
+                raise ChemError(f"a law argument must be a number or quantity, not {value!r}")
+            if argument.dimension != parameter.dimension:
+                raise ChemError(f"the argument for {parameter} has the wrong unit")
+            inputs[_parameter_number(parameter)] = argument
+        return inputs
 
 
 def declare(
-    test: Callable[..., bool | Claim],
+    test: Callable[..., object],
     when: Callable[..., object] | None,
     parameters: Sequence[object],
     premises: Sequence[object],
     example: Sequence[object],
+    *,
+    context: Sequence[object],
+    assuming: Callable[..., object] | None,
+    agreement: bool,
 ) -> LawDeclaration:
     """Capture the declared formulas once and check the derivation in isolation."""
     name = test.__name__
-    formal = tuple(_formal(argument) for argument in parameters)
+    arguments = tuple(_formal(argument) for argument in parameters)
+    formal = (*arguments, *(_formal(argument) for argument in context))
     names = {_parameter_number(argument) for argument in formal}
+    input_names = {_parameter_number(argument) for argument in arguments}
     if len(names) != len(formal):
         raise ChemError(f"law '{name}' needs distinct unknowns in over=")
     try:
-        signature(test).bind(*formal)
+        signature(test).bind(*arguments)
     except TypeError as error:
         raise ChemError(f"the arguments in over= do not match law '{name}': {error}") from error
 
     with gather(f"law '{name}'", declare.__code__), set_aside() as choices:
-        valid = _law_range(None if when is None else when(*formal), name, when is None)
-        proposition = _comparison(test(*formal), name)
+        caller_range = _law_range(None if when is None else when(*arguments), name, when is None)
+        assumptions = _law_range(
+            None if assuming is None else assuming(*formal), name, assuming is None
+        )
+        value = test(*arguments)
+        sides = _sides(value, name) if agreement else None
+        proposition = _comparison(sides[0] == sides[1] if sides is not None else value, name)
         if choices:
             raise ChemError(f"law '{name}' must state its formula and range without taking cases")
-        for claim in (*valid, proposition):
+        for claim in (*caller_range, proposition):
+            _polynomial(claim.of, input_names, name)
+        for side in sides or ():
+            _polynomial(side, input_names, name)
+        for claim in assumptions:
             _polynomial(claim.of, names, name)
+            if any(n.number in input_names for n in _all_names_in(claim.of.top)):
+                raise ChemError(
+                    f"the proof context of law '{name}' cannot constrain its public arguments; "
+                    "put those conditions in when="
+                )
+        valid = (*caller_range, *assumptions)
         applications = tuple(_application(premise, formal, names, name) for premise in premises)
         with given(*valid, example=example):
             ranges = tuple(
@@ -94,7 +148,17 @@ def declare(
                     proof = _need(proposition, f"law '{name}' must follow from its named premises")
             else:
                 proof = None
-    return LawDeclaration(formal, valid, proposition, applications, ranges, proof)
+    return LawDeclaration(
+        formal,
+        valid,
+        proposition,
+        applications,
+        ranges,
+        proof,
+        len(arguments),
+        len(caller_range),
+        sides,
+    )
 
 
 def _formal(argument: object) -> Unknown:
@@ -120,6 +184,15 @@ def _law_range(value: object, law: str, absent: bool) -> tuple[Claim, ...]:
     if isinstance(value, tuple):
         return tuple(_as_claims(value, "when"))
     raise ChemError(f"the range of law '{law}' must give a comparison or tuple of comparisons")
+
+
+def _sides(value: object, law: str) -> tuple[Unknown, Unknown]:
+    if not isinstance(value, tuple) or len(value) != 2:
+        raise ChemError(f"agreement law '{law}' must return the two expressions it compares")
+    left, right = map(_formula, value)
+    if left is None or right is None:
+        raise ChemError(f"agreement law '{law}' needs two exact symbolic expressions")
+    return left, right
 
 
 def _comparison(value: object, law: str) -> Claim:

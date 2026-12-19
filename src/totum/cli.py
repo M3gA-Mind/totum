@@ -178,7 +178,7 @@ def _written(result: Result, file: Path, book: Book) -> bool:
             print(f"{file}: error: the proof of {theorem.name}: {error}", file=sys.stderr)
             good = False
     for law in result.laws:
-        if law.declaration is not None:
+        if law.standing is not None:
             try:
                 book.add_law(law, str(file))
             except NotWritten as error:

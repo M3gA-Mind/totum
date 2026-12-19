@@ -106,7 +106,7 @@ rests.totum.py: ok (1 assertions, 1 theorems; resting 1 on measurements, 1 on as
 
 `--laws` prints the derivation graph as a list of laws with their dependencies. Core laws
 name their sources and empirical laws name their fitted data. A law written with the
-existing concrete form has no standing until it is classified. With `--proofs FILE`,
+concrete form can cite a source or fitted data without providing a symbolic premise. With `--proofs FILE`,
 classified declarations and derivation proofs are written and checked again.
 
 `--reductions` goes with [reductions](language/laws.md#reductions):

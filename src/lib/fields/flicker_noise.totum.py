@@ -145,7 +145,10 @@ def _in_the_measured_band(relative, alpha, carriers, frequency):
     return carriers > 0 and quantity("10 Hz") <= frequency <= quantity("30 kHz")
 
 
-@law(when=_in_the_measured_band)
+@law(
+    fitted_on="Hooge and Hoppenbrouwers, gold films (1969), in Hooge et al. (1981), section 6",
+    when=_in_the_measured_band,
+)
 def hooge(relative, alpha, carriers, frequency):
     """The voltage noise of a homogeneous sample over its voltage squared is alpha / (N f).
 

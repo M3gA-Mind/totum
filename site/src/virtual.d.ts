@@ -32,3 +32,12 @@ declare module "virtual:vocabulary" {
   const vocabulary: { words: string[]; elements: string[]; molecules: string[] }
   export default vocabulary
 }
+
+declare module "virtual:law-graph" {
+  export type Standing = "unclassified" | "core" | "empirical" | "derived"
+  const graph: Record<
+    string,
+    { standing: Standing; source: string; uses: string[] }
+  >
+  export default graph
+}
