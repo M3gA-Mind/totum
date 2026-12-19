@@ -140,6 +140,16 @@ def three_kinds_always_add_up():
 
 
 @theorem
+def a_flight_has_no_negative_length_and_a_neutrino_has_energy():
+    """A neutrino of another kind, a flight backwards, and one with no energy are refused."""
+    far, energy = quantity("295 km"), quantity("600 MeV")
+    return nothing_is_lost.applies("muon", far, energy) and not any(
+        nothing_is_lost.applies(*case)
+        for case in (("photon", far, energy), ("muon", -far, energy), ("muon", far, 0 * energy))
+    )
+
+
+@theorem
 def a_neutrino_starts_as_what_it_is():
     """Before it has flown, a neutrino is certainly the kind it was made as."""
     here, energy = quantity("0 m"), quantity("1 GeV")
