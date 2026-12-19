@@ -20,6 +20,7 @@ faults, with a perfect final syndrome. There is no same-noise device comparison.
 
 from fractions import Fraction as _Fraction
 from functools import cache as _cache
+from itertools import zip_longest as _zip_longest
 from math import comb as _comb
 from math import gcd as _gcd
 from math import lcm as _lcm
@@ -155,7 +156,7 @@ def crossing(family, noise, distance, low=0, high=_HALF):
     a rate-dependent decoder needs a different representation when it changes its decisions.
 
     Count sign-changing roots with Sturm's theorem, then check the isolated simple root
-    with root_in. The returned interval has width at most 1/1000000. Endpoint ties and
+    with root_in within 256 subdivisions. The interval has width at most 1/1000000. Endpoint ties and
     tangencies are excluded, and coincident curves have no sign-changing crossing.
     """
     if not _distance(distance):
@@ -172,7 +173,7 @@ def crossing(family, noise, distance, low=0, high=_HALF):
             raise ChemError(f"the family must give a Code at distance {d}")
         curves.append(_power_coefficients(_counts(noise(code, d))))
     small, large = curves
-    delta = _trim([b - a for a, b in _zip_coefficients(small, large)])
+    delta = _trim([b - a for a, b in _zip_longest(small, large, fillvalue=0)])
     for end in (low, high):
         while len(delta) > 1 and not _value(delta, end):
             delta = _divide(delta, [-end, 1])[0]
@@ -186,24 +187,36 @@ def crossing(family, noise, distance, low=0, high=_HALF):
     if number > 1:
         raise ChemError("the loss curves have more than one crossing inside the range")
 
-    below = _value(odd, low) < 0
-    while high - low > _WIDTH:
-        middle = (low + high) / 2
-        value = _value(odd, middle)
+    return _isolate(odd, low, high)
+
+
+def _isolate(poly, low, high):
+    """Narrow a unique sign-changing root until the scaled box has a strict inclusion."""
+    start, end = low, high
+    below = _value(poly, low) < 0
+    for _ in range(256):
+        middle, radius = (low + high) / 2, (high - low) / 2
+        if start < low and high < end and 2 * radius <= _WIDTH:
+            # Substitute p = middle + radius * u. For |u| <= 1 the derivative differs
+            # from its value at u = 0 by at most sum(k*abs(local[k]), k >= 2).
+            local = [
+                radius**k
+                * sum(a * _comb(j, k) * middle ** (j - k) for j, a in enumerate(poly) if j >= k)
+                for k in range(len(poly))
+            ]
+            remainder = sum(k * abs(a) for k, a in enumerate(local) if k >= 2)
+            if abs(local[0]) + remainder < abs(local[1]):
+                u = unknown("scaled fault chance")
+                root_in([_value(local, u)], [u], [(-1, 1)])
+                return low, high
+        value = _value(poly, middle)
         if not value:
             low, high = (low + middle) / 2, (middle + high) / 2
         elif (value < 0) == below:
             low = middle
         else:
             high = middle
-    p = unknown("fault chance")
-    box = root_in([_value(odd, p)], [p], [(low, high)])
-    return box.bounds[0]
-
-
-def _zip_coefficients(small, large):
-    n = max(len(small), len(large))
-    return zip(small + [0] * (n - len(small)), large + [0] * (n - len(large)), strict=True)
+    raise ChemError("the crossing could not be isolated within 256 subdivisions")
 
 
 @_cache

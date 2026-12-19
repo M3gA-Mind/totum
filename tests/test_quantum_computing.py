@@ -549,3 +549,36 @@ def test_crossing_refuses_an_even_distance() -> None:
     thresholds = use("code_thresholds")
     with pytest.raises(ChemError, match="odd whole number"):
         thresholds.crossing(thresholds.repetition_code, thresholds.repetition_counts, 4)
+
+
+def test_crossing_ignores_endpoint_ties_and_tangencies(mending: Any) -> None:
+    thresholds = use("code_thresholds")
+    code = mending.three_copies
+
+    def noise(_: Any, d: int) -> tuple[Any, ...]:
+        # Difference p(p - 1/8)^2(p - 1/4).
+        return (
+            (exact("1/2"),)
+            if d == 3
+            else tuple(exact(a) for a in ("1/2", "511/256", "785/256", "421/256", "275/256"))
+        )
+
+    low, high = thresholds.crossing(lambda _: code, noise, 3)
+    assert low < exact("1/4") < high
+    with pytest.raises(ChemError, match="no crossing"):
+        thresholds.crossing(lambda _: code, noise, 3, high=exact("1/4"))
+
+
+@pytest.mark.parametrize("basis, x, z", [("Z", exact("1/5"), 0), ("X", 0, exact("1/5"))])
+def test_final_counts_match_the_exact_history_sum_for_two_rounds(
+    mending: Any, basis: str, x: Any, z: Any
+) -> None:
+    thresholds = use("code_thresholds")
+    noisy = use("fault_tolerant_surface_code")
+    code = mending.five_qubits
+    counts = thresholds.final_only_counts(code, 2, basis)
+    predicted = thresholds.loss(counts, x + z)
+    assert noisy.logical_failures(code, 2, x, z, 0, 0)["final_only"][basis] == (
+        predicted,
+        predicted,
+    )
