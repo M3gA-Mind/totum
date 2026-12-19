@@ -1,36 +1,35 @@
 """Solitary and shock profiles on a line, and growing waves at a fluid interface."""
 
-_KDV = "Khesin, §4, https://www.math.toronto.edu/khesin/teaching/integrable/scattering.pdf"
-_BURGERS = "MIT 18.311, https://math.mit.edu/classes/18.300/PSetAnswers/AnswerPSet_2022_05.pdf"
 _INTERFACE = "Imperial College, https://www.ma.imperial.ac.uk/~ajm8/Hydrostab/kelvin.pdf"
 
 
 def _kdv_range(value, dispersion, inverse_width, centre, place, time):
     """The dispersion coefficient and inverse width are positive."""
-    return dispersion > 0 * dispersion and inverse_width > 0 * inverse_width
+    return dispersion > quantity("0 m^3/s") and inverse_width > quantity("0 m^-1")
 
 
 def _soliton(dispersion, inverse_width, centre, place, time):
     speed = 4 * dispersion * inverse_width**2
     phase = inverse_width * (place - centre - speed * time)
-    return speed / (2 * cosh(phase)**2)
+    return speed / (2 * cosh(phase) ** 2)
 
 
-@law(when=_kdv_range, source=_KDV)
+@law(when=_kdv_range)
 def kdv_soliton(value, dispersion, inverse_width, centre, place, time):
     """A single pulse of the KdV equation u_t + 6 u u_x + beta u_xxx = 0.
 
     On the infinite line with positive dispersion beta and inverse width a, the
     pulse has speed c = 4 beta a² and height c/2 times sech² of its moving phase.
     The substitution theorem checks the equation at every place and time. Named
-    derivations of function-valued PDE solutions still need #349 and #292 to compose.
+    derivations under #349 would need to accept the partials from #292. For the
+    unit-dispersion case, see https://www.math.utoronto.ca/khesin/teaching/integrable/scattering.pdf.
     """
     return agrees(value, _soliton(dispersion, inverse_width, centre, place, time))
 
 
 def _burgers_range(value, viscosity, left, right, centre, place, time):
     """Viscosity is positive and the velocity on the left exceeds that on the right."""
-    return viscosity > 0 * viscosity and left > right
+    return viscosity > quantity("0 m^2/s") and left > right
 
 
 def _shock(viscosity, left, right, centre, place, time):
@@ -40,14 +39,15 @@ def _shock(viscosity, left, right, centre, place, time):
     return speed - jump * tanh(phase) / 2
 
 
-@law(when=_burgers_range, source=_BURGERS)
+@law(when=_burgers_range)
 def burgers_shock(value, viscosity, left, right, centre, place, time):
     """A smooth compressive front of viscous Burgers, u_t + u u_x = nu u_xx.
 
     On the infinite line with positive viscosity, the left velocity exceeds the
     right velocity and the front travels at their mean. The substitution theorem
     checks the equation at every place and time. Named derivations of function-valued
-    PDE solutions still need #349 and #292 to compose. See MIT 18.311, Problem Set 5.
+    PDE solutions under #349 would need to accept the partials from #292. See
+    https://www.math.umd.edu/~mariakc/burgers.pdf, equation (9).
     """
     return agrees(value, _shock(viscosity, left, right, centre, place, time))
 
@@ -97,13 +97,14 @@ def _interface_range(growth, upper, lower, above, below, wave_number, gravity):
     agreement=True,
 )
 def interface_dispersion(growth, upper, lower, above, below, wave_number, gravity):
-    """Growth in the frame moving with the density-weighted mean flow.
+    """A growing or neutral mode in the frame moving with the density-weighted mean flow.
 
     Two semi-infinite incompressible inviscid fluids meet at a flat horizontal
     interface. Background flow is uniform, and speeds are components along the
-    perturbation wave vector. The perturbation is infinitesimal and surface tension
-    is zero. Positive gravity points downward. The dispersion equation balances
-    the square of the growth rate with terms from shear and buoyancy.
+    perturbation wave vector. Infinitesimal perturbations are irrotational in each
+    fluid, and surface tension is zero. Positive gravity points downward. The
+    dispersion equation balances the square of the growth rate with terms from
+    shear and buoyancy.
     The derivation from linearized Euler and its kinematic and dynamic interface
     conditions remains open after #358. The pointwise PDE proofs in #292 do not
     solve the matching problem for decaying modes on two half-spaces.
@@ -135,7 +136,7 @@ def _shear_range(growth, upper, lower, above, below, wave_number):
     agreement=True,
 )
 def kelvin_helmholtz_growth(growth, upper, lower, above, below, wave_number):
-    """Shear with zero gravity gives Kelvin–Helmholtz growth.
+    """Shear with zero gravity gives Kelvin-Helmholtz growth.
 
     The interface assumptions are those of interface_dispersion. The rate is
     k times the speed difference in absolute value times sqrt(rho_upper rho_lower)
@@ -168,9 +169,45 @@ def _heavy_over_light(growth, upper, lower, gravity, wave_number):
     agreement=True,
 )
 def rayleigh_taylor_growth(growth, upper, lower, gravity, wave_number):
-    """A heavier upper fluid with no shear gives Rayleigh–Taylor growth.
+    """A heavier upper fluid with no shear gives Rayleigh-Taylor growth.
 
     The interface assumptions are those of interface_dispersion. The squared rate
     is g k times the density difference divided by the density sum.
     """
     return (upper + lower) * growth**2, (upper - lower) * gravity * wave_number
+
+
+@theorem
+def profiles_keep_their_height_at_the_moving_centre():
+    """At the moving centre the soliton reaches half its speed and the shock its mean."""
+    speed = quantity("1 m/s")
+    dispersion = quantity("1 m^3/s")
+    inverse_width = quantity("1 m^-1")
+    viscosity = quantity("1 m^2/s")
+    centre, time = quantity("1 m"), quantity("2 s")
+    crest, front = quantity("9 m"), quantity("5 m")
+    return (
+        kdv_soliton(2 * speed, dispersion, inverse_width, centre, crest, time)
+        and not kdv_soliton.applies(2 * speed, dispersion, 0 * inverse_width, centre, crest, time)
+        and burgers_shock(2 * speed, viscosity, 3 * speed, speed, centre, front, time)
+        and not burgers_shock.applies(2 * speed, viscosity, speed, 3 * speed, centre, front, time)
+    )
+
+
+@theorem
+def interface_growth_requires_the_stated_density_and_flow():
+    """Pure shear and a heavy-over-light arrangement both admit positive growth."""
+    growth = quantity("1 s^-1")
+    density = quantity("1 kg/m^3")
+    speed = quantity("1 m/s")
+    wave_number = quantity("1 m^-1")
+    gravity = quantity("2 m/s^2")
+    return (
+        kelvin_helmholtz_growth(growth, density, density, speed, -speed, wave_number)
+        and not kelvin_helmholtz_growth.applies(growth, density, density, speed, speed, wave_number)
+        and rayleigh_taylor_growth(growth, 3 * density, density, gravity, wave_number)
+        and not rayleigh_taylor_growth.applies(growth, density, 3 * density, gravity, wave_number)
+        and not interface_dispersion.applies(
+            growth, density, density, speed, -speed, -wave_number, gravity
+        )
+    )

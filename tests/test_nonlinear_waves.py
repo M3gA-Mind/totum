@@ -33,4 +33,23 @@ def test_interface_growth_and_absence_of_growth() -> None:
     assert shear(speed * wave_number, density, density, -speed, speed, wave_number)
     assert not shear.applies(speed * wave_number, density, density, speed, speed, wave_number)
     assert gravity_driven(speed * wave_number, 3 * density, density, gravity, wave_number)
-    assert not gravity_driven.applies(speed * wave_number, density, 3 * density, gravity, wave_number)
+    assert not gravity_driven.applies(
+        speed * wave_number, density, 3 * density, gravity, wave_number
+    )
+
+
+def test_instability_laws_replay_from_interface_dispersion() -> None:
+    result = check_once(LIBRARY / "motion" / "nonlinear_waves.totum.py")
+    assert result.ok, result.problems
+    laws = {law.name: law for law in result.laws}
+    book = Book()
+    for name in ("kelvin_helmholtz_growth", "rayleigh_taylor_growth"):
+        assert laws[name].standing == "derived"
+        book.add_law(laws[name])
+    data = book.data()
+    assert [law["name"] for law in data["laws"]] == [
+        "interface_dispersion",
+        "kelvin_helmholtz_growth",
+        "rayleigh_taylor_growth",
+    ]
+    assert not certificates.check(data).problems

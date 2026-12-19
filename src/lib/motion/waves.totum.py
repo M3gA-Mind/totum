@@ -123,6 +123,11 @@ def _standing_frequency(speed, wavelength):
     return speed / wavelength
 
 
+def _harmonic_frequency(lowest, mode):
+    """For constant phase speed, multiplying the wavenumber multiplies the frequency."""
+    return mode * lowest
+
+
 def _string_speed(tension, density):
     """The string's tension supplies the restoring term and its line density supplies inertia."""
     return sqrt(tension / density)
@@ -338,10 +343,11 @@ def string_frequency(tension, density, length, mode):
 
     The wave speed is the square root of tension over mass per length, and the mode fits half
     wavelengths on the string: f = mode * v / (2 length). Approximate: a real string is not
-    beads, and a stiff string is a little sharp at high modes.
+    beads, and a stiff string is a little sharp at high modes. Deriving the wave
+    coefficient by passing from discrete bead dynamics to the continuum awaits #321.
     """
     _counting.no_truth_values(mode=mode)
-    return mode * _standing_frequency(_string_speed(tension, density), 2 * length)
+    return _harmonic_frequency(_standing_frequency(_string_speed(tension, density), 2 * length), mode)
 
 
 def _let_gas_cells_swing(ratio, molar_mass, temperature):
@@ -422,6 +428,8 @@ def liquid_sound_speed(bulk_modulus, density):
     """Sound in a liquid goes at the square root of its stiffness over its density.
 
     Use the adiabatic bulk modulus. The isothermal one is smaller by the heat capacity ratio.
+    Linearized mass and momentum balance give the wave equation with c² = bulk modulus / density.
+    A certificate of that linearization awaits #321.
     """
     _above_zero("bulk modulus", bulk_modulus)
     _above_zero("density", density)
@@ -485,14 +493,21 @@ def _a_whole_mode(frequency, lowest, mode):
 
 @law(when=_a_whole_mode)
 def harmonic(frequency, lowest, mode):
-    """The overtones of a string or an open pipe are whole multiples of its lowest note."""
+    """The overtones of a string or an ideal open pipe are whole multiples of its lowest note.
+
+    The boundary nodes fit an integer number of half wavelengths. With omega = c k the
+    frequency scales by the same integer. Certifying the standing-mode boundary problem
+    awaits #321."""
     _counting.no_truth_values(mode=mode)
-    return agrees(frequency, _standing_frequency(lowest, 1 / mode))
+    return agrees(frequency, _harmonic_frequency(lowest, mode))
 
 
 @law(when=_a_whole_mode)
 def closed_pipe_harmonic(frequency, lowest, mode):
-    """A pipe closed at one end has only odd multiples of its lowest note."""
+    """An ideal pipe closed at one end has only odd multiples of its lowest note.
+
+    A pressure node at the open end and antinode at the closed end fit odd quarter
+    wavelengths. Certifying this boundary problem awaits #321."""
     _counting.no_truth_values(mode=mode)
     return mode % 2 == 1 and harmonic(frequency, lowest, mode)
 
@@ -572,7 +587,10 @@ def _speed_with_surface_tension(wavelength, depth, gravity, tension, density):
 def shallow_water(speed, wavelength, depth, gravity):
     """Long waves in shallow water go at the square root of g times depth, whatever their length.
 
-    Approximate: to 2% of the full formula for gravity waves in this range (it is 1.6% low at the
+    This follows from tanh(k h) approaching k h in water_dispersion. A named certificate
+    for the limiting approximation awaits #321.
+
+    Approximate: to 2% of the full formula for gravity waves in this range (the approximation is 1.6% high at the
     edge of a twentieth), and to 1.4% of water with surface tension, at the shortest wave allowed,
     25 cm. A tsunami in the ocean is such a wave. It is not for ripples shorter than 25 cm, which
     surface tension speeds up.
@@ -584,8 +602,9 @@ def shallow_water(speed, wavelength, depth, gravity):
 def deep_water(speed, wavelength, depth, gravity):
     """In deep water, waves of 25 cm or more go at sqrt(g wavelength / 2 pi), whatever the depth.
 
-    Longer ones go faster. Approximate: to 0.3% of the full formula for gravity waves in this
-    range (it is 0.19% low at the edge of half a wavelength deep). Surface tension, which the
+    The deep-water limit of water_dispersion uses tanh(k h) approaching one. A named
+    certificate for the limiting approximation awaits #321. Longer waves go faster. Approximate: to 0.3% of the full formula for gravity waves in this
+    range (the approximation is 0.19% high at the edge of half a wavelength deep). Surface tension, which the
     formula leaves out, adds another 0.23% for water at 25 cm. Below that it grows fast, and
     shorter ripples go faster again, so the range stops at 25 cm.
     """
@@ -954,3 +973,34 @@ def the_water_formulas_refuse_what_makes_no_sense():
             quantity("440 Hz"), quantity("440 Hz"), -quantity("343 m/s"), 0 * speed, 0 * speed
         )
     )
+
+
+@theorem
+def wave_and_interface_laws_have_finite_ranges():
+    """Check inside and outside each new linear wave and interface law."""
+    speed, k, omega = quantity("3 m/s"), quantity("2 m^-1"), quantity("6 Hz")
+    tt, xx = quantity("-36 s^-2"), quantity("-4 m^-2")
+    pressure, impedance = quantity("6 Pa"), quantity("6 Pa s/m")
+    intensity = quantity("6 W/m^2")
+    return (
+        wave_equation(tt, xx, speed)
+        and not wave_equation.applies(tt, xx, 0 * speed)
+        and linear_dispersion(omega, k, speed)
+        and not linear_dispersion.applies(omega, 0 * k, speed)
+        and interface_field_continuity(3, exact("-1/2"), exact("1/2"))
+        and not interface_field_continuity.applies(0, 0, 1)
+        and interface_flux_continuity(3, exact("-1/2"), exact("1/2"))
+        and not interface_flux_continuity.applies(0, 0, 1)
+        and interface_reflection(3, exact("-1/2"))
+        and not interface_reflection.applies(0, 0)
+        and interface_transmission(3, exact("1/2"))
+        and not interface_transmission.applies(0, 1)
+        and sound_intensity(intensity, pressure, impedance)
+        and not sound_intensity.applies(intensity, pressure, 0 * impedance)
+    )
+
+
+@theorem
+def a_linear_branch_has_slope_equal_to_its_phase_speed():
+    """The nondispersive branch has constant group velocity."""
+    return show(group_velocity(_c * _k, _k) == _c)
