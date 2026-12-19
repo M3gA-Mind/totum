@@ -319,7 +319,9 @@ def two_pulses_make_a_ramsey_fringe():
     )
 
 
-_NIST_F3 = "Hoth et al., PTTI 2023, §II, https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=936233"
+_NIST_F3 = (
+    "Hoth et al., PTTI 2023, §II, https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=936233"
+)
 
 
 @theorem

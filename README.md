@@ -345,7 +345,9 @@ Nor do molecules sit still. The library pushes each nucleus a little, asks the e
 
 ### Qubits
 
-Totum keeps the usual gates exact. With [Grover's search](https://github.com/tinyhumansai/totum/blob/main/src/lib/information/quantum_algorithms.totum.py), one look finds which of four boxes holds a ball:
+The usual gates are kept exactly, so a chance of 1 means never anything else. A ball is in
+one of four boxes. Opening them one by one can take three looks, but a quantum computer needs only one
+([Grover's search](https://github.com/tinyhumansai/totum/blob/main/src/lib/information/quantum_algorithms.totum.py)):
 
 ```python totum
 q, tricks = use("qubits"), use("quantum_algorithms")
@@ -360,11 +362,25 @@ for box, chance in q.chances(q.run(state, *mix)).items():
     print(box, float(chance))  # (1, 0) 1.0
 ```
 
-This models a perfect machine with up to 12 qubits. [Learn](https://tinyhumansai.github.io/totum/learn/) entangles two. In [driven atoms](https://github.com/tinyhumansai/totum/blob/main/src/lib/quantum/driven_atoms.totum.py), `use("driven_atoms").ramsey_width(quantity("2 s"))` gives 0.25 Hz for two ideal pulses with 2 seconds between them.
+This works out what a perfect machine would do, for up to 12 qubits with every outcome in play.
+[Learn](https://tinyhumansai.github.io/totum/learn/) has a program that entangles two.
+
+### Driven atoms
+
+[Driven atoms](https://github.com/tinyhumansai/totum/blob/main/src/lib/quantum/driven_atoms.totum.py)
+models light scattering, the light shift, and Ramsey fringes for an isolated transition.
+For two ideal pulses separated by 2 seconds, the central fringe is 0.25 Hz wide at half its height.
+
+```python totum
+atoms = use("driven_atoms")
+print(atoms.ramsey_width(quantity("2 s")).show("Hz"))  # 0.25 Hz
+```
 
 ### Laws that a search found
 
-One search looked at every way to link up to 14 carbon atoms in a flat molecule, and at the levels of their shared electrons. Another made up forces, and asked which give two bodies a rhythm. An AI wrote the proofs, and no mathematician has checked them:
+One search looked at every way to link up to 14 carbon atoms in a flat molecule, and at the levels
+of their shared electrons. Another made up forces, and asked which give two bodies a rhythm. An AI
+wrote the proofs, and no mathematician has checked them:
 
 ```python totum
 flat, forces = use("flat_molecules"), use("invented_forces")
