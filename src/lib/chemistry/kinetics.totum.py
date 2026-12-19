@@ -605,7 +605,7 @@ def integrated_rate_formulas_begin_at_the_given_concentration():
 
 @theorem
 def a_rate_needs_a_positive_constant_and_one_order_for_each_concentration():
-    """A constant of none, a missing order, and a rate over 120,000 times the known one are refused."""
+    """A constant of none, a missing order, and a rate over 120,000 times the known one are out."""
     constant, mol = quantity("1 s^-1"), quantity("1 mol/L")
     cold, hot = quantity("555 K"), quantity("781 K")
     barrier = quantity("185 kJ/mol")

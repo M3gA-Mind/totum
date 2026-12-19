@@ -1258,7 +1258,7 @@ def yeast_tim_is_not_shown_to_be_perfect_by_these_numbers():
 
 @theorem
 def the_rate_laws_refuse_a_rate_of_none_and_a_gas_that_never_leaves():
-    """A rate constant of none, a pressure below zero, and an enzyme that does nothing are refused."""
+    """A rate constant of none, a pressure below zero, and an idle enzyme are refused."""
     rate = quantity("1 s^-1")
     sticking, leaving, pressure = quantity("2 bar^-1 s^-1"), quantity("4 s^-1"), quantity("2 bar")
     return (

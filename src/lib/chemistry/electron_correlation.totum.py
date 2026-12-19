@@ -795,7 +795,7 @@ def the_bond_is_judged_only_for_rich_orbitals_and_light_atoms():
 
 @theorem
 def mixing_is_judged_only_for_electrons_in_pairs():
-    """An atom of nitrogen, with three unpaired electrons, is refused, and a molecule of it is not."""
+    """An atom of nitrogen, with three unpaired electrons, is refused, and a molecule is not."""
     atom = _orbitals.Molecule([(N, (0, 0, 0))], unpaired=3)
     return mixing_never_hurts.applies(mixed_nitrogen, _nitrogen) and not (
         mixing_never_hurts.applies(mixed_nitrogen, atom)

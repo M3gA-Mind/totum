@@ -776,7 +776,7 @@ def both_formulas_hold_within_their_limits_at_the_edge_of_their_ranges():
 
 @theorem
 def the_isotope_laws_refuse_a_swing_or_a_mass_that_is_not_there():
-    """A mass or wavenumber of zero, a heavy bond that swings faster, and zero kelvin are refused."""
+    """A mass or wavenumber of none, a heavy bond that swings faster, and 0 K are refused."""
     light, heavy = joined_mass(_c12, _h1), joined_mass(_c12, _d)
     return (
         heavier_swings_slower.applies(_ch, _cd, light, heavy)
