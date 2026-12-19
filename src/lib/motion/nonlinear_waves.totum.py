@@ -203,7 +203,8 @@ def interface_growth_requires_the_stated_density_and_flow():
     wave_number = quantity("1 m^-1")
     gravity = quantity("2 m/s^2")
     return (
-        kelvin_helmholtz_growth(growth, density, density, speed, -speed, wave_number)
+        interface_dispersion(growth, density, density, speed, -speed, wave_number, 0 * gravity)
+        and kelvin_helmholtz_growth(growth, density, density, speed, -speed, wave_number)
         and not kelvin_helmholtz_growth.applies(growth, density, density, speed, speed, wave_number)
         and rayleigh_taylor_growth(growth, 3 * density, density, gravity, wave_number)
         and not rayleigh_taylor_growth.applies(growth, density, 3 * density, gravity, wave_number)

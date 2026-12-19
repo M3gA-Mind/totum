@@ -253,10 +253,52 @@ def sound_impedance(density, speed):
 _intensity = unknown("sound_intensity", "W/m^2")
 _rms_pressure = unknown("rms_pressure", "Pa")
 _impedance = unknown("acoustic_impedance", "Pa s/m")
+_particle_speed = unknown("rms_particle_speed", "m/s")
 _SOUND_SOURCE = (
     "OpenStax University Physics, Sound Intensity, "
     "https://openstax.org/books/university-physics-volume-1/pages/17-3-sound-intensity"
 )
+
+
+def _positive_acoustic_impedance(pressure, impedance, particle_speed):
+    """The characteristic impedance is positive."""
+    return impedance > 0
+
+
+@law(
+    when=_positive_acoustic_impedance,
+    over=(_rms_pressure, _impedance, _particle_speed),
+    source=_SOUND_SOURCE,
+    agreement=True,
+)
+def progressive_pressure(pressure, impedance, particle_speed):
+    """RMS pressure and particle speed are proportional in a progressive plane sound wave.
+
+    The proportionality is the real characteristic impedance rho c. The field derivation
+    by linearizing Euler awaits #321.
+    """
+    return pressure, impedance * particle_speed
+
+
+def _nonnegative_rms(intensity, pressure, particle_speed):
+    """The RMS pressure and RMS particle speed are nonnegative."""
+    return pressure >= 0, particle_speed >= 0
+
+
+@law(
+    when=_nonnegative_rms,
+    over=(_intensity, _rms_pressure, _particle_speed),
+    source=_SOUND_SOURCE,
+    agreement=True,
+)
+def acoustic_power_flux(intensity, pressure, particle_speed):
+    """Mean power per area is the product of the two RMS amplitudes for in-phase waves.
+
+    The instantaneous flux is pressure times particle velocity. The two are proportional
+    in a progressive wave, so their mean product is the product of their RMS amplitudes.
+    A certificate for the averaging step awaits #321.
+    """
+    return intensity, pressure * particle_speed
 
 
 def _positive_sound_impedance(intensity, rms_pressure, impedance):
@@ -267,16 +309,22 @@ def _positive_sound_impedance(intensity, rms_pressure, impedance):
 @law(
     when=_positive_sound_impedance,
     over=(_intensity, _rms_pressure, _impedance),
-    source=_SOUND_SOURCE,
+    context=(_particle_speed,),
+    assuming=lambda intensity, pressure, impedance, particle_speed: particle_speed >= 0,
+    from_=[
+        (progressive_pressure, (_rms_pressure, _impedance, _particle_speed)),
+        (acoustic_power_flux, (_intensity, _rms_pressure, _particle_speed)),
+    ],
+    example=[
+        _intensity == quantity("6 W/m^2"),
+        _rms_pressure == quantity("6 Pa"),
+        _impedance == quantity("6 Pa s/m"),
+        _particle_speed == quantity("1 m/s"),
+    ],
     agreement=True,
 )
 def sound_intensity(intensity, rms_pressure, impedance):
-    """Mean intensity of a progressive plane wave is RMS pressure squared over impedance.
-
-    Pressure and particle velocity are in phase, so their mean product is mean pressure
-    squared divided by the real characteristic impedance. The averaging derivation from
-    the acoustic equations awaits #321.
-    """
+    """Mean intensity of a progressive plane wave is RMS pressure squared over impedance."""
     return intensity * impedance, rms_pressure**2
 
 
@@ -572,9 +620,10 @@ def _thick(speed, wavelength, depth, gravity):
     return _gravity_waves(wavelength, depth, gravity) and depth * 2 > wavelength
 
 
-def _water_frequency(wavenumber, depth, gravity):
-    """The positive gravity-wave frequency branch."""
-    return sqrt(gravity * wavenumber * tanh(wavenumber * depth))
+def _water_depth_factor(kh):
+    """Evaluate tanh(k h) using a decaying exponential for positive k h."""
+    decay = exp(-2 * kh)
+    return (1 - decay) / (1 + decay)
 
 
 def _positive_water_parameters(omega, wavenumber, depth, gravity):
@@ -606,7 +655,7 @@ def water_dispersion(wavenumber, depth, gravity):
     _above_zero("wavenumber", wavenumber)
     _above_zero("depth", depth)
     _above_zero("gravity", gravity)
-    return _water_frequency(wavenumber, depth, gravity)
+    return sqrt(gravity * wavenumber * _water_depth_factor(wavenumber * depth))
 
 
 def water_wave_speed(wavelength, depth, gravity):
@@ -634,7 +683,7 @@ def _speed_with_surface_tension(wavelength, depth, gravity, tension, density):
     The second term is what makes ripples faster the shorter they are.
     """
     k = 2 * pi / wavelength
-    return sqrt((gravity / k + tension * k / density) * tanh(k * depth))
+    return sqrt((gravity / k + tension * k / density) * _water_depth_factor(k * depth))
 
 
 @law(when=_thin)
@@ -1051,6 +1100,10 @@ def wave_and_interface_laws_have_finite_ranges():
         and not interface_reflection.applies(0, 0)
         and interface_transmission(3, exact("1/2"))
         and not interface_transmission.applies(0, 1)
+        and progressive_pressure(pressure, impedance, quantity("1 m/s"))
+        and not progressive_pressure.applies(pressure, 0 * impedance, speed)
+        and acoustic_power_flux(intensity, pressure, quantity("1 m/s"))
+        and not acoustic_power_flux.applies(intensity, -pressure, speed)
         and sound_intensity(intensity, pressure, impedance)
         and not sound_intensity.applies(intensity, pressure, 0 * impedance)
     )
@@ -1070,3 +1123,13 @@ def the_water_dispersion_relation_selects_the_positive_branch():
     return water_dispersion_relation(omega, k, depth, gravity) and not (
         water_dispersion_relation.applies(-omega, k, depth, gravity)
     )
+
+
+@theorem
+def two_traveling_profiles_solve_the_wave_equation():
+    """Check a sum of two different traveling profiles with arbitrary coefficients."""
+    speed = unknown("profile speed", "m/s", above=0)
+    x, t = unknown("profile place", "m"), unknown("profile time", "s")
+    a, b = unknown("right amplitude"), unknown("left amplitude")
+    field = d_alembert(lambda q: a * cos(_k * q), lambda q: b * sin(2 * _k * q), speed, x, t)
+    return show(partial(partial(field, t), t) == speed**2 * partial(partial(field, x), x))
