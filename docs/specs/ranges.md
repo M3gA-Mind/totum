@@ -1,7 +1,6 @@
 ---
 description: How far each formula and law in the library can be trusted, and how each was compared with the physics it replaces.
 ---
-
 # Shortcuts and ranges
 
 The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail. For the hypotheses of the exact Gaussian and two-species Fourier-mode theorems, see [Matter in bulk](world.md#matter-in-bulk). The exact rotating proofs in [`einstein_equations`](world.md#the-cosmos) use the exterior chart with `-1 < u < 1` and `r > M` with `Δ > 0`. Kerr has `M > 0`, `a² < M²`, and `Δ = r² - 2 M r + a²`. Kerr–Newman has `M > 0`, `a² + Q² < M²`, and `Δ = r² - 2 M r + a² + Q²`. The axis and horizon are outside this chart. `geodesics.rates` uses a smooth symmetric metric with entries that Totum can differentiate and a determinant shown to be nonzero. Conservation holds while the path stays in that chart. For an equatorial timelike Schwarzschild circle at radius 4 around a unit mass, the rates are constant and there is no Runge–Kutta truncation error. The first eight steps preserve the sampled energy, angular momentum, and mass shell exactly.
@@ -496,7 +495,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `time_dilation` | `spacetime` | The frame speed is below light speed. |
 
 See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions. The [radiation and plasma ranges](ranges/radiation-and-plasma.md) continue the checked ranges table. See the [quantum ranges](ranges/quantum.md) for free waves, step transmission, isolated poles, and driven systems. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges.
-
 ## Schwarzschild scalar waves
 
 In [`black_hole_fields`](world.md#the-cosmos), mass is positive, radius is strictly greater than twice the mass, and degree is nonnegative. The potential and peak bound also hold for real degrees. Separation uses one nonzero spherical harmonic of whole degree and a twice continuously differentiable radial profile, in the angular chart with the cosine of colatitude strictly between −1 and 1. The mode energy has a checked local flux balance. Conservation requires finite energy, passage of the time derivative through the integral, and flux tending to zero at both ends of the tortoise line. These conditions exclude exponential growth in energy for a nonzero mode. [The exponential-tail integral rule](../adr/0093-check-exponential-tails-of-integrals.md) does not cover an arbitrary mode profile.
