@@ -789,3 +789,120 @@ def test_the_argument_of_the_example_is_made_of_library_theorems(
     assert "_holes.entropy_given_to_the_world" in source
     result = check(source, str(NOT_COLD))
     assert result.ok, result.problems
+
+
+QUANTA = LIBRARY / "cosmos/hawking_quanta.totum.py"
+
+
+@pytest.fixture(scope="module")
+def quanta_proofs() -> dict[str, Any]:
+    """The proofs of the program on the mixing of waves at a horizon, read again from a file."""
+    result = check(QUANTA.read_text(encoding="utf-8"), str(QUANTA))
+    assert result.ok, result.problems
+    book = Book()
+    for one in result.theorems:
+        book.add(one)
+    for law in result.laws:
+        book.add_law(law)
+    data: dict[str, Any] = json.loads(json.dumps(book.data()))
+    assert not certificates.check(data).problems
+    return data
+
+
+def test_mode_mixing_gives_the_bose_einstein_number_for_every_frequency(
+    quanta_proofs: dict[str, Any],
+) -> None:
+    """|beta|^2 = 1 / (e^(2 pi omega / kappa) - 1), the Planck number at T = kappa / 2 pi."""
+    proved(
+        quanta_proofs,
+        "the_two_laws_leave_one_number_in_the_mode",
+        "mode_mixing_gives_the_bose_einstein_number_for_every_frequency",
+    )
+
+
+def test_a_mixing_relation_without_unit_norm_is_refused() -> None:
+    """With only |beta|^2 = w |alpha|^2, |alpha|^2 and so the number are free: no thermal number."""
+    program = """
+_quanta = use("hawking_quanta")
+
+@theorem
+def wrong():
+    '''The mixing law alone fixes the number of quanta.'''
+    alpha2, beta2, weight = unknown("alpha2"), unknown("beta2"), unknown("w")
+    case = [alpha2 == 4, beta2 == 2, weight == exact("1/2")]
+    with given(alpha2 > 0, beta2 >= 0, weight > 0, weight < 1, example=case):
+        with given(_quanta.mode_mixing(alpha2, beta2, weight), example=case):
+            return show(beta2 == _quanta.number_in_the_mode(weight))
+"""
+    result = check(program, "wrong.totum.py")
+    assert not result.ok
+    assert "does not hold in every case" in result.problems[0].message
+    quanta = use("hawking_quanta")
+    alpha2, beta2, weight = exact(4), exact(2), exact("1/2")
+    assert quanta.mode_mixing(alpha2, beta2, weight)
+    assert not quanta.unit_norm(alpha2, beta2)
+    assert not quanta.mixing_gives_the_number(alpha2, beta2, weight)
+
+
+def test_the_quarter_in_the_entropy_follows_from_the_first_law_and_the_temperature(
+    quanta_proofs: dict[str, Any],
+) -> None:
+    """eta = 1/4 for every mass and turn, and no other share gives T = kappa / 2 pi."""
+    proved(
+        quanta_proofs,
+        "the_entropy_must_be_a_quarter_of_the_area",
+        "the_area_entropy_accounts_for_heat_along_every_kerr_change",
+    )
+    program = """
+_holes = use("rotating_black_holes")
+_quanta = use("hawking_quanta")
+
+@theorem
+def wrong():
+    '''A third of the area as entropy gives the temperature of the horizon: false.'''
+    mass_, turn, circle = unknown("M", above=0), unknown("a"), unknown("pi", above=3)
+    with given(turn**2 < mass_**2, example=[mass_ == 5, turn == 3, circle == 4]):
+        warmth = _holes.heat_per_entropy(mass_, turn, exact("1/3"), circle)
+        pull = _holes.edge_gravity(mass_, turn)
+        return show(warmth == _quanta.hawking_temperature(pull, circle))
+"""
+    result = check(program, "wrong.totum.py")
+    assert not result.ok
+    assert "does not hold in every case" in result.problems[0].message
+    assert use("hawking_quanta").entropy_share == exact("1/4")
+
+
+def test_an_accelerated_observer_sees_the_same_spectrum_at_a_over_two_pi(
+    quanta_proofs: dict[str, Any],
+) -> None:
+    """Unruh's temperature is the law with kappa replaced by a, and a hole's is its pull's."""
+    proved(quanta_proofs, "an_accelerated_observer_sees_the_same_spectrum_at_a_over_two_pi")
+    q = use("hawking_quanta")
+    acceleration = quantity("9.81 m s^-2")
+    kelvin = (q.temperature_of_pull(acceleration) / quantity("1 K")).value
+    assert exact("3.9e-20") < kelvin < exact("4.0e-20")
+    mass_ = use("stars").solar_mass
+    assert agrees(
+        q.temperature_of_pull(q.pull_of_a_still_hole(mass_)),
+        use("rotating_black_holes").temperature(mass_),
+    )
+
+
+def test_the_laws_of_the_mixing_refuse_what_is_not_a_mode() -> None:
+    """The weight must be between 0 and 1, and a square is not below zero."""
+    q = use("hawking_quanta")
+    assert q.mode_mixing.applies(exact(2), exact(1), exact("1/2"))
+    assert not q.mode_mixing.applies(exact(2), exact(1), exact(2))
+    assert not q.unit_norm.applies(exact(0), exact(-1))
+    with pytest.raises(ChemError, match="between 0 and 1"):
+        q.mode_mixing(exact(2), exact(1), exact(1))
+
+
+def test_the_example_uses_the_derived_quarter() -> None:
+    """The example no longer writes down 1/4: it takes the share that `hawking_quanta` proves."""
+    path = LIBRARY.parent.parent / "examples/hawking_radiation.totum.py"
+    source = path.read_text(encoding="utf-8")
+    assert "_quanta.entropy_share" in source
+    assert "taken from his paper" not in source
+    result = check(source, str(path))
+    assert result.ok, result.problems

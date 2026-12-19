@@ -406,6 +406,14 @@ for star in (young, stars.older(young, stars.sun_age)):  # at birth, and today
 
 With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5 to 2.1 suns. The [planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.totum.py) turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein. [Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.totum.py) leave the young universe with the helium that is seen, and three times too much lithium.
 
+[Horizon mode mixing](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/hawking_quanta.totum.py) gives Hawking's temperature. The first law then fixes the entropy per Planck area. The same mixing law gives the temperature seen by a uniformly accelerated observer.
+
+```python totum
+horizon = use("hawking_quanta")
+assert horizon.entropy_share == exact("1/4")
+assert agrees(horizon.hawking_temperature(2 * pi, pi), 1)
+```
+
 ## Famous experiments
 
 [`examples/experiments/`](https://github.com/tinyhumansai/totum/blob/main/examples/experiments) repeats experiments that changed physics and chemistry, such as the eclipse that made Einstein famous, the first chain reaction, and the first teleportation. Each compares the library with a published measurement or a step-by-step simulation, and says where they disagree.
