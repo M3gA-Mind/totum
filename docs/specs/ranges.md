@@ -172,7 +172,7 @@ ones to add are those whose raw physics is already in the library. The trial inp
 
 ## Ranges that are checked
 
-These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also the ranges for [phase transitions](ranges/phase-transitions.md) and [rates in chemistry](ranges/chemical-rates.md).
+These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also the ranges for [phase transitions](ranges/phase-transitions.md) [rates in chemistry](ranges/chemical-rates.md), and [transport](ranges/transport.md).
 
 | Law | Program | Holds when |
 | --- | --- | --- |
@@ -393,25 +393,9 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `relaxation_momentum` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
 | `carrier_current` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
 | `steady_drude_response` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
-| `drude_conductivity` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
-| `sommerfeld_heat_transport` | `conduction` | Mass, density, time, temperature, and pi squared are positive, and k T < E_Fermi / 10. |
-| `wiedemann_franz_model` | `conduction` | Mass, density, time, temperature, and pi squared are positive, and k T < E_Fermi / 10. |
 | `hall` | `conduction` | An electron turns by less than a tenth of a radian between collisions: e B time / mass. |
 | `wiedemann_franz` | `conduction` | The temperature is within 1 K of 273 K, and k T < E_Fermi / 10. The 30% is the spread of the table that it is tested on, and predicts nothing for metals outside that table. |
 | `quantum_hall` | `conduction` | The filling is a whole number, and the level spacing is over ten times k T. |
-| `boltzmann_relaxation` | `transport` | The relaxation time is positive. |
-| `matthiessen` | `transport` | The two independent channels and their combination have positive relaxation times. |
-| `thermoelectric_reciprocity` | `transport` | In linear response at zero magnetic field, conductivity and temperature are positive. |
-| `seebeck_effect` | `transport` | In linear response at zero magnetic field, conductivity and temperature are positive. |
-| `peltier_effect` | `transport` | In linear response at zero magnetic field, conductivity and temperature are positive. |
-| `kelvin` | `transport` | In linear response at zero magnetic field, conductivity and temperature are positive. |
-| `hard_sphere_encounters` | `transport` | Density, cross section and mean speeds are positive, with n^2 area^3 below 0.00028. |
-| `distance_between_encounters` | `transport` | Density, cross section and mean speeds are positive, with n^2 area^3 below 0.00028. |
-| `mean_free_path` | `transport` | Density, cross section and mean speeds are positive, with n^2 area^3 below 0.00028. |
-| `hard_sphere_viscosity` | `transport` | Mass, thermal momentum, number density and diameter are positive, with n d^3 below 0.003. |
-| `hard_sphere_thermal_conductivity` | `transport` | Mass, thermal momentum, number density and diameter are positive, with n d^3 below 0.003. |
-| `eucken_factor` | `transport` | Mass, thermal momentum, number density and diameter are positive, with n d^3 below 0.003. |
-| `finite_h_theorem` | `transport` | Both normalized vectors have equal lengths and positive exact entries. Time is positive. |
 | `balance_of_neutrons_and_protons` | `first_minutes` | The weak reactions are at least 20 times faster than the expansion. |
 | `photons_hold_deuterium_back` | `first_minutes` | The temperature and baryons per photon are above zero, the deuterons are not negative, and the temperature is under a tenth of the rest energy of a nucleon. |
 | `neutrons_end_up_in_helium` | `first_minutes` | The temperature and baryons per photon are above zero, neutrons per proton are not negative, and fewer than one photon per baryon can split a deuteron. |

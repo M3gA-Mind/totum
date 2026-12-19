@@ -248,11 +248,12 @@ def drude_conductivity(conductivity_, density, time, mass_):
 def drude(conductivity_, density, time, mass_, frequency):
     """Use the derived steady conductivity for a field that hardly changes between collisions.
 
-    The time is a model input. The slow-field range permits a steady approximation. A
-    certificate of its error for a driven field would need to express and bound the
-    time-dependent response (see #321).
+    The comparison uses the conductivity given by the derived `drude_conductivity` equation,
+    dividing by the mass before comparing the error bounds. The slow-field range permits a
+    steady approximation. A certificate of its error for a driven field would need to express
+    and bound the time-dependent response (see #321).
     """
-    return drude_conductivity(conductivity_, density, time, mass_)
+    return agrees(conductivity_, conductivity(density, time, mass_))
 
 
 @theorem

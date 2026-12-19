@@ -79,19 +79,6 @@ t = unknown("t")
 assert integral(-exp(-t), [(t, 1)], by=t, start=0, end=None) == 1
 ```
 
-The [transport library](https://tinyhumansai.github.io/totum/library/) checks how a collision time
-sets the response to a field. This example checks the steady electrical conductivity of a model
-electron gas.
-
-```python totum
-solid = use("conduction")
-density = quantity("1e28 m^-3")
-time = quantity("25 fs")
-electron = use("particles").electron
-sigma = solid.conductivity(density, time, electron.mass)
-assert solid.drude(sigma, density, time, electron.mass, quantity("0 Hz"))
-```
-
 ## Install it
 
 ```sh

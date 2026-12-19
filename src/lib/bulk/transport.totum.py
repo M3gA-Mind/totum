@@ -138,7 +138,7 @@ def peltier_effect(conductivity, electric_cross, thermal_cross, temperature, see
         _peltier == quantity("-5 mV"),
     ],
 )
-def kelvin(conductivity, electric_cross, thermal_cross, temperature, seebeck, peltier):
+def kelvin_relation(conductivity, electric_cross, thermal_cross, temperature, seebeck, peltier):
     """The Peltier coefficient equals absolute temperature times the Seebeck coefficient."""
     return peltier == temperature * seebeck
 
@@ -256,7 +256,7 @@ _gas = (_eta, _kappa, _n, _d, _m, _thermal_momentum)
 _CHAPMAN_ENSKOG = (
     "Chapman and Cowling, The Mathematical Theory of Non-Uniform Gases, "
     "first Sonine approximation for hard spheres, "
-    "https://farside.ph.utexas.edu/teaching/plasma/Plasmahtml/node53.html"
+    "https://farside.ph.utexas.edu/teaching/plasma/Plasma/node51.html"
 )
 
 
@@ -325,10 +325,7 @@ def _probability_vector(items):
 
 
 def _finite_equilibrium(population, equilibrium, time):
-    """Both normalized vectors have equal lengths and positive exact entries.
-
-    Time is exact and positive.
-    """
+    """Equal-length normalized vectors have positive exact entries. Time is exact and positive."""
     return (
         _probability_vector(population)
         and _probability_vector(equilibrium)
@@ -507,7 +504,7 @@ def a_negative_thermopower_carries_heat_against_positive_current():
         quantity("-5 mV"),
     )
     cold = (*case[:3], quantity("0 K"), *case[4:])
-    laws = [thermoelectric_reciprocity, seebeck_effect, peltier_effect, kelvin]
+    laws = [thermoelectric_reciprocity, seebeck_effect, peltier_effect, kelvin_relation]
     return all(check(*case) and not check.applies(*cold) for check in laws)
 
 

@@ -34,10 +34,10 @@ def test_kelvin_keeps_the_sign_of_the_seebeck_coefficient() -> None:
         quantity("-20 uV/K"),
         quantity("-5 mV"),
     )
-    assert model.kelvin(*case)
-    assert model.kelvin.declaration.proof
-    assert not model.kelvin(*case[:-1], -case[-1])
-    assert not model.kelvin.applies(*case[:3], quantity("0 K"), *case[4:])
+    assert model.kelvin_relation(*case)
+    assert model.kelvin_relation.declaration.proof
+    assert not model.kelvin_relation(*case[:-1], -case[-1])
+    assert not model.kelvin_relation.applies(*case[:3], quantity("0 K"), *case[4:])
 
 
 def test_relative_entropy_stops_falling_at_the_equilibrium() -> None:
