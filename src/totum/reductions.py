@@ -404,7 +404,11 @@ def _prove_bound(
         raise ChemError("use distinct inputs in over=")
     values = _arguments(parameters, first_case)
     example = tuple(parameter == values[number] for number, parameter in parameters)
-    with left_out(), set_aside() as choices, gather("reduction model", _prove_bound.__code__) as evidence:
+    with (
+        left_out(),
+        set_aside() as choices,
+        gather("reduction model", _prove_bound.__code__) as evidence,
+    ):
         answer = () if when is None else when(*over)
         domain = (answer,) if isinstance(answer, Claim) else answer
         if not isinstance(domain, tuple) or not all(isinstance(one, Claim) for one in domain):
@@ -426,7 +430,9 @@ def _prove_bound(
                 if stop_watching():
                     raise ChemError("the exact model calls its own reduction formula")
             changing = _rates(rates)
-            starts = {_number_of(state): _expression(value, inputs, inputs) for state, value in initial}
+            starts = {
+                _number_of(state): _expression(value, inputs, inputs) for state, value in initial
+            }
             states = set(changing)
             if len(starts) != len(initial) or starts.keys() != states or inputs & states:
                 raise ChemError("initialize every model state once, apart from the fixed inputs")
@@ -475,7 +481,6 @@ def _prove_bound(
         if isinstance(statement, Shown) and statement.rule in NUMBER_PREMISES
     )
     endpoint_lemmas = [Placed(replace(source, shown=numbers), placed.by)] if numbers else []
-    with left_out(), set_aside() as choices, gather("reduction model") as evidence:
 
     with left_out(), set_aside():
 

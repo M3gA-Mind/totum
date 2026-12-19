@@ -409,7 +409,7 @@ def _mm_taylor_bounds():
     """Successive Taylor lower bounds for the relaxation factor."""
     polynomial, term = 1, 1
     bounds = [_mm_grow >= polynomial]
-    for k in range(1, 8):
+    for k in range(1, 7):
         term = term * 6 * _mm_time / k
         polynomial += term
         bounds.append(_mm_grow >= polynomial)
@@ -418,7 +418,7 @@ def _mm_taylor_bounds():
 
 @theorem
 def _mm_transient_has_decayed():
-    """The relaxation factor exceeds the seventh Taylor polynomial of exp(6 t)."""
+    """The relaxation factor exceeds the sixth Taylor polynomial of exp(6 t)."""
     with given(_mm_on >= 6, example=_mm_example):
         return lasts(
             [(_mm_time, 1), _mm_factor_rates[-1]],
@@ -462,7 +462,7 @@ def _mm_error_envelope():
         return show(
             _mm_bound >= 200 / 201,
             using=[
-                _mm_grow >= 900,
+                _mm_grow >= 680,
                 (1 / 201 - _mm_loss) * _mm_grow >= 1,
                 (_mm_bound - 200 / 201) * _mm_grow >= 0,
             ],
