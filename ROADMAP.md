@@ -11,6 +11,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - theorems and assertions checked by exact computation
 - [optional search for sums of squares](docs/specs/every-case.md#finding-a-sum-of-squares), with exact replay for polynomial inequalities
 - [ranks and kernels of formula matrices](docs/specs/vectors.md#rank-and-kernels-of-formula-matrices) with replayable matrix identities
+- [finite-chain Hohenberg–Kohn proofs](src/lib/quantum/density_and_potential.totum.py) and exact Rayleigh–Ritz certificates for finite Hermitian matrices
 - [exact state formulas for linear motions](docs/specs/linear-motions.md) with supplied rational eigenvalues, including repeated roots, and Taylor bounds at rational times
 - a [searchable graph of laws](https://tinyhumansai.github.io/totum/derivations/), including those still awaiting classification
 - classified laws with named premises and [checked derivations](docs/specs/language/laws.md#core-derived-and-empirical-laws)
@@ -18,6 +19,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   and a bounded Lennard-Jones second virial coefficient
 - Boltzmann transport in relaxation time, dilute hard-sphere gas transport compared with argon,
   and certified steady Drude and Wiedemann–Franz model relations
+- [Seebeck path integrals](src/lib/bulk/heat_to_voltage.totum.py) with certified closed-path cancellation, NIST thermocouple references, Mott thermopower and Ioffe efficiency
 - torque-free rigid-body rotation, the intermediate-axis instability, oblique collisions, the ideal
   rocket equation, the power-law virial theorem, and analytic closure in the two Bertrand potentials
 - geometry laws for lattice rotations, genus-zero membrane bending, and uniform face counts in equal-pressure lattice foams
@@ -66,11 +68,15 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [Sokolov–Ternov spin polarization](src/lib/quantum/self_polarizing_beams.totum.py) from certified two-state relaxation, with measured build-up times and their gaps
 - [conserved pools in a glycolysis network](src/lib/cells/cells_metabolism.totum.py),
   proved for every reaction flux with explicit accounting for exchanges, plus certified steady-state ATP yield and blocked export
+- a [cited E. coli core network](src/lib/cells/ecoli_core.totum.py), with checked molecular
+  structures, conserved pools, a D-lactate yield ceiling, and precursor infeasibility without nitrogen uptake
 - [chemostat growth](src/lib/cells/README.md#growth-in-a-chemostat), with a certified dilution equality and uptake ceiling, a measured yield comparison, and marked Monod and Pirt fits
 - certified statements about [hypothetical tumour cell populations](src/lib/cells/README.md),
   under stated assumptions about growth and losses
 - [free fall in a metric](src/lib/cosmos/geodesics.totum.py), with affine rates and checked
   conservation of energy, angular momentum, and the mass shell in Schwarzschild spacetime
+- [null focusing](src/lib/cosmos/causal_structure.totum.py), with Raychaudhuri checked across the
+  Schwarzschild horizon and an affine first-hit bound under null convergence
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
   exact derivatives from the `calculus` program
 - the Schwarzschild exterior in `curved_spacetime`, with a sourced metric, a certified still-clock
@@ -216,6 +222,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 
 - [steady-state production proofs](docs/specs/networks.md#production-at-steady-state) using
   conservation, exact production ceilings, and infeasibility witnesses
+
+- additive properties of solid compounds, with Kopp's heat capacities checked against 19 solids
+  in the [chemistry library](src/lib/chemistry/README.md#heat-capacity-of-solid-compounds)
 
 - molecular dispersion with Tkatchenko-Scheffler pairs, D3(BJ), or finite coupled oscillators
   in the [chemistry library](docs/specs/world.md#chemistry)
