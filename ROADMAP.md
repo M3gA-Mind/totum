@@ -4,10 +4,12 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 
 ## Works today
 
+- [editor types for the names given to programs](docs/specs/command.md#let-your-editor-know-the-names)
 - molecules, ions, and reactions built from variables; exact molar masses; atom and charge counts
 - reactions checked for balance, and a solver that finds coefficients
 - stoichiometric simulation
 - theorems and assertions checked by exact computation
+- [optional search for sums of squares](docs/specs/every-case.md#finding-a-sum-of-squares), with exact replay for polynomial inequalities
 - [ranks and kernels of formula matrices](docs/specs/vectors.md#rank-and-kernels-of-formula-matrices) with replayable matrix identities
 - [exact state formulas for linear motions](docs/specs/linear-motions.md) with supplied rational eigenvalues, including repeated roots, and Taylor bounds at rational times
 - a [searchable graph of laws](https://tinyhumansai.github.io/totum/derivations/), including those still awaiting classification
@@ -88,6 +90,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - the force between two nucleons: the reach of the pion and a flat well that binds the deuteron
 - the first helium, deuterium, and lithium, one reaction at a time; the first atoms, and the oldest
   light that they set free, with the spectrum that COBE saw; and how galaxies turn
+- the crystallographic restriction for periodic lattices in two and three dimensions, with exact certificates
 - bands and junctions, semiconductors and the square-law transistor, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
   that scatter
 - kinds of organic reactions, drawn with the arrows of chemists: every product that each can give

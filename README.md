@@ -162,6 +162,8 @@ gases = use("gases")
 phases = use("phases")
 # The two-state binding equations give half occupancy at unit activity.
 assert use("catalysts").hill_occupancy(1, 1 / 2, 1 / 2)
+# A square lattice returns after four quarter turns.
+assert use("crystals").crystallographic_restriction(((0, -1), (1, 0)), ((1, 0), (0, 1)), 4)
 
 # How much room does a mole of gas take, at freezing point and normal pressure?
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
@@ -177,8 +179,7 @@ error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/do
 lists every program, where its laws stop holding, which theory takes over there, and what is still
 missing.
 
-One program checks a field against Maxwell's equations. Another works out the curvature around a
-black hole and finds that Einstein's equation holds exactly.
+Some programs check Maxwell's equations or work out the exact curvature of spacetime around a black hole.
 
 ### Formulas, compared with the real thing
 
@@ -479,10 +480,13 @@ Both slits open, 3000 electrons
 
 ## What a checked claim means
 
-Totum checks claims exactly or with guaranteed error bounds. Theorems can cover [every mass, distance, or speed](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), [split into cases at an `if`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cases.md), or [every motion from a box](https://github.com/tinyhumansai/totum/blob/main/docs/specs/orbits.md). A [second checker](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md) can replay their proofs.
-For example, `rank(matrix([unknown("x"), 1]))` is 1 for every `x`; see [ranks and kernels](https://github.com/tinyhumansai/totum/blob/main/docs/specs/vectors.md#rank-and-kernels-of-formula-matrices). Use `linear_motion([[-2]], [1]).at(t, rates=[-2])` with an unknown `t` to put an [exact state formula](https://github.com/tinyhumansai/totum/blob/main/docs/specs/linear-motions.md) in a theorem. Use `@theorem(example=[x == 0], example_time=2)` on a `happens` theorem to [follow one exact start](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md#examples-of-motion) for two time units.
-Core laws are given, derived laws are checked against their premises, and a balance check counts atoms and charge; whether a reaction happens is separate. See the [design decision](https://github.com/tinyhumansai/totum/blob/main/docs/adr/0002-embed-the-language-in-python.md), [language limits](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language/limits.md), and [roadmap](https://github.com/tinyhumansai/totum/blob/main/ROADMAP.md). Programs can [search for laws](https://github.com/tinyhumansai/totum/blob/main/docs/prove.md#search-and-keep-every-guess) and [leave proof steps open](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sorry.md). The language is also published for agents as [`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt).
-The checker prints `file:line: error: message` and exits with code 1 when a claim fails.
+Totum checks claims by exact computation or with guaranteed error bounds. A theorem can cover [every mass, distance, or speed](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), [split into cases at an `if`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cases.md), or [every motion from a box](https://github.com/tinyhumansai/totum/blob/main/docs/specs/orbits.md), and a [second checker](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md) can replay its proof. For example, `rank(matrix([unknown("x"), 1]))` is 1 for every `x`. See [ranks and kernels of formula matrices](https://github.com/tinyhumansai/totum/blob/main/docs/specs/vectors.md#rank-and-kernels-of-formula-matrices).
+Use `linear_motion([[-2]], [1]).at(t, rates=[-2])` with an unknown `t` to put an [exact state formula](https://github.com/tinyhumansai/totum/blob/main/docs/specs/linear-motions.md) in a theorem. Use `@theorem(example=[x == 0], example_time=2)` on a `happens` theorem to [follow one exact start](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md#examples-of-motion) for two time units and check the goal at the endpoint.
+Totum checks reaction balance and derived laws. Programs can [search for laws](https://github.com/tinyhumansai/totum/blob/main/docs/prove.md#search-and-keep-every-guess). See [how to leave a proof step open](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sorry.md). Install `totum[sos]` to [find an exact sum of squares](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md#finding-a-sum-of-squares) with `show(x**4 + y**4 - x**2 * y**2 >= 0, sos=True)`. The [language limits](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language/limits.md) describe what a proof covers, and the [roadmap](https://github.com/tinyhumansai/totum/blob/main/ROADMAP.md) lists what is missing.
+
+## Use it with an agent
+
+Give your agent [`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt). The checker reports every false claim as `file:line: error: message` and exits with code 1.
 
 ## Work on Totum
 
@@ -494,9 +498,7 @@ uv run totum examples                      # every program in a folder
 uv run totum examples/combustion.totum.py   # one program
 ```
 
-See the [language](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md), [values](https://github.com/tinyhumansai/totum/blob/main/docs/specs/values.md), and [command](https://github.com/tinyhumansai/totum/blob/main/docs/specs/command.md) references.
-Try the [examples](https://github.com/tinyhumansai/totum/blob/main/examples) or read [how to contribute](https://github.com/tinyhumansai/totum/blob/main/CONTRIBUTING.md).
-
-## License
+See the [language](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md), [value](https://github.com/tinyhumansai/totum/blob/main/docs/specs/values.md), and [command](https://github.com/tinyhumansai/totum/blob/main/docs/specs/command.md) references.
+Find full programs in [`examples/`](https://github.com/tinyhumansai/totum/blob/main/examples) and contribution steps in [CONTRIBUTING.md](https://github.com/tinyhumansai/totum/blob/main/CONTRIBUTING.md).
 
 GPL-3.0-only. See [LICENSE](https://github.com/tinyhumansai/totum/blob/main/LICENSE).
