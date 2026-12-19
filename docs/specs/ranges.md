@@ -174,10 +174,12 @@ ones to add are those whose raw physics is already in the library. The trial inp
 
 ## Ranges that are checked
 
-These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md), [fields, material response, and optics ranges](ranges/dielectrics.md), [rates in chemistry, including electrode kinetics](ranges/chemical-rates.md), [atomic structure](ranges/atomic-structure.md), and [chemistry and life ranges](ranges/chemistry-and-life.md).
+These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md), [fields, material response, and optics ranges](ranges/dielectrics.md), [rates in chemistry](ranges/chemical-rates.md), [atomic structure](ranges/atomic-structure.md), and [chemistry and life ranges](ranges/chemistry-and-life.md).
 
 In `cells_gene_reactions`, translation uses the `encodes` range. The Boolean rule
 applies to a balanced reaction with cited assignments for every gene in one organism.
+
+See the [electrode kinetics ranges](ranges/chemical-rates.md#electrode-kinetics) for the Butler–Volmer and Marcus limits.
 
 | Law | Program | Holds when |
 | --- | --- | --- |
