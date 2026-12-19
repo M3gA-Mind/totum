@@ -39,10 +39,8 @@ PLANNED_LAYERS = [
 ]
 PLANNED = table_rows(PLANNED_TEXT)
 REDUCTIONS, RANGES = (table_rows(part) for part in CHECKED.split("## Ranges that are checked"))
-RANGES += table_rows((DOCS / "specs/ranges/phase-transitions.md").read_text(encoding="utf-8"))
-RANGES += table_rows(
-    (DOCS / "specs/ranges/fundamental-thermodynamics.md").read_text(encoding="utf-8")
-)
+for page in sorted((DOCS / "specs/ranges").glob("*.md")):
+    RANGES += table_rows(page.read_text(encoding="utf-8"))
 STATUS = {row[0].strip("`"): row[-1] for row in THEORIES}
 
 

@@ -1,5 +1,6 @@
 """What all tests share."""
 
+import copy
 import json
 import os
 import sys
@@ -279,3 +280,20 @@ def pytest_sessionfinish(session: pytest.Session) -> None:
         return
     times = {name: round(t, 1) for name, t in sorted(_measured.items()) if t >= 0.1}
     DURATIONS.write_text(json.dumps(times, indent=0) + "\n", encoding="utf-8")
+
+
+def add_normalized_construction(data: dict[str, Any]) -> dict[str, Any]:
+    """Give hand-written proof fixtures construction records for their literal polynomials."""
+    for statement in data["statements"]:
+        fields: tuple[str, ...] = ("given", "always", "start", "throughout", "goal")
+        if statement["rule"] == "each_n":
+            fields += ("each", "large")
+        statement.setdefault(
+            "construction",
+            [
+                [field, index, [["normalized", copy.deepcopy(of)]]]
+                for field in fields
+                for index, (_, of) in enumerate(statement.get(field, []))
+            ],
+        )
+    return data
