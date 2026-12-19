@@ -7,7 +7,8 @@ description: The language reference. How a program is written and run, with a ma
 Totum programs are Python files that check science. This page says how a program is written and started. The
 other pages, listed at the end, cover chemistry, numbers, claims, laws, and the limits.
 The [real functions](language/functions.md) include `atan`, `erf`, `gamma`, `tan`, `sinh`, `cosh`,
-and `tanh`, with numeric bounds and derivative rules for formulas.
+and `tanh`, with numeric bounds and derivative rules for formulas. Use `fresnel(x)`
+for the two bounded Fresnel integrals at a numeric, dimensionless argument.
 
 [Integrals](integrals.md) can change variables by a polynomial map, or extend to positive infinity
 when the antiderivative has a checked exponential tail.
