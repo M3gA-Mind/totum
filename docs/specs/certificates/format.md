@@ -39,8 +39,9 @@ A polynomial is a list of terms, each a fraction with powers of atoms: `[["-1/2"
 Each checked statement with `given` claims carries a `witness`, a list of pairs
 `[atom, "fraction"]`. It gives each unknown in those claims one exact value that meets its
 declared bound and whole-number constraint. The checker evaluates the claims with rational
-arithmetic. It computes derived values such as reciprocals and rational square roots from
-the assignment. A function value the checker cannot evaluate exactly is refused.
+arithmetic. It computes reciprocals and encloses square roots with outward-rounded rational bounds
+when the result is irrational. It accepts a comparison when it holds throughout the resulting interval.
+An equality requires a single value of zero.
 
 An event has a separate `witness` for its guard together with the motion's givens, invariants,
 and assumptions throughout the flight. An initial bound on a moving state does not constrain

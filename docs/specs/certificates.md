@@ -224,11 +224,13 @@ arithmetic shape retained on `Unknown` formulas in
 [`prover.py`](../../src/totum/prover.py#L408) and writes it in
 [`witness.py`](../../src/totum/witness.py#L408). The independent checker rebuilds the recorded polynomial
 using exact numbers, unknown atoms, addition, multiplication, negation, nonnegative whole powers,
-cross product components, and determinants of up to six rows. It compares the result with the polynomial
+reciprocals and rational square roots of exact constants, cross product components, and determinants
+of up to six rows. It compares the result with the polynomial
 printed for that claim. A changed polynomial with its original record is refused.
 
-This record has a limited domain. It does not encode division or partial functions, and it is omitted when a
-formula has no supported retained shape. Motion and iteration records are also omitted if simplifying a
+The record covers division by nonzero constants and square roots of rational squares. A formula with a
+variable divisor, a partial function, or an unsupported retained shape has no record. Motion and iteration records
+are also omitted if simplifying a
 formula removed an unknown that the certificate otherwise never names. The field is optional: removing a
 record also removes this comparison.
 The trace checks consistency between two parts of a certificate; it does not prove that the Python source
@@ -248,9 +250,8 @@ The relevant construction and translation sites are:
 - [`Unknown.__truediv__`](../../src/totum/prover.py#L563), [`_inverted`](../../src/totum/prover.py#L585),
   [`_root`](../../src/totum/prover.py#L631), [`exponential`](../../src/totum/prover.py#L665), and
   [`logarithm`](../../src/totum/prover.py#L680) construct inverse, root, exponential, or logarithm values.
-  These are not operations in the construction trace. In the independent checker, `exp` and `log` atoms are
-  opaque names in [`_vanishes`](../../src/totum/certificates.py#L989); their identities are not inferred from
-  their arguments.
+  The construction trace supports reciprocals and rational square roots of exact constants. In the independent
+  checker, `exp` and `log` atoms are opaque names in [`_vanishes`](../../src/totum/certificates.py#L989).
 - [`_Table.formula`](../../src/totum/witness.py#L380) translates a prover formula into certificate
   polynomials and atoms; [`_data`](../../src/totum/witness.py#L102) writes the polynomial terms. These are the
   formulas the checker reads and verifies, whether or not a construction record is present.
@@ -282,7 +283,8 @@ Python writes text, so that a line break in it shows as `\n`.
   below zero, and `log(k)` where it is above zero. That is a step, which each claim with that root or log proves
   again, and not what the theorem says. So a theorem reads the same whether its proof takes a root or not.
 - For a checked statement with givens, the file supplies an exact rational case and the checker evaluates
-  each given in that case. The checker refuses givens it cannot evaluate exactly at the supplied values.
+  each given in that case. A square root can be bounded by rationals. The checker refuses a given when
+  the resulting interval leaves its comparison undecided.
 - An event's witness gives a state where its guard, the invariants and the assumptions of the flight hold.
   It gives no guarantee that a motion reaches the event or that a flight can follow it.
 - A `reaches` statement has only unknown atoms, roots, and one over something. It refuses a whole

@@ -653,7 +653,9 @@ class Unknown(OwnArithmetic):
             number = top.get(ONE, Fraction(0))
             exact = Fraction(isqrt(number.numerator), isqrt(number.denominator))
             if exact**2 == number:
-                return Unknown(constant(exact), below, half, True, None, even, self.needs)
+                rooted = Unknown(constant(exact), below, half, True, None, even, self.needs)
+                rooted.shape = ("sqrt", self)
+                return rooted
         root = _roots.get(_key(top))
         if root is None:
             inside = tuple(power // 2 for power in _dimension(top))

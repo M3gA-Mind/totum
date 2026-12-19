@@ -434,6 +434,8 @@ class _Table:
                     step = ["neg", visit(a)]
                 case ("^", Unknown() as a, int() as power) if power >= 0:
                     step = ["^", visit(a), power]
+                case (("inv" | "sqrt") as op, Unknown() as a) if set(a.top) <= {()}:
+                    step = [op, visit(a)]
                 case ("cross", axis, tuple() as left, tuple() as right):
                     step = ["cross", axis, entries(left), entries(right)]
                 case ("det", tuple() as rows):

@@ -2797,6 +2797,15 @@ def _read_construction(
                         "a construction power is nonnegative and whole",
                     )
                     result = _power(earlier(known, part), power)
+                case ["inv", part]:
+                    divisor = earlier(known, part)
+                    _ask(set(divisor) == {()}, "a construction divisor must be a nonzero number")
+                    result = _number(1 / divisor[()])
+                case ["sqrt", part]:
+                    root = _exact_square_root(earlier(known, part))
+                    _ask(root is not None, "a construction square root must be an exact number")
+                    assert root is not None
+                    result = _number(root)
                 case ["cross", axis, left, right]:
                     _ask(type(axis) is int and 0 <= axis < 3, "a cross product has three axes")
                     u, v = entries(known, left, 3), entries(known, right, 3)
@@ -3056,50 +3065,54 @@ def _check_witness(
             "the witness is at or below the declared bound",
         )
         _ask(name.kind != "whole" or value.denominator == 1, "the witness must give a whole number")
-    values = dict(witness)
+    values = {atom: (value, value) for atom, value in witness.items()}
 
-    def evaluate(formula: Polynomial) -> Fraction:
-        total = Fraction(0)
-        for monomial, coefficient in formula.items():
-            for atom, power in monomial:
-                coefficient *= values[atom] ** power
-            total += coefficient
-        return total
+    def evaluate(formula: Polynomial) -> Interval:
+        return _interval_of(formula, values, most_power=None)
 
     for atom in sorted(reachable - values.keys()):
         one = atoms[atom]
         if one.kind == "least":
-            values[atom] = min(evaluate(member) for member in one.members)
+            members = [evaluate(member) for member in one.members]
+            values[atom] = (min(low for low, _ in members), min(high for _, high in members))
             continue
         _ask(
             one.kind in ("inverse", "root", "floor", "sin", "cos", "exp", "log"),
             "the checker cannot evaluate an atom in this witness exactly",
         )
-        of = evaluate(one.of)
+        low, high = evaluate(one.of)
         if one.kind == "inverse":
-            _ask(of != 0, "one over zero has no value in a witness")
-            values[atom] = 1 / of
+            _ask(high < 0 or low > 0, "an inverse may divide by zero in a witness")
+            values[atom] = (1 / high, 1 / low)
         elif one.kind == "root":
-            root = _exact_square_root({(): of})
-            _ask(root is not None, "the witness does not give an exact rational root")
-            assert root is not None
-            values[atom] = root
+            _ask(low >= 0, "a root may be below zero in a witness")
+            values[atom] = (_witness_root(low)[0], _witness_root(high)[1])
         elif one.kind == "floor":
-            values[atom] = Fraction(of.numerator // of.denominator)
+            values[atom] = (Fraction(low.__floor__()), Fraction(high.__floor__()))
         else:
             _ask(
-                of == (1 if one.kind == "log" else 0), "the witness gives an inexact function value"
+                low == high == (1 if one.kind == "log" else 0),
+                "the witness gives an inexact function value",
             )
-            values[atom] = Fraction(one.kind in ("exp", "cos"))
+            value = Fraction(one.kind in ("exp", "cos"))
+            values[atom] = (value, value)
 
     for kind, formula in claims:
-        holds = {
-            ">": lambda item: item > 0,
-            ">=": lambda item: item >= 0,
-            "==": lambda item: item == 0,
-            "!=": lambda item: item != 0,
-        }[kind](evaluate(formula))
-        _ask(holds, "the witness does not meet every given")
+        low, high = evaluate(formula)
+        holds = {">": low > 0, ">=": low >= 0, "==": low == high == 0, "!=": low > 0 or high < 0}
+        _ask(holds[kind], "the witness does not meet every given")
+
+
+def _witness_root(value: Fraction) -> Interval:
+    """Enclose a nonnegative rational's square root with integer arithmetic."""
+    exact = _exact_square_root({(): value})
+    if exact is not None:
+        return exact, exact
+    # Scale small inputs too, so a positive root always has a positive lower endpoint.
+    size = max(0, value.denominator.bit_length() - value.numerator.bit_length())
+    scale = 1 << (96 + (size + 1) // 2)
+    low = isqrt(value.numerator * scale**2 // value.denominator)
+    return Fraction(low, scale), Fraction(low + 1, scale)
 
 
 def _check_open(s: Statement) -> None:
@@ -4980,13 +4993,15 @@ def _power_interval(a: Interval, power: int) -> Interval:
     return (low, high)
 
 
-def _interval_of(a: Polynomial, box: dict[int, Interval]) -> Interval:
+def _interval_of(
+    a: Polynomial, box: dict[int, Interval], *, most_power: int | None = _MOST_POWER
+) -> Interval:
     """An interval that holds the formula at every point of the box. It may be wider than needed."""
     low = high = Fraction(0)
     for monomial, number in a.items():
         part: Interval = (Fraction(1), Fraction(1))
         for atom, power in monomial:
-            _ask(power <= _MOST_POWER, "a power is too high to be followed")
+            _ask(most_power is None or power <= most_power, "a power is too high to be followed")
             part = _times_interval(part, _power_interval(box[atom], power))
         part = _scaled(part, number)
         low, high = low + part[0], high + part[1]

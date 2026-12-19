@@ -96,8 +96,8 @@ Every option goes with any other, and before or after the paths.
 `--no-sorry`, and `--proofs` can make the command exit with 1. CI holds them in its tests: it checks
 `src/lib` with `--no-sorry --proofs`, and runs each example once, held to all three.
 
-`--evidence` lists every claim and its trust label. It lists outside modules when the program or a
-program it uses imports one:
+`--evidence` lists every claim and its trust label. It reports the qualified names of outside modules
+the program imports while checking, including imports made by programs it loads with `use`:
 
 ```text
 rests.totum.py: ok (1 assertions, 1 theorems; resting 1 on measurements, 1 on assumptions)

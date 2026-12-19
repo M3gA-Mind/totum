@@ -562,6 +562,26 @@ def test_refuses_a_changed_vector_operation(claim: str, operation: str) -> None:
     assert "construction does not match the written polynomial" in why(data)
 
 
+@pytest.mark.parametrize(
+    ("claim", "operation", "substitute"),
+    [
+        ("show(x / (x - x + 2) == x / 2)", "inv", "4"),
+        ("show(sqrt(x - x + 4) == 2)", "sqrt", "9"),
+    ],
+)
+def test_refuses_a_changed_exact_function_operand(
+    claim: str, operation: str, substitute: str
+) -> None:
+    data = one(claim)
+    [statement] = data["statements"]
+    [record] = statement["construction"]
+    steps = record[2]
+    step = next(step for step in steps if step[0] == operation)
+    assert not certificates.check(data).problems
+    steps[step[1]] = ["number", substitute]
+    assert "construction does not match the written polynomial" in why(data)
+
+
 def test_verifies_a_rational_root_in_a_given_from_the_witness() -> None:
     data = written(
         HEAD
@@ -577,6 +597,24 @@ def it():
     assert statement["witness"] == [[0, "4"]]
     assert not certificates.check(data).problems
     statement["witness"] = [[0, "9"]]
+    assert "the witness does not meet every given" in why(data)
+
+
+def test_verifies_an_irrational_root_inequality_from_an_exact_witness() -> None:
+    data = written(
+        HEAD
+        + """
+@theorem
+def it():
+    with given(x >= 0):
+        with given(sqrt(x) > 1, example=[x == 2]):
+            return show(sqrt(x) > 1)
+"""
+    )
+    [statement] = data["statements"]
+    assert statement["witness"] == [[0, "2"]]
+    assert not certificates.check(data).problems
+    statement["witness"] = [[0, "1/2"]]
     assert "the witness does not meet every given" in why(data)
 
 
