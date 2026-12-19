@@ -253,7 +253,8 @@ Each page below is a part of this reference. Start with the one that matches wha
 - [Indexed sums and products](series.md#indexed-families-sums-and-products): prove a comparison
   for every finite prefix of a family.
 - [Limits](language/limits.md): what the language does not do, in groups by topic, with a link to the page that
-  explains each limit.
+  explains each limit. It also states the `use` rule that a local program
+  cannot hide a library program, and the limits of [linear programs](linear-programs.md) and the `statistics` program.
 
 - [Finite state graphs](finite-states.md) describes explicit Boolean states, paths, and attractors.
 - [Finite Markov processes](markov.md) describes exact finite transition matrices and a checked escape bound from supplied outward-rate bounds.

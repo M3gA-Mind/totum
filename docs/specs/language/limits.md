@@ -249,6 +249,18 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
   directly returns a supported proof word. The return can be inside `with given(...)` and use the
   original Totum words. Other Python control flow remains in the execution of the program.
 
+- `use("name")` looks beside the calling program and then in the library. A local program with the same
+  name as a library program is refused, not preferred: `use` raises a `ChemError` that says to rename the
+  local one. Every library file name is unique, so the name alone says which program is meant. A library program
+  that uses its own sibling is not a collision. See [how `use` finds a program](../../../src/lib/README.md#how-use-finds-a-program).
+- [Linear programs](../linear-programs.md) take constraints `A x <= b` with `x >= 0` and rational numbers.
+  An unbounded optimum and a feasible system have no certificate of the other kind, and the search raises
+  `ValueError`. The exact simplex suits small programs: sparse systems of 72 by 95 took 0.03 s, 150 by 200
+  took 3 s, and 300 by 400 took 255 s.
+- The [`statistics`](../../../src/lib/statistics/statistics.totum.py) program refuses floats. Its fits, updates and tests
+  describe the stated model and exact data only, with no measurement error, selection, or model chosen after
+  seeing the data. Poisson tails carry the error bound of `exp`, and a line fit needs two different x values.
+
 ## Existential claims
 
 Explicit witnesses for `there_is` use exact polynomials in ordinary or whole unknowns, with

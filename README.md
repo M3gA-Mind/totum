@@ -306,6 +306,43 @@ def on_is_an_attractor():
 
 Graphs may have up to 4,096 states with one to 64 Boolean values each. Save this as `switch.totum.py` and run `totum --proofs switch.json switch.totum.py` to write and independently check the proof. See [finite state graphs](https://github.com/tinyhumansai/totum/blob/main/docs/specs/finite-states.md).
 
+### Linear programs
+
+Ask for the largest `3x + 2y` where `x + y <= 4`, `x <= 2`, and `y <= 3`, with `x` and `y` not below zero. Totum finds the answer by exact simplex and keeps the point and the dual weights that prove it, then checks them again with fractions. `infeasible` does the same for constraints that cannot all hold, with a Farkas ray as the proof.
+
+```python totum
+@theorem
+def packing_has_maximum_ten():
+    return optimum((3, 2), [((1, 1), 4), ((1, 0), 2), ((0, 1), 3)]) == 10
+
+
+@theorem
+def one_at_least_and_two_at_most_cannot_both_hold():
+    return infeasible([((1,), 1), ((-1,), -2)])
+```
+
+The coefficients are whole numbers or fractions, and the search suits small programs: an unbounded or feasible case has no certificate and is refused. See [linear programs](https://github.com/tinyhumansai/totum/blob/main/docs/specs/linear-programs.md).
+
+### Estimates and tests
+
+The `statistics` program fits a line by exact least squares, updates finite hypotheses by Bayes' rule, and finds exact binomial tails. Each answer is a fraction, and the line is checked against its normal equations before it is returned.
+
+```python totum
+statistics = use("statistics")
+
+
+@theorem
+def three_points_fit_one_line():
+    return statistics.least_squares_line(((0, 1), (1, 2), (2, 2))) == (exact("7/6"), exact("1/2"))
+
+
+@theorem
+def three_heads_in_four_fair_tosses_are_unremarkable():
+    return statistics.binomial_test(3, 4, exact("1/2")) == exact("5/8")
+```
+
+These describe the stated model only. They do not account for measurement error or a model chosen after seeing the data, and Poisson tails carry the error bound of `exp`. See [the statistics program](https://github.com/tinyhumansai/totum/blob/main/src/lib/statistics/statistics.totum.py).
+
 ### Molecules from nothing but nuclei and electrons
 
 The library can solve atoms and small molecules from quantum mechanics. You give it the nuclei, how far apart they are, and how many electrons are unpaired. Here it finds out why liquid oxygen sticks to a magnet:
