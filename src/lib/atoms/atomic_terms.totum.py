@@ -7,7 +7,8 @@ contributes one pair of projections M_L and M_S. A term of size (L, S) has each 
 remove every term larger in either direction and leave the multiplicity of (L, S). The sum of
 term sizes is checked against the exact product of the subshell determinant counts.
 
-These are the allowed terms in LS coupling. Their energies and order require interactions.
+The same count with one-electron j projections gives the allowed totals in jj coupling.
+Energies and ordering require interactions.
 """
 
 from math import comb as _choose
@@ -26,15 +27,34 @@ def _subshell_projections(orbital, electrons):
     if not 0 <= electrons <= 2 * (2 * orbital + 1):
         raise ChemError("the electron count exceeds the available spin orbitals or is negative")
 
+    return _choose_projections(
+        [(m, ms2) for m in _angular.directions(orbital) for ms2 in (-1, 1)], electrons
+    )
+
+
+def _choose_projections(orbitals, electrons):
+    """Count determinants of a given size by the sum of their two projections."""
     by_count = [{(0, 0): 1}, *({} for _ in range(electrons))]
-    for projection_l in _angular.directions(orbital):
-        for projection_spin2 in (-1, 1):
-            # Go backwards so the new orbital appears at most once in each determinant.
-            for count in range(electrons, 0, -1):
-                for (total_l, total_spin2), ways in by_count[count - 1].items():
-                    key = total_l + projection_l, total_spin2 + projection_spin2
-                    by_count[count][key] = by_count[count].get(key, 0) + ways
+    for first, second in orbitals:
+        # Going backwards lets the new orbital appear at most once in each determinant.
+        for count in range(electrons, 0, -1):
+            for (left, right), ways in by_count[count - 1].items():
+                key = left + first, right + second
+                by_count[count][key] = by_count[count].get(key, 0) + ways
     return by_count[electrons]
+
+
+def _join_projections(subshells):
+    """Add the projections of independently occupied subshells."""
+    projections = {(0, 0): 1}
+    for subshell in subshells:
+        joined = {}
+        for (left, left_spin2), left_ways in projections.items():
+            for (right, right_spin2), right_ways in subshell.items():
+                key = left + right, left_spin2 + right_spin2
+                joined[key] = joined.get(key, 0) + left_ways * right_ways
+        projections = joined
+    return projections
 
 
 def terms(configuration):
@@ -43,15 +63,9 @@ def terms(configuration):
     Each pair in the input represents a distinct subshell. For example, [(0, 2), (1, 2)]
     is a full s subshell and two electrons in a p subshell.
     """
-    projections = {(0, 0): 1}
-    for orbital, electrons in configuration:
-        joined = {}
-        subshell = _subshell_projections(orbital, electrons)
-        for (left_l, left_spin2), left_ways in projections.items():
-            for (right_l, right_spin2), right_ways in subshell.items():
-                key = left_l + right_l, left_spin2 + right_spin2
-                joined[key] = joined.get(key, 0) + left_ways * right_ways
-        projections = joined
+    projections = _join_projections(
+        _subshell_projections(orbital, n) for orbital, n in configuration
+    )
     result = []
     for (orbital, spin2), count in sorted(projections.items()):
         if orbital >= 0 and spin2 >= 0:
@@ -64,6 +78,63 @@ def terms(configuration):
             if multiplicity:
                 result.append((orbital, spin2 / 2, multiplicity))
     return result
+
+
+def ls_levels(configuration):
+    """Give the LS term-symbol data (L, S, J, parity, count), in increasing L, S, J.
+
+    The input gives the orbital number and occupancy of each distinct subshell,
+    as in `terms`. A label has spin multiplicity 2S+1 and the allowed totals J
+    from coupling L and S. Every occupied orbital contributes its spatial
+    parity (-1)^l. The total parity is +1 for even and -1 for odd.
+    The final count gives the number of copies of the same label.
+    """
+    subshells = [(orbital, n) for orbital, n in configuration]
+    ls_terms = terms(subshells)
+    parity = -1 if sum(orbital * n for orbital, n in subshells) % 2 else 1
+    return [
+        (orbital, spin, total, parity, count)
+        for orbital, spin, count in ls_terms
+        for total in _angular.possible_totals(orbital, spin)
+    ]
+
+
+def _jj_projections(orbital, j, electrons):
+    """Pick distinct one-electron m_j states within one j subshell."""
+    _counting.no_truth_values(orbital=orbital, j=j, electrons=electrons)
+    if not isinstance(orbital, int) or orbital < 0:
+        raise ChemError("give a nonnegative integer orbital number")
+    if j not in _angular.possible_totals(orbital, exact("1/2")):
+        raise ChemError("give an allowed j for orbital angular momentum coupled with spin 1/2")
+    if not isinstance(electrons, int) or not 0 <= electrons <= 2 * j + 1:
+        raise ChemError("give a whole electron count within the available spin orbitals")
+    return _choose_projections([(m, 0) for m in _angular.directions(j)], electrons)
+
+
+def jj_terms(configuration):
+    """Give (J, count) for triples (l, j, occupancy) of distinct jj subshells.
+
+    First couple each electron's l with its spin, then add the occupied states.
+    At any nonnegative M, subtract the count at M+1 to remove larger multiplets.
+    NIST, Atomic Spectroscopy, Allowed Terms.
+    https://physics.nist.gov/Pubs/AtSpec/node08.html
+    """
+    projections = _join_projections(_jj_projections(*shell) for shell in configuration)
+    result = []
+    for (m, _), count in sorted(projections.items()):
+        multiplicity = count - projections.get((m + 1, 0), 0)
+        if m >= 0 and multiplicity:
+            result.append((m, multiplicity))
+    return result
+
+
+@theorem
+def a_p_three_halves_pair_has_even_total_angular_momentum():
+    """NIST's equivalent-electron table allows only J = 0 and 2 for this pair."""
+    half = exact("1/2")
+    return jj_terms([(1, 3 * half, 2)]) == [(0, 1), (2, 1)] and jj_terms(
+        [(1, half, 1), (1, 3 * half, 1)]
+    ) == [(1, 1), (2, 1)]
 
 
 @theorem

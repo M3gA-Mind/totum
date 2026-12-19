@@ -3,6 +3,7 @@
 # Standard gravity, 9.80665 m/s^2, and the laws of motion, for bodies that fall.
 _g = use("constants").standard_gravity
 _mechanics = use("mechanics")
+_euler = use("compressible_flow")
 
 
 def pressure_below(density, depth, gravity=_g):
@@ -48,14 +49,56 @@ def flow_energy(pressure, density, speed, height, gravity=_g):
     return pressure + density * speed**2 / 2 + density * gravity * height
 
 
-@law
-def bernoulli(density, here, there):
-    """Along a steady flow with no friction, the energy per volume stays the same.
+_volume = unknown("specific_volume", "m^3/kg")
+_p1, _p2 = (unknown(name, "Pa") for name in ("p1", "p2"))
+_v1, _v2 = (unknown(name, "m/s") for name in ("v1", "v2"))
+_z1, _z2 = (unknown(name, "m") for name in ("z1", "z2"))
 
-    `here` and `there` each hold a pressure, a speed, and a height.
+
+def _positive_volume(specific_volume, p1, v1, z1, p2, v2, z2):
+    """The constant specific volume is positive."""
+    return specific_volume > 0
+
+
+def _head(specific_volume, pressure, speed, height):
+    return specific_volume * pressure + speed**2 / 2 + _g * height
+
+
+@law(
+    when=_positive_volume,
+    over=(_volume, _p1, _v1, _z1, _p2, _v2, _z2),
+    from_=[
+        (
+            _euler.bernoulli_head,
+            (quantity("1 kg/s"), _head(_volume, _p1, _v1, _z1), _head(_volume, _p2, _v2, _z2)),
+        ),
+    ],
+    example=[
+        _volume == quantity("1 m^3/kg"),
+        _p1 == quantity("1 Pa"),
+        _p2 == quantity("1 Pa"),
+        _v1 == 0,
+        _v2 == 0,
+        _z1 == 0,
+        _z2 == 0,
+    ],
+    agreement=True,
+)
+def bernoulli_specific_volume(specific_volume, p1, v1, z1, p2, v2, z2):
+    """Pressure work, kinetic energy and gravitational potential sum to a constant per unit mass.
+
+    Use a steady inviscid streamline at fixed density. The first argument is specific volume,
+    the inverse of density. Supply pressure, speed and height at each of the two stations.
+    The common mass flow in the energy balance cancels, whatever its positive value.
     """
-    (p1, v1, h1), (p2, v2, h2) = here, there
-    return agrees(flow_energy(p1, density, v1, h1), flow_energy(p2, density, v2, h2))
+    return _head(specific_volume, p1, v1, z1), _head(specific_volume, p2, v2, z2)
+
+
+def bernoulli(density, here, there):
+    """Check Bernoulli at fixed density, with pressure, speed and height at each station."""
+    if density <= 0 * density:
+        raise ChemError("Bernoulli flow needs positive density")
+    return bernoulli_specific_volume(1 / density, *here, *there)
 
 
 def reynolds(density, speed, size, viscosity):
@@ -119,7 +162,10 @@ def water_leaves_a_tank_as_fast_as_if_it_fell():
 
     # The speed a body reaches after falling that 1 m freely.
     speed = _g * _mechanics.fall_time(depth, _g)
-    return bernoulli(water_density, (_air, rest, depth), (_air, speed, 0 * depth))
+    here, there = (_air, rest, depth), (_air, speed, 0 * depth)
+    return bernoulli(water_density, here, there) and not bernoulli_specific_volume.applies(
+        0 / water_density, *here, *there
+    )
 
 
 @theorem
