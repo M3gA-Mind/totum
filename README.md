@@ -79,7 +79,7 @@ uv tool install totum   # the `totum` command, on its own
 pip install totum       # or into a Python 3.14 or later environment
 ```
 
-It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename `x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line. Run it on a file with `totum burn.totum.py` or a folder with `totum my_programs`. Checking a program runs it as Python, so only check programs you trust. Use `totum --program-cache .totum-cache src/lib/chemistry/conservation.totum.py` to reuse a reproducible check. Add `--no-cache` for a fresh verdict.
+It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename `x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line. Run it on a file with `totum burn.totum.py` or a folder with `totum my_programs`. Checking a program runs it as Python, so only check programs you trust. Use `totum --program-cache .totum-cache src/lib/foundations/constants.totum.py` to reuse a reproducible check. Add `--no-cache` for a fresh verdict.
 
 ## What you can write
 
