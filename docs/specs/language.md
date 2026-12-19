@@ -9,6 +9,7 @@ other pages, listed at the end, cover chemistry, numbers, claims, laws, and the 
 The [real functions](language/functions.md) include `atan`, `erf`, `gamma`, `tan`, `sinh`, `cosh`,
 and `tanh`, with numeric bounds and derivative rules for formulas. The numeric functions
 `lower_gamma` and `gamma_median` enclose the incomplete Gamma area and its half-area endpoint.
+Use `fresnel(x)` for the two bounded Fresnel integrals at a numeric, dimensionless argument.
 
 [Integrals](integrals.md) can change variables by a polynomial map, or extend to positive infinity
 when the antiderivative has a checked exponential tail.
