@@ -17,9 +17,7 @@ from totum import *
 use("sources")
 _constants = use("constants")
 _transport = use("transport")
-_conduction = use("conduction")
 _identical = use("identical_particles")
-_thermodynamics = use("thermodynamics")
 _electron = use("particles").electron.mass
 _k, _e = _constants.boltzmann, _constants.elementary_charge
 _K, _V = quantity("1 K"), quantity("1 V")
@@ -324,22 +322,32 @@ def _degenerate(temperature, filling_level, scattering):
     )
 
 
+@theorem
+def the_relaxation_response_weights_each_energy_by_its_collision_time():
+    """At fixed driving, the normalized departure from equilibrium is proportional to tau."""
+    second = quantity("1 s")
+    time = unknown("collision time", "s", above=0)
+    response = unknown("population departure")
+    with given(_transport.boltzmann_relaxation(-1 / second, response, 0, time)):
+        return show(response == time / second)
+
+
 def _fermi_transport(temperature, filling_level, scattering):
     """Sum the conductivity-weighted carrier heat and divide by the weighted charge."""
     # Linearized relaxation-time moments for a 3D parabolic band. Spectral
     # density of states times velocity squared is proportional to E^(3/2).
-    # The Drude weight is proportional to that factor times tau(E).
+    # The relaxation response above weights this factor by tau(E).
     # The sum uses x = (E - mu)/(k T), with |x| <= 30 and spacing 1/2.
     ratio = _k * temperature / filling_level
-    cell_density, time = quantity("1 m^-3"), quantity("1 s")
     top = bottom = 0
     for i in range(-60, 61):
         x = exact(i) / 2
         f = _identical.mean_occupation(_k * temperature * x, 0 * _ENERGY, temperature, True)
         energy = 1 + ratio * x
-        relaxation = time / sqrt(energy) if scattering == 1 else time
-        spectral_density = cell_density * energy * sqrt(energy)
-        weight = f * (1 - f) * _conduction.conductivity(spectral_density, relaxation, _electron)
+        speed = sqrt(energy)
+        relaxation = 1 / speed if scattering == 1 else 1
+        spectral_density = energy * speed
+        weight = f * (1 - f) * spectral_density * relaxation
         top += weight * x
         bottom += weight
     return -(_k / _e) * top / bottom
@@ -497,7 +505,7 @@ def the_best_generator_efficiency_is_below_carnot():
         ioffe_efficiency(1, hot, _ROOM, efficiency)
         and not ioffe_efficiency(1, hot, _ROOM, 2 * efficiency)
         and exact("0.08") < efficiency < exact("0.083")
-        and efficiency < _thermodynamics.carnot_efficiency(hot, _ROOM)
+        and efficiency < 1 - _ROOM / hot
         and not generator_efficiency.applies(11, hot, _ROOM)
         and not ioffe_efficiency.applies(0, hot, _ROOM, efficiency)
     )
