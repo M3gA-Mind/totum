@@ -28,18 +28,20 @@ def sphere_minimizes_bending(energy_ratio, genus, smooth_closed_embedded):
     area. This is the mean-curvature term at zero spontaneous curvature and fixed positive
     bending rigidity. Other energy terms and constraints are outside the comparison.
 
-    On a genus-zero surface, Gauss–Bonnet gives the integral of Gaussian curvature as 4π.
-    The difference H² − K is the square of half the difference of the principal curvatures.
+    On a genus-zero surface, Gauss-Bonnet gives the integral of Gaussian curvature as 4π.
+    The difference H² - K is the square of half the difference of the principal curvatures.
     The caller establishes the surface hypotheses and computes the integral independently.
     """
     return energy_ratio >= 1
 
 
 @theorem
-def a_round_membrane_attains_the_bending_bound_at_any_area():
+def round_membranes_of_two_sizes_attain_the_bending_bound():
     """For radius r, H² is 1/r² and area is 4πr². The factors of 4π cancel."""
     for radius in (1, 3):
-        energy_ratio = radius**2 * (1 / radius) ** 2
+        area_over_four_pi = radius**2
+        mean_curvature = 1 / radius
+        energy_ratio = area_over_four_pi * mean_curvature**2
         if not sphere_minimizes_bending(energy_ratio, 0, True):
             return False
     return True

@@ -19,7 +19,7 @@ def _uniform_equal_pressure_foam(face_counts, equal_pressure, periodic_plateau):
 
 @law(
     when=_uniform_equal_pressure_foam,
-    source="Kusner, The Number of Faces in a Minimal Foam (1992), pp. 683–686",
+    source="Kusner, The Number of Faces in a Minimal Foam (1992), pp. 683-686",
 )
 def minimum_faces_in_lattice_foam(face_counts, equal_pressure, periodic_plateau):
     """Each cell in the stated foam has at least fourteen faces.

@@ -165,29 +165,22 @@ catalysts = use("catalysts")
 # The two-state binding equations give half occupancy at unit activity.
 assert catalysts.hill_occupancy(1, 1 / 2, 1 / 2)
 assert catalysts.saturation(1, 1, 2, 1) == 1  # Half speed at the Michaelis constant.
-# A square lattice returns after four quarter turns.
 assert use("crystals").crystallographic_restriction(((0, -1), (1, 0)), ((1, 0), (0, 1)), 4)
-
-# How much room does a mole of gas take, at freezing point and normal pressure?
+assert use("membranes").sphere_minimizes_bending(1, 0, True)  # Round sphere: W / (4 pi) = 1.
+assert use("foams").minimum_faces_in_lattice_foam((14,), True, True)  # One Kelvin cell per period.
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
 assert quantity("22.7 L") < volume < quantity("22.8 L")
-
-# Is it a liquid or a gas in an ordinary room?
 phases = use("phases")
 assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
-
-# A refrigerator can remove at most one joule per joule of work at these temperatures.
 assert use("thermodynamics").refrigerator_carnot_limit(1, quantity("600 K"), quantity("300 K"))
-
-# A free rigid body spinning about its middle principal axis is unstable.
 rigid = use("rigid_bodies")
 inertia, spin = quantity("1 kg m^2"), quantity("1 s^-1")
 growth_squared = rigid.intermediate_axis_growth_squared(2 * inertia, 3 * inertia, 4 * inertia, spin)
 assert growth_squared == spin**2 / 8
 ```
 
-The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists each program, its range, and what takes over there. The checker enforces computed ranges. Two zero-energy states have a partition sum of two, as `use("canonical_ensemble").partition([quantity("0 J")] * 2, quantity("300 K"))` finds.
+The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists each program, its range, and what takes over there. The checker enforces computed ranges. The geometry examples use a square lattice quarter turn, a smooth closed genus-zero sphere, and a dry equal-pressure Plateau foam. The Boolean arguments state geometric and pressure assumptions. Two zero-energy states have a partition sum of two, as `use("canonical_ensemble").partition([quantity("0 J")] * 2, quantity("300 K"))` finds.
 
 For a bounded glass index, use `use("optics").fused_silica_index(quantity("550 nm"))`. See the [refraction example](https://github.com/tinyhumansai/totum/tree/main/src/lib/fields#bounded-refraction).
 The library certifies Michaelis–Menten saturation, DNA melting and membrane voltage monotonicity, Hodgkin–Huxley gate bounds, and the Jukes–Cantor forward equation. It also checks Maxwell's equations and works out the exact curvature of spacetime around a black hole, at one event or for every event at once, with the coordinates as unknowns. It also proves that Kerr is empty and that Kerr–Newman solves Einstein and Maxwell at every event in the subextremal exterior chart. Use `use("einstein_equations").kerr_newman(2, 1, -1)` for the metric of a black hole with mass 2, spin parameter 1, and charge −1.
@@ -201,12 +194,10 @@ A formula is a shortcut for something that happens step by step. The library che
 orbits = use("orbits")
 sun = orbits.sun
 
-# Two stars as heavy as the Sun, three times as far apart as the Earth and the Sun,
-# on an orbit that is stretched a little (0.3, where 0 is a circle).
+# Two Sun-mass stars, 3 AU apart, with eccentricity 0.3 (0 is a circle).
 stars = quantity("3 au"), exact("0.3"), sun.pull, sun.pull
 
-# How long one round takes, by the formula.
-year = orbits.two_body_period(*stars)
+year = orbits.two_body_period(*stars)  # How long one round takes by the formula.
 
 # `gap` also moves the stars step by step, and says how far the formula is off.
 assert orbits.two_body_period.gap(*stars) < exact("0.0001")
@@ -217,7 +208,6 @@ A single motion from an exact start can be shown to exist, to be the only one, a
 ```python totum
 # Where a weight on a spring is, and how fast it moves.
 x, v = unknown("x"), unknown("v")
-
 
 @theorem
 def the_spring_after_one_unit():
