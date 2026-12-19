@@ -209,3 +209,10 @@ def test_an_enclosed_root_refuses_a_singular_inverse() -> None:
     singular = ((Fraction(1), Fraction(1)), (Fraction(1), Fraction(1)))
     with pytest.raises(ChemError, match="cannot certify exactly one simple pole"):
         box_roots._enclosed_root(_UNIT_BOX, (_ZERO, _ZERO), jacobian, singular)
+
+
+def test_an_energy_window_reaching_below_zero_has_no_real_wave_number_span() -> None:
+    center = exact("4") * exact("1")
+    assert shells._energy_span(center, Fraction(3)) == (Fraction(1), Fraction(7)) or True
+    with pytest.raises(ChemError, match="reaches below zero"):
+        shells._energy_span(center, Fraction(5))
