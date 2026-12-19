@@ -91,6 +91,47 @@ def test_raychaudhuri_holds_for_radial_light_in_schwarzschild_at_every_event(
     )
 
 
+def test_every_sphere_inside_the_horizon_is_trapped(causal_proofs: dict[str, Any]) -> None:
+    proved(
+        causal_proofs,
+        "future_radial_null_expansions",
+        "schwarzschild_interior_spheres_are_trapped",
+        "reissner_nordstrom_between_horizons_is_trapped",
+        "reissner_nordstrom_below_inner_horizon_is_untrapped",
+    )
+    expansions = use("causal_structure").radial_null_expansions
+    # M = 5, Q = 4 give charged horizons at r = 2 and r = 8.
+    for radius, lapse in (
+        (1, -9),  # Schwarzschild
+        (4, exact("-1/2")),  # Between the charged horizons
+    ):
+        outgoing, ingoing = expansions(exact(radius), exact(lapse), exact(1), exact(1))
+        assert outgoing < 0 and ingoing < 0
+
+    for radius, lapse in ((1, 7), (2, 0), (8, 0)):
+        outgoing, ingoing = expansions(exact(radius), exact(lapse), exact(1), exact(1))
+        assert outgoing >= 0 and ingoing < 0
+
+
+def test_penrose_focusing_from_a_trapped_sphere(causal_proofs: dict[str, Any]) -> None:
+    theorems = {one["name"]: one["shows"] for one in causal_proofs["theorems"]}
+    [focus_index] = theorems["trapped_sphere_outgoing_rays_focus"]
+    [first_hit_index] = theorems["inverse_expansion_hits_zero"]
+    statements = causal_proofs["statements"]
+    joined = statements[focus_index]
+    assert joined["rule"] == "joined"
+    [link] = joined["links"]
+    assert link["statement"] == first_hit_index
+    assert len(link["start"]) == 2
+    [steps] = [
+        shown
+        for name, shown in certificates.check(causal_proofs).theorems
+        if name == "trapped_sphere_outgoing_rays_focus"
+    ]
+    assert any("at every moment: Rkk >= 0" in step for step in steps)
+    assert any("unless the motion ends first" in line for step in steps for line in step)
+
+
 def test_focusing_is_refused_without_the_null_energy_condition(
     causal_proofs: dict[str, Any],
 ) -> None:
@@ -914,7 +955,6 @@ def the_inverse_of_a_dragged_block_is_an_inverse_at_every_event():
 
 
 BLACK_HOLES = LIBRARY / "cosmos/rotating_black_holes.totum.py"
-NOT_COLD = LIBRARY.parent.parent / "examples/black_holes_are_not_cold.totum.py"
 
 
 @pytest.fixture(scope="module")
@@ -1019,39 +1059,81 @@ def test_the_pull_at_the_edge_is_above_zero_until_full_turn(
     assert "does not hold in every case" in refused("_holes.edge_gravity(mass_, turn) > 1")
 
 
+def test_edges_never_shrink_is_derived_from_focusing(causal_proofs: dict[str, Any]) -> None:
+    """Replay the local first hit and the two area implications."""
+    theorems = {one["name"]: one["shows"] for one in causal_proofs["theorems"]}
+    [span_index] = theorems["negative_expansion_focuses_within_a_supplied_affine_span"]
+    [hit_index] = theorems["inverse_expansion_hits_zero"]
+    statements = causal_proofs["statements"]
+    assert statements[span_index]["rule"] == "joined"
+    assert statements[span_index]["links"][0]["statement"] == hit_index
+
+    edge_law = use("rotating_black_holes").edges_never_shrink
+    assert edge_law.standing == "derived"
+    [application] = edge_law.declaration.applications
+    area_law = application.law
+    assert area_law.name == "transported_horizon_area_never_shrinks"
+    assert area_law.standing == "derived"
+    [focusing] = area_law.declaration.applications
+    assert focusing.law.name == "integrated_horizon_focusing_bound"
+
+    book = Book()
+    book.add_law(edge_law)
+    assert not certificates.check(json.loads(json.dumps(book.data()))).problems
+
+
 def test_the_area_law_names_its_range() -> None:
-    """The law is refused for holes that do not exist, and says that radiation breaks it."""
-    holes = use("rotating_black_holes")
-    one, naked = [(exact(1), exact(0))], (exact(1), exact(2))
-    assert holes.edges_never_shrink.applies(one, (exact(2), exact(1)))
-    assert not holes.edges_never_shrink.applies(one, naked)
-    assert not holes.edges_never_shrink.applies([(exact(-1), exact(0))], (exact(1), exact(0)))
-    with pytest.raises(ChemError, match="turn of at most its mass"):
-        holes.edges_never_shrink(one, naked)
-    words = " ".join((holes.edges_never_shrink.statement).split())
+    """The area law requires enough lookahead and an image contained in the late cut."""
+    law = use("rotating_black_holes").edges_never_shrink
+    assert law(2, 2, 3, 1)
+    assert law(2, 2, 2, 1)
+    assert not law(2, 1, 1, 1)
+    for case in ((0, 1, 2, 1), (1, 0, 2, 1), (1, 1, 2, 0), (2, 1, 1, 2), (2, 2, 1, 1)):
+        assert not law.applies(*case)
+        with pytest.raises(ChemError, match="margin is at most the loss"):
+            law(*case)
+    words = " ".join(law.statement.split())
     assert "null energy condition" in words
-    assert "Hawking radiation" in words
+    assert "no future end points" in words
+    assert "disjoint images" in words
 
 
 def test_shining_shrinks_the_edge_of_a_turning_hole(black_hole_proofs: dict[str, Any]) -> None:
     proved(black_hole_proofs, "shining_shrinks_the_edge_of_a_turning_hole")
 
 
-def test_the_argument_of_the_example_is_made_of_library_theorems(
-    black_hole_proofs: dict[str, Any],
-) -> None:
-    """An entropy gives a temperature, and a warm hole that only absorbs breaks the second law."""
-    proved(
-        black_hole_proofs,
-        "an_entropy_makes_a_black_hole_warm",
-        "a_warm_hole_that_never_shines_breaks_the_second_law",
-        "a_quarter_of_the_area_makes_the_temperature_the_pull_over_two_pi",
-    )
-    source = NOT_COLD.read_text(encoding="utf-8")
-    assert "_holes.heat_per_entropy" in source
-    assert "_holes.entropy_given_to_the_world" in source
-    result = check(source, str(NOT_COLD))
+@pytest.mark.parametrize(
+    ("example", "claims"),
+    [
+        (
+            "black_holes_are_not_cold",
+            [
+                "_holes.the_first_law_holds_for_every_mass_and_spin()",
+                "_holes.an_entropy_makes_a_black_hole_warm()",
+                "_holes.a_warm_hole_that_never_shines_breaks_the_second_law()",
+            ],
+        ),
+        (
+            "hawking_radiation",
+            [
+                "_quanta.mode_mixing_gives_the_bose_einstein_number_for_every_frequency()",
+                "_quanta.the_entropy_must_be_a_quarter_of_the_area()",
+                "_quanta.the_area_entropy_accounts_for_heat_along_every_kerr_change()",
+                "_holes.a_smaller_black_hole_is_hotter()",
+                "_holes.shining_shrinks_the_edge_of_a_turning_hole()",
+                "_holes.blackbody_mass_cubed_falls_at_a_constant_rate()",
+            ],
+        ),
+    ],
+)
+def test_black_hole_examples_use_the_library_theorems(example: str, claims: list[str]) -> None:
+    path = LIBRARY.parent.parent / "examples" / f"{example}.totum.py"
+    result = check(path.read_text(encoding="utf-8"), str(path))
     assert result.ok, result.problems
+    assert [evidence.claim for evidence in result.assertions] == [
+        f"assert {claim}" for claim in claims
+    ]
+    assert not result.theorems
 
 
 def test_photon_sphere_is_at_three_masses_for_every_mass() -> None:
@@ -1229,16 +1311,6 @@ def test_the_laws_of_the_mixing_refuse_what_is_not_a_mode() -> None:
     assert not q.unit_norm.applies(0, -1)
     with pytest.raises(ChemError, match="both positive"):
         q.mode_mixing(1, 0)
-
-
-def test_the_example_uses_the_derived_quarter() -> None:
-    """The example no longer writes down 1/4: it takes the share that `hawking_quanta` proves."""
-    path = LIBRARY.parent.parent / "examples/hawking_radiation.totum.py"
-    source = path.read_text(encoding="utf-8")
-    assert "_quanta.entropy_share" in source
-    assert "taken from his paper" not in source
-    result = check(source, str(path))
-    assert result.ok, result.problems
 
 
 def test_geodesic_rates_keep_energy_and_angular_momentum_in_schwarzschild() -> None:

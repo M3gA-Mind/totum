@@ -417,6 +417,14 @@ def some_gates_undo_themselves_and_some_need_eight():
 
 
 @theorem
+def two_circuits_are_compared_on_a_register_of_whole_qubits():
+    """The same circuit, on no qubits or on half of one, is refused and not called the same."""
+    return circuits_do_the_same.applies(1, (flip(0),), (flip(0),)) and not any(
+        circuits_do_the_same.applies(number, (flip(0),), (flip(0),)) for number in (0, exact("1/2"))
+    )
+
+
+@theorem
 def a_hadamard_turns_one_kind_of_flip_into_the_other():
     """A flip between two Hadamards is a sign flip, and not a flip.
 
