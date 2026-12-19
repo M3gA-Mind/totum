@@ -27,6 +27,14 @@ def rate_law(rate_, constant, concentrations, orders):
     return agrees(rate_, rate(constant, concentrations, orders))
 
 
+def left_zero_order(start, constant, time):
+    """What is left with a constant loss, from the start through depletion."""
+    left = start - constant * time
+    if not start > 0 or not constant > 0 or not time >= 0 or not left >= 0:
+        raise ChemError("zero-order loss needs a positive start and rate, through depletion")
+    return left
+
+
 def left_first_order(start, constant, time):
     """What is left when the rate is proportional to the concentration."""
     return start * exp(-constant * time)
@@ -35,6 +43,13 @@ def left_first_order(start, constant, time):
 def left_second_order(start, constant, time):
     """What is left when the rate is proportional to the concentration squared."""
     return start / (1 + constant * time * start)
+
+
+def left_third_order(start, constant, time):
+    """What is left when the loss rate is proportional to the concentration cubed."""
+    if not start > 0 or not constant > 0 or not time >= 0:
+        raise ChemError("third-order loss needs a positive start and rate and nonnegative time")
+    return start / sqrt(1 + 2 * constant * time * start**2)
 
 
 def half_life_first_order(constant):
@@ -252,3 +267,52 @@ def a_wrong_barrier_is_refused():
 
     # 92 kJ/mol is about half of the 185 kJ/mol that the measurements give.
     return not arrhenius(_iodide[hot], hot, _iodide[cold], cold, quantity("92 kJ/mol"))
+
+
+@theorem
+def zero_order_concentration_is_linear():
+    """For any positive start and constant loss, the formula holds through depletion."""
+    start, constant = unknown("start", above=0), unknown("k", above=0)
+    time = unknown("time")
+    with given(time >= 0, start - constant * time >= 0):
+        left = left_zero_order(start, constant, time)
+        return show(change(left, [(time, 1)]) == -constant) and show(left >= 0)
+
+
+@theorem
+def first_and_second_order_concentrations_obey_their_rates():
+    """For a positive start and rate constant, differentiate the formulas for any time."""
+    start, constant = unknown("start", above=0), unknown("k", above=0)
+    time = unknown("time")
+    with given(time >= 0):
+        first = left_first_order(start, constant, time)
+        second = left_second_order(start, constant, time)
+        return (
+            show(change(first, [(time, 1)]) == -constant * first)
+            and show(1 + constant * time * start > 0)
+            and show(change(second, [(time, 1)]) == -constant * second**2)
+        )
+
+
+@theorem
+def third_order_concentration_obeys_its_rate():
+    """For a positive start and rate constant, the loss rate is the cube times the constant."""
+    start, constant = unknown("start", above=0), unknown("k", above=0)
+    time = unknown("time", above=0)
+    left = left_third_order(start, constant, time)
+    return show(change(left, [(time, 1)]) == -constant * left**3)
+
+
+@theorem
+def integrated_rate_formulas_begin_at_the_given_concentration():
+    """Substituting zero elapsed time gives the initial value for each order."""
+    start, constant = unknown("start", above=0), unknown("k", above=0)
+    return all(
+        show(law(start, constant, 0) == start)
+        for law in (
+            left_zero_order,
+            left_first_order,
+            left_second_order,
+            left_third_order,
+        )
+    )
