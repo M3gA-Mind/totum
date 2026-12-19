@@ -29,6 +29,7 @@ depend on the one that failed. Float literals are rejected before the program ru
 Two operators differ from Python, which would round them to floats. Dividing whole numbers gives an exact
 fraction, so `1 / 10 + 2 / 10 == 3 / 10` is true. A negative power, such as `10**-1`, is exact too. Comparing
 a float made any other way, such as by `math.sqrt(2)`, is an error. Printing one is fine.
+[Exact division and powers have a size limit](language/numbers.md#size-of-exact-results).
 
 [The command](command.md) has its options, what it prints, and every way that Python differs in a program.
 

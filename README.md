@@ -142,7 +142,8 @@ assert drinking_alcohol == read_smiles("OCC")
 
 Units follow along in every step. Adding joules to kelvin is an error. Dividing whole numbers is
 exact: `1 / 10` is one tenth, and not the nearest number a computer can store. Use `//` to count
-whole things.
+whole things. Very large exact results can hit the
+[size limit](https://tinyhumansai.github.io/totum/specs/language/numbers/#size-of-exact-results).
 
 Some units also name a kind: hertz is frequency, becquerel is activity, and joule is energy. Totum keeps
 those separate even where their dimensions match; write `quantity("1 N m", kind="torque")` for torque and

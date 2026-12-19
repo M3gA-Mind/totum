@@ -30,4 +30,5 @@ binary number instead of a fraction. Our measurements and its design are in
   tests compare them with exact fractions across numbers of very different sizes.
 - The radius is a whole number of the middle's last digits, so a nearly exact value has a
   slightly wider bound than before, by about one part in 2^160.
-- Exact fractions are still slow, and can still grow without limit.
+- Exact fractions still take time to reduce. [ADR 0089](0089-refuse-oversized-exact-results.md)
+  limits their size at exact arithmetic boundaries.
