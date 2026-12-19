@@ -948,7 +948,7 @@ def stepping_in_time_reaches_one_equilibrium_with_or_without_a_catalyst():
 
 @theorem
 def michaelis_and_menten_agree_with_every_step_when_substrate_is_plentiful():
-    """Inside its range the formula is within 1% of the steps. With equal amounts it is far off."""
+    """The simulated rate is within 1% in the dilute case and far off with equal amounts."""
     # A thousand times more substrate than
     # enzyme, then as much enzyme as substrate.
     inside, equal = _enzyme("1 mmol/L", "1 umol/L"), _enzyme("1 mmol/L", "1 mmol/L")
