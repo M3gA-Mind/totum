@@ -68,7 +68,7 @@ fissility_limit = 2 * _binding.surface_coefficient / _binding.coulomb_coefficien
     example=[_a == 40, _z == 1, _s == 712, _c == 0, _k == exact("284.8")],
 )
 def quadrupole_stiffness(protons, mass_number, curvature):
-    """A spherical liquid drop loses its restoring stiffness at the Bohr–Wheeler limit.
+    """A spherical liquid drop loses its restoring stiffness at the Bohr-Wheeler limit.
 
     Curvature here is the quadratic energy coefficient in MeV multiplied by A^(1/3).
     It changes sign at Z(Z-1)/A = 2 a_s/a_c, about 50.07 with the mass formula's
@@ -105,11 +105,11 @@ def _single_absorption_pole(rate, denominator, normalization):
     source="E. Fermi, Neutron Physics (1951), §5, https://www.orau.org/health-physics-museum/files/library/neutronfermi.pdf",
 )
 def absorption_pole(rate, denominator, normalization):
-    """Single-level Breit–Wigner absorption for a slow s-wave neutron.
+    """Single-level Breit-Wigner absorption for a slow s-wave neutron.
 
     Use consistent units. The rate coefficient is v times the cross section. The
     denominator is [(E-E_r)^2 + Gamma(E)^2/4] divided by its nonzero threshold value.
-    The normalization is the threshold rate coefficient. The Breit–Wigner numerator
+    The normalization is the threshold rate coefficient. The Breit-Wigner numerator
     before multiplying by v has a factor 1/k² and partial widths Gamma_n and Gamma_out.
     With k proportional to v, Gamma_n proportional to v, and constant Gamma_out,
     multiplying by v leaves a constant numerator. This assumes one pole, negligible
@@ -123,7 +123,7 @@ _capture_error = exact("0.01")
 
 
 def _threshold_tail(rate, denominator, normalization):
-    """Positive rate coefficient and normalization, with the pole denominator within 1% of its threshold value."""
+    """Positive rate and normalization. The pole denominator is within 1% of its threshold value."""
     return (
         rate > 0,
         normalization > 0,
@@ -169,7 +169,9 @@ def the_liquid_drop_stiffness_changes_sign():
 def the_inverse_speed_range_excludes_a_changing_pole():
     """The 1% claim includes its boundary and refuses a denominator reduced by half."""
     return (
-        inverse_speed_capture(100, exact("0.99"), 99)
+        absorption_pole(100, 1, 100)
+        and not absorption_pole.applies(100, 0, 100)
+        and inverse_speed_capture(100, exact("0.99"), 99)
         and inverse_speed_capture(100, exact("1.01"), 101)
         and not inverse_speed_capture.applies(100, exact("0.5"), 50)
     )

@@ -78,6 +78,14 @@ assert integral(-exp(-t), [(t, 1)], by=t, start=0, end=None) == 1
 
 For two equivalent p electrons with j = 3/2, `use("atomic_terms").jj_terms([(1, exact("3/2"), 2)])` gives `[(0, 1), (2, 1)]` as the (J, count) pairs.
 
+For a proton with 10 MeV of kinetic energy, predict the electronic mass stopping power in liquid water.
+
+```python totum
+stopping = use("stopping")
+loss = stopping.proton_mass_stopping_power(quantity("10 MeV"))
+assert loss > quantity("45 MeV cm^2/g")
+```
+
 ## Install it
 
 ```sh

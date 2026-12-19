@@ -197,6 +197,10 @@ applies to a balanced reaction with cited assignments for every gene in one orga
 | `box_levels` | `wells` | The particle's energy is below a thousandth of its rest energy. |
 | `s_wave_binds` | `nuclear_force` | The depth, radius and mass are above zero, and the depth is under a tenth of m c^2. |
 | `liquid_drop` | `binding` | The nucleus has at least 40 protons and neutrons. |
+| `quadrupole_stiffness` | `fission` | At least 40 nucleons, with a positive proton count at most the mass number. |
+| `absorption_pole` | `fission` | Positive rate coefficient, pole denominator and threshold normalization. |
+| `inverse_speed_capture` | `fission` | Positive rate and normalization. The pole denominator is within 1% of its threshold value. |
+| `bethe_bloch` | `stopping` | Protons in liquid water with kinetic energies from 4758 to 15243 keV, inclusive. |
 | `one_particle_sets_the_spin` | `shell_model` | One of the two numbers is magic, and the other is one more or one less than magic. |
 | `decay_goes_downhill` | `decay` | This way to decay was measured, and so were the masses before and after. |
 | `geiger_nuttall` | `alpha_tunnelling` | The numbers of protons and neutrons are both even, and it nearly always emits alphas. |
