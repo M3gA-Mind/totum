@@ -25,6 +25,16 @@ def test_an_ensemble_of_identical_mixed_states_has_no_holevo_gap() -> None:
     assert limits.holevo_bound([(half, state), (half, state)], ways)
 
 
+def test_unequally_likely_orthogonal_letters_saturate_holevo_in_a_rotated_basis() -> None:
+    limits, matrices = use("limits"), use("matrices")
+    half, quarter = exact("1/2"), exact("1/4")
+    up = matrices.Matrix([[half, half], [half, half]])
+    down = matrices.identity(2) - up
+    ensemble = [(quarter, up), (1 - quarter, down)]
+    assert limits.holevo_gap(ensemble, [up, down]) == 0
+    assert limits.holevo_bound(ensemble, [up, down])
+
+
 def test_noncommuting_letters_have_a_strict_holevo_gap() -> None:
     limits, matrices = use("limits"), use("matrices")
     half = exact("1/2")
@@ -44,6 +54,16 @@ def test_strong_subadditivity_computes_the_partitions_of_a_mixed_state() -> None
     assert limits.conditional_information(state) > 0
     with pytest.raises(ChemError, match="density matrix of three qubits"):
         limits.strong_subadditivity(matrices.identity(8))
+
+
+def test_independent_outer_qubit_gives_exactly_zero_conditional_information() -> None:
+    limits, matrices, mixed = use("limits"), use("matrices"), use("mixed_states")
+    half, quarter = exact("1/2"), exact("1/4")
+    outer = matrices.Matrix([[half, quarter], [quarter, half]])
+    pair = mixed.pure(matrices.column(matrices.root(half), 0, 0, matrices.root(half)))
+    for state in (matrices.together(outer, pair), matrices.together(pair, outer)):
+        assert limits.conditional_information(state) == 0
+        assert limits.strong_subadditivity(state)
 
 
 def test_quantum_phase_information_counts_independent_and_entangled_probes() -> None:

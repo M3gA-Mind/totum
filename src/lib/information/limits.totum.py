@@ -1,7 +1,7 @@
 """Limits on information from qubits, precision from probes, and influence along a spin chain.
 
 The entropy laws compare a state or ensemble with its actual parts or measurement outcomes.
-Phase information is for noiseless, parallel encoding of one radian phase. The chain bound is
+Phase information is for noiseless, parallel encoding of a phase in radians. The chain bound is
 for two single-site observables in a finite open chain, with site spacing and hbar set to one.
 """
 
@@ -56,12 +56,17 @@ def _real(value):
 
 
 def _spectrum(rho):
-    """Use exact values for diagonal and pure states, and spectral enclosures otherwise."""
+    """Keep exact eigenvalues when possible, with enclosures for the other cases."""
     size = rho.shape[0]
     if all(_m.is_zero(x) for i, row in enumerate(rho.rows) for j, x in enumerate(row) if i != j):
         return [_real(rho.rows[i][i]) for i in range(size)]
-    if _mixed.purity(rho) == 1:
+    purity = _mixed.purity(rho)
+    if purity == 1:
         return [1] + [0] * (size - 1)
+    if size == 2:
+        # The two eigenvalues sum to one and their squares sum to the purity.
+        gap = _m.best_root(2 * purity - 1)
+        return [(1 - gap) / 2, (1 + gap) / 2]
     return _mixed.spectrum(rho)
 
 
@@ -175,8 +180,14 @@ def _is_three_qubits(rho):
 
 
 def _conditional_information(rho):
-    """The strong-subadditivity gap from the three required partial traces."""
-    ab, bc, b = (_mixed.part(rho, (2, 2, 2), keep) for keep in ((0, 1), (1, 2), (1,)))
+    """The strong-subadditivity gap from partial traces."""
+    sizes = (2, 2, 2)
+    ab, bc = (_mixed.part(rho, sizes, keep) for keep in ((0, 1), (1, 2)))
+    a, c = (_mixed.part(rho, sizes, (k,)) for k in (0, 2))
+    # If A or C is independent of the rest, the entropies cancel by tensor-product additivity.
+    if _m.same(rho, _m.together(a, bc)) or _m.same(rho, _m.together(ab, c)):
+        return 0
+    b = _mixed.part(rho, sizes, (1,))
     return _entropy_sum(
         (1, _spectrum(ab)), (1, _spectrum(bc)), (-1, _spectrum(b)), (-1, _spectrum(rho))
     )
@@ -286,8 +297,8 @@ def standard_quantum_limit(probes):
     variance adds for independent probes by the Born product rule. The certified unit-width
     bound applies with the second moment about one half equal to one quarter. Adding one
     bound per probe gives N. For one locally unbiased estimate this gives standard deviation
-    at least 1/sqrt(N), by the quantum Cramér-Rao inequality. Totum checks each contribution.
-    A single certificate over lists of arbitrary length waits on #321.
+    at least 1/sqrt(N), by the quantum Cramér-Rao inequality. Totum compares the sum with N.
+    A single certificate needs law declarations over lists of arbitrary length (#321).
     """
     return product_phase_information(probes) <= len(probes)
 
@@ -303,7 +314,7 @@ def heisenberg_limit(count, weights):
     about one half less the squared bias. That variance is nonnegative.
     Apply the certified unit-width bound and restore N squared. For one locally unbiased
     estimate this gives standard deviation at least 1/N, by quantum Cramér-Rao.
-    A single certificate over distributions of arbitrary length waits on #321.
+    A single certificate needs law declarations over arbitrary-length moment sums (#321).
     """
     return pure_phase_information(count, weights) <= count**2
 
