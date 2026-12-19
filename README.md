@@ -165,12 +165,12 @@ assert quantity("22.7 L") < volume < quantity("22.8 L")
 phases = use("phases")  # Liquid or gas at room conditions.
 assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
-assert use("guided_waves").characteristic_impedance(
-    quantity("2 ohm"), quantity("4 H/m"), quantity("1 F/m")
-)
+assert use("guided_waves").characteristic_impedance(quantity("2 ohm"), quantity("4 H/m"), quantity("1 F/m"))
 assert use("symmetries").goldstone_modes(4, 1, 1) == 3  # Goldstone modes at the broken minimum.
+# Isotropic elasticity gives the tensile stress under a small uniform dilation.
 assert use("elasticity").bulk_modulus(quantity("90 MPa"), quantity("90 GPa"), exact("1/1000"))
 assert use("bent_metals").basquin(quantity("497 MPa"), 4000)  # Plain 2024-T3 at 2000 cycles.
+# A refrigerator can remove at most one joule per joule of work at these temperatures.
 assert use("thermodynamics").refrigerator_carnot_limit(1, quantity("600 K"), quantity("300 K"))
 # At Mach 2, ideal air heats by a factor of 9/5 when brought to rest.
 assert use("compressible_flow").stagnation_temperature_ratio(exact("7/5"), 2, exact("9/5"))

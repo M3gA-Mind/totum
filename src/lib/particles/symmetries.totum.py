@@ -592,13 +592,14 @@ def _abelian_gauge_range(charges, four_dimensional_u1):
     """A nonempty list or tuple of exact left-handed charges in a 4D U(1) gauge theory."""
     if four_dimensional_u1 is not True or not isinstance(charges, list | tuple) or not charges:
         return False
-    _counting.no_truth_values(**{f"charge {i}": charge for i, charge in enumerate(charges)})
-    return all(isinstance(charge, int | _Fraction) for charge in charges)
+    return all(
+        isinstance(charge, int | _Fraction) and type(charge) is not bool for charge in charges
+    )
 
 
 @law(
     when=_abelian_gauge_range,
-    source="David Tong, Gauge Theory, §4, https://www.damtp.cam.ac.uk/user/tong/gaugetheory.html",
+    source="David Tong, Gauge Theory, §3, https://davidtong.org/pdfs/teaching/gauge-theory/gauge3.pdf",
 )
 def abelian_gauge_anomaly_cancellation(charges, four_dimensional_u1):
     """In four dimensions the local U(1) cubic and mixed gravitational anomalies
