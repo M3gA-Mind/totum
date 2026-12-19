@@ -140,7 +140,8 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
 - `--evidence` records imported modules while a program runs, including modules imported with
   `__import__` and modules reached through `use`. The allowed standard-library roots are `array`, `bisect`,
   `collections`, `copy`, `dataclasses`, `fractions`, `functools`, `itertools`, `operator`, `textwrap`, `types`,
-  and `zlib`, as well as `totum`. Other roots such as `random`, `math`, and `decimal` are outside imports.
+  and `zlib`, as well as `totum`. Direct imports of `comb`, `factorial`, `gcd`, `isqrt`, `lcm`, and `perm`
+  from `math` are allowed. `import math`, other imports from `math`, `random`, and `decimal` are outside imports.
   This records imports observed during execution. `--certified` independently rechecks a direct proof and only
   accepts theorem bodies that return a supported proof word from a `given` context, with no other Python
   statements or Boolean composition. It does not sandbox code or validate the interpreter.

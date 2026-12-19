@@ -46,6 +46,14 @@ An event has a separate `witness` for its guard together with the motion's given
 and assumptions throughout the flight. An initial bound on a moving state does not constrain
 that state's value at the event.
 
+`numbers` and `cases` may include polynomial `construction` records of the form
+`["always", 0, operations]` or `["given", 0, operations]`. Each operation yields a polynomial.
+`["number", "3/4"]` yields a constant and `["atom", n]` an unknown. `["+", i, j]`,
+`["*", i, j]`, `["neg", i]`, and `["^", i, k]` use the results of earlier operations, and
+`k` is a nonnegative whole power. The checker's result for the last operation must equal the
+polynomial of the named claim. An operation list records arithmetic inside the file. It carries
+no source code or fingerprint of the program that produced the file.
+
 ## The waves
 
 A sine and a cosine of the same angle are the two waves of that angle. Their squares add to one, and at a whole

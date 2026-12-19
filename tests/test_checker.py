@@ -5,6 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 from textwrap import dedent
+from types import ModuleType
 
 import pytest
 
@@ -58,6 +59,15 @@ def test_records_imports_and_marks_outside_modules_on_theorem_evidence() -> None
     assert evidence.outside_modules == {"random"}
 
 
+def test_records_direct_imports_of_integer_math_without_an_outside_label() -> None:
+    result = check("from math import comb as choose\nassert choose(4, 2) == 6")
+    assert result.ok
+    assert result.imports == {"math"}
+    assert not result.outside_imports
+    mixed = check("from math import comb, sqrt\nassert comb(4, 2) == 6")
+    assert mixed.outside_imports == {"math"}
+
+
 def test_certified_replay_rejects_a_proof_mixed_with_python_logic(tmp_path: Path) -> None:
     source = (
         "x = unknown('x')\n"
@@ -70,7 +80,57 @@ def test_certified_replay_rejects_a_proof_mixed_with_python_logic(tmp_path: Path
     result = check(source, str(path))
     assert result.ok
     [theorem] = result.theorems
-    assert not _certified(theorem, path)
+    assert not _certified(theorem, result, path)
+
+
+def test_certified_mode_rejects_a_rebound_proof_word(tmp_path: Path) -> None:
+    path = tmp_path / "rebound.totum.py"
+    path.write_text(
+        dedent(
+            """
+            x = unknown("x")
+            prove = show
+
+            def show(claim):
+                return prove(x**2 >= 0)
+
+            @theorem
+            def unrelated():
+                return show(x < x)
+            """
+        ),
+        encoding="utf-8",
+    )
+    assert main(["--certified", str(path)]) == 1
+
+
+def test_strict_flag_refuses_a_theorem_that_rests_on_numpy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setitem(sys.modules, "numpy", ModuleType("numpy"))
+    (tmp_path / "search.totum.py").write_text("search = __import__('numpy')\n", encoding="utf-8")
+    path = tmp_path / "claim.totum.py"
+    path.write_text(
+        "search = use('search')\nx = unknown('x')\n"
+        "@theorem\ndef nonnegative():\n    return show(x**2 >= 0)\n",
+        encoding="utf-8",
+    )
+    assert main(["--certified", str(path)]) == 1
+    assert "theorem 'nonnegative' is not certified and imports numpy" in capsys.readouterr().err
+
+
+def test_evidence_labels_a_claim_that_uses_a_law(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / "claim.totum.py"
+    path.write_text(
+        '@law\ndef positive(case):\n    """Check that the input is above zero."""\n'
+        "    return case > 0\n"
+        "@theorem\ndef positive_here():\n    return positive(1)\n",
+        encoding="utf-8",
+    )
+    assert main(["--evidence", str(path)]) == 0
+    assert "theorem 'positive_here': rests on laws [computed, law]" in capsys.readouterr().out
 
 
 def test_a_name_a_program_defines_takes_the_place_of_the_one_it_was_given() -> None:

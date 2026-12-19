@@ -112,9 +112,15 @@ def what_is_left_after_any_number_of_terms_is_at_most_c_over_one_less_q_s():
 
 ## What it does not do
 
-- **n is not a number here.** `power` is `x^n`, `majorant` is `C q^n` and `power_size` is `s^n` by reading:
-  the certificate checker does not verify that step. Whole-number unknowns and powers with an unknown exponent
-  exist in the language, but this series rule does not currently write a proof for them. For n = 0 they are 1, `C` and 1, and there is nothing to join.
+- **The index is not a number here.** `power`, `majorant`, and `power_size` are inputs standing for `x^n`,
+  `C q^n`, and `s^n`. The [`power_series_tail` constructor](../../src/totum/series.py#L167) puts recurrences
+  in the certificate: the checker checks that each step
+  updates `series_power` by multiplying by `point`, `series_power_size` by `size`, and `series_majorant` by
+  `shrink`, and checks the tail and bound claims from those values. It does not check that the three starting
+  inputs equal the corresponding powers for one index `n`. The word has no numeric `n` or whole-number exponent
+  proof to join them. For `n = 0` the defaults are `1`, `C`, and `1`; this is the zero-index case, not a proof
+  for an arbitrary index. Whole-number unknowns and powers with an unknown exponent exist in the language, but
+  this series rule does not currently write that proof.
 - **The result is a claim about steps.** As with any `repeats`, `show` and `joined` cannot use it, so the bound
   is not a fact about numbers that other theorems can build on. A theorem that needs it states its own
   `repeats`, or reads it.

@@ -12,6 +12,7 @@ export type Outcome = {
       | "measured"
       | "agreement"
       | "reduction"
+      | "law"
       | "steps"
       | "sorry"
       | "assumed"

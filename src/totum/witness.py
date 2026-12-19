@@ -408,6 +408,46 @@ class _Table:
         """A claim as `json` can write it."""
         return [claim.kind, _data(self.formula(claim.of))]
 
+    def construction(self, formula: Unknown) -> list[list[Any]]:
+        """Write the arithmetic operations retained from the construction of a polynomial."""
+        nodes: list[list[Any]] = []
+        known: dict[int, int] = {}
+
+        def visit(one: Unknown) -> int:
+            if id(one) in known:
+                return known[id(one)]
+            if one.below or one.needs:
+                raise NotWritten("this construction uses division or a partial function")
+            step: list[Any]
+            match one.shape:
+                case (("+" | "*") as op, Unknown() as a, Unknown() as b):
+                    step = [op, visit(a), visit(b)]
+                case ("neg", Unknown() as a):
+                    step = ["neg", visit(a)]
+                case ("^", Unknown() as a, int() as power) if power >= 0:
+                    step = ["^", visit(a), power]
+                case None if not one.top or set(one.top) == {()}:
+                    step = ["number", str(one.top.get((), Fraction(0)))]
+                case None if (name := _alone_in(one)) is not None and _is_unknown(name):
+                    step = ["atom", name]
+                case _:
+                    raise NotWritten("this formula has no recorded polynomial construction")
+            index = len(nodes)
+            nodes.append(step)
+            known[id(one)] = index
+            return index
+
+        if formula.shape is None:
+            return []
+        try:
+            visit(formula)
+        except NotWritten:
+            return []
+        for step in nodes:
+            if step[0] == "atom":
+                step[1] = self.name(step[1])
+        return nodes
+
     def data(self) -> list[Any]:
         """All atoms as `json` can write them."""
         found: list[Any] = []
@@ -1316,6 +1356,15 @@ class Book:
                 statement = {"rule": shown.rule, **_WRITE[shown.rule](self, table, shown)}
             for word in ("given", "always", "start", "throughout", "goal"):
                 statement[word] = [table.claim(claim) for claim in getattr(shown, word)]
+            if shown.rule in ("numbers", "cases"):
+                construction = [
+                    [word, index, steps]
+                    for word, claims in (("given", shown.given), ("always", shown.always))
+                    for index, claim in enumerate(claims)
+                    if (steps := table.construction(claim.of))
+                ]
+                if construction:
+                    statement["construction"] = construction
             given_names = _witness_names(shown.given)
             witness = shown.given_case
             required = {name.number for name in given_names}

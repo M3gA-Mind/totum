@@ -432,6 +432,16 @@ def test_a_side_is_taken_only_where_it_has_a_value() -> None:
     assert not certificates.check(data).problems
 
 
+def change_the_result_and_its_construction(cases: dict[str, Any]) -> None:
+    """Change the polynomial consistently with its construction while keeping the old proof."""
+    cases["always"][0][1].append(["-1", []])
+    [_, _, operations] = next(
+        entry for entry in cases["construction"] if entry[:2] == ["always", 0]
+    )
+    last = len(operations) - 1
+    operations.extend([["number", "-1"], ["+", last, last + 1]])
+
+
 @pytest.mark.parametrize(
     ("change", "message"),
     [
@@ -440,7 +450,7 @@ def test_a_side_is_taken_only_where_it_has_a_value() -> None:
         (lambda cases: cases["always"].append(cases["always"][0]), "one claim is shown on two"),
         (lambda cases: cases.update(rates=[[0, ONE]]), "is not about a motion"),
         (lambda cases: cases.update(on=["<", X]), "a claim is of no known kind"),
-        (lambda cases: cases["always"][0][1].append(["-1", []]), "a proof shows something else"),
+        (change_the_result_and_its_construction, "a proof shows something else"),
     ],
 )
 def test_refuses_another_statement_by_the_same_cases(
@@ -500,6 +510,19 @@ def test_writes_the_exact_instance_supplied_with_the_givens() -> None:
     data = one("show(x > 0)", "x > 0, example=[x == 17]")
     assert data["statements"][0]["witness"] == [[0, "17"]]
     assert not certificates.check(data).problems
+
+
+def test_refuses_a_simplification_that_changes_the_constructed_polynomial() -> None:
+    data = one("show((x - x) == 0)")
+    [statement] = data["statements"]
+    [construction] = statement["construction"]
+    word, index, operations = construction
+    assert (word, index) == ("always", 0)
+    assert any(operation[0] == "atom" for operation in operations)
+    assert not certificates.check(data).problems
+    # Leave the normalized claim and its proof untouched. Change only what was built.
+    operations[-1] = ["number", "1"]
+    assert "construction does not match the written polynomial" in why(data)
 
 
 def test_verifies_a_rational_root_in_a_given_from_the_witness() -> None:

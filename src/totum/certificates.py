@@ -2641,8 +2641,8 @@ _CLAIMS = frozenset(("rule", "atoms", "given", "always", "start", "throughout", 
 _MOTION = frozenset(("rates", "fixed"))
 _GATED = _MOTION | {"at_once", "limits", "time", "back", "each", "large", "varies", "grows"}
 _FIELDS = {
-    "numbers": {"proofs"},
-    "cases": {"on", "proofs"},
+    "numbers": {"proofs", "construction"},
+    "cases": {"on", "proofs", "construction"},
     "each_n": {"each", "large", "varies", "grows", "proofs"},
     "eventually": {*_MOTION, "counts", "proofs"},
     "lasts": {*_MOTION, "events", "values", "proofs"},
@@ -2744,6 +2744,63 @@ def _read_witness(witness_data: Json) -> dict[int, Fraction]:
     return witness
 
 
+def _read_construction(
+    atoms: Sequence[Atom], records: Json, claims: dict[str, list[Claim]]
+) -> None:
+    """Rebuild recorded polynomials from exact arithmetic operations in dependency order."""
+    _ask(isinstance(records, list), "construction records must be a list")
+    seen: set[tuple[str, int]] = set()
+
+    def earlier(known: list[Polynomial], index: Json) -> Polynomial:
+        _ask(
+            type(index) is int and 0 <= index < len(known),
+            "a construction reads an earlier operation",
+        )
+        return known[index]
+
+    for record in records:
+        _ask(isinstance(record, list) and len(record) == 3, "a construction names one claim")
+        field, index, operations = record
+        _ask(type(field) is str and field in claims, "a construction names a given or result")
+        _ask(type(index) is int and 0 <= index < len(claims[field]), "there is no such claim")
+        _ask((field, index) not in seen, "a claim has two constructions")
+        seen.add((field, index))
+        _ask(isinstance(operations, list) and bool(operations), "a construction has operations")
+        known: list[Polynomial] = []
+
+        for operation in operations:
+            match operation:
+                case ["number", value]:
+                    result = _number(_fraction(value, "a construction number has to be exact"))
+                case ["atom", atom]:
+                    _ask(
+                        type(atom) is int
+                        and 0 <= atom < len(atoms)
+                        and atoms[atom].kind in ("unknown", "whole"),
+                        "a construction atom is an unknown",
+                    )
+                    result = _atom(atom)
+                case ["+", left, right]:
+                    result = _add(earlier(known, left), earlier(known, right))
+                case ["*", left, right]:
+                    result = _times(earlier(known, left), earlier(known, right))
+                case ["neg", part]:
+                    result = _add({}, earlier(known, part), -1)
+                case ["^", part, power]:
+                    _ask(
+                        type(power) is int and power >= 0,
+                        "a construction power is nonnegative and whole",
+                    )
+                    result = _power(earlier(known, part), power)
+                case _:
+                    raise Refused("there is no such polynomial construction operation")
+            known.append(result)
+        _ask(
+            known[-1] == claims[field][index][1],
+            "the construction does not match the written polynomial",
+        )
+
+
 def _read_statement(data: Json) -> Statement:
     _read_fields(data)
     atoms = _read_atoms(data["atoms"])
@@ -2758,6 +2815,9 @@ def _read_statement(data: Json) -> Statement:
         _ask(all(kind in _KINDS for kind, _ in found), "a claim is of no known kind")
         return found
 
+    given, always = claims("given"), claims("always")
+    if "construction" in data:
+        _read_construction(atoms, data["construction"], {"given": given, "always": always})
     rates = {atom: _polynomial(of, n) for atom, of in data.get("rates", [])}
     fixed = set(data.get("fixed", []))
     _ask(
@@ -2805,8 +2865,8 @@ def _read_statement(data: Json) -> Statement:
     statement = Statement(
         data["rule"],
         atoms,
-        given=claims("given"),
-        always=claims("always"),
+        given=given,
+        always=always,
         start=claims("start"),
         throughout=claims("throughout"),
         goal=claims("goal"),

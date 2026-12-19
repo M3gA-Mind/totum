@@ -32,6 +32,7 @@ from totum.evidence import (
     end_stating,
     gather,
     leave_out,
+    note,
     shown_here,
     stating,
     use_theorem,
@@ -573,6 +574,7 @@ class Law:
             inside = range_check.passed(self.applies(*case))
         if not inside:
             raise self._outside_range()
+        note(law=True)
         if self.declaration is not None:
             return bool(self.declaration.bind(case)[1])
         return _yes_or_no(self.name, self.test(*case))

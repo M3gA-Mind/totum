@@ -75,8 +75,15 @@ Units go through as they do for scalars: `dot` of lengths and forces is a work, 
 
 ## What is read, and not checked
 
-The checker reads scalar claims. It cannot know that `cross` was written out correctly. That is a join by
-reading. What the tests do about it:
+The certificate checker sees the scalar formula produced by the Python operations. It does not call the
+Python implementation of `cross` or `det`, or compare that implementation with their mathematical definitions.
+The trusted construction sites are [`cross`](../../src/totum/vectors.py#L311), which spells out its three
+components, and [`det`](../../src/totum/vectors.py#L346), which expands cofactors through
+[`_cofactor_sum`](../../src/totum/vectors.py#L334). This boundary matters even when a certificate checks the
+arithmetic construction of a scalar claim: it checks the formula those operations produced, not that the
+Python operation implemented the right vector or determinant.
+
+What the tests do about this independent library-code obligation:
 
 - `dot`, `cross`, `det`, `@` and `transpose` are compared with separate code on random exact numbers.
   `det` is compared with a sum over permutations, for every size from 1 to 6.

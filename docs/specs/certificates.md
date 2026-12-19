@@ -131,6 +131,8 @@ exact starts or exact arithmetic; a dash means the rule has no independent motio
 | `encloses` | `tests/test_flows.py`, `tests/test_certificates_forged.py` | `tests/test_certificates_forged.py` |
 | `comes_back` | `tests/test_comes_back.py` | — |
 | `tells` | `tests/test_methods.py` | — |
+| `root` | `tests/test_roots.py` | — |
+| `no_closed_orbit` | `tests/test_no_closed_orbit.py` | — |
 
 The exact-cycle test samples rational durations, rates, and starting values. Since the return rate is affine in the
 cycle coordinate, midpoint integration computes its net change exactly. It also changes the written rate and asks
@@ -213,15 +215,61 @@ What the file says is printed, so the checker reads all of it first. It refuses:
 - a statement that says nothing: each needs a claim, but `encloses`, which says that the motion goes on.
 - an unknown named `pi` in a file that has the angle `pi`, as the two print the same.
 
+## Arithmetic construction records
+
+For `numbers` and `cases`, a statement may include a `construction` record for a `given` or `always`
+claim. The writer records the arithmetic shape retained on `Unknown` formulas in
+[`prover.py`](../../src/totum/prover.py#L408) and writes it in
+[`witness.py`](../../src/totum/witness.py#L408). The independent checker rebuilds the recorded polynomial
+using exact numbers, unknown atoms, addition, multiplication, negation, and nonnegative whole powers, then
+compares it with the polynomial printed for that claim. A changed polynomial with its original record is
+refused.
+
+This record has a limited domain. It does not encode division or partial functions, and it is omitted when a
+formula has no supported retained shape. The field is optional: removing a record also removes this comparison.
+The trace checks consistency between two parts of a certificate; it does not prove that the Python source
+program made the claim or authenticate the code that performed an operation. The writer and the Python
+constructors remain trusted for that provenance. In particular, the checker verifies a polynomial produced by
+`cross` or `det`, but does not verify those implementations against the vector definitions; see
+[`vectors`](vectors.md#what-is-read-and-not-checked).
+
+The relevant construction and translation sites are:
+
+- [`Unknown.__init__`](../../src/totum/prover.py#L365) applies `_reduce_waves` to a polynomial containing
+  symbolic waves. The checker separately reduces sine and cosine identities in
+  [`_settle_waves`](../../src/totum/certificates.py#L1098).
+- [`Unknown.__add__`](../../src/totum/prover.py#L408), [`__mul__`](../../src/totum/prover.py#L453), and
+  [`__pow__`](../../src/totum/prover.py#L475) build polynomial arithmetic. Supported shapes from these paths
+  can be recorded and re-derived by the trace checker.
+- [`Unknown.__truediv__`](../../src/totum/prover.py#L563), [`_inverted`](../../src/totum/prover.py#L585),
+  [`_root`](../../src/totum/prover.py#L631), [`exponential`](../../src/totum/prover.py#L665), and
+  [`logarithm`](../../src/totum/prover.py#L680) construct inverse, root, exponential, or logarithm values.
+  These are not operations in the construction trace. In the independent checker, `exp` and `log` atoms are
+  opaque names in [`_vanishes`](../../src/totum/certificates.py#L989); their identities are not inferred from
+  their arguments.
+- [`_Table.formula`](../../src/totum/witness.py#L380) translates a prover formula into certificate
+  polynomials and atoms; [`_data`](../../src/totum/witness.py#L102) writes the polynomial terms. These are the
+  formulas the checker reads and verifies, whether or not a construction record is present.
+- [`cross`](../../src/totum/vectors.py#L311) and [`det`](../../src/totum/vectors.py#L346) implement vector
+  operations before the certificate is made. Their definitions are not represented as certificate operations.
+  The series and Gronwall translations have separate limits described below and in their own pages.
+
+Other translations remain explicit assumptions at the API boundary. The `repeats` certificate for
+[`power_series_tail`](series.md#power_series_tailpoint-size-shrink-majorant-coefficient-power1-power_size1)
+checks its serialized recurrences and claims, not that its supplied initial values are `x^n`, `C q^n`, and
+`s^n` for one whole-number index. The `lasts` certificate made by [`gronwall`](growth.md#why-it-is-sound)
+checks the rates of its auxiliary `E` and `W` and the resulting bound; it does not identify `E` with
+`e^(K t)`. The independent checker sees the printed formulas and proof steps, not the original Python call.
+
 `file` is not printed, and is only asked to be text. A rule or step of no known kind is printed in quotes, as
 Python writes text, so that a line break in it shows as `\n`.
 
 ## Limits
 
-- What was simplified before is not seen. Totum writes `x - x` as 0 when a formula is made, and `exp(x - x)` as 1,
-  and `log` of 1 as 0, and `sin(2 * u)` as `2 * sin(u) * cos(u)`. So a theorem that the rate of an energy is 0 is
-  written as `0 == 0`, and all of its work was in the arithmetic. Say it with `lasts` instead, and the checker
-  works out the rate itself.
+- A construction record catches changes to the polynomial it records, but it is optional and only covers the
+  arithmetic operations described above. Construction-time algebra outside that trace, and the Python operation
+  that creates a claim, remain trusted. The checker does independently reduce sine and cosine identities in the
+  formulas it reads; it does not verify the Python source program that chose those formulas.
 - Units are not in the file. The prover has checked them.
 - It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `hits`, `settles`, `repeats`,
   `joined`, and `reaches`, where they are used in a theorem. What a theorem does with them in Python is not in the

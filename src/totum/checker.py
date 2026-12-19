@@ -18,7 +18,7 @@ from totum.branches import every_path
 from totum.errors import ChemError, TheoremError
 from totum.evidence import Evidence, Sorry, gather, left_out
 from totum.exactness import FUNCTIONS, without_floats
-from totum.language import Law, Main, Theorem
+from totum.language import _PROVING, Law, Main, Theorem
 from totum.prover import _Choice, refused_here, set_aside
 from totum.questions import Question
 from totum.records import Record, opened
@@ -69,6 +69,10 @@ class Result:
     uses it takes them on, so that a motion of its own asks them again."""
     imports: set[str] = field(default_factory=set)
     """Every top-level module imported by this program or one it uses."""
+    outside_imports: set[str] = field(default_factory=set)
+    """The imports outside the documented subset of helpers."""
+    direct_proofs: dict[int, Theorem] = field(default_factory=dict)
+    """Theorem objects that returned a proof directly through the original Totum words."""
 
     @cached_property
     def public(self) -> SimpleNamespace:
@@ -133,6 +137,11 @@ def check(source: str, filename: str = "<totum>") -> Result:
     result.problems += misplaced
     if result.problems:
         return result
+    proof_words = {
+        node.lineno: words
+        for node in tree.body
+        if isinstance(node, ast.FunctionDef) and (words := _direct_proof_words(node))
+    }
     try:
         tree.body = [without_floats(statement) for statement in tree.body]
     except SyntaxError as error:
@@ -147,7 +156,9 @@ def check(source: str, filename: str = "<totum>") -> Result:
         **FUNCTIONS,
     }
     imported = result.imports
+    outside = result.outside_imports
     namespace["__totum_imports__"] = imported
+    namespace["__totum_outside_imports__"] = outside
     safe_builtins = dict(vars(builtins))
     original_import = builtins.__import__
 
@@ -160,7 +171,13 @@ def check(source: str, filename: str = "<totum>") -> Result:
     ) -> object:
         """Record imports made by the program, including dynamic `__import__` calls."""
         if name:
-            imported.add(name.split(".", 1)[0])
+            root = name.split(".", 1)[0]
+            imported.add(root)
+            exact_math = (
+                name == "math" and fromlist and all(word in _EXACT_MATH for word in fromlist)
+            )
+            if root not in _ALLOWED_IMPORTS and not exact_math:
+                outside.add(root)
         return original_import(name, globals, locals, fromlist, level)
 
     safe_builtins["__import__"] = record_import
@@ -180,7 +197,13 @@ def check(source: str, filename: str = "<totum>") -> Result:
                     )
                 else:
                     code = compile(ast.Module([statement], type_ignores=[]), filename, "exec")
+                    names = proof_words.get(statement.lineno)
+                    direct = names and all(namespace.get(name) is _given()[name] for name in names)
                     exec(code, namespace)
+                    if direct and isinstance(statement, ast.FunctionDef):
+                        candidate = namespace[statement.name]
+                        if isinstance(candidate, Theorem):
+                            result.direct_proofs[id(candidate)] = candidate
                     if statement is start and isinstance(found := namespace[start.name], Main):
                         result.main = found
             except TheoremError as error:
@@ -209,9 +232,7 @@ def check(source: str, filename: str = "<totum>") -> Result:
         if isinstance(value, Reduction) and value.made_in == filename
     ]
     for evidence in result.evidence:
-        evidence.outside_modules.update(
-            module for module in imported if module not in _ALLOWED_IMPORTS
-        )
+        evidence.outside_modules.update(outside)
     return result
 
 
@@ -232,6 +253,8 @@ _ALLOWED_IMPORTS = frozenset(
         "totum",
     }
 )
+
+_EXACT_MATH = frozenset({"comb", "factorial", "gcd", "isqrt", "lcm", "perm"})
 
 
 def run(result: Result) -> list[Problem]:
@@ -263,6 +286,66 @@ def _wrong(records: list[Record]) -> list[Problem]:
         for kept in records
         for problem in kept.problems
     ]
+
+
+def _direct_proof_words(function: ast.FunctionDef) -> set[str]:
+    """The Totum words that a direct theorem uses, including any enclosing givens."""
+    if len(function.decorator_list) != 1 or ast.unparse(function.decorator_list[0]) != "theorem":
+        return set()
+    body = function.body
+    if ast.get_docstring(function) is not None:
+        body = body[1:]
+    contexts: list[ast.Call] = []
+    while len(body) == 1 and isinstance(body[0], ast.With):
+        scope = body[0]
+        for item in scope.items:
+            context = item.context_expr
+            if (
+                item.optional_vars is not None
+                or not isinstance(context, ast.Call)
+                or not isinstance(context.func, ast.Name)
+                or context.func.id != "given"
+            ):
+                return set()
+            contexts.append(context)
+        body = scope.body
+    if len(body) != 1 or not isinstance(body[0], ast.Return):
+        return set()
+    proof = body[0].value
+    if not isinstance(proof, ast.Call) or not isinstance(proof.func, ast.Name):
+        return set()
+    if proof.func.id not in _PROVING:
+        return set()
+    words = {"theorem", proof.func.id}
+    arithmetic_calls = {"exact", "sqrt", "exp", "log", "sin", "cos"}
+    for expression in (*contexts, proof):
+        for node in ast.walk(expression):
+            if isinstance(node, ast.Call):
+                if not isinstance(node.func, ast.Name):
+                    return set()
+                if node is not expression and node.func.id not in arithmetic_calls:
+                    return set()
+                words.add(node.func.id)
+            elif not isinstance(
+                node,
+                (
+                    ast.Name,
+                    ast.Load,
+                    ast.Constant,
+                    ast.keyword,
+                    ast.Compare,
+                    ast.cmpop,
+                    ast.BinOp,
+                    ast.operator,
+                    ast.UnaryOp,
+                    ast.unaryop,
+                    ast.List,
+                    ast.Tuple,
+                    ast.Dict,
+                ),
+            ):
+                return set()
+    return words
 
 
 def _find_main(tree: ast.Module) -> tuple[ast.FunctionDef | None, list[Problem]]:

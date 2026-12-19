@@ -46,8 +46,8 @@ outside label. `random`, `math` floating point, and `decimal` are not on it. A n
 exception permits integer-valued `math` operations only when their returned value is
 an exact integer and does not enter a proof as an approximation.
 
-By default, checking reports trust labels and continues under the existing execution
-model. `--certified` rejects theorem claims that do not meet the certified definition.
+Checking continues under the existing execution model. `--evidence` reports trust
+labels. `--certified` rejects theorem claims that do not meet the certified definition.
 It does not sandbox a program and does not certify assertions or external premises.
 
 ## Consequences

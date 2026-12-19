@@ -8,6 +8,7 @@ const RESTS = {
   measured: "a measurement",
   agreement: "agreement within the errors",
   reduction: "a formula compared with a simulation",
+  law: "a law of nature",
   steps: "steps in time",
   sorry: "a step that is still to be shown",
   assumed: "what it assumes",
