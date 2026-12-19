@@ -1071,3 +1071,41 @@ def test_positive_generator_efficiency_at_tiny_figure_of_merit() -> None:
     heat = use("heat_to_voltage")
     result = heat.generator_efficiency(exact("1e-100"), quantity("600 K"), quantity("300 K"))
     assert result.least > 0
+
+
+def test_a_triaxial_condensate_has_one_chemical_potential_and_three_radii() -> None:
+    trapped = use("trapped_condensates")
+    paired = use("paired_excitations")
+    mass, length = quantity("1.44e-25 kg"), quantity("5 nm")
+    frequencies = tuple(quantity(f"{rate} s^-1") for rate in (150, 220, 310))
+    number = 240_000
+    mu, radii, peak, energy = trapped.thomas_fermi_ground_state(number, mass, length, frequencies)
+    assert radii[0] > radii[1] > radii[2]
+    assert all(
+        agrees(mass * (rate * radius)**2 / 2, mu)
+        for rate, radius in zip(frequencies, radii, strict=True)
+    )
+    assert agrees(8 * pi * peak * radii[0] * radii[1] * radii[2] / 15, number)
+    assert agrees(energy, 3 * number * mu / 7)
+    local = trapped.centre_sound_speed(number, mass, length, frequencies)
+    assert paired.bogoliubov_sound(local, peak, mass, length, 0)
+
+
+@pytest.mark.parametrize("bad", ["5 nm", None, True, quantity("1 s"), quantity("-5 nm")])
+def test_thomas_fermi_refuses_nonpositive_or_nonlength_scattering(bad: object) -> None:
+    with pytest.raises(ChemError, match="scattering length.*positive.*attractive"):
+        use("trapped_condensates").thomas_fermi_ground_state(
+            240_000, quantity("1.44e-25 kg"), bad, (quantity("220 s^-1"),) * 3
+        )
+
+
+def test_thomas_fermi_refuses_zero_atoms_temperature_and_other_interactions() -> None:
+    solve = use("trapped_condensates").thomas_fermi_ground_state
+    trap = quantity("1.44e-25 kg"), quantity("5 nm"), (quantity("220 s^-1"),) * 3
+    with pytest.raises(ChemError, match="positive whole number of atoms"):
+        solve(0, *trap)
+    with pytest.raises(ChemError, match="zero temperature"):
+        solve(240_000, *trap, quantity("1 nK"))
+    for model in ("dipolar", "Lee-Huang-Yang"):
+        with pytest.raises(ChemError, match="dipolar.*Lee-Huang-Yang"):
+            solve(240_000, *trap, 0, model)

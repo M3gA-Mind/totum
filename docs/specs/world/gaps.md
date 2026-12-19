@@ -22,6 +22,7 @@ programs each proposal will need. Library tests do not require planned programs 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `quantum_field_corrections` | quantum fields and particles | higher corrections to magnetic moments and scattering | perturbation theory converges at stated energies | `quantum_electrodynamics` | planned |
+| `trapped_condensates` | repulsive bosons in a harmonic trap | Thomas–Fermi ground state, healing length, and sound | cold dilute gas in a three-dimensional trap | `constants`, `isotopes`, `sources` | planned |
 
 ### `information`
 
