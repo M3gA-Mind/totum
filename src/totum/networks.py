@@ -596,19 +596,26 @@ def essential(
     gene: str,
     *,
     flux_bounds: Mapping[int, tuple[Quantity, Quantity | None]] | None = None,
+    intact_witness: OptimumCertificate | None = None,
+    knockout_witness: OptimumCertificate | None = None,
 ) -> bool:
     """Certify positive intact objective and zero or infeasible objective after deletion."""
     kept = _knockout_columns(model, gene)
     if not model.objective:
         raise ChemError("state an objective when building the network")
-    maximum, intact = _flux_maxima(model, medium, dict(model.objective), flux_bounds, (1,))[0]
+    maximum, intact = _flux_maxima(
+        model, medium, dict(model.objective), flux_bounds, (1,), witness=intact_witness
+    )[0]
     if maximum <= 0:
         raise ChemError("the intact network needs a positive objective on this medium")
     deleted = _without(model, gene, kept)
     # Pass validated bounds through in the retained ordinary-column order.
     bounds = {kept[i]: pair for i, pair in (flux_bounds or {}).items() if i in kept}
     try:
-        value, knockout = _flux_maxima(deleted, medium, dict(deleted.objective), bounds, (1,))[0]
+        value, knockout = _flux_maxima(
+            deleted, medium, dict(deleted.objective), bounds, (1,), witness=knockout_witness
+        )[0]
+        knockout["unit"] = intact["unit"]
     except _NoFluxMaximum:
         rows, limits, names, knockout = _steady_state_constraints(
             deleted, _internal_matrix(deleted), medium, bounds
@@ -620,6 +627,7 @@ def essential(
         value = Fraction(0)
         knockout.update(
             kind="flux_infeasible",
+            unit=intact["unit"],
             program={
                 "kind": "infeasible",
                 "constraints": _written_constraints(rows, limits),
@@ -975,6 +983,8 @@ def _flux_maxima(
     formula: Mapping[int | str, int | Fraction],
     flux_bounds: Mapping[int, tuple[Quantity, Quantity | None]] | None,
     signs: tuple[int, ...],
+    *,
+    witness: OptimumCertificate | None = None,
 ) -> list[tuple[Fraction, dict[str, Any]]]:
     if not isinstance(model, ReactionNetwork):
         raise ChemError("give a reaction network made with network()")
@@ -999,7 +1009,7 @@ def _flux_maxima(
     maxima = []
     for sign in signs:
         objective = tuple(sign * cost for cost in costs)
-        optimum = _find_optimum(rows, bounds, objective)
+        optimum = witness if witness is not None else _find_optimum(rows, bounds, objective)
         if optimum is None:
             raise _NoFluxMaximum("no finite steady-state flux maximum under the stated bounds")
         proof = {

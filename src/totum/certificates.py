@@ -8986,7 +8986,7 @@ def _essentiality_words(data: Json) -> list[str]:
     _ask(present, "the knockout gene must occur in the rules")
     kept = [index for index in range(width) if index not in deleted]
     _ask(
-        all(knockout[key] == intact[key] for key in ("medium", "exchanges", "species"))
+        all(knockout[key] == intact[key] for key in ("medium", "exchanges", "species", "unit"))
         and knockout["matrix"] == [[row[i] for i in kept] for row in intact["matrix"]]
         and knockout["reaction_bounds"] == [intact["reaction_bounds"][i] for i in kept],
         "the knockout must remove exactly the disabled reaction columns and bounds",
