@@ -87,7 +87,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [free fall in a metric](src/lib/cosmos/geodesics.totum.py), with affine rates and checked
   conservation of energy, angular momentum, and the mass shell in Schwarzschild spacetime
 - [null focusing](src/lib/cosmos/causal_structure.totum.py), with Raychaudhuri checked across the
-  Schwarzschild horizon and an affine first-hit bound under null convergence
+  Schwarzschild horizon, trapped spheres in Schwarzschild and subextremal Reissner–Nordström,
+  Penrose's spherical focusing step, and horizon area comparisons under supplied causal
+  and generator transport assumptions
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
   exact derivatives from the `calculus` program
 - the Schwarzschild exterior in `curved_spacetime`, with a sourced metric, a certified still-clock
@@ -221,7 +223,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - genes and proteins: DNA, RNA, and proteins written as letters, the genetic code, what a change of
   one base does, amino acids and the mass of a protein, and when two strands of DNA melt
 - gene-to-reaction rules with exact translation and Boolean alternatives over cited enzyme
-  assignments, including a replayable proof for yeast ADH1 and ethanol oxidation
+  assignments, with a [yeast ADH1 walkthrough](docs/specs/cell-model-limits.md#gene-rules-and-their-evidence)
+  that certifies zero steady-state acetaldehyde output in a one-reaction network without NAD⁺ supply
 - a person's genome, from the raw file of 23andMe or AncestryDNA, read against five cited variants
   with a measured effect on a molecule each; never health
 

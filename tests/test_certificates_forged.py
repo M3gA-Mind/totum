@@ -1043,3 +1043,161 @@ def test_law_words_refuse_to_call_an_unknown_pi_when_the_angle_is_used() -> None
     assert not certificates.check(data).problems
     data["laws"][0]["atoms"][0]["name"] = "pi"
     assert certificates.check(data).problems == ["an unknown is named pi, and so is the angle"]
+
+
+def _law_over_gamma_certificate() -> dict[str, Any]:
+    """A law that cites another at `y + 1`, whose own range `y > 1` is a premise only."""
+    result = check(
+        dedent("""
+        from totum import *
+
+        y = unknown("y")
+
+        def positive(y):
+            "The input is positive."
+            return y > 0
+
+        def large(y):
+            "The input exceeds one."
+            return y > 1
+
+        def size(y):
+            re, im = complex_gamma(1, y)
+            return re**2 + im**2
+
+        @law(when=large, over=(y,), source="invented premise for the forgery test")
+        def small(y):
+            "Invented: the size is below one above y = 1."
+            return 1 - size(y) > 0
+
+        @law(when=positive, over=(y,), from_=[(small, (y + 1,))])
+        def small_shifted(y):
+            "The size at y + 1 is below one."
+            return 1 - size(y + 1) > 0
+        """),
+        "gamma_shift.totum.py",
+    )
+    assert result.ok, result.problems
+    book = Book()
+    book.add_law(result.laws[-1])
+    data: dict[str, Any] = json.loads(json.dumps(book.data()))
+    assert not certificates.check(data).problems
+    return data
+
+
+def test_a_law_cannot_reuse_a_gamma_atom_at_other_arguments_through_another_law() -> None:
+    """The cited law holds only for `y > 1`, so its Gamma atom may not move from `y + 1` to `y`."""
+    data = _law_over_gamma_certificate()
+    gamma = [atom for atom in data["laws"][-1]["atoms"] if "gamma_re" in atom or "gamma_im" in atom]
+    assert len(gamma) == 2
+    for atom in gamma:
+        [arguments] = atom.values()
+        # The second argument is `1 + y`: put `y` there, where the cited law was never shown.
+        assert arguments[1] == [["1", []], ["1", [[0, 1]]]]
+        arguments[1] = [["1", [[0, 1]]]]
+    assert certificates.check(data).problems == ["it is a complex Gamma atom at other arguments"]
+
+
+def _two_theorem_law_certificate() -> dict[str, Any]:
+    """A law that cites one theorem, with another about the same unknowns written before it."""
+    result = check(
+        dedent("""
+        from totum import *
+
+        y, nu = unknown("y"), unknown("nu")
+
+        def positive(y, nu):
+            "Both frequencies are positive."
+            return y > 0, nu > 0
+
+        def projection(y, nu):
+            re, im = gamma_integral(1, y, 0, nu, abel=True)
+            return re**2 + im**2
+
+        @theorem
+        def frequencies_add_to_something_positive():
+            with given(*positive(y, nu)):
+                return show(y + nu > 0)
+
+        @theorem
+        def projection_is_nonnegative():
+            with given(*positive(y, nu)):
+                return show(projection(y, nu) >= 0)
+
+        @law(when=positive, over=(y, nu), from_=[projection_is_nonnegative])
+        def nonnegative_projection(y, nu):
+            "The squared projection is nonnegative."
+            return projection(y, nu) >= 0
+        """),
+        "two_theorems.totum.py",
+    )
+    assert result.ok, result.problems
+    book = Book()
+    for theorem in result.theorems:
+        assert book.add(theorem)
+    book.add_law(result.laws[-1])
+    data: dict[str, Any] = json.loads(json.dumps(book.data()))
+    assert not certificates.check(data).problems
+    assert [theorem["name"] for theorem in data["theorems"]] == [
+        "frequencies_add_to_something_positive",
+        "projection_is_nonnegative",
+    ]
+    return data
+
+
+def test_a_law_premise_refuses_a_theorem_that_does_not_show_the_statement_cited() -> None:
+    data = _two_theorem_law_certificate()
+    premise = data["laws"][-1]["uses"][0]
+    assert premise["theorem"] == 1
+    premise["theorem"] = 0
+    assert certificates.check(data).problems == ["a law premise must use its named theorem"]
+
+
+def test_a_law_premise_refuses_a_proof_that_also_reads_another_statement() -> None:
+    data = _two_theorem_law_certificate()
+    proof = data["laws"][-1]["uses"][0]["proof"]
+    *_, cited = proof
+    [other] = data["theorems"][0]["shows"]
+    assert other != cited[1]
+    # Apply the other theorem's statement to the same unknowns just before the cited one.
+    proof.insert(-1, ["use", other, 0, [cited[3][0], cited[3][1]], cited[4], []])
+    assert certificates.check(data).problems == [
+        "a law theorem application may use only its named statement"
+    ]
+
+
+def test_a_law_refuses_a_binding_that_differs_from_what_is_placed() -> None:
+    result = check(
+        dedent("""
+        y, nu = unknown("y"), unknown("nu")
+
+        def range_(y, nu):
+            "Both inputs are positive."
+            return y > 0, nu > 0
+
+        @law(over=(y, nu), when=range_, source="test premise")
+        def positive(y, nu):
+            "The squared magnitude of the component is nonnegative."
+            re, im = gamma_integral(1, y / nu, 0, nu, abel=True)
+            return re**2 + im**2 >= 0
+
+        @law(over=(y, nu), when=range_, from_=[(positive, (y, 2 * nu))])
+        def positive_at_twice_the_frequency(y, nu):
+            "The same magnitude at twice the frequency is nonnegative."
+            re, im = gamma_integral(1, y / (2 * nu), 0, 2 * nu, abel=True)
+            return re**2 + im**2 >= 0
+        """),
+        "gamma_binding_words.totum.py",
+    )
+    assert result.ok, result.problems
+    book = Book()
+    book.add_law(result.laws[-1])
+    data: dict[str, Any] = json.loads(json.dumps(book.data()))
+    assert not certificates.check(data).problems
+
+    [application] = data["laws"][-1]["uses"]
+    binding = application[1]
+    assert binding[1] == [["2", [[1, 1]]]]
+    # The words would say `positive(y, 3 * nu)` while the placement is still at `2 * nu`.
+    binding[1] = [["3", [[1, 1]]]]
+    assert certificates.check(data).problems == ["a law placement changes its stated binding"]

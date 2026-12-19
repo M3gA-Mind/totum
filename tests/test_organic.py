@@ -106,7 +106,7 @@ def test_markovnikov_is_not_asked_where_a_cation_has_no_measured_energy() -> Non
     propene = read_smiles("CC=C")
     assert c.markovnikov(propene, isopropyl)
     assert not c.markovnikov(propene, n_propyl)
-    assert not c.markovnikov.applies(read_smiles("CCC=C"), isopropyl)
+    assert not c.markovnikov.applies(read_smiles("CC=CCC"), isopropyl)
     _refused("no radical is listed", lambda: c.cation_energy("cyclopropyl"))
 
 
