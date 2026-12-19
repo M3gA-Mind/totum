@@ -48,9 +48,11 @@ would have to come from outside the calculation.
 
 ## Decision
 
-The [Cells layer](../specs/world.md#cells) includes constrained models of core metabolism,
-growth models under stated conditions, and hypothetical cell populations under stated
-equations. A reaction network and, where needed, a set of genes suffice for the planned
+The Cells layer includes constrained models of core metabolism, growth models under stated
+conditions, and hypothetical cell populations under stated equations.
+[Planned cell programs](../specs/world/gaps.md#planned-cell-programs).
+
+A reaction network and, where needed, a set of genes suffice for the planned
 work. Associations between proteins and reactions enter as cited evidence.
 We follow the [research recommendation](../research/biology/README.md#what-totum-should-take)
 to avoid new `genome` and `organism` types. Whether an organism is itself a level of

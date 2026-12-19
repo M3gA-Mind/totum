@@ -463,6 +463,7 @@ that can be computed. They help to find where biology is misunderstood, not to p
 
 Whole-cell physiology, whole-cell simulation, and patient-level predictions are outside
 the Cells layer. Whole organisms, ecology, geology, weather, and engineering need maps
-of their own.
+of their own. [Limits of cell models](cell-model-limits.md).
+
 Of a person's genome, only the variants with a measured effect on a molecule are in scope.
 [ADR 51](../adr/0051-describe-the-chemistry-of-life.md).
