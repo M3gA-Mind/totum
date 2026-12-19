@@ -43,7 +43,6 @@ _orbitals = use("molecular_orbitals")
 _tensors = use("tensors")
 _variation = use("variation")
 _weak = use("weak_attractions")
-_sways = use("swaying_together")
 _BITS, _GRID = _columns.BITS, _gaussians.GRID
 
 hartree = _orbitals.hartree
@@ -70,6 +69,7 @@ _STEEPNESS = 20
 
 # Ambrosetti et al. (2014), table I, MBD@TS range parameters fitted on S66x8.
 _BETA = {_functionals.sloped: exact("0.81"), _functionals.mixed: exact("0.83")}
+_DAMPING_RULE = {_functionals.sloped: "pbe", _functionals.mixed: "pbe0"}
 
 # Free atoms already solved, by atom, functional, and number of functions.
 _known = {}
@@ -252,7 +252,8 @@ class Swaying:
         oscillators = [
             (alpha, 4 * c6 / (3 * alpha**2), place) for place, alpha, c6, _ in self.atoms
         ]
-        return _sways.damped_energy(oscillators, [atom[3] for atom in self.atoms], self._beta)
+        sways = use("swaying_together")
+        return sways.damped_energy(oscillators, [atom[3] for atom in self.atoms], self._beta)
 
     def _pull(self, one, other):
         """The energy of two atoms, switched off where they touch."""
@@ -325,8 +326,6 @@ def hold(molecule_, count, functional, *, dispersion="pairwise", **points):
     total = len(molecule_.atoms)
     if not isinstance(count, int) or isinstance(count, bool) or not 0 < count < total:
         raise ChemError(f"the first molecule has from 1 to {total - 1} of the atoms, not {count!r}")
-    if functional not in (_functionals.sloped, _functionals.mixed):
-        raise ChemError("the pull is fitted to the functionals `sloped` and `mixed` only")
     if len(set(molecule_.filled)) > 1 or sum(molecule_.filled) != sum(molecule_.protons):
         raise ChemError("each molecule must have all its spins in pairs, and no charge")
 
@@ -342,6 +341,8 @@ def hold(molecule_, count, functional, *, dispersion="pairwise", **points):
     # the pull.
     def pull(density):
         if dispersion == "d3":
+            if functional not in _DAMPING_RULE:
+                raise ChemError("D3(BJ) uses the functionals `sloped` and `mixed` only")
             atoms = [
                 (atom, tuple(exact(x) / _GRID for x in place))
                 for (atom, _), (z, place) in zip(
@@ -349,7 +350,7 @@ def hold(molecule_, count, functional, *, dispersion="pairwise", **points):
                 )
                 if z
             ]
-            return _d3.energy(atoms, "pbe" if functional is _functionals.sloped else "pbe0")
+            return _d3.energy(atoms, _DAMPING_RULE[functional])
         swaying = Swaying(density)
         return swaying.many_body_energy if dispersion == "many_body" else swaying.energy
 
