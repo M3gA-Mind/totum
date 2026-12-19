@@ -97,6 +97,7 @@ def test_every_library_program_is_tested_by_theorems() -> None:
                 "the_rayleigh_cubic_matches_the_squared_secular_equation",
                 "plane_wave_momentum_residual_factors",
                 "the_rayleigh_cubic_has_one_sub_shear_root",
+                "griffith_balances_released_energy_against_two_new_surfaces",
             },
         ),
         (

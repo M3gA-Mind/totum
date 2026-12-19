@@ -813,6 +813,30 @@ def plane_waves_and_surface_waves_have_distinct_speeds():
 
 
 @theorem
+def griffith_balances_released_energy_against_two_new_surfaces():
+    """Differentiate the crack energy per unit thickness at fixed remote tension.
+
+    At half-length a, the released potential energy per thickness is
+    pi * a² * stress² / E. Two faces, each of length 2 a, cost 4 a gamma.
+    Differentiate with respect to the full crack length 2 a to get the
+    available energy minus the cost per area of crack growth. The symbol
+    for pi lets the proof work with exact coefficients.
+    """
+    angular_factor = unknown("angular factor")
+    young = unknown("material modulus", "Pa")
+    stress = unknown("remote tensile stress", "Pa")
+    half_crack = unknown("crack half length", "m")
+    surface_energy = unknown("surface energy", "J/m^2")
+    with given(young > _zero_stress):
+        released = angular_factor * half_crack**2 * stress**2 / young
+        cost = 4 * half_crack * surface_energy
+        return show(
+            partial(released - cost, half_crack) / 2
+            == angular_factor * half_crack * stress**2 / young - 2 * surface_energy
+        )
+
+
+@theorem
 def increasing_tension_can_extend_a_brittle_crack():
     """A central crack in an ideal brittle plate needs enough released energy for both surfaces."""
     young, half_crack = quantity("10 GPa"), quantity("1 mm")
@@ -831,8 +855,8 @@ def steel_column_buckles_below_the_ideal_load():
 
     Dally et al., Mechanics I: Statics, Appendix D-2, Table LR3. The columns were
     held in fixtures that approximate pinned ends, then compressed until a load
-    cell recorded buckling. The
-    report adopts a nominal Young's modulus of 30 million psi. Using the reported
+    cell recorded buckling. The report adopts a nominal Young's modulus of 30
+    million psi. Using the reported
     dimensions, Euler is 3.7% and 2.6% high relative to the two readings. Totum uses
     a 0.6 lbf bound to cover rounding to whole pounds-force. Instrument error is unreported.
     """
