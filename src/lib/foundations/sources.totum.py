@@ -881,6 +881,13 @@ source(
 )
 
 source(
+    "selmi-2025",
+    "Selmi et al., Planetary Science Journal 6, 26, section 4.1 and Table 4",
+    year=2025,
+    url="https://doi.org/10.3847/PSJ/ada563",
+)
+
+source(
     "serenelli-basu-2010",
     "Serenelli and Basu, ApJ 719, 865 (2010), arXiv:1006.0244",
     year=2010,
@@ -923,13 +930,6 @@ source(
 )
 
 source("straumanis-yu-1969", "Straumanis and Yu 1969, a(25 C) = 3.61491 A", year=1969)
-
-source(
-    "selmi-2025",
-    "Selmi et al., Planetary Science Journal 6, 26, section 4.1 and Table 4",
-    year=2025,
-    url="https://doi.org/10.3847/PSJ/ada563",
-)
 
 source("supermagnete-curie", "supermagnete.de, Curie temperature table")
 

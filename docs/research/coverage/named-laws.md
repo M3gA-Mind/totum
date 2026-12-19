@@ -121,9 +121,10 @@ The program named holds the law or a theorem that shows it.
 - **Asteroids.** Ivar was outside Cellino's 15-object fit. Its measured inversion slope gives
   0.246 on that line, 0.044 below the photometric/radar albedo of 0.29(3). Ivar's measurements
   do not reach the polarization peak. A direct comparison of peak polarization with albedo for
-  comparable asteroid surfaces remains open. Ito et al. had measurements short of the peak for
-  Phaethon and used an extrapolated peak for Icarus.
-  [Cellino et al., Table 2](https://arxiv.org/abs/1506.00554), [Selmi et al., Table 4](https://doi.org/10.3847/PSJ/ada563), [Ito et al., Figs. 1–2](https://pmc.ncbi.nlm.nih.gov/articles/PMC6021421/)
+  comparable asteroid surfaces remains open. Ito et al. had measurements short of Phaethon's
+  peak. Ishiguro et al. observed Icarus around its peak, but used the slope-albedo law for
+  their quoted albedo. They also report a wide spread in independent albedo estimates.
+  [Cellino et al., Table 2](https://arxiv.org/abs/1506.00554), [Selmi et al., Table 4](https://doi.org/10.3847/PSJ/ada563), [Ito et al., Figs. 1–2](https://pmc.ncbi.nlm.nih.gov/articles/PMC6021421/), [Ishiguro et al., §4.2](https://iopscience.iop.org/article/10.3847/1538-3881/aa8b1a/pdf#page=6)
 
 ## In part
 
