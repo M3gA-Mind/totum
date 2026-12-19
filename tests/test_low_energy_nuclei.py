@@ -13,4 +13,5 @@ def test_low_energy_nuclear_laws_replay_from_their_named_premises() -> None:
         book.add_law(laws[name])
     checked = certificates.check(book.data())
     assert not checked.problems
-    assert names <= {name for name, _ in checked.laws}
+    standing = dict(checked.laws)
+    assert {name: standing[name] for name in names} == dict.fromkeys(names, "derived")

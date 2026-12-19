@@ -102,12 +102,13 @@ def _single_absorption_pole(rate, denominator, normalization):
 @law(
     when=_single_absorption_pole,
     over=(_r, _d, _n),
-    source="E. Fermi, Neutron Physics (1951), §5, https://www.orau.org/health-physics-museum/files/library/neutronfermi.pdf",
+    source="E. Fermi, Neutron Physics (1951), §5.1, https://www.orau.org/health-physics-museum/files/library/neutronfermi.pdf",
 )
 def absorption_pole(rate, denominator, normalization):
     """Single-level Breit-Wigner absorption for a slow s-wave neutron.
 
-    Use consistent units. The rate coefficient is v times the cross section. The
+    Use consistent units. The rate coefficient is the cross section times the
+    neutron-target relative speed v. The
     denominator is [(E-E_r)^2 + Gamma(E)^2/4] divided by its nonzero threshold value.
     The normalization is the threshold rate coefficient. The Breit-Wigner numerator
     before multiplying by v has a factor 1/k² and partial widths Gamma_n and Gamma_out.
