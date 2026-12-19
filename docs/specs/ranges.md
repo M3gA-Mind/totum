@@ -212,7 +212,19 @@ checks that the library tries every law here both inside its range and outside i
 | `levels_at_zero_cost_double_bonds` | `flat_molecules` | Every atom can be reached from every other along links, and has at most three. |
 | `outer_levels_need_double_bonds` | `flat_molecules` | No atom has more than three links, as for carbon in a flat molecule. |
 | `one_ratio_for_all` | `superconductivity` | The attraction is weak: the gap is below 2 k T_c, which leaves out lead and mercury. |
+| `landau_stationarity` | `landau_order` | The quartic coefficient is positive. |
+| `critical_isotherm` | `landau_order` | The quartic coefficient is positive and the quadratic coefficient vanishes. |
+| `ordered_zero_field` | `landau_order` | Positive quartic coefficient, zero field, and nonzero order. |
+| `ising_pair_weight` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
+| `ising_decimation` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
 | `clausius_clapeyron` | `phases` | The temperature is within 5% of the boiling point at one atmosphere. |
+| `fundamental_differential` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
+| `euler_differential` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
+| `gibbs_duhem` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
+| `phase_field_count` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
+| `one_constraint_per_phase` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
+| `freedom_after_constraints` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
+| `gibbs_phase_rule` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
 | `van_t_hoff` | `heat_and_pressure` | The change in heat capacity times the temperature span is under a tenth of the heat. |
 | `ideal_mixture_balance` | `heat_and_pressure` | The total pressure is at most 100 bar. |
 | `hooke` | `solids` | The solid stretches by less than a thousandth. |
@@ -229,6 +241,9 @@ checks that the library tries every law here both inside its range and outside i
 | `isentropic_enthalpy_gradient` | `ideal_flow` | The density along the streamline is positive. |
 | `bernoulli_streamline_differential` | `ideal_flow` | The density along the streamline is positive. |
 | `brownian_motion` | `diffusion` | The time is over a thousand times as long as a grain remembers its last push. |
+| `smoluchowski_flux` | `equilibrium_diffusion` | Density, mobility, and thermal energy are positive. |
+| `boltzmann_density_gradient` | `equilibrium_diffusion` | Density, mobility, and thermal energy are positive. |
+| `einstein_diffusion` | `equilibrium_diffusion` | Positive density, mobility, and thermal energy, with zero flux and positive density gradient. |
 | `blast_wave` | `blast_waves` | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
 | `currents_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
 | `voltages_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
@@ -317,6 +332,9 @@ checks that the library tries every law here both inside its range and outside i
 | `order_at_least_peierls_floor` | `peierls_order` | The sheet is cold: u = e^(-2J/kT) is at most 1/5, so kT is at most 1.24 J. |
 | `mean_field_magnetization` | `lined_up_spins` | Mean field has a magnetic solution only when zJ is above kT. |
 | `drude` | `conduction` | The field changes less than once in a tenth of a turn per collision: 2 pi f time < 1/10. |
+| `relaxation_momentum` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
+| `carrier_current` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
+| `steady_drude_response` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
 | `hall` | `conduction` | An electron turns by less than a tenth of a radian between collisions: e B time / mass. |
 | `wiedemann_franz` | `conduction` | The temperature is within 1 K of 273 K, and k T < E_Fermi / 10. The 30% is the spread of the table that it is tested on, and predicts nothing for metals outside that table. |
 | `quantum_hall` | `conduction` | The filling is a whole number, and the level spacing is over ten times k T. |
