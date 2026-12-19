@@ -106,8 +106,13 @@ def test_kept_finds_carters_constant_from_kerr_geodesics() -> None:
         assuming(spin**2 < mass**2, r > mass, delta > 0, u > -1, u < 1),
     ):
         [found] = geodesics.discover_carters_constant(mass, spin, coordinates, momenta)
+        shell = geodesics.mass_shell(metric, coordinates, momenta)
+        motion = geodesics.rates(metric, coordinates, momenta)
+        assert same(change(found, motion), 0)
+        # Hide the metric's factor information to check the result against the generic inverse.
         with assuming(det(matrix(*metric(*coordinates))) < 0):
-            shell = geodesics.mass_shell(metric, coordinates, momenta)
+            generic_shell = geodesics.mass_shell(lambda *q: metric(*q), coordinates, momenta)
+            assert same(shell, generic_shell)
         # Carter's Q, with p_theta^2 = (1 - u^2) p_u^2 and mu^2 = -shell.
         q = (1 - u**2) * p_u**2 + u**2 * (p_phi**2 / (1 - u**2) - spin**2 * (shell + p_t**2))
         # The search includes the already kept p_phi^2, and may choose either sign.

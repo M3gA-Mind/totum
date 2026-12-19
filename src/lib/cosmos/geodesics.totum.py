@@ -99,9 +99,9 @@ def carters_constant(mass, spin, coordinates, momenta):
     The squared rest mass in Carter's formula is minus the squared momentum length.
     Source: Carter, Phys. Rev. 174, 1559 (1968), equations (49) and (56).
     """
+    shell = mass_shell(_einstein.kerr(mass, spin), coordinates, momenta)
     _, _, u, _ = coordinates
     p_t, _, p_u, p_phi = momenta
-    shell = mass_shell(_einstein.kerr(mass, spin), coordinates, momenta)
     side = 1 - u**2
     return side * p_u**2 + u**2 * (p_phi**2 / side - spin**2 * (p_t**2 + shell))
 
@@ -113,9 +113,9 @@ def discover_carters_constant(mass, spin, coordinates, momenta):
     terms with freely chosen coefficients. The result is a list of formulas from kept, up to
     sign and the convention of including the square of axial angular momentum.
     """
+    shell = mass_shell(_einstein.kerr(mass, spin), coordinates, momenta)
     _, _, u, _ = coordinates
     p_t, p_r, p_u, p_phi = momenta
-    shell = mass_shell(_einstein.kerr(mass, spin), coordinates, momenta)
     motion = _rates_from_shell(shell, coordinates, momenta)
     side = 1 - u**2
     spin_latitude = spin**2 * u**2
