@@ -297,3 +297,66 @@ def test_the_command_writes_a_plan_and_says_what_rests_on_what_is_open(
     assert "  open, in for_a_fast_one: a fast one goes past every mark\n" in printed
     # A gap is still a gap: where nothing may be unfinished, a stated piece is refused.
     assert totum(["--no-sorry", str(program)]) == 1
+
+
+# A stated claim about an unknown with a bound: a proof may take the bound, so whoever builds on it
+# shows it.
+BOUNDED = """
+p, q = unknown("p"), unknown("q")
+x = unknown("x", above=0)
+
+
+@theorem
+def motzkin_and_more():
+    with stated("the Motzkin form and a little more is above zero"):
+        return show(p**4 * q**2 + p**2 * q**4 - 3 * p**2 * q**2 + 1 + x > 0)
+
+
+@theorem
+def and_one():
+    return show(p**4 * q**2 + p**2 * q**4 - 3 * p**2 * q**2 + 2 + x > 1, using=[motzkin_and_more])
+"""
+
+
+def test_whoever_builds_on_an_open_statement_shows_the_bounds_of_its_unknowns() -> None:
+    data = written(ran(BOUNDED))
+    checked = certificates.check(data)
+    assert checked.problems == []
+    assert [name for name, _, _ in checked.resting] == ["motzkin_and_more", "and_one"]
+    # The same file, with the bound of x not shown where the open statement is used: x could then be
+    # anything, and what is shown would not follow from what is open.
+    for step in data["statements"][1]["proofs"][0]:
+        if step[0] == "use":
+            step[5] = []
+    checked = certificates.check(data)
+    assert any("a bound was used there, and is not shown here" in p for p in checked.problems)
+
+
+@pytest.mark.parametrize("field", ["rates", "fixed", "start", "throughout", "goal"])
+def test_an_open_claim_about_numbers_is_not_about_a_motion(field: str) -> None:
+    data = written(ran(MOTZKIN))
+    one = data["statements"][0]
+    assert one["rule"] == "numbers" and "open" in one
+    one[field] = {"fixed": [0]}.get(
+        field, [[0, [["1", []]]]] if field == "rates" else [[">", [["1", []]]]]
+    )
+    checked = certificates.check(data)
+    assert any("not about a motion" in p for p in checked.problems), checked.problems
+    assert checked.theorems == [] and checked.resting == []
+
+
+def test_stated_is_refused_in_a_generator() -> None:
+    assert "a generator" in problem(
+        """
+y = unknown("y")
+
+
+@theorem
+def it():
+    def steps():
+        with stated("never"):
+            yield show(y**2 >= 0)
+
+    return all(steps())
+"""
+    )
