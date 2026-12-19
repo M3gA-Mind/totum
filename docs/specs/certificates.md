@@ -170,6 +170,7 @@ cases with the checker's lists of statement rules and primitive steps.
 | Statement rule | Forged-certificate test | Exact simulation |
 | --- | --- | --- |
 | `numbers` | Remove its proof | — |
+| `partials` | Change the derivative axis or remove its source domain | — |
 | `cases` | Change the split to leave out equality | — |
 | `each_n` | Remove the claim for large n or change either polynomial construction | — |
 | `eventually` | Replace its distance and rate with zero | — |
