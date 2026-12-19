@@ -126,6 +126,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - turning bodies, dry and damped friction, strings and sound, flowing heat and convection, the
   largest heat flux of boiling, drops and bubbles, and chaos
 - [isotropic elasticity](src/lib/bulk/elasticity.totum.py), with certified stress, strain, and wave relations, and comparisons with buckling loads and granite wave speeds
+- [fits for metals](src/lib/bulk/bent_metals.totum.py), covering tensile hardening, hot compression, and fatigue within measured ranges
 - phase transitions in Landau models, scaling identities, exact Ising-chain decimation, and
   Ginzburg–Landau lengths and critical fields
 - long chains: polymers that swell, stretch, and form step by step, held against every walk

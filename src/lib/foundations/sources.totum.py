@@ -1249,3 +1249,55 @@ source(
     edition="5992-0604",
     url="https://www.keysight.com/zz/en/assets/7018-04773/application-notes/5992-0604.pdf",
 )
+
+cumin_aisi321_2023 = source(
+    "cumin-aisi321-2023",
+    "Cumin et al., Statistical analysis of different mathematical models for stress-strain "
+    "curves of AISI 321 stainless steel",
+    year=2023,
+    url="https://hrcak.srce.hr/300999",
+)
+
+maric_aisi321_2022 = source(
+    "maric-aisi321-2022",
+    "Marić et al., Quality Analysis of AISI 321 Welds of Bellow Compensators Used in Shipbuilding",
+    year=2022,
+    doi="10.3390/jmse10040452",
+)
+
+xu_7050_2026 = source(
+    "xu-7050-2026",
+    "Xu et al., Effects of Hot Compression Parameters on Flow Behavior and Microstructural "
+    "Evolution of 7050 Aluminum Alloy",
+    year=2026,
+    doi="10.3390/met16070733",
+)
+
+dantuono_fatigue_2019 = source(
+    "dantuono-fatigue-2019",
+    "D'Antuono, An analytical relation between Weibull's and Basquin's laws for smooth and "
+    "notched specimens and application to constant amplitude fatigue",
+    year=2019,
+    url="https://arxiv.org/abs/1909.10741",
+)
+
+waterloo_sae1015_keshavan = source(
+    "waterloo-sae1015-keshavan",
+    "Waterloo FD&E archive, normalized SAE 1015 tensile data digitized from Keshavan's 1967 thesis",
+    url="https://fde.uwaterloo.ca/Fde/Materials/Steel/Lowcarbon/sae1015KeshavanTens.html",
+)
+
+waterloo_sae1045_rexnord = source(
+    "waterloo-sae1045-rexnord",
+    "SAE FD&E and Rexnord, normalized SAE 1045 strain-life data, Waterloo FD&E archive",
+    year=1999,
+    url="https://fde.uwaterloo.ca/Fde/Materials/Steel/Sae1045/sae1045_187BHN.html",
+)
+
+illg_naca_tn_3866 = source(
+    "illg-naca-tn-3866",
+    "Illg, Fatigue tests on notched and unnotched sheet specimens",
+    edition="NACA Technical Note 3866",
+    year=1956,
+    url="https://ntrs.nasa.gov/citations/19930084699",
+)

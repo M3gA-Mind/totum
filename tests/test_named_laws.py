@@ -1,11 +1,12 @@
 """Programs for the laws that are named after people: cases that they do not try, and refusals."""
 
 from collections.abc import Callable
+from pathlib import Path
 from typing import Any
 
 import pytest
 
-from totum import ChemError, agrees, exact, pi, quantity, use
+from totum import ChemError, agrees, exact, pi, quantity, read_csv_table, source, use
 
 G = quantity("9.81 m/s^2")
 
@@ -114,9 +115,9 @@ def test_what_makes_no_sense_is_refused(
 
 def test_bent_metals_checks_an_intermediate_hot_compression_case() -> None:
     metal = use("bent_metals")
-    # Equation 13 at 650 K and 0.01/s gives about 55 MPa.
+    # Equation 13 at 650 K and 0.01/s gives about 47 MPa.
     rate, temperature = quantity("0.01 s^-1"), quantity("650 K")
-    assert metal.zener_hollomon(quantity("55 MPa"), rate, temperature)
+    assert metal.zener_hollomon(quantity("47 MPa"), rate, temperature)
     assert not metal.zener_hollomon(quantity("110 MPa"), rate, temperature)
 
 
@@ -124,3 +125,17 @@ def test_bent_metals_checks_an_intermediate_hot_compression_case() -> None:
 def test_bent_metals_refuses_outside_plastic_strain(strain: object) -> None:
     with pytest.raises(ChemError, match="law 'hollomon' does not cover this case"):
         use("bent_metals").hollomon(quantity("750 MPa"), strain)
+
+
+def test_bent_metals_compares_only_held_out_rows_as_independent_data(tmp_path: Path) -> None:
+    metal = use("bent_metals")
+    path = tmp_path / "stress.csv"
+    path.write_text("x [1],stress [MPa]\n1,10.00(1)\n4,20.00(1)\n9,30.00(1)\n", encoding="utf-8")
+    points = tuple(
+        (row["x"], row["stress"])
+        for row in read_csv_table(path, source("test-power-curve", "Synthetic power curve")).rows
+    )
+    curve = metal.fit_power_curve(points[:2])
+    assert metal.within_relative_error(curve(9), points[2][1], exact("0.01"))
+    with pytest.raises(ChemError, match="a fit cannot be tested on data it used"):
+        metal.within_relative_error(curve(4), points[1][1], exact("0.01"))

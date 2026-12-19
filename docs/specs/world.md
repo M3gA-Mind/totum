@@ -1,12 +1,9 @@
 # The world
 
-- **Status:** Accepted. Defined rows describe programs in the library. Planned rows record missing
-  programs before anyone writes them. See [What is still missing](#what-is-still-missing).
+- **Status:** Accepted. Defined rows describe library programs. Planned rows record [what is still missing](#what-is-still-missing).
 
-This is the map of the physical world that [`src/lib/`](../../src/lib) describes. It says what
-exists, what each theory claims, where each theory stops working, and which deeper theory
-takes over there. Give a proposed program a row in the
-[planned-program map](world/gaps.md#planned-programs) before writing it.
+The [library map](../../src/lib) says what each theory claims, where it holds, and what explains it.
+Put proposed programs in the [planned-program map](world/gaps.md#planned-programs).
 
 The [December coverage audit gaps](world-audit-gaps.md) list the textbook topics and the core laws each group would use.
 
@@ -261,6 +258,7 @@ limits proofs to what the matrix, medium, and flux bounds force. See the
 | `superconductivity` | electrons in pairs that share one state | the gap against the critical temperature, London screening, flux and junctions, and the Ginzburg–Landau functional with lengths, thermodynamic field, and interface energy | weak pairing for the BCS gap ratio (lead and mercury are refused); near the transition for single-component isotropic Ginzburg–Landau; the type boundary is stated and compared with niobium | `superposition`, `sources` | defined |
 | `phases` | solid, liquid, gas, and the lines between them | latent heat; Clausius-Clapeyron | a vapour near its boiling point, acting as an ideal gas | `thermodynamics` | defined |
 | `elasticity` | symmetric stress and strain in isotropic solids | stress equilibrium, Hooke's law and elastic moduli, beam bending and buckling, round-rod torsion, elastic waves, and brittle fracture | small elastic strains, with geometry and loading conditions for each law | `tensors`, `sources` | defined |
+| `bent_metals` | tensile hardening, hot compression, and fatigue of metals | Hollomon, Ludwik, Swift, Voce, Zener–Hollomon, and Basquin fits, with proofs for Considère necking, the Voce ceiling, and the Basquin slope | measured windows for AISI 321, 7050 and 2024-T3 aluminium, and SAE 1015 and 1045 steels | `constants`, `sources` | defined |
 | `solids` | crystals, elastic bodies, and band gaps | density from the unit cell; Bragg's law; Hooke's law; heat capacity | small strains; the heat capacity is for warm solids | `identical_particles`, `elasticity`, `sources` | defined |
 | `electron_gas` | electrons in a uniform positive background | kinetic, exchange, and fitted correlation energies; leading Sommerfeld heat capacity, compared with sodium calorimetry | fluid correlation model up to 100 Bohr radii per electron; Sommerfeld term for free electrons with positive kT at most one hundredth of the Fermi energy | `identical_particles`, `sources` | defined |
 | `fluids` | pressure, density, speed, and viscosity | hydrostatics; a push passed on through a closed fluid (Pascal); buoyancy; continuity; Bernoulli from Euler energy conservation; the Reynolds number | steady flow, with no friction for Bernoulli | `compressible_flow`, `viscous_flow` | defined |
