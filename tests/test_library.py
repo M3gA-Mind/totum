@@ -176,7 +176,16 @@ def test_life_models_have_replayable_proofs_for_every_case(program: str, claims:
     book = Book()
     for name in sorted(claims):
         assert book.add(by_name[name]), name
-    assert not certificates.check(book.data()).problems
+    data = book.data()
+    assert not certificates.check(data).problems
+    if program == "populations":
+        [convergence] = [
+            theorem
+            for theorem in data["theorems"]
+            if theorem["name"] == "logistic_growth_approaches_capacity"
+        ]
+        [statement] = convergence["shows"]
+        assert data["statements"][statement]["rule"] == "settles_at"
 
 
 def test_use_shares_what_a_program_defines() -> None:

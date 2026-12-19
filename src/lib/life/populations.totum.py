@@ -1,7 +1,7 @@
 """Exact population models with no fitted data or claims about particular species.
 
 Logistic growth x' = a x (K - x) stays in the open interval between zero and capacity K,
-and approaches K if the motion continues. In the Lotka-Volterra model, x and y are
+and approaches K as time goes to infinity. In the Lotka-Volterra model, x and y are
 dimensionless prey and predator counts and a, b, c, and d are constant inverse-time
 coefficients. The motion keeps d x - c log x + b y - a log y from any positive start.
 Hardy-Weinberg uses independent draws from a shared pool of two alleles, with Mendelian
@@ -60,85 +60,31 @@ def logistic_growth_stays_between_zero_and_capacity():
     )
 
 
-_floor = unknown("initial population", above=0)
-_margin = unknown("margin", above=0)
-_logistic_example = [
-    _population == 1,
-    _floor == 1,
-    _capacity == 2,
-    _margin == 1 / 2,
-    _growth == quantity("1 s^-1"),
-]
-
-
 @theorem
-def _logistic_population_keeps_its_floor():
-    """A positive population below capacity stays at or above its initial lower bound."""
-    return lasts(
+def logistic_growth_approaches_capacity():
+    """Every logistic motion that starts strictly between zero and K continues and approaches K.
+
+    Choose any positive lower bound at or below the starting population. The interval from that
+    bound to K is compact, and the squared gap decreases strictly wherever x is below K.
+    """
+    lower = unknown("lower bound", above=0)
+    margin = unknown("margin", above=0)
+    return settles_at(
+        _population,
         _logistic_motion,
-        always=[_population > 0, _capacity - _population > 0],
-        never_falls=[_population - _floor >= 0],
-        using=[_growth * _population >= 0],
-        example=_logistic_example,
-    )
-
-
-@theorem
-def _logistic_reaches_its_target():
-    """Below K - margin the growth rate is at least growth times the floor times the margin."""
-    with given(_floor + _margin < _capacity, example=_logistic_example):
-        return happens(
-            _population >= _capacity - _margin,
-            _logistic_motion,
-            counts_down=_capacity - _margin - _population,
-            by=_growth * _floor * _margin,
-            throughout=[_population >= _floor, _population < _capacity],
-            using=[
-                _growth * (_population - _floor) * (_capacity - _population) >= 0,
-                _growth * _floor * (_capacity - _population - _margin) >= 0,
-            ],
-            example=_logistic_example,
-        )
-
-
-@theorem
-def _logistic_stays_near_capacity():
-    """Once inside the target interval the population cannot leave it."""
-    return lasts(
-        _logistic_motion,
-        always=[_population > 0, _capacity - _population > 0],
-        never_falls=[_population - (_capacity - _margin) >= 0],
-        using=[_growth * _population >= 0],
+        at=[(_population, _capacity)],
+        within=margin,
+        lyapunov=(_capacity - _population) ** 2,
+        box=[(_population, lower, _capacity)],
+        always=[_population > 0, _population < _capacity],
+        never_falls=[_population >= lower],
         example=[
-            _population == 3 / 2,
+            _population == 1,
+            lower == 1,
             _capacity == 2,
-            _margin == 1 / 2,
             _growth == quantity("1 s^-1"),
         ],
     )
-
-
-@theorem
-def logistic_growth_approaches_capacity():
-    """A continuing logistic motion approaches K from below for any start between zero and K.
-
-    The positive floor can be chosen at or below the starting population. For any margin
-    smaller than the gap from that floor to K, the motion eventually stays within the margin.
-    This also implies every larger margin, by choosing a smaller one.
-    """
-    with given(_floor + _margin < _capacity, example=_logistic_example):
-        return joined(
-            [
-                _logistic_population_keeps_its_floor,
-                _logistic_reaches_its_target,
-                _logistic_stays_near_capacity,
-            ],
-            _logistic_motion,
-            start=[_population >= _floor, _population < _capacity],
-            always=[_population >= _capacity - _margin, _population < _capacity],
-            once=[_population >= _capacity - _margin],
-            example=_logistic_example,
-        )
 
 
 def lotka_volterra_rates(prey, predator, a, b, c, d):
