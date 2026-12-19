@@ -488,7 +488,7 @@ def _noether_range(divergence, variational_symmetry):
     when=_noether_range,
     source="Emmy Noether, Invariant Variation Problems (1918), arXiv:physics/0503066",
 )
-def noether_current_conservation(divergence, variational_symmetry):
+def noether_current_conservation(divergence, variational_symmetry: bool):
     """A differentiable continuous global variational symmetry of a local
     action gives a current with zero divergence on solutions of the field equations.
 
@@ -509,7 +509,7 @@ def _quantum_goldstone_range(massless_excitation, broken_current):
     when=_quantum_goldstone_range,
     source="Goldstone, Salam and Weinberg, Broken Symmetries (1962), doi:10.1103/PhysRev.127.965",
 )
-def quantum_goldstone(massless_excitation, broken_current):
+def quantum_goldstone(massless_excitation: bool, broken_current: bool):
     """In a local relativistic quantum field theory, a Lorentz-invariant
     vacuum that breaks a continuous global symmetry with a conserved local
     current requires a massless excitation coupled to the broken current.
@@ -529,7 +529,7 @@ def _spin_statistics_range(twice_spin, exchange_sign, local_positive_theory):
 
 
 @law(when=_spin_statistics_range, source="Wolfgang Pauli, doi:10.1103/PhysRev.58.716")
-def relativistic_spin_statistics(twice_spin, exchange_sign, local_positive_theory):
+def relativistic_spin_statistics(twice_spin, exchange_sign, local_positive_theory: bool):
     """In a local relativistic field theory with positive Hilbert-space metric,
     invariant vacuum and the spectrum condition, physical integer-spin
     particles obey Bose statistics and half-odd-integer-spin particles obey
@@ -549,7 +549,7 @@ def _cpt_theorem_range(expectation, transformed, wightman_theory):
 
 
 @law(when=_cpt_theorem_range, source=_CPT + " §2")
-def relativistic_cpt(expectation, transformed, wightman_theory):
+def relativistic_cpt(expectation, transformed, wightman_theory: bool):
     """The Wightman axioms imply an antiunitary CPT operator implementing
     spacetime reflection and conjugation of the fields. For a Hermitian
     observable and state, its real expectation equals the expectation of
@@ -575,7 +575,7 @@ def _axial_anomaly_range(charge_, field_dual_contraction, scaled_divergence, mas
     when=_axial_anomaly_range,
     source="Stephen Adler, doi:10.1103/PhysRev.177.2426. Bell and Jackiw, doi:10.1007/BF02823296",
 )
-def abelian_axial_anomaly(charge_, field_dual_contraction, scaled_divergence, massless_qed):
+def abelian_axial_anomaly(charge_, field_dual_contraction, scaled_divergence, massless_qed: bool):
     """For one massless Dirac species in four-dimensional QED, the axial
     current has divergence -e² F·F̃ /(8π²), with the dual convention
     F·F̃ = -4 E·B and axial-current sign fixed by that formula.
@@ -601,7 +601,7 @@ def _abelian_gauge_range(charges, four_dimensional_u1):
     when=_abelian_gauge_range,
     source="David Tong, Gauge Theory, §3, https://davidtong.org/pdfs/teaching/gauge-theory/gauge3.pdf",
 )
-def abelian_gauge_anomaly_cancellation(charges, four_dimensional_u1):
+def abelian_gauge_anomaly_cancellation(charges, four_dimensional_u1: bool):
     """In four dimensions the local U(1) cubic and mixed gravitational anomalies
     cancel when the sums of the cubed and linear left-handed charges both vanish.
 

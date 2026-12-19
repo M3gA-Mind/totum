@@ -347,21 +347,27 @@ def acoustic_angle(angle, horizon, distance):
     return agrees(angle, horizon / distance)
 
 
-@law
+def _a_peak_and_a_pull(multipole, angle, shift):
+    """The angle is above zero, and the shift is a share from 0 to 1, not counting 1."""
+    return angle > 0 and shift >= 0 and shift < 1
+
+
+@law(when=_a_peak_and_a_pull)
 def first_peak(multipole, angle, shift):
     """The first peak sits at pi over the angle, pulled lower by the share `shift`.
 
     Approximate: the pull comes from a fit of the gas falling into wells of dark matter, and
     the first peak is not at the full pi over the angle (301.8) but at about 0.735 of it.
     """
-    if not angle > 0:
-        raise ChemError(f"the angle must be above zero: it is {angle}")
-    if not (shift >= 0 and shift < 1):
-        raise ChemError(f"the shift is a share from 0 to 1: it is {shift}")
     return agrees(multipole, pi / angle * (1 - shift))
 
 
-@law
+@law(
+    always=(
+        "It bounds the share of curvature of the whole universe, which has no scale to vary: "
+        "it states what is observed on the largest scales."
+    )
+)
 def flat_space(curvature):
     """Space is flat on the largest scales: its share of curvature is under a hundredth."""
     return abs(curvature) < exact("1/100")
@@ -664,6 +670,20 @@ def doubling_the_slices_changes_the_distances_by_less_than_a_hundredth_of_a_perc
     """Twice the slices move the distance to the oldest light by under 1e-4."""
     z = middle(last_scattering)
     return abs(comoving_distance(z, slices=200) / comoving_distance(z) - 1) < exact("1e-4")
+
+
+@theorem
+def the_pull_of_the_first_peak_is_a_share_below_one():
+    """A shift of 1 or more, below 0, and an angle of nothing are refused, not found wrong."""
+    case = first_peak_measured, angle_measured
+    return first_peak.applies(*case, peak_shift) and not any(
+        first_peak.applies(multipole, angle, shift)
+        for multipole, angle, shift in (
+            (*case, exact(1)),
+            (*case, exact("-1/2")),
+            (first_peak_measured, 0 * angle_measured, peak_shift),
+        )
+    )
 
 
 @theorem

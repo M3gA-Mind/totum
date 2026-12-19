@@ -20,6 +20,7 @@ from totum.errors import ChemError
 from totum.evidence import gather, left_out, note, shown_here
 from totum.joins import joined
 from totum.language import Theorem, in_range, theorem
+from totum.library_inputs import boolean_number, check_case
 from totum.prover import (
     _PLAIN,
     NUMBER_PREMISES,
@@ -197,6 +198,8 @@ class Reduction:
 
     def applies(self, *case: object) -> bool:
         """Whether a concrete case is inside the range of this reduction."""
+        if boolean_number(self.formula, case) is not None:
+            return False
         if self._bound is not None:
             arguments = self._bound.bind(case)
             return all(bool(_put_into(claim, arguments)) for claim in self._bound.domain)
@@ -204,6 +207,7 @@ class Reduction:
 
     def __call__(self, *case: object) -> Quantity | Fraction | int:
         """Work out a case with the formula. It is an error outside the range."""
+        check_case(self.formula, case)
         with Guard() as range_check:  # Outside the range it is refused, and picks no formula.
             inside = range_check.passed(self.applies(*case))
         if not inside:
@@ -231,6 +235,7 @@ class Reduction:
 
         This works outside the range too, to show why the range is there.
         """
+        check_case(self.formula, case)
         return self._try(case).gap
 
     @property

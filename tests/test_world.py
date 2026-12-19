@@ -180,7 +180,6 @@ UNREVIEWED_LAYERS = frozenset(
     {
         "bulk",
         "chemistry",
-        "cosmos",
         "quantum",
     }
 )

@@ -1,6 +1,7 @@
-"""No library program takes `True` for 1 or `False` for 0 where it counts something."""
+"""Library numeric arguments refuse truth values."""
 
 import inspect
+import re
 from pathlib import Path
 from types import GeneratorType
 
@@ -8,120 +9,78 @@ import pytest
 from library_observations import Called
 
 from totum import ChemError, Law, Reduction, exact, library, quantity, use
-from totum.library import LIBRARY, check_once
+from totum.library import LIBRARY
+from totum.library_inputs import allows_truth
 
-ANY_NUMBER = {
-    "acids": "celsius",
-    "alloys": "first second",
-    "bands": "wave_number on_site",
-    "beta_spectrum": "strength",
-    "black_hole_paths": "turn weight",
-    "calculus": "x",
-    "chaos": "time",
-    "compact_stars": "nucleons_per_electron speed",
-    "decay": "at_start",
-    "density_functionals": "steep",
-    "einstein_equations": "mass_ charge_ turn stretch pressure",
-    "electron_gas": "up down",
-    "errors": "own shared",
-    "exoplanets": "reflected_share",
-    "expansion": "size now",
-    "first_minutes": "deuterons",
-    "geometric_phase": "tilt",
-    "giants": "nucleons_per_electron helium",
-    "glasses": "decades",
-    "interacting_bodies": "strength",
-    "kinetics": "start",
-    "ladder_states": "by",
-    "least_action": "x v",
-    "lined_up_spins": "u",
-    "magnetic_materials": "g",
-    "magnetic_moments": "g",
-    "matrices": "x value low high",
-    "mixed_states": "x y",
-    "nuclear_matter": "protons",
-    "oldest_light": "redshift curvature",
-    "opposite_spins": "g",
-    "polymers": "cosine parts",
-    "probability": "expected",
-    "quantum_information": "share",
-    "quantum_light": "overlap share",
-    "qubits": "share",
-    "remembering_magnets": "peak",
-    "rotating_black_holes": "mass_ turn",
-    "schrodinger": "potential",
-    "spin": "angle first_angle second_angle share",
-    "star_interiors": "hydrogen helium",
-    "stars": "reflected_share nucleons_per_electron",
-    "statistical_mechanics": "average",
-    "strong_force": "charge_whole",
-    "superconductivity": "reach",
-    "tensors": "x",
-    "time_evolution": "hbar",
-    "titrations": "base strong_acid",
-    "turning_bodies": "tilt",
-    "variation": "steps off value near",
-}
-"""Amounts, shares, angles, and sizes, for which any number will do, such as 1/2.
 
-They count nothing. Whole numbers are only what the library happens to call them with.
-"""
+def _formula(function: object) -> object:
+    if isinstance(function, Law):
+        return function.test
+    if isinstance(function, Reduction):
+        return function.formula
+    return function
 
-TRUE_OR_FALSE = {
-    "identical_particles": "spin",  # `is_spin` is a question for ranges: no to True and False
-    "molecular_spectra": "dipole",  # whether it changes, so a condition fits
-    "quantum_algorithms": "number",  # the answer of a question about bits may be a condition
-    "quantum_information": "first second",  # two bits to send
-}
-"""Numbers that may well come from a condition."""
+
+def _check_law_arguments(law: Law | Reduction) -> None:
+    """Exercise the boundary even for a law argument that was never observed as an integer."""
+    formula = _formula(law)
+    assert callable(formula)
+    names = []
+    for parameter in inspect.signature(formula).parameters.values():
+        if parameter.kind not in (
+            inspect.Parameter.POSITIONAL_ONLY,
+            inspect.Parameter.POSITIONAL_OR_KEYWORD,
+            inspect.Parameter.VAR_POSITIONAL,
+        ):
+            continue
+        names.append(parameter)
+    for index, parameter in enumerate(names):
+        if allows_truth(parameter):
+            continue
+        for truth in (True, False):
+            case: list[object] = [None] * len(names)
+            case[index] = truth
+            expected = re.escape(f"`{parameter.name}` must be a number, not {truth}")
+            assert not law.applies(*case), (law.name, parameter.name, truth)
+            with pytest.raises(ChemError, match=f"^{expected}$"):
+                law(*case)
 
 
 def check_truth_value_calls(called_by_the_library: Called) -> set[tuple[str, str, str]]:
     """Each public function is called again as the library calls it, with one number replaced.
 
-    This finds programs that nobody thought of. What it cannot see are functions that the library
-    itself never calls with a whole number, and those that start with an underscore.
+    Laws and reductions are also probed directly, even for arguments with no recorded call.
     """
     files = sorted(
         (path, result) for path, result in library._checked.items() if path.is_relative_to(LIBRARY)
     )
-    excused = {
-        (program, name)
-        for names in (ANY_NUMBER, TRUE_OR_FALSE)
-        for program, listed in names.items()
-        for name in listed.split()
-    }
-    answered: dict[str, tuple[tuple[str, str], str]] = {}
+    failures = []
     tried = set()
     for path, result in files:
         assert result.ok, (path.name, result.problems)
         program = path.name.removesuffix(".totum.py")
+        for one in [*result.laws, *result.reductions]:
+            assert isinstance(one, Law | Reduction)
+            formula = _formula(one)
+            if inspect.isfunction(formula) and formula.__code__.co_filename == str(path):
+                _check_law_arguments(one)
         for name, function in vars(result.public).items():
-            for changed, given in called_by_the_library.get((str(path), name), {}).items():
+            observed = called_by_the_library.get((str(path), name), {})
+            if not observed:
+                continue
+            formula = _formula(function)
+            assert callable(formula)
+            parameters = inspect.signature(formula).parameters
+            for changed, given in observed.items():
+                if allows_truth(parameters[changed]):
+                    continue
                 tried.add((program, name, changed))
                 for truth in (True, False):
                     if (trouble := _answer(function, {**given, changed: truth})) is not None:
                         call = f"{program}.{name}({changed}={truth})"
-                        answered[call] = (program, changed), trouble
-    unexcused = [f"{c}: {trouble}" for c, (key, trouble) in answered.items() if key not in excused]
-    advice = "call `no_truth_values` of `counting` first in these:"
-    assert not unexcused, "\n".join([advice, *unexcused])
+                        failures.append(f"{call}: {trouble}")
+    assert not failures, "\n".join(failures)
     return tried
-
-
-def check_truth_value_exceptions(roots: tuple[Path, ...]) -> None:
-    """Every documented Boolean exception names an existing function argument."""
-    programs = {path.name.removesuffix(".totum.py"): path for path in roots}
-    for program, names in [*ANY_NUMBER.items(), *TRUE_OR_FALSE.items()]:
-        if program not in programs:
-            assert any(LIBRARY.rglob(f"{program}.totum.py")), program
-            continue
-        public = vars(check_once(programs[program]).public).values()
-        functions = [x.test if isinstance(x, Law) else x for x in public]
-        functions = [x.formula if isinstance(x, Reduction) else x for x in functions]
-        codes = [f.__code__ for f in functions if inspect.isfunction(f)]
-        arguments = {name for code in codes for name in code.co_varnames[: code.co_argcount]}
-        assert set(names.split()) <= arguments, program
 
 
 def _answer(function: object, given: dict[str, object]) -> str | None:
@@ -257,3 +216,32 @@ def test_matter_maxwell_refuses_boolean_scalars(parameter: str, truth: bool) -> 
             scalars["rho"],
             zero,
         )
+
+
+def test_law_refuses_boolean_numbers_before_its_range() -> None:
+    law = use("compressible_flow").area_mach
+    message = r"`mach` must be a number, not True"
+    assert not law.applies(exact("1.4"), True, 1)
+    with pytest.raises(ChemError, match=message):
+        law(exact("1.4"), True, 1)
+
+
+def test_family_formula_refuses_boolean_number_passed_by_keyword() -> None:
+    formula = use("mechanics").virial_balance
+    with pytest.raises(ChemError, match=r"`surface` must be a number, not True"):
+        formula(exact(2), surface=True, boundary=exact(1))
+
+
+def test_a_law_keeps_boolean_flags_and_rejects_boolean_numbers() -> None:
+    law = use("membranes").sphere_minimizes_bending
+    assert law(1, 0, True)
+    assert not law.applies(1, 0, False)
+    with pytest.raises(ChemError, match=r"^`energy_ratio` must be a number, not True$"):
+        law(True, 0, True)
+
+
+@pytest.mark.parametrize("incident", [False, True])
+def test_wave_interface_refuses_a_boolean_speed(incident: bool) -> None:
+    wave = use("waves")
+    with pytest.raises(ChemError, match=rf"^`incident` must be a number, not {incident}$"):
+        wave.interface_coefficients(incident, quantity("2 m/s"))

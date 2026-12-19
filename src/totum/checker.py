@@ -22,6 +22,7 @@ from totum.errors import ChemError, TheoremError
 from totum.evidence import Evidence, Sorry, gather, left_out
 from totum.exactness import FUNCTIONS, without_floats
 from totum.language import _PROVING, Law, Main, Theorem
+from totum.library_inputs import check_numbers, guard_arguments
 from totum.prover import _Choice, refused_here, set_aside
 from totum.questions import Question
 from totum.records import Record, opened
@@ -200,6 +201,13 @@ def check(source: str, filename: str = "<totum>") -> Result:
         **_given(),
         **FUNCTIONS,
     }
+    from totum.library import LIBRARY
+
+    if Path(filename).resolve().is_relative_to(LIBRARY.resolve()):
+        namespace["__library_numbers__"] = check_numbers
+        for statement in tree.body:
+            if isinstance(statement, ast.FunctionDef) and not statement.name.startswith("_"):
+                guard_arguments(statement)
     safe_builtins = dict(vars(builtins))
     original_import = builtins.__import__
 
