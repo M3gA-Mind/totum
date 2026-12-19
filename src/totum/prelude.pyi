@@ -262,6 +262,7 @@ from totum import fluorine as fluorine
 from totum import for_each_n as for_each_n
 from totum import formaldehyde as formaldehyde
 from totum import formula as formula
+from totum import fresnel as fresnel
 from totum import gamma as gamma
 from totum import geometric_sum as geometric_sum
 from totum import given as given

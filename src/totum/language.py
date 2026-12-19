@@ -49,6 +49,7 @@ from totum.flows import enclosure as enclosure
 from totum.functions import atan as atan
 from totum.functions import cosh as cosh
 from totum.functions import erf as erf
+from totum.functions import fresnel as fresnel
 from totum.functions import gamma as gamma
 from totum.functions import sinh as sinh
 from totum.functions import tan as tan

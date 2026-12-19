@@ -25,7 +25,7 @@ from totum.chemistry import Mixture, Reaction, Species, Structure, electron
 from totum.errors import ChemError, TheoremError
 from totum.fitting import fit
 from totum.flows import encloses, enclosure
-from totum.functions import atan, cos, cosh, erf, exp, gamma, log, pi, sin, sinh, sqrt, tan, tanh
+from totum.functions import atan, cos, cosh, erf, exp, fresnel, gamma, log, pi, sin, sinh, sqrt, tan, tanh
 from totum.genotypes import Genotype, Genotypes, read_genotypes
 from totum.geometry import (
     CrystallographicRotation,
@@ -330,6 +330,7 @@ __all__ = [
     "fit",
     "for_each_n",
     "formula",
+    "fresnel",
     "gamma",
     "geometric_sum",
     "given",
