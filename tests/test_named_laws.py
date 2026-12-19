@@ -172,3 +172,21 @@ def test_counted_drift_refuses_invalid_jump_probabilities(
 ) -> None:
     with pytest.raises(ChemError, match=message):
         use("settling").drift_diffusion([1, 1], [1], [1], [speed], 1, dt, [5, 0], 1)
+
+
+def test_lamm_at_zero_spin_uses_the_radial_diffusion_term() -> None:
+    settling = use("settling")
+    radius, clock = quantity("2 m"), quantity("3 s")
+    D, spin, s = quantity("2 m^2/s"), quantity("0 s^-1"), quantity("1 ps")
+    metre = quantity("1 m")
+
+    def radial_profile(r: Any, t: Any) -> Any:
+        # The radial Laplacian of r^2 is four, giving time derivative 4 D.
+        return (r**2 + 4 * D * t) / metre**2
+
+    def flat_profile(r: Any, t: Any) -> Any:
+        # This solves the Cartesian equation, whose Laplacian of r^2 is only two.
+        return (r**2 + 2 * D * t) / metre**2
+
+    assert settling.lamm_equation(radial_profile, s, D, spin, radius, clock)
+    assert not settling.lamm_equation(flat_profile, s, D, spin, radius, clock)
