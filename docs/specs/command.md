@@ -32,7 +32,8 @@ in the order of their names. For each program:
 3. If nothing was wrong, it starts the function marked `@main`, if there is one.
 4. It prints one line for the program.
 
-A program that another one brings in with `use` is checked the same way, and only once in a run.
+A program loaded with `use` has its claims checked once in a run. The exit rules below apply to
+programs selected by the command's paths.
 
 Checking a program runs it, as Python, with everything your account may do. Check only programs that you
 trust.
