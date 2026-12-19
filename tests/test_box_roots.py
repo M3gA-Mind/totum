@@ -10,15 +10,16 @@ import pytest
 from totum import (
     ChemError,
     Unknown,
+    box_roots,
     certificates,
     check_krawczyk_certificate,
     exact,
     exp,
     quantity,
     root_in,
+    shells,
     unknown,
 )
-from totum import box_roots, shells
 from totum.checker import check
 from totum.witness import Book
 
@@ -176,7 +177,7 @@ def test_the_finders_of_poles_share_no_newton_kernel_with_the_checker() -> None:
     assert box_roots._newton_image is not certificates._krawczyk_image
     assert not hasattr(box_roots, "_krawczyk_image")
     assert not hasattr(shells, "_krawczyk_image")
-    assert shells._newton_image is box_roots._newton_image
+    assert vars(shells)["_newton_image"] is box_roots._newton_image
 
 
 _UNIT_BOX = ((Fraction(0), Fraction(2)), (Fraction(0), Fraction(2)))
