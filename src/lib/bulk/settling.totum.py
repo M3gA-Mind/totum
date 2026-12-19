@@ -477,10 +477,14 @@ def haemoglobin_mass_from_transport_is_about_three_percent_low():
         "6.78(4)e-11 m^2/s",
         "aragon-hahn-2006-protein-transport",
         temperature=_T20,
-        sample="human oxyhaemoglobin A",
+        sample="oxyhaemoglobin A",
+        organism="Homo sapiens",
     )
     v = measured(
-        "0.749(2) cm^3/g", "aragon-hahn-2006-protein-transport", sample="human oxyhaemoglobin A"
+        "0.749(2) cm^3/g",
+        "aragon-hahn-2006-protein-transport",
+        sample="oxyhaemoglobin A",
+        organism="Homo sapiens",
     )
     reference = quantity("64.6 kg/mol")  # Aragon and Hahn, Table 2, tetramer from 1HHO.
     prediction = svedberg_mass(s, D, v, _WATER_20, _T20)
@@ -505,19 +509,22 @@ def lysozyme_mass_from_transport_is_about_two_percent_low():
         "1.870(2)e-13 s",
         "colvin-1952-lysozyme-transport-quoted",
         temperature=_T20,
-        sample="hen egg-white lysozyme",
+        sample="egg-white lysozyme",
+        organism="Gallus gallus",
     )
     D = measured(
         "10.40(2)e-11 m^2/s",
         "colvin-1952-lysozyme-transport-quoted",
         temperature=_T20,
-        sample="hen egg-white lysozyme",
+        sample="egg-white lysozyme",
+        organism="Gallus gallus",
     )
     v = measured(
         "0.6880(2) cm^3/g",
         "colvin-1952-lysozyme-volume-quoted",
         temperature=quantity("298.15 K"),
-        sample="hen egg-white lysozyme",
+        sample="egg-white lysozyme",
+        organism="Gallus gallus",
     )
     reference = quantity("14.3 kg/mol")  # Aragon and Hahn, Table 2, lysozyme from 2CDS.
     prediction = svedberg_mass(s, D, v, _WATER_20, _T20)

@@ -43,7 +43,7 @@ programs each proposal will need. Library tests do not require planned programs 
 | --- | --- | --- | --- | --- | --- |
 | `multipole_interactions` | distant electrons, atoms, and orbitals | add interactions by multipole moments with a checked remainder | separation exceeds orbital size | `molecular_orbitals` | planned |
 | `unpaired_electron_chemistry` | molecules with unpaired electrons | open-shell coupled-cluster energies and reactions | stated orbital basis and excitation order | `coupled_clusters` | planned |
-| `many_body_dispersion` | atoms in molecules, crystals, and close contact | many-body attraction including overlap and exchange | stated geometry and material | `cloud_attraction` | planned |
+| `many_body_dispersion` | crystals and overlapping clouds | periodic many-body attraction and short-range screening beyond finite MBD@TS | stated geometry and material | `cloud_attraction`, `swaying_together` | planned |
 | `aqueous_chemistry` | salts, acids, soaps, and hydrogen bonds in water | ion pairing, micelles, and intermolecular forces | concentration, temperature, and solvent as measured | `ion_pairs` | planned |
 | `surface_chemistry` | gases and adsorbed molecules on metal surfaces | rates of reactions between adsorbed molecules | named metal, surface structure, reactants, and temperature | `catalysts` | planned |
 | `organic_synthesis` | reactants, conditions, products, and yields | selectivity and synthesis planning | named solvent, temperature, and catalysts | `reaction_kinds` | planned |
@@ -52,7 +52,6 @@ programs each proposal will need. Library tests do not require planned programs 
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `enzymes` | named enzymes, their reactions, and measured constants | rate equations and their stated limits | the measured organism, temperature, and pH and the range of the equation | `kinetics`, `bioenergetics` | planned |
 | `life_physiology` | measurable flows and chemical processes in organisms | physiological balances and response laws | named species and measured conditions | `kinetics` | planned |
 | `life_neurons` | neurons and measured electrical signals | membrane potentials and firing dynamics | stated cell model and measured parameters | `life_physiology` | planned |
 
