@@ -461,9 +461,12 @@ def test_claims_about_two_networks_in_one_file_say_which_network_each_is_about()
     medium, and "'B' is weakly producible from 'A'" and "is not", all accepted. The networks were
     replayed and left out of the words, so the claims seemed to contradict each other."""
     feed = 'exchange("A", taken_up=quantity("1 mol/s")), exchange("B", given_off=quantity("1 mol/s"))'
-    claim = 'at_most(model, bath, {0: 1}) == quantity("{}")'
-    carries = _production_proof('[({"A": 1}, {"B": 1})]', claim.format("1 mol/s"), feed)
-    blocked = _production_proof('[({"B": 1}, {"A": 1})]', claim.format("0 mol/s"), feed)
+    carries = _production_proof(
+        '[({"A": 1}, {"B": 1})]', 'at_most(model, bath, {0: 1}) == quantity("1 mol/s")', feed
+    )
+    blocked = _production_proof(
+        '[({"B": 1}, {"A": 1})]', 'at_most(model, bath, {0: 1}) == quantity("0 mol/s")', feed
+    )
     made = _production_proof('[({"A": 1}, {"B": 1})]', 'weakly_producible(model, ["A"], "B")')
     not_made = deepcopy(made)
     # By hand: a network whose one reaction does nothing, so that B is a conserved pool.
