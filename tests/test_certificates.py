@@ -2287,7 +2287,8 @@ def test_changing_any_premise_changes_the_words_or_is_refused(rule: str) -> None
                 if any(path[: len(witness)] == witness for witness in _WITNESSES.get(rule, ())):
                     continue
                 forged = copy.deepcopy(data)
-                forged["statements"][number] = {**statement, **changed}
+                others = {key: value for key, value in statement.items() if key not in fields}
+                forged["statements"][number] = {**others, **changed}
                 checked = certificates.check(forged)
                 if not checked.problems and checked.theorems == said:
                     unchanged.append((path, changed))
