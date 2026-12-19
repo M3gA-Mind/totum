@@ -1536,6 +1536,9 @@ def test_cli_uses_an_opt_in_verdict_cache(
         "proofs.json: ok (1 theorems about every case, cached verdict)" in capsys.readouterr().out
     )
 
+    assert totum(["--no-cache", *args]) == 0
+    assert "proofs.json: ok (1 theorems about every case, checked again)" in capsys.readouterr().out
+
 
 def test_writes_gzip_proofs_when_the_destination_ends_in_gz(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]

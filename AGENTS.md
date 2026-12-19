@@ -86,6 +86,7 @@ src/totum/
 ├── worlds.py       # things with state, rules for how it changes, and a clock
 ├── states.py       # finite Boolean state tables, reachability, and attractors
 ├── library.py      # `use`: one program building on another
+├── program_cache.py # on-disk command verdicts for reproducible programs
 ├── cli.py          # the `totum` command
 └── errors.py       # ChemError and TheoremError
 src/lib/            # the laws of nature, written in the language, one folder per layer
@@ -112,9 +113,11 @@ uv run pytest -n 4 --dist loadgroup --cov=totum
 ```
 
 The tests take over an hour on one core, so run them on several, as CI does. Each process checks the
-library programs that its own tests need, so mark a test that needs all of them with
-`@pytest.mark.xdist_group("library")`, which keeps those in one process. That needs pytest-xdist 3.9
-or later: older ones ignore the mark under pytest 9.2, and each process checks the whole library.
+library programs that its own tests need. The library audit assigns every program to one partition
+and checks each partition's full `use` closure in one process. Add audits of every program to
+`test_library_partition` so they share those checks. Mark a spot check with
+`@pytest.mark.library_program("layer/program")` to run it after the partition that checks its program.
+The group markers need pytest-xdist 3.9 or later.
 
 The tests also do what `uv run totum --no-sorry --proofs proofs.json src/lib examples` does. They check
 the library that way, and run each example once, with nothing unfinished and its proofs checked again.
@@ -126,10 +129,19 @@ The parts are made as alike in time as `tests/durations.json` says. A file of te
 stays in one part, so that a part checks each library program it needs once. When a test becomes
 much slower or faster, write the times again with `uv run pytest -n 4 --dist loadgroup
 --write-durations`. Old times only make the parts less even: every test still runs in one of them.
-Use `--write-library-profile FILE` to record each checked library program's own time and the library
-programs it reached through `use`. The collected dependencies describe that test run.
-The `library` group cannot be split, so its part takes as long as checking the whole library. That
-is the least that CI takes, so keep the programs of the library quick.
+The four library partitions start on different CI shards. Each checks its proofs independently.
+Range sides and Boolean probes are combined across shards by the coverage job. Local runs of every
+partition do that comparison in pytest. Refresh the closure timing estimates after a substantial
+change in library cost:
+
+```sh
+uv run pytest tests/test_library.py -k test_library_partition --library-replay-partitions 1 \
+  --write-library-profile tests/library-profile.json --durations=4
+```
+
+The profile records exclusive check times and resolved `use` edges. New sources and literal edges
+are included before the next refresh. CI prints the ten slowest programs and checks sources and
+proofs with the verdict caches disabled.
 
 The site is a Vite app. It imports `docs/`, `examples/`, and `src/lib/` directly, so edit those
 rather than copying them. Pages for laws and theorems are made from their names and docstrings.

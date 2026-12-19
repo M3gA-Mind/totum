@@ -1,15 +1,19 @@
 import ast
 import json
-import math
 import subprocess
 import sys
 from copy import deepcopy
-from graphlib import TopologicalSorter
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Any, cast
 
+import library_partitions
 import pytest
+from library_observations import Called, Observations, Tried
+from test_law_graph import check_law_graph
+from test_law_inventory import check_law_inventory
+from test_truth_values import check_truth_value_calls, check_truth_value_exceptions
+from test_world import check_ranges, check_reductions
 
 from totum import (
     ChemError,
@@ -80,7 +84,7 @@ def test_library_imports_only_the_allowlist() -> None:
     assert not outside, "imports outside the allowlist:\n" + "\n".join(outside)
 
 
-def test_collecting_tests_does_not_check_library_programs() -> None:
+def test_collection_groups_library_checks_without_running_programs() -> None:
     root = Path(__file__).resolve().parents[1]
     result = subprocess.run(
         [
@@ -97,8 +101,28 @@ def refuse(path):
     raise AssertionError(f"test collection checked {path}")
 
 
+class Collection:
+    def pytest_collection_finish(self, session):
+        audits = session.items[:4]
+        assert all(item.name.startswith("test_library_partition[") for item in audits)
+        enzyme_audit = next(
+            item for item in audits
+            if any(path.name == "enzymes.totum.py"
+                   for path in item.callspec.params["library_partition"][1])
+        )
+        enzyme_spot = next(
+            item for item in session.items
+            if item.name == "test_every_listed_turnover_is_below_the_diffusion_limit"
+        )
+        for item in (enzyme_audit, enzyme_spot):
+            assert item.get_closest_marker("xdist_group") is not None
+        assert enzyme_audit.get_closest_marker("xdist_group").args == (
+            enzyme_spot.get_closest_marker("xdist_group").args
+        )
+
+
 with patch.object(library, "check_file", refuse):
-    raise SystemExit(pytest.main(["--collect-only", "-qq"]))
+    raise SystemExit(pytest.main(["--collect-only", "-qq"], plugins=[Collection()]))
 """,
         ],
         cwd=root,
@@ -109,29 +133,7 @@ with patch.object(library, "check_file", refuse):
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-@pytest.mark.xdist_group("library")
-def test_the_whole_library_checks_with_no_step_missing_and_its_proofs_checked_again(
-    capsys: pytest.CaptureFixture[str], tmp_path: Path
-) -> None:
-    """As CI wants it: nothing unfinished, and each proof about every case checked from its file."""
-    proofs = tmp_path / "proofs.json"
-    assert main(["--no-sorry", "--proofs", str(proofs), str(LIBRARY)]) == 0
-    printed = capsys.readouterr().out
-    assert "conservation.totum.py: ok (3 laws, " in printed
-    assert f"{proofs}: ok (" in printed
-
-
-@pytest.mark.xdist_group("library")
-def test_every_library_program_is_tested_by_theorems() -> None:
-    programs = sorted(LIBRARY.rglob("*.totum.py"))
-    assert programs
-    for path in programs:
-        result = check_once(path)
-        assert result.theorems, path.name
-        assert not result.outside_imports, (path, sorted(result.outside_imports))
-
-
-@pytest.mark.xdist_group("library")
+@pytest.mark.library_program(argument="path")
 @pytest.mark.parametrize(
     ("path", "names"),
     [
@@ -244,14 +246,14 @@ def test_library_models_have_replayable_universal_proofs(path: str, names: set[s
     assert {name for name, _ in checked.theorems} == names
 
 
-@pytest.mark.xdist_group("library")
+@pytest.mark.library_program("biochemistry/enzymes")
 def test_an_enzyme_without_a_measured_turnover_gets_no_rate() -> None:
     enzymes = use("enzymes")
     with pytest.raises(ChemError, match=r"no measured turnover.*unlisted"):
         enzymes.turnover("unlisted")
 
 
-@pytest.mark.xdist_group("library")
+@pytest.mark.library_program("biochemistry/enzymes")
 def test_every_listed_turnover_is_below_the_diffusion_limit() -> None:
     enzymes = use("enzymes")
     result = check_once(LIBRARY / "biochemistry" / "enzymes.totum.py")
@@ -275,7 +277,7 @@ def test_every_listed_turnover_is_below_the_diffusion_limit() -> None:
         )
 
 
-@pytest.mark.xdist_group("library")
+@pytest.mark.library_program("biochemistry/enzymes")
 def test_every_enzyme_constant_names_its_organism_temperature_and_ph() -> None:
     enzymes = use("enzymes")
     assert enzymes.turnovers
@@ -609,90 +611,102 @@ def test_gene_reaction_rules_refuse_annotations_from_different_organisms() -> No
         cells.reaction_enabled(make_water, (("a", "b"),), {}, annotations, code.standard)
 
 
-def _library_replay_partitions(profile_path: Path, count: int) -> list[list[str]]:
-    """Balance replay roots by the measured cost of each root's complete `use` closure."""
-    profile: dict[str, Any] = json.loads(profile_path.read_text(encoding="utf-8"))
-    actual = {path.relative_to(LIBRARY).as_posix() for path in LIBRARY.rglob("*.totum.py")}
-    assert set(profile) == actual, "the measured profile must name every current library program"
-    assert 1 <= count <= len(profile), "the partition count must fit the measured program set"
-    seconds: dict[str, float] = {}
-    dependencies: dict[str, list[str]] = {}
-    for name, entry in profile.items():
-        assert isinstance(entry, dict) and set(entry) == {"seconds", "dependencies"}, name
-        elapsed = entry["seconds"]
-        uses = entry["dependencies"]
-        assert type(elapsed) in (int, float) and math.isfinite(elapsed) and elapsed >= 0, name
-        assert isinstance(uses, list) and all(
-            type(use) is str and use in profile for use in uses
-        ), name
-        seconds[name] = float(elapsed)
-        dependencies[name] = uses
-    TopologicalSorter(dependencies).prepare()
-
-    closures: dict[str, set[str]] = {}
-    for root in profile:
-        found = {root}
-        pending = [root]
-        while pending:
-            for dependency in dependencies[pending.pop()]:
-                if dependency not in found:
-                    found.add(dependency)
-                    pending.append(dependency)
-        closures[root] = found
-
-    roots: list[set[str]] = [set() for _ in range(count)]
-    included: list[set[str]] = [set() for _ in range(count)]
-
-    def cost(names: set[str]) -> float:
-        return math.fsum(seconds[name] for name in sorted(names))
-
-    # Largest isolated closures go first. Add each root to the partition whose checked closure
-    # would be lightest, counting a dependency once per fresh process.
-    ordered = sorted(profile, key=lambda name: (-cost(closures[name]), name))
-    for root in ordered:
-        partition = min(
-            range(count),
-            key=lambda part: (cost(included[part] | closures[root]), len(roots[part]), part),
-        )
-        roots[partition].add(root)
-        included[partition].update(closures[root])
-    return [sorted(part) for part in roots]
-
-
-def test_zero_profile_times_still_give_each_partition_a_replay_root(
+def test_zero_profile_times_still_give_each_partition_a_library_root(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    names = ["one.totum.py", "two.totum.py"]
-    for name in names:
-        (tmp_path / name).touch()
+    paths = tuple(tmp_path / f"{name}.totum.py" for name in ("one", "two"))
+    for path in paths:
+        path.touch()
     profile = tmp_path / "profile.json"
-    profile.write_text(json.dumps({name: {"seconds": 0, "dependencies": []} for name in names}))
-    monkeypatch.setattr(sys.modules[__name__], "LIBRARY", tmp_path)
+    profile.write_text(json.dumps({path.name: {"seconds": 0} for path in paths}))
+    monkeypatch.setattr(library_partitions, "LIBRARY", tmp_path)
 
-    assert _library_replay_partitions(profile, len(names)) == [[name] for name in names]
-
-
-def test_library_proof_replay_partition(
-    library_replay_partition: int, pytestconfig: pytest.Config, tmp_path: Path
-) -> None:
-    """Replay this part's theorems in a fresh process, with each root's full dependency closure."""
-    profile = pytestconfig.getoption("--library-replay-profile")
-    assert profile is not None
-    count = pytestconfig.getoption("--library-replay-partitions")
-    partitions = _library_replay_partitions(profile, count)
-    roots = partitions[library_replay_partition]
-    proofs = tmp_path / f"library-part-{library_replay_partition + 1}-of-{count}.json"
-    programs = [str(LIBRARY / name) for name in roots]
-    result = subprocess.run(
-        [sys.executable, "-m", "totum", "--no-sorry", "--proofs", str(proofs), *programs],
-        capture_output=True,
-        text=True,
-        check=False,
+    assert library_partitions.library_partitions(profile, len(paths)) == tuple(
+        ((path,), 0.0) for path in paths
     )
-    assert result.returncode == 0, result.stdout + result.stderr
-    lines = result.stdout.splitlines()
-    assert all(any(line.startswith(f"{program}: ok (") for line in lines) for program in programs)
-    assert any(line.startswith(f"{proofs}: ok (") and "checked again" in line for line in lines)
+
+
+def test_library_partitions_keep_every_file_even_when_basenames_match(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    paths = tuple(tmp_path / layer / "same.totum.py" for layer in ("one", "two"))
+    for path in paths:
+        path.parent.mkdir()
+        path.touch()
+    profile = tmp_path / "profile.json"
+    profile.write_text("{}")
+    monkeypatch.setattr(library_partitions, "LIBRARY", tmp_path)
+
+    assert library_partitions.library_partitions(profile, 2) == tuple(
+        ((path,), 1.0) for path in paths
+    )
+
+
+def test_library_partitions_count_shared_dependencies_once_per_worker(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    profile = tmp_path / "profile.json"
+    sources = {"heavy": "", "left": 'use("heavy")', "right": 'use("heavy")', "other": ""}
+    for name, code in sources.items():
+        (tmp_path / f"{name}.totum.py").write_text(code)
+    profile.write_text(
+        json.dumps(
+            {
+                f"{name}.totum.py": {"seconds": seconds}
+                for name, seconds in (("heavy", 10), ("left", 2), ("right", 2), ("other", 9))
+            }
+        )
+    )
+    monkeypatch.setattr(library_partitions, "LIBRARY", tmp_path)
+
+    parts = library_partitions.library_partitions(profile, 2)
+    assert [({path.name for path in roots}, seconds) for roots, seconds in parts] == [
+        ({"heavy.totum.py", "left.totum.py", "right.totum.py"}, 14.0),
+        ({"other.totum.py"}, 9.0),
+    ]
+
+
+def test_library_observations_combine_range_sides_across_workers() -> None:
+    first, second = Observations(), Observations()
+    probes = {("formula", "apply", f"arg{i}") for i in range(501)}
+    first.record(0, {("/checkout/formula.totum.py", "form"): {True}}, probes)
+    second.record(1, {("/other/formula.totum.py", "form"): {False}}, probes)
+    expected = {("formula", "form")}
+    with pytest.raises(AssertionError, match="missing library range cases"):
+        first.verify({0}, expected)
+
+    first.merge(json.loads(json.dumps(second.data())))
+    first.verify({0, 1}, expected)
+
+
+def test_library_partition(
+    library_partition: tuple[int, tuple[Path, ...]],
+    tried_by_the_library: Tried,
+    called_by_the_library: Called,
+    library_observations: Observations,
+    capsys: pytest.CaptureFixture[str],
+    tmp_path: Path,
+) -> None:
+    """Check every root's claims, replay its proofs, and audit the checked declarations."""
+    part, roots = library_partition
+    proofs = tmp_path / "proofs.json"
+    assert main(["--no-sorry", "--proofs", str(proofs), *map(str, roots)]) == 0
+    printed = capsys.readouterr().out.splitlines()
+    assert all(any(line.startswith(f"{root}: ok (") for line in printed) for root in roots)
+    assert any(line.startswith(f"{proofs}: ok (") and "checked again" in line for line in printed)
+    for root in roots:
+        result = check_once(root)
+        assert result.theorems, root.name
+        assert not result.outside_imports, (root, sorted(result.outside_imports))
+
+    check_ranges(roots)
+    check_reductions(roots)
+    check_law_graph(roots)
+    check_law_inventory(roots)
+    check_truth_value_exceptions(roots)
+    library_observations.record(
+        part, tried_by_the_library, check_truth_value_calls(called_by_the_library)
+    )
 
 
 @pytest.mark.parametrize(
@@ -787,7 +801,7 @@ def test_first_order_transition_weight_resolves_the_resonant_peak() -> None:
         )
 
 
-@pytest.mark.xdist_group("library")
+@pytest.mark.library_program("quantum/driven_atoms")
 def test_driven_atoms_use_angular_scattering_width_and_ordinary_ramsey_width() -> None:
     atoms = use("driven_atoms")
     drive = quantity("2 s^-1")
@@ -807,7 +821,7 @@ def test_driven_atoms_use_angular_scattering_width_and_ordinary_ramsey_width() -
         atoms.ramsey_linewidth(quantity("0.25 Hz"), quantity("0 s"))
 
 
-@pytest.mark.xdist_group("library")
+@pytest.mark.library_program("quantum/driven_atoms")
 def test_the_light_shift_bound_handles_weak_and_uncertain_drives() -> None:
     atoms = use("driven_atoms")
     assert atoms.light_shift(exact("1e-30"), exact(2))
@@ -828,7 +842,7 @@ def test_chemical_conservation_laws_explain_their_model_domain() -> None:
     )
 
 
-@pytest.mark.xdist_group("library")
+@pytest.mark.library_program("astronomy/neutron_stars")
 def test_vacuum_braking_index_replays_from_magnetic_dipole_radiation() -> None:
     program = check_once(LIBRARY / "astronomy" / "neutron_stars.totum.py")
     assert not program.problems
@@ -1156,7 +1170,7 @@ def it():
     assert not certificates.check(book.data()).problems
 
 
-@pytest.mark.xdist_group("library")
+@pytest.mark.library_program("bulk/superconductivity")
 def test_phase_transition_laws_have_certified_derivations() -> None:
     for name, laws in (
         ("order_in_three_dimensions", ("rushbrooke_equality", "widom_equality")),
@@ -1640,6 +1654,7 @@ def test_hydrogen_with_leaning_orbitals_matches_another_program() -> None:
     assert abs(found.energy - exact("-1.1312825")) < exact("1e-6")
 
 
+@pytest.mark.library_program("chemistry/reaction_heats")
 def test_the_heat_of_a_reaction_turns_around_with_it() -> None:
     heats = use("reaction_heats")
     make = reaction(nitrogen + 3 * hydrogen >> 2 * ammonia)
@@ -1680,7 +1695,7 @@ def test_measured_heats_include_four_more_gases_at_absolute_zero() -> None:
         assert measured_heat.error > 0
 
 
-@pytest.mark.xdist_group("library")
+@pytest.mark.library_program("chemistry/reaction_heats")
 def test_electronic_heat_can_compare_acetylene_and_ethylene() -> None:
     """Record the signed difference seen with few orbitals, in kJ/mol."""
     heats = use("reaction_heats")

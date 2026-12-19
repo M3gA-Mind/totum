@@ -2,11 +2,11 @@
 
 import ast
 import re
+from collections import Counter
 from graphlib import TopologicalSorter
 from pathlib import Path
 
 import pytest
-from conftest import Tried
 
 from totum.library import LIBRARY, check_once
 
@@ -158,36 +158,23 @@ def test_each_experiment_is_a_program_that_uses_what_the_map_says() -> None:
         assert set(NAME.findall(needs)) <= set(USE.findall(written[name])), name
 
 
-@pytest.mark.xdist_group("library")
-def test_each_range_is_on_the_map_and_is_seen_to_hold_and_to_stop(
-    tried_by_the_library: Tried,
-) -> None:
-    """A range that is wrong, or never refuses anything, is worse than none.
+def test_each_law_range_appears_once_in_the_catalog() -> None:
+    keys = [(law, program) for law, program, _ in RANGES]
+    duplicates = sorted(key for key, count in Counter(keys).items() if count > 1)
+    assert not duplicates, f"duplicate law ranges: {duplicates}"
 
-    The words on the map must be those of the code, and the library must try each law that has
-    a range on both sides of it.
-    """
-    ranges = []
-    for path in sorted(LIBRARY.rglob("*.totum.py")):
-        tree = ast.parse(path.read_text(encoding="utf-8"))
-        if not any(
-            isinstance(node, ast.Call)
-            and isinstance(node.func, ast.Name)
-            and node.func.id == "law"
-            and any(keyword.arg == "when" for keyword in node.keywords)
-            for node in ast.walk(tree)
-        ):
-            continue
-        result = check_once(path)
-        assert result.ok, (path.name, result.problems)
-        for law in result.laws:
-            file = law.test.__code__.co_filename
-            if law.when is None or Path(file).resolve() != path.resolve():
-                continue
-            words = first_paragraph(law.when.__doc__)
-            ranges.append([f"`{law.name}`", f"`{path.name.removesuffix('.totum.py')}`", words])
-            assert tried_by_the_library[file, law.name] == {True, False}, f"{path.name}: {law.name}"
-    assert sorted(ranges) == sorted(RANGES)
+
+def check_ranges(roots: tuple[Path, ...]) -> None:
+    """Compare checked range descriptions with the catalog for these roots."""
+    found = []
+    for path in roots:
+        for law in check_once(path).laws:
+            if law.when is not None and Path(law.test.__code__.co_filename) == path:
+                words = first_paragraph(law.when.__doc__)
+                found.append([f"`{law.name}`", f"`{path.name.removesuffix('.totum.py')}`", words])
+    programs = {path.name.removesuffix(".totum.py") for path in roots}
+    assert sorted(found) == sorted(row for row in RANGES if row[1].strip("`") in programs)
+    assert all(row[1].strip("`") in STATUS for row in RANGES)
 
 
 def test_law_reasons_are_cataloged_and_reviewed_layers_declare_their_range() -> None:
@@ -232,50 +219,17 @@ def test_law_reasons_are_cataloged_and_reviewed_layers_declare_their_range() -> 
     assert catalog == always
 
 
-@pytest.mark.xdist_group("library")
-def test_each_foundation_range_is_tried_inside_and_outside(
-    tried_by_the_library: Tried,
-) -> None:
-    """Every foundation range has a checked case on each side."""
-    ranges = []
-    for path in sorted((LIBRARY / "foundations").glob("*.totum.py")):
-        if "@law(when=" not in path.read_text(encoding="utf-8"):
-            continue
-        result = check_once(path)
-        assert result.ok, (path.name, result.problems)
-        for law in result.laws:
-            if law.when is not None:
-                assert tried_by_the_library[str(path.resolve()), law.name] == {True, False}
-                ranges.append(
-                    [
-                        f"`{law.name}`",
-                        f"`{path.name.removesuffix('.totum.py')}`",
-                        first_paragraph(law.when.__doc__),
-                    ]
-                )
-    programs = {
-        path.stem.removesuffix(".totum") for path in (LIBRARY / "foundations").glob("*.totum.py")
-    }
-    catalog = [row for row in RANGES if row[1].strip("`") in programs]
-    assert sorted(ranges) == sorted(catalog)
-
-
 def first_paragraph(text: str | None) -> str:
     return " ".join((text or "").split("\n\n")[0].split())
 
 
-@pytest.mark.xdist_group("library")
-def test_each_reduction_is_on_the_map_and_is_seen_to_hold_and_to_stop(
-    tried_by_the_library: Tried,
-) -> None:
-    """The map names the raw physics behind each formula, in the words of the code."""
+def check_reductions(roots: tuple[Path, ...]) -> None:
+    """Compare each checked reduction with its catalog entry."""
     found = []
-    for path in sorted(LIBRARY.rglob("*.totum.py")):
-        if "@reduction(" not in path.read_text(encoding="utf-8"):
-            continue
-        result = check_once(path)
-        assert result.ok, (path.name, result.problems)
-        for one in result.reductions:
+    for path in roots:
+        for one in check_once(path).reductions:
+            if Path(one.formula.__code__.co_filename) != path:
+                continue
             found.append(
                 [
                     f"`{one.name}`",
@@ -285,10 +239,16 @@ def test_each_reduction_is_on_the_map_and_is_seen_to_hold_and_to_stop(
                     first_paragraph(one.when.__doc__) if one.when else "Always.",
                 ]
             )
-            if one.when:
-                answers = tried_by_the_library[one.formula.__code__.co_filename, one.name]
-                assert answers == {True, False}, f"{path.name}: {one.name}"
-    assert sorted(found) == sorted(REDUCTIONS)
+    programs = {path.name.removesuffix(".totum.py") for path in roots}
+    assert sorted(found) == sorted(row for row in REDUCTIONS if row[1].strip("`") in programs)
+    assert all(row[1].strip("`") in STATUS for row in REDUCTIONS)
+
+
+def documented_ranges() -> set[tuple[str, str]]:
+    """Every cataloged law or reduction with a computed range."""
+    return {(row[1].strip("`"), row[0].strip("`")) for row in RANGES} | {
+        (row[1].strip("`"), row[0].strip("`")) for row in REDUCTIONS if row[-1] != "Always."
+    }
 
 
 def test_the_audit_proposes_only_planned_programs() -> None:
