@@ -31,7 +31,6 @@ burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
 # An assert is a claim on one line. `exact` keeps 18.015 from being rounded.
 assert mass(water) == exact("18.015")
 
-
 # A theorem is a claim with a name, and can take several steps.
 @theorem
 def oxygen_runs_out():
@@ -416,6 +415,8 @@ for star in (young, stars.older(young, stars.sun_age)):  # at birth, and today
     print(stars.look(star).power, "suns")  # 0.6716474599 suns, and then 0.9395577095 suns
 ```
 
+Two perpendicular boosts at 3/5 and 5/13 of light speed leave a rotation with tangent 15/112. The [relativity program](https://github.com/tinyhumansai/totum/blob/main/src/lib/motion/relativity.totum.py) derives it from Lorentz boosts. The [Einstein equations program](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/einstein_equations.totum.py) checks that a supplied static spherical vacuum metric has Schwarzschild’s mass and clock scaling at every radius.
+
 With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5 to 2.1 suns. The [planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.totum.py) turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein. [Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.totum.py) leave the young universe with the helium that is seen, and three times too much lithium.
 
 ## Famous experiments
@@ -495,7 +496,4 @@ uv run totum examples                      # every program in a folder
 uv run totum examples/combustion.totum.py   # one program
 ```
 
-See the [language](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md), [value](https://github.com/tinyhumansai/totum/blob/main/docs/specs/values.md), and [command](https://github.com/tinyhumansai/totum/blob/main/docs/specs/command.md) references.
-Find full programs in [`examples/`](https://github.com/tinyhumansai/totum/blob/main/examples) and contribution steps in [CONTRIBUTING.md](https://github.com/tinyhumansai/totum/blob/main/CONTRIBUTING.md).
-
-GPL-3.0-only. See [LICENSE](https://github.com/tinyhumansai/totum/blob/main/LICENSE).
+See the [language](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md), [value](https://github.com/tinyhumansai/totum/blob/main/docs/specs/values.md), and [command](https://github.com/tinyhumansai/totum/blob/main/docs/specs/command.md) references, full programs in [`examples/`](https://github.com/tinyhumansai/totum/blob/main/examples), and contribution steps in [CONTRIBUTING.md](https://github.com/tinyhumansai/totum/blob/main/CONTRIBUTING.md). GPL-3.0-only. See [LICENSE](https://github.com/tinyhumansai/totum/blob/main/LICENSE).

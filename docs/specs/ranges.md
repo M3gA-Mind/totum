@@ -297,6 +297,7 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `boosted_light_direction` | `relativity` | The boost is subluminal with its positive Lorentz factor, positive frequencies, and cosines in [-1, 1]. |
 | `light_aberration` | `relativity` | The boost is subluminal with its positive Lorentz factor, positive frequencies, and cosines in [-1, 1]. |
 | `transverse_doppler` | `relativity` | The ray is perpendicular to a subluminal boost in the observer frame. |
+| `thomas_precession` | `relativity` | Both boosts are subluminal with their positive Lorentz factors, and the spatial trace is positive. |
 | `energy_of_motion` | `mechanics` | The speed is below a tenth of the speed of light. |
 | `rocket_equation` | `mechanics` | Mass remains positive, cannot increase, and exhaust speed and gain are Newtonian. |
 | `normal_collision_impulse` | `mechanics` | Positive masses and approach speed, with restitution between zero and one. |
@@ -324,6 +325,7 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `a_planet_hides_its_share_of_the_star` | `exoplanets` | The planet is smaller than the star. |
 | `light_bends` | `curved_spacetime` | Light passes over 1000 times further out than pull / c^2. |
 | `orbits_turn` | `curved_spacetime` | The closest point of the orbit is over 1000 times further out than pull / c^2. |
+| `birkhoff_static_vacuum` | `einstein_equations` | Exact rational static spherical profiles with positive radii and time and inverse radial factors, away from the polar axes, and zero Ricci curvature as an identity in radius. |
 | `edges_never_shrink` | `rotating_black_holes` | Every hole has a mass above zero and a turn of at most its mass. |
 | `orbits_shrink` | `gravitational_waves` | The masses move slowly: one orbit takes over 10,000 times G M / c^3. |
 | `friedmann` | `expansion` | Distances were over a hundredth of what they are today. |
@@ -470,6 +472,7 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `one_layer_greenhouse_bound` | `greenhouse` | Emission T^4 is nonnegative and grey absorptivity is from 0 to 1. |
 | `opaque_layers_greenhouse_law` | `greenhouse` | Outgoing and ground fluxes are nonnegative, and layer count is a whole number from 0 up. |
 | `logistic_growth_rate` | `populations` | Population is nonnegative, and capacity and the growth coefficient are positive. |
+| `lorentz_boost_component` | `spacetime` | The boost is subluminal, with its positive Lorentz factor. |
 | `length_contraction` | `spacetime` | The frame speed is below light speed. |
 | `time_dilation` | `spacetime` | The frame speed is below light speed. |
 
