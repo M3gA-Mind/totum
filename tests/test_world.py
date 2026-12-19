@@ -208,6 +208,14 @@ UNREVIEWED_LAYERS = frozenset(
 Every other folder must state one for each law. Each change that finishes a folder removes it here.
 """
 
+DEFERRED_LAWS = {
+    (
+        "accretion",
+        "light_holds_gas_off",
+    ): "the Eddington power depends on the composition of the gas and on the direction of the light, and the law takes only power and mass",
+}
+"""Laws that wait for a redesign, by program and name, and why a range cannot be stated yet."""
+
 
 def law_declarations() -> Iterator[tuple[Path, str, dict[str, ast.expr] | None]]:
     """Each `@law` in the library: its file, its name, and its keywords, or None if it is bare."""
@@ -234,9 +242,14 @@ def law_declarations() -> Iterator[tuple[Path, str, dict[str, ast.expr] | None]]
 def test_a_bare_law_is_refused() -> None:
     """A law gives its range with `when=`, or the reason that it has none with `always=`."""
     bare: dict[str, list[str]] = {}
+    waiting: set[tuple[str, str]] = set()
     for path, name, keywords in law_declarations():
         if keywords is None or not ({"when", "always"} & keywords.keys()):
+            if (path.stem.removesuffix(".totum"), name) in DEFERRED_LAWS:
+                waiting.add((path.stem.removesuffix(".totum"), name))
+                continue
             bare.setdefault(path.parent.name, []).append(f"{path.name}:{name}")
+    assert waiting == DEFERRED_LAWS.keys(), "a deferred law now has a range: take it off the list"
     refused = {folder: names for folder, names in bare.items() if folder not in UNREVIEWED_LAYERS}
     assert not refused, f"laws with neither when= nor always=: {refused}"
     finished = sorted(UNREVIEWED_LAYERS - bare.keys())
