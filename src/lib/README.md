@@ -19,7 +19,7 @@ The programs are sorted into folders, in the order of the map, from the most bas
 | [`nuclei`](nuclei/README.md) | Isotopes, binding, the force between nucleons, decay, fission, and fusion. |
 | [`atoms`](atoms/README.md) | Hydrogen, electron shells, periodic trends, and atoms with several electrons. |
 | [`chemistry`](chemistry/README.md) | Bonds, molecules, equilibrium, acids, titration curves, kinetics, and electrochemistry. |
-| [`biochemistry`](biochemistry/README.md) | The molecules of metabolism, pathways such as glycolysis, and their energy in ATP. |
+| [`biochemistry`](biochemistry/README.md) | Metabolites, pathways such as glycolysis, their energy in ATP, and measured enzyme turnover. |
 | [`genetics`](genetics/README.md) | DNA and proteins as molecules and as letters, how strands melt, the genetic code, and what a change of one base does. |
 | [`cells`](cells/README.md) | Mathematical claims about hypothetical tumour cell populations. |
 | [`life`](life/README.md) | Exact, generic models of population growth. |

@@ -7,7 +7,7 @@ https://doi.org/10.1016/j.copbio.2017.02.007
 
 Look up a name in `turnovers` with `turnover` for kcat or `michaelis_constant` for
 the named substrate's Km. An absent name raises ChemError. Each number describes
-its assay, and the diffusion comparison bounds kcat/Km in a model liquid.
+its assay. The diffusion comparison uses pure water as the model liquid.
 """
 
 _catalysts = use("catalysts")
@@ -21,7 +21,7 @@ _MILLER = source(
 )
 _TEMPERATURE = quantity("298.15 K")
 _PH = exact("7.6")
-_SAMPLE = "Escherichia coli K-12, wild-type glucokinase, D-glucose"
+_SAMPLE = "Escherichia coli K-12, wild-type glucokinase, D-glucose, 0.1 M Tris"
 # Table 1 and Enzyme Assays. Treat the printed uncertainties as standard
 # uncertainties: measured uses three times each as the bound.
 # Glucokinase transfers phosphate from ATP to D-glucose, making ADP and
@@ -92,7 +92,10 @@ _WATER_VISCOSITY = quantity("0.8901 mPa s")
 
 @theorem
 def every_listed_turnover_is_below_the_diffusion_limit():
-    """Every catalog kcat/Km interval lies below the model meeting rate in water at 25 C."""
+    """Every catalog kcat/Km interval lies below the model meeting rate in water at 25 C.
+
+    This assumes each fitted constant is within three times its printed uncertainty.
+    """
     limit = _meeting_limit(_WATER_VISCOSITY, _TEMPERATURE)
     for enzyme, (kcat, km, substrate) in _ASSAYS.items():
         specificity = kcat / km
