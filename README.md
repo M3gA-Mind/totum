@@ -158,13 +158,16 @@ assert catalysts.hill_occupancy(1, 1 / 2, 1 / 2)
 assert catalysts.saturation(1, 1, 2, 1) == 1  # Half speed at the Michaelis constant.
 # A square lattice returns after four quarter turns.
 assert use("crystals").crystallographic_restriction(((0, -1), (1, 0)), ((1, 0), (0, 1)), 4)
+
 # How much room does a mole of gas take, at freezing point and normal pressure?
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
 assert quantity("22.7 L") < volume < quantity("22.8 L")
+
 # Is it a liquid or a gas in an ordinary room?
 phases = use("phases")
 assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
+
 # Isotropic elasticity gives the tensile stress under a small uniform dilation.
 assert use("elasticity").bulk_modulus(quantity("90 MPa"), quantity("90 GPa"), exact("1/1000"))
 

@@ -1,3 +1,7 @@
+---
+description: The checked ranges of thermodynamic laws and ensemble identities.
+---
+
 # Thermodynamic law ranges
 
 | Law | Program | Holds when |

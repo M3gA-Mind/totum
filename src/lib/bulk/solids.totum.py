@@ -49,8 +49,25 @@ def reflected(layers, wavelength, spacing, angle):
     )
 
 
-# The uniaxial law follows from isotropic elasticity.
-hooke = _elasticity.hooke
+def _small_strain(stress, stiffness, strain):
+    """The strain has magnitude below one thousandth."""
+    return abs(strain) < exact("1/1000")
+
+
+@law(when=_small_strain)
+def hooke(stress, stiffness, strain):
+    """Check uniaxial Hooke elasticity with free lateral faces.
+
+    Pass stress and Young's modulus as pressures or as numbers in the same
+    implicit pressure unit. The strain has magnitude below one thousandth.
+    The proof from isotropic elasticity is in `elasticity.hooke`.
+    """
+    pressure = quantity("1 Pa")
+    dimension = getattr(stiffness, "dimension", pi.dimension)
+    if dimension != pressure.dimension:
+        scale = pressure / Quantity(exact(1), dimension)
+        stress, stiffness = stress * scale, stiffness * scale
+    return _elasticity.hooke(stress, stiffness, strain)
 
 
 def heat_capacity(temperature, einstein_temperature):

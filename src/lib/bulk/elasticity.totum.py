@@ -135,6 +135,18 @@ def poisson_ratio(poisson, bulk, shear):
     return 2 * poisson * (3 * bulk + shear), 3 * bulk - 2 * shear
 
 
+_uniaxial_response = [
+    _lateral,
+    (isotropic_hooke, (_young * _pull, _pull, _trace, _bulk, _shear)),
+]
+_uniaxial_example = [
+    _young == quantity("6 Pa"),
+    _poisson == 0,
+    _bulk == quantity("2 Pa"),
+    _shear == quantity("3 Pa"),
+]
+
+
 def _lateral_strain_range(young, bulk, shear, poisson):
     """The material has a Poisson ratio above minus one and below one half."""
     return poisson > -1, poisson < exact("1/2")
@@ -145,13 +157,8 @@ def _lateral_strain_range(young, bulk, shear, poisson):
     over=(_young, _bulk, _shear),
     context=(_poisson,),
     assuming=_lateral_strain_range,
-    from_=[_lateral, (isotropic_hooke, (_young * _pull, _pull, _trace, _bulk, _shear))],
-    example=[
-        _young == quantity("6 Pa"),
-        _poisson == 0,
-        _bulk == quantity("2 Pa"),
-        _shear == quantity("3 Pa"),
-    ],
+    from_=_uniaxial_response,
+    example=_uniaxial_example,
     agreement=True,
 )
 def youngs_modulus(young, bulk, shear):
@@ -161,6 +168,53 @@ def youngs_modulus(young, bulk, shear):
     strain gives E, and the lateral stress vanishes.
     """
     return young * (3 * bulk + shear), 9 * bulk * shear
+
+
+def _young_and_poisson_range(modulus, young, poisson):
+    """The two moduli are positive, and Poisson's ratio is between -1 and 1/2."""
+    return modulus > _zero_stress, young > _zero_stress, poisson > -1, poisson < exact("1/2")
+
+
+def _bulk_from_young_factor(poisson):
+    return 3 * (1 - 2 * poisson)
+
+
+def _shear_from_young_factor(poisson):
+    return 2 * (1 + poisson)
+
+
+@law(
+    when=_young_and_poisson_range,
+    over=(_bulk, _young, _poisson),
+    context=(_shear,),
+    from_=_uniaxial_response,
+    example=_uniaxial_example,
+    agreement=True,
+)
+def bulk_modulus_from_young(bulk, young, poisson):
+    """Bulk modulus is E / (3 (1 - 2 nu)) for isotropic elasticity.
+
+    The two moduli are positive, and Poisson's ratio is between -1 and 1/2.
+    Sum the three normal stresses in a pull with free lateral faces.
+    """
+    return bulk * _bulk_from_young_factor(poisson), young
+
+
+@law(
+    when=_young_and_poisson_range,
+    over=(_shear, _young, _poisson),
+    context=(_bulk,),
+    from_=_uniaxial_response,
+    example=_uniaxial_example,
+    agreement=True,
+)
+def shear_modulus_from_young(shear, young, poisson):
+    """Shear modulus is E / (2 (1 + nu)) for isotropic elasticity.
+
+    The two moduli are positive, and Poisson's ratio is between -1 and 1/2.
+    Subtract the transverse stress from the axial stress in a pull with free lateral faces.
+    """
+    return shear * _shear_from_young_factor(poisson), young
 
 
 def _small_dilation(stress, bulk, volume_strain):
@@ -245,6 +299,12 @@ def hooke(stress, stiffness, strain):
 
 
 @theorem
+def uniaxial_hooke_refuses_strain_at_the_limit():
+    """The uniaxial specialization has a strict small-strain range."""
+    return not hooke.applies(quantity("200 MPa"), quantity("200 GPa"), _limit)
+
+
+@theorem
 def volume_and_shear_strain_give_different_stresses():
     """An isotropic dilation leaves three equal normal stresses and the shear terms match G."""
     bulk, shear = quantity("90 GPa"), quantity("30 GPa")
@@ -259,11 +319,16 @@ def volume_and_shear_strain_give_different_stresses():
 @theorem
 def a_pull_can_expand_the_solid_sideways():
     """For K = 1 GPa and G = 3 GPa, Young's modulus is 4.5 GPa and nu = -1/4."""
-    bulk, shear = quantity("1 GPa"), quantity("3 GPa")
+    bulk, shear, young = quantity("1 GPa"), quantity("3 GPa"), quantity("4.5 GPa")
+    poisson = exact("-1/4")
     return (
-        youngs_modulus(quantity("4.5 GPa"), bulk, shear)
-        and poisson_ratio(exact("-1/4"), bulk, shear)
-        and not youngs_modulus.applies(quantity("4.5 GPa"), _zero_stress, shear)
+        youngs_modulus(young, bulk, shear)
+        and poisson_ratio(poisson, bulk, shear)
+        and bulk_modulus_from_young(bulk, young, poisson)
+        and shear_modulus_from_young(shear, young, poisson)
+        and not bulk_modulus_from_young.applies(bulk, young, exact("1/2"))
+        and not shear_modulus_from_young.applies(shear, young, -1)
+        and not youngs_modulus.applies(young, _zero_stress, shear)
         and not poisson_ratio.applies(exact("1/2"), bulk, shear)
         and isotropic_hooke(quantity("0 Pa"), 0, 0, bulk, shear)
         and not isotropic_hooke.applies(quantity("0 Pa"), _limit, 0, bulk, shear)
@@ -464,10 +529,26 @@ def round_rod_torsion(torque, shear, radius, twist_rate):
     Use a straight prismatic circular rod, away from its ends. The radius and
     shear modulus are positive, and the magnitude of the engineering shear strain
     at the surface is below 2/1000. Use the sign of the twist for the sign of the torque.
-    The certified circular-section law uses the polar moment of the disk of the given radius.
+    The disk moment follows from the certified radial integral. This call passes
+    the bounded value of pi through that moment to the certified torque comparison.
     """
     return _torsion_with_polar_moment(
         torque, shear, radius, twist_rate, round_rod_polar_moment(radius)
+    )
+
+
+@theorem
+def a_uniform_twist_has_only_tangential_shear():
+    """Infinitesimal rotations of circular sections give tangential shear proportional to radius."""
+    x, y, z = (unknown("rod coordinate " + axis, "m") for axis in ("x", "y", "z"))
+    ux, uy = -_twist * z * y, _twist * z * x
+    xz, yz = partial(ux, z), partial(uy, z)
+    return (
+        show(partial(ux, y) + partial(uy, x) == 0)
+        and show(partial(ux, x) == 0)
+        and show(partial(uy, y) == 0)
+        and show(x * xz + y * yz == quantity("0 m"))
+        and show(x * yz - y * xz == _twist * (x**2 + y**2))
     )
 
 
@@ -616,9 +697,22 @@ def rayleigh_wave_speed(speed, p_speed, s_speed):
     and below the shear speed. The P speed is positive and 4 S² < 3 P², as for
     positive bulk modulus. The derivation from decaying elastic waves and zero
     surface traction needs a certificate for the decaying half-space modes with the
-    boundary traction conditions (#321).
+    boundary traction conditions (#321). The factorization of the squared
+    traction determinant and the cubic's unique sub-shear root are checked below.
     """
     return agrees(_rayleigh_cubic((speed / s_speed) ** 2, (s_speed / p_speed) ** 2), 0)
+
+
+@theorem
+def the_rayleigh_cubic_matches_the_squared_secular_equation():
+    """Factor the squared traction determinant of Rahman and Barber (1995), equation 1.
+
+    For 0 < r < 1 and 0 < b < 3/4, both sides of the unsquared equation
+    are positive, so squaring preserves equality. Divide out r to discard
+    the trivial zero-speed solution.
+    """
+    r, b = (unknown(name) for name in ("squared speed ratio", "squared S to P ratio"))
+    return show((2 - r) ** 4 - 16 * (1 - b * r) * (1 - r) == r * _rayleigh_cubic(r, b))
 
 
 @theorem
@@ -733,13 +827,14 @@ def increasing_tension_can_extend_a_brittle_crack():
 
 @theorem
 def steel_column_buckles_below_the_ideal_load():
-    """Euler predicts 99.57 lbf for the pin-ended steel columns that failed at 96 and 97 lbf.
+    """The pinned-end model gives 99.57 lbf for steel columns that failed at 96 and 97 lbf.
 
     Dally et al., Mechanics I: Statics, Appendix D-2, Table LR3. The columns were
-    compressed until buckling and a load cell independently recorded failure. The
+    held in fixtures that approximate pinned ends, then compressed until a load
+    cell recorded buckling. The
     report adopts a nominal Young's modulus of 30 million psi. Using the reported
-    dimensions, Euler is 3.7% and 2.6% high relative to the two readings. The load
-    bounds account for rounding to whole pounds-force. Instrument error is unreported.
+    dimensions, Euler is 3.7% and 2.6% high relative to the two readings. Totum uses
+    a 0.6 lbf bound to cover rounding to whole pounds-force. Instrument error is unreported.
     """
     report = source(
         "dally-statics-buckling",
@@ -771,8 +866,8 @@ def comparing_granite_wave_speeds_with_static_moduli():
     The acoustic measurements give 4890 and 3030 m/s. Young's modulus comes from the
     axial stress-strain slope and Poisson's ratio from the strain response between
     crack closure and initiation. Neither used the acoustic speeds. Predictions at the
-    reported means are 11.5% and 5.3% high, respectively. The reported specimen standard
-    deviations are used as uncertainties here, and the resulting intervals overlap.
+    reported means are 11.5% and 5.3% high, respectively. Totum propagates bounds of
+    three reported specimen standard deviations, which give overlapping intervals.
     """
     report = source(
         "eberhardt-granite",
@@ -783,8 +878,8 @@ def comparing_granite_wave_speeds_with_static_moduli():
     young = measured("66.1(25) GPa", report)
     poisson = measured("0.24(3)", report)
     density = measured("2620(10) kg/m^3", report)
-    bulk = young / (3 * (1 - 2 * poisson))
-    shear = young / (2 * (1 + poisson))
+    bulk = young / _bulk_from_young_factor(poisson)
+    shear = young / _shear_from_young_factor(poisson)
     measured_p = measured("4890(190) m/s", report)
     measured_s = measured("3030(120) m/s", report)
     p_gap = _p_wave_speed(bulk, shear, density) - measured_p

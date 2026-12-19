@@ -93,6 +93,8 @@ def test_every_library_program_is_tested_by_theorems() -> None:
             {
                 "gravity_is_balanced_by_a_stress_gradient",
                 "radial_moment_of_a_disk",
+                "a_uniform_twist_has_only_tangential_shear",
+                "the_rayleigh_cubic_matches_the_squared_secular_equation",
                 "plane_wave_momentum_residual_factors",
                 "the_rayleigh_cubic_has_one_sub_shear_root",
             },

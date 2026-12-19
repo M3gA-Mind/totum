@@ -46,13 +46,34 @@ def test_isotropic_moduli_are_certified_and_apply_to_auxetic_solids() -> None:
         elasticity.poisson_ratio(0, quantity("0 Pa"), shear)
 
 
+def test_youngs_modulus_and_poisson_ratio_determine_bulk_and_shear_moduli() -> None:
+    elasticity = use("elasticity")
+    young, poisson = quantity("4.5 GPa"), exact("-1/4")
+    for law, modulus in (
+        (elasticity.bulk_modulus_from_young, quantity("1 GPa")),
+        (elasticity.shear_modulus_from_young, quantity("3 GPa")),
+    ):
+        assert law.standing == "derived"
+        assert law(modulus, young, poisson)
+        assert not law(2 * modulus, young, poisson)
+        assert not law.applies(modulus, young, exact("1/2"))
+        assert not law.applies(modulus, young, -1)
+
+
 def test_legacy_hooke_accepts_bounded_stress_and_keeps_the_strict_strain_limit() -> None:
     solids = use("solids")
     stress, stiffness = measured("-100(1) MPa", "test input"), quantity("200 GPa")
     assert solids.hooke(stress, stiffness, exact("-0.0005"))
     assert not solids.hooke.applies(stress, stiffness, exact("-0.001"))
-    assert solids.hooke.standing == "derived"
-    assert solids.hooke is use("elasticity").hooke
+    assert use("elasticity").hooke.standing == "derived"
+
+
+def test_legacy_hooke_accepts_stress_and_stiffness_in_the_same_implicit_unit() -> None:
+    hooke = use("solids").hooke
+    assert hooke(1, 2000, exact("1/2000"))
+    assert hooke(quantity("1"), quantity("2000"), exact("1/2000"))
+    assert not hooke(2, 2000, exact("1/2000"))
+    assert not hooke.applies(2, 2000, exact("1/1000"))
 
 
 def test_beam_bending_and_round_rod_torsion_reject_large_strain() -> None:
