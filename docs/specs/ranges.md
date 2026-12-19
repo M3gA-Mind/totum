@@ -4,7 +4,7 @@ description: How far each formula and law in the library can be trusted, and how
 
 # Shortcuts and ranges
 
-The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail. For the hypotheses of the exact Gaussian and two-species Fourier-mode theorems, see [Matter in bulk](world.md#matter-in-bulk). The exact rotating proofs in [`einstein_equations`](world.md#the-cosmos) use the exterior chart with `-1 < u < 1` and `r > M` with `Δ > 0`. Kerr has `M > 0`, `a² < M²`, and `Δ = r² - 2 M r + a²`. Kerr–Newman has `M > 0`, `a² + Q² < M²`, and `Δ = r² - 2 M r + a² + Q²`. The axis and horizon are outside this chart. `geodesics.rates` uses a smooth symmetric metric with entries that Totum can differentiate and a determinant shown to be nonzero. Conservation holds while the path stays in that chart. For an equatorial timelike Schwarzschild circle at radius 4 around a unit mass, the rates are constant and there is no Runge–Kutta truncation error. The first eight steps preserve the sampled energy, angular momentum, and mass shell exactly.
+The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail. For the hypotheses of the exact Gaussian and two-species Fourier-mode theorems, see [Matter in bulk](world.md#matter-in-bulk). The exact rotating proofs in [`einstein_equations`](world.md#the-cosmos) use the exterior chart with `-1 < u < 1` and `r > M` with `Δ > 0`. Kerr has `M > 0`, `a² < M²`, and `Δ = r² - 2 M r + a²`. Kerr–Newman has `M > 0`, `a² + Q² < M²`, and `Δ = r² - 2 M r + a² + Q²`. The axis and horizon are outside this chart. `geodesics.rates` uses a smooth symmetric metric with entries that Totum can differentiate and a determinant shown to be nonzero. Conservation holds while the path stays in that chart. For an equatorial timelike Schwarzschild circle at radius 4 around a unit mass, the rates are constant and there is no Runge–Kutta truncation error. The first eight steps preserve the sampled energy, angular momentum, and mass shell exactly. See [metal fit ranges](ranges/metal-fits.md) for tensile hardening, hot compression, and fatigue.
 
 The [glycolysis network](../../src/lib/cells/cells_metabolism.totum.py) uses signed fluxes. The base medium allows glucose uptake and pyruvate secretion, each up to 1 mmol/s. ATP, ADP and AMP together, NAD+ and NADH together, and total phosphorus each stay constant for every flux. Carbon stays constant when both exchanges carry zero flux. Otherwise its change is minus six times glucose flux and minus three times pyruvate flux. In the ATP-open medium, ATP secretion of up to 1 mmol/s can lower the adenylate pool by that rate. These identities are exact.
 
@@ -12,9 +12,7 @@ See [guided-wave ranges](ranges/fields.md) for lines, conducting guides and cavi
 
 ## Shortcuts that were compared
 
-Each reduction was compared with the raw physics it replaces and differed by at most the share under "Within". The library checks these comparisons again each time it runs. The raw physics may not call the formula it checks, even through another function.
-
-The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membrane transport state their assumptions in the [map of the world](world.md). The Michaelis–Menten reduction below proves its 0.5% bound against the exact instantaneous mass-action rate at the stated reading time. The time-stepping trials give a separate numerical comparison.
+Each reduction was compared with the raw physics it replaces and differed by at most the share under "Within". The library checks these comparisons again each time it runs. The raw physics may not call the formula it checks, even through another function. The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membrane transport state their assumptions in the [map of the world](world.md). The Michaelis–Menten reduction below proves its 0.5% bound against the exact instantaneous mass-action rate at the stated reading time. The time-stepping trials give a separate numerical comparison.
 
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |
@@ -173,7 +171,10 @@ The raw physics is a model too, and starts from the laws of a deeper program. Ha
 
 ## Ranges that are checked
 
-These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md), [fields, material response, and optics ranges](ranges/dielectrics.md), [rates in chemistry](ranges/chemical-rates.md), [atomic structure](ranges/atomic-structure.md), [chemistry and life ranges](ranges/chemistry-and-life.md), [compressible flow](ranges/compressible-flow.md), and [metal fits](ranges/metal-fits.md). In `cells_gene_reactions`, translation uses the `encodes` range. The Boolean rule applies to a balanced reaction with cited assignments for every gene in one organism.
+These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md), [fields, material response, and optics ranges](ranges/dielectrics.md), [rates in chemistry](ranges/chemical-rates.md), [atomic structure](ranges/atomic-structure.md), [chemistry and life ranges](ranges/chemistry-and-life.md), and [compressible flow](ranges/compressible-flow.md).
+
+In `cells_gene_reactions`, translation uses the `encodes` range. The Boolean rule
+applies to a balanced reaction with cited assignments for every gene in one organism.
 
 | Law | Program | Holds when |
 | --- | --- | --- |
@@ -486,6 +487,8 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `length_contraction` | `spacetime` | The frame speed is below light speed. |
 | `time_dilation` | `spacetime` | The frame speed is below light speed. |
 
-See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions. The [radiation and plasma ranges](ranges/radiation-and-plasma.md) continue the checked ranges table.
+See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions.
+
+The [radiation and plasma ranges](ranges/radiation-and-plasma.md) continue the checked ranges table.
 
 See the [relativistic quantum and resonance ranges](ranges/quantum.md) for free waves, step transmission, and isolated poles. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges.

@@ -1,8 +1,12 @@
 # The world
 
-- **Status:** Accepted. Defined rows describe library programs. Planned rows record [what is still missing](#what-is-still-missing).
+- **Status:** Accepted. Defined rows describe programs in the library. Planned rows record missing
+  programs before anyone writes them. See [What is still missing](#what-is-still-missing).
 
-This map says what each [library](../../src/lib) program claims, where it holds, and what explains it. Put proposals in the [planned-program map](world/gaps.md#planned-programs).
+This is the map of the physical world that [`src/lib/`](../../src/lib) describes. It says what
+exists, what each theory claims, where each theory stops working, and which deeper theory
+takes over there. Give a proposed program a row in the
+[planned-program map](world/gaps.md#planned-programs) before writing it.
 
 The [December coverage audit gaps](world-audit-gaps.md) list the textbook topics and the core laws each group would use.
 
@@ -24,10 +28,7 @@ row on the map describes one program and gives the following information.
 - **Status:** `defined` if the program holds everything in its row, `partial` if it exists
   but lacks some of it, and `planned` if it does not exist.
 
-Each approximate theory has a theorem that builds on its deeper theory, where the library
-has both. A test checks that the two programs are linked. Where a range can be computed, using a
-law outside it is an error. [Shortcuts and ranges](ranges.md) lists those ranges, and the formulas
-that were compared with raw physics.
+Each approximate theory has a theorem that builds on its deeper theory, where the library has both. A test checks that the two programs are linked. Where a range can be computed, using a law outside it is an error. [Shortcuts and ranges](ranges.md) lists those ranges, and the formulas that were compared with raw physics.
 
 Each section is a folder in `src/lib/`. Bring a program in by name alone, as in `use("gases")`.
 Names are unique across the library.
