@@ -10,6 +10,7 @@ from totum.prover_core import (
     _PLAIN,
     Claim,
     Unknown,
+    _alone,
     _formula,
     _in_parts,
     _is_defined,
@@ -33,6 +34,7 @@ class _ComplexRule:
     conditions: tuple[Claim, ...]
     equations: tuple[tuple[Unknown, Unknown], ...]
     dependencies: tuple[Unknown, ...]
+    norm: Unknown | None
 
 
 _names_by_rule: dict[tuple[object, ...], _Name] = {}
@@ -65,6 +67,7 @@ def _component(
     side: int = 0,
     abel: bool = False,
     dependencies: tuple[Unknown, ...] = (),
+    norm: Unknown | None = None,
 ) -> Unknown:
     arguments = tuple(_in_parts(arg) for arg in args)
     key = (kind, tuple(map(_key, arguments)), side, abel)
@@ -74,7 +77,7 @@ def _component(
             # Each equation gives the multiplier of this atom and its right-hand side.
             name = _named(f"{kind}({', '.join(map(str, args))})", _PLAIN)
             name.complex_rule = _ComplexRule(
-                kind, arguments, side, abel, conditions, equations, dependencies
+                kind, arguments, side, abel, conditions, equations, dependencies, norm
             )
             _names_by_rule[key] = name
     needs = frozenset({name.number}).union(*(arg.needs for arg in args))
@@ -149,26 +152,29 @@ def gamma_integral(
     one = _parts(1)[0]
     args = (a, y, r, w)
     dependencies = (angle, radius_log, magnitude, c, d, re, im)
-    return (
-        _component(
-            "gamma_integral_re",
-            args,
-            conditions,
-            ((one, magnitude * (re * c - im * d)),),
-            side=side,
-            abel=abel,
-            dependencies=dependencies,
-        ),
-        _component(
-            "gamma_integral_im",
-            args,
-            conditions,
-            ((one, magnitude * (re * d + im * c)),),
-            side=side,
-            abel=abel,
-            dependencies=dependencies,
-        ),
+    real_part = _component(
+        "gamma_integral_re",
+        args,
+        conditions,
+        ((one, magnitude * (re * c - im * d)),),
+        side=side,
+        abel=abel,
+        dependencies=dependencies,
+        norm=magnitude**2 * (re**2 + im**2),
     )
+    imag_part = _component(
+        "gamma_integral_im",
+        args,
+        conditions,
+        ((one, magnitude * (re * d + im * c)),),
+        side=side,
+        abel=abel,
+        dependencies=dependencies,
+    )
+    real_name, imag_name = _alone(real_part), _alone(imag_part)
+    assert real_name is not None and imag_name is not None
+    real_name.complex_partner = imag_name.number
+    return real_part, imag_part
 
 
 def gamma_axis_norm(imag: object) -> Unknown:

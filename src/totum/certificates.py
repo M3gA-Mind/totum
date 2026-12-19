@@ -2233,7 +2233,11 @@ class Run:
                 factor = _times(_times(_number(Fraction(1, 2)), y), _add(forward, backward, -1))
                 right = circle
         else:
-            _ask(one.kind in _GAMMA_INTEGRALS and index == 0, "no such Gamma integral equation")
+            _ask(
+                one.kind in _GAMMA_INTEGRALS
+                and (index == 0 or (index == 1 and one.kind.endswith("_re"))),
+                "no such Gamma integral equation",
+            )
             a, y, r, w = one.members
             if one.side:
                 angle = _times(_number(Fraction(one.side, 2)), self._gamma_function("pi", {}))
@@ -2246,8 +2250,26 @@ class Run:
                 self._gamma_function("log", _add(_power(r, 2), _power(w, 2))),
             )
             scale = self._gamma_function("exp", _add(_times(y, angle), _times(a, radius_log), -1))
-            phase = _times(_number(-1), _add(_times(a, angle), _times(y, radius_log)))
             real, imag = self._gamma_components(a, y)
+            if index == 1:
+                partner = next(
+                    (
+                        n
+                        for n in sorted(self.exist)
+                        if self.atoms[n].kind == "gamma_integral_im"
+                        and self.atoms[n].members == one.members
+                        and self.atoms[n].side == one.side
+                        and self.atoms[n].abel == one.abel
+                    ),
+                    None,
+                )
+                _ask(partner is not None, "the Gamma integral norm needs its imaginary component")
+                assert partner is not None
+                norm = _add(_power(_atom(atom), 2), _power(_atom(partner), 2))
+                rotated = _add(_power(real, 2), _power(imag, 2))
+                self.facts.append(("==", _add(norm, _times(_power(scale, 2), rotated), -1)))
+                return
+            phase = _times(_number(-1), _add(_times(a, angle), _times(y, radius_log)))
             c, d = self._gamma_function("cos", phase), self._gamma_function("sin", phase)
             rotated = (
                 _add(_times(real, c), _times(imag, d), -1)

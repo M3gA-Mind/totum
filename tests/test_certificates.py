@@ -2077,7 +2077,10 @@ def test_the_checker_refuses_a_distance_other_than_the_goals() -> None:
     ("known", "claim"),
     [
         ("", "show(gamma_integral(a, y, 1, 0)[0] == complex_gamma(a, y)[0])"),
-        ("a < 1", "show(gamma_integral(a, y, 0, b)[0] == gamma_integral(a, y, 0, b, abel=True)[0])"),
+        (
+            "a < 1",
+            "show(gamma_integral(a, y, 0, b)[0] == gamma_integral(a, y, 0, b, abel=True)[0])",
+        ),
         (
             "",
             "show(gamma_integral(1, y, 0, 1, abel=True)[1] "
@@ -2108,11 +2111,18 @@ def test_the_mixing_ratio_follows_from_the_fourier_coefficients_for_every_freque
             alpha2 = alpha_re**2 + alpha_im**2
             beta2 = beta_re**2 + beta_im**2
             norm = re**2 + im**2
-            show(alpha2 == plus**2 * norm)
-            show(beta2 == minus**2 * norm)
+            alpha_norm = alpha2 == plus**2 * norm
+            beta_norm = beta2 == minus**2 * norm
+            weight = exp(-2*y*pi_angle)
+            show(alpha_norm)
+            show(beta_norm)
             show(minus == plus * exp(-y*pi_angle))
-            show(exp(-y*pi_angle)**2 == exp(-2*y*pi_angle))
-            return show(beta2 == exp(-2*y*pi_angle)*alpha2)
+            powers = minus**2 == weight * plus**2
+            show(powers, using=[
+                minus == plus * exp(-y*pi_angle),
+                exp(-y*pi_angle)**2 == weight,
+            ])
+            return show(beta2 == weight * alpha2, using=[alpha_norm, beta_norm, powers])
         """)
     assert not certificates.check(data).problems
 

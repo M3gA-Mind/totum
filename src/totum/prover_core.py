@@ -139,6 +139,7 @@ class _Name:
     arg: Unknown | None = None
     """For e to a power, or a log: the formula that is its power, or that it is the log of."""
     complex_rule: _ComplexRule | None = None
+    complex_partner: int | None = None
     analytic: str | None = None
     analytic_of: Polynomial | None = None
     least: tuple[Polynomial, ...] | None = None
@@ -1458,8 +1459,15 @@ def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> lis
         elif name.pi_symbol:
             facts.append(_Fact(alone, True, FromName(name, "pi sign")))
         elif name.complex_rule is not None:
-            for index, (factor, result) in enumerate(name.complex_rule.equations):
-                gap = add(_multiply(alone, _in_parts(factor)), _in_parts(result), -1)
+            rule = name.complex_rule
+            equations = [
+                add(_multiply(alone, _in_parts(factor)), _in_parts(result), -1)
+                for factor, result in rule.equations
+            ]
+            if rule.norm is not None and name.complex_partner is not None:
+                norm = {((name.number, 2),): Fraction(1), ((name.complex_partner, 2),): Fraction(1)}
+                equations.append(add(norm, _in_parts(rule.norm), -1))
+            for index, gap in enumerate(equations):
                 facts.append(_Fact(gap, False, FromName(name, "complex equation", index)))
                 facts.append(
                     _Fact(add({}, gap, -1), False, FromName(name, "complex equation turned", index))
