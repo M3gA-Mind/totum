@@ -1,6 +1,6 @@
 # Partial derivatives need certificate provenance
 
-**Status:** Accepted for the standalone polynomial certificate slice; expression and PDE composition remain deferred.
+**Status:** Accepted for the standalone polynomial certificate slice. [ADR 94](0094-replay-partial-derivatives-in-equations.md) adds derivative provenance to theorem proofs.
 
 ## Context
 

@@ -15,8 +15,10 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - a [searchable graph of laws](https://tinyhumansai.github.io/totum/derivations/), including those still awaiting classification
 - classified laws with named premises and [checked derivations](docs/specs/language/laws.md#core-derived-and-empirical-laws)
 - quantities with checked dimensions and named kinds, and programs that build on other programs
-- measured numbers, roots, exponentials, and waves, with guaranteed error bounds, to 48 digits or up
-  to 3000
+- measured numbers, roots, exponentials, and waves with guaranteed error bounds. Arctangent, the error
+  function, Gamma, tangent, and hyperbolic functions have bounded numeric values and symbolic derivatives.
+- [indexed sums and products](docs/specs/series.md#indexed-families-sums-and-products) with
+  certificates for identities at every finite prefix length
 - [existential claims with exact polynomial witnesses and point refutations](docs/specs/language/claims.md#existential-claims-and-refutations)
 - proofs with steps still missing, and a list of what is left to show
 - proofs for every case, with unknown numbers, such as that three bodies keep their energy, that a ball is
@@ -24,12 +26,17 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   runs out, nor does a cup of coffee cool past the room, that the speed of a sliding puck settles at some
   number, how far two nearby motions drift apart (Gronwall's inequality), definite integrals from an
   exhibited antiderivative (also with e to a power, and with a log, a division, or a root between ends where
-  each has a value), [polynomial changes of variable and exponential tails to positive infinity](docs/specs/integrals.md), e to a power and the log of an unknown (the log only where it is above zero), a half-life with the exact log of 2, a power that is not a whole number, long proofs whose steps are checked to fit
+  each has a value), [polynomial changes of variable and exponential tails to positive infinity](docs/specs/integrals.md), e to a power and the log of an unknown (the log only where it is above zero), a half-life with the exact log of 2 and checked rational bounds on that log, a power that is not a whole number, long proofs whose steps are checked to fit
   together, and proofs that [take cases](docs/specs/cases.md) at an `if`. The search for a proof [uses signs, what
   is given as equal or as not zero, and squares of sums](docs/specs/every-case.md#what-the-search-finds). Each
   proof can be written to a file that [a small checker](docs/specs/certificates.md) goes through without the prover
+- [certified roots](docs/specs/roots.md) of fixed polynomial systems, with exact symbolic coordinates
+  that later proofs can use
 - [convergence to a named equilibrium](docs/specs/every-case/in-the-end.md#approach-a-named-equilibrium)
   for bounded polynomial motions, including logistic growth and a finite-derivative case of LaSalle's principle
+- [theorems reused as premises](docs/specs/every-case/joining.md#what-each-proof-contributes),
+  including indexed claims, induction starts, and facts about a motion at certified moments
+- roles and meanings for unknowns in theorem evidence, with literal library declarations in the [agent guide](docs/specs/command.md)
 - a [search](docs/specs/discovery.md) for what a motion never changes, which finds the energy, the spin, and the
   momentum of three bodies from the law of gravity, and for the reason why something lasts for ever
 - [every motion from a box](docs/specs/orbits.md) followed to a goal, with a bound on each error, such as three bodies
@@ -87,6 +94,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - turning bodies, dry and damped friction, strings and sound, flowing heat and convection, the
   largest heat flux of boiling, drops and bubbles, and chaos
 - long chains: polymers that swell, stretch, and form step by step, held against every walk
+- thermodynamic response and stability, Joule–Thomson throttling and its dilute-gas inversion limit,
+  ideal Otto and Diesel cycles, and the two-reservoir refrigerator bound
 - what heat and pressure do to a balance and a heat, held against measured Haber constants
 - the force between two nucleons: the reach of the pion and a flat well that binds the deuteron
 - the first helium, deuterium, and lithium, one reaction at a time; the first atoms, and the oldest
@@ -114,8 +123,15 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - a person's genome, from the raw file of 23andMe or AncestryDNA, read against five cited variants
   with a measured effect on a molecule each; never health
 
+- certified model claims for integrated kinetics through third order, exact radioactive decay,
+  and Gaussian diffusion, as well as Michaelis–Menten saturation, DNA melting concentration
+  monotonicity, the Jukes–Cantor forward equation, Hodgkin–Huxley gate bounds, and Nernst and
+  Goldman–Hodgkin–Katz voltage monotonicity
+
 ## Next
 
+- [core cell models](docs/specs/world/gaps.md#planned-cell-programs) with claims about what
+  the stated network constraints force
 - positions of atoms in a molecule, with exact coordinates (Euclidean points and distances are available now)
 - phases such as `(aq)` as part of a species, and hydrates
 - simulations over time that use reaction rates
@@ -124,11 +140,6 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - the rest of astronomy and the cosmos: the flash of helium itself and the later shells of giants, why
   0.35 suns is where stars stop boiling all through, what dust between the stars is made of (its dimming is in `dust`), inflation and the heights of
   the peaks in the oldest light, and the crust of a neutron star
-- the library's rates, equilibria, and decay proved for every case. Diffusion's Gaussian equation
-  and the exact first-order decay identity now have universal proofs. The measured decay function
-  still computes `log(2)` with a bounded value. First- and second-order mass-action solutions also
-  have universal proofs; general fitted orders, Michaelis–Menten, DNA melting, Jukes–Cantor,
-  Hodgkin–Huxley, and Nernst/GHK still need universal proofs or rules the prover does not yet have
 - the rest of matter and heat: a Nusselt number worked out and not quoted, heat carried through pipes,
   bubbling boiling, wet and rolling friction, branched and ring polymers, three-dimensional bands of crystals other than silicon and germanium, and
   magnets with many grains that talk to each other
@@ -157,6 +168,8 @@ lists the decisions each step needs. Its recommendations are proposals, not comm
 - proving statements for all reactions at once.
   [Formal reaction networks](docs/specs/networks.md) now give exact stoichiometry,
   conservation, deficiency, and mass-action rates from a finite list of reactions.
+  [Open networks](docs/specs/networks.md#a-network-with-a-boundary) check internal atom and
+  charge balance and record exact, unit-bearing exchange bounds. Steady-state flux claims come next.
 - saying what will happen in any flask, and how much a reaction yields in a laboratory. A kind of reaction
   can be described, and a law can say which of its products wins where that was measured
   ([ADR 15](docs/adr/0015-describe-kinds-of-reactions.md)). Average bond energies get even the direction
