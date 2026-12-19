@@ -87,7 +87,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [free fall in a metric](src/lib/cosmos/geodesics.totum.py), with affine rates and checked
   conservation of energy, angular momentum, and the mass shell in Schwarzschild spacetime
 - [null focusing](src/lib/cosmos/causal_structure.totum.py), with Raychaudhuri checked across the
-  Schwarzschild horizon and an affine first-hit bound under null convergence
+  Schwarzschild horizon, trapped spheres in Schwarzschild and subextremal Reissner–Nordström,
+  Penrose's spherical focusing step, and horizon area comparisons under supplied causal
+  and generator transport assumptions
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
   exact derivatives from the `calculus` program
 - the Schwarzschild exterior in `curved_spacetime`, with a sourced metric, a certified still-clock
@@ -130,6 +132,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   fades, and the noise of heat, of counting, and of traps that flip (1/f)
 - qubits, gates, and circuits; mixtures, measurements, and entanglement; and the proofs that no plan
   made in advance explains it. Circuits built from standard gates can be exported to OpenQASM 3.
+- stabilizer memory loss with bit, phase, and reading faults, including the rotated distance-3 and
+  distance-5 patches, with exact probabilities or bounds from omitted faults.
 - quantum information limits for qubit measurements, three-qubit entropy, noiseless phase estimation,
   and the spread of observables along an open spin chain. Universal entropy and locality certificates
   still need matrix entropy and operator norm rules.
@@ -170,6 +174,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, why
   spins line up, neighbours that point opposite ways, and magnets that remember (one grain, one wall)
 - [frequency-dependent permittivity](docs/specs/world.md#fields), bounded glass indices, and prism deviation
+- [planar electromagnetic interfaces](src/lib/fields/interfaces.totum.py), with Fresnel amplitudes, evanescent waves, thin films, etalons, skin depth, and grounded-plane images
 - turning bodies, dry and damped friction, strings and sound, flowing heat and convection, the
   largest heat flux of boiling, vapor gaps and lifetimes of hovering puddles, drops and bubbles, and chaos
 - [isotropic elasticity](src/lib/bulk/elasticity.totum.py), with certified stress, strain, and wave relations, and comparisons with buckling loads and granite wave speeds
