@@ -73,7 +73,7 @@ def radial_schwarzschild_obeys_raychaudhuri():
     event = tuple(unknown(name) for name in ("v", "r", "u", "angle"))
     _, r, u, _ = event
     momenta = tuple(unknown(name) for name in ("p_v", "p_r", "p_u", "p_angle"))
-    _, _, p_u, p_angle = momenta
+    p_v, p_r, p_u, p_angle = momenta
     mass_ = unknown("M", above=0)
     metric = ingoing_schwarzschild(mass_)
     with given(r > 0, u > -1, u < 1):
@@ -88,7 +88,7 @@ def radial_schwarzschild_obeys_raychaudhuri():
             p_u == 0,
             p_angle == 0,
             shell == 0,
-            example=[mass_ == 1, r == 2, u == 0, momenta[0] == 0, momenta[1] == 1],
+            example=[mass_ == 1, r == 2, u == 0, p_v == 0, p_r == 1, p_u == 0, p_angle == 0],
         ):
             return (
                 _einstein.empty_space(curvature)
