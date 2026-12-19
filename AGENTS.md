@@ -43,6 +43,13 @@ src/totum/
 ├── monotone.py     # bigger term by term: shows the parts of a claim, and gives them to its proof
 ├── witness.py      # writes proofs down, step by step
 ├── certificates.py # checks written proofs, and shares no code with what found them
+├── box_roots.py    # brackets a unique root of a rational polynomial system
+├── geometry.py    # Euclidean coordinates and checked planar lattice rotations
+├── linear_motions.py # exact or bounded matrix exponentials and the states they give
+├── linear_programs.py # finds and checks rational optimum and infeasibility witnesses
+├── markov.py      # exact transition probabilities and rates on finite states
+├── stability.py   # checks a quadratic Lyapunov witness at an exact equilibrium
+├── states.py      # explicit Boolean transition graphs and checked graph claims
 ├── joins.py        # puts theorems about one motion together, and says when it goes round
 ├── methods.py      # shows that one method tells how a motion ends, for every exact start
 ├── discovery.py    # looks for what a motion never changes, and for why something lasts
