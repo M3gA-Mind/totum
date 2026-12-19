@@ -13,12 +13,15 @@ is then not a number that adds up.
 
 # A magnitude is 2.5 log10 of a ratio of light, so 5 / ln(100) of them is one unit of depth.
 
+_counting = use("counting")
+
 
 def optical_depth(per_volume, area, distance):
     """How many e-folds the light falls: things per volume, their area each, and the length.
 
     `per_volume * distance` is a column, the number of things per area along the way.
     """
+    _counting.no_truth_values(per_volume=per_volume, area=area, distance=distance)
     depth = per_volume * area * distance
     if not depth >= 0:
         raise ChemError(f"a medium cannot make light grow, so its depth is not below zero: {depth}")
@@ -53,6 +56,7 @@ def magnitudes_lost(depth):
 
 def depth_of_magnitudes(magnitudes):
     """The optical depth that makes a lamp this many magnitudes fainter."""
+    _counting.no_truth_values(magnitudes=magnitudes)
     if not magnitudes >= 0:
         raise ChemError(
             f"a medium cannot make a lamp brighter, so it loses no less than 0: {magnitudes}"

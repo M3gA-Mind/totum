@@ -42,6 +42,8 @@ straight line solutions of the problem of n bodies", Annals of Mathematics 12 (1
 
 from fractions import Fraction
 
+_counting = use("counting")
+
 m1, m2, m3 = (unknown(name, above=0) for name in ("m1", "m2", "m3"))
 x = unknown("x", above=0)
 runs, balance = unknown("u"), unknown("balance")
@@ -50,6 +52,7 @@ low, high = unknown("low", above=0), unknown("high", above=0)
 
 def quintic(a, b, c, y):
     """Euler's quintic for the masses a, b, c in order, at the ratio y."""
+    _counting.no_truth_values(a=a, b=b, c=c, y=y)
     return (
         (a + b) * y**5
         + (3 * a + 2 * b) * y**4
@@ -69,6 +72,7 @@ def raw_gap(a, b, c, y):
     the three points (place, pull) are from one line: the slope of the second step less the slope
     of the first, times the first gap, that is, `y (p2 - p1) - (p3 - p2)`.
     """
+    _counting.no_truth_values(a=a, b=b, c=c, y=y)
     p1 = b + c / (1 + y) ** 2
     p2 = -a + c / y**2
     p3 = -a / (1 + y) ** 2 - b / y**2
@@ -190,6 +194,7 @@ def collinear_balance(a, b, c, ratio):
     """Three masses a, b, c in this order on a line, with the gap from b to c `ratio` times the gap
     from a to b, keep their shape under gravity exactly when the pulls on them fit one turning:
     the raw gap of the pulls is zero, and Euler's quintic is zero with it."""
+    _counting.no_truth_values(a=a, b=b, c=c, ratio=ratio)
     return raw_gap(a, b, c, ratio) == 0 and _ratio_for(a, b, c, ratio)
 
 
