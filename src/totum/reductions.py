@@ -467,14 +467,17 @@ def _prove_bound(
     source = placed.of
     if not isinstance(source, Theorem) or source.evidence.sorry:
         raise ChemError("the proof must be a theorem with no open steps")
-    invariants = tuple(
-        claim
+    motion = tuple(
+        statement
         for statement in source.shown
-        if isinstance(statement, Shown) and statement.rates is not None and not statement.goal
-        for claim in statement.always
+        if isinstance(statement, Shown) and statement.rates is not None
+    )
+    invariants = tuple(
+        claim for statement in motion if not statement.goal for claim in statement.always
     )
     if not invariants:
         raise ChemError("proof= must show invariants from the start of the motion")
+    motion_premise = Placed(replace(source, shown=motion), placed.by)
     numbers = tuple(
         statement
         for statement in source.shown
@@ -496,7 +499,7 @@ def _prove_bound(
                 show(end >= 0 * end)
                 placed_invariants = tuple(_put_into(claim, placed.by) for claim in invariants)
                 joined(
-                    [placed],
+                    [motion_premise],
                     rates,
                     always=placed_invariants,
                     start=start,
