@@ -1249,3 +1249,12 @@ source(
     edition="5992-0604",
     url="https://www.keysight.com/zz/en/assets/7018-04773/application-notes/5992-0604.pdf",
 )
+
+source(
+    "nist-asd-5.12",
+    "Kramida, Ralchenko, Reader, and NIST ASD Team, NIST Atomic Spectra Database",
+    edition="5.12",
+    year=2024,
+    doi="10.18434/T4W30F",
+    url="https://physics.nist.gov/cgi-bin/ASD/levels_form.html",
+)
