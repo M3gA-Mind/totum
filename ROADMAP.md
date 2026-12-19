@@ -4,6 +4,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 
 ## Works today
 
+- [editor types for the names given to programs](docs/specs/command.md#let-your-editor-know-the-names)
 - molecules, ions, and reactions built from variables; exact molar masses; atom and charge counts
 - reactions checked for balance, and a solver that finds coefficients
 - stoichiometric simulation

@@ -16,8 +16,8 @@ when the antiderivative has a checked exponential tail.
 
 A program is a Python file named `*.totum.py`. It is given every word of Totum, every element, and every
 common molecule without importing them, as if it began with `from totum import *`. A name the program
-defines itself, such as its own `water`, replaces Totum's from then on. A program may still start with that
-line, so that an editor knows the names. Nothing else changes.
+defines itself, such as its own `water`, replaces Totum's from then on. For editor completion and type
+checking, a program can [import its names from `totum.prelude`](command.md#let-your-editor-know-the-names).
 
 `totum FILE...` runs each program and reports problems as `file:line: error: message`. It exits with 1 if
 there were any. Given a folder, it checks every program inside.
