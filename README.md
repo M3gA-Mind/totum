@@ -431,9 +431,7 @@ The [Carter constant example](https://github.com/tinyhumansai/totum/blob/main/ex
 The [double-slit example](https://github.com/tinyhumansai/totum/blob/main/examples/experiments/README.md#the-double-slit)
 shows how two paths can cancel and draws where 3,000 electrons land.
 
-[Near-field diffraction](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/near_diffraction.totum.py)
-adds spherical wavelets across an aperture and encloses their sum. For the straight edge, a
-closed form gives a quarter of the unobstructed intensity on the edge of the geometric shadow.
+[Near-field diffraction](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/near_diffraction.totum.py) adds spherical wavelets across an aperture and encloses their sum. For the straight edge, a closed form gives a quarter of the unobstructed intensity on the edge of the geometric shadow.
 
 ```python totum
 diffraction = use("near_diffraction")
