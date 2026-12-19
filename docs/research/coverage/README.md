@@ -16,8 +16,8 @@
    built since. Antiferromagnets in mean field and the magnetism of free electrons are there.
    Magnets that remember are covered for one grain and one wall, but not for real coercive fields.
    See [Magnetism](#magnetism).
-3. **Of 101 named laws of physics and chemistry on an outside list, 86 are covered, 4 in part, and
-   11 not at all.** See [Named laws](named-laws.md).
+3. **Of 101 named laws of physics and chemistry on an outside list, 87 are covered, 4 in part, and
+   10 not at all.** See [Named laws](named-laws.md).
 4. **"Every row is defined" must not be read as "everything is covered".** The map says so, but its
    list of what is missing left out most of the gaps found here. They are now on it.
 5. **Almost every gap is ordinary work.** The gaps in [the list below](#what-to-build-in-order)
@@ -123,7 +123,7 @@ The detailed gaps and likely core laws are in the [world map backlog](../../spec
 | Particles | Strong | `particles`, `hadrons`, `strong_force`, `weak_force`, `electroweak`, `neutrino_oscillation`, `massless_limits` | decays of the Higgs boson, quarks seen inside the proton, quantum fields in general |
 | Nuclei | Strong | `nuclides`, `binding`, `shell_model`, `nuclear_force`, `decay`, `fission`, `nuclear_reactions` | the force between nucleons beyond a fitted well (tensor force, short-range repulsion, three-body forces), nuclei that turn and ring as a whole, how radiation slows in matter, and dose |
 | Heat | Part | `thermodynamics`, `statistical_mechanics`, `gases`, `phases`, `heat_flow`, `heat_and_pressure`, `convection` | heat carried through pipes, bubbling boiling, a Nusselt number that is worked out and compared with measurements, the third law checked against measured heat capacities at low temperature (it is only stated for a Debye solid), entropy as information |
-| Heat out of balance | Part | `diffusion`, `colliding_molecules`, `crowd_correlations` | mean free path, the Boltzmann equation, friction and heat flow of a gas, noise, flicker noise |
+| Heat out of balance | Part | `diffusion`, `settling` (sedimentation and diffusion in a closed sector), `colliding_molecules`, `crowd_correlations` | mean free path, the Boltzmann equation, friction and heat flow of a gas, noise, flicker noise |
 | Phase transitions | Part | `phases`, `lined_up_spins`, `spin_chains`, `landau_order`, `order_in_three_dimensions`, `superconductivity` | a three-dimensional renormalization flow, critical amplitudes, an independent estimate of the Ising heat capacity, a Ginzburg–Landau wall-minimization certificate, and other universality classes |
 | Fluids | Part | `fluids`, `viscous_flow`, `flowing_fluid`, `surfaces`, `blast_waves`, `moving_gas`, `uneven_flow`, `ideal_flow`, `seeping_flow` | liquids that do not wet, the flow of rising warm fluid past its onset, lift of real wings, turbulence |
 | Solids | Part | `solids`, `bands`, `semiconductors`, `waves_of_atoms`, `crystal_bands`, `electron_gas`, `conduction`, `superconductivity`, `elasticity`, `bent_metals` | bands from a calculated potential, other crystals, tight binding, the fractional Hall effect, weak inversion and bipolar transistors, and elastic boundary-value proofs |

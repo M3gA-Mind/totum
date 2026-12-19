@@ -119,6 +119,86 @@ def test_volterra_prefix_for_a_constant_kernel_bounds_the_exponential() -> None:
         assert sample.error < exact("1e-8")
 
 
+def test_drift_and_diffusion_share_face_transfers_on_an_uneven_grid() -> None:
+    settling = use("settling")
+    geometry = ([2, 3, 4], [1, 2], [1, 2], [0, exact("1/2")])
+    amounts = [24, 0, 16]
+    # Six particles cross the first face and one crosses the other in the opposite direction.
+    assert settling.drift_diffusion(*geometry, 1, exact("1/2"), amounts, 1) == (18, 7, 15)
+    final = settling.drift_diffusion(*geometry, 1, exact("1/2"), amounts, 19)
+    assert all(value >= 0 for value in final)
+    assert amounts == [24, 0, 16]
+    assert sum(final) == sum(amounts)
+
+
+def test_a_floater_has_positive_svedberg_mass_and_a_reversed_slope() -> None:
+    settling = use("settling")
+    mass = settling.svedberg_mass(
+        quantity("-0.4 ps"),
+        quantity("1e-10 m^2/s"),
+        quantity("1.2 cm^3/g"),
+        quantity("1 g/cm^3"),
+        quantity("293.15 K"),
+    )
+    assert quantity("48 kg/mol") < mass < quantity("49 kg/mol")
+    D, omega, inner, outer = (
+        quantity("1e-10 m^2/s"),
+        quantity("720 s^-1"),
+        quantity("5 cm"),
+        quantity("6 cm"),
+    )
+    forward = settling.slope_at_rest(quantity("0.4 ps"), D, omega, inner, outer)
+    reverse = settling.slope_at_rest(quantity("-0.4 ps"), D, omega, inner, outer)
+    assert reverse < 1 < forward
+    assert agrees(forward * reverse, 1)
+
+
+@pytest.mark.parametrize(
+    ("rate", "message"),
+    [
+        ("fast", "diffusivity must be a quantity in m\\^2/s"),
+        (None, "diffusivity must be a quantity in m\\^2/s"),
+        (True, "diffusivity must be a quantity in m\\^2/s"),
+        (quantity("1 m/s"), "diffusivity must be a quantity in m\\^2/s"),
+        (quantity("0 m^2/s"), "diffusivity must be above zero"),
+        (quantity("-1 m^2/s"), "diffusivity must be above zero"),
+    ],
+)
+def test_svedberg_mass_refuses_invalid_diffusivity(rate: object, message: str) -> None:
+    with pytest.raises(ChemError, match=message):
+        use("settling").svedberg_mass(
+            quantity("1 ps"), rate, quantity("0.7 cm^3/g"), quantity("1 g/cm^3"), quantity("300 K")
+        )
+
+
+@pytest.mark.parametrize(
+    ("speed", "dt", "message"), [(3, 1, "refine the grid"), (0, 2, "shorten the time step")]
+)
+def test_counted_drift_refuses_invalid_jump_probabilities(
+    speed: int, dt: int, message: str
+) -> None:
+    with pytest.raises(ChemError, match=message):
+        use("settling").drift_diffusion([1, 1], [1], [1], [speed], 1, dt, [5, 0], 1)
+
+
+def test_lamm_at_zero_spin_uses_the_radial_diffusion_term() -> None:
+    settling = use("settling")
+    radius, clock = quantity("2 m"), quantity("3 s")
+    D, spin, s = quantity("2 m^2/s"), quantity("0 s^-1"), quantity("1 ps")
+    metre = quantity("1 m")
+
+    def radial_profile(r: Any, t: Any) -> Any:
+        # The radial Laplacian of r^2 is four, giving time derivative 4 D.
+        return (r**2 + 4 * D * t) / metre**2
+
+    def flat_profile(r: Any, t: Any) -> Any:
+        # This solves the Cartesian equation, whose Laplacian of r^2 is only two.
+        return (r**2 + 2 * D * t) / metre**2
+
+    assert settling.lamm_equation(radial_profile, s, D, spin, radius, clock)
+    assert not settling.lamm_equation(flat_profile, s, D, spin, radius, clock)
+
+
 REFUSED: list[tuple[str, Callable[[Any], object], str]] = [
     ("charged_crowds", lambda p: p.langmuir_response("wave", 1, 1), "wave number must be"),
     ("charged_crowds", lambda p: p.langmuir_response(None, 1, 1), "wave number must be"),
