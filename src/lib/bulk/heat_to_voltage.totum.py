@@ -198,7 +198,8 @@ def every_prefix_has_only_its_two_endpoints():
 
 
 def _junction_range(voltage, first, second, cold, hot):
-    """Both voltage references cover both exact junction temperatures. Hot is above cold."""
+    """Observation is a voltage. Both references give voltages and cover the exact
+    junction temperatures. Hot is above cold."""
     return (
         _has_unit(voltage, _V)
         and all(
@@ -493,7 +494,8 @@ def generator_efficiency(merit, hot, cold):
     resistance in steps of 0.01 and agree to 0.002% in the listed cases.
     """
     root = sqrt(1 + merit)
-    return (1 - cold / hot) * (root - 1) / (root + cold / hot)
+    # Rationalize root - 1 so a small positive ZT does not disappear into its error.
+    return (1 - cold / hot) * merit / ((root + 1) * (root + cold / hot))
 
 
 def _ioffe_range(merit, hot, cold, efficiency):
@@ -525,6 +527,13 @@ def load_matching_maximizes_efficiency():
     """
     m, s = unknown("load", above=0), unknown("matched load", above=1)
     return show(m + s**2 / m - 2 * s == (m - s) ** 2 / m) and show(m + s**2 / m >= 2 * s)
+
+
+@theorem
+def a_generator_is_below_carnot_for_every_figure_of_merit():
+    """The Ioffe factor multiplying the Carnot efficiency is below one."""
+    root, ratio = unknown("matched load", above=1), unknown("cold to hot ratio", above=0)
+    return show((root - 1) / (root + ratio) < 1)
 
 
 @theorem

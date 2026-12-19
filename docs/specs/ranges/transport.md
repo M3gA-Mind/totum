@@ -31,7 +31,7 @@ the same relaxation time for charge and heat and the leading term of the Sommerf
 
 | Law | Program | Holds when |
 | --- | --- | --- |
-| `thermocouple_voltage` | `heat_to_voltage` | Both voltage references cover both exact junction temperatures. Hot is above cold. |
+| `thermocouple_voltage` | `heat_to_voltage` | Observation is a voltage. Both references give voltages and cover the exact junction temperatures. Hot is above cold. |
 | `mott` | `heat_to_voltage` | Coefficient is in V/K and exact temperature is positive. Filling energy exceeds 50 k T and scattering power is 1 or 3/2. |
 | `ioffe_efficiency` | `heat_to_voltage` | Exact mean-temperature ZT is in (0, 10]. Exact temperatures satisfy 0 K < cold < hot and efficiency is dimensionless. |
 
