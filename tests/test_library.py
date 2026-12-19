@@ -131,6 +131,17 @@ def test_every_library_program_is_tested_by_theorems() -> None:
                 "cell_voltage_is_zero_exactly_at_equilibrium",
             },
         ),
+        (
+            "bulk/settling",
+            {
+                "every_closed_grid_step_keeps_the_total_amount",
+                "divergence_of_the_sector_current_is_the_lamm_rate",
+                "the_sharp_front_follows_the_radial_drift",
+                "svedberg_mass_follows_from_a_common_mobility",
+                "zero_flux_fixes_the_equilibrium_logarithmic_slope",
+                "equilibrium_exponent_in_molar_units",
+            },
+        ),
         ("genetics/dna_melting", {"more_strands_melt_higher"}),
         ("genetics/jukes_cantor", {"transition_probabilities_obey_the_forward_equation"}),
         (
