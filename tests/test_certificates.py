@@ -5,11 +5,13 @@ import copy
 import gzip
 import io
 import json
+import re
 import shutil
 import subprocess
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
+from fractions import Fraction
 from pathlib import Path
 from textwrap import dedent, indent
 from typing import Any
@@ -1534,6 +1536,9 @@ def test_cli_uses_an_opt_in_verdict_cache(
         "proofs.json: ok (1 theorems about every case, cached verdict)" in capsys.readouterr().out
     )
 
+    assert totum(["--no-cache", *args]) == 0
+    assert "proofs.json: ok (1 theorems about every case, checked again)" in capsys.readouterr().out
+
 
 def test_writes_gzip_proofs_when_the_destination_ends_in_gz(
     tmp_path: Path, capsys: pytest.CaptureFixture[str]
@@ -2071,3 +2076,673 @@ def test_the_checker_refuses_a_distance_other_than_the_goals() -> None:
     statement = _eventually_statement(data)
     statement["counts"][0] = [["2", [[0, 1]]]]
     assert why(data)
+
+
+@pytest.mark.parametrize(
+    ("known", "claim"),
+    [
+        ("", "show(gamma_integral(a, y, 1, 0)[0] == complex_gamma(a, y)[0])"),
+        (
+            "a < 1",
+            "show(gamma_integral(a, y, 0, b)[0] == gamma_integral(a, y, 0, b, abel=True)[0])",
+        ),
+        (
+            "",
+            "show(gamma_integral(1, y, 0, 1, abel=True)[1] "
+            "== -complex_gamma(1, y)[0] * exp(y*pi_angle/2))",
+        ),
+        ("", "show(gamma_axis_norm(a) * a * sinh(pi_angle*a) == pi_angle)"),
+        ("y**2 > 0", "show(gamma_axis_norm(y) * y * sinh(pi_angle*y) == pi_angle)"),
+    ],
+)
+def test_complex_gamma_rules_replay(known: str, claim: str) -> None:
+    assert not certificates.check(one(claim, known)).problems
+
+
+def test_euler_transform_checks_both_components_in_the_open_right_half_plane() -> None:
+    data = written("""
+        @theorem
+        def the_euler_transform():
+            integral_re, integral_im = gamma_integral(a, y, b, z)
+            gamma_re, gamma_im = complex_gamma(a, y)
+            angle = atan(z / b)
+            log_radius = log(b**2 + z**2) / 2
+            scale = exp(y * angle - a * log_radius)
+            phase = -a * angle - y * log_radius
+            show(integral_re == scale * (gamma_re*cos(phase) - gamma_im*sin(phase)))
+            return show(integral_im == scale * (gamma_re*sin(phase) + gamma_im*cos(phase)))
+        """)
+    assert not certificates.check(data).problems
+
+
+def test_reflection_norm_is_the_squared_size_of_gamma_on_the_imaginary_axis() -> None:
+    data = written("""
+        @theorem
+        def the_norm():
+            real, imag = complex_gamma(0, -a)
+            return show(real**2 + imag**2 == gamma_axis_norm(-a))
+        """)
+    assert not certificates.check(data).problems
+
+
+def test_the_mixing_ratio_follows_from_the_fourier_coefficients_for_every_frequency() -> None:
+    data = written("""
+        @theorem
+        def the_fourier_ratio():
+            omega = unknown("omega", above=0)
+            kappa = unknown("kappa", above=0)
+            nu = unknown("nu", above=0)
+            y = omega / kappa
+            re, im = complex_gamma(1, y)
+            alpha_re, alpha_im = gamma_integral(1, y, 0, nu, abel=True)
+            beta_re, beta_im = gamma_integral(1, y, 0, -nu, abel=True)
+            base = log(nu**2) / 2
+            plus = exp(y*pi_angle/2 - base)
+            minus = exp(-y*pi_angle/2 - base)
+            alpha2 = alpha_re**2 + alpha_im**2
+            beta2 = beta_re**2 + beta_im**2
+            norm = re**2 + im**2
+            alpha_norm = alpha2 == plus**2 * norm
+            beta_norm = beta2 == minus**2 * norm
+            weight = exp(-2*y*pi_angle)
+            show(alpha_norm)
+            show(beta_norm)
+            show(minus == plus * exp(-y*pi_angle))
+            powers = minus**2 == weight * plus**2
+            show(powers, using=[
+                minus == plus * exp(-y*pi_angle),
+                exp(-y*pi_angle)**2 == weight,
+            ])
+            return show(beta2 == weight * alpha2, using=[alpha_norm, beta_norm, powers])
+        """)
+    assert not certificates.check(data).problems
+
+
+@pytest.mark.parametrize(
+    ("call", "message"),
+    [
+        ("gamma_integral(1, y, 0, 1)", "ordinary oscillatory integral needs Re s < 1"),
+        ("gamma_integral(1, y, 0, -1, abel=True, branch='other')", "principal branch"),
+        ("gamma_integral(1, y, -1, 1, abel=True)", "Re b < 0 is excluded"),
+        ("gamma_integral(1, y, 0, 0, abel=True)", "needs nonzero b"),
+        ("gamma_integral(0, y, 0, 1, abel=True)", "needs Re s > 0 at zero"),
+        ("gamma_axis_norm(0)", "Gamma reflection needs y != 0"),
+    ],
+)
+def test_complex_gamma_refuses_inputs_outside_its_domain(call: str, message: str) -> None:
+    result = check(dedent(HEAD) + call, "gamma.totum.py")
+    assert any(message in problem.message for problem in result.problems)
+
+
+@pytest.mark.parametrize(
+    ("b_real", "b_imag", "side", "abel", "message"),
+    [
+        ([], ONE, 1, False, "ordinary oscillation needs Re s < 1"),
+        ([], ONE, -1, True, "wrong principal branch"),
+        ([["-1", []]], [], 0, True, "interior branch needs Re b > 0"),
+    ],
+)
+def test_forged_gamma_integral_domain_is_refused(
+    b_real: list[Any], b_imag: list[Any], side: int, abel: bool, message: str
+) -> None:
+    positive = ["sum", ">", ONE, [["1", [], []]]]
+    zero = ["sum", "==", [], []]
+    reasons = [0, 1, 0] if side else [0, 0]
+    if not abel:
+        reasons.append(0)
+    data = by_hand(
+        atoms=[{"gamma_integral_re": [[ONE, [], b_real, b_imag], side, abel]}],
+        always=[["==", []]],
+        proofs=[[positive, zero, ["complex_gamma_value", 0, reasons]]],
+    )
+    assert message in why(data)
+
+
+def test_a_hand_written_gamma_integral_cannot_claim_the_wrong_value() -> None:
+    data = by_hand(
+        atoms=[{"gamma_integral_re": [[ONE, [], ONE, []], 0, False]}],
+        always=[["==", [["1", []], ["1", [[0, 1]]]]]],
+        proofs=[
+            [
+                ["sum", ">", ONE, [["1", [], []]]],
+                ["complex_gamma_equation", 0, 0, [0, 0]],
+            ]
+        ],
+    )
+    assert "a proof shows something else" in why(data)
+
+
+def test_forged_gamma_reflection_cannot_include_the_pole() -> None:
+    data = by_hand(
+        atoms=[{"gamma_axis_norm": [[]]}],
+        always=[["==", []]],
+        proofs=[[["sum", ">", ONE, [["1", [], []]]], ["complex_gamma_equation", 0, 1, [0]]]],
+    )
+    assert "Gamma reflection needs y != 0" in why(data)
+
+
+def test_a_complex_gamma_theorem_can_be_reused_at_the_same_arguments() -> None:
+    data = written("""
+        real, imag = gamma_integral(1, 0, 0, b, abel=True)
+
+        @theorem
+        def the_integral_is_imaginary():
+            return show(real == 0)
+
+        @theorem
+        def the_real_part_is_nonnegative():
+            return show(real >= 0, using=[the_integral_is_imaginary])
+        """)
+    assert not certificates.check(data).problems
+
+
+Y = [["1", [[0, 1]]]]
+Y_SQUARED = [["1", [[0, 2]]]]
+POSITIVE = ["sum", ">", ONE, [["1", [], []]]]
+ZERO = ["sum", "==", [], []]
+
+
+def reusing_gamma(
+    atom: dict[str, Any],
+    reasons: list[int],
+    *,
+    squared: bool = False,
+    put_for_y: list[Any] = ONE,
+) -> dict[str, Any]:
+    """A statement that proves an atom exists, and another that reuses it with `y` put for.
+
+    The second statement writes the atom with the same arguments, in `y`, and gives it to itself
+    in `into`, while `y` is put for `put_for_y`. With `squared`, `y**2 > 0` is given there, and
+    here it is given only if `y` stays `y`, as it is a fact about `1` otherwise.
+    """
+    given = [[">", Y_SQUARED]] if squared else []
+    there = {
+        "rule": "numbers",
+        "atoms": [{"name": "y"}, atom],
+        "given": given,
+        "always": [["==", []]],
+        "proofs": [
+            [
+                *([["given", ">", Y_SQUARED, False]] if squared else [POSITIVE, ZERO]),
+                ["complex_gamma_value", 1, reasons],
+            ]
+        ],
+        **({"witness": [[0, "1"]]} if squared else {}),
+    }
+    prefix = there["proofs"][0]
+    moved = put_for_y != Y
+    # A fact about `y`, or about what `y` is put for, which the use there asks of what it puts in.
+    fact = len(prefix) if moved else 0
+    into = [put_for_y, [["1", [[1, 1]]]]]
+    here = {
+        **there,
+        "proofs": [
+            [
+                *prefix,
+                *([POSITIVE] if moved and squared else []),
+                ["use", 0, 0, into, [fact] if squared else [], []],
+            ]
+        ],
+    }
+    data = {
+        "format": 2,
+        "theorems": [
+            {"name": "there", "file": "", "shows": [0]},
+            {"name": "here", "file": "", "shows": [1]},
+        ],
+        "statements": [there, copy.deepcopy(here)],
+    }
+    return add_normalized_construction(data)
+
+
+_GAMMA_ATOMS = [
+    ("gamma_axis_norm", {"gamma_axis_norm": [Y]}, [0], True, "gamma_axis_norm"),
+    ("gamma_re", {"gamma_re": [ONE, Y]}, [0], False, "gamma_re"),
+    ("gamma_im", {"gamma_im": [ONE, Y]}, [0], False, "gamma_im"),
+    (
+        "gamma_integral_re",
+        {"gamma_integral_re": [[ONE, Y, [], ONE], 1, True]},
+        [0, 1, 0],
+        False,
+        "",
+    ),
+    (
+        "gamma_integral_im",
+        {"gamma_integral_im": [[ONE, Y, [], ONE], 1, True]},
+        [0, 1, 0],
+        False,
+        "",
+    ),
+]
+
+
+@pytest.mark.parametrize(
+    ("atom", "reasons", "squared"),
+    [case[1:4] for case in _GAMMA_ATOMS],
+    ids=[c[0] for c in _GAMMA_ATOMS],
+)
+def test_rejects_reused_gamma_atom_whose_argument_moved(
+    atom: dict[str, Any], reasons: list[int], squared: bool
+) -> None:
+    data = reusing_gamma(atom, reasons, squared=squared)
+    assert "it is a complex Gamma atom at other arguments" in why(data)
+
+
+@pytest.mark.parametrize(
+    ("atom", "reasons", "squared"),
+    [case[1:4] for case in _GAMMA_ATOMS],
+    ids=[c[0] for c in _GAMMA_ATOMS],
+)
+def test_takes_reused_gamma_atom_whose_argument_stayed(
+    atom: dict[str, Any], reasons: list[int], squared: bool
+) -> None:
+    data = reusing_gamma(atom, reasons, squared=squared, put_for_y=Y)
+    assert not certificates.check(data).problems
+
+
+def test_rejects_reused_gamma_integral_whose_abel_mode_changed() -> None:
+    half = [["1/2", []]]
+    positive_half = ["sum", ">", half, [["1/2", [], []]]]
+    abel = {"gamma_integral_re": [[half, Y, [], ONE], 1, True]}
+    ordinary = {"gamma_integral_re": [[half, Y, [], ONE], 1, False]}
+    data = reusing_gamma(abel, [0, 1, 0])
+    # Here the same arguments are an ordinary integral, which is proved to have its value.
+    data["statements"][1]["atoms"][1] = ordinary
+    data["statements"][1]["proofs"] = [
+        [
+            POSITIVE,
+            ZERO,
+            positive_half,
+            ["complex_gamma_value", 1, [2, 1, 0, 2]],
+            ["use", 0, 0, [Y, [["1", [[1, 1]]]]], [], []],
+        ]
+    ]
+    data["statements"][0]["atoms"][1] = abel
+    data["statements"][0]["proofs"] = [
+        [POSITIVE, ZERO, positive_half, ["complex_gamma_value", 1, [2, 1, 0]]]
+    ]
+    assert "a real Gamma integral component may stand only for itself" in why(data)
+
+
+def test_rejects_boundary_gamma_integral_at_b_zero() -> None:
+    data = by_hand(
+        atoms=[{"gamma_integral_re": [[ONE, [], [], []], 1, True]}],
+        always=[["==", []]],
+        proofs=[[POSITIVE, ZERO, ["complex_gamma_value", 0, [0, 1, 0]]]],
+    )
+    assert "wrong principal branch or zero b" in why(data)
+
+
+def test_rejects_complex_gamma_value_where_the_real_part_is_not_above_zero() -> None:
+    data = by_hand(
+        atoms=[{"gamma_re": [[], []]}],
+        always=[["==", []]],
+        proofs=[[POSITIVE, ["complex_gamma_value", 0, [0]]]],
+    )
+    assert "complex Gamma needs Re s > 0" in why(data)
+
+
+def test_rejects_gamma_integral_norm_without_its_imaginary_partner() -> None:
+    data = by_hand(
+        atoms=[{"gamma_integral_re": [[ONE, [], ONE, []], 0, False]}],
+        always=[["==", [["1", []], ["-1", [[0, 2]]]]]],
+        proofs=[[POSITIVE, ["complex_gamma_equation", 0, 1, [0, 0]]]],
+    )
+    assert "the Gamma integral norm needs its imaginary component" in why(data)
+
+
+def test_rejects_gamma_integral_phase_without_the_atan_of_its_ratio() -> None:
+    data = by_hand(
+        atoms=[{"gamma_integral_re": [[ONE, [], ONE, ONE], 0, False]}],
+        always=[["==", []]],
+        proofs=[[POSITIVE, ["complex_gamma_equation", 0, 0, [0, 0]]]],
+    )
+    assert "the Gamma integral needs atan(Im b / Re b)" in why(data)
+
+
+@pytest.mark.parametrize("side", [2, -2, True, "1"])
+def test_rejects_gamma_integral_side_outside_the_three_branches(side: object) -> None:
+    data = by_hand(
+        atoms=[{"gamma_integral_re": [[ONE, [], [], ONE], side, True]}],
+        always=[["==", []]],
+        proofs=[[]],
+    )
+    assert "invalid principal branch of log(b)" in why(data)
+
+
+@pytest.mark.parametrize(
+    ("atom", "reasons", "index", "message"),
+    [
+        (
+            {"gamma_integral_re": [[ONE, [], ONE, []], 0, False]},
+            [0, 0],
+            2,
+            "no such Gamma integral equation",
+        ),
+        (
+            {"gamma_integral_im": [[ONE, [], ONE, []], 0, False]},
+            [0, 0],
+            1,
+            "no such Gamma integral equation",
+        ),
+        (
+            {"gamma_integral_re": [[ONE, [], ONE, []], 0, False]},
+            [0, 0],
+            "0",
+            "expected a complex Gamma equation index",
+        ),
+        ({"gamma_axis_norm": [ONE]}, [0], 2, "no such Gamma reflection equation"),
+    ],
+)
+def test_rejects_complex_gamma_equation_with_the_wrong_index(
+    atom: dict[str, Any], reasons: list[int], index: object, message: str
+) -> None:
+    data = by_hand(
+        atoms=[atom],
+        always=[["==", []]],
+        proofs=[[POSITIVE, ["complex_gamma_equation", 0, index, reasons]]],
+    )
+    assert message in why(data)
+
+
+# --- Words that name every premise. ---
+#
+# A rule that writes its own words replays data that the file gives: a network, a genetic code,
+# a graph. Someone who holds only the file trusts a theorem through its words, so the words have
+# to name each premise that was replayed. Otherwise two theorems that say the same can rest on
+# different data, and one file can hold claims that contradict each other.
+
+
+def _written_alone(source: str) -> dict[str, Any]:
+    """The proofs of a whole program, read back as another program would read them."""
+    result = check(dedent(source), "premises.totum.py")
+    assert result.ok, result.problems
+    book = Book()
+    assert all(book.add(theorem) for theorem in result.theorems)
+    found: dict[str, Any] = json.loads(json.dumps(book.data()))
+    assert not certificates.check(found).problems
+    return found
+
+
+def _gene(bases: str | None, table: str = "standard", citation: str = "Synthetic fixture") -> str:
+    present = "{}" if bases is None else f'{{"a": dna("{bases}")}}'
+    return f"""
+    cells, code = use("cells_gene_reactions"), use("genetic_code")
+    make_water = reaction(2 * hydrogen + oxygen >> 2 * water)
+    note = cells.catalyses(
+        protein("MA"), make_water, organism="Test organism", source="{citation}"
+    )
+    data = cells.gene_reaction_data(make_water, (("a",),), {present}, {{"a": note}}, code.{table})
+
+    @theorem
+    def it():
+        return show_gene_reaction(data, enabled={bases is not None})
+    """
+
+
+def _network(reactions: str, claim: str, exchanges: str = "") -> str:
+    return f"""
+    model = network({reactions})
+    bath = medium("bath", [{exchanges}])
+
+    @theorem
+    def it():
+        return {claim}
+    """
+
+
+_A_UP = 'exchange("A", taken_up=quantity("1 mol/s"))'
+_B_OFF = 'exchange("B", given_off=quantity("1 mol/s"))'
+_B_OFF_MORE = 'exchange("B", given_off=quantity("2 mol/s"))'
+_CARBON_UP = 'exchange("carbon", taken_up=quantity("{} mol/s"))'
+_BIOMASS_OFF = 'exchange("biomass", given_off=quantity("1 mol/s"))'
+
+_SAMPLES = {
+    "finite_spectrum": [
+        """
+        m = use('matrices')
+
+        @theorem
+        def it():
+            return m.ground_energy_polynomial(((1, 0), (0, 2))) == (1, -3, 2)
+        """,
+        """
+        m = use('matrices')
+
+        @theorem
+        def it():
+            return m.ground_energy_polynomial(((1, 0), (0, 0)), ((0, 1), (-1, 0))) == (1, -1, -1)
+        """,
+        """
+        d = use('density_and_potential')
+
+        @theorem
+        def it():
+            return d.hohenberg_kohn((1, 2, 1), 2)
+        """,
+    ],
+    "finite_states": [
+        """
+        start, end, off = (False, False), (True, False), (True, True)
+        graph = finite_states([start, end, off], [(start, end)], asynchronous=True)
+
+        @theorem
+        def it():
+            return graph.reaches([start], end)
+        """
+    ],
+    "gene_reaction": [
+        _gene("ATGGCTTAA"),
+        # GCC reads as alanine too, so this other gene spells the same protein.
+        _gene("ATGGCCTAA"),
+        # Animal mitochondria read these three codons as the nucleus does.
+        _gene("ATGGCTTAA", "vertebrate_mitochondrial"),
+        _gene(None),
+    ],
+    "hopf": [
+        """
+        x, y, mu = unknown('x'), unknown('y'), unknown('mu')
+
+        @theorem
+        def it():
+            return hopf_at([-y + mu*x - x**3, x], [x, y], mu, [0, 0, 0],
+                           kind='supercritical', crossing='increasing')
+        """
+    ],
+    "linear_program": [
+        """
+        @theorem
+        def it():
+            return optimum((3, 2), [((1, 1), 4), ((1, 0), 2), ((0, 1), 3)]) == 10
+        """,
+        """
+        @theorem
+        def it():
+            return infeasible([((1, 0), -1)])
+        """,
+    ],
+    "network_production": [
+        # B is made from A whatever B costs, so the claims of these two read the same.
+        _network('[({"A": 1}, {"B": 1})]', 'weakly_producible(model, ["A"], "B")'),
+        _network('[({"A": 1}, {"B": 2})]', 'weakly_producible(model, ["A"], "B")'),
+        # B and C make a conserved pool in both, with other weights.
+        _network('[({"A": 1, "B": 1}, {"C": 1})]', 'not weakly_producible(model, ["A"], "B")'),
+        _network('[({"A": 1, "B": 1}, {"C": 2})]', 'not weakly_producible(model, ["A"], "B")'),
+        # The uptake of A holds reaction 1 to 1 mol/s, whatever B may leave at, and whatever
+        # higher bound the reaction has.
+        _network(
+            '[({"A": 1}, {"B": 1})]',
+            'at_most(model, bath, {0: 1}) == quantity("1 mol/s")',
+            f"{_A_UP}, {_B_OFF}",
+        ),
+        _network(
+            '[({"A": 1}, {"B": 1})]',
+            'at_most(model, bath, {0: 1}) == quantity("1 mol/s")',
+            f"{_A_UP}, {_B_OFF_MORE}",
+        ),
+        _network(
+            '[({"A": 1}, {"B": 1})]',
+            'at_most(model, bath, {0: 1}, flux_bounds={0: (quantity("0 mol/s"), '
+            'quantity("3 mol/s"))}) == quantity("1 mol/s")',
+            f"{_A_UP}, {_B_OFF}",
+        ),
+        # Biomass is only used up, so no feed of carbon makes any.
+        _network(
+            '[({"biomass": 1}, {"carbon": 1})]',
+            'cannot_make(model, bath, "biomass")',
+            f"{_CARBON_UP.format(1)}, {_BIOMASS_OFF}",
+        ),
+        _network(
+            '[({"biomass": 1}, {"carbon": 1})]',
+            'cannot_make(model, bath, "biomass")',
+            f"{_CARBON_UP.format(2)}, {_BIOMASS_OFF}",
+        ),
+        _network(
+            '[({"carbon": 1}, {"biomass": 1}), ({"ATP": 1}, {"ADP": 1})]',
+            'cannot_make(model, bath, "biomass", flux_bounds={1: (quantity("1 mol/s") / 3, None)})',
+            _BIOMASS_OFF,
+        ),
+    ],
+}
+"""Programs whose proofs use each rule that writes its own words. Each rule has at least one."""
+
+_WITNESSES: dict[str, set[tuple[str, ...]]] = {
+    "finite_spectrum": {("finite_spectrum", "parents")},
+    "linear_program": {("linear_program", field) for field in ("primal", "dual", "ray")},
+    "network_production": {
+        ("production", "witness"),
+        *(("production", "program", field) for field in ("primal", "dual", "ray")),
+    },
+}
+"""Data that only shows how a claim holds. Another witness may show the same, in the same words;
+everything else that a rule reads is a premise."""
+
+
+def _premises(rule: str, statement: dict[str, Any]) -> dict[str, Any]:
+    """What a statement takes as given: what its rule reads, without the witnesses."""
+    kept = copy.deepcopy({field: statement[field] for field in certificates._FIELDS[rule]})
+    for path in _WITNESSES.get(rule, ()):
+        inside = kept
+        for key in path[:-1]:
+            inside = inside.get(key, {})
+        inside.pop(path[-1], None)
+    return kept
+
+
+def _changed(value: Any, path: tuple[Any, ...] = ()) -> Iterator[tuple[tuple[Any, ...], Any]]:
+    """Each way of changing one part of a value: a number, a letter, an item that goes or comes."""
+    if isinstance(value, bool):
+        yield path, not value
+    elif isinstance(value, int):
+        yield path, value + 1
+        yield path, value - 1
+    elif value is None:
+        yield path, "0"
+        yield path, "1"
+    elif isinstance(value, str):
+        if re.fullmatch(r"-?[0-9]+(/[0-9]+)?", value):
+            yield path, str(Fraction(value) + 1)
+        for place, letter in enumerate(value):
+            for other in sorted((set(value) | set("ACGTU*M01 ")) - {letter}):
+                yield path, value[:place] + other + value[place + 1 :]
+        yield path, value + "x"
+    elif isinstance(value, list):
+        for place, item in enumerate(value):
+            for inside, changed in _changed(item, (*path, place)):
+                yield inside, [*value[:place], changed, *value[place + 1 :]]
+            yield (*path, place), [*value[:place], *value[place + 1 :]]
+        if value:
+            yield path, [*value, copy.deepcopy(value[-1])]
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            for inside, changed in _changed(item, (*path, key)):
+                yield inside, {**value, key: changed}
+            yield (*path, key), {k: v for k, v in value.items() if k != key}
+            yield (*path, key), {(k + "x" if k == key else k): v for k, v in value.items()}
+
+
+def test_every_rule_that_writes_its_own_words_has_programs_to_change() -> None:
+    assert set(_SAMPLES) == certificates._EXPLICIT_WORDS
+
+
+@pytest.mark.parametrize("rule", sorted(_SAMPLES))
+def test_changing_any_premise_changes_the_words_or_is_refused(rule: str) -> None:
+    """A rule that leaves a premise out of its words fails here, unless it refuses every change."""
+    unchanged = []
+    for source in _SAMPLES[rule]:
+        data = _written_alone(source)
+        said = certificates.check(data).theorems
+        for number, statement in enumerate(data["statements"]):
+            if statement["rule"] != rule:
+                continue
+            fields = {field: statement[field] for field in certificates._FIELDS[rule]}
+            for path, changed in _changed(fields):
+                if any(path[: len(witness)] == witness for witness in _WITNESSES.get(rule, ())):
+                    continue
+                forged = copy.deepcopy(data)
+                others = {key: value for key, value in statement.items() if key not in fields}
+                forged["statements"][number] = {**others, **changed}
+                checked = certificates.check(forged)
+                if not checked.problems and checked.theorems == said:
+                    unchanged.append((path, changed))
+    assert not unchanged, f"{len(unchanged)} changes keep the words, first {unchanged[:3]}"
+
+
+@pytest.mark.parametrize("rule", sorted(_SAMPLES))
+def test_statements_in_the_same_words_rest_on_the_same_premises(rule: str) -> None:
+    """Two proofs whose words agree have to have been given the same data, witnesses aside."""
+    by_words: dict[str, list[dict[str, Any]]] = {}
+    for source in _SAMPLES[rule]:
+        data = _written_alone(source)
+        [(_, said)] = certificates.check(data).theorems
+        [theorem] = data["theorems"]
+        for number, lines in zip(theorem["shows"], said, strict=True):
+            statement = data["statements"][number]
+            assert statement["rule"] == rule
+            by_words.setdefault("\n".join(lines), []).append(_premises(rule, statement))
+    for text, premises in by_words.items():
+        assert all(one == premises[0] for one in premises), text
+
+
+def _gene_reaction_file() -> dict[str, Any]:
+    return _written_alone(_gene("ATGGCTTAA"))
+
+
+def test_a_gene_name_is_quoted_so_it_cannot_change_the_rule() -> None:
+    data = _gene_reaction_file()
+    gene = data["statements"][0]["gene_reaction"]
+    gene["genes"] = {"a) or (b": gene["genes"]["a"]}
+    gene["rule"] = [["a) or (b"]]
+    said = words(certificates.check(data))
+    assert "given: the reaction uses the gene rule ('a) or (b')" in said
+    assert not any("rule (a) or (b)" in line for line in said)
+
+
+@pytest.mark.parametrize(
+    ("change", "what"),
+    [
+        (lambda gene: gene.update(organism="Test\norganism"), "organism"),
+        (lambda gene: gene.update(reaction="O -> O\nexact Boolean rule: none"), "reaction"),
+        (lambda gene: gene["genes"]["a"].__setitem__(2, "Fix)\ngiven: a is absent"), "citation"),
+        (lambda gene: gene["genes"]["a"].__setitem__(2, "Fixture\u202e"), "citation"),
+    ],
+)
+def test_gene_reaction_text_that_could_forge_a_line_is_refused(
+    change: Callable[[dict[str, Any]], None], what: str
+) -> None:
+    data = _gene_reaction_file()
+    change(data["statements"][0]["gene_reaction"])
+    problem = why(data)
+    assert what in problem and "printable" in problem
+
+
+def test_a_species_or_medium_name_that_could_forge_a_line_is_refused() -> None:
+    data = _written_alone(_SAMPLES["network_production"][0])
+    production = data["statements"][0]["production"]
+    production["species"] = ["A", "B\nso: anything"]
+    production["target"] = "B\nso: anything"
+    assert "printable" in why(data)
+
+    data = _written_alone(_SAMPLES["network_production"][4])
+    data["statements"][0]["production"]["medium"] = "bath\nso: anything"
+    assert "printable" in why(data)
