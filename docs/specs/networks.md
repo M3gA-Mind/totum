@@ -116,3 +116,61 @@ medium data. Exchange bounds describe allowed flux in each boundary column. They
 time courses, prove a steady state, or ensure that all the limits can be reached together.
 For a network with exchange columns, `rates` raises an error and `deficiency_zero_applies`
 returns false because those tools require ordinary mass-action reactions.
+
+
+## Production at steady state
+
+Use `cannot_make` to prove a ceiling on positive net output, or to show that the
+declared fluxes cannot meet steady state at all.
+
+```python totum
+plant = network([({"feed": 1}, {"product": 1})])
+empty = medium("empty", [])
+assert weakly_producible(plant, ["feed"], "product")
+
+
+@theorem
+def the_empty_medium_cannot_supply_product():
+    return cannot_make(plant, empty, "product")
+```
+
+Here the total of feed and product is conserved. Product belongs to that pool and the
+medium supplies nothing from it. The proof records that conservation relation.
+
+The medium passed to `cannot_make` supplies the full boundary. Its species must
+already occur in the network. If it leaves out the target, the checker adds an outlet
+for the target with no uptake and no upper limit on secretion. All other omitted exchanges
+are closed. At steady state every species balances, including the outlet. The target's
+signed exchange flux is the net amount made by ordinary reactions per unit time.
+Each ordinary reaction runs forward. To set tighter limits, give
+`flux_bounds={index: (lower, upper)}`, with zero-based indices in ordinary reaction order.
+The lower bound is nonnegative. Use `None` for an unlimited upper bound. Give exact
+quantities in compatible units of amount per time or amount per mass per time.
+
+The certificate says which case applies.
+
+- A **conservation relation** rules out weak producibility whenever it includes the target
+  and has zero weight on every species with positive allowed uptake. It uses only the
+  ordinary reaction matrix and the names of the supplied nutrients.
+- A **primal and dual witness** proves an attainable maximum of zero or less when conservation
+  alone leaves production possible. When every allowed interval contains zero, zero flux is
+  feasible. Then a nonpositive maximum is exactly zero.
+- A **Farkas ray** proves that the stated constraints admit no steady state. The reason names
+  the positive reaction lower bounds used in the contradiction. A required maintenance
+  flux is one way an interval excludes zero. BiGG lists an ATPM lower bound of 6.86 in
+  iML1515 and a fixed flux of 8.39 in iAF1260. [iML1515 ATPM](https://bigg.ucsd.edu/models/iML1515/reactions/ATPM) · [iAF1260 ATPM](https://bigg.ucsd.edu/models/iAF1260/reactions/ATPM)
+
+`weakly_producible(plant, ["feed"], "product")` checks the matrix-only question
+directly. The reactions may run in either direction, and only the named nutrients may
+enter. A positive answer exhibits fluxes that make the target at a positive rate while
+every other net rate is nonnegative. A negative answer exhibits a conservation weight
+vector. One such vector suffices because a nonnegative combination of extreme conservation
+rays can be positive at the target and zero at the nutrients only when at least one ray
+has those properties. In the paper's dedicated biomass reaction, positive changes to
+existing input coefficients preserve the support of these biomass-containing pools.
+[Imieliński et al., Theorem 1 and Alternative biomass compositions](https://pmc.ncbi.nlm.nih.gov/articles/PMC1414550/)
+
+These are exact rational results about the declared model. They give no time course,
+biological growth prediction, or thermodynamic test. The search is intended for small
+networks. See [what a cell model may claim](cell-model-limits.md) and
+[proof replay](certificates.md).
