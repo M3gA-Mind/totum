@@ -72,9 +72,6 @@ assert integral(-exp(-t), [(t, 1)], by=t, start=0, end=None) == 1
 
 For two equivalent p electrons with j = 3/2, `use("atomic_terms").jj_terms([(1, exact("3/2"), 2)])` gives `[(0, 1), (2, 1)]` as the (J, count) pairs. For a positive-energy massless state of helicity 2, `use("massless_limits").momentum_needs_helicity_up_to_one(2, quantity("0 kg"), 1, True)` returns `False` under the [Weinberg–Witten stress-tensor hypotheses](https://tinyhumansai.github.io/totum/specs/ranges/). For electronic mass stopping power in liquid water at 10 MeV, call `use("stopping").proton_mass_stopping_power(quantity("10 MeV"))`.
 
-For solid compounds, `use("heat_of_compounds").additive_property(water, increments)` adds two
-hydrogen increments and one oxygen increment from a table of quantities. The [chemistry library](https://github.com/tinyhumansai/totum/blob/main/src/lib/chemistry/README.md#heat-capacity-of-solid-compounds) uses the same sum to compare Kopp’s heat capacities with measurements.
-
 ## Install it
 
 ```sh
@@ -99,7 +96,7 @@ def odd_numbers_add_to_a_square():
 
 ### Molecules with bonds
 
-A formula is enough to balance a reaction or weigh something. But drinking alcohol and an old anaesthetic have the same formula, and only their bonds tell them apart. Draw bonds with `-`:
+A formula is enough to balance a reaction or weigh something. For solid compounds, `use("heat_of_compounds").additive_property(water, increments)` adds two hydrogen increments and one oxygen increment from a table of quantities. The [chemistry library](https://github.com/tinyhumansai/totum/blob/main/src/lib/chemistry/README.md#heat-capacity-of-solid-compounds) uses the same sum to compare Kopp’s heat capacities with measurements. But drinking alcohol and an old anaesthetic have the same formula, and only their bonds tell them apart. Draw bonds with `-`:
 
 ```python totum
 # Brackets hang atoms from another atom, so `C(H * 3)` is a carbon with three hydrogens.
