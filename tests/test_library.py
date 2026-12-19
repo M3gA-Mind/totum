@@ -128,6 +128,48 @@ def test_library_models_have_replayable_universal_proofs(path: str, names: set[s
     assert {name for name, _ in checked.theorems} == names
 
 
+def test_an_enzyme_without_a_measured_turnover_gets_no_rate() -> None:
+    enzymes = use("enzymes")
+    with pytest.raises(ChemError, match=r"no measured turnover.*unlisted"):
+        enzymes.turnover("unlisted")
+
+
+def test_every_listed_turnover_is_below_the_diffusion_limit() -> None:
+    enzymes = use("enzymes")
+    result = check_once(LIBRARY / "biochemistry" / "enzymes.totum.py")
+    assert not result.problems
+    [proved] = [
+        theorem
+        for theorem in result.theorems
+        if theorem.name == "every_listed_turnover_is_below_the_diffusion_limit"
+    ]
+    book = Book()
+    assert book.add(proved)
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    [(name, statements)] = checked.theorems
+    assert name == proved.name
+    assert len(statements) == len(enzymes.turnovers) > 0
+
+
+def test_every_enzyme_constant_names_its_organism_temperature_and_ph() -> None:
+    enzymes = use("enzymes")
+    assert enzymes.turnovers
+    for name in enzymes.turnovers:
+        turnover = enzymes.turnover(name)
+        michaelis = enzymes.michaelis_constant(name)
+        assert turnover.dimension == quantity("1 s^-1").dimension
+        assert michaelis.dimension == quantity("1 mol/L").dimension
+        assert turnover.contexts == michaelis.contexts
+        for constant in (turnover, michaelis):
+            assert constant.measured
+            assert constant.sources
+            [context] = constant.contexts
+            assert context.sample and "Escherichia coli" in context.sample
+            assert context.temperature is not None and context.temperature > 0
+            assert context.ph is not None
+
+
 def test_one_layer_greenhouse_at_most_doubles_t4() -> None:
     result = check_file(LIBRARY / "earth" / "greenhouse.totum.py")
     assert not result.problems
