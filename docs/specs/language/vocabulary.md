@@ -160,6 +160,7 @@ Words that state a rule of nature, and a formula that replaces a simulation. See
 | `@law(when=range)` | the same, for a law whose range can be computed |
 | `@law(over=..., source=...)`, `@law(over=..., fitted_on=...)`, `@law(over=..., from_=...)` | declare a [core, empirical, or derived law](laws.md#core-derived-and-empirical-laws) |
 | `@law(always=reason)` | states why a law has no narrower range |
+| `@law(..., context=..., assuming=...)`, `@law(..., agreement=True)` | share variables in a derivation, or compare observations with bounded error |
 | `@reduction(of=raw, tried=cases, within=share)` | states a formula that replaces a simulation, after comparing the two |
 | `@fit(using=data)` | records the table cells used by an already fitted formula; those cells cannot test it |
 | `thing(name, ...)` | something that exists, with its properties, which nobody can change later: `thing("photon", charge=0, spin=1)` |

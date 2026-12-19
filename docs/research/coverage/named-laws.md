@@ -1,11 +1,11 @@
 # Named laws
 
 - **Status:** Audit, part of [Coverage](README.md).
-- **Date:** 2026-12-10
+- **Date:** 2026-12-19
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **79 are covered, 4 in part, and 18 not at all**.
+these, 101 entries are about physics or chemistry: **80 are covered, 4 in part, and 17 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -52,6 +52,7 @@ The program named holds the law or a theorem that shows it.
 | Gauss's law | `electromagnetism` |
 | Gay-Lussac's law | `gases` |
 | Gibbs-Helmholtz equation | `heat_and_pressure` |
+| Graham's law | `effusion` |
 | Green's law | `shoaling_waves` |
 | Heisenberg's uncertainty principle | `matter_waves` |
 | Hellmann-Feynman theorem | `energy_slopes` |
@@ -112,7 +113,6 @@ The program named holds the law or a theorem that shows it.
 - Bogoliubov transformation
 - Boltzmann equation
 - El-Sayed rule
-- Graham's law
 - Haüy's law
 - Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (bending and breaking of metals)
 - Kasha's rule

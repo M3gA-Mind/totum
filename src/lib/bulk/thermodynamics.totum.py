@@ -5,13 +5,16 @@ _R = use("constants").gas_constant
 _statistical = use("statistical_mechanics")
 
 
-@law
+@law(
+    over=(unknown("energy", "J"), unknown("heat", "J"), unknown("work", "J")),
+    source="OpenStax College Physics, §15.1, The First Law of Thermodynamics",
+)
 def first_law(energy_change, heat_in, work_in):
     """Energy is conserved: a closed system gains exactly the heat and work put into it."""
     return energy_change == heat_in + work_in
 
 
-@law
+@law(source="OpenStax College Physics 2e, §15.3, Introduction to the Second Law of Thermodynamics")
 def second_law(system_entropy_change, surroundings_entropy_change):
     """The total entropy of a system and its surroundings never decreases."""
     return system_entropy_change + surroundings_entropy_change >= quantity("0 J/K")

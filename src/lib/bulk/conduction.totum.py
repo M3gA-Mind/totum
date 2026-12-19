@@ -121,6 +121,79 @@ def drude(conductivity_, density, time, mass_, frequency):
     return agrees(conductivity_, conductivity(density, time, mass_))
 
 
+_carrier_mass = unknown("mass", "kg")
+_carrier_density = unknown("density", "m^-3")
+_collision_time = unknown("tau", "s")
+_carrier_charge = unknown("charge", "C")
+_electric_field = unknown("field", "V/m")
+_drift = unknown("velocity", "m/s")
+_current = unknown("current", "A/m^2")
+_carriers = (
+    _carrier_mass,
+    _carrier_density,
+    _collision_time,
+    _carrier_charge,
+    _electric_field,
+    _drift,
+    _current,
+)
+_drude_source = "C. Kittel, Introduction to Solid State Physics, 5th ed., free electron gas"
+_drude_case = [
+    _carrier_mass == quantity("1 kg"),
+    _carrier_density == quantity("1 m^-3"),
+    _collision_time == quantity("1 s"),
+    _carrier_charge == quantity("-1 C"),
+    _electric_field == quantity("1 V/m"),
+    _drift == quantity("-1 m/s"),
+    _current == quantity("1 A/m^2"),
+]
+
+
+def _relaxation_range(mass_, density, time, charge_, field, drift, current):
+    """Carrier mass, number density, and relaxation time are positive."""
+    return mass_ > 0, density > 0, time > 0
+
+
+@law(when=_relaxation_range, over=_carriers, source=_drude_source)
+def relaxation_momentum(mass_, density, time, charge_, field, drift, current):
+    """At steady drift the electric force balances the mean momentum lost per relaxation time."""
+    return mass_ * drift == charge_ * field * time
+
+
+@law(
+    when=_relaxation_range,
+    over=_carriers,
+    source="Current density is charge carried per area per time",
+)
+def carrier_current(mass_, density, time, charge_, field, drift, current):
+    """Current density is carrier charge times the density and drift velocity."""
+    return current == density * charge_ * drift
+
+
+@law(
+    when=_relaxation_range,
+    over=_carriers,
+    from_=[relaxation_momentum, carrier_current],
+    example=_drude_case,
+)
+def steady_drude_response(mass_, density, time, charge_, field, drift, current):
+    """The steady current is linear in electric field with the Drude conductivity."""
+    return mass_ * current == density * charge_**2 * time * field
+
+
+@theorem
+def steady_drift_and_conductivity_agree_with_the_certified_response():
+    """An exact case has negative drift and positive current for negative carriers."""
+    mass_, density, time = quantity("1 kg"), quantity("1 m^-3"), quantity("1 s")
+    charge_, field = quantity("-1 C"), quantity("1 V/m")
+    drift = drift_speed(field, time, mass_, charge_)
+    current = density * charge_ * drift
+    laws = [relaxation_momentum, carrier_current, steady_drude_response]
+    case = (mass_, density, time, charge_, field, drift, current)
+    invalid = (quantity("0 kg"), *case[1:])
+    return all(item(*case) and not item.applies(*invalid) for item in laws)
+
+
 def _weak(coefficient, density, charge_, field, time, mass_):
     """An electron turns by less than a tenth of a radian between collisions: e B time / mass."""
     return (

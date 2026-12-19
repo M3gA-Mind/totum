@@ -170,3 +170,14 @@ law index and one polynomial per parameter of that earlier law. The `ranges`
 contain one list of proof steps for each instantiated dependency condition, in order.
 The `proof` contains the steps for the declared conclusion. Both kinds of proof
 use the current law's atom table.
+
+With proof context, `arguments` is the length of the public prefix of `parameters`
+and `caller_ranges` is the length of the public prefix of `range`. The checker
+requires the declared proposition and public range to use only the public arguments.
+The remaining range comparisons must use only context variables. They still enter
+the implication. A bounded agreement call tests observed values against the declared
+equality. Its results are concrete checks and do not enter the derivation certificate.
+
+A classified concrete law with no symbolic declaration has `claim: null` and no
+atoms, range formulas, dependencies, or proofs. This records its provenance.
+A dependency reference must point to an earlier law with a symbolic proposition.

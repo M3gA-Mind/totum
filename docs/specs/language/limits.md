@@ -44,7 +44,11 @@ an exact amplitude cannot hold 1009 steps around the circle, as it would be too 
 
 A law in the library is a statement of what people have found. Totum checks what follows from it.
 
-- Totum takes laws as given. Testing a case against a law does not show that nature obeys it, and several laws are
+- Only [symbolic declarations](laws.md#core-derived-and-empirical-laws) with polynomial
+  comparisons can serve as proof premises. A citation alone records provenance. A derivation
+  can share model variables across its premises, but cannot hide a condition on a caller's
+  arguments in its proof context.
+- Totum takes core laws as given. Testing a case against a law does not show that nature obeys it, and several laws are
   approximations, as their docstrings say. Each law has its range in [laws](laws.md#laws-and-the-library) and in
   [shortcuts and ranges](../ranges.md).
 - The raw physics behind a [reduction](laws.md#reductions) is itself a model, such as molecules as hard balls. It

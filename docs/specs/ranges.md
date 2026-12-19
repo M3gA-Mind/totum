@@ -199,6 +199,9 @@ checks that the library tries every law here both inside its range and outside i
 | `fermi_rule` | `beta_spectrum` | The nucleus has at most 10 protons, so that its pull on the electron is gentle. |
 | `weisskopf_estimate` | `gamma_decay` | The photon has over 10 keV; below that, electrons of the atom take the energy. |
 | `fine_structure_rule` | `fine_structure` | The nucleus has at most 10 protons. |
+| `spin_projection` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
+| `magnetic_projection` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
+| `lande_relation` | `atomic_terms` | The angular momenta are nonnegative, with a positive allowed total. |
 | `harder_to_ionize_to_the_right` | `periodic_trends` | The two atoms are in the same row of the table. |
 | `smaller_to_the_right` | `periodic_trends` | The two atoms are in the same row of the table. |
 | `larger_and_looser_below` | `periodic_trends` | The two atoms have the same number of outer electrons, in different rows. |
@@ -215,19 +218,39 @@ checks that the library tries every law here both inside its range and outside i
 | `levels_at_zero_cost_double_bonds` | `flat_molecules` | Every atom can be reached from every other along links, and has at most three. |
 | `outer_levels_need_double_bonds` | `flat_molecules` | No atom has more than three links, as for carbon in a flat molecule. |
 | `one_ratio_for_all` | `superconductivity` | The attraction is weak: the gap is below 2 k T_c, which leaves out lead and mercury. |
+| `landau_stationarity` | `landau_order` | The quartic coefficient is positive. |
+| `critical_isotherm` | `landau_order` | The quartic coefficient is positive and the quadratic coefficient vanishes. |
+| `ordered_zero_field` | `landau_order` | Positive quartic coefficient, zero field, and nonzero order. |
+| `ising_pair_weight` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
+| `ising_decimation` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
 | `clausius_clapeyron` | `phases` | The temperature is within 5% of the boiling point at one atmosphere. |
+| `fundamental_differential` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
+| `euler_differential` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
+| `gibbs_duhem` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
+| `phase_field_count` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
+| `one_constraint_per_phase` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
+| `freedom_after_constraints` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
+| `gibbs_phase_rule` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
 | `van_t_hoff` | `heat_and_pressure` | The change in heat capacity times the temperature span is under a tenth of the heat. |
 | `ideal_mixture_balance` | `heat_and_pressure` | The total pressure is at most 100 bar. |
 | `hooke` | `solids` | The solid stretches by less than a thousandth. |
 | `dulong_petit` | `solids` | The solid is warmer than its Einstein temperature. |
 | `matches_simulation` | `electron_gas` | The spacing is at most 100 Bohr radii. At about that, electrons settle into a crystal. |
 | `stokes_drag` | `viscous_flow` | The fluid must flow far more smoothly than in a tap: a Reynolds number below 0.1. |
+| `helmholtz_ideal_pressure` | `gases` | Pressure, volume, amount, and temperature are positive. |
+| `ideal_gas` | `gases` | Pressure, volume, amount, and temperature are positive. |
+| `boyle` | `gases` | The pressures and volumes of both states are positive. |
+| `charles` | `gases` | The volumes and absolute temperatures of both states are positive. |
 | `faxen_force` | `uneven_flow` | The ball creeps: the Reynolds number of its speed against the fluid is below 0.1. |
 | `faxen_torque` | `uneven_flow` | The ball turns slowly against the fluid: the Reynolds number of its rim is below 0.1. |
 | `euler_streamline_momentum` | `ideal_flow` | The density along the streamline is positive. |
 | `isentropic_enthalpy_gradient` | `ideal_flow` | The density along the streamline is positive. |
 | `bernoulli_streamline_differential` | `ideal_flow` | The density along the streamline is positive. |
 | `brownian_motion` | `diffusion` | The time is over a thousand times as long as a grain remembers its last push. |
+| `smoluchowski_flux` | `equilibrium_diffusion` | Density, mobility, and thermal energy are positive. |
+| `boltzmann_density_gradient` | `equilibrium_diffusion` | Density, mobility, and thermal energy are positive. |
+| `equilibrium_flux_balance` | `equilibrium_diffusion` | Positive density, mobility, and thermal energy, with zero flux and nonzero density gradient. |
+| `einstein_diffusion` | `equilibrium_diffusion` | Positive density, mobility, and thermal energy, with zero flux and nonzero density gradient. |
 | `blast_wave` | `blast_waves` | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
 | `currents_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
 | `voltages_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
@@ -238,6 +261,11 @@ checks that the library tries every law here both inside its range and outside i
 | `coulomb_law` | `electrostatics` | Two point charges are at a positive separation. |
 | `wave_speed` | `light` | A vacuum wave has positive wavelength and frequency. |
 | `photoelectric` | `light` | One photon has enough energy to free an electron from a metal with positive work function. |
+| `tangential_electric_is_continuous` | `polarization` | Both wave admittances are positive. |
+| `tangential_magnetic_is_continuous` | `polarization` | Both wave admittances are positive. |
+| `fresnel_reflection` | `polarization` | Both wave admittances are positive. |
+| `fresnel_transmission` | `polarization` | Both wave admittances are positive. |
+| `fresnel_preserves_power` | `polarization` | Both wave admittances are positive. |
 | `fermat` | `least_time` | The nearest the light comes to a surface or an edge is over 100 wavelengths. |
 | `equal_times` | `least_time` | The nearest the light comes to a surface or an edge is over 100 wavelengths. |
 | `stoletov` | `photocurrents` | The current is below the Child and Langmuir limit of a flat gap, so no cloud forms. |
@@ -300,6 +328,7 @@ checks that the library tries every law here both inside its range and outside i
 | `drift_law` | `charges_in_fields` | The electric field is across the magnetic one, and E / B is below a tenth of light's. |
 | `velocity_filter` | `charges_in_fields` | The speed is below a tenth of the speed of light, and the magnetic field is not zero. |
 | `magnetic_mirror` | `charges_in_fields` | The circle is under a twentieth of the bottle, and the pitch sine is 3/5 up to below 1. |
+| `induction` | `magnetism` | The number of turns and the elapsed time are positive. |
 | `long_coil` | `coils` | The coil is at least ten times as long as it is wide. |
 | `curie_law` | `magnetic_materials` | The magnetic energy g mu_B S B is below a tenth of k T. |
 | `curie_weiss` | `magnetic_materials` | The Weiss temperature is above zero, and the sample is at 3/2 of it or warmer. |
@@ -319,6 +348,9 @@ checks that the library tries every law here both inside its range and outside i
 | `order_at_least_peierls_floor` | `peierls_order` | The sheet is cold: u = e^(-2J/kT) is at most 1/5, so kT is at most 1.24 J. |
 | `mean_field_magnetization` | `lined_up_spins` | Mean field has a magnetic solution only when zJ is above kT. |
 | `drude` | `conduction` | The field changes less than once in a tenth of a turn per collision: 2 pi f time < 1/10. |
+| `relaxation_momentum` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
+| `carrier_current` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
+| `steady_drude_response` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
 | `hall` | `conduction` | An electron turns by less than a tenth of a radian between collisions: e B time / mass. |
 | `wiedemann_franz` | `conduction` | The temperature is within 1 K of 273 K, and k T < E_Fermi / 10. The 30% is the spread of the table that it is tested on, and predicts nothing for metals outside that table. |
 | `quantum_hall` | `conduction` | The filling is a whole number, and the level spacing is over ten times k T. |
@@ -369,6 +401,25 @@ checks that the library tries every law here both inside its range and outside i
 | `dissolves_in` | `oxidation` | The first couple is a metal and its ion, and the second takes up hydrogen ions. |
 | `gibbs_energy_adds` | `oxidation` | The steps' half-reactions, added up, make the whole half-reaction, or several of it. |
 | `disproportionates` | `oxidation` | The first half-reaction makes the species, and the second uses it up. |
+| `formula_mass_ratio` | `matter` | The two atom counts and the reference mass scale are positive. |
+| `multiple_proportions` | `matter` | Both elements occur in both formulas and the reference mass scale is positive. |
+| `maxwell_mean_speed` | `effusion` | Molecular mass, mean speed, outward flux, number density, and thermal scale are positive. |
+| `flux_to_a_hole` | `effusion` | Molecular mass, mean speed, outward flux, number density, and thermal scale are positive. |
+| `effusive_flux` | `effusion` | Molecular mass, mean speed, outward flux, number density, and thermal scale are positive. |
+| `graham` | `effusion` | Both gases have positive masses, mean speeds and fluxes at one positive density and thermal scale. |
+| `mass_action_loss` | `kinetics` | The concentration product is nonnegative and the rate constant positive. |
+| `zero_order_integral` | `kinetics` | Concentration and elapsed time are nonnegative and the rate constant positive. |
+| `first_order_integral` | `kinetics` | Concentration, rate constant and exponential factor are positive and time is nonnegative. |
+| `second_order_integral` | `kinetics` | Concentration and rate constant are positive, time nonnegative, and the reciprocal is 1/C. |
+| `third_order_integral` | `kinetics` | Concentration and rate constant are positive, time nonnegative, and the reciprocal is 1/C. |
+| `pseudo_first_order_integral` | `kinetics` | Concentration, rate constant, exponential factor and fixed partner are positive, with nonnegative time. |
+| `binding_balance` | `catalysts` | Relative activities are nonnegative and both active fractions lie between zero and one. |
+| `binding_total` | `catalysts` | Relative activities are nonnegative and both active fractions lie between zero and one. |
+| `inhibited_rate` | `catalysts` | Relative activities are nonnegative and both active fractions lie between zero and one. |
+| `competitive_inhibition` | `catalysts` | Substrate and inhibitor activities are nonnegative and both active fractions lie in [0, 1]. |
+| `pure_noncompetitive_inhibition` | `catalysts` | Substrate and inhibitor activities are nonnegative and both active fractions lie in [0, 1]. |
+| `hill_occupancy` | `catalysts` | Activity is nonnegative and the free and bound fractions lie in [0, 1]. |
+| `lineweaver_burk` | `catalysts` | Activity and relative rate are positive with their reciprocals, and the fractions lie in [0, 1]. |
 | `eyring` | `barriers` | The barrier is over ten times the thermal energy, so few molecules are at the top. |
 | `diffusion_limit` | `barriers` | At least one of the two is uncharged, so nothing pulls them together or pushes them apart. |
 | `sustained_swing` | `catalysts` | A is from 1/2 to 2, and B is from 10% to 20% above 1 plus A squared, as was compared. |

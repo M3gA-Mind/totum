@@ -50,7 +50,7 @@ def _thin_column(extinction, column):
     return quantity("0 cm^-2") < column <= quantity("3e21 cm^-2")
 
 
-@law(when=_thin_column)
+@law(when=_thin_column, fitted_on=_BOHLIN)
 def dust_follows_the_gas(extinction, column):
     """A_V = N_H / (1.87e21 cm^-2): the extinction of a line of sight goes with its hydrogen.
 
@@ -128,7 +128,10 @@ def _in_the_fit(ratio, wavelength, r_v):
     return exact("1.1") <= x <= exact("3.3") and exact("2.5") <= r_v <= 6
 
 
-@law(when=_in_the_fit)
+@law(
+    when=_in_the_fit,
+    fitted_on=_CCM,
+)
 def dust_dims_by_the_mean_curve(ratio, wavelength, r_v):
     """A_lambda / A_V = a(x) + b(x) / R_V with x = 1 / wavelength, from 0.303 to 0.909 um.
 

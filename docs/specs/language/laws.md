@@ -37,6 +37,8 @@ def newton_kinetic(energy, mass, speed):
     return energy == mass * speed**2 / 2
 ```
 
+A law whose body returns a truth value still returns that value when given an unknown.
+A successful range check only guards the call. It does not choose a formula.
 A law whose body expresses a comparison can also take an unknown number as an argument.
 The call returns the comparison, so `show(a_law(x))` asks the prover to establish it.
 A symbolic range must be proved in the caller's context. If the range is only known as an
@@ -120,11 +122,23 @@ Use `from_=` for a derived law. A dependency can be a law with the same position
 arguments or a pair of the law and its argument formulas. The proof covers both the range
 of each dependency and the conclusion.
 
-Classified declarations currently take exact polynomial comparisons, with the units
+A concrete law can also give `source=` or `fitted_on=` without `over=`. This
+records its standing and citation while preserving its concrete test. A law can be
+used as a named premise after it has a symbolic declaration.
+
+Symbolic declarations currently take exact polynomial comparisons, with the units
 checked as the formulas are made. Totum freezes those comparisons so that concrete
-calls use the same formulas that were proved. Concrete arguments must be exact. The
-earlier law form supports concrete comparisons such as agreement within measurement
-errors.
+calls use the same formulas that were proved. Concrete arguments must be exact unless the declaration
+uses `agreement=True`. An agreement law returns the two expressions being compared.
+The derivation proves their equality in the model. A concrete call evaluates the same
+two expressions on its quantities and uses `agrees` to compare their error bounds.
+
+A derivation can also introduce shared model variables through `context=`. The
+`assuming=` function takes the inputs from `over=` followed by those variables. For
+example, Boyle's law uses the same positive amount and temperature in both applications
+of the ideal gas law. The public comparison and range depend only on the arguments
+in `over=`. Only the extra variables can be constrained by `assuming=`. A condition
+on a public argument belongs in `when=`, where a call can check it.
 
 ## Reductions
 

@@ -160,11 +160,13 @@ checker says so and does not guess.
 They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib)
 describes the world in the language itself. There is a folder each for particles, quantum
 mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk,
-fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/language/laws/#core-derived-and-empirical-laws) also carry a proof from named premises:
+fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
 
 ```python totum
 gases = use("gases")
 phases = use("phases")
+# The two-state binding equations give half occupancy at unit activity.
+assert use("catalysts").hill_occupancy(1, 1 / 2, 1 / 2)
 
 # How much room does a mole of gas take, at freezing point and normal pressure?
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
@@ -473,8 +475,7 @@ There are limits. A theorem is a fact about the molecules and mixtures that it n
 [every mass, distance, or speed at once](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), [by cases at an `if`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cases.md), or for
 [every motion from a box](https://github.com/tinyhumansai/totum/blob/main/docs/specs/orbits.md), and
 [a second program can check its proof](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md). It cannot be about every
-reaction. Totum takes the laws of nature as given, and tests cases against them without proving
-them. It also cannot know whether a balanced reaction really happens. An
+reaction. Totum takes core laws as given. It checks the proofs of derived laws against their premises. It also cannot know whether a balanced reaction really happens. An
 [early decision](https://github.com/tinyhumansai/totum/blob/main/docs/adr/0002-embed-the-language-in-python.md)
 explains why, and the [roadmap](https://github.com/tinyhumansai/totum/blob/main/ROADMAP.md) has what is missing. A program can also [search for laws](https://github.com/tinyhumansai/totum/blob/main/docs/prove.md#search-and-keep-every-guess), and
 [leave a step of a proof open](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sorry.md).

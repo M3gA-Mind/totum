@@ -15,6 +15,7 @@ src/totum/
 ├── __init__.py     # everything a program is given, without importing it
 ├── language.py     # that vocabulary: molecule, reaction, theorem, mass, ...
 ├── law_derivations.py  # frozen law declarations and proofs from named premises
+├── law_values.py  # evaluates certified comparisons on bounded quantities
 ├── chemistry.py    # Structure, Species, Mixture, Reaction, and what they conserve
 ├── networks.py     # formal species, stoichiometry, and mass-action rates
 ├── bonding.py      # drawing molecules with bonds, and which bonds atoms can form
@@ -121,6 +122,8 @@ is the least that CI takes, so keep the programs of the library quick.
 
 The site is a Vite app. It imports `docs/`, `examples/`, and `src/lib/` directly, so edit those
 rather than copying them. Pages for laws and theorems are made from their names and docstrings.
+The site build uses Python 3 to read declarations with `site/scripts/law_graph.py`.
+The library tests compare its links with the laws in the checked programs.
 Programs on the site are checked in the browser by Totum itself, on Pyodide. The build writes
 each page as HTML, with its Open Graph tags and the picture that a shared link shows, which
 `site/scripts/card.mjs` draws. The front page shows answers of the checker that

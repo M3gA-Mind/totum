@@ -92,6 +92,162 @@ def saturation(substrate, enzyme, turns_over, michaelis):
     return top_speed(enzyme, turns_over) * substrate / (michaelis + substrate)
 
 
+# Let x = [S]/Km, i = [I]/Ki and j = [I]/Ki' for the free and substrate-bound
+# enzyme respectively. Fractions f and b count active free and active bound
+# enzyme. Inactive complexes then take fractions i f and j b. The relative
+# turnover v/Vmax equals b. The same two-state balance gives Hill occupancy
+# when no inhibitor is present and x = ([L]/K)^n.
+# https://www.andrew.cmu.edu/course/03-231/LecF05/Lec19/Lec19.pdf
+_BINDING = "Carnegie Mellon 03-231, Biochemistry I, lecture 19 (2005), enzyme inhibition"
+_x, _i, _j = unknown("x"), unknown("i"), unknown("j")
+_f, _b = unknown("free"), unknown("bound")
+_binding = (_x, _i, _j, _f, _b)
+_balanced = [_x == 1, _i == 1, _j == 1, _f == 1 / 4, _b == 1 / 4]
+
+
+def _binding_range(x, i, j, free, bound):
+    """Relative activities are nonnegative and both active fractions lie between zero and one."""
+    return x >= 0, i >= 0, j >= 0, free >= 0, free <= 1, bound >= 0, bound <= 1
+
+
+@law(when=_binding_range, over=_binding, source=_BINDING)
+def binding_balance(x, i, j, free, bound):
+    """At steady state the active bound fraction is the free fraction times relative activity."""
+    return bound == free * x
+
+
+@law(when=_binding_range, over=_binding, source=_BINDING)
+def binding_total(x, i, j, free, bound):
+    """The free and substrate-bound fractions, including their inhibited forms, sum to one."""
+    return free * (1 + i) + bound * (1 + j) == 1
+
+
+@law(when=_binding_range, over=_binding, from_=[binding_balance, binding_total], example=_balanced)
+def inhibited_rate(x, i, j, free, bound):
+    """For reversible binding, the relative rate is x divided by 1 + i + x(1 + j)."""
+    return bound * (1 + i + x * (1 + j)) == x
+
+
+def _inhibitor_range(x, i, free, bound):
+    """Substrate and inhibitor activities are nonnegative and both active fractions lie in [0,
+    1].
+    """
+    return x >= 0, i >= 0, free >= 0, free <= 1, bound >= 0, bound <= 1
+
+
+@law(
+    when=_inhibitor_range,
+    over=(_x, _i, _f, _b),
+    from_=[(inhibited_rate, (_x, _i, 0, _f, _b))],
+    example=[_x == 1, _i == 1, _f == 1 / 3, _b == 1 / 3],
+)
+def competitive_inhibition(x, i, free, bound):
+    """Inhibitor binds only free enzyme. Apparent Km increases by a factor 1 + i."""
+    return bound * (1 + i + x) == x
+
+
+@law(
+    when=_inhibitor_range,
+    over=(_x, _i, _f, _b),
+    from_=[(inhibited_rate, (_x, _i, _i, _f, _b))],
+    example=[_x == 1, _i == 1, _f == 1 / 4, _b == 1 / 4],
+)
+def pure_noncompetitive_inhibition(x, i, free, bound):
+    """Equal inhibitor affinities leave Km unchanged and divide the top speed by 1 + i."""
+    return bound * (1 + x) * (1 + i) == x
+
+
+def _population(x, free, bound):
+    """Activity is nonnegative and the free and bound fractions lie in [0, 1]."""
+    return x >= 0, free >= 0, free <= 1, bound >= 0, bound <= 1
+
+
+@law(
+    when=_population,
+    over=(_x, _f, _b),
+    from_=[(inhibited_rate, (_x, 0, 0, _f, _b))],
+    example=[_x == 1, _f == 1 / 2, _b == 1 / 2],
+)
+def hill_occupancy(x, free, bound):
+    """For two states related by activity x, the occupied share is x/(1+x).
+
+    With all n ligands binding together x = ([L]/K)^n, the Hill equation.
+    The n=1 case is the Michaelis-Menten fraction with x = [S]/Km.
+    Intermediate states require a different binding model.
+    """
+    return (1 + x) * bound == x
+
+
+def hill_activity(ligand, half, count_):
+    """Compute ([L]/K)^n from a ligand concentration, its half point and a whole site count."""
+    _counting.no_truth_values(count=count_)
+    if not isinstance(count_, int) or count_ < 1:
+        raise ChemError("the all-or-none model needs a positive whole number of sites")
+    if not ligand >= 0 * ligand or not half > 0 * half:
+        raise ChemError("give a nonnegative ligand concentration and a positive half point")
+    return (ligand / half) ** count_
+
+
+_rx, _rb = unknown("inverse_x"), unknown("inverse_rate")
+
+
+def _reciprocals(x, free, bound, inverse_x, inverse_rate):
+    """Activity and relative rate are positive with their reciprocals, and the fractions lie in
+    [0, 1].
+    """
+    return (
+        *_population(x, free, bound),
+        x > 0,
+        bound > 0,
+        x * inverse_x == 1,
+        bound * inverse_rate == 1,
+    )
+
+
+@law(
+    when=_reciprocals,
+    over=(_x, _f, _b, _rx, _rb),
+    from_=[(hill_occupancy, (_x, _f, _b))],
+    example=[_x == 1, _f == 1 / 2, _b == 1 / 2, _rx == 1, _rb == 2],
+)
+def lineweaver_burk(x, free, bound, inverse_x, inverse_rate):
+    """For x = [S]/Km and bound = v/Vmax, the reciprocal line is Vmax/v = 1 + Km/[S]."""
+    return inverse_rate == 1 + inverse_x
+
+
+@theorem
+def equal_inhibitor_affinities_depress_the_top_speed():
+    """At S = Km and I = Ki, the competitive rate is a third and the pure noncompetitive a
+    quarter.
+    """
+    case = (1, 1, 1, 1 / 4, 1 / 4)
+    return (
+        all(
+            item(*case) and not item.applies(-1, *case[1:])
+            for item in (binding_balance, binding_total, inhibited_rate)
+        )
+        and competitive_inhibition(1, 1, 1 / 3, 1 / 3)
+        and not competitive_inhibition.applies(1, -1, 1 / 3, 1 / 3)
+        and pure_noncompetitive_inhibition(1, 1, 1 / 4, 1 / 4)
+        and not pure_noncompetitive_inhibition.applies(1, -1, 1 / 4, 1 / 4)
+    )
+
+
+@theorem
+def the_two_state_balance_matches_the_turnover_and_reciprocal_formulas():
+    """Twice the half concentration gives two thirds for one site and four fifths for a pair."""
+    ligand, half = quantity("2 mol/L"), quantity("1 mol/L")
+    enzyme, turns = quantity("1 umol/L"), quantity("3 s^-1")
+    bound = saturation(ligand, enzyme, turns, half) / top_speed(enzyme, turns)
+    return (
+        hill_occupancy(hill_activity(ligand, half, 1), 1 - bound, bound)
+        and hill_occupancy(hill_activity(ligand, half, 2), 1 / 5, 4 / 5)
+        and lineweaver_burk(2, 1 - bound, bound, 1 / 2, 1 / bound)
+        and not hill_occupancy.applies(-1, 0, 0)
+        and not lineweaver_burk.applies(0, 1, 0, 0, 0)
+    )
+
+
 def _let_the_enzyme_work(substrate, enzyme, binds, unbinds, turns_over):
     """Follow enzyme, substrate, the two bound together, and product, in small steps in time.
 
