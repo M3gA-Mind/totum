@@ -8,8 +8,7 @@ exists, what each theory claims, where each theory stops working, and which deep
 takes over there. Give a proposed program a row in the
 [planned-program map](world/gaps.md#planned-programs) before writing it.
 
-The [December coverage audit gaps](world-audit-gaps.md) list the textbook topics and
-the core laws each group would use.
+The [December coverage audit gaps](world-audit-gaps.md) list the textbook topics and the core laws each group would use.
 
 The [law derivation graph](https://tinyhumansai.github.io/totum/derivations/) follows
 individual proofs. For example, in `effusion`, `maxwell_mean_speed` and `flux_to_a_hole`
@@ -385,8 +384,10 @@ limits proofs to what the matrix, medium, and flux bounds force. See the
 | --- | --- | --- | --- | --- | --- |
 | `curved_spacetime` | the space around one round, still mass | the Schwarzschild metric (core); still-clock time dilation (derived); the radial effective potential and circular orbits at 3M for light and 6M at marginal stability for massive bodies; bending of light; precession | outside the mass and its horizon; circular orbit proofs use positive mass; the bending and precession formulas need weak gravity; the turn from the exact path is refused if 1 - s (2 near + far) is not above 0, where s is the Schwarzschild radius and near and far are the inverse closest and furthest distances | `einstein_equations` | defined |
 | `einstein_equations` | any metric, with its curvature at an event of numbers, or as formulas at every event of unknowns | R_ab = 0 in empty space; matter sets curvature; a field sets it by its stress, and obeys Maxwell on the curved background; the metrics of Schwarzschild, de Sitter, Reissner and Nordstrom, Kerr, Kerr–Newman, and Friedmann, exactly; for every event: Schwarzschild is empty, a cosmological constant gives R_ab = L g_ab, Reissner–Nordstrom and Kerr–Newman solve Einstein and Maxwell, and Kerr is empty | gravity where quantum effects do not matter; for every event, a metric of fractions in the coordinates, with units G = c = 1, and no constant that is measured; a table is refused where its determinant may be zero; the rotating proofs cover the subextremal exterior away from the axis | - | defined |
+| `geodesics` | free fall from a four by four metric | affine Hamiltonian rates; Schwarzschild keeps energy, axial angular momentum, and the mass shell | a smooth chart where the metric is invertible | `einstein_equations`, `hamiltonian_motion` | defined |
 | `rotating_black_holes` | black holes with mass and turn | the last orbit; dragging of space; the four laws of black holes for every mass and turn below it (first law, Smarr's formula, the irreducible mass, the pull that falls to zero at full turn); area never shrinks; temperature and entropy | the hole is far larger than a Planck length; the area law needs holes of mass above zero with a turn of at most the mass, and classical matter (null energy condition), so Hawking radiation breaks it | `einstein_equations` | defined |
-| `black_hole_paths` | light and bodies close to a black hole, still or turning | a steering rule that matches the curvature exactly; the shadow, the last orbit, falling in, and the way light winds round | the path stays over the equator, and the thing is far lighter than the hole | `einstein_equations` | defined |
+| `hawking_quanta` | free bosonic modes at a horizon | frequency mixing and commutator normalization give Bose–Einstein occupation at T = κ / 2π and Unruh temperature at T = a / 2π; the Kerr first law fixes one quarter of the area as entropy in Planck units | late-time stationary horizon with κ > 0, positive frequency measured along the horizon, and negligible back-reaction, or uniform acceleration; exterior scattering is outside the calculation; the entropy uses zero additive constant | `rotating_black_holes`, `identical_particles` | defined |
+| `black_hole_paths` | light and bodies close to a black hole, still or turning | a steering rule that matches the curvature exactly; a sampled circle keeps the geodesic constants; the shadow, the last orbit, falling in, and the way light winds round | the path stays over the equator, and the thing is far lighter than the hole | `einstein_equations`, `geodesics` | defined |
 | `gravitational_waves` | two masses that circle each other, with the Hulse–Taylor pulsar period as a reference | power from a changing shape; the chirp; shrinking orbits | slow masses in weak gravity, so not the last moment of a merger | `einstein_equations` | defined |
 | `expansion` | the averaged universe, with matter, radiation, curvature and a cosmological constant | Hubble's law, the two Friedmann equations with their flat matter-and-Λ case, and growth of the curvature share during deceleration | homogeneous and isotropic space, with pressureless matter, relativistic radiation and constant vacuum energy | `curved_spacetime` | defined |
 | `inflation` | a homogeneous canonical scalar field with a hypothesized potential | potential slow-roll parameters and e-folds | flat scalar-field domination, with a slowly rolling field for the approximate laws | `expansion` | defined |
@@ -450,9 +451,8 @@ for it here. Tests require the programs in the library tables to be defined.
 
 ## What is still missing
 
-The [planned-program map](world/gaps.md#planned-programs) lists proposals by library layer and
-gives the theories they need. The [gaps in the library](world-gaps.md) explain the limits of
-existing programs. The [coverage audit](../research/coverage/README.md) proposes what to build first.
+The [planned-program map](world/gaps.md#planned-programs) lists proposals by layer and gives the theories they need.
+The [gaps in the library](world-gaps.md) explain the limits of existing programs. The [coverage audit](../research/coverage/README.md) proposes what to build first.
 
 ## What nobody knows
 
@@ -486,7 +486,7 @@ from its electrons. A full state of qubits stops at 12 here if every outcome can
 circuits without an eighth of a turn go further. Large magnets without a simple pattern, and the
 states behind the fractional quantum Hall effect, are out of reach for the same reason. A theorem
 about qubits is checked for the number of them that it names, and its docstring says why a finite
-check covers every state, where it does. Turbulent and chaotic motions lose predictability over time.
+check covers every state, where it does. Turbulent and chaotic motions lose predictability over time. Each experiment uses the level of theory that suits it.
 
 A cell cannot be computed from its parts either. Whole-cell models exist, but each is a list of the
 processes somebody wrote down, with constants borrowed from other organisms, and none has a range
