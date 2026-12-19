@@ -47,8 +47,13 @@ _rr, _ri = unknown("Re_r"), unknown("Im_r")
 _magnetic = quantity("1 A/m")
 
 
+def _reactive_admittance(reactive, real_r, imag_r):
+    """The outgoing admittance is purely imaginary and nonzero."""
+    return reactive**2 > 0
+
+
 @law(
-    always="An incident propagating mode meets a purely reactive outgoing mode.",
+    when=_reactive_admittance,
     over=(_reactive, _rr, _ri),
     from_=[
         (
@@ -419,6 +424,7 @@ def a_critical_ray_has_no_finite_evanescent_depth():
         and total_internal_reflection(1, 2, 1, 4 / 5)
         and reactive_reflection_balance(1, 0, -1)
         and not reactive_reflection_balance(1, 0, 1 / 2)
+        and not reactive_reflection_balance.applies(0, 0, -1)
         and not total_internal_reflection.applies(1, 2, 1, 1 / 2)
     )
 

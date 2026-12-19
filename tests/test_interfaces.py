@@ -12,6 +12,11 @@ def test_total_internal_reflection_retains_polarization_phase() -> None:
     assert agrees(transmitted_p.im, p.im)
     assert agrees(s.probability, 1)
     assert agrees(p.probability, 1)
+    balance = interfaces.reactive_reflection_balance
+    assert balance.derived
+    assert balance(1, 0, -1)
+    assert balance(-1, 0, 1)
+    assert not balance.applies(0, 0, -1)
     assert s.im < 0 < p.im
     assert not interfaces.total_internal_reflection.applies(1, 2, 1, exact("1/2"))
     with pytest.raises(ChemError, match="above the critical angle"):
