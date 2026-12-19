@@ -12,7 +12,7 @@ const read = (file) => readFileSync(resolve(root, file), "utf8")
 const driver = resolve(root, "site/src/lib/driver.py")
 
 function snippet(file, heading) {
-  const section = read(file).split(heading + "\n")[1]?.split(/^#{1,6} /m)[0]
+  const section = read(file).split("\n" + heading + "\n")[1]
   const block = section?.match(/^```python totum\n([\s\S]*?)^```$/m)
   assert(block, `Missing Totum program under ${heading} in ${file}`)
   return block[1]
