@@ -63,6 +63,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   proved for every reaction flux with explicit accounting for exchanges
 - certified statements about [hypothetical tumour cell populations](src/lib/cells/README.md),
   under stated assumptions about growth and losses
+- [free fall in a metric](src/lib/cosmos/geodesics.totum.py), with affine rates and checked
+  conservation of energy, angular momentum, and the mass shell in Schwarzschild spacetime
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
   exact derivatives from the `calculus` program
 - the Schwarzschild exterior in `curved_spacetime`, with a sourced metric, a certified still-clock
@@ -132,6 +134,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - the force between two nucleons: the reach of the pion and a flat well that binds the deuteron
 - the first helium, deuterium, and lithium, one reaction at a time; the first atoms, and the oldest
   light that they set free, with the spectrum that COBE saw; and how galaxies turn
+- Hawking and Unruh temperatures from bosonic horizon mode mixing, and the quarter in the
+  black-hole entropy from the Kerr first law
 - the crystallographic restriction for periodic lattices in two and three dimensions, with exact certificates
 - bands and junctions, semiconductors and the square-law transistor, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
   that scatter
@@ -146,7 +150,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - over thirty famous experiments as programs, from the double slit to the first teleportation
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES
   read and written, and InChI read
-- heats of a few reactions worked out from electrons, 4 to 14 kJ/mol off in five of them
+- gas reaction heats at 0 K for eleven molecules, including acetylene, ethylene, formaldehyde,
+  and hydrogen cyanide, with ten comparisons to measured heats
 - molecular shapes and bond energies; states of matter; rates and equilibria
 - the chemistry of life: the molecules of glycolysis drawn as the ions they are in a cell, its ten steps
   adding up to the textbook reaction, and the energy of ATP and of the pathway, from eQuilibrator
