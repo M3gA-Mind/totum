@@ -17,6 +17,12 @@ do not change along the integral. Every other name is held fixed. The value is `
 The language does not search for an antiderivative. You exhibit one. It checks that `F` changes at the
 integrand along `rates`, and gives the integral the value `F(b) - F(a)`.
 
+When adjacent definite integrals use the same antiderivative and rates, their endpoint formulas
+also show additivity: the value over `[a, c]` is the value over `[a, b]` plus the value over `[b, c]`.
+The checker proves this by substituting each integral's endpoints and simplifying the exact
+polynomial identity; additivity is not a separate axiom. The regression covers polynomial
+antiderivatives. Every integral must still meet the existing rules for its formula, ends, and domain.
+
 ```python totum
 # u^2 / 2 changes at the rate u, so the integral of u from 0 to 3 is 9/2 - 0.
 u = unknown("u")

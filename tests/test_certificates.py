@@ -1084,6 +1084,19 @@ def test_takes_a_definite_integral_from_the_fundamental_theorem() -> None:
     assert not certificates.check(data).problems
 
 
+def test_adds_adjacent_integrals_with_a_common_antiderivative() -> None:
+    data = written("""
+        @theorem
+        def it():
+            u, a, b, c = (unknown(name) for name in ("u", "a", "b", "c"))
+            left = integral(u**2 / 2, [(u, 1)], by=u, start=a, end=b)
+            right = integral(u**2 / 2, [(u, 1)], by=u, start=b, end=c)
+            whole = integral(u**2 / 2, [(u, 1)], by=u, start=a, end=c)
+            return show(whole == left + right)
+        """)
+    assert not certificates.check(data).problems
+
+
 def test_an_integral_changes_with_a_value_at_its_end() -> None:
     data = written("""
         @theorem

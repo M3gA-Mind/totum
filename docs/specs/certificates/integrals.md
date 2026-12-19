@@ -33,6 +33,12 @@ exponential it needs must already be an atom before the integral, with exactly t
 integral value or endpoint value is written in the file for the checker to trust, so a changed end gives a newly
 computed value, not the old one.
 
+For adjacent intervals with the same parameter, rates, and antiderivative, a claim that the whole
+integral equals the two pieces is checked by expanding all three atoms to their endpoint values.
+The shared middle value cancels in exact algebra. The checker does not add an axiom for additivity;
+each integral must first pass this section's own antiderivative and endpoint checks. The regression
+currently demonstrates the polynomial case.
+
 The value is a formula in the state. It moves with any name in that formula that moves in the surrounding motion,
 including by the wave chain rule. An integral cannot be put in for another atom, or used by another theorem, yet.
 
