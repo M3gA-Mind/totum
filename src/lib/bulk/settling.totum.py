@@ -1,0 +1,278 @@
+"""Drift and diffusion in a closed cell, including Lamm's equation for a spinning sector.
+
+Lamm (1929) describes a dilute solution in a sector-shaped cell with constant sedimentation
+coefficient s and diffusivity D. The spin gives radial velocity s omega^2 r. Pressure effects
+on s are neglected. A finite-volume grid keeps whole particles and closes both walls to flux.
+In the sharp-front limit the meniscus moves with that velocity. At equilibrium its density
+has a constant logarithmic slope against r^2, which gives Svedberg's molar mass (1926).
+"""
+
+from totum import *
+
+_constants = use("constants")
+_R = _constants.gas_constant
+_calculus = use("calculus")
+_diffusion = use("diffusion")
+_equilibrium = use("equilibrium_diffusion")
+_fluids = use("fluids")
+
+_QUANTITY = type(quantity("1 m"))
+_FRACTION = type(exact("1/2"))
+
+
+def _has_unit(value, unit):
+    return isinstance(value, _QUANTITY) and value.dimension == quantity(f"1 {unit}").dimension
+
+
+def _need(value, unit, name, *, positive=False):
+    if not _has_unit(value, unit):
+        raise ChemError(f"{name} must be a quantity in {unit}")
+    if positive and value.value <= value.error:
+        raise ChemError(f"{name} must be above zero")
+
+
+def _number(value):
+    return type(value) in (int, _FRACTION)
+
+
+def _drift(s, omega):
+    return s * omega**2
+
+
+def _cell_after(amount, incoming, outgoing):
+    return amount + incoming - outgoing
+
+
+def drift_diffusion(volumes, areas, spacings, drift, diffusion, dt, amounts, steps):
+    """Walk counted particles between adjacent cells, with closed end walls.
+
+    Supply a positive volume per cell and one area, centre spacing and signed velocity per
+    interior face. Use exact numbers in consistent units (for example m^3, m^2, m, m/s,
+    m^2/s and s). Amounts are nonnegative whole counts. At each face the change is
+    dt * area * (drift * mean(c_left, c_right) - D * (c_right - c_left) / spacing).
+    This gives two Brownian jump probabilities, one for each direction, each biased by drift.
+    The grid must be fine enough to keep both nonnegative, and the time step small enough to
+    keep their outgoing sum at most one in each cell. Each direction moves the whole part of
+    its expected count, with all moves computed from the counts at the start of the step.
+    """
+    inputs = (volumes, areas, spacings, drift, amounts)
+    if any(not isinstance(values, tuple | list) for values in inputs):
+        raise ChemError("give volumes, areas, spacings, drift and amounts as lists or tuples")
+    count = len(volumes)
+    if not count or len(amounts) != count or any(len(faces) != count - 1 for faces in inputs[1:4]):
+        raise ChemError(
+            "give one amount per cell and one area, spacing and drift per interior face"
+        )
+    if type(steps) is not int or steps < 0:
+        raise ChemError("steps must be a nonnegative whole number")
+    if any(type(amount) is not int or amount < 0 for amount in amounts):
+        raise ChemError("each amount must be a nonnegative whole count")
+    if any(not _number(x) or x <= 0 for x in (*volumes, *areas, *spacings, diffusion, dt)):
+        raise ChemError(
+            "volumes, areas, spacings, diffusion and time step must be positive exact numbers"
+        )
+    if any(not _number(x) for x in drift):
+        raise ChemError("each drift velocity must be an exact number")
+
+    # Zero at the two walls. Denominators are kept separately so repeated steps use integers.
+    right, left = [0] * count, [0] * count
+    for i, (area, space, speed) in enumerate(zip(areas, spacings, drift, strict=True)):
+        spread = diffusion / space
+        right[i] = dt * area * (spread + speed / 2) / volumes[i]
+        left[i + 1] = dt * area * (spread - speed / 2) / volumes[i + 1]
+    if any(p < 0 for p in (*right, *left)):
+        raise ChemError("refine the grid so drift is at most twice diffusion divided by spacing")
+    if any(a + b > 1 for a, b in zip(right, left, strict=True)):
+        raise ChemError("shorten the time step so the outgoing probabilities add to at most one")
+
+    rates = [
+        (a.numerator, a.denominator, b.numerator, b.denominator)
+        for a, b in zip(right, left, strict=True)
+    ]
+    current = list(amounts)
+    for _ in range(steps):
+        # Store one signed transfer per face and use it in both adjacent updates.
+        transfer = [0] * (count + 1)
+        for i in range(count - 1):
+            a, b, _, _ = rates[i]
+            _, _, c, d = rates[i + 1]
+            transfer[i + 1] = a * current[i] // b - c * current[i + 1] // d
+        current = [
+            _cell_after(amount, transfer[i], transfer[i + 1]) for i, amount in enumerate(current)
+        ]
+    return tuple(current)
+
+
+@theorem
+def every_closed_grid_step_keeps_the_total_amount():
+    """After scanning any number of cells, old total minus new total equals the exit transfer.
+
+    The entry transfer is zero initially. Each successive entry is the preceding exit,
+    regardless of the jump probabilities or how the transfers were rounded. The final exit
+    is zero at the second wall, so every time step preserves the whole grid's amount.
+    """
+    old, new, entry = unknown("old"), unknown("new"), unknown("entry")
+    amount, exit_ = unknown("amount"), unknown("exit")
+    with given(entry == 0, old - new == entry):
+        closed_wall = show(old == new)
+    return closed_wall and repeats(
+        [(old, old + amount), (new, new + _cell_after(amount, entry, exit_)), (entry, exit_)],
+        start=[(old, 0), (new, 0), (entry, 0)],
+        new=[amount, exit_],
+        keeps=[old - new == entry],
+    )
+
+
+def _positive_radius(density, s, D, omega, place, time):
+    """The density is a function, radius and diffusivity are positive, and time and spin are nonnegative."""
+    return (
+        callable(density)
+        and all(
+            _has_unit(x, unit)
+            for x, unit in zip(
+                (s, D, omega, place, time), ("s", "m^2/s", "s^-1", "m", "s"), strict=True
+            )
+        )
+        and place > 0 * place
+        and D > 0 * D
+        and omega >= 0 * omega
+        and time >= 0 * time
+    )
+
+
+def _lamm_rate(r, c, gradient, curvature, sigma, D):
+    return D * (curvature + gradient / r) - sigma * (2 * c + r * gradient)
+
+
+@law(when=_positive_radius)
+def lamm_equation(density, s, D, omega, place, time):
+    """Test c_t = -(1/r) d(r J)/dr for J = s omega^2 r c - D c_r, in a dilute sector cell.
+
+    Give a density function taking radius and time and supporting the calculus operations.
+    The test is local. Closed walls additionally require zero current through each wall.
+    """
+    r, t = _calculus.variables(place, time, order=2)
+    c = density(r, t)
+    gradient = _calculus.derivative(c, 0).value
+    curvature = _calculus.derivative(c, 0, 0).value
+    rate = _lamm_rate(place, c.value, gradient, curvature, _drift(s, omega), D)
+    return agrees(_calculus.derivative(c, 1).value, rate)
+
+
+@theorem
+def divergence_of_the_sector_current_is_the_lamm_rate():
+    """The radial divergence, with face area proportional to r, gives Lamm's local rate.
+
+    A quadratic jet at an arbitrary positive radius has an arbitrary value, gradient and
+    curvature there, which are all the data the first radial derivative of the current uses.
+    """
+    r, at = unknown("r", "m"), unknown("at", "m", above=0)
+    c = unknown("concentration", "m^-3")
+    slope, curve = unknown("gradient", "m^-4"), unknown("curvature", "m^-5")
+    sigma, D = unknown("sigma", "s^-1"), unknown("D", "m^2/s", above=0)
+    profile = c + slope * (r - at) + curve * (r - at) ** 2 / 2
+    weighted_flux = r * (sigma * r * profile - D * partial(profile, r))
+    with given(r == at):
+        return show(-partial(weighted_flux, r) == r * _lamm_rate(r, c, slope, curve, sigma, D))
+
+
+def _front(radius, sigma, time):
+    return radius * exp(sigma * time)
+
+
+@theorem
+def the_sharp_front_follows_the_radial_drift():
+    """With diffusion neglected, the characteristic starts at the meniscus and obeys r' = s omega^2 r."""
+    radius = unknown("meniscus", "m", above=0)
+    s, omega = unknown("s", "s", above=0), unknown("omega", "s^-1", above=0)
+    time = unknown("time", "s")
+    sigma = _drift(s, omega)
+    front = _front(radius, sigma, time)
+    with given(time == 0):
+        starts_here = show(front == radius)
+    return starts_here and show(partial(front, time) == sigma * front)
+
+
+def _mass(s, D, v, rho, T):
+    return s * _R * T / (D * (1 - v * rho))
+
+
+def svedberg_mass(s, D, v, rho, T):
+    """Give the molar mass of dilute, non-neutrally buoyant particles from s and D.
+
+    Use coefficients for the same solution and temperature. Positive s is for sinking
+    (v rho < 1), negative s is for floating (v rho > 1).
+    """
+    _need(s, "s", "sedimentation coefficient")
+    _need(D, "m^2/s", "diffusivity", positive=True)
+    _need(v, "m^3/kg", "specific volume", positive=True)
+    _need(rho, "kg/m^3", "solvent density", positive=True)
+    _need(T, "K", "temperature", positive=True)
+    buoyancy = 1 - v * rho
+    if abs(buoyancy.value) <= buoyancy.error:
+        raise ChemError("v times the solvent density must be distinguishable from one")
+    if abs(s.value) <= s.error or (s.value > 0) != (buoyancy.value > 0):
+        raise ChemError(
+            "sedimentation coefficient must be positive for sinking or negative for floating"
+        )
+    return _mass(s, D, v, rho, T)
+
+
+@theorem
+def svedberg_mass_follows_from_a_common_mobility():
+    """Drift per centrifugal acceleration is mobility times buoyant mass per particle.
+
+    The same mobility multiplies kT in the Einstein diffusion relation. Multiplying both
+    by Avogadro's constant expresses the result in molar units. This includes floaters.
+    """
+    mobility = unknown("mobility", "m s^-1 N^-1", above=0)
+    mass = unknown("mass", "kg/mol", above=0)
+    v, rho = unknown("specific volume", "m^3/kg", above=0), unknown("rho", "kg/m^3", above=0)
+    T, D = unknown("temperature", "K", above=0), unknown("D", "m^2/s", above=0)
+    s = unknown("s", "s")
+    with given(
+        1 - v * rho != 0,
+        D == mobility * _R * T / _constants.avogadro,
+        s == mobility * mass * (1 - v * rho) / _constants.avogadro,
+    ):
+        return show(_mass(s, D, v, rho, T) == mass)
+
+
+def _exponent(s, D, omega, inner, outer):
+    return _drift(s, omega) * (outer**2 - inner**2) / (2 * D)
+
+
+@theorem
+def zero_flux_fixes_the_equilibrium_logarithmic_slope():
+    """With positive c, zero Smoluchowski current gives D c'/c = s omega^2 r.
+
+    Differentiating with respect to r^2 divides the radial derivative by 2 r.
+    Integrating the constant slope gives the log density difference between any two radii.
+    """
+    r, inner = unknown("r", "m", above=0), unknown("inner", "m", above=0)
+    s, omega = unknown("s", "s"), unknown("omega", "s^-1")
+    D, c = unknown("D", "m^2/s", above=0), unknown("c", "m^-3", above=0)
+    gradient = unknown("gradient", "m^-4")
+    mobility = unknown("mobility", "m s^-1 N^-1", above=0)
+    thermal = unknown("thermal", "J", above=0)
+    force = _drift(s, omega) * r / mobility
+    with given(_equilibrium.smoluchowski_flux(c, gradient, force, mobility, thermal, D, 0)):
+        from_flux = show(gradient == c * partial(_exponent(s, D, omega, inner, r), r))
+    return from_flux and show(
+        partial(_exponent(s, D, omega, inner, r), r) == 2 * r * _drift(s, omega) / (2 * D)
+    )
+
+
+@theorem
+def equilibrium_exponent_in_molar_units():
+    """The slope against squared radius is M (1 - v rho) omega^2 / (2 R T)."""
+    s, omega = unknown("s", "s"), unknown("omega", "s^-1")
+    D, T = unknown("D", "m^2/s", above=0), unknown("T", "K", above=0)
+    mass = unknown("molar mass", "kg/mol", above=0)
+    v, rho = unknown("specific volume", "m^3/kg", above=0), unknown("rho", "kg/m^3", above=0)
+    inner, outer = unknown("inner", "m", above=0), unknown("outer", "m", above=0)
+    with given(s * _R * T == D * mass * (1 - v * rho)):
+        return show(
+            _exponent(s, D, omega, inner, outer)
+            == mass * (1 - v * rho) * omega**2 * (outer**2 - inner**2) / (2 * _R * T)
+        )
