@@ -3269,6 +3269,7 @@ _FIELDS = {
     "finite_states": {"graph", "finite_claim"},
     "gene_reaction": {"gene_reaction"},
     "linear_program": {"linear_program"},
+    "finite_spectrum": {"finite_spectrum"},
     "hopf": {"hopf"},
     "network_production": {"production"},
     "numbers": {"proofs", "matrix_rank"},
@@ -3885,6 +3886,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "finite_states": _check_finite_statement,
         "gene_reaction": _check_gene_reaction_statement,
         "linear_program": _check_linear_statement,
+        "finite_spectrum": _check_spectrum_statement,
         "hopf": _check_hopf_statement,
         "network_production": _check_production_statement,
         "numbers": _check_numbers,
@@ -3925,6 +3927,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
             "finite_states",
             "gene_reaction",
             "linear_program",
+            "finite_spectrum",
             "hopf",
             "network_production",
         )
