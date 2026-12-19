@@ -262,11 +262,12 @@ def test_chemical_conservation_laws_explain_their_model_domain() -> None:
     )
 
 
-def test_a_program_beside_the_caller_comes_first(tmp_path: Path) -> None:
-    (tmp_path / "gases.totum.py").write_text("answer = 42\n")
+def test_use_finds_a_program_beside_the_caller(tmp_path: Path) -> None:
+    (tmp_path / "local_numbers.totum.py").write_text("answer = 42\n")
     program = tmp_path / "main.totum.py"
     program.write_text(
-        HEADER + "g = use('gases')\n\n@theorem\ndef local():\n    return g.answer == 42\n"
+        HEADER
+        + "local = use('local_numbers')\n\n@theorem\ndef loads():\n    return local.answer == 42\n"
     )
     assert check_file(program).ok
 
@@ -398,13 +399,14 @@ def test_use_explains_failure(tmp_path: Path) -> None:
 def test_use_names_the_new_suffix_for_a_program_that_still_has_the_old_one(
     tmp_path: Path,
 ) -> None:
-    (tmp_path / "gases.chem.py").write_text(HEADER)
+    (tmp_path / "old_numbers.chem.py").write_text(HEADER)
     program = tmp_path / "main.totum.py"
-    program.write_text(HEADER + "use('gases')\n")
+    program.write_text(HEADER + "use('old_numbers')\n")
     [problem] = check_file(program).problems
-    assert "programs end in '.totum.py' now: rename 'gases.chem.py' to 'gases.totum.py'" in (
-        problem.message
+    rename = (
+        "programs end in '.totum.py' now: rename 'old_numbers.chem.py' to 'old_numbers.totum.py'"
     )
+    assert rename in problem.message
 
 
 def test_a_law_refuses_cases_outside_its_range() -> None:

@@ -480,10 +480,10 @@ def _ngc7331(radius):
 
 @theorem
 def the_earth_circles_the_sun_as_a_round_mass_would_hold_it():
-    """The year is 365.256 days (as in `orbits`, from JPL)."""
+    """The year is 365.256 days (as in `orbits`, from NASA)."""
     # The Earth's speed on an orbit of its size, once round in a year.
     path = _orbits.earth_orbit
-    speed = 2 * pi * path.half_length / quantity("365.256 day")
+    speed = 2 * pi * path.half_length / _orbits.earth_sidereal_year
     return (
         round_mass_sets_the_speed(speed, path.half_length, _orbits.sun.pull)
         and not round_mass_sets_the_speed(speed * 2, path.half_length, _orbits.sun.pull)
