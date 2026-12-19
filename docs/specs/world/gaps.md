@@ -22,6 +22,7 @@ programs each proposal will need. Library tests do not require planned programs 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `quantum_field_corrections` | quantum fields and particles | higher corrections to magnetic moments and scattering | perturbation theory converges at stated energies | `quantum_electrodynamics` | planned |
+| `paired_excitations` | bosonic modes and a dilute condensate | Bogoliubov commutators, excitation spectrum, and sound | canonical mixing; low temperature and weak repulsion for the condensate | `many_particles`, `constants`, `isotopes` | planned |
 
 ### `information`
 
