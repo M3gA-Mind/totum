@@ -12,6 +12,8 @@ crossings from the same singlet, with and without a change of orbital type.
 from bisect import bisect_right as _bisect_right
 from itertools import accumulate as _accumulate
 
+from totum import *
+
 _dice = use("simulation")
 _PER_SECOND = quantity("1 s^-1")
 _ZERO = 0 * _PER_SECOND
@@ -206,8 +208,11 @@ def a_step_exit_is_bounded_by_its_rate_over_the_downward_rate():
 def kashas_budgets_give_the_glow_share():
     """The two budgets imply the bottom contributes at least 99% of the photons."""
     survival, base, upper = unknown("reach bottom"), unknown("bottom yield"), unknown("upper yield")
-    with given(survival >= exact("1/2"), base > 0, base >= 200 * upper):
-        return survival * base >= 99 * upper
+    with given(survival >= exact("1/2"), base > 0, base >= 200 * upper, upper >= 0):
+        return show(
+            survival * base >= 99 * upper,
+            using=[(survival - exact("1/2")) * base >= 0, base / 2 >= 99 * upper],
+        )
 
 
 @theorem
