@@ -368,6 +368,37 @@ def free_scalar_cpt(mass_, kinetic, real, imag, density, reflected):
     return reflected == density
 
 
+_original = unknown("original bilinear component")
+_image = unknown("reflected bilinear component")
+_vector_sign, _reflection_sign = unknown("gamma sign"), unknown("derivative sign")
+_reflected_kinetic = unknown("reflected kinetic component")
+_reflected_scalar = unknown("reflected scalar component")
+
+
+def _dirac_bilinear_range(original, vector_sign, reflection_sign, image):
+    """A Hermitian Dirac bilinear component with gamma and derivative signs each equal to +1 or -1."""
+    return vector_sign**2 == 1, reflection_sign**2 == 1
+
+
+@law(
+    when=_dirac_bilinear_range,
+    over=(_original, _vector_sign, _reflection_sign, _image),
+    source=_CPT + " Eq. (3)",
+)
+def dirac_bilinear_cpt(original, vector_sign, reflection_sign, image):
+    """Transform a Hermitian Dirac bilinear with gamma and derivative signs each equal to +1 or -1.
+
+    Fermi statistics gives the adjoint in the CPT bilinear rule. A scalar
+    has gamma sign +1 and a vector has gamma sign -1, from conjugating
+    by gamma5. Each derivative gives a sign -1 under reflection. The real
+    Hermitian component uses the same rule for a real part and for an
+    imaginary part. Taking the imaginary part introduces two minus signs,
+    one from the adjoint and one from antiunitary conjugation of i.
+    The operator transformation is a sourced premise awaiting issue #321.
+    """
+    return image == vector_sign * reflection_sign * original
+
+
 def _dirac_cpt_range(mass_, imag_kinetic, scalar_bilinear, density, reflected):
     """A free Dirac field with nonnegative mass and canonical Fermi statistics."""
     return mass_ >= 0
@@ -376,9 +407,12 @@ def _dirac_cpt_range(mass_, imag_kinetic, scalar_bilinear, density, reflected):
 @law(
     when=_dirac_cpt_range,
     over=(_m, _k, _b, _l, _c),
+    context=(_reflected_kinetic, _reflected_scalar),
     from_=[
         (free_dirac_lagrangian, (_m, _k, _b, _l)),
-        (free_dirac_lagrangian, (_m, _k, _b, _c)),
+        (dirac_bilinear_cpt, (_k, -1, -1, _reflected_kinetic)),
+        (dirac_bilinear_cpt, (_b, 1, 1, _reflected_scalar)),
+        (free_dirac_lagrangian, (_m, _reflected_kinetic, _reflected_scalar, _c)),
     ],
 )
 def free_dirac_cpt(mass_, imag_kinetic, scalar_bilinear, density, reflected):
@@ -527,6 +561,8 @@ def free_field_laws_cover_their_physical_ranges():
         and not radial_quartic_line.applies(2, 3, 1, -5, 2, 648)
         and free_scalar_cpt(2, 8, 1, 2, -12, -12)
         and not free_scalar_cpt.applies(-2, 8, 1, 2, -12, -12)
+        and dirac_bilinear_cpt(8, -1, -1, 8)
+        and not dirac_bilinear_cpt.applies(8, 0, -1, 8)
         and free_dirac_cpt(2, 8, 3, -14, -14)
         and not free_dirac_cpt.applies(-2, 8, 3, -14, -14)
         and antiparticle_mode_energy(5, -1, 2, -10)
@@ -671,6 +707,9 @@ def isospin_multiplet_size(low, high, count):
     return count == 2 * high + 1
 
 
+_isospin_laws = (isospin_weight_reflection, isospin_weight_ladder, isospin_multiplet_size)
+
+
 def light_isospin_multiplets():
     """Return (family name, isospin I, members in increasing I3) for the ground-state families.
 
@@ -703,10 +742,14 @@ def light_isospin_multiplets():
 def the_light_hadron_catalogue_follows_gell_mann_nishijima():
     """Each light-flavor valence assignment and its conjugate give the catalogue charge."""
     light = [h for h in _hadrons.hadrons() if all(q.name in _light_names for q in h.quarks)]
-    return all(
-        light_valence_charge(h.charge, *_light_counts(h))
-        and gell_mann_nishijima(h.charge, *_light_counts(h))
-        for h in (*light, *(_particles.antiparticle(h) for h in light))
+    return (
+        not light_valence_charge.applies(0, 4, 0, 0)
+        and not gell_mann_nishijima.applies(0, 4, 0, 0)
+        and all(
+            light_valence_charge(h.charge, *_light_counts(h))
+            and gell_mann_nishijima(h.charge, *_light_counts(h))
+            for h in (*light, *(_particles.antiparticle(h) for h in light))
+        )
     )
 
 
@@ -717,11 +760,12 @@ def the_light_families_fill_their_isospin_ladders():
         weights = tuple(light_flavor_numbers(h)[0] for h in members)
         if weights != tuple(-isospin + step for step in range(len(members))):
             return False
-        if not isospin_multiplet_size(weights[0], weights[-1], len(weights)):
+        ladder = (weights[0], weights[-1], len(weights))
+        if not all(rule(*ladder) for rule in _isospin_laws):
             return False
         if len({light_flavor_numbers(h)[1:] for h in members}) != 1:
             return False
-    return True
+    return all(not rule.applies(1, 1, 1) for rule in _isospin_laws)
 
 
 @theorem
