@@ -66,6 +66,8 @@ from totum.series import counted_geometric_sum as counted_geometric_sum
 from totum.series import geometric_sum as geometric_sum
 from totum.series import power_series_tail as power_series_tail
 from totum.solver import solve
+from totum.states import check_state_certificate as check_state_certificate
+from totum.states import finite_states as finite_states
 from totum.units import Quantity, agrees, as_quantity
 
 Atoms = Structure | Fragment
@@ -412,6 +414,8 @@ def theorem(claim: Callable[[], bool]) -> Theorem:
 
 _PROVING = (
     "show",
+    "there_is",
+    "refutes",
     "lasts",
     "happens",
     "hits",

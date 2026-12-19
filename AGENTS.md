@@ -56,6 +56,7 @@ src/totum/
 ├── questions.py    # cases that judge each guess, once they give the known answers
 ├── records.py      # keeps every guess and its fate in a file, and judges it again
 ├── worlds.py       # things with state, rules for how it changes, and a clock
+├── states.py       # finite Boolean state tables, reachability, and attractors
 ├── library.py      # `use`: one program building on another
 ├── cli.py          # the `totum` command
 └── errors.py       # ChemError and TheoremError

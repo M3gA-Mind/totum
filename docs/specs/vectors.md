@@ -41,11 +41,38 @@ All three hold for every `a` to `f`, and each was found by the same search as an
 | `m + n`, `m - n`, `-m`, `k * m`, `m / k` | entry by entry |
 | `transpose(m)` | rows as columns |
 | `det(m)` | the determinant of a square matrix, size 1 to 6, by cofactors along the first row |
+| `inverse(m)` | the inverse of a nonsingular matrix of exact rational numbers |
+| `rank(m)` | the rank of a matrix of exact rational numbers |
+| `null_space(m)` | a tuple of basis vectors for the solutions to `m @ v == 0` |
+| `left_kernel(m)` | a tuple of basis vectors `w` for which `transpose(m) @ w == 0` |
+| `char_poly(m)` | coefficients of the characteristic polynomial of a square matrix, highest degree first |
 | `u == v`, `m == n` | every entry is equal. Each entry's own `==` decides it |
 | `u[i]`, `len(u)`, `m.rows`, `m.shape` | reading entries and sizes |
 
 Entries are whole numbers, fractions, quantities, or formulas in unknowns. A float is an error, as it is
 everywhere in the language. A division of two whole numbers is an exact fraction.
+
+`inverse`, `rank`, `null_space`, and `left_kernel` use exact row reduction and accept only whole numbers
+and fractions. `inverse` raises an error for a singular matrix. Its returned matrix can be checked by
+multiplying it back on either side. For example, an identity against an unknown vector is a scalar claim
+that the ordinary certificate checker can verify:
+
+```python totum
+a = matrix([2, 1], [1, 1])
+x, y = unknown("x"), unknown("y")
+v = vector(x, y)
+assert a @ inverse(a) @ v == v
+```
+
+`null_space` and `left_kernel` return one vector for each free column in reduced row echelon form. An
+empty tuple means the only solution is zero. They refuse matrices with unknown entries: determining
+which unknown pivots vanish requires cases that these operations do not take. `inverse` also refuses
+unknown entries because it does not assume the determinant is nonzero.
+
+`char_poly` accepts exact numbers and formulas in unknowns, but not quantities. It returns coefficients
+of `x**n + c[1]*x**(n-1) + ... + c[n]`; the indeterminate `x` is implicit. It does not compute
+eigenvalues or choose roots. Its formula coefficients can be used in scalar claims, including the
+Cayley–Hamilton identity.
 
 ## What `==` means
 
@@ -89,7 +116,10 @@ reading. What the tests do about it:
 
 - It does not take a vector of a size that is not known. There is no `n`-vector for a size `n` that is an
   unknown. Each size is a separate, fixed list.
-- It does not take a matrix inverse, an eigenvalue, or a norm that is a root. Write the root yourself.
+- It does not find symbolic ranks, null spaces, or inverses when pivot values depend on unknowns. It
+  does not compute eigenvalues or a norm that is a root; write the root yourself.
+- It does not take a Hermitian dot product. Matrix entries are real; complex entries still need a
+  conjugate operation before they can be used in a dot product.
 - It does not prove a claim about vectors in a different way from claims about numbers. The search stops
   where it stops for numbers: [Limits](every-case-trust.md#limits). A claim that needs a square of a square of
   many entries can be slow.
@@ -98,5 +128,6 @@ reading. What the tests do about it:
 
 ## Where it lives
 
-`src/totum/vectors.py`. The certificate format is the same as for any scalar claim, and
-`certificates.py` is not changed.
+`src/totum/vectors.py`. Row reduction reuses the exact reduction used to balance reactions. No new
+certificate rule is added: identities involving formula coefficients or a returned numeric inverse
+are scalar claims checked by the existing certificate checker.

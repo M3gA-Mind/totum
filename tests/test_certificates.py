@@ -93,6 +93,39 @@ def test_takes_what_the_prover_finds(given: str, claim: str) -> None:
     assert not certificates.check(one(claim, given)).problems
 
 
+def test_there_is_a_start_shown_by_a_witness() -> None:
+    data = written("""
+        @theorem
+        def it():
+            return there_is(x > 2)
+        """)
+    assert not certificates.check(data).problems
+    [statement] = [one for one in data["statements"] if one["rule"] == "there_is"]
+    statement["witness"][0][1] = "1"
+    assert "witness does not meet the claim" in why(data)
+
+
+def test_a_refutation_is_checked_at_its_witness() -> None:
+    data = written("""
+        @theorem
+        def open_goal():
+            with stated("x is at least one"):
+                with given(x > 0):
+                    return show(x >= 1)
+
+        @theorem
+        def refutation():
+            return refutes(open_goal)
+        """)
+    assert not certificates.check(data).problems
+    [statement] = [one for one in data["statements"] if one["rule"] == "refutes"]
+    statement["witness"][0][1] = "2"
+    assert "witness does not meet the claim" in why(data)
+    statement["witness"][0][1] = "1/2"
+    statement["of"] = 1
+    assert "refutation names an earlier statement" in why(data)
+
+
 def test_what_a_formula_is_divided_by_is_not_shown_with_that_formula() -> None:
     """That s > 0 comes from its parts, and not from the energy, which is divided by s."""
     data = written("""

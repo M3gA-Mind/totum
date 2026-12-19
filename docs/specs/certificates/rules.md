@@ -30,7 +30,10 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 
 | Rule | What is shown |
 | --- | --- |
+| `there_is` | one exact point that meets every given and the claim; the checker evaluates it directly |
+| `refutes` | one exact point that meets every given and makes its numerical claim false |
 | `numbers` | each claim, from what is given |
+| `finite_states` | reachability, invariance, or the attractors of an explicit Boolean graph. The checker walks its edges and verifies its strongly connected components. See [finite state graphs](../finite-states.md). |
 | `cases` | one claim twice: once with `on` given too, and once with its other side. `on` is a comparison whose formula has a value where the rest is given |
 | `lasts` | that each claim with `>=` does not fall, and that each with `>` is not lost when it is only just true, and [has a value](#a-value-at-every-moment) from those before it. Each claim of `always` after those of `start` follows from them at each moment. For each of its `events`, that each claim of `start` is true of what the event makes of a state in which they are, with its `when` |
 | `happens` | that the rate is above zero, that the count has a value and is not below zero until the goal is met, and that it falls at least at that rate until then. Each has a proof of its own, which shows that its own formula has a value |

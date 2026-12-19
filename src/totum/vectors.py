@@ -18,6 +18,7 @@ from typing import Any, overload
 
 from totum.errors import ChemError
 from totum.prover import Scaled, Unknown
+from totum.solver import _reduce as _row_reduce
 from totum.units import Quantity
 
 _LARGEST_DETERMINANT = 6
@@ -354,3 +355,94 @@ def det(m: Matrix) -> Any:
             f"det is only for matrices up to {_LARGEST_DETERMINANT} by {_LARGEST_DETERMINANT}"
         )
     return _cofactor_sum(m.rows)
+
+
+def _exact_rows(m: object, action: str, *, formulas: bool = False) -> list[list[Any]]:
+    """Copy a matrix whose entries form a field for exact row reduction."""
+    made = _real_matrix(m, action)
+    allowed = (int, Fraction, Unknown) if formulas else (int, Fraction)
+    if any(isinstance(x, bool) or not isinstance(x, allowed) for row in made.rows for x in row):
+        entries = "exact numbers or formulas" if formulas else "exact rational numbers"
+        raise ChemError(f"{action} takes a matrix of {entries}")
+    return [[Fraction(x) if isinstance(x, int) else x for x in row] for row in made.rows]
+
+
+def _square_rows(m: object, action: str, *, formulas: bool = False) -> list[list[Any]]:
+    """Validate and copy a square matrix for an exact linear algebra operation."""
+    rows = _exact_rows(m, action, formulas=formulas)
+    if len(rows) != len(rows[0]):
+        raise ChemError(f"{action} is only for square matrices, not {len(rows)} by {len(rows[0])}")
+    return rows
+
+
+def inverse(m: Matrix) -> Matrix:
+    """The inverse of a nonsingular matrix of exact rational numbers.
+
+    The result is checked by exact row reduction. A matrix of formulas is refused because its
+    determinant may be zero in some cases; state and prove a nonzero range before dividing by it.
+    """
+    rows = _square_rows(m, "inverse")
+    size = len(rows)
+    augmented = [row + [Fraction(i == j) for j in range(size)] for i, row in enumerate(rows)]
+    pivots = _row_reduce(augmented)
+    if pivots[:size] != list(range(size)):
+        raise ChemError("inverse is only for nonsingular matrices")
+    found = Matrix(row[size:] for row in augmented)
+    identity = Matrix([[int(i == j) for j in range(size)] for i in range(size)])
+    if m @ found != identity or found @ m != identity:
+        raise AssertionError("exact row reduction produced an incorrect matrix inverse")
+    return found
+
+
+def rank(m: Matrix) -> int:
+    """The rank of a matrix of exact rational numbers, found by exact row reduction."""
+    rows = _exact_rows(m, "rank")
+    return len(_row_reduce(rows))
+
+
+def null_space(m: Matrix) -> tuple[Vector, ...]:
+    """A basis for the null space of a matrix of exact rational numbers.
+
+    Each returned vector `v` has `m @ v == vector(0, ...)`. The vectors are the free-column basis
+    from exact reduced row echelon form.
+    """
+    rows = _exact_rows(m, "null_space")
+    pivots = _row_reduce(rows)
+    free = [column for column in range(len(rows[0])) if column not in pivots]
+    basis: list[Vector] = []
+    for column in free:
+        values = [Fraction(0)] * len(rows[0])
+        values[column] = Fraction(1)
+        for row, pivot in enumerate(pivots):
+            values[pivot] = -rows[row][column]
+        basis.append(Vector(values))
+    return tuple(basis)
+
+
+def left_kernel(m: Matrix) -> tuple[Vector, ...]:
+    """A basis of vectors `w` with `transpose(m) @ w == 0`, for rational matrices."""
+    _real_matrix(m, "left_kernel")
+    return null_space(transpose(m))
+
+
+def char_poly(m: Matrix) -> tuple[Any, ...]:
+    """The characteristic polynomial coefficients, highest degree first.
+
+    For a square matrix of exact numbers or formulas, return coefficients of
+    `x**n + c[1]*x**(n-1) + ... + c[n]`. The divisions in the Faddeev-LeVerrier recurrence are
+    by positive whole numbers, so exact scalar formulas stay exact. Quantities are refused because
+    powers of a dimensioned matrix cannot be added in that recurrence.
+    """
+    rows = _square_rows(m, "char_poly", formulas=True)
+    size = len(rows)
+    matrix_rows = Matrix(rows)
+    identity = Matrix([[int(i == j) for j in range(size)] for i in range(size)])
+    power = identity
+    coefficients: list[Any] = [1]
+    for k in range(1, size + 1):
+        product = matrix_rows @ power
+        trace = _sum(product.rows[i][i] for i in range(size))
+        coefficient = _divided(-trace, k)
+        coefficients.append(coefficient)
+        power = product + identity * coefficient
+    return tuple(coefficients)

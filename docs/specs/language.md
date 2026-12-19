@@ -92,4 +92,6 @@ Each page below is a part of this reference. Start with the one that matches wha
 - [Limits](language/limits.md): what the language does not do, in groups by topic, with a link to the page that
   explains each limit.
 
+- [Finite state graphs](finite-states.md) describes explicit Boolean states, paths, and attractors.
+
 [Values](values.md) says what kind of value each word gives back.

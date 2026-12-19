@@ -54,6 +54,8 @@ A law in the library is a statement of what people have found. Totum checks what
 
 ## Searches and worlds
 
+[Finite state graphs](../finite-states.md) have up to 4,096 explicitly listed Boolean states with one to 64 coordinates each. A claim about a graph is relative to its transition table.
+
 These words look for something, or follow things in time. They give data, and a result of "nothing found" is not a
 proof.
 
@@ -135,3 +137,15 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
 - A program is checked by `totum`, which gives it Totum's names. `python file.totum.py` does not, unless the
   program starts with `from totum import *`. Ruff and editors cannot see the given names either, so a misspelt one
   is found when the checker runs the program. See [the command](../command.md).
+
+## Existential claims
+
+`there_is(claim)` searches for one exact point that meets the current givens and the claim. `refutes(theorem)` does
+the same for the givens of a theorem with one numerical claim, but searches for a point where that claim fails.
+The certificate contains values for every unknown in those claims. The independent checker evaluates them as exact
+rational numbers and checks the givens and the claim again.
+
+These are point witnesses. They do not yet bind an unknown to a formula that works for every value of the other
+unknowns. The checker accepts only plain rational unknowns and whole unknowns in these point statements; roots,
+waves, and other derived atoms need a checker rule for their exact values first. If the finite search does not find a
+point, Totum refuses the claim rather than treating that as proof that no point exists.

@@ -35,6 +35,7 @@ import unicodedata
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
+from graphlib import CycleError, TopologicalSorter
 from itertools import product
 from math import comb, isqrt
 from pathlib import Path
@@ -48,7 +49,7 @@ Json = Any
 
 FORMAT = 1
 _KINDS = (">", ">=", "==", "!=")
-_NUMBERS = ("numbers", "cases")
+_NUMBERS = ("numbers", "cases", "there_is", "refutes")
 _OPPOSITE = {">": ">=", ">=": ">"}
 _MOTIONS = ("lasts", "happens", "hits", "settles", "joined", "reaches", "eventually")
 
@@ -2627,6 +2628,12 @@ class Statement:
     the statement that it builds on, and has no `throughout` that ends it. What is given is about
     nothing that moves, in each of the three. Without `sure`, they say only that the motion gets
     there, or ends first."""
+    witness: dict[int, Fraction] = field(default_factory=dict)
+    """An exact assignment used by a point witness."""
+    refuted: int | None = None
+    """The earlier statement whose one claim a refutation makes false."""
+    finite_words: list[str] = field(default_factory=list)
+    """The graph and conclusion of a checked finite-state claim."""
 
 
 def _ask_unknowns(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
@@ -2639,6 +2646,7 @@ _CLAIMS = frozenset(("rule", "atoms", "given", "always", "start", "throughout", 
 _MOTION = frozenset(("rates", "fixed"))
 _GATED = _MOTION | {"at_once", "limits", "time", "back", "each", "large", "varies", "grows"}
 _FIELDS = {
+    "finite_states": {"graph", "finite_claim"},
     "numbers": {"proofs"},
     "cases": {"on", "proofs"},
     "each_n": {"each", "large", "varies", "grows", "proofs"},
@@ -2656,6 +2664,8 @@ _FIELDS = {
     "comes_back": {*_MOTION, "back"},
     "tells": {*_MOTION, "endings", "method"},
     "no_closed_orbit": {*_MOTION, "weight", "proofs"},
+    "there_is": {"witness"},
+    "refutes": {"witness", "of"},
 }
 """The fields of a statement that each rule reads, beside those in `_CLAIMS` and `_GATED`."""
 _OPEN = {"numbers": frozenset({"proofs"}), "tells": frozenset({"method"})}
@@ -2806,10 +2816,35 @@ def _read_statement(data: Json) -> Statement:
         endings=_read_endings(data["endings"], atoms) if data["rule"] == "tells" else [],
         open=" ".join(data["open"].split()) if "open" in data else "",
         weight=_polynomial(data["weight"], n) if data["rule"] == "no_closed_orbit" else None,
+        witness=_read_witness(data.get("witness", [])),
+        refuted=data.get("of") if data["rule"] == "refutes" else None,
     )
     if statement.rule == "tells":
         _ask_what_it_tells(statement)
+    if statement.rule in ("there_is", "refutes"):
+        _ask(
+            not statement.start and not statement.throughout and not statement.goal,
+            "a point witness is only about numbers",
+        )
+    _ask(
+        statement.rule == "refutes" or "of" not in data, "only a refutation names another statement"
+    )
+    if statement.rule == "refutes":
+        _ask(type(statement.refuted) is int, "a refutation names its statement")
     return statement
+
+
+def _read_witness(data: Json) -> dict[int, Fraction]:
+    """Read exact values for a point witness."""
+    _ask(isinstance(data, list), "a witness is a list of exact values")
+    found: dict[int, Fraction] = {}
+    for pair in data:
+        _ask(isinstance(pair, list) and len(pair) == 2, "a witness gives an atom and a value")
+        atom, value = pair
+        _ask(type(atom) is int and atom >= 0, "a witness names no such unknown")
+        _ask(atom not in found, "a witness gives each unknown only once")
+        found[atom] = _fraction(value, "a witness value is not exact")
+    return found
 
 
 _ENDING = re.compile(r"[A-Za-z][A-Za-z0-9]*( [A-Za-z0-9]+)*", re.ASCII)
@@ -2899,6 +2934,7 @@ def _ask_what_it_tells(s: Statement) -> None:
 def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> None:
     """Check one statement with its proofs, and note which bounds it used."""
     rules = {
+        "finite_states": _check_finite_statement,
         "numbers": _check_numbers,
         "cases": _check_cases,
         "each_n": _check_each_n,
@@ -2916,6 +2952,8 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "comes_back": _check_comes_back,
         "tells": _check_tells,
         "no_closed_orbit": _check_no_closed_orbit,
+        "there_is": _check_point,
+        "refutes": _check_point,
     }
     _ask(statement.rule in rules, f"there is no rule {statement.rule!r}")
     rules[statement.rule](statement, data, before)
@@ -2923,7 +2961,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
     # "tells", an ending.
     _ask(
         bool(statement.always or statement.goal or statement.endings)
-        or statement.rule == "encloses",
+        or statement.rule in ("encloses", "finite_states"),
         "it says nothing",
     )
 
@@ -3090,6 +3128,62 @@ def _check_laws(data: Json) -> list[tuple[str, str]]:
         earlier.append(_LawFormula(tuple(parameters), valid, claim))
         checked.append((name, standing))
     return checked
+
+
+def _check_point(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """Check an existential point or a refutation by exact rational evaluation."""
+    if s.rule == "refutes":
+        _ask(
+            s.refuted is not None and 0 <= s.refuted < len(before),
+            "a refutation names an earlier statement",
+        )
+        assert s.refuted is not None
+        earlier = before[s.refuted]
+        _ask(
+            earlier.rule in _NUMBERS and earlier.given == s.given and earlier.always == s.always,
+            "a refutation names a different statement",
+        )
+    else:
+        _ask(s.refuted is None, "only a refutation names another statement")
+    _ask(
+        not s.start and not s.throughout and not s.goal and not s.rates,
+        "a point witness is only about numbers",
+    )
+    _ask(len(s.always) == 1, "a point witness says one claim")
+    _ask(
+        all(atom.kind in ("unknown", "whole") for atom in s.atoms),
+        "a point witness uses an atom that is not rational",
+    )
+    used = {atom for kind, of in [*s.given, *s.always] for atom in _atoms_in(of)}
+    _ask(set(s.witness) == used, "the witness gives each unknown a value, and no others")
+    for number, case_value in s.witness.items():
+        atom = s.atoms[number]
+        _ask(
+            atom.above is None or case_value > atom.above,
+            "the witness is at or below the declared bound",
+        )
+        _ask(
+            atom.kind != "whole" or case_value.denominator == 1,
+            "the witness must give a whole number",
+        )
+
+    def evaluate(of: Polynomial) -> Fraction:
+        total = Fraction(0)
+        for monomial, coefficient in of.items():
+            term = coefficient
+            for atom, power in monomial:
+                term *= s.witness[atom] ** power
+            total += term
+        return total
+
+    def holds(claim: Claim) -> bool:
+        kind, of = claim
+        number = evaluate(of)
+        return {">": number > 0, ">=": number >= 0, "==": number == 0, "!=": number != 0}[kind]
+
+    _ask(all(holds(claim) for claim in s.given), "the witness does not meet every given")
+    actual = holds(s.always[0])
+    _ask(actual is (s.rule == "there_is"), "the witness does not meet the claim")
 
 
 def _other_side(claim: Claim) -> Claim:
@@ -5073,6 +5167,8 @@ def _free(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
 
 def in_words(s: Statement) -> list[str]:
     """What a statement says, made from the formulas that were checked and from nothing else."""
+    if s.finite_words:
+        return s.finite_words
 
     def claims(found: Sequence[Claim]) -> str:
         texts = [f"{_formula_in_words(s.atoms, of)} {kind} 0" for kind, of in found]
@@ -5233,6 +5329,166 @@ def in_words(s: Statement) -> list[str]:
             " start goes on for ever"
         )
     return lines
+
+
+# --- Finite graphs. ---
+
+
+_FiniteState = tuple[bool, ...]
+
+
+def check_state_certificate(data: object) -> bool:
+    """Check a Boolean graph's reachable states and strongly connected components."""
+    try:
+        _check_state_graph(data)
+    except Refused, CycleError:
+        return False
+    return True
+
+
+def _state_bits(data: object) -> _FiniteState:
+    """Read a bounded list of Boolean state coordinates from the file."""
+    _ask(
+        isinstance(data, list) and 1 <= len(data) <= 64 and all(type(bit) is bool for bit in data),
+        "a state has from one to 64 Boolean coordinates",
+    )
+    assert isinstance(data, list)
+    return tuple(data)
+
+
+def _graph_visit(
+    graph: Mapping[_FiniteState, set[_FiniteState]],
+    starts: set[_FiniteState],
+    within: set[_FiniteState],
+) -> set[_FiniteState]:
+    """Every vertex reached by following the permitted edges."""
+    found = starts.copy()
+    waiting = list(starts)
+    while waiting:
+        neighbors = (graph[waiting.pop()] & within) - found
+        found.update(neighbors)
+        waiting.extend(neighbors)
+    return found
+
+
+def _check_state_graph(data: Json) -> tuple[set[_FiniteState], set[frozenset[_FiniteState]]]:
+    """Check complete reachability and an SCC partition from independently verified criteria."""
+    words = {"states", "transitions", "starts", "reachable", "components", "asynchronous"}
+    _ask(isinstance(data, dict) and set(data) == words, "a finite graph has a complete state table")
+    _ask(type(data["asynchronous"]) is bool, "a graph is asynchronous or synchronous")
+    for name in words - {"asynchronous"}:
+        _ask(isinstance(data[name], list), f"{name!r} has to be a list")
+    _ask(1 <= len(data["states"]) <= 4096, "a graph has from one to 4096 states")
+    states = {_state_bits(state) for state in data["states"]}
+    _ask(len(states) == len(data["states"]), "a state is listed twice")
+    _ask(
+        len({len(state) for state in states}) == 1, "all states have the same number of coordinates"
+    )
+    starts = {_state_bits(state) for state in data["starts"]}
+    _ask(starts <= states and len(starts) == len(data["starts"]), "each start names one state")
+    forward: dict[_FiniteState, set[_FiniteState]] = {state: set() for state in states}
+    reverse: dict[_FiniteState, set[_FiniteState]] = {state: set() for state in states}
+    for pair in data["transitions"]:
+        _ask(isinstance(pair, list) and len(pair) == 2, "a transition joins two states")
+        left, right = (_state_bits(state) for state in pair)
+        _ask(left in states and right in states, "a transition names an unknown state")
+        _ask(right not in forward[left], "a transition is listed twice")
+        if data["asynchronous"]:
+            _ask(
+                sum(a != b for a, b in zip(left, right, strict=True)) <= 1,
+                "an asynchronous step changes at most one coordinate",
+            )
+        forward[left].add(right)
+        reverse[right].add(left)
+    reachable = _graph_visit(forward, starts, states)
+    recorded = {_state_bits(state) for state in data["reachable"]}
+    _ask(
+        reachable == recorded and len(recorded) == len(data["reachable"]),
+        "the written reachable states disagree with the transitions",
+    )
+
+    membership: dict[_FiniteState, int] = {}
+    parts: list[set[_FiniteState]] = []
+    for index, listed in enumerate(data["components"]):
+        _ask(isinstance(listed, list) and bool(listed), "every component has states")
+        part = {_state_bits(state) for state in listed}
+        _ask(
+            len(part) == len(listed) and part <= states and not part & membership.keys(),
+            "a component partition lists each state exactly once",
+        )
+        representative = {next(iter(part))}
+        _ask(
+            _graph_visit(forward, representative, part)
+            == _graph_visit(reverse, representative, part)
+            == part,
+            "each component is connected in both directions",
+        )
+        membership.update(dict.fromkeys(part, index))
+        parts.append(part)
+    _ask(membership.keys() == states, "the components must cover every state")
+    ordered = TopologicalSorter[int]()
+    attractors = []
+    for index, part in enumerate(parts):
+        outgoing = {membership[target] for state in part for target in forward[state] - part}
+        ordered.add(index, *outgoing)
+        if not outgoing:
+            attractors.append(frozenset(part))
+    ordered.prepare()  # Any cycle means its components should have been one component.
+    return reachable, set(attractors)
+
+
+def _check_finite_statement(s: Statement, data: Json, _before: Sequence[Statement]) -> None:
+    """Check a claim in one fixed graph, with its entire state space and transitions."""
+    _ask(
+        not any((s.atoms, s.given, s.start, s.throughout, s.goal, s.always, s.rates, s.fixed)),
+        "a finite graph claim uses the explicit graph alone",
+    )
+    graph = data["graph"]
+    reachable, attractors = _check_state_graph(graph)
+    states = {_state_bits(state) for state in graph["states"]}
+    starts = {_state_bits(state) for state in graph["starts"]}
+
+    def bits(state: _FiniteState) -> str:
+        return "".join("1" if value else "0" for value in state)
+
+    def table(states: Iterable[_FiniteState]) -> str:
+        return "{" + ", ".join(bits(state) for state in sorted(states)) + "}"
+
+    match data["finite_claim"]:
+        case ["reachable" | "unreachable" as kind, target]:
+            target = _state_bits(target)
+            _ask(bool(starts), "a reachability claim needs starting states")
+            _ask(target in states, "the target must be in the state table")
+            is_reached = kind == "reachable"
+            _ask((target in reachable) == is_reached, "the claim contradicts the reachable states")
+            verb = "can" if is_reached else "cannot"
+            conclusion = f"{bits(target)} {verb} be reached from {table(starts)}"
+        case ["invariant", list() as allowed]:
+            accepted = {_state_bits(state) for state in allowed}
+            _ask(len(accepted) == len(allowed) and accepted <= states, "the predicate lists states")
+            _ask(starts == states and states <= accepted, "the predicate is false in a state")
+            conclusion = f"every state satisfies the predicate with true states {table(accepted)}"
+        case ["attractors", list() as claimed]:
+            _ask(
+                all(isinstance(part, list) and part for part in claimed), "an attractor has states"
+            )
+            parts = {frozenset(_state_bits(state) for state in part) for part in claimed}
+            _ask(
+                parts == attractors and len(parts) == len(claimed), "the terminal components differ"
+            )
+            shown = ", ".join(sorted(table(part) for part in attractors))
+            conclusion = f"the attractors are {shown}"
+        case _:
+            raise Refused("there is no such claim about a finite graph")
+    edges = sorted(
+        f"{bits(_state_bits(a))} -> {bits(_state_bits(b))}" for a, b in graph["transitions"]
+    )
+    mode = "asynchronous" if graph["asynchronous"] else "synchronous"
+    s.finite_words = [
+        f"{mode} states: {table(states)}",
+        f"transitions: {', '.join(edges) if edges else 'none'}",
+        conclusion,
+    ]
 
 
 # --- Files. ---

@@ -27,6 +27,7 @@ so does a test such as `isinstance(x, Quantity)`.
 | `Genotypes`, `Genotype` | `read_genotypes` | a person's genotypes from a raw file, and one row of them |
 | `Theorem`, `Law`, `Reduction`, `Main` | `@theorem`, `@law`, `@reduction`, `@main` | what a marked function becomes |
 | `Thing`, `World`, `Rule` | `thing`, `world`, `@rule` | what exists, when, and how it changes |
+| `FiniteStates` | `finite_states` | explicit Boolean states and permitted transitions |
 | `Question`, `Verdict`, `Record` | `@question`, `judge`, `record` | the cases of a search, and the fate of a guess |
 | `ChemError`, `TheoremError` | any word, and the checker | what is wrong with a program |
 

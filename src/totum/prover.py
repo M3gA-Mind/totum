@@ -4349,6 +4349,79 @@ def show(claim: object, using: Sequence[object] = ()) -> bool:
     return True
 
 
+def there_is(claim: object) -> bool:
+    """Show that a claim holds somewhere by finding and recording one exact case.
+
+    This is a point witness: every unknown in the givens and claim gets an exact rational value.
+    The independent checker evaluates the givens and claim at that point. For example:
+
+        @theorem
+        def a_positive_number_can_exceed_two():
+            with given(x > 0):
+                return there_is(x > 2)
+
+    A missing point, an inexact value, or a formula the checker cannot evaluate is refused. This
+    does not yet express a witness formula that works for every value of other unknowns.
+    """
+    if not isinstance(claim, Claim):
+        raise ChemError(f"there_is takes a comparison of unknowns, such as x > 0, not {claim!r}")
+    if stating():
+        raise ChemError("`there_is` is proved by its witness, so it cannot be inside `stated`")
+    case = _a_case([*_now.given, claim], 5000)
+    if case is None:
+        raise ChemError(f"no exact witness was found for '{claim}'")
+    needed = {
+        name.number
+        for one in [*_now.given, claim]
+        for name in _all_names_in(one.of.top, *(key.base for key in one.of.below))
+        if _is_unknown(name)
+    }
+    if not needed <= case.keys():
+        raise ChemError(f"the exact witness for '{claim}' does not give every unknown a value")
+    keep_shown(
+        Shown("there_is", tuple(_now.given), (claim,), witness_case={n: case[n] for n in needed})
+    )
+    return True
+
+
+def refutes(theorem: Usable) -> bool:
+    """Refute one shown or stated numerical claim at an exact point.
+
+    The checker records a rational assignment that meets the theorem's givens and makes its claim
+    false. The prover's search only finds the point; the certificate checker evaluates it again.
+    """
+    if not isinstance(theorem, Usable):
+        raise ChemError(f"refutes takes a theorem, not {theorem!r}")
+    if stating():
+        raise ChemError("`refutes` is proved by its witness, so it cannot be inside `stated`")
+    shown = [one for one in theorem.shown if isinstance(one, Shown) and one.always]
+    if len(shown) != 1 or len(shown[0].always) != 1 or shown[0].rates is not None:
+        raise ChemError("refutes takes a theorem with one claim about numbers")
+    original = shown[0]
+    goal = original.always[0]
+    case = _a_case([*original.given, goal.opposite()], 5000)
+    if case is None:
+        raise ChemError(f"no exact refutation was found for '{goal}'")
+    needed = {
+        name.number
+        for one in [*original.given, goal]
+        for name in _all_names_in(one.of.top, *(key.base for key in one.of.below))
+        if _is_unknown(name)
+    }
+    if not needed <= case.keys():
+        raise ChemError(f"the exact refutation of '{goal}' does not give every unknown a value")
+    keep_shown(
+        Shown(
+            "refutes",
+            original.given,
+            (goal,),
+            witness_case={n: case[n] for n in needed},
+            refuted=original,
+        )
+    )
+    return True
+
+
 def _help_from(using: Sequence[object], caller: CodeType) -> list[Polynomial]:
     """Formulas whose squares may help. Claims are shown, and then given until the caller ends."""
     helpers = []
@@ -7251,6 +7324,8 @@ class Shown:
     rule: str
     """The rule that shows it: "numbers" for `show`, or the word that the program used."""
     given: tuple[Claim, ...]
+    finite_claim: tuple[dict[str, Any], list[Any]] | None = field(default=None, kw_only=True)
+    """For a finite-state theorem, the explicit graph and the proposition checked on it."""
     always: tuple[Claim, ...] = ()
     rates: Mapping[int, Unknown] | None = None
     fixed: frozenset[int] = frozenset()
@@ -7296,6 +7371,10 @@ class Shown:
     """For "root": the formula, the unknown that runs, the ends, the rise, and the root."""
     weight: Unknown | None = None
     """For "dulac": the formula that the two rates are weighed by before their divergence."""
+    witness_case: Mapping[int, Fraction] | None = None
+    """An exact point that meets `given` and either meets or refutes `always`."""
+    refuted: Shown | None = None
+    """For `refutes`, the statement whose claim the point makes false."""
 
 
 ABOUT_NUMBERS = ("numbers", "cases")

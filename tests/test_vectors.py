@@ -3,6 +3,7 @@
 import copy
 import itertools
 import random
+from collections.abc import Callable
 from fractions import Fraction
 from typing import Any
 
@@ -13,11 +14,16 @@ from totum import (
     Matrix,
     Vector,
     certificates,
+    char_poly,
     cross,
     det,
     dot,
+    inverse,
+    left_kernel,
     matrix,
     norm_squared,
+    null_space,
+    rank,
     sqrt,
     transpose,
     turn,
@@ -121,6 +127,122 @@ def test_matrix_products_agree_with_the_textbook_on_numbers() -> None:
             tuple(sum(r[k] * other[k][j] for k in range(3)) for j in range(2)) for r in rows
         )
         assert transpose(matrix(*rows)).rows == tuple(zip(*rows, strict=True))
+
+
+def test_inverse_is_checked_by_multiplying_back() -> None:
+    """The independently written product verifies the exact inverse row reduction returned."""
+    a = matrix([2, 1, 0], [1, 2, 1], [0, 1, 2])
+    found = inverse(a)
+    identity = matrix([1, 0, 0], [0, 1, 0], [0, 0, 1])
+    assert a @ found == identity
+    assert found @ a == identity
+    program = """\
+from totum import *
+a = matrix([2, 1, 0], [1, 2, 1], [0, 1, 2])
+inverse_a = inverse(a)
+x = vector(unknown("x"), unknown("y"), unknown("z"))
+@theorem
+def inverse_works():
+    return show(a @ inverse_a @ x == x)
+"""
+    result = check(program, "inverse.totum.py")
+    assert result.ok, result.problems
+    book = Book()
+    for theorem in result.theorems:
+        assert book.add(theorem)
+    assert not certificates.check(book.data()).problems
+
+
+def test_null_space_and_rank_of_a_stoichiometric_matrix() -> None:
+    """A one-dimensional balancing space gives the exact water formation coefficients."""
+    stoichiometry = matrix([1, 0, -2], [0, 2, -1])
+    basis = null_space(stoichiometry)
+    assert rank(stoichiometry) == 2
+    assert basis == (vector(2, Fraction(1, 2), 1),)
+    assert stoichiometry @ basis[0] == vector(0, 0)
+    assert left_kernel(stoichiometry) == ()
+    dependent_rows = matrix([1, 2], [2, 4])
+    left = left_kernel(dependent_rows)
+    assert len(left) == 1
+    assert transpose(dependent_rows) @ left[0] == vector(0, 0)
+
+
+def test_rank_and_null_space_handle_zero_rows_and_full_rank() -> None:
+    assert rank(matrix([0, 0, 0], [1, 2, 3])) == 1
+    assert null_space(matrix([1, 0], [0, 1])) == ()
+    assert null_space(matrix([0, 0])) == (vector(1, 0), vector(0, 1))
+
+
+def test_rank_and_null_space_obey_rank_nullity_for_rational_matrices() -> None:
+    rng = random.Random(2800)
+    for rows_count, columns_count in ((1, 4), (2, 3), (3, 2), (4, 4)):
+        for _ in range(12):
+            m = matrix(
+                *(
+                    [Fraction(rng.randint(-3, 3)) for _ in range(columns_count)]
+                    for _ in range(rows_count)
+                )
+            )
+            basis = null_space(m)
+            assert len(basis) + rank(m) == columns_count
+            assert all(m @ vector_ == vector(*([0] * rows_count)) for vector_ in basis)
+
+
+def test_char_poly_has_exact_numeric_and_symbolic_coefficients() -> None:
+    assert char_poly(matrix([1, 2], [3, 4])) == (1, -5, -2)
+    a, b, c, d = (unknown(n) for n in "abcd")
+    assert char_poly(matrix([a, b], [c, d])) == (1, -a - d, a * d - b * c)
+    assert certified(
+        """\
+a, b, c, d = (unknown(n) for n in "abcd")
+m = matrix([a, b], [c, d])
+one, trace, constant = char_poly(m)
+assert one == 1
+@theorem
+def cayley_hamilton():
+    return show(m @ m + trace * m + constant * matrix([1, 0], [0, 1]) == matrix([0, 0], [0, 0]))
+"""
+    )
+
+
+def test_char_poly_matches_determinant_at_exact_inputs() -> None:
+    rng = random.Random(280)
+    for size in range(1, 5):
+        for _ in range(8):
+            rows = [numbers(size, rng) for _ in range(size)]
+            m = matrix(*rows)
+            coefficients = char_poly(m)
+            for value in range(-2, 3):
+                polynomial = Fraction(0)
+                for coefficient in coefficients:
+                    polynomial = polynomial * value + coefficient
+                shifted = matrix(
+                    *(
+                        [
+                            (Fraction(value) if i == j else Fraction(0)) - rows[i][j]
+                            for j in range(size)
+                        ]
+                        for i in range(size)
+                    )
+                )
+                assert polynomial == det(shifted)
+
+
+@pytest.mark.parametrize(
+    ("operation", "value", "message"),
+    [
+        (inverse, matrix([1, 2], [2, 4]), "nonsingular"),
+        (inverse, matrix([unknown("x")]), "exact rational"),
+        (rank, matrix([unknown("x")]), "exact rational"),
+        (null_space, matrix([unknown("x")]), "exact rational"),
+        (char_poly, matrix([quantity("1 m")]), "exact numbers or formulas"),
+    ],
+)
+def test_linear_algebra_refuses_unsupported_matrices(
+    operation: Callable[[Matrix], object], value: Matrix, message: str
+) -> None:
+    with pytest.raises(ChemError, match=message):
+        operation(value)
 
 
 # --- What is shown about vectors, in every case. ---

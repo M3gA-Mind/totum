@@ -99,6 +99,13 @@ A proof is a list of steps. Each adds one fact, apart from `moving`, and can use
 | `whole`, P, fact | that `P - 1 >= 0`, from the fact that `P > 0`, where P is a whole number |
 | `multiple`, a, b, k, fact, fact | that `b - a >= 0`, from `a > 0` and `b > 0`, where `b` is `a * k` and all three are whole numbers |
 
+## Point witnesses
+
+`there_is` and `refutes` statements carry a `witness` list of `[atom, value]` pairs. Each value is an exact rational
+string. The checker requires one value for every atom in the givens and claim, then evaluates the polynomials at
+those values. `there_is` requires the claim to hold; `refutes` requires it to fail. These rules accept only plain
+unknown and whole-number atoms, and do not yet encode formula-valued witnesses over other unknowns.
+
 ## Whole numbers
 
 A formula is a whole number if each number in it is whole and each atom in it is a `whole` unknown or a `floor`.

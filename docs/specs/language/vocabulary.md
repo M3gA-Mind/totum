@@ -84,6 +84,7 @@ The plainest claims, and the words that begin a proof for every case. See [claim
 | --- | --- |
 | `assert x == y` | checks one line, without a name |
 | `@theorem` | checks that a function returns `True`; call it inside another claim to use it there |
+| `there_is(claim)`, `refutes(theorem)` | find an exact rational point meeting a claim, or meeting the givens of a one-claim numerical theorem while making its claim false; the certificate checker evaluates the point again |
 | `sorry(why)` | stands in for a step of a proof that is [still missing](../sorry.md) |
 | `with stated(why):` | `show` and `tells` inside it [state a piece](../sorry.md#stating-a-piece) for every case and show nothing; what is shown from it rests on it, also in the [certificate](../certificates.md#open-statements) |
 | `unknown(name, unit)`, `given(x > y)`, `show(x > y)`, `change(x, rates)`, `lasts(rates, always)`, `event(steps, when)`, `happens(goal, rates, counts_down, by)`, `returns(goal, rates, cycles, by)`, `eventually(goal, rates, by, throughout)`, `hits(level, rates, rising_by, clock, deadline)`, `settles(formula, rates, at, within, never_below)`, `gronwall(g, rates, grows_by, adds, starts_below, growth, total)`, `lift_angle(x, z, rates, theta, throughout)`, `no_closed_orbit(rates, weight, where)`, `joined(theorems, rates, always, once)`, `repeats(steps, start, keeps, using=[earlier])`, `for_each_n(count, claim, each, large)`, `geometric_sum(ratio, first)`, `counted_geometric_sum(ratio, first)`, `power_series_tail(point, size, shrink, majorant, coefficient, power, power_size)` | proofs [for every case](../every-case.md), and after any number of steps; `hits` shows a [first hit](../first-hits.md), and by when; an `if` on unknowns [takes cases](../cases.md) |
@@ -147,6 +148,8 @@ Things with a clock and rules, and the record of a search. See [worlds](../world
 | Name | Result |
 | --- | --- |
 | `world(tick)` | an empty world with a clock, which ticks in 1 ms unless told otherwise |
+| [`finite_states`](../finite-states.md) | an explicit Boolean graph with checked claims about paths and attractors |
+| [`check_state_certificate`](../finite-states.md) | whether reachable states and components agree with a graph record |
 | `@rule`, `@rule(reverses=True)` | says how fast things in a world change |
 | `@question(holds=claims, fails=claims)` | lists cases that judge the guesses of a search, once it gives the known answers |
 | `record(question, file)` | keeps every guess of a search, and what became of it |
