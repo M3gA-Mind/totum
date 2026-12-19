@@ -1551,7 +1551,7 @@ source(
 )
 source(
     "usgs-crystal-data",
-    "H. T. Evans and M. E. Mrose, Crystal Chemistry of Minerals, USGS TEI-830, Elements table",
+    "Robie et al., X-ray Crystallographic Data for Minerals, USGS TEI-830, Elements table",
     url="https://pubs.usgs.gov/tei/830/report.pdf#page=9",
 )
 source(

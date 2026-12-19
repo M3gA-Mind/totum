@@ -537,7 +537,7 @@ def copper_nickel_junction_heat_gives_an_independent_kelvin_comparison():
         miss = observed - s * t
         if not (
             _transport.kelvin_relation(conductivity, cross, cross, t, center, center * t)
-            and agrees(miss, quantity(f"{residual} mV"))
+            and miss.least <= quantity(f"{residual} mV").value <= miss.most
             and not agrees(miss, 0 * _V)
         ):
             return False
