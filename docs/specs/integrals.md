@@ -281,8 +281,10 @@ integral of `x**(s - 1) * exp(-b*x)` over the positive real ray, where
 ```python totum
 @theorem
 def a_fourier_power_integral():
-    real, imag = gamma_integral(exact("1/2"), 0, 0, 1)
-    return show(real == gamma(exact("1/2") + 0 * pi_angle) * cos(pi_angle/4)) and show(imag == -real)
+    half = exact("1/2")
+    real, imag = gamma_integral(half, 0, 0, 1)
+    gamma_real, _ = complex_gamma(half, 0)
+    return show(real == gamma_real * cos(pi_angle/4)) and show(imag == -real)
 ```
 
 Use dimensionless exact numbers or real formulas. The checker needs `a > 0`
