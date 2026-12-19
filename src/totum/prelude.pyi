@@ -299,6 +299,7 @@ from totum import linear_motion as linear_motion
 from totum import log as log
 from totum import main as main
 from totum import markov_chain as markov_chain
+from totum import two_state_relaxation as two_state_relaxation
 from totum import mass as mass
 from totum import matrix as matrix
 from totum import mean_value as mean_value
