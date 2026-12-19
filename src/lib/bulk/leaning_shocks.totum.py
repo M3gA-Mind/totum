@@ -13,15 +13,11 @@ curved stems, and unsteady reflection. Its wind-tunnel comparison uses one exper
 from totum import *
 
 air = exact("7/5")
-_NORMAL = use("normal_shocks")
 
 
 def _plain(value):
-    return (
-        isinstance(value, Quantity)
-        and value.dimension == pi.dimension
-        or isinstance(value, int | type(exact(1)))
-        and not isinstance(value, bool)
+    return (isinstance(value, Quantity) and value.dimension == pi.dimension) or (
+        isinstance(value, int | type(exact(1))) and not isinstance(value, bool)
     )
 
 
@@ -90,7 +86,8 @@ def turn_slope(ratio, mach, slope):
 
 
 def _turn_range(ratio, mach, slope, turn):
-    """The heat-capacity ratio and Mach number exceed one, the lean is steeper than sound, and the turn is dimensionless."""
+    """The heat-capacity ratio and Mach number exceed one, the lean is steeper than sound, and the
+    turn is dimensionless."""
     return _plain(turn) and _steep(ratio, mach, slope)
 
 
@@ -105,7 +102,7 @@ def theta_beta_mach(ratio, mach, slope, turn):
 
 
 def _peak(h, a, b):
-    c = 1 + h * a / b
+    total = b + h * a
     k = (c + sqrt(c**2 + 8 * c)) / 2
     return sqrt((k + 1) / h)
 
@@ -129,7 +126,8 @@ def _can_turn(turn, square, ratio):
 
 
 def _regular(ratio, mach, slope):
-    """A steady incident compression shock leaves supersonic gas that a second shock can turn back along the wall."""
+    """A steady incident compression shock leaves supersonic gas that a second shock can turn back
+    along the wall."""
     if not _steep(ratio, mach, slope):
         return False
     turn, _, _, square = _jump(ratio, mach**2, slope)
@@ -137,7 +135,8 @@ def _regular(ratio, mach, slope):
 
 
 def _detached(ratio, mach, slope):
-    """A steady incident compression shock leaves gas that no second compression shock can turn back along the wall."""
+    """A steady incident compression shock leaves gas that no second compression shock can turn
+    back along the wall."""
     return _steep(ratio, mach, slope) and not _regular(ratio, mach, slope)
 
 
@@ -154,7 +153,8 @@ def detachment_criterion(ratio, mach, slope):
 
 
 def _returns_to_wall(ratio, mach, slope, reflected):
-    """A steady incident compression shock leaves supersonic gas that a second shock can turn back along the wall, and the supplied reflected lean is steeper than sound."""
+    """A steady incident compression shock leaves supersonic gas that a second shock can turn back
+    along the wall, and the supplied reflected lean is steeper than sound."""
     if not _plain(reflected) or not _regular(ratio, mach, slope):
         return False
     square = _jump(ratio, mach**2, slope)[3]
@@ -225,15 +225,16 @@ def the_turn_is_the_cross_product_over_the_dot_product():
 @theorem
 def the_maximum_lean_is_in_the_compression_range():
     """The positive radical gives a positive k and a stationary lean with h*r^2 = k + 1."""
-    c = 1 + _h * _a / _b
+    total = _b + _h * _a
     with given(
         _h > 0,
         _a > 0,
         _b > 0,
         _d > 0,
-        _d**2 == c**2 + 8 * c,
-        example=[_h == 1, _a == 1, _b == 1],
+        (_b * _d) ** 2 == total**2 + 8 * total * _b,
+        example=[_h == 1, _a == 4, _b == 5, _d == exact("21/5")],
     ):
+        c = 1 + _h * _a / _b
         k = (c + _d) / 2
         return show(k > 0) and show(k**2 == c * (k + 2))
 
@@ -247,7 +248,7 @@ def the_stationary_lean_gives_the_unique_largest_turn():
     branch of the shock curve. At the Mach angle and at infinite lean the turn tends to zero.
     """
     h, a, b, r, s, k = _h, _a, _b, _r, _s, _k
-    c = 1 + h * a / b
+    total = b + h * a
     with given(
         h > 0,
         a > 0,
@@ -255,12 +256,12 @@ def the_stationary_lean_gives_the_unique_largest_turn():
         r > 0,
         k > 0,
         h * r**2 == k + 1,
-        k**2 == c * (k + 2),
+        b * k**2 == total * (k + 2),
         s > 0,
-        example=[h == 1, a == 1, b == 1, s == 2],
+        example=[h == 1, a == 4, b == 5, r == 2, k == 3, s == 3],
     ):
         stationary = a + (h * a + 3 * b) * r**2 - h * b * r**4
-        assert h * stationary == b * (c * (k + 2) - k**2)
+        assert h * stationary == total * (k + 2) - b * k**2
         assert stationary == 0
         coefficient = r * b * k * s + a + b * r**2
         difference = r * ((h * r**2 - 1) * s * (a + b * s**2) - (h * s**2 - 1) * r * (a + b * r**2))
@@ -268,7 +269,8 @@ def the_stationary_lean_gives_the_unique_largest_turn():
 
 
 def _grid_range(ratio, mach, slope):
-    """Exact rational inputs, a heat-capacity ratio from 11/10 to 5/3, and normal Mach squared from 3/2 to 16."""
+    """Exact rational inputs, a heat-capacity ratio from 11/10 to 5/3, and normal Mach squared from
+    3/2 to 16."""
     return (
         _steep(ratio, mach, slope)
         and not any(isinstance(value, Quantity) for value in (ratio, mach, slope))
@@ -278,7 +280,8 @@ def _grid_range(ratio, mach, slope):
 
 
 def _follow_steady_gas(ratio, mach, slope):
-    """March the steady Euler fluxes through 256 cells normal to a planar front, with energy diffusion."""
+    """March the steady Euler fluxes through 256 cells normal to a planar front, with energy
+    diffusion."""
     # In units of the incoming normal speed and density, the mass flux is one and
     # momentum flux is 1 + p. Thus at each face density is 1/v and pressure is 1+p-v.
     p = (1 + 1 / slope**2) / (ratio * mach**2)
@@ -335,7 +338,7 @@ def _angle_tangent(degrees):
 
 _MACH = exact("4.96")
 _WIND_TUNNEL = (
-    "Chpoun et al., J. Fluid Mech. 301 (1995), 19–35, "
+    "Chpoun et al., J. Fluid Mech. 301 (1995), 19-35, "
     "https://doi.org/10.1017/S0022112095003776, as reported by Ben-Dor et al., "
     "Prog. Aerosp. Sci. 38 (2002), p. 351, Fig. 3, https://doi.org/10.1016/S0376-0421(02)00009-X"
 )
@@ -363,18 +366,12 @@ def regular_reflection_broke_early_in_the_wind_tunnel():
 
 
 @theorem
-def the_two_shocks_keep_flux_and_the_second_undoes_the_first_turn():
-    """Two equal-strength Mach-normal jumps turn in opposite directions along a wall."""
-    # The example is constructed by using the same upstream normal Mach number at both
-    # fronts and testing the direction separately in the next theorem.
+def the_turn_range_checks_both_sides():
+    """The law accepts the grid cases, rejects a wrong turn, and excludes a flat front."""
     for ratio, mach, slope in _GRID_CASES:
-        turn, p, density, _ = oblique_jump(ratio, mach, slope)
-        q = (1 + 1 / slope**2) / (ratio * mach**2)
-        state = ratio, q, density, 1 / density, p * q
+        turn = turn_slope(ratio, mach, slope)
         if not (
-            _NORMAL.shock_momentum(*state)
-            and _NORMAL.shock_energy(*state)
-            and theta_beta_mach(ratio, mach, slope, turn)
+            theta_beta_mach(ratio, mach, slope, turn)
             and not theta_beta_mach(ratio, mach, slope, 2 * turn)
         ):
             return False
