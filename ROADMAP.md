@@ -98,6 +98,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   spins line up, neighbours that point opposite ways, and magnets that remember (one grain, one wall)
 - turning bodies, dry and damped friction, strings and sound, flowing heat and convection, the
   largest heat flux of boiling, drops and bubbles, and chaos
+- phase transitions in Landau models, scaling identities, exact Ising-chain decimation, and
+  Ginzburg–Landau lengths and critical fields
 - long chains: polymers that swell, stretch, and form step by step, held against every walk
 - thermodynamic response and stability, Joule–Thomson throttling and its dilute-gas inversion limit,
   ideal Otto and Diesel cycles, and the two-reservoir refrigerator bound

@@ -228,6 +228,14 @@ checks an exponential rate. Division and log work where their domains can be est
 [`tells`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/methods.md) shows that one method says, for
 every exact start, whether a ball thrown up from a planet comes back, and that it always stops.
 
+### Landau phase transitions
+
+The Landau model gives a zero-field susceptibility of 1/2 one degree above the critical temperature when the slope is 2.
+
+```python totum
+assert use("landau_order").landau_curie_weiss(2, 3, 5, 4, 1 / 2)
+```
+
 ### Let time run
 
 Some things have no formula. Put them into a world, say which rules act on them, and go to any
@@ -250,8 +258,7 @@ assert later.ball.place[0] < quantity("0.4 m")
 assert later.before(quantity("2 s")) == start
 ```
 
-Other rules tie bodies together with springs, drag them through the air, or
-[steer a charge with a magnet](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/charges_in_fields.totum.py).
+Other rules tie bodies together with springs, drag them through the air, or [steer a charge with a magnet](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/charges_in_fields.totum.py).
 
 [Sand sinks through whirling water](https://github.com/tinyhumansai/totum/blob/main/examples/world_in_time.totum.py) in a cell-by-cell Navier–Stokes model with checked drag.
 The [logistic growth example](https://tinyhumansai.github.io/totum/play/?program=logistic_growth) uses
@@ -291,8 +298,7 @@ all_paired = orbitals.in_pairs(O, O, distance)
 assert magnetic.energy < all_paired.energy
 ```
 
-Electrons also dodge each other, and that helps to hold molecules together. In nitrogen, taking it
-into account makes the bond more than three times stronger:
+Electrons also dodge each other, and that helps to hold molecules together. In nitrogen, taking it into account makes the bond more than three times stronger:
 
 ```python totum
 orbitals = use("molecular_orbitals")
@@ -381,10 +387,7 @@ and [the forces](https://github.com/tinyhumansai/totum/blob/main/docs/research/i
 
 ### Stars, planets, and black holes
 
-The same laws reach the sky. A white dwarf, the rest of a star like the Sun, is held up only by
-electrons that refuse to share a state, and comes out about as large as the Earth. Light that comes
-too close to a black hole is caught, which gives the shadow in the pictures of 2019 and 2022. A star
-like the Sun gets 94% of the real power, once one number is set to give it the right size:
+The same laws reach the sky. A white dwarf, the rest of a star like the Sun, is held up only by electrons that refuse to share a state, and comes out about as large as the Earth. Light that comes too close to a black hole is caught, which gives the shadow in the pictures of 2019 and 2022. A star like the Sun gets 94% of the real power, once one number is set to give it the right size:
 
 ```python totum
 dead_stars, paths, stars = use("compact_stars"), use("black_hole_paths"), use("ageing_stars")
@@ -401,21 +404,13 @@ for star in (young, stars.older(young, stars.sun_age)):  # at birth, and today
     print(stars.look(star).power, "suns")  # 0.6716474599 suns, and then 0.9395577095 suns
 ```
 
-With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5
-to 2.1 suns. The [planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.totum.py)
-turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein.
-[Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.totum.py)
-leave the young universe with the helium that is seen, and three times too much lithium.
+With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5 to 2.1 suns. The [planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.totum.py) turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein. [Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.totum.py) leave the young universe with the helium that is seen, and three times too much lithium.
 
 ## Famous experiments
 
-[`examples/experiments/`](https://github.com/tinyhumansai/totum/blob/main/examples/experiments)
-repeats experiments that changed physics and chemistry, such as the eclipse that made Einstein
-famous, the first chain reaction, and the first teleportation. Each compares the library with a
-published measurement or a step-by-step simulation, and says where they disagree.
+[`examples/experiments/`](https://github.com/tinyhumansai/totum/blob/main/examples/experiments) repeats experiments that changed physics and chemistry, such as the eclipse that made Einstein famous, the first chain reaction, and the first teleportation. Each compares the library with a published measurement or a step-by-step simulation, and says where they disagree.
 
-In the [double slit](https://github.com/tinyhumansai/totum/blob/main/examples/experiments/double_slit.totum.py),
-electrons are fired one at a time at a wall with two slits. This is the heart of it:
+In the [double slit](https://github.com/tinyhumansai/totum/blob/main/examples/experiments/double_slit.totum.py), electrons are fired one at a time at a wall with two slits. This is the heart of it:
 
 ```python totum
 matter_waves = use("matter_waves")
