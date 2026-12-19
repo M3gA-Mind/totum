@@ -128,7 +128,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   largest heat flux of boiling, drops and bubbles, and chaos
 - [isotropic elasticity](src/lib/bulk/elasticity.totum.py), with certified stress, strain, and wave relations, and comparisons with buckling loads and granite wave speeds
 - phase transitions in Landau models, scaling identities, exact Ising-chain decimation, and
-  Ginzburg–Landau lengths and critical fields
+  Ginzburg–Landau lengths and critical fields. Cold square-lattice Ising boxes with a plus
+  boundary have a distance-independent lower bound on two-spin correlation.
 - long chains: polymers that swell, stretch, and form step by step, held against every walk
 - thermodynamic response and stability, Joule–Thomson throttling and its dilute-gas inversion limit,
   ideal Otto and Diesel cycles, and the two-reservoir refrigerator bound
