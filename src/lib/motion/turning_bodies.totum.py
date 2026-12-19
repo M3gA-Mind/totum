@@ -606,7 +606,7 @@ def the_earth_is_flatter_where_it_turns_as_clairaut_said():
     not independent: the check is of the arithmetic of the radii, and not of the Earth."""
     # The Earth's equatorial and polar radii, and its gravity at the equator and
     # at the pole.
-    a, c = measured("6378.137(1) km", _NASA), measured("6356.752(1) km", _NASA)
+    a, c = _constants.earth_equatorial_radius, _constants.earth_polar_radius
     g_equator, g_pole = measured("9.780(1) m s^-2", _NASA), measured("9.832(1) m s^-2", _NASA)
 
     # The three ratios of Clairaut's rule: the shape, the outward pull, and the

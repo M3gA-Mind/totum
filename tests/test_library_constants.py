@@ -7,6 +7,9 @@ CONSTANTS = {
     "1.67262192595": "particles/particles.totum.py",
     "938.27208943": "particles/particles.totum.py",
     "6371.0084": "foundations/constants.totum.py",
+    "6378.137": "foundations/constants.totum.py",
+    "6356.752": "foundations/constants.totum.py",
+    "6371.2": "foundations/constants.totum.py",
     "2.7255": "cosmos/expansion.totum.py",
     "0.02237": "cosmos/expansion.totum.py",
 }
