@@ -44,6 +44,9 @@ Substances, reactions, and kinds of reaction. [Chemistry](chemistry.md) says how
 | `consistent(model)` | positive rational weights conserved by every internal reaction, or a refusal |
 | `check_balance(model, composition=...)` | a balance message, or a refusal for an imbalance or missing formula or charge |
 | `no_atp_cycle(model, atp, adp, phosphate, proton, water, composition=...)` | `True` with [certified zero ATP hydrolysis flux](../networks.md#check-for-a-closed-atp-cycle) when every exchange is closed, or a refusal |
+| `at_most(model, medium, formula, flux_bounds=...)` | the maximum of a [linear flux formula](../networks.md#flux-bounds-at-steady-state), in exact units |
+| `blocked(model, reaction, medium=..., flux_bounds=...)` | whether the stated reaction or exchange is always zero at steady state |
+| `coupled(model, left, right, ratio, medium=..., flux_bounds=...)` | whether the left flux always equals the right flux times an exact rational ratio |
 | `cannot_make(model, medium, species, flux_bounds=...)` | whether a [certificate](../networks.md#production-at-steady-state) rules out positive net production in the stated model |
 | `weakly_producible(model, nutrients, species)` | whether reversible internal fluxes and the named nutrients can give positive net production, with a checked flux or conservation witness |
 | `balanced(x)` | whether a reaction conserves every element and the charge |
@@ -91,6 +94,7 @@ Functions of a number or of an unknown. See [real functions with bounds](functio
 | `sin(x)`, `cos(x)`, `pi`, `pi_angle`, `angle(name)`, `integer(name)`, `whole_turn(k)` | waves, with angles in radians; `pi` is bounded for numeric arithmetic and uses `pi_angle` when multiplied by a formula |
 | `atan(x)` | the arctangent of a dimensionless number or formula; numeric results carry a guaranteed bound |
 | `erf(x)` | the error function of a dimensionless formula; a numeric input interval must lie in `[-1, 1]` |
+| `lower_gamma(a, x)`, `gamma_median(a)` | bounded area below an endpoint and the endpoint at half the complete Gamma area |
 | `gamma(x)` | Gamma of an exact positive number or of a dimensionless formula shown positive |
 | `tan(x)` | `sin(x) / cos(x)`; a formula needs `cos(x) != 0` to be shown, and a quantity needs a cosine interval that excludes zero |
 | `sinh(x)`, `cosh(x)` | `(exp(x) - exp(-x)) / 2` and `(exp(x) + exp(-x)) / 2`; `x` is dimensionless |

@@ -35,7 +35,7 @@ programs each proposal will need. Library tests do not require planned programs 
 | --- | --- | --- | --- | --- | --- |
 | `nuclear_forces` | two and three nucleons and their quarks | tensor force, short-range repulsion, and three-nucleon terms | nonrelativistic nucleons below pion-production energies | `nuclear_force` | planned |
 | `nuclear_rotation_and_vibration` | deformed nuclei and their measured energy levels | rotational bands with levels proportional to J(J+1), and surface vibrations | low-lying collective levels in even-even nuclei | `angular_momentum`, `nuclear_matter` | planned |
-| `radiation_in_matter` | charged particles passing through matter | Bethe stopping power, range, and deposited energy | stated projectile energies and material, with proton stopping powers and ranges checked in water | `scattering`, `particles` | planned |
+| `radiation_in_matter` | charged particles passing through matter | range and deposited energy | stated projectile energies and material, with proton ranges checked in water | `stopping`, `particles` | planned |
 
 ### `chemistry`
 
@@ -52,7 +52,6 @@ programs each proposal will need. Library tests do not require planned programs 
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `enzymes` | named enzymes, their reactions, and measured constants | rate equations and their stated limits | the measured organism, temperature, and pH and the range of the equation | `kinetics`, `bioenergetics` | planned |
 | `life_physiology` | measurable flows and chemical processes in organisms | physiological balances and response laws | named species and measured conditions | `kinetics` | planned |
 | `life_neurons` | neurons and measured electrical signals | membrane potentials and firing dynamics | stated cell model and measured parameters | `life_physiology` | planned |
 

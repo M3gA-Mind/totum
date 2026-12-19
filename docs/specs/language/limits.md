@@ -43,6 +43,12 @@ an exact amplitude cannot hold 1009 steps around the circle, as it would be too 
 exact result exceeds 2000000 bits; keep the calculation in smaller numbers
 ```
 
+## Real functions
+
+[Incomplete Gamma](functions.md#incomplete-gamma) takes an exact dimensionless shape
+above zero and at most 64. The median requires a shape from 1 to 64. These two words
+operate on numbers and quantities.
+
 ## Laws and models
 
 A law in the library is a statement of what people have found. Totum checks what follows from it.
@@ -206,8 +212,10 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
   nonnegative flux in each declared direction.
 
 - [Steady-state production proofs](../networks.md#production-at-steady-state) speak about the
-  given matrix and limits. Ordinary reactions in `cannot_make` run forward. Use
-  `weakly_producible` for the reversible, bound-free question. The exact search is for small
+  given matrix and limits. Ordinary reactions run forward. Use `weakly_producible` for
+  the reversible, bound-free question. `at_most` requires a feasible steady state with a finite
+  maximum. `blocked` and `coupled` require both signed bounds to be attained and zero.
+  The exact search is for small
   networks and gives no performance guarantee at genome scale.
 
 - A molecular drawing has no coordinate data, so it cannot report a molecule's distances or angles. Exact Euclidean

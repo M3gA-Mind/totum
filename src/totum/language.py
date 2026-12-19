@@ -50,6 +50,8 @@ from totum.functions import atan as atan
 from totum.functions import cosh as cosh
 from totum.functions import erf as erf
 from totum.functions import gamma as gamma
+from totum.functions import gamma_median as gamma_median
+from totum.functions import lower_gamma as lower_gamma
 from totum.functions import sinh as sinh
 from totum.functions import tan as tan
 from totum.functions import tanh as tanh
@@ -72,9 +74,12 @@ from totum.methods import goes_on as goes_on
 from totum.methods import says as says
 from totum.methods import tells as tells
 from totum.networks import Exchange
+from totum.networks import at_most as at_most
+from totum.networks import blocked as blocked
 from totum.networks import cannot_make as cannot_make
 from totum.networks import check_balance as check_balance
 from totum.networks import consistent as consistent
+from totum.networks import coupled as coupled
 from totum.networks import exchange as exchange
 from totum.networks import medium as medium
 from totum.networks import network as network

@@ -19,7 +19,8 @@ checker has passed the statement, as for `encloses`.
 """
 
 import sys
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
+from fractions import Fraction
 
 from totum.certificates import check
 from totum.errors import ChemError
@@ -46,6 +47,7 @@ from totum.prover import (
     _new_number,
     _now,
 )
+from totum.units import Quantity
 from totum.witness import Book
 
 
@@ -161,6 +163,31 @@ def root_between(
         raise ChemError(f"the root was found, but the second checker refused it: {problems[0]}")
     keep_shown(found)
     return True
+
+
+def _enclose_increasing_root(
+    evaluate: Callable[[Fraction], Quantity], low: Fraction, high: Fraction, width: Fraction
+) -> tuple[Fraction, Fraction]:
+    """Narrow a bracket using only certified signs of a continuous increasing function."""
+    if evaluate(low).most >= 0 or evaluate(high).least <= 0:
+        raise ChemError("cannot certify opposite signs at the root bracket ends")
+    while high - low > width:
+        middle = (low + high) / 2
+        value = evaluate(middle)
+        if value.most < 0:
+            low = middle
+        elif value.least > 0:
+            high = middle
+        else:
+            # The root may be exactly at the midpoint. On either side, update
+            # only with a strict sign, and require at least one certified step.
+            left, right = (low + middle) / 2, (middle + high) / 2
+            below, above = evaluate(left).most < 0, evaluate(right).least > 0
+            if not (below or above):
+                raise ChemError("cannot narrow the root bracket at this precision")
+            low = left if below else low
+            high = right if above else high
+    return low, high
 
 
 __all__ = ["root_between"]

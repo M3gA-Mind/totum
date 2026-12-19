@@ -15,7 +15,10 @@ and the archived model at https://github.com/opencobra/cobrapy/blob/0.29.1/src/c
 Fluxes are signed numbers in mmol/s. The hypothetical medium allows glucose uptake and pyruvate
 secretion, each up to 1 mmol/s, with the opposite directions closed. The ATP-open medium also
 allows ATP secretion up to 1 mmol/s. The algebraic identities hold for arbitrary signed fluxes,
-so in particular for every choice within these bounds. No steady-state condition is imposed.
+so in particular for every choice within these bounds. The yield and blockage theorems additionally
+require steady state, meaning no species accumulates. The yield model adds lactate dehydrogenase
+to recycle NAD+ and allows lactate and proton secretion. Its ATP hydrolysis flux measures ATP
+available for use.
 """
 
 _m = use("metabolites")
@@ -60,13 +63,16 @@ _composition = {
     "water": _m.water,
 }
 _names = {species: name for name, species in _composition.items()}
-_reactions = [
-    (
-        {_names[species]: count for species, count in step.reactants.amounts.items()},
-        {_names[species]: count for species, count in step.products.amounts.items()},
+
+
+def _reaction_maps(step, names):
+    return (
+        {names[species]: count for species, count in step.reactants.amounts.items()},
+        {names[species]: count for species, count in step.products.amounts.items()},
     )
-    for step in _internal_reactions
-]
+
+
+_reactions = [_reaction_maps(step, _names) for step in _internal_reactions]
 _flux_unit = quantity("1 mmol/s")
 _carbon_exchanges = (
     exchange("glucose", taken_up=_flux_unit),
@@ -84,6 +90,24 @@ atp_open_network = network(
         "Glucose, pyruvate and ATP",
         (*_carbon_exchanges, exchange("atp", given_off=_flux_unit)),
     ),
+)
+
+atp_hydrolysis_index = _internal_reactions.index(_atp_hydrolysis)
+_fermentation_medium = medium(
+    "Lactate fermentation",
+    (
+        _carbon_exchanges[0],
+        exchange("lactate", given_off=2 * _flux_unit),
+        exchange("proton", given_off=2 * _flux_unit),
+    ),
+)
+fermentation_network = network(
+    (
+        *_reactions,
+        _reaction_maps(_pathways.lactate_dehydrogenase, {**_names, _m.lactate: "lactate"}),
+    ),
+    composition={**_composition, "lactate": _m.lactate},
+    medium=_fermentation_medium,
 )
 
 _adenosine = {"atp": 1, "adp": 1, "amp": 1}
@@ -176,3 +200,35 @@ def open_atp_exchange_breaks_adenosine_conservation():
         all(entry.allows(fluxes[i] * _flux_unit) for i, entry in atp_open_network.exchange_columns)
         and _pool_change(atp_open_network, _adenosine, vector(fluxes)) == -1
     )
+
+
+@theorem
+def atp_per_glucose_has_a_certified_ceiling():
+    """Steady-state lactate fermentation supplies at most two ATP per glucose taken up.
+
+    Lactate dehydrogenase regenerates NAD+. ATP hydrolysis measures the ATP supplied for use.
+    The bound also holds at zero glucose uptake. Uptake is capped at 1 mmol/s, and lactate
+    and proton secretion each at 2 mmol/s. Every other exchange is closed. The attainable
+    ATP hydrolysis rate is 2 mmol/s at full uptake. This is the textbook yield of glycolysis
+    (Alberts et al., https://www.ncbi.nlm.nih.gov/books/NBK26882/).
+    Mookerjee et al. tabulate the same glucose-to-lactate stoichiometry in Fig. 1A
+    (https://www.jbc.org/article/S0021925820429084/fulltext).
+    The model ends at lactate. An aerobic whole-cell yield needs respiratory reactions.
+    """
+    return (
+        at_most(fermentation_network, _fermentation_medium, {atp_hydrolysis_index: 1, "glucose": 2})
+        == 0 * _flux_unit
+        and at_most(fermentation_network, _fermentation_medium, {atp_hydrolysis_index: 1})
+        == 2 * _flux_unit
+    )
+
+
+@theorem
+def atp_export_is_blocked_at_steady_state():
+    """ATP export is zero at steady state because it is the only loss from the adenylate pool.
+
+    The internal reactions preserve ATP + ADP + AMP. The medium allows glucose uptake,
+    pyruvate secretion and ATP secretion up to 1 mmol/s each, with all other exchanges closed.
+    Neither glucose nor pyruvate replenishes the adenylate pool.
+    """
+    return blocked(atp_open_network, "atp")
