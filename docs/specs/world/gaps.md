@@ -23,6 +23,12 @@ programs each proposal will need. Library tests do not require planned programs 
 | --- | --- | --- | --- | --- | --- |
 | `quantum_field_corrections` | quantum fields and particles | higher corrections to magnetic moments and scattering | perturbation theory converges at stated energies | `quantum_electrodynamics` | planned |
 
+### `information`
+
+| Program | Things and state | Laws | Holds when | Deeper theory | Status |
+| --- | --- | --- | --- | --- | --- |
+| `code_thresholds` | two sizes of a quantum code | certify a crossing of exact finite-size logical loss curves | independent faults and a specified decoder | `faulty_mending`, `fault_tolerant_surface_code` | planned |
+
 ### `nuclei`
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
