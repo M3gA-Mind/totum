@@ -46,7 +46,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   including indexed claims, induction starts, and facts about a motion at certified moments
 - roles and meanings for unknowns in theorem evidence, with literal library declarations in the [agent guide](docs/specs/command.md)
 - a [search](docs/specs/discovery.md) for what a motion never changes, which finds the energy, the spin, and the
-  momentum of three bodies from the law of gravity, and for the reason why something lasts for ever
+  momentum of three bodies from the law of gravity, Carter’s constant from Kerr geodesic rates, and
+  the reason why something lasts for ever
 - [every motion from a box](docs/specs/orbits.md) followed to a goal, with a bound on each error, such as three bodies
   through a whole period of the figure of eight. Both tubes and exact-start boxes support exponential, logarithmic, and reciprocal rates
 - [one motion from an exact start](docs/specs/flows.md) shown to exist, to be the only one, and to stay in
@@ -114,7 +115,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   proofs of reachability, non-reachability, invariants, and attractors
 - flat sheets of fluid followed cell by cell, with walls or without, and bodies that they carry
 - Euler mass, momentum, and energy balances for ideal flow, with finite Bernoulli and normal-shock
-  relations certified, and choked mass flow compared with a measured nozzle
+  relations certified, oblique shocks with a certified maximum turn, steady wall reflection
+  compared with wind-tunnel angles, and choked mass flow compared with a measured nozzle
 - stars built shell by shell, white dwarfs and neutron stars up to the mass where they give in, the
   latter with the force between neutrons from experiments on nuclei, and light and bodies followed to
   the edge of a black hole, with a picture of one. SLy4 gives a cold neutron star's inner and
