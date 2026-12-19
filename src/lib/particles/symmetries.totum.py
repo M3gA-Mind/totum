@@ -17,7 +17,10 @@ from totum import *
 
 _dirac = use("dirac")
 _TONG = "David Tong, Quantum Field Theory, https://www.damtp.cam.ac.uk/user/tong/qft/"
-_CPT = "CPT, Majorana Fermions, and Particle Physics Beyond the Standard Model, doi:10.1093/ptep/ptae089"
+_CPT = (
+    "CPT, Majorana Fermions, and Particle Physics Beyond the Standard Model, "
+    "https://academic.oup.com/ptep/article/2024/8/08C101/7687822"
+)
 
 _m = unknown("mass")
 _k = unknown("kinetic")
@@ -37,7 +40,7 @@ def _scalar_range(mass_, kinetic, real, imag, density):
 
 @law(when=_scalar_range, over=(_m, _k, _u, _v, _l), source=_TONG + " §§1.1, 2.4")
 def free_scalar_lagrangian(mass_, kinetic, real, imag, density):
-    """L = ∂φ*·∂φ − m²|φ|² for a free complex scalar with nonnegative mass.
+    """L = ∂φ*·∂φ - m²|φ|² for a free complex scalar with nonnegative mass.
 
     Kinetic is the Lorentz contraction of the two real gradients with themselves.
     """
@@ -51,9 +54,9 @@ def _dirac_range(mass_, imag_kinetic, scalar_bilinear, density):
 
 @law(when=_dirac_range, over=(_m, _k, _b, _l), source=_TONG + " §4.3")
 def free_dirac_lagrangian(mass_, imag_kinetic, scalar_bilinear, density):
-    """L = (i/2) ψ̄ γ^μ ↔∂_μ ψ − m ψ̄ψ for a free Dirac field with nonnegative mass.
+    """L = (i/2) ψ̄ gamma^μ ↔∂_μ ψ - m ψ̄ψ for a free Dirac field with nonnegative mass.
 
-    The Hermitian kinetic term is minus the imaginary part of ψ̄ γ^μ ∂_μ ψ.
+    The Hermitian kinetic term is minus the imaginary part of ψ̄ gamma^μ ∂_μ ψ.
     The real scalar bilinear is ψ̄ψ. These inputs are contractions of the field
     and its first derivatives at the event under examination.
     """
@@ -75,7 +78,9 @@ _sign = unknown("metric sign")
 def _scalar_phase_jet_range(
     mass_, real, imag, dx, dy, phase_gradient, kinetic, sign, density, varied
 ):
-    """A free complex scalar with nonnegative mass and a real local phase jet in one frame direction."""
+    """A free complex scalar with nonnegative mass and a real local phase jet
+    in one frame direction.
+    """
     return mass_ >= 0, sign**2 == 1
 
 
@@ -104,11 +109,11 @@ def _scalar_phase_jet_range(
 )
 def scalar_phase_current(mass_, real, imag, dx, dy, phase_gradient, kinetic, sign, density, varied):
     """For a free complex scalar with nonnegative mass and a real local phase jet in one
-    frame direction, the coefficient of ∂_μ α under φ → e^(iα)φ is the Noether
-    current j^μ = 2(Re φ ∂^μ Im φ − Im φ ∂^μ Re φ).
+    frame direction, the coefficient of ∂_μ a under φ → e^(ia)φ is the Noether
+    current j^μ = 2(Re φ ∂^μ Im φ - Im φ ∂^μ Re φ).
 
     A constant phase can be removed at the event. The derivatives then shift by
-    (−Im φ, Re φ) ∂_μ α. The formula checks the whole density change including
+    (-Im φ, Re φ) ∂_μ a. The formula checks the whole density change including
     the quadratic term. In an orthonormal frame one can add the four component
     changes, since the Lorentz metric is diagonal.
     """
@@ -136,11 +141,11 @@ def dirac_phase_current(
     mass_, imag_kinetic, scalar_bilinear, current, phase_gradient, density, varied
 ):
     """For a free Dirac field with nonnegative mass and a real local phase jet,
-    ψ → e^(−iα) ψ has the conventional current ψ̄ γ^μ ψ.
+    ψ → e^(-ia) ψ has the conventional current ψ̄ gamma^μ ψ.
 
-    Here the variation uses the inverse phase e^(iα). The derivative of that
-    phase adds i j^μ ∂_μ α to the one-sided kinetic bilinear, so the density
-    variation is −j^μ ∂_μ α. One component is shown. Linearity gives the sum.
+    Here the variation uses the inverse phase e^(ia). The derivative of that
+    phase adds i j^μ ∂_μ a to the one-sided kinetic bilinear, so the density
+    variation is -j^μ ∂_μ a. One component is shown. Linearity gives the sum.
     """
     return varied - density == -current * phase_gradient
 
@@ -162,7 +167,7 @@ def _potential_range(stiffness, radius, norm_squared, density):
     source="David Tong, Standard Model, §3.1, https://www.damtp.cam.ac.uk/user/tong/sm/",
 )
 def radial_quartic_potential(stiffness, radius, norm_squared, density):
-    """V = λ/4 (|φ|² − v²)² for positive quartic stiffness and vacuum radius,
+    """V = λ/4 (|φ|² - v²)² for positive quartic stiffness and vacuum radius,
     and a nonnegative squared field norm. Orthogonal rotations preserve |φ|².
     The zero of energy is the sphere of minima of radius v.
     """
@@ -170,7 +175,9 @@ def radial_quartic_potential(stiffness, radius, norm_squared, density):
 
 
 def _line_range(stiffness, radius, parallel, tangent_squared, step, density):
-    """Positive quartic stiffness and vacuum radius, and a nonnegative squared tangent displacement."""
+    """Positive quartic stiffness and vacuum radius, and a nonnegative squared
+    tangent displacement.
+    """
     return stiffness > 0, radius > 0, tangent_squared >= 0
 
 
@@ -214,7 +221,7 @@ def goldstone_modes(dimension, stiffness, radius):
     Dimension is a positive integer. Stiffness and radius must be positive
     exact numbers. In an orthonormal basis with the vacuum along the first
     axis, the Hessian has one positive radial entry and a zero block on all
-    N−1 remaining coordinates. With the canonical kinetic term the Hessian
+    N-1 remaining coordinates. With the canonical kinetic term the Hessian
     eigenvalues are squared masses.
     """
     if type(dimension) is not int or dimension < 1:
@@ -253,27 +260,27 @@ _occupation = unknown("occupation")
 
 
 def _mode_range(frequency, field_sign, ordered_pair, energy):
-    """One strictly positive-frequency free mode, with scalar sign +1 or Dirac sign −1."""
+    """One strictly positive-frequency free mode, with scalar sign +1 or Dirac sign -1."""
     return frequency > 0, field_sign**2 == 1
 
 
 @law(when=_mode_range, over=(_frequency, _field, _reordered, _l), source=_TONG + " §§2.4, 5.1")
 def antiparticle_mode_energy(frequency, field_sign, ordered_pair, energy):
     """The antiparticle part of the free Hamiltonian is +ω bb† for a scalar
-    or −ω bb† for a Dirac mode, with strictly positive ω.
+    or -ω bb† for a Dirac mode, with strictly positive ω.
     """
     return energy == field_sign * frequency * ordered_pair
 
 
 def _exchange_range(exchange_sign, occupation, ordered_pair):
-    """A canonical mode with commutator sign +1 or anticommutator sign −1."""
+    """A canonical mode with commutator sign +1 or anticommutator sign -1."""
     return exchange_sign**2 == 1
 
 
 @law(when=_exchange_range, over=(_exchange, _occupation, _reordered), source=_TONG + " §§2.4, 5.1")
 def canonical_mode_order(exchange_sign, occupation, ordered_pair):
-    """bb† − s b†b = 1 for a canonical mode, with s = +1 for a commutator
-    or s = −1 for an anticommutator. Occupation denotes b†b.
+    """bb† - s b†b = 1 for a canonical mode, with s = +1 for a commutator
+    or s = -1 for an anticommutator. Occupation denotes b†b.
     """
     return ordered_pair == 1 + exchange_sign * occupation
 
@@ -283,7 +290,9 @@ _energy0 = unknown("vacuum energy")
 
 
 def _free_mode_range(frequency, field_sign, exchange_sign, gap):
-    """A strictly positive-frequency free mode with scalar or Dirac sign and canonical exchange sign."""
+    """A strictly positive-frequency free mode with scalar or Dirac sign
+    and canonical exchange sign.
+    """
     return frequency > 0, field_sign**2 == 1, exchange_sign**2 == 1
 
 
@@ -354,7 +363,7 @@ def _dirac_cpt_range(mass_, imag_kinetic, scalar_bilinear, density, reflected):
     over=(_m, _k, _b, _l, _c),
     from_=[
         (free_dirac_lagrangian, (_m, _k, _b, _l)),
-        (free_dirac_lagrangian, (_m, -(-_k), _b, _c)),
+        (free_dirac_lagrangian, (_m, _k, _b, _c)),
     ],
 )
 def free_dirac_cpt(mass_, imag_kinetic, scalar_bilinear, density, reflected):
@@ -403,7 +412,9 @@ def noether_current_conservation(divergence, variational_symmetry):
 
 
 def _quantum_goldstone_range(massless_excitation, broken_current):
-    """A Lorentz-invariant vacuum breaking a continuous global symmetry with a conserved local current."""
+    """A Lorentz-invariant vacuum breaking a continuous global symmetry
+    with a conserved local current.
+    """
     return broken_current is True
 
 
@@ -423,7 +434,9 @@ def quantum_goldstone(massless_excitation, broken_current):
 
 
 def _spin_statistics_range(twice_spin, exchange_sign, local_positive_theory):
-    """A nonnegative integer twice-spin in a positive-metric local relativistic field theory with the spectrum condition."""
+    """A nonnegative integer twice-spin in a positive-metric local
+    relativistic field theory with the spectrum condition.
+    """
     return type(twice_spin) is int and twice_spin >= 0 and local_positive_theory is True
 
 
@@ -432,7 +445,7 @@ def relativistic_spin_statistics(twice_spin, exchange_sign, local_positive_theor
     """In a local relativistic field theory with positive Hilbert-space metric,
     invariant vacuum and the spectrum condition, physical integer-spin
     particles obey Bose statistics and half-odd-integer-spin particles obey
-    Fermi statistics. Give twice the spin and the exchange sign (+1 or −1).
+    Fermi statistics. Give twice the spin and the exchange sign (+1 or -1).
 
     Pass True to assert the field theory hypotheses, including local (graded)
     commutativity. This is a sourced core statement. A general proof awaits
@@ -466,12 +479,12 @@ def _axial_anomaly_range(charge_, field_dual_contraction, scaled_divergence, mas
 
 @law(
     when=_axial_anomaly_range,
-    source="Stephen Adler, doi:10.1103/PhysRev.177.2426; Bell and Jackiw, doi:10.1007/BF02823296",
+    source="Stephen Adler, doi:10.1103/PhysRev.177.2426. Bell and Jackiw, doi:10.1007/BF02823296",
 )
 def abelian_axial_anomaly(charge_, field_dual_contraction, scaled_divergence, massless_qed):
     """For one massless Dirac species in four-dimensional QED, the axial
-    current has divergence −e² F·F̃ /(8π²), with the dual convention
-    F·F̃ = −4 E·B and axial-current sign fixed by that formula.
+    current has divergence -e² F·F̃ /(8π²), with the dual convention
+    F·F̃ = -4 E·B and axial-current sign fixed by that formula.
 
     Supply π² times the divergence so the comparison uses exact arithmetic.
     Pass True to assert the massless QED model and vector-current conservation.
@@ -529,7 +542,10 @@ def source_statements_refuse_cases_without_their_hypotheses():
 
 _particles = use("particles")
 _hadrons = use("hadrons")
-_quark_model_source = "PDG 2025, Quark Model §§15.2–15.5, https://pdg.lbl.gov/2025/reviews/rpp2025-rev-quark-model.pdf"
+_quark_model_source = (
+    "PDG 2025, Quark Model §§15.2-15.5, "
+    "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-quark-model.pdf"
+)
 
 _hadron_charge = unknown("hadron_charge")
 _net_up, _net_down, _net_strange = (unknown(name) for name in ("net_up", "net_down", "net_strange"))
@@ -584,7 +600,7 @@ def _light_counts(hadron):
         raise ChemError("use a hadron with only up, down, and strange constituents")
     return tuple(
         names.count(quark) - names.count(antiquark)
-        for quark, antiquark in zip(_light_quark_names, _light_antiquark_names)
+        for quark, antiquark in zip(_light_quark_names, _light_antiquark_names, strict=True)
     )
 
 
