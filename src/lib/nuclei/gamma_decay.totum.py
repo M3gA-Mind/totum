@@ -205,6 +205,16 @@ def each_order_is_far_slower_than_the_last():
 
 
 @theorem
+def a_photon_has_a_whole_order_and_a_kind():
+    """Order 0, or a kind that is neither electric nor magnetic, is refused and not found wrong."""
+    two, zero = (exact(2), 1), (exact(0), 1)
+    return photon_allowed.applies(two, zero, 2, ELECTRIC) and not any(
+        photon_allowed.applies(two, zero, order, kind)
+        for order, kind in ((0, ELECTRIC), (2, "gravitational"), (exact("1/2"), MAGNETIC))
+    )
+
+
+@theorem
 def two_states_of_spin_zero_cannot_be_joined_by_one_photon():
     """A photon carries at least one unit of spin; two spins of 0 cannot.
 
