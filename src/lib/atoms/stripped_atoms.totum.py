@@ -257,17 +257,22 @@ def sodium_like_levels_keep_their_terms_even_where_the_order_changes():
 
 @theorem
 def nist_d_and_f_centers_test_the_unfitted_coulomb_model():
-    """The term centers test the model independently. P V 3d exceeds the draft's 5% bound."""
+    """The term centers test the model independently.
+
+    Outside the charge range, P V 3d exceeds 5% while its 4f center stays within 0.3%.
+    """
     for charge, name in enumerate(_names[:4], 1):
         ladder = binding_ladder(name)
         for n, orbital, config in ((3, 2, "3d"), (4, 3, "4f")):
             observed = _term_center(ladder, config)
             if not hydrogen_like_outside_the_core(charge, n, orbital, observed):
                 return False
-    beyond = _term_center(binding_ladder("P V"), "3d")
+    phosphorus = binding_ladder("P V")
+    beyond = _term_center(phosphorus, "3d")
     return (
         not hydrogen_like_outside_the_core.applies(5, 3, 2, beyond)
         and exact("0.05") < binding_residual(5, 3, beyond) < exact("0.052")
+        and abs(binding_residual(5, 4, _term_center(phosphorus, "4f"))) < exact("0.003")
         and not hydrogen_like_outside_the_core.applies(
             1, 3, 0, binding_ladder("Na I")[("3s", "2S", exact("1/2"))]
         )
