@@ -13,7 +13,7 @@ Supplementary Table 3. See [the cell model limits](cell-model-limits.md#core-kno
 
 In `cells_growth`, positive biomass and zero biomass change force net growth to equal nonnegative dilution in a fixed-volume, well-mixed vessel with cell-free feed and no retention. Washout satisfies the balance even when growth and dilution differ. At steady carbon balance with positive biomass carbon, nonnegative fluxes, and glucose as the sole carbon input, growth times biomass carbon is at most six times the glucose uptake cap. Other carbon outflow can lower biomass yield.
 
-The modified Monod and Pirt fits use aerobic, glucose-limited E. coli K-12 MG1655 at 37 °C and pH 7. Modified Monod accepts residual glucose at or above the adopted minimum of 12 µg/L. The Pirt range is 0.10 to 0.40 per hour, the reported chemostat span. The parameter bounds give no bound on prediction error. See [the cell library](../../src/lib/cells/README.md#growth-in-a-chemostat) for the independent yield comparison and the fit sources. See [glycolysis](ranges/chemistry-and-life.md#glycolysis) for the conserved pools and ATP ceiling. See [guided-wave ranges](ranges/fields.md) for lines, conducting guides and cavities, and Gaussian beams. See [Ranges in cosmology](ranges/cosmology.md) for expansion, inflation, and the oldest light. See [molecular dispersion ranges](ranges/chemistry-and-life.md#molecular-dispersion) for finite molecular pairs.
+The modified Monod and Pirt fits use aerobic, glucose-limited E. coli K-12 MG1655 at 37 °C and pH 7. Modified Monod accepts residual glucose at or above the adopted minimum of 12 µg/L. The Pirt range is 0.10 to 0.40 per hour, the reported chemostat span. The parameter bounds give no bound on prediction error. See [the cell library](../../src/lib/cells/README.md#growth-in-a-chemostat) for the independent yield comparison and the fit sources. See [glycolysis](ranges/chemistry-and-life.md#glycolysis) for the conserved pools and ATP ceiling. See [guided-wave ranges](ranges/fields.md) for lines, conducting guides and cavities, and Gaussian beams. See [Ranges in cosmology](ranges/cosmology.md) for expansion, inflation, and the oldest light. See [nuclear ranges](ranges/nuclei.md) for nuclear structure, decay, and fission. See [molecular dispersion ranges](ranges/chemistry-and-life.md#molecular-dispersion) for finite molecular pairs.
 
 ## Shortcuts that were compared
 
@@ -217,13 +217,6 @@ See the [gravity ranges](ranges/gravity.md) for Schwarzschild and the null focus
 | `lieb_robinson_bound` | `limits` | Nonnegative plain norms and coupling, a positive integer distance, and signed plain time. |
 | `box_levels` | `wells` | The particle's energy is below a thousandth of its rest energy. |
 | `cold_star_has_two_crust_layers` | `neutron_star_crust` | The exact central mass density is from 6e17 to 1.2e18 kg per cubic metre. |
-| `s_wave_binds` | `nuclear_force` | The depth, radius and mass are above zero, and the depth is under a tenth of m c^2. |
-| `liquid_drop` | `binding` | The nucleus has at least 40 protons and neutrons. |
-| `one_particle_sets_the_spin` | `shell_model` | One of the two numbers is magic, and the other is one more or one less than magic. |
-| `decay_goes_downhill` | `decay` | This way to decay was measured, and so were the masses before and after. |
-| `geiger_nuttall` | `alpha_tunnelling` | The numbers of protons and neutrons are both even, and it nearly always emits alphas. |
-| `fermi_rule` | `beta_spectrum` | The nucleus has at most 10 protons, so that its pull on the electron is gentle. |
-| `weisskopf_estimate` | `gamma_decay` | The photon has over 10 keV; below that, electrons of the atom take the energy. |
 | `displaced_levels` | `stripped_atoms` | A listed 3s through 4f configuration of a sodium-like spectrum with core charge 1 to 4. |
 | `coulomb_charge_scaling` | `stripped_atoms` | The core charge and Rydberg energy are positive, and n is at least one. |
 | `hydrogen_like_outside_the_core` | `stripped_atoms` | The core charge is 1 to 4, the level is 3d or 4f, and its binding wavenumber is positive. |
@@ -473,7 +466,7 @@ See the [gravity ranges](ranges/gravity.md) for Schwarzschild and the null focus
 | `umov` | `rough_surfaces` | The albedos are within a quarter, and all four numbers are above 0 and at most 1. |
 | `slope_albedo` | `rough_surfaces` | The slope is from 0.04 to 0.31 per cent per degree, as for the asteroids it was fitted to. |
 | `global_mean_energy_balance` | `energy_balance` | Global radiative balance has nonnegative fluxes and an albedo from 0 to 1. |
-| `one_layer_greenhouse_bound` | `greenhouse` | Emission T^4 is nonnegative and grey absorptivity is from 0 to 1. |
+| `one_layer_greenhouse_bound` | `greenhouse` | Emission T^4 is nonnegative and grey absorptivity is a number from 0 to 1. |
 | `opaque_layers_greenhouse_law` | `greenhouse` | Outgoing and ground fluxes are nonnegative, and layer count is a whole number from 0 up. |
 | `length_contraction` | `spacetime` | The frame speed is below light speed. |
 | `lorentz_boost_component` | `spacetime` | The boost is subluminal, with its positive Lorentz factor. |

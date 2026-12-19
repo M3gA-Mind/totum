@@ -124,6 +124,6 @@ The [Keio experiment](../../examples/experiments/keio_glucose.totum.py) compares
 calls with growth of BW25113 deletion strains in glucose MOPS after 48 hours. The endpoint is
 the reported OD600 relative to the Figure 6 cutoff of 0.084. Both strains are K-12. The model’s
 finite oxygen uptake cap is hypothetical, and the experiment reports an incubation without
-shaking. The workbook provides comparable readings for 130 of the 137 model gene labels.
-126 calls agree and four disagree. The paper gives no assay-specific false-positive rate
+shaking. The workbook provides comparable readings for 128 of the 134 modeled genes.
+124 calls agree and four disagree. The paper gives no assay-specific false-positive rate
 for this cutoff. [Baba et al., Figure 6 and Supplementary Table 3](https://doi.org/10.1038/msb4100050).

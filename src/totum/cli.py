@@ -16,6 +16,7 @@ from totum.errors import ChemError
 from totum.evidence import Evidence, Sorry
 from totum.language import Law, Theorem
 from totum.library import check_once, forget
+from totum.program_cache import ProgramCache, Verdict, read_verdict, write_verdict
 from totum.prover_motion import Shown
 from totum.questions import REJECTED
 from totum.records import Record, frozen, take_written
@@ -91,6 +92,15 @@ def main(arguments: Sequence[str] | None = None) -> int:
         metavar="DIR",
         help="reuse successful replay verdicts for identical proof bytes in this directory",
     )
+    parser.add_argument(
+        "--program-cache",
+        type=Path,
+        metavar="DIR",
+        help="reuse verdicts of reproducible programs from a trusted directory",
+    )
+    parser.add_argument(
+        "--no-cache", action="store_true", help="check afresh without verdict caches"
+    )
     options = parser.parse_args(arguments)
     if options.llms:
         try:
@@ -109,7 +119,8 @@ def main(arguments: Sequence[str] | None = None) -> int:
 
 
 def _check(options: argparse.Namespace) -> int:
-    forget()
+    cache = _program_cache(options)
+    forget(retain_library=cache is None and not options.no_cache)
     take_written()
     failed = False
     book = Book()
@@ -121,6 +132,21 @@ def _check(options: argparse.Namespace) -> int:
             print(f"{path}: error: no *{SUFFIX} programs here", file=sys.stderr)
             failed = True
         for file in files:
+            inputs = cache.inputs(file) if cache is not None else None
+            cached = None
+            if cache is not None and inputs is not None:
+                cache.discard_stale_exports(inputs)
+                cached = read_verdict(inputs.entry)
+            if cached is not None:
+                for problem in cached.problems:
+                    print(
+                        f"{file}:{problem.line}: error: {problem.message} [cached verdict]",
+                        file=sys.stderr,
+                    )
+                if cached.summary:
+                    print(f"{file}: {cached.summary} [cached verdict]")
+                failed = failed or bool(cached.problems)
+                continue
             result = check_once(file)
             problems = result.problems
             if (
@@ -176,17 +202,7 @@ def _check(options: argparse.Namespace) -> int:
                     file=sys.stderr,
                 )
             if not problems and not refused and not uncertified:
-                laws = f"{len(result.laws)} laws, " if result.laws else ""
-                n = len(result.reductions)
-                reductions = f"{n} reductions, " if n else ""
-                n = len(result.questions)
-                questions = f"{n} question{'s' * (n > 1)}, " if n else ""
-                n = len(result.assertions)
-                assertions = f"{n} assertions, " if n else ""
-                theorems = f"{len(result.theorems)} theorems"
-                counts = f"{laws}{reductions}{questions}{assertions}{theorems}"
-                outcome = "not finished" if result.unproved else "ok"
-                print(f"{file}: {outcome} ({counts}{_rests_on(result)})")
+                print(f"{file}: {_summary(result)}")
                 if options.evidence:
                     gene_steps = {
                         id(theorem.evidence): [
@@ -241,14 +257,63 @@ def _check(options: argparse.Namespace) -> int:
                 if options.laws:
                     for law in result.laws:
                         print(f"  {_described_law(law)}")
-            for name, n in take_written().items():
+            written = take_written()
+            if (
+                cache is not None
+                and inputs is not None
+                and cache.confirm(file, inputs)
+                and not refused
+                and not written
+                and not result.records
+                and not result.outside_imports
+                and not result.unproved
+                and result.main is None
+            ):
+                verdict = Verdict("" if problems else _summary(result), problems)
+                write_verdict(inputs.entry, verdict)
+            for name, n in written.items():
                 print(f"  {n} {'entry' if n == 1 else 'entries'} written to {name}")
             failed = failed or bool(problems or refused or uncertified)
             if options.proofs and not problems:
                 failed = not _written(result, file, book) or failed
     if options.proofs:
-        failed = not _proved_again(book, options.proofs, options.cache_verdicts) or failed
+        replay_cache = None if options.no_cache else options.cache_verdicts
+        failed = not _proved_again(book, options.proofs, replay_cache) or failed
     return int(failed)
+
+
+def _program_cache(options: argparse.Namespace) -> ProgramCache | None:
+    """Use summary verdicts only for the ordinary check or its no-sorry variant."""
+    if not options.program_cache or any(
+        (
+            options.no_cache,
+            options.proofs,
+            options.evidence,
+            options.certified,
+            options.reductions,
+            options.laws,
+            options.records,
+            options.frozen,
+            options.sorries,
+        )
+    ):
+        return None
+    return ProgramCache(options.program_cache)
+
+
+def _summary(result: Result) -> str:
+    """Report how many claims were checked and what they rest on."""
+    laws = f"{len(result.laws)} laws, " if result.laws else ""
+    n = len(result.reductions)
+    reductions = f"{n} reductions, " if n else ""
+    n = len(result.questions)
+    questions = f"{n} question{'s' * (n > 1)}, " if n else ""
+    n = len(result.assertions)
+    assertions = f"{n} assertions, " if n else ""
+    theorems = f"{len(result.theorems)} theorems"
+    counts = f"{laws}{reductions}{questions}{assertions}{theorems}"
+    outcome = "not finished" if result.unproved else "ok"
+    return f"{outcome} ({counts}{_rests_on(result)})"
 
 
 def _described_law(law: Law) -> str:

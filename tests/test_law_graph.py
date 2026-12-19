@@ -3,8 +3,7 @@
 from pathlib import Path
 from runpy import run_path
 
-import pytest
-
+from totum import library
 from totum.library import LIBRARY, check_once
 
 _index = run_path(str(Path(__file__).parents[1] / "site/scripts/law_graph.py"))["index"]
@@ -31,10 +30,12 @@ def test_graph_follows_bound_arguments_and_qualified_names_without_running_code(
     assert graph["two.result"]["uses"] == ["two.core", "one.fit"]
 
 
-@pytest.mark.xdist_group("library")
-def test_graph_matches_the_checked_library() -> None:
+def check_law_graph(roots: tuple[Path, ...]) -> None:
+    """Match the site graph against checked declarations in these roots."""
     programs = {
-        p.name.removesuffix(".totum.py"): check_once(p) for p in LIBRARY.rglob("*.totum.py")
+        p.name.removesuffix(".totum.py"): check_once(p)
+        for p in library._checked
+        if p.is_relative_to(LIBRARY)
     }
     names = {
         id(law): f"{program}.{law.name}"
@@ -42,12 +43,13 @@ def test_graph_matches_the_checked_library() -> None:
         for law in result.laws
     }
     expected = {}
-    for result in programs.values():
-        for law in result.laws:
+    for root in roots:
+        for law in check_once(root).laws:
             uses = law.declaration.applications if law.declaration else ()
             expected[names[id(law)]] = {
                 "standing": law.standing or "unclassified",
                 "source": law.source,
                 "uses": list(dict.fromkeys(names[id(application.law)] for application in uses)),
             }
-    assert _index(LIBRARY) == expected
+    root_names = {root.name.removesuffix(".totum.py") for root in roots}
+    assert {k: v for k, v in _index(LIBRARY).items() if k.split(".")[0] in root_names} == expected

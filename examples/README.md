@@ -16,6 +16,7 @@ program and fails if that comment is out of date.
 | Program | What it shows |
 | --- | --- |
 | [`bigger_term_by_term.totum.py`](bigger_term_by_term.totum.py) | Claims that one side is larger than the other because each part of it is: two sums each cubed, and a quotient of products. |
+| [`bell_circuit.totum.py`](bell_circuit.totum.py) | Entangles two qubits, checks their chances, and exports the circuit to OpenQASM 3. |
 | [`by_cases.totum.py`](by_cases.totum.py) | Proofs with an `if` on unknown numbers: a rope that only pulls, the larger of two lengths, and a push forwards or backwards. Each is shown on every path. |
 | [`carbon_monoxide_and_steam.totum.py`](carbon_monoxide_and_steam.totum.py) | A reaction that average bonds get wrong, worked out from electrons, and `mix` of `strange_mixtures` weighing molecules by them. Takes several minutes. |
 | [`combustion.totum.py`](combustion.totum.py) | Burning methane. Check this with `uv run totum examples/combustion.totum.py`. |

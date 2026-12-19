@@ -298,7 +298,8 @@ biomass_coefficients = {
 }
 
 # Boolean rules from the same archived reactions, with the two iML1515 rules cited
-# by reaction_sources. Split reverse reactions use the same rule as their forward column.
+# by reaction_sources. Split reverse reactions use their forward rule. BiGG's s0001
+# represents a spontaneous alternative. Those reactions remain enabled under deletion.
 reaction_gene_rules = {
     "HEX1": (("b2388",),),
     "PGI": (("b4025",),),
@@ -311,7 +312,6 @@ reaction_gene_rules = {
     "ENO": (("b2779",),),
     "PYK": (("b1676",), ("b1854",)),
     "ACALD": (("b0351",), ("b1241",)),
-    "ACALDt": (("s0001",),),
     "ACKr": (("b1849",), ("b2296",), ("b3115",)),
     "ACONTa": (("b0118",), ("b1276",)),
     "ACONTb": (("b0118",), ("b1276",)),
@@ -320,7 +320,6 @@ reaction_gene_rules = {
     "AKGt2r": (("b2587",),),
     "ALCD2x": (("b0356",), ("b1241",), ("b1478",)),
     "ATPS4r": (("b3731", "b3732", "b3733", "b3734", "b3735", "b3736", "b3737", "b3738"),),
-    "CO2t": (("s0001",),),
     "CS": (("b0720",),),
     "CYTBD": (("b0733", "b0734"), ("b0978", "b0979")),
     "D_LACt2": (("b2975",), ("b3603",)),
@@ -344,7 +343,6 @@ reaction_gene_rules = {
     "GLUSy": (("b3212", "b3213"),),
     "GLUt2r": (("b4077",),),
     "GND": (("b2029",),),
-    "H2Ot": (("b0875",), ("s0001",)),
     "ICDHyr": (("b1136",),),
     "ICL": (("b4015",),),
     "LDH_D": (("b1380",), ("b2133",)),
@@ -371,8 +369,6 @@ reaction_gene_rules = {
         ),
     ),
     "NADTRHD": (("b1602", "b1603"), ("b3962",)),
-    "NH4t": (("b0451",), ("s0001",)),
-    "O2t": (("s0001",),),
     "PDH": (("b0114", "b0115", "b0116"),),
     "PFL": (("b0902", "b0903"), ("b0902", "b3114"), ("b3951", "b3952")),
     "PGL": (("b0767",),),

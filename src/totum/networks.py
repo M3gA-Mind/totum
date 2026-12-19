@@ -198,6 +198,8 @@ class ReactionNetwork:
     @property
     def deficiency(self) -> int:
         """Number of complexes less linkage classes and stoichiometric rank."""
+        if not self.reactions:
+            return 0
         links: dict[Complex, set[Complex]] = {}
         for left, right in self.reactions:
             links.setdefault(left, set()).add(right)
@@ -641,6 +643,7 @@ def essential(
         {
             "kind": "essentiality",
             "gene": gene,
+            "genes": sorted(model.genes),
             "rules": [[index, [list(part) for part in rule]] for index, rule in model.gene_rules],
             "intact": intact,
             "knockout": knockout,
