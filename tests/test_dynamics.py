@@ -239,3 +239,50 @@ def test_quanta_are_whole() -> None:
 def test_a_way_has_corners() -> None:
     with pytest.raises(ChemError, match="at least two corners"):
         use("geometric_phase").way_sum([], exact(1))
+
+
+def test_oblique_collision_keeps_tangential_velocity_and_reverses_normal_approach() -> None:
+    mechanics = use("mechanics")
+    kg, speed = quantity("1 kg"), quantity("1 m/s")
+    a, b = (5 * speed, 5 * speed), (0 * speed, 0 * speed)
+    normal = (exact("3/5"), exact("4/5"))
+    first, second = mechanics.collision_velocities(kg, 3 * kg, a, b, normal, HALF)
+    assert first == (exact("11/40") * speed, exact("-13/10") * speed)
+    assert second == (exact("63/40") * speed, exact("21/10") * speed)
+    assert mechanics.oblique_collision(first, second, kg, 3 * kg, a, b, normal, HALF)
+    assert not mechanics.oblique_collision(a, b, kg, 3 * kg, a, b, normal, HALF)
+    assert -4 * first[0] + 3 * first[1] == -4 * a[0] + 3 * a[1]
+    assert -4 * second[0] + 3 * second[1] == 0 * speed
+    for coefficient in (0, HALF, 1):
+        first, second = mechanics.collision_velocities(kg, 3 * kg, a, b, normal, coefficient)
+        assert tuple(x + 3 * y for x, y in zip(first, second, strict=True)) == a
+        separation = sum(n * (y - x) for n, x, y in zip(normal, first, second, strict=True))
+        assert separation == coefficient * 7 * speed
+    with pytest.raises(ChemError, match="unit normal"):
+        mechanics.collision_velocities(kg, kg, a, b, (1, 1), HALF)
+    with pytest.raises(ChemError, match="approach"):
+        mechanics.collision_velocities(kg, kg, b, a, normal, HALF)
+
+
+def test_rocket_burns_add_and_reverse_mass_change_is_refused() -> None:
+    mechanics = use("mechanics")
+    m, u = quantity("1 kg"), quantity("2 km/s")
+    whole = mechanics.rocket_velocity_gain(4 * m, m, u)
+    split = mechanics.rocket_velocity_gain(4 * m, 2 * m, u) * 2
+    assert abs(whole - split) < quantity("1e-20 m/s")
+    assert mechanics.rocket_equation(whole, 4 * m, m, u)
+    assert mechanics.rocket_velocity_gain(m, m, u) == 0 * u
+    assert not mechanics.rocket_equation(u, 4 * m, m, u)
+    with pytest.raises(ChemError, match="initial mass"):
+        mechanics.rocket_velocity_gain(m, 4 * m, u)
+
+
+def test_power_law_virial_keeps_surface_and_finite_time_terms() -> None:
+    mechanics = use("mechanics")
+    energy = quantity("1 J")
+    assert mechanics.power_law_virial(2 * energy, -4 * energy, -1, 0 * energy, 0 * energy)
+    assert mechanics.power_law_virial(3 * energy, -4 * energy, -1, 2 * energy, 0 * energy)
+    assert mechanics.power_law_virial(3 * energy, 2 * energy, 2, energy, energy)
+    assert not mechanics.power_law_virial(3 * energy, -4 * energy, -1, 0 * energy, 0 * energy)
+    assert not mechanics.power_law_virial.applies(-energy, energy, 2, 0 * energy, 0 * energy)
+    assert not mechanics.power_law_virial.applies(energy, energy, energy, 0 * energy, 0 * energy)

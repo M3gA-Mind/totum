@@ -1,12 +1,14 @@
 """Orbits of a light body around a heavy one (Kepler and Newton).
 
 Gravity is written as `pull`: the gravitational constant times the heavy mass. Astronomers
-measure that product far better than either factor.
+measure that product far better than either factor. This program supplies the nominal Sun,
+Earth, and Jupiter used in orbit calculations, as well as reference orbital elements and periods.
 """
 
 from totum.units import middle
 
-_c = use("constants").speed_of_light
+_constants = use("constants")
+_c = _constants.speed_of_light
 _bodies = use("interacting_bodies")
 _counting = use("counting")
 
@@ -16,10 +18,21 @@ sun = thing(
     pull=quantity("1.3271244e20 m^3 s^-2"),
     radius=quantity("6.957e8 m"),
     brightness=quantity("3.828e26 W"),
-    temperature=quantity("5772 K"),
+    temperature=_constants.solar_effective_temperature,
 )
 earth = thing("Earth", pull=quantity("3.986004e14 m^3 s^-2"), radius=quantity("6378.1 km"))
 jupiter = thing("Jupiter", pull=quantity("1.2668653e17 m^3 s^-2"), radius=quantity("71492 km"))
+
+# NASA lists these rounded mean lunar elements without uncertainties. Keep the
+# bounds used for lunisolar precession. The fixed Kepler case uses their centers.
+use("sources")
+_MOON = "nasa-moon-fact-sheet"
+moon_mean_half_length = measured("384400(100) km", _MOON)
+moon_mean_eccentricity = measured("0.0549(1)", _MOON)
+moon_half_length = middle(moon_mean_half_length)
+
+# NASA Earth Fact Sheet, https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html.
+earth_sidereal_year = quantity("365.256 day")
 
 
 def _path(name, half_length, eccentricity):
@@ -171,7 +184,7 @@ _light = quantity("1 m^3 s^-2")
         (earth_orbit.half_length, earth_orbit.eccentricity, sun.pull, earth.pull),
         (mercury_orbit.half_length, mercury_orbit.eccentricity, sun.pull, _light),
         (quantity("1 au"), exact("1/2"), sun.pull, sun.pull),
-        (quantity("384400 km"), exact("0.0549"), earth.pull, earth.pull / 81),
+        (moon_half_length, moon_mean_eccentricity.value, earth.pull, earth.pull / 81),
         (quantity("1 au"), exact("0.9"), sun.pull, earth.pull),
     ],
     within=exact("0.0001"),
@@ -196,7 +209,7 @@ def a_year_is_about_365_and_a_quarter_days():
     365.256 days.
     """
     year = orbit_period(earth_orbit.half_length, sun.pull)
-    return abs(year - quantity("365.256 day")) < quantity("0.005 day")
+    return abs(year - earth_sidereal_year) < quantity("0.005 day")
 
 
 @theorem

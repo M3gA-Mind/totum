@@ -39,8 +39,6 @@ _calculus, _schrodinger = use("calculus"), use("schrodinger")
 _particles, _scattering = use("particles"), use("scattering")
 _proton, _neutron = _particles.proton, _particles.neutron
 
-# Where measured numbers come from. Each CODATA value has its own key after this address.
-
 # The scattering lengths of a neutron and a proton, with spins alike (triplet) and opposite
 # (singlet), and the effective ranges, are in row 6 of Table 4 (Houk and Wilson 1968, Houk 1971);
 # the table was read in the paper, and so were the CODATA 2022 pages for the masses below. The pion
@@ -55,8 +53,8 @@ _singlet_range = measured("2.56(10) fm", "babenko-petrov-0704-1024")
 # The proton, neutron, and deuteron masses, as energies. The deuteron's binding energy is the mass
 # that its parts lack. The proton's CODATA value is shared by `particles` and `scattering`.
 _proton_energy = _particles.proton_rest_energy
-_neutron_energy = measured("939.56542194(48) MeV", "nist-codata-2022")
-_deuteron_energy = measured("1875.61294500(58) MeV", "nist-codata-2022")
+_neutron_energy = _particles.neutron_rest_energy
+_deuteron_energy = _particles.deuteron_rest_energy
 deuteron_binding = _proton_energy + _neutron_energy - _deuteron_energy
 
 # One nucleon moving against the other has this mass, and so does a pair of neutrons if the first

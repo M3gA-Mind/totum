@@ -33,11 +33,11 @@ xenon, carbon dioxide, and sulfur hexafluoride near the liquid-gas critical poin
 lattice and no spins (Hocken and Moldover, 1976): beta is 0.33 there, not mean field's 1/2 and not
 the 1/8 of a flat sheet. Their critical temperatures, 290 to 319 K, and densities differ by a factor
 of 2 to 6, and the exponent does not. Dimension and symmetry set the exponents, and not the
-material. This program shows the agreement. It does not explain it: that is the renormalization
-group, which is not here.
+material. This program checks the Rushbrooke and Widom equalities from homogeneous free-energy
+scaling. A three-dimensional renormalization flow is outside its scope.
 
-What is not covered: the critical amplitudes, a proof of the exponents (nobody has one), the
-exponent alpha and the specific heat, Ising models with other lattices or longer reach (only the
+Open questions include critical amplitudes, an exact proof of the exponents, an
+independent measurement of alpha from the specific heat, Ising models on other lattices (only the
 quoted gamma of the body-centred cubic lattice is compared), liquids that are not at their
 critical point, and fluids whose measured exponent depends on how the data were fitted (the
 paper below says so for xenon).
@@ -387,6 +387,102 @@ class Exponents:
     alpha: object  # the specific heat, as |t|^-alpha
 
 
+_degree, _gap, _denominator, _thermal_power, _field_power = (
+    unknown(name) for name in ("degree", "gap", "denominator", "thermal_power", "field_power")
+)
+_SCALING_SOURCE = (
+    "Kardar, Statistical Physics of Fields, III.A, equations III.4 and III.13-17, "
+    "https://ocw.mit.edu/courses/8-334-statistical-mechanics-ii-statistical-physics-of-fields-spring-2014/"
+    "31f360cf7db5b66068eacc5240c17aeb_MIT8_334S14_Lec6.pdf"
+)
+
+
+def _scaling_range(degree, gap, denominator, thermal_power, field_power):
+    """The free-energy degree, gap exponent, and power denominator are positive."""
+    return degree > 0, gap > 0, denominator > 0
+
+
+@law(
+    when=_scaling_range,
+    over=(_degree, _gap, _denominator, _thermal_power, _field_power),
+    source=_SCALING_SOURCE,
+)
+def free_energy_scaling(degree, gap, denominator, thermal_power, field_power):
+    """Widom's homogeneity hypothesis in power form near a continuous transition.
+
+    Rescale reduced temperature by s and field by s^gap. The singular free energy scales
+    by s^degree. A leading power with a nonzero amplitude therefore has thermal degree
+    thermal_power / denominator plus gap times field_power / denominator. Field derivatives
+    each lower its degree by gap. On the critical isotherm, integrating the order
+    h^(1/delta) gives a singular energy proportional to h^(1 + 1/delta).
+
+    The core declaration states this matching of powers. It models the leading singular part
+    where homogeneous scaling applies, with pure powers and finite nonzero leading amplitudes.
+    It excludes logarithmic corrections and makes no assumption about spatial correlations.
+    """
+    return degree * denominator == thermal_power + gap * field_power
+
+
+_alpha, _beta, _gamma, _delta = (unknown(name) for name in ("alpha", "beta", "gamma", "delta"))
+
+
+def _rushbrooke_range(alpha, beta, gamma, gap):
+    """The free-energy degree 2 - alpha and the gap exponent are positive."""
+    return 2 - alpha > 0, gap > 0
+
+
+_order_scaling = (free_energy_scaling, (2 - _alpha, _gap, 1, _beta, 1))
+_response_scaling = (free_energy_scaling, (2 - _alpha, _gap, 1, -_gamma, 2))
+
+
+@law(
+    when=_rushbrooke_range,
+    over=(_alpha, _beta, _gamma, _gap),
+    from_=[_order_scaling, _response_scaling],
+    example=[_alpha == 0, _beta == 1 / 2, _gamma == 1, _gap == 3 / 2],
+    agreement=True,
+)
+def rushbrooke_equality(alpha, beta, gamma, gap):
+    """A shared thermal scaling degree for order and response gives alpha + 2 beta + gamma = 2."""
+    return alpha + 2 * beta + gamma, 2
+
+
+def _widom_range(alpha, beta, gamma, gap, delta):
+    """The free-energy degree 2 - alpha, the gap exponent, and delta are positive."""
+    return 2 - alpha > 0, gap > 0, delta > 0
+
+
+@law(
+    when=_widom_range,
+    over=(_alpha, _beta, _gamma, _gap, _delta),
+    from_=[
+        _order_scaling,
+        _response_scaling,
+        (free_energy_scaling, (2 - _alpha, _gap, _delta, 0, _delta + 1)),
+    ],
+    example=[_alpha == 0, _beta == 1 / 2, _gamma == 1, _gap == 3 / 2, _delta == 3],
+    agreement=True,
+)
+def widom_equality(alpha, beta, gamma, gap, delta):
+    """Matching the critical isotherm to thermal scaling gives gamma = beta (delta - 1)."""
+    return gamma, beta * (delta - 1)
+
+
+@theorem
+def scaling_equalities_cover_shared_weights_and_refuse_degenerate_ones():
+    """The mean-field powers obey both identities with gap 3/2."""
+    return (
+        free_energy_scaling(2, 3 / 2, 1, 1 / 2, 1)
+        and not free_energy_scaling.applies(2, 3 / 2, 0, 1 / 2, 1)
+        and rushbrooke_equality(0, 1 / 2, 1, 3 / 2)
+        and not rushbrooke_equality(0, 1 / 2, 2, 3 / 2)
+        and not rushbrooke_equality.applies(0, 1 / 2, 1, 0)
+        and widom_equality(0, 1 / 2, 1, 3 / 2, 3)
+        and not widom_equality(0, 1 / 2, 1, 3 / 2, 4)
+        and not widom_equality.applies(0, 1 / 2, 1, 3 / 2, 0)
+    )
+
+
 def exponents_from_dimensions(delta_sigma, delta_epsilon):
     """The exponents of a class in three dimensions, from the dimensions of its spin and energy.
 
@@ -580,9 +676,12 @@ def the_exponents_of_the_cube_follow_from_two_dimensions_and_agree_with_monte_ca
 
     The six exponents are built from two numbers, so that the scaling laws between them (Rushbrooke
     and Widom) hold by the arithmetic, and they check this program and not nature. The check on
-    nature is that a different method, Monte Carlo on a lattice, gives the same numbers.
+    nature is that a different method, Monte Carlo on a lattice, gives compatible numbers.
+    The bootstrap centers for nu, beta and gamma differ from the Monte Carlo centers
+    by about +0.000059, +0.000119 and -0.000005, respectively.
     """
     e = ISING_3D
+    gap = e.nu * (3 - _DELTA_SIGMA)
     return (
         agrees(e.nu, _NU_MC)
         and agrees(e.beta, _BETA_MC)
@@ -591,8 +690,30 @@ def the_exponents_of_the_cube_follow_from_two_dimensions_and_agree_with_monte_ca
         and abs(e.beta - exact("0.32642")) < exact("0.0001")
         and abs(e.gamma - exact("1.23707")) < exact("0.0001")
         # Rushbrooke: alpha + 2 beta + gamma = 2. Widom: gamma = beta (delta - 1).
-        and agrees(e.alpha + 2 * e.beta + e.gamma, 2)
-        and agrees(e.gamma, e.beta * (e.delta - 1))
+        and rushbrooke_equality(e.alpha, e.beta, e.gamma, gap)
+        and widom_equality(e.alpha, e.beta, e.gamma, gap, e.delta)
+    )
+
+
+@theorem
+def scaling_agrees_with_monte_carlo_order_and_response():
+    """Compare using Monte Carlo beta and gamma from Ferrenberg, Xu and Landau.
+
+    Use alpha and delta from the separate Kos et al. bootstrap calculation.
+    This is a cross-method check: the Monte Carlo beta and gamma are obtained
+    from finite-size scaling, so they are not independent of scaling in general.
+    The Rushbrooke residual is about -0.000233 and the Widom residual about
+    +0.000455. Both are within the propagated reported uncertainties.
+    """
+    e = ISING_3D
+    gap = e.nu * (3 - _DELTA_SIGMA)
+    rushbrooke_residual = (e.alpha + 2 * _BETA_MC + _GAMMA_MC - 2).value
+    widom_residual = (_GAMMA_MC - _BETA_MC * (e.delta - 1)).value
+    return (
+        rushbrooke_equality(e.alpha, _BETA_MC, _GAMMA_MC, gap)
+        and widom_equality(e.alpha, _BETA_MC, _GAMMA_MC, gap, e.delta)
+        and -exact("0.000234") < rushbrooke_residual < -exact("0.000232")
+        and exact("0.000454") < widom_residual < exact("0.000456")
     )
 
 

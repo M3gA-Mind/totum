@@ -1085,3 +1085,50 @@ def codata_key_keeps_its_edition():
 def planck_releases_are_separate_sources():
     """The overview and cosmological-parameters papers have distinct source keys."""
     return planck_2018_i.key != planck_2018_vi.key
+
+
+source(
+    "avdiaj-delija-2022",
+    "Avdiaj and Delija, Acta IMEKO 11",
+    year=2022,
+    doi="10.21014/acta_imeko.v11i2.1153",
+)
+
+source(
+    "iers-numerical-standards",
+    "IERS numerical standards",
+    url="https://hpiers.obspm.fr/eop-pc/models/constants.html",
+)
+
+source("kittel-kroemer-1980", "Kittel and Kroemer, Thermal Physics", edition="2nd", year=1980)
+
+source(
+    "kozhevnikov-niobium",
+    "Kozhevnikov et al., Equilibrium Properties of the Mixed State in Superconducting Niobium "
+    "in a Transverse Magnetic Field",
+    url="https://misportal.jlab.org/sti/publications/14291/attachments/558/"
+    "Kozhevnikov2018_Article_EquilibriumPropertiesOfTheMixedState_nomarkings.pdf",
+)
+
+source(
+    "mcfadden-2511-02913",
+    "McFadden et al., arXiv:2511.02913",
+    url="https://arxiv.org/abs/2511.02913",
+)
+
+source("nolt-1987", "Nolt et al., as tabulated by Rinsland et al. (1993), Table II", year=1987)
+
+source(
+    "panos-perez-2015",
+    "Paños and Pérez, calorimetric argon",
+    year=2015,
+    doi="10.1088/0143-0807/36/5/055033",
+)
+
+source(
+    "rinsland-1993",
+    "Rinsland et al., J. Mol. Spectrosc. 159, 274-278",
+    year=1993,
+    url="https://diverdi.colostate.edu/C372/experiments/ro-vib%20spectra%20of%201HCl%20and%202HCl/"
+    "references/j_mol_spect_1993_v159_p1274.pdf",
+)

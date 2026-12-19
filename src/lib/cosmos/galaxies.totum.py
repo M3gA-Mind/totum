@@ -16,6 +16,7 @@ _c, _G = _constants.speed_of_light, _constants.gravitational
 _calculus = use("calculus")
 _curved = use("curved_spacetime")
 _expansion = use("expansion")
+_mechanics = use("mechanics")
 _orbits = use("orbits")
 _simulation = use("simulation")
 _stars = use("stars")
@@ -94,15 +95,22 @@ def visible_matter_sets_the_speed(observed, gas, disk, bulge):
 
 
 def virial_mass(spread, radius):
-    """The mass inside a radius for galaxies that move alike in all directions in a 1/r^2 cloud.
+    """Mass inside a radius in a steady, self-gravitating isotropic isothermal sphere.
 
-    `spread` is the spread of speeds along the line of sight (isothermal sphere, Jeans equation).
+    The velocity spread along the line of sight is constant and density varies as 1/r².
+    For the sphere cut at the given radius, kinetic energy per unit mass is 3 spread² / 2.
+    The surface term per unit mass is 3P(R)V/M = spread². The time boundary term vanishes in
+    the steady model. The gravitational potential energy is -GM²/R, obtained by adding
+    -GM(r) dM(r)/r over shells with M(r) proportional to r. The power-law virial theorem
+    with degree -1 therefore determines GM/R from the speed spread.
     """
     _need_positive(_kms, spread=spread)
     _need_positive(_m, radius=radius)
 
-    # In such a cloud a circular orbit has v^2 = 2 spread^2, and M = v^2 r / G.
-    return 2 * spread**2 * radius / _G
+    # All three virial terms are in units of mass times spread squared. Factor out the spread
+    # once so its uncertainty is shared by the kinetic and surface terms.
+    binding_per_mass = _mechanics.virial_balance(exact("3/2"), 1, 0) * spread**2
+    return binding_per_mass * radius / _G
 
 
 @law
@@ -481,10 +489,10 @@ def _ngc7331(radius):
 
 @theorem
 def the_earth_circles_the_sun_as_a_round_mass_would_hold_it():
-    """The year is 365.256 days (as in `orbits`, from JPL)."""
+    """The year is 365.256 days (as in `orbits`, from NASA)."""
     # The Earth's speed on an orbit of its size, once round in a year.
     path = _orbits.earth_orbit
-    speed = 2 * pi * path.half_length / quantity("365.256 day")
+    speed = 2 * pi * path.half_length / _orbits.earth_sidereal_year
     return (
         round_mass_sets_the_speed(speed, path.half_length, _orbits.sun.pull)
         and not round_mass_sets_the_speed(speed * 2, path.half_length, _orbits.sun.pull)

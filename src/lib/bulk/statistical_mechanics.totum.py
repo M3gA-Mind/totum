@@ -1,9 +1,12 @@
 """How the behaviour of many particles follows from counting, in thermal equilibrium."""
 
+from fractions import Fraction as _Fraction
 from math import comb as _count
+from math import factorial as _factorial
 
 # Planck's constant, the speed of light, and Boltzmann's constant, which turns a
 # temperature into an energy.
+use("sources")
 _constants = use("constants")
 _counting = use("counting")
 _h, _c, _k = _constants.planck, _constants.speed_of_light, _constants.boltzmann
@@ -25,6 +28,123 @@ def places(mass_, temperature):
     # it is per volume.
     square = 2 * pi * mass_ * _k * temperature / _h**2
     return square * sqrt(square)
+
+
+def indistinguishable_partition(single_particle_partition, particles):
+    """The classical partition sum of identical independent particles, Z1**N / N!.
+
+    The Gibbs factor counts permutations as the same configuration. The sum applies in
+    the dilute classical limit where quantum exchange corrections are negligible.
+    """
+    _counting.no_truth_values(single_particle_partition=single_particle_partition)
+    if type(particles) is not int or particles < 0:
+        raise ChemError("give a nonnegative whole particle count")
+    if (
+        not isinstance(single_particle_partition, (int, _Fraction, Quantity))
+        or (
+            isinstance(single_particle_partition, Quantity)
+            and single_particle_partition.dimension != pi.dimension
+        )
+        or not single_particle_partition > 0
+    ):
+        raise ChemError("give a positive dimensionless single-particle partition sum")
+    return exact(1) * single_particle_partition**particles / _factorial(particles)
+
+
+def _quadratic_range(energy, stiffness, temperature):
+    """Positive stiffness in energy units and positive absolute temperature."""
+    return stiffness > quantity("0 J") and temperature > quantity("0 K")
+
+
+@law(when=_quadratic_range)
+def quadratic_equipartition(energy, stiffness, temperature):
+    """One separable classical term a q² on the whole real line has mean energy k T / 2.
+
+    Express q in a chosen unit so that it is a dimensionless coordinate and a has
+    energy units. For any positive a, rescaling the Gaussian Boltzmann integral gives Z proportional
+    to beta**(-1/2), so -d(log Z)/d beta = 1/(2 beta). A certificate needs Gaussian
+    scaling on the whole line and log derivatives of the resulting partition integral,
+    beyond the exponential tails in #285. This derivation is open under #378.
+    A coupled quadratic form uses its independent
+    normal coordinates. A constrained coordinate or a quantum level is a different model.
+    See Arovas, Thermodynamics and Statistical Mechanics, section 4.7.
+    """
+    return agrees(energy, _k * temperature / 2)
+
+
+def _dilute_monatomic(amount, volume, mass_, temperature):
+    return (
+        amount > quantity("0 mol")
+        and volume > quantity("0 m^3")
+        and mass_ > quantity("0 kg")
+        and temperature > quantity("0 K")
+        and amount * _constants.avogadro < volume * places(mass_, temperature) / 100
+    )
+
+
+def sackur_tetrode(amount, volume, mass_, temperature):
+    """The translational entropy of a dilute monatomic ideal gas, in the macroscopic limit.
+
+    There are V / lambda³ single-particle states. Dividing Z1**N by N! and taking the
+    leading Stirling term gives log Z per particle = 1 + log(V / (N lambda³)).
+    The three momentum coordinates add 3/2 to S / (Nk). For equal temperature and
+    number density, the entropy per particle is independent of the size of the sample.
+    """
+    if not _dilute_monatomic(amount, volume, mass_, temperature):
+        raise ChemError(
+            "give a positive gas state with fewer than 1 particle per 100 thermal cells"
+        )
+    cells = volume * places(mass_, temperature) / (amount * _constants.avogadro)
+    return amount * _constants.gas_constant * (log(cells) + exact("5/2"))
+
+
+def _entropy_range(entropy, amount, volume, mass_, temperature):
+    """Positive amount, volume, particle mass and temperature, with fewer than one particle
+    per 100 thermal cells.
+    """
+    return _dilute_monatomic(amount, volume, mass_, temperature)
+
+
+@law(when=_entropy_range)
+def monatomic_entropy(entropy, amount, volume, mass_, temperature):
+    """The macroscopic monatomic ideal-gas entropy is the Sackur-Tetrode expression.
+
+    This is a classical, noninteracting model. The cutoff on occupation selects the
+    dilute regime. It gives no bound on interactions or finite-size corrections.
+    The certificate is open under #378. Finite products from #286 do not supply
+    a Stirling limit for log(N!), and Gaussian integration goes beyond #285.
+    See Arovas, Thermodynamics and
+    Statistical Mechanics, section 4.8.
+    """
+    return agrees(entropy, sackur_tetrode(amount, volume, mass_, temperature))
+
+
+def _mixing_range(change, left, right, volume_per_mole, mass_, temperature):
+    """Both amounts are positive, at the same temperature and molar volume, and have
+    fewer than one particle per 100 thermal cells.
+    """
+    return right > quantity("0 mol") and _dilute_monatomic(
+        left, left * volume_per_mole, mass_, temperature
+    )
+
+
+@law(when=_mixing_range)
+def identical_gas_mixing(change, left, right, volume_per_mole, mass_, temperature):
+    """Removing a partition between identical dilute gases adds no extensive entropy.
+
+    Both sides and the combined volume have the same V/N and the same Sackur-Tetrode
+    entropy per mole. The factor 1/N! is what turns log V into log(V/N) in the
+    thermodynamic limit. Without it, doubling the volume at fixed density adds a
+    spurious entropy of 2 n R log 2 for two equal amounts n. The certificate for
+    taking this limit is open under #378. It needs a log-factorial limit beyond
+    the finite products of #286.
+    """
+    before = sackur_tetrode(left, left * volume_per_mole, mass_, temperature) + sackur_tetrode(
+        right, right * volume_per_mole, mass_, temperature
+    )
+    total = left + right
+    after = sackur_tetrode(total, total * volume_per_mole, mass_, temperature)
+    return agrees(change + before, after)
 
 
 def parted(mass_, energy, temperature, states=1):
@@ -242,7 +362,7 @@ def the_blackbody_peak_is_where_wien_says():
     to either side.
     """
     # The temperature of the surface of the Sun.
-    hot = quantity("5772 K")
+    hot = _constants.solar_effective_temperature
     peak = peak_wavelength(hot)
     top = blackbody(peak, hot)
     return all(blackbody(peak * exact(factor), hot) < top for factor in ("0.999", "1.001"))
@@ -253,7 +373,7 @@ def adding_up_all_wavelengths_gives_stefan_boltzmann():
     """Add slices from 100 nm to 100 micrometres, each 3.5% wider than the last."""
     # Slices equal in the logarithm of the wavelength, each weighed at its
     # middle.
-    hot, slices = quantity("5772 K"), 200
+    hot, slices = _constants.solar_effective_temperature, 200
     step = log(1000) / slices
     widths = [quantity("100 nm") * exp((i + exact("1/2")) * step) for i in range(slices)]
     total = sum(blackbody(wavelength, hot) * wavelength * step for wavelength in widths)
@@ -275,4 +395,59 @@ def the_speeds_add_up_and_average_out():
         abs(sum(chances) - 1) < tiny
         and abs(average / mean_speed(_nitrogen, _room) - 1) < exact("0.0001")
         and abs(square / mean_square_speed(_nitrogen, _room) - 1) < tiny
+    )
+
+
+@theorem
+def one_unbounded_quadratic_coordinate_holds_half_kt():
+    """Both a soft and a stiff classical coordinate hold k T / 2 at room temperature."""
+    energy = _k * _room / 2
+    return (
+        quadratic_equipartition(energy, quantity("1 J"), _room)
+        and quadratic_equipartition(energy, quantity("5 J"), _room)
+        and not quadratic_equipartition.applies(energy, quantity("0 J"), _room)
+    )
+
+
+@theorem
+def the_gibbs_factor_removes_macroscopic_entropy_of_mixing_identical_gases():
+    """Identical gas at equal temperature and density keeps the same extensive entropy.
+
+    Without the factorial, doubling the volume inside log Z1 would add 2 n R log 2.
+    Subextensive fluctuations of the partition between the two sides are omitted in
+    the macroscopic limit. Certification needs the factorial limit described at
+    monatomic_entropy.
+    """
+    amount, volume, mass_ = quantity("1 mol"), quantity("1 m^3"), mass(Ar) * _constants.dalton
+    first = sackur_tetrode(amount, volume, mass_, _room)
+    no_change, molar_volume = quantity("0 J/K"), volume / amount
+    return (
+        indistinguishable_partition(3, 4) == exact("81/24")
+        and monatomic_entropy(2 * first, 2 * amount, 2 * volume, mass_, _room)
+        and identical_gas_mixing(no_change, amount, amount, molar_volume, mass_, _room)
+        and not identical_gas_mixing.applies(
+            no_change, amount, 0 * amount, molar_volume, mass_, _room
+        )
+        and not monatomic_entropy.applies(first, amount, quantity("1e-9 m^3"), mass_, _room)
+    )
+
+
+@theorem
+def argon_entropy_at_its_normal_boiling_point():
+    """The ideal-gas result is 129.21 J/(mol K), 0.41 above the calorimetric estimate.
+
+    Paños and Pérez (2015), table 2, give 128.8 ± 0.3 J/(mol K) from heat capacities
+    and phase-change heats, drawing on Flubacher, Leadbetter and Morrison (1961)
+    and Finegold and Phillips (1969). The estimate assumes zero entropy for the
+    crystal at absolute zero and uses tabulated second virial coefficients to
+    convert to the ideal-gas state. It uses no Sackur-Tetrode entropy.
+    https://doi.org/10.1088/0143-0807/36/5/055033
+    """
+    amount, temperature = quantity("1 mol"), quantity("87.3 K")
+    volume = amount * _constants.gas_constant * temperature / quantity("1 atm")
+    mass_ = mass(Ar) * _constants.dalton
+    observation = measured("128.8(3) J/K", "panos-perez-2015")
+    prediction = sackur_tetrode(amount, volume, mass_, temperature)
+    return quantity("129.20 J/K") < prediction < quantity("129.22 J/K") and monatomic_entropy(
+        observation, amount, volume, mass_, temperature
     )

@@ -6,6 +6,8 @@ energy gap then protects them from every small disturbance (Bardeen, Cooper, and
 float.
 """
 
+use("sources")
+
 # Constants of nature: Boltzmann's constant, the charge of a proton, how a
 # vacuum carries a magnetic field, and Planck's constant, with h-bar, Planck's
 # constant over 2 pi.
@@ -36,6 +38,293 @@ def field_depth(pairs_per_volume):
 def fields_stay_outside(field, inside, depth):
     """The field obeys B'' = B / depth^2, so it dies away within a thin skin (London)."""
     return agrees(_calculus.slope(field, inside, 2), _calculus.slope(field, inside, 0) / depth**2)
+
+
+_GL = (
+    "A. J. Leggett, PHYS 598 SC, lecture 3, sections 3-4, "
+    "https://courses.physics.illinois.edu/phys598sc1/fa2015/Lectures/Lecture3.pdf"
+)
+_a, _b, _g, _n, _gradient, _magnetic_energy, _energy = (
+    unknown(name) for name in ("a", "b", "g", "n", "gradient", "magnetic_energy", "energy")
+)
+
+
+def _gl_range(a, b, g, n, gradient, magnetic_energy, energy):
+    """Positive quartic and gradient coefficients and nonnegative squared magnitudes."""
+    return b > 0, g > 0, n >= 0, gradient >= 0
+
+
+@law(when=_gl_range, over=(_a, _b, _g, _n, _gradient, _magnetic_energy, _energy), source=_GL)
+def gl_free_energy_density(a, b, g, n, gradient, magnetic_energy, energy):
+    """The single-component isotropic Ginzburg-Landau functional near the critical temperature.
+
+    Integrate this density over the sample. The order density n is |psi|² and gradient is
+    |(-i ∇ - q A / hbar) psi|², where A is the vector potential and q is the signed pair charge.
+    The gradient coefficient g is hbar²/(2 m_pair). The Helmholtz magnetic term is B²/(2 mu0)
+    with B = curl A. At specified applied field use the magnetic Gibbs term
+    (B - B_applied)²/(2 mu0), up to an additive constant. Supply all values in consistent units.
+
+    This is a local continuum expansion near the continuous transition. It retains fourth
+    order in the order parameter and second order in spatial gradients. Its mathematical
+    range describes the polynomial model, with no universal numerical temperature window.
+    """
+    return energy == a * n + b * n**2 / 2 + g * gradient + magnetic_energy
+
+
+_xi, _depth, _charge_scale, _c, _kappa, _field = (
+    unknown(name) for name in ("xi", "depth", "charge_scale", "c", "kappa", "field")
+)
+
+
+def _gl_ordered(a, b, g, n, c, field, energy):
+    """Below the transition with positive coefficients, bulk equilibrium and positive field."""
+    return a < 0, b > 0, g > 0, n > 0, b * n == -a, c > 0, field > 0
+
+
+@law(
+    when=_gl_ordered,
+    over=(_a, _b, _g, _n, _c, _field, _energy),
+    from_=[
+        (gl_free_energy_density, (_a, _b, _g, _n, 0, _c * _field**2, _energy)),
+        (gl_free_energy_density, (_a, _b, _g, 0, 0, 0, _energy)),
+    ],
+    example=[_a == -2, _b == 2, _g == 1, _n == 1, _c == 1, _field == 1, _energy == 0],
+)
+def gl_thermodynamic_critical_field(a, b, g, n, c, field, energy):
+    """At equal bulk Gibbs energies the induction B_c obeys c B_c² = a²/(2 b).
+
+    Here c = 1/(2 mu0) in SI and the thermodynamic applied field is H_c = B_c / mu0.
+    Both phases use the same normal-state energy zero. The uniform superconducting amplitude
+    minimizes the bulk potential since its energy gap to a trial density u is b (u - n)²/2.
+    The superconducting bulk expels the applied field and the normal bulk admits it.
+    In type II this energy-balance field lies inside the mixed state.
+    """
+    return 2 * b * c * field**2 == a**2
+
+
+def _gl_coherence_range(a, b, g, xi, energy):
+    """Below the transition with positive quartic coefficient, stiffness and coherence length."""
+    return a < 0, b > 0, g > 0, xi > 0
+
+
+@law(
+    when=_gl_coherence_range,
+    over=(_a, _b, _g, _xi, _energy),
+    from_=[
+        (gl_free_energy_density, (_a, _b, _g, _xi**2, 1, 0, _energy)),
+        (gl_free_energy_density, (0, _b, _g, _xi**2, 0, 0, _energy)),
+    ],
+    example=[_a == -1, _b == 2, _g == 1, _xi == 1, _energy == 1],
+)
+def gl_coherence_length(a, b, g, xi, energy):
+    """The GL length xi balances quadratic bulk and gradient energies, so |a| xi² = g.
+
+    Compare a real amplitude xi with unit spatial slope to its quartic term alone.
+    This balance fixes the spatial scale in the zero-field GL equation. The decay length
+    from linearizing around the ordered minimum is xi / sqrt(2).
+    """
+    return -a * xi**2 == g
+
+
+def _gl_screening_range(a, b, g, n, charge_scale, c, depth, energy):
+    """Positive quartic coefficient, stiffness, density, charge scale, magnetic cost and depth."""
+    return b > 0, g > 0, n > 0, charge_scale > 0, c > 0, depth > 0
+
+
+@law(
+    when=_gl_screening_range,
+    over=(_a, _b, _g, _n, _charge_scale, _c, _depth, _energy),
+    from_=[
+        (gl_free_energy_density, (_a, _b, _g, _n, _charge_scale * _n * _depth**2, 0, _energy)),
+        (gl_free_energy_density, (_a, _b, _g, _n, 0, _c, _energy)),
+    ],
+    example=[
+        _a == -1,
+        _b == 2,
+        _g == 1,
+        _n == 1,
+        _charge_scale == 1,
+        _c == 1,
+        _depth == 1,
+        _energy == 1,
+    ],
+)
+def gl_penetration_depth(a, b, g, n, charge_scale, c, depth, energy):
+    """At uniform order, the magnetic and gauge terms set the London screening depth.
+
+    The charge scale is (q / hbar)² and c is 1/(2 mu0). A transverse vector potential
+    decaying over depth has magnetic gradient of magnitude A/depth. Its Euler equation
+    balances the coefficients of those quadratic terms. The resulting squared depth is
+    c / (g n charge_scale), or m_pair/(mu0 q² n).
+    """
+    return g * n * charge_scale * depth**2 == c
+
+
+_coherence_energy = unknown("coherence_energy")
+
+
+def _gl_ratio_range(a, b, g, n, charge_scale, c, xi, depth, kappa, energy, coherence_energy):
+    """Below the transition with positive coefficients and lengths, and depth = kappa xi."""
+    return (
+        a < 0,
+        b > 0,
+        g > 0,
+        n > 0,
+        charge_scale > 0,
+        c > 0,
+        xi > 0,
+        depth > 0,
+        kappa > 0,
+        depth == kappa * xi,
+    )
+
+
+@law(
+    when=_gl_ratio_range,
+    over=(_a, _b, _g, _n, _charge_scale, _c, _xi, _depth, _kappa, _energy, _coherence_energy),
+    from_=[
+        (gl_coherence_length, (_a, _b, _g, _xi, _coherence_energy)),
+        (gl_penetration_depth, (_a, _b, _g, _n, _charge_scale, _c, _depth, _energy)),
+    ],
+    example=[
+        _a == -1,
+        _b == 2,
+        _g == 1,
+        _n == 1,
+        _charge_scale == 1,
+        _c == 1,
+        _xi == 1,
+        _depth == 1,
+        _kappa == 1,
+        _energy == 1,
+        _coherence_energy == 1,
+    ],
+)
+def gl_length_ratio(a, b, g, n, charge_scale, c, xi, depth, kappa, energy, coherence_energy):
+    """The ratio kappa = depth / xi is constant in the model when n = -a / b.
+
+    The general identity is g² n charge_scale kappa² = -a c. At uniform bulk equilibrium
+    it gives kappa² = b c / (g² charge_scale), independent of a.
+    """
+    return g**2 * n * charge_scale * kappa**2 == -a * c
+
+
+_f, _slope, _vector, _induction = (unknown(name) for name in ("f", "slope", "vector", "induction"))
+
+
+def _interface_range(kappa, f, slope, vector, induction, energy):
+    """The GL ratio kappa is positive."""
+    return kappa > 0
+
+
+@law(
+    when=_interface_range,
+    over=(_kappa, _f, _slope, _vector, _induction, _energy),
+    from_=[
+        (
+            gl_free_energy_density,
+            (
+                -2 * _kappa**2,
+                2 * _kappa**2,
+                2,
+                _f**2,
+                _slope**2 + _kappa**2 * _vector**2 * _f**2 / 2,
+                _kappa**2 * (_induction - 1) ** 2,
+                _energy,
+            ),
+        )
+    ],
+    example=[_kappa == 1, _f == 0, _slope == 1, _vector == 0, _induction == 1, _energy == 2],
+)
+def gl_interface_energy(kappa, f, slope, vector, induction, energy):
+    """The planar wall energy at B_c is two squares, a derivative and a slope correction.
+
+    Measure distance in penetration depths, f in units of the bulk amplitude, and the vector
+    potential in B_c times the penetration depth, so induction = d(vector)/dx. The comparison
+    multiplies the Gibbs density by kappa² and divides by the condensation energy density.
+    The derivative -2 (vector f²)' integrates to zero at the bulk ends. The remaining slope
+    correction changes sign at kappa = 1/sqrt(2).
+    """
+    squares = (2 * slope + vector * f) ** 2 + (induction - 1 + f**2) ** 2
+    derivative = induction * f**2 + 2 * vector * f * slope
+    return energy == kappa**2 * (squares - 2 * derivative) + (2 - 4 * kappa**2) * slope**2
+
+
+def _positive_kappa_squared(kappa_squared, kind):
+    """The squared GL ratio kappa² is positive."""
+    return kappa_squared > 0
+
+
+@law(when=_positive_kappa_squared)
+def gl_superconductor_type(kappa_squared, kind):
+    """The isotropic single-component GL model has type I below 1/sqrt(2) and type II above.
+
+    At equality the planar interface has zero energy and the kind is 'boundary'. Its minimized
+    energy has the sign of 1 - 2 kappa². The wall connects the Meissner bulk
+    (f = 1, vector = induction = 0) to the normal bulk (f = 0, induction = 1),
+    with vector f² tending to zero at both ends. At the boundary a profile
+    solving the first-order equations sets both squares in gl_interface_energy
+    to zero. Used as a trial profile it has negative energy above the boundary.
+    Below it, the slope term is strictly positive for a minimizing wall. The
+    classification follows Leggett, lecture 3, section 4. It is stated pending certificates
+    for existence and minimization over wall profiles (tinyhumansai/totum#321).
+    """
+    if kappa_squared > 1 / 2:
+        return kind == "II"
+    if kappa_squared < 1 / 2:
+        return kind == "I"
+    return kind == "boundary"
+
+
+@theorem
+def the_gl_density_gives_lengths_fields_and_an_interface_decomposition():
+    """Exact GL cases reproduce both lengths, their ratio, bulk coexistence and wall energy."""
+    return (
+        gl_free_energy_density(-2, 2, 1, 1, 1, 1, 1)
+        and not gl_free_energy_density.applies(-2, 0, 1, 1, 1, 1, 1)
+        and gl_thermodynamic_critical_field(-2, 2, 1, 1, 1, 1, 0)
+        and not gl_thermodynamic_critical_field.applies(-2, 2, 1, 1, 1, 0, 0)
+        and gl_coherence_length(-1, 2, 1, 1, 1)
+        and not gl_coherence_length.applies(1, 2, 1, 1, 1)
+        and gl_penetration_depth(-1, 2, 1, 1, 1, 1, 1, 1)
+        and not gl_penetration_depth.applies(-1, 2, 1, 1, 0, 1, 1, 0)
+        and gl_length_ratio(-1, 2, 1, 1, 1, 1, 1, 1, 1, 1, 1)
+        and not gl_length_ratio.applies(-1, 2, 1, 1, 1, 1, 1, 1, 2, 1, 1)
+        and gl_interface_energy(1, 1 / 2, 1, 1, 0, 45 / 16)
+        and not gl_interface_energy.applies(0, 0, 1, 0, 1, 2)
+        and gl_superconductor_type(1 / 4, "I")
+        and gl_superconductor_type(1 / 2, "boundary")
+        and gl_superconductor_type(1, "II")
+        and not gl_superconductor_type.applies(0, "I")
+    )
+
+
+@theorem
+def niobium_samples_have_different_margins_to_the_type_boundary():
+    """A niobium crystal with a measured mixed state is 0.59 above the GL boundary.
+
+    Kozhevnikov et al. report kappa = 1.3 near Tc from the crystal's magnetometry, using
+    H_c2/(sqrt(2) H_c). Their reversible intermediate-field moment probes the mixed state.
+    An assumed standard uncertainty of 0.02 gives a 0.06 bound in Totum,
+    covering rounding to the reported decimal.
+
+    McFadden et al. obtain intrinsic kappa = 0.70(5) from muon spin spectroscopy, using
+    nonlocal screening and the Gor'kov conversion of the fitted lengths. Neither that
+    extraction nor the magnetometry uses the classification threshold. The intrinsic
+    estimate is 0.0071 below the boundary and its uncertainty spans both types.
+    The GL model needs sample-specific coefficients and gives no universal niobium kappa.
+    """
+    crystal = measured("1.30(2)", "kozhevnikov-niobium")
+    intrinsic = measured("0.70(5)", "mcfadden-2511-02913")
+    threshold = sqrt(1 / 2)
+    margin = crystal - threshold
+    intrinsic_offset = intrinsic - threshold
+    return (
+        gl_superconductor_type(crystal**2, "II")
+        and exact("0.53") < margin < exact("0.66")
+        and agrees(intrinsic_offset, 0)
+        and -exact("0.0072") < intrinsic_offset.value < -exact("0.0070")
+    )
 
 
 def gap_sum_at_zero(reach):

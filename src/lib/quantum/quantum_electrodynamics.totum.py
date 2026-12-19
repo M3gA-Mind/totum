@@ -287,7 +287,7 @@ def adding_up_every_angle_gives_the_whole_area():
 def the_thomson_area_matches_its_published_value():
     """The area of Thomson, from alpha and the mass of the electron, matches
     CODATA's."""
-    return agrees(thomson_area, measured("6.6524587051(62)e-29 m^2", _CODATA_2022))
+    return agrees(thomson_area, _constants.thomson_cross_section_codata)
 
 
 @theorem

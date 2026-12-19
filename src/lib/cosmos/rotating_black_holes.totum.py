@@ -30,8 +30,8 @@ _stars = use("stars")
 
 # The Sun's mass, where the measurements come from, and a year.
 _solar = _stars.solar_mass
-_year = quantity("365.25 day")
-_mas = pi / 648000000
+_year = quantity("1 yr")
+_mas = _constants.arcsecond / 1000
 """A thousandth of an arcsecond."""
 
 
@@ -563,8 +563,8 @@ def gyroscopes_felt_the_earth_turn():
     tilt = sqrt(earth.pull / r**3) * 3 * earth.pull / (2 * _c**2 * r)
 
     # How hard the Earth is to turn is 0.3307 M R^2 (IERS Conventions 2010).
-    # The Earth turns 7.292115e-5 radians a second.
-    spin = exact("0.3307") * earth.pull * earth.radius**2 * quantity("7.292115e-5 s^-1")
+    # Use the WGS 84 reference rotation rate.
+    spin = exact("0.3307") * earth.pull * earth.radius**2 * _constants.earth_wgs84_angular_velocity
     star = cos(exact("16.84") * pi / 180)  # The guide star is this far from the equator.
 
     # How fast the Earth's turning drags the gyroscope round.

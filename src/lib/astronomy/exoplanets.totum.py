@@ -57,7 +57,12 @@ _hd = quantity("0.04707 au")
     of=_follow_the_star,
     when=_bound,
     tried=[
-        (_sun.pull, _jupiter.pull, _orbits.jupiter_orbit.half_length, exact("0.04838624")),
+        (
+            _sun.pull,
+            _jupiter.pull,
+            _orbits.jupiter_orbit.half_length,
+            _orbits.jupiter_orbit.eccentricity,
+        ),
         (_sun.pull, _earth.pull, quantity("1 au"), exact(0)),
         (_sun.pull, _jupiter.pull, _hd, exact("1/2")),
         (_sun.pull, 4 * _jupiter.pull, quantity("0.45 au"), exact("0.9")),
@@ -181,7 +186,10 @@ hd_209458 = thing(
 def jupiter_moves_the_sun_at_walking_pace_and_the_earth_at_that_of_a_snail():
     """12.5 m/s, about as fast as a sprinter, and 9 cm/s."""
     by_jupiter = wobble_speed(
-        _sun.pull, _jupiter.pull, _orbits.jupiter_orbit.half_length, exact("0.04838624")
+        _sun.pull,
+        _jupiter.pull,
+        _orbits.jupiter_orbit.half_length,
+        _orbits.jupiter_orbit.eccentricity,
     )
     by_earth = wobble_speed(_sun.pull, _earth.pull, quantity("1 au"), exact("0.0167"))
     return quantity("12.4 m/s") < by_jupiter < quantity("12.6 m/s") and quantity(

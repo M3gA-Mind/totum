@@ -4,6 +4,7 @@ A diatomic molecule turns as a rigid rotor and swings along its bond, and each h
 light can join. The levels set where the lines are: rotational lines, the two branches of a
 swing-and-turn band with a gap in the middle, which line is strongest at a temperature, the shift
 of lines when an atom is replaced by an isotope, and where a Morse curve says the bond breaks.
+The levels of the Morse curve come from the action rule in `semiclassical`.
 Selection rules come from `angular_momentum`, and the shift of a proton in a magnet from
 `magnetic_moments`. Bond lengths from `moving_nuclei` are left out: loading it takes 20 seconds, and
 the only length it could be held against, that of CO, was worked out from the same turn constant.
@@ -14,6 +15,8 @@ table states none. Not covered here: Raman line strengths, band intensities, and
 much light a dissolved substance takes in is in `solutions`.
 """
 
+from totum.units import middle as _middle
+
 use("sources")
 
 # Other programs of the library that this one builds on.
@@ -22,6 +25,7 @@ _constants = use("constants")
 _counting = use("counting")
 _isotopes = use("isotopes")
 _moments = use("magnetic_moments")
+_semiclassical = use("semiclassical")
 _simulation = use("simulation")
 _statistical = use("statistical_mechanics")
 
@@ -624,4 +628,31 @@ def a_wrong_sign_or_a_wrong_share_is_refused():
     shielded = reference - shift.value * (1 - reference) / 10**6
     return not shift_follows_shielding(-shift, shielded, reference) and (
         not shift_follows_shielding(shift * 10**4, shielded, reference)
+    )
+
+
+@theorem
+def the_morse_levels_put_the_hydrogen_chloride_fundamental_low():
+    """The Morse gap is 2885.309 cm^-1, below the measured H35Cl gap by 0.667 cm^-1.
+
+    The residual has a propagated bound under 0.004 cm^-1. The nominal shortfall is 0.023%.
+
+    The Morse inputs come from the 1979 Huber and Herzberg compilation of earlier spectra.
+    Rinsland et al. (1993), J. Mol. Spectrosc. 159, 274-278, Table II, measured P(1)
+    separately by fitting the absorption line shape. Add the ground-state J = 1 to J = 0
+    interval measured by Nolt et al. (1987), in the same table, to remove rotation. Neither
+    line position uses the Morse formula. The inputs already describe the same band through
+    earlier spectra, so this tests the two-constant truncation on separate observations.
+    """
+    p_one = measured("2865.097721(20) cm^-1", "rinsland-1993")
+    ground_rotation = measured("20.878284(2) cm^-1", "nolt-1987")
+    step = _h * _c * hcl_swing
+    depth = _h * _c * well_depth(hcl_swing, hcl_anharmonic)
+    gap = _semiclassical.morse_transition(0, 1, depth, step) / (_h * _c)
+    residual = p_one + ground_rotation - gap
+    # Check the direction with the full bounds, then record the size of the residual and its error.
+    return (
+        residual > 0 * residual
+        and quantity("0.664 cm^-1") < _middle(residual) < quantity("0.670 cm^-1")
+        and residual.error < quantity("0.004 cm^-1").value
     )

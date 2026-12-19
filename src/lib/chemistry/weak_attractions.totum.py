@@ -28,10 +28,9 @@ _far = use("far_atoms")
 _variation = use("variation")
 
 # One debye is 1e-21 / c coulomb metres.
-_debye = exact("1e-21") / 299792458 * quantity("1 C m")
-# CODATA 2022, physics.nist.gov/cgi-bin/cuu/Value?hr and ?bohrrada0.
-_hartree = measured("4.3597447222060(48)e-18 J", "nist-codata-2022")
-_bohr = measured("5.29177210544(82)e-11 m", "nist-codata-2022")
+_debye = quantity("1e-21 C m^2/s") / _constants.speed_of_light
+_hartree = _constants.hartree_energy_codata
+_bohr = _constants.bohr_radius_codata
 
 
 def _above_zero(**values):
@@ -583,9 +582,9 @@ def lowest_point(sigma):
 _depth = (
     _constants.planck * _constants.speed_of_light * measured("99.2(10) cm^-1", "herman-2304-14719")
 )
-# Herman et al., via arXiv:2304.14719
 _distance = measured("0.3761(3) nm", "herman-2304-14719")
-_c6_published = exact("64.2295") * _hartree * _bohr**6
+argon_c6_atomic_units = exact("64.2295")
+_c6_published = argon_c6_atomic_units * _hartree * _bohr**6
 
 # Argon: ionization energy NIST WebBook, polarizability volume CCCBDB (1997Oln/Can).
 _argon_i = measured("15.759(1) eV", "nist-webbook")
@@ -796,7 +795,7 @@ def _argon_three(*places):
 
 
 # Where two argon atoms touch: the distance of the measured pair, Herman et al.
-_contact = quantity("0.3761 nm")
+_contact = _simulation.middle(_distance)
 
 
 @theorem

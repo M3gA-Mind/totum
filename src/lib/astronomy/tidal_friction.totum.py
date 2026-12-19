@@ -32,16 +32,16 @@ _tides = use("tides")
 _gravity = _constants.gravitational
 _earth, _moon, _sun = _orbits.earth, _system.moon, _orbits.sun
 
-# How hard the Earth is to turn, and how long it takes to turn once against the stars, and its
+# The tidal model uses the central inertia as a fixed input.
+_hard_to_turn = middle(_constants.earth_moment_of_inertia)
+_sidereal_day = _constants.earth_sidereal_day
 # Love number: IERS conventions numerical standards,
-# https://hpiers.obspm.fr/eop-pc/models/constants.html (IAG 1999 for the first and the last).
-_hard_to_turn = quantity("8.0365e37 kg m^2")
-_sidereal_day = quantity("86164.0905 s")
+# https://hpiers.obspm.fr/eop-pc/models/constants.html (IAG 1999).
 solid_love_number = exact("0.3")
 
 _day, _year = quantity("1 day"), quantity("1 yr")
-_century = quantity("36525 day")
-_arcsecond = pi / 648000
+_century = quantity("100 yr")
+_arcsecond = _constants.arcsecond
 
 
 def _distance_is_far(love_over_q, half_length):
