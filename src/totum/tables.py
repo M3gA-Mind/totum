@@ -182,10 +182,9 @@ def _nist_value(
             raise ChemError("give the uncertainty as a nonnegative decimal")
         places = max(places, len(match[1] or ""))
         digits = int(Fraction(uncertainty) * 10**places)
-        if "." not in level and places:
-            level += "."
-        level = level.ljust(len(level.partition(".")[0]) + bool(places) + places, "0")
-        return measured(f"{level}({digits}) {_NIST_UNIT}", source)
+        whole, _, decimals = level.partition(".")
+        padded = f"{whole}.{decimals.ljust(places, '0')}" if places else whole
+        return measured(f"{padded}({digits}) {_NIST_UNIT}", source)
     if not allow_rounding:
         raise ChemError(
             "no reported uncertainty; use allow_rounding=True for a rounding-only bound"

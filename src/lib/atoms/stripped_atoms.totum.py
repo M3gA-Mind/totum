@@ -89,13 +89,9 @@ def compare_ladders(reference, observed, scale):
             elif old != new:
                 reversed_pairs.append((left, right))
     residuals = {label: observed[label] / (scale * reference[label]) - 1 for label in common}
-    return (
-        reference.keys() - observed.keys(),
-        observed.keys() - reference.keys(),
-        (reversed_pairs),
-        unresolved,
-        residuals,
-    )
+    missing = reference.keys() - observed.keys()
+    extra = observed.keys() - reference.keys()
+    return missing, extra, reversed_pairs, unresolved, residuals
 
 
 def _one_valence(configuration, charge, ladder):
@@ -121,7 +117,7 @@ def displaced_levels(configuration, charge, ladder):
     orbital = _orbitals[configuration]
     expected = {
         (configuration, f"{int(2 * spin + 1)}{'SPDF'[angular]}{'*' if parity == -1 else ''}", j)
-        for angular, spin, j, parity, _ in _terms.ls_levels([(1, 6), (orbital, 1)])
+        for angular, spin, j, parity, _ in _terms.ls_levels([(0, 2), (0, 2), (1, 6), (orbital, 1)])
     }
     return {
         label for label in ladder if isinstance(label, tuple) and label[0:1] == (configuration,)
@@ -220,18 +216,39 @@ def _term_center(ladder, configuration):
 
 @theorem
 def sodium_like_levels_keep_their_terms_even_where_the_order_changes():
-    """All 12 labels match. Mg II reverses no resolved pair, Al III and Si IV each reverse two."""
+    """All 12 labels match. Mg II reverses no resolved pair, Al III and Si IV each reverse two.
+
+    Na I 4f has unresolved fine structure at the reported precision. Compared with Na I
+    scaled by charge squared, the largest relative binding misses are at 3s. Mg II, Al III
+    and Si IV are lower there by 26.9%, 38.5% and 45.1%, respectively.
+    """
     sodium = binding_ladder("Na I")
     if not all(displaced_levels(config, 1, sodium) for config in _orbitals):
         return False
-    for charge, name, reversals in zip(range(2, 5), _names[1:4], (0, 2, 2), strict=True):
+    expected = ((0, "0.268", "0.270"), (2, "0.384", "0.386"), (2, "0.450", "0.452"))
+    ground = ("3s", "2S", exact("1/2"))
+    for charge, (name, (reversals, low, high)) in enumerate(
+        zip(_names[1:4], expected, strict=True), 2
+    ):
         ladder = binding_ladder(name)
-        missing, extra, reversed_pairs, unresolved, _ = compare_ladders(sodium, ladder, charge**2)
+        missing, extra, reversed_pairs, unresolved, residuals = compare_ladders(
+            sodium, ladder, charge**2
+        )
+        ground_miss = -residuals[ground]
         if (
             missing
             or extra
             or len(reversed_pairs) != reversals
             or len(unresolved) != 1
+            or not exact(low) < ground_miss < exact(high)
+            or not all(
+                abs(miss) < ground_miss for label, miss in residuals.items() if label != ground
+            )
+            or not all(
+                ladder[ground] - ladder[label] > sodium[ground] - sodium[label]
+                for label in sodium
+                if label != ground
+            )
             or not all(displaced_levels(config, charge, ladder) for config in _orbitals)
         ):
             return False
