@@ -463,16 +463,17 @@ def the_loss_agrees_with_the_integral_at_critical_damping_and_resonance():
 
 @theorem
 def helium_refractivity_from_atomic_polarizability():
-    """At 546.2258 nm, the prediction is about 6.3e-8 below the observed central n - 1.
+    """For helium at 632.99 nm, the prediction is 8.7e-8 and 1.0e-7 below two measured n - 1 values.
 
-    Mansfield and Peck, JOSA 59, 199 (1969), Table III, measured the fringe
-    shift at 760 torr and 0 °C. Their liberal systematic error estimate is 8.8e-8
-    in refractivity, in addition to the 1.4e-8 statistical uncertainty. The model
-    uses ideal-gas number density and the independent ab initio optical molar
-    polarizability given by Stone and Stejskal, Metrologia 41, 189 (2004).
+    Birch (JOSA A 8, 647, 1991), Table 1, gives fringe-counted refractivities
+    at each run's pressure and temperature. The comparison uses these readings
+    before any conversion to molar refraction. The model uses ideal-gas density
+    and the independent ab initio molar polarizability of Stone and Stejskal
+    (Metrologia 41, 189, 2004), Eq. (8).
+    https://doi.org/10.1364/JOSAA.8.000647
+    https://doi.org/10.1088/0026-1394/41/3/012
     """
-    wavelength_nm = exact("546.2258")
-    # Stone and Stejskal's wavelength expansion in nm and cm³/mol.
+    wavelength_nm = exact("632.99")
     molar = quantity("1 cm^3/mol") * (
         exact("0.51725407")
         + exact("1197.5410") / wavelength_nm**2
@@ -480,32 +481,36 @@ def helium_refractivity_from_atomic_polarizability():
         + exact("9.800874e9") / wavelength_nm**6
     )
     polarizability = 3 * _constants.vacuum_permittivity * molar / _constants.avogadro
-    density = quantity("101325 Pa") / (_constants.boltzmann * quantity("273.15 K"))
-    found = sqrt(clausius_mossotti_permittivity(density, polarizability)) - 1
-    observed = measured("3.4950(14)e-5", "Mansfield and Peck (1969), JOSA 59, 199, Table III")
-    systematic = Quantity.bounded(exact(0), observed.dimension, exact("8.8e-8"))
-    difference = observed + systematic - found
-    return (
-        exact("6.2e-8") < difference.value < exact("6.4e-8")
-        and exact("-7e-8") < difference < exact("2e-7")
-        and agrees(difference, 0)
+    source_ = "Birch (1991), Table 1, measured refractivities"
+    runs = (
+        ("102179.1 Pa", "287.823 K", "3.3408(0)e-5", "8.6e-8", "8.8e-8"),
+        ("102178.6 Pa", "287.822 K", "3.3421(0)e-5", "9.9e-8", "1.01e-7"),
     )
+    # Table 1 lists central readings without individual uncertainties.
+    for pressure, temperature, observed, low, high in runs:
+        density = quantity(pressure) / (_constants.boltzmann * quantity(temperature))
+        predicted = sqrt(clausius_mossotti_permittivity(density, polarizability)) - 1
+        if not exact(low) < measured(observed, source_) - predicted < exact(high):
+            return False
+    return True
 
 
 @theorem
 def sodiums_plasma_edge_is_in_the_ultraviolet():
     """One free electron per sodium atom gives a collisionless cutoff at 209.7 nm.
 
-    This is about 8.3 nm short of the 218 nm cutoff measured at Oak Ridge
-    (Sutherland et al., ORNL-TM-1776), as reported by JAEA R&D Review 2014, 5-12.
-    Daido et al. (Optics Express 21, 28182, 2013) directly saw transmission
-    at 120 nm, on the propagating side. This comparison is for the edge and
-    the sign of epsilon, since transmission through a slab depends on loss,
-    interfaces, and thickness.
+    The Oak Ridge estimate of 218 nm inferred from optical data is about 8.3 nm
+    longer (JAEA R&D Review 2014, 5-12). At 121.6 nm the predicted index is 0.815,
+    about 0.027 below the 0.842 determined from reflected-light interference by
+    Sutherland et al. (JOSA 57, 645, 1967), Table I. Daido et al. directly saw transmission
+    near 120 nm. The collisionless model gives the propagation side of the edge. Actual slab
+    transmission also depends on loss, interfaces and thickness.
+    https://rdreview.jaea.go.jp/review_en/2014/e2014_5_12.html
+    https://doi.org/10.1364/JOSA.57.000645
+    https://doi.org/10.1364/OE.21.028182
     """
-    # Merck Index 13th ed., p. 1534, as quoted by PubChem. Allow one last digit
-    # as a standard uncertainty for this tabulated room-temperature density.
-    mass_density = measured("0.968(1) g/cm^3", "Merck Index, 13th ed., p. 1534")
+    # Use the tabulated density at 20 °C as a central value.
+    mass_density = measured("0.968(0) g/cm^3", "Merck Index, 13th ed., p. 1534, via PubChem")
     molar_mass = measured("22.98976928(2) g/mol", "NIST PML, sodium atomic weight")
     density = mass_density * _constants.avogadro / molar_mass
     angular_frequency = use("plasma").plasma_frequency(density)
@@ -513,10 +518,13 @@ def sodiums_plasma_edge_is_in_the_ultraviolet():
     cutoff = light / angular_frequency
     difference = quantity("218 nm") - cutoff
     zero, strength = 0 * angular_frequency, angular_frequency**2
-    ultraviolet = light / quantity("120 nm")
+    ultraviolet = light / quantity("121.6 nm")
     visible = light / quantity("550 nm")
+    ultraviolet_epsilon = lorentz_permittivity(ultraviolet, zero, zero, strength).re
+    observed_index = measured("0.842(0)", "Sutherland et al. (1967), Table I, interference index")
     return (
-        quantity("7.6 nm") < difference < quantity("9.1 nm")
-        and lorentz_permittivity(ultraviolet, zero, zero, strength).re > 0
+        quantity("8.2 nm") < difference < quantity("8.4 nm")
+        and ultraviolet_epsilon > 0
+        and exact("0.027") < observed_index - sqrt(ultraviolet_epsilon) < exact("0.028")
         and lorentz_permittivity(visible, zero, zero, strength).re < 0
     )
