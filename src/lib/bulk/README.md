@@ -19,6 +19,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`flowing_fluid`](flowing_fluid.totum.py) | A flat sheet of fluid followed cell by cell from Navier and Stokes alone: whirls that fade, flow between plates, and a box under a sliding lid. An estimate, as the cells have a size. |
 | [`glasses`](glasses.totum.py) | Supercooled liquids: the Arrhenius and Vogel-Fulcher-Tammann fits with their ranges (silica, glycerol, o-terphenyl), fragility, how the glass transition moves with cooling rate, the Kauzmann temperature of o-terphenyl under its glass transition, and the Maxwell time that shows cathedral glass does not flow. |
 | [`compressible_flow`](compressible_flow.totum.py) | Euler conservation, finite Bernoulli, sound speed, stagnation ratios, nozzles and expansion fans. |
+| [`leaning_shocks`](leaning_shocks.totum.py) | Oblique compression shocks, a certified maximum turn, and steady wall reflection compared with wind-tunnel angles. |
 | [`normal_shocks`](normal_shocks.totum.py) | Planar gas jumps from the Euler fluxes, including the strong-shock limit. |
 | [`fluids`](fluids.totum.py) | Liquids and gases at rest and in steady flow: hydrostatics, Pascal's law, buoyancy, continuity, and Bernoulli. |
 | [`foams`](foams.totum.py) | At least fourteen faces per cell in a dry lattice foam with equal pressures and uniform face counts. |
@@ -36,6 +37,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`opposite_spins`](opposite_spins.totum.py) | Antiferromagnets in mean field (Neel point, Curie-Weiss with a plus sign, theta above T_N in MnO and MnF2) and free-electron magnetism (Pauli, Landau), measured against sodium and potassium, where free electrons fall short. |
 | [`phases`](phases.totum.py) | Solids, liquids, and gases, and the heat to change between them: Clausius-Clapeyron and latent heat. |
 | [`landau_order`](landau_order.totum.py) | Quartic Landau exponents, sextic coexistence and tricritical order, and exact zero-field Ising-chain decimation. |
+| [`charged_crowds`](charged_crowds.totum.py) | Follow charge sheets in a periodic box, prove their conservation laws, and compare the frequency and damping of a small Maxwellian ripple with the bounded linear response. |
 | [`plasma_waves`](plasma_waves.totum.py) | Collisionless Vlasov transport and ideal MHD, with Alfvén and magnetosonic waves, Langmuir dispersion and damping, and cylindrical pinch balance. |
 | [`plasma`](plasma.totum.py) | Free charges shield each other, swing at the plasma frequency, turn back radio waves, and ionize by Saha's equation, and a fusion plasma ignites by Lawson's condition. |
 | [`polymers`](polymers.totum.py) | Long chains: a freely-jointed chain has ends a root of N bonds apart (held against every walk), real polyethylene is about 3 times as stiff, a chain that cannot cross itself swells as Flory said (exact in 1, 2, 4 dimensions, 2% high in 3), a stretched chain pulls by entropy, rubber has G = n k T (natural rubber is 6.7% stiffer), and chains that grow by joining reach 1 / (1 - p). |
