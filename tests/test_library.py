@@ -154,6 +154,32 @@ def test_library_models_have_replayable_universal_proofs(path: str, names: set[s
     assert {name for name, _ in checked.theorems} == names
 
 
+def test_adenosine_is_conserved_for_every_flux() -> None:
+    result = check_file(LIBRARY / "cells" / "cells_metabolism.totum.py")
+    assert not result.problems
+    assert not result.unproved
+    names = {
+        "test_adenosine_is_conserved_for_every_flux",
+        "nicotinamide_is_conserved_for_every_flux",
+        "phosphate_is_conserved_for_every_flux",
+        "carbon_is_conserved_by_internal_fluxes",
+        "carbon_changes_only_by_exchange",
+        "adenosine_changes_by_atp_exchange",
+    }
+    book = Book()
+    for theorem in result.theorems:
+        if theorem.name in names:
+            assert theorem.evidence.unknowns, theorem.name
+            assert book.add(theorem), theorem.name
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert {name for name, _ in checked.theorems} == names
+    assert any(
+        theorem.name == "open_atp_exchange_breaks_adenosine_conservation"
+        for theorem in result.theorems
+    )
+
+
 def test_one_layer_greenhouse_at_most_doubles_t4() -> None:
     result = check_file(LIBRARY / "earth" / "greenhouse.totum.py")
     assert not result.problems

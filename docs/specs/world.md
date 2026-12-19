@@ -227,9 +227,9 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 
 ## Cells
 
-The Cells layer has gene-to-reaction rules and a hypothetical tumour population model, with plans for core metabolism,
-growth under stated conditions, and populations that share a medium. For a metabolic
-network, the [objective-free rule](../adr/0089-state-what-a-cell-model-may-claim.md#objective-free-rule)
+The Cells layer has gene-to-reaction rules, conservation in a glycolysis network, and a hypothetical
+tumour population model, with plans for growth under stated conditions and populations that
+share a medium. For a metabolic network, the [objective-free rule](../adr/0089-state-what-a-cell-model-may-claim.md#objective-free-rule)
 limits proofs to what the matrix, medium, and flux bounds force. See the
 [planned cell programs](world/gaps.md#planned-cell-programs) and the
 [limits of cell models](cell-model-limits.md).
@@ -238,6 +238,7 @@ limits proofs to what the matrix, medium, and flux bounds force. See the
 | --- | --- | --- | --- | --- | --- |
 | `cells_gene_reactions` | coding sequences, protein annotations, and alternatives of required genes | translation and Boolean enablement replay from the supplied data | whole coding sequences and cited protein assignments for one organism and reaction | `genetic_code`, `metabolites` | defined |
 | `tumour_populations` | two hypothetical tumour cell populations with shared density-dependent growth | initially positive populations below capacity stay positive and bounded; the less affected population's share cannot fall; the untreated total approaches capacity from below; delayed onset changes exposure within a fixed window | equal density-dependent growth and nonnegative losses, ordered for the share claim; exposure is a constant signal until observation | - | defined |
+| `cells_metabolism` | the ten glycolysis reactions, adenylate kinase, ATP hydrolysis, and named exchanges | conserves the adenylate pool, the NAD pool, and total phosphorus; glucose and pyruvate account for the carbon crossing the boundary; ATP export drains the adenylate pool | every flux of the stated reactions, with glucose uptake and pyruvate secretion as the only exchanges for the conservation claims; a second medium permits ATP export | `pathways`, `conservation` | defined |
 
 ## Life
 
