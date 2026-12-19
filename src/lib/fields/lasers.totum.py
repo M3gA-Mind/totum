@@ -53,7 +53,18 @@ def heat_light(wavelength, temperature):
     return ways * _statistical.mode_energy(frequency, temperature)
 
 
-@law
+def _atoms_in_a_hot_box(high, low, glow, wavelength, temperature):
+    """The shares are from 0 to 1, and the glow rate, wavelength, and temperature are above zero."""
+    return (
+        0 <= high <= 1
+        and 0 <= low <= 1
+        and glow > 0 * glow
+        and wavelength > 0 * wavelength
+        and temperature > 0 * temperature
+    )
+
+
+@law(when=_atoms_in_a_hot_box)
 def balance_with_heat(high, low, glow, wavelength, temperature):
     """In a hot box, as many atoms go up as come down, with both states counted alike.
 
@@ -78,7 +89,12 @@ def gain(high, low, glow, wavelength, width):
     return (high - low) * area
 
 
-@law
+def _atoms_in_two_states(growth, high, low):
+    """The numbers of atoms in the high state and in the low state are not below zero."""
+    return high >= 0 * high and low >= 0 * low
+
+
+@law(when=_atoms_in_two_states)
 def lasers_need_an_upside_down_gas(growth, high, low):
     """Light grows only if more atoms are in the high state than in the low one."""
     return (growth > 0 * growth) == (high > low)

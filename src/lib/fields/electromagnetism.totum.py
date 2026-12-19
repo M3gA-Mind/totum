@@ -253,6 +253,13 @@ def light_is_a_wave_in_these_fields():
 
 
 @theorem
+def only_a_wave_with_wave_number_and_turning_can_be_checked():
+    """A steady field has no wave number or turning, so the law refuses it and does not call it wrong."""
+    steady = thing("steady field", electric=_wave.electric, magnetic=_wave.magnetic)
+    return wave_obeys_maxwell.applies(_wave) and not wave_obeys_maxwell.applies(steady)
+
+
+@theorem
 def a_wave_at_another_speed_breaks_maxwell():
     """A wave that turns 1% slower than light breaks Maxwell's laws.
 
