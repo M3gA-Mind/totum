@@ -495,6 +495,5 @@ A cell cannot be computed from its parts either. Whole-cell models exist, but ea
 
 ## Outside this map
 
-The map covers specific models of living systems and the Earth. Whole-cell predictions and personal health predictions remain outside its scope. For a person's genome, the library covers
-variants with a measured effect on a molecule. See [ADR 51](../adr/0051-describe-the-chemistry-of-life.md)
+The map covers specific models of living systems and the Earth. Whole-cell predictions and personal health predictions remain outside its scope. For a person's genome, the library covers variants with a measured effect on a molecule. See [ADR 51](../adr/0051-describe-the-chemistry-of-life.md)
 and [ADR 79](../adr/0079-map-life-earth-and-statistics.md). The [limits of cell models](cell-model-limits.md) explain what whole-cell and patient-level claims would need.
