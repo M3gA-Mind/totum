@@ -110,3 +110,17 @@ def test_what_makes_no_sense_is_refused(
 ) -> None:
     with pytest.raises(ChemError, match=message):
         call(use(program))
+
+
+def test_bent_metals_checks_an_intermediate_hot_compression_case() -> None:
+    metal = use("bent_metals")
+    # Equation 13 at 650 K and 0.01/s gives about 55 MPa.
+    rate, temperature = quantity("0.01 s^-1"), quantity("650 K")
+    assert metal.zener_hollomon(quantity("55 MPa"), rate, temperature)
+    assert not metal.zener_hollomon(quantity("110 MPa"), rate, temperature)
+
+
+@pytest.mark.parametrize("strain", ["0.2", None, True, quantity("0.2 m"), 0, -1])
+def test_bent_metals_refuses_outside_plastic_strain(strain: object) -> None:
+    with pytest.raises(ChemError, match="law 'hollomon' does not cover this case"):
+        use("bent_metals").hollomon(quantity("750 MPa"), strain)
