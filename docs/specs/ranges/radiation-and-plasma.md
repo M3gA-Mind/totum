@@ -13,6 +13,9 @@ These laws continue the [ranges catalog](../ranges.md#ranges-that-are-checked).
 | `lienard_wiechert_fields` | `radiating_charges` | The observer is away from the retarded charge, whose speed is below the speed of light. |
 | `lienard_integrated_power` | `radiating_charges` | The flux scale is nonnegative, beta squared is in [0, 1), and the correction is in [0, beta_squared times scale]. |
 | `larmor_at_rest` | `radiating_charges` | The flux scale is nonnegative. |
+| `magnetic_dipole_radiation` | `radiating_charges` | The squared dipole acceleration is nonnegative and the vacuum coefficient is positive. Source size over reduced wavelength, reduced wavelength over distance, and source speed over c are each in [0, 1/40). |
+| `vacuum_dipole_spin_down` | `neutron_stars` | Spin, inertia, squared transverse moment, vacuum coefficient and radius are positive. Surface speed is below c/40, and the magnitude of spin acceleration is at most Ω²/40. Vacuum, fixed dipole and fixed inertia must each be 1. |
+| `vacuum_dipole_braking_index` | `neutron_stars` | The vacuum spin-down range holds and the spin rate is decreasing (Ω̇ < 0). |
 | `cherenkov_angle` | `radiating_charges` | The phase index exceeds one and the particle is subluminal but faster than the wave. |
 | `cherenkov_onset` | `radiating_charges` | The phase index exceeds one. |
 | `synchrotron_critical_frequency` | `radiating_charges` | The curvature radius is positive and the Lorentz factor is at least ten. |

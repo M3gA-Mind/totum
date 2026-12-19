@@ -6,6 +6,16 @@ description: Where the checked laws of gravity apply and what the null focusing 
 
 The [range catalog](../ranges.md) describes how Totum checks these ranges.
 
+| Law | Program | Holds when |
+| --- | --- | --- |
+| `schwarzschild_metric` | `curved_spacetime` | Radius is positive and strictly greater than twice the mass. |
+| `gravity_slows_time` | `curved_spacetime` | The clock is at a positive distance strictly beyond the Schwarzschild radius. |
+| `light_bends` | `curved_spacetime` | Light passes over 1000 times further out than pull / c^2. |
+| `schwarzschild_null_ray` | `curved_spacetime` | The turn is outside the horizon and the inverse radius u is in (0, 1]. |
+| `shapiro_time_density` | `curved_spacetime` | The mass is nonnegative, the turn is outside the photon sphere, and 0 < u < 1. |
+| `shapiro_time_excess` | `curved_spacetime` | The mass is nonnegative, the turn is outside the photon sphere, and both endpoints are beyond the turn. |
+| `orbits_turn` | `curved_spacetime` | The closest point of the orbit is over 1000 times further out than pull / c^2. |
+
 ## Null focusing
 
 The radial Schwarzschild proof uses the ingoing Eddington–Finkelstein chart at positive mass
