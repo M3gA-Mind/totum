@@ -1,9 +1,10 @@
-"""An objective-free central metabolic network for Escherichia coli K-12 MG1655.
+"""Central metabolism and computed growth capacity for Escherichia coli K-12 MG1655.
 
 The textbook reconstruction of Orth, Fleming and Palsson has 72 species in cytosolic
 and extracellular compartments, with 49 metabolic reactions, 25 transport reactions, 20
-exchanges, and one constructed biomass drain. This model omits the aggregate biomass
-drain, which models growth by removing precursors at fixed ratios. Orth et al. constructed it
+exchanges, and one constructed biomass drain. The balance proofs use the chemical
+network. A second network adds the published drain for growth calculations. Orth et al.
+constructed it
 from dry-weight composition of E. coli B/r grown aerobically on glucose minimal medium at
 37 °C and an estimate of growth-associated ATP demand. This model retains all chemical
 and exchange reactions and adds two same-strain reactions from iML1515: GalP glucose/proton
@@ -20,7 +21,9 @@ archive. The check imposes no internal flux caps or ATP maintenance minimum. Med
 are exact hypothetical bounds, in mmol/s. Glucose, ammonium and phosphate can enter at up
 to 1 each, and water and protons at up to 20 each. Oxygen is
 closed; the other extracellular species can be secreted at up to 20 each. The nitrogen-free
-variant closes ammonium uptake as well. No rate law or cellular objective is assumed.
+variant closes ammonium uptake as well. The growth calculation uses the same uptake limits
+and opens oxygen uptake to 2 mmol/s, a model choice for an oxygenated glucose minimal medium.
+The biomass maximum concerns the stated flux model and its published drain.
 """
 
 _pathways = use("pathways")
@@ -263,6 +266,200 @@ reaction_sources = {
     for identifier in reaction_ids
     for name in (identifier.removesuffix("_reverse"),)
 }
+
+
+# Orth, Fleming and Palsson (2010), BIOMASS_Ecoli_core_w_GAM in the pinned textbook
+# model. The whole column is multiplied by 10000 and the objective rescales its flux.
+biomass_source = "https://doi.org/10.1128/ecosalplus.10.2.1"
+biomass_coefficients = {
+    "3pg_c": exact("-1.496"),
+    "accoa_c": exact("-3.7478"),
+    "adp_c": exact("59.81"),
+    "akg_c": exact("4.1182"),
+    "atp_c": exact("-59.81"),
+    "coa_c": exact("3.7478"),
+    "e4p_c": exact("-0.361"),
+    "f6p_c": exact("-0.0709"),
+    "g3p_c": exact("-0.129"),
+    "g6p_c": exact("-0.205"),
+    "gln__L_c": exact("-0.2557"),
+    "glu__L_c": exact("-4.9414"),
+    "h2o_c": exact("-59.81"),
+    "h_c": exact("59.81"),
+    "nad_c": exact("-3.547"),
+    "nadh_c": exact("3.547"),
+    "nadp_c": exact("13.0279"),
+    "nadph_c": exact("-13.0279"),
+    "oaa_c": exact("-1.7867"),
+    "pep_c": exact("-0.5191"),
+    "pi_c": exact("59.81"),
+    "pyr_c": exact("-2.8328"),
+    "r5p_c": exact("-0.8977"),
+}
+
+# Boolean rules from the same archived reactions, with the two iML1515 rules cited
+# by reaction_sources. Split reverse reactions use their forward rule. BiGG's s0001
+# represents a spontaneous alternative. Those reactions remain enabled under deletion.
+reaction_gene_rules = {
+    "HEX1": (("b2388",),),
+    "PGI": (("b4025",),),
+    "PFK": (("b1723",), ("b3916",)),
+    "FBA": (("b1773",), ("b2097",), ("b2925",)),
+    "TPI": (("b3919",),),
+    "GAPD": (("b1779",),),
+    "PGK": (("b2926",),),
+    "PGM": (("b0755",), ("b3612",), ("b4395",)),
+    "ENO": (("b2779",),),
+    "PYK": (("b1676",), ("b1854",)),
+    "ACALD": (("b0351",), ("b1241",)),
+    "ACKr": (("b1849",), ("b2296",), ("b3115",)),
+    "ACONTa": (("b0118",), ("b1276",)),
+    "ACONTb": (("b0118",), ("b1276",)),
+    "ADK1": (("b0474",),),
+    "AKGDH": (("b0116", "b0726", "b0727"),),
+    "AKGt2r": (("b2587",),),
+    "ALCD2x": (("b0356",), ("b1241",), ("b1478",)),
+    "ATPS4r": (("b3731", "b3732", "b3733", "b3734", "b3735", "b3736", "b3737", "b3738"),),
+    "CS": (("b0720",),),
+    "CYTBD": (("b0733", "b0734"), ("b0978", "b0979")),
+    "D_LACt2": (("b2975",), ("b3603",)),
+    "FBP": (("b3925",), ("b4232",)),
+    "FORt2": (("b0904",), ("b2492",)),
+    "FORti": (("b0904",), ("b2492",)),
+    "FRD7": (("b4151", "b4152", "b4153", "b4154"),),
+    "FRUpts2": (("b1817", "b1818", "b1819", "b2415", "b2416"),),
+    "FUM": (("b1611",), ("b1612",), ("b4122",)),
+    "FUMt2_2": (("b3528",),),
+    "G6PDH2r": (("b1852",),),
+    "GLCpts": (
+        ("b1101", "b2415", "b2416", "b2417"),
+        ("b1621", "b2415", "b2416", "b2417"),
+        ("b1817", "b1818", "b1819", "b2415", "b2416"),
+    ),
+    "GLNS": (("b1297",), ("b3870",)),
+    "GLNabc": (("b0809", "b0810", "b0811"),),
+    "GLUDy": (("b1761",),),
+    "GLUN": (("b0485",), ("b1524",), ("b1812",)),
+    "GLUSy": (("b3212", "b3213"),),
+    "GLUt2r": (("b4077",),),
+    "GND": (("b2029",),),
+    "ICDHyr": (("b1136",),),
+    "ICL": (("b4015",),),
+    "LDH_D": (("b1380",), ("b2133",)),
+    "MALS": (("b2976",), ("b4014",)),
+    "MALt2_2": (("b3528",),),
+    "MDH": (("b3236",),),
+    "ME1": (("b1479",),),
+    "ME2": (("b2463",),),
+    "NADH16": (
+        (
+            "b2276",
+            "b2277",
+            "b2278",
+            "b2279",
+            "b2280",
+            "b2281",
+            "b2282",
+            "b2283",
+            "b2284",
+            "b2285",
+            "b2286",
+            "b2287",
+            "b2288",
+        ),
+    ),
+    "NADTRHD": (("b1602", "b1603"), ("b3962",)),
+    "PDH": (("b0114", "b0115", "b0116"),),
+    "PFL": (("b0902", "b0903"), ("b0902", "b3114"), ("b3951", "b3952")),
+    "PGL": (("b0767",),),
+    "PIt2r": (("b2987",), ("b3493",)),
+    "PPC": (("b3956",),),
+    "PPCK": (("b3403",),),
+    "PPS": (("b1702",),),
+    "PTAr": (("b2297",), ("b2458",)),
+    "RPE": (("b3386",), ("b4301",)),
+    "RPI": (("b2914",), ("b4090",)),
+    "SUCCt2_2": (("b3528",),),
+    "SUCDi": (("b0721", "b0722", "b0723", "b0724"),),
+    "SUCOAS": (("b0728", "b0729"),),
+    "TALA": (("b0008",), ("b2464",)),
+    "THD2": (("b1602", "b1603"),),
+    "TKT1": (("b2465",), ("b2935",)),
+    "TKT2": (("b2465",), ("b2935",)),
+    "GLCt2pp": (("b2943",),),
+}
+
+_aerobic_uptake = {**_uptake, "o2_e": 2}
+aerobic_glucose_medium = _medium("Aerobic glucose minimal model medium", _aerobic_uptake)
+_biomass = _counts(
+    {name: int(coefficient * 10000) for name, coefficient in biomass_coefficients.items()}
+)
+growth_network = network(
+    (*_internal.values(), _biomass),
+    gene_rules={
+        i: reaction_gene_rules[name.removesuffix("_reverse")]
+        for i, name in enumerate(_internal)
+        if name.removesuffix("_reverse") in reaction_gene_rules
+    },
+    objective={len(_internal): 10000},
+)
+essential_genes = ("b0720", "b1136", "b1779", "b2779", "b2926")
+
+# Each row holds sparse primal and dual witnesses for one distinct reaction deletion.
+# The exact checker validates the supplied witnesses against the reconstructed constraints.
+# Coordinates are the zero-based indices in the linear-program certificate.
+_growth_witnesses = read_csv_table("ecoli_core_growth_witnesses.csv", {})
+_growth_witnesses_by_gene = {
+    row["gene"]: (row["primal"] or "", row["dual"] or "") for row in _growth_witnesses.rows
+}
+
+
+def _growth_witness(model, row):
+    """Expand a sparse point and dual vector in the certificate's coordinate order."""
+    exchanges = len(aerobic_glucose_medium.exchanges)
+    lengths = (len(model.reactions) + 2 * exchanges, 2 * (len(model.species) + exchanges))
+    vectors = []
+    for length, field in zip(lengths, row, strict=True):
+        vector = [0] * length
+        for entry in field.split():
+            index, value = entry.split("=")
+            vector[int(index)] = exact(value)
+        vectors.append(tuple(vector))
+    return OptimumCertificate(*vectors)
+
+
+def _equivalent_knockouts():
+    """Group genes whose deletion leaves the same reaction columns."""
+    by_columns = {}
+    for gene in sorted(growth_network.genes):
+        deleted = without(growth_network, gene)
+        key = deleted.reactions, deleted.objective
+        by_columns.setdefault(key, []).append(gene)
+    return by_columns.values()
+
+
+@theorem
+def aerobic_glucose_biomass_requires_five_model_genes():
+    """On the aerobic glucose minimal model medium, biomass requires b0720, b1136,
+    b1779, b2779, and b2926. Exact LP witnesses establish positive intact growth and
+    the knockout maxima under the published biomass objective. This is a computed
+    result for the MG1655 core model at steady state and the stated exchange limits.
+    """
+    intact = _growth_witness(growth_network, _growth_witnesses_by_gene["intact"])
+    found = []
+    for genes in _equivalent_knockouts():
+        gene = genes[0]
+        deleted = without(growth_network, gene)
+        witness = _growth_witness(deleted, _growth_witnesses_by_gene[gene])
+        if essential(
+            growth_network,
+            aerobic_glucose_medium,
+            gene,
+            intact_witness=intact,
+            knockout_witness=witness,
+        ):
+            found.extend(genes)
+    return tuple(sorted(found)) == essential_genes
 
 
 _fluxes = [unknown(f"flux_{name}") for name in reaction_ids]

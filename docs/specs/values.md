@@ -53,6 +53,10 @@ Two kinds have no name to import. A drawing, such as `H - O - H`, becomes a `Spe
 takes it. A comparison of unknowns, such as `x > 0`, is a claim: [asking whether it is true](every-case.md) asks
 for a proof.
 
+The quantum library's [resonance_poles program](../../src/lib/quantum/resonance_poles.totum.py)
+returns a `ShellPole`. Its `k` is a bounded amplitude and `center` and `width` are bounded
+quantities. The `box`, `shells`, and `orbital` record the exact input used to certify the pole.
+
 No value can be changed after it is made: each word gives another one. The one exception is a `Record`,
 which grows as claims are tried.
 
@@ -194,7 +198,8 @@ assert burn.fire(methane + oxygen) is None
 | `Exchange` | `.species`, `.taken_up`, `.given_off`, `.bounds` | the species name and unsigned limits with units, and the inclusive signed interval |
 | `Exchange`, `Medium` | `.allows(flux)`, `.allows(species, flux)` | whether a declared exchange admits the exact signed flux |
 | `Medium` | `.name`, `.exchanges` | the medium's name and its exchanges in declaration order |
-| `ReactionNetwork` | `.certificate` | a JSON-safe record whose matrix, full conservation basis, deficiency, and reversibility are independently replayed by `totum.certificates.check_network_certificate` |
+| `ReactionNetwork` | `.gene_rules`, `.objective`, `.genes` | reaction-index and alternative pairs, flux-coordinate and coefficient pairs, and the frozen set of present gene names |
+| `ReactionNetwork` | `.certificate` | a JSON-safe record whose matrix, declared ambient species, full conservation basis, deficiency, and reversibility are independently replayed by `totum.certificates.check_network_certificate` |
 | `ReactionNetwork` | `.rates(states, constants)` | mass-action rates that motion proofs take |
 
 Use [network conservation checks](networks.md#check-what-a-network-conserves) for

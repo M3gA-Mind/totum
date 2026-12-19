@@ -683,3 +683,221 @@ def test_an_unbounded_or_infeasible_flux_program_has_no_finite_maximum(program: 
     result = check(program)
     assert not result.ok
     assert "no finite steady-state flux maximum" in str(result.problems)
+
+
+def test_a_gene_whose_reaction_has_an_alternative_route_is_not_essential() -> None:
+    from totum import OptimumCertificate, essential, without
+
+    feed = medium(
+        "feed",
+        [exchange("A", taken_up=quantity("1 mol/s")), exchange("B", given_off=quantity("1 mol/s"))],
+    )
+    model = network(
+        [({"A": 1}, {"B": 1})],
+        gene_rules={0: (("a", "partner"), ("b",))},
+        objective={0: 1},
+    )
+    assert without(model, "a").stoichiometry == model.stoichiometry
+    assert not essential(model, feed, "a")
+    with pytest.raises(ChemError, match="intact network needs a positive objective"):
+        essential(model, medium("closed", []), "a")
+    inexact: Any = [0.0] * 5
+    with pytest.raises(ValueError, match="primal point is not exact"):
+        essential(model, feed, "a", intact_witness=OptimumCertificate(inexact, [0] * 8))
+    assert essential(without(model, "a"), feed, "b")
+    assert not essential(without(model, "a"), feed, "partner")
+    empty = without(without(model, "a"), "b")
+    assert empty.stoichiometry == ((), ())
+    assert empty.deficiency == 0
+    certificates.check_network_certificate(empty.certificate)
+
+    parallel = network(
+        [({"A": 1}, {"B": 1}), ({"A": 1}, {"C": 1}), ({"C": 1}, {"B": 1})],
+        gene_rules={0: (("a",),), 1: (("b",),)},
+        objective={"B": 1},
+    )
+    assert len(without(parallel, "a").reactions) == 2
+    assert not essential(parallel, feed, "a")
+
+
+@pytest.mark.parametrize("forced", [False, True])
+def test_essentiality_is_certified_in_both_directions(forced: bool) -> None:
+    result = check(
+        f"""
+u = quantity("1 mol/s")
+feed = medium("feed", [exchange("A", taken_up=u), exchange("B", given_off=u)])
+model = network(
+    [({{"A": 1}}, {{"C": 1}}), ({{"C": 1}}, {{"B": 1}})],
+    gene_rules={{0: (("a",),)}}, objective={{1: 1}},
+)
+@theorem
+def a_is_essential():
+    return essential(model, feed, "a", flux_bounds={{1: (u, u)}} if {forced} else None)
+"""
+    )
+    assert not result.problems
+    [claim] = result.theorems
+    book = Book()
+    assert book.add(claim)
+    data = book.data()
+    assert not certificates.check(data).problems
+    [proof] = [
+        step["production"]
+        for step in data["statements"]
+        if step.get("rule") == "network_production"
+    ]
+    assert proof["intact"]["program"]["kind"] == "optimum"
+    assert proof["knockout"]["program"]["kind"] == ("infeasible" if forced else "optimum")
+    proof["rules"][0][1].append(["surviving_gene"])
+    proof["genes"].append("surviving_gene")
+    assert certificates.check(data).problems
+
+
+_ESSENTIALITY = """
+u = quantity("1 mol/s")
+feed = medium("feed", [exchange("A", taken_up=u), exchange("B", given_off=u)])
+model = network(
+    [({"A": 1}, {"B": 1}), ({"A": 1}, {"B": 1}), ({"A": 1}, {"C": 1}), ({"C": 1}, {"B": 1})],
+    gene_rules={0: (("a",),), 1: (("b",),), 2: (("c", "d"), ("c", "e"))},
+    objective={"B": OBJECTIVE},
+)
+@theorem
+def claim():
+    return CLAIM
+"""
+
+
+def _essentiality(claim: str, objective: int = 1) -> dict[str, Any]:
+    """Return the written proof of a claim about the genes of a small network."""
+    source = _ESSENTIALITY.replace("CLAIM", claim).replace("OBJECTIVE", str(objective))
+    result = check(source)
+    assert not result.problems
+    [theorem] = result.theorems
+    book = Book()
+    assert book.add(theorem)
+    data = book.data()
+    assert not certificates.check(data).problems
+    return data
+
+
+def _proof(data: dict[str, Any]) -> dict[str, Any]:
+    [proof] = [
+        step["production"]
+        for step in data["statements"]
+        if step.get("rule") == "network_production"
+    ]
+    assert isinstance(proof, dict)
+    return proof
+
+
+def _refusals(data: dict[str, Any]) -> str:
+    return " ".join(str(problem) for problem in certificates.check(data).problems)
+
+
+FORCED_A = 'essential(model, feed, "a", flux_bounds={0: (u, u)})'
+
+
+def test_a_gene_whose_reaction_must_carry_flux_is_essential_despite_a_parallel_route() -> None:
+    """Deleting a column also drops its bounds, which once made the gene look dispensable."""
+    data = _essentiality(FORCED_A)
+    assert _proof(data)["knockout"] == {"kind": "flux_forced", "reaction": 0}
+    words = certificates._production_words(_proof(data))
+    assert "reaction 1 is deleted but must carry at least 1 mol/s" in words[-1]
+    assert check(
+        _ESSENTIALITY.replace("CLAIM", f"not {FORCED_A}").replace("OBJECTIVE", "1")
+    ).problems
+
+
+def test_refuses_a_knockout_that_forgets_the_forced_flux_of_a_deleted_reaction() -> None:
+    # An honest intact optimum in which reaction 1 must run at 1 mol/s.
+    forced = _essentiality("at_most(model, feed, {'B': 1}, flux_bounds={0: (u, u)}) == u")
+    free = _essentiality('not essential(model, feed, "a")')
+    forged = deepcopy(free)
+    _proof(forged)["intact"] = _proof(forced)
+    assert "positive lower bound" in _refusals(forged)
+
+
+def test_refuses_a_forced_knockout_that_names_the_wrong_reaction() -> None:
+    wrong = _essentiality(FORCED_A)
+    _proof(wrong)["knockout"]["reaction"] = 1
+    assert "a forced knockout names" in _refusals(wrong)
+    unforced = _essentiality('not essential(model, feed, "a")')
+    _proof(unforced)["knockout"] = {"kind": "flux_forced", "reaction": 0}
+    assert "a forced knockout names" in _refusals(unforced)
+
+
+def test_refuses_a_knockout_that_differs_from_the_intact_network_without_the_deleted_columns() -> (
+    None
+):
+    """Each donor is a valid knockout of another network, so only the comparison can refuse it."""
+    claim = 'not essential(model, feed, "a"'
+    donors = {
+        "remove exactly the disabled": [
+            _essentiality(claim.replace('"a"', '"c"') + ")"),
+            _essentiality(claim + ", flux_bounds={1: (u / 2, u)})"),
+        ],
+        "retain the intact objective": [_essentiality(claim + ")", objective=2)],
+    }
+    for message, proofs in donors.items():
+        for donor in proofs:
+            data = _essentiality(claim + ")")
+            _proof(data)["knockout"] = _proof(donor)["knockout"]
+            assert message in _refusals(data)
+
+
+@pytest.mark.parametrize(
+    ("fake", "message"),
+    [
+        (lambda ray: ["0"] * len(ray), "does not contradict the bounds"),
+        (lambda ray: [str(-Fraction(weight)) for weight in ray], "weight is negative"),
+        (lambda ray: [str(Fraction(ray[0]) + 1), *ray[1:]], "negative coefficient"),
+    ],
+    ids=["zeros", "negated", "grown"],
+)
+def test_refuses_a_fake_farkas_ray_for_a_knockout(fake: Any, message: str) -> None:
+    data = _essentiality('essential(model, feed, "c", flux_bounds={3: (u, u)})')
+    program = _proof(data)["knockout"]["program"]
+    assert program["kind"] == "infeasible"
+    program["ray"] = fake(program["ray"])
+    assert message in _refusals(data)
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        lambda rules: rules.reverse(),
+        lambda rules: rules[2][1].reverse(),
+        lambda rules: rules[2][1].append(rules[2][1][0]),
+        lambda rules: rules[2][1][0].reverse(),
+        lambda rules: rules[2][1][0].append(rules[2][1][0][0]),
+    ],
+    ids=["entries", "alternatives", "repeated alternative", "genes", "repeated gene"],
+)
+def test_refuses_rules_that_are_not_canonical(mutation: Any) -> None:
+    data = _essentiality('essential(model, feed, "c", flux_bounds={3: (u, u)})')
+    rules = _proof(data)["rules"]
+    assert rules[2] == [2, [["c", "d"], ["c", "e"]]]
+    mutation(rules)
+    assert "must be listed in increasing order" in _refusals(
+        data
+    ) or "sorted, without repeats" in _refusals(data)
+
+
+@pytest.mark.parametrize(
+    "declared",
+    [None, [], ["A"], ["B", "A"], ["A", "B", "Z"]],
+    ids=["missing", "empty", "partial", "unsorted", "extra"],
+)
+def test_refuses_a_wrong_ambient_species_declaration(declared: list[str] | None) -> None:
+    from totum import without
+
+    model = network([({"A": 1}, {"B": 1})], gene_rules={0: (("a",),)}, objective={0: 1})
+    certificate = deepcopy(without(model, "a").certificate)
+    certificates.check_network_certificate(certificate)
+    assert certificate["ambient_species"] == ["A", "B"]
+    if declared is None:
+        del certificate["ambient_species"]
+    else:
+        certificate["ambient_species"] = declared
+    with pytest.raises(certificates.Refused):
+        certificates.check_network_certificate(certificate)

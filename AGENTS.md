@@ -17,7 +17,7 @@ src/totum/
 ├── law_derivations.py  # frozen law declarations and proofs from named premises
 ├── law_values.py  # evaluates certified comparisons on bounded quantities
 ├── chemistry.py    # Structure, Species, Mixture, Reaction, and what they conserve
-├── networks.py     # stoichiometry, rates, exchange bounds, and steady-state production proofs
+├── networks.py     # stoichiometry, rates, exchange bounds, and steady-state production and knockout proofs
 ├── bonding.py      # drawing molecules with bonds, and which bonds atoms can form
 ├── graphs.py       # molecules as graphs, and when two are the same
 ├── drawings.py     # every standard way to draw one molecule, for mechanisms to look at
@@ -59,6 +59,7 @@ src/totum/
 ├── witness.py      # writes proofs down, step by step
 ├── certificates.py # checks written proofs, and shares no code with what found them
 ├── box_roots.py    # certifies and names the unique root of a rational polynomial system
+├── shells.py       # bounds radial shell matching and certifies complex elastic poles
 ├── vectors.py     # exact vectors and matrices, with checked rank and kernel witnesses
 ├── geometry.py    # Euclidean coordinates and checked planar and spatial lattice rotations
 ├── linear_motions.py # checked symbolic matrix exponentials, Taylor bounds, and linear states

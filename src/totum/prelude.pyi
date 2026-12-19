@@ -244,6 +244,7 @@ from totum import encloses as encloses
 from totum import enclosure as enclosure
 from totum import ending as ending
 from totum import erf as erf
+from totum import essential as essential
 from totum import ethane as ethane
 from totum import ethanol as ethanol
 from totum import ethylene as ethylene
@@ -407,5 +408,6 @@ from totum import vector as vector
 from totum import water as water
 from totum import weakly_producible as weakly_producible
 from totum import whole_turn as whole_turn
+from totum import without as without
 from totum import world as world
 from totum import write_smiles as write_smiles

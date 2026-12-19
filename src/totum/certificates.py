@@ -44,7 +44,7 @@ from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from functools import partial
 from graphlib import CycleError, TopologicalSorter
-from itertools import chain, permutations, product
+from itertools import chain, pairwise, permutations, product
 from math import ceil, comb, factorial, floor, gcd, isqrt
 from pathlib import Path
 from typing import Any
@@ -8631,15 +8631,30 @@ def _check_krawczyk_certificate(data: object) -> _CheckedBox:
         [_interval_of(_derivative(poly, column), dict(enumerate(box))) for column in range(size)]
         for poly in polynomials
     ]
-    values = [
-        _interval_of(poly, {index: (value, value) for index, value in enumerate(center)})[0]
-        for poly in polynomials
-    ]
+    point = {index: (value, value) for index, value in enumerate(center)}
+    values = [_interval_of(poly, point) for poly in polynomials]
+    image = _krawczyk_image(box, values, jacobian, preconditioner)
+    _ask(
+        all(box[i][0] < image[i][0] and image[i][1] < box[i][1] for i in range(size)),
+        "the Krawczyk image lies strictly inside the box",
+    )
+    return _CheckedBox(tuple(polynomials), tuple(box))
+
+
+def _krawczyk_image(
+    box: Sequence[Interval],
+    values: Sequence[Interval],
+    jacobian: Sequence[Sequence[Interval]],
+    preconditioner: Sequence[Sequence[Fraction]],
+) -> list[Interval]:
+    """Enclose the Newton image from bounded midpoint values and box derivatives."""
+    size = len(box)
+    center = [(low + high) / 2 for low, high in box]
     image: list[Interval] = []
     for row in range(size):
-        base = center[row] - sum(
-            (preconditioner[row][column] * values[column] for column in range(size)), Fraction()
-        )
+        base: Interval = (center[row], center[row])
+        for column in range(size):
+            base = _interval_sum(base, _scaled(values[column], -preconditioner[row][column]))
         correction: Interval = (Fraction(0), Fraction(0))
         for column in range(size):
             product: Interval = (Fraction(0), Fraction(0))
@@ -8654,12 +8669,8 @@ def _check_krawczyk_certificate(data: object) -> _CheckedBox:
             offset = (box[column][0] - center[column], box[column][1] - center[column])
             term = _times_interval(factor, offset)
             correction = (correction[0] + term[0], correction[1] + term[1])
-        image.append((base + correction[0], base + correction[1]))
-    _ask(
-        all(box[i][0] < image[i][0] and image[i][1] < box[i][1] for i in range(size)),
-        "the Krawczyk image lies strictly inside the box",
-    )
-    return _CheckedBox(tuple(polynomials), tuple(box))
+        image.append(_interval_sum(base, correction))
+    return image
 
 
 def _read_box_polynomial(data: object, size: int) -> Polynomial:
@@ -9145,6 +9156,152 @@ def _production_names(data: Json) -> list[str]:
     return list(data)
 
 
+def _essentiality_words(data: Json) -> list[str]:
+    _ask(
+        set(data) == {"kind", "gene", "genes", "rules", "intact", "knockout"},
+        "wrong fields in essentiality certificate",
+    )
+    gene, rules, intact, knockout = (data[key] for key in ("gene", "rules", "intact", "knockout"))
+    _ask(
+        type(gene) is str and bool(gene.strip()) and isinstance(rules, list),
+        "invalid knockout gene or rules",
+    )
+    _ask(
+        isinstance(intact, dict) and intact.get("kind") == "flux_bound",
+        "essentiality needs an intact optimum",
+    )
+    _ask(
+        isinstance(knockout, dict)
+        and knockout.get("kind") in ("flux_bound", "flux_infeasible", "flux_forced"),
+        "essentiality needs a knockout optimum, a Farkas ray, or a forced reaction",
+    )
+    genes = _production_names(data["genes"])
+    _ask(gene in genes, "the knockout gene must be present")
+    premises = _production_words(intact)
+    if knockout["kind"] != "flux_forced":
+        # Its words are discarded because every one of them is derived again from the checked
+        # fields below: the knockout's matrix, bounds, and objective must be exactly the intact
+        # ones minus the deleted reactions, and only the intact words state the premises. This
+        # call only replays the LP witness, so a knockout with a false optimum or Farkas ray is
+        # refused.
+        _production_words(knockout)
+    width = len(intact["matrix"][0])
+    seen: set[int] = set()
+    gene_set = set(genes)
+    descriptions = []
+    deleted = set()
+    for entry in rules:
+        _ask(
+            isinstance(entry, list) and len(entry) == 2,
+            "each rule needs a reaction and alternatives",
+        )
+        index, alternatives = entry
+        _ask(
+            type(index) is int and 0 <= index < width and index not in seen,
+            "each rule must name a distinct ordinary reaction",
+        )
+        _ask(
+            not seen or index > max(seen),
+            "rules must be listed in increasing order of reaction",
+        )
+        seen.add(index)
+        _ask(
+            isinstance(alternatives, list)
+            and bool(alternatives)
+            and all(
+                isinstance(part, list)
+                and bool(part)
+                and all(type(name) is str and name in gene_set for name in part)
+                for part in alternatives
+            ),
+            "each rule needs nonempty alternatives of gene names",
+        )
+        _ask(
+            alternatives == sorted(alternatives)
+            and all(a != b for a, b in pairwise(alternatives))
+            and all(part == sorted(set(part)) for part in alternatives),
+            "the alternatives of a rule must be sorted, without repeats",
+        )
+        choices = " or ".join("(" + " and ".join(map(repr, part)) + ")" for part in alternatives)
+        descriptions.append(f"reaction {index + 1} requires {choices}")
+        if all(gene in part for part in alternatives):
+            deleted.add(index)
+    kept = [index for index in range(width) if index not in deleted]
+    # A knockout sets each deleted flux to zero, so a deleted reaction that must run at a positive
+    # minimum leaves no steady state. Dropping its column would also drop that minimum, so such a
+    # knockout is lethal for this reason alone and no other witness may claim otherwise.
+    forced = [
+        index
+        for index in sorted(deleted)
+        if intact["reaction_bounds"][index][0] is not None
+        and _production_number(intact["reaction_bounds"][index][0]) > 0
+    ]
+    if forced:
+        _ask(
+            knockout["kind"] == "flux_forced",
+            "a deleted reaction must not have a positive lower bound unless the knockout is "
+            "stated as forced",
+        )
+    value = _production_value(intact["program"])
+    _ask(value > 0, "the intact objective must be positive")
+    if knockout["kind"] == "flux_forced":
+        _ask(
+            set(knockout) == {"kind", "reaction"}
+            and bool(forced)
+            and type(knockout["reaction"]) is int
+            and knockout["reaction"] == forced[0],
+            "a forced knockout names the first deleted reaction with a positive lower bound",
+        )
+        lower = _production_number(intact["reaction_bounds"][forced[0]][0])
+        outcome = (
+            f"the knockout has no steady state because reaction {forced[0] + 1} is deleted "
+            f"but must carry at least {lower} {intact['unit']}"
+        )
+    else:
+        outcome = _knockout_outcome(intact, knockout, kept)
+    removed = ", ".join(str(i + 1) for i in sorted(deleted)) or "none"
+    return [
+        *premises,
+        "present genes: " + ", ".join(map(repr, genes)),
+        *descriptions,
+        f"deleting {gene!r} removes ordinary reactions: {removed}",
+        f"for deletion of {gene!r} in medium {intact['medium']!r}, the intact objective "
+        f"attains {value} {intact['unit']} and {outcome}",
+    ]
+
+
+def _knockout_outcome(intact: Json, knockout: Json, kept: list[int]) -> str:
+    """Check a knockout's LP against the intact one without the deleted columns."""
+    _ask(
+        all(knockout[key] == intact[key] for key in ("medium", "exchanges", "species", "unit"))
+        and knockout["matrix"] == [[row[i] for i in kept] for row in intact["matrix"]]
+        and knockout["reaction_bounds"] == [intact["reaction_bounds"][i] for i in kept],
+        "the knockout must remove exactly the disabled reaction columns and bounds",
+    )
+    indices = {old: new for new, old in enumerate(kept)}
+    if knockout["kind"] == "flux_infeasible":
+        return "the knockout has no steady state by a Farkas ray"
+    expected = [
+        [indices[key] if type(key) is int else key, coefficient]
+        for key, coefficient in intact["formula"]
+        if type(key) is str or key in indices
+    ]
+    _ask(knockout["formula"] == expected, "the knockout must retain the intact objective")
+    remaining = _production_value(knockout["program"])
+    _ask(remaining >= 0, "the knockout objective must be nonnegative")
+    return f"the knockout objective attains {remaining} {intact['unit']}"
+
+
+def _production_value(program: Json) -> Fraction:
+    return sum(
+        (
+            _production_number(c) * _production_number(v)
+            for c, v in zip(program["objective"], program["primal"], strict=True)
+        ),
+        Fraction(),
+    )
+
+
 def _network_words(
     names: list[str], matrix: list[list[int]], limits: list[str] | None = None
 ) -> list[str]:
@@ -9170,15 +9327,24 @@ def _production_words(data: Json) -> list[str]:
     """Check the witness and generate the conclusion from the replayed fields."""
     _ask(isinstance(data, dict), "a production certificate is an object")
     kind = data.get("kind")
+    if kind == "essentiality":
+        return _essentiality_words(data)
     _ask(
-        kind in ("conservation", "weak_flux", "optimum", "infeasible", "flux_bound"),
+        kind
+        in ("conservation", "weak_flux", "optimum", "infeasible", "flux_bound", "flux_infeasible"),
         "unknown production certificate form",
     )
     structural = kind in ("conservation", "weak_flux")
     _ask(
         set(data)
         == {"kind", "species", "matrix"}
-        | ({"formula"} if kind == "flux_bound" else {"target"})
+        | (
+            {"formula"}
+            if kind == "flux_bound"
+            else set()
+            if kind == "flux_infeasible"
+            else {"target"}
+        )
         | (
             {"nutrients", "witness"}
             if structural
@@ -9189,7 +9355,7 @@ def _production_words(data: Json) -> list[str]:
     names = _production_names(data["species"])
     target: str | None = data.get("target")
     _ask(
-        kind == "flux_bound" or (type(target) is str and target in names),
+        kind in ("flux_bound", "flux_infeasible") or (type(target) is str and target in names),
         "the production target must be a listed species",
     )
     matrix = data["matrix"]
@@ -9279,7 +9445,9 @@ def _bounded_production_words(
     width = reactions + 2 * len(boundary)
     program = data["program"]
     costs, constraints, variables, value = _check_linear_program_certificate(program)
-    kind = "optimum" if target is None else data["kind"]
+    kind = {"flux_bound": "optimum", "flux_infeasible": "infeasible"}.get(
+        data["kind"], data["kind"]
+    )
     _ask(program["kind"] == kind and variables == width, "the LP form or width differs")
 
     def unit_row(index: int, sign: int = 1) -> tuple[Fraction, ...]:
@@ -9351,6 +9519,8 @@ def _bounded_production_words(
         and constraints == expected,
         "LP rows or their reaction provenance differ from the stated network constraints",
     )
+    if data["kind"] == "flux_infeasible":
+        return [*premises, f"a Farkas ray rules out steady state in medium {medium!r}"]
     if target is None:
         return [
             *premises,
@@ -9859,7 +10029,7 @@ def check_network_certificate(data: Json) -> None:
     complexes, then verifies each answer with exact arithmetic and graph traversal.
     """
     _ask(type(data) is dict, "a network certificate is not written as its fields")
-    fields = (
+    fields: tuple[str, ...] = (
         "species",
         "reactions",
         "stoichiometry",
@@ -9867,6 +10037,10 @@ def check_network_certificate(data: Json) -> None:
         "deficiency",
         "weakly_reversible",
     )
+    ambient = data.get("ambient_species", [])
+    if "ambient_species" in data:
+        _ask(type(ambient) is list and bool(ambient), "give the declared ambient species")
+        fields = (*fields, "ambient_species")
     _only(
         data,
         fields,
@@ -9882,7 +10056,10 @@ def check_network_certificate(data: Json) -> None:
         "network species are not distinct names",
     )
     reactions = data["reactions"]
-    _ask(type(reactions) is list and bool(reactions), "a network certificate has no reactions")
+    _ask(
+        type(reactions) is list and (bool(reactions) or bool(ambient)),
+        "a network certificate has no reactions",
+    )
     complexes: set[tuple[int, ...]] = set()
     checked: list[tuple[tuple[int, ...], tuple[int, ...]]] = []
     for pair in reactions:
@@ -9903,11 +10080,13 @@ def check_network_certificate(data: Json) -> None:
         checked.append((left, right))
         complexes.update((left, right))
     _ask(
-        all(
-            any(left[index] or right[index] for left, right in checked)
-            for index in range(len(species))
-        ),
-        "a certified species does not occur in any complex",
+        ambient
+        == [
+            name
+            for index, name in enumerate(species)
+            if not any(left[index] or right[index] for left, right in checked)
+        ],
+        "a certified species does not occur in any complex or is incorrectly declared ambient",
     )
 
     matrix = [[right[row] - left[row] for left, right in checked] for row in range(len(species))]

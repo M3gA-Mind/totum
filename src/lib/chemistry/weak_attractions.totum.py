@@ -547,7 +547,12 @@ def axilrod_teller(atoms):
 # The shape of the whole pair: Lennard-Jones.
 
 
-@law
+def _a_pair_with_a_depth_and_a_distance(energy, epsilon, sigma, r):
+    """The depth, the size, and the distance are above zero."""
+    return epsilon > 0 * epsilon and sigma > 0 * sigma and r > 0 * r
+
+
+@law(when=_a_pair_with_a_depth_and_a_distance)
 def lennard_jones(energy, epsilon, sigma, r):
     """The energy of two atoms is 4 e ((s/r)^12 - (s/r)^6): the pull falls as 1/r^6, and a wall
     that rises as 1/r^12 stops them. It is zero at r = s and lowest, -e, at 2^(1/6) s.
@@ -975,3 +980,13 @@ def the_heavier_hydrides_boil_later_as_their_polarizability_grows():
     # A straight line through H2S and H2Se, read at water's volume.
     line = s + (se - s) * (_water.volume - a_s) / (a_se - a_s)
     return s < se < te and a_s < a_se and _boil["water"] - line > quantity("150 K")
+
+
+@theorem
+def the_pair_has_a_depth_a_size_and_a_distance_above_zero():
+    """A pair at no distance, or with no depth, is refused and not found to be wrong."""
+    depth, size = quantity("1 kJ/mol"), quantity("300 pm")
+    return lennard_jones.applies(0 * depth, depth, size, size) and not any(
+        lennard_jones.applies(0 * depth, e, s, r)
+        for e, s, r in ((0 * depth, size, size), (depth, 0 * size, size), (depth, size, 0 * size))
+    )

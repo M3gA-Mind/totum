@@ -10,7 +10,7 @@ for how to read those claims and for the [walkthrough from ADH1 to a network cer
 | [`tumour_populations`](tumour_populations.totum.py) | Under unequal losses the resistant share cannot fall. A seeded, balanced substrate vessel preserves the conditions for recovery after treatment stops. A later onset reduces the integral of a constant signal up to the same observation time. |
 | [`cells_metabolism`](cells_metabolism.totum.py) | Every flux of the glycolysis network conserves the adenylate pool, the NAD pool, and total phosphorus when only glucose and pyruvate cross the boundary. Glucose uptake and pyruvate secretion account for the carbon flux. An ATP exchange lets the adenylate pool shrink during a transient and is blocked at steady state. The lactate fermentation network can supply at most two ATP per glucose. |
 | [`core_metabolites`](core_metabolites.totum.py) | Draws the species in the archived E. coli core and checks their formulas and charges. |
-| [`ecoli_core`](ecoli_core.totum.py) | Reuses the glycolysis reactions in a cited E. coli K-12 core. It proves conserved pools and a D-lactate yield ceiling. Removing ammonium uptake blocks net L-glutamate production. |
+| [`ecoli_core`](ecoli_core.totum.py) | Reuses the glycolysis reactions in a cited E. coli K-12 core. It proves conserved pools and a D-lactate yield ceiling. Removing ammonium uptake blocks net L-glutamate production. On an aerobic glucose model medium, five model genes are essential for the biomass objective. |
 | [`cells_growth`](cells_growth.totum.py) | At positive steady biomass, net growth equals dilution. Glucose uptake caps biomass production by carbon balance. Monod and Pirt are empirical fits. |
 | [`cells_populations`](cells_populations.totum.py) | Biomass stays nonnegative and within the shared medium's supply. It approaches a positive equilibrium or washes out. Gompertz and logistic fits describe LM2-4 breast carcinoma xenograft growth. |
 
@@ -20,6 +20,20 @@ Load `use("ecoli_core")` to inspect the network as `core_network`, its column la
 `reaction_ids`, and the source of each column in `reaction_sources`. A label ending in
 `_reverse` is the reverse direction of the cited reaction. The hypothetical media cap
 exchange fluxes in mmol/s. [Exact ranges](../../../docs/specs/ranges/chemistry-and-life.md#e-coli-core-network).
+
+## Growth after a single gene deletion
+
+Read `use("ecoli_core").essential_genes` for the five genes required to produce any biomass
+in the aerobic glucose model medium. The `growth_network` uses the published biomass column
+alongside the same metabolic reactions used by the chemical network. Each file row in
+`ecoli_core_growth_witnesses.csv` supplies a sparse optimum witness for the intact model or
+one distinct set of deleted columns. Omitted coordinates are zero. The checker reconstructs
+both LPs from the program and validates the exact witnesses before accepting the result.
+
+The [Keio comparison](../../../examples/experiments/keio_glucose.totum.py) runs separately
+and prints agreement counts and all discrepancies. The screen was performed with BW25113.
+The modeled reaction rules describe MG1655.
+
 
 ## Growth in a chemostat
 

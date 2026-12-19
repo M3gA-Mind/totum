@@ -73,6 +73,7 @@ from totum.language import (
     count,
     coupled,
     describe,
+    essential,
     exact,
     exchange,
     formula,
@@ -95,6 +96,7 @@ from totum.language import (
     theorem,
     thing,
     weakly_producible,
+    without,
 )
 from totum.library import use
 from totum.linear_motions import (
@@ -336,6 +338,7 @@ __all__ = [
     "enclosure",
     "ending",
     "erf",
+    "essential",
     "event",
     "eventually",
     "exact",
@@ -469,6 +472,7 @@ __all__ = [
     "vector",
     "weakly_producible",
     "whole_turn",
+    "without",
     "world",
     "write_smiles",
 ]

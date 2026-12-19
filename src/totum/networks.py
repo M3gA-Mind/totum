@@ -1,7 +1,7 @@
 """Reaction networks with exact stoichiometry, composition, and exchange bounds."""
 
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from fractions import Fraction
 from itertools import chain
 from typing import Any
@@ -18,6 +18,7 @@ from totum.linear_programs import (
     _encode,
     _find_optimum,
     _find_ray,
+    _vector,
     _written_constraints,
 )
 from totum.polynomials import solve_nonnegative
@@ -26,6 +27,7 @@ from totum.solver import _reduce
 from totum.units import Quantity, quantity
 
 Complex = tuple[int, ...]
+GeneRule = tuple[tuple[str, ...], ...]
 
 
 _FLUX_DIMENSIONS = (
@@ -145,6 +147,10 @@ class ReactionNetwork:
     medium: Medium | None = None
     composition: tuple[Species, ...] | None = None
 
+    gene_rules: tuple[tuple[int, GeneRule], ...] = ()
+    objective: tuple[tuple[int | str, Fraction], ...] = ()
+    genes: frozenset[str] = frozenset()
+
     @property
     def boundary_species(self) -> tuple[str, ...]:
         """Species with an exchange column, in matrix row order."""
@@ -178,7 +184,15 @@ class ReactionNetwork:
     @property
     def certificate(self) -> dict[str, Any]:
         """A replayable, JSON-safe record of the network's structure and exact invariants."""
+        active = {
+            self.species[i]
+            for left, right in self.reactions
+            for i in range(len(self.species))
+            if left[i] or right[i]
+        }
+        ambient = [name for name in self.species if name not in active]
         return {
+            **({"ambient_species": ambient} if ambient else {}),
             "species": list(self.species),
             "reactions": [[list(left), list(right)] for left, right in self.reactions],
             "stoichiometry": [list(row) for row in self.stoichiometry],
@@ -193,6 +207,8 @@ class ReactionNetwork:
     @property
     def deficiency(self) -> int:
         """Number of complexes less linkage classes and stoichiometric rank."""
+        if not self.reactions:
+            return 0
         links: dict[Complex, set[Complex]] = {}
         for left, right in self.reactions:
             links.setdefault(left, set()).add(right)
@@ -233,7 +249,7 @@ class ReactionNetwork:
         """An exact left-kernel basis, each row checked against the stoichiometry."""
         columns = tuple(zip(*self.stoichiometry, strict=True))
         rows = [[Fraction(entry) for entry in column] for column in columns]
-        pivots = _reduce(rows)
+        pivots = _reduce(rows, columns=len(self.species))
         forms = []
         for free in sorted(set(range(len(self.species))) - set(pivots)):
             weights = [Fraction(0)] * len(self.species)
@@ -447,6 +463,8 @@ def network(
     *,
     medium: Medium | None = None,
     composition: Mapping[str, Species] | None = None,
+    gene_rules: Mapping[int, GeneRule] | None = None,
+    objective: Mapping[int | str, int | Fraction] | None = None,
 ) -> ReactionNetwork:
     """Build a formal or composition-checked network with optional exchange bounds."""
     if medium is not None and not isinstance(medium, Medium):
@@ -498,7 +516,176 @@ def network(
         None if composition is None else tuple(composition[name] for name in order),
     )
     check_network_certificate(model.certificate)
-    return model
+    rules = _checked_gene_rules(gene_rules, len(_internal_columns(model)))
+    if objective is not None and not isinstance(objective, Mapping):
+        raise ChemError("give the objective as a map of flux coordinates to exact coefficients")
+    terms = tuple((key, _flux_coefficient(value)) for key, value in (objective or {}).items())
+    if objective is not None and not any(value for _, value in terms):
+        raise ChemError("give a nonzero objective")
+    ordinary = len(_internal_columns(model))
+    for key, _ in terms:
+        if not ((type(key) is int and 0 <= key < ordinary) or (type(key) is str and key in names)):
+            raise ChemError("name a zero-based ordinary reaction index or an exchange species")
+    return replace(
+        model,
+        gene_rules=rules,
+        objective=terms,
+        genes=frozenset(gene for _, rule in rules for part in rule for gene in part),
+    )
+
+
+def _checked_gene_rules(
+    rules: Mapping[int, GeneRule] | None,
+    width: int,
+) -> tuple[tuple[int, GeneRule], ...]:
+    if rules is None:
+        return ()
+    if not isinstance(rules, Mapping):
+        raise ChemError("give gene_rules as a map from ordinary reaction indices to alternatives")
+    for index, rule in rules.items():
+        if type(index) is not int or not 0 <= index < width:
+            raise ChemError("gene_rules uses zero-based indices of ordinary reactions")
+        if (
+            type(rule) is not tuple
+            or not rule
+            or any(
+                type(part) is not tuple
+                or not part
+                or any(type(gene) is not str or not gene.strip() for gene in part)
+                for part in rule
+            )
+        ):
+            raise ChemError('give alternatives of required genes, such as (("a", "b"), ("c",))')
+    return tuple(sorted(rules.items()))
+
+
+def _knockout_columns(model: ReactionNetwork, gene: str) -> dict[int, int]:
+    if not isinstance(model, ReactionNetwork):
+        raise ChemError("give a reaction network made with network()")
+    if type(gene) is not str or gene not in model.genes:
+        raise ChemError("give a gene present in the network")
+    disabled = {index for index, rule in model.gene_rules if all(gene in part for part in rule)}
+    kept = [i for i in range(len(_internal_columns(model))) if i not in disabled]
+    return {old: new for new, old in enumerate(kept)}
+
+
+def without(model: ReactionNetwork, gene: str) -> ReactionNetwork:
+    """Remove the ordinary columns that lose all gene alternatives."""
+    return _without(model, gene, _knockout_columns(model, gene))
+
+
+def _without(model: ReactionNetwork, gene: str, kept: Mapping[int, int]) -> ReactionNetwork:
+    ordinary = _internal_columns(model)
+    dropped = {column for i, column in enumerate(ordinary) if i not in kept}
+    indices = {
+        column: index
+        for index, column in enumerate(
+            col for col in range(len(model.reactions)) if col not in dropped
+        )
+    }
+    return replace(
+        model,
+        reactions=tuple(model.reactions[index] for index in indices),
+        exchange_columns=tuple((indices[index], item) for index, item in model.exchange_columns),
+        gene_rules=tuple(
+            (kept[index], tuple(part for part in rule if gene not in part))
+            for index, rule in model.gene_rules
+            if index in kept
+        ),
+        objective=tuple(
+            (kept[key] if isinstance(key, int) else key, value)
+            for key, value in model.objective
+            if isinstance(key, str) or key in kept
+        ),
+        genes=model.genes - {gene},
+    )
+
+
+def essential(
+    model: ReactionNetwork,
+    medium: Medium,
+    gene: str,
+    *,
+    flux_bounds: Mapping[int, tuple[Quantity, Quantity | None]] | None = None,
+    intact_witness: OptimumCertificate | None = None,
+    knockout_witness: OptimumCertificate | None = None,
+) -> bool:
+    """Certify positive intact objective and zero or infeasible objective after deletion."""
+    kept = _knockout_columns(model, gene)
+    if not model.objective:
+        raise ChemError("state an objective when building the network")
+    maximum, intact = _flux_maxima(
+        model, medium, dict(model.objective), flux_bounds, (1,), witness=intact_witness
+    )[0]
+    if maximum <= 0:
+        raise ChemError("the intact network needs a positive objective on this medium")
+    # A knockout sets each deleted flux to zero. Dropping a column also drops its bounds, so a
+    # deleted reaction that must run at a positive minimum would wrongly look harmless. It leaves
+    # no steady state, so the gene is essential; say which reaction forces that.
+    forced = sorted(
+        i for i, (lower, _) in (flux_bounds or {}).items() if i not in kept and lower.value > 0
+    )
+    if forced:
+        value = Fraction(0)
+        knockout: dict[str, Any] = {"kind": "flux_forced", "reaction": forced[0]}
+    else:
+        value, knockout = _knockout_maximum(
+            _without(model, gene, kept), medium, kept, flux_bounds, intact["unit"], knockout_witness
+        )
+    if value < 0:
+        raise ChemError("the knockout objective must be nonnegative")
+    _keep_production(
+        {
+            "kind": "essentiality",
+            "gene": gene,
+            "genes": sorted(model.genes),
+            "rules": [
+                [index, sorted(sorted(set(part)) for part in rule if part)]
+                for index, rule in sorted(model.gene_rules)
+            ],
+            "intact": intact,
+            "knockout": knockout,
+        }
+    )
+    return value == 0
+
+
+def _knockout_maximum(
+    deleted: ReactionNetwork,
+    medium: Medium,
+    kept: Mapping[int, int],
+    flux_bounds: Mapping[int, tuple[Quantity, Quantity | None]] | None,
+    unit: str,
+    witness: OptimumCertificate | None,
+) -> tuple[Fraction, dict[str, Any]]:
+    """Maximise the objective after deletion, or show by a Farkas ray that nothing is left."""
+    # Pass validated bounds through in the retained ordinary-column order.
+    bounds = {kept[i]: pair for i, pair in (flux_bounds or {}).items() if i in kept}
+    try:
+        value, knockout = _flux_maxima(
+            deleted, medium, dict(deleted.objective), bounds, (1,), witness=witness
+        )[0]
+        knockout["unit"] = unit
+        return value, knockout
+    except _NoFluxMaximum:
+        rows, limits, names, knockout = _steady_state_constraints(
+            deleted, _internal_matrix(deleted), medium, bounds
+        )
+        width = len(kept) + 2 * len(names)
+        ray = _find_ray(rows, limits, width)
+        if ray is None:
+            raise
+        knockout.update(
+            kind="flux_infeasible",
+            unit=unit,
+            program={
+                "kind": "infeasible",
+                "constraints": _written_constraints(rows, limits),
+                "variables": width,
+                "ray": list(map(str, ray.ray)),
+            },
+        )
+        return Fraction(0), knockout
 
 
 def _check_internal_reactions(
@@ -835,6 +1022,8 @@ def _flux_maxima(
     formula: Mapping[int | str, int | Fraction],
     flux_bounds: Mapping[int, tuple[Quantity, Quantity | None]] | None,
     signs: tuple[int, ...],
+    *,
+    witness: OptimumCertificate | None = None,
 ) -> list[tuple[Fraction, dict[str, Any]]]:
     if not isinstance(model, ReactionNetwork):
         raise ChemError("give a reaction network made with network()")
@@ -856,10 +1045,17 @@ def _flux_maxima(
             raise ChemError("name a zero-based ordinary reaction index or a declared exchange")
         terms.append((coordinate, value))
 
+    if witness is not None:
+        if not isinstance(witness, OptimumCertificate):
+            raise ChemError("give an OptimumCertificate for the flux witness")
+        witness = OptimumCertificate(
+            _vector(witness.point, len(costs), "primal point"),
+            _vector(witness.dual, len(rows), "dual weights"),
+        )
     maxima = []
     for sign in signs:
         objective = tuple(sign * cost for cost in costs)
-        optimum = _find_optimum(rows, bounds, objective)
+        optimum = witness if witness is not None else _find_optimum(rows, bounds, objective)
         if optimum is None:
             raise _NoFluxMaximum("no finite steady-state flux maximum under the stated bounds")
         proof = {

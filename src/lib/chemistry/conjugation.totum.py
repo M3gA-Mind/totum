@@ -72,7 +72,16 @@ def ring_levels(count):
     return [-2 * cos(2 * pi * ((k + 1) // 2) / count) for k in range(count)]
 
 
-@law
+def _a_table_that_can_be_measured(rows, levels):
+    """The rows are equally long, and the table is equal to its own dagger."""
+    return (
+        len(rows) > 0
+        and len({len(row) for row in rows}) == 1
+        and _matrices.observable(_matrices.Matrix(rows))
+    )
+
+
+@law(when=_a_table_that_can_be_measured)
 def are_levels(rows, levels):
     """The list has exactly the energies of this table, as `matrices` counts them."""
     # Level k, counted from 0, is within 1e-12 of the k-th value: no more than k
@@ -397,3 +406,13 @@ def real_orbitals_come_in_the_same_pattern():
     levels = [found.level(k) for k in range(1, 7)]
     same = [levels[k + 1] - levels[k] < exact("1e-5") for k in range(5)]
     return same == [False, True, False, True, False]
+
+
+@theorem
+def a_table_that_is_not_its_own_dagger_has_no_levels_to_count():
+    """A table that is not symmetric, and one with rows of unequal length, are refused."""
+    return (
+        are_levels.applies(chain(2), chain_levels(2))
+        and not are_levels.applies([[0, 1], [2, 0]], chain_levels(2))
+        and not are_levels.applies([[0, 1], [1]], chain_levels(2))
+    )

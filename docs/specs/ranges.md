@@ -7,6 +7,12 @@ The [map of the world](world.md) says what each program of the library claims. T
 
 See [cell population ranges](ranges/chemistry-and-life.md#cell-populations) for the shared-substrate proofs, mixed populations under treatment, and tumour fits.
 
+In `ecoli_core`, the knockout result uses steady state, the published biomass drain, the cited
+Boolean reaction rules, and the aerobic glucose model medium. Glucose, ammonium, and phosphate
+uptake are each capped at 1 mmol/s. Oxygen uptake is capped at 2 mmol/s. The Keio comparison
+reports growth in a different K-12 strain using the readings in Baba et al. Figure 6 and
+Supplementary Table 3. See [the cell model limits](cell-model-limits.md#core-knockout-comparison).
+
 In `cells_growth`, positive biomass and zero biomass change force net growth to equal nonnegative dilution in a fixed-volume, well-mixed vessel with cell-free feed and no retention. Washout satisfies the balance even when growth and dilution differ. At steady carbon balance with positive biomass carbon, nonnegative fluxes, and glucose as the sole carbon input, growth times biomass carbon is at most six times the glucose uptake cap. Other carbon outflow can lower biomass yield.
 
 The modified Monod and Pirt fits use aerobic, glucose-limited E. coli K-12 MG1655 at 37 °C and pH 7. Modified Monod accepts residual glucose at or above the adopted minimum of 12 µg/L. The Pirt range is 0.10 to 0.40 per hour, the reported chemostat span. The parameter bounds give no bound on prediction error. See [the cell library](../../src/lib/cells/README.md#growth-in-a-chemostat) for the independent yield comparison and the fit sources. See [glycolysis](ranges/chemistry-and-life.md#glycolysis) for the conserved pools and ATP ceiling. See [guided-wave ranges](ranges/fields.md) for lines, conducting guides and cavities, and Gaussian beams. See [Ranges in cosmology](ranges/cosmology.md) for expansion, inflation, and the oldest light. See [nuclear ranges](ranges/nuclei.md) for nuclear structure, decay, and fission. See [molecular dispersion ranges](ranges/chemistry-and-life.md#molecular-dispersion) for finite molecular pairs.
@@ -137,6 +143,7 @@ Each reduction was compared with the raw physics it replaces and differed by at 
 | `plasma_period` | `plasma` | Six sheets of electrons among ions that stay still are pulled back, let go, and followed. | 0.0001 | The density is above zero. |
 | `hard_ball_tan_shift` | `scattering` | Start at the surface of a hard ball, where the wave is zero, and step the radial equation. | 1e-05 | The orbital is from 0 to 6, the ball is not too small for the steps (k a is at least a third of the orbital number), and tan(delta) is not nearly 0 or infinite: past k a = orbital + 1 the free waves j and n must both be above 1/20 in size. |
 | `well_depth` | `nuclear_force` | Step the radial equation through the well, and change the depth until the wave fits. | 1e-05 | The radius, binding energy and mass are above zero, and kappa R is at most 1. |
+| `benchmark_pole_phase` | `resonance_poles` | March the benchmark p-wave from near the origin and project onto free real waves. | 0.05 | The incident energy is within one full width of the isolated benchmark p-wave pole. The shell-series tail bounds are trusted, and `certificates.check` does not replay the pole. |
 | `square_well_tan_shift` | `scattering` | Step the radial equation of an s-wave through a square well, and then out of it. | 1e-05 | The steps can follow the well: k a is below 3 and K a is below 6, with K^2 = k^2 + k0^2. |
 | `critical_temperature` | `cold_atoms` | Warm a trap until its excited levels hold all the atoms, and give that temperature. | 0.04 | There are from ten thousand to a hundred million atoms, so that levels lie close enough for a smooth sum, and the sum over levels is short enough to run. |
 | `polarization_by_formula` | `self_polarizing_beams` | Change the polarization by the two flip rates, in 400 steps with a midpoint rule. | 1e-05 | The beam is in range, and the time is from 0 to 5 times the build-up time. |
@@ -199,6 +206,8 @@ See the [astronomy ranges](ranges/astronomy.md) for stars and compact stars.
 See the [information ranges](ranges/information.md) for entanglement, circuits, and stabilizer tables.
 
 See the [particle ranges](ranges/particles.md) for quarks, neutrino flight, and lepton decay.
+
+See the [chemistry ranges](ranges/chemistry.md) for acids, equilibrium, rates, molecules, spectra, and orbitals.
 
 See the [field law ranges](ranges/field-laws.md) for coils, optics, scattering, and the fields of Maxwell.
 

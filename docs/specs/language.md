@@ -223,6 +223,12 @@ Its `gene_reaction_data` prepares public coding sequences and cited assignments 
 `show_gene_reaction(data, enabled=True)` in a theorem. The checker replays translation and the Boolean rule.
 See [gene rules and their evidence](cell-model-limits.md#gene-rules-and-their-evidence).
 
+Pass `gene_rules` and an `objective` to `network` to check a single gene deletion.
+`without(model, gene)` removes each reaction that loses every alternative.
+`essential(model, medium, gene)` proves a positive intact objective together with zero
+after deletion or an infeasible knockout. See [gene essentiality](networks.md#gene-essentiality)
+for the scope and proof inputs.
+
 ## Production at steady state
 
 Use `cannot_make(model, medium, species)` to prove a production ceiling or infeasibility

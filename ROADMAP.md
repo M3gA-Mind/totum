@@ -15,6 +15,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - opt-in reuse of [program verdicts](docs/specs/command.md) across runs
 - [optional search for sums of squares](docs/specs/every-case.md#finding-a-sum-of-squares), with exact replay for polynomial inequalities
 - [ranks and kernels of formula matrices](docs/specs/vectors.md#rank-and-kernels-of-formula-matrices) with replayable matrix identities
+- [elastic resonance poles of radial shells](src/lib/quantum/resonance_poles.totum.py), with certified locations and widths and a checked isolated-pole window
 - [finite-chain Hohenberg–Kohn proofs](src/lib/quantum/density_and_potential.totum.py) and exact Rayleigh–Ritz certificates for finite Hermitian matrices
 - [exact state formulas for linear motions](docs/specs/linear-motions.md) with supplied rational eigenvalues, including repeated roots, and Taylor bounds at rational times
 - a [searchable graph of laws](https://tinyhumansai.github.io/totum/derivations/), including those still awaiting classification
@@ -80,6 +81,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   proved for every reaction flux with explicit accounting for exchanges, plus certified steady-state ATP yield and blocked export
 - a [cited E. coli core network](src/lib/cells/ecoli_core.totum.py), with checked molecular
   structures, conserved pools, a D-lactate yield ceiling, and precursor infeasibility without nitrogen uptake
+- [certified gene knockouts](docs/specs/networks.md#gene-essentiality) with a published biomass objective
+  and a separate comparison against Keio glucose-minimal growth readings
 - [chemostat growth](src/lib/cells/README.md#growth-in-a-chemostat), with a certified dilution equality and uptake ceiling, a measured yield comparison, and marked Monod and Pirt fits
 - [populations sharing a substrate](src/lib/cells/README.md#populations-on-a-shared-medium), with certified feed bounds and equilibrium or washout, and empirical LM2-4 tumour fits
 - [mixed populations sharing a substrate](src/lib/cells/README.md#mixed-populations-under-treatment),

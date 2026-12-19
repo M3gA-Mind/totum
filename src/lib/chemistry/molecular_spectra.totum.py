@@ -210,7 +210,12 @@ def band_lines(origin, turn_up, turn_low, j):
     return origin + up * (j + 1) + gap * (j + 1) ** 2, origin - up * (j + 1) + gap * (j + 1) ** 2
 
 
-@law
+def _two_turn_constants(origin, r_zero, p_one, turn_up, turn_low):
+    """Both turn constants are above zero."""
+    return turn_up > 0 * turn_up and turn_low > 0 * turn_low
+
+
+@law(when=_two_turn_constants)
 def band_has_no_middle_line(origin, r_zero, p_one, turn_up, turn_low):
     """R(0) and P(1) lie 2 (B' + B'') apart, with the band origin between: that line is missing."""
     return agrees(r_zero - p_one, 2 * (turn_up + turn_low)) and p_one < origin < r_zero
@@ -234,7 +239,12 @@ def raman_allowed(j, j_after):
     return same_side and j_after != j and j_after in _angular.possible_totals(j, 2)
 
 
-@law
+def _a_turn_that_starts_from_a_level(shift, constant, j):
+    """The turn constant is above zero, and J is a whole number from 0 up."""
+    return constant > 0 * constant and isinstance(j, int) and j >= 0
+
+
+@law(when=_a_turn_that_starts_from_a_level)
 def raman_stokes_shift(shift, constant, j):
     """The turn from J to J + 2 shifts scattered light by B (4 J + 6), without the stretch."""
     _whole_turn(j)
@@ -326,7 +336,12 @@ def morse_dissociation(wave, anharmonic):
     return (well_depth(wave, anharmonic) - lowest) * _h * _c * _constants.avogadro
 
 
-@law
+def _two_isotopes(wave_a, turn_a, mu_a, wave_b, turn_b, mu_b):
+    """The swings, the turns, and the reduced masses are all above zero."""
+    return all(x > 0 * x for x in (wave_a, turn_a, mu_a, wave_b, turn_b, mu_b))
+
+
+@law(when=_two_isotopes)
 def isotopes_scale_with_mass(wave_a, turn_a, mu_a, wave_b, turn_b, mu_b):
     """With one electron cloud, the swing goes as 1 / sqrt(mu) and the turn as 1 / mu (to 0.1%).
 
@@ -347,13 +362,14 @@ def shift_in_ppm(frequency, reference):
     return (frequency - reference) / reference * 10**6
 
 
-@law
+def _a_reference_with_some_field(shift, shielded, bare):
+    """The shielding of the reference nucleus is under 1."""
+    return bare < 1
+
+
+@law(when=_a_reference_with_some_field)
 def shift_follows_shielding(shift, shielded, bare):
     """A nucleus feels (1 - s) of the field, so the shift in millionths is (s0 - s) / (1 - s0)."""
-    # A shielding s0 of 1 or more would leave the reference nucleus no field at
-    # all.
-    if not bare < 1:
-        raise ChemError(f"the bare shielding must be under 1: it is {bare}")
     return agrees(shift, (bare - shielded) / (1 - bare) * 10**6)
 
 
@@ -655,4 +671,18 @@ def the_morse_levels_put_the_hydrogen_chloride_fundamental_low():
         residual > 0 * residual
         and quantity("0.664 cm^-1") < _middle(residual) < quantity("0.670 cm^-1")
         and residual.error < quantity("0.004 cm^-1").value
+    )
+
+
+@theorem
+def spectral_laws_refuse_turn_constants_and_masses_of_none():
+    """A turn constant of none, and a mass of none, are refused and not found wrong."""
+    origin = hcl_swing - 2 * hcl_anharmonic
+    args = hcl_swing, hcl_turn, _mu_hcl, dcl_swing, dcl_turn, _mu_dcl
+    return (
+        band_has_no_middle_line.applies(origin, hcl_r_zero, hcl_p_one, _hcl_B1, _hcl_B0)
+        and not band_has_no_middle_line.applies(origin, hcl_r_zero, hcl_p_one, 0 * _hcl_B1, _hcl_B0)
+        and not band_has_no_middle_line.applies(origin, hcl_r_zero, hcl_p_one, _hcl_B1, 0 * _hcl_B0)
+        and isotopes_scale_with_mass.applies(*args)
+        and not isotopes_scale_with_mass.applies(*args[:2], 0 * _mu_hcl, *args[3:])
     )

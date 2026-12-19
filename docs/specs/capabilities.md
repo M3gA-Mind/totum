@@ -60,9 +60,9 @@ These names are available to every program:
 
 `describe`, `det`, `digits`, `dna`, `dot`, `double`, `electron`, `encloses`.
 
-`enclosure`, `ending`, `event`, `eventually`, `exact`, `exact_log`, `exchange`, `exp`, `for_each_n`.
+`enclosure`, `ending`, `essential`, `event`, `eventually`, `exact`, `exact_log`, `exchange`, `exp`, `for_each_n`.
 
-`formula`, `geometric_sum`, `given`, `goes_by`, `goes_on`, `greatest`, `gronwall`, `happens`.
+`formula`, `fresnel`, `geometric_sum`, `given`, `goes_by`, `goes_on`, `greatest`, `gronwall`, `happens`.
 
 `hits`, `hopf_at`, `increases`, `integer`, `integral`, `integral_substitution`, `ion`, `joined`, `kept`, `lasts`.
 
@@ -80,9 +80,9 @@ These names are available to every program:
 
 `sin`, `single`, `site`, `sorry`, `sqrt`, `stated`, `taylor_bound`, `tells`.
 
-`theorem`, `thing`, `transpose`, `triple`, `turn`, `unknown`, `use`, `vector`.
+`theorem`, `thing`, `transpose`, `triple`, `turn`, `two_state_relaxation`, `unknown`, `use`, `vector`.
 
-`whole_turn`, `world`, `write_smiles`, `acetic_acid`, `acetone`, `acetylene`, `ammonia`, `aspirin`.
+`whole_turn`, `without`, `world`, `write_smiles`, `acetic_acid`, `acetone`, `acetylene`, `ammonia`, `aspirin`.
 
 `benzene`, `bromine`, `butane`, `caffeine`, `carbon_dioxide`, `carbon_monoxide`, `carbonic_acid`, `chlorine`.
 

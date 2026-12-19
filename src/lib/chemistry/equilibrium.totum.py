@@ -32,7 +32,19 @@ def reaction_quotient(r, concentrations, standard=_STANDARD):
     return side(r.products) / side(r.reactants)
 
 
-@law
+def _a_mixture_of_the_reaction(r, concentrations, constant, standard=_STANDARD):
+    """Each reactant is above zero, each product not below zero, and the constant and the standard
+    are above zero.
+    """
+    return (
+        constant > 0 * constant
+        and standard > 0 * standard
+        and all(concentrations[s] > 0 * concentrations[s] for s in r.reactants.amounts)
+        and all(not concentrations[s] < 0 * concentrations[s] for s in r.products.amounts)
+    )
+
+
+@law(when=_a_mixture_of_the_reaction)
 def mass_action(r, concentrations, constant, standard=_STANDARD):
     """At equilibrium the reaction quotient equals the equilibrium constant.
 
@@ -41,7 +53,7 @@ def mass_action(r, concentrations, constant, standard=_STANDARD):
     return agrees(reaction_quotient(r, concentrations, standard), constant)
 
 
-@law
+@law(when=_a_mixture_of_the_reaction)
 def moves_forward(r, concentrations, constant):
     """A reaction makes more product while its quotient is below the equilibrium constant."""
     return reaction_quotient(r, concentrations) < constant
@@ -100,4 +112,17 @@ def equilibrium_is_where_gibbs_energy_stops_falling():
         abs(constant - exact("0.148")) < exact("0.001")
         and mass_action(_split, mixture, constant, bar)
         and agrees(left, quantity("0 J/mol"))
+    )
+
+
+@theorem
+def a_mixture_with_no_reactant_has_no_quotient():
+    """No N2O4 gives no quotient, and a constant of none says nothing, so the laws refuse both."""
+    empty = {_pair: quantity("0 mol/L"), _single: quantity("0.1 mol/L")}
+    return (
+        mass_action.applies(_split, _mixture, exact("0.02"))
+        and not mass_action.applies(_split, empty, exact("0.02"))
+        and not mass_action.applies(_split, _mixture, exact(0))
+        and moves_forward.applies(_split, _mixture, exact("0.05"))
+        and not moves_forward.applies(_split, empty, exact("0.05"))
     )
