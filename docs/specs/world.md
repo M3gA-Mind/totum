@@ -10,8 +10,6 @@ The [law derivation graph](https://tinyhumansai.github.io/totum/derivations/) fo
 
 ## How to read it
 
-Each row describes one program and the range in which its theory holds.
-
 - **Things and state:** what exists at this level, and what you must know to describe it.
 - **Laws:** what the program claims.
 - **Holds when:** its range. "Always" means that no exception is known.
@@ -89,7 +87,8 @@ Pass counts, indices and integer charges as integers, such as `0` or `1`. Boolea
 | `identical_particles` | fermions and bosons; how many fill each state; two waves to one place | exclusion; the Fermi-Dirac and Bose-Einstein distributions; the area of two identical particles from their two waves, for any spin (`exchange_area`) | the particles do not interact | `superposition` | defined |
 | `scattering` | waves bent by a hard ball, a square well, or a screened charge | phase shifts by partial wave; the area 4 pi a^2 at low energy; the optical theorem; Born; Rutherford for two particles that differ; Mott for two identical charges of any spin, from the waves and from the formula, and against Born with a swap; neutron-proton lengths; the Breit–Wigner elastic pole and s-wave square-well Levinson relation | the wave is slow, the well is shallow, or the screen is wide, as each law says; Mott: unpolarised, no force that depends on spin, speed under a fifth of light; Breit–Wigner: within one width of a pure elastic pole | `schrodinger`, `identical_particles`, `sources` | defined |
 | `cold_atoms` | a trap or box of cold bosons, and the excitations of a superfluid | `critical_temperature` (ideal Bose gas in a trap), `trap_condensate_fraction`, `degenerate_gas_condenses`, `doppler_floor` (two-level atoms), `landau_criterion`, `quantized_whirls` | at least 10,000 atoms in a trap; at or below the counted transition temperature (`transition_temperature`, not the large-N `critical_temperature`), with at least 10,000 atoms, for the fraction; two-level atoms for the Doppler floor; whole turns for whirls | `identical_particles`, `lasers`, `sources` | defined |
-| `paired_excitations` | bosonic modes and a dilute condensate | checked paraunitary mixing, the excitation spectrum, and the sound speed compared with sodium pulse data | exact canonical mixing; cold, dilute repulsive condensates; axial comparison uses radial Thomas-Fermi equilibrium | `many_particles`, `ladder_states`, `matrices`, `constants`, `isotopes` | defined |
+| `paired_excitations` | bosonic modes and a dilute condensate | checked paraunitary mixing, the excitation spectrum, and the sound speed compared with sodium pulse data | exact canonical mixing; cold, dilute repulsive condensates; axial comparison uses radial Thomas-Fermi equilibrium | `many_particles`, `ladder_states`, `matrices`, `constants`, `isotopes`, `trapped_condensates` | defined |
+| `trapped_condensates` | repulsive bosons in a three-dimensional harmonic trap | Thomas–Fermi chemical potential, radii, peak density and energy; healing length and sound; radial Gross–Pitaevskii energy and sodium image comparisons | zero temperature, dilute contact gas and strong repulsion compared with all trap spacings | `constants`, `isotopes`, `sources` | defined |
 | `many_particles` | how many particles are in each one-particle state | adding and removing fermions and bosons; determinants; electrons written as qubits; two atoms that share a pair | any number of places, but every filling is written out | `identical_particles` | defined |
 | `spin_chains` | spins in a ring, each linked to its neighbours | flips that travel as waves; the least energy of a ring in a field; the order that is lost where the field matches the link | rings of 3 to 7 spins for the least energy, and the gap of an endless chain; flips in a ring of any size | `angular_momentum` | defined |
 | `path_integrals` | a particle that takes every way there is, with time cut into slices | the sum over every way as steps in time; Newton's path as the one where the phase stands still; the lowest energy of a well | one particle in one dimension, with a potential that does not depend on its speed | `wells` | defined |
@@ -483,8 +482,7 @@ The library cannot define these, and does not guess:
 
 ## What cannot be computed
 
-Known laws do not make everything computable. Describing many quantum particles exactly takes effort that grows exponentially with their number, so a glass of water cannot be simulated from its electrons. A full state of qubits stops at 12 here if every outcome can happen, and only
-circuits without an eighth of a turn go further. Large magnets without a simple pattern, and the
+Known laws do not make everything computable. Describing many quantum particles exactly takes effort that grows exponentially with their number, so a glass of water cannot be simulated from its electrons. A full state of qubits stops at 12 here if every outcome can happen, and only circuits without an eighth of a turn go further. Large magnets without a simple pattern, and the
 states behind the fractional quantum Hall effect, are out of reach for the same reason. A theorem
 about qubits is checked for the number of them that it names, and its docstring says why a finite
 check covers every state, where it does. Turbulent and chaotic motion loses its predictability over time.
