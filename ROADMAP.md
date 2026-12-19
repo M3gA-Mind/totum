@@ -4,6 +4,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 
 ## Works today
 
+- Viscous flow covers thin-layer momentum, a checked Blasius wall-shear enclosure, Oseen sphere
+  drag against falling-sphere measurements, and empirical inertial spectra and cylinder shedding.
+
 - [editor types for the names given to programs](docs/specs/command.md#let-your-editor-know-the-names)
 - molecules, ions, and reactions built from variables; exact molar masses; atom and charge counts
 - reactions checked for balance, and a solver that finds coefficients
@@ -79,6 +82,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - a [cited E. coli core network](src/lib/cells/ecoli_core.totum.py), with checked molecular
   structures, conserved pools, a D-lactate yield ceiling, and precursor infeasibility without nitrogen uptake
 - [chemostat growth](src/lib/cells/README.md#growth-in-a-chemostat), with a certified dilution equality and uptake ceiling, a measured yield comparison, and marked Monod and Pirt fits
+- [populations sharing a substrate](src/lib/cells/README.md#populations-on-a-shared-medium), with certified feed bounds and equilibrium or washout, and empirical LM2-4 tumour fits
 - certified statements about [hypothetical tumour cell populations](src/lib/cells/README.md),
   under stated assumptions about growth and losses
 - [free fall in a metric](src/lib/cosmos/geodesics.totum.py), with affine rates and checked
@@ -127,6 +131,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   fades, and the noise of heat, of counting, and of traps that flip (1/f)
 - qubits, gates, and circuits; mixtures, measurements, and entanglement; and the proofs that no plan
   made in advance explains it. Circuits built from standard gates can be exported to OpenQASM 3.
+- stabilizer memory loss with bit, phase, and reading faults, including the rotated distance-3 and
+  distance-5 patches, with exact probabilities or bounds from omitted faults.
 - quantum information limits for qubit measurements, three-qubit entropy, noiseless phase estimation,
   and the spread of observables along an open spin chain. Universal entropy and locality certificates
   still need matrix entropy and operator norm rules.
@@ -167,6 +173,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, why
   spins line up, neighbours that point opposite ways, and magnets that remember (one grain, one wall)
 - [frequency-dependent permittivity](docs/specs/world.md#fields), bounded glass indices, and prism deviation
+- [planar electromagnetic interfaces](src/lib/fields/interfaces.totum.py), with Fresnel amplitudes, evanescent waves, thin films, etalons, skin depth, and grounded-plane images
 - turning bodies, dry and damped friction, strings and sound, flowing heat and convection, the
   largest heat flux of boiling, vapor gaps and lifetimes of hovering puddles, drops and bubbles, and chaos
 - [isotropic elasticity](src/lib/bulk/elasticity.totum.py), with certified stress, strain, and wave relations, and comparisons with buckling loads and granite wave speeds
@@ -182,8 +189,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - the first helium, deuterium, and lithium, one reaction at a time; the first atoms, and the oldest
   light that they set free, with the spectrum that COBE saw; how galaxies turn; and where
   Sérsic profiles follow and miss measured galaxy light
-- Hawking and Unruh temperatures from bosonic horizon mode mixing, and the quarter in the
-  black-hole entropy from the Kerr first law
+- Hawking and Unruh temperatures from the checked Fourier mixing ratio of bosonic horizon modes,
+  and the quarter in black-hole entropy from the Kerr first law
 - the crystallographic restriction for periodic lattices in two and three dimensions, with exact certificates
 - rational crystal faces, interfacial angles checked against independent calcite goniometry, and measured salt forms and mixed cells
 - bands and junctions, semiconductors and the square-law transistor, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
