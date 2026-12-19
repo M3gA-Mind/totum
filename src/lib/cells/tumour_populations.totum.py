@@ -23,7 +23,6 @@ after treatment is removed. Exposure integrates a constant abstract signal throu
 observation time.
 """
 
-
 _counting = use("counting")
 
 
