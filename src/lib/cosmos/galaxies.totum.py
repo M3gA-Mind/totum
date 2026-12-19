@@ -58,7 +58,12 @@ def enclosed_pull(speed, radius):
     return speed**2 * radius
 
 
-@law
+def _an_orbit_round_a_mass(speed, radius, pull):
+    """The speed, the radius, and the pull are above zero."""
+    return speed > 0 * _kms and radius > 0 * _m and pull > 0 * _PULL
+
+
+@law(when=_an_orbit_round_a_mass)
 def round_mass_sets_the_speed(speed, radius, pull):
     """A star circling a round mass moves at the speed that the mass inside gives it, to 2%.
 
@@ -82,7 +87,12 @@ def visible_speed(gas, disk, bulge):
     return sqrt(pull)
 
 
-@law
+@law(
+    always=(
+        "It is a hypothesis put to the test and not a claim that holds: where it fails differs "
+        "from one galaxy to the next, so no narrower range exists."
+    )
+)
 def visible_matter_sets_the_speed(observed, gas, disk, bulge):
     """Newton's law with only the visible matter gives the speed, as far as the errors tell.
 
@@ -113,7 +123,14 @@ def virial_mass(spread, radius):
     return binding_per_mass * radius / _G
 
 
-@law
+def _a_cluster_and_a_range_of_mass(low, high, spread, radius):
+    """The velocity spread and the radius are above zero, and the range of masses is above zero
+    and runs from low up to high.
+    """
+    return spread > 0 * _kms and radius > 0 * _m and low.least > 0 * _kg and high.most >= low.least
+
+
+@law(when=_a_cluster_and_a_range_of_mass)
 def settled_cluster_weighs_what_its_galaxies_say(low, high, spread, radius):
     """The mass of a settled cluster lies in the range found by other means.
 
@@ -266,7 +283,17 @@ def jeans_length(sound_speed, density):
     return sound_speed * sqrt(pi / (_G * density))
 
 
-@law
+def _a_ripple_in_gas(grows, sound_speed, density, wavelength):
+    """The sound speed, the density, and the wavelength are above zero, and grows is true or false."""
+    return (
+        isinstance(grows, bool)
+        and sound_speed > 0 * _kms
+        and density > 0 * _rho
+        and wavelength > 0 * _m
+    )
+
+
+@law(when=_a_ripple_in_gas)
 def jeans_collapse(grows, sound_speed, density, wavelength):
     """A ripple in still gas grows if it is longer than the Jeans length, and otherwise rings."""
     return grows == (wavelength > jeans_length(sound_speed, density))
