@@ -165,34 +165,26 @@ checker says so and does not guess.
 
 ## The laws of nature
 
-They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib)
-describes the world in the language itself. There is a folder each for particles, quantum
-mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk,
-fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
+The library describes nature in Totum, from particles to the cosmos. Load a program with `use`.
+[Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws)
+carry a certificate from named premises. The [world map](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
+lists each program and its range. A law with a computed range refuses cases outside it.
 
 ```python totum
-gases = use("gases")
-phases = use("phases")
-# The two-state binding equations give half occupancy at unit activity.
+gases, phases = use("gases"), use("phases")
 assert use("catalysts").hill_occupancy(1, 1 / 2, 1 / 2)
-
-# How much room does a mole of gas take, at freezing point and normal pressure?
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
 assert quantity("22.7 L") < volume < quantity("22.8 L")
-
-# Is it a liquid or a gas in an ordinary room?
 assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
+
+# For air at Mach 2, the stagnation temperature is 1.8 times the static temperature.
+flow = use("compressible_flow")
+assert flow.stagnation_temperature_ratio(exact("7/5"), 2, exact("9/5"))
 ```
 
-Most laws only hold within a range. Where the range can be computed, using a law outside it is an
-error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
-lists every program, where its laws stop holding, which theory takes over there, and what is still
-missing.
-
-Some programs go down to the equations. One checks a field against Maxwell's equations. Another
-works out the curvature of spacetime around a black hole, and finds that Einstein's equation holds
-exactly.
+The [derivation graph](https://tinyhumansai.github.io/totum/derivations/) traces that temperature
+ratio back to the Euler energy balance. Other programs check Maxwell's and Einstein's equations.
 
 ### Formulas, compared with the real thing
 
