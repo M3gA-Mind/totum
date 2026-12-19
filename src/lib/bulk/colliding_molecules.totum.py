@@ -2,7 +2,8 @@
 
 Nothing here knows about pressure, temperature, or the gas laws. Balls fly straight until two
 of them touch or one meets a wall. They bounce without losing energy. What a gas does comes out
-of many such bounces, and `gases` holds its formulas against that.
+of many such bounces, and `gases` holds its formulas against that. The initial speeds come from
+the repeatable integer draws in `simulation`.
 
 The time of each bounce is worked out, and not cut into steps. But a tiny doubt grows manyfold at
 every collision, as it does in a real gas, until no bounds can say where anything is. So each ball
@@ -13,9 +14,9 @@ are taken not to depend on the nudges, which is an assumption.
 """
 
 from itertools import product as _product
-from random import Random as _Random
 
 _mechanics = use("mechanics")
+_simulation = use("simulation")
 
 # One, give or take 1e-45. Exact fractions grow at every step, and a tiny error stops that.
 _ROUND = Quantity.bounded(exact(1), pi.dimension, exact("1e-45"))
@@ -32,6 +33,16 @@ def _nudged(numbers):
 def _dot(a, b):
     """The dot product of two lists of three numbers."""
     return sum(x * y for x, y in zip(a, b, strict=True))
+
+
+def _velocity_component(draw):
+    """Pick a whole number evenly from -1 billion up to, but excluding, 1 billion."""
+    # Take 31 bits as before. Redraw the unused values so every component has
+    # the same chance and existing seeds pick the same gas.
+    while True:
+        picked = draw.below(2**31)
+        if picked < 2 * 10**9:
+            return picked - 10**9
 
 
 class Gas:
@@ -58,13 +69,13 @@ class Gas:
             raise ChemError("these molecules do not fit in the box")
 
         # The seed fixes the random draw, so the same gas comes out every time.
-        draw = _Random(seed)
+        draw = _simulation.Dice(seed)
         spots = list(_product(range(rows), repeat=3))[:count_]
         self.place = [[exact(2 * n + 1) / (2 * rows) * _ROUND for n in spot] for spot in spots]
 
         # Random whole numbers for each velocity, then scaled so that the
         # mean square speed is 1.
-        picked = [[draw.randrange(-(10**9), 10**9) for _ in range(3)] for _ in spots]
+        picked = [[_velocity_component(draw) for _ in range(3)] for _ in spots]
         total = sum(_dot(v, v) for v in picked)
         scale = sqrt(exact(count_) / total)
         self.velocity = [[scale * n for n in v] for v in picked]

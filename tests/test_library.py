@@ -31,12 +31,34 @@ from totum import (
     reaction,
     use,
 )
-from totum.checker import check, check_file
+from totum.checker import _allows_import, check, check_file
 from totum.cli import main
 from totum.library import LIBRARY, check_once
 from totum.witness import Book
 
 HEADER = "from totum import *\n"
+
+
+def test_library_imports_only_the_allowlist() -> None:
+    """Check import statements even in functions that the checked cases do not run."""
+    root = Path(__file__).resolve().parents[1]
+    outside = []
+    for folder in ("src/lib", "examples"):
+        programs = sorted((root / folder).rglob("*.totum.py"))
+        assert programs, folder
+        for path in programs:
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"), filename=str(path))):
+                if isinstance(node, ast.Import):
+                    allowed = all(_allows_import(name.name) for name in node.names)
+                elif isinstance(node, ast.ImportFrom):
+                    allowed = not node.level and _allows_import(
+                        node.module or "", tuple(name.name for name in node.names)
+                    )
+                else:
+                    continue
+                if not allowed:
+                    outside.append(f"{path.relative_to(root)}:{node.lineno}: {ast.unparse(node)}")
+    assert not outside, "imports outside the allowlist:\n" + "\n".join(outside)
 
 
 @pytest.mark.xdist_group("library")
@@ -56,7 +78,9 @@ def test_every_library_program_is_tested_by_theorems() -> None:
     programs = sorted(LIBRARY.rglob("*.totum.py"))
     assert programs
     for path in programs:
-        assert check_once(path).theorems, path.name
+        result = check_once(path)
+        assert result.theorems, path.name
+        assert not result.outside_imports, (path, sorted(result.outside_imports))
 
 
 def _library_replay_partitions(profile_path: Path, count: int) -> list[list[str]]:
