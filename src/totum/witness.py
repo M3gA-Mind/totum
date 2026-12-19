@@ -645,8 +645,8 @@ class _Table:
                 )
             elif atom.kind in _COMPLEX_GAMMA:
                 args = [_data(arg) for arg in atom.members]
-                fields = [args, atom.side, atom.abel] if atom.kind in _GAMMA_INTEGRALS else args
-                found.append({atom.kind: fields})
+                payload = [args, atom.side, atom.abel] if atom.kind in _GAMMA_INTEGRALS else args
+                found.append({atom.kind: payload})
             elif atom.kind in ("pi", "whole", "whole_turn", "sin", "cos"):
                 if atom.kind == "whole":
                     found.append({"whole": atom.name})

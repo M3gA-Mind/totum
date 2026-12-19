@@ -120,6 +120,7 @@ def gamma_integral(
     a, y, r, w = _parts(real, imag, b_real, b_imag)
     positive = _require(a > 0, "the Gamma integral needs Re s > 0 at zero")
     side = 0
+    conditions: tuple[Claim, ...]
     if _is_shown(r == 0):
         if _is_shown(w > 0):
             side = 1

@@ -2074,12 +2074,60 @@ def test_the_checker_refuses_a_distance_other_than_the_goals() -> None:
 
 
 @pytest.mark.parametrize(
-    "claim",
+    ("known", "claim"),
     [
-        "show(gamma_integral(a, y, 1, 0)[0] == complex_gamma(a, y)[0])",
-        "show(gamma_integral(1, y, 0, 1, abel=True)[1] == -complex_gamma(1, y)[0] * exp(y*pi_angle/2))",
-        "show(gamma_axis_norm(a) * a * sinh(pi_angle*a) == pi_angle)",
+        ("", "show(gamma_integral(a, y, 1, 0)[0] == complex_gamma(a, y)[0])"),
+        ("a < 1", "show(gamma_integral(a, y, 0, b)[0] == gamma_integral(a, y, 0, b, abel=True)[0])"),
+        (
+            "",
+            "show(gamma_integral(1, y, 0, 1, abel=True)[1] "
+            "== -complex_gamma(1, y)[0] * exp(y*pi_angle/2))",
+        ),
+        ("", "show(gamma_axis_norm(a) * a * sinh(pi_angle*a) == pi_angle)"),
+        ("y**2 > 0", "show(gamma_axis_norm(y) * y * sinh(pi_angle*y) == pi_angle)"),
     ],
 )
-def test_complex_gamma_rules_replay(claim: str) -> None:
-    assert not certificates.check(one(claim)).problems
+def test_complex_gamma_rules_replay(known: str, claim: str) -> None:
+    assert not certificates.check(one(claim, known)).problems
+
+
+def test_the_mixing_ratio_follows_from_the_fourier_coefficients_for_every_frequency() -> None:
+    data = written("""
+        @theorem
+        def the_fourier_ratio():
+            omega = unknown("omega", above=0)
+            kappa = unknown("kappa", above=0)
+            nu = unknown("nu", above=0)
+            y = omega / kappa
+            re, im = complex_gamma(1, y)
+            alpha_re, alpha_im = gamma_integral(1, y, 0, nu, abel=True)
+            beta_re, beta_im = gamma_integral(1, y, 0, -nu, abel=True)
+            base = log(nu**2) / 2
+            plus = exp(y*pi_angle/2 - base)
+            minus = exp(-y*pi_angle/2 - base)
+            alpha2 = alpha_re**2 + alpha_im**2
+            beta2 = beta_re**2 + beta_im**2
+            norm = re**2 + im**2
+            show(alpha2 == plus**2 * norm)
+            show(beta2 == minus**2 * norm)
+            show(minus == plus * exp(-y*pi_angle))
+            show(exp(-y*pi_angle)**2 == exp(-2*y*pi_angle))
+            return show(beta2 == exp(-2*y*pi_angle)*alpha2)
+        """)
+    assert not certificates.check(data).problems
+
+
+@pytest.mark.parametrize(
+    ("call", "message"),
+    [
+        ("gamma_integral(1, y, 0, 1)", "ordinary oscillatory integral needs Re s < 1"),
+        ("gamma_integral(1, y, 0, -1, abel=True, branch='other')", "principal branch"),
+        ("gamma_integral(1, y, -1, 1, abel=True)", "Re b < 0 is excluded"),
+        ("gamma_integral(1, y, 0, 0, abel=True)", "needs nonzero b"),
+        ("gamma_integral(0, y, 0, 1, abel=True)", "needs Re s > 0 at zero"),
+        ("gamma_axis_norm(0)", "Gamma reflection needs y != 0"),
+    ],
+)
+def test_complex_gamma_refuses_inputs_outside_its_domain(call: str, message: str) -> None:
+    result = check(dedent(HEAD) + call, "gamma.totum.py")
+    assert any(message in problem.message for problem in result.problems)
