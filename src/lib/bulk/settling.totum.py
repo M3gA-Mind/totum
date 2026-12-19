@@ -498,8 +498,8 @@ def lysozyme_mass_from_transport_is_about_two_percent_low():
 
     Colvin (1952, doi:10.1139/v52-100) measured s and D in the same study, corrected to
     water at 20 C. His original tables were inaccessible. The central s and D are reproduced
-    in Physical Chemistry of Food Process, and his v in Sophianopoulos et al. The brackets here cover rounding of those
-    reproduced numbers only. The draft's experimental bounds of roughly 15% in mass could
+    in Physical Chemistry of Food Process, and his v in Sophianopoulos et al. The brackets
+    cover rounding of those reproduced numbers only. The draft's experimental bounds of roughly 15% in mass could
     not be checked, so the checked discrepancy concerns the central estimate. Colvin's
     abstract reports 14.1 +/- 0.5 kg/mol from his own analysis of the same measurements.
     The independent reference is the structural mass in Aragon and Hahn's Table 2.
