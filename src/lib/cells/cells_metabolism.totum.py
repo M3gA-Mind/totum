@@ -210,8 +210,10 @@ def atp_per_glucose_has_a_certified_ceiling():
     The bound also holds at zero glucose uptake. Uptake is capped at 1 mmol/s, and lactate
     and proton secretion each at 2 mmol/s. Every other exchange is closed. The attainable
     ATP hydrolysis rate is 2 mmol/s at full uptake. This is the textbook yield of glycolysis
-    (Alberts et al., https://www.ncbi.nlm.nih.gov/books/NBK26882/). The model ends at lactate
-    and has no respiratory reactions from which to infer an aerobic whole-cell yield.
+    (Alberts et al., https://www.ncbi.nlm.nih.gov/books/NBK26882/).
+    Mookerjee et al. tabulate the same glucose-to-lactate stoichiometry in Fig. 1A
+    (https://www.jbc.org/article/S0021925820429084/fulltext).
+    The model ends at lactate. An aerobic whole-cell yield needs respiratory reactions.
     """
     return (
         at_most(fermentation_network, _fermentation_medium, {atp_hydrolysis_index: 1, "glucose": 2})
