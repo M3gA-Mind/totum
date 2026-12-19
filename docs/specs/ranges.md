@@ -432,4 +432,6 @@ These laws declare why their claim holds throughout the model they describe. The
 - `torque_spins_up` (`turning_bodies`): For rotation about a fixed axis with constant moment of inertia, torque is inertia times angular acceleration.
 - `angular_momentum_kept` (`turning_bodies`): With zero external torque, angular momentum conservation keeps the sum of inertia times spin unchanged.
 - `parallel_axes` (`turning_bodies`): For parallel axes, the moment of inertia differs by the body's mass times the square of the distance between them.
+- `allowed_transition` (`hydrogen`): The electric-dipole selection rule requires the orbital quantum number to change by one and the magnetic quantum number by at most one.
+- `respects_exclusion` (`shells`): The Pauli exclusion principle limits each subshell to its number of available states.
 - `beats` (`waves`): The envelope of two tones has a beat frequency equal to the absolute difference of their frequencies.
