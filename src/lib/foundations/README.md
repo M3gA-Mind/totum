@@ -12,6 +12,7 @@ The tools every other layer reaches for: the exact constants, calculus with boun
 | [`matrices`](matrices.totum.py) | Matrices as states and measurements: observables, unitary changes, Pauli matrices, and eigenvalues within bounds. |
 | [`probability`](probability.totum.py) | Chance: a distribution adds up to 1, independent chances multiply, and rare events follow Poisson. |
 | [`simulation`](simulation.totum.py) | Dice for single events and small time steps for smooth change, checked against exact answers. |
+| [`sources`](sources.totum.py) | The named editions used for physical measurements. |
 | [`spacetime`](spacetime.totum.py) | Special relativity without gravity: the same interval in every frame, time dilation, and length contraction. |
 | [`tensors`](tensors.totum.py) | Tables with many indices, and quick sums of their products, within rounding that is bounded. |
 | [`variation`](variation.totum.py) | Finding the lowest state by guessing and then bounding what the guess is worth; no state is below the lowest. |

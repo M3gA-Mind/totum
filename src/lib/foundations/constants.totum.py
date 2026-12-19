@@ -6,7 +6,7 @@ from measured ones.
 """
 
 # Where the measured constants below come from.
-_CODATA = "CODATA 2022, https://physics.nist.gov/cuu/Constants"
+_CODATA = use("sources").codata_2022
 
 # The five constants that define the SI units: exact, by definition.
 speed_of_light = quantity("299792458 m/s")
