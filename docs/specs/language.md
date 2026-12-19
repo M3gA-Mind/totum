@@ -246,7 +246,7 @@ Each page below is a part of this reference. Start with the one that matches wha
 - [Vectors and matrices](vectors.md): fixed-size exact vectors and matrices, including ranks and kernels of formula matrices with replayable proof identities.
 - [Exact geometry](geometry.md): squared distances, cosines, and checked rotation orders of 2D and 3D lattices.
 - [Matrix exponentials and linear motions](linear-motions.md): exact state formulas for theorems and Taylor bounds at rational times.
-- [Tables](tables.md): read CSV columns as quantities, with their units, bounds, and sources.
+- [Tables](tables.md): read unit-labeled CSV and NIST ASD energy-level exports with bounds and sources.
 - [Claims](language/claims.md): unit tests with `assert`, and the things that a passing claim can rest on.
   [Joining theorems](every-case/joining.md#what-each-proof-contributes) explains what `show` and
   `joined` can use from earlier proofs.
