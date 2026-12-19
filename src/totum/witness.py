@@ -28,6 +28,7 @@ from totum.certificates import (
     _has_a_value,
     _made_of,
     _power,
+    _reachable,
     _times,
     _vanishes,
     _window_parts,
@@ -76,6 +77,7 @@ from totum.prover import (
     _one_put_in,
     _ordered_ends,
     _Part,
+    _partial_domain,
     _put_in,
     _replaced,
     _shown,
@@ -1459,11 +1461,20 @@ class Book:
                     **({"of": of} if of is not None else {}),
                     **_WRITE[shown.rule](self, table, shown),
                 }
+            if "residuals" in statement:
+                statement["rule"] = "partials"
             words: tuple[str, ...] = ("given", "always", "start", "throughout", "goal")
             for word in words:
                 statement[word] = [table.claim(claim) for claim in getattr(shown, word)]
             if shown.rule == "each_n":
                 words += ("each", "large")
+            if any(
+                claim.of._has_partial
+                for word in words
+                for claim in getattr(shown, word)
+                if word != "always" or statement["rule"] != "partials"
+            ):
+                raise NotWritten("partial derivatives must be shown in a claim about numbers")
             construction = [
                 [word, index, steps]
                 for word in words
@@ -1568,9 +1579,79 @@ def _proofs(shown: Shown) -> list[Proof]:
     return found
 
 
+def _partial_residual(writer: _Writer, formula: Unknown, given: Sequence[Claim]) -> list[Step]:
+    """Record one residual before its partial derivatives disappear into ordinary algebra."""
+    table = writer.table
+    rows: list[Step] = []
+    known: dict[int, int] = {}
+
+    def domain_atoms(one: Unknown) -> set[int]:
+        domain: set[int] = set()
+        for part in _partial_domain(one):
+            domain |= {table.name(_names[n]) for n in part.needs}
+            domain |= {table.inverse(key.base) for key in part.below}
+        return domain
+
+    def visit(one: Unknown) -> int:
+        if id(one) in known:
+            return known[id(one)]
+        shape = one._construction or one.shape
+        row: Step
+        if not one._has_partial:
+            of = table.formula(one)
+            domain = domain_atoms(one)
+            writer.let_exist(_atoms_in(of) | domain, given)
+            row = ["formula", _data(of), sorted(domain)]
+        else:
+            match shape:
+                case ("partial", Unknown() as source, _Name() as axis):
+                    part = visit(source)
+                    by = table.name(axis)
+                    before, after = table.formula(source), table.formula(one)
+                    _, needed = _rate_of(table, before, {by: _ONE})
+                    domain = domain_atoms(source)
+                    writer.let_exist(needed | domain | _atoms_in(after), given)
+                    roots = []
+                    inside = _reachable(table.atoms, before, *(_alone(n) for n in domain))
+                    for root in sorted(n for n in inside if table.atoms[n].kind == "root"):
+                        name = table.made_of[root]
+                        with writer.within(given):
+                            positive = _shown(name.square, True)
+                        if positive is None:
+                            raise NotWritten("a partial derivative needs a strictly positive root")
+                        roots.append([root, writer.polynomial_proof(positive, given)])
+                    row = ["partial", part, by, _data(after), sorted(domain), roots]
+                case (("+" | "*") as op, Unknown() as a, Unknown() as b):
+                    row = [op, visit(a), visit(b)]
+                case ("neg", Unknown() as a):
+                    row = ["neg", visit(a)]
+                case ("^", Unknown() as a, int() as power):
+                    row = ["^", visit(a), power]
+                case _:
+                    raise NotWritten("the residual has no recorded arithmetic for a partial")
+        index = len(rows)
+        known[id(one)] = index
+        rows.append(row)
+        return index
+
+    visit(formula)
+    return rows
+
+
 def _write_numbers(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     whole = _one_of(shown.given)
-    return {"proofs": [_Writer(book, table, whole).end(proof) for proof in _proofs(shown)]}
+    proofs, residuals = [], []
+    for proof in _proofs(shown):
+        writer = _Writer(book, table, whole)
+        formula = proof.claim.of
+        residuals.append(
+            _partial_residual(writer, formula, proof.given) if formula._has_partial else None
+        )
+        proofs.append(writer.end(proof))
+    return {
+        "proofs": proofs,
+        **({"residuals": residuals} if any(row is not None for row in residuals) else {}),
+    }
 
 
 def _write_point(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:

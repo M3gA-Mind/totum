@@ -391,6 +391,7 @@ class Unknown(OwnArithmetic):
     __slots__ = (
         "_construction",
         "_declaration",
+        "_has_partial",
         "below",
         "dimension",
         "everywhere",
@@ -428,6 +429,7 @@ class Unknown(OwnArithmetic):
         """
         self.top, self.below, self.dimension = top, below, dimension
         self._declaration: UnknownEvidence | None = None
+        self._has_partial = False
         self.needs = needs
         if _has_waves(top):
             # A sine squared is one less a cosine squared. Do it here, so that every formula,
@@ -458,7 +460,7 @@ class Unknown(OwnArithmetic):
     # --- Arithmetic. ---
 
     def _with(self, other: object, action: str) -> Unknown:
-        value = _formula(other)
+        value = _formula(other, partials=True)
         if value is None:
             if isinstance(other, Scaled):
                 raise ChemError(
@@ -498,6 +500,7 @@ class Unknown(OwnArithmetic):
             add(tops[0], tops[1]), below, value.dimension, both, pieces, everywhere, needs
         )
         total.shape = ("+", self, value)
+        total._has_partial = self._has_partial or value._has_partial
         return total
 
     __radd__ = __add__
@@ -514,6 +517,7 @@ class Unknown(OwnArithmetic):
             self.needs,
         )
         flipped.shape = ("neg", self)
+        flipped._has_partial = self._has_partial
         return flipped
 
     def __sub__(self, other: object) -> Unknown:
@@ -523,7 +527,7 @@ class Unknown(OwnArithmetic):
         return -self + other
 
     def __mul__(self, other: object) -> Unknown:
-        value = _formula(other)
+        value = _formula(other, partials=True)
         if value is None:
             if isinstance(other, Scaled):
                 return NotImplemented  # `Vector.__rmul__` and `Matrix.__rmul__` scale it.
@@ -540,6 +544,7 @@ class Unknown(OwnArithmetic):
             _multiply(self.top, value.top), below, dimension, both, pieces, everywhere, needs
         )
         product.shape = ("*", self, value)
+        product._has_partial = self._has_partial or value._has_partial
         return product
 
     __rmul__ = __mul__
@@ -622,6 +627,7 @@ class Unknown(OwnArithmetic):
                 top = _multiply(top, _power(key.base, n))
             result = Unknown(top, dict(self.below), dimension, good, None, everywhere, self.needs)
             result.shape = ("^", self, power)
+            result._has_partial = self._has_partial
             return result
         below = {key: n * power for key, n in self.below.items()}
         pieces: _Pieces = {frozenset(): constant(1)}
@@ -630,12 +636,13 @@ class Unknown(OwnArithmetic):
         result = Unknown(
             _power(self.top, power), below, dimension, good, pieces, everywhere, self.needs
         )
+        result._has_partial = self._has_partial
         result.made_of = (self, power) if power > 1 else None
         result.shape = ("^", self, power)
         return result
 
     def __truediv__(self, other: object) -> Unknown:
-        value = _formula(other)
+        value = _formula(other, partials=True)
         if value is None:
             if isinstance(other, Scaled):
                 raise ChemError(
@@ -646,12 +653,13 @@ class Unknown(OwnArithmetic):
         return self * value._inverse()
 
     def __rtruediv__(self, other: object) -> Unknown:
-        value = _formula(other)
+        value = _formula(other, partials=True)
         if value is None:
             raise ChemError(f"cannot divide {other!r} by an unknown: it is not an exact number")
         return value * self._inverse()
 
     def _inverse(self) -> Unknown:
+        self._without_partial("divide by")
         result = self._inverted()
         result.shape = ("inv", self)
         return result
@@ -704,6 +712,7 @@ class Unknown(OwnArithmetic):
 
     def _root(self) -> Unknown:
         """The root of what has the square of a unit and is shown not to be below zero."""
+        self._without_partial("take the root of")
         half = tuple(power // 2 for power in self.dimension)
         top, below = self.top, dict(self.below)
         for key, power in self.below.items():
@@ -742,6 +751,7 @@ class Unknown(OwnArithmetic):
         """e to this power, which is a new number above zero. It is 1 for the power 0."""
         if any(self.dimension):
             raise ChemError(f"cannot take exp of {self}: its unit is not 1, so divide by a unit")
+        self._without_partial("take the exponential of")
         power = _in_parts(self)
         if not power:
             folded = Unknown(constant(1), {}, _PLAIN, True, None, True, self.needs)
@@ -776,6 +786,7 @@ class Unknown(OwnArithmetic):
 
     def _log_where_above_zero(self) -> Unknown | None:
         """The natural log of what has no unit, or `None` if it is not shown to be above zero."""
+        self._without_partial("take the logarithm of")
         if not _is_shown(self > 0):
             return None
         number = _in_parts(self)
@@ -796,6 +807,11 @@ class Unknown(OwnArithmetic):
         """Whether each root in this formula has a value in every case."""
         names = _all_names_in(self.top, *(key.base for key in self.below))
         return all(name.square is None or name.sure for name in names)
+
+    def _without_partial(self, operation: str) -> None:
+        """Refuse operations whose certificate cannot keep a partial derivative."""
+        if self._has_partial:
+            raise ChemError(f"cannot {operation} a partial derivative in this proof")
 
     # --- Change with time. ---
 
@@ -1249,8 +1265,10 @@ def _text(a: Polynomial) -> str:
     return " ".join(parts).removeprefix("+ ") or "0"
 
 
-def _formula(value: object) -> Unknown | None:
+def _formula(value: object, *, partials: bool = False) -> Unknown | None:
     if isinstance(value, Unknown):
+        if not partials:
+            value._without_partial("use this operation with")
         return value
     number = None if isinstance(value, OwnArithmetic) else as_quantity(value)
     if number is None:
@@ -1266,9 +1284,10 @@ def _as_power(power: object) -> Unknown:
     """What something is raised to, as a formula. A float and what is not a number are refused."""
     if isinstance(power, float | complex):
         raise ChemError(f"{power!r} is a rounded float, so it cannot be a power; use exact(...)")
-    value = _formula(power)
+    value = _formula(power, partials=True)
     if value is None:
         raise ChemError(f"the power of an unknown is an exact number or a formula, not {power!r}")
+    value._without_partial("use as an exponent")
     return value
 
 
@@ -2720,6 +2739,16 @@ def _is_defined(formula: Unknown) -> bool:
     asked again of every part, however deep: of one over something in e to a power, in a log, or
     in a root, as of what the formula itself divides by.
     """
+    if formula._has_partial:
+        if not all(_is_defined_value(part) for part in _partial_domain(formula)):
+            return False
+        if not all(_partial_roots_are_positive(source) for source, _ in _partial_sources(formula)):
+            return False
+    return _is_defined_value(formula)
+
+
+def _is_defined_value(formula: Unknown) -> bool:
+    """Check the domain of an expanded formula and its retained roots and logarithms."""
     names = _all_names_in(*_parts_of(formula))
     # What a wave divides by is in its angle, so it is asked for as it is for the formula itself.
     divisors = [
@@ -3702,6 +3731,11 @@ def _unknown_evidence(
     }
     facts = [claim for statement in shown for claim in (*statement.given, *statement.always)]
     used = {name.number for claim in facts for name in _all_names_in(*_parts_of(claim.of))}
+    for claim in facts:
+        if claim.of._has_partial:
+            for source, axis in _partial_sources(claim.of):
+                used.add(axis.number)
+                used.update(name.number for name in _all_names_in(*_parts_of(source)))
     number_proofs = bool(shown) and all(
         statement.rule in ("numbers", "cases") for statement in shown
     )
@@ -4088,9 +4122,10 @@ def _wave_terms(
 
 def wave(value: object, kind: str) -> Unknown | None:
     """The exact sine or cosine of a symbolic angle, or `None` if it is not one."""
-    formula = _formula(value)
+    formula = _formula(value, partials=True)
     if formula is None:
         return None
+    formula._without_partial(f"take {kind} of")
     if formula.dimension != _PLAIN:
         raise ChemError(f"cannot take {kind} of {value}: an angle has no unit")
     note(trig=True)
@@ -4101,7 +4136,9 @@ def wave(value: object, kind: str) -> Unknown | None:
         for key, share in terms
         if _exact_wave("sin", key, share) is None
     )
-    return _wave_terms(kind, terms, parts <= _MAX_WAVE_TERMS)
+    result = copy(_wave_terms(kind, terms, parts <= _MAX_WAVE_TERMS))
+    result._construction = ("wave", formula)
+    return result
 
 
 def _wave_change(name: _Name, rates: Mapping[int, Unknown]) -> Unknown | None:
@@ -4204,6 +4241,8 @@ def _as_claims(claims: Iterable[object], word: str) -> list[Claim]:
     for claim in claims:
         if claim is False or not isinstance(claim, Claim | bool):
             raise ChemError(f"{word} takes comparisons of unknowns, such as x > 0, not {claim!r}")
+        if isinstance(claim, Claim) and claim.of._has_partial:
+            raise ChemError("use show(...) for comparisons of partial derivatives")
     return [claim for claim in claims if isinstance(claim, Claim)]
 
 
@@ -4443,6 +4482,8 @@ def show(
         raise ChemError(f"show takes a comparison of unknowns, such as x > 0, not {claim!r}")
     why = stating()
     if why:
+        if claim.of._has_partial:
+            raise ChemError("a claim about partial derivatives must be proved with show(...)")
         if using:
             raise ChemError("a stated claim uses nothing, as it is not shown; leave out `using`")
         if sos is not None:
@@ -4620,7 +4661,9 @@ def _alone(one: Unknown) -> _Name | None:
 
 def _is_plain_zero(value: Unknown) -> bool:
     """Whether it is a 0 without a unit, which fits any unit. A 0 with a unit fits only that one."""
-    return not value.top and not value.below and value.dimension == _PLAIN
+    return (
+        not value._has_partial and not value.top and not value.below and value.dimension == _PLAIN
+    )
 
 
 @dataclass(frozen=True)
@@ -4840,6 +4883,7 @@ def _rates(rates: object) -> dict[int, Unknown]:
         if not isinstance(pair, tuple) or len(pair) != 2 or not isinstance(pair[0], Unknown):
             raise ChemError("say how each unknown changes as pairs, such as [(place, speed)]")
         one, rate = pair[0], _formula(pair[1])
+        one._without_partial("give a rate to")
         name = _alone(one)
         if rate is None or name is None:
             raise ChemError(f"only a single unknown has a rate of its own, and not {one}")
@@ -4904,10 +4948,105 @@ def change(formula: object, rates: object) -> Unknown:
     `rates` is a list of pairs, such as `[(place, speed), (speed, force / mass)]`. An unknown that
     is not in it stays the same.
     """
-    value = _formula(formula)
+    value = _formula(formula, partials=True)
     if value is None:
         raise ChemError(f"change takes a formula, not {formula!r}")
+    value._without_partial("take the directional rate of")
     return value.change(_rates(rates))
+
+
+def _partial_sources(formula: Unknown) -> list[tuple[Unknown, _Name]]:
+    """The sources and axes of partial derivatives composed into this formula."""
+    found: list[tuple[Unknown, _Name]] = []
+    waiting = [formula]
+    seen: set[int] = set()
+    while waiting:
+        one = waiting.pop()
+        if not one._has_partial or id(one) in seen:
+            continue
+        seen.add(id(one))
+        operation, *operands = one._construction or one.shape or ()
+        if operation == "partial":
+            source, axis = operands
+            assert isinstance(source, Unknown) and isinstance(axis, _Name)
+            found.append((source, axis))
+            waiting.append(source)
+        else:
+            waiting.extend(part for part in operands if isinstance(part, Unknown))
+    return found
+
+
+def _partial_domain(formula: Unknown) -> list[Unknown]:
+    """The constructed operands whose domains survive algebraic normalization."""
+    waiting: list[object] = [formula]
+    seen: set[int] = set()
+    found: list[Unknown] = []
+    while waiting:
+        part = waiting.pop()
+        if isinstance(part, Unknown) and id(part) not in seen:
+            seen.add(id(part))
+            found.append(part)
+            waiting.extend(part._construction or part.shape or ())
+        elif isinstance(part, tuple):
+            waiting.extend(part)
+    return found
+
+
+def _partial_roots_are_positive(source: Unknown) -> bool:
+    """A root used for differentiation must have a strictly positive argument."""
+    polynomials = [poly for part in _partial_domain(source) for poly in _parts_of(part)]
+    return all(
+        name.square is None or _shown(name.square, True) is not None
+        for name in _all_names_in(*polynomials)
+    )
+
+
+def partial(formula: object, by: object) -> Unknown:
+    """Differentiate a smooth formula in one real unknown, with every other unknown held fixed."""
+    source = _formula(formula, partials=True)
+    if source is None:
+        raise ChemError("partial takes an exact formula to differentiate")
+    axis = (
+        _alone(by)
+        if isinstance(by, Unknown) and by.shape is None and by._construction is None
+        else None
+    )
+    if axis is None or not _is_ordinary_name(axis):
+        raise ChemError("partial differentiates by one independent real unknown")
+    for name in _all_names_in(*_parts_of(source)):
+        if not (
+            _is_ordinary_name(name)
+            or name.square is not None
+            or name.inverse is not None
+            or name.exp is not None
+            or name.log is not None
+            or name.trig is not None
+            or name.pi_symbol
+        ):
+            raise ChemError("partial needs a smooth formula in real unknowns")
+    if not all(_is_defined_value(part) for part in _partial_domain(source)) or not (
+        _partial_roots_are_positive(source)
+    ):
+        raise ChemError(
+            "partial needs a defined formula with strictly positive square root arguments; "
+            "give the domain before differentiating"
+        )
+    rate = Unknown(constant(1), {}, _PLAIN)
+    derivative = source.change({axis.number: rate})
+    dimension = tuple(a - b for a, b in zip(source.dimension, axis.dimension, strict=True))
+    assert not derivative.top or derivative.dimension == dimension
+    result = Unknown(
+        derivative.top,
+        derivative.below,
+        dimension,
+        derivative.never_negative,
+        derivative.pieces,
+        derivative.everywhere,
+        derivative.needs,
+    )
+    result._construction = ("partial", source, axis)
+    result._has_partial = True
+    return result
 
 
 def _is_plain(formula: Unknown) -> bool:
@@ -8226,6 +8365,7 @@ def _replaced(formula: Unknown, by: Mapping[int, Unknown], with_e: bool = False)
     formula at an end of an interval or along a segment, and so do `where` and `joined`. The second
     checker takes that by ADR 72. `repeats` and an event do not ask for it, so they still refuse.
     """
+    formula._without_partial("substitute into")
     if not _mentions(formula, by):
         return formula
     names = _all_names_in(*_parts_of(formula))

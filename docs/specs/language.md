@@ -104,6 +104,25 @@ establish a comparison from its boxes, it refuses the example. For a theorem usi
 or `reaches` directly, the already verified path supplies the check and the example must meet
 its exact start or starting box. Other motion goals have no bounded example check.
 
+## Partial derivatives
+
+Give each coordinate its own real `unknown`, then build a formula from them. `partial(f, x)`
+differentiates `f` in `x`, holding the other unknowns fixed. The result is a formula with the
+unit of `f` divided by the unit of `x`. To take another derivative, apply `partial` again.
+
+```python totum
+@theorem
+def a_polynomial_solves_the_heat_equation():
+    x, t = unknown("x"), unknown("t")
+    u = x**2 + 2 * t
+    return show(partial(u, t) == partial(partial(u, x), x))
+```
+
+The theorem holds for every real `x` and `t`. A [written proof](certificates.md) retains the
+derivatives and checks them along with the equation. Give domain conditions before
+differentiating, for example a strictly positive time for the heat kernel. See the
+[limits](language/limits.md) for what formulas and claims can be used.
+
 ## Where a program starts
 
 Mark the function that a program starts from with `@main`:

@@ -468,10 +468,10 @@ Both slits open, 3000 electrons
 
 ## What a checked claim means
 
-Totum checks claims by exact computation or with guaranteed error bounds. A theorem can cover [every mass, distance, or speed](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), and a [second checker](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md) can replay its proof.
+Totum checks claims by exact computation or with guaranteed error bounds. Core laws are given, derived laws follow from their premises, and reactions are checked for balance. A theorem can cover [every mass, distance, or speed](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), and a [second checker](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md) can replay its proof.
 Use `@theorem(example=[x == 0], example_time=2)` on a `happens` theorem to [follow one exact start](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md#examples-of-motion) for two time units and check the goal at the endpoint.
-Totum takes core laws as given and checks derived laws against their premises. It checks whether reactions balance. For open proofs, see [how to leave a step open](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sorry.md).
-The [language limits](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language/limits.md) describe what a proof covers, and the [roadmap](https://github.com/tinyhumansai/totum/blob/main/ROADMAP.md) lists what is missing.
+Use `partial(u, t)` for the derivative of a field in time and `partial(partial(u, x), x)` for its curvature in space. The written [Gaussian heat equation proof](https://github.com/tinyhumansai/totum/blob/main/src/lib/bulk/diffusion.totum.py) replays both.
+The [language limits](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language/limits.md) describe what a proof covers, including [unfinished steps](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sorry.md), and the [roadmap](https://github.com/tinyhumansai/totum/blob/main/ROADMAP.md) lists what is missing.
 
 ## Use it with an agent
 

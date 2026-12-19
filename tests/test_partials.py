@@ -1,0 +1,237 @@
+"""Proof replay for partial derivatives of closed-form expressions."""
+
+import copy
+import json
+from pathlib import Path
+from textwrap import dedent
+from typing import Any
+
+from totum import certificates
+from totum.checker import check, check_file
+from totum.witness import Book
+
+
+def partial_proof(source: str) -> dict[str, Any]:
+    result = check(dedent(source), "partial.totum.py")
+    assert result.ok, result.problems
+    book = Book()
+    for theorem in result.theorems:
+        assert book.add(theorem)
+    data: dict[str, Any] = json.loads(json.dumps(book.data()))
+    assert not certificates.check(data).problems
+    return data
+
+
+def test_replays_repeated_partials_in_a_residual_that_cancels() -> None:
+    data = partial_proof("""
+        @theorem
+        def mixed():
+            x, y = unknown("x"), unknown("y")
+            f = x**2 * y
+            return show(partial(partial(f, x), y) == 2*x)
+        """)
+    [statement] = data["statements"]
+    assert statement["rule"] == "partials"
+    forged = copy.deepcopy(data)
+    del forged["statements"][0]["residuals"]
+    assert certificates.check(forged).problems
+
+
+def test_heat_kernel_solves_the_diffusion_equation_everywhere() -> None:
+    library = Path(__file__).resolve().parents[1] / "src/lib/bulk/diffusion.totum.py"
+    result = check_file(library)
+    assert result.ok, result.problems
+    [theorem] = [
+        theorem
+        for theorem in result.theorems
+        if theorem.name == "the_cloud_solves_the_diffusion_equation_everywhere"
+    ]
+    book = Book()
+    assert book.add(theorem)
+    data = book.data()
+    replay = certificates.check(data)
+    assert not replay.problems, replay.problems
+
+    [statement] = data["statements"]
+    assert statement["rule"] == "partials"
+    [residual] = statement["residuals"]
+    derivatives = [row for row in residual if row[0] == "partial"]
+    assert [statement["atoms"][row[2]]["name"] for row in derivatives] == ["time", "place", "place"]
+
+    derivatives[-1][2] = derivatives[0][2]
+    assert certificates.check(data).problems
+
+
+def test_turing_condition_for_two_species() -> None:
+    result = check("""
+modes = use("reaction_diffusion")
+
+@theorem
+def exact_modes():
+    jacobian = ((1, 2), (-2, -3))
+    return (
+        modes.turing_mode(jacobian, (1, 10)) == exact("7/20")
+        and modes.turing_mode(jacobian, (1, 9)) is None
+        and modes.turing_mode(jacobian, (1, 8)) is None
+        and modes.turing_mode(jacobian, (1, 1)) is None
+        and modes.turing_mode(((-1, 0), (0, -3)), (1, 10)) is None
+    )
+""")
+    assert result.ok, result.problems
+    library = check_file(
+        Path(__file__).resolve().parents[1] / "src/lib/bulk/reaction_diffusion.totum.py"
+    )
+    assert library.ok, library.problems
+    book = Book()
+    for theorem in library.theorems:
+        book.add(theorem)
+    replay = certificates.check(book.data())
+    assert not replay.problems, replay.problems
+    assert {name for name, _ in replay.theorems} == {
+        "mode_trace_and_determinant",
+        "a_growing_mode_requires_both_signs",
+        "both_signs_give_a_growing_mode",
+        "a_plane_wave_has_curvature_minus_its_squared_wave_number",
+    }
+
+
+def test_turing_condition_requires_strict_stability_and_positive_diffusion() -> None:
+    for jacobian, diffusion, reason in (
+        (((0, 1), (-1, 0)), (1, 10), "negative trace and positive determinant"),
+        (((1, 1), (-1, -2)), (1, 10), "negative trace and positive determinant"),
+        (((1, 2), (-2, -3)), (1, 0), "positive diffusivities"),
+    ):
+        result = check(f'use("reaction_diffusion").turing_mode({jacobian!r}, {diffusion!r})')
+        assert len(result.problems) == 1
+        assert reason in result.problems[0].message
+
+
+def test_partial_requires_an_independent_real_unknown() -> None:
+    result = check("x = unknown('x')\npartial(x, x**2)", "partial.totum.py")
+    assert "one independent real unknown" in result.problems[0].message
+
+
+def test_partial_preserves_the_units_of_a_zero_derivative() -> None:
+    partial_proof("""
+        @theorem
+        def independent():
+            distance = unknown("distance", "m")
+            time = unknown("time", "s")
+            return show(partial(distance, time) == quantity("0 m/s"))
+        """)
+
+
+def test_partial_checks_the_domain_of_a_root_even_when_its_derivative_is_zero() -> None:
+    bad = check(
+        "x, y = unknown('x'), unknown('y')\npartial(sqrt(x**2), y)",
+        "partial.totum.py",
+    )
+    assert "strictly positive square root arguments" in bad.problems[0].message
+
+    data = partial_proof("""
+        @theorem
+        def independent():
+            x, y = unknown("x"), unknown("y")
+            with given(x > 0):
+                return show(partial(sqrt(x), y) == 0)
+        """)
+    forged = copy.deepcopy(data)
+    [statement] = forged["statements"]
+    [residual] = statement["residuals"]
+    [derivative] = [row for row in residual if row[0] == "partial"]
+    derivative[-1].clear()
+    assert "needs every root to be strictly positive" in certificates.check(forged).problems[0]
+
+
+def test_partial_replays_the_curvature_of_a_wave() -> None:
+    partial_proof("""
+        @theorem
+        def curvature():
+            x, k = angle("x"), unknown("k")
+            wave = cos(k*x)
+            return show(partial(partial(wave, x), x) == -k**2 * wave)
+        """)
+
+
+def test_rejects_operations_that_would_discard_partial_provenance() -> None:
+    for expression, operation in (
+        ("cos(partial(x**2, x))", "take cos of"),
+        ("x ** partial(x**2 - x**2, x)", "use as an exponent"),
+        ("1 / partial(x, x)", "divide by"),
+    ):
+        result = check(f"x = unknown('x')\n{expression}", "partial.totum.py")
+        assert f"cannot {operation} a partial derivative" in result.problems[0].message
+
+
+def test_derivative_axes_and_sources_count_as_used_in_theorem_evidence() -> None:
+    result = check(
+        dedent("""
+            @theorem
+            def independent():
+                x, y = unknown("x"), unknown("y")
+                return show(partial(x, y) == 0)
+            """),
+        "partial.totum.py",
+    )
+    assert result.ok, result.problems
+    [theorem] = result.theorems
+    assert {item.name for item in theorem.evidence.unknowns if not item.unused} == {"x", "y"}
+
+
+def test_partial_keeps_domain_of_operands_simplified_by_a_function() -> None:
+    for expression in ("exp(x/x)", "sin(sqrt(x) - sqrt(x))"):
+        result = check(
+            dedent(f"""
+                @theorem
+                def lost_domain():
+                    x = unknown("x")
+                    with given(x > 0):
+                        field = {expression}
+                    return show(partial(field, x) == 0)
+                """),
+            "partial.totum.py",
+        )
+        assert "partial needs a defined formula" in result.problems[0].message
+
+    data = partial_proof("""
+        @theorem
+        def kept_domain():
+            x = unknown("x")
+            with given(x > 0):
+                return show(partial(exp(x/x), x) == 0)
+        """)
+    [statement] = data["statements"]
+    [residual] = statement["residuals"]
+    [derivative] = [row for row in residual if row[0] == "partial"]
+    assert derivative[-2]
+
+
+def test_partial_residual_rendering_keeps_repeated_operands_compact() -> None:
+    data = partial_proof("""
+        @theorem
+        def shared():
+            x = unknown("x")
+            work = partial(x, x)
+            for _ in range(40):
+                work = work + work
+            return show(work == 2**40)
+        """)
+    [(_, [lines])] = certificates.check(data).theorems
+    assert "partial(x, x)" in lines[-1]
+    assert len(lines[-1]) < 10_000
+
+
+def test_partial_certificate_retains_a_canceled_root_from_the_source() -> None:
+    data = partial_proof("""
+        @theorem
+        def independent():
+            x, y = unknown("x", above=0), unknown("y")
+            root = sqrt(x)
+            return show(partial(root - root, y) == 0)
+        """)
+    [statement] = data["statements"]
+    [residual] = statement["residuals"]
+    [derivative] = [row for row in residual if row[0] == "partial"]
+    derivative[-2].clear()
+    derivative[-1].clear()
+    assert "must retain its source domain" in certificates.check(data).problems[0]

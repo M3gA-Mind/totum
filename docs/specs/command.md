@@ -162,7 +162,8 @@ proofs.json: ok (1 theorems about every case, checked again)
 ```
 
 A theorem about every case whose proof cannot be written down is an error. Theorems that only work with
-numbers have no proof to write, and are not counted.
+numbers have no proof to write, and are not counted. For a comparison using `partial`, the written
+proof keeps the derivatives so `python -m totum.certificates FILE` can replay and display them.
 
 `--llms` prints one text file, which a wheel carries (made when it was built) and a checkout makes from its own pages: how to write and check a program, the
 language reference, the command, the tour, a list of the decisions, and an index of the library with its

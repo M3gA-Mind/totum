@@ -113,6 +113,34 @@ The second theorem has to hold on both runs, and then it holds in every case.
 If you do not want to trust the prover, `totum --proofs FILE` writes each proof down, and
 [a small program](specs/certificates.md) checks it step by step.
 
+## Check a differential equation
+
+A formula can use more than one coordinate. To check that it solves a differential equation,
+differentiate in each coordinate that the equation names.
+
+```python totum
+@theorem
+def a_polynomial_solves_the_heat_equation():
+    x, t = unknown("x"), unknown("t")
+    u = x**2 + 2 * t
+    return show(partial(u, t) == partial(partial(u, x), x))
+```
+
+In this example the diffusivity is 1 and both sides are 2. The proof covers every real position
+and time. The [heat kernel](../src/lib/bulk/diffusion.totum.py) uses the same equation, with a
+positive diffusivity and positive time. See [partial derivatives](specs/language.md#partial-derivatives).
+
+For two reacting species on unbounded space, the Turing condition says when diffusion can
+make a Fourier mode grow around a stable uniform equilibrium. The library finds an exact
+squared wave number for one growing mode, when there is one.
+
+```python totum
+modes = use("reaction_diffusion")
+jacobian = ((1, 2), (-2, -3))
+assert modes.turing_mode(jacobian, (1, 10)) == exact("7/20")
+assert modes.turing_mode(jacobian, (1, 9)) is None
+```
+
 ## Where next
 
 - [Records of a search](specs/records.md), [Unfinished proofs](specs/sorry.md), and

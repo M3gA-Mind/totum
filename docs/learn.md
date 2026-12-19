@@ -492,7 +492,7 @@ Try `100 km/s`, which is slow enough. For the fast ball, use `relativity`, the d
 ## Where next
 
 - Go on to [Prove things](prove.md): let a program search for claims, leave a step of a proof open,
-  and prove a claim for every number at once.
+  prove a claim for every number at once, and check a differential equation.
 - Read [the language reference](specs/language.md). It is one page, and beside it are
   [the values](specs/values.md) that its words give back, and [the command](specs/command.md).
 - Open an experiment, such as the
