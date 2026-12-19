@@ -124,7 +124,7 @@ def anodic_tafel(current, scale, reduced, oxidized, bias):
     E−E_eq is at least (RT/F) ln(100).
     """
     dominant = scale * reduced * bias
-    return 100 * current >= 99 * dominant
+    return (dominant - current) * (100 * current - 99 * dominant) >= 0
 
 
 @law(
@@ -139,7 +139,9 @@ def cathodic_tafel(current, scale, reduced, oxidized, bias):
     The positive anodic branch is at most one hundredth of the cathodic branch, or
     E_eq−E is at least (RT/F) ln(100).
     """
-    return -100 * current >= 99 * scale * oxidized
+    dominant = scale * oxidized
+    magnitude = -current
+    return (dominant - magnitude) * (100 * magnitude - 99 * dominant) >= 0
 
 
 def tafel_slope(temperature, transfer):
@@ -152,6 +154,37 @@ def tafel_slope(temperature, transfer):
     if not 0 < transfer < 1:
         raise ChemError("the transfer coefficient must be between zero and one")
     return _voltage_scale(temperature) * log(10) / transfer
+
+
+def _tafel_slope_range(slope, temperature, transfer):
+    """Absolute temperature is positive and the directional transfer coefficient is between zero and one."""
+    return temperature > quantity("0 K") and 0 < transfer < 1
+
+
+@law(when=_tafel_slope_range)
+def limiting_tafel_slope(slope, temperature, transfer):
+    """The retained branch gains one decade per RT ln(10)/(F transfer) volts.
+
+    At positive temperature, use the anodic coefficient for oxidation and its
+    complement for reduction. The directional coefficient is between zero and one.
+    The theorem below certifies branch scaling. The named analytic derivation from
+    Butler–Volmer waits on nonpolynomial law declarations tracked in #321.
+    """
+    return agrees(slope, tafel_slope(temperature, transfer))
+
+
+@theorem
+def a_tafel_step_multiplies_the_retained_branch_by_the_chosen_factor():
+    """At fixed activity, a directional voltage step adds the logarithm of the current factor.
+
+    Write the exponent increment as transfer * voltage_step / (RT/F).
+    A factor of ten gives the Tafel slope in either direction. The opposing
+    branch error is covered by the anodic and cathodic Tafel laws.
+    """
+    exponent = unknown("exponent")
+    factor = unknown("factor")
+    with given(factor > 0):
+        return show(exp(exponent + log(factor)) == factor * exp(exponent))
 
 
 _energy, _lambda = unknown("energy", "J/mol"), unknown("lambda", "J/mol")
@@ -330,7 +363,7 @@ def platinum_hydrogen_evolution_slope_is_about_two_millivolts_above_the_model():
     acid. The overall hydrogen evolution branch gives about 120 mV/dec at larger cathodic
     overpotentials. A symmetric one-electron barrier (transfer coefficient 1/2) is assumed
     independently of the measured slope. The nominal gap is 2.1 mV/dec. The paper gives
-    no slope uncertainty. The check assumes 1 mV/dec for the reported reading, with
+    no slope uncertainty. The check assumes a standard uncertainty of 1 mV/dec, with
     Totum rounding that bound outward. This comparison does not identify a mechanism.
     """
     observed = measured("120(1) mV", _HER)
@@ -339,7 +372,8 @@ def platinum_hydrogen_evolution_slope_is_about_two_millivolts_above_the_model():
     return (
         quantity("117.8 mV") < expected < quantity("118.0 mV")
         and quantity("2.0 mV") < gap < quantity("2.2 mV")
-        and agrees(observed, expected)
+        and limiting_tafel_slope(observed, quantity("297 K"), exact("0.5"))
+        and not limiting_tafel_slope.applies(observed, quantity("297 K"), 1)
     )
 
 
