@@ -21,7 +21,7 @@ def as_number(bits):
     return number
 
 
-def as_bits(number, count):
+def as_bits(number: int | bool, count):
     """A number written in so many bits."""
     _counting.no_truth_values(count=count)
     if number % 1 or not 0 <= number < 2**count:

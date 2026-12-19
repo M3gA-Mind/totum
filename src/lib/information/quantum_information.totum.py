@@ -72,7 +72,7 @@ def teleported(state):
     return found
 
 
-def packed(first, second):
+def packed(first: int | bool, second: int | bool):
     """Two bits sent with one qubit, whose partner is there already (dense coding)."""
     if not {first, second} <= {0, 1}:
         raise ChemError(f"a bit is 0 or 1, unlike {first} and {second}")

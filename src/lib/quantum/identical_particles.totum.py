@@ -20,7 +20,7 @@ def is_fermion(particle):
     return (2 * particle.spin) % 2 == 1
 
 
-def is_spin(spin):
+def is_spin(spin: object):
     """Whether `spin` is 0, 1/2, 1, 3/2, ... as a number. It never raises, so a range can use it."""
     if isinstance(spin, bool):
         return False
