@@ -6,6 +6,7 @@ Gravity and the universe: curved spacetime around a mass, Einstein's equations, 
 | --- | --- |
 | [`black_hole_fields`](black_hole_fields.totum.py) | A massless scalar wave in the Schwarzschild exterior separates into one spherical harmonic and a radial equation. Its potential is positive and peaks inside the photon sphere. The mode obeys a local energy balance. The first-order Schutz–Will frequency gives a scalar benchmark for the GW150914 ringdown. |
 | [`black_hole_paths`](black_hole_paths.totum.py) | Light and bodies close to a black hole, followed step by step: its shadow, the last orbit, and falling in. |
+| [`causal_structure`](causal_structure.totum.py) | Radial light obeys Raychaudhuri in Schwarzschild. Converging rays focus by a finite affine deadline under null convergence. |
 | [`cmb_perturbations`](cmb_perturbations.totum.py) | Disjoint pasts at recombination, the ordinary Sachs-Wolfe temperature shift, Silk diffusion and the DESI baryon acoustic ruler. |
 | [`curved_spacetime`](curved_spacetime.totum.py) | Space and time around one round, still mass (Schwarzschild): the exterior metric is core, and gives still-clock rates, the radial potential, the photon sphere, and the last stable circular orbit. Weak-field light bending and precession have separate formulas. |
 | [`einstein_equations`](einstein_equations.totum.py) | Gravity as curvature, checked by computing the curvature itself, at one event or as formulas for every event. Kerr is empty and Kerr–Newman solves Einstein and Maxwell throughout the subextremal exterior chart, away from the axis. The static Birkhoff converse checks supplied spherical vacuum metrics. |
@@ -20,7 +21,7 @@ Gravity and the universe: curved spacetime around a mass, Einstein's equations, 
 | [`inflation`](inflation.totum.py) | The hypothesized quadratic inflaton, slow-roll conditions and growth measured in e-folds. |
 | [`light_nuclei`](light_nuclei.totum.py) | Eleven nuclear reactions, one by one: helium and deuterium come out as they are seen, and lithium three times too high. |
 | [`oldest_light`](oldest_light.totum.py) | The glow of the sky: its photons and perfect blackbody, when atoms would have formed in balance (Saha, 18% too early; see `first_atoms`), three measurements of the dipole, and the sound horizon, spot angle, first peak and flatness. |
-| [`rotating_black_holes`](rotating_black_holes.totum.py) | Black holes that turn and why they are warm: horizons never shrink, and the four laws of black holes, with Smarr's formula and the irreducible mass, hold for every mass and turn. |
+| [`rotating_black_holes`](rotating_black_holes.totum.py) | The energy minimum at the last equatorial timelike orbit, both equatorial light rings at subextremal spin, and the four laws of black holes, including Smarr's formula and the irreducible mass. |
 
 ## Free fall in a metric
 

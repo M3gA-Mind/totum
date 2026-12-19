@@ -2617,6 +2617,12 @@ def _write_linear_program(_book: Book, _table: _Table, shown: Shown) -> dict[str
     return {"linear_program": shown.linear_program}
 
 
+def _write_finite_spectrum(_book: Book, _table: _Table, shown: Shown) -> dict[str, Any]:
+    """Write the finite spectrum or density certificate."""
+    assert shown.finite_spectrum is not None
+    return {"finite_spectrum": shown.finite_spectrum}
+
+
 def _write_hopf(_book: Book, _table: _Table, shown: Shown) -> dict[str, Any]:
     """Write a Hopf bifurcation of a planar polynomial family."""
     assert shown.hopf is not None
@@ -2627,6 +2633,7 @@ _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "finite_states": _write_finite_states,
     "gene_reaction": _write_gene_reaction,
     "linear_program": _write_linear_program,
+    "finite_spectrum": _write_finite_spectrum,
     "hopf": _write_hopf,
     "network_production": _write_production,
     "numbers": _write_numbers,

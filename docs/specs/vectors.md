@@ -209,3 +209,18 @@ where the operations above apply.
 Row reduction reuses the exact reduction used to balance reactions. Formula rank and kernel
 certificates include matrix operands so the checker can reconstruct the product identities. For points, squared distances, cosines, and an exact lattice
 rotation, see [Euclidean geometry](geometry.md); it uses this `Vector` type.
+
+## Ground energy of a Hermitian matrix
+
+Use `use("matrices").ground_energy_polynomial(real, imaginary=None)` to certify a finite
+Hamiltonian's lowest energy. Pass a nonempty square table with rational entries for each
+part. The real part is symmetric and the optional imaginary part is skew-symmetric.
+For real rows `((1, 1), (1, 0))`, the result is `(1, -1, -1)), so the lowest energy is
+the lesser root of x² − x − 1. The polynomial and choice of root specify the energy exactly.
+
+The verifier checks the polynomial against determinants at enough rational points to
+establish a polynomial identity. Over complex entries it uses the real block matrix, whose
+characteristic polynomial is the square of the original. The Hermitian spectral theorem
+expresses each Rayleigh quotient as an average of the eigenvalues weighted by the state's
+squared amplitudes. The quotient is at least the lowest energy, with equality exactly when
+the state lies in the ground eigenspace. This also covers repeated lowest eigenvalues.

@@ -11,6 +11,7 @@ from functools import lru_cache as _lru_cache
 from itertools import pairwise as _pairwise
 from math import isqrt as _isqrt
 
+from totum.spectral import ground_energy_polynomial as _ground_energy_polynomial
 from totum.units import middle
 
 _counting = use("counting")
@@ -362,6 +363,17 @@ def average(a, state):
 def is_eigenstate(a, state, value):
     """Whether measuring `a` in this state is sure to give this value."""
     return same(a @ state, state * value)
+
+
+def ground_energy_polynomial(real, imaginary=None):
+    """Certify the least energy of a finite Hermitian Hamiltonian by its characteristic polynomial.
+
+    Pass square tables of exact rational real and imaginary parts. Omit the imaginary part
+    for a real symmetric Hamiltonian. The coefficients come highest power first. The root
+    meant is the least real root, even when it is irrational or repeated. Every Rayleigh
+    quotient is at least this root, with equality precisely in its eigenspace.
+    """
+    return _ground_energy_polynomial(real, imaginary)
 
 
 def levels_below(a, value):
