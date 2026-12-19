@@ -24,6 +24,7 @@ from totum import (
     sqrt,
     use,
 )
+from totum import certificates
 from totum.checker import check
 from totum.cli import main
 from totum.library import LIBRARY, check_once
@@ -679,6 +680,21 @@ def test_a_reduction_proves_its_formula_against_the_exact_model() -> None:
         str(result.evidence[-1])
         == "theorem 'uses_short': rests on reductions with proved error bounds"
     )
+
+
+def test_the_command_distinguishes_proved_bounds_and_trials(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    program = tmp_path / "proved.totum.py"
+    program.write_text(_PROVED.replace("OFFSET", "0"), encoding="utf-8")
+    book = tmp_path / "proofs.json"
+    assert main(["--reductions", "--proofs", str(book), str(program)]) == 0
+    output = capsys.readouterr().out
+    assert "resting 1 on reductions with proved bounds" in output
+    assert "error at most 0 proved against the exact model; 1 cases tried" in output
+    checked = certificates.check_file(book)
+    assert not checked.problems
+    assert "short_error_bound" in {name for name, _ in checked.theorems}
 
 
 @pytest.mark.parametrize(
