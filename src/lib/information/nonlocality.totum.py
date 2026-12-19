@@ -13,6 +13,7 @@ _m = use("matrices")
 _mixed = use("mixed_states")
 _q = use("qubits")
 _spin = use("spin")
+_superposition = use("superposition")
 
 # The identity and the three Pauli matrices:
 # the questions that can be asked of one spin.
@@ -192,6 +193,13 @@ def no_message_goes_through_a_pair():
         _q.controlled_not(0, 2),
         1,
     )
+
+
+@theorem
+def a_gate_that_reaches_the_far_qubit_is_refused():
+    """The law is about what is done elsewhere, so a gate on the far qubit is outside it."""
+    far = _entanglement.singlet
+    return no_message.applies(far, _q.flip(0), 1) and not no_message.applies(far, _q.flip(1), 1)
 
 
 @theorem
