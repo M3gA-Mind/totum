@@ -264,8 +264,8 @@ def gl_superconductor_type(kappa_squared, kind):
     solving the first-order equations sets both squares in gl_interface_energy
     to zero. Used as a trial profile it has negative energy above the boundary.
     Below it, the slope term is strictly positive for a minimizing wall. The
-    classification follows Leggett, lecture 3, section 4. It is stated pending certificates for existence and minimization
-    over wall profiles (tinyhumansai/totum#321).
+    classification follows Leggett, lecture 3, section 4. It is stated pending certificates
+    for existence and minimization over wall profiles (tinyhumansai/totum#321).
     """
     if kappa_squared > 1 / 2:
         return kind == "II"
