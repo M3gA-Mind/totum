@@ -22,7 +22,7 @@ These laws compute their own ranges. See the [other checked library ranges](../r
 | `debye_imaginary` | `dielectrics` | Nonnegative angular frequency times relaxation time and nonnegative dielectric strength. |
 | `kramers_kronig` | `dielectrics` | A damped bound Lorentz oscillator at a nonnegative angular frequency. |
 | `kramers_kronig_loss` | `dielectrics` | A damped bound Lorentz oscillator at a positive angular frequency. |
-| `matter_maxwell` | `maxwell` | A single positive angular frequency in a homogeneous, isotropic, nonmagnetic medium. |
+| `matter_maxwell` | `maxwell` | One positive angular frequency in a homogeneous, isotropic, nonmagnetic medium. Frequency, relative permittivity, and free charge density are numeric. |
 | `prism_minimum_deviation` | `optics` | The relative index is at least one, the apex is between zero and pi, and the symmetric ray must pass below grazing incidence. The deviation must give an external angle below grazing and at least zero. |
 | `thin_lens` | `optics` | The opening is over 100 wavelengths wide, so light can be drawn as rays. |
 | `coulomb_law` | `electrostatics` | Two point charges are at a positive separation. |

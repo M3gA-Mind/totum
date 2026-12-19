@@ -19,6 +19,8 @@ if TYPE_CHECKING:
     from totum.language import Law
 
 from totum.certificates import (
+    _COMPLEX_GAMMA,
+    _GAMMA_INTEGRALS,
     FORMAT,
     Atom,
     Interval,
@@ -152,6 +154,15 @@ class _Table:
     def _made(self, name: _Name) -> _Place:
         if name.box_root is not None or _is_unknown(name):
             return (0, name.number)
+        if name.complex_rule is not None:
+            rule = name.complex_rule
+            return (
+                1,
+                rule.kind,
+                rule.side,
+                rule.abel,
+                tuple(self._polynomial_place(arg) for arg in rule.arguments),
+            )
         if name.analytic is not None:
             return (1, name.analytic, self._polynomial_place(name.analytic_of or {}))
         if name.trig is not None:
@@ -245,6 +256,14 @@ class _Table:
                 inside = self.polynomial(name.exp if name.exp is not None else name.log or {})
                 kind = "exp" if name.exp is not None else "log"
                 self._names[name.number] = self._new(Atom(kind, of=inside), name)
+            return self._names[name.number]
+        if name.complex_rule is not None:
+            if name.number not in self._names:
+                rule = name.complex_rule
+                args = tuple(self.polynomial(argument) for argument in rule.arguments)
+                self._names[name.number] = self._new(
+                    Atom(rule.kind, members=args, side=rule.side, abel=rule.abel), name
+                )
             return self._names[name.number]
         if name.analytic is not None:
             if name.number not in self._names:
@@ -624,6 +643,10 @@ class _Table:
                         }
                     }
                 )
+            elif atom.kind in _COMPLEX_GAMMA:
+                args = [_data(arg) for arg in atom.members]
+                payload = [args, atom.side, atom.abel] if atom.kind in _GAMMA_INTEGRALS else args
+                found.append({atom.kind: payload})
             elif atom.kind in ("pi", "whole", "whole_turn", "sin", "cos"):
                 if atom.kind == "whole":
                     found.append({"whole": atom.name})
@@ -698,6 +721,11 @@ class _Writer:
         if one.kind in ("pi", "whole", "whole_turn"):
             self.exist.add(atom)
             return True
+        if one.kind in _COMPLEX_GAMMA:
+            reasons = self.complex_gamma_reasons(atom, given)
+            self.add("complex_gamma_value", atom, reasons)
+            self.exist.add(atom)
+            return True
         if one.kind in ("sin", "cos", "atan", "erf_integral"):
             if not all(self.make_exist(part, given) for part in sorted(_atoms_in(one.of))):
                 return False
@@ -728,6 +756,20 @@ class _Writer:
             self.signs[atom, "log"] = fact
         return True
 
+    def complex_gamma_reasons(self, atom: int, given: Sequence[Claim]) -> list[int]:
+        """Write the domain proof for each argument of a complex Gamma rule."""
+        rule = self.table.made_of[atom].complex_rule
+        for arg in self.table.atoms[atom].members:
+            self.let_exist(_atoms_in(arg), given)
+        reasons = []
+        for condition in rule.conditions:
+            with self.within(given):
+                proof = condition.proof()
+            if proof is None:
+                raise NotWritten("a complex Gamma condition was not proved")
+            reasons.append(self.proof(proof))
+        return reasons
+
     def _is_given(self, atom: int, given: Sequence[Claim]) -> bool:
         """Whether a claim is about just what an atom is a root of, or one over, up to a number."""
         of = self.table.atoms[atom].of
@@ -746,6 +788,8 @@ class _Writer:
                 one = self.table.atoms[atom]
                 if one.kind == "integral":
                     waiting += [*_atoms_in(one.value), *(_window_parts(one) if one.opaque else [])]
+                elif one.kind in _COMPLEX_GAMMA:
+                    waiting += [part for arg in one.members for part in _atoms_in(arg)]
                 else:
                     waiting += _atoms_in(one.of)
         return found
@@ -1036,6 +1080,15 @@ class _Writer:
             coordinates = [self.table.name(_names[n]) for n in root.numbers]
             same = self.add("box_equation", coordinates, why.index)
             sign = "1" if why.says == "box equation" else "-1"
+            return self.add("sum", ">=", _data(formula), [[sign, [same], []]])
+        if why.says in ("complex equation", "complex equation turned"):
+            rule = why.name.complex_rule
+            assert rule is not None
+            for dependency in rule.dependencies:
+                self.let_exist(_atoms_in(self.table.formula(dependency)), given)
+            reasons = self.complex_gamma_reasons(atom, given)
+            same = self.add("complex_gamma_equation", atom, why.index, reasons)
+            sign = "1" if why.says == "complex equation" else "-1"
             return self.add("sum", ">=", _data(formula), [[sign, [same], []]])
         if why.says in ("integral", "integral turned"):
             same = self.integral_step(atom, given)
@@ -1351,8 +1404,11 @@ class _Writer:
                 continue
             wanted.add(atom)
             one = table.atoms[atom]
-            parts = one.value if one.kind == "integral" and _total_integral(one) else one.of
-            waiting.extend(_atoms_in(parts))
+            if one.kind in _COMPLEX_GAMMA:
+                waiting.extend(part for arg in one.members for part in _atoms_in(arg))
+            else:
+                parts = one.value if one.kind == "integral" and _total_integral(one) else one.of
+                waiting.extend(_atoms_in(parts))
         found: list[Any] = []
         for atom, made_of in enumerate(table.made_of):
             if atom not in wanted:
@@ -1846,6 +1902,8 @@ def _rate_of(
             one = table.atoms[atom]
             if one.kind == "integral":
                 waiting += [*_atoms_in(one.value), *(_window_parts(one) if one.opaque else [])]
+            elif one.kind in _COMPLEX_GAMMA:
+                waiting += [part for arg in one.members for part in _atoms_in(arg)]
             else:
                 waiting += _atoms_in(one.of)
             if one.kind in ("sin", "cos"):

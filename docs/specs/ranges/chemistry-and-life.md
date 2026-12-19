@@ -8,10 +8,10 @@ The [range catalog](../ranges.md) explains how the checker uses these ranges.
 | `melts_within` | `dna_melting` | The salt is 1 M NaCl, for which the parameters were measured. |
 | `carries` | `variants` | The file is on a reference genome on the list, and reads two of the listed bases there. |
 | `born_lande` | `ionic_crystals` | Both elements are listed and differ in electronegativity by more than 1.7, and the Born exponent is from 5 to 12. |
-| `logistic_growth_rate` | `populations` | Population is nonnegative, and capacity and the growth coefficient are positive. |
-| `sir_susceptible_rate` | `epidemics` | Nonnegative S and I counts and positive inverse-time transmission and removal rates. |
-| `sir_infectious_rate` | `epidemics` | Nonnegative S and I counts and positive inverse-time transmission and removal rates. |
-| `sir_removed_rate` | `epidemics` | Nonnegative S and I counts and positive inverse-time transmission and removal rates. |
+| `logistic_growth_rate` | `populations` | Population is nonnegative, and capacity and the growth coefficient are positive numbers. |
+| `sir_susceptible_rate` | `epidemics` | Nonnegative counts S and I and positive inverse-time transmission and removal rates. |
+| `sir_infectious_rate` | `epidemics` | Nonnegative counts S and I and positive inverse-time transmission and removal rates. |
+| `sir_removed_rate` | `epidemics` | Nonnegative counts S and I and positive inverse-time transmission and removal rates. |
 | `lotka_volterra_prey_rate` | `populations` | Nonnegative populations and four positive inverse-time coefficients. |
 | `lotka_volterra_predator_rate` | `populations` | Nonnegative populations and four positive inverse-time coefficients. |
 | `hardy_weinberg_homozygote_frequency` | `populations` | The frequency of the allele in the shared gamete pool is between zero and one inclusive. |
@@ -56,3 +56,7 @@ lactate and proton secretion at 2 mmol/s each. All other exchanges are closed.
 Hydrolysis can use at most two ATP per glucose taken up and reaches 2 mmol/s at full uptake.
 The ceiling is exact and applies to the stated glycolysis and fermentation reactions.
 An aerobic whole-cell yield requires respiratory reactions and a separate medium.
+
+## E. coli core network
+
+The [E. coli core network](../../../src/lib/cells/ecoli_core.totum.py) conserves ATP + ADP + AMP, NAD+ + NADH, and NADP+ + NADPH for every flux. Carbon and phosphorus can change only through exchange. The anaerobic glucose medium allows glucose, ammonium, and phosphate uptake up to 1 mmol/s each and water and proton uptake up to 20 mmol/s each. Both directions of oxygen exchange are closed. Every other exchange allows secretion up to 20 mmol/s. At steady state, secretion is at most two D-lactate per glucose taken up, including zero lactate at zero glucose uptake. Closing ammonium uptake rules out positive net L-glutamate production at steady state, so the model cannot support growth requiring that precursor. The results are exact for these reactions, directions, and bounds.
