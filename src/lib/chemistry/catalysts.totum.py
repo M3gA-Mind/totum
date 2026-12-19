@@ -310,7 +310,12 @@ _mm_example = [
 
 
 def _mm_rates(on, drain, small, share, bound, depletion):
-    """Mass action after eliminating free enzyme and substrate by conservation."""
+    """Mass action after eliminating free enzyme and substrate by conservation.
+
+    Free enzyme is E0 times (1 - share * bound), and free substrate is S0
+    times (1 - depletion). Substrate lost from solution is in the complex
+    or the product, so depletion rises with the sum of their rates.
+    """
     change = on * (1 - bound - depletion * (1 - share * bound))
     return change, small * change + drain * bound
 
