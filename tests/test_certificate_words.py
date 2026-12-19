@@ -9,6 +9,7 @@ from textwrap import dedent
 from typing import Any
 
 import pytest
+from conftest import add_normalized_construction
 
 from totum import certificates
 from totum.certificates import Atom, Polynomial, Statement
@@ -50,7 +51,9 @@ def square() -> dict[str, Any]:
         "always": [[">=", [["1", [[0, 2]]]]]],
         "proofs": [[["sum", ">=", [["1", [[0, 2]]]], [["1", [], [[["1", [[0, 1]]]]]]]]]],
     }
-    return {"format": 1, "statements": [statement], "theorems": [{"name": "it", "shows": [0]}]}
+    return add_normalized_construction(
+        {"format": 2, "statements": [statement], "theorems": [{"name": "it", "shows": [0]}]}
+    )
 
 
 # --- 8. The name of a theorem is one plain name. ---
@@ -123,10 +126,11 @@ def test_does_not_print_a_kind_or_a_rule_from_the_file() -> None:
 
 def test_refuses_a_statement_that_says_nothing() -> None:
     data = {
-        "format": 1,
+        "format": 2,
         "theorems": [{"name": "riemann_hypothesis", "shows": [0]}],
         "statements": [{"rule": "numbers", "atoms": [], "always": [], "proofs": []}],
     }
+    add_normalized_construction(data)
     assert why(data) == "riemann_hypothesis: it says nothing"
 
 
@@ -425,25 +429,28 @@ def test_says_that_a_name_with_a_bound_that_is_used_never_changes() -> None:
 def test_refuses_an_unknown_named_pi_beside_the_angle() -> None:
     root = [["1", [[0, 1]]], ["-3", []]]
     atoms = [{"name": "pi"}, {"pi": []}, {"cos": [["1", [[1, 1]]]]}]
-    data: dict[str, Any] = {
-        "format": 1,
-        "statements": [
-            {
-                "rule": "numbers",
-                "atoms": atoms,
-                "given": [["==", root]],
-                "witness": [[0, "3"]],
-                "always": [["==", root]],
-                "proofs": [[["given", "==", root, True]]],
-            }
-        ],
-        "theorems": [{"name": "it", "shows": [0]}],
-    }
+    data: dict[str, Any] = add_normalized_construction(
+        {
+            "format": 2,
+            "statements": [
+                {
+                    "rule": "numbers",
+                    "atoms": atoms,
+                    "given": [["==", root]],
+                    "witness": [[0, "3"]],
+                    "always": [["==", root]],
+                    "proofs": [[["given", "==", root, True]]],
+                }
+            ],
+            "theorems": [{"name": "it", "shows": [0]}],
+        }
+    )
     assert why(data) == "an unknown is named pi, and so is the angle"
     data["statements"][0]["atoms"][0] = {"whole": "pi"}
     data["statements"][0]["given"], data["statements"][0]["always"] = [], [[">=", [["1", []]]]]
     data["statements"][0]["witness"] = []
     data["statements"][0]["proofs"] = [[["sum", ">=", [["1", []]], [["1", [], []]]]]]
+    data["statements"][0]["construction"] = [["always", 0, [["number", "1"]]]]
     assert why(data) == "an unknown is named pi, and so is the angle"
 
 
@@ -493,11 +500,13 @@ FIELDS = {
 
 @pytest.mark.parametrize("rule", sorted(FIELDS))
 def test_every_rule_refuses_a_field_that_it_does_not_read(rule: str) -> None:
-    data: dict[str, Any] = {
-        "format": 1,
-        "statements": [{"rule": rule, "atoms": [], FIELDS[rule]: [], "unread": 1}],
-        "theorems": [{"name": "it", "shows": [0]}],
-    }
+    data: dict[str, Any] = add_normalized_construction(
+        {
+            "format": 2,
+            "statements": [{"rule": rule, "atoms": [], FIELDS[rule]: [], "unread": 1}],
+            "theorems": [{"name": "it", "shows": [0]}],
+        }
+    )
     assert why(data) == "it: a statement has a field that its rule does not read"
     del data["statements"][0]["unread"]
     assert why(data) == "it: a statement has a field that its rule does not read"
