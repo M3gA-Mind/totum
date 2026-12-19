@@ -76,20 +76,25 @@ and published median coefficients. The data supply no bound on prediction error.
 [the cell library](../../../src/lib/cells/README.md#populations-on-a-shared-medium) for the
 calibration source and model assumptions.
 
-In `tumour_populations`, the mixed-medium rates take nonnegative populations and substrate,
-positive feed, uptake and dilution, and nonnegative basal death and extra losses. Each input
-must be a number. The share proof starts with both populations positive and gives the sensitive
-population at least as large an extra loss as the resistant population. Both types have equal
-uptake and basal death,
-with no conversion between types. Division consumes substrate at unit yield and deaths
-immediately recycle biomass. For recovery, the initial total resource equals the feed and
-both populations are positive. Feed must exceed the untreated break-even substrate,
-(basal death + dilution) / uptake. At a finite switch the state is continuous and both
-extra losses become zero. The total then tends to feed minus break-even. A positive
-total starting below the untreated equilibrium stays below it during treatment and
-grows toward it after the switch.
+In [`tumour_populations`](../../../src/lib/cells/tumour_populations.totum.py), the fixed-capacity
+model assumes common density-limited proliferation and positive populations. Under
+nonnegative losses, populations starting below capacity stay positive and below capacity.
+Without losses, a continuing motion approaches capacity from below.
 
-For the exposure theorem, both onsets are nonnegative and at or before the same observation
-time. The signal stays at the same positive constant level from each onset through
-observation. The earlier onset adds exposure equal to the level times the delay.
+The mixed-medium rates take nonnegative populations and substrate, positive feed, uptake
+and dilution, and nonnegative basal death and extra losses. Each input must be a number.
+The share proof starts with both populations positive. The sensitive population has at
+least as large an extra loss as the resistant population, with both losses constant during
+treatment. Both types have equal uptake and basal death, with no conversion between them.
+Division consumes substrate at unit yield and deaths immediately recycle biomass.
+
+For recovery, the initial total resource equals the feed and both populations are
+positive. Feed must exceed the untreated break-even substrate, (basal death + dilution) /
+uptake. At a finite switch the state is continuous and both extra losses become zero.
+The total then tends to feed minus break-even. A positive total starting below the
+untreated equilibrium stays below it during treatment and grows toward it after the switch.
+
+The exposure theorem uses a positive constant signal and times satisfying
+`0 ≤ earlier < later ≤ observed`. The earlier onset adds exposure equal to the signal
+level times the delay.
 [Mixed populations under treatment](../../../src/lib/cells/README.md#mixed-populations-under-treatment).

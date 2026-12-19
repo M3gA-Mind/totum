@@ -782,10 +782,7 @@ class Law:
         symbolic = any(isinstance(argument, Unknown) for argument in case)
         if symbolic:
             if self.declaration is not None:
-                conditions, proposition = self.declaration.bind(case)
-                for condition in conditions:
-                    self._prove_range(condition)
-                return proposition
+                return self.declaration.bind(case, self._prove_range)
             return self._apply_to_unknowns(case)
         with Guard() as range_check:  # Outside the range it is refused, and picks no formula.
             inside = range_check.passed(self.applies(*case))

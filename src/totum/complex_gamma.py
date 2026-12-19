@@ -29,6 +29,7 @@ from totum.prover_core import (
 class _ComplexRule:
     kind: str
     arguments: tuple[Polynomial, ...]
+    inputs: tuple[Unknown, ...]
     side: int
     abel: bool
     conditions: tuple[Claim, ...]
@@ -77,7 +78,7 @@ def _component(
             # Each equation gives the multiplier of this atom and its right-hand side.
             name = _named(f"{kind}({', '.join(map(str, args))})", _PLAIN)
             name.complex_rule = _ComplexRule(
-                kind, arguments, side, abel, conditions, equations, dependencies, norm
+                kind, arguments, args, side, abel, conditions, equations, dependencies, norm
             )
             _names_by_rule[key] = name
     needs = frozenset({name.number}).union(*(arg.needs for arg in args))
@@ -126,10 +127,11 @@ def gamma_integral(
     positive = _require(a > 0, "the Gamma integral needs Re s > 0 at zero")
     side = 0
     conditions: tuple[Claim, ...]
-    if _is_shown(r == 0):
-        if _is_shown(w > 0):
+    # The contour is recorded with the atom, and its domain is replayed with every use.
+    if (r == 0).proof() is not None:
+        if (w > 0).proof() is not None:
             side = 1
-        elif _is_shown(-w > 0):
+        elif (-w > 0).proof() is not None:
             side = -1
         else:
             raise ChemError("the Gamma integral needs nonzero b with a known imaginary sign")

@@ -11,3 +11,6 @@ a standing and how derivations are checked.
 spherical symmetry.
 
 [ADR 92](0092-indexed-folds-use-induction.md) records how indexed folds use ordinary induction.
+
+[ADR 102](0102-derive-laws-from-checked-theorems.md) lets named laws build on checked
+theorems and keeps the arguments of analytic atoms in their certificates.
