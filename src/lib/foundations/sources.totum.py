@@ -1608,3 +1608,23 @@ source(
     "I. Deac, Transport Phenomena, lecture 6, thermopower table from Mizutani",
     url="https://phys.ubbcluj.ro/~iosif.deac/courses/TPS/transport_phenomena_6.pdf#page=21",
 )
+
+source(
+    "kumagai-fujiwara-1983-sphere",
+    "Kumagai and Fujiwara, On the Motion of Spheres in Fluid at Low Reynolds Numbers, Part 1",
+    doi="10.1299/jsme1958.26.1900",
+    year=1983,
+)
+source(
+    "saddoughi-veeravalli-1994-spectra",
+    "Saddoughi and Veeravalli, Local isotropy in turbulent boundary layers at high Reynolds number",
+    doi="10.1017/S0022112094001370",
+    year=1994,
+)
+source(
+    "hu-koochesfahani-2011-cylinder",
+    "Hu and Koochesfahani, Thermal effects on the wake of a heated circular cylinder "
+    "operating in mixed convection regime",
+    doi="10.1017/jfm.2011.313",
+    year=2011,
+)
