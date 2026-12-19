@@ -87,7 +87,7 @@ programs each proposal will need. Library tests do not require planned programs 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `late_stellar_evolution` | stars after helium burning and stars below 0.9 solar masses | shell flashes, mass loss, later burning, and remnants | stated mass and composition | `giants` | planned |
-| `neutron_star_crust` | nuclei, electrons, muons, and strange quarks in neutron-star matter | crust structure and dense-matter phases | densities found in neutron stars | `nuclear_matter` | planned |
+| `neutron_star_core_composition` | protons, leptons, and particles with strange quarks in the core | how the composition and forces change the heaviest mass | densities found in neutron-star cores | `nuclear_matter`, `neutron_star_crust` | planned |
 | `planet_formation` | dust, gas, and growing bodies in discs around young stars | growth from dust into larger bodies and changes to their orbits | stated disc and particle models | `dust`, `orbits` | planned |
 
 ### `cosmos`
@@ -124,8 +124,9 @@ organism model with feasibility and yield bounds is tracked in
 
 - **Astronomy.** The library now covers dust extinction and reddening against a measured mean curve.
   The stellar models cover part of the low-mass and giant stages, and the tidal model covers Moon–Earth
-  evolution with fixed dissipation. Surface convection and settling, additional neutron-star matter,
-  later stages of element formation, other CMB peaks, and planet formation remain open.
+  evolution with fixed dissipation. SLy4 gives the two crust layers of a cold neutron star. Surface
+  convection and settling, dense-core composition, later stages of element formation, the CMB
+  temperature and polarization power spectra, and planet formation remain open.
   [Issue 90](https://github.com/tinyhumansai/totum/issues/90)
 - **Named laws.** Beer–Lambert, Gay-Lussac, Gibbs–Helmholtz, Joule, Le Chatelier, Maxwell relations,
   and Pascal are covered. The named-law audit lists four partial laws and the missing measurements.

@@ -109,7 +109,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   relations certified, and choked mass flow compared with a measured nozzle
 - stars built shell by shell, white dwarfs and neutron stars up to the mass where they give in, the
   latter with the force between neutrons from experiments on nuclei, and light and bodies followed to
-  the edge of a black hole, with a picture of one
+  the edge of a black hole, with a picture of one. SLy4 gives a cold neutron star's inner and
+  outer crust, their thicknesses, and the mass of the crust
 - the Sun and planets as they pull on each other, tides, and planets of other stars, with the first one
   found again in the speeds of 1995
 - how stars burn and age, with the Sun from its birth on, red dwarfs that boil all through and the
@@ -186,7 +187,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   measured
 - the rest of astronomy and the cosmos: the flash of helium itself and the later shells of giants, why
   0.35 suns is where stars stop boiling all through, what dust between the stars is made of (its dimming is in `dust`), the temperature and polarization power spectra of
-  the oldest light, and the crust of a neutron star
+  the oldest light, and how core composition changes the heaviest neutron-star mass
 - the rest of matter and heat: a Nusselt number worked out and not quoted, heat carried through pipes,
   bubbling boiling, wet and rolling friction, branched and ring polymers, three-dimensional bands of crystals other than silicon and germanium, and
   magnets with many grains that talk to each other
