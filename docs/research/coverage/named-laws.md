@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **86 are covered, 4 in part, and 11 not at all**.
+these, 101 entries are about physics or chemistry: **88 are covered, 4 in part, and 9 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -55,6 +55,7 @@ The program named holds the law or a theorem that shows it.
 | Gibbs-Helmholtz equation | `heat_and_pressure` |
 | Graham's law | `effusion` |
 | Green's law | `shoaling_waves` |
+| Haüy's law | `crystal_shapes`, with a universal rational-intercept certificate and a separate optical calcite check |
 | Heisenberg's uncertainty principle | `matter_waves` |
 | Hellmann-Feynman theorem | `energy_slopes` |
 | Helmholtz's theorems | `ideal_flow` |
@@ -78,6 +79,7 @@ The program named holds the law or a theorem that shows it.
 | Lenz's law | `electromagnetism` |
 | Mach reflection | `leaning_shocks` |
 | Maxwell's equations and relations | `electromagnetism`, `maxwell` (including monochromatic fields in matter), `fundamental_thermodynamics` |
+| Mitscherlich's law | `crystal_shapes`, 12 of 13 same-anion pairs within 15% of the smaller cation radius share a form. RbCl/CsCl is the exception. The program also compares Vegard interpolation for cubic cells below 10% edge mismatch, within 0.5% of the mean. |
 | MSW effect | `neutrino_oscillation` |
 | Nernst equation | `electrochemistry` (thermodynamic voltage and kinetic proof), `electrode_kinetics` (zero-current balance) |
 | Newton's laws | `mechanics`, `heat_flow` |
@@ -118,11 +120,9 @@ The program named holds the law or a theorem that shows it.
 
 - Bogoliubov transformation
 - Boltzmann equation
-- Haüy's law
 - Kopp's law
 - Lamm equation
 - Leidenfrost effect
-- Mitscherlich's law
 - Seebeck effect
 - Sokolov-Ternov effect
 - Sommerfeld-Kossel law

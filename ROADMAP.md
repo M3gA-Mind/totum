@@ -154,6 +154,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - Hawking and Unruh temperatures from bosonic horizon mode mixing, and the quarter in the
   black-hole entropy from the Kerr first law
 - the crystallographic restriction for periodic lattices in two and three dimensions, with exact certificates
+- rational crystal faces, interfacial angles checked against independent calcite goniometry, and measured salt forms and mixed cells
 - bands and junctions, semiconductors and the square-law transistor, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
   that scatter
 - retarded fields of point charges, electric multipoles, radiation pressure, and Cherenkov

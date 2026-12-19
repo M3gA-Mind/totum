@@ -1322,3 +1322,34 @@ source(
     year=2011,
     url="https://doi.org/10.1088/0031-9155/56/8/003",
 )
+
+source(
+    "handbook-of-mineralogy",
+    "Handbook of Mineralogy, Mineral Data Publishing",
+    url="https://www.handbookofmineralogy.org/",
+)
+source(
+    "wright-goniometer-1913",
+    "F. E. Wright, An electrical goniometer furnace, J. Wash. Acad. Sci. 3, 396-401",
+    year=1913,
+    url="https://archive.org/details/yearbookcarnegie121913carn",
+)
+source(
+    "britannica-quartz-1911",
+    "Encyclopædia Britannica, Quartz",
+    year=1911,
+    url="https://en.wikisource.org/wiki/1911_Encyclop%C3%A6dia_Britannica/Quartz",
+)
+source(
+    "ahtee-1969",
+    "M. Ahtee, Lattice constants of some binary alkali halide solid solutions, "
+    "Ann. Acad. Sci. Fennicae A VI 313, 1-11, via the Crystallography Open Database",
+    year=1969,
+    url="https://www.crystallography.net/cod/9009742.html",
+)
+source(
+    "barrett-wallace-1954",
+    "W. T. Barrett and W. E. Wallace, Studies of NaCl-KCl Solid Solutions. I, JACS 76, 366-369",
+    year=1954,
+    doi="10.1021/ja01631a014",
+)
