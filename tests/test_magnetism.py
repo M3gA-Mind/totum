@@ -423,5 +423,5 @@ def test_a_ring_gap_range_requires_a_number_of_cells(gap: bool) -> None:
     geometry = (quantity("100 A"), quantity("5 cm"), quantity("1 mm"), 18, 6)
     assert flux.applies(*geometry, 1, 1000)
     assert not flux.applies(*geometry, gap, 1000)
-    with pytest.raises(ChemError, match="range|gap must be a whole number"):
+    with pytest.raises(ChemError, match="does not cover this case"):
         flux(*geometry, gap, 1000)

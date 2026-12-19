@@ -337,8 +337,7 @@ assert exact("6.4990") < low < high < exact("6.4992")
 ```
 
 This leaves out terms that are 10% at 14 Bohr radii (0.74 nm), and the pull falls faster beyond some
-hundred. For real molecules, add dispersion to PBE or PBE0 with
-`cloud_attraction.hold(pair, 5, functionals.sloped, dispersion="d3")` for a pair of methanes
+hundred. For a methane pair, `cloud_attraction.hold(pair, 5, functionals.sloped, dispersion="d3")` adds D3(BJ) to PBE
 ([example](https://github.com/tinyhumansai/totum/blob/main/examples/why_methane_condenses.totum.py)).
 
 Molecules also find their own shape. Put the nuclei of ammonia down unevenly, and their electrons
