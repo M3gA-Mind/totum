@@ -19,6 +19,8 @@ burn.totum.py: ok (1 assertions, 1 theorems)
 
 The first line is what the program printed from its `@main`. The second is what the command says of it.
 `python -m totum` is the same command, and `uvx totum` runs it without installing anything.
+Install with `pip install "totum[sos]"` to enable [optional sum-of-squares search](every-case.md#finding-a-sum-of-squares).
+The written proof uses the ordinary format and replays with the standard-library checker.
 
 ## What it does
 

@@ -107,8 +107,8 @@ claim that it cannot show, with a case if it finds one.
   [a power that is not a whole number](../exp-log/powers.md).
 - `show(..., sos=...)` checks a supplied sum of positive rational multiples of polynomial squares. The claim has
   to be polynomial and `>= 0`; squares must use plain unknowns and have the same unit when squared. Their exact
-  sum must equal the claim. This checks a decomposition but does not search for one or call an outside solver. See
-  [proofs for every case](../every-case.md#what-the-search-finds).
+  sum must equal the claim. With `totum[sos]`, `sos=True` searches for squares under the same rules. It considers
+  at most 48 monomials before filtering by units. See [finding a sum of squares](../every-case.md#finding-a-sum-of-squares).
 - A claim that chose by what is given in it, or by the side of an `if`, must change nothing outside itself. It
   is looked at through names, lists, dicts, sets, objects, classes, functions, iterators, and generators, but not
   into objects of Totum, objects written in C, or an error that the program catches. A cache of `functools`

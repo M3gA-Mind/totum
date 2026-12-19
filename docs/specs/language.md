@@ -152,6 +152,9 @@ Every program in `examples/` does this, and a test fails if the comment differs 
 
 ## The parts of the reference
 
+Use `show(claim, sos=True)` with `totum[sos]` to search for an exact sum of squares for a
+polynomial inequality. See [the example and limits](every-case.md#finding-a-sum-of-squares).
+
 Each page below is a part of this reference. Start with the one that matches what you want to do.
 
 - [Chemistry](language/chemistry.md): how to write a formula, a bond, a reaction, and a sequence, and which

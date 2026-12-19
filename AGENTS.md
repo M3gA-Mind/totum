@@ -69,6 +69,7 @@ src/totum/
 ├── flows.py        # follows one motion from an exact start in boxes, for `encloses` to check
 ├── roots.py        # `root_between`: one root between two ends, from a sign change and a rise
 ├── polynomials.py  # exact polynomials, and the search for proofs with them
+├── sos.py         # optional search for polynomial squares, checked by the prover
 ├── reductions.py   # formulas that stand in for raw physics, once compared with it
 ├── claims.py       # what a search may guess: comparisons that cannot run code
 ├── questions.py    # cases that judge each guess, once they give the known answers
@@ -190,7 +191,8 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
 - **Hold a shortcut against what it replaces.** If a formula stands in for things that interact, and
   they can be simulated in about a second, state it with `@reduction`. The raw physics must not use
   the formula it checks. List it in `docs/specs/ranges.md` in the words of the code.
-- **No runtime dependencies.** Adding one is a design decision that needs an ADR.
+- **No required runtime dependencies.** Adding a dependency needs an ADR. The `sos` extra finds
+  candidates for exact checking, as described in [ADR 88](docs/adr/0088-search-for-sums-of-squares.md).
 - A new word in the language goes in `language.py`, `__init__.py`, and
   `docs/specs/language.md` in the same change, with tests.
 
