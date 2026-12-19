@@ -53,12 +53,18 @@ def _scale(energy, radius):
         raise ChemError(f"the bending radius must be a quantity in m: {radius!r}")
     if not radius > 0 * radius:
         raise ChemError(f"the bending radius must be above zero: it is {radius}")
-    if not _stretch(energy) > 1:
+    gamma = _stretch(energy)
+    if not gamma > 1:
         raise ChemError(
             f"the energy is the total energy, with the rest energy, and must be above "
             f"m c^2 = 0.511 MeV: it is {energy}"
         )
-    return _rate_scale(_stretch(energy), radius, _r_e * _hbar / _electron)
+    if not _beam_conditions(gamma, radius):
+        raise ChemError(
+            "the Lorentz factor must exceed 100 and the critical photon energy "
+            "must be below 1% of beam energy"
+        )
+    return _rate_scale(gamma, radius, _r_e * _hbar / _electron)
 
 
 def _rate_scale(gamma, radius, coefficient):
@@ -82,7 +88,7 @@ def flip_rates(energy, radius):
 
 
 def build_up_time(energy, radius):
-    """The time constant of the build-up in a ring that is all magnet, of one bending radius."""
+    """The build-up time in a uniform bend within the range of sokolov_ternov."""
     return _time_from_scale(_scale(energy, radius), _root_3)
 
 
@@ -129,12 +135,16 @@ def settles_along_field(charge_):
     return 1 if charge_ > 0 else -1
 
 
+def _beam_conditions(gamma, radius):
+    """The relativistic and small photon-recoil conditions for a positive radius."""
+    return gamma > 100 and 3 * _hbar * gamma**2 / (2 * _electron * _c * radius) < exact("1/100")
+
+
 def _in_range(energy, radius):
     """Never raises: the electron has gamma above 100, and a photon takes under 1% of its energy."""
     if not (_like(energy, "J") and _like(radius, "m") and radius > 0 * radius):
         return False
-    stretch = _stretch(energy)
-    return stretch > 100 and 3 * _hbar * stretch**2 / (2 * _electron * _c * radius) < exact("1/100")
+    return _beam_conditions(_stretch(energy), radius)
 
 
 def _classical_beam(limit, time, energy, radius):

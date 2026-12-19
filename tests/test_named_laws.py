@@ -138,3 +138,12 @@ def test_spin_buildup_scales_with_energy_and_curvature() -> None:
 def test_spin_buildup_refuses_a_bad_bending_radius(radius: object, message: str) -> None:
     with pytest.raises(ChemError, match=message):
         use("self_polarizing_beams").build_up_time(quantity("6 GeV"), radius)
+
+
+@pytest.mark.xdist_group("library")
+def test_spin_buildup_refuses_a_beam_outside_the_radiation_model() -> None:
+    beam = use("self_polarizing_beams")
+    with pytest.raises(ChemError, match="Lorentz factor must exceed 100"):
+        beam.build_up_time(quantity("20 MeV"), quantity("1 m"))
+    with pytest.raises(ChemError, match="critical photon energy must be below 1%"):
+        beam.flip_rates(quantity("100 GeV"), quantity("1 m"))
