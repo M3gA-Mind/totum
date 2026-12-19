@@ -23,6 +23,9 @@ Each statement has a table of atoms. An atom is one of these, and is made of ear
 | `{"exp": P}`, `{"log": P}` | e to the power P, and the natural log of P, which has a value only where P is above 0 |
 | `{"atan": P}`, `{"erf_integral": P}` | the integrals from 0 to P of `1 / (1 + t**2)` and `exp(-t**2)`; the latter is scaled by `2 / sqrt(pi)` in `erf` |
 | `{"gamma": P}`, `{"gamma_prime": P}` | Gamma and its first derivative, defined for P above zero |
+| `{"gamma_re": [A, Y]}`, `{"gamma_im": [A, Y]}` | the two Gamma components at `A + i*Y` for `A > 0` |
+| `{"gamma_axis_norm": [Y]}` | the squared magnitude of Gamma at `i*Y`, for nonzero `Y` |
+| `{"gamma_integral_re": [[A, Y, R, W], side, abel]}`, `{"gamma_integral_im": [[A, Y, R, W], side, abel]}` | two projections of the Euler integral at `s = A + i*Y` and `b = R + i*W`; `side` is 0 for the open half-plane or the sign of `W` on the imaginary axis |
 | `{"least": [P, ...]}` | the least of one or more polynomials in unknowns: one of them, and not above any |
 | `{"integral": {"of": P, "by": n, "antiderivative": P, "rates": [...], "at_from": [...], "at_to": [...]}}` | a definite integral, with its integrand, parameter, antiderivative, rates, and the parameter's values at the ends |
 | `{"open_integral": {"of": P, "by": n, "rates": [...], "at_from": [...], "at_to": [...]}}` | an integral left open: a number with no value worked out, over a motion of the parameter and unknowns that change at one other unknown each, with the value of each at the ends |
@@ -95,6 +98,37 @@ angle.
   same kind. An angle whose wave the theorem uses may not be replaced either, as the wave would then stand for one
   that was not shown. Nor may anything that the angle is made of, all the way down, whatever the kind of atom: an
   unknown under a root, below a line, in a member of a `least`, or anywhere in an integral.
+
+## Words that name every premise
+
+Someone who holds only the file trusts a theorem through its words. Most rules print the formulas that they
+checked. Six rules write words of their own from data that the file gives: `finite_spectrum`, `finite_states`,
+`gene_reaction`, `linear_program`, `hopf`, and `network_production`. The checker lists them as `_EXPLICIT_WORDS`. It refuses a
+statement of any other rule that writes its own words, and a statement of one of these that writes none.
+
+The words of such a rule name every premise that it replays: each field that it reads, apart from a witness
+that only shows how the claim holds. So two statements in the same words rest on the same data, and one file
+cannot hold two claims that seem to contradict each other because they are about two networks or two codes.
+
+- `finite_spectrum` prints the real and imaginary parts of the Hamiltonian and the polynomial, or the hoppings
+  and the number of particles of a chain. Its witness is `parents`.
+- `finite_states` prints every state and every transition.
+- `linear_program` prints every constraint and the objective. Its witnesses are `primal`, `dual`, and `ray`.
+- `hopf` prints both rates and the point.
+- `network_production` prints the species and each reaction as its column of the matrix, such as
+  `reaction 1: 'A' -> 'B'`. A bounded claim adds the limits of each reaction and each exchange in the medium,
+  with an outlet that the checker added for the target. Its witnesses are `witness` and the program's `primal`,
+  `dual`, and `ray`. The program's rows are rebuilt from the premises and must match them.
+- `gene_reaction` prints the genetic code as 64 letters, one per codon from `TTT` to `GGG` in the order of the
+  NCBI tables, with its start codons. It prints each coding sequence and each protein in full, the organism,
+  the reaction, and each citation.
+
+Free text, such as a gene name, an organism, a citation, a species, or a medium, is printed in quotes as Python
+writes a string. Text with a line break, a control character, or a mark that is not seen, such as one that turns
+text right to left, is refused. So a gene named `a) or (b` prints as `('a) or (b')`, and cannot pass for a
+rule with two genes. A test changes each premise of a valid certificate of each of these rules, one at a time,
+and fails if the checker accepts the change with the same words. The decision is
+[ADR 100](../../adr/0100-words-name-every-premise.md).
 
 ## Steps
 
@@ -207,3 +241,25 @@ equality. Its results are concrete checks and do not enter the derivation certif
 A classified concrete law with no symbolic declaration has `claim: null` and no
 atoms, range formulas, dependencies, or proofs. This records its provenance.
 A dependency reference must point to an earlier law with a symbolic proposition.
+
+## Complex Gamma steps
+
+`["complex_gamma_value", atom, reasons]` checks that the atom exists and adds
+the zero equality. The reasons are earlier facts, in order. A Gamma component
+requires `A > 0`. The axis norm requires `Y**2 > 0`. An Euler integral starts
+with `A > 0`, then needs `R > 0` for side 0. For either boundary side it needs
+`R == 0` and `side * W > 0`. An ordinary boundary integral also needs
+`1 - A > 0`.
+
+`["complex_gamma_equation", atom, index, reasons]` checks the same premises
+and adds an equality. For an Euler integral, index 0 gives the component of
+`Gamma(s) * exp(-s * Log(b))` using the principal branch. Index 1 on the
+real component gives the squared magnitude, using the matching imaginary
+component. For the axis norm, index 0 gives `Y**2 * norm == abs(Gamma(1+i*Y))**2`
+and index 1 gives `Y * sinh(pi*Y) * norm == pi`. The checker reconstructs
+each equality from the declared arguments and elementary function atoms.
+
+A theorem about a complex Gamma atom can be reused with `use`, but only at the same
+arguments. Its entry in `into` must be one atom of the same kind, side and mode, whose
+arguments are each the declared argument with the formulas put in. So a claim about
+`Gamma(1 + i*y)` cannot stand for one about `Gamma(1 + i)`.

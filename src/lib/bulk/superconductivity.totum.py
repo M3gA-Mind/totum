@@ -13,6 +13,7 @@ use("sources")
 # constant over 2 pi.
 _calculus = use("calculus")
 _constants = use("constants")
+_counting = use("counting")
 _boltzmann, _e = _constants.boltzmann, _constants.elementary_charge
 _magnetic = _constants.vacuum_permeability
 _hbar, _planck = _constants.reduced_planck, _constants.planck
@@ -251,7 +252,8 @@ def gl_interface_energy(kappa, f, slope, vector, induction, energy):
 
 
 def _positive_kappa_squared(kappa_squared, kind):
-    """The squared GL ratio kappa² is positive."""
+    """The squared GL ratio kappa² is a positive number."""
+    _counting.no_truth_values(kappa_squared=kappa_squared)
     return kappa_squared > 0
 
 

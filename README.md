@@ -70,6 +70,17 @@ t = unknown("t")
 assert integral(-exp(-t), [(t, 1)], by=t, start=0, end=None) == 1
 ```
 
+An [oscillating power law](https://tinyhumansai.github.io/totum/specs/integrals/#power-law-integrals-with-an-oscillating-tail) can
+have an Abel limit even when its ordinary integral diverges. The Abel integral of
+`exp(-i*x)` from zero to infinity is `-i`.
+
+```python totum
+@theorem
+def a_damped_fourier_mode():
+    real, imag = gamma_integral(1, 0, 0, 1, abel=True)
+    return show(real == 0) and show(imag == -1)
+```
+
 For two equivalent p electrons with j = 3/2, `use("atomic_terms").jj_terms([(1, exact("3/2"), 2)])` gives `[(0, 1), (2, 1)]` as the (J, count) pairs. For a positive-energy massless state of helicity 2, `use("massless_limits").momentum_needs_helicity_up_to_one(2, quantity("0 kg"), 1, True)` returns `False` under the [Weinberg–Witten stress-tensor hypotheses](https://tinyhumansai.github.io/totum/specs/ranges/). For electronic mass stopping power in liquid water at 10 MeV, call `use("stopping").proton_mass_stopping_power(quantity("10 MeV"))`.
 
 For a two-state energy switch followed by an identity transition,
@@ -82,7 +93,7 @@ uv tool install totum   # the `totum` command, on its own
 pip install totum       # or into a Python 3.14 or later environment
 ```
 
-It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename `x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line. Run it on a file with `totum burn.totum.py` or a folder with `totum my_programs`. Checking a program runs it as Python, so only check programs you trust.
+It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename `x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line. Run it on a file with `totum burn.totum.py` or a folder with `totum my_programs`. Checking a program runs it as Python, so only check programs you trust. Use `totum --program-cache .totum-cache src/lib/foundations/constants.totum.py` to reuse a reproducible check. Add `--no-cache` for a fresh verdict.
 
 ## What you can write
 [Indexed sums](https://tinyhumansai.github.io/totum/specs/series/#indexed-families-sums-and-products) can prove a formula for every prefix length.
@@ -98,7 +109,7 @@ def odd_numbers_add_to_a_square():
 
 ### Molecules with bonds
 
-A formula is enough to balance a reaction or weigh something. But drinking alcohol and an old anaesthetic have the same formula, and only their bonds tell them apart. Draw bonds with `-`:
+A formula is enough to balance a reaction or weigh something. For solid compounds, `use("heat_of_compounds").additive_property(water, increments)` adds two hydrogen increments and one oxygen increment from a table of quantities. The [chemistry library](https://github.com/tinyhumansai/totum/blob/main/src/lib/chemistry/README.md#heat-capacity-of-solid-compounds) uses the same sum to compare Kopp’s heat capacities with measurements. But drinking alcohol and an old anaesthetic have the same formula, and only their bonds tell them apart. Draw bonds with `-`:
 
 ```python totum
 # Brackets hang atoms from another atom, so `C(H * 3)` is a carbon with three hydrogens.
@@ -118,9 +129,7 @@ cells = use("cells_gene_reactions")
 assert cells.the_adh1_gene_enables_ethanol_oxidation()
 ```
 
-For local input, `read_gene_set("genes.tsv", dna)["demo"]` reads the coding DNA, position, and annotated protein for a named gene from a [table with a reference build](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sequences.md#annotated-gene-sets). A network can also declare what crosses its boundary. For example, `exchange("feed", taken_up=quantity("2 mmol/s"))` caps uptake at 2 mmol/s. A named [medium](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md#a-network-with-a-boundary) groups these bounds.
-
-With `model = network([({"A": 1}, {"B": 1})])`, `cannot_make(model, medium("empty", []), "B")` proves that the empty medium cannot supply B. The [network reference](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md#production-at-steady-state) covers stoichiometry, conserved pools, mass-action rates, and exchange limits such as `exchange("A", taken_up=quantity("2 mmol/s"))`. For example, `consistent(network([({"A": 2}, {"B": 1})]))` gives weights 1 and 2. Totum also checks chemical balance and certifies [whether a closed network can sustain ATP hydrolysis](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md#check-what-a-network-conserves).
+For local input, `read_gene_set("genes.tsv", dna)["demo"]` reads the coding DNA, position, and annotated protein for a named gene from a [table with a reference build](https://github.com/tinyhumansai/totum/blob/main/docs/specs/sequences.md#annotated-gene-sets). A network can also declare what crosses its boundary. For example, `exchange("feed", taken_up=quantity("2 mmol/s"))` caps uptake at 2 mmol/s. A named [medium](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md#a-network-with-a-boundary) groups these bounds. With `model = network([({"A": 1}, {"B": 1})])`, `cannot_make(model, medium("empty", []), "B")` proves that the empty medium cannot supply B. The [network reference](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md#production-at-steady-state) covers stoichiometry, conserved pools, mass-action rates, and exchange limits such as `exchange("A", taken_up=quantity("2 mmol/s"))`. For example, `consistent(network([({"A": 2}, {"B": 1})]))` gives weights 1 and 2. Totum also checks chemical balance and certifies [whether a closed network can sustain ATP hydrolysis](https://github.com/tinyhumansai/totum/blob/main/docs/specs/networks.md#check-what-a-network-conserves). Load `use("ecoli_core")` for the [cited E. coli core network](https://github.com/tinyhumansai/totum/blob/main/src/lib/cells/ecoli_core.totum.py). For example, `use("ecoli_core").reaction_sources["PFL"]` gives the source for pyruvate formate lyase.
 
 ### Numbers with units
 
@@ -141,9 +150,7 @@ Measured numbers carry their error with them. If the error is too large to decid
 
 ## The laws of nature
 
-They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib) describes the world in the language itself. There is a folder each for particles, quantum mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk, fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/). [Guided waves](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/guided_waves.totum.py) covers transmission lines, rectangular guides and cavities, and Gaussian beams. The Michaelis–Menten [reduction](https://tinyhumansai.github.io/totum/reference/laws/#reductions) carries a proved 0.5% error bound against exact mass action in its range. In [wave theory](https://github.com/tinyhumansai/totum/blob/main/src/lib/motion/waves.totum.py), `use("waves").linear_dispersion(quantity("6 Hz"), quantity("2 m^-1"), quantity("3 m/s"))` checks the dispersion of a traveling wave. In a cold dilute condensate, `use("paired_excitations").excitation_energy(quantity("1 eV"), quantity("1 eV"))` gives √3 eV. The [paired excitations program](https://github.com/tinyhumansai/totum/blob/main/src/lib/quantum/paired_excitations.totum.py) checks the canonical mixing behind that spectrum and compares the sound speed with sodium pulse measurements.
-
-For a type T thermocouple, `use("heat_to_voltage").type_t_reference(quantity("373.15 K"))` gives about 4.2785 mV against an ice-point junction. The [thermoelectric program](https://github.com/tinyhumansai/totum/blob/main/src/lib/bulk/heat_to_voltage.totum.py) also certifies cancellation around a closed path of one material. For [two-state relaxation](https://github.com/tinyhumansai/totum/blob/main/docs/specs/markov.md#two-state-relaxation), `two_state_relaxation(2, 3)` gives equilibrium population `2/5` and decay rate `5`. The [Sokolov–Ternov program](https://github.com/tinyhumansai/totum/blob/main/src/lib/quantum/self_polarizing_beams.totum.py) uses these identities for electron beams.
+They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib) describes the world in the language itself. There is a folder each for particles, quantum mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk, fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/). [Guided waves](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/guided_waves.totum.py) covers transmission lines, rectangular guides and cavities, and Gaussian beams. The Michaelis–Menten [reduction](https://tinyhumansai.github.io/totum/reference/laws/#reductions) carries a proved 0.5% error bound against exact mass action in its range. In [wave theory](https://github.com/tinyhumansai/totum/blob/main/src/lib/motion/waves.totum.py), `use("waves").linear_dispersion(quantity("6 Hz"), quantity("2 m^-1"), quantity("3 m/s"))` checks the dispersion of a traveling wave. In a cold dilute condensate, `use("paired_excitations").excitation_energy(quantity("1 eV"), quantity("1 eV"))` gives √3 eV. The [paired excitations program](https://github.com/tinyhumansai/totum/blob/main/src/lib/quantum/paired_excitations.totum.py) checks the canonical mixing behind that spectrum and compares the sound speed with sodium pulse measurements. For a type T thermocouple, `use("heat_to_voltage").type_t_reference(quantity("373.15 K"))` gives about 4.2785 mV against an ice-point junction. The [thermoelectric program](https://github.com/tinyhumansai/totum/blob/main/src/lib/bulk/heat_to_voltage.totum.py) also certifies cancellation around a closed path of one material. For [two-state relaxation](https://github.com/tinyhumansai/totum/blob/main/docs/specs/markov.md#two-state-relaxation), `two_state_relaxation(2, 3)` gives equilibrium population `2/5` and decay rate `5`. The [Sokolov–Ternov program](https://github.com/tinyhumansai/totum/blob/main/src/lib/quantum/self_polarizing_beams.totum.py) uses these identities for electron beams.
 
 ```python totum
 gases = use("gases")
@@ -311,6 +318,43 @@ def on_is_an_attractor():
 
 Graphs may have up to 4,096 states with one to 64 Boolean values each. Save this as `switch.totum.py` and run `totum --proofs switch.json switch.totum.py` to write and independently check the proof. See [finite state graphs](https://github.com/tinyhumansai/totum/blob/main/docs/specs/finite-states.md).
 
+### Linear programs
+
+Ask for the largest `3x + 2y` where `x + y <= 4`, `x <= 2`, and `y <= 3`, with `x` and `y` not below zero. Totum finds the answer by exact simplex and keeps the point and the dual weights that prove it, then checks them again with fractions. `infeasible` does the same for constraints that cannot all hold, with a Farkas ray as the proof.
+
+```python totum
+@theorem
+def packing_has_maximum_ten():
+    return optimum((3, 2), [((1, 1), 4), ((1, 0), 2), ((0, 1), 3)]) == 10
+
+
+@theorem
+def one_at_least_and_two_at_most_cannot_both_hold():
+    return infeasible([((1,), 1), ((-1,), -2)])
+```
+
+The coefficients are whole numbers or fractions, and the search suits small programs: an unbounded or feasible case has no certificate and is refused. See [linear programs](https://github.com/tinyhumansai/totum/blob/main/docs/specs/linear-programs.md).
+
+### Estimates and tests
+
+The `statistics` program fits a line by exact least squares, updates finite hypotheses by Bayes' rule, and finds exact binomial tails. Each answer is a fraction, and the line is checked against its normal equations before it is returned.
+
+```python totum
+statistics = use("statistics")
+
+
+@theorem
+def three_points_fit_one_line():
+    return statistics.least_squares_line(((0, 1), (1, 2), (2, 2))) == (exact("7/6"), exact("1/2"))
+
+
+@theorem
+def three_heads_in_four_fair_tosses_are_unremarkable():
+    return statistics.binomial_test(3, 4, exact("1/2")) == exact("5/8")
+```
+
+These describe the stated model only. They do not account for measurement error or a model chosen after seeing the data, and Poisson tails carry the error bound of `exp`. See [the statistics program](https://github.com/tinyhumansai/totum/blob/main/src/lib/statistics/statistics.totum.py).
+
 ### Molecules from nothing but nuclei and electrons
 
 The library can solve atoms and small molecules from quantum mechanics. For measured spectra, `use("stripped_atoms").binding_ladder("Si IV")` reads the 12 labeled binding wavenumbers from [NIST ASD 5.12](https://www.nist.gov/pml/atomic-spectra-database). You give it the nuclei, how far apart they are, and how many electrons are unpaired. Here it finds out why liquid oxygen sticks to a magnet:
@@ -384,7 +428,7 @@ assert limits.product_phase_information([1 / 2, 1 / 2]) == 2
 assert limits.pure_phase_information(2, {0: 1 / 2, 2: 1 / 2}) == 4
 ```
 
-Totum simulates perfect circuits of up to 12 qubits. For phase estimation, two balanced independent probes have quantum Fisher information 2, and an equal superposition of both probes in 0 and both in 1 has information 4. [Learn](https://tinyhumansai.github.io/totum/learn/) shows how to entangle two. For two ideal pulses 2 seconds apart, `use("driven_atoms").ramsey_width(quantity("2 s"))` gives a fringe width of 0.25 Hz. [Quantum and atomic ranges](https://tinyhumansai.github.io/totum/ranges/quantum/)
+Totum simulates perfect circuits of up to 12 qubits. For phase estimation, two balanced independent probes have quantum Fisher information 2, and an equal superposition of both probes in 0 and both in 1 has information 4. To export a Bell circuit to OpenQASM 3, call `q.openqasm(2, q.hadamard(0), q.controlled_not(0, 1), measure=True)`. [Learn](https://tinyhumansai.github.io/totum/learn/) shows how to entangle two. For two ideal pulses 2 seconds apart, `use("driven_atoms").ramsey_width(quantity("2 s"))` gives a fringe width of 0.25 Hz. [Quantum and atomic ranges](https://tinyhumansai.github.io/totum/ranges/quantum/)
 
 ### Laws that a search found
 
@@ -414,6 +458,7 @@ dwarf = dead_stars.white_dwarf_of(exact("0.573") * use("stars").solar_mass)
 assert abs(dwarf.radius / use("orbits").sun.radius - exact("0.0130")) < exact("0.0003")
 # How far to the side of the hole light is aimed. The unit is half the radius of the hole.
 assert paths.is_caught(exact("5.19")) and not paths.is_caught(exact("5.20"))
+assert use("rotating_black_holes").turn_with_last_orbit(exact(9)) == -1
 assert use("hawking_quanta").entropy_share == exact("1/4")
 young = stars.new_star(1)
 for star in (young, stars.older(young, stars.sun_age)):  # at birth, and today
@@ -424,57 +469,11 @@ assert crust.core_radius < crust.drip_radius < crust.radius
 
 With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5 to 2.1 suns. The [SLy4 crust model](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/neutron_star_crust.totum.py) finds where neutrons drip out of nuclei and where the nuclei dissolve into the core. The [planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.totum.py) turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein. [Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.totum.py) leave the young universe with the helium that is seen, and three times too much lithium. [Horizon mode mixing](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/hawking_quanta.totum.py) gives Hawking and Unruh temperatures. The Kerr first law then fixes the entropy per Planck area. The [Friedmann constraint](https://tinyhumansai.github.io/totum/library/expansion/#friedmann_constraint) counts matter, radiation, curvature, and vacuum energy. [Sérsic profiles](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/galaxy_shapes.totum.py) give bounded light fractions with `use("galaxy_shapes").light_inside(4, 1)` enclosing one half. For radiation alone at half today's size, `use("expansion").friedmann_constraint(1, exact("1/2"), 0, 1, 0, 0)` checks that a⁴(H/H₀)² is one. The [Schwarzschild metric](https://tinyhumansai.github.io/totum/derivations/) gives the still-clock rate and the radii of the photon sphere and marginally stable orbit, in units with G = c = 1. For a massless scalar wave, the metric gives a positive radial potential whose peak approaches the photon sphere as the spherical harmonic degree grows. Use `use("black_hole_fields").schutz_will_frequency(1, 30, 0)` for the fundamental scalar mode in units with G = c = 1. The GW150914 benchmark gives about 241 Hz and 3.48 ms for a 68-solar-mass detector-frame remnant. [Scalar ringing example](https://github.com/tinyhumansai/totum/tree/main/src/lib/cosmos#scalar-ringing). The static vacuum converse checks the mass and clock normalization of a supplied spherical metric. Two perpendicular boosts at 3/5 and 5/13 of light speed leave a Thomas–Wigner rotation with tangent 15/112. [Einstein equations](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/einstein_equations.totum.py), [relativity](https://github.com/tinyhumansai/totum/blob/main/src/lib/motion/relativity.totum.py).
 
-The [Carter constant example](https://github.com/tinyhumansai/totum/blob/main/examples/carters_constant.totum.py) finds the extra invariant of Kerr geodesics with `kept`. Run `uv run totum examples/carters_constant.totum.py`. The library proves it is conserved throughout the subextremal exterior away from the polar axis. [Radial light](https://tinyhumansai.github.io/totum/library/causal_structure/) obeys Raychaudhuri's equation across the Schwarzschild horizon. With zero twist and nonnegative null curvature, converging rays focus within affine length `2 / abs(theta0)` if the motion continues. For example, `use("causal_structure").inverse_expansion_rate(exact("-1/2"), 0, 0)` gives `1/2` for a converging radial ray in vacuum.
+The [Carter constant example](https://github.com/tinyhumansai/totum/blob/main/examples/carters_constant.totum.py) finds the extra invariant of Kerr geodesics with `kept`. Run `uv run totum examples/carters_constant.totum.py`. The library proves it is conserved throughout the subextremal exterior away from the polar axis. [Radial light](https://tinyhumansai.github.io/totum/library/causal_structure/) obeys Raychaudhuri's equation across the Schwarzschild horizon. With zero twist and nonnegative null curvature, converging rays focus within affine length `2 / abs(theta0)` if the motion continues. For example, `use("causal_structure").inverse_expansion_rate(exact("-1/2"), 0, 0)` gives `1/2` for a converging radial ray in vacuum. The [Kerr orbit proofs](https://tinyhumansai.github.io/totum/library/rotating_black_holes/) give the fixed-spin energy minimum and both equatorial light rings. At full retrograde spin the last stable circle is at nine times the mass.
 
 ## Famous experiments
 
-[`examples/experiments/`](https://github.com/tinyhumansai/totum/blob/main/examples/experiments) repeats experiments that changed physics and chemistry, such as the eclipse that made Einstein famous, the first chain reaction, and the first teleportation. Each compares the library with a published measurement or a step-by-step simulation, and says where they disagree. In the [double slit](https://github.com/tinyhumansai/totum/blob/main/examples/experiments/double_slit.totum.py), electrons are fired one at a time at a wall with two slits. This is the heart of it:
-
-```python totum
-matter_waves = use("matter_waves")
-superposition = use("superposition")
-decoherence = use("decoherence")
-electron = use("particles").electron
-
-# Electrons are also waves. This is the length of theirs, at the energy of the real experiment.
-wavelength = matter_waves.wavelength_at_energy(electron.mass, quantity("600 eV"))
-slit_width, screen_distance = quantity("62.3 nm"), quantity("240 mm")
-
-
-def through(slit_position, spot):
-    """The amplitude to reach a spot through one slit. Squared, it is a chance."""
-    return matter_waves.opening_amplitude(
-        slit_position, slit_width, spot, screen_distance, wavelength, strips=24
-    )
-
-
-# Look at one spot, 20 micrometres from the middle of the screen. There are two ways to it.
-spot = quantity("20 um")
-ways = [through(quantity("-136.3 nm"), spot), through(quantity("136.3 nm"), spot)]
-
-# If nothing records which slit the electron took, the two ways almost cancel: a dark stripe.
-unseen = superposition.chance(ways)
-# If something does record it, the chances add, and the stripe is gone.
-seen = superposition.chance_if_recorded(ways)
-assert unseen < seen / 4
-
-# If half of the interference is left, the stripe is only faint.
-faint = decoherence.chance(ways, exact("1/2"))
-assert unseen < faint < seen
-```
-
-The full program fires 3000 of them and draws where they land:
-```text
-Both slits open, 3000 electrons
-                                          ##
-                               #         ###         #
-                              ####      #####       ####
-                   ###       ######    #######    ######        ##
-                  ######    #######   ########    #######    ######
-     ######### ###########################################  ########## ########
-```
-
-[Near-field diffraction](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/near_diffraction.totum.py) adds spherical wavelets across an aperture and encloses their sum. For the straight edge, a closed form gives a quarter of the unobstructed intensity on the edge of the geometric shadow.
+[`examples/experiments/`](https://github.com/tinyhumansai/totum/blob/main/examples/experiments) repeats experiments that changed physics and chemistry, such as the eclipse that made Einstein famous, the first chain reaction, and the first teleportation. Each compares the library with a published measurement or a step-by-step simulation, and says where they disagree. The [double-slit example](https://github.com/tinyhumansai/totum/blob/main/examples/experiments/README.md#the-double-slit) shows how two paths can cancel and draws where 3,000 electrons land. [Near-field diffraction](https://github.com/tinyhumansai/totum/blob/main/src/lib/fields/near_diffraction.totum.py) adds spherical wavelets across an aperture and encloses their sum. For the straight edge, a closed form gives a quarter of the unobstructed intensity on the edge of the geometric shadow.
 
 ```python totum
 diffraction = use("near_diffraction")

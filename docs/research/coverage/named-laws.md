@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **98 are covered, 2 in part, and 1 not at all**.
+these, 101 entries are about physics or chemistry: **99 are covered, 2 in part, and 0 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -78,6 +78,7 @@ The program named holds the law or a theorem that shows it.
 | Lambert's cosine law | `rough_surfaces` |
 | Langmuir equation | `catalysts` |
 | Lamm equation | `settling` |
+| Kopp's law | `heat_of_compounds` (elemental Debye range and residuals against measured solid heat capacities) |
 | Larmor formula | `radiating_charges` |
 | Le Chatelier's principle | `heat_and_pressure` |
 | Leidenfrost effect | `hovering_drops` |
@@ -134,6 +135,27 @@ The program named holds the law or a theorem that shows it.
   scaling in molecular flow through the same pore.
   [Ierardi et al. (2014), Tables 1 and 2](https://www.sciencedirect.com/science/article/pii/S0263224114003972)
 
+## Limits of the light measurements
+
+- **Fermat.** At 532 nm, the stationary path into water misses the five observed mean angles
+  by −0.15°, −0.33°, +0.46°, +0.02°, and +0.12° at nominal incidence angles of 20° through
+  60°. The angles come from a 1° protractor and the index comes from a separate interferometer
+  on distilled water. The water temperature and purity of the angle experiment are unspecified,
+  and the mirage still has no measured path. [Samuri et al., Table 1(b)](https://iopscience.iop.org/article/10.1088/1361-6552/ae2e73/pdf#page=7), [Chen et al., Table 1](https://opg.optica.org/ao/abstract.cfm?uri=ao-52-16-3655)
+- **Umov.** The normal albedo and maximum polarization of two sites in Palus Somnii at 600 nm
+  have products that differ by 1.9% of their mean. Between Mare Tranquillitatis and Proclus,
+  albedo rises by a factor of 2.81 and polarization drops by 3.68. The products differ by 26.6%,
+  outside the law's quarter-wide albedo range. Dollfus and Bowell's fit to the lunar observations
+  has polarization proportional to albedo to the power −1.38, steeper than −1.
+  [Dollfus and Bowell, Table 4 and Eq. 6](https://articles.adsabs.harvard.edu/pdf/1971A%26A....10...29D#page=15)
+- **Asteroids.** Ivar was outside Cellino's 15-object fit. Its measured inversion slope gives
+  0.246 on that line, 0.044 below the photometric/radar albedo of 0.29(3). Ivar's measurements
+  do not reach the polarization peak. A direct comparison of peak polarization with albedo for
+  comparable asteroid surfaces remains open. Ito et al. had measurements short of Phaethon's
+  peak. Ishiguro et al. observed Icarus around its peak, but used the slope-albedo law for
+  their quoted albedo. They also report a wide spread in independent albedo estimates.
+  [Cellino et al., Table 2](https://arxiv.org/abs/1506.00554), [Selmi et al., Table 4](https://doi.org/10.3847/PSJ/ada563), [Ito et al., Figs. 1–2](https://pmc.ncbi.nlm.nih.gov/articles/PMC6021421/), [Ishiguro et al., §4.2](https://iopscience.iop.org/article/10.3847/1538-3881/aa8b1a/pdf#page=6)
+
 ## In part
 
 | Law | What is there |
@@ -143,7 +165,6 @@ The program named holds the law or a theorem that shows it.
 
 ## Missing
 
-- Kopp's law
 
 ## Matter in fields
 
