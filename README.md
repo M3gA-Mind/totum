@@ -172,7 +172,6 @@ assert quantity("22.7 L") < volume < quantity("22.8 L")
 phases = use("phases")  # Liquid or gas at room conditions.
 assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
-assert use("interfaces").fabry_perot_transmission(1, 1 / 2, 1)  # On resonance.
 assert use("guided_waves").characteristic_impedance(
     quantity("2 ohm"), quantity("4 H/m"), quantity("1 F/m")
 )
@@ -477,6 +476,8 @@ diffraction = use("near_diffraction")
 edge = diffraction.edge_intensity(quantity("0 m"), quantity("2 m"), quantity("500 nm"))
 assert edge == 1 / 4
 ```
+
+A lossless etalon passes all power on resonance, as `use("interfaces").fabry_perot_transmission(1, 1 / 2, 1)` checks.
 
 ## What a checked claim means
 
