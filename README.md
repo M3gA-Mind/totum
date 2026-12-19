@@ -83,6 +83,10 @@ def a_damped_fourier_mode():
 
 For two equivalent p electrons with j = 3/2, `use("atomic_terms").jj_terms([(1, exact("3/2"), 2)])` gives `[(0, 1), (2, 1)]` as the (J, count) pairs. For a positive-energy massless state of helicity 2, `use("massless_limits").momentum_needs_helicity_up_to_one(2, quantity("0 kg"), 1, True)` returns `False` under the [Weinberg–Witten stress-tensor hypotheses](https://tinyhumansai.github.io/totum/specs/ranges/). For electronic mass stopping power in liquid water at 10 MeV, call `use("stopping").proton_mass_stopping_power(quantity("10 MeV"))`.
 
+For a two-state energy switch followed by an identity transition,
+`use("markov_fluctuations").jarzynski(((1, 1), (2, 1)), (markov_chain(((1, 0), (0, 1))),))`
+checks the [Jarzynski equality](https://tinyhumansai.github.io/totum/specs/ranges/fluctuations/) exactly.
+
 ## Install it
 ```sh
 uv tool install totum   # the `totum` command, on its own
