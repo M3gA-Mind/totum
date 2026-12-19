@@ -16,6 +16,7 @@ from textwrap import dedent
 from typing import Any
 
 import pytest
+from conftest import add_normalized_construction
 
 from totum import certificates
 from totum.checker import check
@@ -207,7 +208,9 @@ def nested(entries: list[Any], atoms: list[Any], steps: list[Any]) -> dict[str, 
         "proofs": [[*steps, ["use", 0, 0, entries, [], []]]],
     }
     theorem = {"name": "it", "file": "", "shows": [1]}
-    return {"format": 1, "theorems": [theorem], "statements": [NESTED_FIRST, second]}
+    return add_normalized_construction(
+        {"format": 2, "theorems": [theorem], "statements": [NESTED_FIRST, second]}
+    )
 
 
 NESTED_ENTRIES = [poly(("1", at(0)), ("1", at(1))), poly(("1", at(2))), poly(("1", at(3)))]
@@ -247,7 +250,9 @@ def under_one_over(second_atoms: list[Any], entry: int, steps: list[Any]) -> dic
         "proofs": [[["exp", 2], *steps, ["use", 0, 0, entries, [], []]]],
     }
     theorem = {"name": "it", "file": "", "shows": [1]}
-    return {"format": 1, "theorems": [theorem], "statements": [first, second]}
+    return add_normalized_construction(
+        {"format": 2, "theorems": [theorem], "statements": [first, second]}
+    )
 
 
 def test_accepts_e_to_a_power_under_one_over_something() -> None:
@@ -450,7 +455,8 @@ def test_refuses_an_angle_of_a_wave_that_is_made_of_e_to_a_power_put_for_another
         ],
     }
     theorem = {"name": "it", "file": "", "shows": [1]}
-    data = {"format": 1, "theorems": [theorem], "statements": [first, second]}
+    data = {"format": 2, "theorems": [theorem], "statements": [first, second]}
+    add_normalized_construction(data)
     assert why(data) == "it: an angle of a wave may stand only for itself"
     # With the name of the unknown that it has there, the angle is the same one, and it passes.
     second["atoms"][0] = {"name": "x"}
@@ -487,7 +493,9 @@ EXP_ZERO: dict[str, Any] = {"exp": []}
 
 def by_hand(rule: str, **parts: Any) -> dict[str, Any]:
     theorem = {"name": "it", "file": "", "shows": [0]}
-    return {"format": 1, "theorems": [theorem], "statements": [{"rule": rule, **parts}]}
+    return add_normalized_construction(
+        {"format": 2, "theorems": [theorem], "statements": [{"rule": rule, **parts}]}
+    )
 
 
 def stays_below_three(step_entry: Any) -> dict[str, Any]:
