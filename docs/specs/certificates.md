@@ -31,6 +31,21 @@ projection certificate, it checks the supplied per-state outward-rate bounds, in
 duration, and exact flux-bound formula; it does not establish that those rates bound a countable
 process. See [finite Markov chains](markov.md) for the certificate fields and limits.
 
+A `network_production` statement records the ordered species, the target, and the integer
+matrix of ordinary reactions. A conservation witness gives nonnegative weights that annihilate
+every column, vanish on the nutrient set, and are positive at the target. A weak flux witness
+gives signed reaction flux and nonnegative nutrient input, which together must produce a
+nonnegative amount in every row and at least one unit in the target row.
+
+A bounded statement also gives the medium, flux unit, exchange magnitudes, reaction bounds,
+and the source of each inequality row. The checker reconstructs both signs of each species
+balance, the finite bounds, and the target's signed output vector. It checks the LP rows
+against these declarations, then checks a primal and dual witness for a nonpositive maximum
+or a Farkas ray that uses a positive lower bound. A species balance row names its species
+and sign. A reaction bound row names the zero-based ordinary reaction index and direction.
+An exchange bound row names the exchanged species and direction.
+See [production in a network](networks.md#production-at-steady-state).
+
 A `box_root` atom is written as `{"box_root": [name, system, coordinate]}`. Coordinate zero
 includes the full Krawczyk witness. Each later coordinate names the earlier coordinate-zero atom
 by index. The checker verifies the witness before reading facts about the coordinates.
@@ -205,6 +220,7 @@ cases with the checker's lists of statement rules and primitive steps.
 | `no_closed_orbit` | Replace the weight with zero | — |
 | `finite_states` | Claim an unreachable state is reachable | — |
 | `linear_program` | Change a coordinate of the proposed optimum to violate the constraints | — |
+| `network_production` | Add a nutrient to the conserved pool that supposedly has no supply | — |
 | `there_is` | Move the witness onto the excluded boundary | — |
 | `refutes` | Move the witness outside the givens | — |
 
