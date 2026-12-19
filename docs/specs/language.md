@@ -9,6 +9,9 @@ other pages, listed at the end, cover chemistry, numbers, claims, laws, and the 
 The [vocabulary](language/vocabulary.md) includes numeric `atan`, bounded-domain `erf` and `gamma`, and real
 `tan`, `sinh`, `cosh`, and `tanh` formulas made from the checked sine, cosine, and exponential operations.
 
+[Integrals](integrals.md) can change variables by a polynomial map, or extend to positive infinity
+when the antiderivative has a checked exponential tail.
+
 ## Programs
 
 A program is a Python file named `*.totum.py`. It is given every word of Totum, every element, and every
@@ -99,10 +102,17 @@ over the interval. Supply the start and the fixed inputs of the motion. The `at`
 a limit and `within` names an arbitrary margin. Neither needs a value in the example. The
 finite run leaves later behavior and the value of the limit to the general proof.
 
-The run uses the polynomial rates and bounds supported by `encloses`. If the checker cannot
+The run uses the rates supported by [`encloses`](flows.md), including division, exponential,
+and log, and checks polynomial bounds. If the checker cannot
 establish a comparison from its boxes, it refuses the example. For a theorem using `encloses`
 or `reaches` directly, the already verified path supplies the check and the example must meet
 its exact start or starting box. Other motion goals have no bounded example check.
+
+## Named limits of motions
+
+Use [`settles_at`](every-case/in-the-end.md#approach-a-named-equilibrium) to prove that a
+polynomial motion continues forever and approaches a chosen equilibrium. It checks a compact
+bound and a Lyapunov polynomial. See the [limits](language/limits.md#searches-and-worlds).
 
 ## Where a program starts
 
@@ -161,6 +171,7 @@ Each page below is a part of this reference. Start with the one that matches wha
 - [Numbers](language/numbers.md): quantities with units, numbers with a bound on their error, and exact
   amplitudes made of turns, affine temperature points, and logarithmic readings.
 - [Vectors and matrices](vectors.md): fixed-size exact vectors and matrices, including ranks and kernels of formula matrices with replayable proof identities.
+- [Matrix exponentials and linear motions](linear-motions.md): exact state formulas for theorems and Taylor bounds at rational times.
 - [Tables](tables.md): read CSV columns as quantities, with their units, bounds, and sources.
 - [Claims](language/claims.md): unit tests with `assert`, and the seven things that a passing claim can rest on.
 - [Laws, searches, and worlds](language/laws.md): a law and its range, a reduction that replaces a simulation,
