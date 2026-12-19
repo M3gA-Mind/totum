@@ -27,4 +27,5 @@ def test_brewster_tangent_is_certified_by_the_p_amplitude() -> None:
     assert brewster(1, exact("4/3"), tangent)
     assert not brewster(1, exact("4/3"), 1)
     assert not brewster.applies(1, 0, tangent)
-    assert brewster.derived
+    assert brewster.standing == "derived"
+    assert brewster.declaration is not None and brewster.declaration.proof is not None
