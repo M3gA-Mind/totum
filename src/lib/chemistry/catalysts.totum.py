@@ -272,11 +272,19 @@ _mm_loss = 7 / 2000
 _mm_start = [(_mm_time, 0), (_mm_bound, 0), (_mm_depletion, 0), (_mm_sink, 1), (_mm_grow, 1)]
 _mm_clock_range = [_mm_time >= 0, _mm_time <= _mm_stop]
 _mm_parameter_range = [
-    _mm_on >= 6, _mm_drain > 0, _mm_drain <= 1 / 500,
-    _mm_small > 0, _mm_small <= 1 / 1000, _mm_share > 0, _mm_share < 1,
+    _mm_on >= 6,
+    _mm_drain > 0,
+    _mm_drain <= 1 / 500,
+    _mm_small > 0,
+    _mm_small <= 1 / 1000,
+    _mm_share > 0,
+    _mm_share < 1,
 ]
 _mm_example = [
-    _mm_on == 8, _mm_drain == 1 / 1000, _mm_small == 1 / 1000, _mm_share == 1 / 2,
+    _mm_on == 8,
+    _mm_drain == 1 / 1000,
+    _mm_small == 1 / 1000,
+    _mm_share == 1 / 2,
     *[name == value for name, value in _mm_start],
 ]
 
@@ -291,8 +299,11 @@ def _mm_motion(on, drain, small, share):
     """Mass action, a clock, and two integrating factors."""
     bound, depletion = _mm_rates(on, drain, small, share, _mm_bound, _mm_depletion)
     return [
-        (_mm_time, 1), (_mm_bound, bound), (_mm_depletion, depletion),
-        (_mm_sink, on * (1 - share) * _mm_sink), (_mm_grow, on * _mm_grow),
+        (_mm_time, 1),
+        (_mm_bound, bound),
+        (_mm_depletion, depletion),
+        (_mm_sink, on * (1 - share) * _mm_sink),
+        (_mm_grow, on * _mm_grow),
     ]
 
 
@@ -308,8 +319,10 @@ def _mm_factors_stay_positive():
 
 
 _mm_conservation = [
-    _mm_bound >= 0, _mm_bound <= 1,
-    _mm_depletion >= 0, _mm_depletion <= _mm_small + _mm_drain * _mm_time,
+    _mm_bound >= 0,
+    _mm_bound <= 1,
+    _mm_depletion >= 0,
+    _mm_depletion <= _mm_small + _mm_drain * _mm_time,
     1 - _mm_share * _mm_bound >= 0,
 ]
 
@@ -331,9 +344,13 @@ def _mm_substrate_stays_near_its_start():
             ],
             throughout=[*_mm_clock_range, *_mm_positive_factors],
             using=[
-                bound >= 0, depletion >= 0, depletion * (1 - share * bound) >= 0,
-                bound <= 1, share * bound <= share,
-                depletion <= small + drain * time, drain * time <= 1 / 400,
+                bound >= 0,
+                depletion >= 0,
+                depletion * (1 - share * bound) >= 0,
+                bound <= 1,
+                share * bound <= share,
+                depletion <= small + drain * time,
+                drain * time <= 1 / 400,
             ],
             so=_mm_conservation,
             example=_mm_example,
@@ -412,7 +429,7 @@ def _mm_error_envelope():
                 _mm_transient_has_decayed,
             ],
             _mm_motion(*_mm_parameters),
-            start=_mm_example[-len(_mm_start):],
+            start=_mm_example[-len(_mm_start) :],
             throughout=_mm_clock_range,
             always=[_mm_bound <= 1, _mm_gap_tube, _mm_taylor_bounds()[-1]],
             example=_mm_example,
@@ -431,7 +448,9 @@ def _mm_scales(substrate, enzyme, binds, unbinds, turns_over):
 def _mm_model(substrate, enzyme, binds, unbinds, turns_over):
     """The exact instantaneous production rate at five quarters of the waiting time."""
     rates = _mm_motion(*_mm_scales(substrate, enzyme, binds, unbinds, turns_over))
-    rate_scale = turns_over * enzyme * (binds * substrate) / (binds * substrate + unbinds + turns_over)
+    rate_scale = (
+        turns_over * enzyme * (binds * substrate) / (binds * substrate + unbinds + turns_over)
+    )
     return rates, _mm_start, (_mm_time, _mm_stop), rate_scale * _mm_bound
 
 
@@ -487,11 +506,6 @@ def _plenty(substrate, enzyme, binds, unbinds, turns_over):
     )
 
 
-def _enzyme_has_plenty(substrate, enzyme, binds, unbinds, turns_over):
-    """The numeric range uses the same comparisons as the symbolic range."""
-    return all(_plenty(substrate, enzyme, binds, unbinds, turns_over))
-
-
 @reduction(
     of=_let_the_enzyme_work,
     # Substrate and enzyme, then binds, unbinds and
@@ -503,13 +517,17 @@ def _enzyme_has_plenty(substrate, enzyme, binds, unbinds, turns_over):
         _enzyme("0.5 mmol/L", "1 umol/L", "1000000", "250", "250"),  # enzyme / (Km + S) = 1/1000
     ],
     within=exact("0.005"),
-    when=_enzyme_has_plenty,
+    when=_plenty,
+    over=_mm_over,
+    model=_mm_model,
+    proof=_mm_error_envelope.where(list(zip(_mm_parameters, _mm_scales(*_mm_over), strict=True))),
 )
 def turnover_rate(substrate, enzyme, binds, unbinds, turns_over):
     """The rate of making product, from the formula of Michaelis and Menten.
 
-    It takes the bound pair to hold steady, which needs the enzyme to be a small share of the
-    substrate plus the Michaelis constant.
+    For inputs in range it is within 0.5% of the exact instantaneous mass-action rate,
+    sampled after five quarters of the waiting time. The numerical trials use the
+    same rates and sampling time.
     """
     michaelis = michaelis_constant(binds, unbinds, turns_over)
     return saturation(substrate, enzyme, turns_over, michaelis)
