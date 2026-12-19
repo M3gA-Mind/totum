@@ -91,7 +91,7 @@ def wavelet_amplitude(wavelength, screen, cells, boundary=()):
 
 
 def _edge_range(offset, distance, wavelength, *_case):
-    """The screen is over 100 wavelengths away, |offset| ≤ distance/10,
+    """The screen is over 100 wavelengths away, absolute offset ≤ distance/10,
     and offset⁴ ≤ wavelength times distance³/100.
     """
     _length(offset, "offset")
@@ -212,7 +212,7 @@ def the_half_plane_intensity_from_its_fresnel_integrals():
 
 def _far_slit(width, offset, distance, wavelength):
     """The slit exceeds 100 wavelengths, its Fresnel number is at most 1/10000,
-    and |offset| times width is at most wavelength times distance.
+    and absolute offset times width is at most wavelength times distance.
     """
     _length(width, "slit width", positive=True)
     _length(offset, "offset")
@@ -296,6 +296,7 @@ def fresnels_third_dark_fringe_lies_within_his_reading_error():
     coordinates the scale is therefore sqrt(wavelength*b*(a+b)/(2*a)).
     """
     key = "fresnel-crew-1900"
+    # For the setup inputs the last reported digit supplies a rounding allowance.
     a = measured("3.018(1) m", key)
     b = measured("3.995(1) m", key)
     wavelength = measured("638(1) nm", key)
@@ -303,6 +304,6 @@ def fresnels_third_dark_fringe_lies_within_his_reading_error():
     scale = sqrt(wavelength * b * (a + b) / (2 * a))
     # The third minimum is in sqrt(11) < u < sqrt(12), where sin phase < 0
     # and cos phase > 0. The signs below enclose a minimum independently of the reading.
-    lo, hi = exact("3.324"), exact("3.329")
+    lo, hi = exact("3.390"), exact("3.393")
     assert _edge_slope(lo) < 0 < _edge_slope(hi)
     return observed.least < (lo * scale).least and (hi * scale).most < observed.most

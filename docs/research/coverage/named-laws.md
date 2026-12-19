@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **86 are covered, 4 in part, and 11 not at all**.
+these, 101 entries are about physics or chemistry: **87 are covered, 3 in part, and 11 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -92,6 +92,7 @@ The program named holds the law or a theorem that shows it.
 | Raoult's law | `solutions` |
 | Saha equation | `statistical_mechanics`, `starlight`, `plasma`, `oldest_light` |
 | Schrödinger equation | `schrodinger` |
+| Huygens-Fresnel principle | `near_diffraction` |
 | Snell's law | `optics` |
 | Stefan-Boltzmann law | `statistical_mechanics` |
 | Stokes' law | `viscous_flow` |
@@ -110,7 +111,6 @@ The program named holds the law or a theorem that shows it.
 | Law | What is there |
 | --- | --- |
 | Hohenberg-Kohn theorem | shown for one electron and used for molecules, not proved |
-| Huygens-Fresnel principle | flat openings far away only |
 | Markovnikov's rule | propene and isobutene only, by the energies of cations and not by measured products |
 | Maupertuis's principle | in the form of Euler and Lagrange |
 

@@ -170,6 +170,7 @@ Each reduction was compared with the raw physics it replaces and differed by at 
 | `exitance_over_straight_on` | `rough_surfaces` | Add up what leaves a hole in a box, over rings of equal solid angle. | 0.01 | There are at least 4 rings, a whole number of them. |
 | `polarized_share` | `rough_surfaces` | The share of the light that comes out polarized, found by throwing photons at grains. | 0.05 | The chances are above 0 and below 1; at least 1/30 bounce off the top; each bounce inside ends the walk with a chance of at least 1/4; and the first touch polarizes by a share up to 1. |
 | `yield_instead_of_following` | `glowing_molecules` | Follow 32000 molecules one event at a time and count exits of the chosen kind. | 0.03 | The chosen exit kind has yield at least 1/3, in a ladder of at most 100 rungs. |
+| `far_slit_intensity` | `near_diffraction` | Sum spherical wavelets over 100 strips of a rectangle one tenth as high as it is wide. | 0.001 | The slit exceeds 100 wavelengths, its Fresnel number is at most 1/10000, and absolute offset times width is at most wavelength times distance. |
 
 The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind them yet, and are taken as given or checked against another formula. Nothing is simulated for particles, nuclei, or the universe as a whole. Molecules with one atom in the middle find their lengths, angles, and swings, but larger ones do not yet. The next ones to add are those whose raw physics is already in the library. The trial inputs for `two_body_period` and `places` use the lunar orbit centers and the IAU nominal solar temperature from the library. `reaction_heats.heat` accepts balanced reactions of the eleven gases listed in the [world map](world.md#chemistry) at absolute zero. Its bound covers rounding and the measured swings only.
 
@@ -181,6 +182,9 @@ See the [electrode kinetics ranges](ranges/chemical-rates.md#electrode-kinetics)
 
 | Law | Program | Holds when |
 | --- | --- | --- |
+| `straight_edge` | `near_diffraction` | The screen is over 100 wavelengths away, absolute offset ≤ distance/10, and offset⁴ ≤ wavelength times distance³/100. |
+| `circular_opening` | `near_diffraction` | The diameter and screen distance exceed 100 wavelengths, radius ≤ distance/10, and radius⁴ ≤ wavelength times distance³/100. |
+| `arago_spot` | `near_diffraction` | The diameter and screen distance exceed 100 wavelengths, radius ≤ distance/10, and radius⁴ ≤ wavelength times distance³/100. |
 | `crystallographic_restriction` | `crystals` | The integer transform has determinant one and preserves a matching 2D or 3D positive definite rational Gram matrix. The proposed order is a positive integer. |
 | `line_satisfies_normal_equations` | `statistics` | At least two points have different x values, so the least-squares line is unique. |
 | `binomial_test_is_a_chance` | `statistics` | The observed and total counts are whole numbers with 0 ≤ observed ≤ total, the exact null chance is from 0 to 1, and the alternative is `less`, `greater`, or `two-sided`. The two-sided p-value sums outcomes no more likely than the observation, including ties. |
