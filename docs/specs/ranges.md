@@ -8,6 +8,13 @@ The [map of the world](world.md) says what each program of the library claims. T
 
 The [glycolysis network](../../src/lib/cells/cells_metabolism.totum.py) uses signed fluxes. The base medium allows glucose uptake and pyruvate secretion, each up to 1 mmol/s. ATP, ADP and AMP together, NAD+ and NADH together, and total phosphorus each stay constant for every flux. Carbon stays constant when both exchanges carry zero flux. Otherwise its change is minus six times glucose flux and minus three times pyruvate flux. In the ATP-open medium, ATP secretion of up to 1 mmol/s can lower the adenylate pool by that rate. These identities are exact.
 
+At steady state, ATP export in the ATP-open medium is zero because the adenylate pool
+has no source. The lactate fermentation model caps glucose uptake at 1 mmol/s and
+lactate and proton secretion at 2 mmol/s each. All other exchanges are closed.
+Hydrolysis can use at most two ATP per glucose taken up and reaches 2 mmol/s at full uptake.
+The ceiling is exact and applies to the stated glycolysis and fermentation reactions.
+An aerobic whole-cell yield requires respiratory reactions and a separate medium.
+
 See [guided-wave ranges](ranges/fields.md) for lines, conducting guides and cavities, and Gaussian beams. See [Ranges in cosmology](ranges/cosmology.md) for expansion, inflation, and the oldest light. See [molecular dispersion ranges](ranges/chemistry-and-life.md#molecular-dispersion) for finite molecular pairs.
 
 ## Shortcuts that were compared
@@ -19,8 +26,8 @@ The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membran
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |
 | `pressure_of_molecules` | `gases` | Let molecules fly, collide, and bounce off the walls, and add up what the walls are given. | 0.02 | The molecules fill less than 1/500 of the box. |
-| `front_radius` | `moving_gas` | Cut the air into shells of 1 m, heat the innermost, and let them push each other in rational steps with rounded state. | 0.03 | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
-| `flow_between_plates` | `flowing_fluid` | Push still fluid between two plates, cell by cell, in rational steps with rounded grids and pressure modes, until its speed stops growing. | 0.01 | The flow stays smooth: a Reynolds number below 1000, from the mean speed and the gap. |
+| `front_radius` | `moving_gas` | Cut the air into shells of 1 m, heat the innermost, and let them push each other. | 0.03 | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
+| `flow_between_plates` | `flowing_fluid` | Push still fluid between two plates, cell by cell, until its speed stops growing. | 0.01 | The flow stays smooth: a Reynolds number below 1000, from the mean speed and the gap. |
 | `spread_of_mean` | `errors` | Draw 4000 sets of readings, average each set, and see how far the averages scatter. | 0.05 | Always. |
 | `spread_after` | `errors` | Draw 4000 readings, put each into the formula, and see how far the results scatter. | 0.05 | The slope changes by less than a tenth anywhere within one spread of the value. |
 | `visibility_left` | `decoherence` | Let 4000 waves meet, each with a phase of its own, and compare bright with dark stripes. | 0.05 | The phase trembles by at most 1 radian, beyond which chance swamps what is left. |
@@ -497,4 +504,4 @@ See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) 
 
 The [radiation and plasma ranges](ranges/radiation-and-plasma.md) continue the checked ranges table.
 
-See the [relativistic quantum and resonance ranges](ranges/quantum.md) for free waves, step transmission, and isolated poles. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges.
+See the [quantum ranges](ranges/quantum.md) for free waves, step transmission, isolated poles, and driven systems. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges.

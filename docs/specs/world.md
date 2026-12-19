@@ -3,8 +3,10 @@
 - **Status:** Accepted. Defined rows describe programs in the library. Planned rows record missing
   programs before anyone writes them. See [What is still missing](#what-is-still-missing).
 
-This map records what [`src/lib/`](../../src/lib) describes, what each theory claims, where it holds,
-and which deeper theory it builds on. Propose each program in the [planned-program map](world/gaps.md#planned-programs).
+This is the map of the physical world that [`src/lib/`](../../src/lib) describes. It says what
+exists, what each theory claims, where each theory stops working, and which deeper theory
+takes over there. Give a proposed program a row in the
+[planned-program map](world/gaps.md#planned-programs) before writing it.
 
 The [December coverage audit gaps](world-audit-gaps.md) list the textbook topics and the core laws each group would use.
 
@@ -86,14 +88,15 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 | `measurement` | a measurement, as a matrix for each result | the chance of each result and the state it leaves; uncertainty for any two observables; watched spins turn more slowly | a finite number of states, up to 16; it says what happens and not why | `mixed_states` | defined |
 | `matter_waves` | a free particle with a momentum | de Broglie waves; amplitude along a path; the uncertainty principle | particles are not created or destroyed | `schrodinger` | defined |
 | `wells` | a particle in a box, a flat well, a harmonic well, or a spike, or at a barrier | energy levels, and how many a well holds; tunnelling | much slower than light | `schrodinger` | defined |
-| `schrodinger` | a wave function of any shape in any potential | the equation itself, checked point by point; flow of probability | much slower than light | `dirac`, `sources` | defined |
+| `schrodinger` | a wave function of any shape in any potential | the stationary and time-dependent equations, including time-varying potentials; a certified probability rate; flow of probability | much slower than light | `dirac`, `sources` | defined |
 | `semiclassical` | a barrier action, a well action, or bound-state energy averages | WKB transmission, Bohr–Sommerfeld quantization and Morse levels, and the quantum virial theorem | thick, smooth barriers; wells with two simple turning points; stationary bound states in homogeneous potentials | `schrodinger`, `wells` | defined |
-| `perturbation` | states under a small disturbance | shifts of energy, linked levels that never cross, and bounds on the lowest level | the disturbance is small compared with the steps between levels | `schrodinger` | defined |
+| `perturbation` | states under a small disturbance | shifts of energy, linked levels that never cross, bounds on the lowest level, and Fermi's continuum escape rate | a small disturbance compared with the gaps for the static laws, or a weak link into a flat continuum | `schrodinger` | defined |
 | `energy_slopes` | a level of H(x), its state, and the slope of H | the theorem of Hellmann and Feynman, for matrices, hydrogen, a swing, a box, and a proton of H2+ | no other level at its energy | `matrices`, `semiclassical` | defined |
-| `time_evolution` | any finite number of states, and the matrix of their energy | the state at any time, with bounds for each coordinate and citations on measured inputs; averages change by commutators; leaking into a crowd of levels; two levels swept past each other | the energy does not change in time, or for two levels steadily; an error in the energy adds that error times the time | - | defined |
+| `time_evolution` | a finite quantum state and its Hamiltonian | constant-energy propagation with a bound for each coordinate and citations on measured inputs; commutators as rates; second-order Dyson propagation; finite adiabatic sweeps and Landau–Zener; escape into a crowd of levels | an error in the energy adds that error times the time; piecewise-constant drives for Dyson evaluation; isolated linear two-level sweeps for adiabatic following | `schrodinger`, `perturbation` | defined |
 | `ladder_states` | a swing, or light of one color, counted in quanta | adding and taking away a quantum do not commute, and so place and momentum do not; steady and squeezed states; forces as slopes | a spring that pulls evenly; at most 100 quanta on average | `superposition` | defined |
 | `geometric_phase` | a state led around a closed loop, and a charge that passes a hidden field | the phase of a loop (Berry); only the flux inside counts (Aharonov and Bohm) | the loop is slow compared with the gap between levels | `superposition` | defined |
 | `open_systems` | a qubit and surroundings that nobody looks at | loss, blur, and noise; which changes can happen at all; the equation of Lindblad; the phase lasts at most twice as long as the energy | surroundings that forget at once, or that stand still | `measurement` | defined |
+| `driven_atoms` | a coherently driven atom with two levels | optical Bloch rates, scattering, power broadening, light shifts, and Ramsey fringes | an isolated transition in the rotating-wave model; ideal pulses for Ramsey | `time_evolution`, `open_systems` | defined |
 | `dirac` | an electron at any speed, with four amplitudes | the Dirac equation, spin, antiparticles, and g = 2; certified free Schrödinger limit and Klein step transmission | a fixed particle number; slow positive-energy waves for the limit, and a sharp electrostatic step with m < E < V - m for transmission | `quantum_electrodynamics` | defined |
 | `klein_gordon` | a free massive scalar field | the Klein–Gordon equation and its certified free Schrödinger limit | no external field; the slow limit uses positive-energy waves with momentum at most mc/10 | - | defined |
 | `quantum_electrodynamics` | electrons, positrons, and photons | the magnetism of the electron to twelve digits; Compton scattering and muon pairs from diagrams; the running strength of light | energies where the weak force does not matter | `electroweak`, `sources` | defined |
@@ -235,7 +238,7 @@ limits proofs to what the matrix, medium, and flux bounds force. See the
 | --- | --- | --- | --- | --- | --- |
 | `cells_gene_reactions` | coding sequences, protein annotations, and alternatives of required genes | translation and Boolean enablement replay from the supplied data | whole coding sequences and cited protein assignments for one organism and reaction | `genetic_code`, `metabolites` | defined |
 | `tumour_populations` | two hypothetical tumour cell populations with shared density-dependent growth | initially positive populations below capacity stay positive and bounded; the less affected population's share cannot fall; the untreated total approaches capacity from below; delayed onset changes exposure within a fixed window | equal density-dependent growth and nonnegative losses, ordered for the share claim; exposure is a constant signal until observation | - | defined |
-| `cells_metabolism` | the ten glycolysis reactions, adenylate kinase, ATP hydrolysis, and named exchanges | conserves the adenylate pool, the NAD pool, and total phosphorus; glucose and pyruvate account for the carbon crossing the boundary; ATP export drains the adenylate pool | every flux of the stated reactions, with glucose uptake and pyruvate secretion as the only exchanges for the conservation claims; a second medium permits ATP export | `metabolites`, `pathways` | defined |
+| `cells_metabolism` | glycolysis, adenylate kinase, ATP hydrolysis, lactate dehydrogenase, and named exchanges | conserved pools and boundary accounting, blocked ATP export, and a ceiling of two ATP per glucose | every flux of the stated reactions for the pool identities. ATP export is blocked at steady state in the ATP-open medium. The yield applies to steady-state lactate fermentation with glucose uptake and lactate and proton secretion | `metabolites`, `pathways` | defined |
 
 ## Life
 

@@ -19,6 +19,7 @@ from totum import (
     N,
     O,
     acetylene,
+    agrees,
     ammonia,
     amplitude,
     benzene,
@@ -31,9 +32,11 @@ from totum import (
     hydrogen,
     law,
     library,
+    measured,
     methane,
     nitrogen,
     oxygen,
+    pi,
     protein,
     quantity,
     reaction,
@@ -490,6 +493,55 @@ def test_use_shares_what_a_program_defines() -> None:
     assert "atoms_are_conserved" in vars(conservation)
     assert not any(name.startswith("_") for name in vars(conservation))
     assert use("conservation") is conservation
+
+
+def test_first_order_transition_weight_resolves_the_resonant_peak() -> None:
+    perturbation = use("perturbation")
+    hbar = quantity("1 J s")
+    time = quantity("2 s")
+    link = quantity("0.01 J")
+    resonance = perturbation.transition_weight(link, quantity("0 J"), time, hbar)
+    assert resonance == exact("0.0004")
+    assert perturbation.transition_weight(link, link, 0 * time, hbar) == 0
+    for duration in (time, 0 * time):
+        with pytest.raises(ChemError, match="link times duration must have the units of hbar"):
+            perturbation.transition_weight(quantity("1 kg"), 0 * link, duration, hbar)
+    detuning = measured("0.00(1) J", "test input")
+    peak = perturbation.transition_weight(link, detuning, time, hbar)
+    assert peak.measured and agrees(peak, resonance)
+    for sign in (-1, 1):
+        detuning = sign * pi * hbar / time
+        assert agrees(
+            perturbation.transition_weight(link, detuning, time, hbar),
+            4 * resonance / pi**2,
+        )
+
+
+@pytest.mark.xdist_group("library")
+def test_driven_atoms_use_angular_scattering_width_and_ordinary_ramsey_width() -> None:
+    atoms = use("driven_atoms")
+    drive = quantity("2 s^-1")
+    decay = quantity("2 s^-1")
+    assert atoms.scattering_rate(drive, quantity("0 Hz"), decay) == decay / 3
+    assert atoms.optical_bloch(exact("1/4"), exact("-1/3"), exact("1/2"), drive, -drive, decay)
+    assert atoms.steady_scattering(drive, quantity("0 Hz"), decay)
+    assert atoms.power_broadening(drive, decay)
+    assert atoms.optical_bloch(exact("1/4"), exact("1/3"), exact("1/2"), drive, -drive, decay)
+    assert atoms.ramsey_width(quantity("2 s")) == quantity("0.25 Hz")
+    assert atoms.ramsey_fringe(exact("1/2"), quantity("-0.125 Hz"), quantity("2 s"))
+    with pytest.raises(ChemError, match=r"power_broadening.*nonzero"):
+        atoms.power_broadening(drive * 0, decay)
+    with pytest.raises(ChemError, match=r"light_shift.*nonzero"):
+        atoms.light_shift(drive, drive * 0)
+    with pytest.raises(ChemError, match=r"ramsey_linewidth.*positive"):
+        atoms.ramsey_linewidth(quantity("0.25 Hz"), quantity("0 s"))
+
+
+@pytest.mark.xdist_group("library")
+def test_the_light_shift_bound_handles_weak_and_uncertain_drives() -> None:
+    atoms = use("driven_atoms")
+    assert atoms.light_shift(exact("1e-30"), exact(2))
+    assert atoms.light_shift(measured("1.00(1)", "test input"), exact(2))
 
 
 def test_chemical_conservation_laws_explain_their_model_domain() -> None:

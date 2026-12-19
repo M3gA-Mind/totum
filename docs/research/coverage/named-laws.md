@@ -46,7 +46,7 @@ The program named holds the law or a theorem that shows it.
 | Faraday's laws | `electromagnetism` |
 | Faxén's law | `uneven_flow` |
 | Fermat's principle | `least_time` |
-| Fermi's golden rule | `time_evolution` |
+| Fermi's golden rule | `perturbation`, `time_evolution` |
 | Fick's law | `diffusion` |
 | Fourier's law | `heat_flow` |
 | Gauss's law | `electromagnetism` |
