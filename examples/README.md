@@ -53,6 +53,7 @@ program and fails if that comment is out of date.
 | [`proton_thief.totum.py`](proton_thief.totum.py) | Predicting which molecule takes a proton from which, from their electrons alone. Takes about half a minute. |
 | [`redox.totum.py`](redox.totum.py) | Ions, half-reactions, and isomers. |
 | [`reading_a_genome.totum.py`](reading_a_genome.totum.py) | Reads a made-up genome, as 23andMe gives it, and says what is known of five variants in it: copies, and what was measured about each molecule, with sources. Never health. |
+| [`gene_to_growth.totum.py`](gene_to_growth.totum.py) | Follows the baker’s yeast ADH1 sequence through a cited reaction to a checked steady-state growth claim in a two-reaction model. |
 | [`searching_graphs.totum.py`](searching_graphs.totum.py) | A small search for laws about flat carbon molecules, which keeps each guess and what broke it in a [record](searching_graphs.jsonl). |
 | [`shortcuts.totum.py`](shortcuts.totum.py) | Why formulas are worth having: they give what nature does without following every step. |
 | [`spin_keeps_a_distance.totum.py`](spin_keeps_a_distance.totum.py) | The lemma of `central_pulls` on its own: with spin squared at most r^2 times speed squared and an energy of at most 0, a body at one moment is at least l2 / (2 mu) from the centre. A bound from below, not a distance reached. |
