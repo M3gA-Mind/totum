@@ -9,7 +9,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`bond_angles`](bond_angles.totum.py) | Nuclei that settle into their own shape: water bent, ammonia a pyramid. Compared with the angles that counting electron pairs gives. |
 | [`carbon_acids`](carbon_acids.totum.py) | Which way a proton goes between acids of one solvent, which hydrogen of a molecule leaves, and Hammett's relation from benzoic acids to phenols. |
 | [`carbon_cations`](carbon_cations.totum.py) | Each carbon beside a positive carbon steadies it, which picks the end where H+ adds, orders substitution through a cation against the one-step road, and moves a hydride. |
-| [`catalysts`](catalysts.totum.py) | A catalyst changes rates and never the balance or the equilibrium; Michaelis and Menten and Langmuir held against stepping and dice; carbonic anhydrase II against the meeting limit, and why yeast TIM is not shown to be perfect. |
+| [`catalysts`](catalysts.totum.py) | A catalyst changes rates and never the balance or the equilibrium; Hill binding, enzyme inhibition, the Lineweaver–Burk line, Michaelis and Menten and Langmuir held against stepping and dice; carbonic anhydrase II against the meeting limit, and why yeast TIM is not shown to be perfect. |
 | [`closing_rings`](closing_rings.totum.py) | Which rings of overlapping orbitals are steady (Huckel and Mobius) and so which ring closings and cycloadditions go in the dark or in light, and the heat, rates, and turn-over temperature of butadiene + ethylene -> cyclohexene. |
 | [`cloud_attraction`](cloud_attraction.totum.py) | The weak attraction between molecules from the density of their electrons, and pairs that hold together only by it. |
 | [`competing_products`](competing_products.totum.py) | Why one product wins: the ratio of products is exp(gap / RT) with the gap of barriers at first and the gap of energies at last, forms that swap fast give products by the tops of the barriers alone (Curtin and Hammett), shown on hydrogen bromide with 1,3-butadiene (adducts drawn by a mechanism) and on chlorine atoms with propane. |
@@ -19,6 +19,7 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`covalent_bonds`](covalent_bonds.totum.py) | Why two hydrogen atoms bond, proved from the Schroedinger equation: bond length, vibration, and bond energy. |
 | [`density_functionals`](density_functionals.totum.py) | Molecules from the density of their electrons (Hohenberg, Kohn, and Sham), with three rules for how electrons dodge each other, and where these fail. |
 | [`dodging_pairs`](dodging_pairs.totum.py) | What electrons gain by dodging each other, one pair at a time: rough but quick, so that they can have many more orbitals. |
+| [`effusion`](effusion.totum.py) | Graham's rate ratio and how far the hydrogen and oxygen measurements fall from it. |
 | [`electrochemistry`](electrochemistry.totum.py) | Chemistry driven by charge: electrolysis and the Nernst equation. |
 | [`electron_correlation`](electron_correlation.totum.py) | How electrons in molecules dodge each other, and how that adds to the bond (nitrogen, oxygen). |
 | [`equilibrium`](equilibrium.totum.py) | Where a reversible reaction settles: mass action, and equilibrium as the point where Gibbs energy stops falling. |
@@ -27,8 +28,8 @@ Chemistry: matter and conservation, bonds and molecules (from simple rules down 
 | [`heat_and_pressure`](heat_and_pressure.totum.py) | What temperature and pressure do to a balance and a heat: Kirchhoff's law from NIST-JANAF fits, van 't Hoff and Gibbs-Helmholtz, the Haber constant carried from 298 K to measurements at 1000 K and above, Le Chatelier for pressure, Maxwell's relations, Joule's law for a gas, a Debye solid at 0 K. |
 | [`ion_pairs`](ion_pairs.totum.py) | Ions that pair (Bjerrum's distance and integral, and magnesium sulfate's measured coefficients reached once the pairs are taken out of Davies' law), the critical micelle concentration of sodium alkyl sulfates (Klevens' rule) with the tension of the soap above it, and two water dipoles held against the measured binding of the water dimer, which they miss by a fifth. |
 | [`ionic_crystals`](ionic_crystals.totum.py) | A salt's energy by adding its ions: Madelung's sum, Born-Lande against the measured Born-Haber cycle (NaCl, KCl, NaF, AgCl), with its gap stated for each salt, and the radius-ratio rule with its exceptions. |
-| [`kinetics`](kinetics.totum.py) | How fast reactions go: rate laws and the Arrhenius equation. |
-| [`matter`](matter.totum.py) | Moles, mass, and the number of particles; definite proportions. |
+| [`kinetics`](kinetics.totum.py) | Zero through third-order loss, a fixed second reactant, half-life, mass action and Arrhenius rates. |
+| [`matter`](matter.totum.py) | Molar masses, counts, and the laws of definite and multiple proportions. |
 | [`metal_complexes`](metal_complexes.totum.py) | How point-charge ligands split the d orbitals, and what that says about colour, spin, magnetism, 18-electron counts and hydration energies. |
 | [`molecular_grids`](molecular_grids.totum.py) | Points all over a molecule, so that sums can stand in for integrals that have no formula. |
 | [`molecular_orbitals`](molecular_orbitals.totum.py) | Molecules from the Schroedinger equation: orbitals shared by several nuclei (hydrogen, water, nitrogen, oxygen, methane). |

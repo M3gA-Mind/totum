@@ -16,8 +16,8 @@
    built since. Antiferromagnets in mean field and the magnetism of free electrons are there.
    Magnets that remember are covered for one grain and one wall, but not for real coercive fields.
    See [Magnetism](#magnetism).
-3. **Of 101 named laws of physics and chemistry on an outside list, 73 are covered, 5 in part, and
-   23 not at all.** See [Named laws](named-laws.md).
+3. **Of 101 named laws of physics and chemistry on an outside list, 80 are covered, 4 in part, and
+   17 not at all.** See [Named laws](named-laws.md).
 4. **"Every row is defined" must not be read as "everything is covered".** The map says so, but its
    list of what is missing left out most of the gaps found here. They are now on it.
 5. **Almost every gap is ordinary work.** The gaps in [the list below](#what-to-build-in-order)
@@ -125,11 +125,11 @@ leaves out on purpose, and physics education, which is not about nature.
 | Atoms and the periodic table | Strong | `shells`, `periodic_trends`, `many_electrons`, `two_electrons` | most atoms heavier than calcium, where electrons are fast |
 | Bonds and shapes | Strong | `molecules`, `covalent_bonds`, `molecular_orbitals`, `density_functionals`, `conjugation` | atoms beyond oxygen in computed molecules, metals; computed molecules past anthracene (66 outer electrons) |
 | Weak attractions | Strong | `weak_attractions`, `far_atoms`, `cloud_attraction`, `swaying_together`, `ion_pairs` | the strength of a hydrogen bond worked out (two dipoles reach the water dimer to a fifth under; repulsion, induction, and dispersion are missing), many atoms that sway together in molecules and crystals (done for model atoms) |
-| Amounts and balance | Strong | `matter`, `conservation`, the solver | - |
+| Amounts and balance | Strong | `matter` (including multiple proportions), `conservation`, the solver | - |
 | Heat of reactions | Part | `thermodynamics`, bond energies in `molecules`, `heat_and_pressure` | heat at other temperatures for species other than N2, H2, and NH3 (the fits are typed in for those three), calorimeters |
 | Balance of reactions | Part | `equilibrium`, `acids`, `titrations` | what heat does to a balance for reactions other than the Haber one, what pressure does where gases are not ideal (300 atm), a measured mixture of acids (the solver takes mixtures, none was held against a measurement) |
 | Solutions | Part | `solutions`, `titrations`, `ion_pairs` | solutions stronger than 0.2 mol/kg other than MgSO4 (pairs, to 0.5 mol/kg), other salts of highly charged ions that pair, mixtures that are far from ideal |
-| Rates | Strong | `kinetics`, `barriers`, `catalysts` | chain reactions, tunnelling through a barrier, enzymes that are blocked |
+| Rates | Strong | `kinetics` through third order and at fixed partner concentration, `barriers`, `catalysts` with Hill and two modes of inhibition, `effusion` | chain reactions, tunnelling through a barrier, general mixed inhibition mechanisms |
 | Electrochemistry | Part | `electrochemistry`, `oxidation` | currents and what they cost, voltages in bases, corrosion |
 | Surfaces | Part | `surfaces` for liquids, soaps in `ion_pairs` (sodium alkyl sulfates), and gas that sticks to a solid in `catalysts` | the shape of micelles, soaps with salt added or other heads, reactions on metals |
 | Light and molecules | Part | `molecular_spectra`, swings of two-atom molecules in `moving_nuclei`, of those around one atom in `molecule_vibrations`, and of any shape in `normal_modes` (acetylene, ethylene, formaldehyde, HCN, with few orbitals) | swings of larger molecules with more orbitals, color of dissolved dyes, glow, light that starts reactions |
