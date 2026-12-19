@@ -23,7 +23,7 @@ _thermodynamics = use("thermodynamics")
 _electron = use("particles").electron.mass
 _k, _e = _constants.boltzmann, _constants.elementary_charge
 _K, _V = quantity("1 K"), quantity("1 V")
-_UV, _MV = quantity("1 uV"), quantity("1 mV")
+_MV = quantity("1 mV")
 _ZERO_C = quantity("273.15 K")
 
 
@@ -194,7 +194,7 @@ def thermocouple_voltage(voltage, first, second, cold, hot):
     return agrees(voltage, -temperature_integral([(first, cold, hot), (second, hot, cold)]))
 
 
-# Monograph 175, tables 7.3.1 and 7.8.1. The coordinate is degrees Celsius, the output mV.
+# Monograph 175, tables 7.3.1 and 9.3.1. The coordinate is degrees Celsius, the output mV.
 _K_COEFFICIENTS = tuple(map(exact, (
     "-0.176004136860e-1", "0.389212049750e-1", "0.185587700320e-4",
     "-0.994575928740e-7", "0.318409457190e-9", "-0.560728448890e-12",
@@ -230,7 +230,7 @@ def nist_type_k_and_t_junction_voltages():
     """Monograph 175's sensitivities and voltages share one reference function per type.
 
     Their agreement checks the integral and its sign, and does not establish
-    the accuracy of a real probe. Tables 7.3.3 and 7.8.3 round each printed
+    the accuracy of a real probe. Tables 7.3.3 and 9.3.3 round each printed
     voltage to 0.1 microvolt. Each displayed reading carries a rounding bound.
     The coefficient data separately check a three-point Simpson estimate
     against the same table, to 1% on these 100 and 200 K spans only.
@@ -284,3 +284,197 @@ def kelvin_for_a_pair_is_the_difference_of_the_two_local_responses():
         if not _transport.kelvin_relation(conductivity, cross, cross, t, s, t * s):
             return False
     return (b * t - a * t) == quantity("12 mV")
+
+
+_ENERGY = quantity("1 J")
+_SEEBECK = _V / _K
+_POWERS = (1, exact("3/2"))
+
+
+def _degenerate(temperature, filling_level, scattering):
+    """Exact temperature is positive, filling energy is above 50 k T, and scattering power is 1 or 3/2."""
+    return (
+        _temperature(temperature)
+        and _has_unit(filling_level, _ENERGY)
+        and filling_level.least > (50 * _k * temperature).greatest
+        and type(scattering) in (int, _Fraction)
+        and scattering in _POWERS
+    )
+
+
+def _fermi_transport(temperature, filling_level, scattering):
+    """Sum the conductivity-weighted carrier heat and divide by the weighted charge."""
+    # Linearized relaxation-time moments for a 3D parabolic band. Spectral
+    # density of states times velocity squared is proportional to E^(3/2).
+    # The Drude weight is proportional to that factor times tau(E).
+    # The sum uses x = (E - mu)/(k T), with |x| <= 30 and spacing 1/2.
+    ratio = _k * temperature / filling_level
+    cell_density, time = quantity("1 m^-3"), quantity("1 s")
+    top = bottom = 0
+    for i in range(-60, 61):
+        x = exact(i) / 2
+        f = _identical.mean_occupation(_k * temperature * x, 0 * _ENERGY, temperature, True)
+        energy = 1 + ratio * x
+        relaxation = time / sqrt(energy) if scattering == 1 else time
+        spectral_density = cell_density * energy * sqrt(energy)
+        weight = f * (1 - f) * _conduction.conductivity(spectral_density, relaxation, _electron)
+        top += weight * x
+        bottom += weight
+    return -(_k / _e) * top / bottom
+
+
+_ROOM = quantity("300 K")
+
+
+@reduction(
+    of=_fermi_transport,
+    tried=[
+        (_ROOM, quantity("3.24 eV"), 1),
+        (_ROOM, quantity("2.12 eV"), exact("3/2")),
+        (_ROOM, quantity("1.3 eV"), exact("3/2")),
+        (_ROOM, quantity("1.3 eV"), 1),
+        (quantity("20 K"), quantity("7 eV"), exact("3/2")),
+    ],
+    within=exact("0.0008"),
+    when=_degenerate,
+)
+def mott_thermopower(temperature, filling_level, scattering):
+    """Leading Sommerfeld term for degenerate electrons with a smooth transport weight.
+
+    For spectral conductivity proportional to E**p, its logarithmic slope at
+    the chemical potential is p/mu. Mott gives -(pi^2/3)(k/e)(kT/mu)p.
+    Powers 1 and 3/2 model constant mean free path and constant relaxation time.
+    The discrete Fermi-window trials check the leading term to 0.08% in the
+    listed cases. They do not establish a uniform error bound in the range.
+    """
+    return -(pi**2) / 3 * (_k / _e) * (_k * temperature / filling_level) * scattering
+
+
+def _mott_range(coefficient, temperature, filling_level, scattering):
+    """Coefficient is in V/K, temperature is exact and positive, filling energy is above 50 k T, and scattering power is 1 or 3/2."""
+    return _has_unit(coefficient, _SEEBECK) and _degenerate(temperature, filling_level, scattering)
+
+
+@law(when=_mott_range)
+def mott(coefficient, temperature, filling_level, scattering):
+    """The free-electron Mott coefficient is the leading term in k T / chemical potential.
+
+    This compares against the term itself, with numerical or input bounds.
+    Corrections from finite temperature and real electronic bands are separate
+    from those bounds. The range uses two smooth scattering models.
+    """
+    return agrees(coefficient, mott_thermopower(temperature, filling_level, scattering))
+
+
+@theorem
+def mott_stops_when_the_fermi_window_is_not_narrow():
+    """The model accepts 3 eV at 300 K and refuses 1 eV, where mu is below 50 k T."""
+    high, low = quantity("3 eV"), quantity("1 eV")
+    calculated = mott_thermopower(_ROOM, high, 1)
+    return (
+        mott(calculated, _ROOM, high, 1)
+        and not mott(-calculated, _ROOM, high, 1)
+        and not mott.applies(calculated, _ROOM, low, 1)
+        and not mott_thermopower.applies(_ROOM, low, 1)
+        and not mott_thermopower.applies(_ROOM, high, 2)
+    )
+
+
+def _generator_range(merit, hot, cold):
+    """Mean-temperature ZT is exact, above zero and at most 10, and exact temperatures satisfy 0 K < cold < hot."""
+    return (
+        type(merit) in (int, _Fraction)
+        and 0 < merit <= 10
+        and _temperature(hot)
+        and _temperature(cold)
+        and hot > cold
+    )
+
+
+def _load_search(merit, hot, cold):
+    """Search the load at fixed material properties using electrical power and hot-side heat."""
+    # Set S = 1 V/K and internal R = 1 ohm. The conductance then comes
+    # from ZT = S^2 * mean T / (R * conductance). Normalize temperatures
+    # to kelvins and calculate currents in amperes and powers in watts.
+    hot_k, cold_k = (hot / _K).value, (cold / _K).value
+    drop = hot_k - cold_k
+    conductance = (hot_k + cold_k) / (2 * merit)
+    best = 0
+    for i in range(100, 401):
+        load = exact(i) / 100
+        current = drop / (1 + load)
+        power = current**2 * load
+        # Fourier conduction plus Kelvin junction heat minus half the Joule heat.
+        heat = conductance * drop + hot_k * current - current**2 / 2
+        best = max(best, power / heat)
+    return best
+
+
+@reduction(
+    of=_load_search,
+    tried=[
+        (1, quantity("500 K"), _ROOM),
+        (exact("0.1"), quantity("400 K"), _ROOM),
+        (10, quantity("1000 K"), _ROOM),
+        (3, quantity("320 K"), _ROOM),
+        (exact("0.02"), quantity("500 K"), _ROOM),
+    ],
+    within=exact("0.00002"),
+    when=_generator_range,
+)
+def generator_efficiency(merit, hot, cold):
+    """Ioffe's maximum efficiency for constant Seebeck coefficient, resistance and conductance.
+
+    Take ZT at the mean junction temperature. Use one-dimensional steady heat
+    flow, with half of the internal Joule heat returned to each junction and
+    Kelvin's junction heat. Trials search loads from 1 to 4 times the internal
+    resistance in steps of 0.01 and agree to 0.002% in the listed cases.
+    """
+    root = sqrt(1 + merit)
+    return (1 - cold / hot) * (root - 1) / (root + cold / hot)
+
+
+def _ioffe_range(merit, hot, cold, efficiency):
+    """Mean-temperature ZT is exact, above zero and at most 10, temperatures are exact with 0 K < cold < hot, and efficiency is dimensionless."""
+    return (
+        _generator_range(merit, hot, cold)
+        and (type(efficiency) in (int, _Fraction) or _has_unit(efficiency, pi))
+    )
+
+
+@law(when=_ioffe_range)
+def ioffe_efficiency(merit, hot, cold, efficiency):
+    """The best efficiency equals Carnot efficiency times (s − 1)/(s + cold/hot).
+
+    Here s = sqrt(1 + ZT), with constant transport properties and ZT at
+    the mean temperature. The maximizing load is s times the internal
+    resistance. The assertion concerns the steady model.
+    """
+    return agrees(efficiency, generator_efficiency(merit, hot, cold))
+
+
+@theorem
+def load_matching_maximizes_efficiency():
+    """The reciprocal efficiency is minimized at load s = sqrt(1 + ZT).
+
+    Divide the heat/power ratio by its positive common prefactor. The
+    load-dependent part is m + (1 + ZT)/m. Subtracting its value at s
+    gives (m - s)^2/m, nonnegative at every positive load.
+    """
+    m, s = unknown("load", above=0), unknown("matched load", above=1)
+    return show(m + s**2 / m - 2 * s == (m - s)**2 / m) and show(m + s**2 / m >= 2 * s)
+
+
+@theorem
+def the_best_generator_efficiency_is_below_carnot():
+    """At 500 K and 300 K, ZT of one yields 8.2%, against a 40% Carnot limit."""
+    hot = quantity("500 K")
+    efficiency = generator_efficiency(1, hot, _ROOM)
+    return (
+        ioffe_efficiency(1, hot, _ROOM, efficiency)
+        and not ioffe_efficiency(1, hot, _ROOM, 2 * efficiency)
+        and exact("0.08") < efficiency < exact("0.083")
+        and efficiency < _thermodynamics.carnot_efficiency(hot, _ROOM)
+        and not generator_efficiency.applies(11, hot, _ROOM)
+        and not ioffe_efficiency.applies(0, hot, _ROOM, efficiency)
+    )
