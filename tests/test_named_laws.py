@@ -43,7 +43,61 @@ def test_a_wave_keeps_its_height_where_nothing_changes() -> None:
     one = quantity("1 m")
     assert waves.step_height(one, depth, depth) == one
     grown = waves.step_height(one, 4 * depth, depth)
-    assert agrees(grown, one * 4 / 3)  # twice as fast before the step: 2 * 2 / (2 + 1)
+    assert grown == one * 4 / 3  # twice as fast before the step: 2 * 2 / (2 + 1)
+
+
+@pytest.mark.parametrize(
+    ("path", "name", "source_key"),
+    [
+        (
+            "bulk/uneven_flow",
+            "a_ball_in_a_real_pipe_lags_more_than_curvature_alone_predicts",
+            "goldsmith-mason-1962",
+        ),
+        (
+            "motion/shoaling_waves",
+            "a_free_long_wave_on_a_beach_first_grows_then_loses_height",
+            "van-dongeren-2007",
+        ),
+        (
+            "chemistry/effusion",
+            "helium_passes_through_a_nano_hole_about_three_times_as_fast_as_argon",
+            "ierardi-2014",
+        ),
+    ],
+)
+def test_the_library_checks_the_published_measurement(
+    path: str, name: str, source_key: str
+) -> None:
+    result = check_once(LIBRARY / f"{path}.totum.py")
+    assert result.ok, result.problems
+    checked = {theorem.name: theorem.evidence for theorem in result.theorems}
+    assert name in checked
+    assert source_key in {item.key for item in checked[name].sources}
+
+
+def test_green_refuses_the_wave_on_the_measured_delft_slope() -> None:
+    waves = use("shoaling_waves")
+    deep, shallow = quantity("11.4 cm"), quantity("3.7 cm")
+    case = (
+        quantity("14.7 mm"),
+        1 / quantity("0.1953 s^-1"),
+        deep,
+        shallow,
+        quantity("1 m"),
+        quantity("1 m"),
+        35 * (deep - shallow),
+    )
+    with pytest.raises(ChemError, match="law 'green' does not cover this case"):
+        waves.green(quantity("25.9 mm"), *case)
+
+
+def test_free_ball_speed_refuses_the_sphere_in_the_narrowest_measured_pipe() -> None:
+    flow = use("uneven_flow")
+    with pytest.raises(ChemError, match="The ball is at most a fifth as wide as the pipe"):
+        flow.free_ball_speed(
+            quantity("1 cm/s"), quantity("0.053 cm"), quantity("0.100 cm"), quantity("0 cm")
+        )
 
 
 def test_light_takes_longer_around_a_corner_and_in_glass() -> None:
@@ -259,6 +313,7 @@ def test_sound_speed_refuses_inputs_that_are_not_positive_densities(bad_density:
 
 
 REFUSED: list[tuple[str, Callable[[Any], object], str]] = [
+    ("effusion", lambda p: p.rate_ratio(0, 40), "both masses for effusion must be positive"),
     ("galaxy_shapes", lambda p: p.profile_magnitude(4, True, 1, 20), "radius must be a number"),
     ("galaxy_shapes", lambda p: p.light_inside(4, 0), "radius must be above zero"),
     ("galaxy_shapes", lambda p: p.light_inside(4, -1), "radius must be above zero"),
