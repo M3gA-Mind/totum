@@ -13,6 +13,8 @@ dwarf is good to a part in 100,000. A neutron star is good to one in 10,000 for 
 one in 200 up to 10, and to one in 70 at 20, all compared with 256 shells.
 """
 
+use("sources")
+
 _constants = use("constants")
 _counting = use("counting")
 _c, _gravity = _constants.speed_of_light, _constants.gravitational
@@ -29,9 +31,6 @@ _solar, _sun = _stars.solar_mass, _stars.sun
 _dalton = _constants.dalton
 
 # Where the measured stars in the theorems come from.
-_BOND = "Bond et al., ApJ 840, 70 (2017)"
-_ERI = "Bond, Bergeron, and Bedard, ApJ 848, 16 (2017); Mason et al. (2017)"
-_FONSECA = "Fonseca et al., ApJL 915, L12 (2021)"
 
 
 def crowding(speed, mass_):
@@ -304,7 +303,7 @@ def a_nearby_white_dwarf_has_the_size_of_cold_carbon():
     """40 Eridani B: 0.573 suns, and 0.01308(20) of the Sun's radius, a little over the Earth's."""
     # Built cold from carbon, and compared with the measured radius.
     found = white_dwarf_of(exact("0.573") * _solar).radius
-    seen = measured("0.01308(20)", _ERI) * _sun.radius
+    seen = measured("0.01308(20)", "bond-bergeron-bedard-2017") * _sun.radius
     return agrees(found, seen) and found < exact("1.5") * _orbits.earth.radius
 
 
@@ -320,7 +319,7 @@ def sirius_b_has_the_size_of_cold_carbon_too():
     low, found, high = (
         white_dwarf_of(exact(m) * _solar).radius for m in ("1.029", "1.018", "1.007")
     )
-    ratio = measured("0.008098(46)", _BOND) * _sun.radius / found
+    ratio = measured("0.008098(46)", "bond-2017") * _sun.radius / found
     return agrees(ratio, 1) and (high - low) / found / 2 > exact("0.009")
 
 
@@ -377,7 +376,7 @@ def real_neutrons_must_also_repel_each_other():
     Nature disagrees with the simple star. What is missing is the force between neutrons, which
     `neutron_stars` takes from experiments on nuclei.
     """
-    seen = measured("2.08(7)", _FONSECA) * _solar
+    seen = measured("2.08(7)", "fonseca-2021") * _solar
     return seen > exact("2.5") * neutron_star(exact("0.83")).mass
 
 

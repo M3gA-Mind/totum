@@ -17,8 +17,8 @@ _c = _constants.speed_of_light
 
 # Where the measured numbers below come from: CODATA for the electron, muon,
 # proton, and neutron masses, and the Particle Data Group for the rest.
+# https://pdg.lbl.gov/2025/mcdata/mass_width_2025.txt
 _CODATA = use("sources").codata_2022
-_PDG = "Particle Data Group 2025, https://pdg.lbl.gov/2025/mcdata/mass_width_2025.txt"
 
 
 def _particle(name, mass_, charge_, spin, width=None, **numbers):
@@ -31,7 +31,7 @@ def _particle(name, mass_, charge_, spin, width=None, **numbers):
     known = {"baryon_number": 0, "electron_number": 0, "muon_number": 0, "tau_number": 0}
     known |= numbers
     if width is not None:
-        known["lifetime"] = _constants.reduced_planck / measured(width, _PDG)
+        known["lifetime"] = _constants.reduced_planck / measured(width, "pdg-2025")
     return thing(name, mass=mass_, charge=charge_, spin=spin, **known)
 
 
@@ -39,7 +39,7 @@ def _pdg(energy):
     """A mass that the Particle Data Group gives
     as an energy, turned into a mass by E = m c^2.
     """
-    return measured(energy, _PDG) / _c**2
+    return measured(energy, "pdg-2025") / _c**2
 
 
 # Spins come in halves, and quark charges in thirds of the elementary charge.

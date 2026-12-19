@@ -46,6 +46,8 @@ source states none for the fits. The heat of formation of NH3 has the bound the 
 bound on a prediction therefore covers that one and not the rest.
 """
 
+use("sources")
+
 _thermodynamics = use("thermodynamics")
 _equilibrium = use("equilibrium")
 _R = use("constants").gas_constant
@@ -146,7 +148,8 @@ _SHOMATE = {
 HEATS_OF_FORMATION = {
     nitrogen: quantity("0 kJ/mol"),
     hydrogen: quantity("0 kJ/mol"),
-    ammonia: measured("-45.94(35) kJ/mol", "CODATA review, Cox and Wagman 1984, in NIST WebBook"),
+    # Cox and Wagman (1984), as listed on the WebBook ammonia page.
+    ammonia: measured("-45.94(35) kJ/mol", "nist-webbook"),
 }
 
 
@@ -479,14 +482,19 @@ def the_fits_reproduce_the_table_of_nist():
     seven, eight = quantity("700 K"), quantity("800 K")
     return (
         agrees(
-            heat_capacity(ammonia, quantity("298 K")), measured("35.640(5) J mol^-1 K^-1", "NIST")
+            heat_capacity(ammonia, quantity("298 K")),
+            measured("35.640(5) J mol^-1 K^-1", "nist-webbook"),
         )
-        and agrees(heat_capacity(ammonia, seven), measured("48.350(5) J mol^-1 K^-1", "NIST"))
-        and agrees(heat_capacity(ammonia, eight), measured("51.250(5) J mol^-1 K^-1", "NIST"))
-        and agrees(enthalpy_gained(ammonia, seven), measured("16.870(5) kJ/mol", "NIST"))
-        and agrees(enthalpy_gained(ammonia, eight), measured("21.850(5) kJ/mol", "NIST"))
-        and agrees(entropy(ammonia, seven), measured("227.80(5) J mol^-1 K^-1", "NIST"))
-        and agrees(entropy(ammonia, eight), measured("234.50(5) J mol^-1 K^-1", "NIST"))
+        and agrees(
+            heat_capacity(ammonia, seven), measured("48.350(5) J mol^-1 K^-1", "nist-webbook")
+        )
+        and agrees(
+            heat_capacity(ammonia, eight), measured("51.250(5) J mol^-1 K^-1", "nist-webbook")
+        )
+        and agrees(enthalpy_gained(ammonia, seven), measured("16.870(5) kJ/mol", "nist-webbook"))
+        and agrees(enthalpy_gained(ammonia, eight), measured("21.850(5) kJ/mol", "nist-webbook"))
+        and agrees(entropy(ammonia, seven), measured("227.80(5) J mol^-1 K^-1", "nist-webbook"))
+        and agrees(entropy(ammonia, eight), measured("234.50(5) J mol^-1 K^-1", "nist-webbook"))
     )
 
 
@@ -542,10 +550,10 @@ def the_haber_heat_grows_with_temperature():
     heat298 = reaction_heat_at(_STANDARD_HABER, quantity("298.15 K"))
     heat700 = reaction_heat_at(_STANDARD_HABER, quantity("700 K"))
     return (
-        agrees(heat298, measured("-91.88(70) kJ/mol", "CODATA review"))
+        agrees(heat298, measured("-91.88(70) kJ/mol", "nist-webbook"))
         and agrees(
             heat_gained(_STANDARD_HABER, quantity("700 K")),
-            measured("-13.45(5) kJ/mol", "NIST tables, summed"),
+            measured("-13.45(5) kJ/mol", "nist-webbook"),
         )
         and heat700 < heat298
     )

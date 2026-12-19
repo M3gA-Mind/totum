@@ -10,6 +10,8 @@ leaves water boiling about 100 K later than it does, a gap that hydrogen bonds a
 (they are not computed here).
 """
 
+use("sources")
+
 # Coulomb's constant k, Boltzmann's constant (named _kt, as it comes in kT),
 # and the reduced Planck constant hbar.
 _constants = use("constants")
@@ -577,14 +579,16 @@ def lowest_point(sigma):
 # Herman et al., quoted in arXiv:2304.14719, section 1. Its C6 of 64.2295 atomic units is a
 # calculation (same paper, section 3), not a measurement.
 # The depth is in waves per cm; h c turns it into an energy.
-_depth = _constants.planck * _constants.speed_of_light * measured("99.2(10) cm^-1", "Herman et al.")
-_distance = measured("0.3761(3) nm", "Herman et al., via arXiv:2304.14719")
+_depth = (
+    _constants.planck * _constants.speed_of_light * measured("99.2(10) cm^-1", "herman-2304-14719")
+)
+_distance = measured("0.3761(3) nm", "herman-2304-14719")
 argon_c6_atomic_units = exact("64.2295")
 _c6_published = argon_c6_atomic_units * _hartree * _bohr**6
 
 # Argon: ionization energy NIST WebBook, polarizability volume CCCBDB (1997Oln/Can).
-_argon_i = measured("15.759(1) eV", "NIST Chemistry WebBook, argon, IE evaluated")
-_argon_a = measured("1.664(1)e-30 m^3", "NIST CCCBDB experimental polarizabilities")
+_argon_i = measured("15.759(1) eV", "nist-webbook")
+_argon_a = measured("1.664(1)e-30 m^3", "nist-cccbdb-22")
 
 # Argon's van der Waals constants, Wikipedia "Van der Waals constants (data page)".
 argon = thing(
@@ -602,28 +606,29 @@ _room = quantity("300 K")
 # Boiling points. Water and hydrogen sulfide: NIST WebBook, "Tboil" and "T boil" (Goodwin, 1983).
 # Hydrogen selenide and telluride: Wikipedia chemboxes, -41.25 C and -2.2 C. It gives no error, so
 # the last digit is taken as good to one unit, and H2Te decomposes above -2 C.
+# NIST WebBook, water, Tboil, average of 7 values
 _boil = {
-    "water": measured("373.17(4) K", "NIST WebBook, water, Tboil, average of 7 values"),
-    "hydrogen sulfide": measured("212.87(7) K", "NIST WebBook, hydrogen sulfide, Goodwin 1983"),
-    "hydrogen selenide": measured("231.90(10) K", "Wikipedia, hydrogen selenide, 231.90 K"),
-    "hydrogen telluride": measured("270.9(10) K", "Wikipedia, hydrogen telluride, 270.9 K"),
+    "water": measured("373.17(4) K", "nist-webbook"),
+    "hydrogen sulfide": measured("212.87(7) K", "nist-webbook"),
+    "hydrogen selenide": measured("231.90(10) K", "wikipedia-hydrogen-selenide"),
+    "hydrogen telluride": measured("270.9(10) K", "wikipedia-hydrogen-telluride"),
 }
 # Ionization energy: NIST WebBook. Polarizability volume: NIST CCCBDB list of experimental
 # polarizabilities. Dipole moment: NIST CCCBDB list of experimental dipole moments, which gives no
 # uncertainty, so one unit in the last digit is taken (the bound is three of them).
 _water = thing(
     "water",
-    ionization=measured("12.621(2) eV", "NIST WebBook, water, IE evaluated"),
-    volume=measured("1.501(1)e-30 m^3", "NIST CCCBDB, water, 1997Oln/Can"),
-    dipole=measured("1.857(1)", "NIST CCCBDB, water, 1991Sho/Ebe") * _debye,
+    ionization=measured("12.621(2) eV", "nist-webbook"),
+    volume=measured("1.501(1)e-30 m^3", "nist-cccbdb-22"),
+    dipole=measured("1.857(1)", "nist-cccbdb-22") * _debye,
 )
 # The dipole of a water molecule in the gas, for programs that build on this one.
 water_dipole = _water.dipole
 _sulfide = thing(
     "hydrogen sulfide",
-    ionization=measured("10.457(12) eV", "NIST WebBook, hydrogen sulfide, IE evaluated"),
-    volume=measured("3.631(1)e-30 m^3", "NIST CCCBDB, hydrogen sulfide, 1997Oln/Can"),
-    dipole=measured("0.977(1)", "NIST CCCBDB, hydrogen sulfide, 1984Vis/Dyk") * _debye,
+    ionization=measured("10.457(12) eV", "nist-webbook"),
+    volume=measured("3.631(1)e-30 m^3", "nist-cccbdb-22"),
+    dipole=measured("0.977(1)", "nist-cccbdb-22") * _debye,
 )
 
 
@@ -918,9 +923,7 @@ def argons_pull_alone_at_the_minimum_is_about_its_depth():
 def argons_van_der_waals_constants_give_its_critical_temperature():
     """The gas of `gases` has Tc = 8 a / 27 R b = 150.9 K, and the measured is 150.86(10) K
     (NIST WebBook, argon, Tc, TRC 0.1 K)."""
-    return agrees(
-        _gases.critical_temperature(argon), measured("150.86(10) K", "NIST WebBook, argon, Tc")
-    )
+    return agrees(_gases.critical_temperature(argon), measured("150.86(10) K", "nist-webbook"))
 
 
 @theorem
@@ -967,7 +970,7 @@ def the_heavier_hydrides_boil_later_as_their_polarizability_grows():
     """
     s, se = _boil["hydrogen sulfide"], _boil["hydrogen selenide"]
     te = _boil["hydrogen telluride"]
-    a_s, a_se = _sulfide.volume, measured("4.770(1)e-30 m^3", "NIST CCCBDB, hydrogen selenide")
+    a_s, a_se = _sulfide.volume, measured("4.770(1)e-30 m^3", "nist-cccbdb-22")
 
     # A straight line through H2S and H2Se, read at water's volume.
     line = s + (se - s) * (_water.volume - a_s) / (a_se - a_s)

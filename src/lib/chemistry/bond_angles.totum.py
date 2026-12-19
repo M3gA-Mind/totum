@@ -21,6 +21,8 @@ Lengths are in Bohr radii, energies in hartrees, and angles in degrees.
 
 from functools import cache as _cache
 
+use("sources")
+
 # Arc cosines and arc tangents, molecules drawn
 # from their bonds, and the electrons that push.
 _calculus = use("calculus")
@@ -279,17 +281,15 @@ def bond_angle(centre, neighbours, charge=0):
 
 
 # Measured angles in degrees and lengths in angstroms, from NIST CCCBDB, release 22.
-_HOY = "Hoy and Bunker (1979), in NIST CCCBDB"
-_HERZBERG = "Herzberg (1966), in NIST CCCBDB"
-_WATER = measured("104.4776(19)", _HOY)  # At rest, without any swinging.
+_WATER = measured("104.4776(19)", "nist-cccbdb-22")  # At rest, without any swinging.
 
 # CCCBDB states no error for the numbers of Herzberg, and 0.000 for the length in water. One in the
 # last digit is an assumption for these, and not from the source.
 # The H-N-H angle of ammonia, the O-H length of water,
 # and the C-H and C-N lengths of hydrogen cyanide.
-_AMMONIA = measured("106.67(1)", _HERZBERG)
-_WATER_LENGTH = measured("0.9578(1)", _HOY)
-_CYANIDE_LENGTHS = measured("1.064(1)", _HERZBERG), measured("1.156(1)", _HERZBERG)
+_AMMONIA = measured("106.67(1)", "nist-cccbdb-22")
+_WATER_LENGTH = measured("0.9578(1)", "nist-cccbdb-22")
+_CYANIDE_LENGTHS = measured("1.064(1)", "nist-cccbdb-22"), measured("1.156(1)", "nist-cccbdb-22")
 
 
 @theorem

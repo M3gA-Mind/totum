@@ -35,6 +35,7 @@ from totum import (
     quantity,
     reaction,
     simulate,
+    source,
     theorem,
 )
 from totum.checker import check
@@ -185,7 +186,12 @@ def test_exact_keeps_a_number_that_is_already_exact() -> None:
 def test_exact_asks_for_quotes_only_where_digits_could_be_lost() -> None:
     with pytest.raises(ChemError, match=r'write exact\("0.5"\) with quotes'):
         exact(0.5)  # type: ignore[arg-type]
-    for value in (quantity("3 m"), measured("1.0(1)", "a test"), None, True):
+    for value in (
+        quantity("3 m"),
+        measured("1.0(1)", source("test-language-a-test", "A test")),
+        None,
+        True,
+    ):
         with pytest.raises(ChemError, match="is not an exact number") as caught:
             exact(value)  # type: ignore[arg-type]
         assert "quotes" not in str(caught.value)
@@ -418,12 +424,22 @@ def twice(x, y):
     return x * scale, y
 
 scale = 3
+
+source("test-law-length", "A length reading")
+reading = measured("2.00(1) m", "test-law-length", sample="first")
+
+@theorem
+def reading_matches():
+    return twice(reading, quantity("4.02 m"))
 ''',
         "lengths.totum.py",
     )
     assert result.ok, result.problems
     [twice] = result.laws
-    length = measured("2.00(1) m", "test")
+    [claim] = result.theorems
+    assert {ref.key for ref in claim.evidence.sources} == {"test-law-length"}
+    assert {ctx.sample for ctx in claim.evidence.contexts} == {"first"}
+    length = measured("2.00(1) m", source("test-language-test", "Test"))
     assert twice(length, quantity("4.02 m"))
     assert not twice(length, quantity("6 m"))
     assert not twice.applies(-length, quantity("4 m"))

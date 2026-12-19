@@ -13,6 +13,8 @@ weather is the same sum with no numbers: a doubt that keeps doubling is spent af
 better start buys only a little more time.
 """
 
+use("sources")
+
 _oscillations = use("oscillations")
 _constants = use("constants")
 _counting = use("counting")
@@ -394,11 +396,9 @@ def energy_of_pendulum(first, second, speed_one, speed_two):
 
 # Where the measured and published numbers come from.
 _WIKIPEDIA = "Wikipedia, Feigenbaum constants: https://en.wikipedia.org/wiki/Feigenbaum_constants"
-_MERCURY = (
-    "Libchaber, Laroche and Fauve, J. Physique Lett. 43 (1982) 211, abstract: delta = 4.4, with "
-    "the error +-0.1 and four doublings from Davies, Encyclopaedia of Nonlinear Science (2005), "
-    "Period Doubling, Table 1, https://maths-people.anu.edu.au/~briand/NL2754_Davies_art.pdf"
-)
+# Libchaber, Laroche and Fauve, J. Physique Lett. 43 (1982) 211, abstract: delta = 4.4, with
+# the error +-0.1 and four doublings from Davies, Encyclopaedia of Nonlinear Science (2005),
+# Period Doubling, Table 1, https://maths-people.anu.edu.au/~briand/NL2754_Davies_art.pdf
 _FEIGENBAUM = exact("4.669201609")  # _WIKIPEDIA: 4.669 201 609 102 990 671 853 ...
 
 # MathWorld, Logistic Map, table of cycles: where cycles of length 2, 4, 8, 16 stop being stable.
@@ -463,7 +463,7 @@ def a_convection_experiment_found_a_ratio_near_that_but_not_within_its_error():
     two differ at one error, and the digits are not tested. This program does not explain the
     gap. It does not separate a flaw of the experiment from a failure of the idea for a real fluid.
     """
-    mercury = measured("4.4(1)", _MERCURY)
+    mercury = measured("4.4(1)", "libchaber-laroche-fauve-1982")
     return (
         agrees(mercury, _ratios[-1])
         and abs(exact("4.4") - _ratios[-1]) > exact("0.1")

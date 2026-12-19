@@ -10,6 +10,8 @@ usually is, and follows from chance. So a spread is written here as a number of 
 value. `bound` turns the one into the other, at the price of an assumption.
 """
 
+use("sources")
+
 # Series, for slopes; chance, for means and
 # spreads; and dice, for the raw physics.
 _calculus = use("calculus")
@@ -298,7 +300,7 @@ def no_number_of_readings_removes_a_shared_offset():
 @theorem
 def a_bound_does_not_shrink_where_a_spread_does():
     """The mean of ten readings of 1.000(1) m. The bound allows for all ten being off alike."""
-    readings = [measured("1.000(1) m", "an example") for _ in range(10)]
+    readings = [measured("1.000(1) m", "illustrative-errors") for _ in range(10)]
 
     # The bound of the mean, in metres, beside three times its likely spread.
     cautious = (sum(readings) / 10).error * quantity("1 m")
@@ -432,7 +434,7 @@ def readings_that_claim_too_much_are_found_out():
 def three_spreads_are_what_measured_allows():
     """With a 1 mm spread, `bound` gives what `measured` makes of 1.000(1) m."""
     ours = bound(quantity("1 m"), quantity("1 mm"))
-    theirs = measured("1.000(1) m", "an example")
+    theirs = measured("1.000(1) m", "illustrative-errors")
     return (
         ours.measured
         and ours.value == theirs.value
