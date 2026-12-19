@@ -8,6 +8,7 @@ in atoms. `_Table` turns one into the other. `_Writer` goes through a proof from
 each fact before whatever uses it.
 """
 
+import json
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -29,6 +30,7 @@ from totum.certificates import (
     _made_of,
     _power,
     _times,
+    _total_integral,
     _vanishes,
     _window_parts,
 )
@@ -82,6 +84,7 @@ from totum.prover import (
     _put_in,
     _replaced,
     _shown,
+    _unknowns_in,
     _written_out,
 )
 from totum.prover import (
@@ -143,7 +146,7 @@ class _Table:
         return self._places[name.number]
 
     def _made(self, name: _Name) -> _Place:
-        if _is_unknown(name):
+        if name.box_root is not None or _is_unknown(name):
             return (0, name.number)
         if name.trig is not None:
             assert name.wave_angle is not None
@@ -201,8 +204,27 @@ class _Table:
         self.made_of.append(made_of)
         return len(self.atoms) - 1
 
+    def _unique_name(self, text: str) -> str:
+        taken = {atom.name for atom in self.atoms}
+        label, index = text, 1
+        while label in taken:
+            index += 1
+            label = f"{text} #{index}"
+        return label
+
     def name(self, name: _Name) -> int:
         """The atom for a name: an unknown, a root, one over something, or an integral."""
+        if name.box_root is not None:
+            if name.number not in self._names:
+                first = name.box_root.numbers[0]
+                if first != name.number:
+                    self.name(_names[first])
+                index = name.box_root.numbers.index(name.number)
+                label = self._unique_name(name.text)
+                self._names[name.number] = self._new(
+                    Atom("box_root", label, coordinate=index), name
+                )
+            return self._names[name.number]
         if name.integral is not None:
             return self.integral(name)
         if name.opened is not None:
@@ -234,11 +256,7 @@ class _Table:
         if name.whole:
             key = ("whole", name.number)
             if key not in self._names:
-                taken = {one.name for one in self.atoms}
-                text, again = name.text, 1
-                while text in taken:
-                    again += 1
-                    text = f"{name.text} #{again}"
+                text = self._unique_name(name.text)
                 atom = self._new(Atom("whole", name=text), name)
                 self._names[key] = atom
             return self._names[key]
@@ -254,11 +272,7 @@ class _Table:
                 atom = self._new(Atom("root", of=self.polynomial(name.square)), name)
             else:
                 # The first free name: the display name itself, or one with a number no other has.
-                taken = {one.name for one in self.atoms}
-                text, again = name.text, 1
-                while text in taken:
-                    again += 1
-                    text = f"{name.text} #{again}"
+                text = self._unique_name(name.text)
                 atom = self._new(
                     Atom("unknown", text, above=name.above, below=name.below, range=name.between),
                     name,
@@ -304,7 +318,8 @@ class _Table:
         if with_e or any(name.trig is not None for name in _names_in(one.antiderivative)):
             wide = Unknown(one.antiderivative, {}, _PLAIN)
             for ends in (one.at_from, one.at_to):
-                self.polynomial(_replaced(wide, ends, with_e).top)
+                if ends:
+                    self.polynomial(_replaced(wide, ends, with_e).top)
         for at_end in one.at_ends:
             # Each log, root, and division at an end, also where they cancel in the value.
             self.polynomial(at_end)
@@ -529,6 +544,16 @@ class _Table:
                 if atom.range is not None:
                     fields["between"] = [str(bound) for bound in atom.range]
                 found.append(fields)
+            elif atom.kind == "box_root":
+                name = self.made_of[len(found)]
+                root = name.box_root
+                assert root is not None
+                source = (
+                    self._names[root.numbers[0]]
+                    if atom.coordinate
+                    else json.loads(root.certificate)
+                )
+                found.append({"box_root": [atom.name, source, atom.coordinate]})
             elif atom.kind == "least":
                 found.append({"least": [_data(member) for member in atom.members]})
             elif atom.kind == "integral":
@@ -538,7 +563,11 @@ class _Table:
                     "antiderivative": _data(atom.antiderivative),
                     "rates": [[n, _data(of)] for n, of in sorted(atom.rates.items())],
                     "at_from": [[n, _data(of)] for n, of in sorted(atom.at_from.items())],
-                    "at_to": [[n, _data(of)] for n, of in sorted(atom.at_to.items())],
+                    "at_to": (
+                        [[n, _data(of)] for n, of in sorted(atom.at_to.items())]
+                        if atom.at_to
+                        else None
+                    ),
                 }
                 if atom.against is not None:
                     written["against"] = atom.against
@@ -620,7 +649,7 @@ class _Writer:
     def make_exist(self, atom: int, given: Sequence[Claim]) -> bool:
         """Show that one atom has a value, if that can be done."""
         one = self.table.atoms[atom]
-        if one.kind in ("unknown", "open") or atom in self.exist:
+        if one.kind in ("unknown", "open", "box_root") or atom in self.exist:
             return True
         if one.kind == "integral" and one.opaque:
             self.let_exist(set(_window_parts(one)), given)
@@ -952,6 +981,15 @@ class _Writer:
         atom = self.table.name(why.name)
         formula = self.table.polynomial(fact.of)
         self.let_exist(_atoms_in(formula), given)
+        if why.says in ("box lower", "box upper"):
+            return self.add("box_bound", atom, why.says == "box upper")
+        if why.says in ("box equation", "box equation turned"):
+            root = why.name.box_root
+            assert root is not None
+            coordinates = [self.table.name(_names[n]) for n in root.numbers]
+            same = self.add("box_equation", coordinates, why.index)
+            sign = "1" if why.says == "box equation" else "-1"
+            return self.add("sum", ">=", _data(formula), [[sign, [same], []]])
         if why.says in ("integral", "integral turned"):
             same = self.integral_step(atom, given)
             number = "1" if why.says == "integral" else "-1"
@@ -1241,13 +1279,17 @@ class _Writer:
         given: Sequence[Claim],
     ) -> list[Any]:
         """For each atom there, what stands for it here."""
-        wanted, waiting = set(), [atom for one in needed for atom in _atoms_in(one)]
-        wanted |= {n for n, atom in enumerate(table.atoms) if atom.above is not None}
+        wanted: set[int] = set()
+        waiting = [atom for one in needed for atom in _atoms_in(one)]
+        waiting.extend(n for n, atom in enumerate(table.atoms) if atom.above is not None)
         while waiting:
             atom = waiting.pop()
-            if atom not in wanted or table.atoms[atom].of:
-                wanted.add(atom)
-                waiting += _atoms_in(table.atoms[atom].of)
+            if atom in wanted:
+                continue
+            wanted.add(atom)
+            one = table.atoms[atom]
+            parts = one.value if one.kind == "integral" and _total_integral(one) else one.of
+            waiting.extend(_atoms_in(parts))
         found: list[Any] = []
         for atom, made_of in enumerate(table.made_of):
             if atom not in wanted:
@@ -1482,27 +1524,28 @@ class Book:
             ]
             if construction:
                 statement["construction"] = construction
-            given_names = _witness_names(shown.given)
-            witness = shown.given_case
-            required = {name.number for name in given_names}
-            if (
-                witness is None
-                or not required <= witness.keys()
-                or not _is_met(shown.given, witness)
-            ):
-                witness = _a_case(shown.given, 5000) if shown.given else {}
-            if witness is None:
-                raise NotWritten("no exact case meets all the given claims")
-            statement["witness"] = _write_witness(table, given_names, witness)
-            if shown.limits:
-                statement["limits"] = [
-                    [table.name(_names[n]), _data(table.formula(of))]
-                    for n, of in shown.limits.items()
-                ]
             if shown.witness_case is not None:
                 statement["witness"] = [
                     [table.name(_names[n]), str(value)]
                     for n, value in sorted(shown.witness_case.items())
+                ]
+            else:
+                given_names = _witness_names(shown.given)
+                witness = shown.given_case
+                required = {name.number for name in given_names}
+                if (
+                    witness is None
+                    or not required <= witness.keys()
+                    or not _is_met(shown.given, witness)
+                ):
+                    witness = _a_case(shown.given, 5000) if shown.given else {}
+                if witness is None:
+                    raise NotWritten("no exact case meets all the given claims")
+                statement["witness"] = _write_witness(table, given_names, witness)
+            if shown.limits:
+                statement["limits"] = [
+                    [table.name(_names[n]), _data(table.formula(of))]
+                    for n, of in shown.limits.items()
                 ]
             statement["atoms"] = table.data()
             # Atoms that were found later have no entry there.
@@ -1602,6 +1645,15 @@ def _write_numbers(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
             for i, proof in enumerate(proofs)
         ],
     }
+
+
+def _write_witness_terms(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """Write the substitutions and the proofs of their obligations."""
+    terms = [
+        [table.name(_names[number]), _data(table.polynomial(term.top))]
+        for number, term in shown.witness_terms.items()
+    ]
+    return {"terms": terms, **_write_numbers(book, table, shown)}
 
 
 def _write_point(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
@@ -1891,6 +1943,35 @@ def _write_settles(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     return {**data, "margin": margin, "bound": _data(bound), "falls": told.falls, "proofs": proofs}
 
 
+def _write_settles_at(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """Write the closed-box invariant and the Lyapunov arguments in the same atom table."""
+    told = shown.convergence
+    assert told is not None
+    _, data = _motion(table, shown)
+    invariant = _write_lasts(book, table, told.invariant)
+    whole = _one_of(shown.given)
+    return {
+        **data,
+        "box": [
+            [table.name(_names[n]), _data(table.formula(low)), _data(table.formula(high))]
+            for n, (low, high) in told.box.items()
+        ],
+        "point": [
+            [table.name(_names[n]), _data(table.formula(value))] for n, value in told.point.items()
+        ],
+        "formula": _data(table.formula(told.formula)),
+        "margin": table.name(_names[told.margin]),
+        "lyapunov": _data(table.formula(told.lyapunov)),
+        "order": told.order,
+        "at_limit": [table.claim(claim) for claim in told.at_limit],
+        "invariant": invariant["proofs"],
+        "proofs": [
+            _Writer(book, table, whole, frozenset(shown.rates or {})).end(proof)
+            for proof in _proofs(shown)
+        ],
+    }
+
+
 def _write_repeats(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     steps = shown.steps
     assert steps is not None
@@ -2026,6 +2107,34 @@ class Path:
     """What each root is of, and what each one over something is over."""
 
 
+def motion_denominators(formulas: Iterable[Unknown]) -> list[Polynomial]:
+    """Divisors whose domains are needed even if arithmetic removed their reciprocal."""
+    pending: list[object] = list(formulas)
+    seen: set[int] = set()
+    found: dict[tuple[tuple[Any, Fraction], ...], Polynomial] = {}
+    while pending:
+        part = pending.pop()
+        if isinstance(part, tuple):
+            pending.extend(part)
+        elif isinstance(part, Unknown) and id(part) not in seen:
+            seen.add(id(part))
+            for key in part.below:
+                found.setdefault(tuple(sorted(key.base.items())), dict(key.base))
+            construction = part._construction or part.shape
+            if construction is not None:
+                pending.extend(construction[1:])
+    return list(found.values())
+
+
+def motion_unknowns(formulas: Sequence[Unknown]) -> list[_Name]:
+    """The state variables of a motion including those in cancelled divisors."""
+    names = {name.number: name for name in _unknowns_in(formulas)}
+    for name in _all_names_in(*motion_denominators(formulas)):
+        if _is_unknown(name) and not name.whole:
+            names[name.number] = name
+    return list(names.values())
+
+
 def atoms_to_follow(
     shown: Shown, more: Sequence[Unknown] = (), table: _Table | None = None
 ) -> tuple[_Table, list[Polynomial]]:
@@ -2041,8 +2150,10 @@ def atoms_to_follow(
     made = [*(shown.rates or {}).values(), *(c.of for c in [*shown.start, *shown.goal]), *more]
     for one in made:
         for part in _forgotten(one):
-            if part.square is not None:  # `reaches` refuses a log before this.
+            if part.square is not None or part.log is not None:
                 table.name(part)
+    for of in motion_denominators(made):
+        table.inverse(of)
     changes: list[Polynomial] = []
     while len(changes) < len(table.atoms):  # The change of a root needs one over it.
         changes.append(_rate_of(table, _alone(len(changes)), rates)[0])
@@ -2086,10 +2197,28 @@ class Enclosure:
     steps: tuple[tuple[Fraction, Mapping[int, Interval], Mapping[int, Interval]], ...]
 
 
+def enclosure_rates(
+    shown: Shown, table: _Table | None = None
+) -> tuple[_Table, dict[int, Polynomial]]:
+    """Write enclosure rates with domain obligations and atoms needed by their derivatives."""
+    table = table or _Table()
+    rates, _ = _motion(table, shown)
+    for rate in (shown.rates or {}).values():
+        for part in _forgotten(rate):
+            if part.log is not None:
+                table.name(part)
+    for of in motion_denominators((shown.rates or {}).values()):
+        table.inverse(of)
+    for polynomial in rates.values():
+        _rate_of(table, polynomial, rates)
+    return table, rates
+
+
 def _write_encloses(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     path = shown.path
     if not isinstance(path, Enclosure):
         raise NotWritten("an enclosure does not say in which boxes the motion is")
+    enclosure_rates(shown, table)
     data = _motion(table, shown)[1]
     atoms = {number: table.name(_names[number]) for number in shown.rates or {}}
     # The checker reads the box of each unknown that moves in the order of its atom.
@@ -2267,6 +2396,7 @@ _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "linear_program": _write_linear_program,
     "numbers": _write_numbers,
     "there_is": _write_point,
+    "there_is_by": _write_witness_terms,
     "refutes": _write_point,
     "cases": _write_cases,
     "each_n": _write_each_n,
@@ -2277,6 +2407,7 @@ _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "hits": _write_hits,
     "root": _write_root,
     "settles": _write_settles,
+    "settles_at": _write_settles_at,
     "repeats": _write_repeats,
     "joined": _write_joined,
     "reaches": _write_reaches,
