@@ -27,6 +27,7 @@ _gravity, _hbar = _constants.gravitational, _constants.reduced_planck
 _curved = use("curved_spacetime")
 _einstein = use("einstein_equations")
 _expansion = use("expansion")
+_geodesics = use("geodesics")
 _orbits = use("orbits")
 _stars = use("stars")
 
@@ -626,8 +627,100 @@ def kerr_light_rings_for_every_spin():
         with given(high > s, s > 1):
             return show(
                 _light_ring_polynomial(high, signed_turn) > _light_ring_polynomial(s, signed_turn),
-                using=[(high - s) * (high**2 + high*s + s**2 - 3) > 0],
+                using=[(high - s) * (high**2 + high * s + s**2 - 3) > 0],
             )
+
+
+def _equatorial_geodesic_numerators(distance, turn, energy, angular):
+    """Return the radial potential, its slope, and the time and azimuthal numerators."""
+    edge = distance**2 - 2 * distance + turn**2
+    pull = (distance**2 + turn**2) * energy - turn * angular
+    offset = angular - turn * energy
+    potential = pull**2 - edge * offset**2
+    slope = 4 * distance * energy * pull - (2 * distance - 2) * offset**2
+    time = (distance * (distance**2 + turn**2) + 2 * turn**2) * energy - 2 * turn * angular
+    azimuth = 2 * turn * energy + (distance - 2) * angular
+    return potential, slope, time, azimuth
+
+
+@theorem
+def the_equatorial_light_rings_follow_the_geodesic_rates():
+    """A root of the light-ring cubic gives a future-directed, equatorial null circle.
+
+    Write s for the square root of r/M, and d = 1 or -1 for the sign of its azimuthal
+    motion. At each root with 1 < s < 2, the normalized spin is d s (3 - s²)/2 and
+    the circle is in the exterior. In mass units, set the photon energy to 1 and its
+    axial angular momentum to a + d s³. Its radial potential and its radial slope at
+    fixed momenta vanish, so the mass shell is null and the affine rates keep the
+    radius and all four momenta constant.
+
+    Rescaling lengths and time by M changes the metric by an overall constant M².
+    The paths therefore apply for any positive M, with t and r in units of M.
+    """
+    coordinates = tuple(unknown(name) for name in ("t", "r", "u", "phi"))
+    _, r, u, _ = coordinates
+    momenta = tuple(unknown(name) for name in ("p_t", "p_r", "p_u", "p_phi"))
+    p_t, p_r, p_u, p_phi = momenta
+    turn = unknown("a")
+    metric = _einstein.kerr(1, turn)
+    edge = r**2 - 2 * r + turn**2
+
+    def equator(t, r, u, phi):
+        """The Kerr metric on the equator, extended with zero polar slopes."""
+        return metric(t, r, exact(0), phi)
+
+    # The equatorial extension has the same metric and first derivatives at u = 0.
+    # The affine rates use only these, so the extension gives the full rates there.
+    with given(r > 1, edge > 0):
+        with given(u == 0):
+            for row in metric(*coordinates):
+                for entry in row:
+                    show(change(entry, [(u, 1)]) == 0)
+        determinant = det(matrix(*equator(*coordinates)))
+        show(determinant == -(r**4))
+        show(determinant < 0, using=[determinant == -(r**4)])
+        with given(determinant < 0):
+            shell = _geodesics.mass_shell(equator, coordinates, momenta)
+            dt, dr, du, dphi, dpt, dpr, dpu, dpphi = (
+                rate for _, rate in _geodesics.rates(equator, coordinates, momenta)
+            )
+            potential, slope, time, azimuth = _equatorial_geodesic_numerators(r, turn, -p_t, p_phi)
+            weight = r**2 * edge
+            transverse = edge**2 * p_r**2 + edge * p_u**2
+            value = transverse - potential
+            show(weight * shell == value)
+            show(r * edge * dt == time)
+            show(r**2 * dr == edge * p_r)
+            show(r**2 * du == p_u)
+            show(r * edge * dphi == azimuth)
+            value_slope = change(transverse, [(r, 1)]) - slope
+            radial = value * change(weight, [(r, 1)]) - weight * value_slope
+            show(2 * weight**2 * dpr == radial)
+            show(dpt == 0)
+            show(dpu == 0)
+            show(dpphi == 0)
+
+    # Write r = s² after taking its slope. The turn and angular momentum stay fixed
+    # when differentiating with respect to r.
+    s = unknown("s", above=1)
+    radius = s**2
+    with given(s < 2):
+        for way in (1, -1):
+            spin = way * s * (3 - s**2) / 2
+            show(_light_ring_polynomial(s, way * spin) == 0)
+            angular = spin + way * s**3
+            delta = radius**2 - 2 * radius + spin**2
+            show(radius > 1)
+            show(delta == radius * (radius - 1) ** 2 / 4)
+            show(delta > 0, using=[delta == radius * (radius - 1) ** 2 / 4])
+            potential, radial_slope, time, azimuth = _equatorial_geodesic_numerators(
+                radius, spin, 1, angular
+            )
+            show(potential == 0)
+            show(radial_slope == 0)
+            show(time * (radius - 1) == radius * delta * (radius + 3))
+            show(azimuth * s * (radius - 1) == 2 * way * radius * delta)
+    return True
 
 
 @theorem
