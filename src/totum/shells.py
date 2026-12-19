@@ -329,17 +329,24 @@ def _energy_span(center: Quantity, offset: Fraction) -> Interval:
 def shell_isolated_window(pole: ShellPole) -> bool:
     """Check two widths of clearance and a 1/20 background bound within one width."""
     center, width = pole.center, pole.width.most
-    if center.least <= 2 * width:
+    clearance_radius = Fraction(5, 2) * width
+    if center.least <= clearance_radius:
         return False
 
-    # For |E-center| <= 2 width, Re(k)² = (|E| + Re(E))/2 lies between
-    # center - 2 width and center + 3 width. |Im(k)| = |Im(E)|/(2 Re(k)).
-    low = _energy_span(center, 2 * width)[0]
-    high = _energy_span(center, 3 * width)[1] if center.least > 3 * width else None
-    if high is None or low <= 0:
+    # In the disk |E-center| <= clearance_radius, Re(k)² = Re(E) + Im(k)²
+    # and |Im(k)| = |Im(E)|/(2 Re(k)). Use the branch with positive Re(k).
+    low = _energy_span(center, clearance_radius)[0]
+    if low <= 0:
         return False
-    y = width / low
-    clearance = _point(((min(low, pole.k.re.least), max(high, pole.k.re.most)), (-y, y)))
+    y = clearance_radius / (2 * low)
+    upper = sqrt(center.most + clearance_radius + y**2)
+    assert isinstance(upper, Quantity)
+    clearance = _point(
+        (
+            (min(low, pole.k.re.least), max(upper.most, pole.k.re.most)),
+            (min(-y, pole.k.im.least), y),
+        )
+    )
     slope = _wronskian(clearance, pole.shells, pole.orbital).slope
     # The mean of F' on any segment stays in its rectangular enclosure.
     # If zero is excluded, F is injective throughout the rectangle.
