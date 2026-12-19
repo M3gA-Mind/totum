@@ -499,3 +499,35 @@ def test_show_uses_a_claim_common_to_a_methods_endings() -> None:
         "joined([method.where([(a, 1 / 2)])], rates, always=[x > 0], start=[x == 1 / 2])",
     )
     _replays(invariant)
+
+
+def test_reuses_a_polynomial_premise_without_searching_for_a_counterexample(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from totum import prover_core
+
+    search = prover_core._a_case
+
+    def check_search(claims: Sequence[Claim], tries: int = 400) -> prover_core._Case | None:
+        if len(claims) == 2:
+            given, goal = claims
+            assert not (given.kind == ">=" and goal.kind == ">" and given.of.top == (-goal.of).top)
+        return search(claims, tries)
+
+    monkeypatch.setattr(prover_core, "_a_case", check_search)
+    result = check(
+        """
+x = unknown("x")
+
+@theorem
+def copies_the_premise():
+    with given(x**7 >= 1, example=[x == 1]):
+        return show(x**7 >= 1)
+"""
+    )
+    assert result.ok, result.problems
+    book = Book()
+    assert book.add(result.theorems[0])
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert checked.theorems

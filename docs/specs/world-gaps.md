@@ -20,14 +20,11 @@ and proposes what to build first.
   (multipoles). So are coupled clusters with unpaired electrons, coupled clusters past benzene
   (what is left out grows their bound by a factor of about 10^4, so only far molecules gain), and
   molecules with atoms heavier than oxygen. Heavy atoms would also need relativity.
-- **Many atoms that sway together.** `swaying_together` now keeps every swing at once for any number of
-  atoms that are one charge on a spring each, with a certain bound on the energy. Pairs and triples
-  are its first two orders, and are checked against it. Three argon atoms in a line pull 1.33 times what
-  the triple formula says, and in a triangle push 0.90 times as much. An atom before a needle of four
-  is pulled more than the pairs say, and before a square less, as Gatica and others find. Missing: a
-  published number to hold the many-body energy against (only signs were read); atoms of molecules, with the
-  sizes of `cloud_attraction`; crystals, which need a sum over a lattice and not a matrix; atoms that
-  touch, where the model has no overlap or exchange; a different frequency for each direction; light taking time to cross.
+- **Many atoms that sway together.** `swaying_together` solves the finite coupled-oscillator
+  problem, and `cloud_attraction` supplies Hirshfeld-scaled molecular inputs. The long-range
+  pair and triple terms are checked against the undamped solver. S22 comparisons check the
+  damped molecular interaction energies against CCSD(T). A periodic lattice sum, short-range
+  self-consistent screening, anisotropic oscillators, and retardation are still missing.
 - **Nuclear forces.** A flat well and the reach of the pion bind the deuteron and leave the singlet pair
   unbound, but the well was fitted, and its effective ranges are 2% and 15% off. Missing: the tensor force,
   so the quadrupole moment of the deuteron; the repulsion at short range; forces between three nucleons;

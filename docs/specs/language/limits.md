@@ -55,7 +55,9 @@ A law in the library is a statement of what people have found. Totum checks what
   approximations, as their docstrings say. Each law has its range in [laws](laws.md#laws-and-the-library) and in
   [shortcuts and ranges](../ranges.md).
 - The raw physics behind a [reduction](laws.md#reductions) is itself a model, such as molecules as hard balls. It
-  may cut time or space into steps, and its bounds then do not cover the size of the steps.
+  may cut time or space into steps. A proved reduction bounds the error against a positive
+  exact reference at a stated time. The motion must exist up to that time. The proof covers
+  neither the discretization error of a trial nor departures from the model in nature.
 - `@fit` marks an already fitted formula and the table cells used to choose it. Totum does not find the
   coefficients; it refuses to compare predictions with those same cells, including arithmetic copies.
   See [fitting a formula](../tables.md#fitting-a-formula).

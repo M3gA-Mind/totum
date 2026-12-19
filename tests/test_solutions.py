@@ -224,7 +224,7 @@ def _enzyme_case(
 def test_the_enzyme_rate_is_not_offered_where_the_substrate_runs_down_while_it_is_measured() -> (
     None
 ):
-    """With kon 1e6, koff 1, kcat 1000 and 1 umol/L of enzyme, the steps were 0.82% off."""
+    """The sampled rate is about 0.69% off at 1 umol/L of enzyme with kcat 1000."""
     c = use("catalysts")
     runs_down = _enzyme_case("10 umol/L", "1 umol/L", "1000000", "1", "1000")
     assert not c.turnover_rate.applies(*runs_down)
