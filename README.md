@@ -86,8 +86,7 @@ uv tool install totum   # the `totum` command, on its own
 pip install totum       # or into a Python 3.14 or later environment
 ```
 
-It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename
-`x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line.
+It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename `x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line.
 
 Run it on a file with `totum burn.totum.py` or a folder with `totum my_programs`.
 Checking a program runs it as Python, so only check programs you trust.
@@ -171,6 +170,12 @@ assert phases.state(oxygen) == phases.gas
 
 # A refrigerator can remove at most one joule per joule of work at these temperatures.
 assert use("thermodynamics").refrigerator_carnot_limit(1, quantity("600 K"), quantity("300 K"))
+
+# A free rigid body spinning about its middle principal axis is unstable.
+rigid = use("rigid_bodies")
+inertia, spin = quantity("1 kg m^2"), quantity("1 s^-1")
+growth_squared = rigid.intermediate_axis_growth_squared(2 * inertia, 3 * inertia, 4 * inertia, spin)
+assert growth_squared == spin**2 / 8
 ```
 
 The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists each program, its range, and what takes over there. The checker enforces computed ranges.
@@ -195,8 +200,7 @@ year = orbits.two_body_period(*stars)
 assert orbits.two_body_period.gap(*stars) < exact("0.0001")
 ```
 
-A single motion from an exact start can be shown to exist, to be the only one, and to stay in boxes
-for a whole time. `encloses` follows it in steps, and the checker works every box out again.
+A single motion from an exact start can be shown to exist, to be the only one, and to stay in boxes for a whole time. `encloses` follows it in steps, and the checker works every box out again.
 
 ```python totum
 # Where a weight on a spring is, and how fast it moves.
@@ -330,11 +334,7 @@ counted = bond_angle(N, (H, H, H))  # 109.5 degrees, for 3 bonds and 1 pair of e
 assert abs(counted / simulated - 1) < exact("0.06")
 ```
 
-Nor do molecules sit still. The library pushes each nucleus a little, asks the electrons how the energy
-rises, and finds how fast the whole swings, which is the infrared light that it takes in. With few
-orbitals, the swings of [water](https://github.com/tinyhumansai/totum/blob/main/src/lib/chemistry/molecule_vibrations.totum.py)
-come out 8 to 32% too fast, and those of
-[molecules of any shape](https://github.com/tinyhumansai/totum/blob/main/src/lib/chemistry/normal_modes.totum.py) up to 55%.
+Nor do molecules sit still. The library pushes each nucleus a little, asks the electrons how the energy rises, and finds how fast the whole swings, which is the infrared light that it takes in. With few orbitals, the swings of [water](https://github.com/tinyhumansai/totum/blob/main/src/lib/chemistry/molecule_vibrations.totum.py) come out 8 to 32% too fast, and those of [molecules of any shape](https://github.com/tinyhumansai/totum/blob/main/src/lib/chemistry/normal_modes.totum.py) up to 55%.
 
 ### Qubits
 
