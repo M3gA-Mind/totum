@@ -225,9 +225,10 @@ def the_peak_of_the_potential_approaches_the_light_ring():
     ring = _curved.photon_sphere_radius(1)
     gap = _curved.photon_sphere_radius(mass_) - mass_ * peak
     example = [mass_ == 2, degree == 0, peak == 8 / 3]
-    with given(degree >= 0, peak >= 8 / 3, peak <= ring, example=example):
-        with given(_peak_polynomial(angular, peak) == 0, example=example):
-            return show(gap > 0) and show((9 + 8 * angular) * gap <= 3 * mass_)
+    with given(degree >= 0, peak >= 8 / 3, peak <= ring, example=example), given(
+        _peak_polynomial(angular, peak) == 0, example=example
+    ):
+        return show(gap > 0) and show((9 + 8 * angular) * gap <= 3 * mass_)
 
 
 def _mode_density(potential, mode, time_rate, outward_rate):
@@ -290,7 +291,7 @@ def a_nonzero_mode_has_positive_energy_density():
 
     With the finite-energy, zero-flux hypotheses of the balance law, conservation excludes a
     nonzero mode with an exponentially growing time factor: its positive integrated energy
-    would grow as exp(2 σ t) for growth rate σ > 0. For complex modes use the sum of the
+    would grow as exp(2 s t) for growth rate s > 0. For complex modes use the sum of the
     real and imaginary energies. This is an energy argument for one mode; it gives neither
     pointwise decay nor a nonlinear stability theorem.
     """
