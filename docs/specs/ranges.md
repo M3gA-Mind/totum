@@ -4,16 +4,13 @@ description: How far each formula and law in the library can be trusted, and how
 
 # Shortcuts and ranges
 
-- Status: accepted. A test keeps every line here the same as the code.
-
 The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail. For the hypotheses of the exact Gaussian and two-species Fourier-mode theorems, see [Matter in bulk](world.md#matter-in-bulk).
 
 ## Shortcuts that were compared
 
-A formula spares us a simulation. Each was compared with the raw physics it replaces, where things interact one by
-one, and differed by at most the share under "Within". The comparison runs again whenever the library is checked,
-and a test keeps each line the same as the code. While a reduction is checked, its raw physics may not call the
-formula it checks, even through another function.
+Each shortcut was compared with the physics it replaces, with interactions worked out one by one. It differed
+by at most the share under "Within". The comparison runs with the library tests. The raw physics runs
+independently of the shortcut.
 
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |
@@ -167,11 +164,7 @@ formula it checks, even through another function.
 | `exitance_over_straight_on` | `rough_surfaces` | Add up what leaves a hole in a box, over rings of equal solid angle. | 0.01 | There are at least 4 rings, a whole number of them. |
 | `polarized_share` | `rough_surfaces` | The share of the light that comes out polarized, found by throwing photons at grains. | 0.05 | The chances are above 0 and below 1; at least 1/30 bounce off the top; each bounce inside ends the walk with a chance of at least 1/4; and the first touch polarizes by a share up to 1. |
 
-The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey Newton, and the wave
-in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind them yet, and are taken as
-given or checked against another formula. Nothing is simulated for particles, nuclei, or the universe as a whole.
-Molecules with one atom in the middle find their lengths, angles, and swings, but larger ones do not yet. The next
-ones to add are those whose raw physics is already in the library.
+The raw physics is a model too. Library tests keep these tables in step with the code.
 
 ## Ranges that are checked
 
@@ -185,6 +178,13 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `quarks_come_in_three_colors` | `strong_force` | The energy is between 5 and 40 GeV, well below the Z boson, so that only photons matter. |
 | `flips_travel` | `spin_chains` | The ring has at least three spins, so each has two neighbours. |
 | `copies_only_what_can_be_told_apart` | `quantum_information` | The circuit copies both states. |
+| `holevo_bound` | `limits` | A nonempty ensemble of exact qubit density matrices and a complete qubit measurement. |
+| `strong_subadditivity` | `limits` | An exact density matrix of three qubits in A, B, C order. |
+| `_pure_unitary_fisher_information` | `limits` | The generator variance is nonnegative. |
+| `_normalized_phase_information_bound` | `limits` | The squared bias and the second moment about one half are at most one quarter. |
+| `standard_quantum_limit` | `limits` | A nonempty list of exact probabilities for the 1 state of independent pure qubits. |
+| `heisenberg_limit` | `limits` | A positive integer probe count and exact probabilities on weights from zero to that count. |
+| `lieb_robinson_bound` | `limits` | Nonnegative plain norms and coupling, a positive integer distance, and signed plain time. |
 | `box_levels` | `wells` | The particle's energy is below a thousandth of its rest energy. |
 | `s_wave_binds` | `nuclear_force` | The depth, radius and mass are above zero, and the depth is under a tenth of m c^2. |
 | `liquid_drop` | `binding` | The nucleus has at least 40 protons and neutrons. |

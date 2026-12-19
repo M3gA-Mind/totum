@@ -1,0 +1,68 @@
+from fractions import Fraction
+
+import pytest
+
+from totum import ChemError, exact, use
+
+
+def test_holevo_bound_accounts_for_the_actual_measurement() -> None:
+    limits, matrices = use("limits"), use("matrices")
+    half = exact("1/2")
+    ensemble = [(half, matrices.diagonal(1, 0)), (half, matrices.diagonal(0, 1))]
+    sharp = [matrices.diagonal(1, 0), matrices.diagonal(0, 1)]
+    assert limits.holevo_gap(ensemble, sharp) == 0
+    assert limits.holevo_gap(ensemble, [matrices.identity(2)]) > 0
+    with pytest.raises(ChemError, match="complete qubit measurement"):
+        limits.holevo_bound(ensemble, sharp[:1])
+
+
+def test_an_ensemble_of_identical_mixed_states_has_no_holevo_gap() -> None:
+    limits, matrices = use("limits"), use("matrices")
+    half, quarter = exact("1/2"), exact("1/4")
+    state = matrices.Matrix([[half, quarter], [quarter, half]])
+    ways = [matrices.diagonal(1, 0), matrices.diagonal(0, 1)]
+    assert limits.holevo_gap([(half, state), (half, state)], ways) == 0
+    assert limits.holevo_bound([(half, state), (half, state)], ways)
+
+
+def test_noncommuting_letters_have_a_strict_holevo_gap() -> None:
+    limits, matrices = use("limits"), use("matrices")
+    half = exact("1/2")
+    sharp = [matrices.diagonal(1, 0), matrices.diagonal(0, 1)]
+    ensemble = [(half, sharp[0]), (half, matrices.Matrix([[half, half], [half, half]]))]
+    assert limits.holevo_bound(ensemble, sharp)
+    # The average state has eigenvalues (2 ± sqrt(2)) / 4 and the output weights are 3/4, 1/4.
+    assert exact("0.289") < limits.holevo_gap(ensemble, sharp) < exact("0.290")
+
+
+def test_strong_subadditivity_computes_the_partitions_of_a_mixed_state() -> None:
+    limits, matrices, mixed = use("limits"), use("matrices"), use("mixed_states")
+    half = exact("1/2")
+    ghz = mixed.pure(matrices.column(matrices.root(half), *([0] * 6), matrices.root(half)))
+    state = (ghz + matrices.identity(8) / 8) / 2
+    assert limits.strong_subadditivity(state)
+    assert limits.conditional_information(state) > 0
+    with pytest.raises(ChemError, match="density matrix of three qubits"):
+        limits.strong_subadditivity(matrices.identity(8))
+
+
+def test_quantum_phase_information_counts_independent_and_entangled_probes() -> None:
+    limits = use("limits")
+    half = exact("1/2")
+    assert limits.product_phase_information([half] * 5) == 5
+    assert limits.pure_phase_information(5, {0: half, 5: half}) == 25
+    assert limits.standard_quantum_limit([0, half, 1])
+    assert limits.heisenberg_limit(5, {0: half, 5: half})
+    with pytest.raises(ChemError, match="weights from zero to that count"):
+        limits.heisenberg_limit(5, {6: 1})
+
+
+def test_lieb_robinson_bound_uses_site_distance_and_absolute_time() -> None:
+    limits = use("limits")
+    assert 16 < limits.lieb_robinson_velocity(1) < 17
+    assert limits.lieb_robinson_bound(Fraction(1, 2), 1, 1, 5, 1, Fraction(1, 4))
+    assert limits.lieb_robinson_bound(Fraction(1, 2), 1, 1, 5, 1, Fraction(-1, 4))
+    assert not limits.lieb_robinson_bound(1, 1, 1, 5, 1, Fraction(1, 4))
+    assert not limits.lieb_robinson_bound(1, 1, 1, 5, 1, 0)
+    with pytest.raises(ChemError, match="positive integer distance"):
+        limits.lieb_robinson_bound(0, 1, 1, 0, 1, 0)

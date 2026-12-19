@@ -71,6 +71,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   fades, and the noise of heat, of counting, and of traps that flip (1/f)
 - qubits, gates, and circuits; mixtures, measurements, and entanglement; and the proofs that no plan
   made in advance explains it
+- quantum information limits for qubit measurements, three-qubit entropy, noiseless phase estimation,
+  and the spread of observables along an open spin chain. Universal entropy and locality certificates
+  still need matrix entropy and operator norm rules.
 - quantum states that change in time, with a proven error: leaks, lost phases, and phases from loops
 - many particles of one kind, rings of spins, light counted photon by photon, sums over every path,
   and the real things that can be qubits, from the spin, charge, mass, and g of a particle to the

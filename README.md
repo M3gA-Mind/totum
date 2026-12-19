@@ -2,10 +2,9 @@
 
 **A formal programming language to understand our entire world, with the laws of nature built in.**
 
-Totum checks claims such as whether a reaction balances or whether a satellite stays in orbit.
-It names the line and explains what went wrong when a claim fails. Programs are Python files with
-the extension `.totum.py`. They can build on over 180 programs for the laws of nature, from quarks
-to the expansion of the universe.
+Totum checks whether a reaction balances, a satellite stays in orbit, and other claims about nature.
+It reports failed claims with their line numbers. A `.totum.py` program can use over 180 library
+programs, from quarks to the expansion of the universe.
 
 Euclidean points have exact coordinates. The squared distance from `(0, 0)` to `(3, 4)` is `25`.
 The `tumour_populations` library checks mathematical claims under stated assumptions. See the [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
@@ -64,9 +63,7 @@ CH4 + 2 O2 -> CO2 + 2 H2O
 burn.totum.py: ok (1 assertions, 1 theorems)
 ```
 
-Now forget the two numbers in the reaction, and write
-`burn = reaction(methane + oxygen >> carbon_dioxide + water)`. The checker counts the atoms and
-tells you which ones do not add up:
+Write `burn = reaction(methane + oxygen >> carbon_dioxide + water)` to see which atom counts disagree.
 
 ```text
 burn.totum.py:9: error: not balanced: CH4 + O2 -> CO2 + H2O
@@ -156,10 +153,8 @@ checker says so and does not guess.
 
 ## The laws of nature
 
-They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib)
-describes the world in the language itself. There is a folder each for particles, quantum
-mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk,
-fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
+The [library](https://github.com/tinyhumansai/totum/blob/main/src/lib) describes the world in
+Totum itself. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
 
 ```python totum
 gases = use("gases")
@@ -359,25 +354,17 @@ come out 8 to 32% too fast, and those of
 
 ### Qubits
 
-The usual gates are kept exactly, so a chance of 1 means never anything else. A ball is in
-one of four boxes. Opening them one by one can take three looks, but a quantum computer needs only one
-([Grover's search](https://github.com/tinyhumansai/totum/blob/main/src/lib/information/quantum_algorithms.totum.py)):
+How precisely can qubits measure a phase? Two balanced independent probes have quantum Fisher
+information 2. An equal superposition of both probes in 0 and both in 1 has information 4.
 
 ```python totum
-q, tricks = use("qubits"), use("quantum_algorithms")
-mix = q.hadamard(0), q.hadamard(1)
-
-# Two qubits name all four boxes at once. Then comes the only look: is the ball in this box?
-state = tricks.asked(q.run(q.start(2), *mix), lambda box: box == (1, 0))
-
-# So far the answer is only a sign, which nobody can see. This turns it into a chance.
-state = tricks.asked(q.run(state, *mix), lambda box: box == (0, 0))
-for box, chance in q.chances(q.run(state, *mix)).items():
-    print(box, float(chance))  # (1, 0) 1.0
+limits = use("limits")
+assert limits.product_phase_information([1 / 2, 1 / 2]) == 2
+assert limits.pure_phase_information(2, {0: 1 / 2, 2: 1 / 2}) == 4
 ```
 
-This works out what a perfect machine would do, for up to 12 qubits with every outcome in play.
-[Learn](https://tinyhumansai.github.io/totum/learn/) has a program that entangles two.
+See the [phase limits](https://github.com/tinyhumansai/totum/blob/main/src/lib/information/limits.totum.py)
+and [exact quantum circuits, including Grover's search](https://github.com/tinyhumansai/totum/blob/main/src/lib/information/quantum_algorithms.totum.py).
 
 ### Laws that a search found
 
