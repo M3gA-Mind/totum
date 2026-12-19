@@ -165,7 +165,7 @@ def _benchmark_window(k):
 
 
 @reduction(
-    of=_march_fraction, when=_benchmark_window, tried=[(k,) for k in _samples], within=1 / 20
+    of=_march_phase, when=_benchmark_window, tried=[(k,) for k in _samples], within=1 / 20
 )
 def benchmark_pole_phase(k):
     """Use the certified pole instead of stepping the benchmark p-wave equation.
