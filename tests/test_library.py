@@ -750,8 +750,8 @@ def test_first_order_transition_weight_resolves_the_resonant_peak() -> None:
     for duration in (time, 0 * time):
         with pytest.raises(ChemError, match="link times duration must have the units of hbar"):
             perturbation.transition_weight(quantity("1 kg"), 0 * link, duration, hbar)
-    fixture = source("synthetic-transition-detuning", "Synthetic transition detuning")
-    detuning = measured("0.00(1) J", fixture)
+    test_input = source("test-resonance-detuning", "Synthetic detuning for the resonance test")
+    detuning = measured("0.00(1) J", test_input)
     peak = perturbation.transition_weight(link, detuning, time, hbar)
     assert peak.measured and agrees(peak, resonance)
     for sign in (-1, 1):

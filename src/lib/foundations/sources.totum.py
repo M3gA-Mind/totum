@@ -480,6 +480,13 @@ source(
 )
 
 source(
+    "goldsmith-mason-1962",
+    "Goldsmith and Mason, The flow of suspensions through tubes I, J. Colloid Sci. 17, 448-476",
+    year=1962,
+    url="https://www.scribd.com/document/741490563/1962-Goldsmith-Mason-The-flow-of-suspensions-through-tubes-I-single-spheres-rods-discs",
+)
+
+source(
     "google-quantum-ai-2024",
     "Google Quantum AI, arXiv:2408.13687",
     year=2024,
@@ -531,6 +538,13 @@ source(
 source("hocken-moldover-1976", "Hocken and Moldover, Phys. Rev. Lett. 37, 29", year=1976)
 
 source("hooge-1981", "Hooge and Hoppenbrouwers (1969), in Hooge et al. (1981)", year=1969)
+
+source(
+    "ierardi-2014",
+    "Ierardi et al., Nano-holes as standard leak elements, Measurement 58, 335-341",
+    year=2014,
+    url="https://www.sciencedirect.com/science/article/pii/S0263224114003972",
+)
 
 source(
     "housecroft-inorganic-chemistry",
@@ -760,6 +774,12 @@ source(
     "nasa-earth-fact-sheet",
     "NASA Earth Fact Sheet",
     url="https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html",
+)
+
+source(
+    "nasa-mercury-fact-sheet",
+    "NASA Mercury Fact Sheet, Orbital Parameters",
+    url="https://nssdc.gsfc.nasa.gov/planetary/factsheet/mercuryfact.html?level=1",
 )
 
 source(
@@ -1040,6 +1060,13 @@ source(
     "verweij-2015",
     "Verweij, MT-24 talk 'Training of LHC dipoles' (2015), slides 2 and 3",
     year=2015,
+)
+
+source(
+    "van-dongeren-2007",
+    "Van Dongeren et al., JGR 112, C02011, shoaling and dissipation of low-frequency waves",
+    year=2007,
+    url="https://repository.tudelft.nl/file/File_7e9bfd27-f55d-47a7-8b1b-8b8f17000377",
 )
 
 source("volkov-2024", "Volkov 2024", year=2024)
@@ -1500,4 +1527,56 @@ source(
     "nist-argon-atomic-weight",
     "NIST Atomic Weights and Isotopic Compositions for Argon",
     url="https://physics.nist.gov/cgi-bin/Compositions/stand_alone.pl?ele=Ar",
+)
+
+source(
+    "nist-asd-5.12",
+    "Kramida, Ralchenko, Reader, and NIST ASD Team, NIST Atomic Spectra Database",
+    edition="5.12",
+    year=2024,
+    url="https://physics.nist.gov/cgi-bin/ASD/levels_form.html",
+)
+
+source(
+    "nist-monograph-175",
+    "Burns et al., NIST Monograph 175, ITS-90 thermocouple reference functions and tables",
+    year=1993,
+    url="https://doi.org/10.6028/NIST.MONO.175",
+)
+
+source(
+    "newnham-thermoelectricity",
+    "R. E. Newnham, Properties of Materials, Table 21.1",
+    year=2005,
+    url="https://www.xray.cz/kryst/fyzikalni_krystalografie_b.pdf#page=248",
+)
+source(
+    "burkov-thermopower-scale",
+    "A. T. Burkov, A. I. Fedotov and S. V. Novikov, Methods and Apparatus for "
+    "Measuring Thermopower, Table 1",
+    year=2016,
+    url="https://www.intechopen.com/chapters/53165",
+)
+source(
+    "amagai-platinum-thomson",
+    "Amagai et al., Precise measurement of absolute Seebeck coefficient "
+    "from Thomson effect, AIP Advances 9, 065312",
+    year=2019,
+    url="https://aipp.silverchair-cdn.com/article-minimal/22205",
+)
+source(
+    "nichol-ackland-alkali",
+    "A. Nichol and G. J. Ackland, Physical Review B 93, 184101, Table I",
+    year=2016,
+    url="https://doi.org/10.1103/PhysRevB.93.184101",
+)
+source(
+    "usgs-crystal-data",
+    "Robie et al., X-ray Crystallographic Data for Minerals, USGS TEI-830, Elements table",
+    url="https://pubs.usgs.gov/tei/830/report.pdf#page=9",
+)
+source(
+    "deac-metal-thermopower",
+    "I. Deac, Transport Phenomena, lecture 6, thermopower table from Mizutani",
+    url="https://phys.ubbcluj.ro/~iosif.deac/courses/TPS/transport_phenomena_6.pdf#page=21",
 )

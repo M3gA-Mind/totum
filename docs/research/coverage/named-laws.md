@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **94 are covered, 5 in part, and 2 not at all**.
+these, 101 entries are about physics or chemistry: **97 are covered, 3 in part, and 1 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -62,6 +62,7 @@ The program named holds the law or a theorem that shows it.
 | Helmholtz's theorems | `ideal_flow` |
 | Henry's law | `solutions` |
 | Hess's law | `thermodynamics` |
+| Hohenberg-Kohn theorem | `density_and_potential` for spinless fermions on an open chain |
 | Hooke's law | `elasticity` and `solids` |
 | Hollomon, Ludwik, Swift, Voce, Zener-Hollomon, and Basquin (fits for bending and breaking of metals) | `bent_metals` |
 | Hopkinson's law | `magnetic_circuits` |
@@ -82,6 +83,7 @@ The program named holds the law or a theorem that shows it.
 | Leidenfrost effect | `hovering_drops` |
 | Lenz's law | `electromagnetism` |
 | Mach reflection | `leaning_shocks` |
+| Maupertuis's principle | `fixed_energy_paths` |
 | Maxwell's equations and relations | `electromagnetism`, `maxwell` (including monochromatic fields in matter), `fundamental_thermodynamics` |
 | Mitscherlich's law | `crystal_shapes`, 12 of 13 same-anion pairs within 15% of the smaller cation radius share a form. RbCl/CsCl is the exception. The program also compares Vegard interpolation for cubic cells below 10% edge mismatch, within 0.5% of the mean. |
 | MSW effect | `neutrino_oscillation` |
@@ -98,7 +100,9 @@ The program named holds the law or a theorem that shows it.
 | Raoult's law | `solutions` |
 | Saha equation | `statistical_mechanics`, `starlight`, `plasma`, `oldest_light` |
 | Schrödinger equation | `schrodinger` |
+| Seebeck effect | `transport`, `heat_to_voltage` |
 | Sérsic's law | `galaxy_shapes` |
+| Sommerfeld-Kossel law | `stripped_atoms` |
 | Snell's law | `optics` |
 | Sokolov-Ternov effect | `self_polarizing_beams` |
 | Stefan-Boltzmann law | `statistical_mechanics` |
@@ -113,20 +117,33 @@ The program named holds the law or a theorem that shows it.
 | Wien's law | `statistical_mechanics` |
 | Young-Laplace equation | `surfaces` |
 
+### Measurement checks
+
+- In `uneven_flow`, three measured lags in slow pipe flow exceed the wall-free curvature
+  prediction by 2.56, 2.68, and 7.75 percentage points. The authors timed the moving sphere.
+  The wall and possible settling affect the lag, so a direct force measurement that isolates
+  the curvature term is still open.
+  [Goldsmith and Mason (1962), Table II](https://www.scribd.com/document/741490563/1962-Goldsmith-Mason-The-flow-of-suspensions-through-tubes-I-single-spheres-rods-discs)
+- In `shoaling_waves`, a free long wave in the Delft flume reached 25.9 mm where Green's depth
+  scaling gives 19.5 mm. The two gauges imply an exponent near −0.50 versus −0.25. At the
+  shallowest wet gauge the wave was 74% lower than the scaling predicts. The plotted wave
+  exceeds the law's small-height limit. An exponent check within the range is still open.
+  [Van Dongeren et al. (2007), Fig. 9](https://repository.tudelft.nl/file/File_7e9bfd27-f55d-47a7-8b1b-8b8f17000377#page=11)
+- In `effusion`, the measured helium/argon conductance ratio through a 184 nm hole at about
+  1 kPa and 296.30 K was 3.05 versus 3.16 predicted, 3.7% low. The ratio compares mass
+  scaling in molecular flow through the same pore.
+  [Ierardi et al. (2014), Tables 1 and 2](https://www.sciencedirect.com/science/article/pii/S0263224114003972)
+
 ## In part
 
 | Law | What is there |
 | --- | --- |
 | Boltzmann equation | relaxation-time approximation in `transport` |
-| Hohenberg-Kohn theorem | shown for one electron and used for molecules, not proved |
 | Markovnikov's rule | propene and isobutene only, by the energies of cations and not by measured products |
-| Maupertuis's principle | in the form of Euler and Lagrange |
-| Seebeck effect | linear response in `transport` with supplied transport coefficients |
 
 ## Missing
 
 - Kopp's law
-- Sommerfeld-Kossel law
 
 ## Matter in fields
 

@@ -93,7 +93,6 @@ programs each proposal will need. Library tests do not require planned programs 
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `causal_structure` | families of light rays and round trapped spheres | Raychaudhuri's equation for radial light, a conditional affine focusing bound, trapped-sphere signs, and area growth on a supplied horizon | one regular chart, spherical symmetry for sphere claims, zero twist and null convergence for focusing, and explicit continuation and causal premises for horizon claims | `einstein_equations` | planned |
 | `relativistic_collapse` | collapsing stars, merging black holes, and magnetized jets | strong-gravity motion coupled to fields and matter | stated numerical model and scale | `curved_spacetime` | planned |
 
 ### `earth`
@@ -125,7 +124,7 @@ proofs. [ADR 89](../../adr/0089-state-what-a-cell-model-may-claim.md).
   temperature and polarization power spectra, and planet formation remain open.
   [Issue 90](https://github.com/tinyhumansai/totum/issues/90)
 - **Named laws.** Beer–Lambert, Gay-Lussac, Gibbs–Helmholtz, Joule, Le Chatelier, Maxwell relations,
-  and Pascal are covered. The named-law audit lists three partial laws and the missing measurements.
+  Pascal and Seebeck are covered. The named-law audit lists three partial laws and the missing measurements.
   [Named laws audit](../../research/coverage/named-laws.md) and
   [issue 91](https://github.com/tinyhumansai/totum/issues/91)
 - **Reaction heats and mixtures.** Methane's formation heat now uses ATcT, and the mixtures example

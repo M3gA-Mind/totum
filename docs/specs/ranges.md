@@ -36,6 +36,7 @@ Each reduction was compared with the raw physics it replaces and differed by at 
 | `warm_wave_damping` | `charged_crowds` | Read the slope decay from independently advanced sheets with k λ_D = 1/2, a 1% ripple, 128 sheets per beam and time step 1/64. | 0.05 | Always. |
 | `field_of_shell` | `electrostatics` | Cut a charged shell into 1600 equal pieces, and add up the push of every one. | 0.001 | The place is further from the centre than twice the radius of the shell. |
 | `lumped_lc_coefficient` | `guided_waves` | Evaluate a transfer coefficient of the distributed harmonic telegrapher solution. | 0.006 | Positive length, frequency, L, and C with electrical length at most 1/10 radian. The entry is a (row, column) pair of integers from 0 to 1. |
+| `midpoint_by_action` | `fixed_energy_paths` | Read x at the symmetry crossing y = 0 on the exact Newton arc. | 0.01 | The stated dimensionless harmonic or Kepler arc between z = -1/7 and z = 1/7. |
 | `two_body_period` | `orbits` | Let two bodies pull on each other, step by step, and time them from closest to furthest. | 0.0001 | The eccentricity is at most 0.9, and the orbit is over 1000 times larger than pull / c^2. |
 | `vibration_period` | `oscillations` | Join two bodies by a spring, stretch it by a tenth, let go, and time a quarter swing. | 1e-05 | Always. |
 | `pendulum_period` | `oscillations` | Let go of the bob and follow it along its arc, step by step, until it hangs straight down. | 1e-05 | The pendulum swings to each side, by less than half a turn. |
@@ -111,6 +112,8 @@ Each reduction was compared with the raw physics it replaces and differed by at 
 | `sheet_energy` | `lined_up_spins` | Go through all 65,536 states of a 4 by 4 sheet that wraps around, and average the energy. | 0.002 | The sheet is well below its critical temperature: u is in (0, 1/3], so kT is under 1.82 J. |
 | `sheet_order` | `lined_up_spins` | Let an 8 by 8 sheet that wraps around flip one random spin at a time, and average its order. | 0.005 | The sheet is well below its critical temperature: u is in (0, 3/10], so kT < 1.66 J. |
 | `dice_drift_speed` | `conduction` | Push electrons with a field, and throw a die a thousand times in `time` for a collision. | 0.01 | The mass and the time are above zero, and the field and the charge are not zero. |
+| `mott_thermopower` | `heat_to_voltage` | Sum the conductivity-weighted carrier heat and divide by the weighted charge. | 0.0008 | Exact temperature is positive, filling energy exceeds 50 k T, and power is 1 or 3/2. |
+| `generator_efficiency` | `heat_to_voltage` | Search the load at fixed material properties using electrical power and hot-side heat. | 2e-05 | Exact mean-temperature ZT is in (0, 10]. Exact temperatures satisfy 0 K < cold < hot. |
 | `radiation_rate` | `first_minutes` | Add up the energy of every mode of light, electron pairs, and neutrinos. | 0.01 | The temperature is from 100 eV up to 10 MeV, there is at least one neutrino family, and electron pairs are all still there or all gone: above 1.533 MeV or below 51.1 keV. |
 | `weak_rate` | `first_minutes` | Count every neutrino and positron a neutron can meet, with blocking and electron mass. | 0.09 | The temperature is from 1 MeV, twice the electron's mass, so electrons are light, up to 10 MeV, before muons. |
 | `photon_density` | `oldest_light` | Add up the photons of every frequency, in 150 slices of equal width in the logarithm. | 1e-06 | The temperature is above zero. |
@@ -183,6 +186,8 @@ The raw physics is a model too, and starts from the laws of a deeper program. Ha
 
 These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [transport ranges](ranges/transport.md), [phase-transition ranges](ranges/phase-transitions.md), [fields, material response, and optics ranges](ranges/dielectrics.md), [rates in chemistry](ranges/chemical-rates.md), [atomic structure](ranges/atomic-structure.md), [chemistry and life ranges](ranges/chemistry-and-life.md), and [compressible flow](ranges/compressible-flow.md). In `cells_gene_reactions`, translation uses the `encodes` range. The Boolean rule applies to a balanced reaction with cited assignments for every gene in one organism. See the [electrode kinetics ranges](ranges/chemical-rates.md#electrode-kinetics) for the Butler–Volmer and Marcus limits. See the [linear and nonlinear wave ranges](ranges/waves.md) for the wave equation, interfaces, and traveling profiles.
 
+See the [gravity ranges](ranges/gravity.md) for Schwarzschild and the null focusing hypotheses.
+
 | Law | Program | Holds when |
 | --- | --- | --- |
 | `leidenfrost_gap` | `hovering_drops` | Give a positive gap in m and a puddle in the range of film_gap. The steam temperature is within 0.01 K of the mean of the plate temperature and the boiling point. |
@@ -205,6 +210,16 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `lieb_robinson_bound` | `limits` | Nonnegative plain norms and coupling, a positive integer distance, and signed plain time. |
 | `box_levels` | `wells` | The particle's energy is below a thousandth of its rest energy. |
 | `cold_star_has_two_crust_layers` | `neutron_star_crust` | The exact central mass density is from 6e17 to 1.2e18 kg per cubic metre. |
+| `s_wave_binds` | `nuclear_force` | The depth, radius and mass are above zero, and the depth is under a tenth of m c^2. |
+| `liquid_drop` | `binding` | The nucleus has at least 40 protons and neutrons. |
+| `one_particle_sets_the_spin` | `shell_model` | One of the two numbers is magic, and the other is one more or one less than magic. |
+| `decay_goes_downhill` | `decay` | This way to decay was measured, and so were the masses before and after. |
+| `geiger_nuttall` | `alpha_tunnelling` | The numbers of protons and neutrons are both even, and it nearly always emits alphas. |
+| `fermi_rule` | `beta_spectrum` | The nucleus has at most 10 protons, so that its pull on the electron is gentle. |
+| `weisskopf_estimate` | `gamma_decay` | The photon has over 10 keV; below that, electrons of the atom take the energy. |
+| `displaced_levels` | `stripped_atoms` | A listed 3s through 4f configuration of a sodium-like spectrum with core charge 1 to 4. |
+| `coulomb_charge_scaling` | `stripped_atoms` | The core charge and Rydberg energy are positive, and n is at least one. |
+| `hydrogen_like_outside_the_core` | `stripped_atoms` | The core charge is 1 to 4, the level is 3d or 4f, and its binding wavenumber is positive. |
 | `harder_to_ionize_to_the_right` | `periodic_trends` | The two atoms are in the same row of the table. |
 | `smaller_to_the_right` | `periodic_trends` | The two atoms are in the same row of the table. |
 | `larger_and_looser_below` | `periodic_trends` | The two atoms have the same number of outer electrons, in different rows. |
@@ -284,7 +299,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `identical_gas_mixing` | `statistical_mechanics` | Both amounts are positive, at the same temperature and molar volume, and have fewer than one particle per 100 thermal cells. |
 | `sommerfeld_heat_capacity` | `electron_gas` | Positive electron amount and Fermi energy, with positive kT at most one hundredth of the Fermi energy. |
 | `lennard_jones_virial_bounds` | `virial_coefficients` | Absolute temperature, minimum separation, and well depth are positive. The well depth is at most 60000 k T for the bounded exponential. |
-| `stokes_drag` | `viscous_flow` | The fluid must flow far more smoothly than in a tap: a Reynolds number below 0.1. |
 | `helmholtz_ideal_pressure` | `gases` | Pressure, volume, amount, and temperature are positive. |
 | `ideal_gas` | `gases` | Pressure, volume, amount, and temperature are positive. |
 | `boyle` | `gases` | The pressures and volumes of both states are positive. |
@@ -296,11 +310,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `bernoulli_streamline_differential` | `ideal_flow` | The density along the streamline is positive. |
 | `lamm_equation` | `settling` | The density is a function, radius and diffusivity are positive, and time and spin are nonnegative. |
 | `below_diffusion_limit` | `enzymes` | A neutral substrate and positive specificity, viscosity, and absolute temperature. |
-| `brownian_motion` | `diffusion` | The time is over a thousand times as long as a grain remembers its last push. |
-| `smoluchowski_flux` | `equilibrium_diffusion` | Density, mobility, and thermal energy are positive. |
-| `boltzmann_density_gradient` | `equilibrium_diffusion` | Density, mobility, and thermal energy are positive. |
-| `equilibrium_flux_balance` | `equilibrium_diffusion` | Positive density, mobility, and thermal energy, with zero flux and nonzero density gradient. |
-| `einstein_diffusion` | `equilibrium_diffusion` | Positive density, mobility, and thermal energy, with zero flux and nonzero density gradient. |
 | `blast_wave` | `blast_waves` | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
 | `currents_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
 | `voltages_balance` | `circuits` | The circuit is at most a tenth as long as the waves its signals would make. |
@@ -325,7 +334,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `rocket_equation` | `mechanics` | Mass remains positive, cannot increase, and exhaust speed and gain are Newtonian. |
 | `normal_collision_impulse` | `mechanics` | Positive masses and approach speed, with restitution between zero and one. |
 | `oblique_collision` | `mechanics` | Positive masses, a unit normal, approach, Newtonian speeds, and restitution in [0, 1]. |
-| `power_law_virial` | `mechanics` | Mean kinetic energy is nonnegative, all energies have matching units, and the degree is dimensionless. |
 | `euler_axis` | `rigid_bodies` | The principal moments are positive and obey the triangle inequalities. |
 | `rotational_energy_is_constant` | `rigid_bodies` | The principal moments are positive and obey the triangle inequalities. |
 | `spatial_angular_momentum_is_constant` | `rigid_bodies` | The principal moments are positive and obey the triangle inequalities. |
@@ -340,19 +348,9 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `static_friction` | `rubbing` | The surfaces do not slide on each other. |
 | `kinetic_friction` | `rubbing` | The surfaces slide on each other, at any speed above zero. |
 | `resonance_peak` | `rubbing` | The damping is above zero and below sqrt(2 m k), so that the swing is widest at a frequency above zero. |
-| `patches_keep_their_area` | `hamiltonian_motion` | Nothing rubs: the share of its momentum that a body loses each second is zero. |
-| `kepler_third` | `orbits` | Gravity is weak: the orbit is over 1000 times larger than pull / c^2. |
-| `collinear_balance` | `collinear_orbits` | The three masses and the ratio are all above zero. |
 | `pressure_holds_the_weight` | `star_interiors` | Gravity is weak: the layer is over 1000 times further out than G M / c^2. |
 | `a_boiling_star_is_lit_by_protons` | `small_stars` | The star has 0.35 suns or less, and the electrons in its middle are not far above ideal. |
 | `a_planet_hides_its_share_of_the_star` | `exoplanets` | The planet is smaller than the star. |
-| `schwarzschild_metric` | `curved_spacetime` | Radius is positive and strictly greater than twice the mass. |
-| `gravity_slows_time` | `curved_spacetime` | The clock is at a positive distance strictly beyond the Schwarzschild radius. |
-| `light_bends` | `curved_spacetime` | Light passes over 1000 times further out than pull / c^2. |
-| `schwarzschild_null_ray` | `curved_spacetime` | The turn is outside the horizon and the inverse radius u is in (0, 1]. |
-| `shapiro_time_density` | `curved_spacetime` | The mass is nonnegative, the turn is outside the photon sphere, and 0 < u < 1. |
-| `shapiro_time_excess` | `curved_spacetime` | The mass is nonnegative, the turn is outside the photon sphere, and both endpoints are beyond the turn. |
-| `orbits_turn` | `curved_spacetime` | The closest point of the orbit is over 1000 times further out than pull / c^2. |
 | `birkhoff_static_vacuum` | `einstein_equations` | Exact rational static spherical profiles with positive radii and time and inverse radial factors, away from the polar axes, and zero Ricci curvature as an identity in radius. |
 | `edges_never_shrink` | `rotating_black_holes` | Every hole has a mass above zero and a turn of at most its mass. |
 | `orbits_shrink` | `gravitational_waves` | The masses move slowly: one orbit takes over 10,000 times G M / c^3. |
@@ -367,7 +365,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `feigenbaum_scaling` | `chaos` | The last gap, between the second and third values, is below a two-hundredth. |
 | `full_map_exponent` | `chaos` | r is 4, and k is between 0 and 2^length - 1. |
 | `grows_exponentially` | `chaos` | The first gap is above zero, the later one below a hundredth of a radian, and time is not negative. |
-| `fourier` | `heat_flow` | The slab is at least a micrometre thick: in a thinner film heat can fly across unhindered. |
 | `newton_cooling` | `heat_flow` | The body is within a sixtieth of its surroundings' absolute temperature of them, and the time constant is above zero and the time is not negative. |
 | `linear_expansion` | `heat_flow` | The temperature changes by at most 30 K: a metal's coefficient then moves by under 5%. |
 | `kirchhoff` | `heat_flow` | Both are for the same wavelength of light (and the same direction and polarization). |
@@ -401,13 +398,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `spontaneous_magnetization` | `lined_up_spins` | Yang's formula needs a temperature below the critical one: sinh(2J/kT) above 1. |
 | `order_at_least_peierls_floor` | `peierls_order` | The sheet is cold: u = e^(-2J/kT) is at most 1/5, so kT is at most 1.24 J. |
 | `mean_field_magnetization` | `lined_up_spins` | Mean field has a magnetic solution only when zJ is above kT. |
-| `drude` | `conduction` | The field turns by less than a tenth of a radian per collision: 2 pi f time < 1/10. |
-| `relaxation_momentum` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
-| `carrier_current` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
-| `steady_drude_response` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
-| `hall` | `conduction` | An electron turns by less than a tenth of a radian between collisions: e B time / mass. |
-| `wiedemann_franz` | `conduction` | The temperature is within 1 K of 273 K, and k T < E_Fermi / 10. The 30% is the spread of the table that it is tested on, and predicts nothing for metals outside that table. |
-| `quantum_hall` | `conduction` | The filling is a whole number, and the level spacing is over ten times k T. |
 | `balance_of_neutrons_and_protons` | `first_minutes` | The weak reactions are at least 20 times faster than the expansion. |
 | `photons_hold_deuterium_back` | `first_minutes` | The temperature and baryons per photon are above zero, the deuterons are not negative, and the temperature is under a tenth of the rest energy of a nucleon. |
 | `neutrons_end_up_in_helium` | `first_minutes` | The temperature and baryons per photon are above zero, neutrons per proton are not negative, and fewer than one photon per baryon can split a deuteron. |
@@ -422,7 +412,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `mass_action` | `bands` | Electrons are fewer than a twentieth of the states of the conduction band, and holes fewer than a twentieth of those of the valence band. |
 | `junction_voltage` | `bands` | Both sides hold more than 500 n_i dopants, and the donors are fewer than a twentieth of the states of the conduction band and the acceptors of the valence band. |
 | `shockley` | `bands` | The forward voltage is below the built-in step, so a barrier is left. |
-| `square_law` | `semiconductors` | The gate is above threshold by at least 10 kT/e, the drain is not below the source, and the most that the drain takes off the channel, V_D or V_G - V_T if less, is at most a twentieth of the voltage that the critical field E_c makes along the channel, E_c L: velocity saturation then changes the current by at most 5%, as `channel_with_velocity_limit` finds it. |
 | `dispersion` | `waves_of_atoms` | The wave is longer than two spacings: the wavenumber is at most pi over the spacing. |
 | `sound_speed` | `waves_of_atoms` | The wave is more than 60 spacings long: the wavenumber times the spacing is below 1/10. |
 | `gap_between_branches` | `waves_of_atoms` | The two masses differ. |
@@ -489,8 +478,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `kutta_joukowski` | `ideal_flow` | The flow is below three tenths of the speed of sound, so air can be taken as not squeezed. |
 | `d_alembert` | `ideal_flow` | The fluid has no friction (viscosity 0) and the flow is below 0.3 of the speed of sound. |
 | `helmholtz_tube` | `ideal_flow` | Friction has spread the vorticity by under a tenth of the radius of the tube: 400 nu t < r^2. |
-| `darcy` | `seeping_flow` | The Reynolds number of the grains is below 1, which is where flow between them is smooth. |
-| `kozeny_carman` | `seeping_flow` | The pores are open: the share of the volume that is empty is above 0 and below 1. |
 | `lambert_cosine` | `rough_surfaces` | The angle is less than a quarter turn from the normal, so the patch can be seen at all. |
 | `umov` | `rough_surfaces` | The albedos are within a quarter, and all four numbers are above 0 and at most 1. |
 | `slope_albedo` | `rough_surfaces` | The slope is from 0.04 to 0.31 per cent per degree, as for the asteroids it was fitted to. |
@@ -501,7 +488,7 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `lorentz_boost_component` | `spacetime` | The boost is subluminal, with its positive Lorentz factor. |
 | `time_dilation` | `spacetime` | The frame speed is below light speed. |
 
-See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions. See [mechanical wave ranges](ranges/mechanical-waves.md) for sound and water waves. The [radiation and plasma ranges](ranges/radiation-and-plasma.md) include the checked ranges for magnetic-dipole radiation and pulsar spin-down. See the [quantum ranges](ranges/quantum.md) for free waves, step transmission, isolated poles, and driven systems. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges. See [Schwarzschild scalar waves and ringing](ranges/cosmology.md#schwarzschild-scalar-waves-and-ringing) for the potential and Schutz–Will ranges.
+See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions. See [mechanics ranges](ranges/mechanics.md) for fixed-energy paths, Hamiltonian area, and Kepler orbits. See [mechanical wave ranges](ranges/mechanical-waves.md) for sound and water waves. The [radiation and plasma ranges](ranges/radiation-and-plasma.md) include the checked ranges for magnetic-dipole radiation and pulsar spin-down. See the [quantum ranges](ranges/quantum.md) for free waves, step transmission, isolated poles, driven systems, and density uniqueness. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges. See [Schwarzschild scalar waves and ringing](ranges/cosmology.md#schwarzschild-scalar-waves-and-ringing) for the potential and Schutz–Will ranges.
 
 ## Schwarzschild scalar waves
 

@@ -11,6 +11,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - theorems and assertions checked by exact computation
 - [optional search for sums of squares](docs/specs/every-case.md#finding-a-sum-of-squares), with exact replay for polynomial inequalities
 - [ranks and kernels of formula matrices](docs/specs/vectors.md#rank-and-kernels-of-formula-matrices) with replayable matrix identities
+- [finite-chain Hohenberg–Kohn proofs](src/lib/quantum/density_and_potential.totum.py) and exact Rayleigh–Ritz certificates for finite Hermitian matrices
 - [exact state formulas for linear motions](docs/specs/linear-motions.md) with supplied rational eigenvalues, including repeated roots, and Taylor bounds at rational times
 - a [searchable graph of laws](https://tinyhumansai.github.io/totum/derivations/), including those still awaiting classification
 - classified laws with named premises and [checked derivations](docs/specs/language/laws.md#core-derived-and-empirical-laws)
@@ -18,6 +19,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   and a bounded Lennard-Jones second virial coefficient
 - Boltzmann transport in relaxation time, dilute hard-sphere gas transport compared with argon,
   and certified steady Drude and Wiedemann–Franz model relations
+- [Seebeck path integrals](src/lib/bulk/heat_to_voltage.totum.py) with certified closed-path cancellation, NIST thermocouple references, Mott thermopower and Ioffe efficiency
 - torque-free rigid-body rotation, the intermediate-axis instability, oblique collisions, the ideal
   rocket equation, the power-law virial theorem, and analytic closure in the two Bertrand potentials
 - geometry laws for lattice rotations, genus-zero membrane bending, and uniform face counts in equal-pressure lattice foams
@@ -73,6 +75,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   under stated assumptions about growth and losses
 - [free fall in a metric](src/lib/cosmos/geodesics.totum.py), with affine rates and checked
   conservation of energy, angular momentum, and the mass shell in Schwarzschild spacetime
+- [null focusing](src/lib/cosmos/causal_structure.totum.py), with Raychaudhuri checked across the
+  Schwarzschild horizon and an affine first-hit bound under null convergence
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
   exact derivatives from the `calculus` program
 - the Schwarzschild exterior in `curved_spacetime`, with a sourced metric, a certified still-clock
@@ -82,6 +86,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   approaching the photon sphere, a local mode energy balance, and first-order Schutz–Will
   ringing compared with the GW150914 damped-sinusoid fit
 - Kerr vacuum and Kerr–Newman Einstein–Maxwell proofs at every event in the subextremal exterior chart
+- Maupertuis’s fixed-energy paths and Jacobi length for smooth conservative systems, with bounded
+  searches against Newton’s harmonic and Kepler paths
 - WKB transmission from a barrier action, Bohr–Sommerfeld levels, and the quantum virial theorem
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
   each other, and a proof that H2 is bound
@@ -115,6 +121,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   and the spread of observables along an open spin chain. Universal entropy and locality certificates
   still need matrix entropy and operator norm rules.
 - quantum states that change in time, with a proven error: leaks, lost phases, phases from loops, and ordered drive pulses
+- sodium and its isoelectronic ions through Si IV, with NIST checks of term patterns and Coulomb
+  binding-energy scaling
 - near-field scalar diffraction from aperture grids, with bounded Fresnel integrals and laws for a
   straight edge, a circular opening and the Arago spot
 - two-level driven atoms: scattering, power broadening, light shifts, and clock fringes
