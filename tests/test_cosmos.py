@@ -952,6 +952,26 @@ def wrong():
     return result.problems[0].message
 
 
+def test_the_last_orbit_is_least_energy_for_every_radius(
+    black_hole_proofs: dict[str, Any],
+) -> None:
+    proved(
+        black_hole_proofs,
+        "the_energy_derivatives_reduce_to_the_last_orbit_polynomial",
+        "the_last_orbit_is_least_energy_for_every_radius",
+        "the_last_orbit_at_full_prograde_spin_is_a_boundary",
+    )
+
+
+def test_kerr_light_rings_for_every_spin(black_hole_proofs: dict[str, Any]) -> None:
+    """The two exterior equatorial null circles exist and follow the affine rates."""
+    proved(
+        black_hole_proofs,
+        "kerr_light_rings_for_every_spin",
+        "the_equatorial_light_rings_follow_the_geodesic_rates",
+    )
+
+
 def test_first_law_of_black_holes_for_every_mass_and_spin(
     black_hole_proofs: dict[str, Any],
 ) -> None:
