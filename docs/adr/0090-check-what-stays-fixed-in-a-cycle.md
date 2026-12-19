@@ -1,4 +1,4 @@
-# 81. Check what stays fixed in a cycle
+# 90. Check what stays fixed in a cycle
 
 - **Status:** Accepted
 - **Date:** 2026-12-19

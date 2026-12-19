@@ -1,4 +1,4 @@
-# 89. Search for sums of squares with an optional solver
+# 97. Search for sums of squares with an optional solver
 
 - **Status:** Accepted
 - **Date:** 2026-12-19
