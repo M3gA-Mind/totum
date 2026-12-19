@@ -8754,7 +8754,7 @@ def _flux_bound_words(
             expected[index : index + 2] = [coefficient, -coefficient]
             label = f"{coordinate!r} exchange"
         if coefficient:
-            terms.append(f"({coefficient}) × {label}")
+            terms.append(f"({coefficient}) * {label}")
     _ask(tuple(expected) == costs, "the LP objective differs from the flux formula")
     expression = " + ".join(terms) or "0"
     return [f"in medium {medium!r}, the steady-state maximum of {expression} is {value} {unit}"]
