@@ -95,7 +95,14 @@ def lepton_rate(parent, child):
     return plain * spread(child.mass / parent.mass) * photons
 
 
-@law
+def _a_lepton_that_decays(lifetime, parent, child, share):
+    """The lifetime is above zero, the child is lighter than the parent, and the share is above 0
+    and at most 1.
+    """
+    return lifetime > 0 * lifetime and child.mass < parent.mass and 0 < share <= 1
+
+
+@law(when=_a_lepton_that_decays)
 def lepton_lifetime(lifetime, parent, child, share):
     """The rate grows as the fifth power of the mass, for every lepton alike.
 
@@ -148,6 +155,21 @@ def the_muon_lives_2_197_microseconds():
     return abs(found - quantity("2.19698 us")) < quantity("0.00003 us") and abs(
         muon.lifetime / found - 1
     ) < exact("2e-5")
+
+
+@theorem
+def a_lepton_decays_into_a_lighter_one_by_a_share_of_its_decays():
+    """A decay into a heavier lepton, or by none or all more than all of the decays, is refused."""
+    tau, muon = _particles.tau, _particles.muon
+    case = tau.lifetime, tau, muon
+    return lepton_lifetime.applies(*case, exact("0.17")) and not any(
+        lepton_lifetime.applies(*other)
+        for other in (
+            (muon.lifetime, muon, tau, exact("0.17")),
+            (*case, exact(0)),
+            (*case, exact("1.5")),
+        )
+    )
 
 
 @theorem
