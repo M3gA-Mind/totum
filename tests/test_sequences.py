@@ -20,7 +20,8 @@ from totum import (
     read_genotypes,
     rna,
 )
-from totum.checker import check_file, run
+from totum.checker import check_file
+from totum.cli import main
 
 TWENTY_THREE = """\
 # Made up for a test of Totum: no person has this genome.
@@ -367,22 +368,34 @@ def test_refuses_files_from_anywhere_else(tmp_path: Path, text: str, message: st
         read_genotypes(write(tmp_path, "genome.txt", text))
 
 
-def test_the_programs_that_specify_sequences_pass(tmp_path: Path) -> None:
+def test_the_programs_that_specify_sequences_pass(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
     page = (Path(__file__).parent.parent / "docs/specs/sequences.md").read_text(encoding="utf-8")
     sources = re.findall(r"^```python totum\n(.*?)^```", page, re.M | re.S)
-    assert len(sources) == 2
+    assert len(sources) == 3
+    (table,) = re.findall(r"^```tsv\n(.*?)^```", page, re.M | re.S)
+    data = write(tmp_path, "genes.tsv", table)
     write(tmp_path, "genome.txt", TWENTY_THREE)
     for number, source in enumerate(sources):
-        result = check_file(write(tmp_path, f"page{number}.totum.py", source))
-        assert result.ok, result.problems
-        assert not run(result)
+        program = write(tmp_path, f"page{number}.totum.py", source)
+        assert main([str(program)]) == 0, capsys.readouterr().err
+    capsys.readouterr()
+
+    (gene_source,) = (source for source in sources if "read_gene_set" in source)
+    program = write(tmp_path, "annotated.totum.py", gene_source)
+    data.write_text(table.replace("# build: demo-v1\n", ""), encoding="utf-8")
+    assert main([str(program)]) == 1
+    assert capsys.readouterr().err == (
+        f"{program}:1: error: genes.tsv:2: state the reference build with '# build: BUILD'\n"
+    )
 
 
 def test_the_words_for_sequences_and_genomes_are_words_of_the_language() -> None:
     import totum
     from totum import language
 
-    for word in ("dna", "rna", "protein", "read_fasta", "read_genotypes"):
+    for word in ("dna", "rna", "protein", "read_fasta", "read_gene_set", "read_genotypes"):
         assert getattr(language, word) is getattr(totum, word)
 
 
