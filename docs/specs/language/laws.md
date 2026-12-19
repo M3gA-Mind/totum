@@ -143,6 +143,7 @@ on a public argument belongs in `when=`, where a call can check it.
 ### Laws with no narrower range
 
 - `normal_displacement_jump` (`interfaces`): The jump law holds for all normal displacement fields and free surface charges.
+- `reactive_reflection_balance` (`interfaces`): An incident propagating mode meets a purely reactive outgoing mode.
 - `normal_magnetic_jump` (`interfaces`): The jump law holds for all normal magnetic flux densities.
 - `tangential_electric_jump` (`polarization`): Across fixed interfaces with a finite rate of change of magnetic flux density.
 - `tangential_magnetic_jump` (`polarization`): Across fixed interfaces with finite displacement current density.

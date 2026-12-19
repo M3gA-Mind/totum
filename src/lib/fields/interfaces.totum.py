@@ -42,38 +42,35 @@ def normal_magnetic_jump(before, after):
     return after, before
 
 
-_incident, _reactive = unknown("Y_in"), unknown("Im_Y_out")
+_reactive = unknown("Im_Y_out_over_Y_in")
 _rr, _ri = unknown("Re_r"), unknown("Im_r")
-_tr, _ti = unknown("Re_t"), unknown("Im_t")
-_electric, _magnetic = quantity("1 V/m"), quantity("1 A/m")
-
-
-def _reactive_wave(incident, reactive, real_r, imag_r, real_t, imag_t):
-    """The incident admittance is positive and the outgoing admittance is purely imaginary."""
-    return incident > 0
+_magnetic = quantity("1 A/m")
 
 
 @law(
-    when=_reactive_wave,
-    over=(_incident, _reactive, _rr, _ri, _tr, _ti),
+    always="An incident propagating mode meets a purely reactive outgoing mode.",
+    over=(_reactive, _rr, _ri),
     from_=[
-        (_polarization.tangential_electric_jump, ((1 + _rr) * _electric, _tr * _electric)),
-        (_polarization.tangential_electric_jump, (_ri * _electric, _ti * _electric)),
         (
             _polarization.tangential_magnetic_jump,
-            (_incident * (1 - _rr) * _magnetic, -_reactive * _ti * _magnetic, 0 * _magnetic),
+            ((1 - _rr) * _magnetic, -_reactive * _ri * _magnetic, 0 * _magnetic),
         ),
         (
             _polarization.tangential_magnetic_jump,
-            (-_incident * _ri * _magnetic, _reactive * _tr * _magnetic, 0 * _magnetic),
+            (-_ri * _magnetic, _reactive * (1 + _rr) * _magnetic, 0 * _magnetic),
         ),
     ],
-    example=[_incident == 1, _reactive == 1, _rr == 0, _ri == -1, _tr == 1, _ti == -1],
+    example=[_reactive == 1, _rr == 0, _ri == -1],
     agreement=True,
 )
-def reactive_reflection_preserves_power(incident, reactive, real_r, imag_r, real_t, imag_t):
-    """A positive incident admittance and purely imaginary outgoing admittance give |r|² = 1."""
-    return real_r**2 + imag_r**2, 1
+def reactive_reflection_balance(reactive, real_r, imag_r):
+    """Reactive Fresnel reflection obeys (1 + b²) |r|² = 1 + b².
+
+    The transmitted field is 1 + r by continuity of tangential electric field.
+    Here b is the imaginary outgoing admittance divided by incident admittance.
+    """
+    scale = 1 + reactive**2
+    return scale * (real_r**2 + imag_r**2), scale
 
 
 def _optical_number(value):
@@ -130,7 +127,7 @@ def total_internal_reflection(power, index_in, index_out, sine_in):
     """Above critical and below grazing, both reflected power fractions are one.
 
     The outgoing wave has imaginary normal wave number and no mean normal power.
-    The power identity is certified by reactive_reflection_preserves_power.
+    The power identity is certified by reactive_reflection_balance.
     Certification that dispersion selects the reactive admittance waits on #321
     for composing the square-root branch with a complex-amplitude law.
     """
@@ -397,7 +394,7 @@ def grounded_plane_potential(potential, charge, place, point):
 
 @theorem
 def normal_jumps_distinguish_charge_from_magnetic_flux():
-    """A free charge sheet changes normal displacement and leaves normal magnetic flux continuous."""
+    """A free charge sheet changes normal displacement while normal magnetic flux is continuous."""
     displacement, flux = quantity("1 C/m^2"), quantity("1 T")
     return (
         normal_displacement_jump(-displacement, displacement, 2 * displacement)
@@ -420,8 +417,8 @@ def a_critical_ray_has_no_finite_evanescent_depth():
         and evanescent_field(transmitted * exp(-1), transmitted, depth, *args[1:], 4 / 5)
         and not evanescent_field.applies(transmitted, transmitted, -depth, *args[1:], 4 / 5)
         and total_internal_reflection(1, 2, 1, 4 / 5)
-        and reactive_reflection_preserves_power(1, 1, 0, -1, 1, -1)
-        and not reactive_reflection_preserves_power.applies(0, 1, 0, -1, 1, -1)
+        and reactive_reflection_balance(1, 0, -1)
+        and not reactive_reflection_balance(1, 0, 1 / 2)
         and not total_internal_reflection.applies(1, 2, 1, 1 / 2)
     )
 

@@ -33,7 +33,6 @@ These laws compute their own ranges. See the [other checked library ranges](../r
 | `fresnel_preserves_power` | `polarization` | Both wave admittances are positive. |
 | `brewster_tangent` | `polarization` | Both indices and the candidate tangent are positive. |
 | `total_internal_reflection` | `interfaces` | The indices are positive, incidence is below grazing, and n_in sin(i) exceeds n_out. |
-| `reactive_reflection_preserves_power` | `interfaces` | The incident admittance is positive and the outgoing admittance is purely imaginary. |
 | `evanescent_depth` | `interfaces` | The vacuum wavelength is positive and incidence is above critical and below grazing. |
 | `evanescent_field` | `interfaces` | Dimensionless field amplitudes, nonnegative depth, and valid evanescent-wave inputs. |
 | `film_reflection` | `interfaces` | The three wave admittances are positive and the round-trip cosine is in [-1, 1]. |
