@@ -45,6 +45,12 @@ source(
 )
 
 source("abbott-2016", "Abbott et al., PRL 116, 241102", year=2016)
+source(
+    "abbott-2016-ringdown",
+    "Abbott et al., PRL 116, 221101",
+    year=2016,
+    doi="10.1103/PhysRevLett.116.221101",
+)
 
 source("adelberger-2011", "Adelberger et al., Rev. Mod. Phys. 83, 195", year=2011)
 
