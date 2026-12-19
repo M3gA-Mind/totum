@@ -178,9 +178,7 @@ rigid = use("rigid_bodies")
 inertia, spin = quantity("1 kg m^2"), quantity("1 s^-1")
 growth_squared = rigid.intermediate_axis_growth_squared(2 * inertia, 3 * inertia, 4 * inertia, spin)
 assert growth_squared == spin**2 / 8
-# ATP export would drain the adenylate pool, so it is blocked at steady state.
-pools = use("cells_metabolism")
-assert blocked(pools.atp_open_network, "atp")
+assert blocked(use("cells_metabolism").atp_open_network, "atp")  # At steady state.
 # Free fall in flat spacetime keeps the time momentum.
 q = tuple(unknown(n) for n in "txyz")
 p = tuple(unknown("p_" + n) for n in "txyz")

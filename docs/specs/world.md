@@ -7,7 +7,6 @@ This is the map of the physical world that [`src/lib/`](../../src/lib) describes
 exists, what each theory claims, where each theory stops working, and which deeper theory
 takes over there. Give a proposed program a row in the
 [planned-program map](world/gaps.md#planned-programs) before writing it.
-
 The [December coverage audit gaps](world-audit-gaps.md) list the textbook topics and the core laws each group would use.
 
 The [law derivation graph](https://tinyhumansai.github.io/totum/derivations/) follows
