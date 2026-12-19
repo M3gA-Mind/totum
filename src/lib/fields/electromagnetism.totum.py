@@ -8,13 +8,19 @@ _eps, _mu = _constants.vacuum_permittivity, _constants.vacuum_permeability
 _c = _constants.speed_of_light
 
 
-@law(source="OpenStax, University Physics Volume 2, §16.1")
+@law(
+    always="Gauss's law holds for every closed surface and every charge inside it.",
+    source="OpenStax, University Physics Volume 2, §16.1",
+)
 def gauss_law(electric_flux, charge_inside):
     """The electric field leaving a closed surface is set by the charge inside, and only that."""
     return agrees(electric_flux, charge_inside / _eps)
 
 
-@law(source="OpenStax, University Physics Volume 2, §16.1")
+@law(
+    always="No magnetic pole has been found, so every closed surface has as much flux in as out.",
+    source="OpenStax, University Physics Volume 2, §16.1",
+)
 def no_magnetic_charge(magnetic_flux):
     """As much magnetic field enters any closed surface as leaves it.
 
@@ -28,6 +34,7 @@ _voltage, _rate, _span = unknown("voltage", "V"), unknown("rate", "Wb/s"), unkno
 
 
 @law(
+    always="Faraday's law holds for every loop and every change of the flux linked with it.",
     over=(_volt_time, _linked_flux),
     source="OpenStax University Physics Volume 2, §13.1, Faraday's law, integrated in time",
     agreement=True,
@@ -43,6 +50,7 @@ def _elapsed(voltage_around, flux_change, span):
 
 
 @law(
+    always="Faraday's law holds for every loop and every rate of change of its linked flux.",
     over=(_voltage, _rate),
     context=(_span,),
     assuming=_elapsed,
@@ -55,7 +63,10 @@ def faraday_law(voltage_around, flux_change):
     return voltage_around, -flux_change
 
 
-@law(source="OpenStax, University Physics Volume 2, §16.1")
+@law(
+    always="The law holds for every loop, counting all its current and all its electric flux.",
+    source="OpenStax, University Physics Volume 2, §16.1",
+)
 def ampere_maxwell_law(magnetic_around, current, electric_flux_change):
     """Currents and changing electric fields both make a magnetic field around them."""
     return agrees(magnetic_around, _mu * (current + _eps * electric_flux_change))
@@ -77,7 +88,14 @@ def plane_wave(strength, wavelength):
     )
 
 
-@law
+def _a_cosine_wave(wave):
+    """The wave gives its wave number, its turning, and the peaks of its two fields."""
+    return all(
+        name in wave.properties for name in ("wave_number", "turning", "electric", "magnetic")
+    )
+
+
+@law(when=_a_cosine_wave)
 def wave_obeys_maxwell(wave):
     """A plane wave keeps itself going: each field changes just as the other one demands.
 
@@ -232,6 +250,13 @@ def light_is_a_wave_in_these_fields():
         and agrees(1 / sqrt(_eps * _mu), _c)
         and agrees(cycles * quantity("500 nm"), _c)
     )
+
+
+@theorem
+def only_a_wave_with_wave_number_and_turning_can_be_checked():
+    """A steady field has no wave number or turning, so the law refuses it, and is not false."""
+    steady = thing("steady field", electric=_wave.electric, magnetic=_wave.magnetic)
+    return wave_obeys_maxwell.applies(_wave) and not wave_obeys_maxwell.applies(steady)
 
 
 @theorem
