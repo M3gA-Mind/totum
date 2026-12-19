@@ -329,10 +329,11 @@ def platinum_hydrogen_evolution_slope_is_about_two_millivolts_above_the_model():
     """
     observed = measured("120(5) mV", _HER)
     expected = tafel_slope(quantity("297 K"), exact("0.5"))
-    gap = observed - expected
+    gap = quantity("120 mV") - expected
     return (
         quantity("117.8 mV") < expected < quantity("118.0 mV")
-        and quantity("-3 mV") < gap < quantity("8 mV")
+        and quantity("2.0 mV") < gap < quantity("2.2 mV")
+        and agrees(observed, expected)
     )
 
 
