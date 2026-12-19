@@ -1,4 +1,4 @@
-# 87. State what a cell model may claim
+# 89. State what a cell model may claim
 
 - **Status:** Accepted
 - **Date:** 2026-12-19

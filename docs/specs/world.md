@@ -213,7 +213,7 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 
 The Cells layer has a hypothetical tumour population model and plans for core metabolism,
 growth under stated conditions, and populations that share a medium. For a metabolic
-network, the [objective-free rule](../adr/0087-state-what-a-cell-model-may-claim.md#objective-free-rule)
+network, the [objective-free rule](../adr/0089-state-what-a-cell-model-may-claim.md#objective-free-rule)
 limits proofs to what the matrix, medium, and flux bounds force. See the
 [planned cell programs](world/gaps.md#planned-cell-programs) and the
 [limits of cell models](cell-model-limits.md).

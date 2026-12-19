@@ -49,7 +49,7 @@ can be checked:
   goes into a file of proofs, a record of guesses, or an error message; a message may name the
   rsid. The language does not reach the network, and this decision does not change that.
 - **Still out:** whole-cell physiology, organisms, ecology, geology, weather, and engineering.
-  [ADR 87](0087-state-what-a-cell-model-may-claim.md) maps constrained cell models
+  [ADR 89](0089-state-what-a-cell-model-may-claim.md) maps constrained cell models
   under stated assumptions, including hypothetical cell populations.
 
 ## What was decided against
@@ -61,7 +61,7 @@ can be checked:
 - **Predicting traits or disease from a whole genome.** No method has a range or a bound on its
   error, so the library could only guess, and [it never guesses](0014-keep-every-guess-and-believe-none.md).
 - **An optimum of flux balance analysis as a law.** Its answer depends on an objective
-  that someone chose. [ADR 87](0087-state-what-a-cell-model-may-claim.md#objective-free-rule)
+  that someone chose. [ADR 89](0089-state-what-a-cell-model-may-claim.md#objective-free-rule)
   admits objective-free infeasibility proofs and records the in-tree solver.
 - **Proteins as shapes in space.** A protein of 300 residues can be written as atoms and bonds,
   but nothing here could say how it folds.

@@ -23,7 +23,7 @@ describe where the available evidence supports each kind of claim.
   result that depends on a chosen objective as `computed`, and name the objective in the
   claim. A mathematical certificate for the optimum checks the calculation for that objective.
   Independent evidence is needed to say how well the model describes a cell.
-  [Objective-free rule](../adr/0087-state-what-a-cell-model-may-claim.md#objective-free-rule).
+  [Objective-free rule](../adr/0089-state-what-a-cell-model-may-claim.md#objective-free-rule).
 
 See the [review of metabolic and whole-cell models](../research/biology/README.md).
 

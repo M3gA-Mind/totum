@@ -49,7 +49,7 @@ See the longstanding [library gaps](../world-gaps.md) and the [December audit](.
 ## Planned cell programs
 
 These proposals cover model claims under stated conditions.
-[ADR 87](../../adr/0087-state-what-a-cell-model-may-claim.md).
+[ADR 89](../../adr/0089-state-what-a-cell-model-may-claim.md).
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
