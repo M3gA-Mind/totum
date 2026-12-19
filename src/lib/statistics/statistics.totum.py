@@ -6,6 +6,8 @@ the stated models only. They do not account for measurement error, selection, or
 after seeing the data.
 """
 
+from fractions import Fraction as _Fraction
+
 _counting = use("counting")
 _probability = use("probability")
 
@@ -104,6 +106,65 @@ def binomial_tail(successes, tries, chance, *, upper=True):
     return sum(_probability.binomial(k, tries, chance) for k in outcomes)
 
 
+def binomial_test(successes, tries, chance, *, alternative="two-sided"):
+    """Return an exact binomial-test p-value for a fixed success chance under the null.
+
+    `alternative` is `greater` or `less` for a one-sided tail. The two-sided test sums outcomes
+    whose probability under the null is no greater than the observed outcome's probability,
+    including ties. This is the probability-ordering (minlike) convention documented in the
+    [exactci reference](https://cran.r-project.org/web/packages/exactci/refman/exactci.html#binom.exact).
+    Give the null chance as an exact rational number.
+    """
+    _counting.no_truth_values(successes=successes, tries=tries)
+    if not isinstance(successes, int) or not isinstance(tries, int):
+        raise ChemError("successes and tries must be whole numbers")
+    if tries < 0 or not 0 <= successes <= tries:
+        raise ChemError("successes must be from zero through the nonnegative number of tries")
+    _counting.no_truth_values(chance=chance)
+    if type(chance) not in (int, _Fraction):
+        raise ChemError("the null chance must be an exact rational number")
+    if not 0 <= chance <= 1:
+        raise ChemError("the chance of success must be between zero and one")
+    if alternative not in ("less", "greater", "two-sided"):
+        raise ChemError("alternative must be 'less', 'greater', or 'two-sided'")
+    if alternative == "less":
+        return binomial_tail(successes, tries, chance, upper=False)
+    if alternative == "greater":
+        return binomial_tail(successes, tries, chance)
+    observed = _probability.binomial(successes, tries, chance)
+    return sum(
+        probability
+        for outcome in range(tries + 1)
+        if (probability := _probability.binomial(outcome, tries, chance)) <= observed
+    )
+
+
+def _binomial_test_range(successes, tries, chance, alternative):
+    """Whether the exact test has a valid count, null chance, and tail choice."""
+    return (
+        isinstance(successes, int)
+        and not isinstance(successes, bool)
+        and isinstance(tries, int)
+        and not isinstance(tries, bool)
+        and tries >= 0
+        and 0 <= successes <= tries
+        and type(chance) in (int, _Fraction)
+        and 0 <= chance <= 1
+        and alternative in ("less", "greater", "two-sided")
+    )
+
+
+@law(when=_binomial_test_range)
+def binomial_test_is_a_chance(successes, tries, chance, alternative):
+    """An exact binomial-test p-value is a chance, between zero and one.
+
+    The test sums a subset of the binomial distribution: one tail, or the outcomes no more likely
+    than the observation. Every summand is nonnegative, and the full distribution sums to one.
+    """
+    p_value = binomial_test(successes, tries, chance, alternative=alternative)
+    return 0 <= p_value <= 1
+
+
 def poisson_tail(events, expected, *, upper=True):
     """Return the Poisson chance of at least `events`, or at most when `upper` is false.
 
@@ -151,6 +212,11 @@ def exact_binomial_and_bounded_poisson_tails():
     poisson_upper = poisson_tail(3, 3)
     return (
         binomial_answer == exact("5/16")
+        and binomial_test(3, 4, exact("1/2")) == exact("5/8")
+        and binomial_test(3, 4, exact("1/2"), alternative="greater") == exact("5/16")
+        and binomial_test(3, 4, exact("1/2"), alternative="less") == exact("15/16")
+        and binomial_test_is_a_chance(3, 4, exact("1/2"), "two-sided")
+        and not binomial_test_is_a_chance.applies(-1, 4, exact("1/2"), "two-sided")
         and poisson_lower >= 0
         and poisson_upper >= 0
         and agrees(poisson_lower + poisson_upper, 1)
