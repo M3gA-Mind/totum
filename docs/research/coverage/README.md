@@ -2,7 +2,7 @@
 
 - **Status:** Audit, kept up to date. Each program that it proposes leaves this page for the
   [map of the world](../../specs/world.md) when it is built. Only the map says what the library covers.
-- **Date:** 2026-12-10
+- **Date:** 2026-12-19 (six-area audit; earlier named-law audit retained below)
 
 ## Conclusions
 
@@ -54,6 +54,35 @@ on that day.
 **What this cannot show.** Whether a subject is covered is a judgement, made by reading. "Strong"
 means that the main laws are there and not that the subject is finished: PhySH alone has over 3,800
 entries. This audit asks what is missing. It did not check again that what is there is right.
+
+## Six-area audit (2026-12-19)
+
+Six read-only reviews checked about 559 physics laws and 97 laws beyond physics against
+the source at `aef85a67`. The library then had 225 programs, 439 laws, 2,333 theorems,
+and 149 reductions. Reviewers counted a law as covered when they found its statement or
+derivation in code. A partial verdict records a restricted treatment or a material gap.
+A missing verdict means the review found no treatment.
+
+The reviews used the Wikipedia lists of equations and named laws and textbook coverage
+from Landau and Lifshitz, Jackson, Sakurai, Ashcroft and Mermin, Peskin and Schroeder,
+and Dodelson. The reviewers worked from their knowledge of these reference lists.
+The [published audit notes](https://github.com/tinyhumansai/totum/issues/378#issuecomment-7866823776)
+record the ten missing verdicts checked again by text search and the disputed finding
+on Bertrand's theorem. Per-area totals are approximate where marked.
+
+| Area | Checked | Covered | Part | Missing | Out of scope |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Mechanics, waves, fluids, elasticity | 95 | 54 | 16 | 25 | — |
+| Electromagnetism, optics, plasma | ~100 | 62 | 9 | ~29 | — |
+| Thermodynamics, statistical mechanics, matter | 96 | 41 | 17 | 38 | — |
+| Quantum, atoms, quantum information | 137 | 90 | 16 | 31 | — |
+| Nuclei, particles, relativity, cosmology | 131 | 84 | 14 | 33 | — |
+| Beyond physics | 97 | 49 | 14 | 14 | 20 |
+| **Total** | **~656** | **380** | **86** | **~170** | **20** |
+
+The physics subtotal is about 331 covered out of 559 checked, or 59%. Chemistry accounts
+for 40 covered, 4 partial, and 12 missing out of the 56 chemistry items within scope.
+The detailed gaps and likely core laws are in the [world map backlog](../../specs/world-gaps.md).
 
 ## Subject by subject
 
