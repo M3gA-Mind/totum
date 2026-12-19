@@ -82,6 +82,20 @@ def test_one_run_checks_each_program_once(
     assert capsys.readouterr().out.count("checking") == 1
 
 
+def test_program_timing_excludes_checks_of_its_dependencies(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    child = tmp_path / "timing_child.totum.py"
+    parent = tmp_path / "timing_parent.totum.py"
+    child.write_text(HEADER + "assert 1 == 1\n")
+    parent.write_text(HEADER + "use('timing_child')\nassert 1 == 1\n")
+    clock = iter((0.0, 2.0, 7.0, 10.0))
+    monkeypatch.setattr(library, "perf_counter", lambda: next(clock))
+    assert check_once(parent).ok
+    assert library._check_seconds[parent] == 5.0
+    assert library._check_seconds[child] == 5.0
+
+
 def test_each_run_looks_at_every_program_afresh(tmp_path: Path) -> None:
     """Fixing a program must also fix the programs that use it, even if they did not change."""
     (tmp_path / "dep.totum.py").write_text("assert 1 == 2\n")

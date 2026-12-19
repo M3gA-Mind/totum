@@ -19,7 +19,8 @@ _loading: list[Path] = []
 _library_files: dict[Path, bytes] = {}
 """What the library held when its programs were last looked at afresh."""
 _check_seconds: dict[Path, float] = {}
-"""How long each program took to check most recently."""
+"""How long each program took to check most recently, excluding its dependency checks."""
+_dependency_seconds: list[float] = []
 
 
 def _name(path: Path) -> str:
@@ -38,11 +39,15 @@ def check_once(path: Path) -> Result:
         cycle = " -> ".join(p.name for p in [*_loading[_loading.index(path) :], path])
         raise ChemError(f"programs cannot use each other in a circle: {cycle}")
     _loading.append(path)
+    _dependency_seconds.append(0.0)
     started = perf_counter()
     try:
         result = _checked[path] = check_file(path)
     finally:
-        _check_seconds[path] = perf_counter() - started
+        elapsed = perf_counter() - started
+        _check_seconds[path] = elapsed - _dependency_seconds.pop()
+        if _dependency_seconds:
+            _dependency_seconds[-1] += elapsed
         _loading.pop()
     return result
 

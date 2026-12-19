@@ -179,22 +179,38 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
 
 
 _measured: dict[str, float] = {}
+_worker_library_seconds: dict[str, float] = {}
 
 
 def pytest_runtest_logreport(report: pytest.TestReport) -> None:
     _measured[report.nodeid] = _measured.get(report.nodeid, 0.0) + report.duration
 
 
+@pytest.hookimpl(optionalhook=True)
+def pytest_testnodedown(node: Any, error: object) -> None:
+    """Collect library check times from each xdist worker."""
+    for path, seconds in getattr(node, "workeroutput", {}).get("library_seconds", {}).items():
+        _worker_library_seconds[path] = max(seconds, _worker_library_seconds.get(path, 0.0))
+
+
 def pytest_sessionfinish(session: pytest.Session) -> None:
     """Write test times, or print the slowest library programs in CI."""
     if os.environ.get("CI"):
-        slowest = sorted(library._check_seconds.items(), key=lambda item: item[1], reverse=True)[
-            :10
-        ]
-        if slowest:
-            print("\nSlowest library checks:")
-            for path, seconds in slowest:
-                print(f"  {path.relative_to(library.LIBRARY)}: {seconds:.2f}s")
+        local = {
+            path.relative_to(library.LIBRARY).as_posix(): seconds
+            for path, seconds in library._check_seconds.items()
+            if path.is_relative_to(library.LIBRARY)
+        }
+        if hasattr(session.config, "workeroutput"):
+            session.config.workeroutput["library_seconds"] = local
+        else:
+            slowest = sorted(
+                {**local, **_worker_library_seconds}.items(), key=lambda item: item[1], reverse=True
+            )[:10]
+            if slowest:
+                print("\nSlowest library checks (excluding dependencies):")
+                for path, seconds in slowest:
+                    print(f"  {path}: {seconds:.2f}s")
     if not session.config.getoption("--write-durations") or hasattr(session.config, "workerinput"):
         return
     times = {name: round(t, 1) for name, t in sorted(_measured.items()) if t >= 0.1}
