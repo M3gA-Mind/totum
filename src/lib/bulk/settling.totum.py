@@ -11,6 +11,8 @@ from itertools import pairwise as _pairwise
 
 from totum import *
 
+use("sources")
+
 _constants = use("constants")
 _R = _constants.gas_constant
 _calculus = use("calculus")
@@ -453,33 +455,6 @@ def lamm_accepts_the_equilibrium_profile_away_from_the_axis():
     )
 
 
-_ARAGON = source(
-    "aragon-hahn-2006-protein-transport",
-    "Aragon and Hahn, Precise Boundary Element Computation of Protein Transport Properties",
-    edition="Biophysical Journal 91, 1591, Tables 2 and 3",
-    year=2006,
-    doi="10.1529/biophysj.105.078188",
-)
-_ERICKSON = source(
-    "erickson-2009-hemoglobin-sedimentation",
-    "Erickson, Size and Shape of Protein Molecules at the Nanometer Level",
-    edition="Biological Procedures Online 11, 32, Table 4",
-    year=2009,
-    doi="10.1007/s12575-009-9008-x",
-)
-_COLVIN_SD = source(
-    "colvin-1952-lysozyme-transport-quoted",
-    "Colvin's lysozyme transport coefficients as reproduced in Physical Chemistry of Food Process",
-    edition="Vol. 2, Table 7-3",
-    url="https://dokumen.pub/physical-chemistry-of-food-process-vol-2-first-edition.html",
-)
-_COLVIN_V = source(
-    "colvin-1952-lysozyme-volume-quoted",
-    "Colvin's lysozyme specific volume as quoted by Sophianopoulos et al.",
-    edition="Journal of Biological Chemistry 237, 1109",
-    year=1962,
-    doi="10.1016/S0021-9258(18)60292-3",
-)
 _WATER_20 = _fluids.water_density
 _T20 = quantity("293.15 K")
 
@@ -497,9 +472,16 @@ def haemoglobin_mass_from_transport_is_about_three_percent_low():
     The D bound uses the scale of the oxy/deoxy difference (6.78 versus 6.68 in Table 3),
     and the specific volume bound assumes two last-place digits as standard uncertainty.
     """
-    s = measured("4.40(3)e-13 s", _ERICKSON, temperature=_T20)
-    D = measured("6.78(4)e-11 m^2/s", _ARAGON, temperature=_T20, sample="oxyhaemoglobin A")
-    v = measured("0.749(2) cm^3/g", _ARAGON, sample="oxyhaemoglobin A")
+    s = measured("4.40(3)e-13 s", "erickson-2009-hemoglobin-sedimentation")
+    D = measured(
+        "6.78(4)e-11 m^2/s",
+        "aragon-hahn-2006-protein-transport",
+        temperature=_T20,
+        sample="human oxyhaemoglobin A",
+    )
+    v = measured(
+        "0.749(2) cm^3/g", "aragon-hahn-2006-protein-transport", sample="human oxyhaemoglobin A"
+    )
     reference = quantity("64.6 kg/mol")  # Aragon and Hahn, Table 2, tetramer from 1HHO.
     prediction = svedberg_mass(s, D, v, _WATER_20, _T20)
     miss = 1 - prediction.value / reference.value
@@ -519,9 +501,24 @@ def lysozyme_mass_from_transport_is_about_two_percent_low():
     abstract reports 14.1 +/- 0.5 kg/mol from his own analysis of the same measurements.
     The independent reference is the structural mass in Aragon and Hahn's Table 2.
     """
-    s = measured("1.870(2)e-13 s", _COLVIN_SD, temperature=_T20)
-    D = measured("10.40(2)e-11 m^2/s", _COLVIN_SD, temperature=_T20)
-    v = measured("0.6880(2) cm^3/g", _COLVIN_V, temperature=quantity("298.15 K"))
+    s = measured(
+        "1.870(2)e-13 s",
+        "colvin-1952-lysozyme-transport-quoted",
+        temperature=_T20,
+        sample="hen egg-white lysozyme",
+    )
+    D = measured(
+        "10.40(2)e-11 m^2/s",
+        "colvin-1952-lysozyme-transport-quoted",
+        temperature=_T20,
+        sample="hen egg-white lysozyme",
+    )
+    v = measured(
+        "0.6880(2) cm^3/g",
+        "colvin-1952-lysozyme-volume-quoted",
+        temperature=quantity("298.15 K"),
+        sample="hen egg-white lysozyme",
+    )
     reference = quantity("14.3 kg/mol")  # Aragon and Hahn, Table 2, lysozyme from 2CDS.
     prediction = svedberg_mass(s, D, v, _WATER_20, _T20)
     miss = 1 - prediction.value / reference.value

@@ -310,7 +310,7 @@ def look_at_a_hydrogen_lamp():
     print(red.show("nm"))
 ```
 
-The [map of the library](specs/world.md) gives the assumptions for model proofs such as [Michaelis–Menten saturation](specs/world.md#chemistry). For lattice rotations, see [exact geometry](specs/geometry.md#rotations-of-periodic-lattices).
+The [map of the library](specs/world.md) gives the assumptions for model proofs such as [Michaelis–Menten saturation and turnover error](specs/world.md#chemistry). For lattice rotations, see [exact geometry](specs/geometry.md#rotations-of-periodic-lattices).
 
 ## Make a black hole
 

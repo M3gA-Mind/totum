@@ -1249,3 +1249,31 @@ source(
     edition="5992-0604",
     url="https://www.keysight.com/zz/en/assets/7018-04773/application-notes/5992-0604.pdf",
 )
+
+source(
+    "aragon-hahn-2006-protein-transport",
+    "Aragon and Hahn, Precise Boundary Element Computation of Protein Transport Properties",
+    edition="Biophysical Journal 91, 1591, Tables 2 and 3",
+    year=2006,
+    doi="10.1529/biophysj.105.078188",
+)
+source(
+    "erickson-2009-hemoglobin-sedimentation",
+    "Erickson, Size and Shape of Protein Molecules at the Nanometer Level",
+    edition="Biological Procedures Online 11, 32, Table 4",
+    year=2009,
+    doi="10.1007/s12575-009-9008-x",
+)
+source(
+    "colvin-1952-lysozyme-transport-quoted",
+    "Colvin's lysozyme transport coefficients as reproduced in Physical Chemistry of Food Process",
+    edition="Vol. 2, Table 7-3",
+    url="https://dokumen.pub/physical-chemistry-of-food-process-vol-2-first-edition.html",
+)
+source(
+    "colvin-1952-lysozyme-volume-quoted",
+    "Colvin's lysozyme specific volume as quoted by Sophianopoulos et al.",
+    edition="Journal of Biological Chemistry 237, 1109",
+    year=1962,
+    doi="10.1016/S0021-9258(18)60292-3",
+)
