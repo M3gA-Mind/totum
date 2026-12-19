@@ -188,7 +188,9 @@ def test_kopp_keeps_every_archived_compound_and_reports_both_mos2_residuals() ->
     assert status == "at or below cutoff"
     assert historical.measured and elemental.measured
     assert exact("0.227") < historical.least <= historical.most < exact("0.228")
-    assert exact("0.090") < elemental.least <= elemental.most < exact("0.091")
+    elemental_centre = exact("69.329") / exact("63.555") - 1
+    assert elemental.least <= elemental_centre <= elemental.most
+    assert elemental.error < exact("0.0002")
     assert report["NaCl"][0] == "undetermined"
     assert report["PbS"][0] == "in range"
 
