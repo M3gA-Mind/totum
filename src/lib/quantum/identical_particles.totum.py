@@ -20,6 +20,54 @@ def is_fermion(particle):
     return (2 * particle.spin) % 2 == 1
 
 
+def is_spin(spin):
+    """Whether `spin` is 0, 1/2, 1, 3/2, ... as a number. It never raises, so a range can use it."""
+    try:
+        return spin >= 0 and (2 * spin).denominator == 1
+    except TypeError, AttributeError:
+        return False
+
+
+def checked_spin(spin):
+    """The spin as an exact fraction, or a refusal if no particle has it."""
+    spin = exact(spin) if isinstance(spin, int) and not isinstance(spin, bool) else spin
+    if not is_spin(spin):
+        raise ChemError(
+            f"the spin must be 0, 1/2, 1, 3/2, and so on, as a fraction: it is {spin!r}"
+        )
+    return spin
+
+
+def symmetric_share(spin):
+    """The share of the spin states of two particles that a swap leaves alone.
+
+    Whole spin (bosons): (s + 1) / (2 s + 1) of the states are symmetric. Half-whole spin
+    (fermions): s / (2 s + 1) are. The rest change sign. For spin 1/2 that is 1/4 and 3/4.
+    """
+    spin = checked_spin(spin)
+    states = 2 * spin + 1
+    return (spin + 1) / states if spin.denominator == 1 else spin / states
+
+
+def exchange_area(here, partner, spin):
+    """The chance of an event of two identical particles that are not polarised, from two waves.
+
+    `here` is the wave that takes particle 1 to the detector, and `partner` the wave that takes
+    particle 2 there. They are the same event. Each is a number or an amplitude, such as a
+    scattered wave with a phase. The symmetric spin states add the waves, and the others subtract
+    them, so the area is share |here + partner|^2 + (1 - share) |here - partner|^2. For waves
+    without phase this is here^2 + partner^2 + (-1)^(2 s) 2 here partner / (2 s + 1). Use it for any
+    two identical particles that are sent at each other, or that are found at two places.
+    """
+    share = symmetric_share(spin)
+
+    def size(wave):
+        """The squared size of a wave: a chance for an amplitude, and a square for a number."""
+        return wave.probability if hasattr(wave, "probability") else wave**2
+
+    return share * size(here + partner) + (1 - share) * size(here - partner)
+
+
 def both_found(first_in_a, first_in_b, second_in_a, second_in_b, fermions):
     """The chance to find two identical particles at two places.
 
@@ -140,3 +188,48 @@ def electrons_in_copper_reach_about_7_electronvolts():
     per_volume = quantity("8.96 g cm^-3") / (mass(Cu) * quantity("1 g/mol"))
     highest = fermi_energy(per_volume * _constants.avogadro, _particles.electron.mass)
     return abs(highest - quantity("7.04 eV")) < quantity("0.02 eV")
+
+
+@theorem
+def a_swap_of_two_waves_follows_the_spin_count_for_every_spin_and_every_pair_of_waves():
+    """For all waves a and b and spins s, the swap adds 2 a b / (2 s + 1), with a sign for the kind.
+
+    A fraction (s + 1) / (2 s + 1) of the spin states of two bosons is symmetric, and they scatter
+    as (a + b)^2, while the rest scatter as (a - b)^2. For two fermions the fraction s / (2 s + 1)
+    is symmetric. Added up, bosons give a^2 + b^2 + 2 a b / (2 s + 1), and fermions give
+    a^2 + b^2 - 2 a b / (2 s + 1), which is Mott's third term. The last line shows the shares of
+    all spin states come to 1.
+    """
+    a, b = unknown("a"), unknown("b")
+    s = unknown("s", above=exact("-1/2"))
+    states = 2 * s + 1
+    bosons = ((s + 1) * (a + b) ** 2 + s * (a - b) ** 2) / states
+    fermions = (s * (a + b) ** 2 + (s + 1) * (a - b) ** 2) / states
+    return (
+        show(bosons == a**2 + b**2 + 2 * a * b / states)
+        and show(fermions == a**2 + b**2 - 2 * a * b / states)
+        and show((s + 1) / states + s / states == 1)
+    )
+
+
+@theorem
+def the_exchange_area_of_two_real_waves_follows_the_spin_count_and_refuses_no_spin():
+    """For spin 0, 1/2 and 1: the area is a^2 + b^2, plus or minus 2 a b / (2 s + 1).
+
+    The sign is plus for bosons and minus for fermions. Spin 1/3 and -1/2 are refused.
+    """
+    a, b = quantity("3 m"), quantity("2 m")
+    half = exact("1/2")
+    refused = []
+    for spin in (exact("1/3"), -half):
+        try:
+            exchange_area(a, b, spin)
+        except ChemError:
+            refused.append(spin)
+    square = quantity("1 m^2")
+    return (
+        exchange_area(a, b, 0) == 25 * square
+        and exchange_area(a, b, half) == 7 * square
+        and exchange_area(a, b, 1) == 17 * square
+        and len(refused) == 2
+    )
