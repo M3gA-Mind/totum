@@ -59,6 +59,7 @@ export const SECTIONS: { title: string; items: NavItem[] }[] = [
     title: "Proofs",
     items: [
       page("Proofs for every case", "/every-case/"),
+      page("Partial derivatives", "/reference/#partial-derivatives"),
       page("What to trust", "/specs/every-case-trust/"),
       page("Taking cases", "/cases/"),
       page("For each n", "/specs/each-n/"),
@@ -74,6 +75,7 @@ export const SECTIONS: { title: string; items: NavItem[] }[] = [
       page("Paths that cannot close", "/specs/closed-orbits/"),
       page("Finding what lasts", "/discovery/"),
       page("Following motions", "/orbits/"),
+      page("Matrix exponentials and linear motions", "/specs/linear-motions/"),
       page("One motion in boxes", "/specs/flows/"),
       page("Going round", "/specs/rounds/"),
       page("First hits", "/specs/first-hits/"),

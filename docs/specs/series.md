@@ -192,9 +192,9 @@ invariant. The result of `indexed` is a `repeats` theorem about every finite pre
   proof to join them. For `n = 0` the defaults are `1`, `C`, and `1`; this is the zero-index case, not a proof
   for an arbitrary index. Whole-number unknowns and powers with an unknown exponent exist in the language, but
   this series rule does not currently write that proof.
-- **The result is a claim about steps.** As with any `repeats`, `show` and `joined` cannot use it, so the bound
-  is not a fact about numbers that other theorems can build on. A theorem that needs it states its own
-  `repeats`, or reads it.
+- **The result is a claim about steps.** `show` and `joined` can use the bound with the starting inputs
+  substituted and zero further steps taken. To reuse the bound through further steps, use a
+  [same-step induction](every-case/steps.md#what-an-earlier-induction-has-to-be).
 - **There is no limit.** The tail is bounded for each number of terms. That `D` has a limit, that the series
   converges, and that the remainder goes to 0 with n are not shown. [`for_each_n`](each-n.md) shows a claim
   from what holds for each n, but it has not been joined to these words.

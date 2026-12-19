@@ -5,7 +5,8 @@
 
 This is the map of the physical world that [`src/lib/`](../../src/lib) describes. It says what
 exists, what each theory claims, where each theory stops working, and which deeper theory
-takes over there. The map comes first: a program is added here before it is written.
+takes over there. Give a proposed program a row in the
+[planned-program map](world/gaps.md#planned-programs) before writing it.
 
 The [December coverage audit gaps](world-audit-gaps.md) list the textbook topics and
 the core laws each group would use.
@@ -18,7 +19,7 @@ temperature and density. The graph also lists laws still awaiting classification
 ## How to read it
 
 Physics is not one set of rules. It is a set of theories, each good within a range. So each
-row below is one program in the library, and has:
+row on the map describes one program and gives the following information.
 
 - **Things and state:** what exists at this level, and what you must know to describe it.
 - **Laws:** what the program claims.
@@ -46,8 +47,9 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 | `constants` | the exact SI constants, the gas and Faraday constants, gravity, measured constants, and distinct sourced Earth radii | how the constants fix one another | always | `sources` | defined |
 | `sources` | registered publications and editions used for measurements, including CODATA, Planck, AME, and NUBASE | one stable citation for each referenced edition | sources are registered when the library is checked | - | defined |
 | `counting` | numbers of things | 0 and 1 are numbers, and `False` and `True` are not, though Python takes them for such | always; how large a number may be is for each program to say | - | defined |
+| `crystals` | a rotation in the basis of a two- or three-dimensional periodic lattice, with its Gram matrix and a proposed order | the exact rotation has order 1, 2, 3, 4, or 6 | an integer transform of determinant one preserving a matching positive definite rational Gram matrix, with a positive integer proposed order | - | defined |
 | `probability` | outcomes and their chances | chances add to 1; independent chances multiply; mean and spread | always | - | defined |
-| `statistics` | exact observations, finite hypotheses, and event counts | least-squares lines checked by their normal equations, proved for aggregate moments when the determinant is positive; finite Bayesian updates; exact one- and two-sided binomial tests; binomial and Poisson tail chances | exact finite data and stated sampling models; Poisson answers carry the error bound of `exp` | `probability` | defined |
+| `statistics` | exact observations, finite hypotheses, and event counts | least-squares lines checked by their normal equations, proved for named aggregate moments with positive count and determinant; finite Bayesian updates; exact one- and two-sided binomial tests; binomial and Poisson tail chances | exact finite data and stated sampling models; Poisson answers carry the error bound of `exp` | `probability` | defined |
 | `errors` | readings, each off by a scatter of its own and an offset that all share | independent errors add as squares; repeating shrinks the scatter and not the offset; errors pass through a formula by its slope, refused where the slope bends over the spread; the best mean; readings that disagree | the spreads are known, and say how errors are spread, not how far off one can be | `probability` | defined |
 | `calculus` | functions as series around a point | slopes and areas of any formula, with guaranteed bounds | smooth functions | - | defined |
 | `columns` | many numbers at once, one for each place, with the steps that led to them | any formula of them, and how fast its result changes with each number that went in | rounded to 2^-160, with no bound kept, so for searches and estimates | `calculus` | defined |
@@ -211,6 +213,13 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 
 ## Cells
 
+The Cells layer has a hypothetical tumour population model and plans for core metabolism,
+growth under stated conditions, and populations that share a medium. For a metabolic
+network, the [objective-free rule](../adr/0089-state-what-a-cell-model-may-claim.md#objective-free-rule)
+limits proofs to what the matrix, medium, and flux bounds force. See the
+[planned cell programs](world/gaps.md#planned-cell-programs) and the
+[limits of cell models](cell-model-limits.md).
+
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `tumour_populations` | two hypothetical tumour cell populations with shared density-dependent growth | initially positive populations below capacity stay positive and bounded; the less affected population's share cannot fall; the untreated total approaches capacity from below; delayed onset changes exposure within a fixed window | equal density-dependent growth and nonnegative losses, ordered for the share claim; exposure is a constant signal until observation | - | defined |
@@ -239,7 +248,8 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 | `blast_waves` | a ball of hot gas that grows into still air | the radius grows as time to the power 2/5; the energy from radius and time; the flow inside, checked against the equations of a moving gas | far more air swept up than the bomb or star weighed, far more pressure than outside, and no light lost | `mechanics` | defined |
 | `moving_gas` | an explosion as shells of gas that push each other | the second law of Newton for each shell, and heat from work; a front that forms by itself | round explosions; no light lost; an error from the width of the shells | `mechanics` | defined |
 | `equilibrium_diffusion` | an overdamped density and its spatial gradient | zero flux with the Boltzmann gradient implies the Einstein relation | positive density, mobility, thermal energy, and nonzero gradient for the deduction | - | defined |
-| `diffusion` | small grains in a liquid, kicked by its molecules | the spread from temperature and friction (Einstein); the diffusion equation; blind steps | times far longer than a grain remembers a push; grains on their own | `statistical_mechanics` | defined |
+| `diffusion` | small grains in a liquid, kicked by its molecules | the spread from temperature and friction (Einstein); the Gaussian solves the diffusion equation with replayed derivatives; blind steps | grains on their own, at times far longer than a grain remembers a push for the Brownian law; every positive time and spread rate for the Gaussian equation | `statistical_mechanics` | defined |
+| `reaction_diffusion` | two reacting species with constant diagonal diffusion | a stable uniform equilibrium loses linear stability to a Fourier mode exactly under the two-species Turing condition | on unbounded space, with negative trace and positive determinant of the reaction Jacobian and two strictly positive diffusivities | - | defined |
 | `polymers` | long chains of units, as walks of bonds; rubber as a net of such chains; chains that grow by joining | the size N b^2 of a freely-jointed chain, held against every lattice walk; the freely-rotating chain, and the measured ratio of polyethylene; self-avoiding walks counted on a sheet, and Flory's exponent 3/(d+2); the pull of a stretched chain (entropy), G = n k T, and a stress of a stretched rubber; Carothers' length 1/(1 - p) and Flory's most probable lengths | one kind of chain: no branches, rings, or two kinds of unit; the pull of a chain checked on a line, to a quarter of its length; Flory's exponent is exact in 1, 2, and 4 dimensions and 2% high in 3; rubber under a stretch that leaves its strands slack, with no entanglements (natural rubber is 6.7% stiffer than the count of joins gives); Carothers for units with two ends and no rings | `statistical_mechanics` | defined |
 | `landau_order` | a scalar order parameter in a quartic free energy | stationary equation, critical isotherm, ordered minima at zero field, and exact Ising-chain decimation | positive quartic coefficient for the mean-field model; nearest-neighbour Ising chain at zero field | - | defined |
 | `glasses` | supercooled liquids with a fitted viscosity (Arrhenius or Vogel-Fulcher-Tammann) and a range; the excess entropy of a liquid over its crystal; a glass as a spring and a dashpot | Arrhenius and VFT viscosity, each only over the range fitted; Angell's fragility; the glass transition at 10^12 Pa s and how it moves with the cooling rate (Moynihan); the Kauzmann temperature of o-terphenyl from its heat capacity, under its glass transition; Maxwell's time eta / G and the cathedral-glass myth; viscosity from a falling ball | a fit is for one liquid and the viscosities it was made on, the fits are empirical and nobody has derived them, and the room-temperature viscosity of glass is an extrapolation | `thermodynamics`, `viscous_flow` | defined |
@@ -360,13 +370,12 @@ Pass counts, indices and integer charges as numbers, for example `0` or `1`.
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `energy_balance` | global mean sunlight, reflected light, and outgoing heat | spherical averaging, albedo, and blackbody emission temperature | global means, with no regional heat transport or storage | `constants` | defined |
-| `greenhouse` | global mean emission and idealized atmospheric layers | one grey layer raises ground T^4 by at most a factor of two; n opaque longwave layers give ground flux (n + 1) times outgoing flux by exact radiative balance | both models use isothermal radiative layers with prescribed sunlight absorption at the surface. The multilayer formula uses fully opaque longwave layers | `energy_balance` | defined |
+| `greenhouse` | global mean emission and idealized atmospheric layers | the certified one-layer bound puts ground T^4 between emission T^4 and twice that value; n opaque longwave layers give ground flux (n + 1) times outgoing flux by exact radiative balance | both models use isothermal radiative layers with prescribed sunlight absorption at the surface. The one-layer proof covers nonnegative emission T^4 and grey absorptivity from 0 to 1. The multilayer formula uses fully opaque longwave layers | `energy_balance` | defined |
 
 ## Experiments
 
-Each is a program in [`examples/experiments/`](../../examples/experiments), and uses what is
-listed here. No experiment was written before every program on this map was `defined`, and a
-test keeps it that way.
+Each program in [`examples/experiments/`](../../examples/experiments) uses the programs listed
+for it here. Tests require the programs in the library tables to be defined.
 
 | Experiment | Needs |
 | --- | --- |
@@ -409,9 +418,9 @@ test keeps it that way.
 
 ## What is still missing
 
-The [gaps in the library](world-gaps.md) describe what science knows and the library covers
-only in part. The [coverage audit](../research/coverage/README.md) proposes an order for
-filling those gaps. The [planned-program map](world/gaps.md) records requirements before a program is written.
+The [planned-program map](world/gaps.md#planned-programs) lists proposals by library layer and
+gives the theories they need. The [gaps in the library](world-gaps.md) explain the limits of
+existing programs. The [coverage audit](../research/coverage/README.md) proposes what to build first.
 
 ## What nobody knows
 
@@ -454,7 +463,7 @@ that can be computed. They help to find where biology is misunderstood, not to p
 
 ## Outside this map
 
-Whole-cell physiology, organisms, ecology, geology, weather, and engineering need maps of their
-own. The cells layer here covers only hypothetical populations with stated equations. Of a
-person's genome, only the variants with a measured effect on a molecule are in scope
-([ADR 51](../adr/0051-describe-the-chemistry-of-life.md)).
+The map covers specific models of living systems and the Earth. Whole-cell predictions and
+personal health predictions remain outside its scope. For a person's genome, the library covers
+variants with a measured effect on a molecule. See [ADR 51](../adr/0051-describe-the-chemistry-of-life.md)
+and [ADR 79](../adr/0079-map-life-earth-and-statistics.md). The [limits of cell models](cell-model-limits.md) explain what whole-cell and patient-level claims would need.
