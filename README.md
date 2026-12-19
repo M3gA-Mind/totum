@@ -407,6 +407,7 @@ dead_stars, paths, stars = use("compact_stars"), use("black_hole_paths"), use("a
 # This one weighs 0.573 suns, as much as 40 Eridani B, a white dwarf near us.
 dwarf = dead_stars.white_dwarf_of(exact("0.573") * use("stars").solar_mass)
 assert abs(dwarf.radius / use("orbits").sun.radius - exact("0.0130")) < exact("0.0003")
+# How far to the side of the hole light is aimed. The unit is half the radius of the hole.
 assert paths.is_caught(exact("5.19")) and not paths.is_caught(exact("5.20"))
 young = stars.new_star(1)
 for star in (young, stars.older(young, stars.sun_age)):  # at birth, and today
@@ -436,6 +437,7 @@ matter_waves = use("matter_waves")
 superposition = use("superposition")
 decoherence = use("decoherence")
 electron = use("particles").electron
+
 # Electrons are also waves. This is the length of theirs, at the energy of the real experiment.
 wavelength = matter_waves.wavelength_at_energy(electron.mass, quantity("600 eV"))
 slit_width, screen_distance = quantity("62.3 nm"), quantity("240 mm")
@@ -451,11 +453,13 @@ def through(slit_position, spot):
 # Look at one spot, 20 micrometres from the middle of the screen. There are two ways to it.
 spot = quantity("20 um")
 ways = [through(quantity("-136.3 nm"), spot), through(quantity("136.3 nm"), spot)]
+
 # If nothing records which slit the electron took, the two ways almost cancel: a dark stripe.
 unseen = superposition.chance(ways)
 # If something does record it, the chances add, and the stripe is gone.
 seen = superposition.chance_if_recorded(ways)
 assert unseen < seen / 4
+
 # If half of the interference is left, the stripe is only faint.
 faint = decoherence.chance(ways, exact("1/2"))
 assert unseen < faint < seen
