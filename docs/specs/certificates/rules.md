@@ -109,6 +109,22 @@ instead of a list of steps. Then:
 - The proofs of claims with `>` come in the order in which they were shown. Each may take those before it for true
   at that moment, but not those after it, so that no two lean on each other.
 
+## Exponential and logarithmic comparisons
+
+The `numbers` rule has steps for the strict exponential tangent bound, the second-order
+lower bound for nonnegative powers, and the midpoint convexity inequality. The checker
+matches the argument premise or the midpoint identity. A log of a positive rational also
+supports lower and upper endpoints checked against its series. See [exp and log of an
+unknown](../exp-log.md) and [the log of a number](../exp-log/exact-log.md).
+
+## Integral functions
+
+The checker derives the rates of arctangent and the unnormalized error function
+from their integrands. For Gamma it records the first derivative as a second
+integral atom, checks the positive argument, and uses strict convexity to check
+the derivative sign on the sides of its horizontal secant. See
+[real functions with bounds](../language/functions.md).
+
 ## A value at every moment
 
 `lasts` argues from the first moment at which a claim fails. Just after it, each claim with `>` has to have a

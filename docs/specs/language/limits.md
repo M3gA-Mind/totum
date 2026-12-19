@@ -91,8 +91,12 @@ proof.
 - `turn` refuses numbers that would need over 256 fractions to write, such as a 1009th of a turn, or a 101st plus
   a 103rd. They would be too slow. Use `phase(angle)`, which has a bound on its error. See
   [exact amplitudes](numbers.md#exact-amplitudes).
-- `exact_log(2)` has no digits, so it is not compared with a decimal, and bounds on it are shown by hand. A time
-  cannot be given as equal to it. See [the log of a number](../exp-log/exact-log.md).
+- The numerical error function needs its whole input interval in `[-1, 1]`. Gamma
+  takes a positive exact number or a formula proved positive. Tangent needs a
+  nonzero cosine. See [the real function domains](functions.md).
+- `exact_log(2)` has checked rational bounds. An equality that would give a rational witness an
+  irrational value, such as `given(t == exact_log(2))`, has no such witness. See
+  [the log of a number](../exp-log/exact-log.md).
 
 ## Proofs for every case
 

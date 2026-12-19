@@ -73,17 +73,17 @@ Exact numbers, numbers with a unit, and numbers with a bound on their error. See
 
 ## Waves, powers, e, and log
 
-Functions of a number or of an unknown, from `exp` and `log` to the sine and cosine of an exact angle.
+Functions of a number or of an unknown. See [real functions with bounds](functions.md) for the series, derivatives, and domains.
 
 | Name | Result |
 | --- | --- |
 | `exp(x)`, `log(x)` | e to a power, and the natural logarithm. Of an unknown, `exp(x)` has any `x` without a unit, and `log(x)` is made only where `x > 0` is shown: [exp and log of an unknown](../exp-log.md) |
 | `x ** y` | a power. A whole number as the power is the product. Of an unknown, a half is `sqrt`, and any other power is `exp(y * log(x))`, for a base that is shown above zero: [a power that is not a whole number](../exp-log/powers.md) |
-| `exact_log(n)` | the natural logarithm of an exact number above zero, with no digits, for proofs: `exact_log(2) / k` is a half-life. `log(2)` has digits and a bound: [the log of a number](../exp-log/exact-log.md) |
-| `sin(x)`, `cos(x)`, `pi`, `pi_angle`, `angle(name)`, `integer(name)`, `whole_turn(k)` | waves, with angles in radians; `pi` is inexact, the rest can be exact |
-| `atan(x)` | the arctangent of a dimensionless exact number or quantity, with a guaranteed error bound; it does not take formulas in unknowns |
-| `erf(x)` | the error function for a dimensionless quantity whose whole interval is in `[-1, 1]`; at the default 48-digit precision, `erf(1).error < 10^-47`; it does not take formulas in unknowns |
-| `gamma(x)` | Gamma for exact positive integers `n` as `(n-1)!`, and exact positive half-integers `n+1/2` as `(2n)! * sqrt(pi) / (4^n * n!)`; other inputs are refused. At default 48-digit precision, `gamma(1/2).error < 10^-47` |
+| `exact_log(n)` | the natural logarithm of an exact number above zero, with checked rational bounds, for proofs: `exact_log(2) / k` is a half-life. `log(2)` has digits and a bound: [the log of a number](../exp-log/exact-log.md) |
+| `sin(x)`, `cos(x)`, `pi`, `pi_angle`, `angle(name)`, `integer(name)`, `whole_turn(k)` | waves, with angles in radians; `pi` is bounded for numeric arithmetic and uses `pi_angle` when multiplied by a formula |
+| `atan(x)` | the arctangent of a dimensionless number or formula; numeric results carry a guaranteed bound |
+| `erf(x)` | the error function of a dimensionless formula; a numeric input interval must lie in `[-1, 1]` |
+| `gamma(x)` | Gamma of an exact positive number or of a dimensionless formula shown positive |
 | `tan(x)` | `sin(x) / cos(x)`; a formula needs `cos(x) != 0` to be shown, and a quantity needs a cosine interval that excludes zero |
 | `sinh(x)`, `cosh(x)` | `(exp(x) - exp(-x)) / 2` and `(exp(x) + exp(-x)) / 2`; `x` is dimensionless |
 | `tanh(x)` | `(exp(x) - exp(-x)) / (exp(x) + exp(-x))`; `x` is dimensionless, and the existing exponential facts prove the denominator is nonzero |
