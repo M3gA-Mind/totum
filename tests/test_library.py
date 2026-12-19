@@ -104,6 +104,14 @@ def test_every_library_program_is_tested_by_theorems() -> None:
         ),
         ("nuclei/decay", {"exponential_decay_has_its_rate_at_every_time"}),
         (
+            "cosmos/curved_spacetime",
+            {
+                "the_metric_gives_the_radial_effective_potential",
+                "the_photon_sphere_is_the_only_circular_light_orbit",
+                "the_last_stable_orbit_is_at_six_masses",
+            },
+        ),
+        (
             "chemistry/electrochemistry",
             {
                 "cell_voltage_falls_as_the_reaction_quotient_rises",

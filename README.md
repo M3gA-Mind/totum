@@ -427,6 +427,14 @@ for star in (young, stars.older(young, stars.sun_age)):  # at birth, and today
 
 With the force between neutrons taken from experiments on nuclei, the heaviest neutron star has 1.5 to 2.1 suns. The [planets](https://github.com/tinyhumansai/totum/blob/main/src/lib/astronomy/solar_system.totum.py) turn each other's orbits a little, and leave 42 arcseconds a century of Mercury's to Einstein. [Eleven nuclear reactions](https://github.com/tinyhumansai/totum/blob/main/src/lib/cosmos/light_nuclei.totum.py) leave the young universe with the helium that is seen, and three times too much lithium. The [Friedmann constraint](https://tinyhumansai.github.io/totum/library/expansion/#friedmann_constraint) counts matter, radiation, curvature, and vacuum energy. For radiation alone at half today's size, `use("expansion").friedmann_constraint(1, exact("1/2"), 0, 1, 0, 0)` checks that a⁴(H/H₀)² is one.
 
+The [Schwarzschild metric](https://tinyhumansai.github.io/totum/derivations/) gives the still-clock
+rate and the radii of the photon sphere and marginally stable orbit, in units with G = c = 1.
+```python totum
+curved = use("curved_spacetime")
+assert curved.photon_sphere_radius(2) == 6
+assert curved.last_stable_orbit_radius(2) == 12
+```
+
 ## Famous experiments
 
 [`examples/experiments/`](https://github.com/tinyhumansai/totum/blob/main/examples/experiments) repeats experiments that changed physics and chemistry, such as the eclipse that made Einstein famous, the first chain reaction, and the first teleportation. Each compares the library with a published measurement or a step-by-step simulation, and says where they disagree.
