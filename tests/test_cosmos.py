@@ -1263,7 +1263,18 @@ def test_converging_light_focuses_within_two_over_theta(causal_proofs: dict[str,
 def test_raychaudhuri_holds_for_radial_light_in_schwarzschild_at_every_event(
     causal_proofs: dict[str, Any],
 ) -> None:
-    proved(causal_proofs, "radial_schwarzschild_obeys_raychaudhuri")
+    [steps] = [
+        shown
+        for name, shown in certificates.check(causal_proofs).theorems
+        if name == "radial_schwarzschild_obeys_raychaudhuri"
+    ]
+    # The last step is the optical identity. Its premises include the two zero
+    # angular momenta and the radial null shell, with no restriction at r = 2M.
+    assert steps[-1][0] == (
+        "given: r > 0 and u + 1 > 0 and -u + 1 > 0 and p_u == 0 and p_angle == 0 and "
+        "2 * r * p_v * p_r * (1 / (r)) + r * p_r**2 * (1 / (r)) "
+        "- 2 * p_r**2 * M * (1 / (r)) == 0 and M > 0"
+    )
 
 
 def test_focusing_is_refused_without_the_null_energy_condition(
