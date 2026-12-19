@@ -21,6 +21,7 @@ _ohm_resistance = unknown("R", "ohm")
 def ohm(voltage, current, resistance):
     """The current through a resistor is proportional to the voltage across it.
 
+    Give voltage, current, and resistance as quantities in volts, amperes, and ohms.
     This suits metals at a steady temperature, but not diodes or lamps that heat up.
     """
     return voltage, current * resistance

@@ -396,26 +396,92 @@ def _short_section(length, frequency, inductance, capacitance):
     )
 
 
+_transfer_entries = ((0, 0), (0, 1), (1, 0), (1, 1))
+_lc_trial = (quantity("1 mm"), quantity("1 GHz"), quantity("250 nH/m"), quantity("100 pF/m"))
+_lc_relative_error = 3 / 500
+
+
+def _short_section_entry(length, frequency, inductance, capacitance, entry):
+    """Positive length, frequency, L, and C with electrical length at most 1/10 radian.
+    The entry is a (row, column) pair of integers from 0 to 1.
+    """
+    return (
+        isinstance(entry, tuple)
+        and len(entry) == 2
+        and all(type(index) is int and 0 <= index <= 1 for index in entry)
+        and _short_section(length, frequency, inductance, capacitance)
+    )
+
+
+def _line_coefficient(length, frequency, inductance, capacitance, entry):
+    """Evaluate a transfer coefficient of the distributed harmonic telegrapher solution.
+
+    From load to input, the forward and backward waves acquire factors exp(i theta)
+    and exp(-i theta). Their sum gives voltage and their difference gives normalized
+    current, so the matrix entries are cos(theta) and i sin(theta).
+    """
+    theta = _electrical_length(length, frequency, inductance, capacitance)
+    row, column = entry
+    return cos(theta) if row == column else sin(theta)
+
+
+@reduction(
+    of=_line_coefficient,
+    when=_short_section_entry,
+    tried=[
+        (factor * _lc_trial[0], *_lc_trial[1:], entry)
+        for factor in (1, 3)
+        for entry in _transfer_entries
+    ],
+    within=_lc_relative_error,
+)
+def lumped_lc_coefficient(length, frequency, inductance, capacitance, entry):
+    """The input-side series inductor and load-side shunt capacitor approximate the line.
+
+    Return the real diagonal or imaginary off-diagonal coefficient of the matrix
+    mapping load to input. Current is multiplied by the line impedance, so both
+    coordinates have voltage units. The components are L times length and C times length.
+    """
+    angular_frequency = 2 * pi * frequency
+    impedance = sqrt(inductance / capacitance)
+    series = angular_frequency * (inductance * length) / impedance
+    shunt = angular_frequency * (capacitance * length) * impedance
+    row, column = entry
+    return ((1 - series * shunt, series), (shunt, 1))[row][column]
+
+
 @law(when=_short_section)
 def short_line_lc(length, frequency, inductance, capacitance):
     """A positive uniform lossless line of electrical length theta <= 1/10 radian
     has a lumped LC limit: series inductance L times length and shunt capacitance C times length.
 
-    Normalize current by the line impedance. The line's voltage/current transfer matrix then
-    has cos(theta) on the diagonal and i sin(theta) off it. The series-L, then shunt-C matrix
-    has diagonal 1 - theta² and 1 and off-diagonal i theta. Both diagonal errors are at most
-    theta², and both off-diagonal errors at most theta³/6 (Taylor remainders).
-    A theorem certifies the harmonic line residuals using #292. The named derivation
-    remains open for the Taylor remainder bounds, which #349 cannot express.
+    The normalized line transfer matrix has cos(theta) on the diagonal and i sin(theta)
+    off it. The circuit matrix has diagonal 1 - theta² and 1 and off-diagonal i theta.
+    Both diagonal errors are at most theta², and both off-diagonal errors at most theta³/6.
+    A theorem certifies these bounds and this law checks the four coefficients against
+    the distributed solution to within 0.006 of each line coefficient. Connecting the
+    harmonic residuals and Taylor certificates to a named derivation needs functional
+    premises in the science prover (#321).
     """
-    theta_squared = _electrical_length(length, frequency, inductance, capacitance) ** 2
-    # On this range the Taylor terms alternate and decrease. Bound
-    # (1 - cos(theta)) / theta² and (theta - sin(theta)) / theta³ directly.
-    # Keeping the leading terms avoids subtracting nearly equal rounded values.
-    cosine_low, cosine_high = 1 / 2 - theta_squared / 24, 1 / 2
-    sine_low, sine_high = 1 / 6 - theta_squared / 120, 1 / 6
-    # The second diagonal uses the complement of the cosine remainder.
-    return cosine_low >= 0 and cosine_high <= 1 and sine_low >= 0 and sine_high <= 1 / 6
+    return all(
+        lumped_lc_coefficient.gap(length, frequency, inductance, capacitance, entry)
+        <= _lc_relative_error
+        for entry in _transfer_entries
+    )
+
+
+@theorem
+def the_lumped_lc_matrix_converges_to_the_line_matrix():
+    """On 0 <= theta <= 1/10, certify both diagonal and both off-diagonal errors."""
+    angle, theta = unknown("angle"), unknown("theta")
+    with given(theta >= 0, theta <= 1 / 10):
+        sine = taylor_bound(sin(angle), by=angle, at=0, end=theta, order=2, bound=1)
+        cosine = taylor_bound(cos(angle), by=angle, at=0, end=theta, order=1, bound=1)
+        return (
+            show(all(sine))
+            and show(cos(theta) <= 1)
+            and show(cos(theta) >= 1 - theta**2 / 2, using=[cosine[1]])
+        )
 
 
 @theorem
@@ -533,6 +599,7 @@ def a_short_section_acts_like_its_total_inductance_and_capacitance():
         short_line_lc.applies(*section)
         and short_line_lc(*section)
         and not short_line_lc.applies(10 * section[0], *section[1:])
+        and not lumped_lc_coefficient.applies(10 * section[0], *section[1:], (0, 0))
     )
 
 

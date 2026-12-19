@@ -291,7 +291,13 @@ def test_guided_wave_laws_check_ranges_and_replay_line_derivations(
         "lossless_line_harmonics_obey_both_telegrapher_equations",
         "the_standing_wave_has_two_extremes",
         "the_gaussian_envelope_solves_the_paraxial_equation",
+        "the_lumped_lc_matrix_converges_to_the_line_matrix",
     } <= rechecked
+
+    ohm = use("circuits").ohm
+    assert ohm(quantity("4 V"), quantity("2 A"), quantity("2 ohm"))
+    with pytest.raises(ChemError, match="the argument for voltage has the wrong unit"):
+        ohm(4, 2, 2)
 
     waves = use("guided_waves")
     inductance, capacitance = quantity("4 H/m"), quantity("1 F/m")
@@ -332,6 +338,13 @@ def test_guided_wave_laws_check_ranges_and_replay_line_derivations(
     )
     assert waves.short_line_lc.applies(*tiny_section)
     assert waves.short_line_lc(*tiny_section)
+
+    section = (quantity("3 mm"), *tiny_section[1:])
+    reduction = waves.lumped_lc_coefficient
+    assert reduction.gap(*section, (0, 0)) > exact("0.004")
+    assert reduction.gap(*section, (0, 1)) < exact("0.002")
+    assert not reduction.applies(*section, (0, 2))
+    assert not waves.short_line_lc.applies(2 * section[0], *section[1:])
 
 
 def test_use_finds_a_program_beside_the_caller(tmp_path: Path) -> None:

@@ -29,6 +29,7 @@ The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membran
 | `bond_angle` | `bond_angles` | Put the nuclei down unevenly, and let their electrons push them until they rest. | 0.1 | C, N, or O has two or more bonds, a charge of 0 or 1, and no lone pair near a double bond. |
 | `turning_time` | `molecule_vibrations` | Pull one nucleus out, let go, and move all as their electrons push, until they turn back. | 0.02 | The molecule is water, of any isotopes, and the hydrogens turn back once or twice. |
 | `field_of_shell` | `electrostatics` | Cut a charged shell into 1600 equal pieces, and add up the push of every one. | 0.001 | The place is further from the centre than twice the radius of the shell. |
+| `lumped_lc_coefficient` | `guided_waves` | Evaluate a transfer coefficient of the distributed harmonic telegrapher solution. | 0.006 | Positive length, frequency, L, and C with electrical length at most 1/10 radian. The entry is a (row, column) pair of integers from 0 to 1. |
 | `two_body_period` | `orbits` | Let two bodies pull on each other, step by step, and time them from closest to furthest. | 0.0001 | The eccentricity is at most 0.9, and the orbit is over 1000 times larger than pull / c^2. |
 | `vibration_period` | `oscillations` | Join two bodies by a spring, stretch it by a tenth, let go, and time a quarter swing. | 1e-05 | Always. |
 | `pendulum_period` | `oscillations` | Let go of the bob and follow it along its arc, step by step, until it hangs straight down. | 1e-05 | The pendulum swings to each side, by less than half a turn. |
@@ -172,7 +173,7 @@ ones to add are those whose raw physics is already in the library. The trial inp
 
 ## Ranges that are checked
 
-These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md).
+These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [fields and guided waves](ranges/fields.md) and [phase transitions](ranges/phase-transitions.md).
 
 | Law | Program | Holds when |
 | --- | --- | --- |
@@ -365,35 +366,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `kelvin` | `surfaces` | The smallest radius of the surface is at least 9 nm, and the rest are above zero. |
 | `film_pull` | `surfaces` | The tension and the length are above zero. |
 | `rayleigh_plateau` | `surfaces` | The radius and the wavelength are above zero. |
-| `biot_savart` | `currents` | The piece is shorter than a tenth of the distance from it to the place. |
-| `cyclotron_law` | `charges_in_fields` | The speed is above zero and below a tenth of light's, and mass and field are above zero. |
-| `drift_law` | `charges_in_fields` | The electric field is across the magnetic one, and E / B is below a tenth of light's. |
-| `velocity_filter` | `charges_in_fields` | The speed is below a tenth of the speed of light, and the magnetic field is not zero. |
-| `magnetic_mirror` | `charges_in_fields` | The circle is under a twentieth of the bottle, and the pitch sine is 3/5 up to below 1. |
-| `induction` | `magnetism` | The number of turns and the elapsed time are positive. |
-| `long_coil` | `coils` | The coil is at least ten times as long as it is wide. |
-| `telegrapher_voltage` | `guided_waves` | Inductance per length is positive and resistance per length is nonnegative. |
-| `telegrapher_current` | `guided_waves` | Capacitance per length is positive and conductance per length is nonnegative. |
-| `propagation_speed` | `guided_waves` | The proposed result and both distributed storage coefficients are positive. |
-| `characteristic_impedance` | `guided_waves` | The proposed result and both distributed storage coefficients are positive. |
-| `reflection_coefficient` | `guided_waves` | The line impedance is positive and the load is a finite nonnegative resistance. |
-| `standing_wave_ratio` | `guided_waves` | The proposed ratio is at least one and the real reflection has magnitude below one. |
-| `quarter_wave_transformer` | `guided_waves` | Impedances, length, frequency, and speed are positive and 4 length frequency equals speed. |
-| `conducting_wall` | `guided_waves` | The fields are at a plane wall with normal along x (0), y (1), or z (2). |
-| `rectangular_cutoff` | `guided_waves` | Positive frequency and sides; TE needs a nonzero index and TM needs both nonzero. |
-| `cavity_mode` | `guided_waves` | All sides and frequency are positive, with at least two positive integer mode indices. |
-| `gaussian_beam` | `guided_waves` | Lengths have length units; waist, wavelength, width, and Rayleigh range are positive. The Gouy phase is dimensionless and the envelope is a dimensionless amplitude. |
-| `short_line_lc` | `guided_waves` | Positive length, frequency, L, and C with electrical length at most 1/10 radian. |
-| `curie_law` | `magnetic_materials` | The magnetic energy g mu_B S B is below a tenth of k T. |
-| `curie_weiss` | `magnetic_materials` | The Weiss temperature is above zero, and the sample is at 3/2 of it or warmer. |
-| `langevin_diamagnetism` | `magnetic_materials` | The atom has no net angular momentum, so only the diamagnetic part is left. |
-| `stoner_wohlfarth_switching` | `remembering_magnets` | The anisotropy and the saturation are above zero, and the angle is from 0 to a quarter turn. |
-| `bloch_wall_width` | `remembering_magnets` | The exchange stiffness and the anisotropy are above zero. |
-| `bloch_wall_energy` | `remembering_magnets` | The exchange stiffness and the anisotropy are above zero. |
-| `mean_field_neel_point` | `opposite_spins` | The coupling is above zero, there is a neighbour, and the spin is 1/2, 1, 3/2, ... |
-| `curie_weiss_antiferromagnet` | `opposite_spins` | The Weiss temperature is above zero, and the sample is at five times it or warmer. |
-| `pauli_paramagnetism` | `opposite_spins` | The electrons are degenerate: kT is at most a hundredth of the Fermi energy. |
-| `landau_diamagnetism_of_free_electrons` | `opposite_spins` | The electrons are degenerate: kT is at most a hundredth of the Fermi energy. |
 | `lever_rule` | `alloys` | The overall composition lies strictly between those of the two phases, the first below. |
 | `miscibility_gap` | `alloys` | The heat of mixing and the temperature are above zero. |
 | `on_the_ideal_lens` | `alloys` | The metals are listed, the first melts lower, and T is between their melting points. |
@@ -401,11 +373,6 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `spontaneous_magnetization` | `lined_up_spins` | Yang's formula needs a temperature below the critical one: sinh(2J/kT) above 1. |
 | `order_at_least_peierls_floor` | `peierls_order` | The sheet is cold: u = e^(-2J/kT) is at most 1/5, so kT is at most 1.24 J. |
 | `mean_field_magnetization` | `lined_up_spins` | Mean field has a magnetic solution only when zJ is above kT. |
-| `drude` | `conduction` | The field changes less than once in a tenth of a turn per collision: 2 pi f time < 1/10. |
-| `relaxation_momentum` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
-| `carrier_current` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
-| `steady_drude_response` | `conduction` | Carrier mass, number density, and relaxation time are positive. |
-| `hall` | `conduction` | An electron turns by less than a tenth of a radian between collisions: e B time / mass. |
 | `wiedemann_franz` | `conduction` | The temperature is within 1 K of 273 K, and k T < E_Fermi / 10. The 30% is the spread of the table that it is tested on, and predicts nothing for metals outside that table. |
 | `quantum_hall` | `conduction` | The filling is a whole number, and the level spacing is over ten times k T. |
 | `balance_of_neutrons_and_protons` | `first_minutes` | The weak reactions are at least 20 times faster than the expansion. |
