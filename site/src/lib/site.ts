@@ -59,6 +59,7 @@ export const SECTIONS: { title: string; items: NavItem[] }[] = [
     title: "Proofs",
     items: [
       page("Proofs for every case", "/every-case/"),
+      page("Partial derivatives", "/reference/#partial-derivatives"),
       page("What to trust", "/specs/every-case-trust/"),
       page("Taking cases", "/cases/"),
       page("For each n", "/specs/each-n/"),
@@ -68,6 +69,7 @@ export const SECTIONS: { title: string; items: NavItem[] }[] = [
       page("Mean values and Taylor bounds", "/specs/intervals/"),
       page("Definite integrals", "/specs/integrals/"),
       page("Powers and logs", "/specs/exp-log/"),
+      page("Real functions with bounds", "/reference/functions/"),
       page("Least and greatest", "/specs/finite-sets/"),
       page("Vectors and matrices", "/specs/vectors/"),
       page("The angle of a point", "/specs/angle-lift/"),

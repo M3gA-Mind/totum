@@ -4,11 +4,11 @@ description: How far each formula and law in the library can be trusted, and how
 
 # Shortcuts and ranges
 
-The [map of the world](world.md) lists the library programs. This page gives the checked ranges for their reductions and laws.
+The [map of the world](world.md) lists each program and its assumptions, including those behind the Michaelis–Menten, DNA melting, Jukes–Cantor and membrane transport proofs. See [Matter in bulk](world.md#matter-in-bulk) for the Gaussian and two-species Fourier-mode theorems.
 
 ## Shortcuts that were compared
 
-Each reduction differs by at most the share under “Within” from raw physics. Every library check repeats the comparison. The raw physics must be independent of the formula, even through other calls.
+Each reduction differs by at most the share under “Within” from raw physics. The library checks this comparison each time it runs. The raw physics may never call the formula it checks, even indirectly. The Michaelis–Menten reduction has its own range for agreement with mass action.
 
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |
@@ -455,7 +455,7 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `umov` | `rough_surfaces` | The albedos are within a quarter, and all four numbers are above 0 and at most 1. |
 | `slope_albedo` | `rough_surfaces` | The slope is from 0.04 to 0.31 per cent per degree, as for the asteroids it was fitted to. |
 | `global_mean_energy_balance` | `energy_balance` | Global radiative balance has nonnegative fluxes and an albedo from 0 to 1. |
-| `one_layer_greenhouse_bound` | `greenhouse` | Emission is nonnegative and grey absorptivity is from 0 to 1. |
+| `one_layer_greenhouse_bound` | `greenhouse` | Emission T^4 is nonnegative and grey absorptivity is from 0 to 1. |
 | `opaque_layers_greenhouse_law` | `greenhouse` | Outgoing and ground fluxes are nonnegative, and layer count is a whole number from 0 up. |
 | `logistic_growth_rate` | `populations` | Population is nonnegative, and capacity and the growth coefficient are positive. |
 | `sir_susceptible_rate` | `epidemics` | Nonnegative S and I counts and positive inverse-time transmission and removal rates. |

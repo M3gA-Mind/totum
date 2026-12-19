@@ -85,10 +85,10 @@ has the argument for `lower`.
 
 ## What it does not do
 
-- **Index ranges `0..n-1` with a symbolic `n`.** A family `c(0), ..., c(n-1)` of unknown length needs numbers
-  with an index, and an induction on `n` that adds one member to the least. The language has neither. The
-  members here are written out, so `n` is a number that is in the program. [ADR 40](../adr/0040-least-and-greatest-of-finitely-many.md)
-  says what a sound version would need.
+- **Symbolic least or greatest.** The members here are written out. [Indexed induction](series.md#indexed-families-sums-and-products)
+  supports sums and products over `0..n-1` for symbolic `n`. A symbolic least would also need a rule
+  for adding one member to the current least. [ADR 40](../adr/0040-least-and-greatest-of-finitely-many.md)
+  records that design.
 - **The least of a set that the program does not list.** There is no set type. The least of "all costs that
   meet a condition" is not a word.
 - **Search for the product facts at many members.** `lower` shows a number below the least from a fact
