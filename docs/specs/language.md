@@ -161,6 +161,7 @@ Each page below is a part of this reference. Start with the one that matches wha
 - [Numbers](language/numbers.md): quantities with units, numbers with a bound on their error, and exact
   amplitudes made of turns, affine temperature points, and logarithmic readings.
 - [Vectors and matrices](vectors.md): fixed-size exact vectors and matrices, including ranks and kernels of formula matrices with replayable proof identities.
+- [Matrix exponentials and linear motions](linear-motions.md): exact state formulas for theorems and Taylor bounds at rational times.
 - [Tables](tables.md): read CSV columns as quantities, with their units, bounds, and sources.
 - [Claims](language/claims.md): unit tests with `assert`, and the seven things that a passing claim can rest on.
 - [Laws, searches, and worlds](language/laws.md): a law and its range, a reduction that replaces a simulation,

@@ -66,10 +66,10 @@ For example, this record says `d(2 x^2 + 3 t x)/dx = 4 x + 3 t`:
 }
 ```
 
-`check_exponential_certificate(data)` separately checks an exact nilpotent exponential or a Taylor value with its
-rational norm remainder. See [matrix exponentials](linear-motions.md).
-`check_linear_motion_certificate(data)` also verifies that the checked exponential sends the listed initial vector
-to the written state and propagates its error bound.
+`check_exponential_certificate(data)` checks `M' = A M` and `M(0) = I` for a symbolic matrix exponential.
+At rational time it checks the Taylor value and its rational norm remainder, including zero error for an
+exact value. `check_linear_motion_certificate(data)` verifies the pointwise matrix-vector product and
+propagated state error at rational time. See [matrix exponentials](linear-motions.md).
 
 ```text
 proofs.json: ok (4 theorems)
