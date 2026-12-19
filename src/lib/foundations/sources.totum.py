@@ -7,6 +7,32 @@ illustrative readings identify the examples that supply those numbers.
 
 codata_2022 = source("nist-codata-2022")
 
+source(
+    "franchini-2015-growth",
+    "Franchini, Ihssen and Egli, Effect of Global Regulators RpoS and Cyclic-AMP/CRP",
+    url="https://doi.org/10.1371/journal.pone.0133793",
+    year=2015,
+)
+source(
+    "esquerre-2014-growth",
+    "Esquerré et al., Dual role of transcription and transcript stability in E. coli",
+    url="https://doi.org/10.1093/nar/gkt1150",
+    year=2014,
+)
+source(
+    "folsom-carlson-2015-carbon",
+    "Folsom and Carlson, Physiological, biomass elemental composition and proteomic analyses "
+    "of E. coli",
+    url="https://doi.org/10.1099/mic.0.000118",
+    year=2015,
+)
+source(
+    "sauer-1999-growth",
+    "Sauer et al., Metabolic flux ratio analysis of E. coli central carbon metabolism",
+    url="https://doi.org/10.1128/JB.181.21.6679-6688.1999",
+    year=1999,
+)
+
 planck_2018_i = source(
     "planck-2018-i",
     "Planck 2018 results I",
@@ -70,6 +96,53 @@ source(
 )
 
 source("aoyama-2018", "Aoyama et al. 2018", year=2018)
+
+source(
+    "aragon-hahn-2006-protein-transport",
+    "Aragon and Hahn, Precise Boundary Element Computation of Protein Transport Properties",
+    edition="Biophysical Journal 91, 1591, Tables 2 and 3",
+    year=2006,
+    doi="10.1529/biophysj.105.078188",
+)
+
+source(
+    "erickson-2009-hemoglobin-sedimentation",
+    "Erickson, Size and Shape of Protein Molecules at the Nanometer Level",
+    edition="Biological Procedures Online 11, 32, Table 4",
+    year=2009,
+    doi="10.1007/s12575-009-9008-x",
+)
+
+source(
+    "colvin-1952-lysozyme-transport-quoted",
+    "Colvin's lysozyme transport coefficients as reproduced in Physical Chemistry of Food Process",
+    edition="Vol. 2, Table 7-3",
+    url="https://dokumen.pub/physical-chemistry-of-food-process-vol-2-first-edition.html",
+)
+
+source(
+    "colvin-1952-lysozyme-volume-quoted",
+    "Colvin's lysozyme specific volume as quoted by Sophianopoulos et al.",
+    edition="Journal of Biological Chemistry 237, 1109",
+    year=1962,
+    doi="10.1016/S0021-9258(18)60292-3",
+)
+
+source(
+    "brulle-schneider-stimming-2012",
+    "Brülle, Schneider and Stimming, Fundamental Investigation of the HER on a Pt(111) Surface",
+    edition="Zeitschrift für Physikalische Chemie 226, 919, Figure 2",
+    year=2012,
+    doi="10.1524/zpch.2012.0249",
+)
+
+source(
+    "hoth-2023-nist-f3",
+    "Hoth et al., NIST-F3, a Cesium Fountain Frequency Reference",
+    edition="PTTI, section II",
+    year=2023,
+    doi="10.33012/2023.18691",
+)
 
 source("armen-2007", "G. B. Armen, Hall Effect Experiment, Univ. of Tennessee, 2007", year=2007)
 
@@ -619,6 +692,13 @@ source(
 source(
     "luo-bond-dissociation",
     "CRC Handbook, Bond Dissociation Energies (Luo): copy at wiki.ch.ic.ac.uk CCbonddiss.pdf",
+)
+
+source(
+    "lyne-2015-crab",
+    "Lyne et al., 45 years of rotation of the Crab pulsar",
+    year=2015,
+    doi="10.1093/mnras/stu2118",
 )
 
 source("machta-hughes-1970", "Machta and Hughes 1970, oxygen in dry air", year=1970)
@@ -1327,4 +1407,33 @@ source(
     "Siiskonen et al., Phys. Med. Biol. 56 (2011) 2367-2374, IAEA Stopping Power Sn2011",
     year=2011,
     url="https://doi.org/10.1088/0031-9155/56/8/003",
+)
+
+
+source(
+    "bernardin-mudawar-1999",
+    "Bernardin and Mudawar, The Leidenfrost Point",
+    year=1999,
+    url="https://engineering.purdue.edu/mudawar/files/articles-all/1999/1999_10.pdf",
+)
+
+source(
+    "biance-clanet-quere-2003",
+    "Biance, Clanet, and Quéré, Leidenfrost drops",
+    year=2003,
+    doi="10.1063/1.1572161",
+)
+
+source(
+    "li-weisensee-2022",
+    "Li and Weisensee, Droplet impact and Leidenfrost dynamics on a heated post",
+    year=2022,
+    url="https://arxiv.org/abs/2209.07784",
+)
+
+source(
+    "pacheco-vazquez-2021",
+    "Pacheco-Vázquez et al., The triple Leidenfrost effect",
+    year=2021,
+    url="https://arxiv.org/abs/2107.00438",
 )

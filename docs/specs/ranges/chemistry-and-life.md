@@ -28,3 +28,14 @@ matrix calculation. The S22 comparisons in the program report errors against CCS
 D3(BJ) uses finite geometries and distinct positions, with coordination-dependent two-body
 C6 and C8 terms. The comparison with simple-dftd3 uses the same pair terms and reference data.
 Periodic lattices and overlap or exchange corrections are outside the oscillator model.
+
+## Glycolysis
+
+The [glycolysis network](../../../src/lib/cells/cells_metabolism.totum.py) uses signed fluxes. The base medium allows glucose uptake and pyruvate secretion, each up to 1 mmol/s. ATP, ADP and AMP together, NAD+ and NADH together, and total phosphorus each stay constant for every flux. Carbon stays constant when both exchanges carry zero flux. Otherwise its change is minus six times glucose flux and minus three times pyruvate flux. In the ATP-open medium, ATP secretion of up to 1 mmol/s can lower the adenylate pool by that rate. These identities are exact.
+
+At steady state, ATP export in the ATP-open medium is zero because the adenylate pool
+has no source. The lactate fermentation model caps glucose uptake at 1 mmol/s and
+lactate and proton secretion at 2 mmol/s each. All other exchanges are closed.
+Hydrolysis can use at most two ATP per glucose taken up and reaches 2 mmol/s at full uptake.
+The ceiling is exact and applies to the stated glycolysis and fermentation reactions.
+An aerobic whole-cell yield requires respiratory reactions and a separate medium.
