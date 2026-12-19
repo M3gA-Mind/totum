@@ -126,7 +126,7 @@ def _blackbody_lifetime(mass_, gravity, light_speed, hbar, circle):
 
 
 def life_left(mass_):
-    """Lifetime in the horizon-area blackbody model for a positive mass without spin or accretion."""
+    """Blackbody lifetime for a positive mass without spin or accretion."""
     return _blackbody_lifetime(mass_, _gravity, _c, _hbar, pi)
 
 

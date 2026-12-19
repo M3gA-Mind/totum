@@ -171,11 +171,12 @@ def test_the_black_hole_papers_link_to_library_theorems() -> None:
             for node in tree.body
             if isinstance(node, ast.FunctionDef)
             and any(
-                isinstance(mark, ast.Name)
-                and mark.id == "theorem"
-                or isinstance(mark, ast.Call)
-                and isinstance(mark.func, ast.Name)
-                and mark.func.id == "theorem"
+                (isinstance(mark, ast.Name) and mark.id == "theorem")
+                or (
+                    isinstance(mark, ast.Call)
+                    and isinstance(mark.func, ast.Name)
+                    and mark.func.id == "theorem"
+                )
                 for mark in node.decorator_list
             )
         }
