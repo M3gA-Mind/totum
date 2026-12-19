@@ -32,13 +32,15 @@ part of what the number is, and is not listed, except for a number that is new a
 
 - The search is not trusted. A proof is a list of products of known facts and squares that add up to the claim.
   Another piece of code multiplies it out and compares, so a search that errs loses proofs and makes no false ones.
+  A theorem proved with [the optional solver](every-case.md#finding-a-sum-of-squares) can be certified because
+  the rational squares are checked on their own.
 - A second program can check each proof. `totum --proofs FILE` writes them down with every step, and
   [a small checker](certificates.md) that shares no code with the prover goes through them. Then you have to trust
   that one file, and the arithmetic that brings a formula to its simplest form. CI does this for the library and the
   examples. The checker knows events and `so` as well, and what lasts as it changes in proportion to itself.
 - Without that, this is trusted: the arithmetic of formulas, the rules for roots and for change, and the rules of
   `lasts` with its events (which `gronwall` is built on), `happens`, `settles`, `joined`, and `repeats`. They are in
-  `src/totum/prover.py` and `joins.py`, with the reason for each beside it.
+  `prover_core.py`, `prover_motions.py`, `prover_events.py`, and `joins.py`, with the reason for each beside it.
 - That each choice is remembered. A comparison whose answer may pick a formula, as in an `if` or `max`, is kept
   with its answer when it is shown from what is given or from what an unknown is `above`, and so is the sign by
   which a root is written. Each word about a motion asks those about what moves again, without either, and
@@ -170,7 +172,7 @@ next theorem, which then showed it with nothing given. The four programs of that
   `repeats` has.
 - A motion needs something to show. `lasts` with no claim in `always` and none in `never_falls` is refused.
 - Numbers have to be exact, so `pi`, `log(2)`, and measured numbers are refused. `pi_angle` and
-  [`exact_log(2)`](exp-log/exact-log.md) are exact, and have no digits.
+  [`exact_log(2)`](exp-log/exact-log.md) are exact. A rational bound on the log can be certified separately.
 - An [`abs_wave_integral`](integrals/waves.md) has a value only between half
   multiples of `pi_angle`, or for an antiderivative zero where the wave is. A window has no value, and is
   bounded only through the three orders of its ends, given as facts.

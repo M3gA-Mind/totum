@@ -226,7 +226,8 @@ def prism_minimum_deviation(index, apex, deviation):
     with the angle's magnitude. Since the internal angles sum to the positive apex,
     the sum of the external angles decreases as the larger internal angle moves
     toward half the apex. For index one the deviation is zero throughout.
-    Certifying this derivation awaits symbolic inverse trigonometric functions (#289).
+    The derivation remains open under #321. The prover would need to certify
+    the minimum over the two internal angles subject to their fixed sum.
     """
     return snell(index, apex / 2, 1, (apex + deviation) / 2)
 

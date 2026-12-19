@@ -6,14 +6,14 @@ description: How far each formula and law in the library can be trusted, and how
 
 - Status: accepted. A test keeps every line here the same as the code.
 
-The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail.
+The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail. For the hypotheses of the exact Gaussian and two-species Fourier-mode theorems, see [Matter in bulk](world.md#matter-in-bulk).
 
 ## Shortcuts that were compared
 
-A formula spares us a simulation. Each was compared with the raw physics it replaces, where things interact one by
-one, and differed by at most the share under "Within". The comparison runs again whenever the library is checked,
-and a test keeps each line the same as the code. While a reduction is checked, its raw physics may not call the
-formula it checks, even through another function.
+Each reduction was compared with the raw physics it replaces and differed by at most the share under "Within". The library checks these comparisons again each time it runs.
+The raw physics may not call the formula it checks, even through another function.
+
+The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membrane transport state their assumptions in the [map of the world](world.md). The Michaelis–Menten reduction below has a separate range for agreement with mass action.
 
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |
@@ -175,26 +175,10 @@ ones to add are those whose raw physics is already in the library.
 
 ## Ranges that are checked
 
-These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range.
+These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also the [ranges for material response and optics](ranges/dielectrics.md).
 
 | Law | Program | Holds when |
 | --- | --- | --- |
-| `lorentz_in_phase` | `dielectrics` | Nonnegative strength and loss, with detuning and loss not both zero. |
-| `lorentz_in_quadrature` | `dielectrics` | Nonnegative strength and loss, with detuning and loss not both zero. |
-| `lorentz_local_field` | `dielectrics` | Nonnegative N alpha/ε₀ below 3, on the finite, stable side of the local-field pole. |
-| `nonmagnetic_wave_index` | `dielectrics` | Positive permittivity and index for a nonmagnetic propagating wave. |
-| `clausius_mossotti` | `dielectrics` | Nonnegative N alpha/ε₀ below 3, on the finite, stable side of the local-field pole. |
-| `lorentz_lorenz` | `dielectrics` | The stable Lorentz cavity and the positive-index transmission branch. |
-| `sellmeier_band` | `dielectrics` | Wavelength and resonance are positive and distinct, and weight is nonnegative. |
-| `sellmeier_normal_dispersion` | `dielectrics` | Positive increasing wavelengths on the same side of a positive pole, with B > 0. |
-| `ac_drude_real` | `dielectrics` | Angular frequency, plasma angular frequency and collision time are positive. |
-| `ac_drude_imaginary` | `dielectrics` | Angular frequency, plasma angular frequency and collision time are positive. |
-| `debye_real` | `dielectrics` | Nonnegative angular frequency times relaxation time and nonnegative dielectric strength. |
-| `debye_imaginary` | `dielectrics` | Nonnegative angular frequency times relaxation time and nonnegative dielectric strength. |
-| `kramers_kronig` | `dielectrics` | A damped bound Lorentz oscillator at a nonnegative angular frequency. |
-| `kramers_kronig_loss` | `dielectrics` | A damped bound Lorentz oscillator at a positive angular frequency. |
-| `matter_maxwell` | `maxwell` | A single positive angular frequency in a homogeneous, isotropic, nonmagnetic medium. |
-| `prism_minimum_deviation` | `optics` | The relative index is at least one, the apex is between zero and pi, and the symmetric ray must pass below grazing incidence. The deviation must give an external angle below grazing and at least zero. |
 | `crystallographic_restriction` | `crystals` | The integer transform has determinant one and preserves a matching 2D or 3D positive definite rational Gram matrix. The proposed order is a positive integer. |
 | `line_satisfies_normal_equations` | `statistics` | At least two points have different x values, so the least-squares line is unique. |
 | `binomial_test_is_a_chance` | `statistics` | The observed and total counts are whole numbers with 0 ≤ observed ≤ total, the exact null chance is from 0 to 1, and the alternative is `less`, `greater`, or `two-sided`. The two-sided p-value sums outcomes no more likely than the observation, including ties. |
@@ -235,13 +219,38 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `ising_pair_weight` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
 | `ising_decimation` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
 | `clausius_clapeyron` | `phases` | The temperature is within 5% of the boiling point at one atmosphere. |
+| `heat_at_fixed_volume_or_pressure` | `thermodynamics` | The heat capacity is positive. |
+| `ideal_gas_adiabatic_temperature` | `thermodynamics` | Temperatures and both volume factors are positive. |
+| `otto_efficiency` | `thermodynamics` | The adiabatic compression temperature factor is greater than one. |
+| `diesel_temperature_after_heat_input` | `thermodynamics` | Temperatures are positive, and the compression factor and cutoff ratio exceed one. |
+| `diesel_temperature_after_expansion` | `thermodynamics` | Temperatures are positive, the cutoff ratio exceeds one, and the compression factor exceeds the cutoff factor, which exceeds one. |
+| `diesel_heat_input` | `thermodynamics` | The thermal energy scale is positive, and compression, cutoff and gamma exceed one. |
+| `diesel_heat_rejection` | `thermodynamics` | The thermal energy scale is positive, the cutoff ratio exceeds one, and the compression factor exceeds the cutoff factor, which exceeds one. |
+| `diesel_efficiency` | `thermodynamics` | The cutoff ratio, cutoff volume factor and heat capacity ratio exceed one, and the compression volume factor exceeds the cutoff volume factor. |
+| `reservoir_entropy` | `thermodynamics` | The reservoir temperature is positive. |
+| `refrigerator_carnot_limit` | `thermodynamics` | COP is nonnegative, the hot reservoir is warmer than the cold one, and the cold reservoir is above 0 K. |
 | `fundamental_differential` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
+| `euler_energy` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
 | `euler_differential` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
 | `gibbs_duhem` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
 | `phase_field_count` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
 | `one_constraint_per_phase` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
 | `freedom_after_constraints` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
 | `gibbs_phase_rule` | `fundamental_thermodynamics` | At least one component and at least one phase coexist. |
+| `maxwell_internal_energy` | `fundamental_thermodynamics` | A twice continuously differentiable energy formula at positive amount. |
+| `maxwell_enthalpy` | `fundamental_thermodynamics` | A smooth energy formula at positive amount with P_V nonzero at fixed S. |
+| `maxwell_helmholtz` | `fundamental_thermodynamics` | A smooth energy formula at positive amount with T_S nonzero at fixed V. |
+| `maxwell_gibbs` | `fundamental_thermodynamics` | A twice continuously differentiable energy formula at positive amount with a nonsingular (T, P) Jacobian. |
+| `constant_volume_response` | `fundamental_thermodynamics` | Positive temperature. |
+| `constant_pressure_response` | `fundamental_thermodynamics` | Positive temperature. |
+| `heat_capacity_difference` | `fundamental_thermodynamics` | Positive temperature, nonzero U_SS, and a nonsingular fixed-amount energy Hessian. |
+| `thermal_stability` | `fundamental_thermodynamics` | Positive temperature and positive entropy curvature at fixed volume and amount. |
+| `mechanical_stability` | `fundamental_thermodynamics` | Positive volume and a positive definite fixed-amount energy Hessian. |
+| `isothermal_enthalpy_response` | `fundamental_thermodynamics` | Positive volume, amount, and temperature. |
+| `joule_thomson_coefficient` | `fundamental_thermodynamics` | Positive volume, amount, temperature, and isobaric heat capacity. |
+| `ideal_gas_throttling` | `fundamental_thermodynamics` | Positive pressure, volume, amount, temperature, heat capacity, and isobaric volume slope. |
+| `van_der_waals_inversion_numerator` | `fundamental_thermodynamics` | Positive T, a and b, and molar density from zero up to but below 1/b. |
+| `dilute_van_der_waals_inversion` | `fundamental_thermodynamics` | Positive temperature and positive van der Waals constants a and b. |
 | `van_t_hoff` | `heat_and_pressure` | The change in heat capacity times the temperature span is under a tenth of the heat. |
 | `ideal_mixture_balance` | `heat_and_pressure` | The total pressure is at most 100 bar. |
 | `hooke` | `solids` | The solid stretches by less than a thousandth. |
@@ -303,6 +312,7 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `a_planet_hides_its_share_of_the_star` | `exoplanets` | The planet is smaller than the star. |
 | `light_bends` | `curved_spacetime` | Light passes over 1000 times further out than pull / c^2. |
 | `orbits_turn` | `curved_spacetime` | The closest point of the orbit is over 1000 times further out than pull / c^2. |
+| `edges_never_shrink` | `rotating_black_holes` | Every hole has a mass above zero and a turn of at most its mass. |
 | `orbits_shrink` | `gravitational_waves` | The masses move slowly: one orbit takes over 10,000 times G M / c^3. |
 | `friedmann` | `expansion` | Distances were over a hundredth of what they are today. |
 | `hubble_law` | `expansion` | The galaxy moves away at less than a tenth of the speed of light. |
@@ -479,12 +489,10 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `umov` | `rough_surfaces` | The albedos are within a quarter, and all four numbers are above 0 and at most 1. |
 | `slope_albedo` | `rough_surfaces` | The slope is from 0.04 to 0.31 per cent per degree, as for the asteroids it was fitted to. |
 | `global_mean_energy_balance` | `energy_balance` | Global radiative balance has nonnegative fluxes and an albedo from 0 to 1. |
-| `one_layer_greenhouse_bound` | `greenhouse` | Emission is nonnegative and grey absorptivity is from 0 to 1. |
+| `one_layer_greenhouse_bound` | `greenhouse` | Emission T^4 is nonnegative and grey absorptivity is from 0 to 1. |
 | `opaque_layers_greenhouse_law` | `greenhouse` | Outgoing and ground fluxes are nonnegative, and layer count is a whole number from 0 up. |
 | `logistic_growth_rate` | `populations` | Population is nonnegative, and capacity and the growth coefficient are positive. |
 | `length_contraction` | `spacetime` | The frame speed is below light speed. |
 | `time_dilation` | `spacetime` | The frame speed is below light speed. |
 
-## Laws with no narrower range
-
-See [laws that hold throughout their model](ranges/always.md).
+See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions.

@@ -31,13 +31,16 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | Rule | What is shown |
 | --- | --- |
 | LP certificate | a feasible primal and a dual bound with equal objective, or a normalized Farkas ray; exact arithmetic is replayed by `check_linear_program_certificate` |
-| `there_is` | one exact point that meets every given and the claim; the checker evaluates it directly |
+| `there_is` | one exact point that meets every given and the claim, evaluated directly |
+| `there_is_by` | polynomial terms for the bound unknowns, with proofs of the substituted givens, declared bounds, and claim |
 | `refutes` | one exact point that meets every given and makes its numerical claim false |
 | `numbers` | each claim, from what is given |
+| `partials` | each claim as for `numbers`, with the derivative sources, axes, domains, and residual operations independently checked |
 | `finite_states` | reachability, invariance, or the attractors of an explicit Boolean graph. The checker walks its edges and verifies its strongly connected components. See [finite state graphs](../finite-states.md). |
 | `linear_program` | the maximum in a rational linear program or proof that it has no feasible point. The checker verifies the primal and dual inequalities and their common value, or a Farkas ray. See [linear programs](../linear-programs.md). |
 | Markov certificate | an exact absorption probability or expected hitting time for a finite transition matrix, checked by first-step equations; or a finite-state projection escape bound from supplied outward-rate premises, checked by exact arithmetic. See [finite Markov chains](../markov.md). |
-| Krawczyk certificate | existence and uniqueness of a polynomial system's root in a rational box, checked by recomputing the interval image. See [a unique root in a box](../roots.md). |
+| `root` | a scalar sign change and a positive lower bound on the rate between the ends, checked as in [one root between two ends](../roots.md) |
+| Krawczyk certificate | existence and uniqueness of a polynomial system's root in a rational box, checked by recomputing the interval image. For a checked system, `box_bound` gives a strict coordinate bound and `box_equation` gives an equation at its ordered coordinates. See [a unique root in a box](../roots.md). |
 | Stability certificate | local asymptotic stability at an exact equilibrium, checked from the Jacobian and a positive definite Lyapunov matrix. See [local stability](../stability.md). |
 | Routh–Hurwitz evidence | negative real parts of all eigenvalues of a stated rational matrix, checked by deriving its characteristic coefficients and checking each leading Hurwitz determinant. See [local stability](../stability.md). |
 | Instability certificate | instability of a polynomial equilibrium with a positive rational eigenvalue, checked by recomputing the Jacobian and testing the exact eigenvector equation. See [local stability](../stability.md). |
@@ -105,6 +108,22 @@ instead of a list of steps. Then:
   `x' = -1` with the share 0, as its change is 0 while it has a value.
 - The proofs of claims with `>` come in the order in which they were shown. Each may take those before it for true
   at that moment, but not those after it, so that no two lean on each other.
+
+## Exponential and logarithmic comparisons
+
+The `numbers` rule has steps for the strict exponential tangent bound, the second-order
+lower bound for nonnegative powers, and the midpoint convexity inequality. The checker
+matches the argument premise or the midpoint identity. A log of a positive rational also
+supports lower and upper endpoints checked against its series. See [exp and log of an
+unknown](../exp-log.md) and [the log of a number](../exp-log/exact-log.md).
+
+## Integral functions
+
+The checker derives the rates of arctangent and the unnormalized error function
+from their integrands. For Gamma it records the first derivative as a second
+integral atom, checks the positive argument, and uses strict convexity to check
+the derivative sign on the sides of its horizontal secant. See
+[real functions with bounds](../language/functions.md).
 
 ## A value at every moment
 

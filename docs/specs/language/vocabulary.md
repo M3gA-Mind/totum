@@ -37,7 +37,9 @@ Substances, reactions, and kinds of reaction. [Chemistry](chemistry.md) says how
 | `read_csv_table(path, source)` | a table whose numeric columns carry the units in their headings and the source of measured cells |
 | `write_smiles(x)` | a SMILES for a drawn substance |
 | `reaction(x)` | the reaction; an error unless it is balanced |
-| `network([(reactants, products), ...])` | a [formal reaction network](../networks.md), with exact stoichiometry, conservation, and mass-action rates |
+| `network(reactions, composition=..., medium=...)` | a [reaction network](../networks.md) with exact stoichiometry and conservation, with optional atom balance and a boundary |
+| `exchange(species, taken_up=..., given_off=...)` | one [boundary column](../networks.md#a-network-with-a-boundary) with unit-bearing limits |
+| `medium(name, exchanges)` | a named set of [exchange bounds](../networks.md#a-network-with-a-boundary) |
 | `balanced(x)` | whether a reaction conserves every element and the charge |
 | `balance(x)` | the reaction with its smallest whole coefficients |
 | `mass(x)` | exact molar mass in g/mol; an error for elements with no standard weight |
@@ -73,17 +75,17 @@ Exact numbers, numbers with a unit, and numbers with a bound on their error. See
 
 ## Waves, powers, e, and log
 
-Functions of a number or of an unknown, from `exp` and `log` to the sine and cosine of an exact angle.
+Functions of a number or of an unknown. See [real functions with bounds](functions.md) for the series, derivatives, and domains.
 
 | Name | Result |
 | --- | --- |
 | `exp(x)`, `log(x)` | e to a power, and the natural logarithm. Of an unknown, `exp(x)` has any `x` without a unit, and `log(x)` is made only where `x > 0` is shown: [exp and log of an unknown](../exp-log.md) |
 | `x ** y` | a power. A whole number as the power is the product. Of an unknown, a half is `sqrt`, and any other power is `exp(y * log(x))`, for a base that is shown above zero: [a power that is not a whole number](../exp-log/powers.md) |
-| `exact_log(n)` | the natural logarithm of an exact number above zero, with no digits, for proofs: `exact_log(2) / k` is a half-life. `log(2)` has digits and a bound: [the log of a number](../exp-log/exact-log.md) |
-| `sin(x)`, `cos(x)`, `pi`, `pi_angle`, `angle(name)`, `integer(name)`, `whole_turn(k)` | waves, with angles in radians; `pi` is inexact, the rest can be exact |
-| `atan(x)` | the arctangent of a dimensionless exact number or quantity, with a guaranteed error bound; it does not take formulas in unknowns |
-| `erf(x)` | the error function for a dimensionless quantity whose whole interval is in `[-1, 1]`; at the default 48-digit precision, `erf(1).error < 10^-47`; it does not take formulas in unknowns |
-| `gamma(x)` | Gamma for exact positive integers `n` as `(n-1)!`, and exact positive half-integers `n+1/2` as `(2n)! * sqrt(pi) / (4^n * n!)`; other inputs are refused. At default 48-digit precision, `gamma(1/2).error < 10^-47` |
+| `exact_log(n)` | the natural logarithm of an exact number above zero, with checked rational bounds, for proofs: `exact_log(2) / k` is a half-life. `log(2)` has digits and a bound: [the log of a number](../exp-log/exact-log.md) |
+| `sin(x)`, `cos(x)`, `pi`, `pi_angle`, `angle(name)`, `integer(name)`, `whole_turn(k)` | waves, with angles in radians; `pi` is bounded for numeric arithmetic and uses `pi_angle` when multiplied by a formula |
+| `atan(x)` | the arctangent of a dimensionless number or formula; numeric results carry a guaranteed bound |
+| `erf(x)` | the error function of a dimensionless formula; a numeric input interval must lie in `[-1, 1]` |
+| `gamma(x)` | Gamma of an exact positive number or of a dimensionless formula shown positive |
 | `tan(x)` | `sin(x) / cos(x)`; a formula needs `cos(x) != 0` to be shown, and a quantity needs a cosine interval that excludes zero |
 | `sinh(x)`, `cosh(x)` | `(exp(x) - exp(-x)) / 2` and `(exp(x) + exp(-x)) / 2`; `x` is dimensionless |
 | `tanh(x)` | `(exp(x) - exp(-x)) / (exp(x) + exp(-x))`; `x` is dimensionless, and the existing exponential facts prove the denominator is nonzero |
@@ -95,14 +97,14 @@ The plainest claims, and the words that begin a proof for every case. See [claim
 | Name | Result |
 | --- | --- |
 | `assert x == y` | checks one line, without a name |
-| `@theorem`, `@theorem(example=[x == 2, ...], example_time=...)` | checks that a function returns `True`. A theorem can be called inside another claim. An example checks a goal at exact values. For `happens` and `settles`, `example_time` asks for a verified finite run from those values |
-| `there_is(claim)`, `refutes(theorem)` | find an exact rational point meeting a claim, or meeting the givens of a one-claim numerical theorem while making its claim false; the certificate checker evaluates the point again |
+| `@theorem`, `@theorem(example=[x == 2, ...], example_time=...)` | checks that a function returns `True`; a theorem can be called inside another claim. An example checks its stated goals at exact values or against a verified bounded motion path, but is not a proof for every value. For `happens` and `settles`, `example_time` asks for a verified finite run from those values |
+| `there_is(claim, witness=None)`, `refutes(theorem, witness=None)` | [exhibit a polynomial term](claims.md#existential-claims-and-refutations) meeting a claim, or exhibit an exact point where a numerical theorem fails. Either can search for an exact rational point when the witness is omitted; the certificate checker evaluates the point again |
 | `sorry(why)` | stands in for a step of a proof that is [still missing](../sorry.md) |
 | `with stated(why):` | `show` and `tells` inside it [state a piece](../sorry.md#stating-a-piece) for every case and show nothing; what is shown from it rests on it, also in the [certificate](../certificates.md#open-statements) |
 | `unknown(name, unit, above=, below=, between=, whole=, role=, description=, definition=)` | an unknown with a role and meaning, and optional strict bounds, a closed interval, or whole-number kind; `definition` makes a derived name return its formula directly |
 | `measured_unknown(name, value)` | an unknown within a measured quantity's closed bounds; proofs that use it rest on the measurement |
 | `motion([(state, rate), ...])`, `motion_a + motion_b` | reusable state rates accepted by motion proofs; addition sums rates of shared states; `model.equilibrium(state)` derives a coordinate of a nonsingular affine system of up to six states |
-| `given(x > y)`, `show(x > y, using=[...])`, `show(x > y, sos=[(weight, polynomial), ...])`, `change(x, rates)`, `lasts(rates, always)`, `event(steps, when)`, `happens(goal, rates, counts_down, by)`, `returns(goal, rates, cycles, by)`, `eventually(goal, rates, by, throughout)`, `hits(level, rates, rising_by, clock, deadline)`, `settles(formula, rates, at, within, never_below)`, `gronwall(g, rates, grows_by, adds, starts_below, growth, total)`, `lift_angle(x, z, rates, theta, throughout)`, `no_closed_orbit(rates, weight, where)`, `joined(theorems, rates, always, once)`, `repeats(steps, start, keeps, using=[earlier])`, `for_each_n(count, claim, each, large)`, `geometric_sum(ratio, first)`, `counted_geometric_sum(ratio, first)`, `power_series_tail(point, size, shrink, majorant, coefficient, power, power_size)` | claims, searches for exact counterexamples, proofs [for every case](../every-case.md), and after any number of steps; `hits` shows a [first hit](../first-hits.md), and by when; an `if` on unknowns [takes cases](../cases.md) |
+| `given(x > y)`, `show(x > y, using=[...])`, `show(x > y, using=[...], rates=..., start=[...])`, `show(x >= y, sos=[(weight, polynomial), ...])`, `show(x >= y, sos=True)`, `change(x, rates)`, `lasts(rates, always)`, `event(steps, when)`, `happens(goal, rates, counts_down, by)`, `returns(goal, rates, cycles, by)`, `eventually(goal, rates, by, throughout)`, `hits(level, rates, rising_by, clock, deadline)`, `settles(formula, rates, at, within, never_below)`, `gronwall(g, rates, grows_by, adds, starts_below, growth, total)`, `lift_angle(x, z, rates, theta, throughout)`, `no_closed_orbit(rates, weight, where)`, `joined(theorems, rates, always, once)`, `repeats(steps, start, keeps, using=[earlier])`, `for_each_n(count, claim, each, large)`, `geometric_sum(ratio, first)`, `counted_geometric_sum(ratio, first)`, `power_series_tail(point, size, shrink, majorant, coefficient, power, power_size)` | claims, searches for exact counterexamples, proofs [for every case](../every-case.md), and after any number of steps; `hits` shows a [first hit](../first-hits.md), and by when; an `if` on unknowns [takes cases](../cases.md) |
 | `settles_at(formula, rates, at=, within=, lyapunov=, box=, always=)` | [a bounded polynomial motion continues forever and approaches a named equilibrium](../every-case/in-the-end.md#approach-a-named-equilibrium) |
 
 ## Intervals, integrals, vectors, and finite sets
@@ -112,8 +114,10 @@ Claims about how a formula changes between two points, about the sum of a change
 | Name | Result |
 | --- | --- |
 | `increases(F, by=u, start=a, end=b, strict=True)`, `mean_value(f, by=u, start=a, end=b, lower=m, upper=M)`, `taylor_bound(f, by=u, at=a, end=b, order=n, bound=M)` | claims that a formula does not fall (or strictly rises with `strict=True`) on an interval, the [mean value theorem](../intervals.md) as an inequality, and the Taylor remainder bound; Taylor can find a conservative polynomial bound when `bound` is omitted |
+| `partial(f, x)` | a formula for the derivative in the real unknown `x`, holding every other unknown fixed. Use it again for repeated or mixed derivatives. |
 | `root_between(f, by=u, start=a, end=b, rising_by=c, at=r)` | claims that `f` is zero at exactly one number `r` between the ends, from a sign change and a rise: the intermediate value theorem and the mean value theorem, see [roots](../roots.md); `f` is as for `increases`, `c` is above zero, and `r` is a new unknown that nothing else speaks of |
 | `along_segment(f, [x, y], [a, b], [c, d], by=t)` | `f` at the point `(a, b) + t * ((c, d) - (a, b))`, as a formula of `t`, so that `increases`, `mean_value`, and `taylor_bound` from 0 to 1 are about `f` between two points |
+| `indexed(n, invariant)`, `i.position`, `i.family(name, unit)`, `i.sum(term, through=False)`, `i.product(factor, through=False)` | prove comparisons of [sums and products over indexed families](../series.md#indexed-families-sums-and-products) for every length |
 | `sum_prefix(term, by=n, closed=formula)`, `product_prefix(factor, by=n, closed=formula)` | proves the stated closed form for the first n indexed terms, using [induction](../series.md#closed-forms-for-indexed-prefixes) |
 | `vector(x, y, z)`, `matrix([a, b], [c, d])`, `dot(u, v)`, `cross(u, v)`, `norm_squared(u)`, `det(m)`, `transpose(m)`, `m @ v` | [fixed-size vectors and matrices](../vectors.md), written out as scalar formulas; `dot` conjugates the left vector for exact algebraic entries |
 | `integral(F, rates, by=x, start=a, end=b)` | the definite integral of how fast the exhibited `F` changes along `rates`, from `a` to `b`, by [FTC part 2](../integrals.md); `F` is a polynomial in `x` and fixed names, with e to a power of these, or in the narrow fragment `x`, `sin(x)`, `cos(x)` and fixed ordinary coefficients; with a log, a division, or a root it needs the order of its ends and a value at each point between them. Use `end=None` for positive infinity with a checked exponential tail. |
@@ -129,7 +133,8 @@ Claims about how a formula changes between two points, about the sum of a change
 | `optimum(objective, constraints)`, `infeasible(constraints)` | the exact optimum or a Farkas proof of infeasibility for constraints `A x <= b`, `x >= 0`; search returns primal and dual witnesses that are checked again: [linear programs](../linear-programs.md) |
 | `inverse(m)`, `rank(m)`, `null_space(m)`, `left_kernel(m)`, `char_poly(m)`, `rank_certificate(m)` | [exact matrix operations](../vectors.md); formula rank and kernels need proven pivots and a provable null basis. Formula inverses need a proven nonzero determinant. `rank_certificate` writes a standalone rational rank witness |
 | `point(x, y)`, `distance_squared(p, q)`, `cosine(u, v)`, `crystallographic_restriction(transform, metric)` | [exact geometry](../geometry.md), with a check of the possible orders of 2D and 3D lattice rotations |
-| `root_in(equations, variables, box)`, `stable_at(rates, variables, point, lyapunov=None)` | a [unique polynomial root in a box](../roots.md#a-unique-root-in-a-box), or [local asymptotic stability](../stability.md) of a polynomial equilibrium with a supplied witness or an exactly discovered rational Lyapunov matrix, with reusable exact Routh–Hurwitz evidence |
+| `root_in(equations, variables, box)` | a [unique polynomial root in a box](../roots.md#a-unique-root-in-a-box), with exact symbolic `coordinates` for later proofs |
+| `stable_at(rates, variables, point, lyapunov=None)` | [local asymptotic stability](../stability.md) of a polynomial equilibrium with a supplied witness or an exactly discovered rational Lyapunov matrix, with reusable exact Routh–Hurwitz evidence |
 | `unstable_at(rates, variables, point, eigenvalue, eigenvector)` | checks a supplied positive rational eigenpair of the exact Jacobian as a sufficient witness of local instability |
 | `expm(matrix, time)`, `linear_motion(matrix, initial)` | a [matrix exponential](../linear-motions.md), with a rational value and bound at rational time, or an exact formula at symbolic time with supplied rational eigenvalues, and the motion from an initial state |
 | `markov_chain(rows)`, `continuous_markov_chain(rates)`, `expectation(probabilities, values)`, `finite_state_projection_bound(outward_rate, duration)`, `finite_state_projection_certificate(outward_rates, initial, duration)` | [finite Markov processes](../markov.md), with exact expectations and independently checked bounds from supplied outward rates |

@@ -39,6 +39,7 @@ PLANNED_LAYERS = [
 ]
 PLANNED = table_rows(PLANNED_TEXT)
 REDUCTIONS, RANGES = (table_rows(part) for part in CHECKED.split("## Ranges that are checked"))
+RANGES += table_rows((DOCS / "specs/ranges/dielectrics.md").read_text(encoding="utf-8"))
 STATUS = {row[0].strip("`"): row[-1] for row in THEORIES}
 
 
@@ -84,6 +85,26 @@ def test_every_planned_row_names_its_layer_and_what_it_needs() -> None:
             deeper = set(NAME.findall(row[4]))
             assert row[4] == "-" or deeper, row[0]
             assert deeper <= known, row[0]
+
+
+def test_cells_map_links_its_claim_rule_and_planned_programs() -> None:
+    cells = MAP.split("## Cells\n", 1)[1].split("\n## ", 1)[0]
+    rule = re.search(r"\(\.\./adr/([^/#]+\.md)#objective-free-rule\)", cells)
+    assert rule is not None, "the Cells map must link to its objective-free rule"
+    decision = (DOCS / "adr" / rule[1]).read_text(encoding="utf-8")
+    assert "## Objective-free rule\n" in decision
+    adr_51 = (DOCS / "adr/0051-describe-the-chemistry-of-life.md").read_text(encoding="utf-8")
+    assert f"]({rule[1]})" in adr_51
+
+    assert "(world/gaps.md#planned-cell-programs)" in cells
+    planned_cells = GAPS.split("## Planned cell programs\n", 1)[1].split("\n## ", 1)[0]
+    programs = {row[0] for row in table_rows(cells) + table_rows(planned_cells)}
+    assert {
+        "`cells_metabolism`",
+        "`cells_growth`",
+        "`cells_populations`",
+        "`cells_gene_reactions`",
+    } <= programs
 
 
 def test_the_map_and_the_library_hold_the_same_programs() -> None:
@@ -199,7 +220,8 @@ def test_law_reasons_are_cataloged_and_reviewed_layers_declare_their_range() -> 
                 elif reviewed:
                     pytest.fail(f"{path.name}:{node.name} needs @law(when=...) or @law(always=...)")
 
-    section = (DOCS / "specs/ranges/always.md").read_text(encoding="utf-8")
+    laws = (DOCS / "specs/language/laws.md").read_text(encoding="utf-8")
+    section = laws.split("### Laws with no narrower range", 1)[1].split("\n## ", 1)[0]
     catalog = {
         (program, name): reason
         for name, program, reason in re.findall(

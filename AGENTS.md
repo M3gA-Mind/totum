@@ -17,7 +17,7 @@ src/totum/
 ├── law_derivations.py  # frozen law declarations and proofs from named premises
 ├── law_values.py  # evaluates certified comparisons on bounded quantities
 ├── chemistry.py    # Structure, Species, Mixture, Reaction, and what they conserve
-├── networks.py     # formal species, stoichiometry, and mass-action rates
+├── networks.py     # species, stoichiometry, mass-action rates, and exchange bounds
 ├── bonding.py      # drawing molecules with bonds, and which bonds atoms can form
 ├── graphs.py       # molecules as graphs, and when two are the same
 ├── drawings.py     # every standard way to draw one molecule, for mechanisms to look at
@@ -42,17 +42,21 @@ src/totum/
 ├── amplitudes.py   # complex quantum amplitudes
 ├── turns.py        # exact amplitudes, made of turns around a circle
 ├── functions.py    # roots, exponentials, logarithms, and waves
-├── prover.py       # unknown numbers, and proofs of what holds for every one of them
+├── prover.py       # imports for unknown numbers and their proof rules
+├── prover_core.py  # symbolic arithmetic, proof search, and the context shared by the rules
 ├── prover_proofs.py # records of how a proof was found, used by the prover
-├── prover_events.py # events that interrupt a motion
+├── prover_events.py # events that interrupt a motion and proofs that claims survive each jump
+├── prover_finite_sets.py # least and greatest of finite sets of formulas
+├── prover_integrals.py # definite integrals, integration by parts, and interval proofs
 ├── prover_iterations.py # proof from claims for each natural number and one large enough
-├── prover_motion.py # records of motion claims, including convergence to a named equilibrium
+├── prover_motion.py # records of what a motion claim showed
+├── prover_motions.py # rates, invariants, timed goals, and convergence proofs
 ├── branches.py     # taking cases: each way through an `if` on unknowns, run by itself
 ├── outside.py      # what a claim can reach outside itself, and whether it changed it
 ├── monotone.py     # bigger term by term: shows the parts of a claim, and gives them to its proof
 ├── witness.py      # writes proofs down, step by step
 ├── certificates.py # checks written proofs, and shares no code with what found them
-├── box_roots.py    # brackets a unique root of a rational polynomial system
+├── box_roots.py    # certifies and names the unique root of a rational polynomial system
 ├── vectors.py     # exact vectors and matrices, with checked rank and kernel witnesses
 ├── geometry.py    # Euclidean coordinates and checked planar and spatial lattice rotations
 ├── linear_motions.py # checked symbolic matrix exponentials, Taylor bounds, and linear states
@@ -60,7 +64,7 @@ src/totum/
 ├── markov.py      # exact transition probabilities and rates on finite states
 ├── stability.py   # checks a quadratic Lyapunov witness at an exact equilibrium
 ├── states.py      # explicit Boolean transition graphs and checked graph claims
-├── sums.py        # checks closed forms for prefixes of indexed sums and products
+├── sums.py        # checks identities and closed forms for indexed sums and products
 ├── joins.py        # puts theorems about one motion together, and says when it goes round
 ├── methods.py      # shows that one method tells how a motion ends, for every exact start
 ├── discovery.py    # looks for what a motion never changes, and for why something lasts
@@ -69,6 +73,7 @@ src/totum/
 ├── flows.py        # follows one motion with elementary rates from an exact start in boxes
 ├── roots.py        # `root_between`: one root between two ends, from a sign change and a rise
 ├── polynomials.py  # exact polynomials, and the search for proofs with them
+├── sos.py         # optional search for polynomial squares, checked by the prover
 ├── reductions.py   # formulas that stand in for raw physics, once compared with it
 ├── claims.py       # what a search may guess: comparisons that cannot run code
 ├── questions.py    # cases that judge each guess, once they give the known answers
@@ -191,7 +196,8 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
 - **Hold a shortcut against what it replaces.** If a formula stands in for things that interact, and
   they can be simulated in about a second, state it with `@reduction`. The raw physics must not use
   the formula it checks. List it in `docs/specs/ranges.md` in the words of the code.
-- **No runtime dependencies.** Adding one is a design decision that needs an ADR.
+- **No required runtime dependencies.** Adding a dependency needs an ADR. The `sos` extra finds
+  candidates for exact checking, as described in [ADR 97](docs/adr/0097-search-for-sums-of-squares.md).
 - A new word in the language goes in `language.py`, `__init__.py`, and
   `docs/specs/language.md` in the same change, with tests.
 

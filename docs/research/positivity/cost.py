@@ -11,7 +11,7 @@ import time
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from totum import ChemError, given, prover, show, unknown
+from totum import ChemError, given, prover_core, show, unknown
 from totum.evidence import gather
 from totum.prover import nothing_given
 
@@ -56,13 +56,13 @@ CASES = [
 @contextmanager
 def products(on: bool) -> Iterator[None]:
     """The search with the products, or without them."""
-    original = prover._found_by_products
+    original = prover_core._found_by_products
     if not on:
-        prover._found_by_products = lambda *args: None  # type: ignore[assignment]
+        prover_core._found_by_products = lambda *args: None  # type: ignore[assignment]
     try:
         yield
     finally:
-        prover._found_by_products = original  # type: ignore[assignment]
+        prover_core._found_by_products = original  # type: ignore[assignment]
 
 
 def ask(known: list, claim) -> tuple[str, float]:

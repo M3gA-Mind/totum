@@ -91,8 +91,12 @@ proof.
 - `turn` refuses numbers that would need over 256 fractions to write, such as a 1009th of a turn, or a 101st plus
   a 103rd. They would be too slow. Use `phase(angle)`, which has a bound on its error. See
   [exact amplitudes](numbers.md#exact-amplitudes).
-- `exact_log(2)` has no digits, so it is not compared with a decimal, and bounds on it are shown by hand. A time
-  cannot be given as equal to it. See [the log of a number](../exp-log/exact-log.md).
+- The numerical error function needs its whole input interval in `[-1, 1]`. Gamma
+  takes a positive exact number or a formula proved positive. Tangent needs a
+  nonzero cosine. See [the real function domains](functions.md).
+- `exact_log(2)` has checked rational bounds. An equality that would give a rational witness an
+  irrational value, such as `given(t == exact_log(2))`, has no such witness. See
+  [the log of a number](../exp-log/exact-log.md).
 
 ## Proofs for every case
 
@@ -110,20 +114,33 @@ claim that it cannot show, with a case if it finds one.
   where the proof shows that each denominator, each root, and each log has a value between the ends. They give an
   inequality and no point `c`, and no strict form. A root is refused at a point where it is zero. `show` does not
   look for the formula whose rate gives a claim: you write it. See [intervals](../intervals.md).
+- [Box roots](../roots.md#use-the-root-in-a-later-theorem) require a fixed system of rational
+  polynomials in one to six variables and a strict Krawczyk inclusion. Their coordinates are
+  fixed in a proof. Point witnesses require rational values and cannot sample these coordinates.
 - A power of an unknown that is not a whole number or a half is `exp` of a `log`, so its base has to be shown above
   zero, and `(-1) ** n` is refused for a whole `n`. Six of its laws need a hint. See
   [a power that is not a whole number](../exp-log/powers.md).
+- `show(..., rates=..., using=[...])` checks a comparison at the last moment in a chain.
+  Each theorem contributes only the claims [valid at that moment](../every-case/joining.md#what-each-proof-contributes).
+  For a claim from that moment onward, use `joined` with `always`.
 - `show(..., sos=...)` checks a supplied sum of positive rational multiples of polynomial squares. The claim has
   to be polynomial and `>= 0`; squares must use plain unknowns and have the same unit when squared. Their exact
-  sum must equal the claim. This checks a decomposition but does not search for one or call an outside solver. See
-  [proofs for every case](../every-case.md#what-the-search-finds).
+  sum must equal the claim. With `totum[sos]`, `sos=True` searches for squares under the same rules. It considers
+  at most 48 monomials before filtering by units. See [finding a sum of squares](../every-case.md#finding-a-sum-of-squares).
 - A claim that chose by what is given in it, or by the side of an `if`, must change nothing outside itself. It
   is looked at through names, lists, dicts, sets, objects, classes, functions, iterators, and generators, but not
   into objects of Totum, objects written in C, or an error that the program catches. A cache of `functools`
   forgets instead. See [ADR 69](../../adr/0069-choices-stay-in-their-claim.md).
-- `least` and `greatest` are of finitely many written-out polynomials in unknowns. There is no set type, no index
-  range with a symbolic length, and no change of a least, and it cannot be put in for another name. See
-  [least and greatest](../finite-sets.md).
+- `partial(f, x)` needs a single real unknown for its axis and a smooth formula. Denominators
+  must be nonzero, and square root and logarithm arguments must be positive. In a `show`
+  comparison, add, subtract, multiply, or take nonnegative whole powers of derivatives. You
+  can divide by a formula free of derivatives. There are no validated
+  PDE enclosures or initial and boundary value proofs. See [partial derivatives](../language.md#partial-derivatives).
+- `least` and `greatest` take written-out polynomials in unknowns. There is no set type.
+  See [least and greatest](../finite-sets.md) for the limits on changes and substitutions.
+- [Indexed sums and products](../series.md#indexed-families-sums-and-products) use one symbolic
+  length and polynomial terms. The ranges start at zero and can include the next index. Arbitrary
+  intervals, nested folds and symbolic extrema are outside this rule.
 - A theorem that speaks of unknowns has to show something about them on some path, or it is refused. An unproved
   theorem also needs `@theorem(example=[x == 2, ...])`; Totum checks the givens and goals at those exact values.
   This catches a false goal but does not prove it for every value. `encloses` also checks an exact start against
@@ -165,6 +182,10 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
 
 ## Chemistry and drawings
 
+- [Exchange flux limits](../networks.md#a-network-with-a-boundary) are exact amounts per time,
+  optionally per mass. They constrain individual boundary columns. They give neither reaction
+  rates nor the fluxes that can occur together at steady state.
+
 - A molecular drawing has no coordinate data, so it cannot report a molecule's distances or angles. Exact Euclidean
   points, squared distances, and cosines are available separately in [geometry](../geometry.md). A drawing cannot
   show a bond shared by three atoms, as in diborane, or handedness other than at an atom with four neighbours or
@@ -196,12 +217,12 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
 
 ## Existential claims
 
-`there_is(claim)` searches for one exact point that meets the current givens and the claim. `refutes(theorem)` does
-the same for the givens of a theorem with one numerical claim, but searches for a point where that claim fails.
-The certificate contains values for every unknown in those claims. The independent checker evaluates them as exact
-rational numbers and checks the givens and the claim again.
+Explicit witnesses for `there_is` use exact polynomials in ordinary or whole unknowns, with
+matching units. Bind each chosen unknown once. Terms are substituted simultaneously, so a term
+may refer only to unbound unknowns. A bound whole unknown takes a whole constant. Claims that
+use roots, waves, divisors with unknowns, or other derived atoms fall outside this rule.
 
-These are point witnesses. They do not yet bind an unknown to a formula that works for every value of the other
-unknowns. The checker accepts only plain rational unknowns and whole unknowns in these point statements; roots,
-waves, and other derived atoms need a checker rule for their exact values first. If the finite search does not find a
-point, Totum refuses the claim rather than treating that as proof that no point exists.
+Without a witness, `there_is` and `refutes` search finitely many exact points and refuse the claim
+if the search finds none. A `refutes` witness assigns an exact constant to every unknown in the
+target's givens and comparison. Point certificates support plain and whole unknowns.
+Existential claims and refutations cannot be used as universal comparisons in `show`.
