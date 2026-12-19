@@ -82,9 +82,11 @@ proof starts with both populations positive and gives the sensitive population a
 large an extra loss as the resistant population. Both types have equal uptake and basal death,
 with no conversion between types. Division consumes substrate at unit yield and deaths
 immediately recycle biomass. For recovery, the initial total resource equals the feed and
-the positive biomass starts below the untreated equilibrium. Feed must exceed the untreated
-break-even substrate, (basal death + dilution) / uptake. At a finite switch the state is
-continuous and both extra losses become zero. The total then tends to feed minus break-even.
+both populations are positive. Feed must exceed the untreated break-even substrate,
+(basal death + dilution) / uptake. At a finite switch the state is continuous and both
+extra losses become zero. The total then tends to feed minus break-even. A positive
+total starting below the untreated equilibrium stays below it during treatment and
+grows toward it after the switch.
 
 For the exposure theorem, both onsets are nonnegative and at or before the same observation
 time. The signal stays at the same positive constant level from each onset through

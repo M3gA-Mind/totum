@@ -47,11 +47,14 @@ def test_the_resistant_share_never_falls_under_treatment(checked_proofs: str) ->
 
 def test_the_population_returns_after_treatment_stops(checked_proofs: str) -> None:
     assert "the_mixed_medium_preserves_the_feed_total" in checked_proofs
-    assert "treatment_preserves_the_deficit_from_untreated_capacity" in checked_proofs
+    assert "the_treatment_phase_preserves_the_recovery_start" in checked_proofs
+    assert "untreated_recovery_coordinates_give_the_full_mixed_motion" in checked_proofs
     assert "untreated_mixed_biomass_follows_the_logistic_equation_on_the_balanced_medium" in (
         checked_proofs
     )
-    assert "the_population_returns_after_treatment_stops" in checked_proofs
+    _, recovery = checked_proofs.split("\nthe_population_returns_after_treatment_stops\n")
+    assert "continues for all time" in recovery
+    assert "from that moment on" in recovery
 
 
 def test_two_populations_draw_on_and_return_biomass_to_the_same_medium() -> None:

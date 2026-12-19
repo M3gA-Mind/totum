@@ -129,12 +129,14 @@ the feed if it starts there. While extra losses are on, the common growth term c
 from the change in resistant share. The resistant share cannot fall if the sensitive
 extra loss is at least as large, even while both biomasses are falling.
 
-With feed above untreated break-even and positive starting biomass below the untreated
-equilibrium, every finite stop leaves positive biomass below that equilibrium. The
-biomass and substrate carry through the switch unchanged in value. With both extra losses
-removed, the total biomass grows toward feed minus (basal death + dilution) / uptake.
-That is the untreated equilibrium for these vessel parameters. The recovery claim
-concerns total biomass. The existing fixed-capacity model uses a normalized logistic
+Every finite stop preserves positive populations and the balanced resource total from
+the start of treatment. The three pools carry through the switch unchanged in value.
+With both extra losses removed, total biomass approaches the untreated equilibrium,
+feed minus (basal death + dilution) / uptake, if feed is above break-even. The proof
+uses total biomass and feed imbalance as coordinates and reconstructs the three pools
+using the share at the switch, which stays fixed during recovery. If biomass started
+below the untreated equilibrium, treatment preserves that deficit and the return is
+regrowth from below. The existing fixed-capacity model uses a normalized logistic
 equation with no substrate state.
 
 The timing theorem integrates a positive constant signal from each onset through the

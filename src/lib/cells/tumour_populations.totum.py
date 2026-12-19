@@ -288,6 +288,28 @@ def treatment_preserves_the_deficit_from_untreated_capacity():
 
 
 @theorem
+def the_treatment_phase_preserves_the_recovery_start():
+    """Every switch from a balanced, positive, sub-capacity mixture retains those bounds."""
+    with given(
+        _death >= 0,
+        _break_even,
+        _sensitive_loss >= 0,
+        _resistant_loss >= 0,
+        example=[*_vessel_example, _sensitive_loss == 2, _resistant_loss == 1],
+    ):
+        return joined(
+            [
+                the_mixed_medium_preserves_the_feed_total,
+                treatment_preserves_the_deficit_from_untreated_capacity,
+            ],
+            _mixed_motion(_sensitive_loss, _resistant_loss),
+            start=[_difference == 0, _sensitive > 0, _resistant > 0, _gap > 0],
+            always=[_difference == 0, _sensitive > 0, _resistant > 0, _gap > 0, _substrate > 0],
+            example=[*_vessel_example, *_start_example, _sensitive_loss == 2, _resistant_loss == 1],
+        )
+
+
+@theorem
 def untreated_mixed_biomass_follows_the_logistic_equation_on_the_balanced_medium():
     """At every balanced state, the two untreated rates sum to the logistic rate."""
     with given(
@@ -302,15 +324,11 @@ def untreated_mixed_biomass_follows_the_logistic_equation_on_the_balanced_medium
 
 
 _biomass = unknown("total biomass", role="state")
-_balance = unknown("feed imbalance", role="state")
 _share = unknown("resistant share", between=(0, 1))
 _floor = unknown("positive floor", above=0)
 _ceiling = unknown("biomass ceiling", above=0)
 _margin = unknown("margin", above=0)
-_recovery_motion = [
-    (_biomass, _uptake * _biomass * (_capacity - _biomass - _balance)),
-    (_balance, -_dilution * _balance),
-]
+_recovery_motion = [(_biomass, _uptake * _biomass * (_capacity - _biomass))]
 
 
 @theorem
@@ -322,7 +340,7 @@ def untreated_recovery_coordinates_give_the_full_mixed_motion():
     """
     sensitive = (1 - _share) * _biomass
     resistant = _share * _biomass
-    substrate = _feed - _biomass - _balance
+    substrate = _feed - _biomass
     rates = _mixed_medium_rates(
         sensitive, resistant, substrate, _feed, _uptake, _death, _dilution, 0, 0
     )
@@ -337,10 +355,10 @@ def untreated_recovery_coordinates_give_the_full_mixed_motion():
 def the_population_returns_after_treatment_stops():
     """The balanced, positive biomass at the switch approaches untreated capacity.
 
-    Use its total and feed imbalance as coordinates. Switching off added deaths leaves both
-    coordinates and the resistant share unchanged. The share is then fixed, and the two
-    coordinates determine all three pools. Choose a floor below both the switch total and
-    capacity and a ceiling above both. The recovery motion continues for all time.
+    Switching off added deaths leaves the state unchanged. Along the recovering motion, the
+    fixed share at the switch and the conserved feed total reconstruct all three pools.
+    Choose a floor below both the switch total and capacity and a ceiling above both.
+    The logistic total and thus the reconstructed vessel motion continue for all time.
     """
     with given(
         _floor < _capacity,
@@ -350,21 +368,17 @@ def the_population_returns_after_treatment_stops():
         return settles_at(
             _biomass,
             _recovery_motion,
-            at=[(_biomass, _capacity), (_balance, 0)],
+            at=[(_biomass, _capacity)],
             within=_margin,
             lyapunov=(_biomass - _capacity) ** 2,
-            box=[(_biomass, _floor, _ceiling), (_balance, 0, 0)],
+            box=[(_biomass, _floor, _ceiling)],
             always=[_biomass - _floor > 0, _ceiling - _biomass > 0],
-            never_falls=[-(_balance**2) >= 0],
-            using=[_balance**2 >= 0, 2 * _dilution * _balance**2 >= 0],
             example=[
                 _floor == 1,
                 _biomass == 2,
                 _capacity == 4,
                 _ceiling == 6,
                 _uptake == 1,
-                _dilution == 1,
-                _balance == 0,
                 _margin == 1,
             ],
         )
