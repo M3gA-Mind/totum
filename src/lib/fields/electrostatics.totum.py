@@ -250,3 +250,102 @@ def a_positive_charge_pushes_away_from_itself():
     return agrees(field([(_e, charge_at)], beyond)[0], expected) and agrees(
         field([(_e, charge_at)], before)[0], -expected
     )
+
+
+def _coordinates(place):
+    """Require three length coordinates measured from the expansion origin."""
+    if (
+        not isinstance(place, (list, tuple))
+        or len(place) != 3
+        or any(not isinstance(x, Quantity) or x.dimension != _nothing.dimension for x in place)
+    ):
+        raise ChemError("each multipole position needs three length coordinates")
+
+
+def _outside_sources(fields, charges, place):
+    """The observation radius is positive and exceeds the radius of every source charge."""
+    if not isinstance(charges, (list, tuple)):
+        raise ChemError("the multipole charges need a list or tuple of charge and position pairs")
+    _coordinates(place)
+    r2 = sum(x**2 for x in place)
+    if not r2 > 0 * r2:
+        return False
+    for source in charges:
+        if not isinstance(source, (list, tuple)) or len(source) != 2:
+            raise ChemError("each multipole source needs a charge and a position")
+        _coordinates(source[1])
+        if not r2 > sum(x**2 for x in source[1]):
+            return False
+    return True
+
+
+def multipole_fields(charges, place):
+    """Return the monopole, dipole, and quadrupole terms of an exterior electrostatic field.
+
+    Use a list or tuple of (charge, position) pairs, with all positions measured
+    from one origin. This returns individual terms of the convergent Coulomb
+    expansion. Higher terms may be needed to approximate the full field.
+    """
+    if not _outside_sources((), charges, place):
+        raise ChemError("the observation radius must be positive and outside the source charges")
+
+    radius = sqrt(sum(x**2 for x in place))
+    direction = tuple(x / radius for x in place)
+    monopole = [quantity("0 C/m^2")] * 3
+    dipole = monopole.copy()
+    quadrupole = monopole.copy()
+    # For each charge form its contribution to p = q a and
+    # Q_ij = q(3 a_i a_j - |a|² δ_ij), then contract Q with the ray.
+    for charge_, where in charges:
+        if not isinstance(charge_, Quantity) or charge_.dimension != _e.dimension:
+            raise ChemError("each multipole source needs a quantity of charge")
+        along = sum(x * n for x, n in zip(where, direction, strict=True))
+        size2 = sum(x**2 for x in where)
+        for i, (a, n) in enumerate(zip(where, direction, strict=True)):
+            monopole[i] += charge_ * n / radius**2
+            dipole[i] += charge_ * (3 * along * n - a) / radius**3
+            # E_Q = k [(5/2)(n·Qn)n - Qn]/r⁴.
+            quadrupole[i] += (
+                charge_ * (3 * (5 * along**2 - size2) * n - 6 * along * a) / (2 * radius**4)
+            )
+    return tuple(tuple(_k * x for x in term) for term in (monopole, dipole, quadrupole))
+
+
+@law(when=_outside_sources)
+def electric_multipoles(fields, charges, place):
+    """The first three exterior Coulomb field terms decay as 1/r², 1/r³, and 1/r⁴.
+
+    These are the monopole, electric dipole, and trace-free electric quadrupole
+    terms. Certification from Coulomb's law waits on #321 for expanding the
+    potential in source radius over observation radius and differentiating its
+    coefficients in a named law.
+    """
+    if (
+        not isinstance(fields, (list, tuple))
+        or len(fields) != 3
+        or any(not isinstance(vector, (list, tuple)) or len(vector) != 3 for vector in fields)
+    ):
+        raise ChemError("the multipole fields need three vectors with three components each")
+    expected = multipole_fields(charges, place)
+    return all(
+        agrees(a, b)
+        for actual, term in zip(fields, expected, strict=True)
+        for a, b in zip(actual, term, strict=True)
+    )
+
+
+@theorem
+def a_pair_of_equal_charges_has_a_quadrupole_but_no_dipole():
+    """On the charge axis the quadrupole field is 6 k q a²/r⁴ for charges at ±a."""
+    a, radius = quantity("1 cm"), quantity("1 m")
+    charges = [(_e, (a, _nothing, _nothing)), (_e, (-a, _nothing, _nothing))]
+    place = (radius, _nothing, _nothing)
+    terms = multipole_fields(charges, place)
+    monopole, dipole, quadrupole = terms
+    return (
+        electric_multipoles(terms, charges, place)
+        and agrees(monopole[0], 2 * _k * _e / radius**2)
+        and all(agrees(x, 0) for x in dipole)
+        and agrees(quadrupole[0], 6 * _k * _e * a**2 / radius**4)
+        and not electric_multipoles.applies(terms, charges, charges[0][1])
+    )

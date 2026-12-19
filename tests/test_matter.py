@@ -417,3 +417,63 @@ def test_a_plasma_range_decides_when_a_bound_straddles_its_limit() -> None:
     assert not plasma.frozen_in_field.applies(case, case, measured("99(5)", made_up))
     warm, share = quantity("10000 K"), measured("0.9(1)", made_up)
     assert plasma.saha_equation.applies(share, quantity("1e18 m^-3"), warm)
+
+
+def test_retarded_point_charge_fields_include_the_transverse_acceleration() -> None:
+    radiation = use("radiating_charges")
+    constants = use("constants")
+    origin = quantity("0 m")
+    displacement = (quantity("2 m"), origin, origin)
+    velocity = (quantity("0 m/s"),) * 3
+    acceleration = (quantity("0 m/s^2"), quantity("1e12 m/s^2"), quantity("0 m/s^2"))
+    charge = quantity("1 nC")
+    voltage, magnetic_potential = radiation.retarded_potentials(charge, displacement, velocity)
+    electric, magnetic = radiation.retarded_fields(charge, displacement, velocity, acceleration)
+    assert agrees(voltage, constants.coulomb * charge / displacement[0])
+    assert all(agrees(component, quantity("0 V s/m")) for component in magnetic_potential)
+    assert agrees(electric[0], voltage / displacement[0])
+    assert agrees(electric[1], -voltage * acceleration[1] / constants.speed_of_light**2)
+    assert agrees(magnetic[2], electric[1] / constants.speed_of_light)
+    assert radiation.larmor_at_rest.standing == "derived"
+    with pytest.raises(ChemError, match="speed below the speed of light"):
+        radiation.retarded_fields(
+            charge, displacement, (constants.speed_of_light, *velocity[1:]), acceleration
+        )
+
+
+def test_cherenkov_cone_disappears_at_the_phase_speed() -> None:
+    radiation = use("radiating_charges")
+    index = exact("4/3")
+    assert radiation.cherenkov_angle(exact("5/6"), index, exact("9/10"))
+    assert not radiation.cherenkov_angle.applies(1, index, exact("3/4"))
+    assert not radiation.cherenkov_angle.applies(1, index, exact("2/3"))
+    assert radiation.cherenkov_threshold(index) == exact("3/4")
+
+
+def test_wave_pressure_is_the_negative_normal_maxwell_stress() -> None:
+    fields = use("electromagnetism")
+    wave = fields.plane_wave(quantity("100 V/m"), quantity("500 nm"))
+    zero_e, zero_b = 0 * wave.electric, 0 * wave.magnetic
+    tensor = fields.maxwell_stress((wave.electric, zero_e, zero_e), (zero_b, wave.magnetic, zero_b))
+    pressure = fields.light_pressure(fields.intensity(wave))
+    assert agrees(pressure, -tensor[2][2] / 2)
+    assert fields.radiation_pressure.standing == "derived"
+    assert fields.radiation_pressure(pressure, fields.intensity(wave))
+    assert not fields.radiation_pressure.applies(pressure, -fields.intensity(wave))
+
+
+def test_electric_multipoles_fall_with_successive_powers_of_distance() -> None:
+    statics = use("electrostatics")
+    origin = quantity("0 m")
+    charges = [
+        (quantity("1 nC"), (quantity("1 cm"), origin, origin)),
+        (quantity("-1 nC"), (-quantity("1 cm"), origin, origin)),
+    ]
+    at = (quantity("1 m"), origin, origin)
+    monopole, dipole, quadrupole = statics.multipole_fields(charges, at)
+    assert all(agrees(x, 0) for x in (*monopole, *quadrupole))
+    assert dipole[0] > quantity("0 V/m")
+    _, farther, _ = statics.multipole_fields(charges, tuple(2 * x for x in at))
+    assert agrees(dipole[0], 8 * farther[0])
+    with pytest.raises(ChemError, match="outside the source"):
+        statics.multipole_fields(charges, charges[0][1])
