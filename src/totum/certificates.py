@@ -2535,18 +2535,22 @@ class Run:
         self.increased.append((by, low, high, poly))
 
     def _use(self, number: Json, which: Json, into: Json, given: Json, bounds: Json) -> None:
-        """What another statement about numbers says, for other formulas."""
+        """What another statement shows about numbers, a row member, or an initial state."""
         _ask(type(number) is int and 0 <= number < len(self.statements), "no such statement yet")
         other = self.statements[number]
         _ask(
-            other.rule in _UNIVERSAL_NUMBERS,
-            "only a claim about every number can be used at one moment",
+            other.rule in (*_UNIVERSAL_NUMBERS, "each_n", "repeats"),
+            "only a claim about every number or a checked row or start can be used at one moment",
         )
-        _ask(type(which) is int and 0 <= which < len(other.always), "it says no such thing")
+        claims = other.initial if other.rule == "repeats" else other.always
+        _ask(type(which) is int and 0 <= which < len(claims), "it says no such thing")
         placed = Placed(self, other, into)
-        placed.ask_for(other.given, given)
+        needed = (
+            [*other.given, *other.each, *other.large] if other.rule == "each_n" else other.given
+        )
+        placed.ask_for(needed, given)
         placed.ask_for_bounds(bounds)
-        kind, shown = other.always[which]
+        kind, shown = claims[which]
         self.facts.append((kind, placed.put(shown)))
 
     def _kept(
@@ -3055,6 +3059,8 @@ class Statement:
     """For "joined": that `goal` is true at the first moment, and not only at some later one."""
     steps: dict[int, tuple[Polynomial, Polynomial]] = field(default_factory=dict)
     """For "repeats": what each unknown starts at, and what a step makes it."""
+    initial: list[Claim] = field(default_factory=list)
+    """For "repeats": the claims proved at the initial state."""
     fresh: set[int] = field(default_factory=set)
     """For "repeats": the unknowns that are other numbers at each step."""
     events: list[tuple[dict[int, Polynomial], list[Claim]]] = field(default_factory=list)
@@ -4199,6 +4205,8 @@ def _check_each_n(s: Statement, data: Json, before: Sequence[Statement]) -> None
     changes with n.
 
     Nothing here relies on how `grows` is made large: only that it is, for as large as you like.
+    The same proofs give an implication at one set of values: `given`, `each`, and `large`
+    together imply `always`. A "use" step can apply that implication directly.
     """
     motion = (s.rates, s.fixed, s.start, s.throughout, s.goal)
     _ask(not any(motion), "what is said of numbers is not about a motion")
@@ -4916,7 +4924,11 @@ def _check_no_closed_orbit(s: Statement, data: Json, before: Sequence[Statement]
 
 
 def _check_repeats(s: Statement, data: Json, before: Sequence[Statement]) -> None:
-    """Each claim is so for what each unknown starts at, and is kept by one step of them all."""
+    """Each claim is so for what each unknown starts at, and is kept by one step of them all.
+
+    A "use" step reuses the checked initial claim. It has only the premises of the initial
+    proof, so it does not treat what is assumed at each step as a fact about ordinary numbers.
+    """
     n = len(s.atoms)
     first = {atom: _polynomial(of, n) for atom, of in data["first"]}
     after = {atom: _polynomial(of, n) for atom, of in data["after"]}
@@ -4941,7 +4953,10 @@ def _check_repeats(s: Statement, data: Json, before: Sequence[Statement]) -> Non
         for atom in _unknowns(s.atoms, goal):
             _ask(placed.by[atom] == values.get(atom, _atom(atom)), "a step is another one")
         # All of them need a value, and not only those that this claim is about.
-        _shows(run, kind, placed.put(goal), {a for one in values.values() for a in _atoms_in(one)})
+        result = placed.put(goal)
+        _shows(run, kind, result, {a for one in values.values() for a in _atoms_in(one)})
+        if begins:
+            s.initial.append((kind, result))
     _ask(not s.bounds & after.keys(), "a bound is used of what changes")
 
 
@@ -4982,6 +4997,27 @@ def _carried(s: Statement, followed: set[int]) -> bool:
     return carried >= s.rates.keys()
 
 
+def _common_starting_claims(s: Statement) -> list[Claim]:
+    """What every ending of a method says from the start, without its chosen numbers."""
+    common: list[Claim] = []
+    names = s.fixed | s.rates.keys()
+    for number, ending in enumerate(s.endings):
+        here = [
+            (kind, of)
+            for part in ending.says
+            if not part.goal
+            for kind, of in part.always
+            if _unknowns(s.atoms, of) <= names
+        ]
+        if number == 0:
+            for claim in here:
+                if claim not in common:
+                    common.append(claim)
+        else:
+            common = [claim for claim in common if claim in here]
+    return common
+
+
 def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     """Statements about this motion, one after another. See `joined`.
 
@@ -4995,6 +5031,9 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
 
     What is taken for true of a limit does not count until a statement has shown that there is one.
     `settled` holds those that are there, each for the formula that settles at it.
+
+    A method only answers for rational starts. With constant rational parameters and its start
+    shown, a claim that holds from the start in every ending is true from the current moment on.
     """
     whole = [*s.given, *s.throughout]
     ever: list[Claim] = []
@@ -5018,9 +5057,20 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
         number = link["statement"]
         _ask(type(number) is int and 0 <= number < len(before), "no such statement yet")
         other = before[number]
-        _ask(other.rule in _MOTIONS or other.rule == "encloses", "it is not about a motion")
+        _ask(
+            other.rule in (*_MOTIONS, "encloses", "comes_back", "tells"),
+            "it is not about a motion",
+        )
         run = at(link["fits"], False)
         placed = Placed(run, other, link["into"])
+        always = other.always
+        if other.rule == "tells":
+            always = _common_starting_claims(other)
+            _ask(bool(always), "the endings share no claim from the start")
+            _ask(
+                all(set(placed.put(_atom(atom))) <= {()} for atom in other.fixed),
+                "the method needs exact rational constants",
+            )
         changes = dict(link["changes"])
         following: set[int] = set()  # What this link follows as it is: see `_carried`.
         for atom in {*other.rates, *other.fixed}:
@@ -5040,7 +5090,7 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
         placed.ask_for_bounds(link["bounds"])
         placed.ask_for(other.start, link["start"], at(link["begins"], True))
         says: dict[str, list[Claim]] = {}
-        for word, claims in (("goal", other.goal), ("always", other.always)):
+        for word, claims in (("goal", other.goal), ("always", always)):
             says[word] = [(kind, _polynomial(of, len(s.atoms))) for kind, of in link[word]]
             _ask(len(says[word]) == len(claims), "it says something else")
             for (kind, here), (known, of) in zip(says[word], claims, strict=True):
