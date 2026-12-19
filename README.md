@@ -152,10 +152,7 @@ checker says so and does not guess.
 
 ## The laws of nature
 
-They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib)
-describes the world in the language itself. There is a folder each for particles, quantum
-mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk,
-fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
+The [library](https://github.com/tinyhumansai/totum/blob/main/src/lib) describes nature in Totum. The [derivation graph](https://tinyhumansai.github.io/totum/derivations/) shows the premises of each derived law.
 
 ```python totum
 gases = use("gases")
@@ -169,17 +166,14 @@ assert use("crystals").crystallographic_restriction(((0, -1), (1, 0)), ((1, 0), 
 volume = gases.ideal_gas_volume(quantity("1 bar"), quantity("1 mol"), quantity("273.15 K"))
 assert quantity("22.7 L") < volume < quantity("22.8 L")
 
-# Is it a liquid or a gas in an ordinary room?
 assert phases.state(water) == phases.liquid
 assert phases.state(oxygen) == phases.gas
+
+# The zero-field susceptibility is 1/2 one degree above Tc when the slope is 2.
+assert use("landau_order").landau_curie_weiss(2, 3, 5, 4, 1 / 2)
 ```
 
-Most laws only hold within a range. Where the range can be computed, using a law outside it is an
-error. The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md)
-lists every program, where its laws stop holding, which theory takes over there, and what is still
-missing.
-
-Some programs check Maxwell's equations or work out the exact curvature of spacetime around a black hole.
+The [world map](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists what the library claims, where each law holds, and which theories it uses. Using a law outside its computed range raises an error.
 
 ### Formulas, compared with the real thing
 
