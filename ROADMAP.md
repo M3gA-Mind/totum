@@ -82,12 +82,15 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   structures, conserved pools, a D-lactate yield ceiling, and precursor infeasibility without nitrogen uptake
 - [chemostat growth](src/lib/cells/README.md#growth-in-a-chemostat), with a certified dilution equality and uptake ceiling, a measured yield comparison, and marked Monod and Pirt fits
 - [populations sharing a substrate](src/lib/cells/README.md#populations-on-a-shared-medium), with certified feed bounds and equilibrium or washout, and empirical LM2-4 tumour fits
-- certified statements about [hypothetical tumour cell populations](src/lib/cells/README.md),
-  under stated assumptions about growth and losses
+- [mixed populations sharing a substrate](src/lib/cells/README.md#mixed-populations-under-treatment),
+  with certified selection under unequal losses, recovery to the untreated equilibrium above
+  break-even, and exposure over a fixed observation window
 - [free fall in a metric](src/lib/cosmos/geodesics.totum.py), with affine rates and checked
   conservation of energy, angular momentum, and the mass shell in Schwarzschild spacetime
 - [null focusing](src/lib/cosmos/causal_structure.totum.py), with Raychaudhuri checked across the
-  Schwarzschild horizon and an affine first-hit bound under null convergence
+  Schwarzschild horizon, trapped spheres in Schwarzschild and subextremal Reissner–Nordström,
+  Penrose's spherical focusing step, and horizon area comparisons under supplied causal
+  and generator transport assumptions
 - equations checked by solving them: Schrodinger, Dirac, Maxwell, Navier-Stokes, and Einstein, with
   exact derivatives from the `calculus` program
 - the Schwarzschild exterior in `curved_spacetime`, with a sourced metric, a certified still-clock
@@ -132,6 +135,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   made in advance explains it. Circuits built from standard gates can be exported to OpenQASM 3.
 - stabilizer memory loss with bit, phase, and reading faults, including the rotated distance-3 and
   distance-5 patches, with exact probabilities or bounds from omitted faults.
+- certified finite-size logical loss crossings for repetition lines and rotated surface patches
+  with independent faults and a perfect final syndrome
 - quantum information limits for qubit measurements, three-qubit entropy, noiseless phase estimation,
   and the spread of observables along an open spin chain. Universal entropy and locality certificates
   still need matrix entropy and operator norm rules.
@@ -221,7 +226,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - genes and proteins: DNA, RNA, and proteins written as letters, the genetic code, what a change of
   one base does, amino acids and the mass of a protein, and when two strands of DNA melt
 - gene-to-reaction rules with exact translation and Boolean alternatives over cited enzyme
-  assignments, including a replayable proof for yeast ADH1 and ethanol oxidation
+  assignments, with a [yeast ADH1 walkthrough](docs/specs/cell-model-limits.md#gene-rules-and-their-evidence)
+  that certifies zero steady-state acetaldehyde output in a one-reaction network without NAD⁺ supply
 - a person's genome, from the raw file of 23andMe or AncestryDNA, read against five cited variants
   with a measured effect on a molecule each; never health
 
@@ -264,7 +270,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   bubbling boiling, wet and rolling friction, branched and ring polymers, three-dimensional bands of crystals other than silicon and germanium, and
   magnets with many grains that talk to each other
 - the rest of the small scale: the tensor force between nucleons, larger molecules, atoms of
-  molecules and of crystals that sway together, and the surface code where gates fail, with its threshold
+  molecules and of crystals that sway together, and the circuit-level threshold of growing surface codes
 - more experiments, each named on the map first
 - raw physics for more laws on the map, so that fewer are taken as given
 - what the map lists as still missing, such as atoms heavier than oxygen in computed
