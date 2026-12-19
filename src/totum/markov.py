@@ -179,7 +179,8 @@ def expectation(probabilities: Sequence[Any], values: Sequence[Any]) -> Any:
     """The exact expectation of finitely many values with matching probabilities.
 
     Values and probabilities may be Totum formulas, so the sum remains symbolic when any input
-    depends on unknowns. Nonnegativity and normalization are checked for concrete rational weights.
+    depends on unknowns. Symbolic weights are accepted only when their nonnegativity and
+    normalization can be shown from exact assumptions.
     """
     if not probabilities or len(probabilities) != len(values):
         raise ChemError("an expectation has matching, nonempty probabilities and values")
@@ -188,6 +189,17 @@ def expectation(probabilities: Sequence[Any], values: Sequence[Any]) -> Any:
         if sum(weights, Fraction()) != 1:
             raise ChemError("the probabilities of an expectation sum to one")
         return sum((p * value for p, value in zip(weights, values, strict=True)), 0)
+
+    from totum.prover import Unknown, show
+
+    if any(type(p) is not int and not isinstance(p, (Fraction, Unknown)) for p in probabilities):
+        raise ChemError("symbolic expectation probabilities are exact Totum formulas")
+    for probability in probabilities:
+        if not show(probability >= 0):
+            raise ChemError("the probabilities of an expectation are nonnegative")
+    total_probability = sum(probabilities, 0)
+    if not show(total_probability == 1):
+        raise ChemError("the probabilities of an expectation sum to one")
     total = probabilities[0] * values[0]
     for probability, value in zip(probabilities[1:], values[1:], strict=True):
         total = total + probability * value

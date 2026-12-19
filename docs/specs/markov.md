@@ -37,8 +37,11 @@ distributions use exact uniformization, with the largest exit rate. The expected
 returned in the units of the generator rates.
 
 `expectation(probabilities, values)` returns the weighted sum for a finite distribution. Concrete
-weights must be nonnegative and sum to one. Symbolic Totum formulas are accepted and remain
-symbolic; their probability constraints must be established separately.
+weights must be nonnegative and sum to one. Symbolic Totum formulas remain symbolic only when the
+prover can show that each weight is nonnegative and that they sum to one. For example, these
+constraints may be supplied with `given(...)` inside a theorem. If either claim cannot be proved,
+the expectation is refused; a symbolic expression is not treated as a probability merely because it
+was passed in that position.
 
 `finite_state_projection_bound(outward_rate, duration)` returns
 `min(1, outward_rate * duration)`. The rate may be one uniform bound for every retained state, or a

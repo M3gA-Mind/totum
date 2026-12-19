@@ -1,6 +1,7 @@
 """Exact finite Markov chains."""
 
 import copy
+from collections.abc import Iterator
 from fractions import Fraction
 
 import pytest
@@ -12,10 +13,20 @@ from totum import (
     expectation,
     finite_state_projection_bound,
     finite_state_projection_certificate,
+    given,
     markov_chain,
     matrix,
     unknown,
 )
+from totum.evidence import gather
+from totum.prover import nothing_given
+
+
+@pytest.fixture(autouse=True)
+def _inside_a_claim(request: pytest.FixtureRequest) -> Iterator[None]:
+    """`given` can be used here as it is in a theorem."""
+    with gather("a test", request.function.__code__), nothing_given():
+        yield
 
 
 def test_neutral_fixation_probability_is_the_starting_share() -> None:
@@ -71,7 +82,20 @@ def test_expectation_accepts_symbolic_values() -> None:
     value = unknown("payoff")
     assert expectation([Fraction(1, 3), Fraction(2, 3)], [value, 0]) == value / 3
     chance = unknown("chance", above=0)
-    assert expectation([chance, 1 - chance], [1, 0]) == chance
+    with given(chance <= 1):
+        assert expectation([chance, 1 - chance], [1, 0]) == chance
+
+
+def test_expectation_requires_proven_symbolic_probability_constraints() -> None:
+    first, second = unknown("first"), unknown("second")
+    with given(first >= 0, second >= 0, first + second == 1):
+        assert expectation([first, second], [1, 0]) == first
+
+    with given(first < 0), pytest.raises(ChemError):
+        expectation([first, 1 - first], [1, 0])
+
+    with given(first >= 0, second >= 0), pytest.raises(ChemError):
+        expectation([first, second], [1, 0])
 
 
 def test_finite_state_projection_bound_is_a_flux_bound() -> None:
