@@ -43,6 +43,16 @@ def optimum(
     The primal point and dual multipliers are checked from scratch with rational arithmetic.
     Raises ValueError when a certificate is malformed or false.
     """
+    value, _ = _certified_optimum(objective, constraints, certificate)
+    return value
+
+
+def _certified_optimum(
+    objective: Vector,
+    constraints: Sequence[Constraint],
+    certificate: OptimumCertificate | None = None,
+) -> tuple[Fraction, OptimumCertificate]:
+    """Check the optimum and retain the exact witness for callers that need it."""
     rows, bounds = _read_constraints(constraints, len(objective))
     costs = _vector(objective, len(objective), "objective")
     if certificate is None:
@@ -69,7 +79,7 @@ def optimum(
             "dual": list(map(str, dual)),
         }
     )
-    return primal_value
+    return primal_value, OptimumCertificate(point, dual)
 
 
 def infeasible(

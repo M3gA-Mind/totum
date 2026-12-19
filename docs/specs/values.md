@@ -191,6 +191,9 @@ assert burn.fire(methane + oxygen) is None
 | `ReactionNetwork` | `.certificate` | a JSON-safe record whose matrix, full conservation basis, deficiency, and reversibility are independently replayed by `totum.certificates.check_network_certificate` |
 | `ReactionNetwork` | `.rates(states, constants)` | mass-action rates that motion proofs take |
 
+Use [network conservation checks](networks.md#check-what-a-network-conserves) for
+positive conserved weights, chemical balance, and closed ATP flux.
+
 `>>` makes a reaction whether it is balanced or not. `reaction` refuses one that is not, and `balance` finds
 its coefficients. `mass`, `charge`, and `count` are the words for the first rows, and take a formula or a
 drawing too. Printing any of these gives the usual formula, such as `2 H2 + O2 -> 2 H2O`.
