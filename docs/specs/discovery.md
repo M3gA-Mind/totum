@@ -114,7 +114,8 @@ With `factors=1`, there are five products. On one run with Python 3.14, the call
 alone took 0.49 seconds with symbolic mass, spin, coordinates and momenta. The search assigned
 the radial part coefficient zero and the other four coefficients `1, 1, -1, -1`, up to an
 overall sign. Their sum with those weights is `Q + L²`, where `Q` is
-[Carter’s convention](https://doi.org/10.1103/PhysRev.174.1559). Here `p_theta² = (1 - u²) p_u²`
+[Carter’s convention](https://doi.org/10.1103/PhysRev.174.1559), also given in
+[Misner, Thorne and Wheeler, §33.5, eq. 33.31d](https://djvu.online/file/9ZZdoEUsCSo9g). Here `p_theta² = (1 - u²) p_u²`
 and the squared rest mass is `-S`. Totum proves `change(Q, rates) == 0` throughout the
 [subextremal exterior chart](ranges.md).
 
