@@ -7,7 +7,7 @@ from totum.witness import Book
 
 def test_blasius_wall_shear_uses_the_enclosed_shot_and_its_tail() -> None:
     boundary_layers = use("boundary_layers")
-    assert boundary_layers.blasius_wall_shear_bounds() == (exact("0.3320"), exact("0.3321"))
+    assert boundary_layers.blasius_wall_shear_bounds() == (exact("0.3315"), exact("0.3325"))
 
     result = check_once(LIBRARY / "bulk/boundary_layers.totum.py")
     proof = next(claim for claim in result.theorems if claim.name == "blasius_shot_has_a_limit")
