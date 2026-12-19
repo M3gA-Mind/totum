@@ -517,7 +517,7 @@ def an_entropy_makes_a_black_hole_warm():
     """
     # The mass and the turn of the hole, the entropy of each unit of its area, and pi.
     mass_, turn, share = unknown("M", above=0), unknown("a"), unknown("eta", above=0)
-    circle = unknown("pi", above=3)
+    circle = unknown("circle", above=3)
     with given(turn**2 < mass_**2, example=[mass_ == 2, turn == 1, share == 1, circle == 4]):
         warmth = heat_per_entropy(mass_, turn, share, circle)
         pull = edge_gravity(mass_, turn)
@@ -528,7 +528,7 @@ def an_entropy_makes_a_black_hole_warm():
 def a_quarter_of_the_area_makes_the_temperature_the_pull_over_two_pi():
     """With eta = 1/4 the temperature is k / 2 pi, which is Hawking's, for every mass and turn."""
     mass_, turn = unknown("M", above=0), unknown("a")
-    circle = unknown("pi", above=3)
+    circle = unknown("circle", above=3)
     with given(turn**2 < mass_**2, example=[mass_ == 2, turn == 1, circle == 4]):
         warmth = heat_per_entropy(mass_, turn, exact("1/4"), circle)
         return show(warmth == edge_gravity(mass_, turn) / (2 * circle))
@@ -544,7 +544,11 @@ def a_warm_hole_that_never_shines_breaks_the_second_law():
     """
     # The mass and the turn, the entropy of each unit of area, pi, the heat, and the room.
     mass_, turn, share = unknown("M", above=0), unknown("a"), unknown("eta", above=0)
-    circle, heat, room = unknown("pi", above=3), unknown("Q", above=0), unknown("T_room", above=0)
+    circle, heat, room = (
+        unknown("circle", above=3),
+        unknown("Q", above=0),
+        unknown("T_room", above=0),
+    )
     with given(
         turn**2 < mass_**2,
         example=[

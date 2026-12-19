@@ -3,10 +3,9 @@
 import ast
 import re
 from collections import Counter
+from collections.abc import Iterator
 from graphlib import TopologicalSorter
 from pathlib import Path
-
-import pytest
 
 from totum.library import LIBRARY, check_once
 
@@ -177,46 +176,108 @@ def check_ranges(roots: tuple[Path, ...]) -> None:
     assert all(row[1].strip("`") in STATUS for row in RANGES)
 
 
-def test_law_reasons_are_cataloged_and_reviewed_layers_declare_their_range() -> None:
-    """Reviewed layers require a range, and the catalog lists each explicit reason."""
-    always: dict[tuple[str, str], str] = {}
+UNREVIEWED_LAYERS = frozenset(
+    {
+        "bulk",
+        "chemistry",
+        "cosmos",
+        "fields",
+        "information",
+        "nuclei",
+        "particles",
+        "quantum",
+    }
+)
+"""Library folders whose laws are still being given a range or a reason (issue 306).
+
+Every other folder must state one for each law. Each change that finishes a folder removes it here.
+"""
+
+DEFERRED_LAWS = {
+    (
+        "accretion",
+        "light_holds_gas_off",
+    ): (
+        "the Eddington power depends on the composition of the gas and on the direction of the "
+        "light, and the law takes only power and mass"
+    ),
+}
+"""Laws that wait for a redesign, by program and name, and why a range cannot be stated yet."""
+
+
+def law_declarations() -> Iterator[tuple[Path, str, dict[str, ast.expr] | None]]:
+    """Each `@law` in the library: its file, its name, and its keywords, or None if it is bare."""
     for path in sorted(LIBRARY.rglob("*.totum.py")):
-        reviewed = path.parent.name in {"foundations", "motion"}
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
         for node in ast.walk(tree):
             if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
                 continue
             for decorator in node.decorator_list:
-                if reviewed and isinstance(decorator, ast.Name) and decorator.id == "law":
-                    pytest.fail(f"{path.name}:{node.name} has a bare @law")
-                if not (
+                if isinstance(decorator, ast.Name) and decorator.id == "law":
+                    yield path, node.name, None
+                elif (
                     isinstance(decorator, ast.Call)
                     and isinstance(decorator.func, ast.Name)
                     and decorator.func.id == "law"
                 ):
-                    continue
-                keywords = {item.arg: item.value for item in decorator.keywords}
-                reason = keywords.get("always")
-                if "when" in keywords:
-                    assert "always" not in keywords, f"{path.name}:{node.name} has both"
-                elif (
-                    isinstance(reason, ast.Constant)
-                    and isinstance(reason.value, str)
-                    and reason.value.strip()
-                ):
-                    always[path.stem.removesuffix(".totum"), node.name] = reason.value
-                elif reviewed:
-                    pytest.fail(f"{path.name}:{node.name} needs @law(when=...) or @law(always=...)")
+                    yield (
+                        path,
+                        node.name,
+                        {item.arg: item.value for item in decorator.keywords if item.arg},
+                    )
 
-    laws = (DOCS / "specs/language/laws.md").read_text(encoding="utf-8")
-    section = laws.split("### Laws with no narrower range", 1)[1].split("\n## ", 1)[0]
-    catalog = {
-        (program, name): reason
-        for name, program, reason in re.findall(
-            r"^- `([^`]+)` \(`([^`]+)`\): (.+)$", section, re.MULTILINE
-        )
-    }
-    assert catalog == always
+
+def test_a_bare_law_is_refused() -> None:
+    """A law gives its range with `when=`, or the reason that it has none with `always=`."""
+    bare: dict[str, list[str]] = {}
+    waiting: set[tuple[str, str]] = set()
+    for path, name, keywords in law_declarations():
+        if keywords is None or not ({"when", "always"} & keywords.keys()):
+            if (path.stem.removesuffix(".totum"), name) in DEFERRED_LAWS:
+                waiting.add((path.stem.removesuffix(".totum"), name))
+                continue
+            bare.setdefault(path.parent.name, []).append(f"{path.name}:{name}")
+    assert waiting == DEFERRED_LAWS.keys(), "a deferred law now has a range: take it off the list"
+    refused = {folder: names for folder, names in bare.items() if folder not in UNREVIEWED_LAYERS}
+    assert not refused, f"laws with neither when= nor always=: {refused}"
+    finished = sorted(UNREVIEWED_LAYERS - bare.keys())
+    assert not finished, (
+        f"these folders are finished, so take them off UNREVIEWED_LAYERS: {finished}"
+    )
+
+
+def law_reasons_catalog() -> dict[tuple[str, str], str]:
+    """The reasons listed in the specification, by program and law."""
+    pages = [
+        DOCS / "specs/language/laws.md",
+        *sorted((DOCS / "specs/language/reasons").glob("*.md")),
+    ]
+    catalog: dict[tuple[str, str], str] = {}
+    for page in pages:
+        text = page.read_text(encoding="utf-8")
+        if page.name == "laws.md":
+            text = text.split("### Laws with no narrower range", 1)[1].split("\n## ", 1)[0]
+        for name, program, reason in re.findall(r"^- `([^`]+)` \(`([^`]+)`\): (.+)$", text, re.M):
+            assert (program, name) not in catalog, f"{program}:{name} is listed twice"
+            catalog[program, name] = reason
+    return catalog
+
+
+def test_law_reasons_are_cataloged_and_a_law_never_has_both_a_range_and_a_reason() -> None:
+    """The catalog lists each explicit reason, in the words of the code."""
+    always: dict[tuple[str, str], str] = {}
+    for path, name, keywords in law_declarations():
+        if keywords is None:
+            continue
+        reason = keywords.get("always")
+        if "when" in keywords:
+            assert reason is None, f"{path.name}:{name} has both"
+        elif isinstance(reason, ast.Constant) and isinstance(reason.value, str):
+            assert reason.value.strip(), f"{path.name}:{name} has an empty reason"
+            always[path.stem.removesuffix(".totum"), name] = reason.value
+        elif reason is not None:
+            always[path.stem.removesuffix(".totum"), name] = ast.literal_eval(reason)
+    assert law_reasons_catalog() == always
 
 
 def first_paragraph(text: str | None) -> str:

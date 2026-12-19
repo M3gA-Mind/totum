@@ -202,14 +202,19 @@ def are_independent(checks):
     return True
 
 
-def _must_fix_a_state(table, count):
-    """Refuse checks that are not as many as qubits, that clash, or that repeat each other."""
-    if not (
+def _fixes_a_state(table, count):
+    """Whether the checks are as many as qubits, do not clash, and do not repeat each other."""
+    return (
         len(table) == count
         and all(check.count == count and check.is_real for check in table)
         and all(a.commutes_with(b) for a, b in _combinations(table, 2))
         and are_independent(table)
-    ):
+    )
+
+
+def _must_fix_a_state(table, count):
+    """Refuse checks that are not as many as qubits, that clash, or that repeat each other."""
+    if not _fixes_a_state(table, count):
         raise ChemError(
             f"these checks do not fix a state of {count} qubit(s): it takes {count} that commute, "
             "none of which follows from the others"
@@ -298,13 +303,17 @@ def done_to(state, check):
     return found
 
 
-@law
+def _a_table_that_fixes_a_state(table, state):
+    """The checks are as many as the qubits, real, and commuting, and none follows from another."""
+    return _fixes_a_state(table, _q.count(state))
+
+
+@law(when=_a_table_that_fixes_a_state)
 def describes(table, state):
     """Every check of the table surely gives 1 in this state.
 
     With a check for each qubit, none of which follows from the others, no other state passes.
     """
-    _must_fix_a_state(table, _q.count(state))
     return all(done_to(state, check) == state for check in table)
 
 
@@ -406,6 +415,16 @@ def a_table_says_the_same_as_the_full_state():
         if chances(table, *range(5)) != _q.chances(state):
             return False
     return True
+
+
+@theorem
+def a_table_that_fixes_no_state_describes_nothing():
+    """Too few checks, a repeated one, or two that clash are refused, not told that they fail."""
+    one = _q.start(2)
+    return describes.applies(start(2), one) and not any(
+        describes.applies(table, one)
+        for table in ((), (pauli("ZI"),), (pauli("ZI"), pauli("ZI")), (pauli("ZI"), pauli("-ZI")))
+    )
 
 
 @theorem

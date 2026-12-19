@@ -28,7 +28,7 @@ _G = unknown("G", "m^3 kg^-1 s^-2", above=0)
 _hbar = unknown("hbar", "J s", above=0)
 _c = unknown("c", "m/s", above=0)
 _k = unknown("k", "J/K", above=0)
-_pi = unknown("pi", above=3)
+_pi = unknown("circle", above=3)
 
 
 def _radius(mass_):
