@@ -18,7 +18,7 @@ from totum.certificates import check_linear_program_certificate
 from totum.chemistry import Mixture, Reaction, Species, Structure, electron
 from totum.errors import ChemError, TheoremError
 from totum.flows import encloses, enclosure
-from totum.functions import atan, cos, cosh, exp, log, pi, sin, sinh, sqrt, tan, tanh
+from totum.functions import atan, cos, cosh, erf, exp, log, pi, sin, sinh, sqrt, tan, tanh
 from totum.genotypes import Genotype, Genotypes, read_genotypes
 from totum.geometry import (
     CrystallographicRotation,
@@ -234,6 +234,7 @@ __all__ = [
     "encloses",
     "enclosure",
     "ending",
+    "erf",
     "event",
     "eventually",
     "exact",

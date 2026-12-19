@@ -15,6 +15,7 @@ from totum import (
     cos,
     cosh,
     digits,
+    erf,
     exp,
     log,
     pi,
@@ -85,6 +86,33 @@ def test_atan_keeps_relative_accuracy_for_tiny_and_large_arguments() -> None:
     assert abs(large.value - PI / 2) <= large.error + Fraction(1, 10**49)
 
 
+def test_erf_matches_published_values_and_uses_requested_precision() -> None:
+    references = (
+        (Fraction(1, 2), Fraction("0.52049987781304653768274665389196452873645157575796")),
+        (Fraction(1), Fraction("0.84270079294971486934122063508260925929606699796630")),
+        (Fraction(-1, 2), Fraction("-0.52049987781304653768274665389196452873645157575796")),
+    )
+    for value, reference in references:
+        result = erf(value)
+        assert holds(result, reference)
+        assert result.error < Fraction(1, 10**40)
+    assert erf(1).error < Fraction(1, 10**47)
+
+    ordinary = erf(Fraction(1, 2))
+    with digits(100):
+        precise = erf(Fraction(1, 2))
+    assert precise.error < Fraction(1, 10**70)
+    assert precise.error < ordinary.error / 10**20
+
+
+def test_erf_covers_input_error() -> None:
+    middle, radius = Fraction(1, 2), Fraction(1, 10**6)
+    wide = erf(Quantity(middle, NONE, radius))
+    low, high = erf(middle - radius), erf(middle + radius)
+    assert wide.least <= low.least
+    assert high.most <= wide.most
+
+
 @pytest.mark.parametrize(
     ("function", "reference"),
     [(exp, WIDE.exp), (log, WIDE.ln), (sqrt, WIDE.sqrt)],
@@ -140,6 +168,7 @@ def test_some_results_are_exact() -> None:
     assert sin(0) == 0
     assert cos(0) == 1
     assert atan(0) == 0
+    assert erf(0) == 0
     assert exp(0) == 1
     assert log(1) == 0
     assert sqrt(0) == 0
@@ -167,6 +196,17 @@ def test_hopelessly_small_powers_are_nearly_zero() -> None:
         (
             lambda: atan(unknown("x")),
             "cannot take atan of x: it is not an exact number or quantity",
+        ),
+        (lambda: erf(quantity("1 m")), "cannot take erf of 1 m: divide by a unit first"),
+        (lambda: erf(0.5), "0.5: it is not an exact number or quantity"),
+        (
+            lambda: erf(unknown("x")),
+            "cannot take erf of x: it is not an exact number or quantity",
+        ),
+        (lambda: erf(2), "erf is only bounded for inputs from -1 to 1"),
+        (
+            lambda: erf(Quantity(Fraction(1), NONE, Fraction(1, 10))),
+            "erf is only bounded for inputs from -1 to 1",
         ),
         (lambda: tan(quantity("1 m")), "cannot take sin of 1 m: divide by a unit first"),
         (lambda: sinh(quantity("1 m")), "cannot take exp of 1 m: divide by a unit first"),

@@ -88,6 +88,29 @@ def _arctan_inverse(n: int, sign: int, bits: int) -> int:
     return total
 
 
+def _erf_series(top: int, bottom: int, bits: int) -> tuple[int, int]:
+    """The alternating erf numerator series and error in ulps for |top / bottom| <= 1."""
+    negative = top < 0
+    top = abs(top)
+    term = total = (top << bits) // bottom
+    square_top, square_bottom = top * top, bottom * bottom
+    n, sign, error = 0, -1, 1
+    while term:
+        next_term = term * square_top * (2 * n + 1) // (square_bottom * (n + 1) * (2 * n + 3))
+        if not next_term:
+            # The omitted series is alternating and the first omitted term is below two ulps.
+            error += 3
+            break
+        total += sign * next_term
+        sign = -sign
+        term = next_term
+        n += 1
+        # The exact term ratio is at most 1/3. Each rounded term therefore inherits less than
+        # 3/2 ulps of error from its predecessor, which these two ulps cover.
+        error += 2
+    return (-total if negative else total), error
+
+
 @cache
 def _pi(bits: int) -> int:
     """Pi in ulps of 2^-bits, within 2 ulps (Machin's formula)."""
@@ -254,6 +277,27 @@ def atan(x: object) -> Quantity:
         value = -value
     error += _spread(angle, bits)
     return _result(value, error, bits, angle)
+
+
+def erf(x: object) -> Quantity:
+    """The error function on a dimensionless input interval contained in [-1, 1].
+
+    The power series for `erf(x) * sqrt(pi) / 2` alternates with decreasing terms on this range.
+    Its omitted tail is bounded by the first omitted term. The input error is covered using that
+    series' derivative `exp(-x**2) <= 1`, then the result is multiplied by the bounded `2/sqrt(pi)`.
+    Wider domains and symbolic formulas are refused.
+    """
+    value = _plain(x, "erf")
+    if value.least < -1 or value.most > 1:
+        raise ChemError("erf is only bounded for inputs from -1 to 1")
+    top, bottom = _ratio(value)
+    if not top and value.ball is None:
+        return Quantity(Fraction(0), measured=value.measured)
+    bits = precision() + _GUARD + _smallness(abs(top), bottom)
+    middle, error = _erf_series(top, bottom, bits)
+    error += _spread(value, bits)
+    series = _result(middle, error, bits, value)
+    return series * (2 / sqrt(pi))
 
 
 @overload
