@@ -75,6 +75,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - scalar waves in the Schwarzschild exterior, with exact separation, a single potential peak
   approaching the photon sphere, and a local mode energy balance
 - Kerr vacuum and Kerr–Newman Einstein–Maxwell proofs at every event in the subextremal exterior chart
+- Maupertuis’s fixed-energy paths and Jacobi length for smooth conservative systems, with bounded
+  searches against Newton’s harmonic and Kepler paths
 - WKB transmission from a barrier action, Bohr–Sommerfeld levels, and the quantum virial theorem
 - atoms up to calcium and molecules up to benzene solved from their electrons, which may dodge
   each other, and a proof that H2 is bound

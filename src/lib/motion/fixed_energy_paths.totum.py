@@ -60,7 +60,9 @@ def abbreviated_action(kinetic, potential, energy, path, start, end):
         places, tangent = path(s)
         if not places or len(places) != len(tangent):
             raise ChemError("the path needs one tangent component for each position coordinate")
-        return _calculus.root(jacobi_line_element_squared(kinetic, potential, energy, places, tangent))
+        return _calculus.root(
+            jacobi_line_element_squared(kinetic, potential, energy, places, tangent)
+        )
 
     if not start < end:
         raise ChemError("the path parameter must increase from start to end")
@@ -102,9 +104,7 @@ def maupertuis(kinetic, potential, energy, places, speeds):
     # At physical speed the length density is 2T. Differentiate its square before
     # restricting to the energy shell, then divide by twice the density.
     twice_length = 4 * kinetic(places, speeds)
-    slopes = [
-        _calculus.derivative(length2, i).value / twice_length for i in range(2 * count)
-    ]
+    slopes = [_calculus.derivative(length2, i).value / twice_length for i in range(2 * count)]
     lagrange_series = lagrangian(*variables)
     spatial = [_calculus.derivative(lagrange_series, i).value for i in range(count)]
     physical = [*spatial, *_least_action.momenta(lagrangian, places, speeds)]
@@ -183,7 +183,7 @@ def length_is_momentum_and_does_not_choose_a_clock():
     moving = lapse**2 * gap
     momentum = 2 * lapse * gap
     assert show(_length_squared(moving, gap) == momentum**2)
-    assert show(_length_squared(scale**2 * moving, gap) == (scale * momentum)**2)
+    assert show(_length_squared(scale**2 * moving, gap) == (scale * momentum) ** 2)
     return show(scale * momentum * (ds / scale) == momentum * ds)
 
 
@@ -298,4 +298,24 @@ def mercury_apsides_match_the_elliptic_shape():
     return (
         abs(orbits.distance_at(orbits.mercury_orbit, 0) - near) < allowance * near
         and abs(orbits.distance_at(orbits.mercury_orbit, pi) - far) < allowance * far
+    )
+
+
+@theorem
+def the_laws_require_a_regular_path_at_fixed_energy():
+    """Check a free particle with speed 2 and refuse a wrong energy and a stopped clock."""
+    q, w, energy = (exact(0),), (exact(2),), exact(2)
+
+    def free(x):
+        return 0 * x
+
+    return (
+        maupertuis(_unit_kinetic, free, energy, q, w)
+        and not maupertuis.applies(_unit_kinetic, free, energy + 1, q, w)
+        and jacobi_metric(_unit_kinetic, free, energy, q, w)
+        and not jacobi_metric.applies(_unit_kinetic, free, exact(0), q, w)
+        and path_without_time(_unit_kinetic, free, energy, q, w, exact(3))
+        and not path_without_time.applies(_unit_kinetic, free, energy, q, w, exact(0))
+        and midpoint_by_action.applies("harmonic")
+        and not midpoint_by_action.applies("pendulum")
     )

@@ -5,7 +5,7 @@
 
 Wikipedia lists scientific laws
 [named after people](https://en.wikipedia.org/wiki/List_of_scientific_laws_named_after_people). Of
-these, 101 entries are about physics or chemistry: **85 are covered, 4 in part, and 12 not at all**.
+these, 101 entries are about physics or chemistry: **86 are covered, 3 in part, and 12 not at all**.
 
 The list is a yardstick that nobody here chose, and not a fair one. It leaves out laws without a
 name on them, and counts Bernoulli and Umov alike. Left out of the count are mathematics, computing,
@@ -81,6 +81,7 @@ The program named holds the law or a theorem that shows it.
 | MSW effect | `neutrino_oscillation` |
 | Nernst equation | `electrochemistry` (thermodynamic voltage and kinetic proof), `electrode_kinetics` (zero-current balance) |
 | Newton's laws | `mechanics`, `heat_flow` |
+| Maupertuis's principle | `fixed_energy_paths` |
 | Noether's theorem | `least_action` |
 | Ohm's law | `circuits` |
 | Ostwald dilution law | `acids` |
@@ -111,7 +112,6 @@ The program named holds the law or a theorem that shows it.
 | Hohenberg-Kohn theorem | shown for one electron and used for molecules, not proved |
 | Huygens-Fresnel principle | flat openings far away only |
 | Markovnikov's rule | propene and isobutene only, by the energies of cations and not by measured products |
-| Maupertuis's principle | in the form of Euler and Lagrange |
 
 ## Missing
 

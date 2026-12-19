@@ -16,7 +16,7 @@
    built since. Antiferromagnets in mean field and the magnetism of free electrons are there.
    Magnets that remember are covered for one grain and one wall, but not for real coercive fields.
    See [Magnetism](#magnetism).
-3. **Of 101 named laws of physics and chemistry on an outside list, 85 are covered, 4 in part, and
+3. **Of 101 named laws of physics and chemistry on an outside list, 86 are covered, 3 in part, and
    12 not at all.** See [Named laws](named-laws.md).
 4. **"Every row is defined" must not be read as "everything is covered".** The map says so, but its
    list of what is missing left out most of the gaps found here. They are now on it.
@@ -111,7 +111,7 @@ The detailed gaps and likely core laws are in the [world map backlog](../../spec
 
 | Subject | Now | What is there | What is missing |
 | --- | --- | --- | --- |
-| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `hamiltonian_motion`, `moving_bodies`, `tides`, `tidal_friction`, `rubbing`, `guided_motion` | wet or rolling friction; drag by the square of the speed |
+| Motion and gravity | Part | `mechanics`, `turning_bodies`, `orbits`, `oscillations`, `chaos`, `least_action`, `fixed_energy_paths`, `hamiltonian_motion`, `moving_bodies`, `tides`, `tidal_friction`, `rubbing`, `guided_motion` | wet or rolling friction; drag by the square of the speed |
 | Waves and sound | Part | `waves`: linear dispersion, phase and group velocity, string and pipe modes, acoustic intensity and level, and interface scattering. `shoaling_waves`: gravity waves over changing depth. `nonlinear_waves`: KdV, Burgers, Kelvin–Helmholtz and Rayleigh–Taylor. `elasticity`: P and S speeds and the Rayleigh cubic. `leaning_shocks` covers planar oblique shocks and steady wall reflection | Love waves, waves that spread in two or three dimensions, shock waves in front of a body, and generalized boundary-value certificates |
 | Electricity | Part | `electrostatics`, `maxwell`, `circuits`, `coils`, `guided_waves`, `radiating_charges` | optical fibres, insulators in a field, what an antenna does to the circuit that feeds it |
 | Magnetism | Strong | `magnetism`, `currents`, `charges_in_fields`, `coils`, `magnetic_materials`, `lined_up_spins`, `opposite_spins`, `remembering_magnets`, `magnetic_moments`, `superconductivity`, `magnetic_circuits` | see [below](#magnetism) |
