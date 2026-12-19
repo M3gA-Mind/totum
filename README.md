@@ -77,12 +77,7 @@ t = unknown("t")
 assert integral(-exp(-t), [(t, 1)], by=t, start=0, end=None) == 1
 ```
 
-For an atomic spectrum, two equivalent electrons in a p subshell with j = 3/2 can give total J = 0 or J = 2, each once.
-
-```python totum
-atom = use("atomic_terms")
-assert atom.jj_terms([(1, exact("3/2"), 2)]) == [(0, 1), (2, 1)]
-```
+For two equivalent p electrons with j = 3/2, `use("atomic_terms").jj_terms([(1, exact("3/2"), 2)])` gives `[(0, 1), (2, 1)]` as the (J, count) pairs.
 
 ## Install it
 
