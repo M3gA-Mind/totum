@@ -175,7 +175,7 @@ ones to add are those whose raw physics is already in the library.
 
 ## Ranges that are checked
 
-These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range.
+These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md).
 
 | Law | Program | Holds when |
 | --- | --- | --- |
@@ -213,33 +213,11 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 | `levels_at_zero_cost_double_bonds` | `flat_molecules` | Every atom can be reached from every other along links, and has at most three. |
 | `outer_levels_need_double_bonds` | `flat_molecules` | No atom has more than three links, as for carbon in a flat molecule. |
 | `one_ratio_for_all` | `superconductivity` | The attraction is weak: the gap is below 2 k T_c, which leaves out lead and mercury. |
-| `gl_free_energy_density` | `superconductivity` | Positive quartic and gradient coefficients and nonnegative squared magnitudes. |
-| `gl_thermodynamic_critical_field` | `superconductivity` | Below the transition with positive coefficients, bulk equilibrium and positive field. |
-| `gl_coherence_length` | `superconductivity` | Below the transition with positive quartic coefficient, stiffness and coherence length. |
-| `gl_penetration_depth` | `superconductivity` | Positive quartic coefficient, stiffness, density, charge scale, magnetic cost and depth. |
-| `gl_length_ratio` | `superconductivity` | Below the transition with positive coefficients and lengths, and depth = kappa xi. |
-| `gl_interface_energy` | `superconductivity` | The GL ratio kappa is positive. |
-| `gl_superconductor_type` | `superconductivity` | The squared GL ratio kappa² is positive. |
 | `landau_stationarity` | `landau_order` | The quartic coefficient is positive. |
-| `landau_free_energy` | `landau_order` | The quartic coefficient is positive in the near-transition quartic model. |
-| `landau_stationary_differential` | `landau_order` | The quartic coefficient is fixed and positive along a differentiable stationary branch. |
-| `landau_curie_weiss` | `landau_order` | The temperature exceeds a positive critical temperature, with positive slope and quartic coefficient. |
-| `ordered_susceptibility` | `landau_order` | The quadratic coefficient is negative, the quartic coefficient positive, and the order nonzero. |
-| `landau_thermal_response` | `landau_order` | The slope, quartic coefficient, and both absolute temperatures are positive. |
-| `disordered_heat_capacity` | `landau_order` | The temperature exceeds a positive critical temperature, with positive slope and quartic coefficient. |
-| `ordered_heat_capacity` | `landau_order` | The absolute temperature lies strictly between zero and the critical temperature, with positive slope and quartic coefficient. |
-| `sextic_stationarity` | `landau_order` | The sextic coefficient is positive and the conjugate field is zero. |
-| `sextic_free_energy` | `landau_order` | The sextic coefficient is positive and the conjugate field is zero. |
-| `sextic_coexistence_order` | `landau_order` | The quartic coefficient is negative, the sextic coefficient positive, and the order nonzero. |
-| `sextic_coexistence_coefficient` | `landau_order` | The quartic coefficient is negative, the sextic coefficient positive, and the order nonzero. |
-| `tricritical_order` | `landau_order` | The quartic coefficient is zero, the sextic coefficient positive, and the order nonzero. |
 | `critical_isotherm` | `landau_order` | The quartic coefficient is positive and the quadratic coefficient vanishes. |
 | `ordered_zero_field` | `landau_order` | Positive quartic coefficient, zero field, and nonzero order. |
 | `ising_pair_weight` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
 | `ising_decimation` | `landau_order` | The bond is between -1 and 1 and the end spins are +1 or -1. |
-| `free_energy_scaling` | `order_in_three_dimensions` | The free-energy degree, gap exponent, and power denominator are positive. |
-| `rushbrooke_equality` | `order_in_three_dimensions` | The free-energy degree 2 - alpha and the gap exponent are positive. |
-| `widom_equality` | `order_in_three_dimensions` | The free-energy degree 2 - alpha, the gap exponent, and delta are positive. |
 | `clausius_clapeyron` | `phases` | The temperature is within 5% of the boiling point at one atmosphere. |
 | `fundamental_differential` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
 | `euler_differential` | `fundamental_thermodynamics` | Temperature, volume, and amount are positive. |
@@ -493,4 +471,30 @@ These laws compute their own ranges and refuse cases outside them. Tests check t
 
 ## Laws with no narrower range
 
-See [laws with no narrower range](ranges/always.md) for the rest of the catalog.
+These laws declare why their claim holds throughout the model they describe. The reason is explanatory, not a proof.
+
+- `interval_is_the_same_in_every_frame` (`spacetime`): Lorentz transformations preserve the interval for every permitted speed.
+- `independent_errors_add_as_squares` (`errors`): For independent errors with finite variances, the variance of their sum is the sum of their variances.
+- `readings_are_consistent` (`errors`): The three-sigma chi-square cutoff defines this test of consistency for readings with stated spreads.
+- `product_rule` (`calculus`): The product rule is an exact identity wherever both derivatives exist.
+- `fundamental_theorem` (`calculus`): The fundamental theorem equates the integral of a derivative with the endpoint change when that integral exists.
+- `observable` (`matrices`): A Hermitian matrix is exactly the condition for an operator to be observable.
+- `unitary` (`matrices`): A unitary matrix is exactly a square transformation that preserves inner products and total probability.
+- `chances_add_to_one` (`probability`): A probability distribution assigns shares between 0 and 1 that sum to one by definition.
+- `independent` (`probability`): Independence is defined by the product rule for joint probability.
+- `either` (`probability`): The probability of a union is the sum of both chances less their intersection.
+- `no_state_is_below_the_lowest` (`variation`): For a Hermitian Hamiltonian, positive-definite overlaps, and a nonzero state, the Rayleigh quotient is at least the least energy.
+- `conserved` (`least_action`): A quantity is conserved along a motion exactly when its time derivative is zero.
+- `newton_second` (`mechanics`): In Newtonian mechanics, net force is defined as mass times acceleration.
+- `newton_third` (`mechanics`): For a pairwise Newtonian interaction, the two forces are equal and opposite.
+- `equal_areas` (`orbits`): Angular momentum is conserved under a central force, so radius times transverse speed is constant along the orbit.
+- `energy_momentum` (`relativity`): A free body's energy, momentum, and rest mass obey the exact mass-shell identity in special relativity.
+- `torque_spins_up` (`turning_bodies`): For rotation about a fixed axis with constant moment of inertia, torque is inertia times angular acceleration.
+- `angular_momentum_kept` (`turning_bodies`): With zero external torque, angular momentum conservation keeps the sum of inertia times spin unchanged.
+- `parallel_axes` (`turning_bodies`): For parallel axes, the moment of inertia differs by the body's mass times the square of the distance between them.
+- `allowed_transition` (`hydrogen`): The electric-dipole selection rule requires the orbital quantum number to change by one and the magnetic quantum number by at most one.
+- `respects_exclusion` (`shells`): The Pauli exclusion principle limits each subshell to its number of available states.
+- `beats` (`waves`): The envelope of two tones has a beat frequency equal to the absolute difference of their frequencies.
+- `atoms_are_conserved` (`conservation`): Chemical reactions rearrange existing atoms and keep each element's identity.
+- `charge_is_conserved` (`conservation`): Every chemical reaction preserves net electric charge.
+- `mass_is_conserved` (`conservation`): In this chemistry model, atom counts are conserved and masses sum fixed atomic masses; the mass defect from chemical binding energy is omitted.
