@@ -284,7 +284,9 @@ def jeans_length(sound_speed, density):
 
 
 def _a_ripple_in_gas(grows, sound_speed, density, wavelength):
-    """The sound speed, the density, and the wavelength are above zero, and grows is true or false."""
+    """The sound speed, the density, and the wavelength are above zero, and `grows` is true or
+    false.
+    """
     return (
         isinstance(grows, bool)
         and sound_speed > 0 * _kms
@@ -524,6 +526,32 @@ def the_earth_circles_the_sun_as_a_round_mass_would_hold_it():
         round_mass_sets_the_speed(speed, path.half_length, _orbits.sun.pull)
         and not round_mass_sets_the_speed(speed * 2, path.half_length, _orbits.sun.pull)
         and not round_mass_sets_the_speed(speed / 2, path.half_length, _orbits.sun.pull)
+    )
+
+
+@theorem
+def the_laws_of_galaxies_refuse_sizes_that_are_not_above_zero():
+    """No speed, no radius, no spread, and a wavelength of nothing are refused, not found wrong."""
+    pull = _orbits.sun.pull
+    radius = _orbits.earth_orbit.half_length
+    speed = 2 * pi * radius / _orbits.earth_sidereal_year
+    spread = measured("1015(59) km/s", "colless-dunn-1996")
+    low, high = exact("0.6e15") * solar_mass, exact("1.2e15") * solar_mass
+    cloud = quantity("0.2 km/s"), quantity("1e-18 kg/m^3")
+    return (
+        round_mass_sets_the_speed.applies(speed, radius, pull)
+        and settled_cluster_weighs_what_its_galaxies_say.applies(low, high, spread, radius)
+        and jeans_collapse.applies(True, *cloud, quantity("1 au"))
+        and not any(
+            (
+                round_mass_sets_the_speed.applies(0 * speed, radius, pull),
+                round_mass_sets_the_speed.applies(speed, 0 * radius, pull),
+                settled_cluster_weighs_what_its_galaxies_say.applies(high, low, spread, radius),
+                settled_cluster_weighs_what_its_galaxies_say.applies(low, high, 0 * spread, radius),
+                jeans_collapse.applies(True, *cloud, 0 * quantity("1 au")),
+                jeans_collapse.applies(1, *cloud, quantity("1 au")),
+            )
+        )
     )
 
 
