@@ -267,7 +267,7 @@ def mode_energy_changes_by_boundary_flux():
     time, tortoise = unknown("t offset"), unknown("tortoise offset")
     value, velocity, slope = unknown("R"), unknown("R_t"), unknown("R_x")
     acceleration, mixed, curvature = unknown("R_tt"), unknown("R_tx"), unknown("R_xx")
-    potential = unknown("time-independent V")
+    potential = unknown("fixed V")
     mode = (
         value
         + velocity * time

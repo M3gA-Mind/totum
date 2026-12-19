@@ -8,7 +8,7 @@ import pytest
 
 from totum import ChemError, agrees, certificates, exact, exp, measured, quantity, sqrt, use
 from totum.checker import check
-from totum.library import LIBRARY
+from totum.library import LIBRARY, check_once
 from totum.units import middle
 from totum.witness import Book
 
@@ -957,6 +957,7 @@ def test_sachs_wolfe_sign_and_silk_diffusion_coefficient() -> None:
         cmb.diffusion_per_distance(0, quantity("0 m^-1"))
 
 
+@pytest.mark.xdist_group("scalar_fields")
 def test_separated_wave_solves_the_wave_equation_for_every_event(
     scalar_field_proofs: dict[str, Any],
 ) -> None:
@@ -1003,7 +1004,7 @@ SCALAR_FIELDS = LIBRARY / "cosmos/black_hole_fields.totum.py"
 
 @pytest.fixture(scope="module")
 def scalar_field_proofs() -> dict[str, Any]:
-    result = check(SCALAR_FIELDS.read_text(encoding="utf-8"), str(SCALAR_FIELDS))
+    result = check_once(SCALAR_FIELDS)
     assert result.ok, result.problems
     book = Book()
     assert all(book.add(theorem) for theorem in result.theorems)
@@ -1012,6 +1013,7 @@ def scalar_field_proofs() -> dict[str, Any]:
     return data
 
 
+@pytest.mark.xdist_group("scalar_fields")
 def test_regge_wheeler_potential_is_positive_outside_the_horizon(
     scalar_field_proofs: dict[str, Any],
 ) -> None:
@@ -1027,6 +1029,7 @@ def test_regge_wheeler_potential_is_positive_outside_the_horizon(
         fields.regge_wheeler_potential(0, 4, 0)
 
 
+@pytest.mark.xdist_group("scalar_fields")
 def test_the_peak_of_the_potential_approaches_the_light_ring(
     scalar_field_proofs: dict[str, Any],
 ) -> None:
@@ -1038,6 +1041,7 @@ def test_the_peak_of_the_potential_approaches_the_light_ring(
     )
 
 
+@pytest.mark.xdist_group("scalar_fields")
 def test_mode_energy_has_a_local_balance(scalar_field_proofs: dict[str, Any]) -> None:
     proved(
         scalar_field_proofs,
