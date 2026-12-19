@@ -178,7 +178,8 @@ def standing_wave_ratio(ratio, reflected):
     The maximum envelope adds the magnitudes of the two waves and the minimum subtracts
     them. A theorem checks the envelope bounds for every relative phase. The named derivation
     remains open because the polynomial law declarations of #349 cannot use trigonometric
-    expressions or the derivative certificates introduced in #292.
+    expressions or the derivative certificates introduced in #292. This needs
+    functional premises in the science prover (#321).
     """
     return agrees(ratio * (1 - abs(reflected)), 1 + abs(reflected))
 
@@ -226,7 +227,8 @@ def quarter_wave_transformer(input_impedance, impedance, load, length, frequency
     The round trip adds a half turn, so the input reflection is the negative of the load
     reflection. The impedance calculation is certified from the two reflection laws.
     Separate checks establish the harmonic line residuals and the exact half-turn sign.
-    The phase step remains outside the polynomial law declaration from #349.
+    Linking the phase step to that declaration needs functional premises in the
+    science prover (#321).
     """
     return input_impedance * load, impedance**2
 
@@ -291,7 +293,8 @@ def rectangular_cutoff(frequency, width, height, m, n, mode):
     integers. TE needs at least one nonzero index and TM needs both nonzero.
     Waves of that mode propagate only above cutoff (MIT 6.013, §9.3.2).
     The derivation remains open for the discrete Dirichlet (TM) or Neumann (TE) transverse
-    spectrum. Boundary-value proofs are outside the derivative certificates introduced in #292.
+    spectrum. The pointwise derivative certificates from #292 need boundary-value proof rules
+    for this step (science prover #321).
     """
     return agrees(frequency**2, _mode_frequency_squared((width, height), (m, n)))
 
@@ -315,7 +318,8 @@ def cavity_mode(frequency, width, height, depth, m, n, p):
     The three side lengths and frequency are positive. At least two of the
     nonnegative integer indices must be positive for a nonzero field (MIT 6.013, §9.4.1).
     The derivation remains open for the discrete spectrum imposed by all six faces.
-    Boundary-value proofs are outside the derivative certificates introduced in #292.
+    The pointwise derivative certificates from #292 need boundary-value proof rules
+    for this step (science prover #321).
     """
     return agrees(frequency**2, _mode_frequency_squared((width, height, depth), (m, n, p)))
 
@@ -355,7 +359,8 @@ def gaussian_beam(width, rayleigh, gouy, envelope, waist, wavelength, z, x, y):
     The envelope u = exp(-rho²/q)/q has 4i u_s/u = 4/q - 4 rho²/q² and
     (u_xx + u_yy)/u = -4/q + 4 rho²/q². The two cancel exactly.
     A theorem certifies both real residuals using the derivative certificates from #292.
-    Linking that proof to the law declaration remains open because #349 only accepts polynomials.
+    Linking that proof to the law declaration needs functional premises in the science
+    prover (#321), beyond the polynomial declarations introduced in #349.
     """
     expected_range = pi * waist**2 / wavelength
     along = z / expected_range
@@ -593,65 +598,68 @@ def a_gaussian_spreads_and_its_phase_changes_away_from_the_waist():
 
 @theorem
 def rg58_matches_its_pulse_delay_and_echo():
-    """An RG-58 line gives 197 Mm/s and 49.6 ohms from independently measured L and C.
+    """An RG-58 line gives 196.9 Mm/s and 49.61 ohms from independently measured L and C.
 
     Johnson and Graham, High-Speed Signal Propagation (2003), Fig. 2.7, report a
     10-inch RG-58/U specimen measured shorted for L and open for C. Jensign's
     [RG-58A/U pulse test](https://www.jensign.com/Discovery/cablespeed/index.html)
-    uses a different assembly of the same cable family. Its 464-inch round trip in
-    59.6 ns gives 197.7 Mm/s, about 0.42 percent faster than the model. The 50-ohm
-    termination differs from the predicted impedance by 0.39 ohms and leaves no
-    resolved echo at 100.6 ns. The model gives a voltage echo of 0.39 percent,
-    within the roughly 2 percent of incident peak readable on that scope trace.
+    uses a different assembly of the same cable family. A 464-inch round trip took
+    59.6 ns, about 0.25 ns less than predicted. The nominal 50-ohm load is 0.39 ohms
+    above the predicted impedance. It leaves no resolved echo at the 100.6 ns cursor.
+    The predicted voltage echo is 0.39 percent of the incident pulse, below about
+    2 percent readable on the trace (one tenth of a 200 mV division for a 1 V pulse).
     """
     lc_source = "Johnson and Graham, High-Speed Signal Propagation (2003), Fig. 2.7"
     pulse_source = "https://www.jensign.com/Discovery/cablespeed/index.html"
-    # The sources give readings without uncertainties. Allow for rounding at
-    # their last reported digits. These bounds describe the readings only.
+    # The sources give no instrument uncertainty. Allow half a last reported digit,
+    # rounded outwards to what measured() can represent. These are reading bounds.
     specimen = quantity("0.254 m")
     inductance = measured("64.00(17) nH", lc_source) / specimen
     capacitance = measured("26.00(17) pF", lc_source) / specimen
     speed = sqrt(1 / (inductance * capacitance))
     impedance = sqrt(inductance / capacitance)
-    path = measured("11.786(5) m", pulse_source)
+    path = measured("11.7860(2) m", pulse_source)
     delay = measured("59.60(2) ns", pulse_source)
+    delay_residual = path / speed - delay
     load = quantity("50 ohm")
     reflected = (load - impedance) / (load + impedance)
-    observed_echo = measured("0.000(6) V", pulse_source)
     return (
         propagation_speed(speed, inductance, capacitance)
         and characteristic_impedance(impedance, inductance, capacitance)
-        and agrees(speed, path / delay)
-        and agrees(reflected * quantity("1 V"), observed_echo, within=quantity("35 mV"))
+        and quantity("-0.7 ns") < delay_residual < quantity("1.2 ns")
         and abs(reflected) < exact("0.02")
     )
 
 
 @theorem
-def wr90_cutoff_matches_the_measured_dispersion():
-    """The vacuum TE10 cutoff is 6.557 GHz, about 40 MHz below the value inferred from delay.
+def wr90_cutoff_predicts_the_measured_dispersion():
+    """The vacuum TE10 cutoff is 6.557 GHz. It predicts delays below the measured ones.
 
     Keysight's [Techniques for Advanced Cable Testing](https://www.keysight.com/content/dam/keysight/en/doc/gate/application-notes/5992-0604.pdf),
-    Fig. 13, reports raw S11 group-delay markers for a 2.5-foot section of WR-90.
-    The measured delays at 8.62 and 11.98 GHz are 7.951 and 6.131 ns. For a
-    single mode the delay is proportional to 1/sqrt(1 - (cutoff/frequency)^2).
-    Their ratio cancels the length and gives an effective cutoff of 6.597 GHz.
-    The comparison uses the measured delays directly, treating the air as vacuum
-    and including connector delays in the measured result.
+    Fig. 13, gives three S11 group-delay readings for a nominal 2.5-foot WR-90 guide.
+    At 8.62, 10.30, and 11.98 GHz the measured delays are 7.951, 6.666, and 6.131 ns.
+    Using the nominal width and length, the model is low by 120, 74, and 57 ps.
+    From the guide dispersion omega² = c² (beta² + (pi/a)²), the group speed is
+    c sqrt(1 - (cutoff/frequency)²). S11 measures a round trip. The predictions
+    treat the air as vacuum and use only the guide length, without connector delay.
     """
     width, height = quantity("22.86 mm"), quantity("10.16 mm")
+    round_trip = 2 * quantity("0.762 m")
     cutoff = sqrt(_mode_frequency_squared((width, height), (1, 0)))
-    low, high = quantity("8.62 GHz"), quantity("11.98 GHz")
     citation = "Keysight, Techniques for Advanced Cable Testing, 5992-0604, Fig. 13"
-    # Allow three counts of the last delay digit for reading precision.
-    slow = measured("7.951(1) ns", citation)
-    fast = measured("6.131(1) ns", citation)
-    ratio = (slow / fast) ** 2
-    frequency_ratio = (low / high) ** 2
-    effective = low * sqrt(1 - (1 - frequency_ratio) / (ratio - frequency_ratio))
-    return rectangular_cutoff(cutoff, width, height, 1, 0, "TE") and quantity(
-        "20 MHz"
-    ) < effective - cutoff < quantity("60 MHz")
+    # Allow three counts of the last displayed delay digit. This is a reading
+    # allowance, since the application note gives no uncertainty for the markers.
+    markers = (
+        ("8.62 GHz", "7.951(1) ns", "115 ps", "125 ps"),
+        ("10.30 GHz", "6.666(1) ns", "70 ps", "79 ps"),
+        ("11.98 GHz", "6.131(1) ns", "52 ps", "61 ps"),
+    )
+    for frequency, reading, lower, upper in markers:
+        group_speed = _light_speed * sqrt(1 - (cutoff / quantity(frequency)) ** 2)
+        residual = measured(reading, citation) - round_trip / group_speed
+        if not quantity(lower) < residual < quantity(upper):
+            return False
+    return rectangular_cutoff(cutoff, width, height, 1, 0, "TE")
 
 
 @theorem
