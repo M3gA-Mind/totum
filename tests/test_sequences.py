@@ -194,7 +194,10 @@ def test_a_gene_set_refuses_a_file_with_no_stated_build(tmp_path: Path, build: s
 @pytest.mark.parametrize(
     ("data", "message"),
     [
-        (GENE_COLUMNS + GENE_ROW.replace("ATGGCCTAA", "ATNGCCTAA"), "use a source that states every base"),
+        (
+            GENE_COLUMNS + GENE_ROW.replace("ATGGCCTAA", "ATNGCCTAA"),
+            "use a source that states every base",
+        ),
         (GENE_COLUMNS + GENE_ROW.replace("\tMA", "\tMX"), "letter 2 of protein"),
         (GENE_COLUMNS + GENE_ROW.replace("\t-", "\t."), "write + or -"),
         (GENE_COLUMNS + GENE_ROW.replace("\t10", "\t0"), "positive whole numbers"),

@@ -39,8 +39,8 @@ same letters are different molecules, so `dna("ACG") != rna("ACG")`.
 
 Every letter must be known, so these are refused, each with a message that says what to write:
 
-- Letters that stand for more than one base, such as N for any base, or R for A or G. Cut the
-  sequence there.
+- Letters that stand for more than one base, such as N for any base, or R for A or G. Use a source that
+  states every base.
 - Lowercase letters. Some files use them to mark repeats. Decide what they mean, then write
   capitals.
 - Spaces and line breaks inside one sequence. `read_fasta` joins the lines of a record itself.
@@ -51,7 +51,7 @@ Every letter must be known, so these are refused, each with a message that says 
 A message names the place, counted from 1:
 
 ```text
-letter 4 of dna(...) is 'N', which stands for more than one base; cut the sequence there, since each base must be known
+letter 4 of dna(...) is 'N', which stands for more than one base; use a source that states every base
 ```
 
 A sequence is letters, not atoms. The library turns them into molecules, masses, and proteins.

@@ -45,12 +45,12 @@ def _refusal(kind: str, letters: str, at: int) -> str:
     if kind != "protein" and letter in "NRYKMSWBDHV":
         return (
             f"{where} is {letter!r}, which stands for more than one base; "
-            "cut the sequence there, since each base must be known"
+            "use a source that states every base"
         )
     if kind == "protein" and letter in "BJOUXZ":
         return (
             f"{where} is {letter!r}, which is not one of the 20 amino acids that the genetic "
-            "code gives; cut the protein there"
+            "code gives; use a protein sequence with known, supported amino acids"
         )
     return f"{where} is {letter!r}, and {word}(...) is written only with {', '.join(alphabet)}"
 
@@ -168,6 +168,8 @@ def beside_caller(path: str | Path, depth: int) -> Path:
     """
     if not isinstance(path, str | Path) or not str(path):
         raise ChemError(f"a file is named by its path as text, not {path!r}")
+    if "\x00" in str(path):
+        raise ChemError("give a file path without a null character")
     path = Path(path).expanduser()
     if path.is_absolute():
         return path
