@@ -13,11 +13,11 @@ built in. It is embedded in Python, and programs are `*.totum.py` files. Read
 ```text
 src/totum/
 ├── __init__.py     # everything a program is given, without importing it
-├── language.py     # that vocabulary: molecule, reaction, theorem, mass, ...
+├── language.py     # that vocabulary: molecule, reaction, theorem, mass, show_gene_reaction, ...
 ├── law_derivations.py  # frozen law declarations and proofs from named premises
 ├── law_values.py  # evaluates certified comparisons on bounded quantities
 ├── chemistry.py    # Structure, Species, Mixture, Reaction, and what they conserve
-├── networks.py     # species, stoichiometry, mass-action rates, and exchange bounds
+├── networks.py     # stoichiometry, rates, exchange bounds, and steady-state production proofs
 ├── bonding.py      # drawing molecules with bonds, and which bonds atoms can form
 ├── graphs.py       # molecules as graphs, and when two are the same
 ├── drawings.py     # every standard way to draw one molecule, for mechanisms to look at

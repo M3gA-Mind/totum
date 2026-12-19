@@ -59,10 +59,10 @@ The program named holds the law or a theorem that shows it.
 | Helmholtz's theorems | `ideal_flow` |
 | Henry's law | `solutions` |
 | Hess's law | `thermodynamics` |
-| Hooke's law | `solids` |
+| Hooke's law | `elasticity` and `solids` |
 | Hopkinson's law | `magnetic_circuits` |
 | Hubble's law | `expansion` |
-| Hund's rules | `many_electrons` |
+| Hund's rules | `atomic_terms` |
 | Joule's laws | `circuits`, `heat_and_pressure` |
 | Jurin's law | `surfaces` |
 | Kepler's laws | `orbits` |
@@ -73,7 +73,7 @@ The program named holds the law or a theorem that shows it.
 | Larmor formula | `radiating_charges` |
 | Le Chatelier's principle | `heat_and_pressure` |
 | Lenz's law | `electromagnetism` |
-| Maxwell's equations and relations | `electromagnetism`, `fundamental_thermodynamics` |
+| Maxwell's equations and relations | `electromagnetism`, `maxwell` (including monochromatic fields in matter), `fundamental_thermodynamics` |
 | MSW effect | `neutrino_oscillation` |
 | Nernst equation | `electrochemistry` |
 | Newton's laws | `mechanics`, `heat_flow` |
@@ -127,3 +127,13 @@ The program named holds the law or a theorem that shows it.
 - Sérsic's law
 - Vlasov equation
 - Weinberg-Witten theorem
+
+## Matter in fields
+
+The library also covers these relations. This table is outside the named-law count above.
+
+| Law | Program |
+| --- | --- |
+| Lorentz permittivity, Clausius–Mossotti and Lorentz–Lorenz, Sellmeier dispersion, AC Drude, Debye relaxation | `dielectrics` |
+| Prism minimum deviation | `optics` (bounded calculation, general certificate open) |
+| Lorentz Kramers–Kronig | `dielectrics` (both relations with supplied principal values, general certificate open) |

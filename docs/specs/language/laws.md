@@ -173,6 +173,10 @@ These laws declare why their claim holds throughout the model they describe. The
 - `dirac_step_continuity` (`dirac`): A finite step keeps each component of a Dirac spinor continuous.
 - `dirac_step_current` (`dirac`): This is the current equation for real spinor coefficients in one helicity block.
 - `klein_gordon_equation` (`klein_gordon`): The free scalar equation is local; it applies at every point without a speed cutoff.
+- `momentum_balance` (`elasticity`): Local momentum balance in a Newtonian continuum.
+- `static_equilibrium` (`elasticity`): A body at rest has zero net force density in each direction.
+- `_bending_resultant` (`elasticity`): Axial stress is linear in distance from the neutral line in this resultant.
+- `_torsion_resultant` (`elasticity`): This is the torque resultant of a shear stress linear in radius.
 
 ## Reductions
 

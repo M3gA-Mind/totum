@@ -10,6 +10,7 @@ from pathlib import PurePath
 sys.path.insert(0, "/totum/src")
 
 from totum import certificates, checker
+from totum.certificates import _check_gene_reaction
 from totum.evidence import Evidence
 from totum.prover_motion import Shown
 from totum.witness import Book
@@ -58,13 +59,17 @@ def _claim(kind, name, about="", evidence=None):
 
 
 def _theorem(theorem):
-    """Describe a theorem and any exhibited assignments."""
+    """Describe a theorem, its production reasons, and any exhibited assignments."""
     claim = _claim("theorem", theorem.name, theorem.statement, theorem.evidence)
     witnesses = [
         ", ".join(assignments)
         for statement in theorem.shown
         if isinstance(statement, Shown) and (assignments := statement.witness_assignments())
     ]
+    for statement in theorem.shown:
+        if isinstance(statement, Shown) and statement.gene_reaction is not None:
+            cited, steps = _check_gene_reaction(statement.gene_reaction)
+            claim.setdefault("proof_steps", []).extend([*cited, *steps])
     if witnesses:
         claim["witnesses"] = list(dict.fromkeys(witnesses))
     book = Book()
@@ -74,7 +79,7 @@ def _theorem(theorem):
         if isinstance(statement, Shown)
         and not statement.open
         and (
-            statement.rule in ("periodic_orbit", "hopf")
+            statement.rule in ("periodic_orbit", "hopf", "network_production")
             or (statement.rule == "comes_back" and statement.back and statement.back.section)
         )
     ]

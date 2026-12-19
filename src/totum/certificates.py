@@ -3267,8 +3267,10 @@ _MOTION = frozenset(("rates", "fixed"))
 _GATED = _MOTION | {"at_once", "limits", "time", "back", "each", "large", "varies", "grows"}
 _FIELDS = {
     "finite_states": {"graph", "finite_claim"},
+    "gene_reaction": {"gene_reaction"},
     "linear_program": {"linear_program"},
     "hopf": {"hopf"},
+    "network_production": {"production"},
     "numbers": {"proofs", "matrix_rank"},
     "partials": {"proofs", "residuals"},
     "cases": {"on", "proofs"},
@@ -3881,8 +3883,10 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
     """Check one statement with its proofs, and note which bounds it used."""
     rules: dict[str, Callable[[Statement, Json, Sequence[Statement]], None]] = {
         "finite_states": _check_finite_statement,
+        "gene_reaction": _check_gene_reaction_statement,
         "linear_program": _check_linear_statement,
         "hopf": _check_hopf_statement,
+        "network_production": _check_production_statement,
         "numbers": _check_numbers,
         "partials": _check_partials,
         "cases": _check_cases,
@@ -3915,7 +3919,15 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
     # "tells", an ending.
     _ask(
         bool(statement.always or statement.goal or statement.endings)
-        or statement.rule in ("encloses", "finite_states", "linear_program", "hopf")
+        or statement.rule
+        in (
+            "encloses",
+            "finite_states",
+            "gene_reaction",
+            "linear_program",
+            "hopf",
+            "network_production",
+        )
         or statement.section is not None,
         "it says nothing",
     )
@@ -7812,6 +7824,95 @@ def _check_state_graph(data: Json) -> tuple[set[_FiniteState], set[frozenset[_Fi
     return reachable, set(attractors)
 
 
+def _check_gene_reaction(data: object) -> tuple[list[str], list[str]]:
+    """Replay translation and a Boolean rule using the cited assignments as premises."""
+    fields = {"reaction", "organism", "code", "starts", "genes", "rule", "enabled"}
+    _ask(isinstance(data, dict) and set(data) == fields, "write all gene reaction fields")
+    assert isinstance(data, dict)
+    reaction, organism = data["reaction"], data["organism"]
+    _ask(
+        all(isinstance(text, str) and text.strip() for text in (reaction, organism)),
+        "name the reaction and its organism",
+    )
+    amino = set("ACDEFGHIKLMNPQRSTVWY")
+    codons = {a + b + c for a in "ACGT" for b in "ACGT" for c in "ACGT"}
+    code, starts = data["code"], data["starts"]
+    _ask(
+        isinstance(code, dict)
+        and set(code) == codons
+        and all(isinstance(letter, str) and letter in amino | {"*"} for letter in code.values()),
+        "give one amino acid or stop for each DNA codon",
+    )
+    _ask(
+        isinstance(starts, list)
+        and bool(starts)
+        and all(isinstance(c, str) and c in codons and code[c] != "*" for c in starts),
+        "give the start codons of the code",
+    )
+    genes, rule, enabled = data["genes"], data["rule"], data["enabled"]
+    _ask(isinstance(genes, dict), "give the named genes and their cited proteins")
+    _ask(
+        isinstance(rule, list)
+        and bool(rule)
+        and all(
+            isinstance(part, list)
+            and bool(part)
+            and all(isinstance(gene, str) and gene.strip() and gene in genes for gene in part)
+            for part in rule
+        ),
+        "give nonempty alternatives of genes with a cited function",
+    )
+    _ask(
+        set(genes) == {gene for part in rule for gene in part}, "give exactly the genes in the rule"
+    )
+    cited, present = [], set()
+    steps = ["given: the supplied genetic code and start codons"]
+    for gene, entry in genes.items():
+        _ask(isinstance(entry, list) and len(entry) == 3, "give RNA or DNA, protein and citation")
+        bases, chain, citation = entry
+        _ask(isinstance(chain, str) and bool(chain) and set(chain) <= amino, "give a protein")
+        _ask(isinstance(citation, str) and bool(citation.strip()), "cite each protein's function")
+        cited.append(f"cited: {organism}, {gene} protein catalyses {reaction} ({citation})")
+        if bases is None:
+            steps.append(f"given: {gene} is absent")
+            continue
+        _ask(
+            isinstance(bases, str)
+            and len(bases) >= 6
+            and len(bases) % 3 == 0
+            and (set(bases) <= set("ACGT") or set(bases) <= set("ACGU")),
+            "each present gene needs a whole DNA or RNA coding sequence",
+        )
+        triplets = re.findall("...", bases.replace("U", "T"))
+        translated = [code[codon] for codon in triplets]
+        _ask(
+            triplets[0] in starts and translated[-1] == "*" and "*" not in translated[:-1],
+            "each coding sequence needs a start and only a final stop",
+        )
+        _ask("M" + "".join(translated[1:-1]) == chain, "translation differs from the cited protein")
+        present.add(gene)
+        steps.append(f"exact translation: {gene} spells its cited protein")
+    _ask(
+        type(enabled) is bool and enabled == any(present.issuperset(part) for part in rule),
+        "the Boolean gene rule gives a different result",
+    )
+    formula = " or ".join("(" + " and ".join(part) + ")" for part in rule)
+    steps.append(f"given: the reaction uses the gene rule {formula}")
+    status = "enabled" if enabled else "disabled"
+    steps.append(f"exact Boolean rule: {formula} makes {reaction} {status} in the model")
+    return cited, steps
+
+
+def _check_gene_reaction_statement(s: Statement, data: Json, _before: Sequence[Statement]) -> None:
+    """Check a translation and gene rule without consulting the library or a database."""
+    _ask(
+        not any((s.atoms, s.given, s.start, s.throughout, s.goal, s.always, s.rates, s.fixed)),
+        "a gene reaction claim uses its explicit data alone",
+    )
+    cited, steps = _check_gene_reaction(data["gene_reaction"])
+    s.explicit_words = [*cited, *steps]
+
+
 def _check_finite_statement(s: Statement, data: Json, _before: Sequence[Statement]) -> None:
     """Check a claim in one fixed graph, with its entire state space and transitions."""
     _ask(
@@ -8403,6 +8504,213 @@ def _check_linear_program_certificate(
         )
         value = None
     return objective, list(zip(rows, bounds, strict=True)), variables, value
+
+
+def _check_production_statement(s: Statement, data: Json, _before: Sequence[Statement]) -> None:
+    _ask(
+        not any(
+            (s.atoms, s.given, s.start, s.throughout, s.goal, s.always, s.rates, s.fixed, s.endings)
+        ),
+        "a production claim uses its listed model alone",
+    )
+    s.explicit_words = _production_words(data["production"])
+
+
+def _production_number(value: Json) -> Fraction:
+    _ask(type(value) is str, "a production certificate number must be an exact rational string")
+    try:
+        return Fraction(value)
+    except (ValueError, ZeroDivisionError) as error:
+        raise Refused("a production certificate number must be an exact rational string") from error
+
+
+def _production_names(data: Json) -> list[str]:
+    _ask(
+        isinstance(data, list)
+        and all(type(name) is str and name.strip() for name in data)
+        and data == sorted(set(data)),
+        "production species names must be distinct and in order",
+    )
+    return list(data)
+
+
+def _production_words(data: Json) -> list[str]:
+    """Check the witness and generate the conclusion from the replayed fields."""
+    _ask(isinstance(data, dict), "a production certificate is an object")
+    kind = data.get("kind")
+    _ask(
+        kind in ("conservation", "weak_flux", "optimum", "infeasible"),
+        "unknown production certificate form",
+    )
+    structural = kind in ("conservation", "weak_flux")
+    _ask(
+        set(data)
+        == {"kind", "species", "matrix", "target"}
+        | (
+            {"nutrients", "witness"}
+            if structural
+            else {"medium", "unit", "reaction_bounds", "exchanges", "rows", "program"}
+        ),
+        "wrong fields in production certificate",
+    )
+    names = _production_names(data["species"])
+    target: str = data["target"]
+    _ask(type(target) is str and target in names, "the production target must be a listed species")
+    matrix = data["matrix"]
+    _ask(
+        isinstance(matrix, list)
+        and len(matrix) == len(names)
+        and all(isinstance(row, list) and all(type(x) is int for x in row) for row in matrix)
+        and all(len(row) == len(matrix[0]) for row in matrix),
+        "the internal stoichiometric matrix must have an integer row per species",
+    )
+    if structural:
+        return _weak_production_words(data, names, matrix, target)
+    return _bounded_production_words(data, names, matrix, target)
+
+
+def _weak_production_words(
+    data: Json, names: list[str], matrix: list[list[int]], target: str
+) -> list[str]:
+    nutrients = _production_names(data["nutrients"])
+    _ask(set(nutrients) <= set(names), "nutrients must be listed species")
+    witness = data["witness"]
+    _ask(isinstance(witness, list), "a production witness must be a list")
+    values = [_production_number(x) for x in witness]
+    target_row = names.index(target)
+    width = len(matrix[0])
+    supplies = ", ".join(map(repr, nutrients)) or "no nutrients"
+    if data["kind"] == "conservation":
+        _ask(len(values) == len(names), "give one conservation weight per species")
+        _ask(
+            all(value >= 0 for value in values)
+            and values[target_row] > 0
+            and all(values[names.index(name)] == 0 for name in nutrients),
+            "conservation weights must be nonnegative, positive at the target, "
+            "and zero at nutrients",
+        )
+        _ask(
+            all(
+                sum(value * coefficient for value, coefficient in zip(values, col, strict=True))
+                == 0
+                for col in zip(*matrix, strict=True)
+            ),
+            "a conservation weight combination changes in a reaction",
+        )
+        pool = ", ".join(repr(name) for name, value in zip(names, values, strict=True) if value)
+        return [
+            f"{target!r} is not weakly producible from {supplies} by conservation of "
+            f"a weighted pool of {pool}"
+        ]
+    _ask(len(values) == width + len(nutrients), "give a flux per reaction and nutrient")
+    intake = dict(zip(nutrients, values[width:], strict=True))
+    _ask(all(value >= 0 for value in intake.values()), "a nutrient input is negative")
+    for name, row in zip(names, matrix, strict=True):
+        net = sum(x * v for x, v in zip(row, values[:width], strict=True)) + intake.get(name, 0)
+        _ask(net >= int(name == target), "the weak flux fails the net production requirements")
+    return [f"{target!r} is weakly producible from {supplies} by a reversible flux witness"]
+
+
+def _bounded_production_words(
+    data: Json, names: list[str], matrix: list[list[int]], target: str
+) -> list[str]:
+    medium, unit = data["medium"], data["unit"]
+    _ask(type(medium) is str and bool(medium.strip()), "give the medium a name")
+    _ask(unit in ("mol/s", "mol/kg/s"), "give the flux unit")
+    exchanges = data["exchanges"]
+    _ask(
+        isinstance(exchanges, list)
+        and all(isinstance(item, list) and len(item) == 3 for item in exchanges),
+        "each exchange gives a species and two limits",
+    )
+    boundary = _production_names([item[0] for item in exchanges])
+    _ask(set(boundary) <= set(names), "exchanges must name listed species")
+    outside = {name: (_production_number(lo), _production_number(hi)) for name, lo, hi in exchanges}
+    _ask(
+        all(lo >= 0 and hi >= 0 for lo, hi in outside.values()),
+        "exchange magnitudes are nonnegative",
+    )
+    boundary = sorted(set(boundary) | {target})
+    reactions = len(matrix[0])
+    width = reactions + 2 * len(boundary)
+    program = data["program"]
+    costs, constraints, variables, value = _check_linear_program_certificate(program)
+    _ask(program["kind"] == data["kind"] and variables == width, "the LP form or width differs")
+
+    def unit_row(index: int, sign: int = 1) -> tuple[Fraction, ...]:
+        return tuple(Fraction(sign if i == index else 0) for i in range(width))
+
+    expected: list[tuple[tuple[Fraction, ...], Fraction]] = []
+    provenance: list[list[str | int]] = []
+    for name, internal in zip(names, matrix, strict=True):
+        row = tuple(map(Fraction, internal)) + tuple(
+            x for item in boundary for x in (-Fraction(item == name), Fraction(item == name))
+        )
+        expected.extend([(row, Fraction(0)), (tuple(-x for x in row), Fraction(0))])
+        provenance.extend([["balance+", name], ["balance-", name]])
+    limits = data["reaction_bounds"]
+    _ask(
+        isinstance(limits, list)
+        and len(limits) == reactions
+        and all(isinstance(pair, list) and len(pair) == 2 for pair in limits),
+        "give two bound entries per reaction",
+    )
+    required: dict[int, str] = {}
+    for i, (lower, upper) in enumerate(limits):
+        lo = Fraction(0) if lower is None else _production_number(lower)
+        hi = None if upper is None else _production_number(upper)
+        _ask(
+            lo >= 0 and (hi is None or hi >= lo),
+            "ordinary flux bounds must be ordered and nonnegative",
+        )
+        if lower is not None:
+            if lo > 0:
+                required[len(expected)] = f"reaction {i + 1} requires at least {lo} {unit}"
+            expected.append((unit_row(i, -1), -lo))
+            provenance.append(["lower", i])
+        if hi is not None:
+            expected.append((unit_row(i), hi))
+            provenance.append(["upper", i])
+    for i, name in enumerate(boundary):
+        index = reactions + 2 * i
+        if name in outside:
+            uptake, secretion = outside[name]
+            expected.append((unit_row(index), secretion))
+            provenance.append(["secretion", name])
+        else:
+            uptake = Fraction(0)
+        expected.append((unit_row(index + 1), uptake))
+        provenance.append(["uptake", name])
+    _ask(
+        isinstance(data["rows"], list)
+        and all(
+            isinstance(row, list) and len(row) == 2 and type(row[1]) in (str, int)
+            for row in data["rows"]
+        )
+        and data["rows"] == provenance
+        and constraints == expected,
+        "LP rows or their reaction provenance differ from the stated network constraints",
+    )
+    if value is None:
+        used = [
+            reason for i, reason in required.items() if _production_number(program["ray"][i]) > 0
+        ]
+        _ask(bool(used), "a Farkas proof must use a positive reaction lower bound")
+        return [
+            f"for {target!r} in medium {medium!r}, a Farkas ray rules out steady state "
+            f"under the declared constraints ({'; '.join(used)})"
+        ]
+    output = reactions + 2 * boundary.index(target)
+    _ask(
+        costs
+        == tuple(a + b for a, b in zip(unit_row(output), unit_row(output + 1, -1), strict=True)),
+        "the LP objective must be the target's signed net export",
+    )
+    _ask(value <= 0, "the production optimum allows positive export")
+    return [
+        f"a primal and dual witness bounds steady-state production of {target!r} "
+        f"in medium {medium!r} above by {value} {unit}"
+    ]
 
 
 def _check_stability_certificate(data: object) -> None:

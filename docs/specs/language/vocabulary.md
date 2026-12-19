@@ -40,6 +40,8 @@ Substances, reactions, and kinds of reaction. [Chemistry](chemistry.md) says how
 | `network(reactions, composition=..., medium=...)` | a [reaction network](../networks.md) with exact stoichiometry and conservation, with optional atom balance and a boundary |
 | `exchange(species, taken_up=..., given_off=...)` | one [boundary column](../networks.md#a-network-with-a-boundary) with unit-bearing limits |
 | `medium(name, exchanges)` | a named set of [exchange bounds](../networks.md#a-network-with-a-boundary) |
+| `cannot_make(model, medium, species, flux_bounds=...)` | whether a [certificate](../networks.md#production-at-steady-state) rules out positive net production in the stated model |
+| `weakly_producible(model, nutrients, species)` | whether reversible internal fluxes and the named nutrients can give positive net production, with a checked flux or conservation witness |
 | `balanced(x)` | whether a reaction conserves every element and the charge |
 | `balance(x)` | the reaction with its smallest whole coefficients |
 | `mass(x)` | exact molar mass in g/mol; an error for elements with no standard weight |
@@ -130,6 +132,7 @@ Claims about how a formula changes between two points, about the sum of a change
 
 | Name | Result |
 | --- | --- |
+| `show_gene_reaction(data, enabled=True)` | certify translation and a Boolean gene rule given cited protein assignments, using data prepared by `cells_gene_reactions` |
 | `optimum(objective, constraints)`, `infeasible(constraints)` | the exact optimum or a Farkas proof of infeasibility for constraints `A x <= b`, `x >= 0`; search returns primal and dual witnesses that are checked again: [linear programs](../linear-programs.md) |
 | `inverse(m)`, `rank(m)`, `null_space(m)`, `left_kernel(m)`, `char_poly(m)`, `rank_certificate(m)` | [exact matrix operations](../vectors.md); formula rank and kernels need proven pivots and a provable null basis. Formula inverses need a proven nonzero determinant. `rank_certificate` writes a standalone rational rank witness |
 | `point(x, y)`, `distance_squared(p, q)`, `cosine(u, v)`, `crystallographic_restriction(transform, metric)` | [exact geometry](../geometry.md), with a check of the possible orders of 2D and 3D lattice rotations |
