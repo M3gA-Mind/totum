@@ -4,6 +4,7 @@ _constants = use("constants")
 _counting = use("counting")
 _faraday, _R = _constants.faraday, _constants.gas_constant
 _matter = use("matter")
+_electrode = use("electrode_kinetics")
 _thermodynamics = use("thermodynamics")
 
 # Room temperature, 25 degrees Celsius, at which standard potentials are given.
@@ -50,21 +51,14 @@ def standard_voltage(taking, giving):
 
 
 def cell_voltage(standard, electrons, quotient, temperature=_ROOM):
-    """The voltage of a cell at any concentrations (Nernst)."""
+    """The thermodynamic Nernst voltage at a positive reaction quotient.
+
+    Use a quotient of activities. Concentrations approximate activities in dilute solutions.
+    """
     _counting.no_truth_values(electrons=electrons)
     # The quotient is products over reactants; as products build up, its
     # logarithm grows and the voltage falls by RT/(nF) for each factor of e.
     return standard - _R * temperature / (electrons * _faraday) * log(quotient)
-
-
-@law
-def nernst(voltage, standard, electrons, quotient, temperature=_ROOM):
-    """A cell loses voltage as its products build up.
-
-    Approximate: it uses concentrations in place of activities, which suits dilute solutions.
-    """
-    _counting.no_truth_values(electrons=electrons)
-    return agrees(voltage, cell_voltage(standard, electrons, quotient, temperature))
 
 
 @theorem
@@ -126,7 +120,7 @@ def a_cell_runs_down_exactly_at_equilibrium():
     return (
         agrees(cell_gibbs_change(2, voltage), _thermodynamics.gibbs_at(standard, _ROOM, 10))
         and constant > exact("1e37")
-        and nernst(quantity("0 V"), _daniell, 2, constant)
+        and agrees(cell_voltage(_daniell, 2, constant), quantity("0 V"))
     )
 
 
@@ -175,3 +169,64 @@ def cell_voltage_is_zero_exactly_at_equilibrium():
         voltage = cell_voltage(standard, electrons, quotient, temperature)
         with given(voltage == zero, example=example):
             return at_equilibrium and show(quotient == equilibrium)
+
+
+@theorem
+def one_electron_current_is_zero_exactly_at_nernst_voltage():
+    """Butler-Volmer balances at the thermodynamic Nernst voltage, and only there.
+
+    Fix positive temperature and quotient Q = a_red/a_ox. Divide both activity
+    terms by a_ox, absorbing it into the positive current scale. The oxidation
+    bias is exp(-u) with u = F(E°-E)/(RT). Positive RT/F lets u span every voltage.
+    """
+    standard = unknown("standard", "V")
+    u = unknown("u")
+    temperature = unknown("T", "K")
+    quotient = unknown("Q")
+    scale = unknown("scale", "A/m^2")
+    current = unknown("j", "A/m^2")
+    zero = quantity("0 A/m^2")
+    example = [
+        standard == quantity("0 V"),
+        u == 0,
+        temperature == _ROOM,
+        quotient == 1,
+        scale == quantity("1 A/m^2"),
+        current == zero,
+    ]
+    bias = exp(-u)
+    with given(temperature > 0, quotient > 0, example=example):
+        voltage = standard - (_R * temperature / _faraday) * u
+        equilibrium = cell_voltage(standard, 1, quotient, temperature)
+        with given(u == log(quotient), example=example):
+            at_nernst = show(voltage == equilibrium)
+        with given(voltage == equilibrium, example=example):
+            at_exponent = show(u == log(quotient))
+
+    unit_activity = [quotient == 1, u == 0]
+    with given(quotient > 0, example=unit_activity):
+        with given(quotient == exp(u), example=unit_activity):
+            exponent = show(u == log(quotient))
+            at_balance = show(quotient * bias == 1)
+        with given(u == log(quotient), example=unit_activity):
+            at_inverse = show(quotient == exp(u))
+
+    with given(quotient > 0, scale > 0, example=example):
+        core = _electrode.butler_volmer(current, scale, quotient, 1, bias)
+        with given(core, current == zero, example=example):
+            balance = _electrode.nernst_zero_current(scale, quotient, 1, bias)
+            from_current = show(balance)
+            with given(balance, example=example):
+                inverse = show(quotient == exp(u))
+        with given(core, quotient * bias == 1, example=example):
+            zero_current = show(_electrode.current_at_balance(current, scale, quotient, 1, bias))
+    return (
+        from_current
+        and inverse
+        and exponent
+        and at_nernst
+        and at_exponent
+        and at_inverse
+        and at_balance
+        and zero_current
+    )

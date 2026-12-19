@@ -93,7 +93,7 @@ Options may come before or after the paths. `--cache-verdicts` goes with `--proo
 | `--evidence` | under each program, what each assertion and theorem rests on, and the unknowns named by each theorem |
 | `--laws` | each law's standing, with its source or the law applications it uses |
 | `--certified` | exits with 1 for a theorem without certified evidence or with outside imports |
-| `--reductions` | how far each formula was from the raw physics, and how much time it saves |
+| `--reductions` | proved error bounds against exact models and the results and speed of raw physics trials |
 | `--records` | each record of a search, with the claims that no case broke |
 | `--frozen` | an error if a search would change the file of its record |
 | `--sorries` | each missing step of a proof, and the claims that wait for it |
@@ -142,7 +142,11 @@ name their sources and empirical laws name their fitted data. A law written with
 concrete form can cite a source or fitted data without providing a symbolic premise. With `--proofs FILE`,
 classified declarations and derivation proofs are written and checked again.
 
-`--reductions` goes with [reductions](language/laws.md#reductions):
+`--reductions` gives the result and speed of the numerical trials. If the reduction
+has a proved bound, it reports that bound against the exact model before the trial results.
+`--evidence` distinguishes claims that use a reduction with a proved bound from claims
+that use one with trials alone. `--proofs` includes the bound's proof for independent replay.
+See [reductions](language/laws.md#reductions).
 
 ```text
 fall.totum.py: ok (1 reductions, 0 theorems)
