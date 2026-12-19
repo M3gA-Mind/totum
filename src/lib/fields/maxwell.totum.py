@@ -272,6 +272,27 @@ def light_needs_nothing_to_travel_in():
 
 
 @theorem
+def the_checks_of_empty_space_need_fields_and_the_energy_check_needs_no_current():
+    """A number is no field, and fields that need a current are refused, and not found to fail."""
+
+    def under_a_current(t, x, y, z):
+        """A magnetic potential that grows as x squared, so a current must make its field."""
+        return 0 * t, 0, 0, x * x
+
+    light = Fields(light_wave, _event)
+    driven = Fields(under_a_current, _event)
+    return (
+        empty_space.applies(light)
+        and energy_is_conserved.applies(light)
+        and not empty_space.applies(exact(1))
+        and not energy_is_conserved.applies(exact(1))
+        and empty_space.applies(driven)
+        and not empty_space(driven)
+        and not energy_is_conserved.applies(driven)
+    )
+
+
+@theorem
 def in_light_both_fields_are_equal_and_at_right_angles():
     """Everyone agrees on that, at any speed. The wave of `electromagnetism` does the same."""
     # In light, E^2 - B^2 and E . B are both zero, and those two are the same
