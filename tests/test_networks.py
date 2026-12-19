@@ -20,8 +20,9 @@ from totum import (
     unknown,
     water,
 )
-from totum.checker import check
+from totum.checker import check, check_file
 from totum.chemistry import Mixture
+from totum.library import LIBRARY
 from totum.witness import Book
 
 
@@ -538,3 +539,67 @@ def test_feasible_required_flux_can_force_net_uptake_of_the_target() -> None:
     [statement] = data["statements"]
     assert statement["production"]["kind"] == "optimum"
     assert "above by -1/500 mol/s" in certificates.check(data).theorems[0][1][0][-1]
+
+
+def test_atp_per_glucose_has_a_certified_ceiling() -> None:
+    result = check_file(LIBRARY / "cells" / "cells_metabolism.totum.py")
+    assert result.ok, result.problems
+    [ceiling] = [
+        theorem
+        for theorem in result.theorems
+        if theorem.name == "atp_per_glucose_has_a_certified_ceiling"
+    ]
+    book = Book()
+    assert book.add(ceiling)
+    replayed = certificates.check(book.data())
+    assert not replayed.problems
+    assert [name for name, _ in replayed.theorems] == [ceiling.name]
+
+
+def test_a_blocked_reaction_is_certified_and_a_carrying_one_is_not() -> None:
+    reactions = '[({"feed": 1}, {"product": 1}), ({"product": 1}, {"trapped": 1})]'
+    exchanges = (
+        'exchange("feed", taken_up=quantity("1 mol/s")), '
+        'exchange("product", given_off=quantity("1 mol/s"))'
+    )
+    _production_proof(reactions, "blocked(model, 1, medium=bath)", exchanges)
+    result = check(
+        f"""
+model = network({reactions})
+bath = medium("test bath", [{exchanges}])
+assert not blocked(model, 0, medium=bath)
+assert not blocked(model, "feed", medium=bath)
+assert blocked(model, 0)
+"""
+    )
+    assert result.ok, result.problems
+
+
+def test_a_signed_flux_ratio_is_certified_in_both_directions() -> None:
+    _production_proof(
+        '[({"feed": 2}, {"product": 1})]',
+        'coupled(model, "feed", 0, -2, medium=bath)',
+        'exchange("feed", taken_up=quantity("1 mol/s")), '
+        'exchange("product", given_off=quantity("1 mol/s"))',
+    )
+
+
+def test_a_linear_flux_ceiling_respects_exact_coefficients_bounds_and_units() -> None:
+    _production_proof(
+        '[({"feed": 1}, {"product": 1})]',
+        'at_most(model, bath, {0: 1 / 2, "feed": 2}, '
+        'flux_bounds={0: (quantity("2 mmol/kg/s"), None)}) == quantity("-3 mmol/kg/s")',
+        'exchange("feed", taken_up=quantity("4 mmol/kg/s")), '
+        'exchange("product", given_off=quantity("4 mmol/kg/s"))',
+    )
+
+
+def test_an_unbounded_flux_has_no_finite_ceiling() -> None:
+    result = check(
+        """
+model = network([({"A": 1}, {"B": 1}), ({"B": 1}, {"A": 1})])
+at_most(model, medium("closed", []), {0: 1})
+"""
+    )
+    assert not result.ok
+    assert "finite" in str(result.problems)
