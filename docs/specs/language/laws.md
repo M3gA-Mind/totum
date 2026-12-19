@@ -119,17 +119,25 @@ that satisfies the range and the premises.
 
 Use `source=` for a core premise or `fitted_on=` for the data behind an empirical law.
 Use `from_=` for a derived law. A dependency can be a law with the same positional
-arguments or a pair of the law and its argument formulas. The proof covers both the range
-of each dependency and the conclusion.
+arguments, a pair of the law and its argument formulas, or a checked theorem. A theorem uses
+the same unknown objects as the declaration. Export them with the theorem when importing
+it through `use`. Totum uses the theorem's applicable checked comparisons and proves their
+hypotheses from the law's own range. The proof also covers the range of each premise law
+and the conclusion.
 
 A concrete law can also give `source=` or `fitted_on=` without `over=`. This
 records its standing and citation while preserving its concrete test. A law can be
 used as a named premise after it has a symbolic declaration.
 
-Symbolic declarations currently take exact polynomial comparisons, with the units
-checked as the formulas are made. Totum freezes those comparisons so that concrete
-calls use the same formulas that were proved. Concrete arguments must be exact unless the declaration
-uses `agreement=True`. An agreement law returns the two expressions being compared.
+Symbolic declarations take exact formulas, including supported analytic atoms such as
+exponentials, logarithms, waves, Gamma and its Abel-limit integral. The formula and its
+arguments must have a value throughout the declared range. Totum checks units as the
+formulas are made and freezes the comparisons for calls. A law whose only premises are
+checked theorems and whose entire range is public can use its proof for concrete inputs
+inside that range. This lets a law answer even when a symbolic Gamma atom has no numerical
+evaluator. Concrete arguments
+must be exact unless the declaration uses `agreement=True`. An agreement law returns
+two polynomial expressions being compared.
 The derivation proves their equality in the model. A concrete call evaluates the same
 two expressions on its quantities and uses `agrees` to compare their error bounds.
 

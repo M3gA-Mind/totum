@@ -10,15 +10,22 @@ The checker works out the rates of change itself.
 
 ## Derivations of laws
 
-The checker substitutes the stated argument polynomials into each earlier law's range
-and proposition. It checks each resulting range condition from the derived law's own
-range alone. It checks the derived proposition from that range and the instantiated
-premise propositions. It checks the exact goals of the proofs and rejects assumptions
-outside these lists.
+The checker substitutes each premise law's argument formulas into its range and
+proposition. It replays each analytic atom's placement, checking its arguments
+recursively. For a complex Gamma integral it also checks the contour side and Abel flag.
+A law with analytic atoms supplies domain proofs for its range comparisons and for its
+proposition on that range.
 
-This establishes implications between the recorded formulas. The premises about nature
-come from the sources listed in their declarations. Other statement rules do not acquire
-facts merely because a law entry declares them.
+A theorem premise names a theorem and a particular statement in its checked proof.
+The reader rejects open theorems and replays the statement's application with the
+same rule used to apply a theorem in another theorem. The derived law's own range
+must show the theorem's hypotheses and each premise law's range. The final proposition
+follows from that range and the instantiated premise propositions. The checker refuses
+assumptions outside these lists.
+
+The reader prints the derived comparison, the premises it replayed, and the analytic
+atoms with their arguments. The premises about nature come from the sources listed in
+core and empirical declarations.
 
 ## Given facts
 
