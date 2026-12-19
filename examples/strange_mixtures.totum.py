@@ -373,7 +373,7 @@ def show(start):
 #         heat by bonds: -992 kJ, measured: -1026 within 35
 #         could not weigh NO, NO2, N2O
 #     8 NH3 + 3 Cl2 -> 6 NH3 + N2 + 6 HCl
-#         heat by bonds: -469 kJ, measured: -462 within 17
+#         heat by bonds: -469 kJ, measured: -462 within 4
 #     C8H8 + 10 O2 -> 4 H2O + 8 CO2
 #         heat by bonds: -3128 kJ, measured: -4712 within 19
 #     CH4 + CO2 -> C2H4O2
