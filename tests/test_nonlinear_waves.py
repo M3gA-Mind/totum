@@ -26,7 +26,7 @@ def test_interface_growth_and_absence_of_growth() -> None:
     laws = {law.name: law for law in result.laws}
     density = quantity("1 kg/m^3")
     speed = quantity("1 m/s")
-    wave_number = quantity("1 1/m")
+    wave_number = quantity("1 m^-1")
     gravity = quantity("2 m/s^2")
     shear = laws["kelvin_helmholtz_growth"]
     gravity_driven = laws["rayleigh_taylor_growth"]

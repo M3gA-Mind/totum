@@ -31,6 +31,101 @@ def _above_zero(name, value):
         raise ChemError(f"the {name} must be above zero: it is {value}")
 
 
+_WAVE_SOURCE = (
+    "MIT Hydrodynamics, Linear Wave Theory, "
+    "https://web.mit.edu/fluids-modules/waves/www/material/chap-2.pdf"
+)
+_tt = unknown("wave_tt", "1/s^2")
+_xx = unknown("wave_xx", "1/m^2")
+_c = unknown("wave_speed", "m/s")
+_k = unknown("wave_number", "1/m")
+_omega = unknown("angular_frequency", "Hz")
+
+
+def _positive_wave_speed(tt, xx, speed):
+    """The wave speed is positive."""
+    return speed > 0
+
+
+@law(when=_positive_wave_speed, over=(_tt, _xx, _c), source=_WAVE_SOURCE, agreement=True)
+def wave_equation(tt, xx, speed):
+    """The time curvature of a dimensionless field is c² times its space curvature.
+
+    This is the homogeneous one-dimensional wave equation for a linear medium with constant
+    speed. Divide a field with units by a constant reference amplitude before taking derivatives.
+    """
+    return tt, speed**2 * xx
+
+
+def _forward_mode(omega, wavenumber, speed):
+    """Angular frequency, wavenumber and wave speed are positive."""
+    return omega > 0, wavenumber > 0, speed > 0
+
+
+@law(
+    when=_forward_mode,
+    over=(_omega, _k, _c),
+    from_=[(wave_equation, (-_omega**2, -_k**2, _c))],
+    example=[_omega == quantity("6 Hz"), _k == quantity("2 1/m"), _c == quantity("3 m/s")],
+    agreement=True,
+)
+def linear_dispersion(omega, wavenumber, speed):
+    """A right-moving harmonic mode of the wave equation has omega² = c² k².
+
+    Substitute a plane wave of unit amplitude and evaluate at a crest, where its second
+    derivatives are minus omega squared and minus k squared. The range selects omega = c k.
+    """
+    return omega**2, (speed * wavenumber) ** 2
+
+
+def d_alembert(right, left, speed, place, time):
+    """Superpose two twice-differentiable profiles on the infinite line.
+
+    Evaluate the right-going profile at x - c t and the left-going one at x + c t.
+    Two applications of the chain rule multiply each profile's second derivative by c²
+    for the time derivative and by 1 for the space derivative. Certifying this for
+    arbitrary callable profiles and proving completeness await #321.
+    """
+    _above_zero("wave speed", speed)
+    return right(place - speed * time) + left(place + speed * time)
+
+
+def phase_velocity(omega, wavenumber):
+    """Return omega/k for a positive angular wavenumber, from constant phase k x - omega t."""
+    _above_zero("wavenumber", wavenumber)
+    return omega / wavenumber
+
+
+def group_velocity(omega, wavenumber):
+    """Differentiate a symbolic dispersion branch with respect to its wavenumber unknown.
+
+    The slope of a differentiable branch is the envelope speed in the narrow-band limit.
+    A certificate of the wave-packet limit awaits #321. The derivative uses partial (#292).
+    """
+    return partial(omega, wavenumber)
+
+
+@theorem
+def a_plane_wave_has_the_wave_equation_residual():
+    """The residual factors into the dispersion mismatch and the plane wave itself."""
+    x, t = unknown("wave_place", "m"), unknown("wave_time", "s")
+    field = cos(_k * x - _omega * t)
+    return show(
+        partial(partial(field, t), t) - _c**2 * partial(partial(field, x), x)
+        == (_c**2 * _k**2 - _omega**2) * field
+    )
+
+
+def _standing_frequency(speed, wavelength):
+    """Cycles per time from omega = c k and k = 2 pi / wavelength."""
+    return speed / wavelength
+
+
+def _string_speed(tension, density):
+    """The string's tension supplies the restoring term and its line density supplies inertia."""
+    return sqrt(tension / density)
+
+
 def _quarter_swing(accelerations, shape, size, step):
     """Release a pattern of displacements from rest, and time its way to zero by leapfrog steps.
 
@@ -118,7 +213,7 @@ def string_frequency(tension, density, length, mode):
     beads, and a stiff string is a little sharp at high modes.
     """
     _counting.no_truth_values(mode=mode)
-    return mode * sqrt(tension / density) / (2 * length)
+    return mode * _standing_frequency(_string_speed(tension, density), 2 * length)
 
 
 def _let_gas_cells_swing(ratio, molar_mass, temperature):
