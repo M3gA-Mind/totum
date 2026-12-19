@@ -124,6 +124,7 @@ Claims about how a formula changes between two points, about the sum of a change
 | `markov_chain(rows)`, `continuous_markov_chain(rates)`, `expectation(probabilities, values)`, `finite_state_projection_bound(outward_rate, duration)`, `finite_state_projection_certificate(outward_rates, initial, duration)` | [finite Markov processes](../markov.md), with exact expectations and independently checked bounds from supplied outward rates |
 | `check_krawczyk_certificate`, `check_stability_certificate`, `check_routh_hurwitz_certificate`, `check_instability_certificate`, `check_crystallographic_certificate` | independently check a recorded witness for a root, stable equilibrium, Routh–Hurwitz condition, unstable equilibrium, or planar lattice rotation |
 | `check_linear_program_certificate`, `check_exponential_certificate`, `check_linear_motion_certificate`, `check_markov_certificate` | independently check recorded exact witnesses for optimization, matrix exponentials, linear states, and finite stochastic systems |
+| `check_partial_derivative_certificate` | independently check a standalone polynomial partial derivative in exact dimensionless variables |
 
 ## Following motions and searching for what lasts
 

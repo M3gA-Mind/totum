@@ -93,7 +93,7 @@ These names are available to every program:
 
 `check_linear_motion_certificate`, `check_linear_program_certificate`, `check_markov_certificate`.
 
-`check_instability_certificate`, `check_routh_hurwitz_certificate`, `check_stability_certificate`,
+`check_instability_certificate`, `check_partial_derivative_certificate`, `check_routh_hurwitz_certificate`, `check_stability_certificate`,
 `check_state_certificate`.
 
 ### Types and errors

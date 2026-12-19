@@ -145,6 +145,21 @@ def _atom(number: int) -> Polynomial:
     return {((number, 1),): Fraction(1)}
 
 
+def _partial_derivative(polynomial: Polynomial, axis: int) -> Polynomial:
+    """Differentiate a rational polynomial with respect to one variable index."""
+    result: Polynomial = {}
+    for monomial, coefficient in polynomial.items():
+        powers = dict(monomial)
+        power = powers.pop(axis, 0)
+        if power:
+            if power > 1:
+                powers[axis] = power - 1
+            reduced = tuple(sorted(powers.items()))
+            term = {reduced: coefficient * power}
+            result = _add(result, term)
+    return result
+
+
 def _by_power(a: Polynomial, atom: int) -> dict[int, Polynomial]:
     """What each power of an atom is multiplied by."""
     found: dict[int, Polynomial] = {}
@@ -5412,6 +5427,45 @@ def check_markov_certificate(data: object) -> bool:
     except Refused, CycleError, TypeError, ValueError, ZeroDivisionError:
         return False
     return True
+
+
+def check_partial_derivative_certificate(data: object) -> bool:
+    """Replay an exact formal partial derivative of one rational polynomial."""
+    try:
+        _check_partial_derivative_certificate(data)
+    except Refused, TypeError, ValueError, KeyError, IndexError, ZeroDivisionError:
+        return False
+    return True
+
+
+def _check_partial_derivative_certificate(data: object) -> None:
+    """Check the source, ordered variable names, selected axis, and derivative polynomial."""
+    fields = {"kind", "variables", "axis", "source", "derivative"}
+    _ask(
+        isinstance(data, dict) and set(data) == fields,
+        "a partial derivative record has five fields",
+    )
+    assert isinstance(data, dict)
+    _ask(data["kind"] == "polynomial_partial_derivative", "the derivative record has a known kind")
+    variables = data["variables"]
+    _ask(
+        isinstance(variables, list) and 1 <= len(variables) <= 4096,
+        "a partial derivative has 1 to 4096 ordered variables",
+    )
+    assert isinstance(variables, list)
+    _ask(all(_plain_name(name) for name in variables), "each variable is a plain name")
+    _ask(len(set(variables)) == len(variables), "the ordered variable names are distinct")
+    axis = data["axis"]
+    _ask(
+        type(axis) is int and 0 <= axis < len(variables),
+        "the derivative axis is a valid variable index",
+    )
+    source = _polynomial(data["source"], len(variables))
+    derivative = _polynomial(data["derivative"], len(variables))
+    _ask(
+        derivative == _partial_derivative(source, axis),
+        "the recorded polynomial is the selected partial derivative",
+    )
 
 
 def _read_rationals(data: object, what: str) -> tuple[Fraction, ...]:

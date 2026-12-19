@@ -26,6 +26,26 @@ projection certificate, it checks the supplied per-state outward-rate bounds, in
 duration, and exact flux-bound formula; it does not establish that those rates bound a countable
 process. See [finite Markov chains](markov.md) for the certificate fields and limits.
 
+`check_partial_derivative_certificate(data)` checks a standalone formal derivative of a rational
+polynomial. Its record has `kind: "polynomial_partial_derivative"`, ordered distinct `variables`,
+an integer `axis`, and `source` and `derivative` polynomials. Each polynomial is a list of
+`[coefficient, [[variable_index, power], ...]]` terms; an empty power list is a constant. The
+checker recomputes the derivative of `source` with respect to `variables[axis]` and compares exact
+rational coefficients. These are formal dimensionless variables. The record is not part of
+theorem proofs and does not establish units, domain assumptions, or a PDE residual.
+
+For example, this record says `d(2 x^2 + 3 t x)/dx = 4 x + 3 t`:
+
+```json
+{
+  "kind": "polynomial_partial_derivative",
+  "variables": ["t", "x"],
+  "axis": 1,
+  "source": [["2", [[1, 2]]], ["3", [[0, 1], [1, 1]]]],
+  "derivative": [["4", [[1, 1]]], ["3", [[0, 1]]]]
+}
+```
+
 `check_exponential_certificate(data)` separately checks an exact nilpotent exponential or a Taylor value with its
 rational norm remainder. See [matrix exponentials](linear-motions.md).
 `check_linear_motion_certificate(data)` also verifies that the checked exponential sends the listed initial vector

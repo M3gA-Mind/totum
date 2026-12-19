@@ -17,6 +17,7 @@ from totum.box_roots import RootBox, check_krawczyk_certificate, root_in
 from totum.certificates import (
     check_instability_certificate,
     check_linear_program_certificate,
+    check_partial_derivative_certificate,
     check_routh_hurwitz_certificate,
 )
 from totum.chemistry import Mixture, Reaction, Species, Structure, electron
@@ -225,6 +226,7 @@ __all__ = [
     "check_linear_motion_certificate",
     "check_linear_program_certificate",
     "check_markov_certificate",
+    "check_partial_derivative_certificate",
     "check_routh_hurwitz_certificate",
     "check_stability_certificate",
     "check_state_certificate",
