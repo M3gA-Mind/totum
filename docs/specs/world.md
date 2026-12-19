@@ -377,8 +377,7 @@ for it here. Tests require the programs in the library tables to be defined.
 | Stern-Gerlach | `spin`, `probability` |
 | Bell test | `spin`, `probability`, `errors` |
 | hydrogen spectrum | `hydrogen`, `light` |
-| tunnelling | `semiclassical`, `wells`, `particles` |
-| Bohr-Sommerfeld quantization and the quantum virial theorem | `semiclassical` |
+| tunnelling | `wells`, `particles` |
 | Rutherford scattering | `electrostatics`, `mechanics`, `isotopes` |
 | radioactive decay | `decay`, `isotopes`, `probability` |
 | blackbody radiation | `statistical_mechanics`, `stars` |
