@@ -265,6 +265,28 @@ def test_refuses_a_forged_writer_proof_step(
     assert expected in problem
 
 
+@pytest.mark.parametrize("field", ["each", "large"])
+def test_refuses_a_changed_each_n_polynomial_construction(field: str) -> None:
+    """The checker rebuilds both serialized polynomial claims of an each_n statement."""
+    source = (
+        "from totum import *\nG, c = unknown('G'), unknown('c')\n"
+        "N = unknown('2^n', above=0)\n"
+        "@theorem\ndef it():\n"
+        "    if G > 0:\n"
+        "        return for_each_n(N, G <= 0, each=[G * N <= c], "
+        "large=[G * N - 2 * c >= 0])\n"
+        "    return show(G <= 0)\n"
+    )
+    data = _written(source)
+    [statement] = [one for one in data["statements"] if one["rule"] == "each_n"]
+    [record] = [one for one in statement["construction"] if one[0] == field]
+    assert not certificates.check(data).problems
+    record[2][-1] = ["number", "17"]
+
+    [problem] = certificates.check(data).problems
+    assert "construction does not match the written polynomial" in problem
+
+
 @pytest.mark.parametrize("rule", ["lasts", "hits", "settles", "reaches", "encloses"])
 def test_constant_rate_certificates_agree_with_exact_trajectories_and_reject_a_reversal(
     rule: str,
