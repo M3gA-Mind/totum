@@ -452,7 +452,7 @@ def test_the_sums_of_faulty_mending_agree_with_a_hand_count() -> None:
 
 def test_a_mixed_check_and_y_faults_are_read_in_both_bases(mending: Any) -> None:
     noisy = use("fault_tolerant_surface_code")
-    code = mending.Code(("YZ",), "ZY", "ZI")
+    code = mending.Code(("YZ",), "ZY", "XY")
     p = exact("1/10")
     # A Y on the first qubit is invisible and flips X and Z. A Y on the
     # second qubit is visible and can be undone with the final reading.

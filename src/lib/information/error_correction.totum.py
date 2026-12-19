@@ -137,7 +137,7 @@ def can_mend(code, errors):
     seen = {}
     for error in errors:
         first = seen.setdefault(code.signs(error), error)
-        if not code.is_harmless(first @ error):
+        if first is not error and not code.is_harmless(first @ error):
             return False
     return True
 
@@ -145,11 +145,21 @@ def can_mend(code, errors):
 def distance(code, most=4):
     """On how many qubits an error must be that no check sees and that changes what is kept."""
     _counting.no_truth_values(most=most)
-    # The smallest error that no check sees and that still harms what is kept.
-    for many in range(1, most + 1):
-        for error in errors_on(code.count, many):
-            if error.weight == many and not any(code.signs(error)) and not code.is_harmless(error):
-                return many
+    # If every check is pure X or pure Z, the two parts of any unseen error are
+    # separately unseen. If both parts are harmless, so is their product.
+    kinds = ("X", "Z") if all(not (check.x and check.z) for check in code.checks) else ("XYZ",)
+    for many in range(1, min(most, code.count) + 1):
+        for places in _combinations(range(code.count), many):
+            for letters in kinds:
+                for chosen in _product(letters, repeat=many):
+                    x = sum(1 << k for k, letter in zip(places, chosen, strict=True) if letter != "Z")
+                    z = sum(1 << k for k, letter in zip(places, chosen, strict=True) if letter != "X")
+                    error = _stabilizers.Pauli(code.count, x, z)
+                    if (
+                        not (error.commutes_with(code.flip) and error.commutes_with(code.sign_flip))
+                        and all(error.commutes_with(check) for check in code.checks)
+                    ):
+                        return many
     raise ChemError(f"no error on up to {most} qubits goes unseen; look at more")
 
 
