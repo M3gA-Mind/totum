@@ -46,7 +46,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   including indexed claims, induction starts, and facts about a motion at certified moments
 - roles and meanings for unknowns in theorem evidence, with literal library declarations in the [agent guide](docs/specs/command.md)
 - a [search](docs/specs/discovery.md) for what a motion never changes, which finds the energy, the spin, and the
-  momentum of three bodies from the law of gravity, and for the reason why something lasts for ever
+  momentum of three bodies from the law of gravity, Carter’s constant from Kerr geodesic rates, and
+  the reason why something lasts for ever
 - [every motion from a box](docs/specs/orbits.md) followed to a goal, with a bound on each error, such as three bodies
   through a whole period of the figure of eight. Both tubes and exact-start boxes support exponential, logarithmic, and reciprocal rates
 - [one motion from an exact start](docs/specs/flows.md) shown to exist, to be the only one, and to stay in
@@ -82,6 +83,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - molecules up to naphthalene from the density of their electrons (density functional theory), and
   the gas of electrons behind it; orbitals alone up to anthracene, with the small pushes left out
   and counted in the bound
+- fluorescence and triplet arrival probabilities from fixed-rate excited-state ladders,
+  with checked Kasha and El-Sayed bounds and the observed 1,2-benzazulene exception
 - the weak attraction between molecules, from two hydrogen atoms with a proven bound, to three atoms
   at once, to pairs of molecules from the density of their electrons, and any number of atoms that sway
   together, each as one charge on a spring
@@ -137,6 +140,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - turning bodies, dry and damped friction, strings and sound, flowing heat and convection, the
   largest heat flux of boiling, vapor gaps and lifetimes of hovering puddles, drops and bubbles, and chaos
 - [isotropic elasticity](src/lib/bulk/elasticity.totum.py), with certified stress, strain, and wave relations, and comparisons with buckling loads and granite wave speeds
+- [fits for metals](src/lib/bulk/bent_metals.totum.py), covering tensile hardening, hot compression, and fatigue within measured ranges
 - phase transitions in Landau models, scaling identities, exact Ising-chain decimation, and
   Ginzburg–Landau lengths and critical fields. Cold square-lattice Ising boxes with a plus
   boundary have a distance-independent lower bound on two-spin correlation.
@@ -161,6 +165,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - electrode kinetics, with a proof of zero-current Nernst from Butler–Volmer and of barrier trends from Marcus surfaces
 - lift and no drag in a fluid without friction, water through sand, iron rings with gaps that carry a
   magnetic flux, and rough ground that scatters light and polarizes it
+- the Weinberg–Witten helicity bounds for massless particles, with certificates for covariant currents and stress tensors
 - every known nuclide and 305 particles made of quarks, from the published tables
 - over thirty famous experiments as programs, from the double slit to the first teleportation
 - molecules drawn with bonds, charges, isotopes, and handedness, and compared as graphs; SMILES
