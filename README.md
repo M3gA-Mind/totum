@@ -342,7 +342,7 @@ low, high = use("far_atoms").london_constant()
 assert exact("6.4990") < low < high < exact("6.4992")
 ```
 
-This leaves out terms that are 10% at 14 Bohr radii (0.74 nm), and the pull falls faster beyond some hundred. For real molecules it is added to density functional theory ([example](https://github.com/tinyhumansai/totum/blob/main/examples/why_methane_condenses.totum.py)).
+This leaves out terms that are 10% at 14 Bohr radii (0.74 nm), and the pull falls faster beyond some hundred. For a methane pair, `cloud_attraction.hold(pair, 5, functionals.sloped, dispersion="d3")` adds D3(BJ) to PBE ([example](https://github.com/tinyhumansai/totum/blob/main/examples/why_methane_condenses.totum.py)).
 
 Molecules also find their own shape. Put the nuclei of ammonia down unevenly, and their electrons push them into a low pyramid. Chemists get nearly the same angle by counting groups of electrons, which keep as far apart as they can. Totum holds that rule against the nuclei:
 

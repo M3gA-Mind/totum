@@ -177,6 +177,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [steady-state production proofs](docs/specs/networks.md#production-at-steady-state) using
   conservation, exact production ceilings, and infeasibility witnesses
 
+- molecular dispersion with Tkatchenko-Scheffler pairs, D3(BJ), or finite coupled oscillators
+  in the [chemistry library](docs/specs/world.md#chemistry)
 - Shortcuts with proved error bounds against exact motion models, starting with Michaelis–Menten turnover.
 
 ## Next
