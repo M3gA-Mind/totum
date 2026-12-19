@@ -13,6 +13,8 @@ on measurements. Further up, the shape of the formula is a guess that has not be
 and the spread between soft and stiff matter shows how much hangs on it.
 """
 
+use("sources")
+
 # Other programs of the library that this one builds on.
 _binding = use("binding")
 _calculus = use("calculus")
@@ -37,17 +39,14 @@ _MEV = quantity("1 MeV")
 _rest = _neutron.mass * _c**2 / _MEV
 
 # Where the measured numbers come from.
-_META = "Margueron, Hoffmann Casali, and Gulminelli, Phys. Rev. C 97, 025805 (2018)"
-_SQUEEZED = "Garg and Colo, Prog. Part. Nucl. Phys. 101, 55 (2018)"
-_LOPSIDED = "Danielewicz and Lee, Nucl. Phys. A 922, 1 (2014)"
 
 # How many nucleons there are per volume in the middle of a large nucleus, from many models that
 # were fitted to nuclei, and how much energy holds each of them.
-usual_density = measured("0.155(5) fm^-3", _META)
-usual_binding = measured("15.8(3) MeV", _META)
+usual_density = measured("0.155(5) fm^-3", "margueron-2018")
+usual_binding = measured("15.8(3) MeV", "margueron-2018")
 
 # How hard it is to squeeze, from nuclei that ring like a bell after a hit.
-usual_stiffness = measured("240(20) MeV", _SQUEEZED)
+usual_stiffness = measured("240(20) MeV", "garg-colo-2018")
 
 
 def _power(base, exponent):
@@ -113,8 +112,14 @@ def matter(neutron_cost, neutron_slope, stiffness=usual_stiffness):
 
 # The two ends of what nuclei allow, which the paper gives without an error of their own, so each
 # has a 1 in its last digit. The two numbers of a row go up and down together.
-_low = measured("30.2(1) MeV", _LOPSIDED), measured("35(1) MeV", _LOPSIDED)
-_high = measured("33.7(1) MeV", _LOPSIDED), measured("70(1) MeV", _LOPSIDED)
+_low = (
+    measured("30.2(1) MeV", "danielewicz-lee-2014"),
+    measured("35(1) MeV", "danielewicz-lee-2014"),
+)
+_high = (
+    measured("33.7(1) MeV", "danielewicz-lee-2014"),
+    measured("70(1) MeV", "danielewicz-lee-2014"),
+)
 
 # Matter at the two ends of what nuclei allow, and the usual matter halfway
 # between them.

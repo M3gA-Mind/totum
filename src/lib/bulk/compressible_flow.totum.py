@@ -1,5 +1,6 @@
 """Euler flow of an inviscid gas, from steady streams to nozzles and expansion fans."""
 
+use("sources")
 _constants = use("constants")
 _EULER = "NACA Report 1135, equations (84)-(86a), https://ntrs.nasa.gov/citations/19930091059"
 _ENERGY = "NASA Glenn, Enthalpy, https://www.grc.nasa.gov/www/k-12/airplane/enthalpy.html"
@@ -438,10 +439,7 @@ def the_ideal_nozzle_passes_about_one_percent_too_much_air():
     to stagnation values includes a pressure correction of at most 0.05%. The collected mass and
     elapsed time are independent of the nozzle formula.
     """
-    source = (
-        "NIST SP 250-1046, sample calibration report, Table 1, "
-        "https://tsapps.nist.gov/publication/get_pdf.cfm?pub_id=830939#page=47"
-    )
+    source = "nist-sp-250-1046"
     # The calibration report gives 0.06% standard uncertainty in mass flow.
     observed = measured("8.5482(52) g/s", source)
     # Published standard uncertainties of 0.02% for pressure and 0.03% for temperature,

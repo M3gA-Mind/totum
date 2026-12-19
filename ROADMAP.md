@@ -26,6 +26,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   function, Gamma, tangent, and hyperbolic functions have bounded numeric values and symbolic derivatives.
 - [indexed sums and products](docs/specs/series.md#indexed-families-sums-and-products) with
   certificates for identities at every finite prefix length
+- registered measurement sources and reported conditions that travel through arithmetic and appear in claim evidence
 - [existential claims with exact polynomial witnesses and point refutations](docs/specs/language/claims.md#existential-claims-and-refutations)
 - proofs with steps still missing, and a list of what is left to show
 - proofs for every case, with unknown numbers, such as that three bodies keep their energy, that a ball is

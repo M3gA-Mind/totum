@@ -38,21 +38,18 @@ from fractions import Fraction as _Fraction
 
 from totum.units import middle
 
+use("sources")
+
 _constants = use("constants")
 _mu0 = _constants.vacuum_permeability
 _avogadro = _constants.avogadro
 _moments = use("magnetic_moments")
 _materials = use("magnetic_materials")
 
-_COEY = "Coey, Lecture Notes in Physics 569 (2001), pp. 277-297, Tables 12.1 and 12.2"
-_SKOMSKI = "Skomski, Lecture Notes in Physics 569 (2001), pp. 204-231, Table 10.1"
-_OEPEN = "Oepen and Kirschner, Phys. Rev. Lett. 62, 819 (1989): 180 degree Bloch wall on Fe(100)"
+# Skomski, Lecture Notes in Physics 569 (2001), pp. 204-231, Table 10.1
 _FE_SIZE = (
     "Chaudhary, M.S. thesis, Wright State University (2014), Table XI: iron grains that go from "
     "single to multi domain at 15, 17 to 26, and 25 nm"
-)
-_BALASUBRAMANIAN = (
-    "Balasubramanian et al., Sci. Rep. 4, 6265 (2014): aligned HfCo7 nanoparticles at 300 K"
 )
 
 
@@ -474,14 +471,14 @@ def splitting_pays(radius, wall_energy_, saturation):
 # ---------------------------------------------------------------------------------------------
 
 _iron = {
-    "saturation": measured("1.71(1)e6 A/m", _COEY),
-    "anisotropy": measured("48(1)e3 J/m^3", _COEY),
-    "exchange": measured("8.3(1)e-12 J/m", _COEY),
+    "saturation": measured("1.71(1)e6 A/m", "coey-2001"),
+    "anisotropy": measured("48(1)e3 J/m^3", "coey-2001"),
+    "exchange": measured("8.3(1)e-12 J/m", "coey-2001"),
 }
 _cobalt = {
-    "saturation": measured("1.45(1)e6 A/m", _COEY),
-    "anisotropy": measured("530(10)e3 J/m^3", _COEY),
-    "exchange": measured("10.3(1)e-12 J/m", _COEY),
+    "saturation": measured("1.45(1)e6 A/m", "coey-2001"),
+    "anisotropy": measured("530(10)e3 J/m^3", "coey-2001"),
+    "exchange": measured("10.3(1)e-12 J/m", "coey-2001"),
 }
 
 
@@ -626,8 +623,8 @@ def a_real_magnet_switches_below_h_k():
     grains interact and have defects, and either lets the moment start to turn at a weak
     spot. The law does not fit, and this says so, and it does not widen its bound.
     """
-    coercive = measured("0.865(1) T", _BALASUBRAMANIAN)
-    predicted = measured("2.45(1) T", _BALASUBRAMANIAN + ", their 2 K1 / Ms")
+    coercive = measured("0.865(1) T", "balasubramanian-2014")
+    predicted = measured("2.45(1) T", "balasubramanian-2014")
     return not agrees(coercive, predicted) and exact("0.34") < coercive / predicted < exact("0.37")
 
 
@@ -654,7 +651,7 @@ def walls_in_cobalt_are_a_dozen_nanometres_and_in_iron_the_formula_is_wrong():
     # whole of its error. It states no other, and takes the same A and K.
     table_width = _printed("14", "nm")
     table_energy = _printed("9.3", "mJ/m^2")
-    seen = measured("210(40) nm", _OEPEN)
+    seen = measured("210(40) nm", "oepen-kirschner-1989")
     return (
         bloch_wall_width(table_width, a_co, k_co)
         and bloch_wall_energy(table_energy, a_co, k_co)
@@ -709,7 +706,7 @@ def a_big_magnet_splits_because_volume_beats_area():
     a, k, ms = _A_CO, _K_CO, _MS_CO
     gamma = wall_energy(a, k)
     r = single_domain_radius(gamma, ms)
-    table = measured("34.0(5) nm", _SKOMSKI + ", Table 10.2, Co")
+    table = measured("34.0(5) nm", "skomski-2001")
     return (
         exact("0.9") * table.least < r.least
         and r.most < table.most
@@ -759,9 +756,9 @@ def inside_a_domain_every_spin_is_lined_up_so_the_saturation_is_n_times_the_mome
     lined up, so a prediction a few percent high is what to expect. The Brillouin function that
     gives the share goes to 1 as x grows, as `magnetic_materials` states.
     """
-    density = measured("7874(1) kg/m^3", _COEY + ", Table 12.1")
-    atomic_mass = measured("55.845(2) g/mol", "IUPAC standard atomic weight of iron")
-    moment = measured("2.23(1)", _SKOMSKI) * _moments.bohr_magneton
+    density = measured("7874(1) kg/m^3", "coey-2001")
+    atomic_mass = measured("55.845(2) g/mol", "iupac-atomic-weights")
+    moment = measured("2.23(1)", "skomski-2001") * _moments.bohr_magneton
     per_volume = density * _avogadro / atomic_mass
     predicted = per_volume * moment
     seen = _iron["saturation"]

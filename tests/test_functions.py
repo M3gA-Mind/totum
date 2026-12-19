@@ -19,10 +19,12 @@ from totum import (
     exp,
     gamma,
     log,
+    measured,
     pi,
     quantity,
     sin,
     sinh,
+    source,
     sqrt,
     tan,
     tanh,
@@ -37,6 +39,27 @@ SIN_1 = Fraction("0.84147098480789650665250232163029899962256306079837")
 COS_1 = Fraction("0.54030230586813971740093660744297660373231042061792")
 NONE = (0,) * 7
 WIDE = Context(prec=80)
+
+
+@pytest.mark.parametrize(
+    ("function", "reading"),
+    [
+        (atan, "0.00(0)"),
+        (erf, "0.00(0)"),
+        (gamma, "2.00(0)"),
+        (gamma, "0.50(0)"),
+    ],
+)
+def test_exact_special_function_inputs_keep_measurement_sources(
+    function: Callable[[object], Quantity], reading: str
+) -> None:
+    reference = source("special-function-test", "Exact arguments for special-function tests")
+    argument = measured(reading, reference, sample="test")
+
+    result = function(argument)
+
+    assert result.sources == {reference}
+    assert result.contexts == argument.contexts
 
 
 def holds(result: Quantity, truth: Fraction, slack: Fraction = Fraction(1, 10**49)) -> bool:

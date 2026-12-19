@@ -19,6 +19,8 @@ flow.
 
 from functools import cache as _cache
 
+use("sources")
+
 _fluids = use("fluids")
 _viscous = use("viscous_flow")
 _calculus = use("calculus")
@@ -395,7 +397,7 @@ def a_bead_in_still_water_feels_the_drag_that_stokes_found():
     radius over the distance), which is not in this program and is below the 2.3% they give.
     """
     # Schaffer, Norrelykke and Howard, Langmuir 23, 3654 (2007), arXiv:physics/0603037, Sect. V.A.
-    drag = measured("13.4(2) nN s/m", "Schaffer et al. 2007, bulk value, mean of 21 beads")
+    drag = measured("13.4(2) nN s/m", "schaffer-2007")
     slip = quantity("1 um/s")
     pushed = (_no_speed, _no_speed, -slip)
 

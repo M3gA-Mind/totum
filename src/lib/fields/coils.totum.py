@@ -7,6 +7,8 @@ circuits followed step by step, with Kirchhoff's voltage law and Faraday's law a
 
 from totum.units import middle
 
+use("sources")
+
 # The laws this program builds on, and mu0, the magnetic constant of the vacuum.
 _magnetism = use("magnetism")
 _circuits = use("circuits")
@@ -580,9 +582,6 @@ def a_transformer_steps_volts_down_and_amps_up():
     )
 
 
-_LHC = "Verweij, MT-24 talk 'Training of LHC dipoles' (2015), slides 2 and 3"
-
-
 @theorem
 def the_lhc_dipole_circuit_holds_a_gigajoule():
     """The talk gives 99 mH for a dipole at 11.85 kA, and 1.1 GJ for the 154 dipoles of a circuit.
@@ -591,8 +590,8 @@ def the_lhc_dipole_circuit_holds_a_gigajoule():
     current, so this checks the arithmetic and the factor of a half, not the physics.
     """
     # The inductance of one dipole and its current, as the talk gives them.
-    inductance = measured("99(1) mH", _LHC)
-    current = measured("11.85(1) kA", _LHC)
+    inductance = measured("99(1) mH", "verweij-2015")
+    current = measured("11.85(1) kA", "verweij-2015")
 
     # A circuit has 154 dipoles.
     circuit = 154 * energy_in_coil(inductance, current)
@@ -604,7 +603,7 @@ def the_lhc_dipole_circuit_holds_a_gigajoule():
     )
 
 
-_KIEL = "Durdaut, Wolframm and Hoft, arXiv:2006.08515, Table I"
+# Durdaut, Wolframm and Hoft, arXiv:2006.08515, Table I
 
 
 @theorem
@@ -618,8 +617,8 @@ def short_fat_coils_hold_less_than_the_long_coil_formula_says():
     # inductance.
     length = quantity("15 cm")
     coils = [
-        (720, quantity("6.2 cm"), measured("10.4(1) mH", _KIEL)),
-        (600, quantity("7.6 cm"), measured("10.2(1) mH", _KIEL)),
+        (720, quantity("6.2 cm"), measured("10.4(1) mH", "durdaut-2006-08515")),
+        (600, quantity("7.6 cm"), measured("10.2(1) mH", "durdaut-2006-08515")),
     ]
     refused, too_high = [], []
     for turns, width, real in coils:
@@ -634,7 +633,7 @@ def short_fat_coils_hold_less_than_the_long_coil_formula_says():
     return all(refused) and all(too_high)
 
 
-_LAB = "Table 1 of 'Teaching forced damped oscillator using RLC circuit' (arXiv:1908.01891)"
+# Table 1 of 'Teaching forced damped oscillator using RLC circuit' (arXiv:1908.01891)
 
 # The inductance of the lab's coil and the capacitance of its capacitor, as
 # labelled.
@@ -664,7 +663,9 @@ def _row(resistance):
 
     The table gives no uncertainty, so each is one unit of its last printed digit.
     """
-    return [measured(f"{text}(1) mA", _LAB) for text in _table[resistance].split()]
+    return [
+        measured(f"{text}(1) mA", "teaching-rlc-1908-01891") for text in _table[resistance].split()
+    ]
 
 
 def _at(number):

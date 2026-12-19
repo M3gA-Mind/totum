@@ -23,6 +23,7 @@ from totum import (
     quantity,
     read_smiles,
     same_bonds,
+    source,
     use,
     water,
 )
@@ -267,7 +268,10 @@ def test_shares_of_alkenes_are_measured_and_named() -> None:
     bromide, inner, end = (read_smiles(text) for text in ("CCC(C)Br", "CC=CC", "CCC=C"))
     _refused("a dictionary", lambda: k.zaitsev(bromide, ETHOXIDE, [inner, end]))
     _refused("made with measured", lambda: k.zaitsev(bromide, ETHOXIDE, {inner: 81, end: 19}))
-    shares = {inner: measured("81(1)", "a test"), end: measured("19(1)", "a test")}
+    shares = {
+        inner: measured("81(1)", source("test-organic-a-test", "A test")),
+        end: measured("19(1)", source("test-organic-a-test", "A test")),
+    }
     assert k.zaitsev(bromide, ETHOXIDE, shares)
 
 
