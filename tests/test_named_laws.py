@@ -12,10 +12,13 @@ from totum import (
     certificates,
     exact,
     exp,
+    matrix,
     pi,
     quantity,
     read_csv_table,
     source,
+    sqrt,
+    turn,
     use,
 )
 from totum.library import LIBRARY, check_once
@@ -217,6 +220,40 @@ def test_lamm_at_zero_spin_uses_the_radial_diffusion_term() -> None:
 
     assert settling.lamm_equation(radial_profile, s, D, spin, radius, clock)
     assert not settling.lamm_equation(flat_profile, s, D, spin, radius, clock)
+
+
+def test_a_canonical_shear_mixes_both_creation_and_annihilation() -> None:
+    paired = use("paired_excitations")
+    mixing = matrix((1, 2), (0, 1))
+    assert paired.bogoliubov_keeps_commutators(mixing)
+    ((lower, raise_),) = paired.bosonic_modes(mixing)
+    one, i = turn(0), turn(exact("1/4"))
+    vacuum = {(0,): one}
+    assert lower(vacuum) == {(1,): i}
+    assert raise_(vacuum) == {(1,): one + i}
+    with pytest.raises(ChemError, match="preserving the symplectic form"):
+        paired.bosonic_modes(matrix((1, 2), (0, 2)))
+
+
+def test_quadratic_spectrum_is_gapless_and_the_sound_speed_scales_with_density() -> None:
+    paired = use("paired_excitations")
+    density, mass, length = quantity("2e19 m^-3"), quantity("3e-26 kg"), quantity("2 nm")
+    speed = paired.sound_speed(density, mass, length)
+    assert paired.bogoliubov_sound(2 * speed, 4 * density, mass, length, exact("1/10"))
+    assert paired.bogoliubov_spectrum(
+        quantity("0 J"), quantity("0 kg m/s"), density, mass, length, 0
+    )
+    with pytest.raises(ChemError, match="at most a tenth of its atoms thermally depleted"):
+        paired.bogoliubov_sound(speed, density, mass, length, exact("11/100"))
+
+
+@pytest.mark.parametrize(
+    "bad_density",
+    ["density", None, True, quantity("1 s"), 0, -1, quantity("0 m^-3"), quantity("-1 m^-3")],
+)
+def test_sound_speed_refuses_inputs_that_are_not_positive_densities(bad_density: object) -> None:
+    with pytest.raises(ChemError, match=r"the density must be a quantity in m\^-3 above zero"):
+        use("paired_excitations").sound_speed(bad_density, quantity("3e-26 kg"), quantity("2 nm"))
 
 
 REFUSED: list[tuple[str, Callable[[Any], object], str]] = [
@@ -511,3 +548,121 @@ def test_spin_buildup_refuses_a_beam_outside_the_radiation_model() -> None:
         beam.build_up_time(quantity("20 MeV"), quantity("1 m"))
     with pytest.raises(ChemError, match="critical photon energy must be below 1%"):
         beam.flip_rates(quantity("100 GeV"), quantity("1 m"))
+
+
+def test_an_oblique_cell_uses_its_reciprocal_metric_for_faces() -> None:
+    shapes = use("crystal_shapes")
+    m = quantity("1 m")
+    cell = (2 * m, 3 * m, 5 * m, 0, 0, exact("3/5"))
+    assert shapes.axis_intercepts((2, -3, 0), 6) == (3, -2, None)
+    assert shapes.plane_spacing(cell, (1, 0, 0)) == 8 * m / 5
+    assert shapes.face_cosine(cell, (1, 0, 0), (0, 1, 0)) == exact("-3/5")
+    angle = shapes.face_angle(cell, (1, 0, 0), (0, 1, 0))
+    assert exact("1/3") < angle < exact("3/8")
+
+
+@pytest.mark.parametrize(
+    "edge", ["long", None, True, quantity("1 s"), quantity("0 m"), quantity("-1 m")]
+)
+def test_lattice_planes_refuse_invalid_edges(edge: object) -> None:
+    shapes = use("crystal_shapes")
+    m = quantity("1 m")
+    with pytest.raises(ChemError, match="cell edges must be lengths above zero"):
+        shapes.plane_spacing((edge, m, m, 0, 0, 0), (1, 0, 0))
+
+
+def test_face_angles_are_exact_for_special_angles_in_a_cube() -> None:
+    shapes = use("crystal_shapes")
+    cell = (quantity("1 m"),) * 3 + (0, 0, 0)
+    assert shapes.face_angle(cell, (1, 1, 0), (-1, 0, -1)) == exact("1/3")
+    assert shapes.face_angle(cell, (1, 2, 3), (-2, -4, -6)) == exact("1/2")
+    assert shapes.face_angle(cell, (1, 2, 3), (2, -1, 0)) == exact("1/4")
+
+
+def test_vegard_refuses_the_size_limit_itself() -> None:
+    shapes = use("crystal_shapes")
+    form, a, b = "Fm-3m", quantity("10 Å"), quantity("11 Å")
+    share = exact("1/2")
+    assert shapes.vegard.applies(share, (form, a), (form, quantity("10.999 Å")), a)
+    assert not shapes.vegard.applies(share, (form, a), (form, b), a)
+    with pytest.raises(ChemError, match="end-member mismatch below 10%"):
+        shapes.vegard(share, (form, a), (form, b), a)
+
+
+def test_triclinic_planes_match_normals_from_cartesian_edges() -> None:
+    shapes = use("crystal_shapes")
+    m = quantity("1 m")
+    # Cartesian edges (3, 0, 0), (3, 4, 0), (2, 3, 6).
+    cell = (3 * m, 5 * m, 7 * m, exact("18/35"), exact("2/7"), exact("3/5"))
+    assert shapes.plane_spacing(cell, (0, 0, 3)) == 2 * m
+    # The b-axis reciprocal normal has components (0, 1/4, -1/8).
+    assert agrees(shapes.face_cosine(cell, (0, 1, 0), (0, 0, 1)), -1 / sqrt(5))
+
+
+def test_hauy_lattice_intercepts_have_a_replayable_universal_certificate() -> None:
+    result = check_once(LIBRARY / "chemistry" / "crystal_shapes.totum.py")
+    assert result.ok, result.problems
+    name = "lattice_directions_give_universal_rational_intercepts"
+    theorem = next(theorem for theorem in result.theorems if theorem.name == name)
+    book = Book()
+    assert book.add(theorem)
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert {claim for claim, _ in checked.theorems} == {name}
+
+
+def test_fresnel_integrals_enclose_reference_values_and_are_odd() -> None:
+    from totum import fresnel
+
+    # NIST DLMF 7.2 defines the normalization. Reference values rounded to 15 decimal places.
+    for x, expected in (
+        (1, ("0.779893400376823", "0.438259147390355")),
+        (7, ("0.545467092546970", "0.499704789453447")),
+        (20, ("0.499987334972344", "0.484084535925954")),
+    ):
+        pair = fresnel(x)
+        for value, negative, reference in zip(pair, fresnel(-x), expected, strict=True):
+            assert abs(value - exact(reference)) < exact("1e-15")
+            assert agrees(value, -negative)
+    assert all(value == 0 for value in fresnel(0))
+
+
+def test_near_field_patterns_away_from_the_library_examples() -> None:
+    diffraction = use("near_diffraction")
+    wavelength, distance = quantity("625 nm"), quantity("5 m")
+    radius = quantity("2.5 mm")  # Fresnel number two.
+    assert abs(diffraction.circular_intensity(radius, distance, wavelength)) < exact("1e-12")
+    assert diffraction.arago_intensity(radius, distance, wavelength) == 1
+    offset = quantity("1 mm")
+    assert diffraction.edge_intensity(-offset, distance, wavelength) < exact("1/4")
+    assert diffraction.edge_intensity(offset, distance, wavelength) > exact("1/4")
+
+
+@pytest.mark.parametrize("bad", ["1 mm", None, True, quantity("1 s")])
+def test_diffraction_refuses_non_lengths(bad: object) -> None:
+    diffraction = use("near_diffraction")
+    with pytest.raises(ChemError, match="radius must be a length quantity with a unit"):
+        diffraction.circular_intensity(bad, quantity("2 m"), quantity("500 nm"))
+
+
+@pytest.mark.parametrize("bad", [quantity("0 m"), quantity("-1 mm")])
+def test_diffraction_refuses_nonpositive_lengths(bad: object) -> None:
+    diffraction = use("near_diffraction")
+    with pytest.raises(ChemError, match="radius must be strictly positive"):
+        diffraction.arago_intensity(bad, quantity("2 m"), quantity("500 nm"))
+
+
+def test_a_tilted_boundary_cell_encloses_an_open_or_closed_patch() -> None:
+    diffraction = use("near_diffraction")
+    m, zero = quantity("1 m"), quantity("0 m")
+    wavelength = quantity("500 nm")
+    screen = (zero, zero, m)
+    one = quantity("10 um")
+    cell = ((zero, zero, zero), (one, zero, one / 2), (zero, one, zero))
+    field = diffraction.wavelet_amplitude(wavelength, screen, [cell])
+    boundary = diffraction.wavelet_amplitude(wavelength, screen, [], [cell])
+    assert diffraction.wavelet_amplitude(wavelength, screen, []).probability == 0
+    assert field.im.most < 0
+    for edge, whole in ((boundary.re, field.re), (boundary.im, field.im)):
+        assert edge.least < 0 < edge.most
+        assert edge.least < whole.least <= whole.most < edge.most

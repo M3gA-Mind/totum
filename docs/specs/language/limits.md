@@ -119,6 +119,9 @@ proof.
   irrational value, such as `given(t == exact_log(2))`, has no such witness. See
   [the log of a number](../exp-log/exact-log.md).
 
+- [Fresnel integrals](functions.md) take numeric dimensionless arguments. Each output radius
+  includes the input radius, since neither integrand exceeds one in magnitude.
+
 ## Proofs for every case
 
 The [rank and kernels of a formula matrix](../vectors.md#rank-and-kernels-of-formula-matrices) need
