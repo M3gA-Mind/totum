@@ -866,7 +866,10 @@ class Unknown(OwnArithmetic):
                             "and how it changes is not known"
                         )
             elif name.complex_rule is not None:
-                if any(Unknown(arg, {}, _PLAIN).change(rates).top for arg in name.complex_rule.arguments):
+                if any(
+                    Unknown(arg, {}, _PLAIN).change(rates).top
+                    for arg in name.complex_rule.arguments
+                ):
                     raise ChemError("rates of complex Gamma and its integrals are not supported")
             elif name.analytic is not None:
                 assert name.arg is not None
@@ -4507,7 +4510,7 @@ def _instance_counterexample(
                 and name.log is None
                 and name.trig is None
                 and name.complex_rule is None
-        and name.analytic is None
+                and name.analytic is None
                 and not name.pi_symbol
                 and not name.whole_turn
                 and name.number not in case

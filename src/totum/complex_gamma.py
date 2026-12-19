@@ -1,7 +1,6 @@
 """Certified Euler integrals and reflection for complex Gamma."""
 
 from dataclasses import dataclass
-from fractions import Fraction
 from typing import Literal
 
 from totum.errors import ChemError
@@ -13,10 +12,11 @@ from totum.prover_core import (
     Unknown,
     _formula,
     _in_parts,
+    _is_defined,
     _is_shown,
     _key,
-    _named,
     _Name,
+    _named,
     _new_waves,
     _one,
     analytic,
@@ -32,6 +32,7 @@ class _ComplexRule:
     abel: bool
     conditions: tuple[Claim, ...]
     equations: tuple[tuple[Unknown, Unknown], ...]
+    dependencies: tuple[Unknown, ...]
 
 
 _names_by_rule: dict[tuple[object, ...], _Name] = {}
@@ -43,16 +44,10 @@ def _parts(*values: object) -> tuple[Unknown, ...]:
         part = _formula(value)
         if part is None or any(part.dimension):
             raise ChemError("complex Gamma needs exact, dimensionless real and imaginary parts")
-        if not _is_defined_input(part):
+        if not _is_defined(part):
             raise ChemError("a complex Gamma argument must have a value")
         parts.append(part)
     return tuple(parts)
-
-
-def _is_defined_input(part: Unknown) -> bool:
-    from totum.prover_core import _is_defined
-
-    return _is_defined(part)
 
 
 def _require(condition: Claim, message: str) -> Claim:
@@ -69,6 +64,7 @@ def _component(
     *,
     side: int = 0,
     abel: bool = False,
+    dependencies: tuple[Unknown, ...] = (),
 ) -> Unknown:
     arguments = tuple(_in_parts(arg) for arg in args)
     key = (kind, tuple(map(_key, arguments)), side, abel)
@@ -77,7 +73,9 @@ def _component(
         if name is None:
             # Each equation gives the multiplier of this atom and its right-hand side.
             name = _named(f"{kind}({', '.join(map(str, args))})", _PLAIN)
-            name.complex_rule = _ComplexRule(kind, arguments, side, abel, conditions, equations)
+            name.complex_rule = _ComplexRule(
+                kind, arguments, side, abel, conditions, equations, dependencies
+            )
             _names_by_rule[key] = name
     needs = frozenset({name.number}).union(*(arg.needs for arg in args))
     return Unknown(_one(name), {}, _PLAIN, needs=needs)
@@ -92,7 +90,7 @@ def complex_gamma(real: object, imag: object) -> tuple[Unknown, Unknown]:
         # Gamma(1+iy) = iy Gamma(iy).
         return im * y / y**2, -re * y / y**2
     positive = _require(a > 0, "complex Gamma needs Re s > 0 or a nonzero imaginary argument")
-    if not y.top and not y.needs and not y.below:
+    if not _in_parts(y):
         return analytic(a, "gamma"), y
     return (
         _component("gamma_re", (a, y), (positive,)),
@@ -149,14 +147,25 @@ def gamma_integral(
     re, im = complex_gamma(a, y)
     one = _parts(1)[0]
     args = (a, y, r, w)
+    dependencies = (angle, radius_log, magnitude, c, d, re, im)
     return (
         _component(
-            "gamma_integral_re", args, conditions, ((one, magnitude * (re * c - im * d)),),
-            side=side, abel=abel,
+            "gamma_integral_re",
+            args,
+            conditions,
+            ((one, magnitude * (re * c - im * d)),),
+            side=side,
+            abel=abel,
+            dependencies=dependencies,
         ),
         _component(
-            "gamma_integral_im", args, conditions, ((one, magnitude * (re * d + im * c)),),
-            side=side, abel=abel,
+            "gamma_integral_im",
+            args,
+            conditions,
+            ((one, magnitude * (re * d + im * c)),),
+            side=side,
+            abel=abel,
+            dependencies=dependencies,
         ),
     )
 
@@ -167,6 +176,8 @@ def gamma_axis_norm(imag: object) -> Unknown:
     nonzero = _require(y**2 > 0, "Gamma reflection needs y != 0")
     re, im = complex_gamma(1, y)
     return _component(
-        "gamma_axis_norm", (y,), (nonzero,),
+        "gamma_axis_norm",
+        (y,),
+        (nonzero,),
         ((y**2, re**2 + im**2), (y * sinh(pi_angle * y), pi_angle)),
     )

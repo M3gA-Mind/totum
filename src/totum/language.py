@@ -23,6 +23,9 @@ from totum.bonding import Fragment
 from totum.branches import every_path, reached_by
 from totum.certificates import Refused, _check_gene_reaction
 from totum.chemistry import Mixture, Reaction, Species, Structure, differences
+from totum.complex_gamma import complex_gamma as complex_gamma
+from totum.complex_gamma import gamma_axis_norm as gamma_axis_norm
+from totum.complex_gamma import gamma_integral as gamma_integral
 from totum.discovery import kept as kept
 from totum.discovery import reasons as reasons
 from totum.discovery import rising as rising
@@ -46,9 +49,6 @@ from totum.fitting import fit as fit
 from totum.flows import _check_motion_example
 from totum.flows import encloses as encloses
 from totum.flows import enclosure as enclosure
-from totum.complex_gamma import complex_gamma as complex_gamma
-from totum.complex_gamma import gamma_axis_norm as gamma_axis_norm
-from totum.complex_gamma import gamma_integral as gamma_integral
 from totum.functions import atan as atan
 from totum.functions import cosh as cosh
 from totum.functions import erf as erf

@@ -542,7 +542,18 @@ def _read_atoms(data: Json) -> list[Atom]:
             [(kind, of)] = one.items()
             _ask(
                 kind
-                in ("root", "inverse", "exp", "log", "pi", "whole_turn", "sin", "cos", *_ANALYTIC, *_COMPLEX_GAMMA),
+                in (
+                    "root",
+                    "inverse",
+                    "exp",
+                    "log",
+                    "pi",
+                    "whole_turn",
+                    "sin",
+                    "cos",
+                    *_ANALYTIC,
+                    *_COMPLEX_GAMMA,
+                ),
                 f"nothing is known of atoms of the kind {kind!r}",
             )
             if kind in _COMPLEX_GAMMA:
@@ -570,7 +581,9 @@ def _read_complex_gamma(kind: str, data: Json, count: int) -> Atom:
     """Read the arguments of a complex Gamma rule, with the side of an integral's contour."""
     side, abel = 0, False
     if kind in _GAMMA_INTEGRALS:
-        _ask(type(data) is list and len(data) == 3, "a Gamma integral needs arguments, side and mode")
+        _ask(
+            type(data) is list and len(data) == 3, "a Gamma integral needs arguments, side and mode"
+        )
         data, side, abel = data
         _ask(type(side) is int and side in (-1, 0, 1), "invalid principal branch of log(b)")
         _ask(type(abel) is bool, "a Gamma integral must specify its Abel mode")
@@ -2159,7 +2172,10 @@ class Run:
                         )
                 else:
                     guards.append((">", r, "the interior branch needs Re b > 0"))
-        _ask(type(reasons) is list and len(reasons) == len(guards), "missing complex Gamma conditions")
+        _ask(
+            type(reasons) is list and len(reasons) == len(guards),
+            "missing complex Gamma conditions",
+        )
         for reason, (kind, expected, message) in zip(reasons, guards, strict=True):
             seen_kind, seen = self.fact(reason)
             _ask(seen_kind == kind and self.same(seen, expected), message)
@@ -2958,7 +2974,13 @@ _STEPS |= {"exp", "exp_zero", "exp_add", "exp_log", "log_exp", "exp_mono", "log_
 _STEPS |= {"exp_bound", "exp_strict", "exp_quadratic", "exp_midpoint", "log_bound", "log_enclosure"}
 _STEPS |= {"box_bound", "box_equation"}
 
-_STEPS |= {"pi_positive", "gamma_positive", "gamma_prime_sign", "complex_gamma_value", "complex_gamma_equation"}
+_STEPS |= {
+    "pi_positive",
+    "gamma_positive",
+    "gamma_prime_sign",
+    "complex_gamma_value",
+    "complex_gamma_equation",
+}
 
 _FIXED_ATOMS = frozenset(("pi", "whole", "whole_turn", "sin", "cos", "box_root"))
 _KIND_WORDS = {
@@ -3033,7 +3055,12 @@ def _atom_key(atoms: Sequence[Atom], atom: int, known: dict[int, Key] | None = N
         equations = tuple(tuple(sorted(poly.items())) for poly in root.equations)
         found = (one.kind, root.bounds, equations, one.coordinate)
     elif one.kind in _COMPLEX_GAMMA:
-        found = (one.kind, one.side, one.abel, tuple(_formula_key(atoms, m, known) for m in one.members))
+        found = (
+            one.kind,
+            one.side,
+            one.abel,
+            tuple(_formula_key(atoms, m, known) for m in one.members),
+        )
     elif one.kind == "least":
         found = (one.kind, tuple(_formula_key(atoms, m, known) for m in one.members))
     else:
