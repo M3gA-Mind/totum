@@ -2,10 +2,8 @@
 
 **A formal programming language to understand our entire world, with the laws of nature built in.**
 
-Totum checks claims such as whether a reaction balances or whether a satellite stays in orbit.
-It names the line and explains what went wrong when a claim fails. Programs are Python files with
-the extension `.totum.py`. They can build on over 180 programs for the laws of nature, from quarks
-to the expansion of the universe.
+Totum checks claims about the world, from whether a reaction balances to whether a satellite stays in orbit.
+Put claims in a `.totum.py` file and build on over 180 library programs. When a claim fails, Totum explains why and names the line.
 
 Euclidean points have exact coordinates. The squared distance from `(0, 0)` to `(3, 4)` is `25`.
 The `tumour_populations` library checks mathematical claims under stated assumptions. See the [limits of cell models](https://tinyhumansai.github.io/totum/specs/cell-model-limits/).
@@ -74,8 +72,6 @@ burn.totum.py:9: error: not balanced: CH4 + O2 -> CO2 + H2O
   O: 2 on the left, 3 on the right
 ```
 
-Common molecules, these four included, are already defined, so the examples below use them.
-
 An [integral](https://tinyhumansai.github.io/totum/specs/integrals/) can reach positive infinity when
 the checker can show that the tail decays. Here the derivative of `-exp(-t)` is `exp(-t)`.
 
@@ -91,17 +87,22 @@ uv tool install totum   # the `totum` command, on its own
 pip install totum       # or into a Python 3.14 or later environment
 ```
 
-Totum has no runtime dependencies. To move a Chemlean program, rename `x.chem.py` to `x.totum.py`
-and delete its `from chemlean import *` line. Give Totum a file or a folder.
-
-```sh
-totum burn.totum.py
-totum my_programs
-```
-
-Checking a program runs it as Python, so only check programs you trust.
+Totum has no runtime dependencies. To move a Chemlean program, rename `x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line.
+Run `totum burn.totum.py` or `totum my_programs`. Checking runs programs as Python, so check only code you trust.
 
 ## What you can write
+
+[Indexed sums](https://tinyhumansai.github.io/totum/specs/series/#indexed-families-sums-and-products)
+can prove a formula for every prefix length.
+
+```python totum
+n = unknown("n")
+
+
+@theorem
+def odd_numbers_add_to_a_square():
+    return indexed(n, lambda i: i.sum(2 * i.position + 1) == n**2)
+```
 
 ### Molecules with bonds
 
@@ -478,7 +479,9 @@ Both slits open, 3000 electrons
 
 ## What a checked claim means
 
-Totum checks claims by exact computation or with guaranteed error bounds. A reading such as `measured("9.1093837139(28)e-31 kg", "nist-codata-2022")` keeps its citation through arithmetic. Run `totum --evidence` to see each theorem's sources. A theorem can cover [every mass, distance, or speed](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), [split into cases at an `if`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cases.md), or [every motion from a box](https://github.com/tinyhumansai/totum/blob/main/docs/specs/orbits.md), and a [second checker](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md) can replay its proof. For example, `rank(matrix([unknown("x"), 1]))` is 1 for every `x`. See [ranks and kernels of formula matrices](https://github.com/tinyhumansai/totum/blob/main/docs/specs/vectors.md#rank-and-kernels-of-formula-matrices). Another: `(r,) = root_in([x**3 - 2], [x], [(1, 2)]).coordinates` with `x = unknown("x")` lets a theorem prove `show(r**3 == 2)`. See [certified roots](https://github.com/tinyhumansai/totum/blob/main/docs/specs/roots.md).
+Totum checks claims by exact computation or with guaranteed error bounds. A reading such as `measured("9.1093837139(28)e-31 kg", "nist-codata-2022")` keeps its citation through arithmetic. Run `totum --evidence` to see each theorem's sources. A theorem can cover [every mass, distance, or speed](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case.md), [split into cases at an `if`](https://github.com/tinyhumansai/totum/blob/main/docs/specs/cases.md), or [every motion from a box](https://github.com/tinyhumansai/totum/blob/main/docs/specs/orbits.md), and a [second checker](https://github.com/tinyhumansai/totum/blob/main/docs/specs/certificates.md) can replay its proof. For example, `rank(matrix([unknown("x"), 1]))` is 1 for every `x`. See [ranks and kernels of formula matrices](https://github.com/tinyhumansai/totum/blob/main/docs/specs/vectors.md#rank-and-kernels-of-formula-matrices).
+For example, `show(exact_log(2) > 69 / 100)` uses a [checked logarithm bound](https://tinyhumansai.github.io/totum/specs/exp-log/exact-log/).
+Another: `(r,) = root_in([x**3 - 2], [x], [(1, 2)]).coordinates` with `x = unknown("x")` lets a theorem prove `show(r**3 == 2)`. See [certified roots](https://github.com/tinyhumansai/totum/blob/main/docs/specs/roots.md).
 Use `linear_motion([[-2]], [1]).at(t, rates=[-2])` with an unknown `t` to put an [exact state formula](https://github.com/tinyhumansai/totum/blob/main/docs/specs/linear-motions.md) in a theorem. Use `@theorem(example=[x == 0], example_time=2)` on a `happens` theorem to [follow one exact start](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md#examples-of-motion) for two time units and check the goal at the endpoint.
 For example, `show(x > 3 / 2, using=[bounded], rates=rates, start=[x == 1])` proves a comparison at the endpoint certified by `bounded`. [Joining theorems](https://github.com/tinyhumansai/totum/blob/main/docs/specs/every-case/joining.md#what-each-proof-contributes) has the full program.
 Use `partial(u, t)` for the derivative of a field in time and `partial(partial(u, x), x)` for its curvature in space. The written [Gaussian heat equation proof](https://github.com/tinyhumansai/totum/blob/main/src/lib/bulk/diffusion.totum.py) replays both.
@@ -489,10 +492,7 @@ Totum checks reaction balance and derived laws. Programs can [search for laws](h
 
 ```sh
 git clone https://github.com/tinyhumansai/totum
-cd totum
-uv sync
-uv run totum examples                      # every program in a folder
-uv run totum examples/combustion.totum.py   # one program
+cd totum && uv sync
 ```
 
 See the [language](https://github.com/tinyhumansai/totum/blob/main/docs/specs/language.md), [value](https://github.com/tinyhumansai/totum/blob/main/docs/specs/values.md), and [command](https://github.com/tinyhumansai/totum/blob/main/docs/specs/command.md) references. Find full programs in [`examples/`](https://github.com/tinyhumansai/totum/blob/main/examples) and contribution steps in [CONTRIBUTING.md](https://github.com/tinyhumansai/totum/blob/main/CONTRIBUTING.md).

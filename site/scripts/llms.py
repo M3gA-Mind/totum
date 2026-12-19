@@ -95,6 +95,7 @@ LINKS: list[tuple[str, list[tuple[str, str]]]] = [
             ("docs/specs/language/vocabulary.md", ""),
             ("docs/specs/language/chemistry.md", ""),
             ("docs/specs/language/numbers.md", ""),
+            ("docs/specs/language/functions.md", ""),
             ("docs/specs/language/claims.md", ""),
             ("docs/specs/language/laws.md", ""),
             ("docs/specs/language/limits.md", ""),

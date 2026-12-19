@@ -101,7 +101,7 @@ These names are available to every program:
 `markov_chain`, `null_space`, `optimum`, `point`, `rank`, `rank_certificate`, `refutes`, `root_in`, `stable_at`,
 `there_is`, `unstable_at`.
 
-`sum_prefix`, `product_prefix`, `atan`, `tan`, `sinh`, `cosh`, `tanh`, `erf`, `gamma`.
+`indexed`, `sum_prefix`, `product_prefix`, `atan`, `tan`, `sinh`, `cosh`, `tanh`, `erf`, `gamma`.
 
 `check_crystallographic_certificate`, `check_exponential_certificate`, `check_krawczyk_certificate`.
 

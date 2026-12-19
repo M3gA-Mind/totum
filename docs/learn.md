@@ -95,7 +95,8 @@ def passes_one():
 ```
 
 A `settles` example checks the bound and direction of change. See [motion examples](specs/language.md#examples-of-motion).
-Give unknowns a `role` and `description` for `--evidence`. For a library example, find `aggregate_moments_give_exact_normal_equations` in `totum --llms`.
+Give unknowns a `role` and `description` for `--evidence`. For a library example, find `aggregate_moments_give_exact_normal_equations` in `totum --llms`. A formula can also use [the exact log of a number](specs/exp-log/exact-log.md) and compare it with a fraction.
+
 ## Reuse a motion and derive its equilibrium
 
 This model has five unknowns with an inline rate and a separate equilibrium coordinate. Put the rate
