@@ -470,8 +470,8 @@ def scaled_fail(distance, threshold, prefactor, p):
     """The loss per round of Fowler and others: A times (p / threshold) to (d + 1) / 2.
 
     Use an odd distance from 3, an exact unitless chance strictly between zero and the
-    threshold, and an exact prefactor above zero and at most one. A crossing interval uses
-    its lower endpoint, giving the high side of the formula's loss over that interval.
+    threshold, and an exact prefactor. A crossing interval uses its lower endpoint.
+    For a positive prefactor this gives the high side of the formula's loss over that interval.
     The form is a fit to Fowler's simulations. Its result is an estimate of physical loss.
     """
     if not (_is_whole(distance) and distance >= 3 and distance % 2 == 1):
@@ -481,8 +481,8 @@ def scaled_fail(distance, threshold, prefactor, p):
         raise ChemError("use exact unitless chances from 0 to 1/2")
     if not 0 < p < lower:
         raise ChemError(f"the form holds below the threshold {lower}, and needs positive p")
-    if not _is_exact_number(prefactor) or not 0 < prefactor <= 1:
-        raise ChemError("the prefactor is exact and above 0 and at most 1")
+    if not _is_exact_number(prefactor):
+        raise ChemError("give an exact unitless prefactor")
     return _Fraction(prefactor) * (_Fraction(p) / lower) ** ((distance + 1) // 2)
 
 
@@ -490,7 +490,8 @@ def distance_for(target, threshold, prefactor, p):
     """The smallest odd distance whose loss `scaled_fail` gives is at most the target.
 
     Use the range of `scaled_fail` and an exact target strictly between zero and one.
-    Below the threshold, p / threshold is less than 1, so the formula's loss decreases.
+    Below the threshold, p / threshold is less than 1. A positive prefactor gives a decreasing
+    loss, and nonpositive prefactors already meet any positive target at distance 3.
     The distance is found by halving the odd distances from 3 to 100001 that may still be it, with
     about 17 sums instead of one for each.
     """

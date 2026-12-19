@@ -488,7 +488,7 @@ positive whole number of rounds, and basis Z or X, with at most 64 fault locatio
 final syndrome/parity classes.
 
 `faulty_mending.scaled_fail` uses an odd distance from 3, an exact unitless chance strictly
-between zero and the threshold, and an exact prefactor above zero and at most one. A crossing
+between zero and the threshold, and an exact prefactor. A crossing
 interval uses its lower endpoint. `distance_for` also needs an exact target strictly between
 zero and one and searches through distance 100001. The reported distance is for the formula,
 whose loss is checked against the exact curves in `code_thresholds`.
