@@ -160,6 +160,10 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   monotonicity, the Jukes–Cantor forward equation, Hodgkin–Huxley gate bounds, and Nernst and
   Goldman–Hodgkin–Katz voltage monotonicity
 
+- [exact life models](src/lib/life/README.md) with universal proofs for the SIR threshold and
+  conserved quantity, logistic approach to capacity, Lotka–Volterra conservation, and
+  Hardy–Weinberg frequencies after one generation
+
 - [steady-state production proofs](docs/specs/networks.md#production-at-steady-state) using
   conservation, exact production ceilings, and infeasibility witnesses
 
