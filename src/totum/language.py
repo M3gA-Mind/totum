@@ -99,6 +99,7 @@ from totum.series import power_series_tail as power_series_tail
 from totum.solver import solve
 from totum.states import check_state_certificate as check_state_certificate
 from totum.states import finite_states as finite_states
+from totum.sums import indexed as indexed
 from totum.sums import product_prefix as product_prefix
 from totum.sums import sum_prefix as sum_prefix
 from totum.tables import Column as Column
@@ -572,6 +573,7 @@ def theorem(
 
 _PROVING = (
     "show",
+    "partial",
     "measured_unknown",
     "there_is",
     "refutes",
@@ -601,6 +603,7 @@ _PROVING = (
     "geometric_sum",
     "counted_geometric_sum",
     "power_series_tail",
+    "indexed",
     "sum_prefix",
     "product_prefix",
 )

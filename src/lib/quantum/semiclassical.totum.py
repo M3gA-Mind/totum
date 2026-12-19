@@ -42,7 +42,7 @@ def bohr_sommerfeld(level, action):
     the harmonic and Morse potentials. See also `wells.level_by_area` for the tested range
     and error of the power-law approximation.
 
-    The certificate from `schrodinger.stationary` is open under issue #292. It needs
+    The certificate from `schrodinger.stationary` is open under issue #321. It needs
     symbolic wave equations, asymptotic solutions and turning-point matching.
     """
     return agrees(action, _planck * (level + _half) / 2)
@@ -137,7 +137,7 @@ def quantum_virial(power, kinetic, potential):
     that prevent the dilation can add terms. The numerical range checks the inputs;
     stationarity and the domain and homogeneity conditions are premises on the state.
 
-    The certificate from `schrodinger.stationary` is open under issue #292. It needs
+    The certificate from `schrodinger.stationary` is open under issue #321. It needs
     functional eigenstates and differentiation of their normalized energy integrals.
     """
     return agrees(2 * kinetic, power * potential)
@@ -245,7 +245,7 @@ def wkb_transmission(chance, action):
     the leading exponential and its arithmetic bounds do not cover matching factors
     or higher WKB orders. See Zwiebach, MIT 8.06 (2018), chapter 3, section 3.5.
 
-    The derivation from schrodinger.stationary is open pending #292. It needs symbolic
+    The derivation from schrodinger.stationary is open under issue #321. It needs symbolic
     wave and operator premises and a checked asymptotic matching rule across turning points.
     """
     return agrees(chance, tunnelling_probability(action))

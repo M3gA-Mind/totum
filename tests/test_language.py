@@ -200,6 +200,7 @@ def test_the_words_of_the_proofs_are_words_of_the_language() -> None:
         "integral",
         "least",
         "greatest",
+        "indexed",
         "geometric_sum",
         "counted_geometric_sum",
         "power_series_tail",

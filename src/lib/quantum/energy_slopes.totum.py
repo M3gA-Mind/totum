@@ -169,7 +169,7 @@ def hellmann_feynman(h, dh, x, index):
     2 Re <dpsi|H - E|psi> = <dH/dx>, as H|psi> = E|psi>.
 
     The symbolic two-level proof is below. A named-premise certificate from
-    `schrodinger.stationary` is open under issue #292. It needs symbolic eigenstate families,
+    `schrodinger.stationary` is open under issue #321. It needs symbolic eigenstate families,
     differentiation of their inner products, and self-adjointness on a common domain.
     """
     average = _state_average(dh(x), _level_state(h(x), index))
