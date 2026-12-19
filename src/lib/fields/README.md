@@ -27,6 +27,18 @@ Electric and magnetic fields and light: Maxwell's equations, static fields, the 
 | [`radiating_charges`](radiating_charges.totum.py) | A charge that accelerates radiates the power q^2 a^2 / (6 pi eps0 c^3) when slow and gamma^4 or gamma^6 times that when fast, which gives antennas, a classical atom that would collapse in 16 ps, synchrotron loss, and Thomson scattering. |
 | [`rough_surfaces`](rough_surfaces.totum.py) | A matte patch sends light as the cosine of the angle and so looks equally bright from every side (Lambert), and dark rough ground polarizes in inverse proportion to its albedo for ground of one kind (Umov); photons counted at a hole and thrown at grains test both, and the Moon, which is not matte and follows a steeper exponent, and asteroids are held against them. |
 
+## Bounded refraction
+
+A [material model](../../../docs/specs/world.md#fields)(https://tinyhumansai.github.io/totum/specs/world/#fields) can give an index
+of refraction with a bound. In fused silica, green light bends more than red light.
+
+```python totum
+optics = use("optics")
+green = optics.fused_silica_index(quantity("550 nm"))
+red = optics.fused_silica_index(quantity("650 nm"))
+assert optics.sine_after(1, pi / 6, green) < optics.sine_after(1, pi / 6, red)
+```
+
 ## How to check
 
 ```sh

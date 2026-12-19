@@ -79,16 +79,6 @@ t = unknown("t")
 assert integral(-exp(-t), [(t, 1)], by=t, start=0, end=None) == 1
 ```
 
-A [material model](https://tinyhumansai.github.io/totum/specs/world/#fields) can give an index
-of refraction with a bound. In fused silica, green light bends more than red light.
-
-```python totum
-optics = use("optics")
-green = optics.fused_silica_index(quantity("550 nm"))
-red = optics.fused_silica_index(quantity("650 nm"))
-assert optics.sine_after(1, pi / 6, green) < optics.sine_after(1, pi / 6, red)
-```
-
 ## Install it
 
 ```sh
@@ -139,9 +129,13 @@ A network can also declare what crosses its boundary. For example, `exchange("fe
 
 ### Numbers with units
 
-Units follow along in every step. Adding joules to kelvin is an error. Dividing whole numbers is exact: `1 / 10` is one tenth, and not the nearest number a computer can store. Use `//` to count whole things.
+Units follow along in every step. Adding joules to kelvin is an error. Dividing whole numbers is
+exact: `1 / 10` is one tenth, and not the nearest number a computer can store. Use `//` to count
+whole things.
 
-Some units also name a kind: hertz is frequency, becquerel is activity, and joule is energy. Totum keeps those separate even where their dimensions match; write `quantity("1 N m", kind="torque")` for torque and use `.as_kind(...)` when a change of interpretation is intended.
+Some units also name a kind: hertz is frequency, becquerel is activity, and joule is energy. Totum keeps
+those separate even where their dimensions match; write `quantity("1 N m", kind="torque")` for torque and
+use `.as_kind(...)` when a change of interpretation is intended.
 
 ```python totum
 # How long does a kettle take to heat a mug of water from 20 to 100 degrees?
@@ -155,11 +149,14 @@ time = water_in_mug * heat_needed * quantity("80 K") / kettle
 assert quantity("41 s") < time < quantity("42 s")
 ```
 
-Measured numbers carry their error with them. If the error is too large to decide a claim, the checker says so and does not guess.
+Measured numbers carry their error with them. If the error is too large to decide a claim, the
+checker says so and does not guess.
 
 ## The laws of nature
 
-They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib) describes the world in the language itself. There is a folder each for particles, quantum mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk,
+They are built in. [`src/lib/`](https://github.com/tinyhumansai/totum/blob/main/src/lib)
+describes the world in the language itself. There is a folder each for particles, quantum
+mechanics, nuclei, atoms, chemistry, the chemistry of life, genes, information, matter in bulk,
 fields, motion, astronomy, and the cosmos. `use` brings in one program by name. [Derived laws](https://tinyhumansai.github.io/totum/reference/laws/#core-derived-and-empirical-laws) carry a proof from named premises. Follow them in the [derivation graph](https://tinyhumansai.github.io/totum/derivations/).
 
 ```python totum
@@ -184,7 +181,8 @@ assert phases.state(oxygen) == phases.gas
 assert use("thermodynamics").refrigerator_carnot_limit(1, quantity("600 K"), quantity("300 K"))
 ```
 
-The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists each program, its range, and what takes over there. The checker enforces computed ranges. The library certifies Michaelis–Menten saturation, DNA melting and membrane voltage monotonicity, Hodgkin–Huxley gate bounds, and the Jukes–Cantor forward equation. It also checks Maxwell's equations and works out the exact curvature of spacetime around a black hole, at one event or for every event at once, with the coordinates as unknowns.
+The [map of the world](https://github.com/tinyhumansai/totum/blob/main/docs/specs/world.md) lists each program, its range, and what takes over there. The checker enforces computed ranges. For a bounded glass index, use `use("optics").fused_silica_index(quantity("550 nm"))`.
+The library certifies Michaelis–Menten saturation, DNA melting and membrane voltage monotonicity, Hodgkin–Huxley gate bounds, and the Jukes–Cantor forward equation. It also checks Maxwell's equations and works out the exact curvature of spacetime around a black hole, at one event or for every event at once, with the coordinates as unknowns.
 
 ### Formulas, compared with the real thing
 
@@ -205,7 +203,8 @@ year = orbits.two_body_period(*stars)
 assert orbits.two_body_period.gap(*stars) < exact("0.0001")
 ```
 
-A single motion from an exact start can be shown to exist, to be the only one, and to stay in boxes for a whole time. `encloses` follows it in steps, and the checker works every box out again.
+A single motion from an exact start can be shown to exist, to be the only one, and to stay in boxes
+for a whole time. `encloses` follows it in steps, and the checker works every box out again.
 
 ```python totum
 # Where a weight on a spring is, and how fast it moves.
@@ -234,7 +233,8 @@ every exact start, whether a ball thrown up from a planet comes back, and that i
 
 ### Let time run
 
-Some things have no formula. Put them into a world, say which rules act on them, and go to any moment, forwards or backwards:
+Some things have no formula. Put them into a world, say which rules act on them, and go to any
+moment, forwards or backwards:
 
 ```python totum
 bodies = use("moving_bodies")
