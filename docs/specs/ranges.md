@@ -4,26 +4,30 @@ description: How far each formula and law in the library can be trusted, and how
 
 # Shortcuts and ranges
 
-The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail. For the hypotheses of the exact Gaussian and two-species Fourier-mode theorems, see [Matter in bulk](world.md#matter-in-bulk). The exact rotating proofs in [`einstein_equations`](world.md#the-cosmos) use the exterior chart with `-1 < u < 1` and `r > M` with `Δ > 0`. Kerr has `M > 0`, `a² < M²`, and `Δ = r² - 2 M r + a²`. Kerr–Newman has `M > 0`, `a² + Q² < M²`, and `Δ = r² - 2 M r + a² + Q²`. The axis and horizon are outside this chart.
+The [map of the world](world.md) says what each program of the library claims. This page says how far two kinds of claims can be trusted: formulas compared with the physics they replace, and laws that refuse cases where they fail. For the hypotheses of the exact Gaussian and two-species Fourier-mode theorems, see [Matter in bulk](world.md#matter-in-bulk). The exact rotating proofs in [`einstein_equations`](world.md#the-cosmos) use the exterior chart with `-1 < u < 1` and `r > M` with `Δ > 0`. Kerr has `M > 0`, `a² < M²`, and `Δ = r² - 2 M r + a²`. Kerr–Newman has `M > 0`, `a² + Q² < M²`, and `Δ = r² - 2 M r + a² + Q²`. The axis and horizon are outside this chart. `geodesics.rates` uses a smooth symmetric metric with entries that Totum can differentiate and a determinant shown to be nonzero. Conservation holds while the path stays in that chart. For an equatorial timelike Schwarzschild circle at radius 4 around a unit mass, the rates are constant and there is no Runge–Kutta truncation error. The first eight steps preserve the sampled energy, angular momentum, and mass shell exactly.
 
-The [glycolysis network](../../src/lib/cells/cells_metabolism.totum.py) uses signed fluxes. The base medium allows glucose uptake and pyruvate secretion, each up to 1 mmol/s. ATP, ADP and AMP together, NAD+ and NADH together, and total phosphorus each stay constant for every flux.
-Carbon stays constant when both exchanges carry zero flux. Otherwise its change is minus six times glucose flux and minus three times pyruvate flux. In the ATP-open medium, ATP secretion of up to 1 mmol/s can lower the adenylate pool by that rate. These identities are exact.
+The [glycolysis network](../../src/lib/cells/cells_metabolism.totum.py) uses signed fluxes. The base medium allows glucose uptake and pyruvate secretion, each up to 1 mmol/s. ATP, ADP and AMP together, NAD+ and NADH together, and total phosphorus each stay constant for every flux. Carbon stays constant when both exchanges carry zero flux. Otherwise its change is minus six times glucose flux and minus three times pyruvate flux. In the ATP-open medium, ATP secretion of up to 1 mmol/s can lower the adenylate pool by that rate. These identities are exact.
 
-See [guided-wave ranges](ranges/fields.md) for lines, conducting guides and cavities, and Gaussian beams.
+At steady state, ATP export in the ATP-open medium is zero because the adenylate pool
+has no source. The lactate fermentation model caps glucose uptake at 1 mmol/s and
+lactate and proton secretion at 2 mmol/s each. All other exchanges are closed.
+Hydrolysis can use at most two ATP per glucose taken up and reaches 2 mmol/s at full uptake.
+The ceiling is exact and applies to the stated glycolysis and fermentation reactions.
+An aerobic whole-cell yield requires respiratory reactions and a separate medium.
 
-See [Ranges in cosmology](ranges/cosmology.md) for expansion, inflation, and the oldest light.
+See [guided-wave ranges](ranges/fields.md) for lines, conducting guides and cavities, and Gaussian beams. See [Ranges in cosmology](ranges/cosmology.md) for expansion, inflation, and the oldest light. See [molecular dispersion ranges](ranges/chemistry-and-life.md#molecular-dispersion) for finite molecular pairs.
 
 ## Shortcuts that were compared
 
 Each reduction was compared with the raw physics it replaces and differed by at most the share under "Within". The library checks these comparisons again each time it runs. The raw physics may not call the formula it checks, even through another function.
 
-The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membrane transport state their assumptions in the [map of the world](world.md). The Michaelis–Menten reduction below has a separate range for agreement with mass action.
+The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membrane transport state their assumptions in the [map of the world](world.md). The Michaelis–Menten reduction below proves its 0.5% bound against the exact instantaneous mass-action rate at the stated reading time. The time-stepping trials give a separate numerical comparison.
 
 | Reduction | Program | Raw physics it replaces | Within | Holds when |
 | --- | --- | --- | --- | --- |
 | `pressure_of_molecules` | `gases` | Let molecules fly, collide, and bounce off the walls, and add up what the walls are given. | 0.02 | The molecules fill less than 1/500 of the box. |
-| `front_radius` | `moving_gas` | Cut the air into shells of 1 m, heat the innermost, and let them push each other in rational steps with rounded state. | 0.03 | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
-| `flow_between_plates` | `flowing_fluid` | Push still fluid between two plates, cell by cell, in rational steps with rounded grids and pressure modes, until its speed stops growing. | 0.01 | The flow stays smooth: a Reynolds number below 1000, from the mean speed and the gap. |
+| `front_radius` | `moving_gas` | Cut the air into shells of 1 m, heat the innermost, and let them push each other. | 0.03 | The pressure behind the front is over 10 times the pressure `outside`, ahead of it. |
+| `flow_between_plates` | `flowing_fluid` | Push still fluid between two plates, cell by cell, until its speed stops growing. | 0.01 | The flow stays smooth: a Reynolds number below 1000, from the mean speed and the gap. |
 | `spread_of_mean` | `errors` | Draw 4000 sets of readings, average each set, and see how far the averages scatter. | 0.05 | Always. |
 | `spread_after` | `errors` | Draw 4000 readings, put each into the formula, and see how far the results scatter. | 0.05 | The slope changes by less than a tenth anywhere within one spread of the value. |
 | `visibility_left` | `decoherence` | Let 4000 waves meet, each with a phase of its own, and compare bright with dark stripes. | 0.05 | The phase trembles by at most 1 radian, beyond which chance swamps what is left. |
@@ -152,7 +156,7 @@ The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membran
 | `light_through` | `solutions` | Send light through a solution one layer of molecules after another. | 0.005 | The solute is under 2% of the molecules, a layer of molecules stops under a thousandth of the light, and at least a ten-thousandth gets through. |
 | `steady_state_product` | `barriers` | Follow a reactant, an intermediate that it makes and unmakes, and the product. | 0.03 | The intermediate goes 50 times as fast as it comes, and the time is 200 times its life. |
 | `slowest_step_product` | `barriers` | Follow a reactant through one intermediate to the product, each step going one way. | 0.01 | One step is 50 times slower than the other, and the time is 100 times what that takes. |
-| `turnover_rate` | `catalysts` | Follow enzyme, substrate, the two bound together, and product, in small steps in time. | 0.005 | The enzyme is under a thousandth of the substrate plus the Michaelis constant, and uses under 0.4% of the substrate while the rate is measured. |
+| `turnover_rate` | `catalysts` | Step the mass-action equations, then read the instantaneous product rate. | 0.005 | Positive substrate, enzyme, binding and turnover, and nonnegative unbinding. Enzyme is at most 1/1000 of Km + [S0], and 24 kcat [E0] / ((kon [S0] + 2 koff + 2 kcat) (Km + [S0])) is at most 1/250. |
 | `share_covered` | `catalysts` | Let 200 sites catch and let go of gas molecules, one chance event at a time. | 0.03 | The first gas lands on at least half of the occasions on which any gas lands, which is a limit of the dice and not of Langmuir's law. |
 | `strongest_line` | `molecular_spectra` | Give each J its Boltzmann weight with 2J + 1 states, up to J = 60, and find the peak. | 0.05 | The thermal energy is 10 to 2000 times the gap hcB, so many levels are filled. |
 | `coulomb_energy` | `ionic_crystals` | Build a crystal of rock salt as a cube of ions, and add up the push on its centre ion. | 0.0003 | Always. |
@@ -172,15 +176,11 @@ The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membran
 | `exitance_over_straight_on` | `rough_surfaces` | Add up what leaves a hole in a box, over rings of equal solid angle. | 0.01 | There are at least 4 rings, a whole number of them. |
 | `polarized_share` | `rough_surfaces` | The share of the light that comes out polarized, found by throwing photons at grains. | 0.05 | The chances are above 0 and below 1; at least 1/30 bounce off the top; each bounce inside ends the walk with a chance of at least 1/4; and the first touch polarizes by a share up to 1. |
 
-The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind them yet, and are taken as given or checked against another formula. Nothing is simulated for particles, nuclei, or the universe as a whole.
-Molecules with one atom in the middle find their lengths, angles, and swings, but larger ones do not yet. The next ones to add are those whose raw physics is already in the library. The trial inputs for `two_body_period` and `places` use the lunar orbit centers and the IAU nominal solar temperature from the library.
+The raw physics is a model too, and starts from the laws of a deeper program. Hard balls obey Newton, and the wave in a well obeys Schrodinger. Most laws on the [map](world.md) have no raw physics behind them yet, and are taken as given or checked against another formula. Nothing is simulated for particles, nuclei, or the universe as a whole. Molecules with one atom in the middle find their lengths, angles, and swings, but larger ones do not yet. The next ones to add are those whose raw physics is already in the library. The trial inputs for `two_body_period` and `places` use the lunar orbit centers and the IAU nominal solar temperature from the library. `reaction_heats.heat` accepts balanced reactions of the eleven gases listed in the [world map](world.md#chemistry) at absolute zero. Its bound covers rounding and the measured swings only.
 
 ## Ranges that are checked
 
-These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md), [fields, material response, and optics ranges](ranges/dielectrics.md), [rates in chemistry](ranges/chemical-rates.md), [atomic structure](ranges/atomic-structure.md), [chemistry and life ranges](ranges/chemistry-and-life.md), and [compressible flow](ranges/compressible-flow.md).
-
-In `cells_gene_reactions`, translation uses the `encodes` range. The Boolean rule
-applies to a balanced reaction with cited assignments for every gene in one organism.
+These laws compute their own ranges and refuse cases outside them. Tests check the wording and exercise both sides of each range. See also [phase-transition ranges](ranges/phase-transitions.md), [fields, material response, and optics ranges](ranges/dielectrics.md), [rates in chemistry](ranges/chemical-rates.md), [atomic structure](ranges/atomic-structure.md), [chemistry and life ranges](ranges/chemistry-and-life.md), and [compressible flow](ranges/compressible-flow.md). In `cells_gene_reactions`, translation uses the `encodes` range. The Boolean rule applies to a balanced reaction with cited assignments for every gene in one organism.
 
 | Law | Program | Holds when |
 | --- | --- | --- |
@@ -198,6 +198,7 @@ applies to a balanced reaction with cited assignments for every gene in one orga
 | `heisenberg_limit` | `limits` | A positive integer probe count and exact probabilities on weights from zero to that count. |
 | `lieb_robinson_bound` | `limits` | Nonnegative plain norms and coupling, a positive integer distance, and signed plain time. |
 | `box_levels` | `wells` | The particle's energy is below a thousandth of its rest energy. |
+| `cold_star_has_two_crust_layers` | `neutron_star_crust` | The exact central mass density is from 6e17 to 1.2e18 kg per cubic metre. |
 | `s_wave_binds` | `nuclear_force` | The depth, radius and mass are above zero, and the depth is under a tenth of m c^2. |
 | `liquid_drop` | `binding` | The nucleus has at least 40 protons and neutrons. |
 | `one_particle_sets_the_spin` | `shell_model` | One of the two numbers is magic, and the other is one more or one less than magic. |
@@ -278,6 +279,7 @@ applies to a balanced reaction with cited assignments for every gene in one orga
 | `canonical_free_energy` | `canonical_ensemble` | The absolute temperature is positive. |
 | `helmholtz_entropy` | `canonical_ensemble` | The absolute temperature is positive. |
 | `canonical_entropy` | `canonical_ensemble` | The absolute temperature is positive. |
+| `ising_low_temp_correlation` | `statistical_mechanics` | Square-lattice Ising spins with zero field, uniform nearest-neighbour coupling J > 0, and exterior spins fixed at +1, or the limit of growing boxes with that boundary. The absolute temperature T is positive and u = e^(-2J/kT) is at most 1/5. |
 | `quadratic_equipartition` | `statistical_mechanics` | Positive stiffness in energy units and positive absolute temperature. |
 | `monatomic_entropy` | `statistical_mechanics` | Positive amount, volume, particle mass and temperature, with fewer than one particle per 100 thermal cells. |
 | `identical_gas_mixing` | `statistical_mechanics` | Both amounts are positive, at the same temperature and molar volume, and have fewer than one particle per 100 thermal cells. |
@@ -380,6 +382,8 @@ applies to a balanced reaction with cited assignments for every gene in one orga
 | `kelvin` | `surfaces` | The smallest radius of the surface is at least 9 nm, and the rest are above zero. |
 | `film_pull` | `surfaces` | The tension and the length are above zero. |
 | `rayleigh_plateau` | `surfaces` | The radius and the wavelength are above zero. |
+| `sphere_minimizes_bending` | `membranes` | The caller attests to a connected smooth closed embedded genus-zero surface in R³. The genus is the integer zero and the energy ratio is a nonnegative exact rational. |
+| `minimum_faces_in_lattice_foam` | `foams` | The caller attests to equal pressure and a dry lattice-periodic Plateau foam in R³ with ball cells and disk faces. The nonempty list or tuple of cells in one period has the same positive integer face count for every cell. |
 | `induction` | `magnetism` | The number of turns and the elapsed time are positive. |
 | `long_coil` | `coils` | The coil is at least ten times as long as it is wide. |
 | `curie_law` | `magnetic_materials` | The magnetic energy g mu_B S B is below a tenth of k T. |
@@ -493,8 +497,4 @@ applies to a balanced reaction with cited assignments for every gene in one orga
 | `lorentz_boost_component` | `spacetime` | The boost is subluminal, with its positive Lorentz factor. |
 | `time_dilation` | `spacetime` | The frame speed is below light speed. |
 
-See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions.
-
-The [radiation and plasma ranges](ranges/radiation-and-plasma.md) continue the checked ranges table.
-
-See the [relativistic quantum and resonance ranges](ranges/quantum.md) for free waves, step transmission, and isolated poles.
+See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions. The [radiation and plasma ranges](ranges/radiation-and-plasma.md) continue the checked ranges table. See the [quantum ranges](ranges/quantum.md) for free waves, step transmission, isolated poles, and driven systems. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges.

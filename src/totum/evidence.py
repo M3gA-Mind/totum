@@ -66,6 +66,9 @@ class Evidence:
     reduction: bool = False
     """A formula stood in for raw physics that it was compared with in a few cases only."""
 
+    proved_reduction: bool = False
+    """A reduction carried a checked error bound against its exact model."""
+
     law: bool = False
     """The claim used a stated law of nature."""
 
@@ -99,11 +102,12 @@ class Evidence:
     """The bibliographic sources whose measured values the claim uses."""
 
     contexts: set[MeasurementContext] = field(default_factory=set)
-    """Exact conditions and sample labels recorded with measured values used by the claim."""
+    """Exact conditions, sample labels, and organisms from measurements used by the claim."""
 
     def __str__(self) -> str:
         relied = ["measurements"] * self.measured + ["agreement"] * self.agreement
         relied += ["reductions"] * self.reduction
+        relied += ["reductions with proved error bounds"] * self.proved_reduction
         relied += ["laws"] * self.law
         relied += ["steps in time"] * self.steps
         relied += ["the trig circle"] * self.trig
@@ -174,6 +178,7 @@ def note(
     measured: bool = False,
     agreement: bool = False,
     reduction: bool = False,
+    proved_reduction: bool = False,
     steps: bool = False,
     trig: bool = False,
     law: bool = False,
@@ -187,6 +192,7 @@ def note(
         evidence.measured |= measured
         evidence.agreement |= agreement
         evidence.reduction |= reduction
+        evidence.proved_reduction |= proved_reduction
         evidence.steps |= steps
         evidence.trig |= trig
         evidence.law |= law
@@ -319,6 +325,7 @@ def rest_on(other: Evidence, assumed: bool = True) -> None:
         measured=other.measured,
         agreement=other.agreement,
         reduction=other.reduction,
+        proved_reduction=other.proved_reduction,
         steps=other.steps,
         trig=other.trig,
         law=other.law,

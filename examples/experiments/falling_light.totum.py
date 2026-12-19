@@ -12,6 +12,8 @@ from the difference. Nothing but the counts goes into the answer.
 """
 
 # The laws it builds on, and the Earth.
+source("pound-snider-1965", "Pound and Snider 1965", year=1965)
+
 constants = use("constants")
 curved = use("curved_spacetime")
 light = use("light")
@@ -35,7 +37,7 @@ gain = curved.clock_rate(earth.pull, top) / curved.clock_rate(earth.pull, ground
 # The measurement, against which twice `gain` is the prediction.
 # Up and down were compared, which doubles the effect. The result was 0.9990 times 4.905e-15, with
 # an error of 0.0076 from counting and up to 0.010 from everything else: 0.0126 together.
-both_ways = measured("0.9990(126)", "Pound and Snider 1965") * exact("4.905e-15")
+both_ways = measured("0.9990(126)", "pound-snider-1965") * exact("4.905e-15")
 
 
 # The line of iron-57. Its state lives for 98.3 ns (half-life), and what lives shortly has no sharp

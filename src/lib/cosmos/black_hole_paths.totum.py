@@ -13,6 +13,8 @@ times as many, the angle by which light bends is good to a part in a million, do
 at a still hole.
 """
 
+use("sources")
+
 _calculus = use("calculus")
 _constants = use("constants")
 _counting = use("counting")
@@ -20,6 +22,7 @@ _c = _constants.speed_of_light
 _curved = use("curved_spacetime")
 _einstein = use("einstein_equations")
 _expansion = use("expansion")
+_geodesics = use("geodesics")
 _holes = use("rotating_black_holes")
 _orbits = use("orbits")
 _simulation = use("simulation")
@@ -30,8 +33,6 @@ _STEPS = 32
 """How many steps it takes to go once round by one radian, far out."""
 
 # Where the measured shadow, and the mass of our galaxy's hole, come from.
-_EHT = "Event Horizon Telescope, ApJL 930, L12 (2022)"
-_GRAVITY = "GRAVITY Collaboration, A&A 647, A59 (2021)"
 
 
 def _rules(energy, turning, weight, turn):
@@ -331,6 +332,42 @@ def the_steps_obey_einstein():
 
 
 @theorem
+def a_sampled_schwarzschild_orbit_keeps_its_constants():
+    """At r = 4 around a unit mass, the first eight steps preserve E = 1, L = 4 and norm = -1.
+
+    This equatorial timelike circle has zero radial pace and acceleration. In proper time its
+    angle advances uniformly, so the angle gained divided by the watch's elapsed time gives
+    its angular velocity. The stepper carries no distant time, so use the zero radial
+    acceleration of the circle in the metric to recover its future-directed time velocity.
+    The sampled angular velocity and recovered time velocity give the energy, angular momentum,
+    and mass shell exactly. The constant rates give zero Runge-Kutta truncation error here.
+    """
+    near, energy, turning = exact("1/4"), exact(1), exact(4)
+    metric = _einstein.kerr(1, 0)
+    path = follow(near, exact(0), energy, turning, 1)
+    # On a circle, Γ^r_tt (dt/dτ)^2 + Γ^r_φφ (dφ/dτ)^2 = 0.
+    bent = _einstein.Curvature(metric, (0, 1 / near, 0, 0))
+    radial = bent.paths[1]
+    time_per_angle = sqrt(-radial[3][3] / radial[0][0])
+    _, _, last_angle, last_watch = next(path)
+    for _ in range(8):
+        position, pace, angle, watch = next(path)
+        elapsed = watch - last_watch
+        if position != near or pace != 0 or elapsed <= 0:
+            return False
+
+        angular_speed = (angle - last_angle) / elapsed
+        point = (0, 1 / position, 0, angle)
+        p_t = bent.metric[0][0] * time_per_angle * angular_speed
+        p_phi = bent.metric[3][3] * angular_speed
+        shell = _geodesics.mass_shell(metric, point, (p_t, 0, 0, p_phi))
+        if -p_t != energy or p_phi != turning or shell != -1:
+            return False
+        last_angle, last_watch = angle, watch
+    return True
+
+
+@theorem
 def light_bends_as_the_exact_path_of_curved_spacetime_says():
     """That program adds up the whole path at once. Light that comes as close as 8 turns by 38."""
     metre = quantity("1 m")
@@ -446,12 +483,12 @@ def the_hole_in_our_galaxy_casts_the_shadow_that_was_seen():
 
     The mass and the distance come from stars that circle it, and not from the picture.
     """
-    pull = measured("4.297(13)", _GRAVITY) * 10**6 * _orbits.sun.pull
-    distance = measured("8274.9(93)", _GRAVITY) * _expansion.parsec
+    pull = measured("4.297(13)", "gravity-2021") * 10**6 * _orbits.sun.pull
+    distance = measured("8274.9(93)", "gravity-2021") * _expansion.parsec
 
     # In millionths of an arcsecond.
     across = shadow_across(pull, distance) / _mas * 1000
-    return abs(across - 53) < 1 and agrees(across, measured("48.7(70)", _EHT), within=22)
+    return abs(across - 53) < 1 and agrees(across, measured("48.7(70)", "eht-sgra-2022"), within=22)
 
 
 @theorem

@@ -4,7 +4,7 @@ from typing import Any
 
 import pytest
 
-from totum import ChemError, agrees, exact, log, measured, quantity, sqrt, thing, use
+from totum import ChemError, agrees, exact, log, measured, quantity, source, sqrt, thing, use
 
 
 def _setting() -> tuple[Any, Any]:
@@ -55,7 +55,7 @@ def test_single_slit_brightness_straight_ahead_is_one() -> None:
 
 
 def test_single_slit_brightness_straight_ahead_keeps_the_mark_of_a_measured_width() -> None:
-    width = measured("1.00(1) um", "a ruler")
+    width = measured("1.00(1) um", source("test-library_edges-a-ruler", "A ruler"))
     found = use("optics").one_slit_brightness(width, 0, quantity("550 nm"))
     assert found == 1 and found.measured
 
@@ -212,3 +212,49 @@ def test_the_number_of_atoms_is_a_whole_number(count: object) -> None:
     for build in (use("conjugation").linked, use("flat_molecules").high_levels):
         with pytest.raises(ChemError, match="number of atoms"):
             build(count, [])
+
+
+def test_membrane_bending_compares_with_the_round_sphere() -> None:
+    bending = use("membranes").sphere_minimizes_bending
+    assert bending(1, 0, True)
+    assert bending(exact("3/2"), 0, True)
+    assert not bending(exact("99/100"), 0, True)
+
+
+@pytest.mark.parametrize(
+    "case", [(1, 1, True), (1, False, True), (1, 0, False), (1, 0, 1), (True, 0, True)]
+)
+def test_membrane_bending_refuses_cases_outside_the_sphere_comparison(
+    case: tuple[object, ...],
+) -> None:
+    bending = use("membranes").sphere_minimizes_bending
+    with pytest.raises(ChemError, match="genus-zero surface"):
+        bending(*case)
+
+
+def test_lattice_foam_face_count_cuts_off_at_fourteen() -> None:
+    faces = use("foams").minimum_faces_in_lattice_foam
+    assert faces((14,), True, True)
+    assert faces([15, 15], True, True)
+    assert not faces((13, 13), True, True)
+
+
+@pytest.mark.parametrize(
+    "case",
+    [
+        ((14,), False, True),
+        ((14,), True, False),
+        ((14,), 1, True),
+        ((14,), True, 1),
+        ((13, 15), True, True),
+        ((), True, True),
+        ((True,), True, True),
+        ((exact("29/2"),), True, True),
+    ],
+)
+def test_lattice_foam_face_count_requires_the_average_to_describe_every_cell(
+    case: tuple[object, ...],
+) -> None:
+    faces = use("foams").minimum_faces_in_lattice_foam
+    with pytest.raises(ChemError, match="same positive integer face count"):
+        faces(*case)

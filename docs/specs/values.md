@@ -33,7 +33,7 @@ so does a test such as `isinstance(x, Quantity)`.
 | `Gene` | `read_gene_set` | one coding region and its annotated protein on a stated reference build |
 | `Genotypes`, `Genotype` | `read_genotypes` | a person's genotypes from a raw file, and one row of them |
 | `Source` | `source` | the named edition of a publication cited for measured values |
-| `MeasurementContext` | `measured` | exact temperature and pH readings, and an optional sample label attached to a measurement |
+| `MeasurementContext` | `measured` | exact temperature and pH readings, with optional sample and organism labels |
 | `Table`, `Column` | `read_csv_table` | columns with their units, cells as quantities or text, and source citations for measurements |
 | `Theorem`, `Law`, `Reduction`, `Main` | `@theorem`, `@law`, `@reduction`, `@main` | what a marked function becomes |
 | `Thing`, `World`, `Rule` | `thing`, `world`, `@rule` | what exists, when, and how it changes |
@@ -64,10 +64,11 @@ from fractions import Fraction
 
 # The gas constant, as an exact number, and the measured electron mass.
 gas_constant = quantity("8.314 J/mol/K")
-electron_mass = measured("9.1093837139(28)e-31 kg", "CODATA 2022")
+electron_mass = measured("9.1093837139(28)e-31 kg", "nist-codata-2022")
+gauge = source("gauge-a", "Illustrative gauge calibration")
 calibration = measured(
     "1.000(1) m",
-    "illustrative gauge calibration",
+    gauge,
     temperature=quantity("293 K"),
     ph=7,
     sample="gauge A",
@@ -84,6 +85,7 @@ assert electron_mass.measured and not gas_constant.measured
 assert electron_mass.least < electron_mass.value < electron_mass.most
 assert electron_mass.most - electron_mass.value == electron_mass.error
 assert (2 * calibration).contexts == calibration.contexts
+assert calibration.sources == {gauge}
 
 # A root has an error, as it has endless digits.
 # A turn and a phase are amplitudes.
@@ -269,7 +271,7 @@ A marked function is no longer a function. Each kind has `.name` and `.statement
 | --- | --- | --- |
 | `Theorem` | gives `True`, and only inside another theorem or an `assert`, which then rests on what it rests on | `.evidence`, which says [what it rests on](language/claims.md#what-a-result-rests-on) |
 | `Law` | tests a concrete case with `True` or `False`, or gives a comparison on unknown numbers after proving its range. Agreement laws compare concrete quantities within their bounds | `.applies(case)` for a concrete range check, `.standing` for core, empirical, or derived, and `.source` for a citation |
-| `Reduction` | uses the formula; outside its range it is an error | `.raw(case)`, `.gap(case)`, `.within`, `.trials`, `.speedup`, as [Reductions](language/laws.md#reductions) says |
+| `Reduction` | uses the formula; outside its range it is an error | `.raw(case)`, `.gap(case)`, `.within`, `.trials`, `.speedup`, and `.proof` (a checked theorem or `None`), as [Reductions](language/laws.md#reductions) says |
 | `Main` | is not called by a program: [the command](command.md) starts it | nothing more |
 
 `newton_kinetic(*fast)` is this error, and not `False`:

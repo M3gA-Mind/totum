@@ -28,6 +28,8 @@ The model holds for two strands that match base for base, with no other salt. It
 of a mismatch, a strand that folds on itself, or magnesium.
 """
 
+use("sources")
+
 # The gas constant R, and the count of hydrogen bonds between paired bases.
 _R = use("constants").gas_constant
 _nucleic_acids = use("nucleic_acids")
@@ -35,7 +37,7 @@ _nucleic_acids = use("nucleic_acids")
 # The two papers that the numbers below come from, as each measurement names
 # them.
 _SANTALUCIA = "SantaLucia 1998, PNAS 95:1460, Table 2, 1 M NaCl"
-_BOMMARITO = "Bommarito, Peyret, and SantaLucia 2000, NAR 28:1929, Table 1, 1 M NaCl, 0.1 mM"
+# Bommarito, Peyret, and SantaLucia 2000, NAR 28:1929, Table 1, 1 M NaCl, 0.1 mM
 
 # The standard concentration, 1 mol/L, which makes the C of R ln C a bare
 # number; and the salt the parameters hold in.
@@ -167,7 +169,7 @@ def _measured(celsius):
     """A melting temperature that the table gives to a tenth of a degree, in kelvin."""
     # (5) in the last place is +- 0.05 K: half of the tenth of a degree the
     # table rounds to.
-    return measured(f"{celsius}(5) K", _BOMMARITO)
+    return measured(f"{celsius}(5) K", "bommarito-peyret-santalucia-2000")
 
 
 # Tm in the table, as Celsius plus 273.15.

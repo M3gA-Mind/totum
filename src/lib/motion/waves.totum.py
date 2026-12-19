@@ -7,6 +7,8 @@ a tube of gas cells that follow Newton's second law, and the speed of sound is h
 measurements. Sound speed in a liquid and the Doppler shift are here too.
 """
 
+use("sources")
+
 # Other programs of the library that this one builds on: the constants of
 # nature, the density and surface tension of water, springs, and the speeds of
 # molecules in a gas.
@@ -359,13 +361,10 @@ def deep_water(speed, wavelength, depth, gravity):
 
 # Standard gravity, 9.80665 m/s^2, and the source of NIST's tables of fluids.
 _g = _constants.standard_gravity
-_NIST = "NIST Chemistry WebBook, fluid properties, https://webbook.nist.gov/chemistry/fluid/"
 
 # The mean molar mass of dry air, and the freezing point of water, 0 C, in
 # kelvin.
-_air_mass = measured(
-    "28.96546(17) g/mol", "ISO TR 29922:2017, as quoted on Wikipedia, Gas composition"
-)
+_air_mass = measured("28.96546(17) g/mol", "iso-tr-29922-2017")
 _zero = quantity("273.15 K")
 
 
@@ -378,7 +377,8 @@ def sound_in_dry_air_at_freezing_is_0_04_percent_below_a_measurement():
     of air added up (0.036 m/s). So `agrees` is false, and the test checks that: the formula is
     not exact for real air. The rounded ratio 7/5 and the ideal gas both play a part. The test
     allows 0.2 m/s, which is the gap and a little more."""
-    measured_speed = measured("331.45(1) m/s", "Smith and Harlow 1963, via Wikipedia")
+    # Smith and Harlow 1963, via Wikipedia
+    measured_speed = measured("331.45(1) m/s", "smith-harlow-1963")
     formula = sound_speed(exact("7/5"), _air_mass, _zero)
     return abs(formula - measured_speed) < quantity("0.2 m/s") and not agrees(
         formula, measured_speed
@@ -392,7 +392,7 @@ def sound_in_helium_is_nearly_three_times_that_in_air():
     The formula gives 972.46, which is 0.48 m/s (0.05%) low: helium is a real gas, and the table
     is from an equation of state fitted to measurements, so this is not a separate measurement.
     """
-    table = measured("972.94(1) m/s", _NIST + " (helium, 273.15 K, 0.1013 MPa)")
+    table = measured("972.94(1) m/s", "nist-webbook-fluids")
 
     # Helium is made of single atoms, so its heat ratio is 5/3.
     helium = sound_speed(exact("5/3"), mass(He) * quantity("1 g/mol"), _zero)
@@ -409,16 +409,18 @@ def sound_in_water_comes_from_its_stiffness_and_density():
     """
     # Water's density at 25 C at three pressures. The middle one is where the
     # speed is taken.
-    low = measured("997.0470(1) kg/m^3", _NIST + " (water, 298.15 K, 0.1 MPa)")
-    high = measured("997.9474(1) kg/m^3", _NIST + " (water, 298.15 K, 2.1 MPa)")
-    middle = measured("997.4977(1) kg/m^3", _NIST + " (water, 298.15 K, 1.1 MPa)")
+    low = measured("997.0470(1) kg/m^3", "nist-webbook-fluids")
+    high = measured("997.9474(1) kg/m^3", "nist-webbook-fluids")
+    middle = measured("997.4977(1) kg/m^3", "nist-webbook-fluids")
 
     # Water's heat capacities at constant pressure and at constant volume: their
     # ratio is the heat ratio. The isothermal stiffness is the density times the
     # rise in pressure over the rise in density.
-    heat_ratio = measured("75.27556(1) J/mol/K", _NIST) / measured("74.47888(1) J/mol/K", _NIST)
+    heat_ratio = measured("75.27556(1) J/mol/K", "nist-webbook-fluids") / measured(
+        "74.47888(1) J/mol/K", "nist-webbook-fluids"
+    )
     isothermal = middle * quantity("2 MPa") / (high - low)
-    table = measured("1498.375(1) m/s", _NIST + " (water, 298.15 K, 1.1 MPa)")
+    table = measured("1498.375(1) m/s", "nist-webbook-fluids")
 
     # Only the adiabatic stiffness gives the table's speed to 3 m/s; the
     # isothermal one does not.
@@ -437,7 +439,7 @@ def a_dense_gas_departs_from_the_ideal_gas_formula():
     pressures, and dense carbon dioxide is 16 m/s (6%) away."""
     n2, co2 = quantity("28.0134 g/mol"), quantity("44.0095 g/mol")
     kelvin = quantity("300 K")
-    link = _NIST + " (isotherm 300 K)"
+    link = "nist-webbook-fluids"
 
     # Each speed from the formula, with the table's heat ratio, Cp over Cv, at
     # that pressure.

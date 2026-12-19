@@ -19,20 +19,28 @@ from totum import (
     N,
     O,
     acetylene,
+    agrees,
     ammonia,
     amplitude,
+    benzene,
     carbon_monoxide,
     certificates,
     dna,
+    ethylene,
     exact,
+    formaldehyde,
     hydrogen,
     law,
     library,
+    measured,
+    methane,
     nitrogen,
     oxygen,
+    pi,
     protein,
     quantity,
     reaction,
+    read_smiles,
     source,
     use,
     water,
@@ -138,6 +146,13 @@ def test_every_library_program_is_tested_by_theorems() -> None:
             {
                 "gates_stay_between_zero_and_one",
                 "ghk_voltage_follows_the_weighted_concentrations",
+            },
+        ),
+        (
+            "bulk/statistical_mechanics",
+            {
+                "the_cold_contour_sum_is_at_most_one_eighth",
+                "the_minus_marginals_bound_the_mean_product",
             },
         ),
     ],
@@ -478,6 +493,55 @@ def test_use_shares_what_a_program_defines() -> None:
     assert "atoms_are_conserved" in vars(conservation)
     assert not any(name.startswith("_") for name in vars(conservation))
     assert use("conservation") is conservation
+
+
+def test_first_order_transition_weight_resolves_the_resonant_peak() -> None:
+    perturbation = use("perturbation")
+    hbar = quantity("1 J s")
+    time = quantity("2 s")
+    link = quantity("0.01 J")
+    resonance = perturbation.transition_weight(link, quantity("0 J"), time, hbar)
+    assert resonance == exact("0.0004")
+    assert perturbation.transition_weight(link, link, 0 * time, hbar) == 0
+    for duration in (time, 0 * time):
+        with pytest.raises(ChemError, match="link times duration must have the units of hbar"):
+            perturbation.transition_weight(quantity("1 kg"), 0 * link, duration, hbar)
+    detuning = measured("0.00(1) J", "test input")
+    peak = perturbation.transition_weight(link, detuning, time, hbar)
+    assert peak.measured and agrees(peak, resonance)
+    for sign in (-1, 1):
+        detuning = sign * pi * hbar / time
+        assert agrees(
+            perturbation.transition_weight(link, detuning, time, hbar),
+            4 * resonance / pi**2,
+        )
+
+
+@pytest.mark.xdist_group("library")
+def test_driven_atoms_use_angular_scattering_width_and_ordinary_ramsey_width() -> None:
+    atoms = use("driven_atoms")
+    drive = quantity("2 s^-1")
+    decay = quantity("2 s^-1")
+    assert atoms.scattering_rate(drive, quantity("0 Hz"), decay) == decay / 3
+    assert atoms.optical_bloch(exact("1/4"), exact("-1/3"), exact("1/2"), drive, -drive, decay)
+    assert atoms.steady_scattering(drive, quantity("0 Hz"), decay)
+    assert atoms.power_broadening(drive, decay)
+    assert atoms.optical_bloch(exact("1/4"), exact("1/3"), exact("1/2"), drive, -drive, decay)
+    assert atoms.ramsey_width(quantity("2 s")) == quantity("0.25 Hz")
+    assert atoms.ramsey_fringe(exact("1/2"), quantity("-0.125 Hz"), quantity("2 s"))
+    with pytest.raises(ChemError, match=r"power_broadening.*nonzero"):
+        atoms.power_broadening(drive * 0, decay)
+    with pytest.raises(ChemError, match=r"light_shift.*nonzero"):
+        atoms.light_shift(drive, drive * 0)
+    with pytest.raises(ChemError, match=r"ramsey_linewidth.*positive"):
+        atoms.ramsey_linewidth(quantity("0.25 Hz"), quantity("0 s"))
+
+
+@pytest.mark.xdist_group("library")
+def test_the_light_shift_bound_handles_weak_and_uncertain_drives() -> None:
+    atoms = use("driven_atoms")
+    assert atoms.light_shift(exact("1e-30"), exact(2))
+    assert atoms.light_shift(measured("1.00(1)", "test input"), exact(2))
 
 
 def test_chemical_conservation_laws_explain_their_model_domain() -> None:
@@ -1243,10 +1307,37 @@ def test_the_heat_of_a_reaction_says_what_it_cannot_work_out(
         raise AssertionError("it should refuse before it solves anything")
 
     monkeypatch.setitem(heats.heat.__globals__, "still", solved)
-    with pytest.raises(ChemError, match="the shape of C2H2 is not listed here, only those of H2, "):
-        heats.heat(2 * carbon_monoxide + hydrogen >> acetylene + oxygen)
+    with pytest.raises(ChemError, match="the shape of C6H6 is not listed here, only those of H2, "):
+        heats.heat(3 * acetylene >> 1 * benzene)
     with pytest.raises(ChemError, match="not balanced: N2 \\+ H2 -> NH3"):
         heats.heat(nitrogen + hydrogen >> 1 * ammonia)
+
+
+def test_measured_heats_include_four_more_gases_at_absolute_zero() -> None:
+    """Use the CCCBDB 0 K entries and the sourced methane heat in balanced reactions."""
+    heats = use("reaction_heats")
+    cases = [
+        (acetylene + hydrogen >> 1 * ethylene, "-166.970"),
+        (ethylene + 2 * hydrogen >> 2 * methane, "-194.052"),
+        (carbon_monoxide + hydrogen >> 1 * formaldehyde, "8.951"),
+        (formaldehyde + 2 * hydrogen >> methane + water, "-200.573"),
+        (read_smiles("C#N") + 3 * hydrogen >> methane + ammonia, "-237.857"),
+    ]
+    for equation, expected in cases:
+        measured_heat = heats.measured_heat(equation)
+        assert measured_heat.value == quantity(f"{expected} kJ/mol").value
+        assert measured_heat.measured
+        assert measured_heat.error > 0
+
+
+@pytest.mark.xdist_group("library")
+def test_electronic_heat_can_compare_acetylene_and_ethylene() -> None:
+    """Record the signed difference seen with few orbitals, in kJ/mol."""
+    heats = use("reaction_heats")
+    hydrogenation = acetylene + hydrogen >> 1 * ethylene
+    difference = heats.off_by(hydrogenation, wide=False)
+    kj_per_mol = quantity("1 kJ/mol").value
+    assert -13 * kj_per_mol < difference.value < -12 * kj_per_mol
 
 
 def test_wide_orbitals_and_pairs_agree_with_an_independent_program() -> None:

@@ -8,6 +8,7 @@ const RESTS = {
   measured: "a measurement",
   agreement: "agreement within the errors",
   reduction: "a formula compared with a simulation",
+  proved_reduction: "a formula with a proved error bound",
   law: "a law of nature",
   steps: "steps in time",
   sorry: "a step that is still to be shown",
@@ -191,7 +192,7 @@ export function Outcome({
                 )}
                 {contexts && contexts.length > 0 && (
                   <span className="opacity-70">
-                    , measured at {contexts.join(", ")}
+                    , conditions ({contexts.join(", ")})
                   </span>
                 )}
               </div>

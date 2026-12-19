@@ -10,6 +10,8 @@ arXiv 1901.11004, which has the same text.
 """
 
 # The laws this experiment rests on, each a program in the library.
+source("bouwmeester-1997", "Bouwmeester and others, Nature 390, 575 (1997)", year=1997)
+
 constants = use("constants")
 light = use("quantum_light")
 m = use("matrices")
@@ -68,7 +70,7 @@ def clicks(sent, sought, together):
 # directions click equally often. From the table, 68(1)% of the clicks had been subtracted, which
 # came from other pairs.
 # These are the measurements. What the photons do in `clicks` is the prediction.
-source = "Bouwmeester and others, Nature 390, 575 (1997)"
+source = "bouwmeester-1997"
 table = {
     "+45": measured("0.63(2)", source),
     "-45": measured("0.64(2)", source),

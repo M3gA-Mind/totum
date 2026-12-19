@@ -5,6 +5,8 @@ definite mass. Each is a mixture, and the parts drift out of step on the way, so
 made as one kind can be found as another. This shows that neutrinos have mass.
 """
 
+use("sources")
+
 _constants = use("constants")
 _c, _hbar = _constants.speed_of_light, _constants.reduced_planck
 _avogadro = _constants.avogadro
@@ -14,8 +16,6 @@ _weak = use("weak_force")
 
 # Where the measured numbers come from: a global
 # fit of many experiments, and one on the Sun.
-_FIT = "NuFIT 6.0, JHEP 12 (2024) 216, with Super-Kamiokande, normal ordering"
-_SUN = "Borexino, Nature 562, 505 (2018)"
 
 # One square electronvolt, a unit for differences of squared masses.
 _EV2 = quantity("1 eV^2")
@@ -25,15 +25,15 @@ KINDS = ("electron", "muon", "tau")
 
 # The larger side of each published error is used.
 share_12, share_23, share_13 = (
-    measured(x, _FIT) for x in ("0.308(12)", "0.470(17)", "0.02215(58)")
+    measured(x, "nufit-6-0") for x in ("0.308(12)", "0.470(17)", "0.02215(58)")
 )
 
 # The phase that could tell matter from antimatter,
 # given in degrees and turned into radians.
-turn = measured("212(41)", _FIT) * pi / 180
-small_step = measured("7.49(19)e-5 eV^2", _FIT)
+turn = measured("212(41)", "nufit-6-0") * pi / 180
+small_step = measured("7.49(19)e-5 eV^2", "nufit-6-0")
 """The difference between the squares of the second and first mass, times c^4."""
-large_step = measured("2.513(21)e-3 eV^2", _FIT)
+large_step = measured("2.513(21)e-3 eV^2", "nufit-6-0")
 """The same for the third and first mass. Nobody knows yet whether the third is heaviest."""
 
 # The best values without their errors, for the theorems that need exact
@@ -199,8 +199,8 @@ def the_sun_sends_fewer_than_expected():
     # are turned by it as they leave the Sun.
     slow, fast = from_the_sun(quantity("0.267 MeV")), from_the_sun(quantity("8.1 MeV"))
     return (
-        agrees(slow, measured("0.57(9)", _SUN), within=exact("0.28"))
-        and agrees(fast, measured("0.37(8)", _SUN), within=exact("0.25"))
+        agrees(slow, measured("0.57(9)", "borexino-2018"), within=exact("0.28"))
+        and agrees(fast, measured("0.37(8)", "borexino-2018"), within=exact("0.25"))
         and slow > exact("0.5")
         and fast < exact("0.37")
     )

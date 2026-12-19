@@ -21,6 +21,8 @@ Sun's tide on the Earth is not here.
 
 from totum.units import middle
 
+use("sources")
+
 _constants = use("constants")
 _orbits = use("orbits")
 _simulation = use("simulation")
@@ -187,19 +189,17 @@ _moon_inertia = exact("0.3944") * _moon.pull / _gravity * _moon.radius**2
 # The distance of the Moon grows by 3.82 +- 0.07 cm a year: the time that light takes to go there
 # and back grows by 0.255 +- 0.005 ns a year (Dickey et al., Science 265, 482, 1994). It was read in
 # Sanchez Munoz et al., which quotes it, because the review itself was not available.
-_dickey = "Dickey et al., Science 265, 482 (1994), as quoted in arXiv:0908.0249"
-moon_speed = measured("3.82(7) cm/yr", _dickey)
+moon_speed = measured("3.82(7) cm/yr", "dickey-1994")
 
 # The tidal acceleration of the Moon, from laser ranging, and what Stephenson, Morrison and
 # Hohenkerk (Proc. R. Soc. A 472, 20160404, 2016,
 # https://pmc.ncbi.nlm.nih.gov/articles/PMC5247521/) found from eclipses: the day grows by 1.78 +-
 # 0.03 ms a century. Tides alone predict 2.3 +- 0.1.
-_stephenson = "Stephenson, Morrison and Hohenkerk, Proc. R. Soc. A 472, 20160404 (2016)"
-moon_acceleration = measured("25.82(3)", _stephenson) * _arcsecond / _century**2
-day_growth = measured("1.78(3) ms", _stephenson)
-day_growth_by_tides = measured("2.3(1) ms", _stephenson)
-spin_rate_by_tides = measured("-6.2(4)e-22 s^-2", _stephenson)
-spin_rate_not_by_tides = measured("1.5(4)e-22 s^-2", _stephenson)
+moon_acceleration = measured("25.82(3)", "stephenson-2016") * _arcsecond / _century**2
+day_growth = measured("1.78(3) ms", "stephenson-2016")
+day_growth_by_tides = measured("2.3(1) ms", "stephenson-2016")
+spin_rate_by_tides = measured("-6.2(4)e-22 s^-2", "stephenson-2016")
+spin_rate_not_by_tides = measured("1.5(4)e-22 s^-2", "stephenson-2016")
 
 # The Moon has been there at least as long as its oldest zircon, which formed 4335 million years
 # ago (Barboni et al., Sci. Adv. 3, e1602365, 2017,
@@ -212,9 +212,8 @@ moon_age_least = quantity("4335e6 yr")
 # Bills and Ray (1999). He quotes Ross and Schubert (1989) for the solid Earth: a lag of 0.004
 # radians, which is not measured but taken for a model. Rubincam gives no error, so one unit of the
 # last digit is taken as the standard uncertainty of the 1.5.
-earlier_than_this = measured(
-    "1.5(1)e9 yr", "Rubincam (NASA, 2015), quoting Lambeck and Bills and Ray"
-)
+# Rubincam (NASA, 2015), quoting Lambeck and Bills and Ray
+earlier_than_this = measured("1.5(1)e9 yr", "rubincam-2015")
 solid_lag = exact("0.004")
 
 # The k2 / Q of the Earth, from what laser ranging sees.

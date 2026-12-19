@@ -25,6 +25,8 @@ correlation times cos(2 pi f t) from 0 to infinity. So the integral of S over ev
 is the variance of the signal.
 """
 
+use("sources")
+
 _calculus = use("calculus")
 _errors = use("errors")
 _noise = use("noise")
@@ -411,7 +413,7 @@ def gold_films_have_the_hooge_parameter_of_the_other_materials():
     # The mean is the review's round "about 2e-3", a reference and not a measurement. The gold value
     # has two digits, so its bound is one in the last: 2.4e-3 +- 0.1e-3.
     mean, factor = exact("2e-3"), 3
-    gold = measured("2.4(1)e-3", "Hooge and Hoppenbrouwers (1969), in Hooge et al. (1981)")
+    gold = measured("2.4(1)e-3", "hooge-1981")
     temperature_model = exact("7e-3")
     lower, upper = mean / factor, mean * factor
     return (
