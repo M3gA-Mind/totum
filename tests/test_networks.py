@@ -751,3 +751,161 @@ def a_is_essential():
     proof["rules"][0][1].append(["surviving_gene"])
     proof["genes"].append("surviving_gene")
     assert certificates.check(data).problems
+
+
+_ESSENTIALITY = """
+u = quantity("1 mol/s")
+feed = medium("feed", [exchange("A", taken_up=u), exchange("B", given_off=u)])
+model = network(
+    [({"A": 1}, {"B": 1}), ({"A": 1}, {"B": 1}), ({"A": 1}, {"C": 1}), ({"C": 1}, {"B": 1})],
+    gene_rules={0: (("a",),), 1: (("b",),), 2: (("c", "d"), ("c", "e"))},
+    objective={"B": 1},
+)
+@theorem
+def claim():
+    return CLAIM
+"""
+
+
+def _essentiality(claim: str) -> dict[str, Any]:
+    """Return the written proof of a claim about the essentiality of genes in a small network."""
+    result = check(_ESSENTIALITY.replace("CLAIM", claim))
+    assert not result.problems
+    [theorem] = result.theorems
+    book = Book()
+    assert book.add(theorem)
+    data = book.data()
+    assert not certificates.check(data).problems
+    return data
+
+
+def _proof(data: dict[str, Any]) -> dict[str, Any]:
+    [proof] = [
+        step["production"]
+        for step in data["statements"]
+        if step.get("rule") == "network_production"
+    ]
+    return proof
+
+
+def _refusals(data: dict[str, Any]) -> str:
+    return " ".join(str(problem) for problem in certificates.check(data).problems)
+
+
+def test_a_gene_whose_reaction_must_carry_flux_is_essential_even_with_a_parallel_route() -> None:
+    """Deleting a column also drops its bounds, which once made the gene look dispensable."""
+    data = _essentiality('essential(model, feed, "a", flux_bounds={0: (u, u)})')
+    proof = _proof(data)
+    assert proof["knockout"] == {"kind": "flux_forced", "reaction": 0}
+    assert "reaction 1 is deleted but must carry at least 1 mol/s" in str(data)
+    unforced = check(
+        _ESSENTIALITY.replace("CLAIM", 'not essential(model, feed, "a", flux_bounds={0: (u, u)})')
+    )
+    assert unforced.problems
+
+
+def test_refuses_a_knockout_that_forgets_the_forced_flux_of_a_deleted_reaction() -> None:
+    forced = _essentiality('essential(model, feed, "a", flux_bounds={0: (u, u)})')
+    free = _essentiality('not essential(model, feed, "a")')
+
+    # The forged claim: the knockout optimum of a model that never forced reaction 1.
+    lax = deepcopy(forced)
+    _proof(lax)["knockout"] = _proof(free)["knockout"]
+    assert "positive lower bound" in _refusals(lax)
+
+    # The same lie from the other side: the forced intact model with the free knockout's words.
+    swapped = deepcopy(free)
+    _proof(swapped)["intact"] = _proof(forced)["intact"]
+    assert "positive lower bound" in _refusals(swapped)
+
+    # A forced knockout must name a deleted reaction that really has a positive lower bound.
+    wrong = deepcopy(forced)
+    _proof(wrong)["knockout"]["reaction"] = 1
+    assert "a forced knockout names" in _refusals(wrong)
+    unforced = deepcopy(free)
+    _proof(unforced)["knockout"] = {"kind": "flux_forced", "reaction": 0}
+    assert "a forced knockout names" in _refusals(unforced)
+
+
+def _essentiality_proofs() -> dict[str, dict[str, Any]]:
+    return {
+        "optimum": _essentiality('not essential(model, feed, "a")'),
+        "farkas": _essentiality('essential(model, feed, "c", flux_bounds={3: (u, u)})'),
+    }
+
+
+def _swap_a_matrix_entry(proof: dict[str, Any]) -> None:
+    proof["knockout"]["matrix"][0][0] += 1
+
+
+def _change_a_bound(proof: dict[str, Any]) -> None:
+    proof["knockout"]["reaction_bounds"][0] = ["1", None]
+
+
+def _change_the_formula(proof: dict[str, Any]) -> None:
+    proof["knockout"]["formula"][0][1] = "2"
+
+
+def _fake_a_ray(proof: dict[str, Any]) -> None:
+    ray = proof["knockout"]["program"]["ray"]
+    proof["knockout"]["program"]["ray"] = ["0"] * len(ray)
+
+
+@pytest.mark.parametrize(
+    ("mutation", "kind", "message"),
+    [
+        (_swap_a_matrix_entry, "optimum", "remove exactly the disabled"),
+        (_swap_a_matrix_entry, "farkas", "remove exactly the disabled"),
+        (_change_a_bound, "optimum", "remove exactly the disabled"),
+        (_change_a_bound, "farkas", "remove exactly the disabled"),
+        (_change_the_formula, "optimum", "retain the intact objective"),
+        (_fake_a_ray, "farkas", "Farkas ray"),
+    ],
+)
+def test_refuses_a_knockout_that_differs_from_the_intact_network_without_the_deleted_columns(
+    mutation: Any, kind: str, message: str
+) -> None:
+    data = _essentiality_proofs()[kind]
+    mutation(_proof(data))
+    assert message in _refusals(data)
+
+
+@pytest.mark.parametrize(
+    "mutation",
+    [
+        lambda rules: rules.reverse(),
+        lambda rules: rules[2][1].reverse(),
+        lambda rules: rules[2][1].append(rules[2][1][0]),
+        lambda rules: rules[2][1][0].reverse(),
+        lambda rules: rules[2][1][0].append(rules[2][1][0][0]),
+    ],
+    ids=["entries", "alternatives", "repeated alternative", "genes", "repeated gene"],
+)
+def test_refuses_rules_that_are_not_canonical(mutation: Any) -> None:
+    data = _essentiality('essential(model, feed, "c", flux_bounds={3: (u, u)})')
+    rules = _proof(data)["rules"]
+    assert rules[2] == [2, [["c", "d"], ["c", "e"]]]
+    mutation(rules)
+    assert "must be listed in increasing order" in _refusals(
+        data
+    ) or "sorted, without repeats" in _refusals(data)
+
+
+@pytest.mark.parametrize(
+    "declared",
+    [None, [], ["A"], ["B", "A"], ["A", "B", "Z"]],
+    ids=["missing", "empty", "partial", "unsorted", "extra"],
+)
+def test_refuses_a_wrong_ambient_species_declaration(declared: list[str] | None) -> None:
+    from totum import without
+
+    model = network([({"A": 1}, {"B": 1})], gene_rules={0: (("a",),)}, objective={0: 1})
+    certificate = deepcopy(without(model, "a").certificate)
+    certificates.check_network_certificate(certificate)
+    assert certificate["ambient_species"] == ["A", "B"]
+    if declared is None:
+        del certificate["ambient_species"]
+    else:
+        certificate["ambient_species"] = declared
+    with pytest.raises(certificates.Refused):
+        certificates.check_network_certificate(certificate)
