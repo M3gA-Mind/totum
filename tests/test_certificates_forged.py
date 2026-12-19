@@ -447,6 +447,30 @@ _WRITER_STEPS: dict[str, tuple[str, tuple[int, ...], Any, str]] = {
         0,
         "only for an atom of the kind exp",
     ),
+    "exp_strict": (
+        _theorem_source(_XY, "show(exp(x) > 1 + x)", "y > 0, x > 0"),
+        (2,),
+        0,
+        "the power is not shown to differ from zero",
+    ),
+    "exp_quadratic": (
+        _theorem_source(_XY, "show(exp(x) >= 1 + x + x**2 / 2)", "y >= 0, x >= 0"),
+        (2,),
+        0,
+        "the power is not shown to be nonnegative",
+    ),
+    "exp_midpoint": (
+        _theorem_source(_XY, "show((exp(x) + exp(y)) / 2 >= exp((x + y) / 2))"),
+        (1,),
+        2,
+        "the third power is not the midpoint",
+    ),
+    "log_enclosure": (
+        _theorem_source("", "show(exact_log(2) > 69 / 100)"),
+        (3,),
+        "7/10",
+        "the series does not verify this log endpoint",
+    ),
     "log_bound": (
         _theorem_source(_X, "show(log(x) <= x - 1)", "x > 0"),
         (1,),

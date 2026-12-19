@@ -123,7 +123,11 @@ The Python `read()` function and `check(data)` still return and check ordinary i
 | `exp_mono`, atom, atom, fact | that e to a power is above (or not below) another, as the fact says that the power is |
 | `log_mono`, atom, atom, fact | the same of two logs, which both have a value |
 | `exp_bound`, atom | that e to a power is not below 1 more than the power |
+| `exp_strict`, atom, fact | that e to a power is strictly above 1 more than the power. The fact shows that the power, its negative, or its square is above zero |
+| `exp_quadratic`, atom, fact | that e to a power is at least 1 plus the power plus half its square. The fact shows that the power is nonnegative |
+| `exp_midpoint`, left, right, middle | that the sum of the first two exponentials is at least twice the third. The third power must be the mean of the first two |
 | `log_bound`, atom | that a log is not above what it is the log of, less 1 |
+| `log_enclosure`, atom, side, endpoint | that a rational log argument gives a log at or above a `lower` endpoint or at or below an `upper` endpoint, checked by its series |
 | `least`, atom, which | with `which` below the number of members, that the member is not below the least. With `which` equal to it, that the product of each member less the least is 0, so that the least is one of them |
 | `lower`, kind, P, atom, facts | P, which is the least and a rest without it. A fact for each member says that it plus the rest is `>` or `>=` 0, and then so is P |
 | `increases`, atom, start, end, P, fact, steps | that the formula P at `end`, less at `start`, is not below zero. P is a polynomial in unknowns, the exact pi, waves, roots, one over a polynomial of these, e to a power, and logs. `steps` show that its change by the unknown `atom` is not below zero for any value between the ends, and that each root, each one over something, each e to a power, and each log in P, and in its change, has a value there. `fact` is that `start` is not above `end` |

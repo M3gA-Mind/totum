@@ -939,9 +939,10 @@ class _Writer:
             "exp log": "exp_log",
             "log exp": "log_exp",
         }
-        if why.says in ("exp mono", "log mono"):
-            assert why.fact is not None
+        if why.fact is not None:
             return self.add(why.says.replace(" ", "_"), *atoms, self.fact(why.fact, given))
+        if why.says == "exp midpoint":
+            return self.add("exp_midpoint", *atoms)
         same = self.add(steps[why.says], *atoms)
         return self.add("sum", ">=", _data(formula), [["-1" if why.turned else "1", [same], []]])
 
@@ -967,6 +968,15 @@ class _Writer:
                 return self.signs[atom, "exp"]
             return self.add("exp_bound", atom)
         if why.name.log is not None:
+            if why.says in ("log lower", "log upper"):
+                lower = why.says == "log lower"
+                endpoint = fact.of.get((), Fraction(0))
+                return self.add(
+                    "log_enclosure",
+                    atom,
+                    "lower" if lower else "upper",
+                    str(-endpoint if lower else endpoint),
+                )
             return self.add("log_bound", atom)
         if why.name.inverse is not None:
             [found] = self.above_zero(atom, 1, given)

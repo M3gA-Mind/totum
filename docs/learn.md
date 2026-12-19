@@ -90,7 +90,7 @@ def passes_one():
 ```
 
 A `settles` example checks the bound and direction of change. See [motion examples](specs/language.md#examples-of-motion).
-Give unknowns a `role` and `description` to explain them in `--evidence`.
+Give unknowns a `role` and `description` to explain them in `--evidence`. A formula can also use [the exact log of a number](specs/exp-log/exact-log.md) and compare it with a fraction.
 
 ## Reuse a motion and derive its equilibrium
 

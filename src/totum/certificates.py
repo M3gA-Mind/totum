@@ -12,7 +12,8 @@ a polynomial, or its natural logarithm, or a definite integral, which is its ant
 end less at the start, by the fundamental theorem, or the least of finitely many polynomials in
 unknowns, which is one of them and not above any. An `exp` or `log` atom is opaque to
 `_vanishes`: only the steps `exp`, `exp_zero`, `exp_add`, `exp_log`, `log_exp`, `exp_mono`,
-`log_mono`, `exp_bound`, and `log_bound` say anything of it. So
+`log_mono`, `exp_bound`, `exp_strict`, `exp_quadratic`, `exp_midpoint`, and `log_bound` say
+anything of it. So
 `1 / x + sqrt(y)` is the sum of two atoms. A polynomial is `[[number, [[atom, power], ...]], ...]`,
 and a claim is `[kind, polynomial]`, which says that the polynomial is `>`, `>=`, `==`, or `!=`
 zero.
@@ -2006,10 +2007,61 @@ class Run:
         one = self._exp_atom(atom)
         self.facts.append((">=", _add(_add(_atom(atom), _number(1), -1), one.of, -1)))
 
+    def _exp_strict(self, atom: Json, why: Json) -> None:
+        """The gap exp(x) - 1 - x has its unique minimum at zero.
+
+        Its derivative exp(x) - 1 is negative before zero and positive after zero.
+        """
+        one = self._exp_atom(atom)
+        kind, shown = self.fact(why)
+        _ask(
+            kind == ">"
+            and any(
+                self.same(shown, premise)
+                for premise in (one.of, _add({}, one.of, -1), _power(one.of, 2))
+            ),
+            "the power is not shown to differ from zero",
+        )
+        self.facts.append((">", _add(_add(_atom(atom), _number(1), -1), one.of, -1)))
+
+    def _exp_quadratic(self, atom: Json, why: Json) -> None:
+        """For x >= 0 every term x**n / n! after the quadratic is nonnegative."""
+        one = self._exp_atom(atom)
+        kind, shown = self.fact(why)
+        _ask(
+            kind in (">", ">=") and self.same(shown, one.of),
+            "the power is not shown to be nonnegative",
+        )
+        linear = _add(_add(_atom(atom), _number(1), -1), one.of, -1)
+        self.facts.append((">=", _add(linear, _power(one.of, 2), Fraction(-1, 2))))
+
+    def _exp_midpoint(self, left: Json, right: Json, middle: Json) -> None:
+        """The midpoint gap is (exp(left / 2) - exp(right / 2))**2."""
+        first, second, midpoint = (self._exp_atom(atom) for atom in (left, right, middle))
+        _ask(
+            self.same(_add(first.of, second.of), _add(midpoint.of, midpoint.of)),
+            "the third power is not the midpoint of the other two",
+        )
+        self.facts.append((">=", _add(_add(_atom(left), _atom(right)), _atom(middle), -2)))
+
     def _log_bound(self, atom: Json) -> None:
         """The log of x is not above x - 1. It has a value, so x is above zero."""
         one = self._exp_atom(atom, "log")
         self.facts.append((">=", _add(_add(one.of, _number(1), -1), _atom(atom), -1)))
+
+    def _log_enclosure(self, atom: Json, side: Json, endpoint: Json) -> None:
+        """Verify one rational endpoint for the log of a positive rational."""
+        one = self._exp_atom(atom, "log")
+        _ask(set(one.of) == {()} and one.of[()] > 0, "the log argument must be a positive rational")
+        _ask(side in ("lower", "upper"), "a log endpoint is lower or upper")
+        bound = _fraction(endpoint, "a log endpoint must be rational")
+        low, high = _rational_log_bounds(one.of[()])
+        if side == "lower":
+            _ask(bound <= low, "the series does not verify this log endpoint")
+            self.facts.append((">=", _add(_atom(atom), _number(bound), -1)))
+        else:
+            _ask(bound >= high, "the series does not verify this log endpoint")
+            self.facts.append((">=", _add(_number(bound), _atom(atom), -1)))
 
     def _floor(self, atom: Json, side: Json) -> None:
         """The floor `f` of P is not above P, and P is below f + 1. Both need P to have a value.
@@ -2579,7 +2631,8 @@ _STEPS = {
 _STEPS |= {"square", "integral", "least", "lower", "use", "kept", "window"}
 _STEPS |= {"import", "increases", "floor", "whole", "multiple"}
 _STEPS |= {"exp", "exp_zero", "exp_add", "exp_log", "log_exp", "exp_mono", "log_mono"}
-_STEPS |= {"exp_bound", "log_bound"}
+_STEPS |= {"exp_bound", "exp_strict", "exp_quadratic", "exp_midpoint", "log_bound"}
+_STEPS.add("log_enclosure")
 
 _FIXED_ATOMS = frozenset(("pi", "whole", "whole_turn", "sin", "cos"))
 _KIND_WORDS = {
@@ -3558,9 +3611,12 @@ def _check_witness(
             values[atom] = (_witness_root(low)[0], _witness_root(high)[1])
         elif one.kind == "floor":
             values[atom] = (Fraction(low.__floor__()), Fraction(high.__floor__()))
+        elif one.kind == "log":
+            _ask(low > 0, "a log argument may be nonpositive in a witness")
+            values[atom] = (_rational_log_bounds(low)[0], _rational_log_bounds(high)[1])
         else:
             _ask(
-                low == high == (1 if one.kind == "log" else 0),
+                low == high == 0,
                 "the witness gives an inexact function value",
             )
             value = Fraction(one.kind in ("exp", "cos"))
@@ -5633,6 +5689,40 @@ def _fraction(text: Json, why: str) -> Fraction:
     _ask(isinstance(text, str) and re.fullmatch(r"-?[0-9]+(/[0-9]+)?", text) is not None, why)
     _ask(not text.endswith("/0"), why)
     return Fraction(text)
+
+
+def _rational_log_bounds(x: Fraction) -> Interval:
+    """Enclose the log of a positive rational using log(x) = log(m) + k log(2)."""
+    if x == 1:
+        return Fraction(0), Fraction(0)
+    k = x.numerator.bit_length() - x.denominator.bit_length()
+    reduced = x * Fraction(2) ** -k
+    if reduced < 1:
+        reduced *= 2
+        k -= 1
+    low, high = _log_series_bounds(reduced)
+    two_low, two_high = _log_series_bounds(Fraction(2))
+    return (
+        low + k * (two_low if k >= 0 else two_high),
+        high + k * (two_high if k >= 0 else two_low),
+    )
+
+
+def _log_series_bounds(argument: Fraction) -> Interval:
+    """Enclose log of a rational from 1 to 2, via the series for twice atanh(z)."""
+    scale = 2**160
+    z = (argument - 1) / (argument + 1)
+    power = int(z * scale)
+    square = int(z**2 * scale)
+    total = 0
+    for n in range(48):
+        total += power // (2 * n + 1)
+        power = power * square // scale
+    # 0 <= z <= 1/3. Each power loses less than 3 units: the previous loss is
+    # divided by at least 9, and rounding the square and product costs less than 2.
+    # The term division loses less than one more unit. The geometric tail of
+    # twice the series is at most 2 * (1/3)^97 / (1 - 1/9) < 2^-151.
+    return Fraction(2 * total, scale), Fraction(2 * total + 2 * 48 * 4 + 512, scale)
 
 
 def _scaled(a: Interval, number: Fraction) -> Interval:

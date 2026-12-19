@@ -22,8 +22,9 @@ from contextlib import contextmanager
 from copy import copy
 from dataclasses import dataclass, field, fields, is_dataclass
 from fractions import Fraction
+from functools import lru_cache
 from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
-from math import comb, isqrt, lcm
+from math import ceil, comb, floor, isqrt, lcm
 from types import CodeType, FrameType, FunctionType, NotImplementedType
 from typing import Protocol, cast
 
@@ -523,7 +524,9 @@ class Unknown(OwnArithmetic):
         return -self + other
 
     def __mul__(self, other: object) -> Unknown:
-        value = _formula(other)
+        from totum.functions import pi
+
+        value = pi_angle if other is pi else _formula(other)
         if value is None:
             if isinstance(other, Scaled):
                 return NotImplemented  # `Vector.__rmul__` and `Matrix.__rmul__` scale it.
@@ -1472,6 +1475,24 @@ def _between_shown(one: _Integral) -> bool:
     return found
 
 
+@lru_cache(maxsize=256)
+def _log_enclosure(argument: Fraction) -> tuple[Fraction, Fraction]:
+    """Propose dyadic endpoints with room for the replay checker's separate series."""
+    from totum.balls import Keeping
+    from totum.functions import log
+
+    with Keeping(160):
+        number = log(argument)
+    scale = 2**128
+    # The replay enclosure has width below (1 + |k|) * 2^-145, where k is the
+    # binary exponent of the argument. Reserve at least that much extra space.
+    margin = 2 + abs(argument.numerator.bit_length() - argument.denominator.bit_length())
+    return (
+        Fraction(floor(number.least * scale) - margin, scale),
+        Fraction(ceil(number.most * scale) + margin, scale),
+    )
+
+
 def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> list[_Fact]:
     """All that is given, and what the names in it and in `about` say of themselves.
 
@@ -1535,6 +1556,12 @@ def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> lis
             # The log of x is not above x - 1. It has a value only where x is above zero.
             gap = add(add(name.log, constant(-1)), alone, -1)
             facts.append(_Fact(gap, False, FromName(name, "log bound")))
+            if helped and set(name.log) == {ONE} and name.log[ONE] > 0:
+                low, high = _log_enclosure(name.log[ONE])
+                facts.append(_Fact(add(alone, constant(-low)), False, FromName(name, "log lower")))
+                facts.append(
+                    _Fact(add(constant(high), alone, -1), False, FromName(name, "log upper"))
+                )
         elif name.integral is not None:
             # The fundamental theorem makes the integral its antiderivative at the ends.
             gap = add(alone, name.integral.value, -1)
@@ -1575,7 +1602,9 @@ def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> lis
                 _Fact(add(constant(high), alone, -1), False, FromName(name, "between upper"))
             )
     # The order of two powers may need the sign of a name, as x > 0 from x > 1.
-    laws = _laws_of_e_and_log(names, given_facts, _with_signs(facts) if helped else None)
+    laws = _laws_of_e_and_log(
+        names, about[0] if about else {}, given_facts, _with_signs(facts) if helped else None
+    )
     return facts + _window_facts(names, facts) + laws
 
 
@@ -1583,8 +1612,52 @@ def _one(name: _Name) -> Polynomial:
     return {((name.number, 1),): Fraction(1)}
 
 
+def _exponential_bounds(
+    exps: Sequence[_Name],
+    goal: Polynomial,
+    given: Sequence[_Fact],
+    known: Sequence[_Fact] | None,
+    cases: Sequence[_Case],
+) -> list[_Fact]:
+    """Offer the strict tangent, quadratic Taylor, and midpoint bounds for e."""
+    relevant = {name.number for name in _names_in(goal)}
+    powers = {
+        _key(name.exp or {}): name for name in exps if name.number in relevant or not name.exp
+    }
+    found: list[_Fact] = []
+    for name in powers.values():
+        argument = name.exp or {}
+        if not argument:
+            continue
+        opposite = add({}, argument, -1)
+        square = _written_out(_multiply(argument, argument))
+        tangent = add(add(_one(name), constant(-1)), argument, -1)
+        orders = [fact for fact in given if fact.of in (argument, opposite, square)]
+        if known is not None:
+            for formula in (argument, opposite):
+                if not any(fact.of == formula for fact in orders):
+                    orders += _order(formula, known, cases)
+        for fact in orders:
+            if fact.strict:
+                found.append(_Fact(tangent, True, FromLaw("exp strict", (name,), fact=fact)))
+            if fact.of == argument:
+                quadratic = add(tangent, square, Fraction(-1, 2))
+                found.append(_Fact(quadratic, False, FromLaw("exp quadratic", (name,), fact=fact)))
+
+    for left, right in itertools.combinations(powers.values(), 2):
+        midpoint = add(add({}, left.exp or {}, Fraction(1, 2)), right.exp or {}, Fraction(1, 2))
+        middle = powers.get(_key(midpoint))
+        if middle is not None and middle.number in relevant:
+            gap = add(add(_one(left), _one(right)), _one(middle), -2)
+            found.append(_Fact(gap, False, FromLaw("exp midpoint", (left, right, middle))))
+    return found
+
+
 def _laws_of_e_and_log(
-    names: Sequence[_Name], given: Sequence[_Fact], known: Sequence[_Fact] | None = None
+    names: Sequence[_Name],
+    goal: Polynomial,
+    given: Sequence[_Fact],
+    known: Sequence[_Fact] | None = None,
 ) -> list[_Fact]:
     """What the laws of e and log say of the names that are here, and of what is given.
 
@@ -1594,8 +1667,8 @@ def _laws_of_e_and_log(
     """
     exps = [name for name in names if name.exp is not None]
     logs = [name for name in names if name.log is not None]
-    found: list[_Fact] = []
     cases = _cases_for_orders([*exps, *logs], known) if known is not None else []
+    found = _exponential_bounds(exps, goal, given, known, cases)
 
     def equal(gap: Polynomial, says: str, *of: _Name) -> None:
         found.append(_Fact(gap, False, FromLaw(says, of)))
@@ -4166,12 +4239,13 @@ def exact_log(number: object) -> Unknown:
     """The exact natural log of an exact number above zero, as a name that a proof can use.
 
     `log(2)` is a number with digits and a bound on its error, so nothing is shown for every case
-    with it. This is the log itself, with no digits: e to it is the number, and it is in the order
+    with it. This is the log itself: e to it is the number, and it is in the order
     of the numbers. So `exact_log(2) / k` is the time in which half is left of what decays at the
     rate `k`, and `log(x) / exact_log(10)` is the log of `x` to the base ten. `exact_log(1)` is 0.
 
     It is the name that `log` makes of a formula that comes to this number, so the second checker
-    asks of it what it asks of any log: that the number is shown to be above zero.
+    asks of it what it asks of any log: that the number is shown to be above zero. It can also
+    replay rational lower and upper bounds computed from the logarithm series.
     """
     if isinstance(number, Unknown):
         raise ChemError(f"exact_log is for a number, not for {number}: for an unknown, use `log`")
