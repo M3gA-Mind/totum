@@ -873,3 +873,80 @@ def test_a_tilted_boundary_cell_encloses_an_open_or_closed_patch() -> None:
     for edge, whole in ((boundary.re, field.re), (boundary.im, field.im)):
         assert edge.least < 0 < edge.most
         assert edge.least < whole.least <= whole.most < edge.most
+
+
+def test_temperature_paths_cancel_shared_reference_errors_and_keep_other_legs() -> None:
+    heat = use("heat_to_voltage")
+    a, b, c = (quantity(f"{t} K") for t in (300, 325, 400))
+    joule = quantity("1 J")
+    table = heat.tabulated_reference([(a, 0 * joule), (c, 8 * joule)], joule / 10)
+    assert heat.temperature_integral([(table, a, b), (table, b, c), (table, c, a)]) == 0 * joule
+
+    other = heat.tabulated_reference([(a, 0 * joule), (c, 4 * joule)], 0 * joule)
+    result = heat.temperature_integral([(table, a, b), (other, b, a)])
+    assert agrees(result, joule, within=joule / 4)
+    assert result.error > 0
+
+
+@pytest.mark.parametrize("bad", ["300 K", None, True, quantity("300 s"), 0, -1])
+def test_heat_to_voltage_refuses_bad_temperatures(bad: object) -> None:
+    heat = use("heat_to_voltage")
+    with pytest.raises(ChemError, match="temperature must be a positive exact quantity in K"):
+        heat.temperature_integral([(heat.type_t_reference, quantity("300 K"), bad)])
+    with pytest.raises(ChemError, match="does not cover"):
+        heat.mott(quantity("-2 uV/K"), bad, quantity("3 eV"), 1)
+    with pytest.raises(ChemError, match="does not cover"):
+        heat.ioffe_efficiency(exact(1), quantity("500 K"), bad, exact("0.08"))
+
+
+def test_temperature_path_induction_certificate_replays() -> None:
+    result = check_once(LIBRARY / "bulk" / "heat_to_voltage.totum.py")
+    assert result.ok, result.problems
+    book = Book()
+    name = "every_prefix_has_only_its_two_endpoints"
+    proof = next(theorem for theorem in result.theorems if theorem.name == name)
+    assert book.add(proof)
+    checked = certificates.check(book.data())
+    assert not checked.problems
+    assert {label for label, _ in checked.theorems} == {name}
+
+
+def test_thermocouple_voltage_reverses_with_the_legs_and_checks_the_reference_range() -> None:
+    heat = use("heat_to_voltage")
+    cold, hot = quantity("300 K"), quantity("340 K")
+    volt = quantity("1 V")
+    first = heat.TemperatureReference(
+        lambda t: volt * ((t - cold) / (hot - cold)) ** 2, cold, hot, 0 * volt
+    )
+    second = heat.tabulated_reference([(cold, volt), (hot, 3 * volt)], 0 * volt)
+    assert heat.thermocouple_voltage(volt, first, second, cold, hot)
+    assert heat.thermocouple_voltage(-volt, second, first, cold, hot)
+    with pytest.raises(ChemError, match="temperature is outside the reference interval"):
+        heat.temperature_integral([(first, cold, quantity("341 K"))])
+    with pytest.raises(ChemError, match="temperature path legs must meet"):
+        heat.temperature_integral([(first, cold, hot), (first, cold, hot)])
+
+
+def test_ioffe_efficiency_at_a_rational_matched_load() -> None:
+    heat = use("heat_to_voltage")
+    # ZT = 3 gives matched load 2. At cold/hot = 1/2, efficiency is 1/5.
+    hot, cold = quantity("600 K"), quantity("300 K")
+    assert heat.ioffe_efficiency(3, hot, cold, exact("1/5"))
+    assert not heat.ioffe_efficiency(3, hot, cold, exact("1/4"))
+
+
+def test_tabulated_coefficient_integrates_the_linear_interpolant() -> None:
+    heat = use("heat_to_voltage")
+    a, b, c = (quantity(f"{t} K") for t in (300, 310, 330))
+    unit = quantity("1 uV/K")
+    ref = heat.tabulated_coefficient([(a, unit), (b, 3 * unit), (c, 7 * unit)], 0 * unit)
+    # From 305 to 320 K, the areas are 5 K times 2.5 uV/K and 10 K times 4 uV/K.
+    assert heat.temperature_integral([(ref, quantity("305 K"), quantity("320 K"))]) == quantity(
+        "52.5 uV"
+    )
+
+
+def test_positive_generator_efficiency_at_tiny_figure_of_merit() -> None:
+    heat = use("heat_to_voltage")
+    result = heat.generator_efficiency(exact("1e-100"), quantity("600 K"), quantity("300 K"))
+    assert result.least > 0

@@ -19,8 +19,6 @@ The [range catalog](../ranges.md) explains how the checker uses these ranges.
 | `hauy` | `crystal_shapes` | A nonzero integer triple and an exact nonzero rational plane level. |
 | `mitscherlich` | `crystal_shapes` | Two different listed salts with the same anion and cation radii within 15% of the smaller. |
 | `vegard` | `crystal_shapes` | An interior mole fraction and positive cubic edges of one form, with end-member mismatch below 10% of the smaller edge. |
-| `sphere_minimizes_bending` | `membranes` | The caller attests to a connected smooth closed embedded genus-zero surface in R³. The genus is the integer zero and the energy ratio is a nonnegative exact rational. |
-| `below_diffusion_limit` | `enzymes` | A neutral substrate and positive specificity, viscosity, and absolute temperature. |
 
 ## Crystal shapes
 

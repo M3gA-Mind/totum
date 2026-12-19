@@ -100,6 +100,7 @@ The program named holds the law or a theorem that shows it.
 | Raoult's law | `solutions` |
 | Saha equation | `statistical_mechanics`, `starlight`, `plasma`, `oldest_light` |
 | Schrödinger equation | `schrodinger` |
+| Seebeck effect | `transport`, `heat_to_voltage` |
 | Sérsic's law | `galaxy_shapes` |
 | Sommerfeld-Kossel law | `stripped_atoms` |
 | Snell's law | `optics` |
@@ -139,7 +140,6 @@ The program named holds the law or a theorem that shows it.
 | --- | --- |
 | Boltzmann equation | relaxation-time approximation in `transport` |
 | Markovnikov's rule | propene and isobutene only, by the energies of cations and not by measured products |
-| Seebeck effect | linear response in `transport` with supplied transport coefficients |
 
 ## Missing
 
