@@ -53,6 +53,55 @@ from totum.polynomials import (
     take_out,
     times,
 )
+from totum.prover_events import Event as Event
+from totum.prover_proofs import (
+    ByLeast as ByLeast,
+)
+from totum.prover_proofs import (
+    ByRates as ByRates,
+)
+from totum.prover_proofs import (
+    ByRoot as ByRoot,
+)
+from totum.prover_proofs import (
+    FromCircle as FromCircle,
+)
+from totum.prover_proofs import (
+    FromClaim as FromClaim,
+)
+from totum.prover_proofs import (
+    FromLaw as FromLaw,
+)
+from totum.prover_proofs import (
+    FromName as FromName,
+)
+from totum.prover_proofs import (
+    FromWindow as FromWindow,
+)
+from totum.prover_proofs import (
+    Kept as Kept,
+)
+from totum.prover_proofs import (
+    NotZero as NotZero,
+)
+from totum.prover_proofs import (
+    PolynomialProof as PolynomialProof,
+)
+from totum.prover_proofs import (
+    Proof as Proof,
+)
+from totum.prover_proofs import (
+    Sum as Sum,
+)
+from totum.prover_proofs import (
+    Use as Use,
+)
+from totum.prover_proofs import (
+    _Fact as _Fact,
+)
+from totum.prover_proofs import (
+    _Part as _Part,
+)
 from totum.units import Dimension, OwnArithmetic, Quantity, as_quantity, parse_unit
 from totum.units import agrees as _agrees
 
@@ -1227,203 +1276,6 @@ def _factors(a: Polynomial) -> tuple[Fraction, list[tuple[Polynomial, int]]]:
             if share > 0 and all(square[m] == share * rest[m] for m in rest):
                 return size / share, [*factors, ({((root.number, 1),): Fraction(1)}, 2)]
     return size, [*factors, (rest, 1)]
-
-
-# --- Proofs. ---
-
-
-@dataclass(frozen=True, eq=False)
-class _Fact:
-    """Something known: that a polynomial is above zero, or at least not below it."""
-
-    of: Polynomial
-    strict: bool
-    why: _Why = None
-    """Where it is from, for whoever writes the proof down. Nothing is decided by it."""
-
-
-_Part = tuple[Fraction, tuple[_Fact, ...], tuple[Polynomial, ...]]
-"""A number above zero, times some facts, times the squares of some polynomials."""
-
-
-# --- Proofs, as they were found. `certificates.py` can check them without this module. ---
-
-
-@dataclass(frozen=True, eq=False)
-class FromClaim:
-    """A fact that a claim says: its top, or its parts if `split`. `turned` is for minus that."""
-
-    claim: Claim
-    split: bool
-    turned: bool = False
-
-
-@dataclass(frozen=True, eq=False)
-class FromName:
-    """A fact that a name says of itself.
-
-    `says` is "bound" for what it is above, "sign" for that it is not below zero, and "one" or
-    "one turned" for that one over a thing, times that thing, is 1. For the least of some
-    formulas it is "least" with the `index` of one of them, for that the least is not above it,
-    or with their number, for that the product of the gaps is 0, and "least turned" for the other
-    side of that.
-    """
-
-    name: _Name
-    says: str
-    index: int = 0
-    """For "least" and "least turned": which member it is not above, or the number of them."""
-
-
-@dataclass(frozen=True, eq=False)
-class FromLaw:
-    """A fact from a law of e and log, for which the checker has a step of its own.
-
-    `says` is "exp add" for `e^(a + b) = e^a e^b`, with the names `(e^(a + b), e^a, e^b)`;
-    "exp zero" for `e^0 = 1`, with `(e^0,)`; "exp log" for `e^(log x) = x`, with
-    `(e^(log x), log x)`; "log exp" for `log(e^x) = x`, with `(log(e^x), e^x)`; and "exp mono" or
-    "log mono" for a power or number above (or not below) another, with `(high, low)`. The first
-    four are written as two facts, and the second is "turned", for minus the first. `fact` is,
-    for the last two, the given fact that the power or the number of the first is above that of
-    the second.
-    """
-
-    says: str
-    names: tuple[_Name, ...]
-    turned: bool = False
-    fact: _Fact | None = None
-
-
-@dataclass(frozen=True, eq=False)
-class FromCircle:
-    """The circle at a symbolic angle: the squares of its sine and cosine are one, or on the other
-    side, one less them is zero."""
-
-    sine: _Name
-    cosine: _Name
-
-
-@dataclass(frozen=True, eq=False)
-class Sum:
-    """The goal is the sum of these parts. With `against`, they add up to 0 > 0 instead.
-
-    Then `against` is the fact that the goal is not so, which the parts use.
-    """
-
-    goal: Polynomial
-    strict: bool
-    parts: list[_Part]
-    against: _Fact | None = None
-
-
-@dataclass(frozen=True, eq=False)
-class ByRoot:
-    """The goal is a + b, where b has a root in it: `larger` is one of them and is not below zero.
-
-    `gap` shows that its square is larger than that of the other, or as large.
-    """
-
-    goal: Polynomial
-    strict: bool
-    larger: PolynomialProof
-    gap: PolynomialProof
-
-
-@dataclass(frozen=True, eq=False)
-class ByLeast:
-    """The goal is `least + rest`, for the least of some members: each member plus `rest` is so.
-
-    `members` has a proof for each member of the least, in order, that it plus `rest` is above
-    zero, or not below it. The least is one of its members, so it plus `rest` is so too.
-    """
-
-    goal: Polynomial
-    strict: bool
-    name: _Name
-    rest: Polynomial
-    members: tuple[PolynomialProof, ...]
-
-
-PolynomialProof = Sum | ByRoot | ByLeast
-
-
-@dataclass(frozen=True, eq=False)
-class FromWindow:
-    """The window rule: a window inside another has an integral that is not the larger.
-
-    `premises` are the facts that the ends are in order, or None for an order that is the same
-    formula on both sides: start of the outer window to start of the inner, inner start to inner
-    end, and inner end to outer end.
-    """
-
-    inner: _Name
-    outer: _Name
-    premises: tuple[_Fact | None, ...]
-
-
-_Why = FromClaim | FromName | FromLaw | FromCircle | FromWindow | Sum | None
-
-
-@dataclass(frozen=True, eq=False)
-class NotZero:
-    """Why a polynomial is not zero: one of these, whichever is there."""
-
-    of: Polynomial
-    sign: int = 0
-    by: PolynomialProof | None = None
-    """Shows that `sign` times it is above zero."""
-    claim: Claim | None = None
-    """Says so of a multiple of it."""
-    root_of: NotZero | None = None
-    """It is a root, and what it is the root of is not zero."""
-    factors: tuple[NotZero, ...] = ()
-
-
-@dataclass(frozen=True, eq=False)
-class Use:
-    """A claim is what a theorem about numbers showed, put in terms of what is here."""
-
-    shown: Shown
-    which: int
-    by: Mapping[int, Unknown]
-    needs: tuple[Proof, ...]
-    """Of each claim that the theorem was given, in order."""
-    bounds: Mapping[int, Proof]
-    """Of what unknowns are above there, where that is not known of them here."""
-
-
-@dataclass(frozen=True, eq=False)
-class Kept:
-    """A claim is what an earlier induction over the same steps keeps, at one state of them.
-
-    `at` is "start", or "now" for the state before a step, or "next" for the one after it.
-    """
-
-    shown: Shown
-    which: int
-    at: str
-    needs: tuple[Proof, ...]
-    """Of each claim that it was given, then, but at the start, of each that it takes at a step."""
-
-
-@dataclass(frozen=True, eq=False)
-class ByRates:
-    """A claim is that something is not zero, and a rate of the motion divides by it.
-
-    A motion obeys its rates at every moment, so all that is in them has a value then. It ends
-    before something that a rate divides by gets to zero, as at a collision.
-    """
-
-
-@dataclass(frozen=True, eq=False)
-class Proof:
-    """Why a claim is so, if all in `given` is."""
-
-    claim: Claim
-    given: tuple[Claim, ...]
-    split: bool = False
-    by: tuple[PolynomialProof, ...] | NotZero = ()
-    """Two for an equality: that it is not below zero, and not above. None if it is plain."""
 
 
 def _expanded(part: _Part) -> Polynomial:
@@ -5359,18 +5211,6 @@ def greatest(*members: object) -> Unknown:
     return -least([-one for one in forms])
 
 
-@dataclass(frozen=True, eq=False)
-class Event:
-    """A sudden change in a motion, as `event` makes it. `lasts` takes these in `events`."""
-
-    steps: Mapping[int, Unknown]
-    when: tuple[Claim, ...]
-    example: tuple[Claim, ...]
-
-    def __str__(self) -> str:
-        return ", ".join(f"{_names[x].text} -> {value}" for x, value in self.steps.items())
-
-
 def event(
     steps: Sequence[object], when: Sequence[object] = (), example: Sequence[object] = ()
 ) -> Event:
@@ -5391,7 +5231,12 @@ def event(
     after = _pairs(steps, "steps")
     if not after:
         raise ChemError("say what the event does, as in event([(speed, -speed)])")
-    return Event(after, tuple(_as_claims(when, "when")), tuple(_as_claims(example, "example")))
+    return Event(
+        after,
+        tuple(_as_claims(when, "when")),
+        tuple(_as_claims(example, "example")),
+        {number: _names[number].text for number in after},
+    )
 
 
 def lasts(
