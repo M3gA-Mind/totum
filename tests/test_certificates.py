@@ -594,6 +594,51 @@ def test_refuses_a_changed_exponential_construction(argument: str) -> None:
     assert "construction does not match the exponential argument" in why(data)
 
 
+@pytest.mark.parametrize(
+    ("expression", "kind", "expected", "missing_domain"),
+    [
+        (
+            "sqrt(x + 1) >= 1",
+            "sqrt",
+            "construction does not match the square root argument",
+            "uses what may have no value",
+        ),
+        (
+            "log(x + 1) <= x",
+            "log",
+            "construction does not match the logarithm argument",
+            "an atom may have no value",
+        ),
+    ],
+)
+def test_refuses_a_changed_symbolic_partial_function_argument(
+    expression: str, kind: str, expected: str, missing_domain: str
+) -> None:
+    """Replay a root or log argument without taking away its separate existence proof."""
+    data = one(f"show({expression})", "x > 0")
+    [statement] = data["statements"]
+    assert not certificates.check(data).problems
+    [record] = [one for one in statement["construction"] if one[0] == "always"]
+    operation = next(step for step in record[2] if step[0] == kind)
+    assert any(step[0] == "exists" for proof in statement["proofs"] for step in proof)
+    assert operation[1] != 0
+
+    without_domain_proof = copy.deepcopy(data)
+    [without_statement] = without_domain_proof["statements"]
+    [partial_atom] = [
+        number
+        for number, atom in enumerate(without_statement["atoms"])
+        if ("root" if kind == "sqrt" else "log") in atom
+    ]
+    for proof in without_statement["proofs"]:
+        proof[:] = [step for step in proof if not (step[0] == "exists" and step[1] == partial_atom)]
+    assert missing_domain in why(without_domain_proof)
+
+    operation[1] = 0
+
+    assert expected in why(data)
+
+
 def test_verifies_a_rational_root_in_a_given_from_the_witness() -> None:
     data = written(
         HEAD

@@ -2801,11 +2801,42 @@ def _read_construction(
                     divisor = earlier(known, part)
                     _ask(set(divisor) == {()}, "a construction divisor must be a nonzero number")
                     result = _number(1 / divisor[()])
-                case ["sqrt", part]:
+                case ["sqrt", part]:  # Older proof files record only an exact rational root.
                     root = _exact_square_root(earlier(known, part))
                     _ask(root is not None, "a construction square root must be an exact number")
                     assert root is not None
                     result = _number(root)
+                case ["sqrt", part, atom]:
+                    argument = earlier(known, part)
+                    if atom is None:
+                        root = _exact_square_root(argument)
+                        _ask(root is not None, "a construction square root must be an exact number")
+                        assert root is not None
+                        result = _number(root)
+                    else:
+                        _ask(
+                            type(atom) is int
+                            and 0 <= atom < len(atoms)
+                            and atoms[atom].kind == "root"
+                            and bool(argument)
+                            and atoms[atom].of == argument,
+                            "the construction does not match the square root argument",
+                        )
+                        result = _atom(atom)
+                case ["log", part, atom]:
+                    argument = earlier(known, part)
+                    if atom is None:
+                        _ask(argument == _number(1), "a construction log without an atom is log(1)")
+                        result = {}
+                    else:
+                        _ask(
+                            type(atom) is int
+                            and 0 <= atom < len(atoms)
+                            and atoms[atom].kind == "log"
+                            and atoms[atom].of == argument,
+                            "the construction does not match the logarithm argument",
+                        )
+                        result = _atom(atom)
                 case ["exp", part, atom]:
                     argument = earlier(known, part)
                     _ask(

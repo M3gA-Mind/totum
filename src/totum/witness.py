@@ -412,32 +412,56 @@ class _Table:
         """Write the arithmetic operations retained from the construction of a polynomial."""
         nodes: list[list[Any]] = []
         known: dict[int, int] = {}
+        covers: dict[int, set[int]] = {}
 
-        def entries(values: tuple[object, ...]) -> list[int]:
-            written = []
-            for value in values:
-                if not isinstance(value, Unknown):
-                    raise NotWritten("a construction entry must have an exact formula")
-                written.append(visit(value))
-            return written
+        def partial_atom(one: Unknown, kind: str) -> _Name | None:
+            names = _names_in(one.top)
+            if (
+                len(names) == 1
+                and one.top == {((names[0].number, 1),): Fraction(1)}
+                and not one.below
+                and (names[0].square is not None if kind == "sqrt" else names[0].log is not None)
+            ):
+                return names[0]
+            return None
 
         def visit(one: Unknown) -> int:
             if id(one) in known:
                 return known[id(one)]
-            if one.below or one.needs:
-                raise NotWritten("this construction uses division or a partial function")
+            if one.below:
+                raise NotWritten("this construction uses division by a variable")
             step: list[Any]
+            included: set[int] = set()
+
+            def child(value: Unknown) -> int:
+                index = visit(value)
+                included.update(covers[id(value)])
+                return index
+
+            def entries(values: tuple[object, ...]) -> list[int]:
+                written = []
+                for value in values:
+                    if not isinstance(value, Unknown):
+                        raise NotWritten("a construction entry must have an exact formula")
+                    written.append(child(value))
+                return written
+
             match one._construction or one.shape:
                 case (("+" | "*") as op, Unknown() as a, Unknown() as b):
-                    step = [op, visit(a), visit(b)]
+                    step = [op, child(a), child(b)]
                 case ("neg", Unknown() as a):
-                    step = ["neg", visit(a)]
+                    step = ["neg", child(a)]
                 case ("^", Unknown() as a, int() as power) if power >= 0:
-                    step = ["^", visit(a), power]
-                case (("inv" | "sqrt") as op, Unknown() as a) if set(a.top) <= {()}:
-                    step = [op, visit(a)]
+                    step = ["^", child(a), power]
+                case ("inv", Unknown() as a) if set(a.top) <= {()}:
+                    step = ["inv", child(a)]
+                case (("sqrt" | "log") as op, Unknown() as a):
+                    atom = partial_atom(one, op)
+                    step = [op, child(a), atom]
+                    if atom is not None:
+                        included.add(atom.number)
                 case ("exp", Unknown() as a):
-                    step = ["exp", visit(a), _alone_in(one)]
+                    step = ["exp", child(a), _alone_in(one)]
                 case ("cross", axis, tuple() as left, tuple() as right):
                     step = ["cross", axis, entries(left), entries(right)]
                 case ("det", tuple() as rows):
@@ -448,9 +472,14 @@ class _Table:
                     step = ["atom", name]
                 case _:
                     raise NotWritten("this formula has no recorded polynomial construction")
+            if not one.needs <= included:
+                raise NotWritten(
+                    "this construction does not record every root or logarithm it uses"
+                )
             index = len(nodes)
             nodes.append(step)
             known[id(one)] = index
+            covers[id(one)] = included
             return index
 
         if formula.shape is None and formula._construction is None:
@@ -460,7 +489,9 @@ class _Table:
         except NotWritten:
             return []
         references = [(step, 1) for step in nodes if step[0] == "atom"]
-        references.extend((step, 2) for step in nodes if step[0] == "exp" and step[2] is not None)
+        references.extend(
+            (step, 2) for step in nodes if step[0] in ("exp", "sqrt", "log") and step[2] is not None
+        )
         if not new_atoms and any(
             step[index].number not in self._names for step, index in references
         ):

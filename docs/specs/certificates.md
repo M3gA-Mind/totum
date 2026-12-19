@@ -225,12 +225,14 @@ arithmetic shape retained on `Unknown` formulas in
 [`prover.py`](../../src/totum/prover.py#L408) and writes it in
 [`witness.py`](../../src/totum/witness.py#L408). The independent checker rebuilds the recorded polynomial
 using exact numbers, unknown atoms, addition, multiplication, negation, nonnegative whole powers,
-reciprocals and rational square roots of exact constants, exponential arguments, cross product components, and determinants
-of up to six rows. It compares the result with the polynomial
+reciprocals and rational square roots of exact constants, symbolic root and logarithm arguments,
+exponential arguments, cross product components, and determinants of up to six rows. It compares the result with the polynomial
 printed for that claim. A changed polynomial with its original record is refused.
 
-The record covers division by nonzero constants and square roots of rational squares. A formula with a
-variable divisor, a partial function, or an unsupported retained shape has no record. Motion and iteration records
+The record checks a symbolic root or logarithm atom against the argument recorded for that atom. This
+does not show that the atom has a value: the proof still has to establish its domain wherever the atom
+is used. The record also covers division by nonzero constants and square roots of rational squares.
+A formula with a variable divisor or an unsupported retained shape has no record. Motion and iteration records
 are also omitted if simplifying a
 formula removed an unknown that the certificate otherwise never names. The field is optional: removing a
 record also removes this comparison.
@@ -252,8 +254,10 @@ The relevant construction and translation sites are:
   [`_root`](../../src/totum/prover.py#L631), [`exponential`](../../src/totum/prover.py#L665), and
   [`logarithm`](../../src/totum/prover.py#L680) construct inverse, root, exponential, or logarithm values.
   The construction trace supports reciprocals and rational square roots of exact constants. For exponential
-  arguments it checks the retained argument against the exponential atom, including `exp(0) = 1` when the
-  argument cancels. Outside this comparison, `exp` and `log` atoms are opaque names in
+  arguments it checks retained arguments against the root, logarithm, or exponential atom, including
+  `exp(0) = 1` and `log(1) = 0` when those arguments simplify to constants. This argument replay does
+  not replace the proof that a root or logarithm has a value. Outside this comparison, `exp` and `log`
+  atoms are opaque names in
   [`_vanishes`](../../src/totum/certificates.py#L989).
 - [`_Table.formula`](../../src/totum/witness.py#L380) translates a prover formula into certificate
   polynomials and atoms; [`_data`](../../src/totum/witness.py#L102) writes the polynomial terms. These are the

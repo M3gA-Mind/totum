@@ -711,13 +711,17 @@ class Unknown(OwnArithmetic):
             return None
         number = _in_parts(self)
         if number == constant(1):
-            return Unknown({}, {}, _PLAIN, True, None, True, self.needs)
+            found = Unknown({}, {}, _PLAIN, True, None, True, self.needs)
+            found._construction = ("log", self)
+            return found
         one = _logs.get(_key(number))
         if one is None:
             one = _named(f"log({_text(number)})", _PLAIN, log=number, arg=self)
             _logs[_key(number)] = one
         alone: Polynomial = {((one.number, 1),): Fraction(1)}
-        return Unknown(alone, {}, _PLAIN, needs=self.needs | {one.number})
+        found = Unknown(alone, {}, _PLAIN, needs=self.needs | {one.number})
+        found._construction = ("log", self)
+        return found
 
     def _has_sure_roots(self) -> bool:
         """Whether each root in this formula has a value in every case."""

@@ -53,7 +53,12 @@ For `each_n`, it can also be `each` or `large`. Each operation yields a polynomi
 `["number", "3/4"]` yields a constant and `["atom", n]` an unknown. `["+", i, j]`,
 `["*", i, j]`, `["neg", i]`, and `["^", i, k]` use the results of earlier operations, and
 `k` is a nonnegative whole power. `["inv", i]` asks for a nonzero rational constant and
-`["sqrt", i]` for a rational square. `["cross", axis, left, right]` gives one component of the
+`["sqrt", i]` remains a rational square root for older proof files. `["sqrt", i, atom]` is a
+rational square root when `atom` is `null`; otherwise `atom` names a root
+whose recorded argument equals the result of operation `i`. `["log", i, atom]` similarly names a
+logarithm atom whose argument matches operation `i`; with `atom` `null`, it is `log(1) = 0`. The
+proof still has to show that each root or logarithm atom has a value wherever it is used.
+`["cross", axis, left, right]` gives one component of the
 cross product. Each operand is a list of three earlier results, and the axis is numbered from 0.
 `["det", rows]` gives the determinant, with one to six square rows of earlier results.
 The last result must equal the polynomial of the named claim. The operation list describes
