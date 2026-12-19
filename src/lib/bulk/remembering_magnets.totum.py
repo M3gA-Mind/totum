@@ -254,7 +254,8 @@ def _switching_field_bounds(angle):
 
 
 def _raw_switching_field_from_slope(anisotropy, saturation, angle):
-    """Find the disappearance field from the raw energy derivative, not the astroid formula.
+    """Bracket where the raw energy slope loses its positive interval before the hard axis,
+    using exact Bernstein signs on the half-angle variable.
 
     The returned midpoint is within 0.001 in g = mu0 Ms H / K. At q=1/2, A=3/2 and B≤35/16,
     so the switching field is at least 24/35 in the same units. The bracket contributes less than
