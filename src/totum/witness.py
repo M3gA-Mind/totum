@@ -29,6 +29,7 @@ from totum.certificates import (
     _has_a_value,
     _made_of,
     _power,
+    _reachable,
     _times,
     _total_integral,
     _vanishes,
@@ -61,6 +62,7 @@ from totum.prover import (
     Use,
     _a_case,
     _all_names_in,
+    _analytic_slope,
     _Below,
     _between_given,
     _ends_gap,
@@ -81,6 +83,7 @@ from totum.prover import (
     _one_put_in,
     _ordered_ends,
     _Part,
+    _partial_domain,
     _put_in,
     _replaced,
     _shown,
@@ -148,6 +151,8 @@ class _Table:
     def _made(self, name: _Name) -> _Place:
         if name.box_root is not None or _is_unknown(name):
             return (0, name.number)
+        if name.analytic is not None:
+            return (1, name.analytic, self._polynomial_place(name.analytic_of or {}))
         if name.trig is not None:
             assert name.wave_angle is not None
             return (1, name.trig, self._formula_place(name.wave_angle))
@@ -239,6 +244,11 @@ class _Table:
                 inside = self.polynomial(name.exp if name.exp is not None else name.log or {})
                 kind = "exp" if name.exp is not None else "log"
                 self._names[name.number] = self._new(Atom(kind, of=inside), name)
+            return self._names[name.number]
+        if name.analytic is not None:
+            if name.number not in self._names:
+                inside = self.polynomial(name.analytic_of or {})
+                self._names[name.number] = self._new(Atom(name.analytic, of=inside), name)
             return self._names[name.number]
         if name.trig is not None:
             key: object = name.number
@@ -664,7 +674,7 @@ class _Writer:
         if one.kind in ("pi", "whole", "whole_turn"):
             self.exist.add(atom)
             return True
-        if one.kind in ("sin", "cos"):
+        if one.kind in ("sin", "cos", "atan", "erf_integral"):
             if not all(self.make_exist(part, given) for part in sorted(_atoms_in(one.of))):
                 return False
             self.exist.add(atom)
@@ -720,6 +730,10 @@ class _Writer:
         """A fact that gives an atom its value: what is under a root, or is divided by."""
         given = self.without(atom, given)
         made_of = self.table.made_of[atom]
+        if self.table.atoms[atom].kind in ("gamma", "gamma_prime"):
+            with self.within(given):
+                found = _shown(made_of.analytic_of, True)
+            return self.polynomial_proof(found, given) if found else None
         if self.table.atoms[atom].kind == "log":
             # A log has a value where what it is the log of is above zero.
             with self.within(given):
@@ -971,9 +985,18 @@ class _Writer:
             "exp log": "exp_log",
             "log exp": "log_exp",
         }
-        if why.says in ("exp mono", "log mono"):
+        if why.says in ("gamma increasing", "gamma decreasing"):
             assert why.fact is not None
+            return self.add(
+                "gamma_prime_sign",
+                atoms[0],
+                self.fact(why.fact, given),
+                why.says == "gamma increasing",
+            )
+        if why.fact is not None:
             return self.add(why.says.replace(" ", "_"), *atoms, self.fact(why.fact, given))
+        if why.says == "exp midpoint":
+            return self.add("exp_midpoint", *atoms)
         same = self.add(steps[why.says], *atoms)
         return self.add("sum", ">=", _data(formula), [["-1" if why.turned else "1", [same], []]])
 
@@ -1007,7 +1030,20 @@ class _Writer:
                     self.signs[atom, "exp"] = self.add("exp", atom)
                 return self.signs[atom, "exp"]
             return self.add("exp_bound", atom)
+        if why.says == "pi sign":
+            return self.add("pi_positive", atom)
+        if why.says == "gamma sign":
+            return self.add("gamma_positive", atom)
         if why.name.log is not None:
+            if why.says in ("log lower", "log upper"):
+                lower = why.says == "log lower"
+                endpoint = fact.of.get((), Fraction(0))
+                return self.add(
+                    "log_enclosure",
+                    atom,
+                    "lower" if lower else "upper",
+                    str(-endpoint if lower else endpoint),
+                )
             return self.add("log_bound", atom)
         if why.name.inverse is not None:
             [found] = self.above_zero(atom, 1, given)
@@ -1178,7 +1214,10 @@ class _Writer:
         assert proof.of is not None
         runner = _runner_number(proof.variable)
         names = _all_names_in(proof.of.top, *(key.base for key in proof.of.below))
-        if not any(name.exp is not None or name.log is not None for name in names):
+        if not any(
+            name.exp is not None or name.log is not None or name.analytic is not None
+            for name in names
+        ):
             return set()
         needed = set(_atoms_in(self.table.formula(proof.of)))
         for name in names:
@@ -1505,11 +1544,20 @@ class Book:
                     **({"of": of} if of is not None else {}),
                     **_WRITE[shown.rule](self, table, shown),
                 }
+            if "residuals" in statement:
+                statement["rule"] = "partials"
             words: tuple[str, ...] = ("given", "always", "start", "throughout", "goal")
             for word in words:
                 statement[word] = [table.claim(claim) for claim in getattr(shown, word)]
             if shown.rule == "each_n":
                 words += ("each", "large")
+            if any(
+                claim.of._has_partial
+                for word in words
+                for claim in getattr(shown, word)
+                if word != "always" or statement["rule"] != "partials"
+            ):
+                raise NotWritten("partial derivatives must be shown in a claim about numbers")
             construction = [
                 [word, index, steps]
                 for word in words
@@ -1615,14 +1663,70 @@ def _proofs(shown: Shown) -> list[Proof]:
     return found
 
 
+def _partial_residual(writer: _Writer, formula: Unknown, given: Sequence[Claim]) -> list[Step]:
+    """Record one residual before its partial derivatives disappear into ordinary algebra."""
+    table = writer.table
+    rows: list[Step] = []
+    known: dict[int, int] = {}
+
+    def domain_atoms(one: Unknown) -> set[int]:
+        domain: set[int] = set()
+        for part in _partial_domain(one):
+            domain |= {table.name(_names[n]) for n in part.needs}
+            domain |= {table.inverse(key.base) for key in part.below}
+        return domain
+
+    def visit(one: Unknown) -> int:
+        if id(one) in known:
+            return known[id(one)]
+        shape = one._construction or one.shape
+        row: Step
+        if not one._has_partial:
+            of = table.formula(one)
+            domain = domain_atoms(one)
+            writer.let_exist(_atoms_in(of) | domain, given)
+            row = ["formula", _data(of), sorted(domain)]
+        else:
+            match shape:
+                case ("partial", Unknown() as source, _Name() as axis):
+                    part = visit(source)
+                    by = table.name(axis)
+                    before, after = table.formula(source), table.formula(one)
+                    _, needed = _rate_of(table, before, {by: _ONE})
+                    domain = domain_atoms(source)
+                    writer.let_exist(needed | domain | _atoms_in(after), given)
+                    roots = []
+                    inside = _reachable(table.atoms, before, *(_alone(n) for n in domain))
+                    for root in sorted(n for n in inside if table.atoms[n].kind == "root"):
+                        name = table.made_of[root]
+                        with writer.within(given):
+                            positive = _shown(name.square, True)
+                        if positive is None:
+                            raise NotWritten("a partial derivative needs a strictly positive root")
+                        roots.append([root, writer.polynomial_proof(positive, given)])
+                    row = ["partial", part, by, _data(after), sorted(domain), roots]
+                case (("+" | "*") as op, Unknown() as a, Unknown() as b):
+                    row = [op, visit(a), visit(b)]
+                case ("neg", Unknown() as a):
+                    row = ["neg", visit(a)]
+                case ("^", Unknown() as a, int() as power):
+                    row = ["^", visit(a), power]
+                case _:
+                    raise NotWritten("the residual has no recorded arithmetic for a partial")
+        index = len(rows)
+        known[id(one)] = index
+        rows.append(row)
+        return index
+
+    visit(formula)
+    return rows
+
+
 def _write_numbers(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     whole = _one_of(shown.given)
-    proofs = _proofs(shown)
     rank = shown.matrix_rank
-    if rank is None:
-        return {"proofs": [_Writer(book, table, whole).end(proof) for proof in proofs]}
-
     needed: set[int] = set()
+    record: dict[str, Any] = {}
 
     def matrix(rows: tuple[tuple[Unknown, ...], ...]) -> list[list[Any]]:
         written = []
@@ -1632,18 +1736,25 @@ def _write_numbers(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
             written.append([_data(formula) for formula in formulas])
         return written
 
-    record = {
-        "matrix": matrix(rank.matrix),
-        "pivots": list(rank.pivots),
-        "left_inverse": matrix(rank.left_inverse),
-        "null_vectors": matrix(rank.null_vectors),
-    }
+    if rank is not None:
+        record = {
+            "matrix": matrix(rank.matrix),
+            "pivots": list(rank.pivots),
+            "left_inverse": matrix(rank.left_inverse),
+            "null_vectors": matrix(rank.null_vectors),
+        }
+    proofs, residuals = [], []
+    for i, proof in enumerate(_proofs(shown)):
+        writer = _Writer(book, table, whole)
+        formula = proof.claim.of
+        residuals.append(
+            _partial_residual(writer, formula, proof.given) if formula._has_partial else None
+        )
+        proofs.append(writer.end(proof, needed if rank is not None and i == 0 else None))
     return {
-        "matrix_rank": record,
-        "proofs": [
-            _Writer(book, table, whole).end(proof, needed if i == 0 else None)
-            for i, proof in enumerate(proofs)
-        ],
+        **({"matrix_rank": record} if rank is not None else {}),
+        "proofs": proofs,
+        **({"residuals": residuals} if any(row is not None for row in residuals) else {}),
     }
 
 
@@ -1719,6 +1830,9 @@ def _rate_of(
                 made = table.made_of[atom]
                 assert isinstance(made, _Name) and made.partner is not None
                 table.name(_names[made.partner])
+            if one.kind in ("atan", "erf_integral", "gamma"):
+                made = table.made_of[atom]
+                table.formula(_analytic_slope(made))
             if table.atoms[atom].kind == "root":
                 # What the change of a root is divided by.
                 table.inverse({((table.made_of[atom].number, 1),): Fraction(1)})
@@ -1991,7 +2105,23 @@ def _write_repeats(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
 
     first, after = pairs(steps.first), pairs(steps.after)
     new = [table.name(_names[number]) for number in sorted(steps.fresh)]
-    return {"first": first, "after": after, "new": new, "proofs": proofs}
+    data: dict[str, Any] = {"first": first, "after": after, "new": new, "proofs": proofs}
+    if steps.indexed is not None:
+        position, families, folds = steps.indexed
+
+        def atom(variable: Unknown) -> int:
+            return table.name(_names[_runner_number(variable)])
+
+        data["indexed"] = {
+            "position": atom(position),
+            "families": [
+                [atom(current), atom(seed), atom(next_one)] for current, seed, next_one in families
+            ],
+            "folds": [
+                [kind, atom(total), _data(table.formula(term))] for kind, total, term in folds
+            ],
+        }
+    return data
 
 
 def _write_no_closed_orbit(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:

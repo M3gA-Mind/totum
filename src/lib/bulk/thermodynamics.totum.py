@@ -3,6 +3,7 @@
 # The gas constant R, Boltzmann's constant times a mole (6.022e23 of anything).
 _R = use("constants").gas_constant
 _statistical = use("statistical_mechanics")
+_gases = use("gases")
 
 
 @law(
@@ -14,10 +15,24 @@ def first_law(energy_change, heat_in, work_in):
     return energy_change == heat_in + work_in
 
 
-@law(source="OpenStax College Physics 2e, §15.3, Introduction to the Second Law of Thermodynamics")
-def second_law(system_entropy_change, surroundings_entropy_change):
+def _entropy_is_nondecreasing(total):
+    """Compare the total entropy change to zero, including for bounded quantities."""
+    return total >= quantity("0 J/K")
+
+
+@law(
+    over=(unknown("total_entropy_change", "J/K"),),
+    source="OpenStax College Physics 2e, §15.3, Introduction to the Second Law of Thermodynamics",
+)
+def total_entropy_nondecrease(total):
     """The total entropy of a system and its surroundings never decreases."""
-    return system_entropy_change + surroundings_entropy_change >= quantity("0 J/K")
+    return _entropy_is_nondecreasing(total)
+
+
+@law
+def second_law(system_entropy_change, surroundings_entropy_change):
+    """Check total entropy nondecrease from its parts, including with measured changes."""
+    return _entropy_is_nondecreasing(system_entropy_change + surroundings_entropy_change)
 
 
 def gibbs_change(enthalpy_change, temperature, entropy_change):
@@ -166,3 +181,397 @@ def heat_over_temperature_is_entropy_from_counting():
 
     # Clausius: the entropy gained is the heat taken in over the temperature.
     return abs(gained * quantity("300 K") / heat - 1) < exact("1e-9")
+
+
+_CYCLE_SOURCE = "Daniel P. Arovas, Thermodynamics and Statistical Mechanics, §2.5"
+# https://phys.libretexts.org/Bookshelves/Thermodynamics_and_Statistical_Mechanics/Thermodynamics_and_Statistical_Mechanics_%28Arovas%29/02%3A_Thermodynamics/2.05%3A_Heat_Engines_and_the_Second_Law_of_Thermodynamics
+
+_heat, _capacity, _delta = unknown("Q", "J"), unknown("C", "J/K"), unknown("delta_T", "K")
+
+
+def _positive_capacity(heat, capacity, rise):
+    """The heat capacity is positive."""
+    return capacity > 0
+
+
+@law(when=_positive_capacity, over=(_heat, _capacity, _delta), source=_CYCLE_SOURCE)
+def heat_at_fixed_volume_or_pressure(heat, capacity, rise):
+    """Heat is C times the temperature rise on an isochore or isobar with constant C.
+
+    Use C_v on an isochore or C_p on an isobar.
+    """
+    return heat == capacity * rise
+
+
+_eta, _compression = unknown("eta"), unknown("compression_factor")
+_rho, _cutoff_factor, _gamma = unknown("rho"), unknown("cutoff_factor"), unknown("gamma")
+_t1, _t2, _t3, _t4 = (unknown(f"T{i}", "K") for i in range(1, 5))
+_qin, _qout = unknown("Q_in", "J"), unknown("Q_out", "J")
+
+
+def _adiabat_range(before, after, before_factor, after_factor):
+    """Temperatures and both volume factors are positive."""
+    return before > 0, after > 0, before_factor > 0, after_factor > 0
+
+
+@law(
+    when=_adiabat_range,
+    agreement=True,
+    over=(_t1, _t2, _compression, _cutoff_factor),
+    source=_CYCLE_SOURCE,
+)
+def ideal_gas_adiabatic_temperature(before, after, before_factor, after_factor):
+    """A reversible ideal-gas adiabat with constant heat capacities keeps T V^(gamma-1) fixed.
+
+    Compute each factor with adiabatic_volume_factor(V/V_ref, gamma), using
+    the same reference volume V_ref and gamma = C_p/C_v at both endpoints.
+    """
+    return after * after_factor, before * before_factor
+
+
+def adiabatic_volume_factor(ratio, gamma):
+    """Compute (V/V_ref)^(gamma-1), with a bound on rounding for noninteger powers."""
+    if ratio <= 0 or gamma <= 1:
+        raise ChemError("an ideal-gas adiabat needs a positive volume ratio and gamma above one")
+    return exp((gamma - 1) * log(ratio))
+
+
+def _otto_range(eta, compression):
+    """The adiabatic compression temperature factor is greater than one."""
+    return compression > 1
+
+
+def _otto_cycle(eta, compression, t1, t2, t3, t4, cv, qin, qout):
+    """The states have positive temperatures, heat capacity and heat input."""
+    return t1 > 0, t2 > 0, t3 > 0, t4 > 0, cv > 0, qin > 0
+
+
+@law(
+    when=_otto_range,
+    agreement=True,
+    over=(_eta, _compression),
+    context=(_t1, _t2, _t3, _t4, _capacity, _qin, _qout),
+    assuming=_otto_cycle,
+    from_=[
+        (ideal_gas_adiabatic_temperature, (_t1, _t2, _compression, 1)),
+        (ideal_gas_adiabatic_temperature, (_t4, _t3, _compression, 1)),
+        (heat_at_fixed_volume_or_pressure, (_qin, _capacity, _t3 - _t2)),
+        (heat_at_fixed_volume_or_pressure, (_qout, _capacity, _t4 - _t1)),
+        (first_law, (0, _qin - _qout, -_eta * _qin)),
+    ],
+    example=[
+        _eta == exact("1/2"),
+        _compression == 2,
+        _capacity == quantity("1 J/K"),
+        _t1 == quantity("300 K"),
+        _t2 == quantity("600 K"),
+        _t3 == quantity("800 K"),
+        _t4 == quantity("400 K"),
+        _qin == quantity("200 J"),
+        _qout == quantity("100 J"),
+    ],
+)
+def otto_efficiency(eta, compression):
+    """An ideal Otto cycle turns 1 - 1/r^(gamma-1) of its heat input into work.
+
+    The two adiabats share a volume ratio r. Supply compression as r^(gamma-1).
+    Heat enters and leaves at fixed volume, and the heat capacities are constant.
+    """
+    return eta * compression, compression - 1
+
+
+def _diesel_range(eta, compression, cutoff, cutoff_factor, gamma):
+    """The cutoff ratio, cutoff volume factor and heat capacity ratio exceed one, and
+    the compression volume factor exceeds the cutoff volume factor.
+    """
+    return cutoff > 1, cutoff_factor > 1, compression > cutoff_factor, gamma > 1
+
+
+def _diesel_temperatures(t1, t3, compression, cutoff):
+    """Temperatures are positive, and the compression factor and cutoff ratio exceed one."""
+    return t1 > 0, t3 > 0, compression > 1, cutoff > 1
+
+
+def _positive_compressed_temperature(t1, t3, compression, cutoff, t2):
+    """The compressed gas has positive temperature."""
+    return t2 > 0
+
+
+_volume_unit = quantity("1 m^3")
+
+
+@law(
+    when=_diesel_temperatures,
+    over=(_t1, _t3, _compression, _rho),
+    context=(_t2,),
+    assuming=_positive_compressed_temperature,
+    from_=[
+        (ideal_gas_adiabatic_temperature, (_t1, _t2, _compression, 1)),
+        (
+            _gases.charles,
+            (_volume_unit, _t2, _rho * _volume_unit, _t3, quantity("1 mol"), quantity("1 Pa")),
+        ),
+    ],
+    example=[
+        _t1 == quantity("1 K"),
+        _t2 == quantity("4 K"),
+        _t3 == quantity("8 K"),
+        _compression == 4,
+        _rho == 2,
+    ],
+)
+def diesel_temperature_after_heat_input(t1, t3, compression, cutoff):
+    """Adiabatic compression multiplies T1 by r^(gamma-1). Isobaric heating multiplies T2 by rho."""
+    return t3 == t1 * compression * cutoff
+
+
+def _diesel_expansion_range(t1, t4, compression, cutoff, cutoff_factor):
+    """Temperatures are positive, the cutoff ratio exceeds one, and the compression factor
+    exceeds the cutoff factor, which exceeds one.
+    """
+    return t1 > 0, t4 > 0, cutoff > 1, cutoff_factor > 1, compression > cutoff_factor
+
+
+def _positive_heated_temperature(t1, t4, compression, cutoff, cutoff_factor, t3):
+    """The gas after heat input has positive temperature."""
+    return t3 > 0
+
+
+@law(
+    when=_diesel_expansion_range,
+    over=(_t1, _t4, _compression, _rho, _cutoff_factor),
+    context=(_t3,),
+    assuming=_positive_heated_temperature,
+    from_=[
+        (
+            diesel_temperature_after_heat_input,
+            (_t1, _t3, _compression, _rho, _t1 * _compression),
+        ),
+        (ideal_gas_adiabatic_temperature, (_t3, _t4, _cutoff_factor, _compression)),
+    ],
+    example=[
+        _t1 == quantity("1 K"),
+        _t3 == quantity("8 K"),
+        _t4 == quantity("4 K"),
+        _compression == 4,
+        _rho == 2,
+        _cutoff_factor == 2,
+    ],
+)
+def diesel_temperature_after_expansion(t1, t4, compression, cutoff, cutoff_factor):
+    """The final adiabat gives T4 = T1 rho^gamma, with cutoff_factor = rho^(gamma-1)."""
+    return t4 == t1 * cutoff * cutoff_factor
+
+
+_scale = unknown("Cv_T1", "J")
+_kelvin = quantity("1 K")
+
+
+def _diesel_heat_input_range(heat, scale, compression, cutoff, gamma):
+    """The thermal energy scale is positive, and compression, cutoff and gamma exceed one."""
+    return scale > 0, compression > 1, cutoff > 1, gamma > 1
+
+
+def _diesel_hot_leg(heat, scale, compression, cutoff, gamma, t2, t3):
+    """Both endpoint temperatures of the isobar are positive."""
+    return t2 > 0, t3 > 0
+
+
+@law(
+    when=_diesel_heat_input_range,
+    over=(_qin, _scale, _compression, _rho, _gamma),
+    context=(_t2, _t3),
+    assuming=_diesel_hot_leg,
+    from_=[
+        (ideal_gas_adiabatic_temperature, (_kelvin, _t2, _compression, 1)),
+        (diesel_temperature_after_heat_input, (_kelvin, _t3, _compression, _rho, _t2)),
+        (heat_at_fixed_volume_or_pressure, (_qin, _gamma * _scale / _kelvin, _t3 - _t2)),
+    ],
+    example=[
+        _qin == quantity("8 J"),
+        _scale == quantity("1 J"),
+        _compression == 4,
+        _rho == 2,
+        _gamma == 2,
+        _t2 == quantity("4 K"),
+        _t3 == quantity("8 K"),
+    ],
+)
+def diesel_heat_input(heat, scale, compression, cutoff, gamma):
+    """The isobar adds Cv T1 times gamma r^(gamma-1) (rho - 1).
+
+    Scale temperatures by T1 and heat capacities by Cv.
+    """
+    return heat == scale * gamma * compression * (cutoff - 1)
+
+
+def _diesel_heat_rejection_range(heat, scale, compression, cutoff, cutoff_factor):
+    """The thermal energy scale is positive, the cutoff ratio exceeds one, and
+    the compression factor exceeds the cutoff factor, which exceeds one.
+    """
+    return scale > 0, cutoff > 1, cutoff_factor > 1, compression > cutoff_factor
+
+
+def _diesel_cold_leg(heat, scale, compression, cutoff, cutoff_factor, t3, t4):
+    """The temperatures after heat input and expansion are positive."""
+    return t3 > 0, t4 > 0
+
+
+@law(
+    when=_diesel_heat_rejection_range,
+    over=(_qout, _scale, _compression, _rho, _cutoff_factor),
+    context=(_t3, _t4),
+    assuming=_diesel_cold_leg,
+    from_=[
+        (
+            diesel_temperature_after_expansion,
+            (_kelvin, _t4, _compression, _rho, _cutoff_factor, _t3),
+        ),
+        (heat_at_fixed_volume_or_pressure, (_qout, _scale / _kelvin, _t4 - _kelvin)),
+    ],
+    example=[
+        _qout == quantity("3 J"),
+        _scale == quantity("1 J"),
+        _compression == 4,
+        _rho == 2,
+        _cutoff_factor == 2,
+        _t3 == quantity("8 K"),
+        _t4 == quantity("4 K"),
+    ],
+)
+def diesel_heat_rejection(heat, scale, compression, cutoff, cutoff_factor):
+    """The isochore rejects Cv T1 times (rho^gamma - 1)."""
+    return heat == scale * (cutoff * cutoff_factor - 1)
+
+
+def _diesel_cycle(eta, compression, cutoff, cutoff_factor, gamma, scale, qin, qout, t2, t3, t4):
+    """The scaled temperatures, thermal energy scale and heat input are positive."""
+    return scale > 0, qin > 0, t2 > 0, t3 > 0, t4 > 0
+
+
+@law(
+    when=_diesel_range,
+    agreement=True,
+    over=(_eta, _compression, _rho, _cutoff_factor, _gamma),
+    context=(_scale, _qin, _qout, _t2, _t3, _t4),
+    assuming=_diesel_cycle,
+    from_=[
+        (diesel_heat_input, (_qin, _scale, _compression, _rho, _gamma, _t2, _t3)),
+        (diesel_heat_rejection, (_qout, _scale, _compression, _rho, _cutoff_factor, _t3, _t4)),
+        (first_law, (0, _qin - _qout, -_eta * _qin)),
+    ],
+    example=[
+        _eta == exact("5/8"),
+        _compression == 4,
+        _rho == 2,
+        _cutoff_factor == 2,
+        _gamma == 2,
+        _scale == quantity("1 J"),
+        _t2 == quantity("4 K"),
+        _t3 == quantity("8 K"),
+        _t4 == quantity("4 K"),
+        _qin == quantity("8 J"),
+        _qout == quantity("3 J"),
+    ],
+)
+def diesel_efficiency(eta, compression, cutoff, cutoff_factor, gamma):
+    """An ideal Diesel cycle has efficiency 1 - (rho^gamma - 1)/(r^(gamma-1) gamma (rho - 1)).
+
+    Supply compression as r^(gamma-1), cutoff as rho = V3/V2, cutoff_factor as rho^(gamma-1),
+    and gamma as C_p/C_v. In the ideal cycle 1 < rho < r and heat capacities are
+    constant. Heat enters at fixed pressure, and leaves at fixed volume.
+
+    The first adiabat gives T2 = T1 r^(gamma-1). The isobar gives T3 = rho T2.
+    On the last adiabat, T4 r^(gamma-1) = T3 rho^(gamma-1), so T4 = T1 rho^gamma.
+    """
+    input_scale = compression * gamma * (cutoff - 1)
+    return eta * input_scale, input_scale - (cutoff * cutoff_factor - 1)
+
+
+_cop = unknown("COP")
+_hot, _cold = unknown("hot", "K"), unknown("cold", "K")
+_work = unknown("work", "J")
+_hot_entropy, _cold_entropy = unknown("S_hot", "J/K"), unknown("S_cold", "J/K")
+
+
+def _reservoir_temperature(heat, temperature, entropy):
+    """The reservoir temperature is positive."""
+    return temperature > 0
+
+
+@law(when=_reservoir_temperature, over=(_heat, _hot, _hot_entropy), source=_CYCLE_SOURCE)
+def reservoir_entropy(heat, temperature, entropy):
+    """An isothermal reservoir gains entropy Q/T when it receives heat Q."""
+    return entropy * temperature == heat
+
+
+def _refrigerator_range(cop, hot, cold):
+    """COP is nonnegative, the hot reservoir is warmer than the cold one, and
+    the cold reservoir is above 0 K.
+    """
+    return cop >= 0, hot > cold, cold > 0
+
+
+def _work_supplied(cop, hot, cold, work, heat_out, hot_entropy, cold_entropy):
+    """The refrigerator consumes positive work per cycle."""
+    return work > 0
+
+
+@law(
+    when=_refrigerator_range,
+    over=(_cop, _hot, _cold),
+    context=(_work, _qout, _hot_entropy, _cold_entropy),
+    assuming=_work_supplied,
+    from_=[
+        (first_law, (0, _cop * _work - _qout, _work)),
+        (reservoir_entropy, (_qout, _hot, _hot_entropy)),
+        (reservoir_entropy, (-_cop * _work, _cold, _cold_entropy)),
+        (total_entropy_nondecrease, (_hot_entropy + _cold_entropy,)),
+    ],
+    example=[
+        _cop == 1,
+        _hot == quantity("600 K"),
+        _cold == quantity("300 K"),
+        _work == quantity("300 J"),
+        _qout == quantity("600 J"),
+        _hot_entropy == quantity("1 J/K"),
+        _cold_entropy == quantity("-1 J/K"),
+    ],
+)
+def refrigerator_carnot_limit(cop, hot, cold):
+    """A cyclic refrigerator between two reservoirs has COP at most T_cold/(T_hot - T_cold).
+
+    COP is the heat removed from the cold reservoir per unit of work supplied. By
+    the first law the hot reservoir gains their sum. The second law requires the
+    sum of the two reservoir entropy changes to be nonnegative.
+    """
+    return cop * (hot - cold) <= cold
+
+
+@theorem
+def the_cycle_laws_reject_degenerate_inputs():
+    """Check the cycles and exercise each law on both sides of its range."""
+    t, hotter = quantity("300 K"), quantity("600 K")
+    q, capacity = quantity("300 J"), quantity("1 J/K")
+    return (
+        heat_at_fixed_volume_or_pressure(q, capacity, t)
+        and not heat_at_fixed_volume_or_pressure.applies(q, 0, t)
+        and ideal_gas_adiabatic_temperature(t, hotter, 2, 1)
+        and not ideal_gas_adiabatic_temperature.applies(t, hotter, 0, 1)
+        and otto_efficiency(1 / 2, 2)
+        and not otto_efficiency.applies(0, 1)
+        and diesel_temperature_after_heat_input(t, 8 * t, 4, 2)
+        and not diesel_temperature_after_heat_input.applies(t, 4 * t, 4, 1)
+        and diesel_temperature_after_expansion(t, 4 * t, 4, 2, 2)
+        and not diesel_temperature_after_expansion.applies(t, 4 * t, 2, 2, 2)
+        and diesel_heat_input(8 * q, q, 4, 2, 2)
+        and not diesel_heat_input.applies(0, q, 4, 1, 2)
+        and diesel_heat_rejection(3 * q, q, 4, 2, 2)
+        and not diesel_heat_rejection.applies(0, q, 2, 2, 2)
+        and diesel_efficiency(5 / 8, 4, 2, 2, 2)
+        and not diesel_efficiency.applies(0, 4, 1, 1, 2)
+        and reservoir_entropy(q, t, capacity)
+        and not reservoir_entropy.applies(q, 0, capacity)
+        and refrigerator_carnot_limit(1, hotter, t)
+        and not refrigerator_carnot_limit.applies(1, t, t)
+    )

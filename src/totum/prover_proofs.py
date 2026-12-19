@@ -64,10 +64,11 @@ class FromLaw:
     `says` is "exp add" for `e^(a + b) = e^a e^b`, with the names `(e^(a + b), e^a, e^b)`;
     "exp zero" for `e^0 = 1`, with `(e^0,)`; "exp log" for `e^(log x) = x`, with
     `(e^(log x), log x)`; "log exp" for `log(e^x) = x`, with `(log(e^x), e^x)`; and "exp mono" or
-    "log mono" for a power or number above (or not below) another, with `(high, low)`. The first
-    four are written as two facts, and the second is "turned", for minus the first. `fact` is,
-    for the last two, the given fact that the power or the number of the first is above that of
-    the second.
+    "log mono" for a power or number above (or not below) another, with `(high, low)`. Each
+    equality is written as two facts, and the second is "turned", for minus the first.
+    "exp strict" and "exp quadratic" give bounds for one exponential. "exp midpoint" gives the
+    midpoint bound for the two endpoints and their midpoint. `fact` supplies the premise for
+    monotonicity and for the strict and quadratic bounds.
     """
 
     says: str

@@ -4,6 +4,9 @@
   putting an `exp` or `log` in for another value: `use`, `where`, and `joined` take it now.
 - **Date:** 2026-12-14
 
+This record describes the original implementation. The [current exp and log reference](../specs/exp-log.md) also covers the strict
+tangent, second-order, and midpoint exponential bounds.
+
 ## Context
 
 The three-body work in Leaf B needs exponentially small bounds such as `exp(-a / p^3)`, escape rates, and
