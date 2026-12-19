@@ -45,7 +45,10 @@ def test_a_wave_keeps_its_height_where_nothing_changes() -> None:
     ("path", "name"),
     [
         ("motion/shoaling_waves", "a_free_long_wave_on_a_beach_first_grows_then_loses_height"),
-        ("chemistry/effusion", "helium_passes_through_a_nano_hole_about_three_times_as_fast_as_argon"),
+        (
+            "chemistry/effusion",
+            "helium_passes_through_a_nano_hole_about_three_times_as_fast_as_argon",
+        ),
     ],
 )
 def test_the_library_checks_the_published_measurement(path: str, name: str) -> None:

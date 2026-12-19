@@ -6,6 +6,10 @@ flow. Green (1838) found that the height goes as depth^(-1/4) and width^(-1/2), 
 slow, the waves are long, and nothing is reflected. The law is held against the linear shallow water
 equations, stepped over a sloping bed and a narrowing channel. A sudden step is where it fails.
 
+In a Delft flume, a free long wave grew faster than Green's depth power before breaking.
+The gauges show how the height changes with depth, and the wave exceeds the small-height
+limit even at the deepest gauge shown.
+
 Records of tsunamis at gauges in Japan are set beside it too, and they say less. The paper gives no
 uncertainty for its two constants, so the ones used here are worked out in this program from the
 scatter that the paper prints. The gauges also lie outside the range of the law.
@@ -180,6 +184,11 @@ def _case(*sizes):
     return tuple(quantity(size) for size in sizes)
 
 
+def _height_from_energy_flow(height, depth1, depth2, width1, width2):
+    """Scale height by the depth and width factors from conserved energy flow."""
+    return height * sqrt(sqrt(depth1 / depth2)) * sqrt(width1 / width2)
+
+
 @reduction(
     of=_let_the_wave_climb,
     when=_gentle,
@@ -205,7 +214,7 @@ def shoaled_height(height, period, depth1, depth2, width1, width2, length):
     of the shallow depth and the wavelength to 20 depths, and this is not tested here.
     """
     _refuse_senseless(_NAMES, (height, period, depth1, depth2, width1, width2, length), _UNITS)
-    return height * sqrt(sqrt(depth1 / depth2)) * sqrt(width1 / width2)
+    return _height_from_energy_flow(height, depth1, depth2, width1, width2)
 
 
 def _gentle_end(height_end, height, period, depth1, depth2, width1, width2, length):
@@ -432,6 +441,67 @@ def a_tsunami_gauge_pair_in_japan_agrees_with_green_up_to_a_constant_below_two()
         and agrees(_alpha_amplitude, 1, within=exact("0.25"))
         and _alpha_height < 2
         and _alpha_amplitude < 2
+    )
+
+
+@theorem
+def a_free_long_wave_on_a_beach_first_grows_then_loses_height():
+    """In the Delft flume, the wave reached 25.9 mm where Green's factor gives 19.5 mm.
+
+    Van Dongeren et al. (2007), section 7 and Fig. 9, show a 0.1953 Hz wave over a 1:35
+    plane slope in a constant-width flume. It had no short waves driving it. The depths
+    are the figure labels. Heights are peak to trough over 137–143 s in the measured gauge
+    traces, with 0.3 mm assumed standard reading uncertainty (the paper gives none for the
+    plot readings). The depth bounds allow for rounding to the nearest 0.1 cm. The gauge
+    traces did not use Green's law. Every wet gauge in the figure is retained. The last
+    trace is above the still-water line, with a depth of -0.6 cm.
+
+    Using the deepest plotted gauge as the reference, the observed rise to the highest
+    crest-to-trough height is about 33% above the depth scaling. The two heights imply
+    a depth exponent of about -0.50, against -0.25. At the shallowest wet gauge the
+    measured height is 9.4 mm, about 74% below the formula's 36.5 mm. The authors
+    observed steepening and breaking in this run. Even the initial plotted height is
+    more than 1/20 of the deepest depth, so these comparisons are outside Green's range.
+    """
+    source_key = "van-dongeren-2007"
+    readings = (
+        ("11.40", "14.7"),
+        ("10.60", "14.7"),
+        ("9.70", "15.3"),
+        ("8.90", "15.9"),
+        ("8.00", "16.5"),
+        ("7.10", "18.8"),
+        ("6.30", "18.8"),
+        ("5.40", "20.0"),
+        ("4.60", "22.4"),
+        ("3.70", "25.9"),
+        ("2.90", "18.8"),
+        ("2.00", "18.2"),
+        ("1.10", "15.3"),
+        ("0.30", "9.4"),
+    )
+    stations = [
+        (measured(f"{depth}(2) cm", source_key), measured(f"{height}(3) mm", source_key))
+        for depth, height in readings
+    ]
+    deep, start = stations[0]
+    period = 1 / quantity("0.1953 s^-1")
+    width = quantity("1 m")  # Common reference width, which cancels from the height ratio.
+    peak_depth, peak_height = stations[9]
+    exponent = log(peak_height / start) / log(peak_depth / deep)
+    misses = [
+        height / _height_from_energy_flow(start, deep, depth, width, width) - 1
+        for depth, height in stations[1:]
+    ]
+    return (
+        20 * start > deep
+        and all(
+            not green.applies(height, start, period, deep, depth, width, width, 35 * (deep - depth))
+            for depth, height in stations[1:]
+        )
+        and exact("-0.60") < exponent < exact("-0.42")
+        and exact("0.18") < misses[8] < exact("0.48")
+        and exact("-0.82") < misses[-1] < exact("-0.65")
     )
 
 

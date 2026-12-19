@@ -1329,3 +1329,10 @@ source(
     year=2011,
     url="https://doi.org/10.1088/0031-9155/56/8/003",
 )
+
+source(
+    "van-dongeren-2007",
+    "Van Dongeren et al., Shoaling and shoreline dissipation of low-frequency waves, JGR 112, C02011",
+    year=2007,
+    url="https://repository.tudelft.nl/file/File_7e9bfd27-f55d-47a7-8b1b-8b8f17000377",
+)
