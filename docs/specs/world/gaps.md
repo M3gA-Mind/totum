@@ -23,12 +23,6 @@ programs each proposal will need. Library tests do not require planned programs 
 | --- | --- | --- | --- | --- | --- |
 | `quantum_field_corrections` | quantum fields and particles | higher corrections to magnetic moments and scattering | perturbation theory converges at stated energies | `quantum_electrodynamics` | planned |
 
-### `information`
-
-| Program | Things and state | Laws | Holds when | Deeper theory | Status |
-| --- | --- | --- | --- | --- | --- |
-| `code_thresholds` | two sizes of a quantum code | certify a crossing of exact finite-size logical loss curves | independent faults and a specified decoder | `faulty_mending`, `fault_tolerant_surface_code` | planned |
-
 ### `nuclei`
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
@@ -133,5 +127,6 @@ and feasibility proofs, and populations sharing a substrate.
   gates to OpenQASM 3. Predicting long-lived resonance poles from potentials remains open.
   Weakly repulsive condensates have a quadratic spectrum and sound speed. The faulty gate model covers repetition-code bit
   flips. The stabilizer memory model covers bit and phase faults with faulty readings, including
-  the distance-3 and distance-5 surface codes. [Issue 539](https://github.com/tinyhumansai/totum/issues/539) tracks the threshold.
+  the distance-3 and distance-5 surface codes. Finite-size crossings are certified for independent
+  data faults and a perfect final syndrome. The infinite-family circuit-level threshold remains open.
   [Issue 93](https://github.com/tinyhumansai/totum/issues/93)

@@ -87,6 +87,11 @@ For a two-state energy switch followed by an identity transition,
 `use("markov_fluctuations").jarzynski(((1, 1), (2, 1)), (markov_chain(((1, 0), (0, 1))),))`
 checks the [Jarzynski equality](https://tinyhumansai.github.io/totum/specs/ranges/fluctuations/) exactly.
 
+To find where a larger quantum code changes from helping to hurting, use
+`t = use("code_thresholds")` and call `t.crossing(t.surface_code, t.surface_counts, 3)`.
+It certifies a crossing interval for the distance-3 and distance-5 patches.
+[See the finite-size model](https://github.com/tinyhumansai/totum/tree/main/src/lib/information#finding-a-finite-size-crossing).
+
 ## Install it
 ```sh
 uv tool install totum   # the `totum` command, on its own
