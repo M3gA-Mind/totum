@@ -432,6 +432,16 @@ def test_a_side_is_taken_only_where_it_has_a_value() -> None:
     assert not certificates.check(data).problems
 
 
+def change_the_result_and_its_construction(cases: dict[str, Any]) -> None:
+    """Change the polynomial consistently with its construction while keeping the old proof."""
+    cases["always"][0][1].append(["-1", []])
+    [_, _, operations] = next(
+        entry for entry in cases["construction"] if entry[:2] == ["always", 0]
+    )
+    last = len(operations) - 1
+    operations.extend([["number", "-1"], ["+", last, last + 1]])
+
+
 @pytest.mark.parametrize(
     ("change", "message"),
     [
@@ -440,7 +450,7 @@ def test_a_side_is_taken_only_where_it_has_a_value() -> None:
         (lambda cases: cases["always"].append(cases["always"][0]), "one claim is shown on two"),
         (lambda cases: cases.update(rates=[[0, ONE]]), "is not about a motion"),
         (lambda cases: cases.update(on=["<", X]), "a claim is of no known kind"),
-        (lambda cases: cases["always"][0][1].append(["-1", []]), "a proof shows something else"),
+        (change_the_result_and_its_construction, "a proof shows something else"),
     ],
 )
 def test_refuses_another_statement_by_the_same_cases(
@@ -471,7 +481,198 @@ def test_refuses_a_proof_that_takes_its_claim_for_true() -> None:
     data = by_hand(atoms=[{"name": "x"}], always=[[">", X]], proofs=[[["given", ">", X, True]]])
     assert why(data) == "it: a proof assumes what it may not"
     data["statements"][0]["given"] = [[">", X]]
+    data["statements"][0]["witness"] = [[0, "1"]]
     assert not certificates.check(data).problems
+
+
+def test_checker_refuses_a_theorem_whose_givens_contradict_each_other() -> None:
+    data = one("show(x > 0)", "x > 0")
+    statement = data["statements"][0]
+    statement["given"] = [[">", X], [">=", [["-1", [[0, 1]]]]]]
+    assert why(data) == "it: the witness does not meet every given"
+
+
+def test_checker_refuses_a_witness_that_misses_one_given() -> None:
+    data = one("show(x > 0)", "x > 0")
+    data["statements"][0]["witness"] = [[0, "-1"]]
+    assert why(data) == "it: the witness does not meet every given"
+
+
+def test_checker_refuses_a_witness_below_the_unknowns_bound() -> None:
+    data = one("show(x > 0)", "x > 0")
+    statement = data["statements"][0]
+    statement["atoms"][0]["above"] = "2"
+    statement["witness"] = [[0, "1"]]
+    assert "below the declared bound" in why(data)
+
+
+def test_writes_the_exact_instance_supplied_with_the_givens() -> None:
+    data = one("show(x > 0)", "x > 0, example=[x == 17]")
+    assert data["statements"][0]["witness"] == [[0, "17"]]
+    assert not certificates.check(data).problems
+
+
+def test_refuses_a_simplification_that_changes_the_constructed_polynomial() -> None:
+    data = one("show((x - x) == 0)")
+    [statement] = data["statements"]
+    [construction] = statement["construction"]
+    word, index, operations = construction
+    assert (word, index) == ("always", 0)
+    assert any(operation[0] == "atom" for operation in operations)
+    assert not certificates.check(data).problems
+    # Leave the normalized claim and its proof untouched. Change only what was built.
+    operations[-1] = ["number", "1"]
+    assert "construction does not match the written polynomial" in why(data)
+
+
+def test_refuses_changed_arithmetic_in_a_motion_claim() -> None:
+    data = written(
+        HEAD
+        + """
+@theorem
+def it():
+    return lasts([(x, 1)], always=[], never_falls=[x + x**0 >= 1])
+"""
+    )
+    [statement] = data["statements"]
+    assert not certificates.check(data).problems
+    _, _, operations = next(record for record in statement["construction"] if record[0] == "always")
+    assert any(step[0] == "^" and step[2] == 0 for step in operations)
+    operations[-1] = ["number", "1"]
+    assert "construction does not match the written polynomial" in why(data)
+
+
+@pytest.mark.parametrize(
+    ("claim", "operation"),
+    [
+        ("show(cross(vector(0, x, 0), vector(0, 0, 1))[0] == x)", "cross"),
+        ("show(det(matrix([x, 2], [3, 4])) == 4 * x - 6)", "det"),
+    ],
+)
+def test_refuses_a_changed_vector_operation(claim: str, operation: str) -> None:
+    data = one(claim)
+    [statement] = data["statements"]
+    [record] = statement["construction"]
+    [step] = [step for step in record[2] if step[0] == operation]
+    assert not certificates.check(data).problems
+    if operation == "cross":
+        step[1] = 1
+    else:
+        step[1].reverse()
+    assert "construction does not match the written polynomial" in why(data)
+
+
+@pytest.mark.parametrize(
+    ("claim", "operation", "substitute"),
+    [
+        ("show(x / (x - x + 2) == x / 2)", "inv", "4"),
+        ("show(sqrt(x - x + 4) == 2)", "sqrt", "9"),
+    ],
+)
+def test_refuses_a_changed_exact_function_operand(
+    claim: str, operation: str, substitute: str
+) -> None:
+    data = one(claim)
+    [statement] = data["statements"]
+    [record] = statement["construction"]
+    steps = record[2]
+    step = next(step for step in steps if step[0] == operation)
+    assert not certificates.check(data).problems
+    steps[step[1]] = ["number", substitute]
+    assert "construction does not match the written polynomial" in why(data)
+
+
+@pytest.mark.parametrize("argument", ["x + 1", "x - x"])
+def test_refuses_a_changed_exponential_construction(argument: str) -> None:
+    data = one(f"show(exp({argument}) >= 0)")
+    [statement] = data["statements"]
+    [record] = statement["construction"]
+    steps = record[2]
+    step = next(step for step in steps if step[0] == "exp")
+    assert not certificates.check(data).problems
+    steps[step[1]] = ["number", "2"]
+    assert "construction does not match the exponential argument" in why(data)
+
+
+@pytest.mark.parametrize(
+    ("expression", "kind", "expected", "missing_domain"),
+    [
+        (
+            "sqrt(x + 1) >= 1",
+            "sqrt",
+            "construction does not match the square root argument",
+            "uses what may have no value",
+        ),
+        (
+            "log(x + 1) <= x",
+            "log",
+            "construction does not match the logarithm argument",
+            "an atom may have no value",
+        ),
+    ],
+)
+def test_refuses_a_changed_symbolic_partial_function_argument(
+    expression: str, kind: str, expected: str, missing_domain: str
+) -> None:
+    """Replay a root or log argument without taking away its separate existence proof."""
+    data = one(f"show({expression})", "x > 0")
+    [statement] = data["statements"]
+    assert not certificates.check(data).problems
+    [record] = [one for one in statement["construction"] if one[0] == "always"]
+    operation = next(step for step in record[2] if step[0] == kind)
+    assert any(step[0] == "exists" for proof in statement["proofs"] for step in proof)
+    assert operation[1] != 0
+
+    without_domain_proof = copy.deepcopy(data)
+    [without_statement] = without_domain_proof["statements"]
+    [partial_atom] = [
+        number
+        for number, atom in enumerate(without_statement["atoms"])
+        if ("root" if kind == "sqrt" else "log") in atom
+    ]
+    for proof in without_statement["proofs"]:
+        proof[:] = [step for step in proof if not (step[0] == "exists" and step[1] == partial_atom)]
+    assert missing_domain in why(without_domain_proof)
+
+    operation[1] = 0
+
+    assert expected in why(data)
+
+
+def test_verifies_a_rational_root_in_a_given_from_the_witness() -> None:
+    data = written(
+        HEAD
+        + """
+@theorem
+def it():
+    with given(x >= 0):
+        with given(sqrt(x) == 2, example=[x == 4]):
+            return show(sqrt(x) >= 2)
+"""
+    )
+    [statement] = data["statements"]
+    assert statement["witness"] == [[0, "4"]]
+    assert not certificates.check(data).problems
+    statement["witness"] = [[0, "9"]]
+    assert "the witness does not meet every given" in why(data)
+
+
+def test_verifies_an_irrational_root_inequality_from_an_exact_witness() -> None:
+    data = written(
+        HEAD
+        + """
+@theorem
+def it():
+    with given(x >= 0):
+        with given(sqrt(x) > 1, example=[x == 2]):
+            return show(sqrt(x) > 1)
+"""
+    )
+    [statement] = data["statements"]
+    assert statement["witness"] == [[0, "2"]]
+    assert not certificates.check(data).problems
+    statement["witness"] = [[0, "1/2"]]
+    assert "the witness does not meet every given" in why(data)
 
 
 @pytest.mark.parametrize(
@@ -650,6 +851,15 @@ def test_says_what_an_event_does_and_what_follows() -> None:
     lines = words(certificates.check(bounce()))
     assert "at each event, if r == 0 just before it: v becomes -v" in lines
     assert lines[-1] == "so, from then on: -2 * r * g - v**2 + 2 * g * far >= 0 and -r + far >= 0"
+
+
+def test_checker_refuses_an_event_witness_away_from_its_guard() -> None:
+    data = bounce()
+    [statement] = data["statements"]
+    [event] = statement["events"]
+    r = next(index for index, atom in enumerate(statement["atoms"]) if atom.get("name") == "r")
+    event["witness"] = [[index, "1" if index == r else value] for index, value in event["witness"]]
+    assert "the witness does not meet every given" in why(data)
 
 
 def flip_the_step(one: dict[str, Any]) -> None:

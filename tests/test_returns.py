@@ -51,6 +51,22 @@ def test_rejects_a_goal_that_is_not_a_claim() -> None:
         assert returns(x, [(q, -1), (x, q)], cycles=q, by=Q)
 
 
+def test_returns_refuses_a_rate_that_rests_on_another_moving_unknown() -> None:
+    with (
+        given(k > 0, Q > 0, example=A_CASE),
+        pytest.raises(ChemError, match="other moving unknown"),
+    ):
+        returns(x == 0, [*SCALLOP, (k, 1)], cycles=q, by=Q)
+
+
+def test_returns_refuses_a_denominator_that_changes_over_the_cycle() -> None:
+    with (
+        given(k > 0, Q > 0, q > -1, example=A_CASE),
+        pytest.raises(ChemError, match=r"cycle variable.*denominator"),
+    ):
+        returns(x == 0, [(q, -1), (x, (q - Q / 2) / (q + 1))], cycles=q, by=Q)
+
+
 HEAD = """
 from totum import *
 
@@ -68,9 +84,9 @@ def comes_back() -> bool:
 """
 
 
-def _written() -> dict[str, Any]:
+def _written(source: str = HEAD) -> dict[str, Any]:
     """Write the proof of the cycle down, and check it as `certificates.py` would."""
-    result: Result = check(dedent(HEAD), "returns.totum.py")
+    result: Result = check(dedent(source), "returns.totum.py")
     assert result.ok, result.problems
     book = Book()
     book.add(result.theorems[-1])
@@ -89,6 +105,30 @@ def _statement(data: dict[str, Any]) -> dict[str, Any]:
 def test_writes_and_checks_a_proof_of_a_cycle() -> None:
     """`--proofs` could not write a `returns` goal at all before: `_WRITE` had no entry."""
     assert _written()
+
+
+def test_returns_accepts_a_fixed_nonzero_denominator() -> None:
+    assert _written(HEAD.replace("-k * (q - Q / 2)", "(q - Q / 2) / k"))
+
+
+def test_returns_accepts_an_explicitly_zero_rate_for_a_coefficient() -> None:
+    source = HEAD.replace("given(k > 0, Q > 0", "given(Q > 0")
+    assert _written(source.replace("(q, -1),", "(q, -1), (k, 0),"))
+
+
+def test_checker_refuses_a_forged_return_with_another_moving_unknown() -> None:
+    data = _written(HEAD.replace("given(k > 0, Q > 0", "given(Q > 0"))
+    statement = _statement(data)
+    moving = next(i for i, atom in enumerate(statement["atoms"]) if atom.get("name") == "k")
+    statement["fixed"] = [i for i in statement["fixed"] if i != moving]
+    statement["rates"].append([moving, [["1", []]]])
+    assert any("other moving unknown" in problem for problem in certificates.check(data).problems)
+
+
+def test_checker_requires_the_cycle_to_start_at_its_length() -> None:
+    data = _written()
+    _statement(data)["start"] = []
+    assert any("cycle starts" in problem for problem in certificates.check(data).problems)
 
 
 def test_refuses_a_cycle_variable_that_does_not_count_down_at_one() -> None:

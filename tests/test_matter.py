@@ -12,6 +12,13 @@ EV = quantity("1 eV")
 ROOM = quantity("300 K")
 
 
+def test_stationary_energy_shares_are_counted_exactly() -> None:
+    raw = use("statistical_mechanics").chance_of_quanta.raw
+    assert raw(0, 1) == exact("499/999")
+    assert raw(0, 0) == 1
+    assert raw(501, 1) == 0
+
+
 def test_a_ring_needs_cells_and_a_band_needs_a_hop_and_a_spacing() -> None:
     bands = use("bands")
     with pytest.raises(ChemError, match="whole number of cells, at least 1: it is 0"):

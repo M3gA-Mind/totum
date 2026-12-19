@@ -36,6 +36,34 @@ another is checked as well, and prints its terms in its own.
 A polynomial is a list of terms, each a fraction with powers of atoms: `[["-1/2", [[0, 2], [1, 1]]]]` is
 `-(1/2) x^2 y`. A claim is `[">", P]`, which says that P is above zero. The others are `>=`, `==`, and `!=`.
 
+Each checked statement with `given` claims carries a `witness`, a list of pairs
+`[atom, "fraction"]`. It gives each unknown in those claims one exact value that meets its
+declared bound and whole-number constraint. The checker evaluates the claims with rational
+arithmetic. It computes reciprocals and encloses square roots with outward-rounded rational bounds
+when the result is irrational. It accepts a comparison when it holds throughout the resulting interval.
+An equality requires a single value of zero.
+
+An event has a separate `witness` for its guard together with the motion's givens, invariants,
+and assumptions throughout the flight. An initial bound on a moving state does not constrain
+that state's value at the event.
+
+Statements may include polynomial `construction` records of the form
+`[field, index, operations]`. The field is `given`, `always`, `start`, `throughout`, or `goal`.
+For `each_n`, it can also be `each` or `large`. Each operation yields a polynomial.
+`["number", "3/4"]` yields a constant and `["atom", n]` an unknown. `["+", i, j]`,
+`["*", i, j]`, `["neg", i]`, and `["^", i, k]` use the results of earlier operations, and
+`k` is a nonnegative whole power. `["inv", i]` asks for a nonzero rational constant and
+`["sqrt", i]` remains a rational square root for older proof files. `["sqrt", i, atom]` is a
+rational square root when `atom` is `null`; otherwise `atom` names a root
+whose recorded argument equals the result of operation `i`. `["log", i, atom]` similarly names a
+logarithm atom whose argument matches operation `i`; with `atom` `null`, it is `log(1) = 0`. The
+proof still has to show that each root or logarithm atom has a value wherever it is used.
+`["cross", axis, left, right]` gives one component of the
+cross product. Each operand is a list of three earlier results, and the axis is numbered from 0.
+`["det", rows]` gives the determinant, with one to six square rows of earlier results.
+The last result must equal the polynomial of the named claim. The operation list describes
+arithmetic inside the file and carries no source code or fingerprint of its program.
+
 ## The waves
 
 A sine and a cosine of the same angle are the two waves of that angle. Their squares add to one, and at a whole

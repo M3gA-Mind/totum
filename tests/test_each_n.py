@@ -306,6 +306,8 @@ def test_refuses_a_proof_without_a_sign_for_what_multiplies_n() -> None:
     data = written()
     s = the_statement(data)
     s["given"] = [claim for claim in s["given"] if claim[0] != ">"]
+    s["witness"] = []
+    s["construction"] = [record for record in s["construction"] if record[0] != "given"]
     assert "a number that grows needs" in why(data)
 
 

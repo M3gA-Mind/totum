@@ -73,10 +73,15 @@ These are errors, and never a guess:
 
 Units go through as they do for scalars: `dot` of lengths and forces is a work, and `cross` gives a torque.
 
-## What is read, and not checked
+## Vector operations in certificates
 
-The checker reads scalar claims. It cannot know that `cross` was written out correctly. That is a join by
-reading. What the tests do about it:
+For supported symbolic formulas, [`cross`](../../src/totum/vectors.py#L310) records both vectors
+and the component of their cross product. [`det`](../../src/totum/vectors.py#L355) records the matrix.
+The checker uses the cyclic component formula or the sum over column permutations, respectively,
+and checks the result against the scalar formula in the proof. Quantities whose entries use
+division or partial functions remain outside these [construction records](certificates.md#arithmetic-construction-records).
+
+What the tests do about this independent library-code obligation:
 
 - `dot`, `cross`, `det`, `@` and `transpose` are compared with separate code on random exact numbers.
   `det` is compared with a sum over permutations, for every size from 1 to 6.
@@ -98,5 +103,5 @@ reading. What the tests do about it:
 
 ## Where it lives
 
-`src/totum/vectors.py`. The certificate format is the same as for any scalar claim, and
-`certificates.py` is not changed.
+`src/totum/vectors.py`. Vector claims use ordinary scalar certificates, with construction records
+where the operations above apply.

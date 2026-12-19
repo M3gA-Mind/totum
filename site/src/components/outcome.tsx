@@ -8,6 +8,7 @@ const RESTS = {
   measured: "a measurement",
   agreement: "agreement within the errors",
   reduction: "a formula compared with a simulation",
+  law: "a law of nature",
   steps: "steps in time",
   sorry: "a step that is still to be shown",
   assumed: "what it assumes",
@@ -67,7 +68,8 @@ export function Outcome({
       )}
       {claims.length > 0 && (
         <ul className="mt-4 space-y-1.5 text-[0.9375rem] leading-snug">
-          {claims.map(({ kind, name, rests, paths, unknowns }, i) => (
+          {claims.map(
+            ({ kind, name, rests, paths, unknowns, outside_modules }, i) => (
             <li key={i} className="flex gap-2">
               {rests.includes("sorry") ? (
                 <CircleDashedIcon
@@ -140,9 +142,15 @@ export function Outcome({
                     </ul>
                   </div>
                 )}
+                {outside_modules && outside_modules.length > 0 && (
+                  <span className="opacity-70">
+                    , outside code: {outside_modules.join(", ")}
+                  </span>
+                )}
               </div>
             </li>
-          ))}
+            )
+          )}
         </ul>
       )}
     </div>

@@ -15,11 +15,13 @@ export type Outcome = {
       | "measured"
       | "agreement"
       | "reduction"
+      | "law"
       | "steps"
       | "sorry"
       | "assumed"
       | "limits"
     )[]
+    outside_modules?: string[]
     /** How many paths it was shown on, if it took cases at an `if`. */
     paths?: number
     /** The theorem's declared unknowns, grouped by role when displayed. */

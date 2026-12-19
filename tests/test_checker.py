@@ -5,12 +5,13 @@ import subprocess
 import sys
 from pathlib import Path
 from textwrap import dedent
+from types import ModuleType
 
 import pytest
 
 from totum import certificates
 from totum.checker import check, check_file, run
-from totum.cli import main
+from totum.cli import _certified, main
 from totum.exactness import without_floats
 from totum.records import frozen
 from totum.witness import Book
@@ -45,6 +46,133 @@ def test_a_program_that_imports_totum_is_checked_as_one_that_does_not() -> None:
     assert given.ok and imported.ok
     assert given.names["atoms"] == imported.names["atoms"]
     assert "Fe" in given.names["atoms"]
+
+
+def test_evidence_says_a_theorem_rests_on_an_outside_module(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    source = (
+        "import fractions\nimport random\n"
+        "@theorem\ndef a_number_is_positive():\n    return fractions.Fraction(1) > 0\n"
+    )
+    path = tmp_path / "outside.totum.py"
+    path.write_text(source, encoding="utf-8")
+    result = check(source)
+    assert result.ok
+    assert result.imports == {"fractions", "random"}
+    [evidence] = result.evidence
+    assert evidence.outside_modules == {"random"}
+    assert main(["--evidence", str(path)]) == 0
+    assert "[computed, outside; outside modules: random]" in capsys.readouterr().out
+
+
+def test_records_direct_imports_of_integer_math_without_an_outside_label() -> None:
+    result = check("from math import comb as choose\nassert choose(4, 2) == 6")
+    assert result.ok
+    assert result.imports == {"math"}
+    assert not result.outside_imports
+    mixed = check("from math import comb, sqrt\nassert comb(4, 2) == 6")
+    assert mixed.outside_imports == {"math"}
+
+
+def test_records_qualified_imports_from_an_allowed_package() -> None:
+    result = check("import collections.abc\nfrom collections import abc, defaultdict")
+    assert result.ok
+    assert result.imports == {"collections", "collections.abc"}
+    assert not result.outside_imports
+
+
+def test_records_an_outside_module_reexported_by_an_allowed_package(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setitem(vars(sys.modules["collections"]), "extra", ModuleType("outside"))
+    result = check("from collections import extra")
+    assert result.ok
+    assert result.imports == {"collections", "outside"}
+    assert result.outside_imports == {"outside"}
+
+
+def test_certified_replay_rejects_a_proof_mixed_with_python_logic(tmp_path: Path) -> None:
+    source = (
+        "x = unknown('x')\n"
+        "@theorem\ndef mixed():\n"
+        "    with given(x > 0):\n"
+        "        return show(x > 0) and True\n"
+    )
+    path = tmp_path / "mixed.totum.py"
+    path.write_text(source, encoding="utf-8")
+    result = check(source, str(path))
+    assert result.ok
+    [theorem] = result.theorems
+    assert not _certified(theorem, result, path)
+
+
+def test_certifies_a_direct_proof_with_an_exact_decorator_example(tmp_path: Path) -> None:
+    source = (
+        'distance = unknown("distance", "m")\n'
+        'sample = [distance == quantity("1 m")]\n'
+        "@theorem(example=sample)\n"
+        "def positive_after_a_step():\n"
+        '    with given(distance > quantity("0 m")):\n'
+        '        return show(distance + quantity("1 m") > quantity("0 m"))\n'
+    )
+    path = tmp_path / "decorated.totum.py"
+    path.write_text(source, encoding="utf-8")
+    result = check(source, str(path))
+    assert result.ok
+    [theorem] = result.theorems
+    assert result.direct_proofs.get(id(theorem)) is theorem
+    assert _certified(theorem, result, path)
+
+
+def test_certified_mode_rejects_a_rebound_proof_word(tmp_path: Path) -> None:
+    path = tmp_path / "rebound.totum.py"
+    path.write_text(
+        dedent(
+            """
+            x = unknown("x")
+            prove = show
+
+            def show(claim):
+                return prove(x**2 >= 0)
+
+            @theorem
+            def unrelated():
+                return show(x < x)
+            """
+        ),
+        encoding="utf-8",
+    )
+    assert main(["--certified", str(path)]) == 1
+
+
+def test_strict_flag_refuses_a_theorem_that_rests_on_numpy(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setitem(sys.modules, "numpy", ModuleType("numpy"))
+    (tmp_path / "search.totum.py").write_text("search = __import__('numpy')\n", encoding="utf-8")
+    path = tmp_path / "claim.totum.py"
+    path.write_text(
+        "search = use('search')\nx = unknown('x')\n"
+        "@theorem\ndef nonnegative():\n    return show(x**2 >= 0)\n",
+        encoding="utf-8",
+    )
+    assert main(["--certified", str(path)]) == 1
+    assert "theorem 'nonnegative' is not certified and imports numpy" in capsys.readouterr().err
+
+
+def test_evidence_labels_a_claim_that_uses_a_law(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = tmp_path / "claim.totum.py"
+    path.write_text(
+        '@law\ndef positive(case):\n    """Check that the input is above zero."""\n'
+        "    return case > 0\n"
+        "@theorem\ndef positive_here():\n    return positive(1)\n",
+        encoding="utf-8",
+    )
+    assert main(["--evidence", str(path)]) == 0
+    assert "theorem 'positive_here': rests on laws [computed, law]" in capsys.readouterr().out
 
 
 def test_a_name_a_program_defines_takes_the_place_of_the_one_it_was_given() -> None:

@@ -1,9 +1,5 @@
 """How fast reactions go."""
 
-# A random draw with a fixed seed, so the simulation below gives the same answer
-# every run.
-from random import Random as _Random
-
 # R, the gas constant: Boltzmann's constant for a mole of molecules rather than
 # one.
 _R = use("constants").gas_constant
@@ -108,37 +104,28 @@ def arrhenius(constant, temperature, known_constant, known_temperature, barrier)
 
 
 def _let_molecules_react(start, there, back):
-    """Follow 1000 pairs of molecules that fall apart, while halves that meet join up again.
+    """Compute the stationary half-concentration of a 1000-pair birth/death chain exactly.
 
-    Which of the two happens next is drawn at random, by how often each would happen with the
-    molecules that are there at that moment. After 5,000 events to settle down, the number of
-    halves is averaged over the time that 15,000 more take.
+    State k has 1000 - k pairs and 2k halves. Its split rate is 1000 - k, and its join rate is
+    `together * 2k * (2k - 1)`, where `together` is the rate of a given pair of halves meeting,
+    relative to one pair splitting. Adjacent stationary weights obey detailed balance: the weight
+    of state k + 1 is the weight of state k times its split rate over the next state's join rate.
+    All neighboring states communicate, so this finite chain has a unique stationary distribution.
+    Normalizing its weights gives the exact long-time mean, independently of the mass-action
+    formula it checks.
     """
-    draw, pairs, halves = _Random(1), 1000, 0
+    pairs = 1000
 
     # Each molecule stands for this much concentration, and `together` is how
     # fast two given halves meet, as a share of how fast one pair splits.
     each = start / pairs
-    together = back * each / there
-    waited, seen = 0, 0
-    for event in range(20_000):
-        # Rates count in units of `there`: how fast one pair falls apart.
-        split, join = exact(pairs), together * halves * (halves - 1)
-        total = split + join
-
-        # The wait before the next event is 1 / total on average, so weight each
-        # count by it.
-        if event >= 5_000:
-            waited += 1 / total
-            seen += halves / total
-
-        # Split with chance split / total, drawn as a whole number to stay
-        # exact; else join.
-        if draw.randrange(10**15) * total < split * 10**15:
-            pairs, halves = pairs - 1, halves + 2
-        else:
-            pairs, halves = pairs + 1, halves - 2
-    return seen / waited * each
+    together = (back * each / there).value
+    weights = [exact(1)]
+    for state in range(pairs):
+        split = pairs - state
+        join = together * (2 * state + 2) * (2 * state + 1)
+        weights.append(weights[-1] * split / join)
+    return sum(2 * state * weight for state, weight in enumerate(weights)) / sum(weights) * each
 
 
 # Each case is a start, how fast a pair splits, and how fast two halves join.
