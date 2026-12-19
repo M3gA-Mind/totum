@@ -226,7 +226,7 @@ Each page below is a part of this reference. Start with the one that matches wha
 - [Claims](language/claims.md): unit tests with `assert`, and the things that a passing claim can rest on.
   [Joining theorems](every-case/joining.md#what-each-proof-contributes) explains what `show` and
   `joined` can use from earlier proofs.
-- [Laws, searches, and worlds](language/laws.md): a law and its range, a reduction that replaces a simulation,
+- [Laws, searches, and worlds](language/laws.md): a law and its range, a reduction with trials or a proved error bound,
   a search for new laws, and a world with a clock.
 - [Indexed sums and products](series.md#indexed-families-sums-and-products): prove a comparison
   for every finite prefix of a family.

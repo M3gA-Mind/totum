@@ -385,27 +385,38 @@ def _enzyme(substrate, enzyme, binds="1000000", unbinds="1000", turns_over="100"
     return (quantity(substrate), quantity(enzyme), *map(quantity, rates))
 
 
+_mm_over = (
+    unknown("initial_substrate", "mol/L"),
+    unknown("total_enzyme", "mol/L"),
+    unknown("binding_constant", "L/mol/s"),
+    unknown("unbinding_constant", "s^-1"),
+    unknown("turnover_constant", "s^-1"),
+)
+
+
 def _plenty(substrate, enzyme, binds, unbinds, turns_over):
-    """The enzyme is under a thousandth of the substrate plus the Michaelis constant, and uses
-    under 0.4% of the substrate while the rate is measured.
+    """Positive substrate, enzyme, binding and turnover, and nonnegative unbinding. Enzyme is at
+    most 1/1000 of Km + [S0], and 24 kcat [E0] / ((kon [S0] + 2 koff + kcat) (Km + [S0])) is at most
+    1/250.
 
-    The formula takes the bound pair to hold steady, and the substrate that the enzyme itself
-    holds to be none. Both fail when enzyme is not small next to `Km + [S]`. The steps also run
-    for 24 / (binds (Km + [S]) + unbinds + turns over) seconds before the rate is read, and the
-    substrate runs down meanwhile, while the formula is for the substrate at the start. That loss
-    is about (turns over) [E] times that time over `Km + [S]`. With kon 1e6, koff 1, kcat 1000,
-    1 umol/L of enzyme and 10 umol/L of substrate it was 1.2% and the steps were 0.82% from the
-    formula, more than `within`: the formula was right for the substrate that was left, and the
-    steps were read after some was gone.
+    The first bound controls substrate held by the enzyme. The second controls substrate loss
+    through product formation during twice the waiting time.
     """
-    reach = substrate + michaelis_constant(binds, unbinds, turns_over)
-    quick = binds * reach + unbinds
+    relaxation = binds * substrate + unbinds + turns_over
+    return (
+        substrate > _none,
+        enzyme > _none,
+        binds > 0 * binds,
+        unbinds >= 0 * unbinds,
+        turns_over > 0 * turns_over,
+        1000 * binds * enzyme <= relaxation,
+        6000 * turns_over * binds * enzyme <= relaxation * (relaxation + unbinds),
+    )
 
-    # The first keeps the enzyme small. The second keeps the
-    # share of substrate used while the steps run, which is
-    # 24 (turns over) [E] over (quick + turns over) times
-    # `reach`, at 1/250 or less.
-    return 1000 * enzyme <= reach and 6000 * turns_over * enzyme <= reach * (quick + turns_over)
+
+def _enzyme_has_plenty(substrate, enzyme, binds, unbinds, turns_over):
+    """The numeric range uses the same comparisons as the symbolic range."""
+    return all(_plenty(substrate, enzyme, binds, unbinds, turns_over))
 
 
 @reduction(
@@ -419,7 +430,7 @@ def _plenty(substrate, enzyme, binds, unbinds, turns_over):
         _enzyme("0.5 mmol/L", "1 umol/L", "1000000", "250", "250"),  # enzyme / (Km + S) = 1/1000
     ],
     within=exact("0.005"),
-    when=_plenty,
+    when=_enzyme_has_plenty,
 )
 def turnover_rate(substrate, enzyme, binds, unbinds, turns_over):
     """The rate of making product, from the formula of Michaelis and Menten.

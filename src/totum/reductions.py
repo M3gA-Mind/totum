@@ -21,10 +21,10 @@ from totum.evidence import gather, left_out, note, shown_here
 from totum.joins import joined
 from totum.language import Theorem, in_range, theorem
 from totum.prover import (
+    _PLAIN,
     Claim,
     Guard,
     Unknown,
-    _PLAIN,
     _all_names_in,
     _alone,
     _formula,

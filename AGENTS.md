@@ -199,6 +199,8 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
 - **Hold a shortcut against what it replaces.** If a formula stands in for things that interact, and
   they can be simulated in about a second, state it with `@reduction`. The raw physics must not use
   the formula it checks. List it in `docs/specs/ranges.md` in the words of the code.
+   When a reduction proves its error bound against an exact model, keep the numerical trials
+   and say which observable and reading time the proof and the simulation share.
 - **No required runtime dependencies.** Adding a dependency needs an ADR. The `sos` extra finds
   candidates for exact checking, as described in [ADR 97](docs/adr/0097-search-for-sums-of-squares.md).
 - A new word in the language goes in `language.py`, `__init__.py`, and

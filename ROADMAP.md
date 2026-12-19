@@ -149,6 +149,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - [steady-state production proofs](docs/specs/networks.md#production-at-steady-state) using
   conservation, exact production ceilings, and infeasibility witnesses
 
+- Shortcuts with proved error bounds against exact motion models, starting with Michaelis–Menten turnover.
+
 ## Next
 
 - [core cell models](docs/specs/world/gaps.md#planned-cell-programs) with claims about what
