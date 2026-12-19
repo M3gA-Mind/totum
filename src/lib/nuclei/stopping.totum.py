@@ -53,7 +53,7 @@ def _bethe_bloch_range(kinetic_energy, stopping_power):
 
 @law(when=_bethe_bloch_range)
 def bethe_bloch(kinetic_energy, stopping_power):
-    """The uncorrected relativistic Bethe–Bloch formula gives electronic mass stopping power.
+    """The uncorrected relativistic Bethe-Bloch formula gives electronic mass stopping power.
 
     For hard collisions, changing Rutherford's scattering angle to electron recoil energy W
     gives a cross section per energy proportional to 1/W². Weighting by W and integrating
@@ -62,7 +62,7 @@ def bethe_bloch(kinetic_energy, stopping_power):
     strengths give the mean excitation energy I as a weighted geometric mean. The arbitrary
     split between hard and soft transfers cancels, leaving half the logarithm of
     (2 m_e c² β² γ²) W_max / I². Relativistic terms give the subtraction of β².
-    See Particle Data Group, Passage of Particles Through Matter, 2024, sections 34.2–34.3.
+    See Particle Data Group, Passage of Particles Through Matter, 2024, sections 34.2-34.3.
 
     The certificate is open under tinyhumansai/totum#321. The screened, nonrelativistic
     Rutherford law in scattering covers hard collisions in its range. The full derivation
@@ -84,7 +84,7 @@ def bethe_bloch(kinetic_energy, stopping_power):
 
 
 _DATA = (
-    "Siiskonen et al., Phys. Med. Biol. 56 (2011) 2367–2374, "
+    "Siiskonen et al., Phys. Med. Biol. 56 (2011) 2367-2374, "
     "https://doi.org/10.1088/0031-9155/56/8/003; IAEA Stopping Power database, Sn2011"
 )
 
