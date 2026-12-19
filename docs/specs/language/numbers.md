@@ -42,6 +42,22 @@ A dalton (`Da`) converts to kilograms with a measured scale. Totum uses
 5.2 × 10⁻³⁷ kg. Quantities such as `quantity("1 kDa")` carry this source and bound into
 their arithmetic. [2022 CODATA values](https://physics.nist.gov/cuu/pdf/all.pdf#page=6)
 
+## Size of exact results
+
+Python stores a fraction as a reduced numerator and denominator. A fraction close to one can
+still take a great deal of space if both parts are large.
+
+For example, `quantity("0.5") ** 2_000_000` is refused because its denominator needs
+2,000,001 bits. The [limits example](limits.md#limits) shows the diagnostic.
+
+Totum allows up to 2,000,000 bits per integer, numerator, or denominator when it evaluates
+exact `/` and `**` in a program, creates an exact `Quantity`, or converts one with `.to(...)`.
+The limit applies to the reduced result, so factors that cancel in one step can keep it small.
+Every accepted result is exact. For a calculation that only needs a bound, you can choose
+bounded arithmetic, for example `exp(y * log(x))` for a positive base and a suitable exponent.
+The size check covers these operations. Ordinary Python arithmetic, parsing with `exact`,
+symbolic proof arithmetic, and the endpoints of inexact quantities have their own behavior.
+
 ## Error bounds
 
 Most quantities are exact. Measured numbers, roots, and waves are not, so each carries a
@@ -112,7 +128,8 @@ assert left * left + right * right == 0
 - `.re`, `.im`, `.conjugate`, and `.probability` work for these, for an `amplitude`, and for a quantity.
 - `sin(angle("u"))` and `cos(angle("u"))` are exact, and change by the chain rule; for an
   `integer("k")`, `2 * pi_angle * k` is a whole turn, with sine 0 and cosine 1. `pi_angle` is
-  the exact pi, and the `pi` above is still inexact. See [exact waves](../../adr/0034-exact-waves-at-a-symbolic-angle.md).
+  the exact pi. A product such as `pi * u` uses this exact angle if `u` is a formula. Numeric
+  products such as `2 * pi` carry a bound. See [exact waves](../../adr/0034-exact-waves-at-a-symbolic-angle.md).
 - A wave of a sum, of the opposite angle, or of a whole multiple is written with the waves of the
   angle itself: `sin(-u)` is `-sin(u)`, and `sin(2 * u)` is `2 * sin(u) * cos(u)`. A multiple
   past ten stays one wave, and a half angle is not related to the angle. See

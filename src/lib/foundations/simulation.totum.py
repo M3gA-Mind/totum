@@ -1,15 +1,14 @@
 """Letting things happen: dice for single events, and small steps in time for smooth change.
 
 A law says what must hold. A simulation starts from how things are set up, lets each small event
-happen by its own rule, and looks at what comes out. Nothing in it knows the answer.
+happen by its own rule, and looks at what comes out. The dice take an integer seed and use
+Matsumoto and Nishimura's MT19937 generator so the same draws can be repeated.
 
 What it gives is an estimate and carries no bound. Chance leaves a scatter that shrinks as one over
 the root of the number of events, and steps in time leave an error that shrinks with the step. So
 a program that uses this should run enough events, try half the step, or compare with a law. Numbers
 that were measured go in without their errors, as in `sample`.
 """
-
-from random import Random as _Random
 
 from totum.units import middle
 
@@ -19,14 +18,69 @@ _oscillations = use("oscillations")
 
 # Each throw is a whole number of 32 bits, so one of 2^32.
 _FINE = 2**32
+_WORD_MASK = _FINE - 1
+_HIGH_BIT = _FINE // 2
+_STATE_WORDS = 624
+
+
+def _seeded_words(seed):
+    """The 32-bit MT19937 stream, with the integer seeding used by CPython."""
+    # Use the 2002 array initialization of Matsumoto and Nishimura so existing
+    # experiments keep their draws. CPython splits the seed's magnitude into
+    # least-significant words first.
+    # https://github.com/python/cpython/blob/3.14/Modules/_randommodule.c
+    seed = abs(seed)
+    key = [(seed >> offset) & _WORD_MASK for offset in range(0, seed.bit_length() or 1, 32)]
+
+    def mixed(word, factor):
+        """Mix one word into the next, combining both ends of the word."""
+        return (word ^ (word >> 30)) * factor
+
+    words = [19_650_218]
+    for i in range(1, _STATE_WORDS):
+        words.append((mixed(words[-1], 1_812_433_253) + i) & _WORD_MASK)
+
+    # Mix in every key word at least once, then mix around the state again.
+    i, seeded = 1, max(_STATE_WORDS, len(key))
+    for step in range(seeded + _STATE_WORDS - 1):
+        if step < seeded:
+            j = step % len(key)
+            word = (words[i] ^ mixed(words[i - 1], 1_664_525)) + key[j] + j
+        else:
+            word = (words[i] ^ mixed(words[i - 1], 1_566_083_941)) - i
+        words[i] = word & _WORD_MASK
+        i += 1
+        if i == _STATE_WORDS:
+            words[0] = words[-1]
+            i = 1
+    words[0] = _HIGH_BIT
+
+    while True:
+        for i in range(_STATE_WORDS):
+            joined = (words[i] & _HIGH_BIT) | (words[(i + 1) % _STATE_WORDS] & (_HIGH_BIT - 1))
+            word = words[(i + 397) % _STATE_WORDS] ^ (joined >> 1)
+            if joined & 1:
+                word ^= 0x9908B0DF
+            words[i] = word
+            word ^= word >> 11
+            word ^= (word << 7) & 0x9D2C5680
+            word ^= (word << 15) & 0xEFC60000
+            yield word ^ (word >> 18)
 
 
 class Dice:
-    """Chance that can be repeated: the same seed always gives the same events."""
+    """Repeatable draws from an exact integer stream for simulations."""
 
     def __init__(self, seed):
         """Start from a whole number."""
-        self._bits = _Random(seed).getrandbits
+        _counting.no_truth_values(seed=seed)
+        if not isinstance(seed, int):
+            raise ChemError("a dice seed must be a whole number; give an integer")
+        self._words = _seeded_words(seed)
+
+    def _bits(self, count):
+        """Draw the high bits of the next word."""
+        return next(self._words) >> (32 - count)
 
     def share(self):
         """A number from 0 to 1, each as likely as any other, and never quite 0 or 1."""
@@ -168,6 +222,20 @@ def far_out_numbers_are_as_common_as_they_should_be():
         sum(x**n for x in _lengths) / 1024 * sum(x**n for x in _parts) / 128 for n in (2, 4)
     )
     return abs(square - 1) < exact("0.001") and abs(fourth / 3 - 1) < exact("0.01")
+
+
+@theorem
+def existing_seeds_keep_their_draws():
+    """Keep the integer stream used by published simulations, including across a refresh."""
+    # Reference draws from CPython 3.14 Random(-(2**40 + 7)).getrandbits(32).
+    dice = Dice(-(2**40 + 7))
+    draws = [dice.below(_FINE) for _ in range(626)]
+    return draws[:2] == [2635837658, 3209733218] and draws[622:] == [
+        2651608215,
+        1232433674,
+        2745986973,
+        966541582,
+    ]
 
 
 @theorem

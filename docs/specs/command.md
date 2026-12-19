@@ -92,7 +92,7 @@ Options may come before or after the paths. `--cache-verdicts` goes with `--proo
 | --- | --- |
 | `--evidence` | under each program, what each assertion and theorem rests on, and the unknowns named by each theorem |
 | `--laws` | each law's standing, with its source or the law applications it uses |
-| `--certified` | an error for a theorem that does not have certified evidence |
+| `--certified` | exits with 1 for a theorem without certified evidence or with outside imports |
 | `--reductions` | how far each formula was from the raw physics, and how much time it saves |
 | `--records` | each record of a search, with the claims that no case broke |
 | `--frozen` | an error if a search would change the file of its record |
@@ -111,7 +111,16 @@ writes the proof file on every command; only replay of identical proof bytes may
 directory trusted: a stored passing verdict stands in for running the independent checker again.
 
 `--evidence` lists every claim, its trust label, and the qualified names of outside modules the
-program imports while checking, including imports made by programs it loads with `use`:
+program imports while checking. This includes calls to `__import__` and imports made by a helper
+from a program loaded with `use`. Every claim in a program receives the same outside-import list.
+Imports observed while checking a used program carry over to its callers. Imports made later inside
+its helpers belong to the check that calls them. Imports made only during `@main` belong to that run.
+The report follows imports observed by the checker. It cannot trace values that arbitrary Python code
+saved during an earlier run. The [language limits](language/limits.md#the-checker-and-python) list
+the allowed imports.
+
+The report for a program with an assertion about a measured value and a replayable proof looks
+like this.
 
 ```text
 rests.totum.py: ok (1 assertions, 1 theorems; resting 1 on measurements, 1 on assumptions)
@@ -169,11 +178,15 @@ Certificates also carry [existential witnesses and refutations](language/claims.
 The proof reader displays the chosen terms or point values and whether the comparison holds or fails.
 
 A theorem about every case whose proof cannot be written down is an error. Theorems that only work with
-numbers have no proof to write, and are not counted.
+numbers have no proof to write, and are not counted. For a comparison using `partial`, the written
+proof keeps the derivatives so `python -m totum.certificates FILE` can replay and display them.
 
 `--llms` prints one text file, which a wheel carries (made when it was built) and a checkout makes from its own pages: how to write and check a program, the
-language reference, the command, the tour, a list of the decisions, and an index of the library with its
-laws. An agent that was given the package and no network can read it with `totum --llms`. The same text is
+language reference, the command, the tour, a list of decisions, and a library index of laws and
+theorems. The index shows literal roles and descriptions from direct declarations in the theorem
+body and simple module assignments it references. Use `--evidence` for declarations made by
+helpers, computed metadata, and roles inferred while checking a theorem.
+An agent that was given the package and no network can read it with `totum --llms`. The same text is
 [`llms-full.txt`](https://tinyhumansai.github.io/totum/llms-full.txt) on the site, next to a short
 [`llms.txt`](https://tinyhumansai.github.io/totum/llms.txt) of links. Both are made from these pages by
 `site/scripts/llms.py`. Only `llms.txt` is checked in, and a test keeps it current; the full text lists every
@@ -206,6 +219,7 @@ In Python alone the first line is false, because `1 / 10` is rounded there.
 | `2j` | refused the same way: write `amplitude(0, 2)` |
 | `a / b` of whole numbers | an exact fraction; by zero it is the error `division by zero` |
 | `a ** b` of whole numbers | exact, also when `b` is negative |
+| Exact `/` and `**` above the [size limit](language/numbers.md#size-of-exact-results) | `exact result exceeds 2000000 bits; keep the calculation in smaller numbers` |
 | `2 ** (1 / 2)` | an error: `2 to the power 1/2 is not exact; use sqrt(x), or exp(y * log(x)) for x ** y` |
 | `quantity("3 m") ** exact("2")` | a power that comes to a whole number is taken, however it is written; `quantity("4 m^2") ** exact("1/2")` is the error above |
 | `p ** y`, `2 ** n` of an unknown | a formula: [a power that is not a whole number](exp-log/powers.md) |

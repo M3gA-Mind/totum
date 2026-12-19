@@ -11,7 +11,7 @@ want to know whether that is a mistake or a limit.
 This page is part of [the language reference](../language.md). Most limits are also on the page of the word they
 belong to, and each group below links there.
 
-A limit is a refusal with a message, and not a quiet guess. Here are three of them, as a program meets them:
+A limit is a refusal with a message, and not a quiet guess. Here are four of them, as a program meets them:
 
 ```python totum
 def refused(make):
@@ -22,7 +22,7 @@ def refused(make):
 
 
 @main
-def three_refusals():
+def four_refusals():
     """Print what Totum says when it is asked for more than it can give."""
     # Two reactions in one: the coefficients have no smallest answer.
     refused(lambda: balance(hydrogen + oxygen >> hydrogen_peroxide + water))
@@ -30,6 +30,8 @@ def three_refusals():
     refused(lambda: read_smiles("CC.O"))
     # An exact amplitude of a 1009th of a turn would take too long to write down.
     refused(lambda: turn(1 / 1009))
+    # This exact power needs a denominator with over two million bits.
+    refused(lambda: quantity("0.5") ** 2_000_000)
 ```
 
 It prints:
@@ -38,6 +40,7 @@ It prints:
 the coefficients are not unique: this combines independent reactions
 cannot read the SMILES 'CC.O': it holds several substances; read each part between dots on its own
 an exact amplitude cannot hold 1009 steps around the circle, as it would be too slow; use phase(angle), which has a bound on its error
+exact result exceeds 2000000 bits; keep the calculation in smaller numbers
 ```
 
 ## Laws and models
@@ -85,14 +88,22 @@ proof.
 
 ## Numbers and amplitudes
 
+- Exact division and powers in a program, exact quantities, and their unit conversions
+  allow up to 2,000,000 bits in each part of a reduced result. See [size of exact
+  results](numbers.md#size-of-exact-results).
+
 - `celsius(x)` makes a temperature point from a plain Celsius coordinate. Kelvin `Quantity` values are
   differences, and pH and dB readings are separate bounded log values. See [values](../values.md#numbers)
   and [the number words](vocabulary.md#numbers-units-and-errors).
 - `turn` refuses numbers that would need over 256 fractions to write, such as a 1009th of a turn, or a 101st plus
   a 103rd. They would be too slow. Use `phase(angle)`, which has a bound on its error. See
   [exact amplitudes](numbers.md#exact-amplitudes).
-- `exact_log(2)` has no digits, so it is not compared with a decimal, and bounds on it are shown by hand. A time
-  cannot be given as equal to it. See [the log of a number](../exp-log/exact-log.md).
+- The numerical error function needs its whole input interval in `[-1, 1]`. Gamma
+  takes a positive exact number or a formula proved positive. Tangent needs a
+  nonzero cosine. See [the real function domains](functions.md).
+- `exact_log(2)` has checked rational bounds. An equality that would give a rational witness an
+  irrational value, such as `given(t == exact_log(2))`, has no such witness. See
+  [the log of a number](../exp-log/exact-log.md).
 
 ## Proofs for every case
 
@@ -110,9 +121,15 @@ claim that it cannot show, with a case if it finds one.
   where the proof shows that each denominator, each root, and each log has a value between the ends. They give an
   inequality and no point `c`, and no strict form. A root is refused at a point where it is zero. `show` does not
   look for the formula whose rate gives a claim: you write it. See [intervals](../intervals.md).
+- [Box roots](../roots.md#use-the-root-in-a-later-theorem) require a fixed system of rational
+  polynomials in one to six variables and a strict Krawczyk inclusion. Their coordinates are
+  fixed in a proof. Point witnesses require rational values and cannot sample these coordinates.
 - A power of an unknown that is not a whole number or a half is `exp` of a `log`, so its base has to be shown above
   zero, and `(-1) ** n` is refused for a whole `n`. Six of its laws need a hint. See
   [a power that is not a whole number](../exp-log/powers.md).
+- `show(..., rates=..., using=[...])` checks a comparison at the last moment in a chain.
+  Each theorem contributes only the claims [valid at that moment](../every-case/joining.md#what-each-proof-contributes).
+  For a claim from that moment onward, use `joined` with `always`.
 - `show(..., sos=...)` checks a supplied sum of positive rational multiples of polynomial squares. The claim has
   to be polynomial and `>= 0`; squares must use plain unknowns and have the same unit when squared. Their exact
   sum must equal the claim. With `totum[sos]`, `sos=True` searches for squares under the same rules. It considers
@@ -121,9 +138,16 @@ claim that it cannot show, with a case if it finds one.
   is looked at through names, lists, dicts, sets, objects, classes, functions, iterators, and generators, but not
   into objects of Totum, objects written in C, or an error that the program catches. A cache of `functools`
   forgets instead. See [ADR 69](../../adr/0069-choices-stay-in-their-claim.md).
-- `least` and `greatest` are of finitely many written-out polynomials in unknowns. There is no set type, no index
-  range with a symbolic length, and no change of a least, and it cannot be put in for another name. See
-  [least and greatest](../finite-sets.md).
+- `partial(f, x)` needs a single real unknown for its axis and a smooth formula. Denominators
+  must be nonzero, and square root and logarithm arguments must be positive. In a `show`
+  comparison, add, subtract, multiply, or take nonnegative whole powers of derivatives. You
+  can divide by a formula free of derivatives. There are no validated
+  PDE enclosures or initial and boundary value proofs. See [partial derivatives](../language.md#partial-derivatives).
+- `least` and `greatest` take written-out polynomials in unknowns. There is no set type.
+  See [least and greatest](../finite-sets.md) for the limits on changes and substitutions.
+- [Indexed sums and products](../series.md#indexed-families-sums-and-products) use one symbolic
+  length and polynomial terms. The ranges start at zero and can include the next index. Arbitrary
+  intervals, nested folds and symbolic extrema are outside this rule.
 - A theorem that speaks of unknowns has to show something about them on some path, or it is refused. An unproved
   theorem also needs `@theorem(example=[x == 2, ...])`; Totum checks the givens and goals at those exact values.
   This catches a false goal but does not prove it for every value. `encloses` also checks an exact start against
@@ -165,6 +189,10 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
 
 ## Chemistry and drawings
 
+- [Exchange flux limits](../networks.md#a-network-with-a-boundary) are exact amounts per time,
+  optionally per mass. They constrain individual boundary columns. They give neither reaction
+  rates nor the fluxes that can occur together at steady state.
+
 - A molecular drawing has no coordinate data, so it cannot report a molecule's distances or angles. Exact Euclidean
   points, squared distances, and cosines are available separately in [geometry](../geometry.md). A drawing cannot
   show a bond shared by three atoms, as in diborane, or handedness other than at an atom with four neighbours or
@@ -190,7 +218,8 @@ An `integral` is for a narrow set of formulas, and the page on integrals gives t
   `collections`, `copy`, `dataclasses`, `fractions`, `functools`, `itertools`, `operator`, `textwrap`, `types`,
   and `zlib`, as well as `totum`. Direct imports of `comb`, `factorial`, `gcd`, `isqrt`, `lcm`, and `perm`
   from `math` are allowed. `import math`, other imports from `math`, `random`, and `decimal` are outside imports.
-  This records imports observed during execution. `--certified` independently rechecks a theorem that
+  The library and examples also test their import statements against this list, including statements in
+  functions that checking does not call. `--certified` independently rechecks a theorem that
   directly returns a supported proof word. The return can be inside `with given(...)` and use the
   original Totum words. Other Python control flow remains in the execution of the program.
 

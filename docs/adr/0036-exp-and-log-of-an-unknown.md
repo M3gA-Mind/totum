@@ -4,6 +4,9 @@
   putting an `exp` or `log` in for another value: `use`, `where`, and `joined` take it now.
 - **Date:** 2026-12-14
 
+This record describes the original implementation. The [current exp and log reference](../specs/exp-log.md) also covers the strict
+tangent, second-order, and midpoint exponential bounds.
+
 ## Context
 
 The three-body work in Leaf B needs exponentially small bounds such as `exp(-a / p^3)`, escape rates, and
@@ -77,7 +80,7 @@ the same by `exp_add`, and by nothing else.
 
 Where something is not covered, the checker refuses and does not guess:
 
-- [ADR 88](0088-check-elementary-rates-in-motions.md) adds bounds for these atoms in `reaches`
+- [ADR 95](0095-check-elementary-rates-in-motions.md) adds bounds for these atoms in `reaches`
   and `encloses`.
 - `use` with an `exp` or `log` atom in the other statement is refused, as such an atom is not put in for another
   value yet. The prover refuses to put one in for another name, and in `repeats` and `each_n`. In the checker,

@@ -19,8 +19,11 @@ describe where the available evidence supports each kind of claim.
 - **Population changes.** A claim about a population's share, bounds, or long-term behaviour
   follows from the specified rates and starting conditions. See the
   [hypothetical tumour population model](../../src/lib/cells/README.md).
-- **Fits and optima.** A fit describes data through a chosen equation. An optimum depends on a
-  chosen objective. Their interpretation depends on those choices and on independent evidence.
+- **Fits and optima.** A fit describes data through a chosen equation. Report a cell-model
+  result that depends on a chosen objective as `computed`, and name the objective in the
+  claim. A mathematical certificate for the optimum checks the calculation for that objective.
+  Independent evidence is needed to say how well the model describes a cell.
+  [Objective-free rule](../adr/0089-state-what-a-cell-model-may-claim.md#objective-free-rule).
 
 See the [review of metabolic and whole-cell models](../research/biology/README.md).
 
