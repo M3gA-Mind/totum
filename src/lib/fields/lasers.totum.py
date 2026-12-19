@@ -53,7 +53,18 @@ def heat_light(wavelength, temperature):
     return ways * _statistical.mode_energy(frequency, temperature)
 
 
-@law
+def _atoms_in_a_hot_box(high, low, glow, wavelength, temperature):
+    """The shares are from 0 to 1, and the glow rate, wavelength, and temperature are above zero."""
+    return (
+        0 <= high <= 1
+        and 0 <= low <= 1
+        and glow > 0 * glow
+        and wavelength > 0 * wavelength
+        and temperature > 0 * temperature
+    )
+
+
+@law(when=_atoms_in_a_hot_box)
 def balance_with_heat(high, low, glow, wavelength, temperature):
     """In a hot box, as many atoms go up as come down, with both states counted alike.
 
@@ -78,7 +89,12 @@ def gain(high, low, glow, wavelength, width):
     return (high - low) * area
 
 
-@law
+def _atoms_in_two_states(growth, high, low):
+    """The numbers of atoms in the high state and in the low state are not below zero."""
+    return high >= 0 * high and low >= 0 * low
+
+
+@law(when=_atoms_in_two_states)
 def lasers_need_an_upside_down_gas(growth, high, low):
     """Light grows only if more atoms are in the high state than in the low one."""
     return (growth > 0 * growth) == (high > low)
@@ -146,6 +162,33 @@ def pushed_light_explains_the_color_of_heat():
         # The same shares the wrong way round, with more atoms high than low,
         # do not balance.
         balance_with_heat(low, high, quantity("1e8 s^-1"), wavelength, hot)
+    )
+
+
+@theorem
+def a_hot_box_needs_shares_and_light_that_exists():
+    """A share above 1, no glow, a wavelength of nothing, and a temperature of zero are refused."""
+    wavelength, hot, glow = quantity("600 nm"), quantity("5000 K"), quantity("1e8 s^-1")
+    ratio = _statistical.boltzmann_ratio(_light.photon_energy(wavelength), hot)
+    high, low = ratio / (1 + ratio), 1 / (1 + ratio)
+    return balance_with_heat.applies(high, low, glow, wavelength, hot) and not any(
+        balance_with_heat.applies(*case)
+        for case in (
+            (exact(2), low, glow, wavelength, hot),
+            (high, exact("-1/2"), glow, wavelength, hot),
+            (high, low, 0 * glow, wavelength, hot),
+            (high, low, glow, 0 * wavelength, hot),
+            (high, low, glow, wavelength, 0 * hot),
+        )
+    )
+
+
+@theorem
+def a_number_of_atoms_cannot_be_below_zero():
+    """Fewer than no atoms is refused, and not read as an upside-down gas."""
+    atoms, growth = quantity("1e15 cm^-3"), quantity("1 m^-1")
+    return lasers_need_an_upside_down_gas.applies(growth, 2 * atoms, atoms) and not (
+        lasers_need_an_upside_down_gas.applies(growth, atoms, -atoms)
     )
 
 

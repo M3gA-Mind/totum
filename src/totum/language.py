@@ -67,6 +67,7 @@ from totum.intervals import mean_value as mean_value
 from totum.intervals import taylor_bound as taylor_bound
 from totum.joins import comes_back as comes_back
 from totum.law_derivations import LawDeclaration, declare
+from totum.library_inputs import boolean_number, check_case
 from totum.linear_programs import infeasible as infeasible
 from totum.linear_programs import optimum as optimum
 from totum.markov import finite_state_projection_certificate as finite_state_projection_certificate
@@ -773,12 +774,15 @@ class Law:
 
     def applies(self, *case: object) -> bool:
         """Whether a concrete case is inside the range of this law."""
+        if boolean_number(self.test, case) is not None:
+            return False
         if self.declaration is not None:
             return self.declaration.applies(case)
         return in_range(self.name, self.when, case)
 
     def __call__(self, *case: object) -> bool | Claim:
         """Test a concrete case or state a comparison on unknowns inside the law's range."""
+        check_case(self.test, case)
         symbolic = any(isinstance(argument, Unknown) for argument in case)
         if symbolic:
             if self.declaration is not None:

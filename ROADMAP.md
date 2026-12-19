@@ -124,6 +124,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - exact quantum amplitudes, so that facts such as "never found here" are equalities
 - exact bosonic Bogoliubov commutators, the spectrum of a dilute condensate, and its sound speed
   compared with corrected sodium pulse measurements
+- Thomas–Fermi ground states in three-dimensional harmonic traps, with radial Gross–Pitaevskii
+  energy trials, an in-trap sodium size comparison, and axial sound from the computed peak density
 - the free Klein–Gordon equation and certified free Schrödinger limits for it and Dirac; Klein step
   transmission, a certified isolated elastic resonance line shape, and the square-well Levinson relation
 - liquid-drop quadrupole stiffness and the inverse-speed limit of a single absorption resonance,

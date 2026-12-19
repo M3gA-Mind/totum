@@ -237,7 +237,7 @@ def _settled_by_counting(electrons_per_cell, hop_inside, hop_between, conducting
 
 
 @law(when=_settled_by_counting)
-def counting(electrons_per_cell, hop_inside, hop_between, conducting):
+def counting(electrons_per_cell, hop_inside, hop_between, conducting: bool):
     """Each band holds two electrons per cell. A crystal whose cells hold an odd number conducts,
     because a band is half full. With an even number whole bands are full, and it insulates.
 

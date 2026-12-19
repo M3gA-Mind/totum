@@ -346,7 +346,16 @@ def lienard_power(charge_, velocity, acceleration):
     return _integrated_power(charge_**2 * proper_squared / (8 * pi * _eps * _c**3))
 
 
-@law
+def _slower_than_light(power, charge_, velocity, acceleration):
+    """The velocity is below the speed of light, and it and the acceleration have three
+    components.
+    """
+    _three("velocity", velocity)
+    _three("acceleration", acceleration)
+    return _dot(velocity, velocity) < _c**2
+
+
+@law(when=_slower_than_light)
 def lienard(power, charge_, velocity, acceleration):
     """The power is q^2 gamma^6 (a^2 - (v x a)^2 / c^2) / (6 pi eps0 c^3), at any speed below c."""
     return agrees(power, lienard_power(charge_, velocity, acceleration))
@@ -664,6 +673,17 @@ def only_a_slow_charge_obeys_larmor():
         and agrees(across / slow, exact("625/256"))
         and agrees(along / slow, exact("15625/4096"))
         and not lienard(slow, _e, (quick, _none, _none), (_no_push, _push, _no_push))
+    )
+
+
+@theorem
+def no_charge_moves_as_fast_as_light_in_lienards_law():
+    """At the speed of light, and faster, the law is refused, and not found to fail."""
+    push = (_no_push, _push, _no_push)
+    quick = (_c * exact("3/5"), _none, _none)
+    power = lienard_power(_e, quick, push)
+    return lienard.applies(power, _e, quick, push) and not any(
+        lienard.applies(power, _e, (speed, _none, _none), push) for speed in (_c, 2 * _c)
     )
 
 

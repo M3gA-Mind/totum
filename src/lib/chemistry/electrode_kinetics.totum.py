@@ -398,6 +398,9 @@ def each_current_branch_at_balance_equals_the_exchange_current():
         agrees(current_density(voltage, standard, t, _unit, alpha, 1, 4), _zero)
         and agrees(exchange_current_density(_unit, alpha, 1, 4), 2 * _unit)
         and current_density(standard, standard, t, _unit, alpha, 1, 4) < _zero
+        and butler_volmer(_zero, _unit / 2, 1, 4, 4)
+        and nernst_zero_current(_unit / 2, 1, 4, 4)
+        and current_at_balance(_zero, _unit / 2, 1, 4, 4)
         and not butler_volmer.applies(_zero, _zero, 1, 4, 4)
         and not nernst_zero_current.applies(_unit, 0, 4, 4)
         and not current_at_balance.applies(_zero, _unit, 1, 4, 3)

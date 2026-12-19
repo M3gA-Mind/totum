@@ -142,6 +142,7 @@ Each reduction was compared with the raw physics it replaces and differed by at 
 | `polarization_by_formula` | `self_polarizing_beams` | Change the polarization by the two flip rates, in 400 steps with a midpoint rule. | 1e-05 | The beam is in range, and the time is from 0 to 5 times the build-up time. |
 | `polarization_of_a_bunch` | `self_polarizing_beams` | Give 20000 electrons a die each, and flip each with the chance of its rate in a step. | 0.04 | The beam is in range, and the time is from 1 to 2 times the build-up time. |
 | `bogoliubov_energy` | `paired_excitations` | Subtract two lowest occupation-sector eigenvalues of the 15-state pair Hamiltonian. | 1e-06 | Both inputs are energies, the push is positive, and kinetic energy is from one quarter to 50 times the push. |
+| `isotropic_thomas_fermi_energy` | `trapped_condensates` | Minimize the radial Gross-Pitaevskii energy on an oscillator-length grid. | 0.07 | An isotropic trap with N a / a_ho from 50 to 100. |
 | `larmor_power` | `radiating_charges` | Fly 1 km out and add up the flow of energy through 128 patches of equal solid angle. | 0.005 | The charge moves at under a fortieth of the speed of light. |
 | `fall_time` | `radiating_charges` | Follow a classical hydrogen electron as it radiates, until it is a hundredth as far out. | 0.02 | The orbit is over 100 classical electron radii wide, so the electron moves under 0.1 c. |
 | `short_dipole_resistance` | `radiating_charges` | Add up a wire whose current falls in a straight line from the feed point to each tip. | 0.01 | The antenna is at most a tenth of a wavelength long. |
@@ -198,6 +199,8 @@ See the [astronomy ranges](ranges/astronomy.md) for stars and compact stars.
 See the [information ranges](ranges/information.md) for entanglement, circuits, and stabilizer tables.
 
 See the [particle ranges](ranges/particles.md) for quarks, neutrino flight, and lepton decay.
+
+See the [field law ranges](ranges/field-laws.md) for coils, optics, scattering, and the fields of Maxwell.
 
 See the [quantum law ranges](ranges/quantum-laws.md) for angular momentum, measurement, mixed states, and scattering.
 
@@ -419,6 +422,7 @@ See the [quantum law ranges](ranges/quantum-laws.md) for angular momentum, measu
 | `bogoliubov_keeps_commutators` | `paired_excitations` | The matrix has even square size, exact rational entries, and preserves the symplectic form. |
 | `bogoliubov_spectrum` | `paired_excitations` | The uniform condensate has positive mass, density and scattering length, n a^3 below 1/1000, at most a tenth of its atoms thermally depleted, and 0 <= p a < hbar/10. The comparison takes an energy. |
 | `bogoliubov_sound` | `paired_excitations` | The uniform condensate has positive mass, density and scattering length, n a^3 below 1/1000, and at most a tenth of its atoms thermally depleted. The comparison takes a speed. |
+| `thomas_fermi_condensate` | `trapped_condensates` | Positive whole atom count, mass, scattering length and three angular frequencies; zero temperature and repulsive contact interactions; N a / a_ho at least 50, chemical potential at least three level spacings along every axis, and peak n a^3 below 1/1000. |
 | `larmor` | `radiating_charges` | The charge moves at under a fortieth of the speed of light. |
 | `raoult` | `solutions` | The solvent is more than nine tenths of the molecules, and at most all of them. |
 | `henry` | `solutions` | The dissolved gas is under 0.1 mol/L, which is under 0.2% of the molecules. |

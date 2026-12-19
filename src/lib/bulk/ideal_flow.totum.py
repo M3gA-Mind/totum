@@ -898,13 +898,13 @@ def senseless_flows_and_bodies_are_refused_with_a_reason():
         "speed must be above zero",
         "density must be a quantity",
         "speed must be a quantity",
-        "incidence must be a plain number",
-        "panels must be a whole number",
+        "`incidence` must be a number, not True",
+        "`panels` must be a number, not True",
         "surround both foci",
         "centre must be two lengths",
         "endless",
         "count must be a whole number",
         "point must be three numbers",
-        "refused",
+        "`viscosity` must be a number, not True",
     )
     return len(messages) == len(words) and all(w in m for w, m in zip(words, messages, strict=True))

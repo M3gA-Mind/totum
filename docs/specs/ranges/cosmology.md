@@ -30,6 +30,10 @@ The [range catalog](../ranges.md) describes how Totum checks these ranges. These
 | `schutz_will_peak_height` | `black_hole_fields` | The frequency, damping rate, peak height and barrier term are positive. |
 | `schutz_will_damping_product` | `black_hole_fields` | The frequency, damping rate, peak height and barrier term are positive. |
 | `schutz_will_frequency_quartic` | `black_hole_fields` | The frequency, damping rate, peak height and barrier term are positive. |
+| `round_mass_sets_the_speed` | `galaxies` | The speed, the radius, and the pull are above zero. |
+| `settled_cluster_weighs_what_its_galaxies_say` | `galaxies` | The velocity spread and the radius are above zero, and the range of masses is above zero and runs from low up to high. |
+| `jeans_collapse` | `galaxies` | The sound speed, the density, and the wavelength are above zero, and `grows` is true or false. |
+| `first_peak` | `oldest_light` | The angle is above zero, and the shift is a share from 0 to 1, not counting 1. |
 
 ## Schwarzschild scalar waves and ringing
 

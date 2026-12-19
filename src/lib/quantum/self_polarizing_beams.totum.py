@@ -583,7 +583,7 @@ def electrons_go_against_the_field_and_positrons_along_it():
         and not against_or_along.applies(1, 0)
         and _refused(lambda: settles_along_field(0), "electron or +1")
         and _refused(lambda: settles_along_field(quantity("1 C")), "whole number")
-        and _refused(lambda: settles_along_field(True), "whole number")
+        and _refused(lambda: settles_along_field(True), "`charge_` must be a number, not True")
         and _refused(lambda: settles_along_field("electron"), "whole number")
     )
 

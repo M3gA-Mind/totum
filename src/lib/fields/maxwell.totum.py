@@ -106,27 +106,47 @@ def _zero(numbers):
     return all(agrees(x, 0) for x in numbers)
 
 
-@law
+@law(
+    always=(
+        "The magnetic field is the curl of the potential, and a curl has no source, "
+        "so it holds for every potential and every event."
+    )
+)
 def no_magnetic_poles(fields):
     """Magnetic field lines never start or end."""
     return agrees(fields.poles, 0)
 
 
-@law
+@law(
+    always=(
+        "Both fields are made from one potential, and Faraday's equation then holds "
+        "for every potential and every event."
+    )
+)
 def faraday(fields):
     """A changing magnetic field makes an electric one that goes round it."""
     return _zero(fields.induction_left_over)
 
 
-@law
+def _fields_of_a_potential(fields):
+    """The argument is the fields of a potential at an event, made by `Fields`."""
+    return isinstance(fields, Fields)
+
+
+@law(when=_fields_of_a_potential)
 def empty_space(fields):
     """Where there are no charges or currents, neither kind of field needs any."""
     return agrees(fields.charge, 0) and _zero(fields.current)
 
 
-@law
+def _fields_that_need_no_current(fields):
+    """The argument is the fields of a potential at an event, and they need no current there."""
+    return isinstance(fields, Fields) and _zero(fields.current)
+
+
+@law(when=_fields_that_need_no_current)
 def energy_is_conserved(fields):
-    """Without charges, energy in one place changes only by flowing (Poynting)."""
+    """Where the fields need no current, energy in one place changes only by flowing (Poynting)."""
     return agrees(fields.energy_balance, 0)
 
 
@@ -248,6 +268,27 @@ def light_needs_nothing_to_travel_in():
         empty_space(fields)
         and energy_is_conserved(fields)
         and not empty_space(Fields(slower, _event))
+    )
+
+
+@theorem
+def the_checks_of_empty_space_need_fields_and_the_energy_check_needs_no_current():
+    """A number is no field, and fields that need a current are refused, and not found to fail."""
+
+    def under_a_current(t, x, y, z):
+        """A magnetic potential that grows as x squared, so a current must make its field."""
+        return 0 * t, 0, 0, x * x
+
+    light = Fields(light_wave, _event)
+    driven = Fields(under_a_current, _event)
+    return (
+        empty_space.applies(light)
+        and energy_is_conserved.applies(light)
+        and not empty_space.applies(exact(1))
+        and not energy_is_conserved.applies(exact(1))
+        and empty_space.applies(driven)
+        and not empty_space(driven)
+        and not energy_is_conserved.applies(driven)
     )
 
 

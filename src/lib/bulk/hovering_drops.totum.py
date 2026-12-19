@@ -327,7 +327,7 @@ def _known_side(floats, plate, liquid):
 
 
 @law(when=_known_side)
-def leidenfrost_effect(floats, plate, liquid):
+def leidenfrost_effect(floats: bool, plate, liquid):
     """A drop floats on its own steam if the plate is above the Leidenfrost point of the liquid,
     given a temperature entirely outside the uncertainty band of that point.
 

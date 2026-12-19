@@ -205,7 +205,14 @@ _turning_change = unknown("dJ")
 _first = (_mass_change, _pull, _area_change, _pace, _turning_change)
 
 
-@law(over=_first, source="Bardeen, Carter and Hawking, Commun. Math. Phys. 31, 161 (1973)")
+@law(
+    always=(
+        "It is the first law of black hole mechanics, which holds for every black hole that has "
+        "settled."
+    ),
+    over=_first,
+    source="Bardeen, Carter and Hawking, Commun. Math. Phys. 31, 161 (1973)",
+)
 def small_changes_balance(mass_change, pull, area_change, pace, turning_change):
     """Energy in = warmth in + work of turning: dM = k dA / 8 pi + W dJ.
 
@@ -223,6 +230,10 @@ _momentum = unknown("J")
 
 
 @law(
+    always=(
+        "It follows from the first law and a change of scale, so it holds for every black hole "
+        "that has settled."
+    ),
     over=(_whole, _pull, _area, _pace, _momentum),
     from_=[(small_changes_balance, (_whole, _pull, 2 * _area, _pace, 2 * _momentum))],
     example=[_whole == 4, _pull == 1, _area == 1, _pace == 1, _momentum == 1],

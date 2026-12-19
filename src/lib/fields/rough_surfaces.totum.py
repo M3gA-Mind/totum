@@ -174,21 +174,27 @@ def exitance_over_straight_on(rings):
     return pi
 
 
-@law
+def _a_matte_patch(exitance, radiance):
+    """The exitance and the radiance are numbers or quantities with the same unit, and the
+    radiance is not below zero.
+    """
+    if any(
+        isinstance(x, bool) or not isinstance(x, int | _F | _QUANTITY) for x in (exitance, radiance)
+    ):
+        return False
+    if isinstance(exitance, _QUANTITY) != isinstance(radiance, _QUANTITY):
+        return False
+    if isinstance(exitance, _QUANTITY) and exitance.dimension != radiance.dimension:
+        return False
+    return radiance >= 0 * radiance
+
+
+@law(when=_a_matte_patch)
 def lambert_total(exitance, radiance):
     """All the light that leaves a matte patch, per area, is pi times its radiance (Lambert).
 
     Approximate: to 1%, which is how well adding over rings of directions can be done by counting.
     """
-    for x, what in ((exitance, "the exitance"), (radiance, "the radiance")):
-        if isinstance(x, bool) or not isinstance(x, int | _F | _QUANTITY):
-            raise ChemError(f'{what} must be a number or a quantity, such as quantity("1 W m^-2")')
-    if isinstance(exitance, _QUANTITY) != isinstance(radiance, _QUANTITY) or (
-        isinstance(exitance, _QUANTITY) and exitance.dimension != radiance.dimension
-    ):
-        raise ChemError("the exitance and the radiance must have the same unit")
-    if radiance < 0 * radiance:
-        raise ChemError("a radiance cannot be below zero")
     return abs(exitance - pi * radiance) <= pi * radiance / 100
 
 
@@ -206,17 +212,18 @@ def ball_phase(angle):
     return (sin(angle) + (pi - angle) * cos(angle)) / pi
 
 
-@law
+def _a_matte_ball(geometric, bond):
+    """The geometric albedo and the Bond albedo are plain numbers, and not below zero."""
+    return all(_is_plain(x) and x >= 0 for x in (geometric, bond))
+
+
+@law(when=_a_matte_ball)
 def lambert_ball(geometric, bond):
     """A matte ball's geometric albedo is 2/3 of its Bond albedo.
 
     The geometric albedo is the brightness at full against a flat matte disc; the Bond albedo is the
     share of all sunlight that the ball sends away.
     """
-    for x, what in ((geometric, "the geometric albedo"), (bond, "the Bond albedo")):
-        _plain(x, what)
-        if x < 0 * x:
-            raise ChemError(f"{what} cannot be below zero")
     return agrees(geometric, 2 * bond / 3)
 
 
@@ -461,6 +468,22 @@ def everything_out_of_the_hole_is_pi_times_what_goes_straight_out():
         and not lambert_total(ratio * radiance / 2, radiance)
         and exitance_over_straight_on.gap(12) < exact("0.01")
         and not exitance_over_straight_on.applies(3)  # too few rings to add up
+    )
+
+
+@theorem
+def a_matte_patch_has_a_radiance_and_a_matte_ball_has_albedos():
+    """A radiance below zero, a mixed unit, and a text for an albedo are refused, not false."""
+    watts = quantity("1 W m^-2")
+    return (
+        lambert_total.applies(pi * watts, watts)
+        and not lambert_total.applies(-pi * watts, -watts)
+        and not lambert_total.applies(pi * watts, quantity("1 W"))
+        and not lambert_total.applies(pi, watts)
+        and not lambert_total.applies("1", 1)
+        and lambert_ball.applies(exact("2/3"), exact(1))
+        and not lambert_ball.applies(exact("-2/3"), exact(-1))
+        and not lambert_ball.applies(quantity("1 m"), exact(1))
     )
 
 

@@ -252,7 +252,7 @@ def _has_energy_and_temperature(opens, omega, temperature):
 
 
 @law(when=_has_energy_and_temperature)
-def miscibility_gap(opens, omega, temperature):
+def miscibility_gap(opens: bool, omega, temperature):
     """A regular solution splits in two exactly when T is below Omega / (2 R).
 
     The curvature of the mixing energy is R T / (x (1 - x)) - 2 Omega, and x (1 - x) is at most 1/4.
@@ -582,7 +582,7 @@ def _both_have_radii(first, second, mix_completely):
 
 
 @law(when=_both_have_radii)
-def hume_rothery_size(first, second, mix_completely):
+def hume_rothery_size(first, second, mix_completely: bool):
     """Metals that mix in every proportion in the solid have radii within 15% of each other.
 
     Empirical, and one way: it says nothing of metals that fit, since they may still form
