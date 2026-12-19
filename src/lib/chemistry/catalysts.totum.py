@@ -540,6 +540,8 @@ def _plenty(substrate, enzyme, binds, unbinds, turns_over):
         binds > 0 * binds,
         unbinds >= 0 * unbinds,
         turns_over > 0 * turns_over,
+        relaxation > 0 * turns_over,
+        relaxation + unbinds > 0 * turns_over,
         1000 * binds * enzyme <= relaxation,
         6000 * turns_over * binds * enzyme <= relaxation * (relaxation + unbinds),
     )
@@ -559,7 +561,9 @@ def _plenty(substrate, enzyme, binds, unbinds, turns_over):
     when=_plenty,
     over=_mm_over,
     model=_mm_model,
-    proof=_mm_error_envelope.where(list(zip(_mm_parameters, _mm_scales(*_mm_over), strict=True))),
+    proof=lambda *inputs: _mm_error_envelope.where(
+        list(zip(_mm_parameters, _mm_scales(*inputs), strict=True))
+    ),
 )
 def turnover_rate(substrate, enzyme, binds, unbinds, turns_over):
     """The rate of making product, from the formula of Michaelis and Menten.
