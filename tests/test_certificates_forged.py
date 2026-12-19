@@ -891,3 +891,61 @@ def test_words_of_a_density_chain_say_what_the_hamiltonian_is() -> None:
     assert "minus the hopping strength as the matrix entry of each nearest-neighbor hop" in words
     assert "a fixed real diagonal interaction" in words
     assert "the site potential times the occupations" in words
+
+
+def _theorem_law_certificate() -> dict[str, Any]:
+    result = check(
+        dedent("""
+        from totum import *
+
+        y, nu = unknown("y"), unknown("nu")
+
+        def positive(y, nu):
+            return y > 0, nu > 0
+
+        def projection(y, nu):
+            re, im = gamma_integral(1, y, 0, nu, abel=True)
+            return re**2 + im**2
+
+        @theorem
+        def projection_is_nonnegative():
+            with given(*positive(y, nu)):
+                return show(projection(y, nu) >= 0)
+
+        @law(when=positive, over=(y, nu), from_=[projection_is_nonnegative])
+        def nonnegative_projection(y, nu):
+            "The squared projection is nonnegative."
+            return projection(y, nu) >= 0
+        """),
+        "projection.totum.py",
+    )
+    assert result.ok, result.problems
+    book = Book()
+    book.add_law(result.laws[-1])
+    data = book.data()
+    assert not certificates.check(data).problems
+    return data
+
+
+def test_a_law_cannot_use_an_open_theorem() -> None:
+    data = _theorem_law_certificate()
+    statement = data["statements"][-1]
+    statement.pop("proofs")
+    statement["open"] = "the projection has no proof yet"
+    assert certificates.check(data).problems == ["a law premise theorem must be proved"]
+
+
+def test_a_law_refuses_a_changed_theorem_statement() -> None:
+    data = _theorem_law_certificate()
+    data["statements"][-1]["always"][0][0] = "=="
+    assert any("a proof shows something else" in problem for problem in certificates.check(data).problems)
+
+
+def test_a_law_refuses_a_gamma_atom_at_moved_arguments() -> None:
+    data = _theorem_law_certificate()
+    law = data["laws"][-1]
+    for atom in law["atoms"]:
+        if "gamma_integral_re" in atom:
+            args, _, _ = atom["gamma_integral_re"]
+            args[1] = args[3]
+    assert certificates.check(data).problems == ["it is a complex Gamma atom at other arguments"]
