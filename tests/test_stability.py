@@ -20,6 +20,23 @@ def test_a_damped_oscillator_is_stable_at_rest() -> None:
     assert check_stability_certificate(witness.certificate)
 
 
+def test_a_damped_oscillator_finds_its_lyapunov_matrix() -> None:
+    x, y = unknown("x"), unknown("y")
+    witness = stable_at([y, -x - 2 * y], [x, y], [0, 0])
+
+    assert witness.lyapunov == (
+        (Fraction(3, 2), Fraction(1, 2)),
+        (Fraction(1, 2), Fraction(1, 2)),
+    )
+    assert check_stability_certificate(witness.certificate)
+
+
+def test_an_unstable_equilibrium_does_not_get_a_positive_lyapunov_matrix() -> None:
+    x, y = unknown("x"), unknown("y")
+    with pytest.raises(ChemError, match="Lyapunov conditions failed"):
+        stable_at([x, y], [x, y], [0, 0])
+
+
 def test_checker_refuses_a_wrong_hurwitz_sign() -> None:
     x, y = unknown("x"), unknown("y")
     witness = stable_at(

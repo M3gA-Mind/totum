@@ -9,6 +9,7 @@ from totum.box_roots import _derivative, _equations, _evaluate, _variables, _wri
 from totum.certificates import check_stability_certificate as check_stability_certificate
 from totum.errors import ChemError
 from totum.prover import Unknown
+from totum.solver import _reduce
 
 Number = int | Fraction
 
@@ -27,22 +28,27 @@ def stable_at(
     rates: Sequence[Unknown],
     variables: Sequence[Unknown],
     point: Sequence[Number],
-    lyapunov: Sequence[Sequence[Number]],
+    lyapunov: Sequence[Sequence[Number]] | None = None,
 ) -> StableEquilibrium:
-    """Check local asymptotic stability using a supplied rational Lyapunov matrix.
+    """Check local asymptotic stability using a supplied or discovered rational Lyapunov matrix.
 
     Rates must be a square system of dimensionless polynomials. The point must be an exact
-    equilibrium. The witness P must be symmetric positive definite, and JᵀP + PJ must be negative
-    definite for the exact Jacobian J at that point. The independent certificate checker repeats
-    each calculation.
+    equilibrium. A supplied witness P must be symmetric positive definite, and JᵀP + PJ must be
+    negative definite for the exact Jacobian J at that point. If omitted, P is found by solving the
+    exact Lyapunov equation JᵀP + PJ = -I. The independent certificate checker repeats each
+    calculation.
     """
     names = _variables(variables)
     polynomials = _equations(rates, names)
     place = _point(point, len(names))
-    p = _matrix(lyapunov, len(names), "Lyapunov matrix")
     jacobian = tuple(
         tuple(_evaluate(_derivative(poly, variable), place) for variable in range(len(names)))
         for poly in polynomials
+    )
+    p = (
+        _find_lyapunov(jacobian)
+        if lyapunov is None
+        else _matrix(lyapunov, len(names), "Lyapunov matrix")
     )
     certificate = {
         "polynomials": [_write_polynomial(poly) for poly in polynomials],
@@ -52,6 +58,33 @@ def stable_at(
     if not check_stability_certificate(certificate):
         raise ChemError("the equilibrium or Lyapunov conditions failed their independent check")
     return StableEquilibrium(place, jacobian, p, certificate)
+
+
+def _find_lyapunov(
+    jacobian: Sequence[Sequence[Fraction]],
+) -> tuple[tuple[Fraction, ...], ...]:
+    """Solve JᵀP + PJ = -I for symmetric P by exact rational row reduction."""
+    size = len(jacobian)
+    entries = [(row, column) for row in range(size) for column in range(row, size)]
+    columns = {entry: index for index, entry in enumerate(entries)}
+    equations: list[list[Fraction]] = []
+    for row in range(size):
+        for column in range(row, size):
+            coefficients = [Fraction(0)] * len(entries)
+            for inner in range(size):
+                left = (min(inner, column), max(inner, column))
+                right = (min(row, inner), max(row, inner))
+                coefficients[columns[left]] += jacobian[inner][row]
+                coefficients[columns[right]] += jacobian[inner][column]
+            equations.append([*coefficients, -Fraction(int(row == column))])
+    pivots = _reduce(equations)
+    if pivots != list(range(len(entries))):
+        raise ChemError("the Lyapunov equation has no unique rational solution")
+    values = [equation[-1] for equation in equations]
+    matrix = [[Fraction(0) for _ in range(size)] for _ in range(size)]
+    for (row, column), value in zip(entries, values, strict=True):
+        matrix[row][column] = matrix[column][row] = value
+    return tuple(tuple(row) for row in matrix)
 
 
 def _point(values: Sequence[Number], size: int) -> tuple[Fraction, ...]:
