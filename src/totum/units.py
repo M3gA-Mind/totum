@@ -30,7 +30,6 @@ _ZERO = Fraction(0)
 _NOISE_IDS = count()
 Affine = tuple[Fraction, dict[int, Fraction]]
 _PI_NOISE_IDS: dict[int, int] = {}
-_MAX_AFFINE_TERMS = 64
 
 
 @dataclass(frozen=True, order=True)
@@ -270,7 +269,7 @@ def _next_noise() -> int:
 def _shared_noise(key: int) -> int:
     """Reuse one noise symbol for a stable, parameterized bounded constant."""
     if key not in _PI_NOISE_IDS:
-        _PI_NOISE_IDS[key] = _next_noise()
+        _PI_NOISE_IDS[key] = -_next_noise() - 1
     return _PI_NOISE_IDS[key]
 
 
@@ -280,36 +279,42 @@ def _shared_ball_affine(ball: Ball, key: int) -> Affine:
     return _fraction(center, exponent), {_shared_noise(key): _fraction(radius, exponent)}
 
 
-def _fresh_affine(center: Fraction, radius: Fraction) -> Affine:
+def _fresh_affine(center: Fraction, radius: Fraction, *, persistent: bool = False) -> Affine:
     """Make one independent bounded cause around a center."""
-    return center, {_next_noise(): radius} if radius else {}
+    if not radius:
+        return center, {}
+    symbol = _next_noise()
+    # Negative IDs carry correlation across results. Nonnegative IDs are local remainder terms.
+    return center, {(-symbol - 1 if persistent else symbol): radius}
+
+
+def _has_persistent_cause(terms: dict[int, Fraction]) -> bool:
+    """Whether an affine form carries an input cause whose sharing we preserve."""
+    return any(symbol < 0 for symbol in terms)
+
+
+def _compact_remainders(terms: dict[int, Fraction]) -> dict[int, Fraction]:
+    """Keep each input cause, and enclose all local rounding/nonlinear remainders together."""
+    kept = {
+        symbol: coefficient for symbol, coefficient in terms.items() if symbol < 0 and coefficient
+    }
+    remainder = {
+        symbol: coefficient for symbol, coefficient in terms.items() if symbol >= 0 and coefficient
+    }
+    radius = _affine_radius(remainder)
+    if radius:
+        kept[_next_noise()] = radius
+    return kept
 
 
 def _affine_radius(terms: dict[int, Fraction]) -> Fraction:
     """The worst-case reach of all independent noise symbols."""
-    total: Ball | None = None
-    for coefficient in terms.values():
-        size = abs(coefficient)
-        if not size:
-            continue
-        part = balls.around(size.numerator, size.denominator, 0, 1)
-        total = part if total is None else balls.add(total, part)
-    # Taking the upper end of this outward-rounded positive ball gives a rational bound on the
-    # exact sum without adding large, repeatedly multiplied fractions directly.
-    if total is None:
-        return Fraction(0)
-    return _fraction(total[0] + total[1], total[2])
+    return sum((abs(coefficient) for coefficient in terms.values()), Fraction(0))
 
 
-def _affine_result(
-    center: Fraction,
-    terms: dict[int, Fraction],
-    dimension: Dimension,
-    kind: str | None,
-    *inputs: Quantity,
-) -> Quantity:
-    """Build an outward-rounded quantity from a shared-symbol affine enclosure."""
-    clean = {symbol: coefficient for symbol, coefficient in terms.items() if coefficient}
+def _bounded_causes(terms: dict[int, Fraction]) -> dict[int, Fraction]:
+    """Keep growing coefficients within working precision and bound their rounding."""
+    clean = _compact_remainders(terms)
     if any(
         max(abs(coefficient.numerator).bit_length(), coefficient.denominator.bit_length())
         > 2 * balls.precision()
@@ -324,6 +329,18 @@ def _affine_result(
         rounding_radius = _affine_radius(rounding)
         if rounding_radius:
             clean[_next_noise()] = rounding_radius
+    return clean
+
+
+def _affine_result(
+    center: Fraction,
+    terms: dict[int, Fraction],
+    dimension: Dimension,
+    kind: str | None,
+    *inputs: Quantity,
+) -> Quantity:
+    """Build an outward-rounded quantity from a shared-symbol affine enclosure."""
+    clean = _bounded_causes(terms)
     result = Quantity(center, dimension, _affine_radius(clean), kind=kind)
     # Keep centers at the precision that Quantity can represent. Without this rounding step,
     # repeated bounded products build enormous exact fractions even though each result is rounded
@@ -332,11 +349,28 @@ def _affine_result(
     displacement = center - rounded_center
     if displacement:
         clean[_next_noise()] = displacement
-    # Long nonlinear computations can accumulate many independent causes. Combining them into
-    # one fresh cause preserves their worst-case reach and bounds both storage and arithmetic cost.
-    if len(clean) > _MAX_AFFINE_TERMS:
-        clean = {_next_noise(): _affine_radius(clean)}
     result._affine = (rounded_center, clean)
+    return _provenance(result, *inputs)
+
+
+def _tracked_ball_result(
+    ball: Ball,
+    center: Fraction,
+    terms: dict[int, Fraction],
+    dimension: Dimension,
+    kind: str | None,
+    *inputs: Quantity,
+) -> Quantity:
+    """Use a dyadic enclosure for a linear step while retaining shared input causes."""
+    sources = frozenset(source for one in inputs for source in one._sources)
+    measured = sources or any(one._measured for one in inputs)
+    result = _from_ball(ball, dimension, measured, kind)
+    clean = {symbol: coefficient for symbol, coefficient in terms.items() if coefficient}
+    rounded_center = result.value
+    displacement = center - rounded_center
+    if displacement:
+        clean[_next_noise()] = displacement
+    result._affine = (rounded_center, _bounded_causes(clean))
     return _provenance(result, *inputs)
 
 
@@ -473,7 +507,7 @@ class Quantity:
             self._ball = balls.around(
                 value.numerator, value.denominator, error.numerator, error.denominator
             )
-        self._affine = _fresh_affine(Fraction(value), error)
+        self._affine = _fresh_affine(Fraction(value), error, persistent=True)
 
     @classmethod
     def bounded(
@@ -495,7 +529,9 @@ class Quantity:
         result = cls.__new__(cls)
         result._dimension, result._exact, result._ball = dimension, _ZERO, ball
         result._kind = _checked_kind(kind, dimension)
-        result._affine = _fresh_affine(_fraction(ball[0], ball[2]), _fraction(ball[1], ball[2]))
+        result._affine = _fresh_affine(
+            _fraction(ball[0], ball[2]), _fraction(ball[1], ball[2]), persistent=True
+        )
         result._data = frozenset()
         result._fit_data = frozenset()
         result._measured = bool(measured)
@@ -680,10 +716,63 @@ class Quantity:
             result = _exactly(self._exact + value._exact, self._dimension, False, kind)
             return _provenance(result, self, other)
         affine_self, affine_value = self._affine_form, value._affine_form
+        if not _has_persistent_cause(affine_self[1]) and not _has_persistent_cause(affine_value[1]):
+            sources = self._sources | value._sources
+            if self._ball is not None and value._ball is not None:
+                ball = balls.add(self._ball, value._ball)
+            elif self._ball is not None:
+                ball = balls.add_fraction(
+                    self._ball, value._exact.numerator, value._exact.denominator
+                )
+            elif value._ball is not None:
+                ball = balls.add_fraction(
+                    value._ball, self._exact.numerator, self._exact.denominator
+                )
+            else:
+                raise AssertionError("exact sums take the exact path")
+            return _provenance(
+                _from_ball(
+                    ball, self._dimension, sources or self._measured or value._measured, kind
+                ),
+                self,
+                other,
+            )
         center = affine_self[0] + affine_value[0]
         terms = affine_self[1].copy()
         for symbol, coefficient in affine_value[1].items():
             terms[symbol] = terms.get(symbol, Fraction(0)) + coefficient
+        if self._ball is not None and value._ball is None:
+            return _tracked_ball_result(
+                balls.add_fraction(self._ball, value._exact.numerator, value._exact.denominator),
+                center,
+                terms,
+                self._dimension,
+                kind,
+                self,
+                other,
+            )
+        if self._ball is None and value._ball is not None:
+            return _tracked_ball_result(
+                balls.add_fraction(value._ball, self._exact.numerator, self._exact.denominator),
+                center,
+                terms,
+                self._dimension,
+                kind,
+                self,
+                other,
+            )
+        overlap = affine_self[1].keys() & affine_value[1].keys()
+        if not any(affine_self[1][symbol] * affine_value[1][symbol] < 0 for symbol in overlap):
+            assert self._ball is not None and value._ball is not None
+            return _tracked_ball_result(
+                balls.add(self._ball, value._ball),
+                center,
+                terms,
+                self._dimension,
+                kind,
+                self,
+                other,
+            )
         return _affine_result(center, terms, self._dimension, kind, self, other)
 
     def __radd__(self, other: object) -> Quantity:
@@ -699,6 +788,9 @@ class Quantity:
             return NotImplemented
         else:
             value = self._matching(other, "subtract")
+        if self is value:
+            result = _exactly(_ZERO, self._dimension, False, self._kind)
+            return _provenance(result, self, value)
         if self._ball is None and value._ball is None:
             # The same number as adding the negative, which is how any other difference is found.
             measured = self._sources | value._sources
@@ -716,6 +808,13 @@ class Quantity:
         if ball is None:
             return _provenance(
                 _exactly(-self._exact, self._dimension, self._sources, self._kind), self
+            )
+        if not _has_persistent_cause(self._affine_form[1]):
+            return _provenance(
+                _from_ball(
+                    (-ball[0], ball[1], ball[2]), self._dimension, self._sources, self._kind
+                ),
+                self,
             )
         return _affine_result(
             -self._affine_form[0],
@@ -745,8 +844,71 @@ class Quantity:
         if self._ball is None and value._ball is None:
             result = _exactly(self._exact * value._exact, dimension, False, kind)
             return _provenance(result, self, original)
+        affine_self, affine_value = self._affine_form, value._affine_form
+        if not _has_persistent_cause(affine_self[1]) and not _has_persistent_cause(affine_value[1]):
+            sources = self._sources | value._sources
+            if self._ball is not None and value._ball is not None:
+                ball = balls.multiply(self._ball, value._ball)
+                result = _from_ball(
+                    ball, dimension, sources or self._measured or value._measured, kind
+                )
+            else:
+                bounded = self if self._ball is not None else value
+                exact = value._exact if self._ball is not None else self._exact
+                if not exact:
+                    result = _exactly(_ZERO, dimension, False, kind)
+                else:
+                    assert bounded._ball is not None
+                    ball = balls.scale(bounded._ball, exact.numerator, exact.denominator)
+                    result = _from_ball(
+                        ball, dimension, sources or self._measured or value._measured, kind
+                    )
+            return _provenance(result, self, original)
         center_a, terms_a = self._affine_form
         center_b, terms_b = value._affine_form
+        if self._ball is not None and value._ball is None:
+            factor = value._exact
+            if not factor:
+                return _provenance(_exactly(_ZERO, dimension, False, kind), self, original)
+            return _tracked_ball_result(
+                balls.scale(self._ball, factor.numerator, factor.denominator),
+                center_a * factor,
+                {symbol: coefficient * factor for symbol, coefficient in terms_a.items()},
+                dimension,
+                kind,
+                self,
+                original,
+            )
+        if self._ball is None and value._ball is not None:
+            factor = self._exact
+            if not factor:
+                return _provenance(_exactly(_ZERO, dimension, False, kind), self, original)
+            return _tracked_ball_result(
+                balls.scale(value._ball, factor.numerator, factor.denominator),
+                center_b * factor,
+                {symbol: coefficient * factor for symbol, coefficient in terms_b.items()},
+                dimension,
+                kind,
+                self,
+                original,
+            )
+        if not terms_a.keys() & terms_b.keys():
+            assert self._ball is not None and value._ball is not None
+            terms = {symbol: center_b * coefficient for symbol, coefficient in terms_a.items()}
+            for symbol, coefficient in terms_b.items():
+                terms[symbol] = terms.get(symbol, Fraction(0)) + center_a * coefficient
+            remainder = _affine_radius(terms_a) * _affine_radius(terms_b)
+            if remainder:
+                terms[_next_noise()] = remainder
+            return _tracked_ball_result(
+                balls.multiply(self._ball, value._ball),
+                center_a * center_b,
+                terms,
+                dimension,
+                kind,
+                self,
+                original,
+            )
         terms = {symbol: center_b * coefficient for symbol, coefficient in terms_a.items()}
         for symbol, coefficient in terms_b.items():
             terms[symbol] = terms.get(symbol, Fraction(0)) + center_a * coefficient

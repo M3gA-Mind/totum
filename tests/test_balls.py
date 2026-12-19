@@ -126,6 +126,17 @@ def test_a_quantity_minus_itself_is_exactly_zero() -> None:
     assert result.sources == frozenset({reference})
 
 
+def test_an_untracked_bounded_quantity_minus_itself_is_exactly_zero() -> None:
+    from totum.functions import sqrt
+
+    value = sqrt(2)
+
+    result = value - value
+
+    assert result.value == 0
+    assert result.error == 0
+
+
 def test_multiplying_pi_by_an_exact_scalar_keeps_pi_center_and_error() -> None:
     from totum.functions import pi
 

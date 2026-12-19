@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING, overload
 from totum import balls
 from totum.balls import Ball, precision
 from totum.errors import ChemError
-from totum.units import OwnArithmetic, Quantity, _shared_ball_affine, as_quantity
+from totum.units import OwnArithmetic, Quantity, _from_ball, _shared_ball_affine, as_quantity
 
 if TYPE_CHECKING:
     from totum.prover import Unknown
@@ -66,7 +66,7 @@ def _nearest(top: int, bottom: int) -> int:
 
 def _result(value: int, error: int, bits: int, of: Quantity) -> Quantity:
     """`value` ulps of 2^-bits, within `error` ulps, worked out from the quantity `of`."""
-    return Quantity.from_ball(balls.rounded(value, error, -bits), measured=of.sources)
+    return _from_ball(balls.rounded(value, error, -bits), (0,) * 7, of.sources)
 
 
 def _smallness(top: int, bottom: int) -> int:
@@ -315,7 +315,7 @@ def sqrt(x: object) -> Quantity:
     # |sqrt(v + d) - sqrt(v)| = |d| / (sqrt(v + d) + sqrt(v)) <= |d| / sqrt(v). Rounding the
     # root down makes this larger, and the last two ulps cover rounding the root and this.
     reach = _spread(square, 2 * shift) // root
-    return Quantity.from_ball(balls.rounded(root, reach + 2, -shift), dimension, square.sources)
+    return _from_ball(balls.rounded(root, reach + 2, -shift), dimension, square.sources)
 
 
 class _Pi(Quantity):

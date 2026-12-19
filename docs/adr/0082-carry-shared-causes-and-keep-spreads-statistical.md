@@ -79,7 +79,7 @@ distributions and reports output coverage information
 `Ball` remains the materialized outward enclosure used by comparisons and proofs. A `Quantity`
 also carries an affine center and bounded noise coefficients. Addition, subtraction, negation,
 and multiplication propagate shared symbols; a nonlinear product keeps its first-order shared terms
-and adds a new bounded symbol for the omitted cross terms. Other operations that currently return an
-interval begin with a fresh symbol covering that whole interval, so no correlation is claimed where
-none has been propagated. In every case, the affine enclosure is converted back to an outward-rounded
-`Ball`. The separate statistical spread calculation and proof rules are unchanged.
+and bounds the omitted cross terms. Arithmetic with direct bounded inputs keeps their shared
+symbols. Local rounding and nonlinear remainders can be combined into a fresh bounded term using
+the sum of their absolute coefficients. Calculations without a retained shared cause can use the
+dyadic interval directly. A rounded affine coefficient adds its rounding error to the enclosure.
