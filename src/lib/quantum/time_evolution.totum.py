@@ -13,6 +13,7 @@ _constants = use("constants")
 _m = use("matrices")
 _magnetic = use("magnetic_moments")
 _perturbation = use("perturbation")
+_schrodinger = use("schrodinger")
 _half = exact("1/2")
 
 # The dimension of a plain number: no power of any of the seven base units.
@@ -172,6 +173,161 @@ def evolved(state, energy, time, hbar=1):
     return _m.Matrix(after, (_m.cuts_that_fit(state.cuts[0], energy.cuts[0]), ()))
 
 
+def moves_as_schrodinger_says(state, derivative, energy, hbar=1):
+    """Check i hbar dψ/dt = H(t)ψ for a finite state at a supplied instant."""
+    _must_be_matrices(state, derivative, energy)
+    _must_be_above_zero(hbar)
+    if not _m.observable(energy):
+        raise ChemError("only a matrix equal to its own dagger can be an energy")
+    if state.shape != (energy.shape[1], 1) or derivative.shape != state.shape:
+        raise ChemError("the state and its derivative must be columns that fit the energy")
+    turning = (energy @ state) * amplitude(0, -1)
+    pairs = zip(derivative.rows, turning.rows, strict=True)
+    for (rate,), (right,) in pairs:
+        rate, right = (rate * amplitude(1)) * hbar, right * amplitude(1)
+        for actual, expected in ((rate.re, right.re), (rate.im, right.im)):
+            if (
+                actual.dimension != expected.dimension
+                and not _m.is_zero(actual)
+                and not _m.is_zero(expected)
+            ):
+                raise ChemError(
+                    "hbar times the derivative must have the same unit as H times the state"
+                )
+            # Compare in common units. A vanishing entry is zero in any unit.
+            if not _schrodinger.time_dependent_equation(
+                Quantity(actual.value, _NONE, actual.error, measured=actual.measured),
+                Quantity(expected.value, _NONE, expected.error, measured=expected.measured),
+            ):
+                return False
+    return True
+
+
+def _dyson_schedule(segments, hbar):
+    """Give a nonempty list or tuple of square matrices of the same size with durations.
+    The durations are nonnegative and hbar is positive.
+    """
+    if not isinstance(segments, list | tuple) or not segments or not hbar > 0 * hbar:
+        return False
+    first, _ = segments[0]
+    return (
+        isinstance(first, _m.Matrix)
+        and first.shape[0] == first.shape[1]
+        and all(
+            isinstance(energy, _m.Matrix) and energy.shape == first.shape and time >= 0 * time
+            for energy, time in segments
+        )
+    )
+
+
+def dyson_second_order(segments, hbar=1):
+    """The time-ordered propagator through degree two, and its operator-norm remainder bound.
+
+    Give a nonempty list or tuple of (Hermitian energy matrix, duration) pairs in chronological
+    order. Each segment is constant. For A(t) = -i H(t)/hbar the two terms are the integrals
+    of A(t) and A(t) A(s) over s < t. Later matrices act on the left.
+
+    Iterate the integral equation for U twice. The remainder integrates
+    A(t) A(s) A(r) U(r) over r < s < t. Since U(r) is unitary, the integrand's norm is at most
+    the product of three norms of A. Its integral is at most B^3/6, where B bounds the
+    time integral of the norm of A. This argument works also for integrable time-varying H.
+    """
+    if not _dyson_schedule(segments, hbar):
+        raise ChemError(_dyson_schedule.__doc__)
+    first = second = None
+    bound, measured_ = exact(0), False
+    for energy, time in segments:
+        _, size, gap, traced = _turning(energy, time, hbar)
+        factor = amplitude(0, -1) * (time / hbar)
+        scaled = _m.Matrix(
+            ([0 if _m.is_zero(x) else x * factor for x in row] for row in energy.rows),
+            energy.cuts,
+        )
+        if first is None:
+            first = second = scaled * 0
+        second = second + scaled @ (first + scaled / 2)
+        first = first + scaled
+        bound += size + gap
+        measured_ = measured_ or traced
+    return _m.identity(first.shape[0]) + first + second, Quantity(
+        bound**3 / 6, _NONE, measured=measured_
+    )
+
+
+def _dyson_comparison(segments, hbar):
+    """Give a nonempty list or tuple of square matrices of the same size with durations.
+    The durations are nonnegative and hbar is positive. The centre of each segment turns
+    by at most 400 radians.
+    """
+    return _dyson_schedule(segments, hbar) and all(
+        _turning(energy, time, hbar)[1] <= MOST_TURNING for energy, time in segments
+    )
+
+
+@law(when=_dyson_comparison)
+def dyson_remainder(segments, hbar):
+    """The second-order Dyson operator differs from exact evolution by at most B³/6.
+
+    The concrete check independently composes the constant-H propagators. It rejects an entry
+    whose entire enclosure lies past the bound. The stronger operator-norm result follows from
+    ordered integrals and unitarity, as in dyson_second_order. Its certificate awaits time-ordered
+    matrix integrals in https://github.com/tinyhumansai/totum/issues/321.
+    """
+    order_two, bound = dyson_second_order(segments, hbar)
+    raw = _m.identity(order_two.shape[0])
+    for energy, time in segments:
+        raw = change(energy, time, hbar) @ raw
+    return all(
+        (entry * amplitude(1)).probability.least <= (bound**2).most
+        for row in (raw - order_two).rows
+        for entry in row
+    )
+
+
+def _in_a_linear_sweep(link, speed):
+    """The link and sweep speed are positive. Use hbar = 1."""
+    return link > 0 and speed > 0
+
+
+def adiabatic_jump_bound(link, speed):
+    """Bound the chance of leaving the lower level in a finite linear sweep, with hbar = 1.
+
+    The Hamiltonian is link X + speed t Z / 2. Start in the lower eigenstate. The
+    bound holds for any start and finish times, as long as the sweep proceeds forward.
+    """
+    if not (link > 0 and speed >= 0):
+        raise ChemError("the link must be positive and the sweep speed nonnegative")
+    bound = quantity("1") * (speed / link**2) ** 2
+    if bound.dimension != _NONE:
+        raise ChemError("give the sweep in units with hbar = 1")
+    return Quantity(min(exact(1), bound.most), _NONE, measured=bound.sources or bound.measured)
+
+
+def _adiabatic_case(link, speed, chance):
+    """The link is positive, the sweep speed nonnegative, and the transition chance
+    from zero to one. Use hbar = 1.
+    """
+    return link > 0 and speed >= 0 and 0 <= chance <= 1
+
+
+@law(when=_adiabatic_case)
+def follows_the_lower_level(link, speed, chance):
+    """Check the adiabatic bound for the upper-level chance at the end of a finite linear sweep.
+
+    In the instantaneous eigenbasis, E = sqrt(link² + (speed t/2)²), the phase gap is 2E,
+    and the off-diagonal rotation rate has magnitude f = link speed/(4E²). Integrate the
+    excited amplitude by parts against the gap phase. The endpoint and total variation terms
+    are at most 4 max(f/(2E)), because f/(2E) rises to its peak and then falls. The term with
+    the derivative of the lower amplitude is at most max(f/(2E)) times the integral of f,
+    which is at most pi/2. Since max(f/(2E)) = speed/(8 link²), the amplitude is bounded
+    by speed/link², and the chance by its square.
+
+    The certificate from Schrödinger's equation awaits oscillatory integration by parts
+    along an evolving state in https://github.com/tinyhumansai/totum/issues/321.
+    """
+    return chance <= adiabatic_jump_bound(link, speed)
+
+
 def _row_times(row, state):
     """One row of the energy times a state, as a real and an imaginary part."""
     re, im = _ZERO, _ZERO
@@ -267,7 +423,7 @@ def _short_enough(link, spacing, time):
     if not spacing > 0:
         return False
     width = _CROWD * spacing
-    rate = 2 * pi * link**2 / spacing
+    rate = _perturbation.continuum_rate(link, 1 / spacing, 1)
     return rate * 20 < width and 20 / width < time < pi / spacing and rate * time < 2
 
 
@@ -301,7 +457,7 @@ def chance_to_stay(link, spacing, time):
     with a crowd of 81 levels, which is what the range is about. In a wider one the rule holds
     better, and from an earlier time on.
     """
-    return exp(-2 * pi * link**2 / spacing * time)
+    return exp(-_perturbation.continuum_rate(link, 1 / spacing, 1) * time)
 
 
 # Two levels that sweep past each other.
@@ -359,6 +515,31 @@ def _sweep_two_levels(link, speed):
     return 1 - stayed
 
 
+def landau_zener_chance(link, speed):
+    """The upper-level chance for the same linear sweep from minus to plus infinity."""
+    if not _in_a_linear_sweep(link, speed):
+        raise ChemError(_in_a_linear_sweep.__doc__)
+    return exp(-2 * pi * link**2 / speed)
+
+
+def _landau_zener_case(link, speed, chance):
+    """The link and sweep speed are positive and the transition chance is from zero to one.
+    Use hbar = 1.
+    """
+    return _in_a_linear_sweep(link, speed) and 0 <= chance <= 1
+
+
+@law(when=_landau_zener_case)
+def landau_zener(link, speed, chance):
+    """The exact asymptotic upper-level chance for a linear sweep starting in the lower level.
+
+    The finite-duration counterpart is follows_the_lower_level. The asymptotic
+    derivation from Schrödinger's equation awaits special-function asymptotics in
+    https://github.com/tinyhumansai/totum/issues/321.
+    """
+    return agrees(chance, landau_zener_chance(link, speed))
+
+
 @reduction(
     of=_sweep_two_levels,
     when=_sweep_is_wide,
@@ -377,7 +558,7 @@ def chance_to_jump(link, speed):
     `speed` is how fast their energies move apart. Swept slowly, the system stays in the lower one
     and so changes its character; swept fast, it has no time to (Landau and Zener). With hbar = 1.
     """
-    return exp(-2 * pi * link**2 / speed)
+    return landau_zener_chance(link, speed)
 
 
 @theorem
@@ -478,7 +659,11 @@ def the_decay_rate_is_fermis():
     electronvolt, hbar = quantity("1 eV"), _constants.reduced_planck
     rate = _perturbation.golden_rule(electronvolt / 2, 1 / electronvolt)
     unit = hbar / electronvolt
-    return agrees(exp(-rate * unit), chance_to_stay(_half, exact(1), exact(1)))
+    return (
+        _perturbation.fermi_golden_rule(electronvolt / 2, 1 / electronvolt, rate)
+        and agrees(rate * unit, pi / 2)
+        and agrees(exp(-rate * unit), chance_to_stay(_half, exact(1), exact(1)))
+    )
 
 
 @theorem
@@ -494,3 +679,33 @@ def a_slow_sweep_stays_low_and_a_fast_one_jumps():
     return (
         slow < exact("0.002") and fast > exact("0.98") and not chance_to_jump.applies(exact(2), 1)
     )
+
+
+@theorem
+def later_drives_act_on_the_left():
+    """Two noncommuting pulses agree with the ordered expansion and its bound."""
+    step = exact("1/10")
+    segments = ((_x, step), (_z, step))
+    return dyson_remainder(segments, 1) and not dyson_remainder.applies(((_x, -step),), 1)
+
+
+@theorem
+def the_finite_sweep_has_a_rate_bound():
+    """On the slow side, the bound vanishes quadratically as the sweep speed goes to zero."""
+    link, speed = exact(1), exact("1/10")
+    jumped = _sweep_two_levels(link, speed)
+    return (
+        follows_the_lower_level(link, speed, jumped)
+        and adiabatic_jump_bound(link, speed / 2) == adiabatic_jump_bound(link, speed) / 4
+        and follows_the_lower_level(link, 0, 0)
+        and not follows_the_lower_level.applies(0, speed, jumped)
+        and landau_zener(link, speed, landau_zener_chance(link, speed))
+        and not landau_zener.applies(link, 0, jumped)
+    )
+
+
+@theorem
+def the_instantaneous_rate_uses_the_current_energy():
+    """An x drive starts to move population amplitude into the other basis state."""
+    rate = _m.column(0, amplitude(0, -1))
+    return moves_as_schrodinger_says(_up, rate, _x) and not moves_as_schrodinger_says(_up, rate, _z)

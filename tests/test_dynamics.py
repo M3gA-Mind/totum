@@ -247,6 +247,19 @@ def test_a_way_has_corners() -> None:
         use("geometric_phase").way_sum([], exact(1))
 
 
+def test_dyson_orders_later_hamiltonians_on_the_left(m: Any, evolution: Any) -> None:
+    time = exact("1/10")
+    x, z = m.pauli_x, m.pauli_z
+    segments = ((x, time), (z, time))
+    result, remainder = evolution.dyson_second_order(segments)
+    reverse, _ = evolution.dyson_second_order(tuple(reversed(segments)))
+    assert m.same(result - reverse, (x @ z - z @ x) * time**2)
+    assert exact("1/750") <= remainder < exact("1/750") + exact("1e-40")
+    assert evolution.dyson_remainder(segments, 1)
+    assert not evolution.dyson_remainder.applies((*segments, (m.identity(3), time)), 1)
+    with pytest.raises(ChemError, match="durations are nonnegative"):
+        evolution.dyson_second_order(((x, -time),))
+
 
 def test_driven_spatial_schrodinger_uses_the_potential_at_each_time() -> None:
     schrodinger, calculus = use("schrodinger"), use("calculus")

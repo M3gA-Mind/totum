@@ -193,7 +193,47 @@ def two_levels(gap, link):
 
 def golden_rule(link, states_per_energy):
     """How often a system jumps into a crowd of states, for a weak steady link (Fermi)."""
-    return 2 * pi / _constants.reduced_planck * link**2 * states_per_energy
+    return continuum_rate(link, states_per_energy, _constants.reduced_planck)
+
+
+def continuum_rate(link, states_per_energy, hbar):
+    """Fermi's rate in either physical units or units in which hbar is 1.
+
+    In first-order Schrödinger perturbation theory the amplitude at energy offset E is
+    -i link/hbar times the Fourier integral of the unit pulse on [0, time], at angular
+    frequency E/hbar. For a flat continuum, integrate its squared magnitude against
+    states_per_energy dE. Plancherel gives 2 pi time for the squared Fourier integral
+    over angular frequency, and dE = hbar d(angular frequency). Divide by time.
+    See also Binney and Skinner, The Physics of Quantum Mechanics, §9.3:
+    https://www-thphys.physics.ox.ac.uk/people/JamesBinney/qb.pdf#page=223.
+    """
+    return 2 * pi / hbar * link**2 * states_per_energy
+
+
+def _flat_continuum(link, states_per_energy, rate):
+    """The state density per energy is positive and the proposed rate is nonnegative."""
+    return states_per_energy > 0 * states_per_energy and rate >= 0 * rate
+
+
+@law(when=_flat_continuum)
+def fermi_golden_rule(link, states_per_energy, rate):
+    """The first-order escape rate for a weak steady link into a flat continuum.
+
+    This is the slope of first-order population transfer, before depletion matters.
+    The proof from Schrödinger's equation uses the Fourier norm identity described in
+    continuum_rate. The certificate awaits the Fourier/continuum limit rule in
+    https://github.com/tinyhumansai/totum/issues/321.
+    """
+    return agrees(rate, golden_rule(link, states_per_energy))
+
+
+@theorem
+def a_decoupled_state_has_no_golden_rule_decay():
+    """With no link a continuum of one state per eV receives no population."""
+    energy = quantity("1 eV")
+    return fermi_golden_rule(0 * energy, 1 / energy, quantity("0 s^-1")) and not (
+        fermi_golden_rule.applies(energy, 0 / energy, quantity("0 s^-1"))
+    )
 
 
 def polarizability_bound():
