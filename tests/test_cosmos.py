@@ -1928,3 +1928,24 @@ def test_ripple_refuses_an_asymmetric_metric() -> None:
     metric = linear.ripple(lambda *_: [[0, 1, 0, 0], [0] * 4, [0] * 4, [0] * 4])
     with pytest.raises(ChemError, match="give the ripple as a symmetric four by four table"):
         metric(0, 0, 0, 0, 1)
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_ripple_refuses_a_table_that_is_symmetric_only_for_some_values() -> None:
+    result = check("""
+linear = use("linear_gravity")
+
+@theorem
+def asymmetric_ripple():
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    F = field("F", of=event, order=2)
+    G = field("G", of=event, order=2)
+
+    def h(t, x, y, z):
+        return [[0, F(t, x, y, z), 0, 0], [G(t, x, y, z), 0, 0, 0], [0] * 4, [0] * 4]
+
+    linear.linear_curvature(h, event)
+    return True
+""")
+    [problem] = result.problems
+    assert problem.message == "give the ripple as a symmetric four by four table"
