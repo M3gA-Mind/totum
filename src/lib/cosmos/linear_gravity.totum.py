@@ -9,20 +9,24 @@ The linearised Bianchi identity requires a conserved source when the Einstein te
 equal to a multiple of the stress tensor. See MTW §18.1 and Carroll, Spacetime and Geometry
 §7.2 and Lecture Notes on General Relativity §6, https://arxiv.org/abs/gr-qc/9712019.
 
-The linear Riemann tensor equals the textbook formula. Both the exact and linear Riemann
-tensors have the pair symmetries, and the Riemann, Ricci, scalar and Einstein coefficients
-agree with the exact curvature. The first-order Einstein tensor has zero divergence.
-The first-order Riemann tensor of a pure-gauge ripple vanishes, including Eddington's
-coordinate waves of any slowness. The gauge theorems check the divergence terms relating
-the Einstein tensor and wave operator, and the shift of that divergence by -□ξ.
+The first-order Riemann tensor equals the textbook formula, and the Einstein tensor has zero
+divergence. The first-order Riemann tensor of a pure-gauge ripple vanishes, including
+Eddington's coordinate waves of any slowness. The gauge theorems check the divergence terms
+relating the Einstein tensor and wave operator, and the shift of that divergence by -□ξ.
 
 What the theorems prove, for every ripple of that kind:
 
 - The first-order Riemann tensor of `linear_curvature` equals the textbook second-derivative
   formula, in all 256 entries, and has the Riemann symmetries.
-- The first-order part of the exact Riemann tensor of `einstein_equations.Curvature`, for the
-  metric η + ε h, equals `linear_curvature`'s Riemann in 21 entries: the independent ones under
-  the Riemann symmetries. The symmetries of the exact tensor are assumed, not proved.
+- The exact Riemann tensor of `einstein_equations.Curvature`, for the metric η + ε h, has the
+  Riemann symmetries: each entry is zero or plus or minus one of 21 independent entries.
+- In those 21 entries, the exact `Curvature(...).riemann` itself has value 0 and coefficient of
+  ε equal to `linear_curvature`'s, found by `first_order` on the whole formula. The exact
+  inverse metric has the Minkowski value at ε = 0.
+- The factored construction of the exact curvature, `Curvature.values_and_first_coefficients`,
+  has value 0 and the coefficient of `linear_curvature` in all 256 Riemann entries. Its Ricci,
+  scalar and Einstein coefficients equal those of `linear_curvature` in every entry. In the 21
+  entries, its pairs equal `first_order` of the entries of `Curvature(...)`.
 - The divergence of the first-order Einstein tensor vanishes.
 - The first-order Riemann tensor of every pure-gauge ripple vanishes, including Eddington's
   coordinate waves of any slowness.
@@ -41,11 +45,16 @@ vanishes at the boundary of a fixed spatial box throughout the time interval.
 
 What they do not prove:
 
-- That the first-order parts of the exact Ricci, scalar and Einstein curvature equal those of
-  `linear_curvature`. That is an argument, set out in the docstring of `linear_curvature`, and
-  the program does not check it. The only theorem about contractions is a product rule on
-  abstract fields, with no `Curvature` in it. They are compared with the exact curvature in a
-  test for one closed-form diagonal ripple only.
+- That the contraction theorem is about `Curvature`. It is about the factored construction.
+  That construction runs the same functions as `Curvature` (the connection, the Riemann formula
+  and the contractions) on pairs of a value and a coefficient, and nothing checks that the
+  pairs of Ricci, scalar and Einstein equal `first_order` of the entries of
+  `Curvature(...).ricci`, `.scalar` and `.einstein`. So the exact Ricci, scalar and Einstein
+  coefficients are not compared with `linear_curvature` here, except for one closed-form
+  diagonal ripple in a test.
+- That the 235 Riemann entries of `Curvature(...)` outside the 21 have the coefficients of
+  `linear_curvature`. That follows from the exact symmetries and the 21 comparisons, by an
+  argument that is written in the theorem and not checked.
 - The Lorenz-gauge wave equation G¹ = -□h̄/2 for every ripple, and that a gauge shift reaches
   Lorenz gauge. Concluding that the divergence terms vanish needs a `given` about derivatives,
   which Totum cannot yet state. tinyhumansai/totum#629 tracks it. `lorenz_wave_operator` does
