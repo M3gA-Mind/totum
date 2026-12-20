@@ -52,7 +52,7 @@ def kretschmann_is_the_same_in_schwarzschild_and_eddington_finkelstein_charts():
         for side in (1, -1):
             with given(side * gap > 0):
 
-                def to_schwarzschild(v, r, u, angle):
+                def to_schwarzschild(v, r, u, angle, side=side):
                     return v - r - 2 * mass_ * log(side * (r - 2 * mass_)), r, u, angle
 
                 pulled = _einstein.pulled_back(old, to_schwarzschild)(*event)
