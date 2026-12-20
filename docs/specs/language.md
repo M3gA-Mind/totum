@@ -179,8 +179,10 @@ derivative at zero, holding the other inputs fixed. The coefficient has the unit
 `f`. The [written proof](certificates.md#partial-derivatives-and-evaluation-at-zero)
 replays both steps and checks that the source is smooth at zero. If building the source
 needs a condition, such as a positive denominator, give it while building the formula.
-The zero-slice check uses only givens independent of the selected parameter. `first_order` does not
-take [field applications](#fields-of-unknown-shape) yet and refuses them; use `partial` there.
+The zero-slice check uses only givens independent of the selected parameter. For a
+[field application](#fields-of-unknown-shape), the chain rule raises the derivative index in
+each moving argument's slot. Evaluation then puts the parameter at zero in every argument
+of each field value or derivative.
 
 ## Changing metric coordinates
 

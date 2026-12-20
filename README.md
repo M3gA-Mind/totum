@@ -71,6 +71,20 @@ ingoing = use("causal_structure").ingoing_schwarzschild(1)
 assert gravity.Curvature(ingoing, (0, 2, 0, 0)).strength == exact("3/4")
 ```
 
+The [linear gravity program](https://tinyhumansai.github.io/totum/library/cosmos/linear_gravity/)
+computes the curvature of a ripple on flat spacetime to first order. Here the ripple changes
+only the time-time entry of the metric.
+
+```python totum
+gravity = use("linear_gravity")
+
+def h(t, x, y, z):
+    return [[x**2, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+
+event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+assert gravity.linear_curvature(h, event).ricci[1][1] == 1
+```
+
 An [integral](https://tinyhumansai.github.io/totum/specs/integrals/) can reach positive infinity when the checker can show that the tail decays. Here the derivative of `-exp(-t)` is `exp(-t)`.
 
 ```python totum

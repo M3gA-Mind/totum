@@ -1,6 +1,6 @@
 # 105. Fields of unknown shape and first-order parts
 
-**Status:** Fields implemented in #611. First-order parts proposed.
+**Status:** Fields and first-order parts implemented.
 
 To derive the linearized field equations, write the metric as `η + eps * h`, with
 `h` an arbitrary symmetric ripple on flat spacetime, and keep the coefficient
@@ -87,6 +87,10 @@ declarations, applications and selected axes in the proof's words, following
 [ADR 104](0104-words-name-every-premise.md).
 
 ## First-order parts
+
+First-order replay specializes jets by matching the field declaration, derivative index, and
+every specialized argument. A jet stores its arguments separately from the single argument
+of atoms such as sine and log.
 
 `first_order(f, eps)` gives the coefficient of `eps` at zero. Differentiate
 the original formula with `partial(f, eps)` and evaluate that derivative

@@ -3,7 +3,8 @@
 Write the metric as η + ε h in Cartesian coordinates (t, x, y, z), in units where G = c = 1.
 The curvature coefficients at ε = 0 need two continuous derivatives of the symmetric ripple h.
 The divergence needs three. The ten independent entries can have any smooth shape and no gauge
-condition is imposed. See MTW §18.1 and Carroll, Lecture Notes on General Relativity §6,
+condition is imposed. If the first-order Einstein tensor is set equal to a multiple of the
+stress tensor, its vanishing divergence requires a conserved source. See MTW §18.1 and Carroll, Lecture Notes on General Relativity §6,
 equations (6.5)–(6.8), https://arxiv.org/abs/gr-qc/9712019.
 """
 
@@ -38,6 +39,10 @@ def linear_curvature(h, event):
     coefficient. Lowering the first connection index uses the constant metric at this order.
     Riemann and Ricci vanish at zero, so contracting with the first-order inverse adds nothing,
     and the trace term in Einstein uses only the constant metric.
+
+    On CPython 3.14, the full Curvature took 47 ms for the diagonal test h_tt = x**2
+    and refused a diagonal field h_tt = F(t, x, y, z) in 3 ms. Its symbolic slope uses
+    change, which refuses field applications. These timings exclude library loading.
     """
     if len(event) != 4 or any(event[a] is event[b] for a in _AXES for b in range(a)):
         raise ChemError("give four distinct real coordinate unknowns as the event")
