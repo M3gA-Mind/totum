@@ -15,7 +15,9 @@ and the archived model at https://github.com/opencobra/cobrapy/blob/0.29.1/src/c
 Fluxes are signed numbers in mmol/s. The hypothetical medium allows glucose uptake and pyruvate
 secretion, each up to 1 mmol/s, with the opposite directions closed. The ATP-open medium also
 allows ATP secretion up to 1 mmol/s. The algebraic identities hold for arbitrary signed fluxes,
-so in particular for every choice within these bounds. The yield and blockage theorems additionally
+so in particular for every choice within these bounds. The individual rates of ATP, ADP, AMP,
+NAD+ and NADH give the premises for the combined pool proof in `gene_to_growth`.
+The yield and blockage theorems additionally
 require steady state, meaning no species accumulates. The yield model adds lactate dehydrogenase
 to recycle NAD+ and allows lactate and proton secretion. Its ATP hydrolysis flux measures ATP
 available for use.
