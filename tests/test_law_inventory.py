@@ -117,17 +117,18 @@ finishes a folder removes it here. The conventions are in `docs/specs/law-standi
 """
 
 DEFERRED: dict[tuple[str, str], str] = {
-    (
-        "crystals",
-        "crystallographic_restriction",
-    ): "no verified source yet: Tong's solid state notes could not be fetched, and no open text found states the restriction",
+    ("crystals", "crystallographic_restriction"): (
+        "no verified source yet: Tong's solid state notes could not be fetched, and no "
+        "open text found states the restriction"
+    ),
     ("alloys", "miscibility_gap"): "no verified source yet",
     ("alloys", "on_the_ideal_lens"): "no verified source yet",
     ("angular_momentum", "whole_is_j_times_j_plus_one"): "no verified source yet",
-    (
-        "chaos",
-        "full_map_exponent",
-    ): "no verified source yet: the open papers found (Tsallis and Borges 2022, arXiv:2211.03261; nlin/0003017) give the exponent ln 2 at r = 4 for almost every start, not for each cycle",
+    ("chaos", "full_map_exponent"): (
+        "no verified source yet: the open papers found (Tsallis and Borges 2022, "
+        "arXiv:2211.03261; Lyapunov exponent of the logistic map, arXiv:nlin/0003017) "
+        "give ln 2 at r = 4 for almost every start, not for each cycle"
+    ),
     ("cold_atoms", "degenerate_gas_condenses"): "no verified source yet",
     ("cold_atoms", "doppler_floor"): "no verified source yet",
     ("cold_atoms", "landau_criterion"): "no verified source yet",
@@ -146,14 +147,14 @@ DEFERRED: dict[tuple[str, str], str] = {
     ("interfaces", "fabry_perot_transmission"): "no verified source yet",
     ("interfaces", "film_reflection"): "no verified source yet",
     ("interfaces", "quarter_wave_reflection"): "no verified source yet",
-    (
-        "invented_forces",
-        "a_beat_grows_as_the_sideways_push_says",
-    ): "no source exists: a result about an invented force, with no statement in the literature; it waits for a checked derivation",
-    (
-        "invented_forces",
-        "a_mirror_leaves_no_rhythm",
-    ): "no source exists: a result about an invented force; Dulac's rule is the only part from the literature, and no open text of it was read",
+    ("invented_forces", "a_beat_grows_as_the_sideways_push_says"): (
+        "no source exists: a result about an invented force, with no statement in the "
+        "literature; it waits for a checked derivation"
+    ),
+    ("invented_forces", "a_mirror_leaves_no_rhythm"): (
+        "no source exists: a result about an invented force; Dulac's rule is the only "
+        "part from the literature, and no open text of it was read"
+    ),
     ("ladder_states", "slopes_push"): "no verified source yet",
     ("lasers", "balance_with_heat"): "no verified source yet",
     ("least_action", "conserved"): "no verified source yet",
@@ -199,10 +200,11 @@ DEFERRED: dict[tuple[str, str], str] = {
     ("trapped_condensates", "thomas_fermi_condensate"): "no verified source yet",
     ("turning_bodies", "clairaut"): "no verified source yet",
     ("turning_bodies", "foucault_turn"): "no verified source yet",
-    (
-        "variants",
-        "carries",
-    ): "counting an allele in a raw genotype file is bookkeeping, not a claim about nature; law-standing.md has no standing for it, so it stays here rather than take a source it does not need",
+    ("variants", "carries"): (
+        "counting an allele in a raw genotype file is bookkeeping, not a claim about "
+        "nature; law-standing.md has no standing for it, so it waits here rather than "
+        "take a source it does not need"
+    ),
     ("waves", "deep_water"): "no verified source yet",
 }
 """Laws that wait for something else, by program and name, and why no standing can be stated yet.
