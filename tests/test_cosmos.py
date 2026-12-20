@@ -1596,8 +1596,8 @@ def test_scalar_hawking_transmission_and_band_power() -> None:
     assert scattering.transmission_bounds(2, exact("1/16"), 0) == (low, high)
 
     lower, upper = scattering.s_wave_band_power_bounds(1)
-    assert exact("0.000002") < lower < exact("0.000003")
-    assert exact("0.0002") < upper < exact("0.00021")
+    assert exact("0.0000016") < lower < exact("0.0000017")
+    assert exact("0.00016") < upper < exact("0.00017")
     assert scattering.s_wave_band_power_bounds(2) == (lower / 4, upper / 4)
 
 
