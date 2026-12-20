@@ -105,6 +105,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   approaching the photon sphere, a local mode energy balance, and first-order Schutz–Will
   ringing compared with the GW150914 damped-sinusoid fit
 - Kerr vacuum and Kerr–Newman Einstein–Maxwell proofs at every event in the subextremal exterior chart
+- stationary Killing horizon checks in regular axisymmetric charts, with constant Kerr–Newman
+  surface gravity and the first law including electric work
 - the fixed-spin energy minimum at the last equatorial Kerr orbit and the two equatorial light
   rings from affine geodesic rates for every subextremal spin
 - Maupertuis’s fixed-energy paths and Jacobi length for smooth conservative systems, with bounded

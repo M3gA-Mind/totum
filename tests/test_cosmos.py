@@ -1583,3 +1583,65 @@ def test_schutz_will_frequency_quartic_is_derived_from_the_peak_equations() -> N
     assert law.standing == "derived"
     assert law.declaration is not None and law.declaration.proof is not None
     assert len(law.declaration.applications) == 2
+
+
+@pytest.mark.library_program("cosmos/stationary_horizons")
+def test_killing_horizon_checks_normality_and_surface_gravity() -> None:
+    horizons = use("stationary_horizons")
+
+    def metric(r: Any, x: Any) -> list[list[Any]]:
+        return [[r * (-2 * x), 1, 0, 0], [1, 0, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]
+
+    horizon = horizons.KillingHorizon(metric, 0)
+    assert horizon.section(2) == (2, 1)
+    assert horizon.section(3) == (3, 1)
+    with pytest.raises(ChemError, match="generator must be normal"):
+        horizons.KillingHorizon(metric, 1).section(2)
+    with pytest.raises(ChemError, match="generator must be normal"):
+        horizons.KillingHorizon(metric, 0, exact("1/2")).section(2)
+
+    def tangent_only(r: Any, x: Any) -> list[list[Any]]:
+        return [[x, 1, 0, 0], [1, 0, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]
+
+    with pytest.raises(ChemError, match="squared generator norm must be constant"):
+        horizons.KillingHorizon(tangent_only, 0).section(0)
+
+
+@pytest.mark.library_program("cosmos/stationary_horizons")
+def test_kerr_newman_first_law_includes_independent_electric_work() -> None:
+    horizons = use("stationary_horizons")
+    # M = 13, a = 3, Q = -4, r+ = 25. Vary Q at fixed radius and spin.
+    assert horizons.kerr_newman_horizon(25, 3, -4).section(exact("1/2")) == (
+        exact("6/317"),
+        634**2,
+    )
+    assert horizons.kerr_newman_first_law(25, 3, -4, 0, 0, 1)
+
+
+@pytest.mark.library_program("cosmos/stationary_horizons")
+def test_stationary_horizon_proofs_replay() -> None:
+    result = check_once(LIBRARY / "cosmos/stationary_horizons.totum.py")
+    assert result.ok, result.problems
+    book = Book()
+    for theorem in result.theorems:
+        book.add(theorem)
+    data = json.loads(json.dumps(book.data()))
+    proved(
+        data,
+        "kerr_newman_has_constant_surface_gravity_and_potential",
+        "the_charged_first_law_holds_for_every_subextremal_variation",
+        "scaling_the_charged_first_law_gives_smarrs_formula",
+    )
+    assert not certificates.check(data).problems
+
+
+@pytest.mark.library_program("cosmos/stationary_horizons")
+def test_kerr_newman_horizon_covers_charged_spheres_and_refuses_extremality() -> None:
+    horizons = use("stationary_horizons")
+    # R = 4, a = 0, Q = 2 gives M = 5/2 and κ = (R-M)/R².
+    horizon = horizons.kerr_newman_horizon(4, 0, 2)
+    assert horizon.section(exact("-1/2")) == (exact("3/32"), 256)
+    with pytest.raises(ChemError, match="away from the polar axis"):
+        horizon.section(1)
+    with pytest.raises(ChemError, match="give an outer radius"):
+        horizons.kerr_newman_horizon(5, 3, 4)
