@@ -57,6 +57,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   that later proofs can use
 - [convergence to a named equilibrium](docs/specs/every-case/in-the-end.md#approach-a-named-equilibrium)
   for bounded polynomial motions, including logistic growth and a finite-derivative case of LaSalle's principle
+- [first-order parts at zero](docs/specs/language.md#first-order-parts), with replay of differentiation, evaluation, and the domain at zero
 - [theorems reused as premises](docs/specs/every-case/joining.md#what-each-proof-contributes),
   including indexed claims, induction starts, and facts about a motion at certified moments
 - roles and meanings for unknowns in theorem evidence, with literal library declarations in the [agent guide](docs/specs/command.md)

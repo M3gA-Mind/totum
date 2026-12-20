@@ -106,6 +106,7 @@ from totum.prover import (
     partial,
 )
 from totum.prover import Motion as Motion
+from totum.prover import first_order as first_order
 from totum.prover import greatest as greatest
 from totum.prover import integral as integral
 from totum.prover import integral_substitution as integral_substitution
@@ -669,6 +670,7 @@ def show_gene_reaction(data: dict[str, object], *, enabled: bool) -> bool:
 _PROVING = (
     "show",
     "partial",
+    "first_order",
     "measured_unknown",
     "there_is",
     "refutes",

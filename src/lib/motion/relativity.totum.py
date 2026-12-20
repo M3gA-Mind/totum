@@ -309,6 +309,21 @@ def at_low_speed_this_agrees_with_newton():
 
 
 @theorem
+def first_order_energy_is_newtons_kinetic_energy():
+    """At zero squared-speed scale, the total energy has coefficient m v² / 2.
+
+    The scale eps multiplies v² in the Lorentz factor. At eps = 0 the factor's
+    square root has argument one for every finite speed parameter. This is an
+    exact coefficient in the expansion about rest.
+    """
+    eps, mass_, speed = unknown("eps"), unknown("m", "kg"), unknown("v", "m/s")
+    radicand = 1 - eps * (speed / _c) ** 2
+    with given(radicand > 0):
+        total = mass_ * _c**2 / sqrt(radicand)
+    return show(first_order(total, eps) == mass_ * speed**2 / 2)
+
+
+@theorem
 def at_high_speed_newton_falls_short():
     """At three fifths of light speed, the true energy of motion is over 1.38
     times Newton's.

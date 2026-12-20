@@ -154,7 +154,7 @@ its `position`, a `family` member and the current `sum` or `product`. Each is an
 can take part in a comparison. The bound index interprets those formulas during induction.
 
 An `Unknown` is a formula. Arithmetic on it gives another formula, and nothing is worked out until a claim
-is asked. `sqrt`, `exp`, `log`, `sin`, `cos`, `abs`, `change`, `partial`, and the
+is asked. `sqrt`, `exp`, `log`, `sin`, `cos`, `abs`, `change`, `partial`, `first_order`, and the
 [other real functions](language/functions.md) take and return formulas. It prints as it would be written: `x**2 + 1` prints as `1 + x^2`. `**` takes a whole number, another exact number, or a formula as
 the power, and [a power that is not whole](exp-log/powers.md) is a root, or e to a
 log: `p ** y` prints as `exp(y log(p))`.

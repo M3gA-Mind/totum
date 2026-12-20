@@ -3,6 +3,7 @@
 import itertools
 import re
 from collections.abc import Iterator
+from copy import deepcopy
 from fractions import Fraction
 from importlib import import_module
 from textwrap import dedent, indent
@@ -18,6 +19,7 @@ from totum import (
     angle,
     change,
     exact,
+    first_order,
     given,
     happens,
     integer,
@@ -37,10 +39,12 @@ from totum import (
     unknown,
     use,
 )
+from totum.certificates import check as replay
 from totum.checker import check
 from totum.evidence import gather
 from totum.polynomials import Polynomial
 from totum.prover import Claim, _adds_up, _Fact, nothing_given
+from totum.witness import Book
 
 
 @pytest.fixture(autouse=True)
@@ -1583,3 +1587,154 @@ def test_an_unknown_cannot_be_named_what_could_pass_for_part_of_a_claim(name: st
 def test_an_unknown_is_still_named_by_words_and_marks() -> None:
     for name in ("x", "G M", "R'", "2^n", "|V|", "far rate"):
         assert str(unknown(name)) == name
+
+
+def test_first_order_part_of_relativistic_energy_is_kinetic_energy() -> None:
+    result = check(
+        dedent("""
+        @theorem
+        def energy():
+            m = unknown("m", "kg")
+            c = unknown("c", "m/s", above=0)
+            v = unknown("v", "m/s")
+            eps = unknown("eps")
+            with given(eps*v**2/c**2 < 1):
+                energy = m*c**2 / sqrt(1 - eps*v**2/c**2)
+            return show(first_order(energy, eps) == m*v**2/2)
+        """)
+    )
+    assert result.ok, result.problems
+    book = Book()
+    assert book.add(result.theorems[0])
+    assert not replay(book.data()).problems
+
+
+def test_first_order_has_the_unit_of_the_formula_over_the_axis() -> None:
+    """With `x` in m and `eps` in s, the coefficient of `eps` in `x*eps` is in m."""
+    x, eps = unknown("x", "m"), unknown("eps", "s")
+    length, speed, product = unknown("d", "m"), unknown("v", "m/s"), x * eps
+    coefficient = first_order(product, eps)
+    assert coefficient == x
+    assert coefficient - length == x - length
+    with pytest.raises(ChemError, match="cannot compare: the units are those of 1 m and 1 m s"):
+        _ = coefficient == speed
+    with pytest.raises(ChemError, match="cannot compare: the units are those of 1 m and 1 m s"):
+        _ = coefficient == product
+
+
+@pytest.mark.parametrize(
+    "formula", ["1/eps", "eps/eps - 1", "sqrt(eps**2)", "sqrt(0*eps)", "log(eps)"]
+)
+def test_first_order_refuses_a_formula_undefined_at_zero(formula: str) -> None:
+    result = check(
+        dedent(f"""
+        @theorem
+        def singular():
+            eps = unknown("eps")
+            with given(eps > 0):
+                return show(first_order({formula}, eps) == 0)
+        """)
+    )
+    assert len(result.problems) == 1
+    assert "give a formula defined and smooth at zero" in result.problems[0].message
+
+
+def test_certificate_replays_evaluation_at_zero() -> None:
+    result = check(
+        dedent("""
+        @theorem
+        def coefficient():
+            eps, x = unknown("eps"), unknown("x")
+            with given(x > 0, eps > 0):
+                with given(x + eps > 0):
+                    formula = eps * sqrt(x + eps)
+                return show(first_order(formula, eps) == sqrt(x))
+        """)
+    )
+    assert result.ok, result.problems
+    book = Book()
+    assert book.add(result.theorems[0])
+    data = book.data()
+    assert not replay(data).problems
+    statement = data["statements"][0]
+    by_x = next(n for n, atom in enumerate(statement["atoms"]) if atom.get("name") == "x")
+
+    def evaluation(certificate: dict[str, Any]) -> list[Any]:
+        return next(
+            row for row in certificate["statements"][0]["residuals"][0] if row[0] == "first_order"
+        )
+
+    for column, value in [(3, by_x), (4, "1"), (5, [])]:
+        forged = deepcopy(data)
+        evaluation(forged)[column] = value
+        assert replay(forged).problems
+
+    forged = deepcopy(data)
+    step = evaluation(forged)
+    axis_given = [">", [["1", [[step[3], 1]]]]]
+    assert axis_given in forged["statements"][0]["given"]
+    step[7].append(["given", *axis_given, True])
+    assert "assumes what it may not" in replay(forged).problems[0]
+
+
+def test_first_order_checks_root_domain_with_the_givens_where_it_is_used() -> None:
+    result = check(
+        dedent("""
+        @theorem
+        def coefficient():
+            eps, x = unknown("eps"), unknown("x")
+            with given(x > 0):
+                coefficient = first_order(eps + sqrt(x), eps)
+            with given(x >= 0):
+                return show(coefficient == 1)
+        """)
+    )
+    assert result.problems
+
+
+def test_first_order_keeps_denominator_signs_used_to_normalize_root() -> None:
+    result = check(
+        dedent("""
+        @theorem
+        def coefficient():
+            eps, x = unknown("eps"), unknown("x")
+            with given(x < 0, x + eps > 0):
+                return show(first_order(sqrt(1/(x + eps)**2), eps) == -1/x**2)
+        """)
+    )
+    assert "give a formula defined and smooth at zero" in result.problems[0].message
+
+
+def test_first_order_result_can_be_differentiated_in_another_axis() -> None:
+    result = check(
+        dedent("""
+        @theorem
+        def curvature():
+            eps, x = unknown("eps"), unknown("x")
+            with given(x > 0):
+                with given(x + eps > 0):
+                    formula = eps * sqrt(x + eps)
+                return show(partial(first_order(formula, eps), x) == 1/(2*sqrt(x)))
+        """)
+    )
+    assert result.ok, result.problems
+    book = Book()
+    assert book.add(result.theorems[0])
+    assert not replay(book.data()).problems
+
+
+@pytest.mark.parametrize(("function", "expected"), [("exp", "1/x"), ("sin", "1/x"), ("cos", "0")])
+def test_first_order_replays_a_function_of_a_quotient(function: str, expected: str) -> None:
+    result = check(
+        dedent(f"""
+        @theorem
+        def coefficient():
+            eps, x = unknown("eps"), unknown("x")
+            with given(x > 0, x + eps > 0):
+                return show(first_order({function}(eps/(x + eps)), eps) == {expected})
+        """)
+    )
+    assert result.ok, result.problems
+    book = Book()
+    assert book.add(result.theorems[0])
+    assert not replay(book.data()).problems

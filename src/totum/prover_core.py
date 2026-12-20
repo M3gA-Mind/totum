@@ -664,7 +664,7 @@ class Unknown(OwnArithmetic):
         result.shape = ("inv", self)
         return result
 
-    def _inverted(self) -> Unknown:
+    def _inverted(self, *, formal: bool = False) -> Unknown:
         top = constant(1)
         for key, power in self.below.items():
             top = _multiply(top, _power(key.base, power))
@@ -686,7 +686,7 @@ class Unknown(OwnArithmetic):
             if sign:
                 top = _multiply(top, constant(sign**power))
                 base = base if sign > 0 else add({}, base, -1)
-            elif not _is_not_zero(base):
+            elif not formal and not _is_not_zero(base):
                 raise ChemError(
                     f"division by {_text(base)}, which could be zero; say when it is not, "
                     "as in `with given(x > 0):`"
@@ -815,7 +815,7 @@ class Unknown(OwnArithmetic):
 
     # --- Change with time. ---
 
-    def change(self, rates: Mapping[int, Unknown]) -> Unknown:
+    def change(self, rates: Mapping[int, Unknown], *, formal: bool = False) -> Unknown:
         """How fast this changes if each name changes at the rate given, and others not at all.
 
         This is the chain rule: the sum over names of how much each matters, times how fast it
@@ -827,12 +827,12 @@ class Unknown(OwnArithmetic):
         for name in _names_in(self.top, *(key.base for key in self.below)):
             rate = rates.get(name.number)
             if name.trig is not None:
-                rate = _wave_change(name, rates)
+                rate = _wave_change(name, rates, formal=formal)
             elif name.square is not None:
                 square = Unknown(name.square, {}, tuple(2 * d for d in name.dimension))
                 root = Unknown({((name.number, 1),): Fraction(1)}, {}, name.dimension)
-                rate = square.change(rates)
-                rate = rate / (2 * root) if rate.top else None
+                rate = square.change(rates, formal=formal)
+                rate = rate * (2 * root)._inverted(formal=formal) if rate.top else None
             elif name.integral is not None and name.integral.opaque:
                 _refuse_moving_window(name, rates)
             elif name.integral is not None and name.integral.between:
@@ -878,12 +878,14 @@ class Unknown(OwnArithmetic):
                 rate = _analytic_slope(name) * inner if inner.top else None
             elif name.arg is not None:
                 # (e^p)' is e^p p', and (log p)' is p' / p, as p is above zero.
-                inner = name.arg.change(rates)
+                inner = name.arg.change(rates, formal=formal)
                 alone = Unknown({((name.number, 1),): Fraction(1)}, {}, _PLAIN)
                 if not inner.top:
                     rate = None
                 else:
-                    rate = alone * inner if name.exp is not None else inner / name.arg
+                    rate = inner * (
+                        alone if name.exp is not None else name.arg._inverted(formal=formal)
+                    )
             elif name.least is not None:
                 raise ChemError(
                     f"{name.text} has no rate: the least of some numbers is for claims about "
@@ -2750,6 +2752,8 @@ def _is_defined(formula: Unknown) -> bool:
             return False
         if not all(_partial_roots_are_positive(source) for source, _ in _partial_sources(formula)):
             return False
+        if not _first_order_domains_hold(formula):
+            return False
     return _is_defined_value(formula)
 
 
@@ -3764,7 +3768,7 @@ def _unknown_evidence(
     used = {name.number for claim in facts for name in _all_names_in(*_parts_of(claim.of))}
     for claim in facts:
         if claim.of._has_partial:
-            for source, axis in _partial_sources(claim.of):
+            for source, axis in _partial_sources(claim.of, include_first_order=True):
                 used.add(axis.number)
                 used.update(name.number for name in _all_names_in(*_parts_of(source)))
     used.update(
@@ -4174,6 +4178,11 @@ def wave(value: object, kind: str) -> Unknown | None:
     if formula.dimension != _PLAIN:
         raise ChemError(f"cannot take {kind} of {value}: an angle has no unit")
     note(trig=True)
+    if not formula.top:
+        # The angle is zero wherever it exists. Retain what it divides by even when it folds.
+        result = formula * 0 + int(kind == "cos")
+        result._construction = ("wave", kind, formula, (), True)
+        return result
     terms = _angle_of(formula)
     # The terms of a wave multiply with each angle in the sum, and a multiple is a sum of its own.
     parts = sum(
@@ -4190,11 +4199,13 @@ def wave(value: object, kind: str) -> Unknown | None:
 _POSITIVE_ARGUMENT = frozenset(("gamma", "gamma_prime"))
 
 
-def _wave_change(name: _Name, rates: Mapping[int, Unknown]) -> Unknown | None:
+def _wave_change(
+    name: _Name, rates: Mapping[int, Unknown], *, formal: bool = False
+) -> Unknown | None:
     """How fast a sine or cosine changes, by the chain rule at its angle."""
     if name.wave_angle is None:
         return None
-    rate = name.wave_angle.change(rates)
+    rate = name.wave_angle.change(rates, formal=formal)
     if not rate.top and not rate.below:
         return None
     assert name.partner is not None
@@ -4875,7 +4886,9 @@ def _is_plain(formula: Unknown) -> bool:
     return all(_is_unknown(name) and not name.whole for name in _all_names_in(formula.top))
 
 
-def _partial_sources(formula: Unknown) -> list[tuple[Unknown, _Name]]:
+def _partial_sources(
+    formula: Unknown, *, include_first_order: bool = False
+) -> list[tuple[Unknown, _Name]]:
     """The sources and axes of partial derivatives composed into this formula."""
     found: list[tuple[Unknown, _Name]] = []
     waiting = [formula]
@@ -4891,6 +4904,11 @@ def _partial_sources(formula: Unknown) -> list[tuple[Unknown, _Name]]:
             assert isinstance(source, Unknown) and isinstance(axis, _Name)
             found.append((source, axis))
             waiting.append(source)
+        elif operation == "first_order":
+            if include_first_order:
+                source, axis, _, _ = operands
+                assert isinstance(source, Unknown) and isinstance(axis, _Name)
+                found.append((source, axis))
         else:
             waiting.extend(part for part in operands if isinstance(part, Unknown))
     return found
@@ -4906,7 +4924,13 @@ def _partial_domain(formula: Unknown) -> list[Unknown]:
         if isinstance(part, Unknown) and id(part) not in seen:
             seen.add(id(part))
             found.append(part)
-            waiting.extend(part._construction or part.shape or ())
+            shape = part._construction or part.shape
+            match shape:
+                case ("first_order", _, _, tuple() as domain, tuple() as positive):
+                    waiting.extend(domain)
+                    waiting.extend(positive)
+                case _:
+                    waiting.extend(shape or ())
         elif isinstance(part, tuple):
             waiting.extend(part)
     return found
@@ -4926,14 +4950,37 @@ def partial(formula: object, by: object) -> Unknown:
     source = _formula(formula, partials=True)
     if source is None:
         raise ChemError("partial takes an exact formula to differentiate")
+    axis = _partial_axis(by, "partial", "differentiates by")
+    _require_smooth(source, "partial")
+    if (
+        not all(_is_defined_value(part) for part in _partial_domain(source))
+        or not _partial_roots_are_positive(source)
+        or (source._has_partial and not _first_order_domains_hold(source))
+    ):
+        raise ChemError(
+            "partial needs a defined formula with strictly positive square root arguments; "
+            "give the domain before differentiating"
+        )
+    result = _differentiate(source, axis)
+    result._construction = ("partial", source, axis)
+    result._has_partial = True
+    return result
+
+
+def _partial_axis(by: object, word: str, action: str) -> _Name:
     axis = (
         _alone(by)
         if isinstance(by, Unknown) and by.shape is None and by._construction is None
         else None
     )
     if axis is None or not _is_ordinary_name(axis):
-        raise ChemError("partial differentiates by one independent real unknown")
-    for name in _all_names_in(*_parts_of(source)):
+        raise ChemError(f"{word} {action} one independent real unknown")
+    return axis
+
+
+def _require_smooth(source: Unknown, word: str) -> None:
+    parts = [poly for part in _partial_domain(source) for poly in _parts_of(part)]
+    for name in _all_names_in(*parts):
         if not (
             _is_ordinary_name(name)
             or name.square is not None
@@ -4943,19 +4990,15 @@ def partial(formula: object, by: object) -> Unknown:
             or name.trig is not None
             or name.pi_symbol
         ):
-            raise ChemError("partial needs a smooth formula in real unknowns")
-    if not all(_is_defined_value(part) for part in _partial_domain(source)) or not (
-        _partial_roots_are_positive(source)
-    ):
-        raise ChemError(
-            "partial needs a defined formula with strictly positive square root arguments; "
-            "give the domain before differentiating"
-        )
+            raise ChemError(f"{word} needs a smooth formula in real unknowns")
+
+
+def _differentiate(source: Unknown, axis: _Name, *, formal: bool = False) -> Unknown:
     rate = Unknown(constant(1), {}, _PLAIN)
-    derivative = source.change({axis.number: rate})
+    derivative = source.change({axis.number: rate}, formal=formal)
     dimension = tuple(a - b for a, b in zip(source.dimension, axis.dimension, strict=True))
     assert not derivative.top or derivative.dimension == dimension
-    result = Unknown(
+    return Unknown(
         derivative.top,
         derivative.below,
         dimension,
@@ -4964,7 +5007,99 @@ def partial(formula: object, by: object) -> Unknown:
         derivative.everywhere,
         derivative.needs,
     )
-    result._construction = ("partial", source, axis)
+
+
+def _zero_givens(given: Sequence[Claim], axis: _Name) -> list[Claim]:
+    return [
+        claim
+        for claim in given
+        if not any(_mentions(part, {axis.number}) for part in _partial_domain(claim.of))
+    ]
+
+
+def _zero_point(axis: _Name) -> dict[int, Unknown]:
+    return {axis.number: Unknown({}, {}, axis.dimension, True, None, True)}
+
+
+def _on_zero(formula: Unknown, axis: _Name) -> Unknown:
+    bare = Unknown(
+        formula.top, formula.below, formula.dimension, pieces=formula.pieces, needs=formula.needs
+    )
+    return _replaced(bare, _zero_point(axis), True)
+
+
+def _root_checks(source: Unknown) -> list[Unknown]:
+    """Strict root arguments and denominator signs retained by normalized roots."""
+    arguments = []
+    signs: dict[frozenset[tuple[Monomial, Fraction]], Polynomial] = {}
+    for part in _partial_domain(source):
+        match part._construction or part.shape:
+            case ("sqrt", Unknown() as radicand):
+                arguments.append(radicand)
+                signs.update((key.terms, key.base) for key in radicand.below if key.signed)
+    return arguments + [Unknown(base, {}, _PLAIN) for base in signs.values()]
+
+
+def _zero_domain_holds(domain: Sequence[Unknown], positive: Sequence[Unknown]) -> bool:
+    return all(
+        _is_defined_value(part) and _partial_roots_are_positive(part) for part in domain
+    ) and all(_is_shown(part > 0) for part in positive)
+
+
+def _first_order_domains_hold(formula: Unknown) -> bool:
+    """Recheck specialized obligations if a coefficient is used under different givens."""
+    for part in _partial_domain(formula):
+        match part._construction:
+            case ("first_order", _, _Name() as axis, tuple() as domain, tuple() as positive):
+                before = _now.given[:]
+                _now.given[:] = _zero_givens(before, axis)
+                try:
+                    if not _zero_domain_holds([part, *domain], positive):
+                        return False
+                finally:
+                    _now.given[:] = before
+    return True
+
+
+_ZERO_DOMAIN = "first_order needs an open domain at zero; give a formula defined and smooth at zero"
+
+
+def first_order(formula: object, by: object) -> Unknown:
+    """Give the coefficient of one independent real unknown at zero, holding the others fixed."""
+    source = _formula(formula, partials=True)
+    if source is None:
+        raise ChemError("first_order takes an exact formula to differentiate")
+    if source._has_partial:
+        raise ChemError("first_order takes a formula before other derivative or evaluation steps")
+    axis = _partial_axis(by, "first_order", "takes")
+    if (
+        (axis.above is not None and axis.above >= 0)
+        or (axis.below is not None and axis.below <= 0)
+        or (axis.between is not None and not axis.between[0] < 0 < axis.between[1])
+    ):
+        raise ChemError(_ZERO_DOMAIN + " and declare bounds that put zero in their interior")
+    _require_smooth(source, "first_order")
+    before = _now.given[:]
+    _now.given[:] = _zero_givens(before, axis)
+    try:
+        derivative = _differentiate(source, axis, formal=True)
+        domain = []
+        point = _zero_point(axis)
+        positive = [_on_zero(part, axis) for part in _root_checks(source)]
+        for part in _partial_domain(source):
+            specialized = _on_zero(part, axis)
+            domain.append(specialized)
+            for name in _all_names_in(*_parts_of(part)):
+                if name.square is not None:
+                    positive.append(_put_in(name.square, point, True))
+        result = _on_zero(derivative, axis)
+        if not _zero_domain_holds([result, *domain], positive):
+            raise ChemError(_ZERO_DOMAIN)
+    except ChemError as error:
+        raise ChemError(_ZERO_DOMAIN) from error
+    finally:
+        _now.given[:] = before
+    result._construction = ("first_order", source, axis, tuple(domain), tuple(positive))
     result._has_partial = True
     return result
 
@@ -5794,6 +5929,8 @@ def _one_put_in(name: _Name, by: Mapping[int, Unknown], with_e: bool = False) ->
         return Unknown(
             one.top, one.below, _PLAIN, one.never_negative, one.pieces, one.everywhere, one.needs
         )
+    if name.inverse is not None and _mentions(Unknown(name.inverse, {}, _PLAIN), by):
+        return _put_in(name.inverse, by, with_e)._inverse()
     if name.complex_rule is not None and any(
         _mentions(Unknown(arg, {}, _PLAIN), by) for arg in name.complex_rule.arguments
     ):
