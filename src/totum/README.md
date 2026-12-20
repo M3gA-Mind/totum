@@ -42,7 +42,7 @@ gives them to programs. `checking/` runs a program and records what each claim r
 
 `certificates/` stands apart. It imports nothing else of Totum, so a mistake in the prover cannot
 make it accept a proof. The prover and the packages that use it write proofs down with
-`prover/witness.py`, and `certificates/` checks them again.
+`prover/witness/`, and `certificates/` checks them again.
 
 ## Reading order
 

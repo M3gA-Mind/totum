@@ -43,7 +43,7 @@ their own docstrings.
 ## How it relates to the rest
 
 - The words `reaches`, `joined`, `tells`, and the others are exported by `totum/__init__.py` and
-  `language.py`. The records they leave (`Shown`) are in `totum.prover.motion`.
+  `language/`. The records they leave (`Shown`) are in `totum.prover.motion`.
 - `certificates/` shares no code with this package. It re-checks `reaches`, `encloses`,
   `emerges`, `joined`, `handover`, `comes_back`, `tells`, `periodic_orbit`, `hopf`, the stability
   witnesses, and the matrix exponentials. See

@@ -24,7 +24,7 @@ The laws themselves are written in the language, in `src/lib/`. None are defined
 
 ## How it relates to the rest
 
-- `language.py` builds `law`, `theorem`, and `@law(when=...)` on `derivations.py`.
+- `language/` builds `law`, `theorem`, and `@law(when=...)` on `derivations.py`.
   `totum.prover.witness` writes a `LawApplication` into the proof it records.
 - A range is never optional: a law that can be computed has its range checked here, and the ranges
   are listed in [`docs/specs/ranges.md`](../../../docs/specs/ranges.md).

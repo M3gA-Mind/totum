@@ -24,7 +24,7 @@ each residue, belongs to the library in `src/lib/`, not here.
   printing a `Genotypes` shows only where it came from and how many rows it has.
 - `numbers/tables.py` uses `beside_caller` and `read_lines` to find files beside the program.
 - The words `dna`, `rna`, `protein`, `read_fasta`, `read_gene_set`, and `read_genotypes` are
-  exported by `totum/__init__.py` and `language.py`.
+  exported by `totum/__init__.py` and `language/`.
 - The library in `src/lib/` (translation, gene reactions, variants) gives the sequences
   their meaning. `certificates/` re-checks the `gene_reaction` claim: it redoes the translation
   and evaluates the Boolean alternatives of a gene rule. `chemistry.networks` takes those rules.

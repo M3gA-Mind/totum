@@ -10,7 +10,7 @@ proof is wrong, or only the prover thought it was right, the file is refused.
 - Every module here imports only the Python standard library, or a sibling in this folder by a
   relative import (`from .formulas import _vanishes`). It never imports the prover, the language,
   the library, or any other part of Totum.
-- It shares no code with what found the proofs. `prover/witness.py` writes the file, and nothing
+- It shares no code with what found the proofs. `prover/witness/` writes the file, and nothing
   of the prover is read back.
 - A test holds this to every module: `test_shares_no_code_with_what_it_checks` in
   `tests/test_certificates.py` reads each `*.py` here and refuses any import that is not the
@@ -21,7 +21,7 @@ proof is wrong, or only the prover thought it was right, the file is refused.
 
 What has to be trusted, then, is this folder: the steps in `steps.py`, and the rules that are
 listed in `driver.py`. That the formulas written down are the formulas of the program is up to
-`prover/witness.py`, and a claim says nothing of units, as the prover has checked those.
+`prover/witness/`, and a claim says nothing of units, as the prover has checked those.
 
 ## Replaying a proof file on its own
 

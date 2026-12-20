@@ -136,6 +136,6 @@ made, and `core/arithmetic.py` reads it as `state._any_waves`, never as an impor
 
 - A new rule of proof comes with its part in `certificates/`. Never make that file laxer so
   that a proof passes. See `docs/specs/certificates.md`.
-- A new word that a program uses goes in `totum/language.py`, `totum/__init__.py`, and
+- A new word that a program uses goes in `totum/language/`, `totum/__init__.py`, and
   `docs/specs/language.md` as well.
 - A module that grows past about 1,500 lines is split along the lines of its table above.

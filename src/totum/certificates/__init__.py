@@ -31,7 +31,7 @@ value.
 for motion and for steps, which the docstrings of `lasts`, `happens`, `settles`, `repeats`, and
 `joined` argue, and here those of `_check_reaches`, `_turned`, and `_check_encloses`.
 And that the formulas written down are those of the program, which is up to
-`prover/witness.py`. A claim says nothing of units, as the prover has checked those.
+`prover/witness/`. A claim says nothing of units, as the prover has checked those.
 """
 
 from .atoms import Atom, Jet

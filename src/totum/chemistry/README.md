@@ -51,5 +51,5 @@ Everything is exact: whole numbers and `Fraction`. A float never appears except 
   maxima, and infeasibility. `networks.py` calls `algebra.linear_programs` for the search.
 - `biology` reads sequences; the library in `src/lib/` builds cells from networks and gene rules.
 - Words such as `molecule`, `reaction`, `network`, and `cannot_make` are exported by
-  `totum/__init__.py` and `language.py`.
+  `totum/__init__.py` and `language/`.
 - Specs: [`mechanisms.md`](../../../docs/specs/mechanisms.md), [`networks.md`](../../../docs/specs/networks.md).
