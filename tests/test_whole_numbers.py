@@ -236,7 +236,9 @@ def test_a_divisor_shows_nothing_more_than_it_says() -> None:
     """a | a k gives a k - a >= 0, and not a k - a > 0: k = 1."""
     steps = [*DIVIDES, ["sum", ">", AK_MINUS_A, [["1", [2], []]]]]
     data = by_hand(atoms=TWO, always=[[">", AK_MINUS_A]], proofs=[steps])
-    assert "may add up to zero" in why(with_given(data, [">", A], [">", AK], witness={0: "1", 1: "1"}))
+    assert "may add up to zero" in why(
+        with_given(data, [">", A], [">", AK], witness={0: "1", 1: "1"})
+    )
 
 
 def test_a_statement_about_whole_numbers_is_used_only_for_whole_numbers() -> None:
