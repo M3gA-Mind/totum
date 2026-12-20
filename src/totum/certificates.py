@@ -504,6 +504,7 @@ class Atom:
     coordinate: int = 0
     side: int = 0
     abel: bool = False
+    jet: Jet | None = None
 
 
 _ANALYTIC = ("atan", "erf_integral", "gamma", "gamma_prime")
@@ -513,9 +514,91 @@ _GAMMA_INTEGRALS = ("gamma_integral_re", "gamma_integral_im")
 _COMPLEX_GAMMA = (*_COMPLEX_COMPONENTS, *_GAMMA_INTEGRALS, "gamma_axis_norm")
 
 
+@dataclass(frozen=True)
+class Jet:
+    """A field declaration and the derivative index of one of its applications."""
+
+    coordinates: tuple[tuple[int, tuple[int, ...]], ...]
+    dimension: tuple[int, ...]
+    order: int
+    index: tuple[int, ...]
+    result_dimension: tuple[int, ...]
+
+
+def _jet_dependencies(atom: Atom) -> set[int]:
+    return {part for argument in atom.members for part in _atoms_in(argument)}
+
+
+def _read_jet(data: Json, atoms: Sequence[Atom]) -> Atom:
+    """Read a field application and check its slots, order and derivative dimension."""
+    _ask(
+        isinstance(data, dict)
+        and set(data) == {
+            "name", "coordinates", "dimension", "order", "arguments", "index", "result_dimension"
+        },
+        "a jet needs a field declaration, its arguments and its derivative index",
+    )
+    name, slots, order, arguments, index = (
+        data["name"], data["coordinates"], data["order"], data["arguments"], data["index"]
+    )
+
+    def dimension(raw: Json) -> tuple[int, ...]:
+        _ask(
+            isinstance(raw, list) and len(raw) == 7 and all(type(n) is int for n in raw),
+            "a field dimension needs seven integer powers of the SI base units",
+        )
+        return tuple(raw)
+
+    unit = dimension(data["dimension"])
+    result = dimension(data["result_dimension"])
+    _ask(_plain_name(name), "a field has a plain name")
+    _ask(type(order) is int and order >= 0, "a field needs a nonnegative integer order")
+    _ask(
+        all(isinstance(row, list) for row in (slots, arguments, index))
+        and len(slots) == len(arguments) == len(index) > 0,
+        "a jet has one argument and index count for each coordinate",
+    )
+    _ask(
+        all(type(n) is int and n >= 0 for n in index) and sum(index) <= order,
+        "a jet index exceeds the field's declared order or has an invalid count",
+    )
+    coordinates: list[tuple[int, tuple[int, ...]]] = []
+    members = []
+    seen: set[int] = set()
+    for slot, argument in zip(slots, arguments, strict=True):
+        _ask(
+            isinstance(slot, list) and len(slot) == 2
+            and isinstance(argument, list) and len(argument) == 2,
+            "a field slot and its argument both need a dimension",
+        )
+        axis, raw_unit = slot
+        _ask_unknowns(atoms, [axis])
+        coord = atoms[axis]
+        _ask(
+            axis not in seen and coord.above is None and coord.below is None and coord.range is None,
+            "field coordinates must be distinct unbounded real unknowns",
+        )
+        seen.add(axis)
+        axis_unit = dimension(raw_unit)
+        _ask(dimension(argument[0]) == axis_unit, "a field argument has the wrong dimension")
+        coordinates.append((axis, axis_unit))
+        members.append(_polynomial(argument[1], len(atoms)))
+    expected = tuple(
+        power - sum(n * axis_unit[i] for n, (_, axis_unit) in zip(index, coordinates, strict=True))
+        for i, power in enumerate(unit)
+    )
+    _ask(result == expected, "a field derivative has the wrong dimension")
+    return Atom(
+        "jet", name, members=tuple(members),
+        jet=Jet(tuple(coordinates), unit, order, tuple(index), result),
+    )
+
+
 def _read_atoms(data: Json) -> list[Atom]:
     atoms: list[Atom] = []
     names: set[str] = set()
+    fields: dict[str, tuple[object, ...]] = {}
+    entries: set[tuple[object, ...]] = set()
     for one in data:
         # An atom is one kind, and an unknown may have a bound. Nothing else in it is read.
         _ask(isinstance(one, dict), "an atom is not written as its kind")
@@ -575,6 +658,19 @@ def _read_atoms(data: Json) -> list[Atom]:
                     range=interval,
                 )
             )
+        elif "jet" in one:
+            atom = _read_jet(one["jet"], atoms)
+            jet = atom.jet
+            assert jet is not None
+            declaration = (jet.coordinates, jet.dimension, jet.order)
+            _ask(
+                fields.setdefault(atom.name, declaration) == declaration,
+                "a field must keep the same declaration throughout a statement",
+            )
+            key = (atom.name, jet.index, *(frozenset(arg.items()) for arg in atom.members))
+            _ask(key not in entries, "a field jet entry is written twice")
+            entries.add(key)
+            atoms.append(atom)
         elif "box_root" in one:
             root = _read_box_root(one["box_root"], atoms)
             _ask(root.name not in names, "two atoms have the same name")
@@ -974,7 +1070,7 @@ def _made_of(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
             found.add(atom)
             one = atoms[atom]
             waiting += _atoms_in(one.of)
-            if one.kind in _COMPLEX_GAMMA:
+            if one.kind in (*_COMPLEX_GAMMA, "jet"):
                 waiting += [part for arg in one.members for part in _atoms_in(arg)]
     return found
 
@@ -1432,7 +1528,7 @@ def _reachable(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
                 waiting += _atoms_in(atoms[atom].value)
                 if atoms[atom].opaque:
                     waiting += _window_parts(atoms[atom])
-            elif atoms[atom].kind in ("least", *_COMPLEX_GAMMA):
+            elif atoms[atom].kind in ("least", *_COMPLEX_GAMMA, "jet"):
                 waiting += [a for one in atoms[atom].members for a in _atoms_in(one)]
             else:
                 waiting += _atoms_in(atoms[atom].of)
@@ -1646,6 +1742,34 @@ def _open_free(atoms: Sequence[Atom], one: Atom) -> set[int]:
     return {atom for atom in found - bound if atoms[atom].kind not in ("sin", "cos")}
 
 
+def _jet_change(
+    atoms: Sequence[Atom], one: Atom, rates: dict[int, Polynomial], needed: set[int]
+) -> Polynomial:
+    """Replay the multi-index chain rule at exactly the recorded argument formulas."""
+    jet = one.jet
+    assert jet is not None
+    total: Polynomial = {}
+    for slot, argument in enumerate(one.members):
+        slope = _change(atoms, argument, rates, needed)
+        if not slope:
+            continue
+        index = tuple(count + (i == slot) for i, count in enumerate(jet.index))
+        _ask(sum(index) <= jet.order, "a partial derivative exceeds the field's declared order")
+        higher = next(
+            (
+                n for n, part in enumerate(atoms)
+                if part.jet is not None and part.name == one.name
+                and part.jet.index == index and part.members == one.members
+            ),
+            None,
+        )
+        _ask(higher is not None, "a field derivative needs the next jet at the same arguments")
+        assert higher is not None
+        needed.add(higher)
+        total = _add(total, _times(_atom(higher), slope))
+    return total
+
+
 def _change(
     atoms: Sequence[Atom], a: Polynomial, rates: dict[int, Polynomial], needed: set[int]
 ) -> Polynomial:
@@ -1676,6 +1800,8 @@ def _change(
                 needed.add(partner)
         elif one.kind == "unknown":
             rate = rates.get(atom, {})
+        elif one.kind == "jet":
+            rate = _jet_change(atoms, one, rates, needed)
         elif one.kind == "integral" and one.opaque:
             # A window has no value to differentiate, so none of its ends may move.
             for end in (*one.at_from.values(), *one.at_to.values(), one.factor):
@@ -1791,6 +1917,8 @@ def _has_a_value(atoms: Sequence[Atom], atom: int) -> bool:
     one = atoms[atom]
     if one.kind in ("sin", "cos", "exp", "atan", "erf_integral"):
         return all(_has_a_value(atoms, part) for part in _atoms_in(one.of))
+    if one.kind == "jet":
+        return all(_has_a_value(atoms, part) for part in _jet_dependencies(one))
     return one.kind in _VALUED
 
 
@@ -2033,12 +2161,14 @@ class Run:
         waiting = [
             n
             for n, atom in enumerate(self.atoms)
-            if atom.kind in ("sin", "cos", "atan", "erf_integral") and n not in self.exist
+            if atom.kind in ("sin", "cos", "atan", "erf_integral", "jet") and n not in self.exist
         ]
         while waiting:
             left = []
             for n in waiting:
-                if _atoms_in(self.atoms[n].of) <= self.exist:
+                one = self.atoms[n]
+                parts = _jet_dependencies(one) if one.kind == "jet" else _atoms_in(one.of)
+                if parts <= self.exist:
                     self.exist.add(n)
                 else:
                     left.append(n)
@@ -2104,7 +2234,7 @@ class Run:
             elif one.kind == "integral":
                 # What it is in the state is its value, not how that value was checked.
                 self._let_exist_with_parts(_atoms_in(one.value))
-            elif one.kind in ("least", *_COMPLEX_GAMMA):
+            elif one.kind in ("least", *_COMPLEX_GAMMA, "jet"):
                 self._let_exist_with_parts({a for member in one.members for a in _atoms_in(member)})
             else:
                 self._let_exist_with_parts(_atoms_in(one.of))
@@ -3117,6 +3247,13 @@ def _atom_key(atoms: Sequence[Atom], atom: int, known: dict[int, Key] | None = N
     one = atoms[atom]
     if one.kind in ("unknown", "whole"):
         found: Key = (one.kind, one.name)
+    elif one.jet is not None:
+        jet = one.jet
+        found = (
+            one.kind, one.name, jet.dimension, jet.order, jet.index,
+            tuple((_atom_key(atoms, axis, known), unit) for axis, unit in jet.coordinates),
+            tuple(_formula_key(atoms, arg, known) for arg in one.members),
+        )
     elif one.kind == "integral":
         # Two integrals of the same integrand may still differ in their ends, so all is kept.
         assert one.by is not None
@@ -4021,6 +4158,10 @@ def _read_statement(data: Json) -> Statement:
     atoms = _read_atoms(data["atoms"])
     n = len(atoms)
     _ask(
+        data["rule"] in ("numbers", "partials") or all(atom.jet is None for atom in atoms),
+        "field applications are for pointwise comparisons",
+    )
+    _ask(
         data["rule"] in _NUMBERS or all(atom.kind not in ("whole", "floor") for atom in atoms),
         "whole numbers and floors are only for what is about numbers",
     )
@@ -4548,7 +4689,7 @@ def _read_residual(run: Run, rows: Json, kind: str, goal: Polynomial) -> str:
                 _ask(source_domain <= domain, "a partial derivative must retain its source domain")
                 reach = _reachable(run.atoms, source, *(_atom(n) for n in domain))
                 _ask(
-                    all(run.atoms[n].kind in _SMOOTH for n in reach),
+                    all(run.atoms[n].kind in (*_SMOOTH, "jet") for n in reach),
                     "a partial derivative needs a smooth formula in real unknowns",
                 )
                 roots = sorted(n for n in reach if run.atoms[n].kind == "root")
@@ -7599,6 +7740,13 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
             )
             word = "open_integral" if one.kind == "open" else "integral"
             word += f"({inside} d{by} from {start} to {end}{_path_in_words(atoms, one)})"
+        elif one.jet is not None:
+            jet = one.jet
+            args = ", ".join(_formula_in_words(atoms, arg) for arg in one.members)
+            word = f"{_shown_name(one.name)}({args})"
+            for (axis, _), count in zip(jet.coordinates, jet.index, strict=True):
+                if count:
+                    word = f"partial({word}, {atoms[axis].name}, order={count})"
         elif one.kind == "box_root":
             word = _shown_name(one.name)
         elif one.kind == "least":
@@ -7678,7 +7826,7 @@ def _free(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
                 bound |= one.rates.keys() | _atoms_in_all(*one.rates.values())
             found |= _free(atoms, *inside) - bound
             found |= _free(atoms, *one.at_from.values(), *one.at_to.values())
-        elif one.kind in ("least", *_COMPLEX_GAMMA):
+        elif one.kind in ("least", *_COMPLEX_GAMMA, "jet"):
             found |= _free(atoms, *one.members)
         else:
             found |= _free(atoms, one.of)

@@ -448,3 +448,19 @@ def reading_matches():
         twice(length, quantity("4 s"))
     with pytest.raises(ChemError, match="takes 2 arguments"):
         twice(length)
+
+
+@pytest.mark.parametrize(
+    ("expression", "message"),
+    [
+        ("field('F', '1', of=[x], order=True)", "nonnegative integer order"),
+        ("field('F', '1', of=[x, x], order=1)", "distinct unbounded real unknowns"),
+        ("field('F', '1', of=[unknown('z', above=0)], order=1)", "unbounded real unknowns"),
+        ("field('F', '1', of=[x], order=1)()", "takes 1 field arguments"),
+        ("field('F', '1', of=[x], order=1)(t)", "matching units"),
+    ],
+)
+def test_fields_require_valid_coordinates_limits_and_calls(expression: str, message: str) -> None:
+    result = check(f"x, t = unknown('x', 'm'), unknown('t', 's')\n{expression}")
+    assert len(result.problems) == 1
+    assert message in result.problems[0].message

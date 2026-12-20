@@ -325,6 +325,20 @@ def test_a_counterexample_cannot_assign_different_jets_at_the_same_point() -> No
     )
     # A prover can conservatively leave the equality open. It cannot refute it.
     for problem in result.problems:
-        assert "counterexample" not in problem.message
-        assert "jet point" not in problem.message
-        assert "NameError" not in problem.message
+        assert problem.message.startswith("cannot show"), problem.message
+
+
+def test_field_arguments_keep_their_domain_when_the_application_cancels() -> None:
+    result = check(
+        dedent("""
+        @theorem
+        def lost_argument_domain():
+            x, y = unknown("x"), unknown("y")
+            F = field("F", "1", of=[x], order=1)
+            with given(x > 0):
+                u = F(x / x)
+            return show(partial(u - u, y) == 0)
+        """)
+    )
+    assert len(result.problems) == 1
+    assert "partial needs a defined formula" in result.problems[0].message
