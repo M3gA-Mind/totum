@@ -96,7 +96,9 @@ def test_raychaudhuri_holds_for_radial_light_in_schwarzschild_at_every_event(
 def test_kretschmann_is_the_same_in_schwarzschild_and_eddington_finkelstein_charts(
     causal_proofs: dict[str, Any],
 ) -> None:
-    proved(causal_proofs, "kretschmann_is_the_same_in_schwarzschild_and_eddington_finkelstein_charts")
+    proved(
+        causal_proofs, "kretschmann_is_the_same_in_schwarzschild_and_eddington_finkelstein_charts"
+    )
     einstein = use("einstein_equations")
     mass = exact(2)
     schwarzschild = einstein.kerr(mass, 0)
@@ -116,6 +118,8 @@ def test_the_horizon_is_not_a_curvature_singularity(causal_proofs: dict[str, Any
     horizon = (0, 2 * mass, exact("3/5"), 0)
     ingoing = use("causal_structure").ingoing_schwarzschild(mass)
     assert einstein.Curvature(ingoing, horizon).strength == exact("3/64")
+    with pytest.raises(ZeroDivisionError):
+        einstein.kerr(mass, 0)(*horizon)
 
 
 def test_every_sphere_inside_the_horizon_is_trapped(causal_proofs: dict[str, Any]) -> None:
@@ -784,10 +788,14 @@ def _proved_again(result: Any) -> None:
 def test_rosens_plane_wave_singularity_is_only_in_the_coordinates() -> None:
     result = check_once(LIBRARY / "cosmos/einstein_equations.totum.py")
     assert result.ok, result.problems
-    assert "rosens_plane_wave_singularity_is_only_in_the_coordinates" in {
-        proof.name for proof in result.theorems
-    }
-    _proved_again(result)
+    [wave_proof] = [
+        proof
+        for proof in result.theorems
+        if proof.name == "rosens_plane_wave_singularity_is_only_in_the_coordinates"
+    ]
+    book = Book()
+    assert book.add(wave_proof)
+    assert not certificates.check(book.data()).problems
 
 
 @pytest.mark.library_program("cosmos/einstein_equations")
@@ -802,7 +810,12 @@ def pulled_back_flat_metric():
     t, x, y, z = event()
     actual = einstein.pulled_back(einstein.flat, to)
     table = actual(t, x, y, z)
-    return show(table[0][1] == -2 * x) and show(table[1][1] == 4 - 4 * x**2)
+    show(table[0][1] == -2 * x)
+    show(table[1][1] == 4 - 4 * x**2)
+
+    expanding = einstein.expanding(lambda t: t)
+    composed = pulled_back(expanding, to)
+    return show(composed(t, x, y, z)[0][0] == -(t + x**2)**2)
 """
     )
     assert result.ok, result.problems
@@ -816,7 +829,7 @@ def to(t, x, y, z):
 @theorem
 def omitting_the_jacobian():
     t, x, y, z = event()
-    with given(x == 1):
+    with given(x == 1, example=[x == 1]):
         wrong = einstein.flat(*to(t, x, y, z))
         actual = pulled_back(einstein.flat, to)(t, x, y, z)
         return show(wrong[0][1] == actual[0][1])

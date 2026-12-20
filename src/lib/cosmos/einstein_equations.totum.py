@@ -19,6 +19,9 @@ which turns every metric here into fractions.
 
 _calculus = use("calculus")
 
+# Also available to programs that import their metric tools together.
+pulled_back = pulled_back
+
 # The four directions: time and three of space.
 _ALL = range(4)
 
@@ -372,21 +375,22 @@ class Curvature:
 
     @property
     def strength(self):
-        """The sum of all squared curvatures, which no choice of coordinates can hide.
+        """The Kretschmann scalar, formed by contracting Riemann with itself.
 
-        For an event of numbers. For unknowns it is a sum of products of formulas, which is
-        too long to be worth proving anything about, so the theorems for every event do not use it.
+        The contraction uses the inverse metric at a numeric or symbolic event.
+        A nonflat spacetime can have zero Kretschmann scalar.
         """
         g = self.inverse
 
         # Only the entries of the inverse metric that are not zero.
-        links = [(a, b, g[a][b]) for a in _ALL for b in _ALL if g[a][b] != 0]
+        links = [(a, b, g[a][b]) for a in _ALL for b in _ALL if not _is_zero(g[a][b])]
         return sum(
             self.riemann[a][b][c][d] * self.riemann[e][f][h][k] * p * q * r * s
             for a, e, p in links
             for b, f, q in links
             for c, h, r in links
             for d, k, s in links
+            if not _is_zero(self.riemann[a][b][c][d]) and not _is_zero(self.riemann[e][f][h][k])
         )
 
 
