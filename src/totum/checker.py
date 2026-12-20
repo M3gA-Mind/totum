@@ -439,6 +439,7 @@ def _direct_proof_words(function: ast.FunctionDef) -> set[str]:
     proof = body[0].value
     if not isinstance(proof, ast.Call) or not isinstance(proof.func, ast.Name):
         return set()
+    # The network predicates can also be used in ordinary computed tests.
     if proof.func.id not in (*_PROVING, "cannot_make", "essential"):
         return set()
     words = {"theorem", proof.func.id}
