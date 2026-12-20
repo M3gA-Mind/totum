@@ -178,7 +178,6 @@ def check_ranges(roots: tuple[Path, ...]) -> None:
 
 UNREVIEWED_LAYERS = frozenset(
     {
-        "bulk",
         "chemistry",
         "quantum",
     }

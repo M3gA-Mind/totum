@@ -413,7 +413,12 @@ def curl(velocity):
     return vorticity
 
 
-@law
+def _a_vorticity_at_a_point(vorticity, point):
+    """The vorticity is a function of x, y, and z, and the point is three numbers (x, y, z)."""
+    return callable(vorticity) and isinstance(point, (tuple, list)) and len(point) == 3
+
+
+@law(when=_a_vorticity_at_a_point)
 def vortex_lines_do_not_end(vorticity, point):
     """The vorticity of a flow has no source: its vortex lines close, or reach the edge (Helmholtz).
 
@@ -422,10 +427,6 @@ def vortex_lines_do_not_end(vorticity, point):
     out of it, and the strength of the tube is the same along it. Holds for any fluid, since it is
     only about what a vorticity can be: it is the curl of a speed.
     """
-    if not callable(vorticity):
-        raise ChemError(f"the vorticity must be a function of x, y and z: it is {vorticity!r}")
-    if not (isinstance(point, (tuple, list)) and len(point) == 3):
-        raise ChemError(f"the point must be three numbers (x, y, z): it is {point!r}")
     for coordinate in point:
         _plain("coordinate", coordinate)
     x, y, z = _calculus.variables(*point, order=2)
@@ -887,7 +888,6 @@ def senseless_flows_and_bodies_are_refused_with_a_reason():
         lambda: body(quantity("1 m"), quantity("0 m"), None),
         lambda: whirl_velocity((_METRE, _METRE), [(_THREE, (_METRE, _METRE))]),
         lambda: follow_whirls([_THREE], [(_METRE, _METRE)], _SECOND, 0),
-        lambda: vortex_lines_do_not_end(curl(lambda x, y, z: (x, y, z)), (1, 2)),
         lambda: d_alembert(quantity("0 N/m"), _AIR, _WIND, _METRE, _sound, True),
     ):
         try:
@@ -904,7 +904,18 @@ def senseless_flows_and_bodies_are_refused_with_a_reason():
         "centre must be two lengths",
         "endless",
         "count must be a whole number",
-        "point must be three numbers",
         "`viscosity` must be a number, not True",
     )
     return len(messages) == len(words) and all(w in m for w, m in zip(words, messages, strict=True))
+
+
+@theorem
+def a_vorticity_is_a_function_and_a_point_has_three_numbers():
+    """A number for a vorticity, and a point with two coordinates, are refused."""
+    spin = lambda x, y, z: (0 * x, 0 * y, 0 * z)  # noqa: E731
+    return vortex_lines_do_not_end.applies(spin, (1, 2, 3)) and not any(
+        (
+            vortex_lines_do_not_end.applies(exact(1), (1, 2, 3)),
+            vortex_lines_do_not_end.applies(spin, (1, 2)),
+        )
+    )

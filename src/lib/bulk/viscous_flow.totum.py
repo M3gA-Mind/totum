@@ -49,13 +49,18 @@ class Flow:
         self.spin = _d(speeds[1], 1) - _d(speeds[0], 2)
 
 
-@law
+def _a_flow_at_an_event(flow):
+    """The flow is one that `Flow` made, with its slopes at a place and a time."""
+    return isinstance(flow, Flow)
+
+
+@law(when=_a_flow_at_an_event)
 def nothing_piles_up(flow):
     """As much fluid leaves every place as enters it, if it cannot be squeezed."""
     return agrees(flow.spreading, 0)
 
 
-@law(source="Batchelor, An Introduction to Fluid Dynamics, §3.3")
+@law(when=_a_flow_at_an_event, source="Batchelor, An Introduction to Fluid Dynamics, §3.3")
 def navier_stokes(flow):
     """A piece of fluid speeds up as pressure and friction push it.
 
@@ -422,3 +427,19 @@ def a_finer_fog_slips_through_the_air():
     path = quantity("66 nm")
     small, large = slip(path / quantity("0.5 um")), slip(path / quantity("0.1 mm"))
     return abs(small - exact("1.115")) < exact("0.001") and large < exact("1.001")
+
+
+@theorem
+def the_laws_of_a_flow_are_for_a_flow_at_a_place_and_a_time():
+    """A bare number, which has no slopes, is refused, and so is a function not yet evaluated."""
+
+    def still(t, x, y, z):
+        """Nothing moves, and the pressure is the same everywhere."""
+        return 0 * x, 0 * x, 0 * x, 0 * x
+
+    found = Flow(still, exact(1), _event)
+    return (
+        nothing_piles_up.applies(found)
+        and navier_stokes.applies(found)
+        and not any((nothing_piles_up.applies(exact(1)), navier_stokes.applies(still)))
+    )

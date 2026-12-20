@@ -199,7 +199,17 @@ def well_below_critical(u):
     return 0 < u <= exact("1/3")
 
 
-@law
+def _a_chain_at_a_heat(value, coupling, temperature, distance):
+    """The temperature is above zero, and the distance is a whole number, 0 or more."""
+    return (
+        temperature > 0 * temperature
+        and isinstance(distance, int)
+        and not isinstance(distance, bool)
+        and distance >= 0
+    )
+
+
+@law(when=_a_chain_at_a_heat)
 def chain_correlation(value, coupling, temperature, distance):
     """In an endless chain, spins this far apart agree by tanh(J/kT) to that power."""
     return agrees(value, correlation(bond_ratio(coupling, temperature), distance))
@@ -212,7 +222,12 @@ def critical_range(value, coupling, temperature):
     return _sinh_2k(bond_ratio(coupling, temperature)) > 1
 
 
-@law
+def _a_sheet_at_a_heat(coupling, temperature):
+    """The temperature is above zero."""
+    return temperature > 0 * temperature
+
+
+@law(when=_a_sheet_at_a_heat)
 def critical_point(coupling, temperature):
     """A square sheet orders where sinh(2J/kT) = 1, which a duality between hot and cold shows."""
     return agrees(_sinh_2k(bond_ratio(coupling, temperature)), 1)
@@ -600,3 +615,21 @@ def iron_cobalt_and_nickel_order_far_above_room_temperature():
         measured(v, "supermagnete-curie") for v in ("1043(1) K", "1388(1) K", "627(1) K")
     )
     return nickel < iron < cobalt and quantity("600 K") < nickel
+
+
+@theorem
+def a_chain_needs_a_temperature_above_zero_and_a_whole_distance():
+    """No heat, a negative distance, and a distance of one and a half are refused."""
+    hot = quantity("300 K")
+    return (
+        chain_correlation.applies(exact(1), _J, hot, 3)
+        and critical_point.applies(_J, hot)
+        and not any(
+            (
+                chain_correlation.applies(exact(1), _J, 0 * hot, 3),
+                chain_correlation.applies(exact(1), _J, hot, -1),
+                chain_correlation.applies(exact(1), _J, hot, exact("3/2")),
+                critical_point.applies(_J, -hot),
+            )
+        )
+    )

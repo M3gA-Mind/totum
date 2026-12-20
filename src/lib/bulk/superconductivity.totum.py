@@ -35,7 +35,12 @@ def field_depth(pairs_per_volume):
     return sqrt(2 * _electron.mass / (_magnetic * pairs_per_volume * (2 * _e) ** 2))
 
 
-@law
+def _a_field_and_a_depth(field, inside, depth):
+    """The depth is above zero."""
+    return depth > 0 * depth
+
+
+@law(when=_a_field_and_a_depth)
 def fields_stay_outside(field, inside, depth):
     """The field obeys B'' = B / depth^2, so it dies away within a thin skin (London)."""
     return agrees(_calculus.slope(field, inside, 2), _calculus.slope(field, inside, 0) / depth**2)
@@ -587,3 +592,13 @@ def two_quantum_effects_give_the_kilogram():
     # constant.
     hall = _planck / _e**2
     return agrees(4 / (josephson_constant**2 * hall), _planck)
+
+
+@theorem
+def a_skin_has_a_depth_above_zero():
+    """A depth of nothing, or a negative one, is refused, not found to break the equation."""
+    field, inside = lambda x: x, quantity("10 nm")
+    return fields_stay_outside.applies(field, inside, quantity("100 nm")) and not any(
+        fields_stay_outside.applies(field, inside, depth)
+        for depth in (quantity("0 nm"), quantity("-100 nm"))
+    )

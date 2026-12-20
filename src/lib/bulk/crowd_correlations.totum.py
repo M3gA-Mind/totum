@@ -357,7 +357,15 @@ def rate_from_reduced(reduced, q, who, n, force, mass_, next_level="given", alik
     return total
 
 
-@law
+def _a_crowd(ensemble, q, who, force, mass_, alike: bool):
+    """The arguments give a crowd of members (chance, states), a polynomial of fewer than all the
+    particles, which of them as a tuple of distinct numbers, a pair force that can be called, and
+    a mass above zero.
+    """
+    return _problem(ensemble, q, who, force, mass_) is None
+
+
+@law(when=_a_crowd)
 def bbgky_equation(ensemble, q, who, force, mass_, alike: bool):
     """The average of any polynomial `q` of the particles in `who` changes as the equation says.
 
@@ -372,7 +380,6 @@ def bbgky_equation(ensemble, q, who, force, mass_, alike: bool):
     total, and four alike ones; with the cubic spring only. The pair force must be equal and
     opposite and depend on the places only.
     """
-    _checked(ensemble, q, who, force, mass_)
     n = len(ensemble[0][1])
     reduced = reduced_distributions(ensemble, who)
     return followed_rate(ensemble, q, who, force, mass_) == rate_from_reduced(

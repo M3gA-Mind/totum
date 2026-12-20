@@ -61,7 +61,12 @@ def crowd(rate, place, time):
     return _calculus.exponential(-(place**2) / width) / _calculus.root(pi * width)
 
 
-@law
+def _a_density_that_spreads(density, rate, place, time):
+    """The density is a function of place and time, and the diffusion rate is above zero."""
+    return callable(density) and rate > 0 * rate
+
+
+@law(when=_a_density_that_spreads)
 def diffusion_equation(density, rate, place, time):
     """Where grains are crowded they spread out: n_t = D n_xx (Fick)."""
     x, t = _calculus.variables(place, time, order=2)
@@ -210,3 +215,17 @@ def the_average_distance_in_a_plane_is_what_rayleigh_found():
     # Beyond 8, the rings hold less than 10 * e^-32.
     added = _calculus.integral(ring, exact(0), exact(8), pieces=32, order=12)
     return abs(added - mean_distance_in_a_plane(exact(1))) < exact("1e-6")
+
+
+@theorem
+def a_density_is_a_function_and_the_rate_is_above_zero():
+    """A rate of nothing, and a density that is a number, are refused."""
+    density = lambda x, t: x  # noqa: E731
+    one = exact(1)
+    return diffusion_equation.applies(density, one, one, one) and not any(
+        (
+            diffusion_equation.applies(density, 0 * one, one, one),
+            diffusion_equation.applies(density, -one, one, one),
+            diffusion_equation.applies(one, one, one, one),
+        )
+    )

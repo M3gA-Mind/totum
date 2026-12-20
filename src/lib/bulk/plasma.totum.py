@@ -199,7 +199,12 @@ def plasma_period(density):
     return 2 * pi / plasma_frequency(density)
 
 
-@law
+def _a_wave_and_a_layer(reflected: bool, frequency, peak_density):
+    """The frequency and the peak density are above zero."""
+    return frequency > 0 * frequency and peak_density > 0 * peak_density
+
+
+@law(when=_a_wave_and_a_layer)
 def radio_reflection(reflected: bool, frequency, peak_density):
     """A wave sent up is turned back exactly when its frequency is below the plasma frequency.
 
@@ -783,5 +788,17 @@ def a_density_or_temperature_that_is_not_above_zero_is_outside_every_range():
         )
         and not lawson_criterion.applies(
             True, density, quantity("10 keV"), quantity("1 s"), 0 * quantity("1 m^3/s")
+        )
+    )
+
+
+@theorem
+def a_radio_wave_has_a_frequency_and_a_layer_has_electrons():
+    """A wave of no frequency and a layer with no electrons are refused, not found to reflect."""
+    layer = quantity("1e11 m^-3")
+    return radio_reflection.applies(True, quantity("5 MHz"), layer) and not any(
+        (
+            radio_reflection.applies(True, quantity("0 Hz"), layer),
+            radio_reflection.applies(True, quantity("5 MHz"), 0 * layer),
         )
     )

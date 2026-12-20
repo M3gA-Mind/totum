@@ -389,7 +389,14 @@ def constant_pressure_response(t, a, b, c, cp):
     return cp * (a * c - b**2) == t * c
 
 
-@law(over=(_v, _a, _b, _c, _kappa), source=_RESPONSE_SOURCE)
+@law(
+    always=(
+        "It is an identity of the three defining relations, which hold for any change at fixed "
+        "temperature and amount."
+    ),
+    over=(_v, _a, _b, _c, _kappa),
+    source=_RESPONSE_SOURCE,
+)
 def isothermal_compression_response(v, a, b, c, kappa):
     """At fixed T and N, eliminate dS from a dS + b dV = 0 and dP = -b dS - c dV.
 
