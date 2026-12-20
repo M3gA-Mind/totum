@@ -67,14 +67,17 @@ def _lag_range(speed, love_over_q, half_length):
     return _distance_is_far(love_over_q, half_length)
 
 
-@law(when=_lag_range, source=(
+@law(
+    when=_lag_range,
+    source=(
         "Broz et al., Observed tidal evolution of Kleopatra's outer satellite, Astron. "
         "Astrophys. 657 (2022), doi:10.1051/0004-6361/202142055, arXiv:2110.12702, Eq. "
         "2: the tidal torque over angular momentum is (3/2)(k2/Q) G m2^2 R1^5 a^-6 [m1 "
         "m2/(m1 + m2)]^-1 [G(m1 + m2) a]^(-1/2) (the paper takes it from de Pater and "
         "Lissauer, 2010); with L = mu sqrt(G(m1 + m2) a) for a circular orbit, da/dt = "
         "2 a Gamma/L gives the law for a moon of small mass m2 = m"
-    ))
+    ),
+)
 def lagging_tide_moves_a_moon_out(speed, love_over_q, half_length):
     """A moon moves out at `3 k2/Q (m/M) (R/a)^5 n a`, because the bulge of its planet lags.
 
