@@ -46,7 +46,8 @@ from totum.prover import (
     _said_of_fixed,
     _unknowns_in,
 )
-from totum.prover.witness import Book, EmergencePath, enclosure_rates, motion_unknowns
+from totum.prover.witness.book import Book
+from totum.prover.witness.paths import EmergencePath, enclosure_rates, motion_unknowns
 
 _MOST_ROUNDS = 80
 """How many times the boxes are made again before it is given up."""

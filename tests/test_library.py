@@ -58,7 +58,7 @@ from totum.checking.checker import _allows_import, check, check_file
 from totum.checking.library import LIBRARY, check_once
 from totum.cli import main
 from totum.numbers.tables import read_csv_table
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 HEADER = "from totum import *\n"
 

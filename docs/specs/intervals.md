@@ -165,4 +165,4 @@ interval is made, as the checker finds it there only as it is written.
 ## Where it lives
 
 `intervals.py` has `increases`, `mean_value`, and `taylor_bound`. The step and its proof are in
-`certificates/`, and `witness.py` writes it down. The decision is [ADR 38](../adr/0038-intervals-and-taylor-bounds.md).
+`certificates/`, and `witness/` writes it down. The decision is [ADR 38](../adr/0038-intervals-and-taylor-bounds.md).

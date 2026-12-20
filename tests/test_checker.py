@@ -15,7 +15,7 @@ from totum.checking.checker import check, check_file, run
 from totum.checking.library import check_once
 from totum.cli import _certified, main
 from totum.numbers.exactness import without_floats
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 from totum.search.records import frozen
 
 EXAMPLES = Path(__file__).parent.parent / "examples"

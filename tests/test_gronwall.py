@@ -11,7 +11,7 @@ import pytest
 
 from totum import certificates
 from totum.checking.checker import check
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 HEAD = """
 from totum import *

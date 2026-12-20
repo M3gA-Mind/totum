@@ -26,7 +26,7 @@ from totum.prover import (
     _Name,
     _names,
 )
-from totum.prover.witness import Stride, motion_unknowns
+from totum.prover.witness.paths import Stride, motion_unknowns
 
 _Coefficient = dict[tuple[int, ...], int]
 """What stands before one power of time: a polynomial in the places within the box."""

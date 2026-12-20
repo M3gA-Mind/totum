@@ -30,7 +30,7 @@ from totum.checking.checker import check, run
 from totum.checking.evidence import gather
 from totum.checking.library import LIBRARY, check_once
 from totum.numbers.units import middle
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 SOURCE = source("test-cosmos-galaxy", "Galaxy test data")
 MEV = quantity("1 MeV")

@@ -3,7 +3,7 @@
 from totum import certificates, exact, use
 from totum.checking.checker import check_file
 from totum.checking.library import LIBRARY
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 
 def test_quadratic_inflation_counts_e_folds_within_the_slow_roll_range() -> None:

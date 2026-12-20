@@ -13,7 +13,7 @@ from conftest import add_normalized_construction
 
 from totum import ChemError, certificates, cos, enclosure, sin, unknown
 from totum.checking.checker import Result, check
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 x, v = unknown("x"), unknown("v")
 HEAD = """

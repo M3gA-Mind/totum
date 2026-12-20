@@ -83,7 +83,7 @@ The set-up of a proof between two ends was in `_increases`. It is now `Run._betw
   the word is called, the integrand is worked out for a point between the ends, and each part has to be shown to
   have a value there. The fact that the integral is its value is known only where all of that is shown from what
   is given, so a claim made elsewhere knows nothing of it.
-- `witness.py` writes e at each end before the atom, and for a `between` integral the order and the proof inside.
+- `witness/` writes e at each end before the atom, and for a `between` integral the order and the proof inside.
   `_Inside`, which wrote the proof inside `increases`, writes both.
 
 ## Why it is sound

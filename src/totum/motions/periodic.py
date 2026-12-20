@@ -13,7 +13,7 @@ from totum.checking.evidence import keep_shown
 from totum.errors import ChemError
 from totum.motions.orbits import _follow, _read
 from totum.prover import Claim, _alone, _formula, _is_ordinary_name, _itself, _names, _now, _rates
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 
 def periodic_orbit(

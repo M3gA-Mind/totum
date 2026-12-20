@@ -14,7 +14,7 @@ from totum.certificates.gene_reaction import _check_gene_reaction
 from totum.checking import checker
 from totum.checking.evidence import Evidence
 from totum.prover.motion import Shown
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 FILENAME = "/programs/program.totum.py"
 # The paths of a claim that took cases are how it was shown, and nothing that it rests on.

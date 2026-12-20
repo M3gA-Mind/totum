@@ -57,7 +57,8 @@ from totum.prover import (
 from totum.prover import (
     _value as _value_of,
 )
-from totum.prover.witness import Book, Path, atoms_to_follow
+from totum.prover.witness.book import Book
+from totum.prover.witness.paths import Path, atoms_to_follow
 
 _MOST_STEPS = 100_000
 """The most that `steps` can be. Each step is kept until the last, and is in the certificate, so

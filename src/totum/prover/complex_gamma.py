@@ -5,23 +5,20 @@ from typing import Literal
 
 from totum.errors import ChemError
 from totum.numbers.functions import cos, sin, sinh
-from totum.prover.core import (
-    _PLAIN,
-    Claim,
+from totum.prover.core.claims import Claim
+from totum.prover.core.domains import _is_defined
+from totum.prover.core.state import _PLAIN, _Name, _new_waves
+from totum.prover.core.unknowns import (
     Unknown,
     _alone,
     _formula,
     _in_parts,
-    _is_defined,
     _is_shown,
     _key,
-    _Name,
     _named,
-    _new_waves,
     _one,
-    analytic,
-    pi_angle,
 )
+from totum.prover.core.waves import analytic, pi_angle
 from totum.prover.polynomials import Polynomial
 
 

@@ -16,7 +16,7 @@ it back.
 ## Decision
 
 - Each rule of the prover keeps its proof: which facts were multiplied by what, and where each is from.
-- `witness.py` writes these as plain data. It is not trusted, and neither is the prover.
+- `witness/` writes these as plain data. It is not trusted, and neither is the prover.
 - `certificates/` checks the data. It imports nothing but the standard library, does not search, and works out by
   itself what can be worked out, such as rates of change. A test keeps it apart.
 - `totum --proofs FILE` does both, and fails if a proof cannot be written. CI runs it on the library and examples.

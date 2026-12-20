@@ -13,7 +13,7 @@ from totum.checking.checker import check
 from totum.cli import main
 from totum.prover import sos
 from totum.prover.polynomials import Polynomial
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 PROGRAM = """
 from totum import *

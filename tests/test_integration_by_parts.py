@@ -21,7 +21,7 @@ from totum import (
     unknown,
 )
 from totum.checking.checker import check
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 K7 = """
 t, e, edot, e0, ea, eb, th = (unknown(n) for n in ("t", "e", "edot", "e0", "ea", "eb", "th"))

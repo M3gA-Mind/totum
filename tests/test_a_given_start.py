@@ -13,7 +13,7 @@ import pytest
 
 from totum import certificates
 from totum.checking.checker import Result, check
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 HEAD = """
 x, v, t = unknown("x"), unknown("v"), unknown("t")

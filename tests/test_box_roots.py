@@ -20,7 +20,7 @@ from totum import (
 )
 from totum.algebra import box_roots, shells
 from totum.checking.checker import check
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 
 def test_krawczyk_shows_the_only_root_of_x_cubed_minus_two_in_a_box() -> None:

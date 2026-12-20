@@ -8,7 +8,7 @@ import pytest
 
 from totum import certificates
 from totum.checking.checker import Result, check
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 LOGISTIC = """
     populations = use("populations")

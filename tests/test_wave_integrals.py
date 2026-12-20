@@ -23,7 +23,7 @@ from totum import (
     whole_turn,
 )
 from totum.checking.checker import check
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 
 def _sine_and_cosine_cases() -> list[tuple[Callable[[Any], Any], str, str, Callable[[Any], Any]]]:

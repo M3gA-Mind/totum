@@ -430,36 +430,36 @@ of a whole number of turns.
 
 ### Where formulas become certificate data
 
-- [`Unknown.__init__`](../../src/totum/prover/core.py#L390) reduces symbolic wave polynomials.
+- [`Unknown.__init__`](../../src/totum/prover/core/unknowns.py#L94) reduces symbolic wave polynomials.
   [`_settle_waves`](../../src/totum/certificates/formulas.py#L185) independently reduces the circle and exact angles.
-- [`Unknown.__add__`](../../src/totum/prover/core.py#L466), [`__neg__`](../../src/totum/prover/core.py#L492),
-  [`__mul__`](../../src/totum/prover/core.py#L513), [`_to_whole`](../../src/totum/prover/core.py#L602),
-  and [the comparisons](../../src/totum/prover/core.py#L892) construct arithmetic and the difference
+- [`Unknown.__add__`](../../src/totum/prover/core/unknowns.py#L170), [`__neg__`](../../src/totum/prover/core/unknowns.py#L196),
+  [`__mul__`](../../src/totum/prover/core/unknowns.py#L217), [`_to_whole`](../../src/totum/prover/core/unknowns.py#L309),
+  and [the comparisons](../../src/totum/prover/core/unknowns.py#L635) construct arithmetic and the difference
   used in each claim. The trace preserves sums, products, negations, and powers even when they cancel.
-- [`Unknown._inverted`](../../src/totum/prover/core.py#L653) factors denominators, and
-  [`_root`](../../src/totum/prover/core.py#L699), [`exponential`](../../src/totum/prover/core.py#L736),
-  and [`_log_where_above_zero`](../../src/totum/prover/core.py#L773) can fold their arguments.
-  [`_in_parts`](../../src/totum/prover/core.py#L1299) gives the polynomial in function atoms.
+- [`Unknown._inverted`](../../src/totum/prover/core/unknowns.py#L360) factors denominators, and
+  [`_root`](../../src/totum/prover/core/unknowns.py#L409), [`exponential`](../../src/totum/prover/core/unknowns.py#L449),
+  and [`_log_where_above_zero`](../../src/totum/prover/core/unknowns.py#L486) can fold their arguments.
+  [`_in_parts`](../../src/totum/prover/core/unknowns.py#L954) gives the polynomial in function atoms.
   Records replay the supported cases, including `exp(0)` and `log(1)`. Compound or
   premise-only divisors and rewrites of partial functions over fractions can still be supplied as
   normalized polynomials, since their domain and denominator algebra belong to the proof.
-- [`_angle_of`](../../src/totum/prover/core.py#L3867) and [`wave`](../../src/totum/prover/core.py#L4081)
+- [`_angle_of`](../../src/totum/prover/core/waves.py#L70) and [`wave`](../../src/totum/prover/core/waves.py#L284)
   break up angles and expand the addition law. [`_construction_wave`](../../src/totum/certificates/statement_reader.py#L230)
   checks the supplied split and redoes the expansion without search.
 - [`cross`](../../src/totum/algebra/vectors.py#L353) and [`det`](../../src/totum/algebra/vectors.py#L396) retain
   operands for replay before their operations become scalar formulas.
-- [`_Table.formula`](../../src/totum/prover/witness.py#L415) translates normalized formulas into certificate
-  polynomials. [`_Table.construction`](../../src/totum/prover/witness.py#L443) writes the separate arithmetic
+- [`_Table.formula`](../../src/totum/prover/witness/table.py#L394) translates normalized formulas into certificate
+  polynomials. [`_Table.construction`](../../src/totum/prover/witness/table.py#L422) writes the separate arithmetic
   record. A normalized entry marks an operation outside the trace or a construction that would
   need to add atoms to a motion or an iteration. Those rules check their supplied formulas and
   may require a fixed atom table for state, rates, and substitutions.
-- [`_say`](../../src/totum/prover/witness.py#L1637) collects the other formulas that a rule uses, such as
+- [`_say`](../../src/totum/prover/witness/book.py#L307) collects the other formulas that a rule uses, such as
   rates, iteration updates, and expressions in side conditions. These are normalized inputs to
   the respective proof rules. Partial derivative residuals
   have their own operation list, written by
-  [`_partial_residual`](../../src/totum/prover/witness.py#L1690).
+  [`_partial_residual`](../../src/totum/prover/witness/statements.py#L36).
 - [`power_series_tail`](../../src/totum/prover/series.py#L167) and
-  [`gronwall`](../../src/totum/prover/motions.py#L698) supply auxiliary state and its law of change.
+  [`gronwall`](../../src/totum/prover/motions/lasting.py#L373) supply auxiliary state and its law of change.
   The checker verifies the resulting recurrences or rates. The interpretations of the starting
   powers and the exponential are described below.
 

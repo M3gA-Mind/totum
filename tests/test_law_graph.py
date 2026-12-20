@@ -71,7 +71,7 @@ def check_law_graph(roots: tuple[Path, ...]) -> None:
 
 def test_theorem_import_and_analytic_law_bindings_replay(tmp_path: Path) -> None:
     from totum import certificates
-    from totum.prover.witness import Book
+    from totum.prover.witness.book import Book
 
     (tmp_path / "premise.totum.py").write_text(
         """

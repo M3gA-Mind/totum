@@ -8,7 +8,7 @@ import pytest
 
 from totum import ChemError, certificates, check_state_certificate, finite_states
 from totum.checking.checker import check
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 
 def test_attractors_of_a_three_gene_boolean_network() -> None:

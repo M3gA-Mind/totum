@@ -9,7 +9,7 @@ import pytest
 from totum import ChemError, certificates, unknown
 from totum.checking.checker import check
 from totum.motions.hopf import hopf_at
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 BRUSSELATOR = """
 x = unknown("x", role="state", description="Amount of X")

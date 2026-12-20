@@ -2,7 +2,7 @@
 
 from totum import certificates, quantity
 from totum.checking.library import LIBRARY, check_once
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 
 def test_traveling_profiles_satisfy_their_partial_differential_equations() -> None:

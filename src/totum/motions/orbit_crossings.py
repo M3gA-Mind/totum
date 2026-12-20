@@ -13,7 +13,7 @@ from fractions import Fraction
 from totum.certificates import Polynomial, Tube
 from totum.certificates.tubes import _value
 from totum.motions.orbit_steps import _Guess, _series, _tried
-from totum.prover.witness import Stride
+from totum.prover.witness.paths import Stride
 
 
 def _crossing(

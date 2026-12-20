@@ -18,18 +18,12 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 from totum.errors import ChemError
-from totum.prover import (
-    _PLAIN,
-    Claim,
-    Proof,
-    Sum,
-    Unknown,
-    _formula,
-    _key,
-    _now,
-    _written_out,
-)
+from totum.prover.core.arithmetic import _written_out
+from totum.prover.core.claims import Claim
+from totum.prover.core.state import _PLAIN, _now
+from totum.prover.core.unknowns import Unknown, _formula, _key
 from totum.prover.polynomials import ONE, Polynomial
+from totum.prover.proofs import Proof, Sum
 
 _STEPS = 80
 """The most claims that one search tries to show. A wrong guess should not run for long."""

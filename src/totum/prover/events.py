@@ -4,23 +4,14 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 from totum.errors import ChemError
-from totum.prover.core import (
-    Claim,
-    Unknown,
-    _a_case,
-    _as_claims,
-    _case_for,
-    _has_a_case,
-    _is_defined,
-    _is_plain_zero,
-    _names,
-    _now,
-    _pairs,
-    _proof_with,
-    _replaced,
-    _spoken,
-    _use_if_defined,
-)
+from totum.prover.core.cases import _a_case, _spoken
+from totum.prover.core.claims import Claim
+from totum.prover.core.domains import _is_defined
+from totum.prover.core.given import _as_claims, _case_for, _has_a_case, _proof_with, _use_if_defined
+from totum.prover.core.placement import _pairs
+from totum.prover.core.state import _names, _now
+from totum.prover.core.substitution import _replaced
+from totum.prover.core.unknowns import Unknown, _is_plain_zero
 from totum.prover.motion import (
     Jump,
 )

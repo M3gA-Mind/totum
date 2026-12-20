@@ -46,7 +46,8 @@ from totum.prover import (
     show,
 )
 from totum.prover.motion import Shown
-from totum.prover.witness import Book, NotWritten
+from totum.prover.witness.book import Book
+from totum.prover.witness.table import NotWritten
 
 _LOOSEST = Fraction(1, 10)
 """The largest `within` there can be. A formula further off than this replaces nothing."""

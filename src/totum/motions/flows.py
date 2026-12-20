@@ -51,8 +51,8 @@ from totum.prover import (
     set_aside,
 )
 from totum.prover.motion import Shown
-from totum.prover.witness import (
-    Book,
+from totum.prover.witness.book import Book
+from totum.prover.witness.paths import (
     Enclosure,
     enclosure_rates,
     motion_denominators,

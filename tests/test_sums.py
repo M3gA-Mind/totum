@@ -4,7 +4,7 @@ import pytest
 
 from totum import certificates
 from totum.checking.checker import check
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 
 def test_sum_prefix_checks_a_supplied_closed_form() -> None:

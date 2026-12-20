@@ -17,7 +17,7 @@ from totum.certificates import Atom, Polynomial, Refused, Statement
 from totum.checking.checker import Result, check
 from totum.motions.comebacks import _ask_that_it_is_back
 from totum.prover import Shown, _alone, _rates
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 HEAD = """
 x, v, t = unknown("x"), unknown("v"), unknown("t")
