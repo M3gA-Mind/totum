@@ -1228,12 +1228,6 @@ def _first_order_row(data: dict[str, Any]) -> list[Any]:
     return row
 
 
-def _atom_named(data: dict[str, Any], key: str) -> dict[str, Any]:
-    """The compound atom of one kind that the first-order source uses."""
-    [statement] = data["statements"]
-    return next(atom for atom in reversed(statement["atoms"]) if key in atom)
-
-
 def _eps_atom(data: dict[str, Any]) -> dict[str, Any]:
     [statement] = data["statements"]
     return next(atom for atom in statement["atoms"] if atom.get("name") == "eps")
@@ -1269,15 +1263,19 @@ def test_refuses_a_first_order_source_whose_compound_is_undefined_at_zero(
 ) -> None:
     """Turn the argument into `eps` itself: the witness still claims a value at zero."""
     data = _first_order_certificate(formula, answer)
-    # The compound with the axis in its argument is the one that the source uses; the one
-    # without the axis is the value it takes at zero.
     [statement] = data["statements"]
     eps = _eps_polynomial(data)
-    for atom in statement["atoms"]:
-        if key in atom and atom[key] == [["1", [[1, 1]]], ["1", [[0, 1]]]]:
-            atom[key] = eps
-    forged = [atom for atom in statement["atoms"] if key in atom and atom[key] == eps]
+    [by] = [n for n, atom in enumerate(statement["atoms"]) if atom.get("name") == "eps"]
+    # The compound that has the axis in its argument is the one the source uses; the one
+    # without it is the value the source takes at zero.
+    forged = [
+        atom
+        for atom in statement["atoms"]
+        if key in atom and any(power[0] == by for term in atom[key] for power in term[1])
+    ]
     assert forged, "the forgery did not change the source"
+    for atom in forged:
+        atom[key] = eps
     problems = certificates.check(data).problems
     assert problems
     assert any(expected in problem for problem in problems), problems
