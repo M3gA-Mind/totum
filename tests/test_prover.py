@@ -19,6 +19,7 @@ from totum import (
     angle,
     change,
     exact,
+    first_order,
     given,
     happens,
     integer,
