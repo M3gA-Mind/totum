@@ -190,6 +190,9 @@ then add, subtract, negate or multiply the resulting pairs. Each pair gives its
 `.value` and `.coefficient` at zero. The checker uses the sum and product rules directly.
 If a factor vanishes at zero, only its coefficient times the other factor's value
 contributes to the product coefficient.
+A pair cannot be divided or raised to a power, a pair cannot be subtracted from a number
+(lift the number first), and a pair is not compared: compare its `.value` or `.coefficient`.
+Each of these raises an error that says so.
 
 ```python totum
 @theorem
