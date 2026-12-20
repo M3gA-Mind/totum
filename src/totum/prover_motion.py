@@ -10,6 +10,8 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any
 
+from totum.errors import ChemError
+
 if TYPE_CHECKING:
     from fractions import Fraction
 
@@ -131,6 +133,19 @@ class Shown:
     """Simultaneous polynomial witnesses for the bound unknowns of an existential claim."""
     refuted: Shown | None = None
     """For a refutation, the earlier statement the point makes false."""
+
+    def __post_init__(self) -> None:
+        """Refuse a premise about partial derivatives under a rule that cannot write it down.
+
+        Only `show` about numbers writes a residual for each premise, which `certificates.py`
+        replays. Another rule would be accepted here and then refused when its proof is written.
+        """
+        if self.rule != "numbers" and any(claim.of._has_partial for claim in self.given):
+            raise ChemError(
+                "a premise about partial derivatives is allowed only in `show` of a claim about "
+                f"numbers, not under the rule '{self.rule}'; `there_is`, `refutes`, and motion "
+                "claims do not take one"
+            )
 
     def witness_assignments(self) -> list[str]:
         """Show each choice made by a witness, in the prover's notation."""

@@ -1023,6 +1023,7 @@ _WITHOUT_ATOMS = frozenset(
         "coordinate",
         "side",
         "abel",
+        "jet",
     }
 )
 """The fields of an atom that hold no other atom."""

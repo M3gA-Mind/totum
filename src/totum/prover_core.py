@@ -3794,7 +3794,10 @@ def _spoken(case: _Case) -> str:
 
 def _jet_point(jet: _Jet, case: _Case) -> tuple[Fraction, ...]:
     """Evaluate the point of a sampled jet, requiring exact arguments."""
-    point = tuple(_value(arg, case) for arg in jet.arguments)
+    try:
+        point = tuple(_value(arg, case) for arg in jet.arguments)
+    except KeyError as error:
+        raise ChemError("a jet point in a counterexample needs exact coordinates") from error
     if any(value.ball is not None for value in point):
         raise ChemError("a jet point in a counterexample needs exact coordinates")
     return tuple(value.value for value in point)
@@ -3803,10 +3806,14 @@ def _jet_point(jet: _Jet, case: _Case) -> tuple[Fraction, ...]:
 def _consistent_jets(case: _Case) -> bool:
     """Check that repeated derivatives at coincident points get the same value."""
     values: dict[tuple[Field, tuple[Fraction, ...], tuple[int, ...]], Fraction] = {}
+    points: dict[_JetArguments, tuple[Fraction, ...]] = {}
     for number, value in case.items():
         jet = _names[number].jet
         if jet is not None:
-            key = (jet.field, _jet_point(jet, case), jet.index)
+            point = points.get(jet.argument_key)
+            if point is None:
+                point = points[jet.argument_key] = _jet_point(jet, case)
+            key = (jet.field, point, jet.index)
             if values.setdefault(key, value) != value:
                 return False
     return True
@@ -4425,12 +4432,12 @@ def _listed(values: object, word: str, what: str) -> list[object]:
     return list(values)
 
 
-def _as_claims(claims: Iterable[object], word: str) -> list[Claim]:
+def _as_claims(claims: Iterable[object], word: str, *, partials: bool = False) -> list[Claim]:
     claims = _listed(claims, word, "claims")
     for claim in claims:
         if claim is False or not isinstance(claim, Claim | bool):
             raise ChemError(f"{word} takes comparisons of unknowns, such as x > 0, not {claim!r}")
-        if isinstance(claim, Claim) and claim.of._has_partial:
+        if not partials and isinstance(claim, Claim) and claim.of._has_partial:
             raise ChemError("use show(...) for comparisons of partial derivatives")
     return [claim for claim in claims if isinstance(claim, Claim)]
 
@@ -4440,14 +4447,16 @@ class given:
 
     From what can never be true, anything follows. So at least one case has to meet all that is
     given. It is looked for, and `example=[x == 2, y == 1]` names one if none is found.
+    For a field, a premise restricts its jet at the application point. An example can
+    assign a field value or a derivative that isolates one jet entry.
 
     Write it in the theorem or `assert` itself, which then says that it rests on this.
     """
 
     def __init__(self, *claims: object, example: Sequence[object] = ()) -> None:
         """Say what to assume. Nothing is assumed until the block begins."""
-        self._claims = _as_claims(claims, "given")
-        self._example = _as_claims(example, "example")
+        self._claims = _as_claims(claims, "given", partials=True)
+        self._example = _as_claims(example, "example", partials=True)
 
     def __enter__(self) -> None:
         caller = sys._getframe(1).f_code
@@ -4477,7 +4486,7 @@ class given:
         before = len(_now.given)
         _now.given.extend(self._claims)
         try:
-            found = _case_for(self._example)
+            found = _case_for(self._example, fields=True)
         except BaseException:
             del _now.given[before:]  # The block never opens, so nothing in it is given.
             raise
@@ -4576,14 +4585,16 @@ def _has_a_case(example: list[Claim]) -> bool:
     return _case_for(example) is not None
 
 
-def _case_for(example: list[Claim]) -> _Case | None:
+def _case_for(example: list[Claim], *, fields: bool = False) -> _Case | None:
     """Check an exact assignment supplied as equalities, or find one if none was supplied."""
     if not example:
         return _a_case(_now.given, 5000)  # Being refused for bad luck is worse than slow.
-    return _case_for_example(example, _now.given)
+    return _case_for_example(example, _now.given, fields=fields)
 
 
-def _case_for_example(example: Sequence[Claim], given: Sequence[Claim]) -> _Case | None:
+def _case_for_example(
+    example: Sequence[Claim], given: Sequence[Claim], *, fields: bool = False
+) -> _Case | None:
     """The exact case named by an example, if it meets what is given."""
     case: _Case = {}
     for claim in example:
@@ -4593,7 +4604,9 @@ def _case_for_example(example: Sequence[Claim], given: Sequence[Claim]) -> _Case
         alone = ((names[0].number, 1),)
         if set(claim.of.top) - {alone, ONE}:
             raise ChemError(f"an example names one number at a time, as in x == 2, not '{claim}'")
-        if not _is_ordinary_name(names[0]) and not names[0].whole:
+        if not (
+            _is_ordinary_name(names[0]) or names[0].whole or (fields and names[0].jet is not None)
+        ):
             raise ChemError(
                 f"an example cannot name {names[0].text}, as it is worked out from other numbers; "
                 "name the numbers that it is made of"
@@ -4606,17 +4619,43 @@ def _case_for_example(example: Sequence[Claim], given: Sequence[Claim]) -> _Case
                 f"the example gives {names[0].text} the value {value}, which is not a whole number"
             )
         case[names[0].number] = value
+    mentioned = {
+        name.number
+        for name in _all_names_in(
+            *(a for c in given for a in (c.of.top, *(key.base for key in c.of.below)))
+        )
+    }
     for name in _all_names_in(
-        *(a for c in given for a in (c.of.top, *(key.base for key in c.of.below)))
+        *(a for c in example for a in (c.of.top, *(key.base for key in c.of.below)))
     ):
-        if _is_unknown(name) and name.number not in case:
+        if fields and name.jet is not None and name.number not in mentioned:
+            raise ChemError(f"the example names {name.text}, which no given mentions")
+    for name in _all_names_in(
+        *(a for c in (*given, *example) for a in (c.of.top, *(key.base for key in c.of.below)))
+    ):
+        if (_is_unknown(name) or (fields and name.jet is not None)) and name.number not in case:
             raise ChemError(f"the example gives no number for {name.text}")
     if not all(_in_bounds(_names[number], value) for number, value in case.items()):
         return None
     above = (None if number in _now.moving else _names[number].above for number in case)
     if not all(low is None or value > low for low, value in zip(above, case.values(), strict=True)):
         return None
-    return case if _is_met(given, case) else None
+    if any(_names[number].jet is not None for number in case) and not _consistent_jets(case):
+        raise ChemError("the example gives different values for the same jet entry at one point")
+    if not _is_met(given, case):
+        return None
+    if any(claim.of._has_partial for claim in example):
+        # Check the derivative where the example puts it. A retained domain can involve
+        # a coordinate that has disappeared from the normalized assignment.
+        before = _now.given[:]
+        _now.given[:] = example
+        try:
+            for claim in example:
+                if claim.of._has_partial and not _is_defined(claim.of):
+                    raise ChemError("the derivative in an example must have a value at that point")
+        finally:
+            _now.given[:] = before
+    return case
 
 
 def _instance_counterexample(
@@ -5367,7 +5406,8 @@ class Field:
                 unsigned = _Below(denominator.terms, False)
                 below[unsigned] = below.get(unsigned, 0) + power
             normalized.append(Unknown(top, below, arg.dimension))
-        key = (index, tuple((_key(arg.top), frozenset(arg.below.items())) for arg in normalized))
+        argument_key = tuple((_key(arg.top), frozenset(arg.below.items())) for arg in normalized)
+        key = (index, argument_key)
         with self._lock:
             name = self._entries.get(key)
             if name is None:
@@ -5384,10 +5424,13 @@ class Field:
                     label += f" jet {index}"
                 name = _named(label, dimension)
                 # Extra domain obligations belong to each application, not the shared atom.
-                name.jet = _Jet(self, tuple(normalized), index)
+                name.jet = _Jet(self, tuple(normalized), index, argument_key)
                 self._entries[key] = name
         needs = frozenset(obligations | {name.number})
         return Unknown({((name.number, 1),): Fraction(1)}, {}, name.dimension, needs=needs)
+
+
+_JetArguments = tuple[tuple[_Key, frozenset[tuple[_Below, int]]], ...]
 
 
 @dataclass(frozen=True)
@@ -5397,6 +5440,7 @@ class _Jet:
     field: Field
     arguments: tuple[Unknown, ...]
     index: tuple[int, ...]
+    argument_key: _JetArguments
 
     def change(self, rates: Mapping[int, Unknown], *, formal: bool = False) -> Unknown:
         """Multiply each argument's rate by the next jet in its slot."""

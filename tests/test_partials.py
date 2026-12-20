@@ -12,6 +12,7 @@ import pytest
 
 from totum import certificates
 from totum.checker import check, check_file
+from totum.library import LIBRARY, check_once
 from totum.witness import Book
 
 
@@ -853,3 +854,247 @@ def test_first_order_pairs_refuse_what_they_cannot_replay_with_a_message(
     [problem] = result.problems
     assert message in problem.message
     assert "TypeError" not in problem.message
+
+
+@pytest.mark.parametrize("forgery", ["axis", "other jet", "missing trace", "coincident jets"])
+def test_replays_derivative_premises_for_an_ordinary_goal(forgery: str) -> None:
+    data = partial_proof("""
+        @theorem
+        def fixed_slope():
+            x, y, z = unknown("x"), unknown("y"), unknown("z")
+            F = field("F", "1", of=[x], order=1)
+            first = partial(F(x), x)
+            second = partial(F(y), y)
+            with given(first == z, second == 2, first == 1,
+                       example=[x == 0, y == 1, z == 1, first == 1, second == 2]):
+                return show(z == 1)
+        """)
+    [statement] = data["statements"]
+    first, second, third = statement["given_residuals"]
+    assert statement["rule"] == "partials"
+    assert "partial(F(x), x)" in " ".join(certificates.check(data).theorems[0][1][0])
+    if forgery == "axis":
+        operation = next(row for row in first["residual"] if row[0] == "partial")
+        operation[2] = next(
+            n for n, atom in enumerate(statement["atoms"]) if atom.get("name") == "y"
+        )
+        reason = "partial derivative does not match"
+    elif forgery == "other jet":
+        third["residual"] = second["residual"]
+        reason = "partial residual does not match the comparison"
+    elif forgery == "missing trace":
+        statement["given_residuals"][0] = None
+        reason = "field derivative premise needs a residual"
+    else:
+        y = next(n for n, atom in enumerate(statement["atoms"]) if atom.get("name") == "y")
+        next(pair for pair in statement["witness"] if pair[0] == y)[1] = "0"
+        reason = "same jet point"
+    [problem] = certificates.check(data).problems
+    assert reason in problem
+
+
+def _forged_premise(extra: str) -> dict[str, Any]:
+    """A certificate whose premise polynomial hides an atom that its residual never builds.
+
+    The printed premise says only that the derivative equals z. The polynomial also holds an atom
+    that `run.same` sees as zero where it has a value, so taking the premise whole would assume
+    that value exists. The conclusion shown for the root forgery, x >= 5, is not in the premise.
+    """
+    data = partial_proof("""
+        @theorem
+        def slope():
+            x, z = unknown("x"), unknown("z")
+            F = field("F", "1", of=[x], order=1)
+            with given(partial(F(x), x) == z):
+                return show(z == partial(F(x), x))
+        """)
+    [s] = data["statements"]
+    atoms = s["atoms"]
+    names = {atom["name"]: n for n, atom in enumerate(atoms) if "name" in atom}
+    x, z = names["x"], names["z"]
+    slope = next(n for n, atom in enumerate(atoms) if "jet" in atom and atom["jet"]["index"] == [1])
+    value = next(n for n, atom in enumerate(atoms) if "jet" in atom and atom["jet"]["index"] == [0])
+    base = [["-1", [[z, 1]]], ["1", [[slope, 1]]]]
+    witness = [[z, "0"], [slope, "0"], [x, "6"]]
+    if extra == "inverse":
+        atoms.append({"inverse": [["1", [[x, 1]]]]})
+        hidden = len(atoms) - 1
+        premise = [*base, ["1", [[x, 1], [hidden, 1]]], ["-1", []]]
+        goal, kind, steps = base, "==", [["sum", "==", base, [["1", [0], []]]]]
+    else:
+        # The root of x - 5 or of F(x) - 5, whichever the premise polynomial is about.
+        of = x if extra == "root" else value
+        atoms.append({"root": [["1", [[of, 1]]], ["-5", []]]})
+        hidden = len(atoms) - 1
+        premise = [*base, ["1", [[hidden, 2]]], ["-1", [[of, 1]]], ["5", []]]
+        goal = [["1", [[of, 1]]], ["-5", []]]
+        square = [["1", [], [[["1", [[hidden, 1]]]]]]]
+        kind, steps = ">=", [["sum", ">=", goal, square]]
+        if extra == "value":
+            witness.append([value, "6"])
+    s["given"] = [["==", premise]]
+    s["always"] = [[kind, goal]]
+    s["proofs"] = [[["given", "==", premise, True], *steps]]
+    s["residuals"] = [None]
+    s["construction"] = [
+        ["given", 0, [["normalized", premise]]],
+        ["always", 0, [["normalized", goal]]],
+    ]
+    s["witness"] = witness
+    return data
+
+
+@pytest.mark.parametrize("extra", ["root", "value", "inverse"])
+def test_refuses_a_premise_polynomial_with_an_atom_that_has_no_earlier_value(extra: str) -> None:
+    data = _forged_premise(extra)
+    problems = certificates.check(data).problems
+    assert any("uses what may have no value before it" in problem for problem in problems), problems
+
+
+@pytest.mark.parametrize(
+    ("example", "message"),
+    [
+        (
+            "[x == 0, y == 0, first == 1, second == 2]",
+            "the example gives different values for the same jet entry at one point",
+        ),
+        ("[y == 1, first == 1, second == 2]", "example gives no number for x"),
+        ("[x == 0, y == 1, first == 1]", "example gives no number for"),
+        ("[x == 0, y == 1, first == 1, second == 3]", "no case was found"),
+    ],
+)
+def test_derivative_examples_must_supply_one_consistent_jet_at_each_point(
+    example: str, message: str
+) -> None:
+    result = check(
+        dedent(f"""
+        @theorem
+        def slopes():
+            x, y = unknown("x"), unknown("y")
+            F = field("F", "1", of=[x], order=1)
+            first, second = partial(F(x), x), partial(F(y), y)
+            with given(first == 1, second == 2, example={example}):
+                return show(first < second)
+        """)
+    )
+    assert message in result.problems[0].message
+
+
+def test_refuses_an_example_that_names_a_jet_no_premise_mentions() -> None:
+    result = check(
+        dedent("""
+        @theorem
+        def a_slope_nothing_restricts():
+            x, y = unknown("x"), unknown("y")
+            F = field("F", "1", of=[x], order=1)
+            with given(partial(F(x), x) == 1, example=[x == 0, y == 1, partial(F(y), y) == 2,
+                                                       partial(F(x), x) == 1]):
+                return show(partial(F(x), x) == 1)
+        """)
+    )
+    [problem] = result.problems
+    assert "the example names F(y) jet (1,), which no given mentions" in problem.message
+
+
+def test_refuses_a_derivative_premise_under_a_rule_that_cannot_write_it() -> None:
+    """Only `show` about numbers has a residual for each premise, so another rule refuses it."""
+    result = check(
+        dedent("""
+        @theorem
+        def a_slope_with_a_witness():
+            x, z = unknown("x"), unknown("z")
+            F = field("F", "1", of=[x], order=1)
+            slope = partial(F(x), x)
+            with given(slope == z, example=[x == 0, z == 1, slope == 1]):
+                return there_is(z == 1)
+        """)
+    )
+    [problem] = result.problems
+    assert "a premise about partial derivatives is allowed only in `show`" in problem.message
+
+
+def test_does_not_join_branches_whose_premise_is_about_a_derivative() -> None:
+    """The join of two sides would be a `cases` statement, which has no residual to replay."""
+    result = check(
+        dedent("""
+        @theorem
+        def a_slope_on_both_sides():
+            x, z = unknown("x"), unknown("z")
+            F = field("F", "1", of=[x], order=1)
+            slope = partial(F(x), x)
+            with given(slope == z):
+                with given(x > 0):
+                    show(z == slope)
+                with given(x <= 0):
+                    show(z == slope)
+                return True
+        """)
+    )
+    assert result.ok, result.problems
+    [theorem] = result.theorems
+    assert [getattr(one, "rule", None) for one in theorem.shown] == ["numbers", "numbers"]
+    book = Book()
+    assert book.add(theorem)
+    assert not certificates.check(book.data()).problems
+
+
+def test_derivative_example_checks_retained_domain_at_its_point() -> None:
+    result = check(
+        dedent("""
+        @theorem
+        def slope_at_an_undefined_argument():
+            x, y = unknown("x"), unknown("y")
+            F = field("F", "1", of=[x], order=1)
+            with given(y > 0):
+                slope = partial(F(x) + sqrt(y), x)
+            with given(x == 0, partial(F(x), x) == 1, example=[x == 0, y == 0, slope == 1]):
+                return show(x == 0)
+        """)
+    )
+    assert (
+        "the derivative in an example must have a value at that point" in result.problems[0].message
+    )
+
+
+def test_derivative_premise_can_use_an_earlier_domain_premise() -> None:
+    data = partial_proof("""
+        @theorem
+        def root_slope():
+            x = unknown("x")
+            F = field("F", "1", of=[x], order=1)
+            with given(F(x) > 0):
+                root = sqrt(F(x))
+                slope = partial(root, x)
+                with given(slope == 0):
+                    return show(partial(F(x), x) == 0)
+        """)
+    [statement] = data["statements"]
+    statement["given"].reverse()
+    statement["given_residuals"].reverse()
+    [problem] = certificates.check(data).problems
+    assert "a proof assumes what it may not" in problem
+
+
+@pytest.mark.library_program("motion/waves")
+def test_dalembert_wave_has_no_time_change_at_an_event_given_flat_profiles() -> None:
+    result = check_once(LIBRARY / "motion/waves.totum.py")
+    assert result.ok, result.problems
+    [theorem] = [
+        one
+        for one in result.theorems
+        if one.name == "flat_profiles_at_an_event_give_no_time_change"
+    ]
+    book = Book()
+    assert book.add(theorem)
+    data = book.data()
+    [statement] = [row for row in data["statements"] if "given_residuals" in row]
+    assert len(statement["given_residuals"]) == 2
+    checked = certificates.check(data)
+    assert not checked.problems
+    [lines] = [
+        lines for lines in checked.theorems[0][1] if any("partial(" in line for line in lines)
+    ]
+    given = next(line for line in lines if line.startswith("given:"))
+    so = next(line for line in lines if line.startswith("so:"))
+    assert given.count("partial(") == 2
+    assert "partial(" in so

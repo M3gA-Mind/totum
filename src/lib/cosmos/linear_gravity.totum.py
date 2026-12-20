@@ -3,8 +3,8 @@
 Write the metric as η + ε h in Cartesian coordinates (t, x, y, z), in units where G = c = 1.
 The curvature coefficients at ε = 0 need two continuous derivatives of the symmetric ripple h.
 The divergence and the curvature of a gauge ripple need three derivatives of the underlying
-fields. In Lorenz gauge the trace-reversed ripple obeys a wave equation; the theorems check the
-identity behind it, and the step that the divergence terms vanish is not yet checked (see below).
+fields. In Lorenz gauge the trace-reversed ripple obeys a wave equation under the
+first-order Einstein equation with matter.
 The linearised Bianchi identity requires a conserved source when the Einstein tensor is set
 equal to a multiple of the stress tensor. See MTW §18.1 and Carroll, Spacetime and Geometry
 §7.2 and Lecture Notes on General Relativity §6, https://arxiv.org/abs/gr-qc/9712019.
@@ -32,6 +32,10 @@ What the theorems prove, for every ripple of that kind:
   coordinate waves of any slowness.
 - The identity 2 G¹ + □h̄ = (divergence terms) for the Einstein tensor and the wave operator on
   the trace-reversed ripple, and the law that a gauge shift changes the divergence by -□ξ.
+- Given vanishing divergence derivatives, G¹ = -□h̄/2. Given the first-order
+  field equation, this gives the wave equation with matter.
+- Given a shift that solves □ξ = D, the shifted divergence vanishes. A shift with vanishing
+  first derivatives of its transport residual gives a transported gauge ripple.
 
 For a vacuum cosine mode in Lorenz gauge, the covector is null when the amplitude is
 nonzero. Nonzero null covectors give two physical polarizations after residual gauge.
@@ -55,11 +59,10 @@ What they do not prove:
 - That the 235 Riemann entries of `Curvature(...)` outside the 21 have the coefficients of
   `linear_curvature`. That follows from the exact symmetries and the 21 comparisons, by an
   argument that is written in the theorem and not checked.
-- The Lorenz-gauge wave equation G¹ = -□h̄/2 for every ripple, and that a gauge shift reaches
-  Lorenz gauge. Concluding that the divergence terms vanish needs a `given` about derivatives,
-  which Totum cannot yet state. tinyhumansai/totum#629 tracks it. `lorenz_wave_operator` does
-  the step for one ripple at a time. The dust example is checked in full for one closed-form
-  ripple.
+- The Lorenz-gauge wave equation G¹ = -□h̄/2 without derivative premises. The theorem proves
+  it under supplied premises about the divergence derivatives. The gauge result assumes a
+  solution of the sourced wave equation at the event. The dust example is checked in full for
+  one closed-form ripple.
 - The integration of the source-moment balances over a box. Totum checks the pointwise
   identities, and has no rule for integrating arbitrary fields with derivative premises.
 """
@@ -271,8 +274,7 @@ def source_mass_and_dipole_divergence_identities():
     Use Cartesian Minkowski coordinates with c = 1, and write C^b = ∂_a T^ab.
     The first mass balance has residual C^0. The first dipole balance has residual x^i C^0
     and momentum density T^0i. The second dipole balance has residual x^i ∂_t C^0 + C^i.
-    Totum checks these identities with the residuals present, since derivative premises need
-    tinyhumansai/totum#629.
+    Totum checks these identities with the residuals present, without a premise that they vanish.
 
     If C vanishes throughout a fixed spatial box and T vanishes on its boundary throughout
     the time interval, the divergence theorem removes the fluxes. The boundary condition also
@@ -412,13 +414,6 @@ def einstein_tensor_and_wave_operator_differ_by_divergence_terms():
     Here D_b = ∂^a h̄_ab is the divergence of the trace-reversed ripple, and □ is the flat wave
     operator -∂_t² + ∇² in coordinates with c = 1. Both sides are checked as formulas in the
     ten independent second-derivative fields of h, for all sixteen components.
-
-    What follows, and what is not checked. If the Lorenz condition D_b = 0 holds on a
-    neighborhood, the first derivatives of D vanish there, so the right side is zero and
-    G¹_ab = -□h̄_ab/2. In vacuum that is □h̄_ab = 0. Totum does not check this last step:
-    it needs a premise about derivatives of D, and a `given` cannot yet state one. That is
-    tinyhumansai/totum#629. `lorenz_wave_operator` carries it out for one ripple at a time,
-    refusing a ripple whose divergence and its first derivatives are not zero.
     """
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
     h = _arbitrary_symmetric_tensor(event, 2)
@@ -432,6 +427,35 @@ def einstein_tensor_and_wave_operator_differ_by_divergence_terms():
         for a in _AXES
         for b in _AXES
     )
+
+
+def _lorenz_premises(slope, a, b):
+    """Take the divergence derivatives that enter this Einstein component."""
+    if a == b:
+        return tuple(slope[c][c] == 0 for c in _AXES)
+    return slope[a][b] == 0, slope[b][a] == 0
+
+
+@theorem
+def lorenz_gauge_turns_einsteins_equations_into_the_wave_equation():
+    """At an event where the first derivatives of the divergence vanish, G¹_ab = -□h̄_ab/2.
+
+    This holds for every C² ripple. Each off-diagonal claim uses ∂_a D_b = ∂_b D_a = 0 at the
+    event. Each diagonal claim uses ∂_c D_c = 0 for each c. These premises are about the event
+    alone. They hold in Lorenz gauge, where D vanishes on a neighborhood, but the proof uses
+    only the derivatives at the event.
+    """
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    h = _arbitrary_symmetric_tensor(event, 2)
+    bar, _, slope = _lorenz_data(h, event)
+    eta = _gravity.flat(*event)
+    einstein = linear_curvature(h, event).einstein
+    for a in _AXES:
+        for b in _AXES:
+            wave = _box(bar[a][b], eta, event)
+            with given(*_lorenz_premises(slope, a, b)):
+                show(2 * einstein[a][b] == -wave)
+    return True
 
 
 @theorem
@@ -454,20 +478,8 @@ def linear_riemann_has_the_riemann_symmetries_for_every_ripple():
     )
 
 
-@theorem
-def the_gauge_change_shifts_the_divergence_by_box_xi():
-    """For every C² ripple h and C² covector ξ, subtracting the gauge ripple of ξ from h changes
-    the divergence of h̄ from D_b to D_b - □ξ_b.
-
-    This is the transformation law of the divergence, checked as a formula for all four
-    components.
-
-    What follows, and what is not checked. If ξ solves □ξ_b = D_b, the new divergence is
-    zero, so the new ripple is in Lorenz gauge. Totum does not check that step: the premise
-    □ξ_b = D_b is an equation between derivatives, which a `given` cannot yet state
-    (tinyhumansai/totum#629). Neither does it check that such a ξ exists; that is the
-    solvability of a wave equation with a source.
-    """
+def _gauge_divergences():
+    """Build the original divergence, the wave operator of the shift and the shifted divergence."""
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
     h = _arbitrary_symmetric_tensor(event, 2)
     xi = tuple(field(f"xi{a}", of=event, order=2) for a in _AXES)
@@ -482,6 +494,18 @@ def the_gauge_change_shifts_the_divergence_by_box_xi():
         return [[original[a][b] - shift[a][b] for b in _AXES] for a in _AXES]
 
     after = _divergence(trace_reversed(shifted, event), eta, event)
+    return before, boxes, after
+
+
+@theorem
+def the_gauge_change_shifts_the_divergence_by_box_xi():
+    """For every C² ripple h and C² covector ξ, subtracting the gauge ripple of ξ from h changes
+    the divergence of h̄ from D_b to D_b - □ξ_b.
+
+    This is the transformation law of the divergence, checked as a formula for all four
+    components.
+    """
+    before, boxes, after = _gauge_divergences()
     return all(show(after[b] == before[b] - boxes[b]) for b in _AXES)
 
 
@@ -707,6 +731,20 @@ def spatial_rotations_preserve_the_plane_wave_constraints():
 
 
 @theorem
+def a_supplied_gauge_solution_reaches_lorenz_gauge():
+    """If □ξ_b = D_b at the event, subtracting the gauge ripple makes the new D_b zero there.
+
+    Apply this at every event where the supplied ξ solves the wave equation with source D.
+    The claim assumes a supplied solution of that wave equation.
+    """
+    before, boxes, after = _gauge_divergences()
+    for b in _AXES:
+        with given(boxes[b] == before[b]):
+            show(after[b] == 0)
+    return True
+
+
+@theorem
 def a_gauge_wave_of_any_slowness_is_transported_and_flat():
     """A C³ profile of t - k z gives a gauge ripple whose entries obey k ∂_t + ∂_z = 0.
 
@@ -746,6 +784,59 @@ def a_gauge_wave_of_any_slowness_is_transported_and_flat():
 
 
 @theorem
+def the_gauge_ripple_inherits_transport():
+    """At an event, a transported covector gives a gauge ripple obeying the same transport there.
+
+    The covector has two continuous derivatives. For constant k, the claim for each
+    component assumes that the two relevant first derivatives of (k ∂_t + ∂_z)ξ
+    vanish at the event. The claim is pointwise.
+    """
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    t, _, _, z = event
+    k = unknown("k")
+    xi = tuple(field(f"xi{a}", of=event, order=2) for a in _AXES)
+
+    def transport(formula):
+        """Apply the constant transport operator along the t and z coordinates."""
+        return k * partial(formula, t) + partial(formula, z)
+
+    residuals = [transport(component(*event)) for component in xi]
+    h = gauge_ripple(xi)(*event)
+    for a in _AXES:
+        for b in _AXES:
+            wave = transport(h[a][b])
+            with given(
+                partial(residuals[a], event[b]) == 0,
+                partial(residuals[b], event[a]) == 0,
+            ):
+                show(wave == 0)
+    return True
+
+
+@theorem
+def the_lorenz_wave_equation_with_matter():
+    """If G¹_ab = 8π T_ab in Lorenz gauge, then □h̄_ab = -16π T_ab.
+
+    Assume a C² ripple, the same vanishing divergence derivatives as in the Lorenz
+    reduction, and the first-order field equation at the event. Write each symmetric
+    source entry as 8π T_ab.
+    """
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    h = _arbitrary_symmetric_tensor(event, 2)
+    bar, _, slope = _lorenz_data(h, event)
+    eta = _gravity.flat(*event)
+    einstein = linear_curvature(h, event).einstein
+    stress = {(a, b): unknown(f"scaled stress {a}{b}") for a in _AXES for b in range(a, 4)}
+    for a in _AXES:
+        for b in _AXES:
+            source = stress[min(a, b), max(a, b)]
+            wave = _box(bar[a][b], eta, event)
+            with given(*_lorenz_premises(slope, a, b), einstein[a][b] == source):
+                show(wave == -2 * source)
+    return True
+
+
+@theorem
 def the_wave_equation_with_matter_holds_for_a_constant_dust_ripple():
     """For dust at rest with constant density, □ h̄_ab = -16π T_ab and G¹_ab = 8π T_ab agree.
 
@@ -756,10 +847,7 @@ def the_wave_equation_with_matter_holds_for_a_constant_dust_ripple():
     on its trace reversal equals -2 times that stress in all sixteen components. At first
     order the stress uses the flat metric.
 
-    This is one closed-form ripple, not a theorem for every ripple. That Lorenz gauge makes
-    G¹ = -□h̄/2 for every ripple is the step that needs derivative premises
-    (tinyhumansai/totum#629); see
-    `einstein_tensor_and_wave_operator_differ_by_divergence_terms`.
+    This is a closed-form example of `the_lorenz_wave_equation_with_matter`.
     """
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
     # At rest, scaled dust has just its time-time stress component. Trace-reversing

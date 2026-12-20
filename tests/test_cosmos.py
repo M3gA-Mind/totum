@@ -2143,26 +2143,42 @@ def test_pure_gauge_ripples_have_no_curvature(linear_gravity_proofs: dict[str, A
 
 
 @pytest.mark.library_program("cosmos/linear_gravity")
-def test_the_lorenz_gauge_theorems_state_only_what_they_prove(
+def test_linear_gravity_replays_lorenz_gauge_and_transport_premises(
     linear_gravity_proofs: dict[str, Any],
 ) -> None:
-    names = {theorem["name"] for theorem in linear_gravity_proofs["theorems"]}
-    assert {
-        "einstein_tensor_and_wave_operator_differ_by_divergence_terms",
-        "the_gauge_change_shifts_the_divergence_by_box_xi",
-        "the_wave_equation_with_matter_holds_for_a_constant_dust_ripple",
-    } <= names
-    assert not names & {
-        "lorenz_gauge_turns_einsteins_equations_into_the_wave_equation",
-        "a_supplied_gauge_solution_reaches_lorenz_gauge",
-        "the_lorenz_wave_equation_with_matter",
-    }
-    identity = "einstein_tensor_and_wave_operator_differ_by_divergence_terms"
-    assert linear_gravity_components(linear_gravity_proofs, identity) == 16
-    gauge = "the_gauge_change_shifts_the_divergence_by_box_xi"
-    assert linear_gravity_components(linear_gravity_proofs, gauge) >= 4
-    dust = "the_wave_equation_with_matter_holds_for_a_constant_dust_ripple"
-    assert linear_gravity_components(linear_gravity_proofs, dust) >= 16
+    for name, count in (
+        ("lorenz_gauge_turns_einsteins_equations_into_the_wave_equation", 16),
+        ("a_supplied_gauge_solution_reaches_lorenz_gauge", 4),
+        ("the_lorenz_wave_equation_with_matter", 16),
+        ("the_gauge_ripple_inherits_transport", 16),
+    ):
+        [theorem] = [row for row in linear_gravity_proofs["theorems"] if row["name"] == name]
+        given_residuals = [
+            linear_gravity_proofs["statements"][index]["given_residuals"]
+            for index in theorem["shows"]
+            if "given_residuals" in linear_gravity_proofs["statements"][index]
+        ]
+        assert len(given_residuals) == count
+        assert all(any(residuals) for residuals in given_residuals)
+
+    assert (
+        linear_gravity_components(
+            linear_gravity_proofs, "einstein_tensor_and_wave_operator_differ_by_divergence_terms"
+        )
+        == 16
+    )
+    assert (
+        linear_gravity_components(
+            linear_gravity_proofs, "the_gauge_change_shifts_the_divergence_by_box_xi"
+        )
+        >= 4
+    )
+    assert (
+        linear_gravity_components(
+            linear_gravity_proofs, "the_wave_equation_with_matter_holds_for_a_constant_dust_ripple"
+        )
+        >= 16
+    )
 
     result = check("""
 linear = use("linear_gravity")

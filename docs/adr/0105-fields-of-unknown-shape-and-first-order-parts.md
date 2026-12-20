@@ -86,6 +86,22 @@ their domain obligations through simplification. The checker renders the
 declarations, applications and selected axes in the proof's words, following
 [ADR 104](0104-words-name-every-premise.md).
 
+## Derivative premises and examples
+
+A `given` comparison can restrict the jet of any application in a pointwise numeric
+proof. Use the same `partial` expressions as in a conclusion. The certificate rebuilds
+the residual of each derivative premise with only preceding givens available for its
+domain proofs, then checks that the result is the premise used by the arithmetic.
+
+An explicit example names an individual jet entry with an equality such as
+`partial(F(x), x) == 2` and supplies the coordinate with another equality such as
+`x == 1`. Repeated partials can name higher entries through the declared order of the
+field. This uses the field application and differentiation rules to identify the entry
+and keeps one syntax for jet values in claims and examples. It also keeps the rule that
+one example equality assigns one exact number. The writer records exact coordinates
+and jet values for the givens. Replay checks the comparisons at that assignment and
+requires a single value at each field, evaluated point, and derivative index.
+
 ## First-order parts
 
 First-order replay specializes jets by matching the field declaration, derivative index, and

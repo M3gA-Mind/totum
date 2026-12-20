@@ -1151,3 +1151,21 @@ def two_traveling_profiles_solve_the_wave_equation():
     left = field("G", "1", of=[q], order=2)
     u = d_alembert(right, left, speed, x, t)
     return show(partial(partial(u, t), t) == speed**2 * partial(partial(u, x), x))
+
+
+@theorem
+def flat_profiles_at_an_event_give_no_time_change():
+    """At an event where both profile slopes vanish at their phases, the time derivative is zero.
+
+    If the slopes vanish on neighborhoods of those phases, the same pointwise claim applies
+    throughout the times and places whose phases stay in those neighborhoods. A single flat
+    profile suffices for a one-way wave, whose other profile is constant.
+    """
+    speed = unknown("profile speed", "m/s", above=0)
+    x, t = unknown("profile place", "m"), unknown("profile time", "s")
+    q = unknown("profile coordinate", "m")
+    right = field("F", "1", of=[q], order=1)
+    left = field("G", "1", of=[q], order=1)
+    u = d_alembert(right, left, speed, x, t)
+    with given(partial(right(x - speed * t), x) == 0, partial(left(x + speed * t), x) == 0):
+        return show(partial(u, t) == 0)

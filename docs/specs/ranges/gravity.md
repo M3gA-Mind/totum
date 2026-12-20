@@ -75,15 +75,19 @@ the identity `2 G¹_ab + □h̄_ab = ∂_a D_b + ∂_b D_a - η_ab ∂^c D_c`
 `D_b → D_b - □ξ_b` for the divergence after subtracting the gauge ripple of `ξ`
 (`the_gauge_change_shifts_the_divergence_by_box_xi`).
 
-What follows from them is not yet checked. In Lorenz gauge, `D_b = 0` on a neighborhood, so the
-divergence terms vanish, `G¹_ab = -□h̄_ab/2`, and `□h̄ = 0` in vacuum or `□h̄ = -16πT` when the
-first-order Einstein equation holds with source `T`. The characteristic speed is the metric's
-light speed. Likewise, a shift that solves `□ξ_b = D_b` takes the ripple to Lorenz gauge. Each
-step is a premise about derivatives, which a `given` cannot yet state
-([#629](https://github.com/tinyhumansai/totum/issues/629)). Nor does Totum show that such a
-shift exists. `linear_gravity.lorenz_wave_operator(h, event)` applies the step to one ripple: it
-returns `□h̄` and refuses a ripple whose divergence and its first derivatives are not zero at the
-event, under the current premises.
+The Lorenz reduction uses vanishing first derivatives of `D_b` at the event.
+Each claim takes the derivatives that enter its component. These premises hold
+when `D_b` vanishes on a neighborhood. Totum proves
+`G¹_ab = -□h̄_ab/2` and, given the first-order field equation with source `T`,
+`□h̄_ab = -16πT_ab`. In vacuum this gives `□h̄ = 0`. The characteristic speed is
+the metric's light speed. The gauge theorem assumes a supplied shift satisfying
+`□ξ_b = D_b` at the event and proves zero divergence of the shifted ripple there.
+Totum does not show such a shift exists.
+A C² shift whose transport residual has vanishing first derivatives at the event
+gives a gauge ripple that satisfies the same transport equation there.
+
+`linear_gravity.lorenz_wave_operator(h, event)` returns `□h̄` when the current
+premises show that the divergence and its first derivatives vanish at the event.
 
 The matter equation is checked in full for constant dust at rest, `h = diag(-ρx²/2, …)`. It is in
 Lorenz gauge, its real Einstein tensor equals the scaled dust stress in all sixteen components,

@@ -179,8 +179,7 @@ claim that it cannot show, with a case if it finds one.
   into objects of Totum, objects written in C, or an error that the program catches. A cache of `functools`
   forgets instead. See [ADR 69](../../adr/0069-choices-stay-in-their-claim.md).
 - `partial(f, x)` needs a single real unknown for its axis and a smooth formula. Denominators
-  must be nonzero, and square root and logarithm arguments must be positive. In a `show`
-  comparison, add, subtract, multiply, or take nonnegative whole powers of derivatives. You
+  must be nonzero, and square root and logarithm arguments must be positive. In a pointwise comparison, add, subtract, multiply, or take nonnegative whole powers of derivatives. You
   can divide by a formula free of derivatives. There are no validated
   PDE enclosures or initial and boundary value proofs. See [partial derivatives](../language.md#partial-derivatives).
 - `field` needs distinct unbounded real unknowns as coordinates and a nonnegative integer
@@ -190,7 +189,16 @@ claim that it cannot show, with a case if it finds one.
   argument. A required entry above the declared order is refused even if it would cancel later.
   The rule covers pointwise claims. The proof search can treat applications at symbolically
   different arguments as independent, even if a given relates those arguments. A given about
-  a jet at one point gives no identity to differentiate in a neighborhood. [ADR 105](../../adr/0105-fields-of-unknown-shape-and-first-order-parts.md) describes the jet rule and the separate design for evaluation at zero.
+  a jet at one point gives no identity to differentiate in a neighborhood. In pointwise numeric
+  proofs, `given` can compare partial derivatives. Their domains must follow from earlier
+  premises. An explicit example assigns exact values to coordinates and individual jet entries,
+  with equal values for coincident entries. A comparison involving several jet entries belongs
+  in `given`. Name each entry separately in the example, and only entries that some given
+  mentions. A premise about partial derivatives belongs to `show` of a claim about numbers.
+  `there_is`, `refutes`, and motion claims refuse it, and branches under one are not joined
+  into a `cases` statement.
+  [ADR 105](../../adr/0105-fields-of-unknown-shape-and-first-order-parts.md) describes the jet rule
+  and evaluation at zero.
 - `first_order(f, eps)` checks smoothness on the zero slice. Zero must be in the interior of
   the axis's declared range. Give any needed domain facts using inputs independent of `eps`.
   Denominators and root or log arguments are checked even when their terms cancel.
