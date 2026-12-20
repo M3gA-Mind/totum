@@ -15,7 +15,6 @@ from totum.witness import Book
 HEAD = """
 from totum import *
 x, th, u, eps = unknown("x"), unknown("th"), unknown("u"), unknown("eps")
-LANE_EMDEN = [(x, 1), (th, x * u), (u, -(th + 3 * u) / x)]
 SERIES = "[(th, 1 - x**2 / 6 + x**4 / 120), (u, -exact('1/3') + x**2 / 30)]"
 """
 # Lane-Emden with n = 1 has the solution sin(x) / x, and u = th' / x. At x = 1/2 it is 0.95885107...
@@ -23,7 +22,10 @@ TRUE = math.sin(0.5) / 0.5
 
 
 def ran(call: str) -> Result:
-    body = "with given(x > 0):\n    rates = LANE_EMDEN\n" + f"return {call}\n"
+    body = (
+        "with given(x > 0):\n    rates = [(x, 1), (th, x * u), (u, -(th + 3 * u) / x)]\n"
+        + f"return {call}\n"
+    )
     program = dedent(HEAD) + "\n@theorem\ndef it():\n" + indent(body, "    ")
     return check(program, "singular.totum.py")
 
@@ -35,7 +37,9 @@ def lane_emden(goal: str, series: str = "SERIES", more: str = "") -> str:
     )
 
 
-GOAL = "th > exact('0.95885'), th < exact('0.95886'), eps > -exact('0.00001'), eps < exact('0.00001')"
+GOAL = (
+    "th > exact('0.95885'), th < exact('0.95886'), eps > -exact('0.00001'), eps < exact('0.00001')"
+)
 
 
 def written(result: Result) -> dict[str, Any]:
