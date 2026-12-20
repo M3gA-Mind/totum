@@ -2746,3 +2746,32 @@ def test_a_species_or_medium_name_that_could_forge_a_line_is_refused() -> None:
     data = _written_alone(_SAMPLES["network_production"][4])
     data["statements"][0]["production"]["medium"] = "bath\nso: anything"
     assert "printable" in why(data)
+
+
+@pytest.mark.parametrize(
+    ("text", "why_refused"),
+    [
+        ("\u3164", "blank or invisible"),
+        ("\u2800", "blank or invisible"),
+        ("Test\u115forganism", "blank or invisible"),
+        ("Test\u034forganism", "blank or invisible"),
+        ("Test\ufe0f", "blank or invisible"),
+        ("\uff34est organism", "NFKC"),
+        ("Test \ufb01x", "NFKC"),
+        ("Te\u0455t organism", "one alphabet"),
+        ("organism p\u0430th", "one alphabet"),
+    ],
+)
+def test_text_that_looks_blank_or_like_another_word_is_refused(text: str, why_refused: str) -> None:
+    """Text from the file reaches the words as it is, so it may not draw nothing or pass for another."""
+    data = _gene_reaction_file()
+    data["statements"][0]["gene_reaction"]["organism"] = text
+    problem = why(data)
+    assert "organism" in problem and why_refused in problem
+
+
+@pytest.mark.parametrize("text", ["Schr\u00f6dinger", "\u03b1-D-glucose", "E. coli K-12", "\u03bf"])
+def test_text_of_one_alphabet_in_each_word_is_taken(text: str) -> None:
+    data = _gene_reaction_file()
+    data["statements"][0]["gene_reaction"]["organism"] = text
+    assert not certificates.check(data).problems

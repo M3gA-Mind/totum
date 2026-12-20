@@ -293,18 +293,60 @@ def _theorem_name(name: object) -> bool:
     )
 
 
+_BLANK_LOOKING = frozenset("\u034f\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0")
+"""Printable characters that draw nothing: a joiner of marks, fillers, and the blank braille cell."""
+_BLANK_RANGES = ((0x180B, 0x180D), (0xFE00, 0xFE0F), (0xE0100, 0xE01EF))
+"""The selectors that change a glyph, and are not seen when nothing precedes them."""
+
+
+def _hides_in_text(text: str) -> bool:
+    """Whether a character of this text draws nothing, though Python takes it as printable."""
+    return any(
+        letter in _BLANK_LOOKING or any(low <= ord(letter) <= high for low, high in _BLANK_RANGES)
+        for letter in text
+    )
+
+
+def _mixes_alphabets(text: str) -> bool:
+    """Whether one word has letters of two alphabets, as `pаth` with a Cyrillic `а` does.
+
+    A word ends at a space or a mark of ASCII, so `α-D-glucose` is three words, each of one alphabet.
+    The alphabet of a letter is the first word of its Unicode name. This does not find a word that is
+    entirely in another alphabet and looks like a Latin one; the text is only quoted and compared as
+    it is, and no stdlib table says which letters look alike.
+    """
+    alphabets: set[str] = set()
+    for letter in text + " ":
+        if letter.isascii() and not letter.isalnum():  # A space or a mark of ASCII ends a word.
+            if len(alphabets) > 1:
+                return True
+            alphabets = set()
+        elif unicodedata.category(letter).startswith("L"):
+            alphabets.add(unicodedata.name(letter, "?").split()[0])
+    return False
+
+
 def _quoted(text: object, what: str) -> str:
     """Free text from the file, such as a name or a citation, as it goes into the words.
 
     It is written as Python writes a string, in quotes, so a name such as `a) or (b` cannot seem
     to be part of the sentence around it. Text with a line break, a control character, or a mark
     that is not seen, such as one that turns text right to left, is refused, as it could make the
-    words seem to say something else.
+    words seem to say something else. So is text of nothing but characters that draw nothing, or
+    with one among its letters, text that NFKC writes another way, such as a full-width letter,
+    and a word that mixes alphabets, as a Latin letter and a Cyrillic one that looks like it.
     """
     _ask(
         type(text) is str and bool(text.strip()) and text.isprintable(),
         f"give the {what} as printable text, with no line break or control character",
     )
+    assert isinstance(text, str)
+    _ask(not _hides_in_text(text), f"give the {what} with no blank or invisible character")
+    _ask(
+        unicodedata.normalize("NFKC", text) == text,
+        f"give the {what} in the form NFKC, with no full-width or compatibility letters",
+    )
+    _ask(not _mixes_alphabets(text), f"give the {what} with one alphabet in each word")
     return repr(text)
 
 
