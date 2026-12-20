@@ -758,7 +758,10 @@ def the_far_field_of_a_swinging_dipole_is_a_light_wave():
 
 @theorem
 def a_half_wave_antenna_has_73_ohms():
-    """Wikipedia, Dipole antenna: 73.1 ohms, from the integral Cin(2 pi) with a cosine current.
+    """Fitzpatrick, Classical Electromagnetism, section 9.2, eqs (9.27)-(9.29): 73 ohms.
+
+    The book integrates the power of a cosine current numerically: R = 0.6094 Z0 / pi, with Z0
+    the impedance of space, which is 73.1 ohms.
 
     The sum is done without it. The short-antenna formula fails here: it would give 49 ohms.
     """

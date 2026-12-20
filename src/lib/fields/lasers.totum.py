@@ -64,7 +64,14 @@ def _atoms_in_a_hot_box(high, low, glow, wavelength, temperature):
     )
 
 
-@law(when=_atoms_in_a_hot_box)
+@law(
+    when=_atoms_in_a_hot_box,
+    source=(
+        "D. A. Steck, Quantum and Atom Optics (rev. 0.16.11), "
+        "https://steck.us/teaching, section 3.3, eqs (3.3)-(3.5): steady state of the "
+        "Einstein rate equations, with B12 = B21 for levels that are not degenerate"
+    ),
+)
 def balance_with_heat(high, low, glow, wavelength, temperature):
     """In a hot box, as many atoms go up as come down, with both states counted alike.
 
