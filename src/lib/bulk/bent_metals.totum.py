@@ -7,7 +7,8 @@ reversals. Each measured fit belongs to a specimen and a test window.
 
 from fractions import Fraction as _Fraction
 
-_R = use("constants").gas_constant
+_constants = use("constants")
+_R = _constants.gas_constant
 _sources = use("sources")
 _MPA = quantity("1 MPa")
 _ONE = quantity("1")
@@ -17,8 +18,13 @@ _CUMIN = "Cumin et al., Metalurgija 62 (2023) 391-393, https://hrcak.srce.hr/300
 _XU = "Xu et al., Metals 16 (2026) 733 §§2-3, https://doi.org/10.3390/met16070733"
 _FATIGUE = "D'Antuono, §5(i), https://arxiv.org/abs/1909.10741"
 # 1000 pound-force per square inch, from the exact international pound,
-# standard gravity, and the international inch in SI.
-_KSI = quantity("1000 Pa") * exact("0.45359237") * exact("9.80665") / exact("0.0254") ** 2
+# standard gravity (set by convention, so exact), and the international inch in SI.
+_KSI = (
+    quantity("1000 Pa")
+    * exact("0.45359237")
+    * (_constants.standard_gravity / quantity("1 m s^-2"))
+    / exact("0.0254") ** 2
+)
 
 
 def _power(x, exponent):

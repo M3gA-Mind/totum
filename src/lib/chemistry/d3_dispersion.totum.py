@@ -10,7 +10,7 @@ Energies are in hartrees and coordinates are in Bohr radii.
 from fractions import Fraction as _Fraction
 
 # Use the 2022 CODATA central value for unit conversion.
-_ANGSTROM_IN_BOHR = exact("1e-10") / exact("5.29177210544e-11")
+_ANGSTROM_IN_BOHR = exact("1e-10") / use("constants").bohr_radius_codata.value
 # Pyykko and Atsumi, Chem. Eur. J. 15, 188 (2009), scaled by 4/3 for D3.
 _COVALENT = {
     atom: exact(radius) * 4 / 3 * _ANGSTROM_IN_BOHR
