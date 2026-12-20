@@ -114,7 +114,14 @@ def _allowed(masses, forces, accelerations, rows, shift):
     return moves and all(agrees(_dot(r, shift), 0 * _dot(r, shift)) for r in rows)
 
 
-@law(when=_allowed)
+@law(
+    when=_allowed,
+    source=(
+        "Cline, Variational Principles in Classical Mechanics (open textbook, University of "
+        "Rochester), section 6.3, d'Alembert's principle, equation (6.25): the sum of "
+        "(F - dp/dt) . delta r vanishes when the constraint forces do no work"
+    ),
+)
 def d_alembert(masses, forces, accelerations, rows, shift):
     """Along a shift that the constraints allow, force - mass x acceleration does no work.
 

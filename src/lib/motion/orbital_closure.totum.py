@@ -88,7 +88,14 @@ def harmonic_state(frequency, position, velocity, elapsed):
     )
 
 
-@law(when=_harmonic_range)
+@law(
+    when=_harmonic_range,
+    source=(
+        "Cline, Variational Principles in Classical Mechanics (open textbook, University of "
+        "Rochester), section 11.9, isotropic linear two-body central force: the linear "
+        "oscillator has closed orbits, and with equal frequencies in x and y"
+    ),
+)
 def harmonic_orbit_closes(frequency, position, velocity):
     """Every planar orbit in an attractive isotropic quadratic potential is periodic.
 
