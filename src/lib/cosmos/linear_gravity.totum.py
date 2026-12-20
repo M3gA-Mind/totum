@@ -7,6 +7,16 @@ condition is imposed. If the first-order Einstein tensor is set equal to a multi
 stress tensor, its vanishing divergence requires a conserved source. See MTW §18.1 and Carroll,
 Lecture Notes on General Relativity §6, equations (6.5) through (6.8),
 https://arxiv.org/abs/gr-qc/9712019.
+
+What is proved, and what is not. `linear_curvature` is defined by the linearised formulas
+below: the first-order Riemann tensor is built from the first-order connection, and Ricci and
+Einstein from it with the flat metric. The theorems show that, for every ripple, this Riemann
+tensor is the textbook second-derivative expression and that the divergence of its Einstein
+tensor vanishes. That `linear_curvature` equals `first_order` of the exact `Curvature` of
+`eta + eps * h` is checked for one closed-form diagonal ripple only, in the tests. It is not a
+theorem for every ripple, because `Curvature` cannot yet differentiate metric entries that
+contain field applications and `first_order` cannot yet take a formula that contains `partial`
+steps. tinyhumansai/totum#626 tracks it.
 """
 
 _gravity = use("einstein_equations")
@@ -48,6 +58,9 @@ def linear_curvature(h, event):
     coefficient. Lowering the first connection index uses the constant metric at this order.
     Riemann and Ricci vanish at zero, so contracting with the first-order inverse adds nothing,
     and the trace term in Einstein uses only the constant metric.
+
+    The result is defined by these formulas. Its equality with the first-order part of the
+    exact Curvature is checked for one closed-form ripple, not proved for every ripple.
 
     On CPython 3.14, the full Curvature took 47 ms for the diagonal test h_tt = x**2
     and refused a diagonal field h_tt = F(t, x, y, z) in 3 ms. Its symbolic slope uses
