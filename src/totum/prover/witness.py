@@ -16,7 +16,7 @@ from fractions import Fraction
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from totum.language import Law
+    from totum.language.laws import Law
 
 from totum.certificates import (
     _COMPLEX_GAMMA,

@@ -11,7 +11,7 @@ from types import SimpleNamespace
 
 from totum.checking.checker import OLD_SUFFIX, SUFFIX, Result, _take_imports, check_file
 from totum.errors import ChemError
-from totum.numbers.units import _import_sources
+from totum.numbers.sources import _import_sources
 from totum.prover import reached, take_choices
 
 _HERE = Path(__file__).parent.parent

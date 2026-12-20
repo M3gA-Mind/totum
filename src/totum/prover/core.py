@@ -45,17 +45,11 @@ from totum.checking.evidence import (
     use_theorem,
 )
 from totum.errors import ChemError
-from totum.numbers.units import (
-    Dimension,
-    MeasurementContext,
-    OwnArithmetic,
-    Quantity,
-    Source,
-    _unit_name,
-    as_quantity,
-    parse_unit,
-)
-from totum.numbers.units import agrees as _agrees
+from totum.numbers.agreement import agrees as _agrees
+from totum.numbers.dimensions import Dimension, _unit_name
+from totum.numbers.sources import MeasurementContext, Source
+from totum.numbers.unit_parsing import parse_unit
+from totum.numbers.units import OwnArithmetic, Quantity, as_quantity
 from totum.prover.iterations import for_each_n as _for_each_n
 from totum.prover.motion import (
     ABOUT_NUMBERS,

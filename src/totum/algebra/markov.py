@@ -182,7 +182,8 @@ def two_state_relaxation(forward: Any, reverse: Any) -> tuple[Any, Any]:
     their sum must be positive. Use exact numbers in common time units or
     quantities or formulas with the same rate unit.
     """
-    from totum.numbers.units import Quantity, quantity
+    from totum.numbers.unit_parsing import quantity
+    from totum.numbers.units import Quantity
     from totum.prover import Unknown, show
 
     accepted = (Fraction, Quantity, Unknown)

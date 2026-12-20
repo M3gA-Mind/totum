@@ -5,7 +5,7 @@ from collections.abc import Callable, Sequence
 from types import CodeType
 
 from totum.errors import ChemError
-from totum.numbers.units import parse_unit
+from totum.numbers.unit_parsing import parse_unit
 from totum.prover import (
     _PLAIN,
     Unknown,

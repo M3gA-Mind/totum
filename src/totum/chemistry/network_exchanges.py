@@ -9,7 +9,8 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 from totum.errors import ChemError
-from totum.numbers.units import Quantity, quantity
+from totum.numbers.unit_parsing import quantity
+from totum.numbers.units import Quantity
 
 _FLUX_DIMENSIONS = (
     quantity("1 mol/s").dimension,

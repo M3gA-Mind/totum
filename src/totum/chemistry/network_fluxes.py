@@ -26,7 +26,8 @@ from totum.chemistry.network_exchanges import (
 )
 from totum.chemistry.networks import ReactionNetwork, _internal_matrix
 from totum.errors import ChemError
-from totum.numbers.units import Quantity, quantity
+from totum.numbers.unit_parsing import quantity
+from totum.numbers.units import Quantity
 from totum.prover import Shown
 
 

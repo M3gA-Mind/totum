@@ -16,10 +16,11 @@ from typing import Any, overload
 
 from totum.checking.evidence import note
 from totum.errors import ChemError
-from totum.language import Thing
+from totum.language.things import Thing
 from totum.numbers.amplitudes import Amplitude
 from totum.numbers.turns import Algebraic
-from totum.numbers.units import Quantity, as_quantity, middle, quantity
+from totum.numbers.unit_parsing import quantity
+from totum.numbers.units import Quantity, as_quantity, middle
 
 _MILLISECOND = quantity("1 ms")
 _KEEP_EVERY = 64

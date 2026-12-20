@@ -43,7 +43,8 @@ from totum.prover import (
 )
 
 if TYPE_CHECKING:
-    from totum.language import Law, Theorem
+    from totum.language.laws import Law
+    from totum.language.theorems import Theorem
 
 
 @dataclass(frozen=True)
@@ -135,7 +136,7 @@ def declare(
     agreement: bool,
 ) -> LawDeclaration:
     """Capture the declared formulas once and check the derivation in isolation."""
-    from totum.language import Theorem
+    from totum.language.theorems import Theorem
 
     name = test.__name__
     arguments = tuple(_formal(argument) for argument in parameters)
@@ -337,7 +338,7 @@ def _binding(
 def _application(
     premise: object, parameters: tuple[Unknown, ...], names: set[int], law: str
 ) -> LawApplication:
-    from totum.language import Law
+    from totum.language.laws import Law
 
     case: Sequence[object] = parameters
     if isinstance(premise, tuple) and len(premise) == 2 and isinstance(premise[1], tuple):

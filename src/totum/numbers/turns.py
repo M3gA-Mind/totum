@@ -20,7 +20,8 @@ from totum.errors import ChemError
 from totum.numbers.amplitudes import Amplitude
 from totum.numbers.balls import precision
 from totum.numbers.functions import cosine_of_turn
-from totum.numbers.units import OwnArithmetic, Quantity, as_quantity, printed
+from totum.numbers.printing import printed
+from totum.numbers.units import OwnArithmetic, Quantity, as_quantity
 
 _LARGEST_DEGREE = 256
 """How many fractions one number may need. Multiplying two takes the square of that in steps."""

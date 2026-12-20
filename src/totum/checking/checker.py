@@ -19,11 +19,13 @@ import totum
 from totum.checking.evidence import Evidence, Sorry, gather, left_out
 from totum.checking.library_inputs import check_numbers, guard_arguments
 from totum.errors import ChemError, TheoremError
-from totum.language import _PROVING, Law, Main, Theorem
+from totum.language.laws import Law
+from totum.language.programs import Main
+from totum.language.theorems import _PROVING, Theorem
 from totum.laws.reductions import Reduction
 from totum.numbers.balls import PRECISION, Keeping
 from totum.numbers.exactness import FUNCTIONS, without_floats
-from totum.numbers.units import Source, _source_scope
+from totum.numbers.sources import Source, _source_scope
 from totum.prover import _Choice, refused_here, set_aside
 from totum.prover.branches import every_path
 from totum.search.questions import Question

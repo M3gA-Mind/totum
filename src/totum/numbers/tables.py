@@ -11,15 +11,9 @@ from pathlib import Path
 
 from totum.biology.sequences import beside_caller, read_lines
 from totum.errors import ChemError
-from totum.numbers.units import (
-    DataIdentity,
-    Quantity,
-    Source,
-    _with_data,
-    measured,
-    parse_unit,
-    quantity,
-)
+from totum.numbers.sources import Source
+from totum.numbers.unit_parsing import measured, parse_unit, quantity
+from totum.numbers.units import DataIdentity, Quantity, _with_data
 
 _HEADER = re.compile(r"\s*(.*?)\s+\[([^\]]+)\]\s*")
 Cell = Quantity | str | None

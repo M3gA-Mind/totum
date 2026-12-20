@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 from totum.errors import ChemError
 
 if TYPE_CHECKING:
-    from totum.numbers.units import MeasurementContext, Source
+    from totum.numbers.sources import MeasurementContext, Source
 
 
 @dataclass(frozen=True)

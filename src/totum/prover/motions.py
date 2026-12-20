@@ -15,7 +15,7 @@ from totum.checking.evidence import (
     shown_here,
 )
 from totum.errors import ChemError
-from totum.numbers.units import Dimension
+from totum.numbers.dimensions import Dimension
 from totum.prover.core import (
     _NO_PARTS,
     _PLAIN,

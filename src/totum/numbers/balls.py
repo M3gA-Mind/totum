@@ -13,6 +13,8 @@ work at hand keeps. No bound here relies on how long a ball is.
 
 from contextlib import ContextDecorator
 
+from totum.errors import ChemError
+
 Ball = tuple[int, int, int]
 
 PRECISION = 160
@@ -157,3 +159,23 @@ def order(a: Point, b: Point) -> int:
     left, right = a[0] * b[1], b[0] * a[1]
     gap = a[2] - b[2]
     return (left << gap) - right if gap >= 0 else left - (right << -gap)
+
+
+_FEWEST, _MOST = 48, 3000
+"""How many digits can be asked for. The bounds in `functions.py` were argued up to the most."""
+
+
+def digits(n: int) -> Keeping:
+    """Keep `n` significant digits of every inexact number worked out in a `with` block.
+
+    Otherwise 48 are kept. Rounding is always part of a bound, so more digits do not make a result
+    more right. They make its bound tighter, if rounding is what widens it. Without `with` it does
+    nothing:
+
+        with digits(100):
+            assert sqrt(2) ** 2 < 2 + 10**-80
+    """
+    if type(n) is not int or not _FEWEST <= n <= _MOST:
+        raise ChemError(f"ask for a whole number of digits from {_FEWEST} to {_MOST}, not {n!r}")
+    # One digit is worth 3.32193 bits, and this is never less.
+    return Keeping(n * 3322 // 1000 + 1)
