@@ -151,7 +151,7 @@ def circular_opening(radius, distance, wavelength, relative_intensity):
     return agrees(_circle(radius, distance, wavelength), relative_intensity)
 
 
-@law(when=_circle_range)
+@law(when=_circle_range, source="Wikipedia, Arago spot, https://en.wikipedia.org/wiki/Arago_spot")
 def arago_spot(radius, distance, wavelength, relative_intensity):
     """On axis behind a round opaque disk the paraxial intensity is the unobstructed intensity.
 

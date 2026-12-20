@@ -78,7 +78,13 @@ def _opaque_stack_allowed(ground_flux, emission_flux, layers):
     )
 
 
-@law(when=_opaque_stack_allowed)
+_OPAQUE_LAYERS_SOURCE = (
+    "Penn State METEO 300, §7.2, Atmospheric Radiation and Earth's Climate, "
+    "https://courses.ems.psu.edu/meteo300/node/647"
+)
+
+
+@law(when=_opaque_stack_allowed, source=_OPAQUE_LAYERS_SOURCE)
 def opaque_layers_greenhouse_law(ground_flux, emission_flux, layers):
     """With n identical, isothermal, fully absorbing longwave layers, ground flux is (n + 1) OLR.
 
@@ -103,7 +109,13 @@ def _one_layer_allowed(emission_temperature_fourth_power, absorptivity):
     )
 
 
-@law(when=_one_layer_allowed)
+_GREY_LAYER_SOURCE = (
+    "Wikipedia, Idealized greenhouse model, one atmospheric layer of emissivity epsilon, "
+    "https://en.wikipedia.org/wiki/Idealized_greenhouse_model, read on 2026-12-20"
+)
+
+
+@law(when=_one_layer_allowed, source=_GREY_LAYER_SOURCE)
 def one_layer_greenhouse_bound(emission_temperature_fourth_power, absorptivity):
     """One grey absorbing layer raises ground T^4 by no more than a factor of two.
 

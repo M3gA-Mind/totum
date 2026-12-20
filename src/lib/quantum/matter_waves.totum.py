@@ -22,7 +22,10 @@ def _a_wave_that_travels(wavelength_, momentum):
     return wavelength_ > 0 * wavelength_ and momentum > 0 * momentum
 
 
-@law(when=_a_wave_that_travels)
+@law(
+    when=_a_wave_that_travels,
+    source="OpenStax, University Physics Volume 3, §6.5, De Broglie's Matter Waves",
+)
 def de_broglie(wavelength_, momentum):
     """Wavelength times momentum is the Planck constant."""
     return agrees(wavelength_ * momentum, _constants.planck)
@@ -79,7 +82,10 @@ def _two_spreads(position_spread, momentum_spread):
     return position_spread >= 0 * position_spread and momentum_spread >= 0 * momentum_spread
 
 
-@law(when=_two_spreads)
+@law(
+    when=_two_spreads,
+    source=("OpenStax, University Physics Volume 3, §7.2, The Heisenberg Uncertainty Principle"),
+)
 def uncertainty(position_spread, momentum_spread):
     """No state has both a sharp position and a sharp momentum (Heisenberg).
 

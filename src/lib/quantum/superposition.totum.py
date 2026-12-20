@@ -23,7 +23,14 @@ def _some_amplitudes(probability, amplitudes):
     return len(amplitudes) > 0
 
 
-@law(when=_some_amplitudes)
+@law(
+    when=_some_amplitudes,
+    source=(
+        "David Tong, Quantum Mechanics lecture notes, "
+        "https://davidtong.org/teaching/quantum-mechanics/, §1.3, The Double Slit "
+        "Experiment"
+    ),
+)
 def amplitudes_add(probability, amplitudes):
     """If nothing records how an outcome came about, add the amplitudes and then square."""
     return agrees(probability, chance(amplitudes))
@@ -34,7 +41,14 @@ def _some_recorded_amplitudes(probability, amplitudes):
     return len(amplitudes) > 0
 
 
-@law(when=_some_recorded_amplitudes)
+@law(
+    when=_some_recorded_amplitudes,
+    source=(
+        "David Tong, Quantum Mechanics lecture notes, "
+        "https://davidtong.org/teaching/quantum-mechanics/, §1.3, The Double Slit "
+        "Experiment"
+    ),
+)
 def recorded_chances_add(probability, amplitudes):
     """If something records how it came about, square each amplitude and then add."""
     return agrees(probability, chance_if_recorded(amplitudes))
@@ -51,7 +65,13 @@ def _a_state_with_outcomes(state):
     return len(state) > 0
 
 
-@law(when=_a_state_with_outcomes)
+@law(
+    when=_a_state_with_outcomes,
+    source=(
+        "David Tong, Quantum Mechanics lecture notes, "
+        "https://davidtong.org/teaching/quantum-mechanics/, §1.1.1, Normalisation"
+    ),
+)
 def state_is_complete(state):
     """The chances of all outcomes of a state add up to 1."""
     return agrees(sum(chances(state).values()), 1)

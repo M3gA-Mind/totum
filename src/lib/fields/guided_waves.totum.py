@@ -171,7 +171,13 @@ def _finite_ratio(ratio, reflected):
     return _has_dimension(pi, ratio, reflected) and ratio >= 1 and abs(reflected) < 1
 
 
-@law(when=_finite_ratio)
+@law(
+    when=_finite_ratio,
+    source=(
+        "Wikipedia, Standing wave ratio, section on voltage standing wave ratio, "
+        "https://en.wikipedia.org/wiki/Standing_wave_ratio"
+    ),
+)
 def standing_wave_ratio(ratio, reflected):
     """On a uniform lossless line the finite voltage standing-wave ratio is
     (1 + |reflection|)/(1 - |reflection|), for real |reflection| < 1 and ratio >= 1.
@@ -286,7 +292,7 @@ def _mode_frequency_squared(sides, indices):
     )
 
 
-@law(when=_guide_mode)
+@law(when=_guide_mode, source="MIT 6.013, Electromagnetics and Applications, §9.3.2")
 def rectangular_cutoff(frequency, width, height, m, n, mode):
     """An empty rectangular conducting guide has cutoff c/2 times sqrt((m/a)^2 + (n/b)^2).
 
@@ -311,7 +317,7 @@ def _box_mode(frequency, width, height, depth, m, n, p):
     )
 
 
-@law(when=_box_mode)
+@law(when=_box_mode, source="MIT 6.013, Electromagnetics and Applications, §9.4.1")
 def cavity_mode(frequency, width, height, depth, m, n, p):
     """An empty perfectly conducting box resonates at c/2 times
     sqrt((m/a)^2 + (n/b)^2 + (p/d)^2).

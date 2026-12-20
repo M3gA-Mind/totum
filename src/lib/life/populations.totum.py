@@ -26,7 +26,10 @@ def _can_grow(rate, population, capacity, growth):
     return population >= 0 * population and capacity > 0 * capacity and growth > 0 * growth
 
 
-@law(when=_can_grow)
+_LOGISTIC_SOURCE = "OpenStax Calculus Volume 2, §4.4, The Logistic Equation"
+
+
+@law(when=_can_grow, source=_LOGISTIC_SOURCE)
 def logistic_growth_rate(rate, population, capacity, growth):
     """The rate in the logistic model equals the growth coefficient times x times K - x."""
     return rate == logistic_rate(population, capacity, growth)
@@ -115,13 +118,16 @@ def _lotka_volterra_range(rate, prey, predator, a, b, c, d):
     )
 
 
-@law(when=_lotka_volterra_range)
+_VOLTERRA = "Volterra, Nature 118:558 (1926), doi:10.1038/118558a0"
+
+
+@law(when=_lotka_volterra_range, source=_VOLTERRA)
 def lotka_volterra_prey_rate(rate, prey, predator, a, b, c, d):
     """Prey grow at a per capita and are lost at b times the predator count per capita."""
     return rate == lotka_volterra_rates(prey, predator, a, b, c, d)[0]
 
 
-@law(when=_lotka_volterra_range)
+@law(when=_lotka_volterra_range, source=_VOLTERRA)
 def lotka_volterra_predator_rate(rate, prey, predator, a, b, c, d):
     """Predators gain at d times the prey count per capita and die at c per capita."""
     return rate == lotka_volterra_rates(prey, predator, a, b, c, d)[1]
@@ -168,13 +174,16 @@ def _allele_frequency_range(frequency, p):
     return p >= 0 and p <= 1
 
 
-@law(when=_allele_frequency_range)
+_HARDY = "Hardy, Science 28:49 (1908), doi:10.1126/science.28.706.49"
+
+
+@law(when=_allele_frequency_range, source=_HARDY)
 def hardy_weinberg_homozygote_frequency(frequency, p):
     """Two independent draws of the same allele with frequency p have frequency p squared."""
     return frequency == p * p
 
 
-@law(when=_allele_frequency_range)
+@law(when=_allele_frequency_range, source=_HARDY)
 def hardy_weinberg_heterozygote_frequency(frequency, p):
     """Either order of two distinct alleles gives total frequency 2 p (1 - p)."""
     return frequency == p * (1 - p) + (1 - p) * p
