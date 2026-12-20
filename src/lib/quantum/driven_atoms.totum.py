@@ -39,7 +39,14 @@ def _projected_lindblad(rho, energy, jumps):
     return tuple(as_quantity((axis @ derivative).trace.re) for axis in _m.pauli)
 
 
-@law(when=_physical_arrow)
+@law(
+    when=_physical_arrow,
+    source=(
+        "D. A. Steck, Quantum and Atom Optics (rev. 0.16.11), "
+        "https://steck.us/teaching, section 5.5, optical Bloch equations "
+        "(5.125)-(5.127)"
+    ),
+)
 def optical_bloch(x, y, z, drive, detuning, decay):
     """The optical Bloch rates equal the Pauli projections of Lindblad's equation.
 
@@ -88,7 +95,14 @@ def scattering_rate(drive, detuning, decay):
     return decay * drive**2 / _denominator(drive, detuning, decay)
 
 
-@law(when=_decaying)
+@law(
+    when=_decaying,
+    source=(
+        "D. A. Steck, Quantum and Atom Optics (rev. 0.16.11), "
+        "https://steck.us/teaching, section 5.7.1, eqs (5.272) and (5.276): R_sc = "
+        "Gamma rho_ee, rho_ee = Omega^2/(Gamma^2 + 4 Delta^2 + 2 Omega^2)"
+    ),
+)
 def steady_scattering(drive, detuning, decay):
     """The steady state emits Γ Ω²/(Γ² + 2 Ω² + 4 Δ²) photons per unit time.
 
@@ -119,7 +133,14 @@ def scattering_width(drive, decay):
     return sqrt(_width_squared(drive, decay))
 
 
-@law(when=_visible_line)
+@law(
+    when=_visible_line,
+    source=(
+        "D. A. Steck, Quantum and Atom Optics (rev. 0.16.11), "
+        "https://steck.us/teaching, section 5.7.1, eqs (5.276)-(5.278): line shape 1 + "
+        "(2 Delta/Gamma)^2 + 2 Omega^2/Gamma^2, width sqrt(2) Omega when strong"
+    ),
+)
 def power_broadening(drive, decay):
     """The scattering line has angular full width at half maximum √(Γ² + 2 Ω²).
 
@@ -146,7 +167,14 @@ def stark_shift(drive, detuning):
     return drive**2 / (4 * detuning)
 
 
-@law(when=_off_resonance)
+@law(
+    when=_off_resonance,
+    source=(
+        "D. A. Steck, Quantum and Atom Optics (rev. 0.16.11), "
+        "https://steck.us/teaching, section 5.8.5 (dressed states, eqs 5.458-5.460) and "
+        "eq (5.551): ground-state shift hbar Omega^2/(4 Delta)"
+    ),
+)
 def light_shift(drive, detuning):
     """The ground-level light shift is Ω²/(4 Δ), with error at most Ω⁴/(16 |Δ|³).
 

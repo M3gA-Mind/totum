@@ -62,7 +62,15 @@ def measure(state, angle):
     return {name: _superposition.overlap(end, state).probability for name, end in ends}
 
 
-@law(always="Born's rule gives this chance for a spin of one half, at every angle from its axis.")
+@law(
+    always="Born's rule gives this chance for a spin of one half, at every angle from its axis.",
+    source=(
+        "D. Tong, Lectures on Applications of Quantum Mechanics (Cambridge Part II, "
+        "2017), https://www.damtp.cam.ac.uk/user/tong/aqm/aqm.pdf, section 9.1.2, A "
+        "Review of Spin: the eigenvector |theta+> = cos(theta/2)|up> + "
+        "sin(theta/2)|down> and the probabilities cos^2(theta/2) and sin^2(theta/2)"
+    ),
+)
 def half_angle(chance_up, angle):
     """A spin is found up, at an angle from its own axis, with chance cos^2(angle / 2)."""
     return agrees(chance_up, cos(_half * angle) ** 2)
@@ -127,7 +135,12 @@ def local_limit(total):
 @law(
     always=(
         "Tsirelson's bound holds for every quantum state and every choice of the four measurements."
-    )
+    ),
+    source=(
+        "D. Tong, Lectures on Applications of Quantum Mechanics (Cambridge Part II, "
+        "2017), https://www.damtp.cam.ac.uk/user/tong/aqm/aqm.pdf, section 9.1.3, the "
+        "Cirel'son bound: -2 sqrt(2) <= <C> <= 2 sqrt(2)"
+    ),
 )
 def quantum_limit(total):
     """No quantum state takes the CHSH sum beyond 2 sqrt(2) (Tsirelson)."""
