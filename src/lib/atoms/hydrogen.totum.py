@@ -142,8 +142,15 @@ def rydberg_formula(wavelength_, upper, lower, isotope_):
     always=(
         "The electric-dipole selection rule requires the orbital quantum number to change by "
         "one and the magnetic quantum number by at most one."
-    )
-)
+    ), source=(
+        "Tong, Applications of Quantum Mechanics (Cambridge Part II lecture notes, Lent "
+        "2017), section 8.3.3, Selection Rules: for an electric-dipole transition the "
+        "matrix element vanishes unless the orbital quantum number changes by one "
+        "(Delta l = +-1) and the magnetic quantum number changes by 0 (light polarised "
+        "along z) or +-1 (transverse), derived from [L_z, z] = 0 and [L_z, x +- iy] = "
+        "+-hbar (x +- iy). OpenStax University Physics Volume 3, §8.5, Atomic Spectra "
+        "and X-rays, Eq. 8.37 gives Delta l = +-1 alone"
+    ))
 def allowed_transition(before, after):
     """Check allowed changes in (n, l, m) for an electric-dipole transition."""
     return (
