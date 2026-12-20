@@ -64,7 +64,8 @@ def data() -> dict[str, Any]:
 
 def statement(data: dict[str, Any]) -> dict[str, Any]:
     [one] = [s for s in data["statements"] if s["rule"] == "emerges"]
-    return one
+    found: dict[str, Any] = one
+    return found
 
 
 def test_the_true_value_is_inside_what_it_shows() -> None:
