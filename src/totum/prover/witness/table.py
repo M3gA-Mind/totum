@@ -1,11 +1,11 @@
 """Turning the prover's formulas into the polynomials of the checker.
 
 The prover has formulas of one polynomial over a product of others, and `certificates.py` has
-polynomials in numbered atoms. `_Table` is the translation for one theorem: it gives each name an
-atom (the same one each time, whatever order the proof is written in), and writes down how
-each root, power, log, wave, integral, and jet was made, so that the checker can replay it with
-code of its own. `NotWritten` is what it raises for a proof that it cannot write down. It may
-still be right.
+polynomials in numbered atoms. `_Table` is the translation for one statement: it gives each name an
+atom (the same atom each time, whatever order the proof is written in), and writes down how each
+root, power, log, wave, integral, and jet was made, so that the checker can replay it with code of
+its own. `NotWritten` is what is raised for a proof that cannot be written down. It may still be
+right.
 """
 
 import json

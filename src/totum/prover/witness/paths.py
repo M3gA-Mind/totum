@@ -1,10 +1,9 @@
-"""Writing down the statements that follow a motion through boxes: orbits, enclosures, emergence.
+"""Writers of the statements that follow a motion through boxes: orbits, enclosures, emergence.
 
-`Stride` and `Path` are what `orbits.py` follows, `Enclosure` and `EmergencePath` what
-`centres.py` and `flows.py` follow. `atoms_to_follow`, `motion_unknowns`, `motion_denominators`,
-and `enclosure_rates` collect what they need from a motion. The `_write_*` functions here are the
-statements `reaches`, `periodic_orbit`, `encloses`, `emerges`, `comes_back`, `handover`, and
-`tells`.
+`Stride` and `Path` are what `orbits.py` follows, `Enclosure` and `EmergencePath` what `flows.py`
+and `centres.py` follow. `atoms_to_follow`, `motion_unknowns`, `motion_denominators`, and
+`enclosure_rates` collect what they need from a motion. The `_write_*` functions here write
+`reaches` and `periodic_orbit`, `encloses`, `emerges`, `comes_back`, `handover`, and `tells`.
 """
 
 from collections.abc import Iterable, Mapping, Sequence

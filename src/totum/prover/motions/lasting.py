@@ -1,8 +1,9 @@
 """What a motion keeps: `lasts`, `gronwall`, `lift_angle`, and `no_closed_orbit`.
 
-`lasts` shows that a claim stays true along the motion as long as it is true at the start, by the
-rates (`_lasts`). `gronwall` bounds a quantity by an exponential, `lift_angle` follows an angle
-past a whole turn, and `no_closed_orbit` shows that a planar motion has none.
+`lasts` shows that claims stay true along a motion while they hold at the start, by the rates of
+what they say (`_lasts`). `gronwall` shows a bound of Gronwall's kind, `lift_angle` gives the point
+in the plane a continuous angle about the origin, and `no_closed_orbit` shows by Bendixson and
+Dulac that a planar motion has none in a region.
 """
 
 import sys

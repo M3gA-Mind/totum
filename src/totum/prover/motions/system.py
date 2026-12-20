@@ -1,9 +1,11 @@
-"""A motion: unknowns that change at rates, and what is known of its fixed points.
+"""A motion: unknowns that change at rates, and the fixed points of those rates.
 
-`Motion` is the rates of some unknowns, with the unknown that runs. `motion(...)` makes one, and
-asks that each rate has a value where it is used. `_motion_equilibrium` finds where the rates are
-all zero. `change` is the rate of a formula along the motion. `_taken_as_fixed` and
-`_said_of_fixed` word what a claim about a motion assumes of what does not move.
+`Motion` is a named set of states and their rates. `motion(...)` makes one from pairs of an
+unknown and its rate. `Motion.equilibrium` derives a coordinate of the unique point where all the
+rates are zero, when that point is provably unique (`_motion_equilibrium`, and
+`_coupled_motion_equilibrium` for affine rates). `_rates` reads the rates that every word takes,
+`change` is the rate of a formula along them, and `_taken_as_fixed` and `_said_of_fixed` say what a
+claim about a motion takes as not moving.
 """
 
 from collections.abc import Iterable, Mapping, Sequence

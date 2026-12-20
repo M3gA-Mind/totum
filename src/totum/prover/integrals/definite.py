@@ -1,9 +1,11 @@
 """The rules for definite integrals: `integral`, `integral_substitution`, and `by_parts`.
 
-`integral` shows the value of the integral of a formula from its antiderivative, with the checks
-that make that so: the end points, the limit at an end that is infinite, and the rate of what
-changes inside. `integral_substitution` changes the variable and `by_parts` shows a value by
-integration by parts, with the integral of what is left as a name.
+`integral` takes an antiderivative that changes at the integrand's rate and gives its change from
+one end to the other, with the checks that make that so (the rate of the parameter, the ends, and
+the limit at an infinite end). `integral_substitution` changes the variable of an integral that is
+already known. `by_parts` gives the integrals of `u v'` and `u' v`, the second one by the first.
+`_integral_between` is the value of an integral with a log, a root, or a division, which holds
+between its ends.
 """
 
 from fractions import Fraction

@@ -1,9 +1,10 @@
 """What the prover knows of a definite integral: `_Integral`, `_Open`, and what is asked of them.
 
-An `_Integral` is the integrand, its antiderivative, the rates, the parameter, and the two ends
-of one integral that was shown to have a value. An `_Open` is one that has a name and no value.
-The predicates here tell what an integrand is (an exponential times a wave, a wave polynomial)
-and when an end is entire, so that the rules in `definite.py` and `windows.py` pick the right fact.
+An `_Integral` is the integrand, its antiderivative, the rates, the parameter, and the two ends of
+one integral that has a value. An `_Open` is one that has a name and no value yet. The predicates
+here say what an integrand is (an entire function, a wave polynomial, an exponential times one)
+and whether an end is infinite, and `_between_shown` and `_apart` give the facts that the proof
+search may use about an integral, so that `definite.py` and `windows.py` pick the right rule.
 """
 
 from collections.abc import Mapping, Sequence

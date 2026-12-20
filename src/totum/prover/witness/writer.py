@@ -1,9 +1,10 @@
 """Going through one proof from its end, and writing each fact before whatever uses it.
 
-`_Writer` keeps the steps of one theorem. A fact is written once, however many parts of the proof
-rest on it, and what a rule needs is written first. This module has the writers of each kind of
-proof (the sum of products, a root, a use of another theorem or a law, an integral, an increase
-along a motion), and the small helpers that rule writers share.
+`_Writer` keeps the steps of one proof at one moment. A fact is written once, however many parts
+of the proof rest on it, and what a rule needs is written first. This module has the writing of
+each kind of proof (a sum of products, a root, a use of a claim, a theorem, a window, or a law, an
+integral, an increase along a motion, an exact witness), `_Inside` for a proof at any point between
+two ends, and the small helpers that the writers of statements share.
 """
 
 from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence

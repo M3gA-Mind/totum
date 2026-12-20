@@ -1,7 +1,10 @@
 """How a motion ends: `hits`, `settles`, and `settles_at`.
 
-`hits` shows when the motion reaches a value, `settles` that it comes to one, and `settles_at`
-that it comes to a given one, with the convergence proofs that both use.
+`hits` shows that something below zero first comes to zero, and by when. `settles` shows that
+something that only falls, and has a floor, comes as near as you like to a number. `settles_at`
+shows that a polynomial motion approaches a named equilibrium, with a Lyapunov function and a box.
+`_convergence_proofs` is what the last two share, and `_as_limits` and `_said_of_limits` record
+and word the limits that they leave.
 """
 
 import sys

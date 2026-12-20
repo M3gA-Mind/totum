@@ -1,8 +1,9 @@
-"""Writing down the statements about motions: `lasts`, `eventually`, `happens`, `settles`, and more.
+"""Writers of the statements about motions: `lasts`, `eventually`, `happens`, `settles`, and more.
 
-Each `_write_*` function takes a `Shown` record from `motion.py` and gives the statement for the
-checker: the rates, the unknown that runs, and the proofs of each moment or interval. They are
-looked up by rule name in `book.py`.
+Each `_write_*` function takes a `Shown` record (see `totum.prover.motion`) and gives the statement
+for the checker: the rates, the unknown that runs, and the proofs at each moment. `_motion`,
+`_rate_of`, and `_in_proportion` are what they share. `book.py` looks the writers up by the name
+of the rule.
 """
 
 from collections.abc import Mapping

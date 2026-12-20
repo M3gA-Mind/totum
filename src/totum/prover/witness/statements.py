@@ -1,10 +1,10 @@
-"""Writing down the statements about numbers: `show`, `there_is`, `each_n`, and the finished facts.
+"""Writers of the statements about numbers, and of the facts that bring their own witness.
 
-`_write_numbers` is a proof by sum of products, `_write_point` and `_write_witness_terms` are an
-exact set of numbers, `_write_cases` takes cases, and `_write_each_n` is a claim for each n.
-`_write_partial_residual` and its neighbours write the remains of a derivative at zero. The
-checked facts of other modules (a gene reaction, a network, a linear program, a finite
-spectrum, a Hopf point) carry their own witness, so their writers pass it on.
+`_write_numbers` writes a proof by sum of products, `_write_point` and `_write_witness_terms` an
+exact set of numbers, `_write_cases` a proof by cases, and `_write_each_n` a claim for each n.
+`_partial_residual` records the residual of a partial derivative before it disappears into
+ordinary algebra. A finite-state table, a gene reaction, a network, a linear program, a finite
+spectrum, and a Hopf point are checked by their own modules, so their writers pass their witness on.
 """
 
 from collections.abc import Sequence

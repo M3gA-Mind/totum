@@ -1,9 +1,8 @@
-"""`Book`: every theorem of a program, written down for `certificates.py` to check.
+"""`Book`: the theorems of a program, written down for `certificates.py` to check.
 
-A `Book` takes the theorems that a program proved, one at a time, and writes each with its proofs
-and the laws that it rests on, as the JSON that `certificates.check` reads. It looks up the
-writer of each kind of statement in `_WRITE`, and says that a theorem is `NotWritten` if there is
-none that can write it.
+A `Book` takes the theorems that a program proved, one at a time, and writes each one with its
+proofs and the laws that it rests on, as the JSON that `certificates.check` reads. `_WRITE` says
+which function writes each kind of statement. A proof that cannot be written is `NotWritten`.
 """
 
 from collections.abc import Callable

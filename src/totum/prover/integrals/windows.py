@@ -1,8 +1,8 @@
-"""Integrals of the absolute value of a wave over a window: `abs_wave_integral`.
+"""The integral of the absolute value of a wave over a window: `abs_wave_integral`.
 
-`abs_wave_integral` shows the exact value of the integral of `|sin|` or `|cos|` of a
-multiple of an angle over a window of whole quarter turns, splitting where the wave changes sign.
-`_window_facts` gives the facts that the search may use for it.
+`abs_wave_integral` gives the integral from `start` to `end` of `factor * |wave|`, split where the
+wave changes sign, for a window of whole quarter turns. `_window_facts` gives the facts that
+the proof search may use about it, and `_refuse_moving_window` refuses one that moves.
 """
 
 from collections.abc import Mapping, Sequence
