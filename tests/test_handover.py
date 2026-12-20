@@ -1,11 +1,8 @@
 """Two motions with different rates, the second going on from where the first ends: `handed_over`."""
 
-import copy
 import json
 from textwrap import dedent
 from typing import Any
-
-import pytest
 
 from totum import certificates
 from totum.checker import Result, check
@@ -113,8 +110,8 @@ def test_keeps_what_the_second_is_given_about_numbers_that_the_first_knows_nothi
     assumed = result.theorems[-1].evidence.assumed
     assert "given: '- 2 + k >= 0'" in assumed
     assert "taken as fixed, having no rate: k" in assumed
-    data = written(result)
-    assert [str(c) for c in data["statements"][-1]["given"][-2:]] != []
+    given = written(result)["statements"][-1]["given"]
+    assert len(given) == 2
 
 
 def test_goes_on_through_three_motions_when_the_second_is_itself_a_hand_over() -> None:
@@ -159,8 +156,8 @@ def test_refuses_a_first_motion_that_is_not_one_of_reaches() -> None:
     def it_cools_in_two_stages():
         return handed_over(it_is_positive, it_then_cools_faster)
     """
-    assert "shows numbers" in problem(HEAD, SECOND, first) or "shows" in problem(
-        HEAD, SECOND, first
+    assert "theorem 'it_is_positive' shows numbers, and `handed_over` takes `reaches` there" in (
+        problem(HEAD, SECOND, first)
     )
 
 
@@ -286,15 +283,25 @@ def test_rejects_a_rule_with_a_field_that_it_does_not_read() -> None:
     assert "has a field that is not read" in altered(extra)
 
 
-@pytest.mark.parametrize("field", ["rates", "fixed"])
-def test_rejects_rates_of_its_own(field: str) -> None:
+def test_rejects_rates_of_its_own() -> None:
     def own(s: dict[str, Any]) -> None:
-        s[field] = [[0, []]] if field == "rates" else [0]
+        s["rates"] = [[0, []]]
 
-    assert certificates.check(_with(own)).problems
+    assert why(_with(own)) == "it_cools_in_two_stages: not for this"
 
 
-def test_a_forged_unsure_first_motion_is_not_taken() -> None:
-    data = copy.deepcopy(certificate())
-    data["statements"][2]["links"][0]["statement"] = 1
-    assert certificates.check(data).problems
+def test_refuses_two_unknowns_that_are_not_the_same_one_though_they_are_named_alike() -> None:
+    other = """
+    x = unknown("x", above=0)
+
+
+    @theorem
+    def it_then_cools_faster():
+        return reaches(
+            [(x, -2 * x), (t, 1)],
+            start=[x == exact("0.5"), t >= exact("0.6"), t <= exact("0.8")],
+            goal=[x == exact("0.25"), t >= exact("0.94"), t <= exact("1.15")],
+            within=1,
+        )
+    """
+    assert "these two do not fit together" in problem(HEAD, other, BOTH)

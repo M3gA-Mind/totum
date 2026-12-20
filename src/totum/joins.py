@@ -306,7 +306,6 @@ def put_together(
     return shown, [*_said_of_fixed(unnamed), *goes_on, *_said_of_limits(told.limits)]
 
 
-
 def handed_over(first: object, second: object) -> bool:
     """Put two motions with different rates together: the second goes on from where the first ends.
 
@@ -392,21 +391,30 @@ def _hand_over(a: Shown, b: Shown, first: str, second: str, number: int) -> tupl
     where = f"theorems '{first}' and '{second}', motion {number + 1}"
     for shown in (a, b):
         if shown.throughout or shown.section is not None:
-            raise ChemError(f"{where}: a motion that is taken for true at every moment is not taken")
+            raise ChemError(
+                f"{where}: a motion that is taken for true at every moment is not taken"
+            )
         for claim in (*shown.given, *shown.start, *shown.goal):
             if not _is_polynomial(claim.of):
                 raise ChemError(f"{where}: '{claim}' is not of plain unknowns")
     moving = set(a.rates or {})
     facts = [*a.goal]
     facts += [c for c in (*a.given, *a.start) if not _mentions(c.of, moving)]
-    known = {name.number for claim in (*a.given, *a.start, *a.goal) for name in _unknowns_in([claim.of])}
+    known = {
+        name.number for claim in (*a.given, *a.start, *a.goal) for name in _unknowns_in([claim.of])
+    }
     known |= set(a.rates or {}) | set(a.fixed)
     carried: list[Claim] = []
     discharged: set[str] = set()
     for word, claims in (("start", b.start), ("given", b.given)):
         for claim in claims:
-            if any(_follows_from_one((f.kind, dict(f.of.top)), (claim.kind, dict(claim.of.top))) for f in facts):
-                discharged.add(f"at the start: '{claim}'" if word == "start" else f"given: '{claim}'")
+            if any(
+                _follows_from_one((f.kind, dict(f.of.top)), (claim.kind, dict(claim.of.top)))
+                for f in facts
+            ):
+                discharged.add(
+                    f"at the start: '{claim}'" if word == "start" else f"given: '{claim}'"
+                )
                 continue
             about = {name.number for name in _unknowns_in([claim.of])}
             if word == "given" and not about & known:
