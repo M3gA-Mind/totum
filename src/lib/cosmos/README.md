@@ -66,6 +66,7 @@ gravity = use("linear_gravity")
 amplitude = [[0, 0, 0, 0], [0, 1, 0, 0], [0, 0, -1, 0], [0, 0, 0, 0]]
 ripple = gravity.vacuum_plane_wave(amplitude, (1, 0, 0, -1))
 
+
 @theorem
 def opposite_tides():
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
