@@ -88,7 +88,6 @@ programs each proposal will need. Library tests do not require planned programs 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
 | `relativistic_collapse` | collapsing stars, merging black holes, and magnetized jets | strong-gravity motion coupled to fields and matter | stated numerical model and scale | `curved_spacetime` | planned |
-| `hawking_scattering` | massless scalar waves outside Schwarzschild | full exterior transmission bounds and a band power bound | stationary Unruh state with negligible back-reaction | `black_hole_fields`, `hawking_quanta` | planned |
 
 ### `earth`
 

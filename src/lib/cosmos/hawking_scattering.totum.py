@@ -33,8 +33,8 @@ def the_potential_tail_differentiates_to_minus_the_barrier():
     Its two endpoint values therefore include both tails without truncation.
     """
     mass_, radius = unknown("M", above=0), unknown("r", above=0)
-    degree = unknown("degree", at_least=0)
-    with given(radius > 2 * mass_, example=[mass_ == 1, radius == 4]):
+    degree = unknown("degree")
+    with given(radius > 2 * mass_, degree >= 0, example=[mass_ == 1, radius == 4, degree == 0]):
         tail = _potential_tail(mass_, degree, 1 / radius)
         potential = _fields.regge_wheeler_potential(mass_, radius, degree)
         return (
@@ -56,7 +56,7 @@ def the_radial_mode_conserves_current_and_bounds_amplitude_growth():
     bound are V/omega times sums of squares.
     """
     a, b, p, q = [unknown(name) for name in ("a", "b", "p", "q")]
-    frequency, potential = unknown("omega", above=0), unknown("V", at_least=0)
+    frequency, potential = unknown("omega", above=0), unknown("V", above=0)
     coupling = potential / frequency
     rates = [
         (a, frequency * p),
@@ -79,7 +79,7 @@ def the_radial_mode_conserves_current_and_bounds_amplitude_growth():
 def the_tail_weight_gives_a_monotone_amplitude_bound():
     """E exp(-Q/omega) is nondecreasing when Q'=-V and E' >= -VE/omega."""
     energy, tail, slope = [unknown(name) for name in ("E", "Q", "E'")]
-    frequency, potential = unknown("omega", above=0), unknown("V", at_least=0)
+    frequency, potential = unknown("omega", above=0), unknown("V", above=0)
     coupling = potential / frequency
     with given(slope >= -coupling * energy, example=[slope == 0, energy == 1, potential == 1]):
         weighted = energy * exp(-tail / frequency)
@@ -117,10 +117,11 @@ def the_asymptotic_norm_bound_limits_transmission():
     norm gives |A|²+|B|² <= exp(Q(horizon)/omega). Dividing the entire
     mode by A gives unit incidence from the horizon and transmission 1/|A|².
     """
-    outgoing, incoming = unknown("A squared", above=0), unknown("B squared", at_least=0)
+    outgoing, incoming = unknown("A squared", above=0), unknown("B squared")
     barrier = unknown("Q(horizon)/omega", above=0)
     with given(
         outgoing - incoming == 1,
+        incoming >= 0,
         outgoing + incoming <= exp(barrier),
         example=[outgoing == 1, incoming == 0, barrier == 1],
     ):

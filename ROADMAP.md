@@ -204,7 +204,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   light that they set free, with the spectrum that COBE saw; how galaxies turn; and where
   Sérsic profiles follow and miss measured galaxy light
 - Hawking and Unruh temperatures from the checked Fourier mixing ratio of bosonic horizon modes,
-  and the quarter in black-hole entropy from the Kerr first law
+  the quarter in black-hole entropy from the Kerr first law, and full-exterior scalar transmission
+  bounds with a stationary s-wave power interval at infinity
 - the crystallographic restriction for periodic lattices in two and three dimensions, with exact certificates
 - rational crystal faces, interfacial angles checked against independent calcite goniometry, and measured salt forms and mixed cells
 - bands and junctions, semiconductors and the square-law transistor, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
