@@ -1,4 +1,4 @@
-"""One method that tells how a motion ends, for every exact start: `tells`.
+"""The words that write a method that tells how a motion ends, for every exact start.
 
 `lasts`, `happens`, and `joined` say what follows from a start that something is known of. A
 question such as "does it come back?" is another one. The answer is not the same for every start,
@@ -6,10 +6,9 @@ and what is asked is whether there is a way to find it: one method, for all star
 stops, and is never wrong.
 
 `ending` says what an answer means, with `says` for each thing that it says of the motion. `asks`,
-`goes_on`, `goes_by`, and `answers` are what a method is made of. `tells` shows that the method
-stops, and that each answer is true when it is given.
-
-**What has to be trusted.** Beside the prover, `joined`, and the rule in `tells`.
+`goes_on`, `goes_by`, and `answers` are what a method is made of. `tells`, in `method_proofs.py`, shows
+that the method stops, and that each answer is true when it is given. The records that it
+returns, `Method` and the places in it, are here.
 """
 
 from collections.abc import Mapping, Sequence
