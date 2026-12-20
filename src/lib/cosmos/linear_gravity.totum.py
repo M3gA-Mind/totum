@@ -183,7 +183,7 @@ def linearised_bianchi_identity_holds_for_every_ripple():
 
 
 def trace_reversed(h, event):
-    """Give h̄_ab = h_ab − η_ab tr(h)/2 for a symmetric ripple in Cartesian coordinates."""
+    """Give h̄_ab = h_ab - η_ab tr(h)/2 for a symmetric ripple in Cartesian coordinates."""
     _check_event(event)
     table, eta = _ripple_table(h, event), _gravity.flat(*event)
     trace = sum(eta[a][a] * table[a][a] for a in _AXES)
@@ -196,7 +196,7 @@ def _divergence(table, eta, event):
 
 
 def _box(formula, eta, event):
-    """Apply the Cartesian wave operator −∂_t² + ∂_x² + ∂_y² + ∂_z²."""
+    """Apply the Cartesian wave operator -∂_t² + ∂_x² + ∂_y² + ∂_z²."""
     return sum(eta[a][a] * partial(partial(formula, event[a]), event[a]) for a in _AXES)
 
 
@@ -238,12 +238,12 @@ def pure_gauge_ripples_have_no_curvature():
 
 @theorem
 def lorenz_gauge_turns_einsteins_equations_into_the_wave_equation():
-    """For every C² ripple, Lorenz gauge gives G¹_ab = −□ h̄_ab/2.
+    """For every C² ripple, Lorenz gauge gives G¹_ab = -□ h̄_ab/2.
 
     The condition ∂^a h̄_ab = 0 holds on a neighborhood. The pointwise givens include its
     first derivatives, which vanish when that condition holds throughout the neighborhood.
-    In vacuum this is equivalent to □ h̄_ab = 0. The flat operator is −∂_t² + ∇² in
-    coordinates with c = 1, or −∂_t²/c² + ∇² in ordinary time, so the speed is c.
+    In vacuum this is equivalent to □ h̄_ab = 0. The flat operator is -∂_t² + ∇² in
+    coordinates with c = 1, or -∂_t²/c² + ∇² in ordinary time, so the speed is c.
     """
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
     h = _arbitrary_ripple(event, 2)
@@ -292,7 +292,7 @@ def a_supplied_gauge_solution_reaches_lorenz_gauge():
 
 @theorem
 def gauge_waves_move_at_any_speed_and_carry_no_curvature():
-    """A C³ profile of t − z/v travels along z at any positive coordinate speed v.
+    """A C³ profile of t - z/v travels along z at any positive coordinate speed v.
 
     Its first-order Riemann tensor vanishes. Eddington's coordinate waves have no physical
     propagation speed. See Eddington (1922), https://doi.org/10.1098/rspa.1922.0085.
@@ -324,7 +324,7 @@ def gauge_waves_move_at_any_speed_and_carry_no_curvature():
 
 @theorem
 def the_lorenz_wave_equation_with_matter():
-    """In Lorenz gauge, □ h̄_ab = −16π T_ab is equivalent to G¹_ab = 8π T_ab.
+    """In Lorenz gauge, □ h̄_ab = -16π T_ab is equivalent to G¹_ab = 8π T_ab.
 
     For a perfect fluid, use the density and pressure scaled by 8π as in
     matter_tells_space_how_to_curve. At first order the stress uses the flat metric.
