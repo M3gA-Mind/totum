@@ -111,15 +111,11 @@ def check_law_inventory(roots: tuple[Path, ...]) -> None:
 
 UNREVIEWED_LAYERS = frozenset(
     {
-        "biochemistry",
         "bulk",
         "chemistry",
         "cosmos",
-        "earth",
         "foundations",
-        "genetics",
         "information",
-        "life",
         "motion",
         "nuclei",
         "particles",
@@ -133,6 +129,7 @@ finishes a folder removes it here. The conventions are in `docs/specs/law-standi
 """
 
 DEFERRED: dict[tuple[str, str], str] = {
+    ("variants", "carries"): "no verified source yet for counting an allele in a raw genotype file",
     ("guided_waves", "gaussian_beam"): "no verified source yet",
     ("guided_waves", "short_line_lc"): "no verified source yet",
     ("hydrogen", "allowed_transition"): "no verified source yet",

@@ -92,7 +92,13 @@ def _one_whole_gene(gene, made, table):
     return bases[:3] in table["starts"] and letters[-1] == "*" and "*" not in letters[:-1]
 
 
-@law(when=_one_whole_gene)
+_NCBI_CODES = (
+    "NCBI genetic code tables 1 and 2, https://ftp.ncbi.nih.gov/entrez/misc/data/gc.prt, "
+    "read on 2026-12-20"
+)
+
+
+@law(when=_one_whole_gene, source=_NCBI_CODES)
 def encodes(gene, made, table):
     """A gene encodes the protein that its codons spell, by the code of the cell that reads it.
 

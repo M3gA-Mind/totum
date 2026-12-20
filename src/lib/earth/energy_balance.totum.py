@@ -57,7 +57,13 @@ def _global_balance_allowed(solar_constant, albedo, outgoing_flux):
     )
 
 
-@law(when=_global_balance_allowed)
+_ENERGY_BALANCE_SOURCE = (
+    "Penn State METEO 300, §7.2, Atmospheric Radiation and Earth's Climate, "
+    "https://courses.ems.psu.edu/meteo300/node/647"
+)
+
+
+@law(when=_global_balance_allowed, source=_ENERGY_BALANCE_SOURCE)
 def global_mean_energy_balance(solar_constant, albedo, outgoing_flux):
     """At radiative equilibrium, outgoing heat equals absorbed sunlight.
 

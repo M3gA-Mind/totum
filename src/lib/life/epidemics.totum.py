@@ -41,19 +41,24 @@ def _sir_range(rate, susceptible, infectious, transmission, removal):
     )
 
 
-@law(when=_sir_range)
+_KERMACK_MCKENDRICK = (
+    "Kermack and McKendrick, Proc. R. Soc. A 115:700 (1927), doi:10.1098/rspa.1927.0118"
+)
+
+
+@law(when=_sir_range, source=_KERMACK_MCKENDRICK)
 def sir_susceptible_rate(rate, susceptible, infectious, transmission, removal):
     """Susceptibles decrease at the rate of new infections, beta S I."""
     return rate == sir_rates(susceptible, infectious, transmission, removal)[0]
 
 
-@law(when=_sir_range)
+@law(when=_sir_range, source=_KERMACK_MCKENDRICK)
 def sir_infectious_rate(rate, susceptible, infectious, transmission, removal):
     """Infectious counts gain new infections and lose removals, so I' = beta S I - gamma I."""
     return rate == sir_rates(susceptible, infectious, transmission, removal)[1]
 
 
-@law(when=_sir_range)
+@law(when=_sir_range, source=_KERMACK_MCKENDRICK)
 def sir_removed_rate(rate, susceptible, infectious, transmission, removal):
     """Removed counts increase at the rate gamma I."""
     return rate == sir_rates(susceptible, infectious, transmission, removal)[2]
