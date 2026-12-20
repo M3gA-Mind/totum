@@ -55,7 +55,14 @@ def stationary(wave, potential, energy, points):
     )
 
 
-@law(always="A particle is never found inside a hard wall, so every wave is zero at every wall.")
+@law(
+    always="A particle is never found inside a hard wall, so every wave is zero at every wall.",
+    source=(
+        "David Tong, Quantum Mechanics lecture notes, "
+        "https://davidtong.org/teaching/quantum-mechanics/, §2.1.2, The Infinite "
+        "Potential Well"
+    ),
+)
 def ends_at_walls(wave, walls):
     """A wave is zero at a hard wall, as a particle is never found there. The case names each."""
     return all(agrees(wave(*_calculus.variables(*at)).value, 0) for at in walls)
@@ -134,7 +141,12 @@ def moves_as_schrodinger_says(real, imaginary, potential, points, *, time_depend
     always=(
         "The continuity equation holds for every solution of the Schrödinger equation with a real"
         " potential, at every point where the wave has slopes."
-    )
+    ),
+    source=(
+        "David Tong, Quantum Mechanics lecture notes, "
+        "https://davidtong.org/teaching/quantum-mechanics/, §1.2.2, Conservation of "
+        "Probability"
+    ),
 )
 def probability_flows(real, imaginary, points):
     """Chance is never lost. Where it falls, it has flowed away (the continuity equation).

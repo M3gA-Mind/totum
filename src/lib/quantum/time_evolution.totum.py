@@ -318,7 +318,14 @@ def _adiabatic_case(link, speed, chance):
     return link > 0 and speed >= 0 and 0 <= chance <= 1
 
 
-@law(when=_adiabatic_case)
+@law(
+    when=_adiabatic_case,
+    source=(
+        "David Tong, Topics in Quantum Mechanics lecture notes, "
+        "https://davidtong.org/teaching/topics-in-quantum-mechanics/, §2.3.3, The "
+        "Adiabatic Approximation"
+    ),
+)
 def follows_the_lower_level(link, speed, chance):
     """Check the adiabatic bound for the upper-level chance at the end of a finite linear sweep.
 
@@ -551,7 +558,14 @@ def _landau_zener_case(link, speed, chance):
     return _in_a_linear_sweep(link, speed) and 0 <= chance <= 1
 
 
-@law(when=_landau_zener_case)
+@law(
+    when=_landau_zener_case,
+    source=(
+        "C. Zener, Non-adiabatic crossing of energy levels, Proc. R. Soc. A 137, 696 "
+        "(1932), doi:10.1098/rspa.1932.0165. The asymptotic proof waits on "
+        "special-function asymptotics, tinyhumansai/totum#321."
+    ),
+)
 def landau_zener(link, speed, chance):
     """The exact asymptotic upper-level chance for a linear sweep starting in the lower level.
 
