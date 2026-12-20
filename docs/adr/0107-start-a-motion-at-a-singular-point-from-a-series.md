@@ -1,4 +1,4 @@
-# 106. Start a motion at a singular point from a series
+# 107. Start a motion at a singular point from a series
 
 - **Status:** Accepted
 - **Date:** 2026-12-20
