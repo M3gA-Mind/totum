@@ -50,7 +50,9 @@ of mass cubed in the blackbody model.
 ## Results outside today's tools
 
 - **Mergers by numerical relativity.** The area comparison starts with supplied cuts and
-  transport geometry. A merger calculation needs a constrained evolution of Einstein's
+  transport geometry. The [Kasner check](../../specs/ranges/gravity.md#bounded-vacuum-evolution)
+  certifies one observable of a spatially homogeneous vacuum evolution. A merger calculation
+  needs a spatially varying constrained evolution of Einstein's
   equations, a way to locate the horizons, and a way to bound errors in the computed
   geometry and waveform. [Merger tools](https://github.com/tinyhumansai/totum/issues/561)
 - **The information paradox.** The free-field calculation checks a thermal occupation.

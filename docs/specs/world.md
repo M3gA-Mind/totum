@@ -389,7 +389,8 @@ The [objective-free rule](../adr/0089-state-what-a-cell-model-may-claim.md#objec
 | `starlight` | light from a star, and the atoms it passed | magnitudes; colour and heat; how many atoms lose an electron (Saha), and which lines show | stars as black surfaces; thin gas in balance | `statistical_mechanics`, `hydrogen` | defined |
 | `distances` | stars and galaxies, and how far away they are | parallax; stars that pulse; light in a universe that grows; exploding stars | flat space with matter and dark energy, and no dust left in the light | `expansion`, `starlight`, `sources` | defined |
 | `exoplanets` | a star and a planet that is not seen | how fast the star comes and goes; how much light the planet hides; its mass, size, and warmth | orbits that close, seen from their edge; stars as bright at the edge as in the middle | `stars`, `orbits`, `sources` | defined |
-| `accretion` | gas that falls onto a black hole, through a disc | the limit of Eddington; the energy that falling frees; the heat and colour of a disc; how fast holes grow | a thin disc of hydrogen, with Newton's gravity for its heat | `rotating_black_holes`, `statistical_mechanics`, `sources` | defined |
+| `accretion` | gas that falls onto a black hole, through a disc | the limit of Eddington; the energy that falling frees; the heat and colour of a disc; how fast holes grow | a thin disc of hydrogen, with Newton's gravity for its heat | `kasner_evolution` | a homogeneous axisymmetric vacuum metric on a periodic three-torus | bounds on continuum residuals and the Hamiltonian constraint of a reconstructed time history; initial, discrete-defect and time-discretization bounds on final transverse expansion | finite forward proper time, exact rational nodes with positive trace and shear difference, unit lapse and zero shift | `einstein_equations` | defined |
+| `rotating_black_holes`, `statistical_mechanics`, `sources` | defined |
 
 ## The cosmos
 

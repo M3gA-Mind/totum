@@ -107,7 +107,7 @@ def exact_trace_flow_controls_each_time_step():
 @theorem
 def reconstructed_rates_give_the_vacuum_residuals():
     """Compare the reduced equations with full curvature for an off-shell metric jet."""
-    trace, shear = exact(2), exact(1)
+    trace, shear = exact(3), exact(1)
     trace_rate, shear_rate = exact(-3), exact(-4)
     x, y = (trace - 2 * shear) / 3, (trace + shear) / 3
     dx, dy = (trace_rate - 2 * shear_rate) / 3, (trace_rate + shear_rate) / 3

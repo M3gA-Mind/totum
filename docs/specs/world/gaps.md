@@ -87,7 +87,6 @@ programs each proposal will need. Library tests do not require planned programs 
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `kasner_evolution` | homogeneous vacuum expansion on a three-torus | bound a numerical directional expansion by residual, constraint and time discretization checks | positive expanding axisymmetric branch on a finite proper-time interval | `einstein_equations` | planned |
 | `relativistic_collapse` | collapsing stars, merging black holes, and magnetized jets | strong-gravity motion coupled to fields and matter | stated numerical model and scale | `curved_spacetime` | planned |
 
 ### `earth`
