@@ -62,6 +62,14 @@ class Scaled:
     kind = "an array"
 
 
+def _claim(of: Unknown, kind: str, sides: tuple[Unknown, Unknown] | None = None) -> Claim:
+    """A `Claim` that `of` is `kind` zero, which is what each comparison of formulas makes."""
+    # `claims.py` imports this module for `Unknown`, so it cannot be imported at the top.
+    from totum.prover.core.claims import Claim
+
+    return Claim(of, kind, sides)
+
+
 class Unknown(OwnArithmetic):
     """A formula in unknown numbers: one polynomial over a product of others.
 
@@ -207,7 +215,7 @@ class Unknown(OwnArithmetic):
         return -self + other
 
     def __mul__(self, other: object) -> Unknown:
-        # Imported here, not at the top: that module imports this one.
+        # Imported here, not at the top: `totum.prover.core.{M}` imports this module.
         from totum.numbers.functions import pi
         from totum.prover.core.waves import pi_angle
 
@@ -349,7 +357,7 @@ class Unknown(OwnArithmetic):
         return result
 
     def _inverted(self, *, formal: bool = False) -> Unknown:
-        # Imported here, not at the top: that module imports this one.
+        # Imported here, not at the top: `totum.prover.core.{M}` imports this module.
         from totum.prover.core.search import _is_not_zero, _sign
 
         top = constant(1)
@@ -399,7 +407,7 @@ class Unknown(OwnArithmetic):
 
     def _root(self) -> Unknown:
         """The root of what has the square of a unit and is shown not to be below zero."""
-        # Imported here, not at the top: that module imports this one.
+        # Imported here, not at the top: `totum.prover.core.{M}` imports this module.
         from totum.prover.core.claims import _chose_a_sign
 
         self._without_partial("take the root of")
@@ -522,7 +530,7 @@ class Unknown(OwnArithmetic):
         This is the chain rule: the sum over names of how much each matters, times how fast it
         changes. A root changes by its square, over twice the root. What it was made of is kept.
         """
-        # Imported here, not at the top: that module imports this one.
+        # Imported here, not at the top: `totum.prover.core.{M}` imports this module.
         from totum.prover.core.waves import _analytic_slope, _wave_change
         from totum.prover.integrals.records import _free_names
         from totum.prover.integrals.windows import _refuse_moving_window
@@ -624,44 +632,26 @@ class Unknown(OwnArithmetic):
     # --- Comparisons, which are claims about every case. ---
 
     def __eq__(self, other: object) -> Claim:  # type: ignore[override]
-        # Imported here, not at the top: that module imports this one.
-        from totum.prover.core.claims import Claim
-
-        return Claim(self - self._with(other, "compare"), "==")
+        return _claim(self - self._with(other, "compare"), "==")
 
     def __ne__(self, other: object) -> Claim:  # type: ignore[override]
-        # Imported here, not at the top: that module imports this one.
-        from totum.prover.core.claims import Claim
-
-        return Claim(self - self._with(other, "compare"), "!=")
+        return _claim(self - self._with(other, "compare"), "!=")
 
     def __gt__(self, other: object) -> Claim:
-        # Imported here, not at the top: that module imports this one.
-        from totum.prover.core.claims import Claim
-
         value = self._with(other, "compare")
-        return Claim(self - value, ">", (self, value))
+        return _claim(self - value, ">", (self, value))
 
     def __ge__(self, other: object) -> Claim:
-        # Imported here, not at the top: that module imports this one.
-        from totum.prover.core.claims import Claim
-
         value = self._with(other, "compare")
-        return Claim(self - value, ">=", (self, value))
+        return _claim(self - value, ">=", (self, value))
 
     def __lt__(self, other: object) -> Claim:
-        # Imported here, not at the top: that module imports this one.
-        from totum.prover.core.claims import Claim
-
         value = self._with(other, "compare")
-        return Claim(-(self - value), ">", (value, self))
+        return _claim(-(self - value), ">", (value, self))
 
     def __le__(self, other: object) -> Claim:
-        # Imported here, not at the top: that module imports this one.
-        from totum.prover.core.claims import Claim
-
         value = self._with(other, "compare")
-        return Claim(-(self - value), ">=", (value, self))
+        return _claim(-(self - value), ">=", (value, self))
 
     __hash__ = None  # type: ignore[assignment]
 
