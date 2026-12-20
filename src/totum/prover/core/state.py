@@ -1,0 +1,219 @@
+"""The unknown numbers that have been named, and what a thread takes for true.
+
+`_Name` is one number in a formula: an unknown that nobody has chosen, or the root, power, log,
+wave or integral that was made from others. Every `_Name` is kept in `_names`, and a formula
+holds only their positions in it. The other tables here find a name again by what it stands for,
+so that one thing gets one name. `_Now` is what a thread assumes at this moment: what is given,
+the choices made, and what moves. It is the context that every rule of the prover shares.
+
+This module imports nothing else of the prover's core, and each of the others imports it.
+"""
+
+from typing import TYPE_CHECKING
+import threading
+from totum.numbers.units import Dimension
+from fractions import Fraction
+from types import FrameType
+from totum.numbers.units import MeasurementContext
+from totum.prover.polynomials import Monomial
+from totum.prover.polynomials import Polynomial
+from totum.prover.proofs import Proof
+from typing import Protocol
+from totum.numbers.units import Source
+from dataclasses import dataclass
+from totum.numbers.units import parse_unit
+
+if TYPE_CHECKING:
+    from totum.prover.complex_gamma import _ComplexRule
+    from totum.prover.integrals import _Integral
+    from totum.prover.integrals import _Open
+    from totum.prover.core.claims import Claim
+    from totum.prover.core.fields import _Jet
+    from totum.prover.core.unknowns import Unknown
+
+
+_PLAIN: Dimension = parse_unit("").dimension
+
+
+@dataclass(frozen=True)
+class _BoxRoot:
+    """The checked system shared by the names of its coordinates."""
+
+    certificate: str
+    numbers: tuple[int, ...]
+    equations: tuple[Polynomial, ...]
+    bounds: tuple[tuple[Fraction, Fraction], ...]
+
+
+@dataclass(eq=False)
+class _Name:
+    """A number in a formula: one that nobody has chosen, or the root of a polynomial."""
+
+    number: int
+    text: str
+    dimension: Dimension
+    above: Fraction | None = None
+    square: Polynomial | None = None
+    sure: bool = False
+    """For a root: that its square is a sum of squares, so that it is there in every case."""
+    squares: tuple[Polynomial, ...] = ()
+    """For a root: what was squared to make what it is the root of, as far as that is known."""
+    inverse: Polynomial | None = None
+    """For one over a polynomial that is above zero. Only a search uses these, and no formula."""
+    squared: Polynomial | None = None
+    """What that polynomial is the square of, if it is only above zero for being one."""
+    integral: _Integral | None = None
+    """For a definite integral: its integrand, antiderivative, rates, parameter, and ends."""
+    opened: _Open | None = None
+    """For an open integral: the integrand, motion and ends. Its value is not worked out."""
+    exp: Polynomial | None = None
+    """For e to a power: the power, written in names, with one over what it is divided by."""
+    log: Polynomial | None = None
+    """For a natural log: what it is the log of, in the same way. It was shown above zero."""
+    arg: Unknown | None = None
+    """For e to a power, or a log: the formula that is its power, or that it is the log of."""
+    complex_rule: _ComplexRule | None = None
+    complex_partner: int | None = None
+    analytic: str | None = None
+    analytic_of: Polynomial | None = None
+    least: tuple[Polynomial, ...] | None = None
+    """For the least of some polynomials in unknowns: those polynomials, without repeats."""
+    below: Fraction | None = None
+    between: tuple[Fraction, Fraction] | None = None
+    measured: bool = False
+    sources: frozenset[Source] = frozenset()
+    contexts: frozenset[MeasurementContext] = frozenset()
+    box_root: _BoxRoot | None = None
+    role: str = "parameter"
+    description: str = ""
+    index_scope: object | None = None
+    """For a family value or fold: the indexed proof that assigns its meaning."""
+
+    trig: str | None = None
+    """For a wave: "sin" or "cos". The name is the exact value at a symbolic angle."""
+    wave_angle: Unknown | None = None
+    """For a wave: the angle whose sine or cosine this name is."""
+    partner: int | None = None
+    """For a wave: the number of the other one, the cosine of the same angle for a sine."""
+    pi_symbol: bool = False
+    """For the exact angle pi, which is a number and not the inexact `pi` quantity."""
+    whole: bool = False
+    """For a number that is a whole number, such as one used in a whole turn."""
+    whole_turn: bool = False
+    """For the angle `2 * pi * k`, with `whole_turn_of` the whole number k."""
+    whole_turn_of: Polynomial | None = None
+    jet: _Jet | None = None
+
+
+_names: list[_Name] = []
+
+
+_roots: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
+
+
+_exps: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
+
+
+_logs: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
+
+
+_inverses: dict[frozenset[tuple[Monomial, Fraction]], _Name] = {}
+
+
+_waves: dict[tuple[object, ...], tuple[_Name, _Name]] = {}
+"""The sine and cosine names for a base angle and a share of it."""
+
+
+_wave_angles: dict[tuple[object, ...], Unknown] = {}
+"""The wave of a sum of angles, by a key that is that same sum."""
+
+
+_opaque_forms: dict[tuple[object, ...], Unknown] = {}
+"""An angle that is not a sum of single names, kept so that its wave can be worked out again."""
+
+
+_any_waves = False
+"""That a wave has been made, so that formulas have to be looked at for the circle."""
+
+
+_whole_turn_names: dict[int, _Name] = {}
+"""The whole turn `2 pi k` for each whole number named k, made once."""
+
+
+_new_names = threading.Lock()
+
+
+_new_waves = threading.Lock()
+
+
+class _Now(threading.local):
+    """What a thread takes for true at the moment."""
+
+    def __init__(self) -> None:
+        """Start with nothing."""
+        self.given: list[Claim] = []
+        self.given_case: dict[int, Fraction] | None = None
+        """An assignment already checked against the active `given` block."""
+        self.moving: frozenset[int] = frozenset()
+        """Names that change with time, so that a bound on their start says nothing of later."""
+        self.asking: list[object] = []
+        """Integrals whose value is being asked for, so that the search does not ask again."""
+        self.cases: _Cases | None = None
+        """What follows each way through the claim that is being checked, if it may take cases."""
+        self.path: list[Claim] = []
+        """The sides taken so far on this way through it. They are the first of what is given."""
+        self.choices: list[_Choice] | None = None
+        """The comparisons whose answers made formulas, in the program or claim that runs now.
+        `None` outside of one, where nothing is remembered."""
+        self.watch: _Watch | None = None
+        """What the claim that runs now can reach outside itself, to see whether it changes."""
+        self.used: list[tuple[object, str]] = []
+        """What each program that the program which runs now `use`s defines."""
+        self.refused: list[tuple[int, str]] = []
+        """Claims of the program that runs now which were refused for what they changed, with
+        their lines. They stay refused if the program catches the error."""
+        self.proved: list[tuple[Claim, Proof]] | None = None
+        """Each claim that `show` shows, with its proof, while something listens: a help that is a
+        function shows what it returns where it is called, and that proof is kept for the claim."""
+
+
+class _Watch(Protocol):
+    """What a claim can reach outside itself: see `outside.Outside`."""
+
+    def begin(self) -> None:
+        """See what the program can reach now, if that was not seen yet."""
+
+    def include(self, more: object, name: str) -> None:
+        """See what the claim reaches from now on, as it is now."""
+
+
+@dataclass(frozen=True)
+class _Choice:
+    """A comparison whose answer picked a formula, and was found from what is given or `above`.
+
+    `if x > 0:`, `max(x, -x)`, and the root of `1 / x^2`, which is `1 / x` where `x > 0`, choose so.
+    What is given about something that moves may be true only at the start. So a word about a
+    motion asks for each choice about what moves again, without that: see `_choices_hold`.
+    """
+
+    shown: Claim
+    """What was shown: the comparison that was asked, or its opposite."""
+    what: str
+    """How it is said in a message, such as "'- h > 0' was answered no on line 9 of f.totum.py,
+    which may pick a formula"."""
+
+
+class _Cases(Protocol):
+    """What `branches.py` gives a claim that is being checked, so that it may take cases."""
+
+    def split(self, claim: Claim, asked_in: FrameType) -> bool:
+        """The side to take of a comparison that is true in some cases and false in others."""
+
+    def name(self, text: str, dimension: Dimension, above: Fraction | None) -> _Name:
+        """An unknown made while the claim runs: the same one each time that it is run again."""
+
+
+_analytics: dict[tuple[str, frozenset[tuple[Monomial, Fraction]]], _Name] = {}
+
+
+_now = _Now()
