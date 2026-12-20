@@ -931,7 +931,7 @@ def test_does_not_join_branches_whose_premise_is_about_a_derivative() -> None:
     )
     assert result.ok, result.problems
     [theorem] = result.theorems
-    assert [one.rule for one in theorem.shown] == ["numbers", "numbers"]
+    assert [getattr(one, "rule", None) for one in theorem.shown] == ["numbers", "numbers"]
     book = Book()
     assert book.add(theorem)
     assert not certificates.check(book.data()).problems
