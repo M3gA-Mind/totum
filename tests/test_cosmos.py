@@ -1608,6 +1608,7 @@ def test_scalar_hawking_bounds_refuse_inputs_outside_their_range() -> None:
     for mass, frequency, degree, message in (
         (0, 1, 0, "mass must be positive"),
         (1, 0, 0, "frequency must be positive"),
+        (1, unknown("omega", above=0), 0, "frequency must be positive and exact"),
         (1, 1, -1, "degree must be a nonnegative whole number"),
         (1, 1, exact("1/2"), "degree must be a nonnegative whole number"),
     ):
@@ -1615,6 +1616,8 @@ def test_scalar_hawking_bounds_refuse_inputs_outside_their_range() -> None:
             scattering.transmission_bounds(mass, frequency, degree)
     with pytest.raises(ChemError, match="mass must be positive"):
         scattering.s_wave_band_power_bounds(-1)
+    with pytest.raises(ChemError, match="mass must be positive and exact"):
+        scattering.s_wave_band_power_bounds(quantity("1 kg"))
 
 
 @pytest.mark.library_program("cosmos/hawking_scattering")

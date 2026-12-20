@@ -19,6 +19,7 @@ _fields = use("black_hole_fields")
 _hawking = use("hawking_quanta")
 
 _BAND_START, _BAND_END = exact("1/8"), exact("1/4")
+_FRACTION = type(exact(1))
 
 
 def _potential_tail(mass_, degree, inverse_radius):
@@ -164,17 +165,21 @@ def the_asymptotic_norm_bound_limits_transmission():
         )
 
 
+def _positive_input(value, name):
+    """Check a numerical input in Planck units before rounding its result to a rational."""
+    if not isinstance(value, int | _FRACTION) or not value > 0:
+        raise ChemError(f"the {name} must be positive and exact")
+
+
 def transmission_bounds(mass_, frequency, degree):
     """Return lower and upper bounds on scalar energy transmission from the horizon.
 
-    Give positive Schwarzschild mass, positive angular frequency, and a nonnegative
-    whole harmonic degree. Both ends of the exterior are included. The lower
+    Give positive exact Schwarzschild mass and angular frequency in Planck units,
+    and a nonnegative whole harmonic degree. Both ends of the exterior are included. The lower
     bound is rounded down to a nonnegative rational; the upper bound is one.
     """
-    if not mass_ > 0:
-        raise ChemError("the mass must be positive")
-    if not frequency > 0:
-        raise ChemError("the angular frequency must be positive")
+    _positive_input(mass_, "mass")
+    _positive_input(frequency, "angular frequency")
     if not isinstance(degree, int) or degree < 0:
         raise ChemError("the degree must be a nonnegative whole number")
 
@@ -242,12 +247,11 @@ def multiplying_transmission_and_occupation_bounds_the_power_density():
 def s_wave_band_power_bounds(mass_):
     """Return lower and upper power bounds for l=0 and 1/8 <= M omega <= 1/4.
 
-    Use positive mass and a free massless scalar in the stationary Unruh state,
+    Use positive exact mass and a free massless scalar in the stationary Unruh state,
     ignoring back-reaction. Power is measured at future null infinity, in units
     with G = c = hbar = k = 1. There is one angular mode in this band at l = 0.
     """
-    if not mass_ > 0:
-        raise ChemError("the mass must be positive")
+    _positive_input(mass_, "mass")
 
     weight = _band_weight(mass_, pi)
     lower, _ = transmission_bounds(mass_, _BAND_START / mass_, 0)
