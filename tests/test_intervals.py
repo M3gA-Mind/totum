@@ -436,8 +436,12 @@ def false_square() -> dict[str, Any]:
 
 
 def test_the_second_checker_refuses_a_rate_shown_from_what_is_given_of_the_runner() -> None:
-    """The false claim that 1 - 4 >= 0, from u >= 0 taken for the runner, is refused."""
-    assert "about the runner" in why(false_square())
+    """The false claim that 1 - 4 >= 0, from u >= 0 taken for the runner, is refused.
+
+    The given has a witness, as every given must, so the file is refused for the claim itself."""
+    data = false_square()
+    data["statements"][0]["witness"] = [[0, "1"]]
+    assert "about the runner" in why(data)
 
 
 def test_the_second_checker_accepts_the_same_claim_when_it_is_true() -> None:
@@ -802,6 +806,7 @@ def test_the_second_checker_refuses_a_reciprocal_shown_from_a_fact_about_the_run
         ],
     }
     add_normalized_construction(data)
+    data["statements"][0]["witness"] = [[0, "1"]]
     assert "about the runner" in why(data)
 
 
