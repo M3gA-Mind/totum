@@ -52,7 +52,7 @@ For example, use a coordinate shift with only a time component:
 ```python totum
 gravity = use("linear_gravity")
 event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
-shift = (lambda t, x, y, z: (t - z / 2)**3, lambda *_: 0, lambda *_: 0, lambda *_: 0)
+shift = (lambda t, x, y, z: (t - z / 2) ** 3, lambda *_: 0, lambda *_: 0, lambda *_: 0)
 ripple = gravity.gauge_ripple(shift)
 assert gravity.linear_curvature(ripple, event).riemann[0][3][0][3] == 0
 ```
