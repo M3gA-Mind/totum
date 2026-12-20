@@ -1583,3 +1583,34 @@ def test_schutz_will_frequency_quartic_is_derived_from_the_peak_equations() -> N
     assert law.standing == "derived"
     assert law.declaration is not None and law.declaration.proof is not None
     assert len(law.declaration.applications) == 2
+
+
+@pytest.mark.library_program("cosmos/hawking_scattering")
+def test_scalar_hawking_transmission_and_band_power() -> None:
+    scattering = use("hawking_scattering")
+    low, high = scattering.transmission_bounds(1, exact("1/8"), 0)
+    assert exact("0.238") < low < exact("0.239")
+    assert high == 1
+    low_l1, _ = scattering.transmission_bounds(1, exact("1/8"), 1)
+    assert 0 < low_l1 < low
+    assert scattering.transmission_bounds(2, exact("1/16"), 0) == (low, high)
+
+    lower, upper = scattering.s_wave_band_power_bounds(1)
+    assert exact("0.000002") < lower < exact("0.000003")
+    assert exact("0.0002") < upper < exact("0.00021")
+    assert scattering.s_wave_band_power_bounds(2) == (lower / 4, upper / 4)
+
+
+@pytest.mark.library_program("cosmos/hawking_scattering")
+def test_scalar_hawking_bounds_refuse_inputs_outside_their_range() -> None:
+    scattering = use("hawking_scattering")
+    for mass, frequency, degree, message in (
+        (0, 1, 0, "mass must be positive"),
+        (1, 0, 0, "frequency must be positive"),
+        (1, 1, -1, "degree must be a nonnegative whole number"),
+        (1, 1, exact("1/2"), "degree must be a nonnegative whole number"),
+    ):
+        with pytest.raises(ChemError, match=message):
+            scattering.transmission_bounds(mass, frequency, degree)
+    with pytest.raises(ChemError, match="mass must be positive"):
+        scattering.s_wave_band_power_bounds(-1)
