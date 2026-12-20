@@ -27,17 +27,35 @@ metric in Cartesian coordinates with G = c = 1. Curvature needs two continuous d
 and the Bianchi identity needs three. The identity holds in any gauge. The coefficients are
 exact at ε = 0 and provide no finite-ε error bound.
 
-The linear Riemann tensor equals the textbook second-derivative formula. Both the exact
-and linear tensors are antisymmetric in each pair and invariant under pair exchange. The
-exact symmetry proof reduces each entry to zero or one of the 21 independent entries, on
-the negative-determinant domain containing ε = 0. The 21 coefficient comparisons therefore
-cover all 256 entries.
+The linear Riemann tensor equals the textbook second-derivative formula in all 256 entries,
+and is antisymmetric in each pair and invariant under pair exchange. The exact tensor of
+`Curvature` has the same symmetries: the proof reduces each entry to zero or plus or minus one
+of 21 independent entries, on the negative-determinant domain containing ε = 0.
 
-At ε = 0 the exact metric and inverse equal the Minkowski metric, and the exact Riemann
-tensor vanishes. The checker verifies that the factors are smooth on an open domain at
-zero. It replays the sum and product rules through the same arithmetic that builds
-`Curvature`, including the connection products, inverse metric contractions and trace
-term. It compares every Ricci and Einstein coefficient and the scalar coefficient.
+Three comparisons with the exact curvature are checked, and one is not.
+
+- **Riemann in 21 entries of `Curvature` itself.** In the 21 independent entries,
+  `first_order` of the formula that `Curvature(...).riemann` builds has value 0 and a
+  coefficient of ε equal to `linear_curvature`'s. The exact inverse metric has the Minkowski
+  value at ε = 0. The other 235 entries are not compared with `first_order` of their own
+  formulas. They follow from the 21 and the exact symmetries, by an argument that Totum does not
+  check.
+- **Riemann in all 256 entries of the factored construction.** `Curvature` also has a
+  factored form, `Curvature.values_and_first_coefficients(metric, event, eps)`. It runs the same
+  functions on pairs of a value at ε = 0 and a coefficient of ε, and the checker replays the
+  sum and product rules on each pair. In all 256 Riemann entries, the pair has value 0 and the
+  coefficient of `linear_curvature`. In the 21 entries it equals `first_order` of the entry of
+  `Curvature`.
+- **Ricci, scalar and Einstein, in the factored construction.** Every Ricci and Einstein
+  coefficient and the scalar coefficient equal those of `linear_curvature`. The factored
+  trace term uses the flat metric.
+- **Not checked: that those contraction pairs are the first-order parts of `Curvature`.** Nothing
+  compares them with `first_order` of `Curvature(...).ricci`, `.scalar` or `.einstein`. They are
+  built by the same code, but the identity is not a theorem. A direct proof of one exact Ricci
+  entry for all ten arbitrary fields took about 150 seconds with its setup, so the ten entries,
+  the scalar and the Einstein tensor are not compared directly. A test compares them for one
+  closed-form diagonal ripple.
+
 The divergence of the first-order Einstein tensor vanishes.
 
 ## Linearised gauge and waves
