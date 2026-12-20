@@ -7,9 +7,11 @@ These laws cover charges in fields, coils, magnetic circuits, lasers, light at s
 
 | Law | Program | Holds when |
 | --- | --- | --- |
+| `ohm` | `circuits` | The resistance has zero slope with respect to current throughout the current interval. |
 | `relativistic_cyclotron` | `charges_in_fields` | The mass and the field are above zero, and the charge is not zero. |
 | `ideal_transformer` | `coils` | Both numbers of turns are above zero. |
 | `wave_obeys_maxwell` | `electromagnetism` | The wave gives its wave number, its turning, and the peaks of its two fields. |
+| `shot_noise` | `noise` | The Fano factor for the shot noise is 1 throughout the band. |
 | `balance_with_heat` | `lasers` | The shares are from 0 to 1, and the glow rate, wavelength, and temperature are above zero. |
 | `lasers_need_an_upside_down_gas` | `lasers` | The numbers of atoms in the high state and in the low state are not below zero. |
 | `inductance_from_reluctance` | `magnetic_circuits` | The turns and the reluctance are above zero. |
@@ -23,8 +25,3 @@ These laws cover charges in fields, coils, magnetic circuits, lasers, light at s
 | `lienard` | `radiating_charges` | The velocity is below the speed of light, and it and the acceleration have three components. |
 | `lambert_total` | `rough_surfaces` | The exitance and the radiance are numbers or quantities with the same unit, and the radiance is not below zero. |
 | `lambert_ball` | `rough_surfaces` | The geometric albedo and the Bond albedo are plain numbers, and not below zero. |
-
-## Laws that wait for a redesign
-
-- `ohm` in `circuits` holds "for metals at a steady temperature, but not for diodes or lamps that heat up", and takes only voltage, current, and resistance. It needs an input that says the resistance does not change with the current before it can have a range.
-- `shot_noise` in `noise` holds for "charges that arrive independently", and a metal wire has far less. It takes only the current and the band, so it needs an input for how far the charges are correlated, such as a Fano factor, before it can have a range.

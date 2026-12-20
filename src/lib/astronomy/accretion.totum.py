@@ -41,17 +41,26 @@ def brightest(mass_):
     return pull * _c / _electrodynamics.thomson_area
 
 
+def _hydrogen_in_isotropic_light(power, mass_, electrons_per_nucleon, isotropic: bool):
+    """The gas is fully ionized hydrogen (one free electron per nucleon)
+    and the light is isotropic.
+    """
+    return electrons_per_nucleon == 1 and isotropic is True
+
+
 @law(
+    when=_hydrogen_in_isotropic_light,
     source=(
         "Lasota, Black hole accretion discs (2016), doi:10.1007/978-3-662-52859-4_1, Eq. (2), "
         "the Eddington luminosity"
-    )
+    ),
 )
-def light_holds_gas_off(power, mass_):
+def light_holds_gas_off(power, mass_, electrons_per_nucleon, isotropic: bool):
     """Gas falls in steadily only if what it gives off stays below the limit of Eddington.
 
-    Approximate: a thick disc lets light out at its sides, and a few sources pass the limit. Their
-    light may also be aimed at us.
+    Give the number of free electrons per nucleon and whether the light goes out equally in
+    every direction. The limit here uses Thomson scattering in fully ionized hydrogen.
+    A thick disc can let light out at its sides, and a few sources pass the limit.
     """
     return power < brightest(mass_)
 
@@ -130,8 +139,10 @@ def a_hole_of_one_sun_can_shine_like_30_000_suns():
     sun = _stars.sun.brightness
     return (
         quantity("1.25e31 W") < limit < quantity("1.27e31 W")
-        and light_holds_gas_off(sun, _solar)
-        and not light_holds_gas_off(40_000 * sun, _solar)
+        and light_holds_gas_off(sun, _solar, 1, True)
+        and not light_holds_gas_off(40_000 * sun, _solar, 1, True)
+        and not light_holds_gas_off.applies(sun, _solar, exact("1/2"), True)
+        and not light_holds_gas_off.applies(sun, _solar, 1, False)
     )
 
 

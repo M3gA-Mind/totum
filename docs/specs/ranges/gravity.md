@@ -101,3 +101,46 @@ power of temperature is proportional to the inverse mass squared. The mass cubed
 then falls at a constant rate, giving the lifetime
 `5120 pi G^2 M^3 / (hbar c^4)`. The model omits exterior scattering, other particle
 species and the breakdown of the semiclassical description near the endpoint.
+
+## Bounded vacuum evolution
+
+`use("kasner_evolution").check_expansion(s, nodes)` checks an expanding axisymmetric
+Kasner evolution on a periodic three-torus. The time coordinate is proper time, with
+unit lapse and zero shift. The initial scale factors are one and the exact initial
+directional rates are `(-s/3, 2s/3, 2s/3)`, with `s > 0`. Homogeneity makes the
+momentum constraints vanish and leaves no spatial derivatives or spatial boundary data.
+The spatial scale factors of the reference solution are powers of `1 + st` with
+exponents `(-1/3, 2/3, 2/3)`.
+[Kasner solution and exponent relations](https://pure.mpg.de/rest/items/item_468321_2/component/file_622550/content#page=6)
+
+Each input node gives time, the sum `S` of the directional logarithmic rates, and the
+difference `D = Hy - Hx`. Give two or more nodes, with positive `S` and `D` at each
+node and strictly increasing times starting at zero. Inputs are exact rationals.
+The code connects successive values of each rate by straight lines. It bounds the
+absolute residuals `S' + S²` and `D' + SD` and the absolute Hamiltonian constraint
+`G_tt = (S² - D²)/3` over every step, including one-sided limits at nodes. For the diagonal
+metric, the spatial Ricci components divided by the corresponding metric components
+are `Hi' + S Hi`. Their sum and transverse-minus-longitudinal difference give the two
+residuals. Each residual or constraint on a step is a quadratic in the fractional
+step time. Its three Bernstein coefficients bound it because the weights
+`(1-u)², 2u(1-u), u²` are nonnegative and sum to one for `0 <= u <= 1`.
+
+The comparison observable is the final transverse expansion `Hy = (S + D)/3`.
+The exact trace flow over a step of length `h` is `F(v) = v/(1 + hv)`. Two positive
+starting values differ after the step by their original difference divided by
+`(1 + hv)(1 + hw)`, so errors cannot grow under this flow. The numerical next
+trace differs from the Euler prediction by `h abs(S' + S_left²)`. The Euler prediction
+differs from the exact flow starting at that same node by at most `h² S_left³`.
+Summing both contributions and the initial trace mismatch bounds the final trace
+error. The observable error is at most two thirds of that sum plus the uniform
+Hamiltonian bound divided by the final numerical `S + D`. The latter term follows
+from factoring `S² - D²`; it accounts for departing from the constrained branch.
+The shear residual is reported for auditing the evolution; the observable uses the
+constraint directly to control its shear contribution.
+
+For the single Euler step from `(0, 1, 1)` to `(1/4, 3/4, 3/4)`, the trace and shear
+residual bounds are both `7/16`, the Hamiltonian bound is zero, and the expansion
+`1/2` has error at most `1/24`. The exact expansion at the same proper time is
+`8/15`. This check applies to the stated time reconstruction, symmetry and branch.
+Spatially varying evolutions, binary waveforms and horizon transport require other
+checks.

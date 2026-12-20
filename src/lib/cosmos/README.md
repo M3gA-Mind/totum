@@ -18,7 +18,9 @@ Gravity and the universe: curved spacetime around a mass, Einstein's equations, 
 | [`geodesics`](geodesics.totum.py) | Turn a metric into affine rates and prove what stays constant along free fall. |
 | [`gravitational_waves`](gravitational_waves.totum.py) | Ripples from masses circling each other: orbits shrink at the rate the waves carry off. |
 | [`hawking_quanta`](hawking_quanta.totum.py) | Mode mixing gives Hawking and Unruh temperatures. Together with the Kerr first law it fixes the entropy per unit area. |
+| [`hawking_scattering`](hawking_scattering.totum.py) | The exterior potential bounds massless scalar transmission and the s-wave Hawking power in a fixed frequency band. |
 | [`inflation`](inflation.totum.py) | The hypothesized quadratic inflaton, slow-roll conditions and growth measured in e-folds. |
+| [`kasner_evolution`](kasner_evolution.totum.py) | Check numerical vacuum expansion on a periodic three-torus against continuum residual, Hamiltonian constraint and temporal discretization bounds. |
 | [`light_nuclei`](light_nuclei.totum.py) | Eleven nuclear reactions, one by one: helium and deuterium come out as they are seen, and lithium three times too high. |
 | [`oldest_light`](oldest_light.totum.py) | The glow of the sky: its photons and perfect blackbody, when atoms would have formed in balance (Saha, 18% too early; see `first_atoms`), three measurements of the dipole, and the sound horizon, spot angle, first peak and flatness. |
 | [`rotating_black_holes`](rotating_black_holes.totum.py) | The energy minimum at the last equatorial timelike orbit, both equatorial light rings at subextremal spin, and the four laws of black holes, including Smarr's formula and the irreducible mass. The merger area comparison follows from focusing under generator transport assumptions. |
@@ -106,6 +108,21 @@ fields = use("black_hole_fields")
 assert fields.regge_wheeler_potential(1, 4, 1) == exact("5/64")
 frequency, damping = fields.schutz_will_frequency(1, 30, 0)  # fundamental, G = c = 1
 ```
+
+## Hawking power at infinity
+
+In Planck units, for a fixed Schwarzschild mass of one, the s-wave power in
+the band `1/8 <= M omega <= 1/4` is between 0.0000016 and 0.00017.
+
+```python totum
+scattering = use("hawking_scattering")
+lower, upper = scattering.s_wave_band_power_bounds(1)
+assert exact("0.0000016") < lower < upper < exact("0.00017")
+```
+
+The Unruh state supplies the horizon occupation and has no incident bath.
+The [scattering proof](../../../docs/research/gravity/hawking-scattering.md) gives
+the full-exterior transmission bound and the assumptions behind the band power.
 
 ## How to check
 
