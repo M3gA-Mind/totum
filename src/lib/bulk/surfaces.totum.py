@@ -60,7 +60,10 @@ def _a_film(force, tension, length):
 
 @law(
     when=_a_film,
-    source="Wikipedia, Surface tension, https://en.wikipedia.org/wiki/Surface_tension",
+    source=(
+        "OpenStax College Physics 2e, §11.8, Cohesion and Adhesion in Liquids: Surface Tension "
+        "and Capillary Action (F = gamma L = gamma 2 l, since two surfaces)"
+    ),
 )
 def film_pull(force, tension, length):
     """A film with two faces pulls on a bar of this length with twice the tension times the length.

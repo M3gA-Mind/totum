@@ -70,7 +70,10 @@ def _small_strain(stress, stiffness, strain):
 
 @law(
     when=_small_strain,
-    source="Wikipedia, Hooke's law, https://en.wikipedia.org/wiki/Hooke%27s_law",
+    source=(
+        "OpenStax University Physics Volume 1, §12.3, Stress, Strain, and Elastic Modulus "
+        "(Young's modulus, stress over strain in the linear limit)"
+    ),
 )
 def hooke(stress, stiffness, strain):
     """Check uniaxial Hooke elasticity with free lateral faces.
