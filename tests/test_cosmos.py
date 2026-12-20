@@ -2012,7 +2012,7 @@ def test_gauge_waves_move_at_any_speed_and_carry_no_curvature(
 ) -> None:
     assert (
         linear_gravity_components(
-            linear_gravity_proofs, "gauge_waves_move_at_any_speed_and_carry_no_curvature"
+            linear_gravity_proofs, "a_gauge_wave_of_any_slowness_is_transported_and_flat"
         )
         == 272
     )
