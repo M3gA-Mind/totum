@@ -163,6 +163,13 @@ certifies a coefficient at zero.
 - `test_certificate_refuses_a_tampered_field_derivative` changes the field
   reference, axis or jet index while keeping the result fixed and checks
   refusal. Also test refusal of requests above the declared order.
+  `test_certificate_refuses_a_field_derivative_recorded_under_another_field_name`
+  and `test_certificate_refuses_a_field_derivative_recorded_at_another_argument`
+  hold the field reference and the argument.
+- `test_certificate_refuses_a_field_named_like_a_word_of_a_formula` and the tests
+  beside it refuse a field named like a function word or like an unknown, and
+  `test_a_field_applied_at_an_argument_of_another_unit_is_refused_in_the_prover`
+  holds the units to the prover.
 
 [Issue 612](https://github.com/tinyhumansai/totum/issues/612) must add:
 
