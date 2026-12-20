@@ -133,10 +133,8 @@ DEFERRED: dict[tuple[str, str], str] = {
     ("driven_atoms", "optical_bloch"): "no verified source yet",
     ("driven_atoms", "power_broadening"): "no verified source yet",
     ("driven_atoms", "steady_scattering"): "no verified source yet",
-    ("guided_motion", "d_alembert"): "no verified source yet",
     ("guided_waves", "gaussian_beam"): "no verified source yet",
     ("guided_waves", "short_line_lc"): "no verified source yet",
-    ("hamiltonian_motion", "patches_keep_their_area"): "no verified source yet",
     ("hydrogen", "allowed_transition"): "no verified source yet",
     ("interfaces", "fabry_perot_transmission"): "no verified source yet",
     ("interfaces", "film_reflection"): "no verified source yet",
@@ -189,7 +187,6 @@ DEFERRED: dict[tuple[str, str], str] = {
     ("time_evolution", "stays_the_same"): "no verified source yet",
     ("trapped_condensates", "thomas_fermi_condensate"): "no verified source yet",
     ("turning_bodies", "clairaut"): "no verified source yet",
-    ("turning_bodies", "foucault_turn"): "no verified source yet",
     ("variants", "carries"): "no verified source yet for counting an allele in a raw genotype file",
     ("waves", "deep_water"): "no verified source yet",
 }
