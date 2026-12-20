@@ -193,7 +193,7 @@ and OpenFOAM, plus exact numbers and error bounds, which only Frink also has.
 
 Proposals, each tied to the evidence above:
 
-1. **Quantity kinds for the collisions that matter in this library.** `units.py` gives `Hz`
+1. **Quantity kinds for the collisions that matter in this library.** `numbers/dimensions.py` gives `Hz`
    and `Bq` the same definition, `s^-1`, and `J` and `N m` the same dimension. P3045 treats
    exactly these as distinct kinds. A kind tag on a quantity, checked like the dimension,
    would stop a decay rate being compared with a frequency. This is a change to the

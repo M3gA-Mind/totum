@@ -2,7 +2,7 @@
 
 The language itself: everything a `*.totum.py` program can say, and the machinery that checks it.
 
-The vocabulary is defined in `language.py` and exported from `__init__.py`, whose `__all__` is
+The vocabulary is defined in the modules of `language/` and exported from `__init__.py`, whose `__all__` is
 what every program is given. A new word goes in both, and in
 `docs/specs/language.md`.
 
@@ -12,7 +12,7 @@ what every program is given. A new word goes in both, and in
 | --- | --- |
 | `__init__.py` | Everything a program is given, without importing it. |
 | `__main__.py` | Runs the command with `python -m totum`. |
-| `language.py` | The vocabulary: `molecule`, `reaction`, `theorem`, `law`, `mass`, ... |
+| `language/` | The vocabulary: `molecule`, `reaction`, `theorem`, `law`, `mass`, ... |
 | `chemistry.py` | `Structure`, `Species`, `Mixture`, `Reaction`, and what they conserve. |
 | `bonding.py` | Drawing molecules with bonds, and which bonds atoms can form. |
 | `graphs.py` | Molecules as graphs, and when two are the same. |
@@ -43,5 +43,5 @@ what every program is given. A new word goes in both, and in
 3. `chemistry.py`, `bonding.py`, `graphs.py`, `matching.py`, `smiles.py`, `inchi.py`, `solver.py`:
    molecules and reactions.
 4. `amplitudes.py`, `functions.py`, `turns.py`, `reductions.py`: quantum amplitudes and functions.
-5. `language.py` and `__init__.py`: how the above becomes the vocabulary of a program.
+5. `language/` and `__init__.py`: how the above becomes the vocabulary of a program.
 6. `exactness.py`, `checker.py`, `library.py`, `cli.py`: running a program.
