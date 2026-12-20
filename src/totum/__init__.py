@@ -50,7 +50,13 @@ from totum.algebra.vectors import (
 )
 from totum.biology.genotypes import Genotype, Genotypes, read_genotypes
 from totum.biology.sequences import Gene, Sequence, dna, protein, read_fasta, read_gene_set, rna
-from totum.certificates import check_instability_certificate, check_linear_program_certificate, check_partial_derivative_certificate, check_rank_certificate, check_routh_hurwitz_certificate
+from totum.certificates import (
+    check_instability_certificate,
+    check_linear_program_certificate,
+    check_partial_derivative_certificate,
+    check_rank_certificate,
+    check_routh_hurwitz_certificate,
+)
 from totum.checking.library import use
 from totum.chemistry import atoms, molecules
 from totum.chemistry.atoms import *

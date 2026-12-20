@@ -1104,7 +1104,9 @@ def test_the_checker_asks_for_each_wave_that_a_law_needs() -> None:
     refused = pytest.raises(certificates.Refused, match="an atom at an end is not in the list")
     without_cosine = [one for n, one in enumerate(atoms) if n != 6]
     # The sine of the opposite angle needs the sine alone. A double angle needs both.
-    assert certificates.formulas._at(without_cosine, _SIN_U, 0, {(_A,): Fraction(-1)}) == {((5, 1),): -1}
+    assert certificates.formulas._at(without_cosine, _SIN_U, 0, {(_A,): Fraction(-1)}) == {
+        ((5, 1),): -1
+    }
     with refused:
         certificates.formulas._at(without_cosine, _SIN_U, 0, {(_A,): Fraction(2)})
     # So does a sum, of every angle in it: `b` has no waves here.

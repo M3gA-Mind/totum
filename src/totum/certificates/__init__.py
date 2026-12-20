@@ -1,5 +1,4 @@
-"""TODO
-"""
+"""TODO"""
 
 from .atoms import Atom, Jet
 from .box_roots import check_krawczyk_certificate

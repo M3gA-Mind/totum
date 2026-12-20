@@ -738,5 +738,7 @@ def test_a_bound_that_was_used_there_is_given_here() -> None:
     atoms = [Atom("unknown", "x"), Atom("unknown", "t"), Atom("unknown", "a", Fraction(0))]
     parts: dict[str, Any] = {"atoms": atoms, "fixed": {2}}
     round_ = still("comes_back", **parts)
-    certificates.rounds._check_comes_back(round_, {"back": 0}, [still("joined", **parts, bounds={2})])
+    certificates.rounds._check_comes_back(
+        round_, {"back": 0}, [still("joined", **parts, bounds={2})]
+    )
     assert "given: a > 0" in certificates.in_words(round_)

@@ -406,7 +406,9 @@ def test_the_checker_puts_each_gap_back(passed: dict[str, Any]) -> None:
 
 def test_a_gap_may_not_be_used_before_its_unknowns_are_known() -> None:
     """A root over a gap waits for both unknowns of it, and not only for those in its formula."""
-    close = certificates.tubes._Gaps([{((0, 1),): Fraction(1), ((1, 1),): Fraction(-1)}], [], [{}] * 2)
+    close = certificates.tubes._Gaps(
+        [{((0, 1),): Fraction(1), ((1, 1),): Fraction(-1)}], [], [{}] * 2
+    )
     close = replace(close, of=[{}, {}, {((3, 2),): Fraction(1), ((0, 1),): Fraction(1)}])
     assert close.made_of(2) == {0, 1}
 
@@ -442,7 +444,9 @@ def test_gaps_never_change_a_formula() -> None:
             formulas.append(one)
         gaps, made = write_with_gaps(5, range(4), formulas)
         back = {5 + n: gap for n, gap in enumerate(gaps)}
-        assert [certificates.polynomials._put_atoms(one, back, keep=True) for one in made] == formulas
+        assert [
+            certificates.polynomials._put_atoms(one, back, keep=True) for one in made
+        ] == formulas
         assert all(len(new) <= len(old) for new, old in zip(made, formulas, strict=True))
 
 

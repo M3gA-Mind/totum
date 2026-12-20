@@ -466,7 +466,9 @@ def test_the_checker_keeps_open_integrals_that_differ_apart() -> None:
     changed = copy.deepcopy(_atoms(data))
     o_data = next(a["open_integral"] for a in changed if "open_integral" in a)
     o_data["at_to"][1][1] = _poly(("1", [[_name(data, "ea"), 1]]))
-    other = certificates.atom_reader._read_atoms(changed[:n])  # the open integral alone, with other ends
+    other = certificates.atom_reader._read_atoms(
+        changed[:n]
+    )  # the open integral alone, with other ends
     assert certificates.steps._atom_key(other, o) != certificates.steps._atom_key(atoms, o)
 
 
@@ -478,7 +480,10 @@ def test_an_open_integral_may_not_be_in_a_motion_that_moves_what_it_depends_on()
     th, ea = _name(data, "th"), _name(data, "ea")
     for atom in (o, n):
         rest: certificates.Polynomial = {((atom, 1),): Fraction(1)}
-        assert certificates.formulas._change(atoms, rest, {_name(data, "t"): {(): Fraction(1)}}, set()) == {}
+        assert (
+            certificates.formulas._change(atoms, rest, {_name(data, "t"): {(): Fraction(1)}}, set())
+            == {}
+        )
         for free in (th, ea):
             with pytest.raises(certificates.Refused, match="changes in this motion"):
                 certificates.formulas._change(atoms, rest, {free: {(): Fraction(1)}}, set())

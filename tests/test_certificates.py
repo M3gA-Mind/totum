@@ -1576,7 +1576,9 @@ def test_stream_parser_handles_chunked_tokens_and_rejects_bad_numbers_early() ->
             return super().read(1 if size is None or size < 0 else min(size, 1))
 
     with io.StringIO() as spool:
-        assert certificates.stream._JsonStream(ShortReads("[1.25e+2, true, null]"), spool).read() == [
+        assert certificates.stream._JsonStream(
+            ShortReads("[1.25e+2, true, null]"), spool
+        ).read() == [
             125.0,
             True,
             None,
@@ -2621,7 +2623,9 @@ everything else that a rule reads is a premise."""
 
 def _premises(rule: str, statement: dict[str, Any]) -> dict[str, Any]:
     """What a statement takes as given: what its rule reads, without the witnesses."""
-    kept = copy.deepcopy({field: statement[field] for field in certificates.statement_reader._FIELDS[rule]})
+    kept = copy.deepcopy(
+        {field: statement[field] for field in certificates.statement_reader._FIELDS[rule]}
+    )
     for path in _WITNESSES.get(rule, ()):
         inside = kept
         for key in path[:-1]:
@@ -2676,7 +2680,9 @@ def test_changing_any_premise_changes_the_words_or_is_refused(rule: str) -> None
         for number, statement in enumerate(data["statements"]):
             if statement["rule"] != rule:
                 continue
-            fields = {field: statement[field] for field in certificates.statement_reader._FIELDS[rule]}
+            fields = {
+                field: statement[field] for field in certificates.statement_reader._FIELDS[rule]
+            }
             for path, changed in _changed(fields):
                 if any(path[: len(witness)] == witness for witness in _WITNESSES.get(rule, ())):
                     continue

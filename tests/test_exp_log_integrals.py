@@ -693,7 +693,10 @@ def test_an_integral_with_a_log_does_not_change_where_its_end_moves() -> None:
     """In a motion the rate of such an integral is not that of its value: it is refused."""
     atoms = certificates.atom_reader._read_atoms(deepcopy(ATOMS))
     area = certificates.polynomials._atom(AREA)
-    assert certificates.formulas._change(atoms, area, {X: certificates.polynomials._number(1)}, set()) == {}
+    assert (
+        certificates.formulas._change(atoms, area, {X: certificates.polynomials._number(1)}, set())
+        == {}
+    )
     with pytest.raises(certificates.Refused, match="depends on a name that changes"):
         certificates.formulas._change(atoms, area, {B: certificates.polynomials._number(1)}, set())
 
