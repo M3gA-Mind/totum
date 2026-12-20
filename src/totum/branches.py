@@ -424,7 +424,14 @@ def _joined_by_cases(shown: Sequence[Shown]) -> list[Shown]:
     It goes on with what it finds, so four paths that show one claim give it with nothing given.
     Nothing is made that a statement already says with less given.
     """
-    known = [one for one in shown if one.rule in ABOUT_NUMBERS and len(one.always) == 1]
+    # A join is a "cases" statement, which has no residual to replay a premise about derivatives.
+    known = [
+        one
+        for one in shown
+        if one.rule in ABOUT_NUMBERS
+        and len(one.always) == 1
+        and not any(claim.of._has_partial for claim in one.given)
+    ]
     found: list[Shown] = []
 
     def next_one() -> Shown | None:
