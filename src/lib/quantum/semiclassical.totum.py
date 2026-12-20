@@ -131,7 +131,15 @@ def _bound_averages(power, kinetic, potential):
     )
 
 
-@law(when=_bound_averages)
+@law(
+    when=_bound_averages,
+    source=(
+        "D. Tong, Lectures on Applications of Quantum Mechanics (Cambridge Part II, "
+        "2017), https://www.damtp.cam.ac.uk/user/tong/aqm/aqm.pdf, section 6.1.3, eq "
+        "(6.9): 2<T> = n<V> for V(lambda x) = lambda^n V(x), by the same dilation "
+        "argument, shown there for the ground state"
+    ),
+)
 def quantum_virial(power, kinetic, potential):
     """For a homogeneous potential of degree k, 2 <T> = k <V> in a stationary bound state.
 

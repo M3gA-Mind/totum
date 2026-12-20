@@ -105,6 +105,10 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   approaching the photon sphere, a local mode energy balance, and first-order Schutz–Will
   ringing compared with the GW150914 damped-sinusoid fit
 - Kerr vacuum and Kerr–Newman Einstein–Maxwell proofs at every event in the subextremal exterior chart
+- stationary Killing horizon checks in regular axisymmetric charts, with constant Kerr–Newman
+  surface gravity and the first law including electric work
+- a numerical Kasner benchmark with whole-step vacuum residual and constraint bounds and a
+  certified error for the final transverse expansion rate
 - the fixed-spin energy minimum at the last equatorial Kerr orbit and the two equatorial light
   rings from affine geodesic rates for every subextremal spin
 - Maupertuis’s fixed-energy paths and Jacobi length for smooth conservative systems, with bounded
@@ -204,7 +208,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   light that they set free, with the spectrum that COBE saw; how galaxies turn; and where
   Sérsic profiles follow and miss measured galaxy light
 - Hawking and Unruh temperatures from the checked Fourier mixing ratio of bosonic horizon modes,
-  and the quarter in black-hole entropy from the Kerr first law
+  the quarter in black-hole entropy from the Kerr first law, and full-exterior scalar transmission
+  bounds with a stationary s-wave power interval at infinity
 - the crystallographic restriction for periodic lattices in two and three dimensions, with exact certificates
 - rational crystal faces, interfacial angles checked against independent calcite goniometry, and measured salt forms and mixed cells
 - bands and junctions, semiconductors and the square-law transistor, waves of atoms, plasma, cold atoms, light from charges that speed up, and waves
