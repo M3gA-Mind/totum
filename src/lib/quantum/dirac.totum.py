@@ -56,7 +56,14 @@ _unit = _m.identity(4) * amplitude(1)
 _nothing = _unit * 0
 
 
-@law
+def _four_matrices_of_four(matrices):
+    """The argument is four square matrices of four by four."""
+    return len(matrices) == 4 and all(
+        isinstance(a, _m.Matrix) and a.shape == (4, 4) for a in matrices
+    )
+
+
+@law(when=_four_matrices_of_four)
 def clifford_rule(matrices):
     """Any two of the four anticommute, and each squares to plus or minus one.
 
@@ -131,7 +138,15 @@ def dirac_component(energy, signed_mass, component, momentum_term):
     return _dirac_residual(energy, signed_mass, component, momentum_term), 0 * momentum_term
 
 
-@law(source="Dirac, The quantum theory of the electron (1928), doi:10.1098/rspa.1928.0023")
+def _a_spinor_and_a_momentum(state, energy, momentum, mass_):
+    """The state is a column of four amplitudes, and the momentum has three parts."""
+    return isinstance(state, _m.Matrix) and state.shape == (4, 1) and len(momentum) == 3
+
+
+@law(
+    when=_a_spinor_and_a_momentum,
+    source="Dirac, The quantum theory of the electron (1928), doi:10.1098/rspa.1928.0023",
+)
 def dirac_equation(state, energy, momentum, mass_):
     """Apply the Dirac equation to every component of a free-particle spinor."""
     moving = hamiltonian(momentum, 0 * mass_) @ state
@@ -541,4 +556,19 @@ def slow_electrons_obey_the_equation_of_schrodinger():
         )
         and schrodinger_limit(push, motion)
         and not schrodinger_limit.applies(exact("1/9"), motion)
+    )
+
+
+@theorem
+def the_dirac_checks_need_four_matrices_and_a_column_of_four():
+    """Three matrices, a column of two, and a momentum of two parts are refused, not found false."""
+    momentum, mass_ = (exact(2), exact(3), exact(6)), exact(24)
+    state = electron_state(momentum, mass_, (1, 0))
+    return (
+        clifford_rule.applies(gamma)
+        and not clifford_rule.applies(gamma[:3])
+        and not clifford_rule.applies((*gamma[:3], _m.identity(2)))
+        and dirac_equation.applies(state, exact(25), momentum, mass_)
+        and not dirac_equation.applies(_m.column(1, 0), exact(25), momentum, mass_)
+        and not dirac_equation.applies(state, exact(25), momentum[:2], mass_)
     )

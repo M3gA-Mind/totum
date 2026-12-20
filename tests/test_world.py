@@ -179,7 +179,6 @@ def check_ranges(roots: tuple[Path, ...]) -> None:
 UNREVIEWED_LAYERS = frozenset(
     {
         "bulk",
-        "quantum",
     }
 )
 """Library folders whose laws are still being given a range or a reason (issue 306).

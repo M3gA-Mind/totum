@@ -98,7 +98,12 @@ def done_to_half_a_pair(change):
     return total
 
 
-@law
+@law(
+    always=(
+        "Choi's theorem: a change is possible exactly if the state it makes of half a pair is a "
+        "state, for every change."
+    )
+)
 def can_happen(change):
     """A change of a qubit must give a state also if done to one half of a pair.
 
@@ -146,13 +151,17 @@ def relaxed(rho, time, t1, t2):
     return _m.Matrix([[1 - excited * energy, up * phase_], [down * phase_, excited * energy]])
 
 
-@law
+def _times_to_lose_energy_and_phase(t1, t2):
+    """Both times are above zero."""
+    return t1 > 0 * t1 and t2 > 0 * t2
+
+
+@law(when=_times_to_lose_energy_and_phase)
 def times_fit(t1, t2):
     """The phase lasts at most twice as long as the energy: T2 <= 2 T1.
 
     Losing the energy loses the phase as well. Whatever else disturbs the phase makes it shorter.
     """
-    _must_be_above_zero(t1, t2)
     return agrees(t2, 2 * t1) or t2 < 2 * t1
 
 
@@ -358,4 +367,12 @@ def knowing_less_and_less():
     return (
         1 > half > full == _half
         and _mixed.purity(through(loss(exact(1)), through(blur(exact(1)), _sideways))) == 1
+    )
+
+
+@theorem
+def both_times_to_lose_energy_and_phase_are_above_zero():
+    """A time of zero, and a time below zero, are refused, and not found to fail."""
+    return times_fit.applies(exact(1), exact(2)) and not any(
+        times_fit.applies(*times) for times in ((exact(0), exact(1)), (exact(1), exact(-1)))
     )

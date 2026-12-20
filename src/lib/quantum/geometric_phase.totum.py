@@ -155,7 +155,21 @@ def hidden_phase(charge_, flux):
     return charge_ * flux / _constants.reduced_planck
 
 
-@law
+def _a_loop_that_misses_the_flux(corners, flux, rounds):
+    """The loop has at least two corners, and no side of it passes through the flux, which sits at
+    the origin."""
+    if len(corners) < 2:
+        return False
+    sides = zip(corners, [*corners[1:], corners[0]], strict=True)
+
+    # A side passes through the origin if the origin lies on the line through
+    # its ends, between them.
+    return not any(
+        a[0] * b[1] - a[1] * b[0] == 0 and a[0] * b[0] + a[1] * b[1] <= 0 for a, b in sides
+    )
+
+
+@law(when=_a_loop_that_misses_the_flux)
 def only_the_flux_inside_counts(corners, flux, rounds):
     """The potential added up around a loop is the flux, times how often the loop goes around.
 
@@ -262,3 +276,14 @@ def the_flux_step_of_a_superconductor_turns_bright_to_dark():
     charge_ = _constants.elementary_charge
     one, two = (phase(hidden_phase(charge_, n * _metals.flux_quantum)) for n in (1, 2))
     return agrees(one.re, -1) and agrees(two.re, 1)
+
+
+@theorem
+def a_loop_cannot_pass_through_the_flux_or_have_one_corner():
+    """A side through the coil, and a loop with one corner, are refused, not found to fail."""
+    through = [(exact(-1), exact(0)), (exact(1), exact(0)), (exact(1), exact(1))]
+    return (
+        only_the_flux_inside_counts.applies(_square, _flux, 1)
+        and not only_the_flux_inside_counts.applies(through, _flux, 1)
+        and not only_the_flux_inside_counts.applies(_square[:1], _flux, 1)
+    )
