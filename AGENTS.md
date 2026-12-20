@@ -177,6 +177,10 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
   rather than adding an ignore.
 - Public modules, classes, and functions have docstrings.
 - Prefer small frozen dataclasses and plain functions.
+- Put a module in the package of its domain, and list it in that package's `README.md`. Split a
+  module that grows past about 1,500 lines along its responsibilities, not into numbered parts.
+- Import a name from the module that defines it. Only `totum/__init__.py`, `totum/prover/__init__.py`,
+  `totum/language/__init__.py`, and `totum/certificates/__init__.py` gather names from other modules.
 - A function in the library that remembers its results takes its arguments by place only, without
   defaults: `def _solved(species, wide, /)`. To a cache, `f(x, True)` and `f(x, wide=True)` are two cases.
 
