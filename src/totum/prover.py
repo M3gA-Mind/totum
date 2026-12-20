@@ -70,7 +70,9 @@ from totum.prover_core import Guard as Guard
 from totum.prover_core import Placed as Placed
 from totum.prover_core import Scaled as Scaled
 from totum.prover_core import Shape as Shape
+from totum.prover_core import Field as Field
 from totum.prover_core import Unknown as Unknown
+from totum.prover_core import field as field
 from totum.prover_core import Usable as Usable
 from totum.prover_core import _a_case as _a_case
 from totum.prover_core import _above as _above

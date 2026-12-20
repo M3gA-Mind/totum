@@ -156,7 +156,9 @@ from totum import Tl as Tl
 from totum import Tm as Tm
 from totum import Ts as Ts
 from totum import U as U
+from totum import Field as Field
 from totum import Unknown as Unknown
+from totum import field as field
 from totum import UnstableEquilibrium as UnstableEquilibrium
 from totum import V as V
 from totum import Vector as Vector

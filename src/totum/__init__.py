@@ -136,6 +136,7 @@ from totum.orbits import arrival, reaches
 from totum.periodic import periodic_orbit
 from totum.prover import (
     Motion,
+    Field,
     Unknown,
     abs_wave_integral,
     angle,
@@ -159,6 +160,7 @@ from totum.prover import (
     measured_unknown,
     motion,
     no_closed_orbit,
+    field,
     partial,
     pi_angle,
     refutes,
@@ -270,6 +272,7 @@ __all__ = [
     "Theorem",
     "TheoremError",
     "Thing",
+    "Field",
     "Unknown",
     "UnstableEquilibrium",
     "Vector",
@@ -402,6 +405,7 @@ __all__ = [
     "norm_squared",
     "null_space",
     "optimum",
+    "field",
     "partial",
     "periodic_orbit",
     "ph",

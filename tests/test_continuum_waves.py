@@ -47,6 +47,8 @@ def test_wave_speeds_and_interface_conventions() -> None:
     with pytest.raises(ChemError, match="wavenumber must be above zero"):
         waves.phase_velocity(omega, 0 * k)
     assert waves.d_alembert(lambda x: x**2, lambda x: x, 3, 2, 1) == 6
+    with pytest.raises(ChemError, match="wave speed must be above zero"):
+        waves.d_alembert(lambda x: x**2, lambda x: x, 0, 2, 1)
 
     first, second = quantity("1 kg/s"), quantity("3 kg/s")
     assert waves.interface_coefficients(first, second) == (

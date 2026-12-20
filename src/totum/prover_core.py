@@ -168,6 +168,7 @@ class _Name:
     whole_turn: bool = False
     """For the angle `2 * pi * k`, with `whole_turn_of` the whole number k."""
     whole_turn_of: Polynomial | None = None
+    jet: _Jet | None = None
 
 
 _names: list[_Name] = []
@@ -815,7 +816,7 @@ class Unknown(OwnArithmetic):
 
     # --- Change with time. ---
 
-    def change(self, rates: Mapping[int, Unknown]) -> Unknown:
+    def change(self, rates: Mapping[int, Unknown], *, _field_partial: bool = False) -> Unknown:
         """How fast this changes if each name changes at the rate given, and others not at all.
 
         This is the chain rule: the sum over names of how much each matters, times how fast it
@@ -826,12 +827,16 @@ class Unknown(OwnArithmetic):
         total = Unknown({}, {}, _PLAIN, needs=self.needs)
         for name in _names_in(self.top, *(key.base for key in self.below)):
             rate = rates.get(name.number)
-            if name.trig is not None:
-                rate = _wave_change(name, rates)
+            if name.jet is not None:
+                if not _field_partial:
+                    raise ChemError("differentiate fields with partial(formula, coordinate)")
+                rate = name.jet.change(rates)
+            elif name.trig is not None:
+                rate = _wave_change(name, rates, _field_partial)
             elif name.square is not None:
                 square = Unknown(name.square, {}, tuple(2 * d for d in name.dimension))
                 root = Unknown({((name.number, 1),): Fraction(1)}, {}, name.dimension)
-                rate = square.change(rates)
+                rate = square.change(rates, _field_partial=_field_partial)
                 rate = rate / (2 * root) if rate.top else None
             elif name.integral is not None and name.integral.opaque:
                 _refuse_moving_window(name, rates)
@@ -849,7 +854,7 @@ class Unknown(OwnArithmetic):
                         )
             elif name.integral is not None and name.integral.against is None:
                 value = Unknown(name.integral.value, {}, name.dimension)
-                rate = value.change(rates)
+                rate = value.change(rates, _field_partial=_field_partial)
             elif name.opened is not None or name.integral is not None:
                 if name.opened is not None:
                     inside = name.opened.free()
@@ -868,17 +873,17 @@ class Unknown(OwnArithmetic):
                         )
             elif name.complex_rule is not None:
                 if any(
-                    Unknown(arg, {}, _PLAIN).change(rates).top
+                    Unknown(arg, {}, _PLAIN).change(rates, _field_partial=_field_partial).top
                     for arg in name.complex_rule.arguments
                 ):
                     raise ChemError("rates of complex Gamma and its integrals are not supported")
             elif name.analytic is not None:
                 assert name.arg is not None
-                inner = name.arg.change(rates)
+                inner = name.arg.change(rates, _field_partial=_field_partial)
                 rate = _analytic_slope(name) * inner if inner.top else None
             elif name.arg is not None:
                 # (e^p)' is e^p p', and (log p)' is p' / p, as p is above zero.
-                inner = name.arg.change(rates)
+                inner = name.arg.change(rates, _field_partial=_field_partial)
                 alone = Unknown({((name.number, 1),): Fraction(1)}, {}, _PLAIN)
                 if not inner.top:
                     rate = None
@@ -1003,6 +1008,7 @@ def _is_unknown(name: _Name) -> bool:
         and not name.pi_symbol
         and not name.whole_turn
         and name.box_root is None
+        and name.jet is None
     )
 
 
@@ -1090,6 +1096,8 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
                     waiting.extend(name.complex_rule.arguments)
                 elif name.least is not None:
                     waiting += list(name.least)
+                elif name.jet is not None:
+                    waiting.extend(part for arg in name.jet.arguments for part in _parts_of(arg))
                 else:
                     inside = (name.square, name.inverse, name.exp, name.log, name.analytic_of)
                     waiting += [a for a in inside if a is not None]
@@ -2715,6 +2723,9 @@ def _is_defined_value(formula: Unknown) -> bool:
         *formula.below,
         *(key for name in names if name.wave_angle is not None for key in name.wave_angle.below),
     ]
+    divisors.extend(
+        key for name in names if name.jet is not None for arg in name.jet.arguments for key in arg.below
+    )
     for key in divisors:
         if not (_sign(key.base) > 0 if key.signed else _is_not_zero(key.base)):
             return False
@@ -3363,6 +3374,12 @@ def _is_met(claims: Sequence[Claim], case: _Case) -> bool:
     bound on its error that reaches zero, as that of `log(6) - log(2) - log(3)` does: no digits
     tell it from zero. Such a claim is met, as it is shown, and the case does not say otherwise.
     """
+    if any(_names[number].jet is not None for number in case):
+        try:
+            if not _consistent_jets(case):
+                return False
+        except ChemError:
+            return False
     for claim in claims:
         try:
             value = _value(claim.of, case)
@@ -3720,7 +3737,36 @@ def _fails_somewhere(goal: Polynomial) -> bool:
 
 
 def _spoken(case: _Case) -> str:
-    return ", ".join(f"{_names[x].text} = {value}" for x, value in case.items())
+    words = []
+    for number, value in case.items():
+        name = _names[number]
+        if name.jet is None:
+            words.append(f"{name.text} = {value}")
+        else:
+            jet = name.jet
+            point = ", ".join(map(str, _jet_point(jet, case)))
+            words.append(f"{jet.field._name} at jet point ({point}), index {jet.index} = {value}")
+    return ", ".join(words)
+
+
+def _jet_point(jet: _Jet, case: _Case) -> tuple[Fraction, ...]:
+    """Evaluate the point of a sampled jet, requiring exact arguments."""
+    point = tuple(_value(arg, case) for arg in jet.arguments)
+    if any(value.ball is not None for value in point):
+        raise ChemError("a jet point in a counterexample needs exact coordinates")
+    return tuple(value.value for value in point)
+
+
+def _consistent_jets(case: _Case) -> bool:
+    """Check that repeated derivatives at coincident points get the same value."""
+    values: dict[tuple[Field, tuple[Fraction, ...], tuple[int, ...]], Fraction] = {}
+    for number, value in case.items():
+        jet = _names[number].jet
+        if jet is not None:
+            key = (jet.field, _jet_point(jet, case), jet.index)
+            if values.setdefault(key, value) != value:
+                return False
+    return True
 
 
 # --- What a program uses. ---
@@ -4190,11 +4236,11 @@ def wave(value: object, kind: str) -> Unknown | None:
 _POSITIVE_ARGUMENT = frozenset(("gamma", "gamma_prime"))
 
 
-def _wave_change(name: _Name, rates: Mapping[int, Unknown]) -> Unknown | None:
+def _wave_change(name: _Name, rates: Mapping[int, Unknown], field_partial: bool = False) -> Unknown | None:
     """How fast a sine or cosine changes, by the chain rule at its angle."""
     if name.wave_angle is None:
         return None
-    rate = name.wave_angle.change(rates)
+    rate = name.wave_angle.change(rates, _field_partial=field_partial)
     if not rate.top and not rate.below:
         return None
     assert name.partner is not None
@@ -4936,6 +4982,7 @@ def partial(formula: object, by: object) -> Unknown:
     for name in _all_names_in(*_parts_of(source)):
         if not (
             _is_ordinary_name(name)
+            or name.jet is not None
             or name.square is not None
             or name.inverse is not None
             or name.exp is not None
@@ -4952,7 +4999,7 @@ def partial(formula: object, by: object) -> Unknown:
             "give the domain before differentiating"
         )
     rate = Unknown(constant(1), {}, _PLAIN)
-    derivative = source.change({axis.number: rate})
+    derivative = source.change({axis.number: rate}, _field_partial=True)
     dimension = tuple(a - b for a, b in zip(source.dimension, axis.dimension, strict=True))
     assert not derivative.top or derivative.dimension == dimension
     result = Unknown(
@@ -4967,6 +5014,102 @@ def partial(formula: object, by: object) -> Unknown:
     result._construction = ("partial", source, axis)
     result._has_partial = True
     return result
+
+
+class Field:
+    """A scalar field with ordered coordinate slots and a declared smoothness order."""
+
+    def __init__(self, name: str, dimension: Dimension, coordinates: tuple[_Name, ...], order: int):
+        """Keep the declaration and its shared jet entries."""
+        self._name = name
+        self._dimension = dimension
+        self._coordinates = coordinates
+        self._order = order
+        self._entries: dict[tuple[object, ...], _Name] = {}
+        self._lock = threading.Lock()
+
+    def __call__(self, *arguments: object) -> Unknown:
+        """Apply the field to exact coordinate formulas in their declared order."""
+        if len(arguments) != len(self._coordinates):
+            raise ChemError(f"{self._name} takes {len(self._coordinates)} field arguments")
+        values = []
+        for argument, coordinate in zip(arguments, self._coordinates, strict=True):
+            value = _formula(argument)
+            if value is None or value.dimension != coordinate.dimension:
+                raise ChemError(
+                    f"give field coordinate {coordinate.text} an exact argument with matching units"
+                )
+            values.append(value)
+        return self._entry(tuple(values), (0,) * len(values))
+
+    def _entry(self, arguments: tuple[Unknown, ...], index: tuple[int, ...]) -> Unknown:
+        """Intern an entry by its argument formulas and canonical mixed-partial index."""
+        if sum(index) > self._order:
+            raise ChemError(
+                f"field {self._name} has declared order {self._order}; need order {sum(index)}"
+            )
+        key = (index, tuple((_key(arg.top), frozenset(arg.below.items())) for arg in arguments))
+        with self._lock:
+            name = self._entries.get(key)
+            if name is None:
+                dimension = tuple(
+                    power - sum(n * coord.dimension[i] for n, coord in zip(index, self._coordinates, strict=True))
+                    for i, power in enumerate(self._dimension)
+                )
+                label = f"{self._name}({', '.join(map(str, arguments))})"
+                if any(index):
+                    label += f" jet {index}"
+                name = _named(label, dimension)
+                # Extra domain obligations belong to each application, not the shared atom.
+                normalized = tuple(Unknown(arg.top, arg.below, arg.dimension) for arg in arguments)
+                name.jet = _Jet(self, normalized, index)
+                self._entries[key] = name
+        needs = frozenset({name.number}).union(*(arg.needs for arg in arguments))
+        return Unknown({((name.number, 1),): Fraction(1)}, {}, name.dimension, needs=needs)
+
+
+@dataclass(frozen=True)
+class _Jet:
+    """One derivative of a field at a symbolic application point."""
+
+    field: Field
+    arguments: tuple[Unknown, ...]
+    index: tuple[int, ...]
+
+    def change(self, rates: Mapping[int, Unknown]) -> Unknown:
+        """Multiply each argument's rate by the next jet in its slot."""
+        total = Unknown({}, {}, _PLAIN)
+        for slot, argument in enumerate(self.arguments):
+            slope = argument.change(rates, _field_partial=True)
+            if slope.top:
+                higher = tuple(n + (i == slot) for i, n in enumerate(self.index))
+                total += self.field._entry(self.arguments, higher) * slope
+        return total
+
+
+def field(name: str, unit: str = "1", *, of: Sequence[Unknown], order: int) -> Field:
+    """Declare a real scalar field with continuous partial derivatives through `order`."""
+    _plain_name_or_refuse(name, "give the field a name")
+    if type(order) is not int or order < 0:
+        raise ChemError("give the field a nonnegative integer order")
+    if not isinstance(of, Sequence) or not of:
+        raise ChemError("give the field a nonempty sequence of coordinates")
+    coordinates: list[_Name] = []
+    for value in of:
+        coordinate = (
+            _alone(value) if isinstance(value, Unknown) and not value._has_partial and not value.needs
+            else None
+        )
+        if (
+            coordinate is None
+            or not _is_ordinary_name(coordinate)
+            or coordinate.measured
+            or any(bound is not None for bound in (coordinate.above, coordinate.below, coordinate.between))
+            or coordinate in coordinates
+        ):
+            raise ChemError("declare field coordinates as distinct unbounded real unknowns")
+        coordinates.append(coordinate)
+    return Field(name, parse_unit(unit).dimension, tuple(coordinates), order)
 
 
 def _is_ordinary_name(name: _Name) -> bool:
@@ -4986,6 +5129,7 @@ def _is_ordinary_name(name: _Name) -> bool:
         and not name.whole
         and not name.whole_turn
         and name.box_root is None
+        and name.jet is None
     )
 
 
@@ -5744,6 +5888,8 @@ def _replaced(formula: Unknown, by: Mapping[int, Unknown], with_e: bool = False)
     if not _mentions(formula, by):
         return formula
     names = _all_names_in(*_parts_of(formula))
+    if any(name.jet is not None for name in names):
+        raise ChemError("cannot substitute into field applications; apply the field at new arguments")
     if any(
         name.opened is not None
         or name.least is not None
