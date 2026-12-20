@@ -224,7 +224,13 @@ def _gentle_end(height_end, height, period, depth1, depth2, width1, width2, leng
     return _gentle(height, period, depth1, depth2, width1, width2, length)
 
 
-@law(when=_gentle_end)
+@law(
+    when=_gentle_end,
+    source=(
+        "Green, On the Motion of Waves in a variable canal of small depth and width "
+        "(1838), doi:10.1017/cbo9781107325074.007"
+    ),
+)
 def green(height_end, height, period, depth1, depth2, width1, width2, length):
     """A long wave that climbs slowly has the height of Green's law at the end, to 1%.
 
