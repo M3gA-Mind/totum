@@ -1,8 +1,8 @@
 """Partial derivatives and fields: `partial`, `first_order`, `Field`, and `field`.
 
 A `Field` is a scalar function of coordinate unknowns with a declared smoothness order. Its value
-and derivatives at a point are shared jet entries (`_Jet`), each one a name. `partial` differentiates
-a smooth formula in one real unknown and `first_order` gives the coefficient at zero (or the
+and derivatives at a point are shared jet entries (`_Jet`), each one a name. `partial`
+differentiates a smooth formula in one real unknown and `first_order` gives the coefficient at zero (or the
 value and coefficient together, as `FirstOrder`). The domain that a derivative keeps is asked
 about in `domains.py`.
 """

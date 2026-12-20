@@ -1,4 +1,4 @@
-"""Sines, cosines, and functions known by name: `wave`, `angle`, `analytic`, `whole_turn`, `exact_log`.
+"""Sines, cosines, and functions known by name: `wave`, `angle`, `analytic`, and `exact_log`.
 
 An angle is a sum of unknown angles with shares of a half turn. The sine and cosine of each angle
 are two names that point at each other, so that `sin^2 + cos^2 = 1` is already a fact. This

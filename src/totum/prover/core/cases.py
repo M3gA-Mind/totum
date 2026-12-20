@@ -1,4 +1,4 @@
-"""Single cases: numbers for the unknowns that meet what is given, found to see that a claim can fail.
+"""Single cases: numbers for the unknowns that meet what is given, to see that a claim can fail.
 
 A proof shows that a claim holds in every case, and one case where it does not is a refutation,
 and the quickest way to say that a search is for nothing. `_a_case` looks for numbers that make
