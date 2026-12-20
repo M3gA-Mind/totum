@@ -101,6 +101,7 @@ from totum.prover import (
     _alone as _alone_in,
 )
 from totum.prover_core import (
+    _differentiate,
     _exact_wave,
     _in_parts,
     _on_zero,
@@ -1873,7 +1874,19 @@ def _partial_residual(writer: _Writer, formula: Unknown, given: Sequence[Claim])
         by = table.name(axis)
         before, result = table.formula(source), table.formula(one)
         domain = domain_atoms(source)
-        derivative, needed = _rate_of(table, before, {by: _ONE})
+        assumptions = _zero_givens(given, axis)
+        zero_writer = _Writer(writer.book, table, writer.whole)
+        with zero_writer.within(assumptions):
+            formal = _differentiate(source, axis, formal=True)
+        # The next jets live at the original arguments before specializing at zero.
+        table.formula(formal)
+        domain_atoms(formal)
+        rates = {by: _ONE}
+        derivative, needed = _rate_of(table, before, rates)
+        for n in sorted(domain - _atoms_in(before)):
+            if table.atoms[n].jet is not None:
+                _, retained = _rate_of(table, _alone(n), rates)
+                needed |= retained
         signs = [(part, table.formula(part)) for part in _root_checks(source)]
         reach = _reachable(
             table.atoms,
@@ -1882,8 +1895,6 @@ def _partial_residual(writer: _Writer, formula: Unknown, given: Sequence[Claim])
             *(_alone(n) for n in domain | needed),
             *(of for _, of in signs),
         )
-        assumptions = _zero_givens(given, axis)
-        zero_writer = _Writer(writer.book, table, writer.whole)
         point = _zero_point(axis)
 
         def sign(formula: Unknown, strict: bool) -> int:
@@ -1901,18 +1912,18 @@ def _partial_residual(writer: _Writer, formula: Unknown, given: Sequence[Claim])
                 original = table.made_of[n]
                 if kind == "inverse":
                     base, _ = original
-                    put = _put_in(base, point, True)._inverse()
+                    put = _put_in(base, point, True, specialize_jets=True)._inverse()
                 else:
                     assert isinstance(original, _Name)
-                    put = _one_put_in(original, point, True)
+                    put = _one_put_in(original, point, True, specialize_jets=True)
                 value = table.formula(put)
                 zero_writer.let_exist(_atoms_in(value), assumptions)
                 entry: Step = [n, _data(value)]
                 if kind == "root":
-                    square = _put_in(original.square, point, True)
+                    square = _put_in(original.square, point, True, specialize_jets=True)
                     entry.extend((sign(square, True), sign(put, False)))
                 if kind == "log":
-                    argument = _put_in(original.log, point, True)
+                    argument = _put_in(original.log, point, True, specialize_jets=True)
                     entry.append(sign(argument, True))
                 entries.append(entry)
             roots = [[_data(of), sign(_on_zero(base, axis), True)] for base, of in signs]
