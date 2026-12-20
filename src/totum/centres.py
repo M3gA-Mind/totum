@@ -9,8 +9,8 @@ the end of a short time.
 
 **How.** Each unknown z that moves, but the clock, is written z = M + c^j u, with M the series,
 c the clock, j a whole number, and u a number in a box. A motion is regular at the point if and
-only if its u is a fixed point of the integral of what is left of the rates, once M and c^j u are put in. That
-map keeps the box, and shrinks distances by less than one, so it has one fixed point, and the
+only if its u is a fixed point of the integral of what is left of the rates, once M and
+c^j u are put in. That map keeps the box, and shrinks distances by less than one, so it has one fixed point, and the
 remainder of each unknown is in a box.
 
 **Nothing here is trusted.** It guesses the orders j and the boxes. `_check_emerges` in
