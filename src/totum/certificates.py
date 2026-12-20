@@ -3785,7 +3785,7 @@ class Statement:
     """The verified matrix and rank for a scalar statement with matrix products."""
     indexed: tuple[int, list[int], list[tuple[str, int, Polynomial]]] | None = None
     """The position, family values and verified folds of an indexed induction."""
-    emergence: "Emergence | None" = None
+    emergence: Emergence | None = None
     """For "emerges": the clock, the series, and the boxes of what is left over."""
 
 
