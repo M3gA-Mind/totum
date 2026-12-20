@@ -515,7 +515,7 @@ def test_a_field_may_share_a_displayed_name_with_an_unknown_in_the_prover() -> N
     [field_name] = {atom["jet"]["name"] for atom in statement["atoms"] if "jet" in atom}
     assert field_name not in unknowns
     [(_, shown)] = certificates.check(data).theorems
-    assert any("x #2(x)" in line for block in shown for line in block)
+    assert any("partial((x #2)(x), x)" in line for block in shown for line in block)
 
 
 def test_a_field_named_like_no_word_of_a_formula_is_certified() -> None:
