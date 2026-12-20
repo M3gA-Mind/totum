@@ -959,13 +959,17 @@ def rosens_plane_wave_singularity_is_only_in_the_coordinates():
     def rosen(u, v, x, y):
         return [[0, -1, 0, 0], [-1, 0, 0, 0], [0, 0, sin(u) ** 2, 0], [0, 0, 0, exp(u) ** 2]]
 
-    def to_brinkmann(u, v, x, y):
+    def to_null(u, v, x, y):
         a, b = sin(u), exp(u)
-        shifted = v + (a * cos(u) * x**2 + b**2 * y**2) / 2
-        return shifted + u / 2, a * x, b * y, shifted - u / 2
+        return u, v + (a * cos(u) * x**2 + b**2 * y**2) / 2, a * x, b * y
 
-    pulled = pulled_back(brinkmann, to_brinkmann)(u, v, x, y)
-    table = rosen(u, v, x, y)
+    def to_brinkmann(u, v, x, y):
+        u, v, x, y = to_null(u, v, x, y)
+        return v + u / 2, x, y, v - u / 2
+
+    rosen_event = (u, v, x, y)
+    pulled = pulled_back(brinkmann, to_brinkmann)(*rosen_event)
+    table = rosen(*rosen_event)
     for i in _ALL:
         for j in range(i, 4):
             show(pulled[i][j] == table[i][j])
@@ -975,17 +979,15 @@ def rosens_plane_wave_singularity_is_only_in_the_coordinates():
         shifted = v - (cos(u) * x**2 / sin(u) + y**2) / 2
         return u, shifted, x / sin(u), y / exp(u)
 
-    def from_null_coordinates(u, v, x, y):
-        return v + u / 2, x, y, v - u / 2
-
-    event = (u, v, bx, by)
-    regular = pulled_back(brinkmann, from_null_coordinates)(*event)
+    # On the overlap the inverse pulls the Rosen metric back to Brinkmann:
+    # its two compositions are the identity, so the Jacobians cancel by the chain rule.
+    null_event = (u, v, bx, by)
     for side in (1, -1):
         with given(side * sin(u) > 0):
-            restored = pulled_back(rosen, to_rosen)(*event)
-            for i in _ALL:
-                for j in range(i, 4):
-                    show(restored[i][j] == regular[i][j])
+            for actual, expected in zip(to_rosen(*to_null(*rosen_event)), rosen_event, strict=True):
+                show(actual == expected)
+            for actual, expected in zip(to_null(*to_rosen(*null_event)), null_event, strict=True):
+                show(actual == expected)
 
     curvature = Curvature(brinkmann, (t, bx, by, z))
     show(_determinant(curvature.metric) == -1)
