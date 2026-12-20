@@ -77,8 +77,8 @@ def _meeting_limit(viscosity, temperature):
 
 
 _DIFFUSION_LIMIT = (
-    "Alberty and Hammes, J. Phys. Chem. 62:154 (1958), doi:10.1021/j150560a005, diffusion-controlled "
-    "reactions of enzymes; Bar-Even et al., Biochemistry 50:4402 (2011), doi:10.1021/bi2002289, "
+    "Alberty and Hammes, J. Phys. Chem. 62:154 (1958), doi:10.1021/j150560a005, "
+    "diffusion-controlled reactions of enzymes; Bar-Even et al., Biochemistry 50:4402 (2011), doi:10.1021/bi2002289, "
     "enzyme kcat/Km far below the diffusion limit"
 )
 
