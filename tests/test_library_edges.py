@@ -270,14 +270,14 @@ def test_lattice_foam_face_count_requires_the_average_to_describe_every_cell(
 @pytest.mark.library_program("cosmos/kasner_evolution")
 def test_kasner_evolution_bounds_a_perturbed_nonuniform_history() -> None:
     kasner = use("kasner_evolution")
-    nodes = [(0, 1, 1), ("1/4", "3/4", "7/8"), ("1/2", "5/8", "3/4")]
+    nodes = [(0, 1, 1), ("1/4", "3/4", "7/8"), ("3/4", "5/8", "3/4")]
     result = kasner.check_expansion(1, nodes)
     assert result.expansion == exact("11/24")
-    assert abs(result.expansion - exact("4/9")) <= result.error
+    assert abs(result.expansion - exact("8/21")) <= result.error
     assert result.trace_residual == exact("7/16")
     assert result.shear_residual >= exact("1/2")
-    assert result.constraint >= exact("11/192")
-    assert result.discretization == exact("91/1536")
+    assert result.constraint == exact("13/192")
+    assert result.discretization == exact("43/256")
     assert result.error == (
         2 * (result.initial_error + result.step_defect + result.discretization) / 3
         + result.constraint / exact("11/8")
