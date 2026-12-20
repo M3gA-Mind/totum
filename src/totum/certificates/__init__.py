@@ -22,15 +22,15 @@ and `log_enclosure` say anything of it. So
 and a claim is `[kind, polynomial]`, which says that the polynomial is `>`, `>=`, `==`, or `!=`
 zero.
 
-**What a proof is here.** A list of steps, each of which adds one fact. `Run` (in `steps.py`) has all the kinds.
-Nearly all the work is done by one of them: a sum of products of known facts and squares is the
+**What a proof is here.** A list of steps, each of which adds one fact. `Run` (in `steps.py`) has all the
+kinds. Nearly all the work is done by one of them: a sum of products of known facts and squares is the
 goal. `_vanishes` decides whether two formulas are the same, wherever they have a value.
 
 **What has to be trusted.** This folder: about a dozen kinds of steps (in `steps.py`), and the rules
 for motion and for steps, which the docstrings of `lasts`, `happens`, `settles`, `repeats`, and
 `joined` argue, and here those of `_check_reaches`, `_turned`, and `_check_encloses`.
-And that the formulas written down are those of the program, which is up to `prover/witness.py`. A claim
-says nothing of units, as the prover has checked those.
+And that the formulas written down are those of the program, which is up to
+`prover/witness.py`. A claim says nothing of units, as the prover has checked those.
 """
 
 from .atoms import Atom, Jet
