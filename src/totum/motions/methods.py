@@ -310,4 +310,3 @@ class Method:
     sure: Proof | None
     """That what it counts down by is above zero."""
     tree: Place
-

@@ -6,8 +6,6 @@ holds, and what the method counts down by reaches zero. `_Going` carries what is
 way through it. What has to be trusted is the prover, `joined`, and the rule in `tells`.
 """
 
-"""
-
 import sys
 from collections.abc import Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
@@ -18,16 +16,26 @@ from totum.checking.evidence import assume, keep_shown, stating, use_theorem
 from totum.errors import ChemError
 from totum.motions.joins import _is_one_formula, _placed, put_together
 from totum.motions.methods import (
-    Answered, Answers, Asked, Asks, Ending, GoesBy, GoesOn, Method, Place, Says, Step, Went, WentBy,
+    Answered,
+    Answers,
+    Asked,
+    Asks,
+    Ending,
+    GoesBy,
+    GoesOn,
+    Method,
+    Place,
+    Says,
+    Step,
+    Went,
+    WentBy,
 )
 from totum.prover import (
     Claim,
     Placed,
-    Proof,
     Shown,
     Unknown,
     Usable,
-    _alone,
     _as_claims,
     _ask_for_a_start,
     _choices_hold,
@@ -543,4 +551,3 @@ def _count(
                 "same at every step"
             )
     return count, least
-
