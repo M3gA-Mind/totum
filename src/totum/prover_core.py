@@ -5140,8 +5140,6 @@ def first_order(formula: object, by: object) -> Unknown:
     source = _formula(formula, partials=True)
     if source is None:
         raise ChemError("first_order takes an exact formula to differentiate")
-    if source._has_partial:
-        raise ChemError("first_order takes a formula before other derivative or evaluation steps")
     axis = _partial_axis(by, "first_order", "takes")
     if (
         (axis.above is not None and axis.above >= 0)
