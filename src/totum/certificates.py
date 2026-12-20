@@ -579,6 +579,10 @@ def _read_jet(data: Json, atoms: Sequence[Atom]) -> Atom:
     unit = dimension(data["dimension"])
     result = dimension(data["result_dimension"])
     _ask(_plain_name(name), "a field has a plain name")
+    _ask(
+        name not in _FUNCTION_WORDS,
+        "the name of a field reads as a word of a formula; rename the field",
+    )
     _ask(type(order) is int and order >= 0, "a field needs a nonnegative integer order")
     _ask(
         all(isinstance(row, list) for row in (slots, arguments, index))
