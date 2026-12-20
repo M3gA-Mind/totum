@@ -713,3 +713,42 @@ def test_formula_has_field_even_when_the_application_cancels() -> None:
         """)
     )
     assert result.ok, result.problems
+
+
+_FIELD_PARTIAL_SOURCE = """
+    @theorem
+    def coefficient():
+        x, eps = unknown("x"), unknown("eps")
+        F = field("F", of=[x], order=2)
+        return show(first_order(partial(F(x + eps), x), eps) == partial(partial(F(x), x), x))
+    """
+
+
+def test_first_order_refuses_a_free_source_that_holds_a_field_derivative() -> None:
+    """A free row has no link to the partial row, so a derivative jet in it is unchecked."""
+    data = partial_proof(_FIELD_PARTIAL_SOURCE)
+    [statement] = data["statements"]
+    [rows] = statement["residuals"]
+    row = next(row for row in rows if row[0] == "first_order_from")
+    derivative = rows[row[1]]
+    assert derivative[0] == "partial"
+    row[0] = "first_order"
+    row[1] = derivative[3]
+    problems = certificates.check(data).problems
+    assert any("must be a first_order_from row" in problem for problem in problems), problems
+
+
+def test_first_order_from_refuses_a_source_that_is_an_earlier_first_order() -> None:
+    """Only a partial derivative may be a source: the earlier row has already been evaluated."""
+    data = partial_proof(_FIELD_PARTIAL_SOURCE)
+    [statement] = data["statements"]
+    [rows] = statement["residuals"]
+    first = next(n for n, row in enumerate(rows) if row[0] == "first_order_from")
+    again = copy.deepcopy(rows[first])
+    again[1] = first
+    rows.insert(first + 1, again)
+    problems = certificates.check(data).problems
+    assert any(
+        "a first_order source row must use partial derivatives only" in problem
+        for problem in problems
+    ), problems
