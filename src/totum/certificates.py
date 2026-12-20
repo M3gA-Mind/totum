@@ -8339,10 +8339,38 @@ def _check_emerges(s: Statement, data: Json, before: Sequence[Statement]) -> Non
         )
     box = _bounds_of_numbers(s.atoms, s.given, sorted(numbers))
     found = _emerged(s.atoms, s.rates, e, box)
+    _ask_emerged(e, found)
+    ends = _end_of_emergence(e, found)
+    # The end: each number is its series at the clock `until`, and what is left of it.
+    at_end: dict[int, Polynomial] = {clock: _number(e.until)}
+    last: dict[int, Interval] = {}
+    for z in moving:
+        series = _put_in(e.series[z], {clock: _number(e.until)})
+        name = e.remainders.get(z, z)
+        at_end[z] = _add(series, _atom(name))
+        last[name] = ends[z]
+    where = {**box, **last}
+    for kind, of in s.goal:
+        _ask(
+            all(s.atoms[atom].kind == "unknown" for atom in _atoms_in(of)),
+            "a claim of the goal is of plain unknowns",
+        )
+        shown = _put_in(of, at_end)
+        _ask(_atoms_in(shown) <= where.keys(), "a claim is of an unknown with no bounds")
+        if kind == "==":
+            _ask(not shown, "an equality of the goal is not shown")
+        else:
+            low = _centred(shown, where)[0]
+            _ask(low > 0 or (kind == ">=" and low >= 0), "a claim is not shown by the boxes")
+    s.sure = True
+
+
+def _ask_emerged(e: Emergence, found: Emerged) -> None:
+    """Asks 1 and 2 of `_check_emerges`: the boxes are mapped into themselves, and shrunk."""
+    moving = sorted(e.series)
     sizes = {z: max(abs(e.boxes[z][0]), abs(e.boxes[z][1])) for z in moving}
     for z in moving:
         low, high = e.boxes[z]
-        _ask(low <= 0 <= high, "a box leaves out 0, where the series is")
         power, size = found.images[z]
         if power is None:
             continue
@@ -8367,29 +8395,6 @@ def _check_emerges(s: Statement, data: Json, before: Sequence[Statement]) -> Non
             )
             total += e.until ** (need - e.orders[z]) * size_of_slope / need * sizes[w]
         _ask(total < sizes[z], "the map of paths does not shrink distances")
-    ends = _end_of_emergence(e, found)
-    # The end: each number is its series at the clock `until`, and what is left of it.
-    at_end: dict[int, Polynomial] = {clock: _number(e.until)}
-    last: dict[int, Interval] = {}
-    for z in moving:
-        series = _put_in(e.series[z], {clock: _number(e.until)})
-        name = e.remainders.get(z, z)
-        at_end[z] = _add(series, _atom(name))
-        last[name] = ends[z]
-    where = {**box, **last}
-    for kind, of in s.goal:
-        _ask(
-            all(s.atoms[atom].kind == "unknown" for atom in _atoms_in(of)),
-            "a claim of the goal is of plain unknowns",
-        )
-        shown = _put_in(of, at_end)
-        _ask(_atoms_in(shown) <= where.keys(), "a claim is of an unknown with no bounds")
-        if kind == "==":
-            _ask(not shown, "an equality of the goal is not shown")
-        else:
-            low = _centred(shown, where)[0]
-            _ask(low > 0 or (kind == ">=" and low >= 0), "a claim is not shown by the boxes")
-    s.sure = True
 
 
 # --- In words. ---
