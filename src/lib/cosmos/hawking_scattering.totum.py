@@ -47,6 +47,16 @@ def the_potential_tail_differentiates_to_minus_the_barrier():
         )
 
 
+def _radial_rates(a, b, p, q, frequency, coupling):
+    """Tortoise rates for u = a + i b and u'/omega = p + i q, with coupling V/omega."""
+    return [
+        (a, frequency * p),
+        (b, frequency * q),
+        (p, (coupling - frequency) * a),
+        (q, (coupling - frequency) * b),
+    ]
+
+
 @theorem
 def the_radial_mode_conserves_current_and_bounds_amplitude_growth():
     """For u'' = (V - omega²)u the current is constant and |E'| <= VE/omega.
@@ -58,12 +68,7 @@ def the_radial_mode_conserves_current_and_bounds_amplitude_growth():
     a, b, p, q = [unknown(name) for name in ("a", "b", "p", "q")]
     frequency, potential = unknown("omega", above=0), unknown("V", above=0)
     coupling = potential / frequency
-    rates = [
-        (a, frequency * p),
-        (b, frequency * q),
-        (p, (coupling - frequency) * a),
-        (q, (coupling - frequency) * b),
-    ]
+    rates = _radial_rates(a, b, p, q, frequency, coupling)
     energy = a**2 + b**2 + p**2 + q**2
     slope = change(energy, rates)
     return (
@@ -73,6 +78,27 @@ def the_radial_mode_conserves_current_and_bounds_amplitude_growth():
         and show(slope >= -coupling * energy)
         and show(slope <= coupling * energy)
     )
+
+
+@theorem
+def the_free_coefficients_change_at_a_rate_controlled_by_the_potential():
+    """Each phase-rotated coefficient has squared slope (V/(2 omega))² |u|²."""
+    a, b, p, q = [unknown(name) for name in ("a", "b", "p", "q")]
+    cosine, sine = unknown("cosine"), unknown("sine")
+    frequency, coupling = unknown("omega", above=0), unknown("V over omega", above=0)
+    rates = _radial_rates(a, b, p, q, frequency, coupling) + [
+        (cosine, -frequency * sine),
+        (sine, frequency * cosine),
+    ]
+    with given(cosine**2 + sine**2 == 1, example=[cosine == 1, sine == 0]):
+        for direction in (1, -1):
+            re, im = a + direction * q, b - direction * p
+            real = (cosine * re + direction * sine * im) / 2
+            imag = (cosine * im - direction * sine * re) / 2
+            slope_squared = change(real, rates) ** 2 + change(imag, rates) ** 2
+            if not show(slope_squared == coupling**2 * (a**2 + b**2) / 4):
+                return False
+    return True
 
 
 @theorem
