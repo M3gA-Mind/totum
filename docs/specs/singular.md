@@ -73,7 +73,7 @@ and the boxes is in `centres.py`, and is not trusted.
 
 | Case | Series | Result | Time |
 | --- | --- | --- | --- |
-| the ball above, to 1/2 | to `x^4` and `x^2` | `th` within 0.0000001 of the series, in 0.95885 to 0.95886 | 0.2 s |
+| the ball above, to 1/2 | to `x^4` and `x^2` | `th` is the series less 0.0000034 to 0.0000028 (the exact is 0.0000031, from `x^6 / 5040`) | 0.15 s |
 | a star, `e = p + 1`, central pressure 2.0290 to 2.0292, to 0.01 | to `r^2` and `r^5` | the remainders of the series are inside the bounds that a paper proof gave | 0.3 s |
 
 ## Limits
