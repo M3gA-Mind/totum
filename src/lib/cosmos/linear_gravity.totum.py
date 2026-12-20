@@ -273,7 +273,8 @@ def a_supplied_gauge_solution_reaches_lorenz_gauge():
     """Subtract the gauge ripple of ξ to reach Lorenz gauge when □ ξ_b = ∂^a h̄_ab.
 
     The existence of a smooth solution ξ of that PDE is given. This theorem checks the
-    implication for any supplied solution, at every point where the PDE holds.
+    implication for any supplied solution, at every point where the PDE holds. It checks
+    the transformation law for the divergence before applying the pointwise PDE premise.
     """
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
     h = _arbitrary_ripple(event, 2)
@@ -347,25 +348,19 @@ def the_lorenz_wave_equation_with_matter():
         with given(box == -2 * scaled_stress):
             backward = show(component == scaled_stress)
 
-    # A fluid at rest gives a nonzero check of the normalization in the existing law.
-    # Its trace-reversed ripple is diag(-density, -pressure, -pressure, -pressure) times x².
-    density, pressure = unknown("density_times_8pi"), unknown("pressure_times_8pi")
+    # At rest, scaled dust has just its time-time stress component. Trace-reversing
+    # the diagonal h below yields h̄_tt = -density*x² and zero spatial components.
+    density = unknown("density_times_8pi")
 
     def h(t, x, y, z):
-        """Trace-reverse the diagonal solution of the fluid wave equation."""
-        diagonal = (-density * x**2, -pressure * x**2, -pressure * x**2, -pressure * x**2)
-        table = [[diagonal[a] if a == b else 0 for b in _AXES] for a in _AXES]
-        # Trace reversal is its own inverse in four dimensions.
-        return trace_reversed(lambda *_: table, (t, x, y, z))
+        """Give the diagonal ripple of a constant dust source at rest."""
+        return [[-density * x**2 / 2 if a == b else 0 for b in _AXES] for a in _AXES]
 
-    # A pressure profile depending only on x would violate the Lorenz condition in this
-    # diagonal ansatz. Use dust, with vanishing pressure, to check the source law.
-    with given(pressure == 0):
-        curvature = linear_curvature(h, event)
-        wave = lorenz_wave_operator(h, event)
-        return (
-            forward
-            and backward
-            and _gravity.matter_tells_space_how_to_curve(curvature, density, 0, (-1, 0, 0, 0))
-            and show(wave[0][0] == -2 * density)
-        )
+    curvature = linear_curvature(h, event)
+    wave = lorenz_wave_operator(h, event)
+    return (
+        forward
+        and backward
+        and _gravity.matter_tells_space_how_to_curve(curvature, density, 0, (-1, 0, 0, 0))
+        and show(wave[0][0] == -2 * density)
+    )

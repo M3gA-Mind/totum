@@ -2019,8 +2019,9 @@ def test_gauge_waves_move_at_any_speed_and_carry_no_curvature(
 
 
 @pytest.mark.library_program("cosmos/linear_gravity")
-def test_without_the_lorenz_condition_the_wave_form_is_refused() -> None:
-    result = check("""
+@pytest.mark.parametrize("premise", ["True", "x == 0"])
+def test_without_the_lorenz_condition_the_wave_form_is_refused(premise: str) -> None:
+    result = check(f"""
 linear = use("linear_gravity")
 
 @theorem
@@ -2028,8 +2029,14 @@ def a_non_lorenz_ripple():
     def h(t, x, y, z):
         return [[x**2, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
 
-    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
-    linear.lorenz_wave_operator(h, event)
+    t, x, y, z = (unknown(axis) for axis in ("t", "x", "y", "z"))
+    event = (t, x, y, z)
+    curvature = linear.linear_curvature(h, event)
+    bar = linear.trace_reversed(h, event)
+    with given({premise}):
+        box = partial(partial(bar[2][2], x), x)
+        show(2 * curvature.einstein[2][2] + box == -1)
+        linear.lorenz_wave_operator(h, event)
     return True
 """)
     [problem] = result.problems
