@@ -889,7 +889,7 @@ def test_refuses_an_example_that_names_a_jet_no_premise_mentions() -> None:
         """)
     )
     [problem] = result.problems
-    assert "the example names partial(F(y), y), which no given mentions" in problem.message
+    assert "the example names F(y) jet (1,), which no given mentions" in problem.message
 
 
 def test_refuses_a_derivative_premise_under_a_rule_that_cannot_write_it() -> None:
@@ -943,7 +943,7 @@ def test_derivative_example_checks_retained_domain_at_its_point() -> None:
             F = field("F", "1", of=[x], order=1)
             with given(y > 0):
                 slope = partial(F(x) + sqrt(y), x)
-            with given(x == 0, example=[x == 0, y == 0, slope == 1]):
+            with given(x == 0, partial(F(x), x) == 1, example=[x == 0, y == 0, slope == 1]):
                 return show(x == 0)
         """)
     )
