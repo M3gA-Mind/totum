@@ -423,6 +423,7 @@ def _joined_by_cases(shown: Sequence[Shown]) -> list[Shown]:
 
     It goes on with what it finds, so four paths that show one claim give it with nothing given.
     Nothing is made that a statement already says with less given.
+    A statement with a premise about partial derivatives is not joined.
     """
     # A join is a "cases" statement, which has no residual to replay a premise about derivatives.
     known = [

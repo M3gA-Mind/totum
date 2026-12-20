@@ -4619,6 +4619,14 @@ def _case_for_example(
                 f"the example gives {names[0].text} the value {value}, which is not a whole number"
             )
         case[names[0].number] = value
+    mentioned = _all_names_in(
+        *(a for c in given for a in (c.of.top, *(key.base for key in c.of.below)))
+    )
+    for name in _all_names_in(
+        *(a for c in example for a in (c.of.top, *(key.base for key in c.of.below)))
+    ):
+        if fields and name.jet is not None and name not in mentioned:
+            raise ChemError(f"the example names {name.text}, which no given mentions")
     for name in _all_names_in(
         *(a for c in (*given, *example) for a in (c.of.top, *(key.base for key in c.of.below)))
     ):
