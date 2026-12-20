@@ -85,6 +85,13 @@ selected axis and builds the sum of those derivatives times the jet entries with
 counts raised by one. A fixed slot contributes zero. The reconstructed derivative must match the
 expanded derivative in the residual.
 
+The checker reads the dimensions in a jet only as a check on the certificate itself: each
+argument has the dimension of its slot, and a derivative has the field's dimension divided by
+those of its axes. They are the certificate's own claims, so the checker does not establish units.
+The prover does, and refuses a field applied at an argument of another unit. The checker refuses a
+field whose name is a word that a formula prints for an operation (`sin`, `partial`, `pi`, ...),
+and one that an unknown or a box root also has.
+
 `rank_certificate(matrix)` writes a rational matrix, its proposed rank, row and column indices of a
 square minor, and `columns - rank` null vectors. `check_rank_certificate(data)` checks that the
 minor is nonzero, each vector is in the null space, and the listed free coordinates of the vectors

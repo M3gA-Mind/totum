@@ -59,8 +59,26 @@ would cancel later. Use the existing sum, product and elementary chain rules
 for the surrounding formula.
 
 The witness supplies the entries it uses. The independent checker validates
-declarations, axes, argument formulas, units and indices, and reconstructs
+declarations, axes, argument formulas and indices, and reconstructs
 the same transitions using exact arithmetic and only the standard library.
+
+Units are checked by the prover, as for every other certificate
+(see the module docstring of `certificates.py`). The prover refuses a field
+applied at an argument of another unit than its coordinate's. The checker
+sees dimensions that the certificate declares for itself, so it only checks
+that they agree with each other: each argument with its slot, and each
+derivative's dimension with the field's value dimension divided by the
+coordinate dimensions. A certificate that consistently relabels every
+dimension of a field is not refused by the checker, and its dimensions are
+not evidence of units.
+
+A field has a name that is printed with its arguments, as `F(x)`. The checker
+refuses a name that is a word the proof prints for an operation or function
+(`sin`, `partial`, `pi`, `sqrt`, ...), as the field's words would read as
+that operation. It also refuses a name that an unknown or a box root has, in
+either order, so that one name is one thing in the words. The prover refuses
+the function words with a message that says to rename the field. It gives a
+field the name `x #2` in a certificate when an unknown is called `x`.
 It checks the result is the value used by subsequent arithmetic and the final
 comparison. A jet entry cannot enter as an ordinary independent unknown and
 then acquire field provenance from a label. Retain the field operations and
