@@ -1768,7 +1768,7 @@ def _jet_change(
     total: Polynomial = {}
     for slot, argument in enumerate(one.members):
         slope = _change(atoms, argument, rates, needed)
-        if not slope:
+        if not slope or _vanishes(atoms, slope):
             continue
         index = tuple(count + (i == slot) for i, count in enumerate(jet.index))
         _ask(sum(index) <= jet.order, "a partial derivative exceeds the field's declared order")
