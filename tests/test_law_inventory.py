@@ -117,7 +117,6 @@ UNREVIEWED_LAYERS = frozenset(
         "foundations",
         "information",
         "motion",
-        "particles",
     }
 )
 """Library folders whose laws are still being given a standing (issue 351).
