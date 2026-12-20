@@ -55,11 +55,20 @@ def johnson_nyquist(mean_square, resistance, temperature, band, highest):
     return mean_square, thermal_noise(resistance, temperature, band)
 
 
-@law(source=("Wikipedia, Shot noise, https://en.wikipedia.org/wiki/Shot_noise (Schottky formula)"))
-def shot_noise(mean_square, current, band):
+def _poisson_noise(mean_square, current, band, fano_factor):
+    """The Fano factor for the shot noise is 1 throughout the band."""
+    return fano_factor == 1
+
+
+@law(
+    when=_poisson_noise,
+    source="Blanter and Büttiker, Shot Noise in Mesoscopic Conductors (2000), arXiv:cond-mat/9910158",
+)
+def shot_noise(mean_square, current, band, fano_factor):
     """A current of charges that arrive independently has the mean square 2 e I * band (Schottky).
 
-    In a metal wire the charges push each other into line, and there is far less.
+    Give the dimensionless Fano factor of the transport model over the band. Independent
+    Poisson arrivals have factor 1. Correlations can suppress or enhance their noise.
     """
     return agrees(mean_square, 2 * _e * current * band)
 
@@ -201,8 +210,12 @@ def shot_noise_is_the_luck_of_counting():
 
     # Twice that mean square does not fit: the 2 in 2 e I is exact, not a
     # rough factor.
-    return shot_noise(trembles**2, current, band_of_average(time)) and not shot_noise(
-        2 * trembles**2, current, band_of_average(time)
+    band = band_of_average(time)
+    return (
+        shot_noise(trembles**2, current, band, 1)
+        and not shot_noise(2 * trembles**2, current, band, 1)
+        and not shot_noise.applies(trembles**2, current, band, exact("1/3"))
+        and not shot_noise.applies(trembles**2, current, band, 2)
     )
 
 

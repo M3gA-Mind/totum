@@ -968,9 +968,14 @@ def test_guided_wave_laws_check_ranges_and_replay_line_derivations(
     } <= rechecked
 
     ohm = use("circuits").ohm
-    assert ohm(quantity("4 V"), quantity("2 A"), quantity("2 ohm"))
+    ohm_case = (quantity("4 V"), quantity("2 A"), quantity("2 ohm"))
+    flat = quantity("0 ohm/A")
+    assert ohm(*ohm_case, flat)
+    assert not ohm(quantity("5 V"), *ohm_case[1:], flat)
+    with pytest.raises(ChemError, match="'ohm' does not cover this case"):
+        ohm(*ohm_case, quantity("1 ohm/A"))
     with pytest.raises(ChemError, match="the argument for V has the wrong unit"):
-        ohm(4, 2, 2)
+        ohm(4, 2, 2, flat)
 
     waves = use("guided_waves")
     inductance, capacitance = quantity("4 H/m"), quantity("1 F/m")
