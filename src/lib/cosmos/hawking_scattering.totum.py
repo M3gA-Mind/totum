@@ -81,7 +81,7 @@ def the_tail_weight_gives_a_monotone_amplitude_bound():
     energy, tail, slope = [unknown(name) for name in ("E", "Q", "E'")]
     frequency, potential = unknown("omega", above=0), unknown("V", above=0)
     coupling = potential / frequency
-    with given(slope >= -coupling * energy, example=[slope == 0, energy == 1, potential == 1]):
+    with given(slope >= -coupling * energy, example=[slope == 0, energy == 1, potential == 1, frequency == 1]):
         weighted = energy * exp(-tail / frequency)
         derivative = change(weighted, [(energy, slope), (tail, -potential)])
         factor = slope + coupling * energy
