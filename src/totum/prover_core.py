@@ -843,6 +843,10 @@ class Unknown(OwnArithmetic):
                 if not _field_partial:
                     raise ChemError("differentiate fields with partial(formula, coordinate)")
                 rate = name.jet.change(rates, formal=formal)
+                # A field at fixed arguments contributes no term to the chain rule.
+                # Keep the rate if it carries obligations from a cancelled derivative.
+                if _is_plain_zero(rate) and not rate.needs:
+                    continue
             elif name.trig is not None:
                 rate = _wave_change(name, rates, formal=formal, field_partial=_field_partial)
             elif name.square is not None:
