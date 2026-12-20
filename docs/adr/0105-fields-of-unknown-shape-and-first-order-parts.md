@@ -17,8 +17,8 @@ applies the same field at an expression, as in d'Alembert's formula in units
 with wave speed one. Each argument must match its declared coordinate unit.
 Use distinct unbounded real unknowns as declared coordinates and a
 nonnegative integer order. The declared coordinates supply names, order and
-units. A field component of a metric
-is a scalar field. Use the same declaration for entries related by symmetry.
+units. Use scalar fields for metric components, sharing a declaration
+between entries related by symmetry.
 
 At a point the value and all partial derivatives through the declared order
 are coordinates of a *jet*. Give each derivative an index with one count per
@@ -83,9 +83,9 @@ step refers to the derivative construction, its axis and the exact zero, and
 supplies the specialized expression. Within that step, replay the formal
 derivative from its original source and carry its domain obligations forward.
 Rebuild it with the axis set to zero through the expression, including
-arguments of compound atoms. Check the
-specialized value against the result used in the residual. Substituting in
-the outer polynomial alone would leave `eps` inside an atom such as
+arguments of compound atoms. Check the specialized value against the result
+used in the residual. Substituting in the outer polynomial alone would
+leave `eps` inside an atom such as
 `sqrt(1 - eps)`. The `substituted` helper in `certificates.py` checks
 existential witness terms over plain polynomials. Its polynomial replacement
 primitive can serve that part of rebuilding an expression. Evaluation
