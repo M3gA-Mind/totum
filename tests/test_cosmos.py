@@ -1967,3 +1967,28 @@ def test_each_program_in_the_cosmos_readme_works_on_its_own(
     assert not run(result)
     for line in capsys.readouterr().out.splitlines():
         assert line in source
+
+
+@pytest.mark.library_program("cosmos/einstein_equations")
+def test_curvature_replays_second_slopes_of_a_metric_field() -> None:
+    result = check("""
+gravity = use("einstein_equations")
+
+@theorem
+def warped_plane_curvature():
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    x = event[1]
+    F = field("F", of=[x], order=2)
+
+    def metric(t, x, y, z):
+        return [[-1, 0, 0, 0], [0, 1, 0, 0], [0, 0, F(x)**2, 0], [0, 0, 0, 1]]
+
+    with given(F(x) > 0):
+        curvature = gravity.Curvature(metric, event)
+        return show(curvature.riemann[1][2][1][2] == -F(x)*partial(partial(F(x), x), x))
+""")
+    assert result.ok, result.problems
+    book = Book()
+    for theorem in result.theorems:
+        assert book.add(theorem)
+    assert not certificates.check(book.data()).problems

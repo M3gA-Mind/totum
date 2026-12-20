@@ -10,6 +10,10 @@ Totum checks whether a reaction balances or a satellite stays in orbit. If a cla
 - [Use it with an agent](https://tinyhumansai.github.io/totum/agents/) with [llms.txt](https://tinyhumansai.github.io/totum/llms.txt) or the [full guide](https://tinyhumansai.github.io/totum/llms-full.txt), also available through `totum --llms`, which includes what annotated library unknowns mean
 - [Ask in the forum](https://github.com/tinyhumansai/totum/discussions) or [on Discord](https://discord.tinyhumans.ai/)
 
+For a metric with symbolic field entries, `Curvature` takes their partial derivatives.
+For example, `use("linear_gravity")` checks the first-order Riemann, Ricci, scalar and
+Einstein curvature of a symmetric ripple of flat spacetime.
+
 ## A first program
 
 This one burns methane, the main part of natural gas. Save it as `burn.totum.py`:

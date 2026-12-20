@@ -5126,7 +5126,13 @@ def _first_order_domains_hold(formula: Unknown) -> bool:
     """Recheck specialized obligations if a coefficient is used under different givens."""
     for part in _partial_domain(formula):
         match part._construction:
-            case ("first_order", Unknown() as source, _Name() as axis, domain, positive):
+            case (
+                "first_order",
+                Unknown() as source,
+                _Name() as axis,
+                tuple() as domain,
+                tuple() as positive,
+            ):
                 if source._has_partial and not _is_defined(source):
                     return False
                 before = _now.given[:]
@@ -6119,13 +6125,13 @@ def _replaced(
         raise ChemError("e to a power, or a log, cannot be put in for another name yet")
     # The numbers in a polynomial have no unit of their own, so all of this is without units.
     result = Unknown({}, {}, _PLAIN, True, None, True)
-    again: dict[tuple[int, int], Unknown] = {}
+    powers: dict[tuple[int, int], Unknown] = {}
     for under, top in formula.pieces.items():
-        part = _put_in(top, by, with_e, specialize_jets=specialize_jets, again=again)
+        part = _put_in(top, by, with_e, specialize_jets=specialize_jets, powers=powers)
         for key, power in under:
             part = (
                 part
-                / _put_in(key.base, by, with_e, specialize_jets=specialize_jets, again=again)
+                / _put_in(key.base, by, with_e, specialize_jets=specialize_jets, powers=powers)
                 ** power
             )
         result = result + part
@@ -6150,23 +6156,23 @@ def _put_in(
     with_e: bool = False,
     *,
     specialize_jets: bool = False,
-    again: dict[tuple[int, int], Unknown] | None = None,
+    powers: dict[tuple[int, int], Unknown] | None = None,
 ) -> Unknown:
     """A polynomial with formulas put in for names.
 
-    `again` keeps each power of a name once it is put in, for the other polynomials of one
+    `powers` keeps each power of a name once it is put in, for the other polynomials of one
     formula that are put in with the same formulas, so that a name which many terms share is
     worked out once.
     """
-    again = {} if again is None else again
+    powers = {} if powers is None else powers
     total = Unknown({}, {}, _PLAIN, True, None, True)
     for monomial, number in a.items():
         part = Unknown(constant(number), {}, _PLAIN, number >= 0, None, number >= 0)
         for x, power in monomial:
-            if (x, power) not in again:
+            if (x, power) not in powers:
                 one = _one_put_in(_names[x], by, with_e, specialize_jets=specialize_jets)
-                again[x, power] = one**power
-            part = part * again[x, power]
+                powers[x, power] = one**power
+            part = part * powers[x, power]
         total = total + part
     return total
 
