@@ -230,9 +230,9 @@ def allowed_gap(exponent):
 @law(
     when=_mostly_ionic,
     source=(
-        "Wikipedia, Born-Landé equation, "
-        "https://en.wikipedia.org/wiki/Born%E2%80%93Land%C3%A9_equation, read on "
-        "2026-12-20"
+        "OpenStax University Physics Volume 3, §9.3, Bonding in Crystalline Solids, "
+        "Eqs. 9.17 to 9.23 (Madelung term, repulsion A/r^n, and the energy -alpha "
+        "e^2/(4 pi eps_0 r_0) (1 - 1/n) at the equilibrium distance r_0)"
     ),
 )
 def born_lande(lattice, cation, anion, z_plus, z_minus, madelung, distance, exponent):
@@ -256,9 +256,8 @@ def born_lande(lattice, cation, anion, z_plus, z_minus, madelung, distance, expo
         "either path, for every salt."
     ),
     source=(
-        "OpenStax Chemistry 2e, §7.5, Strengths of Ionic and Covalent Bonds (Born-Haber "
-        "cycle); Wikipedia, Hess's law, https://en.wikipedia.org/wiki/Hess%27s_law, read "
-        "on 2026-12-20"
+        "OpenStax Chemistry 2e, §5.3, Enthalpy (Hess's law) and §7.5, Strengths of "
+        "Ionic and Covalent Bonds (Born-Haber cycle)"
     ),
 )
 def hess_cycle(formation, atoms_of_metal, ionization, atoms_of_halogen, affinity, lattice):
@@ -430,8 +429,10 @@ def _a_salt_that_was_tried(name):
 @law(
     when=_a_salt_that_was_tried,
     source=(
-        "Wikipedia, Pauling's rules (first rule, the radius ratio rule), "
-        "https://en.wikipedia.org/wiki/Pauling%27s_rules, read on 2026-12-20"
+        "OpenStax Chemistry 2e, §10.6, Lattice Structures in Crystalline Solids (the "
+        "structure of an ionic solid is set by the relative sizes of the ions and the "
+        "ratio of their numbers; smaller cations fill tetrahedral or octahedral holes "
+        "between the anions)"
     ),
 )
 def radius_ratio_rule(name):

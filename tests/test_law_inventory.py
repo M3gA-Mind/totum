@@ -117,33 +117,20 @@ finishes a folder removes it here. The conventions are in `docs/specs/law-standi
 """
 
 DEFERRED: dict[tuple[str, str], str] = {
-    ("crystals", "crystallographic_restriction"): (
-        "no verified source yet: Tong's solid state notes could not be fetched, and no "
-        "open text found states the restriction"
-    ),
     ("alloys", "miscibility_gap"): "no verified source yet",
     ("alloys", "on_the_ideal_lens"): "no verified source yet",
-    ("angular_momentum", "whole_is_j_times_j_plus_one"): "no verified source yet",
     ("chaos", "full_map_exponent"): (
         "no verified source yet: the open papers found (Tsallis and Borges 2022, "
         "arXiv:2211.03261; Lyapunov exponent of the logistic map, arXiv:nlin/0003017) "
         "give ln 2 at r = 4 for almost every start, not for each cycle"
     ),
-    ("cold_atoms", "degenerate_gas_condenses"): "no verified source yet",
-    ("cold_atoms", "doppler_floor"): "no verified source yet",
     ("cold_atoms", "landau_criterion"): "no verified source yet",
-    ("cold_atoms", "quantized_whirls"): "no verified source yet",
-    ("cold_atoms", "trap_condensate_fraction"): "no verified source yet",
-    ("decoherence", "coherence_dies_first"): "no verified source yet",
-    ("dirac", "clifford_rule"): "no verified source yet",
-    ("driven_atoms", "light_shift"): "no verified source yet",
-    ("driven_atoms", "optical_bloch"): "no verified source yet",
-    ("driven_atoms", "power_broadening"): "no verified source yet",
-    ("driven_atoms", "steady_scattering"): "no verified source yet",
-    ("guided_motion", "d_alembert"): "no verified source yet",
+    ("crystals", "crystallographic_restriction"): (
+        "no verified source yet: Tong's solid state notes could not be fetched, and no "
+        "open text found states the restriction"
+    ),
     ("guided_waves", "gaussian_beam"): "no verified source yet",
     ("guided_waves", "short_line_lc"): "no verified source yet",
-    ("hamiltonian_motion", "patches_keep_their_area"): "no verified source yet",
     ("interfaces", "fabry_perot_transmission"): "no verified source yet",
     ("interfaces", "film_reflection"): "no verified source yet",
     ("interfaces", "quarter_wave_reflection"): "no verified source yet",
@@ -155,7 +142,6 @@ DEFERRED: dict[tuple[str, str], str] = {
         "no source exists: a result about an invented force; Dulac's rule is the only "
         "part from the literature, and no open text of it was read"
     ),
-    ("ladder_states", "slopes_push"): "no verified source yet",
     ("least_action", "conserved"): "no verified source yet",
     ("least_time", "equal_times"): "no verified source yet",
     ("least_time", "fermat"): "no verified source yet",
@@ -167,38 +153,24 @@ DEFERRED: dict[tuple[str, str], str] = {
     ("mechanics", "oblique_collision"): "no verified source yet",
     ("near_diffraction", "circular_opening"): "no verified source yet",
     ("near_diffraction", "straight_edge"): "no verified source yet",
-    ("open_systems", "times_fit"): "no verified source yet",
     ("optics", "prism_minimum_deviation"): "no verified source yet",
-    ("orbital_closure", "harmonic_orbit_closes"): "no verified source yet",
-    ("paired_excitations", "bogoliubov_keeps_commutators"): "no verified source yet",
-    ("paired_excitations", "bogoliubov_sound"): "no verified source yet",
-    ("paired_excitations", "bogoliubov_spectrum"): "no verified source yet",
     ("path_integrals", "phase_stands_still"): "no verified source yet",
     ("photocurrents", "stoletov"): "no verified source yet",
     ("polarization", "filters_only_take_away"): "no verified source yet",
-    ("quantum_light", "could_be_a_wave"): "no verified source yet",
-    ("radiating_charges", "synchrotron_critical_frequency"): "no verified source yet",
-    ("resonance_poles", "shell_breit_wigner"): "no verified source yet",
     ("polymers", "freely_rotating_chain"): "no verified source yet",
+    ("radiating_charges", "synchrotron_critical_frequency"): "no verified source yet",
     ("remembering_magnets", "bloch_wall_energy"): "no verified source yet",
     ("remembering_magnets", "bloch_wall_width"): "no verified source yet",
+    ("resonance_poles", "shell_breit_wigner"): "no verified source yet",
     ("rough_surfaces", "lambert_ball"): "no verified source yet",
     ("rough_surfaces", "lambert_total"): "no verified source yet",
     ("scattering", "born_shift"): "no verified source yet",
     ("scattering", "levinson_square_well"): "no verified source yet",
-    ("scattering", "low_energy_area"): "no verified source yet",
     ("scattering", "mott"): "no verified source yet",
     ("self_polarizing_beams", "against_or_along"): "no verified source yet",
     ("self_polarizing_beams", "sokolov_ternov"): "no verified source yet",
-    ("semiclassical", "quantum_virial"): "no verified source yet",
-    ("spin", "half_angle"): "no verified source yet",
-    ("spin", "quantum_limit"): "no verified source yet",
-    ("time_evolution", "averages_change_by_commutators"): "no verified source yet",
     ("time_evolution", "dyson_remainder"): "no verified source yet",
-    ("time_evolution", "stays_the_same"): "no verified source yet",
-    ("trapped_condensates", "thomas_fermi_condensate"): "no verified source yet",
     ("turning_bodies", "clairaut"): "no verified source yet",
-    ("turning_bodies", "foucault_turn"): "no verified source yet",
     ("variants", "carries"): (
         "counting an allele in a raw genotype file is bookkeeping, not a claim about "
         "nature; law-standing.md has no standing for it, so it waits here rather than "

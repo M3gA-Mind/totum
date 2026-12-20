@@ -273,6 +273,7 @@ def converging_initial_expansion_sets_the_deadline():
 _focus_q, _focus_lam = unknown("q"), unknown("lam")
 _focus_theta0, _focus_lam0 = unknown("theta0"), unknown("lam0")
 _focus_shear, _focus_ricci = unknown("shear_squared"), unknown("Rkk")
+_focus_theta_in = unknown("theta_in")
 
 
 @theorem
@@ -311,11 +312,9 @@ def trapped_sphere_outgoing_rays_focus():
     If the reciprocal motion continues to the bound and agrees with 1/theta up to its
     first zero, theta tends to minus infinity there. This is the focusing step of
     Penrose's argument (1965, Phys. Rev. Lett. 14, 57). A ray may extend through a
-    caustic; geodesic incompleteness would require the global causal and topological
-    hypotheses of Penrose's theorem.
+    caustic. The global argument is in penrose_trapped_sphere_implies_future_null_incompleteness.
     """
-    theta_in = unknown("theta_in")
-    with given(_focus_theta0 < 0, theta_in < 0):
+    with given(_focus_theta0 < 0, _focus_theta_in < 0):
         deadline = _focus_lam0 - 2 / _focus_theta0
         return joined(
             [inverse_expansion_hits_zero.where([(_focus_shear, 0)])],
@@ -325,12 +324,149 @@ def trapped_sphere_outgoing_rays_focus():
             throughout=[_focus_ricci >= 0],
             example=[
                 _focus_theta0 == -1,
-                theta_in == -2,
+                _focus_theta_in == -2,
                 _focus_q == -1,
                 _focus_lam == 0,
                 _focus_lam0 == 0,
                 _focus_ricci == 0,
             ],
+        )
+
+
+def _proposition(name, description):
+    # Interpret the endpoints as false and true. The inequalities hold even on the relaxation.
+    return unknown(name, between=(0, 1), description=description)
+
+
+_normal_continuation = _proposition(
+    "normal_continuation", "Every normalized future null normal extends through the affine span."
+)
+_boundary_covered = _proposition(
+    "boundary_covered", "The future boundary is contained in the normal image through the span."
+)
+_boundary_compact = _proposition("boundary_compact", "The future boundary is compact.")
+_projection_compact = _proposition(
+    "projection_compact", "The timelike projection of the future boundary is compact."
+)
+_slice_compact = _proposition("slice_compact", "The connected Cauchy surface is compact.")
+
+# These are the set and projection lemmas for the same trapped surface and Cauchy slice.
+_penrose_topology = (
+    _boundary_compact >= _normal_continuation + _boundary_covered - 1,
+    _projection_compact >= _boundary_compact,
+    _slice_compact >= _projection_compact,
+    _slice_compact == 0,
+)
+
+# Under continuation, an uncovered point is reached by a normal beyond the span. The
+# segment has no earlier focal point, so q on this witness stays negative through the span.
+_boundary_witness = _focus_q < 1 - _normal_continuation + _boundary_covered
+
+
+@theorem
+def noncompact_cauchy_surface_rules_out_full_normal_coverage():
+    """If the normals reach the span, their bounded image misses part of the future boundary.
+
+    In a connected, time-oriented, globally hyperbolic four-dimensional spacetime,
+    let T be a nonempty closed trapped surface and B = boundary(I+(T)) = J+(T) minus
+    I+(T). Normalize both future null normals to initial expansion -1, so the
+    common affine span is 2. This is a continuous rescaling of the compact bundle
+    obtained by normalizing against a smooth timelike field on T.
+    If all those normals extend through the span, their continuous affine image
+    through that span is compact. If it covers B, B is compact since B is closed.
+
+    Project B along an everywhere timelike flow onto a connected noncompact Cauchy
+    surface. The flow meets the slice once on each inextendible orbit. The nonempty
+    achronal boundary is a topological hypersurface without edge. Its projection is
+    continuous and injective by achronality, and open by invariance of domain. If B
+    is compact, the projection is compact and hence closed in the Hausdorff slice.
+    Being nonempty, open and closed it is the entire slice, making the slice compact.
+
+    Global hyperbolicity supplies a normal segment from T to each point of B outside
+    T. If all normals continue and a point of B is missed by the bounded normal image,
+    its segment in B extends beyond the span. A focal point strictly before its end
+    would put the endpoint in I+(T). Thus its reciprocal expansion is strictly negative
+    through the span. The comparisons assume these geometric lemmas and use 0 for
+    false and 1 for true. See Reall, Black Holes (2020), sections 4.10-4.12.
+    """
+    with given(*_penrose_topology):
+        return show(_normal_continuation + _boundary_covered <= 1)
+
+
+_penrose_example = [
+    _focus_q == -1,
+    _focus_lam == 0,
+    _focus_ricci == 0,
+    _normal_continuation == 0,
+    _boundary_covered == 0,
+    _boundary_compact == 0,
+    _projection_compact == 0,
+    _slice_compact == 0,
+]
+
+
+@theorem
+def penrose_trapped_sphere_implies_future_null_incompleteness():
+    """A trapped sphere forces a future-incomplete null normal under the global premises.
+
+    Normalize both radial families to expansion -1 at the sphere, giving each
+    a focal deadline of 2. Either family can furnish the boundary witness, since
+    the spherical focusing proof applies with that family's expansion as theta0.
+    The null convergence condition holds along the normals, with zero shear and twist.
+    Apply the future boundary and Cauchy projection lemmas. If all normals
+    reach the span, the noncompact slice forces an uncovered boundary point. Its
+    normal segment extends beyond the span and is focal-free through it. The
+    reciprocal motion therefore exists through the deadline, discharging the
+    first-hit's continuation condition in this case. The hit contradicts full
+    continuation. Some maximal future null normal has affine length at most the span.
+    """
+    with given(*_penrose_topology, example=_penrose_example):
+        return joined(
+            [
+                noncompact_cauchy_surface_rules_out_full_normal_coverage,
+                trapped_sphere_outgoing_rays_focus.where(
+                    [(_focus_theta0, -1), (_focus_theta_in, -1), (_focus_lam0, 0)]
+                ),
+            ],
+            [(_focus_q, inverse_expansion_rate(_focus_q, 0, _focus_ricci)), (_focus_lam, 1)],
+            once=[_normal_continuation < 1, _focus_lam <= 2],
+            start=[_focus_q == -1, _focus_lam == 0],
+            throughout=[_focus_ricci >= 0, _boundary_witness],
+            example=_penrose_example,
+        )
+
+
+@theorem
+def penrose_trapped_surface_implies_future_null_incompleteness():
+    """The same global obstruction works for a closed trapped surface of any shape.
+
+    Normalize the two future null directions at each point by a smooth timelike
+    field. Their bundle over the compact surface is compact even without a global
+    labeling of the two branches. Rescale each tangent by the negative reciprocal
+    of its initial expansion. This continuous positive rescaling preserves
+    compactness of the bundle and makes every initial expansion -1, so all focal
+    deadlines are 2. Before a focal point, the normal congruence is
+    twist-free. Its squared shear can vary and need only be nonnegative, and null
+    convergence holds along the rays. Under the same global premises as for the
+    sphere, full continuation would produce a boundary segment beyond the span.
+    Its focal-free segment through the span supplies the reciprocal motion needed
+    for the first hit, so some maximal future null normal has affine length at
+    most the span.
+    """
+    with given(*_penrose_topology, example=_penrose_example):
+        return joined(
+            [
+                noncompact_cauchy_surface_rules_out_full_normal_coverage,
+                inverse_expansion_hits_zero.where([(_focus_theta0, -1), (_focus_lam0, 0)]),
+            ],
+            [
+                (_focus_q, inverse_expansion_rate(_focus_q, _focus_shear, _focus_ricci)),
+                (_focus_lam, 1),
+            ],
+            once=[_normal_continuation < 1, _focus_lam <= 2],
+            start=[_focus_q == -1, _focus_lam == 0],
+            throughout=[_focus_shear >= 0, _focus_ricci >= 0, _boundary_witness],
+            example=[*_penrose_example, _focus_shear == 1],
         )
 
 

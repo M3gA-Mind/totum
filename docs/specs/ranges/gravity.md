@@ -46,8 +46,42 @@ even though trapped spheres exist between the horizons.
 
 From either family of normals of a trapped sphere, the spherical Penrose focusing step
 has affine deadline `2 / abs(theta0)`. The regular family ends by the deadline under the
-conditions above. A ray may continue through a caustic. The causal and topological
-hypotheses of the incompleteness theorem are outside the checker's scope.
+conditions above. A ray may continue through a caustic.
+
+## Future null incompleteness
+
+`use("causal_structure")` checks
+`penrose_trapped_sphere_implies_future_null_incompleteness` and
+`penrose_trapped_surface_implies_future_null_incompleteness`. Both take a smooth,
+connected, time-oriented, globally hyperbolic four-dimensional spacetime with a
+noncompact Cauchy surface, a nonempty compact spacelike two-surface without
+boundary, and null convergence. Both normalized future null expansions must be
+strictly negative everywhere on the trapped surface. Rescaling each tangent to
+initial expansion `-1` preserves compactness of the normalized normal bundle and
+gives a common affine deadline of `2`. The nonspherical proof allows nonzero
+squared shear and uses the twist-free rate along the normal congruence.
+
+The global premises concern the boundary of the chronological future of the trapped
+surface. Global hyperbolicity identifies it with the causal future minus the
+chronological future and supplies normal segments from the surface. A focal point
+strictly before an endpoint puts that endpoint inside the chronological future.
+If every normal reached the common span, their bounded-parameter image would be
+compact. If it covered the closed boundary, that boundary would be compact too.
+A timelike projection of the achronal boundary onto the Cauchy surface is
+continuous, injective and open. Compactness would also make its image closed.
+The nonempty image would then be the entire connected slice, contradicting its
+noncompactness.
+
+The certificate checks those implications and joins them to the first hit. Under
+full continuation, an uncovered point would lie on a boundary segment extending
+past the span. Its focal-free segment through the span supplies the continuation
+needed by the reciprocal-expansion proof, which forces a focal point there. Hence
+some future null normal has maximal affine length at most the span in the supplied
+spacetime.
+The cited geometric lemmas are inputs to the model. It checks no atlas, causal
+diagram, or maximal extension of a metric. See
+[Reall, §4.12](https://www.damtp.cam.ac.uk/user/hsr1000/black_holes_lectures_2020.pdf)
+and [Galloway, Proposition 1.21 and Theorem 3.1](https://www.math.miami.edu/~galloway/Cop.pdf).
 
 ## Horizon area
 
@@ -78,6 +112,19 @@ exact scalars or symbolic formulas. Generic numeric Kerr roots carry bounds, so 
 GW150914 check compares the bounded totals directly. The transported area and the
 focusing margin require separate geometric inputs.
 [Reall, §§4.9–4.11](https://www.damtp.cam.ac.uk/user/hsr1000/black_holes_lectures_2020.pdf)
+
+## Stationary Killing horizons
+
+The general check in `stationary_horizons` takes a smooth metric of (r, u) in a
+regular chart with cyclic time and azimuth. The caller supplies the clock
+normalization. On the candidate horizon the lowered generator must be a nonzero
+multiple of dr and the cut must be spacelike. Constancy can be checked over a
+patch by proving a single surface gravity for all values of u in the patch.
+
+Kerr–Newman uses a regular ingoing chart at the outer radius R > 0, with
+a² + Q² < R² and -1 < u < 1, and the time translation normalized at infinity.
+The charged first law varies the radius, spin parameter, and charge independently
+within that family.
 
 ## Blackbody evaporation
 
