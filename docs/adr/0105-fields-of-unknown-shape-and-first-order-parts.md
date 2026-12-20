@@ -15,9 +15,10 @@ field with one real coordinate `q`, a dimensionless value, and derivatives
 through order two. `F(q)` is its value at the named coordinate. `F(x - t)`
 applies the same field at an expression, as in d'Alembert's formula in units
 with wave speed one. Each argument must match its declared coordinate unit.
-Use distinct independent real unknowns as declared coordinates and a
-nonnegative integer order. A field component of a metric is a scalar field.
-Use the same declaration for entries related by symmetry.
+Use distinct unbounded real unknowns as declared coordinates and a
+nonnegative integer order. The declared coordinates supply names, order and
+units. A field component of a metric
+is a scalar field. Use the same declaration for entries related by symmetry.
 
 At a point the value and all partial derivatives through the declared order
 are coordinates of a *jet*. Give each derivative an index with one count per
@@ -78,10 +79,11 @@ result is independent of `eps` and has unit `unit(f) / unit(eps)`.
 Multiplication by `eps` gives the linear term with the original unit.
 
 Keep evaluation internal to `first_order`. In the proof file an evaluation
-step refers to the checked derivative construction, its axis and the exact
-zero, and supplies the specialized expression. Replay the derivative from
-its original source, then rebuild the derivative with the axis set to zero
-through the expression, including arguments of compound atoms. Check the
+step refers to the derivative construction, its axis and the exact zero, and
+supplies the specialized expression. Within that step, replay the formal
+derivative from its original source and carry its domain obligations forward.
+Rebuild it with the axis set to zero through the expression, including
+arguments of compound atoms. Check the
 specialized value against the result used in the residual. Substituting in
 the outer polynomial alone would leave `eps` inside an atom such as
 `sqrt(1 - eps)`. The `substituted` helper in `certificates.py` checks
@@ -90,7 +92,10 @@ primitive can serve that part of rebuilding an expression. Evaluation
 requires its own replay step and checks on the rebuilt atoms.
 
 Check the source and derivative domains on the zero slice, including
-obligations from canceled terms. For the smooth operations that `partial`
+obligations from canceled terms. Check the original trace for field arguments
+that depend on `eps`, including applications that canceled. This replay
+establishes a derivative at zero without proving a separate derivative claim
+over the ambient domain. For the smooth operations that `partial`
 supports, prove nonzero denominators and positive log and square root
 arguments at zero. These strict conditions give an open neighborhood in
 `eps` for each choice of the remaining inputs. Zero must be interior to
