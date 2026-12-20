@@ -180,11 +180,11 @@ def test_the_gravity_papers_link_to_library_theorems() -> None:
                 for mark in node.decorator_list
             )
         }
+    reference = re.compile(r"`(\w+)\.(\w+)`")
     for row in rows:
-        references = re.findall(r"`(\w+)\.(\w+)`", row)
-        assert references, row
-        for program, theorem in references:
-            assert theorem in theorems.get(program, set()), f"{program}.{theorem}"
+        assert reference.search(row), row
+    for program, theorem in reference.findall(page):
+        assert theorem in theorems.get(program, set()), f"{program}.{theorem}"
 
 
 def test_each_rule_of_a_proof_file_has_one_row() -> None:
