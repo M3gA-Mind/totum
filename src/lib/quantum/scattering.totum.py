@@ -550,11 +550,14 @@ def _slow_and_short(area, k, length, reach):
     )
 
 
-@law(when=_slow_and_short, source=(
+@law(
+    when=_slow_and_short,
+    source=(
         "D. Tong, Lectures on Applications of Quantum Mechanics (Cambridge Part II, "
         "2017), section 10.2.5, The Scattering Length: sigma = 4 pi a_s^2, "
         "https://www.damtp.cam.ac.uk/user/tong/aqm/aqm.pdf"
-    ))
+    ),
+)
 def low_energy_area(area, k, length, reach):
     """At low energy only the s-wave is scattered, and the area is 4 pi a^2 (to 2%).
 

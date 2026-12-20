@@ -125,7 +125,14 @@ def _a_gas_with_density_and_temperature(condensed, density, mass_, temperature):
     return density > 0 * density and mass_ > 0 * mass_ and temperature > 0 * temperature
 
 
-@law(when=_a_gas_with_density_and_temperature)
+@law(
+    when=_a_gas_with_density_and_temperature,
+    source=(
+        "D. Tong, Lectures on Statistical Physics (Cambridge Part II), section 3.5.3, "
+        "eqs (3.26)-(3.29): n lambda^3 = g_3/2(z) cannot pass zeta(3/2) = 2.612, "
+        "https://www.damtp.cam.ac.uk/user/tong/statphys/statphys.pdf"
+    ),
+)
 def degenerate_gas_condenses(condensed: bool, density, mass_, temperature):
     """A uniform ideal Bose gas condenses once that number is 2.612 or more.
 
@@ -266,7 +273,14 @@ def _below_transition(share, number, temperature, critical):
     )
 
 
-@law(when=_below_transition)
+@law(
+    when=_below_transition,
+    source=(
+        "Dalfovo, Giorgini, Pitaevskii and Stringari, Rev. Mod. Phys. 71, 463 (1999), "
+        "arXiv:cond-mat/9806038, section II.B, eq (15): N0/N = 1 - (T/Tc0)^3 in a "
+        "harmonic trap, and section II.C for finite-size shifts"
+    ),
+)
 def trap_condensate_fraction(share, number, temperature, critical):
     """Below the transition temperature the lowest state holds 1 - (T / Tc)^3 of the atoms.
 
@@ -361,7 +375,14 @@ def _whole_turns(circulation, atom_mass, turns):
     return _above_zero(atom_mass) and plain and turns == int(turns)
 
 
-@law(when=_whole_turns)
+@law(
+    when=_whole_turns,
+    source=(
+        "Dalfovo, Giorgini, Pitaevskii and Stringari, Rev. Mod. Phys. 71, 463 (1999), "
+        "arXiv:cond-mat/9806038, section VI.A, eqs (133)-(134): the phase factor exp(i "
+        "kappa phi) with whole kappa gives speed hbar kappa / (m r)"
+    ),
+)
 def quantized_whirls(circulation, atom_mass, turns):
     """Around any loop the circulation is a whole number of h / m (Onsager, Feynman).
 
@@ -393,11 +414,14 @@ def _two_levels(temperature, lifetime, ground_sublevels):
     return ground_sublevels == 1 and not isinstance(ground_sublevels, bool)
 
 
-@law(when=_two_levels, source=(
+@law(
+    when=_two_levels,
+    source=(
         "D. A. Steck, Quantum and Atom Optics (rev. 0.16.11), "
         "https://steck.us/teaching, section 1.4.3.1, eq (1.112): k_B T_D = hbar gamma / "
         "2"
-    ))
+    ),
+)
 def doppler_floor(temperature, lifetime, ground_sublevels):
     """Light cannot cool two-level atoms below hbar / (2 k tau) (Doppler cooling).
 

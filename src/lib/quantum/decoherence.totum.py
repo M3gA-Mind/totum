@@ -145,7 +145,14 @@ def _times_above_zero(coherence_time, life_time):
     return coherence_time > 0 * coherence_time and life_time > 0 * life_time
 
 
-@law(when=_times_above_zero)
+@law(
+    when=_times_above_zero,
+    source=(
+        "D. A. Steck, Quantum and Atom Optics (rev. 0.16.11), "
+        "https://steck.us/teaching, section 5.5, eq (5.124) and the text after it: T1 = "
+        "1/Gamma, T2 = 1/gamma_perp, gamma_perp = Gamma/2 + gamma_c, so T2 <= 2 T1"
+    ),
+)
 def coherence_dies_first(coherence_time, life_time):
     """Coherence lasts at most twice as long as the excited state itself (T2 <= 2 T1).
 
