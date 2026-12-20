@@ -73,6 +73,7 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `comes_back` | that a statement before it, about the same motion, says that each unknown but a clock is at a later moment what it was at the start. It reads no proof. See [going round](../rounds.md) |
 | `tells` | that a method divides by nothing that may be zero, keeps what it has to, and counts down where it goes on, each without a motion, and that what each answer says is true of the motion, as for `joined`. See [a method](#a-method) |
 | `encloses` | that from an exact start there is one motion, for the `time`, that is in each step's box, and that `goal` is true at the end and `always` throughout. Replay bounds exp, log, and reciprocal atoms over each step box. See [boxes](../flows.md) |
+| `emerges` | that the series and the boxes of what is left, put into the rates, map each box into itself and shrink distances, so there is one motion that is regular at the clock 0 in them, and that `goal` is true at `until`. See [singular points](../singular.md) |
 
 Each rule reads `rule`, `atoms`, `given`, `always`, `start`, `throughout`, and `goal`, and the fields of its own:
 `_FIELDS` in `certificates.py` lists them. A field that its rule does not read is refused, as are those of a link,
@@ -89,6 +90,7 @@ Why each rule is enough:
 - `cases`, in [taking cases](../cases.md),
 - `reaches`, in [following motions](../orbits.md),
 - `encloses`, in [boxes](../flows.md),
+- `emerges`, in [singular points](../singular.md),
 - `periodic_orbit` and `comes_back`, in [going round](../rounds.md),
 - `tells`, in [one method for every start](../methods.md#why-it-is-so).
 
