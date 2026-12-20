@@ -372,7 +372,7 @@ def handed_over(first: object, second: object) -> bool:
     use_theorem(two.of.name, two.of.evidence, caller, assumed=False)
     discharged: set[str] = set()
     fresh: list[str] = []
-    for (_, discharge), (a, b) in zip(results, zip(*parts, strict=True)):
+    for (_, discharge), (a, b) in zip(results, zip(*parts, strict=True), strict=True):
         discharged |= discharge
         names = [n for n in b.fixed if n not in a.fixed and n not in (a.rates or {})]
         fresh += _said_of_fixed(_names[n] for n in names)
