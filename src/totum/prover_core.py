@@ -954,6 +954,8 @@ class Unknown(OwnArithmetic):
         value = self._with(other, "compare")
         return Claim(-(self - value), ">=", (value, self))
 
+    __hash__ = None  # type: ignore[assignment]
+
     def __bool__(self) -> bool:
         raise ChemError(f"{self} is a number and not a claim; compare it, as in x != 0")
 
@@ -2973,6 +2975,8 @@ class Claim:
 
     def __eq__(self, other: object) -> bool:
         raise ChemError("claims are not compared with each other; ask for each claim by itself")
+
+    __hash__ = None  # type: ignore[assignment]
 
     def __str__(self) -> str:
         return f"{self.of} {self.kind} 0"
