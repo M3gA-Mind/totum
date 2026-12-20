@@ -3,8 +3,9 @@
 Write the metric as η + ε h in Cartesian coordinates (t, x, y, z), in units where G = c = 1.
 The curvature coefficients at ε = 0 need two continuous derivatives of the symmetric ripple h.
 The divergence and the curvature of a gauge ripple need three derivatives of the underlying
-fields. In Lorenz gauge the trace-reversed ripple obeys a wave equation. The linearised Bianchi
-identity requires a conserved source when the Einstein tensor is set equal to a multiple of the
+fields. In Lorenz gauge the trace-reversed ripple obeys a wave equation; the theorems check the
+identity behind it, and the step that the divergence terms vanish is not yet checked (see below).
+The linearised Bianchi identity requires a conserved source when the Einstein tensor is set equal to a multiple of the
 stress tensor. See MTW §18.1 and Carroll, Spacetime and Geometry §7.2 and Lecture Notes on
 General Relativity §6,
 https://arxiv.org/abs/gr-qc/9712019.
@@ -18,6 +19,12 @@ tensor vanishes. That `linear_curvature` equals `first_order` of the exact `Curv
 theorem for every ripple, because `Curvature` cannot yet differentiate metric entries that
 contain field applications and `first_order` cannot yet take a formula that contains `partial`
 steps. tinyhumansai/totum#626 tracks it.
+
+The Lorenz-gauge wave equation G¹ = -□h̄/2 is not a theorem for every ripple either. The theorems
+prove the identity 2 G¹ + □h̄ = (divergence terms), and the law for how a gauge change shifts the
+divergence. Concluding that the divergence terms vanish needs a `given` about derivatives, which
+Totum cannot yet state. tinyhumansai/totum#629 tracks it. `lorenz_wave_operator` does the step
+for one ripple at a time. The dust example is checked in full for one closed-form ripple.
 """
 
 _gravity = use("einstein_equations")
