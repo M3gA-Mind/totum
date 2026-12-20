@@ -2702,7 +2702,7 @@ def _signed(a: Polynomial) -> NotZero | None:
     """Why it is above zero in every case, or below it in every case."""
     negative = add({}, a, -1)
     for claim in _now.given:
-        if claim.kind == ">" and claim.of.top in (a, negative):
+        if a and claim.kind == ">" and claim.of.top in (a, negative):
             [fact] = claim.facts()
             sign = 1 if claim.of.top == a else -1
             return NotZero(a, sign, Sum(fact.of, True, [(Fraction(1), (fact,), ())]))
