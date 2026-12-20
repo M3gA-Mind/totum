@@ -2763,7 +2763,7 @@ def test_a_species_or_medium_name_that_could_forge_a_line_is_refused() -> None:
     ],
 )
 def test_text_that_looks_blank_or_like_another_word_is_refused(text: str, why_refused: str) -> None:
-    """Text from the file reaches the words as it is, so it may not draw nothing or pass for more."""
+    """Text from the file reaches the words as it is, so it must not draw nothing."""
     data = _gene_reaction_file()
     data["statements"][0]["gene_reaction"]["organism"] = text
     problem = why(data)
