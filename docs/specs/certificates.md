@@ -82,8 +82,11 @@ A `first_order` operation records the normalized source and its domain atoms,
 the selected real axis, exact zero, the specialized result, and a local proof
 with the specialization of each compound atom. Replay differentiates the source and evaluates the derivative,
 rebuilding compound atoms with the axis set to zero. It checks the source and derivative
-domains on that slice, including obligations from canceled terms. Only givens independent
-of the axis can justify those obligations. The result is checked against the value
+domains on that slice. The checker checks the domain atoms that the witness lists, and
+does not find the cancelled terms of the source itself. The prover refuses a formula whose
+cancelled terms, such as `eps / eps`, `log(eps)`, or a square root of `eps`, are undefined at
+zero, so the witness lists their domain atoms. Only givens independent of the axis can justify
+those atoms. The result is checked against the value
 used by later residual operations, including further derivatives.
 
 `rank_certificate(matrix)` writes a rational matrix, its proposed rank, row and column indices of a
