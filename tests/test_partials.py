@@ -636,3 +636,13 @@ def test_first_order_checks_a_cancelled_field_applications_argument_at_zero() ->
     )
     [problem] = result.problems
     assert "first_order needs an open domain at zero" in problem.message
+
+
+def test_first_order_replays_a_field_partial_source() -> None:
+    partial_proof("""
+        @theorem
+        def coefficient():
+            x, eps = unknown("x"), unknown("eps")
+            F = field("F", of=[x], order=2)
+            return show(first_order(partial(F(x + eps), x), eps) == partial(partial(F(x), x), x))
+        """)
