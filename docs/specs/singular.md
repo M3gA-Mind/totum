@@ -26,7 +26,12 @@ def the_ball_at_one_half():
         series=[(th, 1 - x**2 / 6 + x**4 / 120), (u, -exact("1/3") + x**2 / 30)],
         until=exact("0.5"),
         remainders=[(th, left)],
-        goal=[th > exact("0.95885"), th < exact("0.95886"), left > -exact("0.00001"), left < exact("0.00001")],
+        goal=[
+            th > exact("0.95885"),
+            th < exact("0.95886"),
+            left > -exact("0.00001"),
+            left < exact("0.00001"),
+        ],
     )
 ```
 
