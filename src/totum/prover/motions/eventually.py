@@ -1,7 +1,8 @@
 """Claims about a motion in time: `eventually`, `happens`, and `returns`.
 
-`eventually` shows that something becomes true in the end and stays true, `happens` that a count
-down reaches zero, and `returns` that a cycle count does. `InProportion` records why a claim
+`eventually` shows that something becomes true in the end and stays true, `happens` that a claim
+is true at some moment before a time worked out from a count down, and `returns` that a motion
+is back at its starting value after a cycle. `InProportion` records why a claim
 `p > 0` lasts when its change is at least a share of `p`, which `lasting.py` uses as well, and
 `_in_proportion` finds it.
 """
