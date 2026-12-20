@@ -8,9 +8,19 @@ stress tensor, its vanishing divergence requires a conserved source. See MTW §1
 Lecture Notes on General Relativity §6, equations (6.5) through (6.8),
 https://arxiv.org/abs/gr-qc/9712019.
 
-The theorems identify the Riemann, Ricci, scalar and Einstein curvature coefficients of
-the exact metric η + ε h. They also give the textbook second-derivative formula for Riemann
-and show that the divergence of the first-order Einstein tensor vanishes.
+What the theorems prove, for every ripple of that kind:
+
+- The first-order Riemann tensor of `linear_curvature` equals the textbook second-derivative
+  formula, in all 256 entries, and has the Riemann symmetries.
+- The first-order part of the exact Riemann tensor of `einstein_equations.Curvature`, for the
+  metric η + ε h, equals `linear_curvature`'s Riemann in 21 entries: the independent ones under
+  the Riemann symmetries. The symmetries of the exact tensor are assumed, not proved.
+- The divergence of the first-order Einstein tensor vanishes.
+
+What they do not prove: that the first-order parts of the exact Ricci, scalar and Einstein
+curvature equal those of `linear_curvature`. That is an argument, set out in the docstring of
+`linear_curvature`, and the program does not check it. The only theorem about contractions is
+a product rule on abstract fields, with no `Curvature` in it.
 """
 
 _gravity = use("einstein_equations")
@@ -47,14 +57,30 @@ def linear_curvature(h, event):
     Give four independent real unknowns as the event. The entries returned are formulas.
     Riemann, Ricci and Einstein have all their indices down, as in Curvature.
 
-    Take Curvature's first-order part term by term. Its connection starts at order eps because
-    the flat metric is constant. The quadratic connection term in Riemann has zero first-order
-    coefficient. Lowering the first connection index uses the constant metric at this order.
-    Riemann and Ricci vanish at zero, so contracting with the first-order inverse adds nothing,
-    and the trace term in Einstein uses only the constant metric.
+    The Riemann coefficient is checked against `Curvature` in 21 entries, as the theorem
+    `exact_riemann_has_the_linear_curvature_of_every_ripple` says. The Ricci, scalar and Einstein
+    coefficients are not checked against `Curvature`. They rest on this argument, whose steps
+    Totum does not check:
 
-    The Riemann proof checks 21 components for ten arbitrary fields, using the pair symmetries.
-    The contraction proof checks the product rule term by term, using flatness at ε = 0.
+    1. The exact Riemann tensor vanishes at ε = 0, because the flat metric is constant.
+    2. Each exact Riemann entry is ε times a function that is smooth in ε near zero, because
+       its denominators come from the determinant, which is -1 there.
+    3. The exact metric and inverse metric are smooth in ε, and equal η at ε = 0.
+    4. Each summand of a contraction is a product of such factors, so its coefficient of ε
+       is the value at zero of the smooth factors times the Riemann coefficient. The theorem
+       `coefficient_of_a_product_with_a_factor_that_vanishes_at_zero` checks this product rule
+       for abstract fields only.
+    5. The coefficient of a sum is the sum of the coefficients.
+    6. Lowering an index, the quadratic connection term and the trace term, as `Curvature`
+       builds them, behave as this paragraph says. The code that does this is read, not
+       compared with this function.
+    7. The 235 Riemann entries not compared follow from the symmetries, which are assumed for
+       the exact tensor.
+
+    This function takes the same coefficient term by term. The connection starts at order ε.
+    The quadratic connection term in Riemann has no first-order part. Riemann and Ricci vanish
+    at zero, so contracting with the first-order inverse adds nothing, and the trace term in
+    Einstein uses only the constant metric.
     """
     if len(event) != 4 or any(event[a] is event[b] for a in _AXES for b in range(a)):
         raise ChemError("give four distinct real coordinate unknowns as the event")
@@ -198,22 +224,17 @@ def exact_riemann_has_the_linear_curvature_of_every_ripple():
 
 
 @theorem
-def exact_contractions_have_the_linear_curvature_of_every_ripple():
-    """Carry the Riemann coefficient through every Ricci, scalar and Einstein component.
+def coefficient_of_a_product_with_a_factor_that_vanishes_at_zero():
+    """Give the coefficient of ε in a chain of products when the last factor is ε times a field.
 
-    At ε = 0 the metric and its inverse both equal η. The coordinate slopes of η vanish,
-    so the exact Riemann tensor vanishes there. Every exact Riemann component is smooth in ε
-    near zero: its denominator is built from the determinant, which is -1 there. Thus a
-    Riemann component is ε times a smooth function B, with B(0) its coefficient proved above.
-    The same factorization after subtracting the value at zero applies to each metric or
-    inverse metric entry. The functions below allow each of these divided differences
-    to vary independently.
+    This is only algebra on abstract fields A, B, C and D of one unknown. It says that if
+    R = ε B(ε), then the coefficient of ε in (a + ε A) R is a B(0), and likewise for the
+    next two products with a second inverse factor and a metric factor and one half.
 
-    Distribute the sums in Curvature's contractions. Each Ricci summand is inverse times
-    Riemann. Each scalar summand has a second inverse factor. Each trace summand subtracted
-    in Einstein has the additional metric factor and a factor of one half. The checked product
-    identities apply to every summand. By linearity of the coefficient and the Riemann theorem,
-    the sums are exactly the contractions used by linear_curvature.
+    It is the product rule behind the contractions in `linear_curvature`, and nothing else.
+    `Curvature` does not appear, so this does not show that the exact Ricci, scalar or
+    Einstein curvature has the coefficient that `linear_curvature` gives. The steps that
+    would show it are listed in the docstring of `linear_curvature` and are not checked.
     """
     eps = unknown("eps")
     a, b, c = (
