@@ -156,7 +156,12 @@ def _alone(h, dh, x, index):
         return False
 
 
-@law(when=_alone)
+@law(
+    when=_alone,
+    source=(
+        "R. P. Feynman, Forces in Molecules, Phys. Rev. 56, 340 (1939), doi:10.1103/PhysRev.56.340"
+    ),
+)
 def hellmann_feynman(h, dh, x, index):
     """The slope of a level is the average of the slope of H in its state (Hellmann, Feynman).
 
