@@ -26,7 +26,7 @@ Python. Every module in the folder imports only the standard library and its sib
 [Its README](../../src/totum/certificates/README.md) says what is in each module. It prints what each theorem
 says, made from the formulas that it checked:
 
-The same file has `check_markov_certificate(data)`, a separate entry point for exact finite Markov-chain
+The same package has `check_markov_certificate(data)`, a separate entry point for exact finite Markov-chain
 solutions and finite-state projection bounds. It checks the stochastic matrix, target reachability,
 first-step equations, and stationary distributions without importing the chain solver. For a
 projection certificate, it checks the supplied per-state outward-rate bounds, initial distribution,
