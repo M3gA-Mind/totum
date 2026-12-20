@@ -302,15 +302,15 @@ def _rounded(number: Fraction, side: int) -> Fraction:
     if number == 0:
         return number
     size = 1
-    while abs(number) * 10**size < 10**4:
+    while abs(number) * Fraction(10) ** size < 10**4:
         size += 1
-    while abs(number) * 10**size >= 10**5:
+    while abs(number) * Fraction(10) ** size >= 10**5:
         size -= 1
-    scaled = number * 10**size
+    scaled = number * Fraction(10) ** size
     whole = scaled.numerator // scaled.denominator
     if side > 0 and whole < scaled:
         whole += 1
-    return Fraction(whole, 10**size)
+    return Fraction(whole) / Fraction(10) ** size
 
 
 def _boxes(
