@@ -636,3 +636,119 @@ def test_first_order_checks_a_cancelled_field_applications_argument_at_zero() ->
     )
     [problem] = result.problems
     assert "first_order needs an open domain at zero" in problem.message
+
+
+def test_first_order_replays_a_field_partial_source() -> None:
+    partial_proof("""
+        @theorem
+        def coefficient():
+            x, eps = unknown("x"), unknown("eps")
+            F = field("F", of=[x], order=2)
+            return show(first_order(partial(F(x + eps), x), eps) == partial(partial(F(x), x), x))
+        """)
+
+
+@pytest.mark.parametrize(
+    "forgery",
+    ["free polynomial", "plain source", "different partial", "partial axis", "zero axis"],
+)
+def test_first_order_refuses_a_forged_partial_source(forgery: str) -> None:
+    data = partial_proof("""
+        @theorem
+        def coefficient():
+            x, eps = unknown("x"), unknown("eps")
+            F = field("F", of=[x], order=2)
+            other = partial(F(2*x), x)
+            return show(0*other + first_order(partial(F(2*x + eps), x), eps)
+                        == partial(other, x)/2)
+        """)
+    [statement] = data["statements"]
+    [rows] = statement["residuals"]
+    row = next(row for row in rows if row[0] == "first_order_from")
+    x = next(n for n, atom in enumerate(statement["atoms"]) if atom.get("name") == "x")
+    eps = next(n for n, atom in enumerate(statement["atoms"]) if atom.get("name") == "eps")
+    derivative = rows[row[1]]
+    if forgery == "free polynomial":
+        row[1] = derivative[3]
+        expected = "a partial residual uses an earlier operation"
+    elif forgery == "plain source":
+        row[1] = derivative[1]
+        expected = "a first_order source row must use partial derivatives"
+    elif forgery == "different partial":
+        row[1] = next(n for n, step in enumerate(rows) if step[0] == "partial")
+        expected = "a first_order derivative must retain its source domain"
+    elif forgery == "partial axis":
+        derivative[2] = eps
+        expected = "the partial derivative does not match"
+    else:
+        row[3] = x
+        expected = "first_order"
+    assert any(expected in problem for problem in certificates.check(data).problems)
+
+
+def test_first_order_after_a_partial_checks_cancelled_denominators_at_zero() -> None:
+    result = check(
+        dedent("""
+        @theorem
+        def coefficient():
+            x, eps = unknown("x"), unknown("eps")
+            with given(eps > 0):
+                return show(first_order(partial(x + 0/eps, x), eps) == 0)
+        """)
+    )
+    [problem] = result.problems
+    assert "first_order needs an open domain at zero" in problem.message
+
+
+def test_formula_has_field_even_when_the_application_cancels() -> None:
+    result = check(
+        dedent("""
+        x = unknown("x")
+        F = field("F", of=[x], order=1)
+        assert F(x).has_field
+        assert (F(x) - F(x)).has_field
+        assert partial(F(x), x).has_field
+        assert (1/(1 + F(x)**2)).has_field
+        assert not (x**2 + 1).has_field
+        """)
+    )
+    assert result.ok, result.problems
+
+
+_FIELD_PARTIAL_SOURCE = """
+    @theorem
+    def coefficient():
+        x, eps = unknown("x"), unknown("eps")
+        F = field("F", of=[x], order=2)
+        return show(first_order(partial(F(x + eps), x), eps) == partial(partial(F(x), x), x))
+    """
+
+
+def test_first_order_refuses_a_free_source_that_holds_a_field_derivative() -> None:
+    """A free row has no link to the partial row, so a derivative jet in it is unchecked."""
+    data = partial_proof(_FIELD_PARTIAL_SOURCE)
+    [statement] = data["statements"]
+    [rows] = statement["residuals"]
+    row = next(row for row in rows if row[0] == "first_order_from")
+    derivative = rows[row[1]]
+    assert derivative[0] == "partial"
+    row[0] = "first_order"
+    row[1] = derivative[3]
+    problems = certificates.check(data).problems
+    assert any("must be a first_order_from row" in problem for problem in problems), problems
+
+
+def test_first_order_from_refuses_a_source_that_is_an_earlier_first_order() -> None:
+    """Only a partial derivative may be a source: the earlier row has already been evaluated."""
+    data = partial_proof(_FIELD_PARTIAL_SOURCE)
+    [statement] = data["statements"]
+    [rows] = statement["residuals"]
+    first = next(n for n, row in enumerate(rows) if row[0] == "first_order_from")
+    again = copy.deepcopy(rows[first])
+    again[1] = first
+    rows.insert(first + 1, again)
+    problems = certificates.check(data).problems
+    assert any(
+        "a first_order source row must use partial derivatives only" in problem
+        for problem in problems
+    ), problems

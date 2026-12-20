@@ -805,6 +805,11 @@ class Unknown(OwnArithmetic):
         found._construction = ("log", self)
         return found
 
+    @property
+    def has_field(self) -> bool:
+        """Whether this formula contains a field application or a retained field derivative."""
+        return any(name.jet is not None for name in _all_names_in(*_parts_of(self)))
+
     def _has_sure_roots(self) -> bool:
         """Whether each root in this formula has a value in every case."""
         names = _all_names_in(self.top, *(key.base for key in self.below))
@@ -838,6 +843,10 @@ class Unknown(OwnArithmetic):
                 if not _field_partial:
                     raise ChemError("differentiate fields with partial(formula, coordinate)")
                 rate = name.jet.change(rates, formal=formal)
+                # A field at fixed arguments contributes no term to the chain rule.
+                # Keep the rate if it carries obligations from a cancelled derivative.
+                if _is_plain_zero(rate) and not rate.needs:
+                    continue
             elif name.trig is not None:
                 rate = _wave_change(name, rates, formal=formal, field_partial=_field_partial)
             elif name.square is not None:
@@ -2691,10 +2700,16 @@ def _sign(a: Polynomial) -> int:
 
 def _signed(a: Polynomial) -> NotZero | None:
     """Why it is above zero in every case, or below it in every case."""
+    negative = add({}, a, -1)
+    for claim in _now.given:
+        if a and claim.kind == ">" and claim.of.top in (a, negative):
+            [fact] = claim.facts()
+            sign = 1 if claim.of.top == a else -1
+            return NotZero(a, sign, Sum(fact.of, True, [(Fraction(1), (fact,), ())]))
     by = _shown(a, True)
     if by:
         return NotZero(a, 1, by)
-    by = _shown(add({}, a, -1), True)
+    by = _shown(negative, True)
     return NotZero(a, -1, by) if by else None
 
 
@@ -2728,7 +2743,7 @@ def _not_zero(a: Polynomial) -> NotZero | None:
     return NotZero(a, factors=shown) if len(shown) == len(factors) else None
 
 
-def _is_defined_value(formula: Unknown) -> bool:
+def _is_defined_value(formula: Unknown, divisors_shown: set[_Below] | None = None) -> bool:
     """Check the domain of an expanded formula and its retained roots and logarithms."""
     names = _all_names_in(*_parts_of(formula))
     # What a wave divides by is in its angle, so it is asked for as it is for the formula itself.
@@ -2744,8 +2759,12 @@ def _is_defined_value(formula: Unknown) -> bool:
         for key in arg.below
     )
     for key in divisors:
+        if divisors_shown is not None and key in divisors_shown:
+            continue
         if not (_sign(key.base) > 0 if key.signed else _is_not_zero(key.base)):
             return False
+        if divisors_shown is not None:
+            divisors_shown.add(key)
     return all(
         (name.sure or name.square is None or _shown(name.square, False) is not None)
         and (name.log is None or _shown(name.log, True) is not None)
@@ -2766,6 +2785,12 @@ def _is_defined_value(formula: Unknown) -> bool:
     )
 
 
+def _are_defined(parts: Iterable[Unknown]) -> bool:
+    """Check the parts under the same givens, proving each shared divisor just once."""
+    divisors_shown: set[_Below] = set()
+    return all(_is_defined_value(part, divisors_shown) for part in parts)
+
+
 def _is_defined(formula: Unknown) -> bool:
     """Whether it has a value in every case that is open now: no division by zero, no bad root.
 
@@ -2774,12 +2799,11 @@ def _is_defined(formula: Unknown) -> bool:
     in a root, as of what the formula itself divides by.
     """
     if formula._has_partial:
-        if not all(_is_defined_value(part) for part in _partial_domain(formula)):
+        if not _are_defined(_partial_domain(formula)):
             return False
         if not all(_partial_roots_are_positive(source) for source, _ in _partial_sources(formula)):
             return False
-        if not _first_order_domains_hold(formula):
-            return False
+        return _first_order_domains_hold(formula)
     return _is_defined_value(formula)
 
 
@@ -4970,6 +4994,7 @@ def _partial_sources(
                 source, axis, _, _ = operands
                 assert isinstance(source, Unknown) and isinstance(axis, _Name)
                 found.append((source, axis))
+                waiting.append(source)
         else:
             waiting.extend(part for part in operands if isinstance(part, Unknown))
     return found
@@ -5014,7 +5039,7 @@ def partial(formula: object, by: object) -> Unknown:
     axis = _partial_axis(by, "partial", "differentiates by")
     _require_smooth(source, "partial")
     if (
-        not all(_is_defined_value(part) for part in _partial_domain(source))
+        not _are_defined(_partial_domain(source))
         or not _partial_roots_are_positive(source)
         or (source._has_partial and not _first_order_domains_hold(source))
     ):
@@ -5112,16 +5137,26 @@ def _root_checks(source: Unknown) -> list[Unknown]:
 
 
 def _zero_domain_holds(domain: Sequence[Unknown], positive: Sequence[Unknown]) -> bool:
-    return all(
-        _is_defined_value(part) and _partial_roots_are_positive(part) for part in domain
-    ) and all(_is_shown(part > 0) for part in positive)
+    return (
+        _are_defined(domain)
+        and all(_partial_roots_are_positive(part) for part in domain)
+        and all(_is_shown(part > 0) for part in positive)
+    )
 
 
 def _first_order_domains_hold(formula: Unknown) -> bool:
     """Recheck specialized obligations if a coefficient is used under different givens."""
     for part in _partial_domain(formula):
         match part._construction:
-            case ("first_order", _, _Name() as axis, tuple() as domain, tuple() as positive):
+            case (
+                "first_order",
+                Unknown() as source,
+                _Name() as axis,
+                tuple() as domain,
+                tuple() as positive,
+            ):
+                if source._has_partial and not _is_defined(source):
+                    return False
                 before = _now.given[:]
                 _now.given[:] = _zero_givens(before, axis)
                 try:
@@ -5140,8 +5175,13 @@ def first_order(formula: object, by: object) -> Unknown:
     source = _formula(formula, partials=True)
     if source is None:
         raise ChemError("first_order takes an exact formula to differentiate")
-    if source._has_partial:
-        raise ChemError("first_order takes a formula before other derivative or evaluation steps")
+    if source._has_partial and any(
+        part._construction and part._construction[0] == "first_order"
+        for part in _partial_domain(source)
+    ):
+        raise ChemError("first_order takes a formula before other first_order steps")
+    if source._has_partial and not _is_defined(source):
+        raise ChemError("first_order needs the domain of its partial derivatives")
     axis = _partial_axis(by, "first_order", "takes")
     if (
         (axis.above is not None and axis.above >= 0)
@@ -6107,10 +6147,15 @@ def _replaced(
         raise ChemError("e to a power, or a log, cannot be put in for another name yet")
     # The numbers in a polynomial have no unit of their own, so all of this is without units.
     result = Unknown({}, {}, _PLAIN, True, None, True)
+    powers: dict[tuple[int, int], Unknown] = {}
     for under, top in formula.pieces.items():
-        part = _put_in(top, by, with_e, specialize_jets=specialize_jets)
+        part = _put_in(top, by, with_e, specialize_jets=specialize_jets, powers=powers)
         for key, power in under:
-            part = part / _put_in(key.base, by, with_e, specialize_jets=specialize_jets) ** power
+            part = (
+                part
+                / _put_in(key.base, by, with_e, specialize_jets=specialize_jets, powers=powers)
+                ** power
+            )
         result = result + part
     for number in sorted(formula.needs):
         # A root or a log that cancelled is made again of what is put in, and still counts.
@@ -6128,15 +6173,28 @@ def _replaced(
 
 
 def _put_in(
-    a: Polynomial, by: Mapping[int, Unknown], with_e: bool = False, *, specialize_jets: bool = False
+    a: Polynomial,
+    by: Mapping[int, Unknown],
+    with_e: bool = False,
+    *,
+    specialize_jets: bool = False,
+    powers: dict[tuple[int, int], Unknown] | None = None,
 ) -> Unknown:
+    """A polynomial with formulas put in for names.
+
+    `powers` keeps each power of a name once it is put in, for the other polynomials of one
+    formula that are put in with the same formulas, so that a name which many terms share is
+    worked out once.
+    """
+    powers = {} if powers is None else powers
     total = Unknown({}, {}, _PLAIN, True, None, True)
     for monomial, number in a.items():
         part = Unknown(constant(number), {}, _PLAIN, number >= 0, None, number >= 0)
         for x, power in monomial:
-            part = (
-                part * _one_put_in(_names[x], by, with_e, specialize_jets=specialize_jets) ** power
-            )
+            if (x, power) not in powers:
+                one = _one_put_in(_names[x], by, with_e, specialize_jets=specialize_jets)
+                powers[x, power] = one**power
+            part = part * powers[x, power]
         total = total + part
     return total
 

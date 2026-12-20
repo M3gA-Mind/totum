@@ -9,8 +9,8 @@ An event may be four numbers, and then the curvature is a table of numbers there
 four unknowns, made by `unknown`, and then it is a table of formulas in the coordinates, and a
 claim about it holds at every event that the unknowns may be. `given` says which events: a metric
 may break down at some, such as the horizon, and a claim is refused where it does. The same code
-works the tensors out in both cases, and only the slopes differ: `change` takes them of formulas,
-and `calculus` of numbers.
+works the tensors out in both cases. For formulas, `partial` takes the slopes of field
+applications and `change` takes the others. For numbers, `calculus` gives the slopes.
 
 Lengths, times, and masses are all plain numbers, in units where G = c = 1, so that a proof for
 every event needs no measured constant. The second coordinate angle is replaced by its cosine,
@@ -262,7 +262,9 @@ def _divided(cofactor, det, block):
 
 def _by(x, coordinate):
     """The slope of a formula along a coordinate that is an unknown."""
-    return change(x, [(coordinate, 1)]) if isinstance(x, Unknown) else exact(0)
+    if isinstance(x, Unknown):
+        return partial(x, coordinate) if x.has_field else change(x, [(coordinate, 1)])
+    return exact(0)
 
 
 def _slope(x, *by):
@@ -305,7 +307,8 @@ class Curvature:
     The event is four numbers, and then each entry is a number. Or it is four unknowns, and then
     each is a formula in them: give an unknown also for a direction that the metric does not use,
     such as time for a metric that stays the same. Four of one kind are needed, as a slope along a
-    number cannot be taken.
+    number cannot be taken. Formula entries may include field applications with two continuous
+    derivatives. The metric must be invertible on the given domain.
     """
 
     def __init__(self, metric, event):
@@ -355,20 +358,39 @@ class Curvature:
             [[[riemann(a, b, c, d) for d in _ALL] for c in _ALL] for b in _ALL] for a in _ALL
         ]
 
-        # The Ricci curvature, its average over directions, and its trace.
-        self.ricci = [
-            [
-                sum(self.inverse[a][c] * self.riemann[a][b][c][d] for a in _ALL for c in _ALL)
-                for d in _ALL
-            ]
-            for b in _ALL
-        ]
-        self.scalar = sum(self.inverse[a][b] * self.ricci[a][b] for a in _ALL for b in _ALL)
+        self._ricci = None
+        self._scalar = None
+        self._einstein = None
 
-        # What matter sets (Einstein).
-        self.einstein = [
-            [self.ricci[a][b] - self.scalar * at[a][b] / 2 for b in _ALL] for a in _ALL
-        ]
+    @property
+    def ricci(self):
+        """The Ricci curvature: Riemann averaged over directions. Worked out on first use."""
+        if self._ricci is None:
+            self._ricci = [
+                [
+                    sum(self.inverse[a][c] * self.riemann[a][b][c][d] for a in _ALL for c in _ALL)
+                    for d in _ALL
+                ]
+                for b in _ALL
+            ]
+        return self._ricci
+
+    @property
+    def scalar(self):
+        """The trace of the Ricci curvature. Worked out on first use."""
+        if self._scalar is None:
+            self._scalar = sum(self.inverse[a][b] * self.ricci[a][b] for a in _ALL for b in _ALL)
+        return self._scalar
+
+    @property
+    def einstein(self):
+        """What matter sets (Einstein). Worked out on first use."""
+        if self._einstein is None:
+            at = self.metric
+            self._einstein = [
+                [self.ricci[a][b] - self.scalar * at[a][b] / 2 for b in _ALL] for a in _ALL
+            ]
+        return self._einstein
 
     @property
     def strength(self):

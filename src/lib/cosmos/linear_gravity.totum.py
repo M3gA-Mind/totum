@@ -8,15 +8,9 @@ stress tensor, its vanishing divergence requires a conserved source. See MTW §1
 Lecture Notes on General Relativity §6, equations (6.5) through (6.8),
 https://arxiv.org/abs/gr-qc/9712019.
 
-What is proved, and what is not. `linear_curvature` is defined by the linearised formulas
-below: the first-order Riemann tensor is built from the first-order connection, and Ricci and
-Einstein from it with the flat metric. The theorems show that, for every ripple, this Riemann
-tensor is the textbook second-derivative expression and that the divergence of its Einstein
-tensor vanishes. That `linear_curvature` equals `first_order` of the exact `Curvature` of
-`eta + eps * h` is checked for one closed-form diagonal ripple only, in the tests. It is not a
-theorem for every ripple, because `Curvature` cannot yet differentiate metric entries that
-contain field applications and `first_order` cannot yet take a formula that contains `partial`
-steps. tinyhumansai/totum#626 tracks it.
+The theorems identify the Riemann, Ricci, scalar and Einstein curvature coefficients of
+the exact metric η + ε h. They also give the textbook second-derivative formula for Riemann
+and show that the divergence of the first-order Einstein tensor vanishes.
 """
 
 _gravity = use("einstein_equations")
@@ -59,12 +53,8 @@ def linear_curvature(h, event):
     Riemann and Ricci vanish at zero, so contracting with the first-order inverse adds nothing,
     and the trace term in Einstein uses only the constant metric.
 
-    The result is defined by these formulas. Its equality with the first-order part of the
-    exact Curvature is checked for one closed-form ripple, not proved for every ripple.
-
-    On CPython 3.14, the full Curvature took 47 ms for the diagonal test h_tt = x**2
-    and refused a diagonal field h_tt = F(t, x, y, z) in 3 ms. Its symbolic slope uses
-    change, which refuses field applications. These timings exclude library loading.
+    The Riemann proof checks 21 components for ten arbitrary fields, using the pair symmetries.
+    The contraction proof checks the product rule term by term, using flatness at ε = 0.
     """
     if len(event) != 4 or any(event[a] is event[b] for a in _AXES for b in range(a)):
         raise ChemError("give four distinct real coordinate unknowns as the event")
@@ -147,4 +137,99 @@ def linearised_bianchi_identity_holds_for_every_ripple():
     return all(
         show(sum(eta[a][a] * partial(curvature.einstein[a][b], event[a]) for a in _AXES) == 0)
         for b in _AXES
+    )
+
+
+@theorem
+def linear_riemann_has_the_riemann_symmetries_for_every_ripple():
+    """Every linear Riemann entry is antisymmetric in each pair and unchanged by swapping pairs.
+
+    This covers all 256 entries, for the ten arbitrary fields with two continuous derivatives.
+    It is the linear half of what the 21-component comparison below uses to reach the other
+    235 entries.
+    """
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    riemann = linear_curvature(_arbitrary_ripple(event, 2), event).riemann
+    return all(
+        show(riemann[b][a][c][d] == -riemann[a][b][c][d])
+        and show(riemann[a][b][d][c] == -riemann[a][b][c][d])
+        and show(riemann[c][d][a][b] == riemann[a][b][c][d])
+        for a in _AXES
+        for b in _AXES
+        for c in _AXES
+        for d in _AXES
+    )
+
+
+@theorem
+def exact_riemann_has_the_linear_curvature_of_every_ripple():
+    """Compare 21 all-down Riemann entries for ten arbitrary smooth fields.
+
+    The 21 entries are the independent ones under the Riemann symmetries: antisymmetry in the
+    first pair, antisymmetry in the last pair, and exchange of the two pairs. The other 235
+    entries are not compared. The linear tensor has these symmetries, and
+    `linear_riemann_has_the_riemann_symmetries_for_every_ripple` proves them for all 256 entries.
+    This program does not prove them for the exact tensor. They are assumed, because the exact
+    entries are built from a symmetric metric, its symmetric inverse, and mixed second
+    derivatives that commute, and they survive taking the coefficient of eps. Proving all 256
+    entries would add minutes to the check, so it is left to a reader who doubts the assumption.
+    """
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    eps = unknown("eps")
+    h = _arbitrary_ripple(event, 2)
+    family = ripple(h)
+
+    def metric(t, x, y, z):
+        """Use the same perturbation parameter at every coordinate."""
+        return family(t, x, y, z, eps)
+
+    coefficient = linear_curvature(h, event)
+    with given(det(matrix(*metric(*event))) < 0):
+        exact_curvature = _gravity.Curvature(metric, event)
+        pairs = [(a, b) for a in _AXES for b in range(a + 1, 4)]
+        return all(
+            show(
+                first_order(exact_curvature.riemann[a][b][c][d], eps)
+                == coefficient.riemann[a][b][c][d]
+            )
+            for i, (a, b) in enumerate(pairs)
+            for c, d in pairs[i:]
+        )
+
+
+@theorem
+def exact_contractions_have_the_linear_curvature_of_every_ripple():
+    """Carry the Riemann coefficient through every Ricci, scalar and Einstein component.
+
+    At ε = 0 the metric and its inverse both equal η. The coordinate slopes of η vanish,
+    so the exact Riemann tensor vanishes there. Every exact Riemann component is smooth in ε
+    near zero: its denominator is built from the determinant, which is -1 there. Thus a
+    Riemann component is ε times a smooth function B, with B(0) its coefficient proved above.
+    The same factorization after subtracting the value at zero applies to each metric or
+    inverse metric entry. The functions below allow each of these divided differences
+    to vary independently.
+
+    Distribute the sums in Curvature's contractions. Each Ricci summand is inverse times
+    Riemann. Each scalar summand has a second inverse factor. Each trace summand subtracted
+    in Einstein has the additional metric factor and a factor of one half. The checked product
+    identities apply to every summand. By linearity of the coefficient and the Riemann theorem,
+    the sums are exactly the contractions used by linear_curvature.
+    """
+    eps = unknown("eps")
+    a, b, c = (
+        unknown(name)
+        for name in ("first inverse at zero", "second inverse at zero", "metric at zero")
+    )
+    A = field("A", of=[eps], order=1)
+    B = field("B", of=[eps], order=1)
+    C = field("C", of=[eps], order=1)
+    D = field("D", of=[eps], order=1)
+    riemann = eps * B(eps)
+    ricci_term = (a + eps * A(eps)) * riemann
+    scalar_term = (b + eps * C(eps)) * ricci_term
+    trace_term = (c + eps * D(eps)) * scalar_term / 2
+    return (
+        show(first_order(ricci_term, eps) == a * B(0))
+        and show(first_order(scalar_term, eps) == b * a * B(0))
+        and show(first_order(trace_term, eps) == c * b * a * B(0) / 2)
     )

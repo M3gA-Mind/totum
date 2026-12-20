@@ -1870,7 +1870,7 @@ def _partial_residual(writer: _Writer, formula: Unknown, given: Sequence[Claim])
             domain |= {table.inverse(key.base) for key in part.below}
         return domain
 
-    def at_zero(one: Unknown, source: Unknown, axis: _Name) -> Step:
+    def at_zero(one: Unknown, source: Unknown, axis: _Name, part: int | None) -> Step:
         by = table.name(axis)
         before, result = table.formula(source), table.formula(one)
         domain = domain_atoms(source)
@@ -1929,8 +1929,8 @@ def _partial_residual(writer: _Writer, formula: Unknown, given: Sequence[Claim])
             roots = [[_data(of), sign(_on_zero(base, axis), True)] for base, of in signs]
             zero_writer.let_exist(_atoms_in(result), assumptions)
         return [
-            "first_order",
-            _data(before),
+            "first_order" if part is None else "first_order_from",
+            _data(before) if part is None else part,
             sorted(domain),
             by,
             "0",
@@ -1953,7 +1953,7 @@ def _partial_residual(writer: _Writer, formula: Unknown, given: Sequence[Claim])
         else:
             match shape:
                 case ("first_order", Unknown() as source, _Name() as axis, _, _):
-                    row = at_zero(one, source, axis)
+                    row = at_zero(one, source, axis, visit(source) if source._has_partial else None)
                 case ("partial", Unknown() as source, _Name() as axis):
                     part = visit(source)
                     by = table.name(axis)

@@ -1240,7 +1240,7 @@
     "dependencies": [
       "foundations/calculus.totum.py"
     ],
-    "seconds": 35.454
+    "seconds": 19.306
   },
   "cosmos/expansion.totum.py": {
     "dependencies": [
@@ -1335,6 +1335,12 @@
       "nuclei/nuclear_reactions.totum.py"
     ],
     "seconds": 36.082
+  },
+  "cosmos/linear_gravity.totum.py": {
+    "dependencies": [
+      "cosmos/einstein_equations.totum.py"
+    ],
+    "seconds": 82.289
   },
   "cosmos/oldest_light.totum.py": {
     "dependencies": [

@@ -4727,19 +4727,21 @@ def _read_residual(
 ) -> str:
     """Replay the arithmetic of a residual, including the chain rule and its domain."""
     _ask(isinstance(rows, list) and bool(rows), "a partial residual is a list of operations")
-    known: list[tuple[Polynomial, str, bool, set[int]]] = []
+    known: list[tuple[Polynomial, str, int, set[int]]] = []
     names: dict[int, str] = {}
+    # Track which derivative steps a row depends on, including through arithmetic.
+    plain, partial, evaluated = 0, 1, 2
 
-    def earlier(index: Json) -> tuple[Polynomial, str, bool, set[int]]:
+    def earlier(index: Json) -> tuple[Polynomial, str, int, set[int]]:
         _ask(
             type(index) is int and 0 <= index < len(known),
             "a partial residual uses an earlier operation",
         )
-        value, text, differentiates, domain = known[index]
+        value, text, stage, domain = known[index]
         if len(text) > 180:
             names[index] = text
             text = f"[operation {index + 1}]"
-        return value, text, differentiates, domain
+        return value, text, stage, domain
 
     def defined(domain: Json) -> set[int]:
         _ask(
@@ -4753,14 +4755,53 @@ def _read_residual(
             case ["formula", value, domain]:
                 result = run.read(value)
                 domain = defined(domain)
-                name, differentiates = _formula_in_words(run.atoms, result), False
-            case ["first_order", source, domain, by, point, value, entries, proof, signs]:
+                name, stage = _formula_in_words(run.atoms, result), plain
+            case [
+                ("first_order" | "first_order_from") as operation,
+                source,
+                domain,
+                by,
+                point,
+                value,
+                entries,
+                proof,
+                signs,
+            ]:
+                text = None
+                source_domain: set[int] = set()
+                if operation == "first_order_from":
+                    source, text, stage, source_domain = earlier(source)
+                    _ask(
+                        stage == partial,
+                        "a first_order source row must use partial derivatives only",
+                    )
+                else:
+                    source = _polynomial(source, len(run.atoms))
+                    _ask(
+                        not any(
+                            run.atoms[n].jet is not None and any(run.atoms[n].jet.index)
+                            for n in _reachable(run.atoms, source)
+                        ),
+                        "a first_order source with a field derivative must be a "
+                        "first_order_from row that follows its partial derivative",
+                    )
                 result, name = _read_first_order(
-                    run, given, source, domain, by, point, value, entries, proof, signs
+                    run,
+                    given,
+                    source,
+                    domain,
+                    by,
+                    point,
+                    value,
+                    entries,
+                    proof,
+                    signs,
+                    source_domain=source_domain,
+                    source_text=text,
                 )
-                differentiates, domain = True, set()
+                stage, domain = evaluated, set()
             case ["partial", part, by, value, domain, root_facts]:
-                source, text, _, source_domain = earlier(part)
+                source, text, source_stage, source_domain = earlier(part)
                 _ask_unknowns(run.atoms, [by])
                 domain = defined(domain)
                 _ask(source_domain <= domain, "a partial derivative must retain its source domain")
@@ -4792,25 +4833,27 @@ def _read_residual(
                 _ask(needed <= run.exist, "the partial derivative may have no value")
                 result = run.read(value)
                 _ask(run.same(result, derivative), "the partial derivative does not match")
-                name, differentiates = f"partial({text}, {run.atoms[by].name})", True
+                domain |= {n for n in needed if run.atoms[n].jet is not None}
+                name = f"partial({text}, {run.atoms[by].name})"
+                stage = max(partial, source_stage)
             case [("+" | "*") as op, a, b]:
                 left, u, first, left_domain = earlier(a)
                 right, v, second, right_domain = earlier(b)
                 result = _add(left, right) if op == "+" else _times(left, right)
                 domain = left_domain | right_domain
-                name, differentiates = f"({u}) {op} ({v})", first or second
+                name, stage = f"({u}) {op} ({v})", max(first, second)
             case ["neg", a]:
-                value, text, differentiates, domain = earlier(a)
+                value, text, stage, domain = earlier(a)
                 result, name = _add({}, value, -1), f"-({text})"
             case ["^", a, power]:
-                value, text, differentiates, domain = earlier(a)
+                value, text, stage, domain = earlier(a)
                 _ask(type(power) is int and power >= 0, "a residual power must be whole")
                 result, name = _power(value, power), f"({text})^{power}"
             case _:
                 raise Refused("a partial residual has an unknown operation")
-        known.append((result, name, differentiates, domain))
-    result, name, differentiates, _ = known[-1]
-    _ask(differentiates, "a partial residual must use a partial derivative")
+        known.append((result, name, stage, domain))
+    result, name, stage, _ = known[-1]
+    _ask(stage != plain, "a partial residual must use a partial derivative")
     _ask(run.same(result, goal), "a partial residual does not match the comparison")
     comparison = f"{name} {kind} 0"
     if names:
@@ -4822,7 +4865,7 @@ def _read_residual(
 def _read_first_order(
     run: Run,
     given: Sequence[Claim],
-    written_source: Json,
+    source: Polynomial,
     domain: Json,
     by: Json,
     point: Json,
@@ -4830,6 +4873,9 @@ def _read_first_order(
     entries: Json,
     proof: Json,
     signs: Json,
+    *,
+    source_domain: set[int],
+    source_text: str | None,
 ) -> tuple[Polynomial, str]:
     """Replay the derivative and bind its axis before checking the specialized domain."""
     atoms = run.atoms
@@ -4842,11 +4888,11 @@ def _read_first_order(
         and (axis.range is None or axis.range[0] < 0 < axis.range[1]),
         "first_order needs zero in the interior of the axis bounds",
     )
-    source = _polynomial(written_source, len(atoms))
     _ask(
         isinstance(domain, list) and all(type(n) is int and 0 <= n < len(atoms) for n in domain),
         "a first_order source has invalid domain atoms",
     )
+    _ask(source_domain <= set(domain), "a first_order derivative must retain its source domain")
     _ask(isinstance(signs, list), "first_order root denominator signs must be a list")
     root_signs = [(_polynomial(of, len(atoms)), fact) for of, fact in signs]
     reach = _reachable(atoms, source, *(_atom(n) for n in domain), *(of for of, _ in root_signs))
@@ -4947,7 +4993,8 @@ def _read_first_order(
         "the first_order result does not match at zero",
     )
     run.exist.update(_atoms_in(result))
-    text = f"first_order({_formula_in_words(atoms, source)}, {axis.name})"
+    source_text = _formula_in_words(atoms, source) if source_text is None else source_text
+    text = f"first_order({source_text}, {axis.name})"
     defined = [_formula_in_words(atoms, _atom(n)) for n in sorted(set(domain))]
     positive = [_formula_in_words(atoms, of) for of, _ in root_signs]
     obligations = [
