@@ -7,9 +7,9 @@ near the centre needs the numbers there, and those come from a series at the cen
 point, that it is the series plus a remainder of a high power of the clock, and where that is at
 the end of a short time.
 
-**How.** Each unknown z that moves, but the clock, is written z = M + c^j u, with M the series, c the
-clock, j a whole number, and u a number in a box. A motion is regular at the point if and only if its
-u is a fixed point of the integral of what is left of the rates, once M and c^j u are put in. That
+**How.** Each unknown z that moves, but the clock, is written z = M + c^j u, with M the series,
+c the clock, j a whole number, and u a number in a box. A motion is regular at the point if and
+only if its u is a fixed point of the integral of what is left of the rates, once M and c^j u are put in. That
 map keeps the box, and shrinks distances by less than one, so it has one fixed point, and the
 remainder of each unknown is in a box.
 
@@ -100,13 +100,13 @@ def emerges(
     left = _remainders(remainders, moving, changing)
     goal_claims = _claims(_listed(goal, "goal", "claims"), "goal")
     fixed = [claim for claim in _given() if not _mentions_any(claim, changing)]
-    zero = _formula(Quantity(Fraction(0), timer.dimension))
+    zero = _constant(Fraction(0), timer)
     start = [Claim(_itself(timer), "==")]
     start += [
         Claim(_itself(_names[number]) - _replaced(of, {timer.number: zero}), "==")
         for number, of in series_of.items()
     ]
-    at_end = _formula(Quantity(end, timer.dimension))
+    at_end = _constant(end, timer)
     wanted = [Claim(_itself(timer) - at_end, "==")]
     for number, name in left.items():
         value = _replaced(series_of[number], {timer.number: at_end})
@@ -145,6 +145,13 @@ def _name_of(value: object) -> _Name | None:
     """The unknown that a value is, or None."""
     formula = _formula(value)
     return None if formula is None else _alone(formula)
+
+
+def _constant(number: Fraction, timer: _Name) -> Unknown:
+    """A number in the unit of the clock, as a formula."""
+    formula = _formula(Quantity(number, timer.dimension))
+    assert formula is not None
+    return formula
 
 
 def _given() -> list[Claim]:
