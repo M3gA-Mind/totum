@@ -156,7 +156,6 @@ DEFERRED: dict[tuple[str, str], str] = {
         "part from the literature, and no open text of it was read"
     ),
     ("ladder_states", "slopes_push"): "no verified source yet",
-    ("lasers", "balance_with_heat"): "no verified source yet",
     ("least_action", "conserved"): "no verified source yet",
     ("least_time", "equal_times"): "no verified source yet",
     ("least_time", "fermat"): "no verified source yet",

@@ -176,40 +176,6 @@ def check_ranges(roots: tuple[Path, ...]) -> None:
     assert all(row[1].strip("`") in STATUS for row in RANGES)
 
 
-UNREVIEWED_LAYERS: frozenset[str] = frozenset()
-"""Library folders whose laws are still being given a range or a reason (issue 306).
-
-Every other folder must state one for each law. Each change that finishes a folder removes it here.
-"""
-
-DEFERRED_LAWS = {
-    (
-        "accretion",
-        "light_holds_gas_off",
-    ): (
-        "the Eddington power depends on the composition of the gas and on the direction of the "
-        "light, and the law takes only power and mass"
-    ),
-    ("circuits", "ohm"): (
-        "the law holds for a resistance that does not change with the current, and takes no input "
-        "that says so"
-    ),
-    ("noise", "shot_noise"): (
-        "the law holds for charges that arrive independently, and takes no input for how far "
-        "they are correlated"
-    ),
-    ("electroweak", "z_boson_pairs"): (
-        "the law holds for particles much lighter than the Z, and takes no mass"
-    ),
-    ("molecules", "bonds_give_the_heat"): (
-        "the law holds for small molecules with ordinary bonds, and takes only the lists of bonds, "
-        "which hold neither the size of the molecules nor how many fluorines or chlorines sit on "
-        "one atom"
-    ),
-}
-"""Laws that wait for a redesign, by program and name, and why a range cannot be stated yet."""
-
-
 def law_declarations() -> Iterator[tuple[Path, str, dict[str, ast.expr] | None]]:
     """Each `@law` in the library: its file, its name, and its keywords, or None if it is bare."""
     for path in sorted(LIBRARY.rglob("*.totum.py")):
@@ -234,21 +200,12 @@ def law_declarations() -> Iterator[tuple[Path, str, dict[str, ast.expr] | None]]
 
 def test_a_bare_law_is_refused() -> None:
     """A law gives its range with `when=`, or the reason that it has none with `always=`."""
-    bare: dict[str, list[str]] = {}
-    waiting: set[tuple[str, str]] = set()
-    for path, name, keywords in law_declarations():
-        if keywords is None or not ({"when", "always"} & keywords.keys()):
-            if (path.stem.removesuffix(".totum"), name) in DEFERRED_LAWS:
-                waiting.add((path.stem.removesuffix(".totum"), name))
-                continue
-            bare.setdefault(path.parent.name, []).append(f"{path.name}:{name}")
-    assert waiting == DEFERRED_LAWS.keys(), "a deferred law now has a range: take it off the list"
-    refused = {folder: names for folder, names in bare.items() if folder not in UNREVIEWED_LAYERS}
-    assert not refused, f"laws with neither when= nor always=: {refused}"
-    finished = sorted(UNREVIEWED_LAYERS - bare.keys())
-    assert not finished, (
-        f"these folders are finished, so take them off UNREVIEWED_LAYERS: {finished}"
-    )
+    bare = [
+        f"{path.parent.name}/{path.name}:{name}"
+        for path, name, keywords in law_declarations()
+        if keywords is None or not ({"when", "always"} & keywords.keys())
+    ]
+    assert not bare, f"laws with neither when= nor always=: {bare}"
 
 
 def law_reasons_catalog() -> dict[tuple[str, str], str]:

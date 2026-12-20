@@ -976,7 +976,7 @@ def a_diode_in_series_with_a_resistor_settles_where_kirchhoffs_law_holds():
         and _circuits.voltages_balance(
             quantity("1 cm"), quantity("1 kHz"), [supply, -diode, -current * resistor]
         )
-        and _circuits.ohm(supply - diode, current, resistor)
+        and _circuits.ohm(supply - diode, current, resistor, quantity("0 ohm/A"))
         and _bands.shockley(current, saturation, diode, _room, built_in)
         and twice > current / 2
         and twice < current
