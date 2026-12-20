@@ -750,9 +750,12 @@ def brinkmanns_exact_wave_is_plus_polarized_at_first_order():
     u, v, x, y, eps = (unknown(axis) for axis in ("u", "v", "X", "Y", "eps"))
     profile = field("F", of=[u], order=3)
 
+    shape_at_u = eps * partial(partial(profile(u), u), u) / 2
+
     def shape(phase):
-        """Scale the Brinkmann profile by the second derivative of F."""
-        return eps * partial(partial(profile(phase), u), u) / 2
+        """At a pulled-back event the Brinkmann phase is the unchanged u."""
+        show(phase == u)
+        return shape_at_u
 
     def to_brinkmann(u, v, x, y):
         """Map Rosen-like coordinates to the Cartesian Brinkmann chart of wave."""
