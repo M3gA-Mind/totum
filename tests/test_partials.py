@@ -649,7 +649,8 @@ def test_first_order_replays_a_field_partial_source() -> None:
 
 
 @pytest.mark.parametrize(
-    "forgery", ["plain source", "different partial", "partial axis", "zero axis"]
+    "forgery",
+    ["free polynomial", "plain source", "different partial", "partial axis", "zero axis"],
 )
 def test_first_order_refuses_a_forged_partial_source(forgery: str) -> None:
     data = partial_proof("""
@@ -663,11 +664,14 @@ def test_first_order_refuses_a_forged_partial_source(forgery: str) -> None:
         """)
     [statement] = data["statements"]
     [rows] = statement["residuals"]
-    row = next(row for row in rows if row[0] == "first_order")
+    row = next(row for row in rows if row[0] == "first_order_from")
     x = next(n for n, atom in enumerate(statement["atoms"]) if atom.get("name") == "x")
     eps = next(n for n, atom in enumerate(statement["atoms"]) if atom.get("name") == "eps")
     derivative = rows[row[1]]
-    if forgery == "plain source":
+    if forgery == "free polynomial":
+        row[1] = derivative[3]
+        expected = "a partial residual uses an earlier operation"
+    elif forgery == "plain source":
         row[1] = derivative[1]
         expected = "a first_order source row must use partial derivatives"
     elif forgery == "different partial":

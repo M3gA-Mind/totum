@@ -1929,7 +1929,7 @@ def _partial_residual(writer: _Writer, formula: Unknown, given: Sequence[Claim])
             roots = [[_data(of), sign(_on_zero(base, axis), True)] for base, of in signs]
             zero_writer.let_exist(_atoms_in(result), assumptions)
         return [
-            "first_order",
+            "first_order" if part is None else "first_order_from",
             _data(before) if part is None else part,
             sorted(domain),
             by,

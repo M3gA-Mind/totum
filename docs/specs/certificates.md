@@ -95,7 +95,8 @@ field whose name is a word that a formula prints for an operation (`sin`, `parti
 and one that an unknown or a box root also has.
 
 A `first_order` operation records its source and domain atoms. For a source built from
-partial derivatives, it refers to an earlier operation in the same residual. Replay uses
+partial derivatives, the `first_order_from` row refers to an earlier operation in the
+same residual. Replay uses
 that operation's checked value and requires its domain to be retained. Other sources
 are recorded as normalized polynomials. The operation also records
 the selected real axis, exact zero, the specialized result, and a local proof

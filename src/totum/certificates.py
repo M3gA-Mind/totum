@@ -4756,10 +4756,20 @@ def _read_residual(
                 result = run.read(value)
                 domain = defined(domain)
                 name, stage = _formula_in_words(run.atoms, result), plain
-            case ["first_order", source, domain, by, point, value, entries, proof, signs]:
+            case [
+                ("first_order" | "first_order_from") as operation,
+                source,
+                domain,
+                by,
+                point,
+                value,
+                entries,
+                proof,
+                signs,
+            ]:
                 text = None
                 source_domain: set[int] = set()
-                if type(source) is int:
+                if operation == "first_order_from":
                     source, text, stage, source_domain = earlier(source)
                     _ask(
                         stage == partial,
