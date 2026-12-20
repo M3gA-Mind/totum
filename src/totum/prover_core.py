@@ -4952,7 +4952,11 @@ def partial(formula: object, by: object) -> Unknown:
         raise ChemError("partial takes an exact formula to differentiate")
     axis = _partial_axis(by, "partial", "differentiates by")
     _require_smooth(source, "partial")
-    if not _is_defined(source) or not _partial_roots_are_positive(source):
+    if (
+        not all(_is_defined_value(part) for part in _partial_domain(source))
+        or not _partial_roots_are_positive(source)
+        or (source._has_partial and not _first_order_domains_hold(source))
+    ):
         raise ChemError(
             "partial needs a defined formula with strictly positive square root arguments; "
             "give the domain before differentiating"
