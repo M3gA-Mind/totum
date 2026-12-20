@@ -159,8 +159,8 @@ def _a_flow_with_a_number(reynolds_number):
     when=_a_flow_with_a_number,
     source=(
         "OpenStax, University Physics Volume 1, §14.7 Viscosity and Turbulence, "
-        "https://openstax.org/books/university-physics-volume-1/pages/14-7-viscosity-and-turbulence; "
-        "Reynolds, Phil. Trans. R. Soc. 174, 935 (1883), doi:10.1098/rstl.1883.0029"
+        "https://openstax.org/books/university-physics-volume-1/pages/14-7-viscosity-and-turbulence"
+        "; Reynolds, Phil. Trans. R. Soc. 174, 935 (1883), doi:10.1098/rstl.1883.0029"
     ),
 )
 def smooth_flow(reynolds_number):
