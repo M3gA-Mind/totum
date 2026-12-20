@@ -1,4 +1,4 @@
-"""Two motions with different rates, the second going on from where the first ends: `handed_over`."""
+"""Two motions with other rates, the second going on from where the first ends: `handed_over`."""
 
 import json
 from textwrap import dedent
@@ -304,4 +304,4 @@ def test_refuses_two_unknowns_that_are_not_the_same_one_though_they_are_named_al
             within=1,
         )
     """
-    assert "these two do not fit together" in problem(HEAD, other, BOTH)
+    assert "the second motion needs" in problem(HEAD, other, BOTH)
