@@ -87,7 +87,8 @@ Write one equality for each unknown in the case, as in `given(..., example=[...]
 checker reads each as an unknown and its exact value, the same assignment format as the
 rational witnesses in a [proof file](certificates.md). It checks the givens and then the goals.
 An unproved theorem about unknowns needs a checked example. Its proof still has to cover every
-value that the theorem claims to cover.
+value that the theorem claims to cover. The one exception is a theorem that shows only methods
+(`tells`): no exact instance follows a method through time, so it stays a listed gap with no example.
 
 ### Examples of motion
 
