@@ -543,8 +543,12 @@ def test_a_field_named_like_a_word_of_a_formula_is_refused_in_the_prover(word: s
 def test_every_function_word_that_a_formula_prints_is_a_reserved_field_name() -> None:
     import ast
     import inspect
+    from collections.abc import Callable
 
-    sources = [certificates._formula_in_words, certificates._read_residual]
+    sources: list[Callable[..., object]] = [
+        certificates._formula_in_words,
+        certificates._read_residual,
+    ]
     printed: set[str] = set()
     for function in sources:
         for node in ast.walk(ast.parse(dedent(inspect.getsource(function)))):
