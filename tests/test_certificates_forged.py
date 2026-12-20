@@ -1355,7 +1355,9 @@ def test_refuses_a_forged_first_order_jet_specialization(replacement: str) -> No
     [correct] = [
         n
         for n, atom in enumerate(atoms)
-        if (jet := atom.get("jet")) and jet["index"] == [0, 0] and jet["arguments"][1][1] == argument
+        if (jet := atom.get("jet"))
+        and jet["index"] == [0, 0]
+        and jet["arguments"][1][1] == argument
     ]
     if replacement == "index":
         [wrong] = [
