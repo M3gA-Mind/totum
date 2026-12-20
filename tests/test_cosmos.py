@@ -797,6 +797,13 @@ def test_rosens_plane_wave_singularity_is_only_in_the_coordinates() -> None:
     assert book.add(wave_proof)
     assert not certificates.check(book.data()).problems
 
+    einstein = use("einstein_equations")
+    brinkmann = einstein.wave(lambda _: -1)
+    at_caustic = einstein.Curvature(brinkmann, (1, 2, 3, 1))
+    assert at_caustic.strength == 0
+    assert at_caustic.riemann[0][1][0][1] == 1
+    assert at_caustic.riemann[0][2][0][2] == -1
+
 
 @pytest.mark.library_program("cosmos/einstein_equations")
 def test_a_wrong_pull_back_is_refused() -> None:
@@ -836,7 +843,7 @@ def omitting_the_jacobian():
 """
     )
     [problem] = refused.problems
-    assert "fails" in problem.message
+    assert "does not hold in every case: it fails for r = 1" in problem.message
 
 
 def test_curvature_for_every_event_proves_schwarzschild_empty() -> None:

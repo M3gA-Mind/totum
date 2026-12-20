@@ -87,7 +87,6 @@ programs each proposal will need. Library tests do not require planned programs 
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
-| `einstein_equations`, `causal_structure` | coordinate changes in existing spacetime programs | metric pull-back, Schwarzschild horizon and center, and the Rosen plane-wave caustic | smooth coordinate maps on chart overlaps and regular charts through the coordinate singularities | `calculus` | planned |
 | `relativistic_collapse` | collapsing stars, merging black holes, and magnetized jets | strong-gravity motion coupled to fields and matter | stated numerical model and scale | `curved_spacetime` | planned |
 
 ### `earth`
