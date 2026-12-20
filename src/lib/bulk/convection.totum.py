@@ -4,9 +4,8 @@ A layer of fluid warmed from below stays still until buoyancy beats viscosity an
 heat, which is the Rayleigh number passing a critical value. For two free surfaces that value is
 worked out here, exactly: 27 pi^4 / 4. For two rigid plates it is bounded from above by a Ritz
 calculation in exact fractions, and its lower side is still the published number, which `heat_flow`
-uses with a band that it does not decide. A body in a flow
-loses heat at a rate set by a heat-transfer coefficient, which a Nusselt correlation gives
-(Newton's law of cooling, with the coefficient found and not given). Boiling takes the latent heat
+uses with a band that it does not decide. A body in a flow loses heat at a rate set by a
+heat-transfer coefficient, which a Nusselt correlation gives (Newton's law of cooling, with the coefficient found and not given). Boiling takes the latent heat
 of `phases`, passes through the regimes of Nukiyama's curve, and has a largest heat flux, which
 Zuber's hydrodynamic argument gives.
 

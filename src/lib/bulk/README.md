@@ -28,7 +28,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`fluids`](fluids.totum.py) | Liquids and gases at rest and in steady flow: hydrostatics, Pascal's law, buoyancy, continuity, and Bernoulli. |
 | [`foams`](foams.totum.py) | At least fourteen faces per cell in a dry lattice foam with equal pressures and uniform face counts. |
 | [`gases`](gases.totum.py) | Gas laws as approximations: ideal gas, Boyle, Charles, Dalton, Gay-Lussac's volumes, and van der Waals. |
-| [`heat_flow`](heat_flow.totum.py) | Heat conduction (Fourier), the heat equation, cooling, expansion, Kirchhoff's law, and the onset of convection at a Rayleigh number of 1708. |
+| [`heat_flow`](heat_flow.totum.py) | Heat conduction (Fourier), the heat equation, cooling, expansion, Kirchhoff's law, and the onset of convection at a Rayleigh number of 1707.762 (a band of 0.0012 around it is not decided). |
 | [`heat_to_voltage`](heat_to_voltage.totum.py) | Seebeck voltage from certified temperature-path sums, checked against NIST types K and T, with calorimetric Peltier comparisons, free-electron Mott thermopower and Ioffe generator efficiency. |
 | [`hovering_drops`](hovering_drops.totum.py) | The vapor gap and shrinkage time of a puddle above the Leidenfrost point, compared with measured film thickness and evaporation time. |
 | [`stream_exchange`](stream_exchange.totum.py) | The exact effectiveness of ideal equal-rate counterflow heat exchange. |
