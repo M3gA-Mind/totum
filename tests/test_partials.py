@@ -511,8 +511,9 @@ def test_a_field_may_share_a_displayed_name_with_an_unknown_in_the_prover() -> N
             return show(partial(F(x), x) + same == partial(F(x), x) + same)
         """)
     [statement] = data["statements"]
-    names = [atom.get("name") or atom["jet"]["name"] for atom in statement["atoms"]]
-    assert len(names) == len(set(names))
+    unknowns = {atom["name"] for atom in statement["atoms"] if "name" in atom}
+    [field_name] = {atom["jet"]["name"] for atom in statement["atoms"] if "jet" in atom}
+    assert field_name not in unknowns
     [(_, shown)] = certificates.check(data).theorems
     assert any("x #2(x)" in line for block in shown for line in block)
 
@@ -543,7 +544,7 @@ def test_every_function_word_that_a_formula_prints_is_a_reserved_field_name() ->
     import ast
     import inspect
 
-    sources = [certificates._formula_in_words, certificates._check_partials]
+    sources = [certificates._formula_in_words, certificates._read_residual]
     printed: set[str] = set()
     for function in sources:
         for node in ast.walk(ast.parse(dedent(inspect.getsource(function)))):
