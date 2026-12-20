@@ -38,15 +38,15 @@ every ripple. They do not show that it equals the first-order part of the exact 
 `linear_gravity.gauge_ripple(xi)` symmetrizes the derivative of four covariant coordinate-shift
 fields in the Cartesian Minkowski chart. If the fields have three continuous derivatives, every
 first-order Riemann component vanishes. A smooth profile of `t - z/v` travels along the z axis at
-any nonzero signed coordinate speed `v`. Its first-order curvature is zero at every speed.
+any positive coordinate speed `v`. Its first-order curvature is zero at every speed.
 [Eddington, 1922](https://doi.org/10.1098/rspa.1922.0085)
 
 For a twice continuously differentiable ripple, trace reversal subtracts half its flat trace
 times the flat metric. The wave form requires the raised divergence of the trace-reversed
 ripple to vanish throughout the chart. Pass `h` and the four coordinate unknowns to
 `linear_gravity.lorenz_wave_operator(h, event)` to get the wave operator on its
-trace reversal. In a pointwise proof, supply that the divergence and its first
-derivatives vanish. In this Lorenz gauge the Einstein tensor is
+trace reversal. The helper checks that the divergence and its first derivatives vanish
+as identities. In this Lorenz gauge the Einstein tensor is
 `-□h̄/2`, where `□ = -∂ₜ² + ∂ₓ² + ∂ᵧ² + ∂𝓏²` in units with `G = c = 1`.
 Thus `□h̄ = 0` in vacuum and `□h̄ = -16πT` when the first-order Einstein equation
 holds with source `T`. The characteristic speed is the metric's light speed.
