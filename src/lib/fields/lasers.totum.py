@@ -94,7 +94,10 @@ def _atoms_in_two_states(growth, high, low):
     return high >= 0 * high and low >= 0 * low
 
 
-@law(when=_atoms_in_two_states)
+@law(
+    when=_atoms_in_two_states,
+    source="OpenStax, University Physics Volume 3, §8.6, Lasers (population inversion)",
+)
 def lasers_need_an_upside_down_gas(growth, high, low):
     """Light grows only if more atoms are in the high state than in the low one."""
     return (growth > 0 * growth) == (high > low)

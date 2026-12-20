@@ -14,7 +14,10 @@ def _positive_wave(wavelength, frequency):
     return wavelength > 0 * wavelength and frequency > 0 * frequency
 
 
-@law(when=_positive_wave)
+@law(
+    when=_positive_wave,
+    source="OpenStax, University Physics Volume 2, §16.2, Plane Electromagnetic Waves",
+)
 def wave_speed(wavelength, frequency):
     """In a vacuum, wavelength times frequency is the speed of light."""
     return wavelength * frequency == _constants.speed_of_light
@@ -53,7 +56,10 @@ def freed_electron_energy(wavelength, hold):
     return left
 
 
-@law(when=_above_threshold)
+@law(
+    when=_above_threshold,
+    source="OpenStax, University Physics Volume 3, §6.2, Photoelectric Effect",
+)
 def photoelectric(electron_energy, wavelength, hold):
     """One photon frees one electron, and what is left of its energy moves the electron.
 

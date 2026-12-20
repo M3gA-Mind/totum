@@ -351,7 +351,14 @@ def _causal(angular_frequency, resonance, damping, strength, principal_value):
     )
 
 
-@law(when=_causal)
+@law(
+    when=_causal,
+    source=(
+        "David Tong, Electromagnetism lecture notes, §7.5.4, Causality and the "
+        "Kramers-Kronig Relation, https://davidtong.org/teaching/electromagnetism/. The"
+        " proof from the oscillator waits on tinyhumansai/totum#321."
+    ),
+)
 def kramers_kronig(angular_frequency, resonance, damping, strength, principal_value):
     """For the bound Lorentz oscillator, Re(εᵣ - 1) equals 2/π times the principal value
     from 0 to infinity of u Im εᵣ(u)/(u² - ω²) du.
@@ -371,7 +378,14 @@ def _causal_positive(angular_frequency, resonance, damping, strength, principal_
     )
 
 
-@law(when=_causal_positive)
+@law(
+    when=_causal_positive,
+    source=(
+        "David Tong, Electromagnetism lecture notes, §7.5.4, Causality and the "
+        "Kramers-Kronig Relation, https://davidtong.org/teaching/electromagnetism/. The"
+        " proof from the oscillator waits on tinyhumansai/totum#321."
+    ),
+)
 def kramers_kronig_loss(angular_frequency, resonance, damping, strength, principal_value):
     """For the bound Lorentz oscillator, Im εᵣ equals -2ω/π times the principal value
     from 0 to infinity of Re(εᵣ(u) - 1)/(u² - ω²) du.
