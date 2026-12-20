@@ -130,6 +130,68 @@ For a long time, the stiff spring was let go at 1 with a clock, and followed to 
 
 The time is that of `reaches`, with its check. `arrival` takes two thirds of it.
 
+## Rates that change
+
+Some laws change where something crosses a mark: a pressure that falls to a value at which the density jumps, or a
+body that goes from air into water. That is two sets of rates, and `reaches` follows one. Follow each with `reaches`,
+and let the goal of the first be the start of the second. `handed_over(first, second)` then shows the two as one: every
+motion of the first start follows the first rates to the first goal, and then the second rates to the second goal.
+
+```python totum
+x, t = unknown("x"), unknown("t")
+
+
+@theorem
+def it_cools_to_a_half():
+    """Cooling at the rate 1 from between 1 and 1.1 comes to a half, between 0.69 and 0.79."""
+    return reaches(
+        [(x, -x), (t, 1)],
+        start=[x >= 1, x <= exact("1.1"), t == 0],
+        goal=[x == exact("0.5"), t >= exact("0.69"), t <= exact("0.79")],
+        within=1,
+    )
+
+
+@theorem
+def it_then_cools_faster():
+    """From a half, at a time between 0.6 and 0.8, cooling at the rate 2 comes to a quarter."""
+    return reaches(
+        [(x, -2 * x), (t, 1)],
+        start=[x == exact("0.5"), t >= exact("0.6"), t <= exact("0.8")],
+        goal=[x == exact("0.25"), t >= exact("0.94"), t <= exact("1.15")],
+        within=1,
+    )
+
+
+@theorem
+def it_cools_in_two_stages():
+    """The two together, from between 1 and 1.1 to a quarter, with no start left over for the second."""
+    return handed_over(it_cools_to_a_half, it_then_cools_faster)
+```
+
+The checker prints, for the last theorem:
+
+```text
+first, x changes at the rate -x
+first, t changes at the rate 1
+after the hand-over, x changes at the rate -2 * x
+after the hand-over, t changes at the rate 1
+at first: x - 1 >= 0 and -x + 11/10 >= 0 and t == 0
+so, after the hand-over, at a later moment: x - 1/4 == 0 and t - 47/50 >= 0 and -t + 23/20 >= 0
+```
+
+`totum --evidence` lists `at the start: 'x == 1/2'` and the bounds on `t` under `it_then_cools_faster`, which assumes
+them, and not under `it_cools_in_two_stages`, which shows them. The checker, and not the program, asks that each claim
+that the second starts from follows from one claim that the first reaches: a positive multiple of it and a number more,
+so `t >= 0.6` follows from `t >= 0.69`, and `t >= 0.7` does not. If it does not, the error names the claim and what
+the first gives, and the way out is to make the goal of the first say it. A theorem that followed several motions in a
+loop is put together with one that followed as many, one by one in order. A chain of three is
+`handed_over(a, handed_over(b, c))`.
+
+It does not say that the hand-over is at the *first* moment at which the goal of the first is met, as `reaches` does
+not say that either. It is a statement about the motion that is cut at that moment, and a law that changes where a
+quantity first crosses a mark is only that motion if the quantity crosses it once.
+
 ## Limits
 
 - It is about a box, and for a while. It does not say what comes after. If motions drift apart, errors grow as
