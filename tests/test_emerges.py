@@ -3,6 +3,7 @@
 import copy
 import json
 import math
+from fractions import Fraction
 from textwrap import dedent, indent
 from typing import Any
 
@@ -135,7 +136,7 @@ def test_refuses_a_forged_goal(data: dict[str, Any]) -> None:
         if kind == ">":
             for term in terms:
                 if not term[1]:  # the number alone: ask for more than was shown
-                    term[0] = str(float(term[0]) - 1)
+                    term[0] = str(Fraction(term[0]) + 1)
             break
     assert "a claim is not shown by the boxes" in why(forged)
 
