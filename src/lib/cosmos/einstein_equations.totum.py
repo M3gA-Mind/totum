@@ -978,13 +978,14 @@ def rosens_plane_wave_singularity_is_only_in_the_coordinates():
     def from_null_coordinates(u, v, x, y):
         return v + u / 2, x, y, v - u / 2
 
-    with given(sin(u) != 0):
-        event = (u, v, bx, by)
-        restored = pulled_back(rosen, to_rosen)(*event)
-        regular = pulled_back(brinkmann, from_null_coordinates)(*event)
-        for i in _ALL:
-            for j in range(i, 4):
-                show(restored[i][j] == regular[i][j])
+    event = (u, v, bx, by)
+    regular = pulled_back(brinkmann, from_null_coordinates)(*event)
+    for side in (1, -1):
+        with given(side * sin(u) > 0):
+            restored = pulled_back(rosen, to_rosen)(*event)
+            for i in _ALL:
+                for j in range(i, 4):
+                    show(restored[i][j] == regular[i][j])
 
     curvature = Curvature(brinkmann, (t, bx, by, z))
     show(_determinant(curvature.metric) == -1)
