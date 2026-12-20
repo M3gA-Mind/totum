@@ -1,6 +1,7 @@
 """What the sky programs of the library refuse, and what they used to get wrong."""
 
 import json
+import re
 from itertools import pairwise
 from typing import Any
 
@@ -25,7 +26,7 @@ from totum import (
     use,
 )
 from totum import given as assuming
-from totum.checker import check
+from totum.checker import check, run
 from totum.evidence import gather
 from totum.library import LIBRARY, check_once
 from totum.units import middle
@@ -33,6 +34,11 @@ from totum.witness import Book
 
 SOURCE = source("test-cosmos-galaxy", "Galaxy test data")
 MEV = quantity("1 MeV")
+README_PROGRAMS = re.findall(
+    r"^```python totum\n(.*?)^```",
+    (LIBRARY / "cosmos/README.md").read_text(encoding="utf-8"),
+    re.M | re.S,
+)
 
 
 @pytest.fixture(scope="module")
@@ -1949,3 +1955,15 @@ def asymmetric_ripple():
 """)
     [problem] = result.problems
     assert problem.message == "give the ripple as a symmetric four by four table"
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+@pytest.mark.parametrize("source", README_PROGRAMS)
+def test_each_program_in_the_cosmos_readme_works_on_its_own(
+    source: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    result = check(source, "readme.totum.py")
+    assert not result.problems, result.problems
+    assert not run(result)
+    for line in capsys.readouterr().out.splitlines():
+        assert line in source
