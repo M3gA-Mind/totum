@@ -1872,8 +1872,7 @@ def wrong_time_contraction():
     return show(curve.ricci[1][1] == -1)
 """)
     [problem] = result.problems
-    assert "wrong_time_contraction" in problem.message
-    assert "cannot show" in problem.message
+    assert problem.message == "'2 == 0' does not hold: there is no unknown in it, and it is false"
 
 
 @pytest.mark.library_program("cosmos/linear_gravity")

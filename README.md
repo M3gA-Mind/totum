@@ -78,8 +78,10 @@ only the time-time entry of the metric.
 ```python totum
 gravity = use("linear_gravity")
 
+
 def h(t, x, y, z):
     return [[x**2, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+
 
 event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
 assert gravity.linear_curvature(h, event).ricci[1][1] == 1
