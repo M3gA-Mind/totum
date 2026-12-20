@@ -1,0 +1,123 @@
+"""The curvature of a small ripple on flat spacetime.
+
+Write the metric as η + ε h in Cartesian coordinates (t, x, y, z), in units where G = c = 1.
+The curvature coefficients at ε = 0 need two continuous derivatives of the symmetric ripple h.
+The divergence needs three. The ten independent entries can have any smooth shape and no gauge
+condition is imposed. See MTW §18.1 and Carroll, Lecture Notes on General Relativity §6,
+equations (6.5)–(6.8), https://arxiv.org/abs/gr-qc/9712019.
+"""
+
+_gravity = use("einstein_equations")
+_AXES = range(4)
+
+
+def ripple(h):
+    """Turn a symmetric tensor function h(t, x, y, z) into a metric g(t, x, y, z, eps)."""
+
+    def metric(t, x, y, z, eps):
+        """Add the scaled ripple to the flat metric in the same coordinates."""
+        table = h(t, x, y, z)
+        if len(table) != 4 or any(len(row) != 4 for row in table):
+            raise ChemError("give the ripple as a symmetric four by four table")
+        if any(not (table[a][b] == table[b][a]) for a in _AXES for b in range(a)):
+            raise ChemError("give the ripple as a symmetric four by four table")
+        eta = _gravity.flat(t, x, y, z)
+        return [[eta[a][b] + eps * table[a][b] for b in _AXES] for a in _AXES]
+
+    return metric
+
+
+def linear_curvature(h, event):
+    """Give the coefficients of eps in Riemann, Ricci, scalar and Einstein curvature.
+
+    Give four independent real unknowns as the event. The entries returned are formulas.
+    Riemann, Ricci and Einstein have all their indices down, as in Curvature.
+
+    Take Curvature's first-order part term by term. Its connection starts at order eps because
+    the flat metric is constant. The quadratic connection term in Riemann has zero first-order
+    coefficient. Lowering the first connection index uses the constant metric at this order.
+    Riemann and Ricci vanish at zero, so contracting with the first-order inverse adds nothing,
+    and the trace term in Einstein uses only the constant metric.
+    """
+    if len(event) != 4 or any(event[a] is event[b] for a in _AXES for b in range(a)):
+        raise ChemError("give four distinct real coordinate unknowns as the event")
+    eps = unknown("eps")
+    g = ripple(h)(*event, eps)
+    eta = _gravity.flat(*event)
+    coefficient = [[first_order(entry, eps) for entry in row] for row in g]
+    return _LinearCurvature(coefficient, eta, event)
+
+
+class _LinearCurvature:
+    """The first-order curvature and its contractions."""
+
+    def __init__(self, coefficient, eta, event):
+        """Differentiate the first-kind connection and contract with the flat inverse."""
+        first = [[[partial(entry, axis) for entry in row] for row in coefficient] for axis in event]
+        connection = [
+            [[(first[b][a][c] + first[c][a][b] - first[a][b][c]) / 2 for c in _AXES] for b in _AXES]
+            for a in _AXES
+        ]
+        slope = [
+            [[[partial(entry, axis) for entry in row] for row in plane] for plane in connection]
+            for axis in event
+        ]
+        self.riemann = [
+            [[[slope[c][a][b][d] - slope[d][a][b][c] for d in _AXES] for c in _AXES] for b in _AXES]
+            for a in _AXES
+        ]
+        # The diagonal Minkowski metric equals its own inverse.
+        self.ricci = [
+            [sum(eta[a][a] * self.riemann[a][b][a][d] for a in _AXES) for d in _AXES] for b in _AXES
+        ]
+        self.scalar = sum(eta[a][a] * self.ricci[a][a] for a in _AXES)
+        self.einstein = [
+            [self.ricci[a][b] - eta[a][b] * self.scalar / 2 for b in _AXES] for a in _AXES
+        ]
+
+
+def _arbitrary_ripple(event):
+    """One independent scalar field per upper-triangular slot."""
+    fields = {(a, b): field(f"h{a}{b}", of=event, order=3) for a in _AXES for b in range(a, 4)}
+
+    def at(t, x, y, z):
+        """Reflect the ten applications across the diagonal."""
+        return [[fields[min(a, b), max(a, b)](t, x, y, z) for b in _AXES] for a in _AXES]
+
+    return at
+
+
+@theorem
+def linear_riemann_matches_the_textbook_formula_for_every_ripple():
+    """Every all-down component from the connection equals the four second-derivative terms."""
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    h = _arbitrary_ripple(event)
+    curvature = linear_curvature(h, event)
+    table = h(*event)
+    second = [
+        [[[partial(partial(entry, u), v) for entry in row] for row in table] for v in event]
+        for u in event
+    ]
+    return all(
+        show(
+            curvature.riemann[a][b][c][d]
+            == (second[b][c][a][d] + second[a][d][b][c] - second[a][c][b][d] - second[b][d][a][c])
+            / 2
+        )
+        for a in _AXES
+        for b in _AXES
+        for c in _AXES
+        for d in _AXES
+    )
+
+
+@theorem
+def linearised_bianchi_identity_holds_for_every_ripple():
+    """The raised divergence of the first-order Einstein tensor vanishes in all four directions."""
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    curvature = linear_curvature(_arbitrary_ripple(event), event)
+    eta = _gravity.flat(*event)
+    return all(
+        show(sum(eta[a][a] * partial(curvature.einstein[a][b], event[a]) for a in _AXES) == 0)
+        for b in _AXES
+    )

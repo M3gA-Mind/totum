@@ -1339,26 +1339,30 @@ def test_refuses_a_first_order_source_changed_after_its_result_was_written() -> 
 
 @pytest.mark.parametrize("replacement", ["field", "index", "argument", "field_and_argument"])
 def test_refuses_a_forged_first_order_jet_specialization(replacement: str) -> None:
-    data = _written(dedent("""
+    data = _written(
+        dedent("""
         @theorem
         def coefficient():
             eps, x = unknown("eps"), unknown("x")
             F = field("F", of=[x], order=1)
             return show(first_order(F(x + eps), eps) == partial(F(x), x))
-        """))
+        """)
+    )
     [statement] = data["statements"]
     atoms = statement["atoms"]
     [x] = [n for n, atom in enumerate(atoms) if atom.get("name") == "x"]
     argument = [["1", [[x, 1]]]]
     [correct] = [
-        n for n, atom in enumerate(atoms)
-        if (jet := atom.get("jet")) and jet["index"] == [0]
-        and jet["arguments"][0][1] == argument
+        n
+        for n, atom in enumerate(atoms)
+        if (jet := atom.get("jet")) and jet["index"] == [0] and jet["arguments"][0][1] == argument
     ]
     if replacement == "index":
         [wrong] = [
-            n for n, atom in enumerate(atoms)
-            if (jet := atom.get("jet")) and jet["index"] == [1]
+            n
+            for n, atom in enumerate(atoms)
+            if (jet := atom.get("jet"))
+            and jet["index"] == [1]
             and jet["arguments"][0][1] == argument
         ]
     else:

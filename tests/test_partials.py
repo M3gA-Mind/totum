@@ -624,13 +624,15 @@ def test_first_order_replays_field_arguments_that_are_themselves_fields() -> Non
 
 
 def test_first_order_checks_a_cancelled_field_applications_argument_at_zero() -> None:
-    result = check(dedent("""
+    result = check(
+        dedent("""
         @theorem
         def coefficient():
             eps, x = unknown("eps"), unknown("x")
             F = field("F", of=[x], order=1)
             with given(eps > 0):
                 return show(first_order(0 * F(1/eps), eps) == 0)
-        """))
+        """)
+    )
     [problem] = result.problems
     assert "first_order needs an open domain at zero" in problem.message

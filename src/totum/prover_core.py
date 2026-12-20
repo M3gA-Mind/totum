@@ -6072,7 +6072,11 @@ def _mentions(formula: Unknown, numbers: Container[int]) -> bool:
 
 
 def _replaced(
-    formula: Unknown, by: Mapping[int, Unknown], with_e: bool = False, *, specialize_jets: bool = False
+    formula: Unknown,
+    by: Mapping[int, Unknown],
+    with_e: bool = False,
+    *,
+    specialize_jets: bool = False,
 ) -> Unknown:
     """The formula with other formulas for some of its names, all put in at once.
 
@@ -6111,7 +6115,11 @@ def _replaced(
     for number in sorted(formula.needs):
         # A root or a log that cancelled is made again of what is put in, and still counts.
         alone = Unknown({((number, 1),): Fraction(1)}, {}, _PLAIN, needs=frozenset({number}))
-        again = _one_put_in(_names[number], by, with_e, specialize_jets=specialize_jets) if _mentions(alone, by) else alone
+        again = (
+            _one_put_in(_names[number], by, with_e, specialize_jets=specialize_jets)
+            if _mentions(alone, by)
+            else alone
+        )
         result = result + 0 * again
     # It is only compared from here on, so it does not say whether it can be below zero.
     return Unknown(
@@ -6126,7 +6134,9 @@ def _put_in(
     for monomial, number in a.items():
         part = Unknown(constant(number), {}, _PLAIN, number >= 0, None, number >= 0)
         for x, power in monomial:
-            part = part * _one_put_in(_names[x], by, with_e, specialize_jets=specialize_jets) ** power
+            part = (
+                part * _one_put_in(_names[x], by, with_e, specialize_jets=specialize_jets) ** power
+            )
         total = total + part
     return total
 
@@ -6148,9 +6158,7 @@ def _one_put_in(
         )
     if name.jet is not None and specialize_jets:
         jet = name.jet
-        arguments = tuple(
-            _replaced(arg, by, with_e, specialize_jets=True) for arg in jet.arguments
-        )
+        arguments = tuple(_replaced(arg, by, with_e, specialize_jets=True) for arg in jet.arguments)
         value = jet.field._entry(arguments, jet.index)
         return Unknown(value.top, {}, _PLAIN, needs=value.needs)
     if name.inverse is not None and _mentions(Unknown(name.inverse, {}, _PLAIN), by):
@@ -6160,7 +6168,9 @@ def _one_put_in(
     ):
         raise ChemError("substitution into a complex Gamma rule is not supported")
     if name.analytic is not None and name.arg is not None and _mentions(name.arg, by):
-        return analytic(_replaced(name.arg, by, with_e, specialize_jets=specialize_jets), name.analytic)
+        return analytic(
+            _replaced(name.arg, by, with_e, specialize_jets=specialize_jets), name.analytic
+        )
     if name.integral is not None and _total_integral(name.integral):
         return _put_in(name.integral.value, by, with_e, specialize_jets=specialize_jets)
     if with_e and name.arg is not None and _mentions(name.arg, by):
