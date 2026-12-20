@@ -24,7 +24,7 @@ do anything but be true or false, and every guess is kept and judged again.
   differ the record is wrong. It never says that something is new, only who was asked, and when.
 - `checking/checker.py` runs a program's `@question`s and opens its records. `cli.py` freezes
   records and reports what was written. `totum/__init__.py` exports `question` and `record`.
-- Nothing here is proved by `certificates.py`: a claim that a search finds is only used once
-  the prover shows it. See `totum.motions.discovery` for a search that does so.
+- A claim that holds on every case is still only a guess. Use it in a proof only after the prover
+  has shown it.
 - Specs: [`records.md`](../../../docs/specs/records.md) and
   [ADR 14](../../../docs/adr/0014-keep-every-guess-and-believe-none.md).

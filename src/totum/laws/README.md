@@ -28,8 +28,8 @@ The laws themselves are written in the language, in `src/lib/`. None are defined
   `totum.prover.witness` writes a `LawApplication` into the proof it records.
 - A range is never optional: a law that can be computed has its range checked here, and the ranges
   are listed in [`docs/specs/ranges.md`](../../../docs/specs/ranges.md).
-- A reduction must not use the formula it checks. It is checked once, when the program is
-  checked, and `totum` lists each in `docs/specs/ranges.md`.
+- A reduction must not use the formula it checks. It is worked out once, when the program is
+  checked, and each reduction is listed in `docs/specs/ranges.md`.
 - A world is an estimate and carries no bound, so a claim that looks at a moved world is marked as
   resting on steps in time (see `totum.checking.evidence`).
 - Specs: [`worlds.md`](../../../docs/specs/worlds.md), [`ranges.md`](../../../docs/specs/ranges.md),
