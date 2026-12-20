@@ -1,7 +1,9 @@
 """Check the abstract tumour population model through the library and proof checker."""
 
+import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
