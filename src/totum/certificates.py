@@ -4275,21 +4275,17 @@ def _check_witness(
         if one.kind == "integral" and _total_integral(one):
             values[atom] = evaluate(one.value)
             continue
-        if one.kind in ("pi", "whole_turn"):
+        if one.kind == "pi":
+            values[atom] = _witness_pi()
+            continue
+        if one.kind == "whole_turn":
             # A unit circle lies between the inscribed hexagon and circumscribed square.
-            # Their perimeters give 3 < pi < 4.
-            values[atom] = (
-                (Fraction(3), Fraction(4))
-                if one.kind == "pi"
-                else _times_interval((Fraction(6), Fraction(8)), evaluate(one.of))
-            )
+            # Their perimeters give 6 < 2 pi < 8.
+            values[atom] = _times_interval((Fraction(6), Fraction(8)), evaluate(one.of))
             continue
         if one.kind == "least":
             members = [evaluate(member) for member in one.members]
             values[atom] = (min(low for low, _ in members), min(high for _, high in members))
-            continue
-        if one.kind == "pi":
-            values[atom] = _witness_pi()
             continue
         _ask(
             one.kind in ("inverse", "root", "floor", "sin", "cos", "exp", "log"),
