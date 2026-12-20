@@ -119,7 +119,7 @@ def the_asymptotic_norm_bound_limits_transmission():
     mode by A gives unit incidence from the horizon and transmission 1/|A|².
     """
     outgoing, incoming = unknown("A squared", above=0), unknown("B squared")
-    barrier = unknown("Q(horizon)/omega", above=0)
+    barrier = unknown("integrated barrier over omega", above=0)
     with given(
         outgoing - incoming == 1,
         incoming >= 0,
