@@ -57,6 +57,22 @@ ripple = gravity.gauge_ripple(shift)
 assert gravity.linear_curvature(ripple, event).riemann[0][3][0][3] == 0
 ```
 
+A vacuum plane wave with nonzero amplitude has a null covector. This plus
+polarization travels along z with phase t − z, using c = 1. Its transverse
+tidal curvature is equal and opposite along x and y.
+
+```python totum
+gravity = use("linear_gravity")
+amplitude = [[0, 0, 0, 0], [0, 1, 0, 0], [0, 0, -1, 0], [0, 0, 0, 0]]
+ripple = gravity.vacuum_plane_wave(amplitude, (1, 0, 0, -1))
+
+@theorem
+def opposite_tides():
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    tidal = gravity.linear_curvature(ripple, event).riemann
+    return show(tidal[1][0][1][0] == -tidal[2][0][2][0])
+```
+
 ## Curvature at a horizon
 
 The cosmos library checks how a metric changes coordinates. In the ingoing Schwarzschild chart, even the horizon has finite curvature.

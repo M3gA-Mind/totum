@@ -516,8 +516,12 @@ def a_null_plane_wave_has_exactly_two_polarizations():
     k = vector(frequency, 0, 0, -frequency)
     raised = _raise_plane_vector(k)
     amplitudes = [_plane_amplitude(int(i == j) for i in range(10)) for j in range(10)]
-    lorenz = transpose(matrix(*(bar @ raised for bar in amplitudes)))
-    time_rows = transpose(matrix(*(_reverse_table(bar.rows, _PLANE_ETA)[0] for bar in amplitudes)))
+    # Work with the entries of h, so the four gauge conditions are coordinate rows.
+    lorenz = transpose(
+        matrix(*(matrix(*_reverse_table(h.rows, _PLANE_ETA)) @ raised for h in amplitudes))
+    )
+    time_rows = transpose(matrix(*(h.rows[0] for h in amplitudes)))
+    fixed = matrix(*time_rows.rows, *lorenz.rows)
     gauge_fix = transpose(
         matrix(
             *(
@@ -531,16 +535,14 @@ def a_null_plane_wave_has_exactly_two_polarizations():
     plus = vector(*(int((a, b) == (1, 1)) - int((a, b) == (2, 2)) for a, b in _PLANE_SLOTS))
     cross = vector(*(int((a, b) == (1, 2)) for a, b in _PLANE_SLOTS))
     with given(frequency != 0):
-        kernel = null_space(matrix(*lorenz.rows, *time_rows.rows))
+        kernel = null_space(fixed)
         return (
             rank(lorenz) == 4
             and rank(gauge_fix) == 4
             and len(kernel) == 2
-            and all(
-                show(component == 0)
-                for mode in (plus, cross)
-                for component in matrix(*lorenz.rows, *time_rows.rows) @ mode
-            )
+            # The normalized kernel uses xy and yy as its free coordinates.
+            and all(show(kernel[0][i] == cross[i]) for i in range(len(_PLANE_SLOTS)))
+            and all(show(kernel[1][i] == -plus[i]) for i in range(len(_PLANE_SLOTS)))
         )
 
 
@@ -565,11 +567,13 @@ def spatial_rotations_preserve_the_plane_wave_constraints():
             rows[j][i], rows[j][j] = sine, cosine
             rotation = matrix(*rows)
             inverse = transpose(rotation)
+            product = rotation @ inverse
+            assert all(show(product.rows[a][b] == int(a == b)) for a, b in _PLANE_SLOTS)
             moved_k, moved_shift = rotation @ k, rotation @ shift
             moved_bar = rotation @ bar @ inverse
             moved_gauge = _plane_gauge(moved_k, moved_shift)
             gauge = rotation @ _plane_gauge(k, shift) @ inverse
-            before = bar @ _raise_plane_vector(k)
+            before = rotation @ (bar @ _raise_plane_vector(k))
             after = moved_bar @ _raise_plane_vector(moved_k)
             before_time = rotation @ vector(*_reverse_table(bar.rows, _PLANE_ETA)[0])
             after_time = _reverse_table(moved_bar.rows, _PLANE_ETA)[0]
@@ -577,7 +581,7 @@ def spatial_rotations_preserve_the_plane_wave_constraints():
                 _plane_phase(moved_k, _raise_plane_vector(moved_k))
                 == _plane_phase(k, _raise_plane_vector(k))
             )
-            assert all(show(after[b] == (rotation @ before)[b]) for b in _AXES)
+            assert all(show(after[b] == before[b]) for b in _AXES)
             assert all(show(after_time[b] == before_time[b]) for b in _AXES)
             assert all(show(moved_gauge.rows[a][b] == gauge.rows[a][b]) for a, b in _PLANE_SLOTS)
     return True
