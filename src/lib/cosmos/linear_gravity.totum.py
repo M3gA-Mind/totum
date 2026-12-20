@@ -82,9 +82,9 @@ class _LinearCurvature:
         ]
 
 
-def _arbitrary_ripple(event):
+def _arbitrary_ripple(event, order):
     """One independent scalar field per upper-triangular slot."""
-    fields = {(a, b): field(f"h{a}{b}", of=event, order=3) for a in _AXES for b in range(a, 4)}
+    fields = {(a, b): field(f"h{a}{b}", of=event, order=order) for a in _AXES for b in range(a, 4)}
 
     def at(t, x, y, z):
         """Reflect the ten applications across the diagonal."""
@@ -97,7 +97,7 @@ def _arbitrary_ripple(event):
 def linear_riemann_matches_the_textbook_formula_for_every_ripple():
     """Every all-down component from the connection equals the four second-derivative terms."""
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
-    h = _arbitrary_ripple(event)
+    h = _arbitrary_ripple(event, 2)
     curvature = linear_curvature(h, event)
     table = h(*event)
     second = [
@@ -121,7 +121,7 @@ def linear_riemann_matches_the_textbook_formula_for_every_ripple():
 def linearised_bianchi_identity_holds_for_every_ripple():
     """The raised divergence of the first-order Einstein tensor vanishes in all four directions."""
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
-    curvature = linear_curvature(_arbitrary_ripple(event), event)
+    curvature = linear_curvature(_arbitrary_ripple(event, 3), event)
     eta = _gravity.flat(*event)
     return all(
         show(sum(eta[a][a] * partial(curvature.einstein[a][b], event[a]) for a in _AXES) == 0)
