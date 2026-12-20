@@ -2649,6 +2649,20 @@ def _write_comes_back(book: Book, table: _Table, shown: Shown) -> dict[str, Any]
     return {"back": book.number(shown.back), **_motion(table, shown)[1]}
 
 
+def _write_handover(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """Name the two motions, and where each of their atoms is among those of this statement."""
+    links = []
+    for part in shown.parts:
+        number = book.number(part)  # Written first, so that this one can name it by its number.
+        other = book.tables[number]
+        into = [
+            table.name(made) if atom.kind == "unknown" and isinstance(made, _Name) else None
+            for atom, made in zip(other.atoms, other.made_of, strict=True)
+        ]
+        links.append({"statement": number, "into": into})
+    return {"links": links}
+
+
 def _write_tells(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     method = shown.method
     assert isinstance(method, Method)
@@ -2849,6 +2863,7 @@ _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "periodic_orbit": _write_reaches,
     "encloses": _write_encloses,
     "comes_back": _write_comes_back,
+    "handover": _write_handover,
     "tells": _write_tells,
     "no_closed_orbit": _write_no_closed_orbit,
 }
