@@ -211,11 +211,14 @@ def _lorenz_data(h, event):
 def lorenz_wave_operator(h, event):
     """Give □ h̄ for a twice continuously differentiable ripple in Lorenz gauge.
 
-    The divergence of h̄ and its first derivatives must vanish as identities.
+    Check that the divergence of h̄ and its first derivatives vanish at the supplied
+    event under the current assumptions. In Lorenz gauge they vanish throughout the domain.
     """
     bar, divergence, slope = _lorenz_data(h, event)
     if not all(_same(entry, 0) for entry in divergence + [v for row in slope for v in row]):
-        raise ChemError("the wave form requires the Lorenz condition throughout a neighborhood")
+        raise ChemError(
+            "the wave form requires the Lorenz condition and its first derivatives to vanish"
+        )
     eta = _gravity.flat(*event)
     return [[_box(bar[a][b], eta, event) for b in _AXES] for a in _AXES]
 
@@ -307,27 +310,32 @@ def gauge_waves_move_at_any_speed_and_carry_no_curvature():
     """
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
     t, _, _, z = event
-    speed = unknown("v", description="coordinate speed of the gauge pattern")
+    slowness = unknown("k", description="reciprocal of the signed coordinate speed")
     profile = field("profile", of=[t], order=3)
 
     def traveling(t, x, y, z):
-        """Give the time component of ξ a moving profile."""
-        return profile(t - z / speed)
+        """Write the phase t - z/v as t - k*z."""
+        return profile(t - slowness * z)
 
-    with given(speed != 0):
-        h = gauge_ripple((traveling, lambda *_: 0, lambda *_: 0, lambda *_: 0))
-        curvature = linear_curvature(h, event)
-        return all(
-            show(partial(entry, t) + speed * partial(entry, z) == 0)
-            for row in h(*event)
-            for entry in row
-        ) and all(
-            show(entry == 0)
-            for cube in curvature.riemann
-            for plane in cube
-            for row in plane
-            for entry in row
-        )
+    h = gauge_ripple((traveling, lambda *_: 0, lambda *_: 0, lambda *_: 0))
+    curvature = linear_curvature(h, event)
+    transport = all(
+        show(slowness * partial(entry, t) + partial(entry, z) == 0)
+        for row in h(*event)
+        for entry in row
+    )
+    flat = all(
+        show(entry == 0)
+        for cube in curvature.riemann
+        for plane in cube
+        for row in plane
+        for entry in row
+    )
+    speed = unknown("v", description="signed coordinate speed along z")
+    time_slope = unknown("time_slope", description="time derivative of a ripple component")
+    space_slope = unknown("space_slope", description="z derivative of the same ripple component")
+    with given(slowness * speed == 1, slowness * time_slope + space_slope == 0):
+        return transport and flat and show(time_slope + speed * space_slope == 0)
 
 
 @theorem

@@ -2041,5 +2041,6 @@ def a_non_lorenz_ripple():
 """)
     [problem] = result.problems
     assert (
-        problem.message == "the wave form requires the Lorenz condition throughout a neighborhood"
+        problem.message
+        == "the wave form requires the Lorenz condition and its first derivatives to vanish"
     )
