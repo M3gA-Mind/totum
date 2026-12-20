@@ -107,7 +107,10 @@ def _single_absorption_pole(rate, denominator, normalization):
 @law(
     when=_single_absorption_pole,
     over=(_r, _d, _n),
-    source="E. Fermi, Neutron Physics (1951), §5.1, https://www.orau.org/health-physics-museum/files/library/neutronfermi.pdf",
+    source=(
+        "E. Fermi, Neutron Physics (1951), §5.1, "
+        "https://www.orau.org/health-physics-museum/files/library/neutronfermi.pdf"
+    ),
 )
 def absorption_pole(rate, denominator, normalization):
     """Single-level Breit-Wigner absorption for a slow s-wave neutron.
@@ -383,7 +386,14 @@ def _a_split_into_nuclei(heavy, way):
     )
 
 
-@law(when=_a_split_into_nuclei)
+@law(
+    when=_a_split_into_nuclei,
+    source=(
+        "PDG 2025, Tests of Conservation Laws, "
+        "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-conservation-laws.pdf §§4 and 6, "
+        "charge and baryon number"
+    ),
+)
 def split_is_complete(heavy, way):
     """The parts and loose neutrons add up to the nucleus and the neutron it caught."""
     first, second, neutrons = way

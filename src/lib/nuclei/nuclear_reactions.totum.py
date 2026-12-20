@@ -32,7 +32,14 @@ def _nuclei_only(before, after):
     )
 
 
-@law(when=_nuclei_only)
+@law(
+    when=_nuclei_only,
+    source=(
+        "PDG 2025, Tests of Conservation Laws, "
+        "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-conservation-laws.pdf §§4 and 6, "
+        "charge and baryon number"
+    ),
+)
 def nucleons_are_kept(before, after):
     """Protons and neutrons together are never lost, and nor is charge. Use isotopes only."""
     # Count the mass numbers on each side, and then the protons.
