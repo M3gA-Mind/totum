@@ -1021,6 +1021,8 @@ _WITHOUT_ATOMS = frozenset(
         "between",
         "box_root",
         "coordinate",
+        "side",
+        "abel",
     }
 )
 """The fields of an atom that hold no other atom."""
