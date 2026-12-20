@@ -954,8 +954,6 @@ class Unknown(OwnArithmetic):
         value = self._with(other, "compare")
         return Claim(-(self - value), ">=", (value, self))
 
-    __hash__ = None  # type: ignore[assignment]
-
     def __bool__(self) -> bool:
         raise ChemError(f"{self} is a number and not a claim; compare it, as in x != 0")
 
@@ -2975,8 +2973,6 @@ class Claim:
 
     def __eq__(self, other: object) -> bool:
         raise ChemError("claims are not compared with each other; ask for each claim by itself")
-
-    __hash__ = None  # type: ignore[assignment]
 
     def __str__(self) -> str:
         return f"{self.of} {self.kind} 0"
@@ -5249,11 +5245,11 @@ class FirstOrder:
     __rpow__ = __pow__
 
     def __eq__(self, other: object) -> bool:
-        raise ChemError("compare the .value or the .coefficient of a first_order pair, not the pair")
+        raise ChemError(
+            "compare the .value or the .coefficient of a first_order pair, not the pair"
+        )
 
     __ne__ = __eq__
-
-    __hash__ = None  # type: ignore[assignment]
 
 
 @overload
