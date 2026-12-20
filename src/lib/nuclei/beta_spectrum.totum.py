@@ -116,7 +116,10 @@ def decay_time(most, protons, strength):
     return 1 / (rate * strength * phase_space(most, protons) * _PHOTON_CORRECTION)
 
 
-@law(when=_light)
+@law(
+    when=_light,
+    source=("Fermi, Versuch einer Theorie der Beta-Strahlen (1934), doi:10.1007/BF01351864"),
+)
 def fermi_rule(mean_life, most, protons, strength):
     """How fast beta decay happens follows from the energy and one universal strength.
 

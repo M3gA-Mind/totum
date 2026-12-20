@@ -116,8 +116,6 @@ UNREVIEWED_LAYERS = frozenset(
         "foundations",
         "information",
         "motion",
-        "nuclei",
-        "particles",
     }
 )
 """Library folders whose laws are still being given a standing (issue 351).
@@ -179,6 +177,7 @@ DEFERRED: dict[tuple[str, str], str] = {
     ("magnetic_circuits", "inductance_from_reluctance"): "no verified source yet",
     ("near_diffraction", "circular_opening"): "no verified source yet",
     ("near_diffraction", "straight_edge"): "no verified source yet",
+    ("nuclear_force", "s_wave_binds"): "no verified source yet",
     ("optics", "prism_minimum_deviation"): "no verified source yet",
     ("photocurrents", "stoletov"): "no verified source yet",
     ("polarization", "filters_only_take_away"): "no verified source yet",

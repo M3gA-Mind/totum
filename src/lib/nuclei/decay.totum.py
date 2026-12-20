@@ -38,7 +38,10 @@ def _a_decay_in_time(at_start, left, time, half_life):
     return half_life > 0 * half_life and time >= 0 * time and at_start >= 0 and left >= 0
 
 
-@law(when=_a_decay_in_time)
+@law(
+    when=_a_decay_in_time,
+    source=("OpenStax University Physics Volume 3, §10.3, Radioactive Decay, Eq. 10.18"),
+)
 def exponential_decay(at_start, left, time, half_life):
     """The expected number left halves with every half-life.
 
@@ -129,7 +132,13 @@ def _recorded(isotope_, way):
         return False
 
 
-@law(when=_recorded)
+@law(
+    when=_recorded,
+    source=(
+        "Einstein, Does the inertia of a body depend upon its energy content? (1905), "
+        "doi:10.1002/andp.19053231314"
+    ),
+)
 def decay_goes_downhill(isotope_, way):
     """Nothing decays by itself unless that releases energy."""
     energy = _ENERGY[way](isotope_)
