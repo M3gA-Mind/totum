@@ -125,7 +125,6 @@ UNREVIEWED_LAYERS = frozenset(
         "life",
         "motion",
         "nuclei",
-        "particles",
         "quantum",
     }
 )
