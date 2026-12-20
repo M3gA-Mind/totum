@@ -297,6 +297,22 @@ def _orders(
     return orders
 
 
+def _rounded(number: Fraction, side: int) -> Fraction:
+    """A number with four digits that is not above it (side -1) or not below it (side 1)."""
+    if number == 0:
+        return number
+    size = 1
+    while abs(number) * 10**size < 10**4:
+        size += 1
+    while abs(number) * 10**size >= 10**5:
+        size -= 1
+    scaled = number * 10**size
+    whole = scaled.numerator // scaled.denominator
+    if side > 0 and whole < scaled:
+        whole += 1
+    return Fraction(whole, 10**size)
+
+
 def _boxes(
     atoms: Sequence[object],
     rates: dict[int, dict],  # type: ignore[type-arg]
@@ -333,7 +349,7 @@ def _boxes(
                 if h > 0:
                     reach = (min(reach[0], Fraction(0)), max(reach[1], Fraction(0)))
             pad = (reach[1] - reach[0]) / 8 + tiny
-            wider[z] = (reach[0] - pad, reach[1] + pad)
+            wider[z] = (_rounded(reach[0] - pad, -1), _rounded(reach[1] + pad, 1))
         boxes = wider
     assert why is not None
     raise why
