@@ -29,7 +29,7 @@ from math import ceil, comb, floor, isqrt, lcm
 from types import CodeType, FrameType, FunctionType
 from typing import TYPE_CHECKING, Literal, Protocol, cast
 
-from totum.certificates import _plain_name
+from totum.certificates import _FUNCTION_WORDS, _plain_name
 from totum.errors import ChemError
 from totum.evidence import (
     STATED_ONLY as _STATED_ONLY,
@@ -5134,6 +5134,11 @@ class _Jet:
 def field(name: str, unit: str = "1", *, of: Sequence[Unknown], order: int) -> Field:
     """Declare a real scalar field with continuous partial derivatives through `order`."""
     _plain_name_or_refuse(name, "give the field a name")
+    if name in _FUNCTION_WORDS:
+        raise ChemError(
+            f"rename the field {name!r}: a proof prints F(x) as the name and its arguments, so "
+            "the name of a function or an operation would make a field read as that word"
+        )
     if type(order) is not int or order < 0:
         raise ChemError("give the field a nonnegative integer order")
     if not isinstance(unit, str):
