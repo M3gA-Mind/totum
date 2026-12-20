@@ -406,8 +406,7 @@ def _hand_over(a: Shown, b: Shown, first: str, second: str, number: int) -> tupl
     for word, claims in (("start", b.start), ("given", b.given)):
         for claim in claims:
             if any(_follows_from_one((f.kind, dict(f.of.top)), (claim.kind, dict(claim.of.top))) for f in facts):
-                if word == "start":
-                    discharged.add(f"at the start: '{claim}'")
+                discharged.add(f"at the start: '{claim}'" if word == "start" else f"given: '{claim}'")
                 continue
             about = {name.number for name in _unknowns_in([claim.of])}
             if word == "given" and not about & known:
