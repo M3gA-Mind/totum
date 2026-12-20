@@ -104,11 +104,6 @@ This model has five unknowns with an inline rate and a separate equilibrium coor
 in a `motion`, then derive the equilibrium coordinate from where the rate is zero. This leaves four unknowns because `limit` is a formula.
 
 ```python totum
-# Before: amount, total, forward, reverse, and a separately declared limit (5 unknowns).
-# rates = [(amount, forward * (total - amount) - reverse * amount)]
-# limit = unknown("limit", "mol/L")
-
-# After: four unknowns, with the limit derived from the motion.
 amount = unknown("amount", "mol/L", above=0)
 total = unknown("total", "mol/L", above=0)
 forward = unknown("forward", "s^-1", above=0)
@@ -169,12 +164,8 @@ Chemists draw reactions with curly arrows, which show where electrons go. A `sit
 part, an `arrow` moves a pair of electrons, and a `mechanism` is the two together. Here a base takes a hydrogen, bromine leaves, and a double bond forms between two carbons:
 
 ```python totum
-# The atoms that take part: a base, the hydrogen it takes, two carbons,
-# and the bromine.
 base, hydrogen, near, far, leaving = site(O, charge=-1), site(H), site(C), site(C), site(Br)
 
-# The base takes the hydrogen, its bond becomes a double bond,
-# and the bromine leaves.
 elimination = mechanism(
     (base, hydrogen - near - far - leaving),
     arrow(base, base - hydrogen),
@@ -188,7 +179,6 @@ bromide = molecule(C(H * 3) - C(H, Br) - C(H * 2) - C(H * 3))
 
 # Each way to fit the sites onto these molecules gives one outcome.
 ways = elimination(hydroxide, bromide)
-
 assert len(ways) == 2
 
 
@@ -293,8 +283,7 @@ Use `use` to bring in a part of the library:
 hydrogen_atom = use("hydrogen")
 isotopes = use("isotopes")
 
-# The light that ordinary hydrogen gives off when its electron falls
-# from level 3 to level 2.
+# Light from ordinary hydrogen when its electron falls from level 3 to level 2.
 red = hydrogen_atom.wavelength(3, 2, isotopes.isotope(H, 1))
 
 
@@ -322,8 +311,7 @@ dead = use("compact_stars")
 sun = use("orbits").sun
 solar_mass = use("stars").solar_mass
 
-# How small the Sun would have to be to hold its light in,
-# and how small its electrons let it be.
+# The radius that traps the Sun’s light, and the white dwarf radius.
 edge = curved.schwarzschild_radius(sun.pull)
 dwarf = dead.white_dwarf_of(solar_mass)
 
@@ -346,8 +334,8 @@ km, as no two of them can share a state. A star that leaves over 1.46 suns behin
 
 ## Entangle two qubits
 
-A qubit is anything with two states, called 0 and 1, such as a spin that points up or down. It can
-also be in a *superposition*: both at once, each with an amplitude. A *gate* changes it. `qubits` has the gates:
+A qubit has two states, such as a spin pointing up or down. In a *superposition*, both states have
+an amplitude. A *gate* changes the qubit:
 
 ```python totum
 q = use("qubits")
@@ -391,51 +379,67 @@ def show_the_pair():
         print(outcome, float(chance))  # (0, 0) 0.5, and (1, 1) 0.5
 ```
 
-The claims say `==` and not "nearly", because the square root of 1/2 inside the Hadamard gate is kept
-exactly. A state may have at most 4096 outcomes, which is 12 qubits if all of them can happen.
+The Hadamard gate uses the exact square root of 1/2. A state allows at most 4096 outcomes, or 12 qubits if all outcomes can happen.
 
-From here, [`quantum_information`](../src/lib/information/quantum_information.totum.py) moves a state
-without sending it, [`quantum_algorithms`](../src/lib/information/quantum_algorithms.totum.py) finds
-the factors of 15, and [`physical_qubits`](../src/lib/information/physical_qubits.totum.py) works out
-which pulse makes a gate on a real electron. The [first teleportation](../examples/experiments/teleportation.totum.py) compares all this with a laboratory.
-To send the Bell circuit to an OpenQASM compiler, see [Exporting a circuit](../src/lib/information/README.md#exporting-a-circuit).
+Explore [moving a quantum state](../src/lib/information/quantum_information.totum.py),
+[factoring 15](../src/lib/information/quantum_algorithms.totum.py), or
+[making a gate on a real electron](../src/lib/information/physical_qubits.totum.py).
+See also the [first teleportation experiment](../examples/experiments/teleportation.totum.py) and [exporting a circuit to OpenQASM](../src/lib/information/README.md#exporting-a-circuit).
 
 ## Read a gene
 
-DNA is written as letters. A gene is read three letters at a time, and each three letters, a codon,
-name one amino acid of a protein or the place where it ends:
+Each DNA codon is three letters and specifies an amino acid or a stop. Totum accepts A, C, G, and T.
 
 ```python totum
-# The genetic code, and what a change of one base does to a protein.
 code, mutations = use("genetic_code"), use("mutations")
-
-# A short gene: a start, two more codons, and a stop. A letter other
-# than A, C, G, or T is refused.
-gene = dna("ATGGGCTGGTAA")
+gene = dna("ATGGGCTGGTAA")  # Start, two more codons, and stop.
 assert code.translate(gene, code.standard) == protein("MGW*")
-
-# Change base 5 from G to A, and glycine becomes aspartate.
 assert mutations.protein_change(gene, 5, "A", code.standard) == ("missense", "p.Gly2Asp")
-
-# Change base 9 instead, and the protein stops early.
 assert mutations.protein_change(gene, 9, "A", code.standard) == ("nonsense", "p.Trp3Ter")
 ```
 
-The library has real genes too. Change base 20 of `code.haemoglobin_beta_gene`, from RefSeq, to T,
-and you get `p.Glu7Val`, the change behind sickle cell. [Sequences and genomes](specs/sequences.md)
-shows how `read_gene_set("genes.tsv", dna)["demo"]` reads a gene from an annotated table and how
-to read a raw genome file on your own computer. [The chemistry of life](../src/lib/biochemistry) has the molecules of
-metabolism and the steps of glycolysis. [Follow a gene to a reaction](specs/cell-model-limits.md#gene-rules-and-their-evidence).
+Change base 20 of `code.haemoglobin_beta_gene` from RefSeq to T to get `p.Glu7Val`, the change behind
+sickle cell. See [sequences and genomes](specs/sequences.md) for reading annotated tables and local
+genome files and [the chemistry of life](../src/lib/biochemistry) for glycolysis and other pathways.
+
+## Follow a gene to growth
+
+The library theorem translates baker’s yeast ADH1 exactly and checks the gene rule under a [cited assay](specs/cell-model-limits.md#gene-rules-and-their-evidence).
+The first column oxidizes ethanol. The second turns its acetaldehyde into a hypothetical biomass product.
+
+```python totum
+cells = use("cells_gene_reactions")
+assert cells.the_adh1_gene_enables_ethanol_oxidation()
+model = network(
+    [
+        ({"ethanol": 1, "NAD+": 1}, {"acetaldehyde": 1, "NADH": 1, "proton": 1}),
+        ({"acetaldehyde": 1}, {"biomass": 1}),
+    ],
+    gene_rules={0: cells.adh1_rule},
+    objective={1: 1},
+)
+u = quantity("1 mmol/s")
+uptake = [exchange(name, taken_up=u) for name in ("ethanol", "NAD+")]
+output = [exchange(name, given_off=u) for name in ("NADH", "proton", "biomass")]
+bath = medium("ethanol and NAD+ feed", uptake + output)
+
+
+@theorem
+def adh1_is_required_for_growth_in_this_model():
+    return essential(model, bath, "ADH1", flux_bounds={1: (u, None)})
+```
+
+The intact model meets the 1 mmol/s biomass demand. Deleting ADH1 removes column 0, and a Farkas ray
+proves no steady state can meet that demand. The [full example](../examples/gene_to_growth.totum.py)
+also proves zero biomass output after deletion and prints the evidence for each link.
 
 ## Let time run
 
-Laws say what holds. To see what happens, put things into a world and say which rules act. Its clock
-ticks in milliseconds, and you can go to any tick, forwards or back:
+A world applies rules on a clock that ticks in milliseconds. You can go to any tick, forwards or back:
 
 ```python totum
 bodies = use("moving_bodies")
 
-# A ball of 1 kg, 20 m up and still, in a world where it moves and falls.
 ball = bodies.body(quantity("1 kg"), [quantity("20 m")], [quantity("0 m/s")])
 start = world().add("ball", ball).let(bodies.moves, bodies.falls)
 later = start.after(quantity("2 s"))
