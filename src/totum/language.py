@@ -67,6 +67,7 @@ from totum.intervals import increases as increases
 from totum.intervals import mean_value as mean_value
 from totum.intervals import taylor_bound as taylor_bound
 from totum.joins import comes_back as comes_back
+from totum.joins import handed_over as handed_over
 from totum.law_derivations import LawDeclaration, declare
 from totum.library_inputs import boolean_number, check_case
 from totum.linear_programs import infeasible as infeasible
@@ -689,6 +690,7 @@ _PROVING = (
     "joined",
     "repeats",
     "comes_back",
+    "handed_over",
     "periodic_orbit",
     "hopf_at",
     "tells",

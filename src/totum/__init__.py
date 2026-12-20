@@ -56,7 +56,7 @@ from totum.geometry import (
 from totum.hopf import hopf_at
 from totum.inchi import read_inchi
 from totum.intervals import along_segment, increases, mean_value, taylor_bound
-from totum.joins import comes_back, joined
+from totum.joins import comes_back, handed_over, joined
 from totum.language import (
     Field,
     Law,
@@ -318,6 +318,7 @@ __all__ = [
     "check_state_certificate",
     "clockwise",
     "comes_back",
+    "handed_over",
     "complex_gamma",
     "conserved",
     "consistent",
