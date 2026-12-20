@@ -47,6 +47,39 @@ What is assumed and not checked:
   A direct proof of one exact Ricci entry for all ten arbitrary fields took about 150 seconds with its setup,
   so all ten entries, the scalar and the Einstein tensor are not in the program.
 
+## Linearised gauge and waves
+
+`linear_gravity.gauge_ripple(xi)` symmetrizes the derivative of four covariant coordinate-shift
+fields in the Cartesian Minkowski chart. If the fields have three continuous derivatives, every
+first-order Riemann component vanishes. A smooth profile of `t - k z` obeys `k ∂ₜ + ∂_z = 0`,
+so for `k ≠ 0` it travels along the z axis at the signed coordinate speed `1/k`. The theorem
+holds for an unknown `k`, so its first-order curvature is zero at every speed.
+[Eddington, 1922](https://doi.org/10.1098/rspa.1922.0085)
+
+Trace reversal subtracts half the flat trace times the flat metric from a twice continuously
+differentiable ripple. Write `D_b = ∂^a h̄_ab` for the divergence of the trace-reversed ripple and
+`□ = -∂ₜ² + ∂ₓ² + ∂ᵧ² + ∂𝓏²` in units with `G = c = 1`. What Totum checks for every ripple is
+the identity `2 G¹_ab + □h̄_ab = ∂_a D_b + ∂_b D_a - η_ab ∂^c D_c`
+(`einstein_tensor_and_wave_operator_differ_by_divergence_terms`), and the law
+`D_b → D_b - □ξ_b` for the divergence after subtracting the gauge ripple of `ξ`
+(`the_gauge_change_shifts_the_divergence_by_box_xi`).
+
+What follows from them is not yet checked. In Lorenz gauge, `D_b = 0` on a neighborhood, so the
+divergence terms vanish, `G¹_ab = -□h̄_ab/2`, and `□h̄ = 0` in vacuum or `□h̄ = -16πT` when the
+first-order Einstein equation holds with source `T`. The characteristic speed is the metric's
+light speed. Likewise, a shift that solves `□ξ_b = D_b` takes the ripple to Lorenz gauge. Each
+step is a premise about derivatives, which a `given` cannot yet state
+([#629](https://github.com/tinyhumansai/totum/issues/629)). Nor does Totum show that such a
+shift exists. `linear_gravity.lorenz_wave_operator(h, event)` applies the step to one ripple: it
+returns `□h̄` and refuses a ripple whose divergence and its first derivatives are not zero at the
+event, under the current premises.
+
+One closed-form case is checked in full: constant dust at rest, `h = diag(-ρx²/2, …)`. It is in
+Lorenz gauge, its real Einstein tensor equals the scaled dust stress in all sixteen components,
+and its wave operator `□h̄` equals `-16πT`. The perfect-fluid check uses density and pressure
+scaled by `8π`, as required by `matter_tells_space_how_to_curve`.
+[Carroll, Spacetime and Geometry, §§7.1–7.2 and 7.5](https://pierre.ag.gerard.web.ulb.be/textbooks/books/Carroll_GR.pdf#page=287)
+
 ## Metric pull-back
 
 Metric pull-back uses one distinct real unknown per new coordinate and the domain conditions for the map and metric. Schwarzschild and ingoing Eddington–Finkelstein agree for `M > 0`, `r > 0`, `-1 < u < 1`, and either side of `r = 2M`. The ingoing chart is regular on the future horizon, where the Kretschmann scalar is `3/(4M^4)`. At fixed positive mass the scalar exceeds any positive bound `B` for `r < 1` and `r < 48 M^2/B`. The plane-wave charts overlap wherever `sin(u)` is nonzero. The first squared Rosen scale approaches zero at `u = 0`, where the Brinkmann metric still has constant Riemann entries and determinant −1.

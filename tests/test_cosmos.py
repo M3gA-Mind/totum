@@ -1981,6 +1981,94 @@ def test_each_program_in_the_cosmos_readme_works_on_its_own(
         assert line in source
 
 
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_pure_gauge_ripples_have_no_curvature(linear_gravity_proofs: dict[str, Any]) -> None:
+    assert (
+        linear_gravity_components(linear_gravity_proofs, "pure_gauge_ripples_have_no_curvature")
+        == 256
+    )
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_the_lorenz_gauge_theorems_state_only_what_they_prove(
+    linear_gravity_proofs: dict[str, Any],
+) -> None:
+    names = {theorem["name"] for theorem in linear_gravity_proofs["theorems"]}
+    assert {
+        "einstein_tensor_and_wave_operator_differ_by_divergence_terms",
+        "the_gauge_change_shifts_the_divergence_by_box_xi",
+        "the_wave_equation_with_matter_holds_for_a_constant_dust_ripple",
+    } <= names
+    assert not names & {
+        "lorenz_gauge_turns_einsteins_equations_into_the_wave_equation",
+        "a_supplied_gauge_solution_reaches_lorenz_gauge",
+        "the_lorenz_wave_equation_with_matter",
+    }
+    identity = "einstein_tensor_and_wave_operator_differ_by_divergence_terms"
+    assert linear_gravity_components(linear_gravity_proofs, identity) == 16
+    gauge = "the_gauge_change_shifts_the_divergence_by_box_xi"
+    assert linear_gravity_components(linear_gravity_proofs, gauge) >= 4
+    dust = "the_wave_equation_with_matter_holds_for_a_constant_dust_ripple"
+    assert linear_gravity_components(linear_gravity_proofs, dust) >= 16
+
+    result = check("""
+linear = use("linear_gravity")
+
+@theorem
+def a_nonzero_wave_operator_with_a_source():
+    def h(t, x, y, z):
+        return [[-x**2, 0, 0, 0], [0, -x**2, 0, 0],
+                [0, 0, -x**2, 0], [0, 0, 0, -x**2]]
+
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    wave = linear.lorenz_wave_operator(h, event)
+    einstein = linear.linear_curvature(h, event).einstein
+    return show(wave[0][0] == -4) and show(einstein[0][0] == 2)
+""")
+    assert result.ok, result.problems
+    _proved_again(result)
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_gauge_waves_move_at_any_speed_and_carry_no_curvature(
+    linear_gravity_proofs: dict[str, Any],
+) -> None:
+    assert (
+        linear_gravity_components(
+            linear_gravity_proofs, "a_gauge_wave_of_any_slowness_is_transported_and_flat"
+        )
+        == 272
+    )
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+@pytest.mark.parametrize("premise", ["True", "x == 0"])
+def test_without_the_lorenz_condition_the_wave_form_is_refused(premise: str) -> None:
+    result = check(f"""
+linear = use("linear_gravity")
+
+@theorem
+def a_non_lorenz_ripple():
+    def h(t, x, y, z):
+        return [[x**2, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+
+    t, x, y, z = (unknown(axis) for axis in ("t", "x", "y", "z"))
+    event = (t, x, y, z)
+    curvature = linear.linear_curvature(h, event)
+    bar = linear.trace_reversed(h, event)
+    with given({premise}):
+        box = partial(partial(bar[2][2], x), x)
+        show(2 * curvature.einstein[2][2] + box == -1)
+        linear.lorenz_wave_operator(h, event)
+    return True
+""")
+    [problem] = result.problems
+    assert (
+        problem.message
+        == "the wave form requires the Lorenz condition and its first derivatives to vanish"
+    )
+
+
 @pytest.mark.library_program("cosmos/einstein_equations")
 def test_curvature_replays_second_slopes_of_a_metric_field() -> None:
     result = check("""

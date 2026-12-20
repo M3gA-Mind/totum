@@ -23,7 +23,7 @@ Gravity and the universe: curved spacetime around a mass, Einstein's equations, 
 | [`inflation`](inflation.totum.py) | The hypothesized quadratic inflaton, slow-roll conditions and growth measured in e-folds. |
 | [`kasner_evolution`](kasner_evolution.totum.py) | Check numerical vacuum expansion on a periodic three-torus against continuum residual, Hamiltonian constraint and temporal discretization bounds. |
 | [`light_nuclei`](light_nuclei.totum.py) | Eleven nuclear reactions, one by one: helium and deuterium come out as they are seen, and lithium three times too high. |
-| [`linear_gravity`](linear_gravity.totum.py) | The first-order curvature of any symmetric Minkowski ripple, its Riemann tensor checked against the exact curvature, and the vanishing divergence of its Einstein tensor. |
+| [`linear_gravity`](linear_gravity.totum.py) | The first-order curvature of any symmetric Minkowski ripple, its Riemann tensor checked against the exact curvature, and the vanishing divergence of its Einstein tensor. Pure coordinate ripples have zero curvature. The Einstein tensor differs from −□h̄/2 by divergence terms, which vanish in Lorenz gauge; that last step is not yet checked ([#629](https://github.com/tinyhumansai/totum/issues/629)). |
 | [`oldest_light`](oldest_light.totum.py) | The glow of the sky: its photons and perfect blackbody, when atoms would have formed in balance (Saha, 18% too early; see `first_atoms`), three measurements of the dipole, and the sound horizon, spot angle, first peak and flatness. |
 | [`rotating_black_holes`](rotating_black_holes.totum.py) | The energy minimum at the last equatorial timelike orbit, both equatorial light rings at subextremal spin, and the four laws of black holes, including Smarr's formula and the irreducible mass. The merger area comparison follows from focusing under generator transport assumptions. |
 | [`stationary_horizons`](stationary_horizons.totum.py) | A regular chart checks a stationary Killing generator. Kerr–Newman has constant surface gravity and horizon potential, and its first law includes electric work. |
@@ -43,6 +43,18 @@ def h(t, x, y, z):
 
 event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
 assert gravity.linear_curvature(h, event).ricci[1][1] == 1
+```
+
+A [pure-gauge wave](../../../docs/specs/ranges/gravity.md#linearised-gauge-and-waves)
+can travel at twice the coordinate light speed while carrying zero first-order curvature.
+For example, use a coordinate shift with only a time component:
+
+```python totum
+gravity = use("linear_gravity")
+event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+shift = (lambda t, x, y, z: (t - z / 2) ** 3, lambda *_: 0, lambda *_: 0, lambda *_: 0)
+ripple = gravity.gauge_ripple(shift)
+assert gravity.linear_curvature(ripple, event).riemann[0][3][0][3] == 0
 ```
 
 ## Curvature at a horizon

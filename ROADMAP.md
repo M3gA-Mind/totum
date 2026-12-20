@@ -113,7 +113,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - Kerr vacuum and Kerr–Newman Einstein–Maxwell proofs at every event in the subextremal exterior chart
 - metric pull-backs with the Schwarzschild horizon and a Rosen plane-wave caustic checked in regular charts
 - [first-order curvature on Minkowski spacetime](src/lib/cosmos/linear_gravity.totum.py),
-  with the gauge-free contracted Bianchi identity checked for arbitrary symmetric ripples
+  with the contracted Bianchi identity, vanishing pure-gauge curvature, and the Einstein tensor's
+  difference from the wave operator (divergence terms) checked for arbitrary symmetric ripples;
+  the Lorenz-gauge wave equation itself waits for derivative premises in `given`
 - stationary Killing horizon checks in regular axisymmetric charts, with constant Kerr–Newman
   surface gravity and the first law including electric work
 - a numerical Kasner benchmark with whole-step vacuum residual and constraint bounds and a
