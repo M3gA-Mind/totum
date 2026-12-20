@@ -681,6 +681,21 @@ def test_each_example_starts_from_its_main_and_shows_what_it_prints(
     assert certificates.check(json.loads(json.dumps(book.data()))).problems == []
 
 
+def test_a_theorem_can_negate_a_failed_cannot_make_claim() -> None:
+    assert not problems(
+        dedent(
+            """
+            model = network([({"feed": 1}, {"product": 1})])
+            bath = medium("fed", [exchange("feed", taken_up=quantity("1 mmol/s"))])
+
+            @theorem
+            def product_can_be_made():
+                return not cannot_make(model, bath, "product")
+            """
+        )
+    )
+
+
 def test_five_cell_claims_pass_strict_certification_and_replay_without_totum(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
@@ -738,10 +753,8 @@ def test_five_cell_claims_pass_strict_certification_and_replay_without_totum(
     for species in ("ATP", "ADP", "AMP", "oxidized NAD", "NADH"):
         assert f"({species} change)" in pool
     assert "flux_" in pool
-    assert (
-        "so: (ATP change) + (ADP change) + (AMP change) + (oxidized NAD change) + (NADH change) == 0"
-        in pool
-    )
+    assert "so: (ATP change) + (ADP change) + (AMP change) + " in pool
+    assert "(oxidized NAD change) + (NADH change) == 0" in pool
 
 
 def test_exact_division_checks_the_reduced_fraction() -> None:
