@@ -20,8 +20,8 @@ from totum import (
     sqrt,
     unknown,
 )
-from totum.checker import check
-from totum.witness import Book
+from totum.checking.checker import check
+from totum.prover.witness import Book
 
 K7 = """
 t, e, edot, e0, ea, eb, th = (unknown(n) for n in ("t", "e", "edot", "e0", "ea", "eb", "th"))

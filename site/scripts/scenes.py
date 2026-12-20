@@ -10,7 +10,7 @@ from io import StringIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from totum.checker import check
+from totum.checking.checker import check
 from totum.cli import main
 
 ANSWERS = Path(__file__).parent.parent / "src/lib/scenes/answers.json"

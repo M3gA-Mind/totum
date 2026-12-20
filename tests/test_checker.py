@@ -10,12 +10,12 @@ from types import ModuleType
 import pytest
 
 from totum import certificates
-from totum.checker import check, check_file, run
+from totum.checking.checker import check, check_file, run
 from totum.cli import _certified, main
-from totum.exactness import without_floats
-from totum.library import check_once
-from totum.records import frozen
-from totum.witness import Book
+from totum.numbers.exactness import without_floats
+from totum.checking.library import check_once
+from totum.search.records import frozen
+from totum.prover.witness import Book
 
 EXAMPLES = Path(__file__).parent.parent / "examples"
 HEADER = "from totum import *\n"

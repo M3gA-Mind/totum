@@ -7,10 +7,10 @@ from typing import Any
 import pytest
 
 from totum import ChemError, certificates, given, returns, unknown
-from totum.checker import Result, check
-from totum.evidence import gather
+from totum.checking.checker import Result, check
+from totum.checking.evidence import gather
 from totum.prover import nothing_given
-from totum.witness import Book
+from totum.prover.witness import Book
 
 q, x, k, Q = unknown("q"), unknown("x"), unknown("k"), unknown("Q")
 # x drifts one way then back as q runs from Q down to 0, so over the cycle it ends where it began.

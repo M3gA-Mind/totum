@@ -23,11 +23,11 @@ from totum import (
     unknown,
 )
 from totum.certificates import Tube
-from totum.checker import Result, check
-from totum.gaps import write_with_gaps
-from totum.orbits import _FINE, _directions, _Guess, _Motion, _turn
+from totum.checking.checker import Result, check
+from totum.motions.gaps import write_with_gaps
+from totum.motions.orbits import _FINE, _directions, _Guess, _Motion, _turn
 from totum.prover import Claim, _now
-from totum.witness import Book
+from totum.prover.witness import Book
 
 x, v, t, x0 = (unknown(name) for name in ("x", "v", "t", "x0"))
 SPRING = [(x, v), (v, -x)]
@@ -523,7 +523,7 @@ def test_a_last_step_that_ends_with_the_time_is_not_a_lost_motion(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The time may end just after a step. What is left is short, but not as before a collision."""
-    monkeypatch.setattr("totum.orbits._short", lambda _: Fraction(1, 8))  # Each step tries that.
+    monkeypatch.setattr("totum.motions.orbits._short", lambda _: Fraction(1, 8))  # Each step tries that.
     within = 1 + Fraction(1, 10**9)
     with pytest.raises(ChemError, match="did not surely come true within the time"):
         arrival(SPRING, [x == 1, v == 0], x == 5, within=within)

@@ -11,18 +11,18 @@ from pathlib import Path
 from runpy import run_path
 
 from totum import certificates
-from totum.checker import OLD_SUFFIX, SUFFIX, Problem, Result, run
+from totum.checking.checker import OLD_SUFFIX, SUFFIX, Problem, Result, run
 from totum.errors import ChemError
-from totum.evidence import Evidence, Sorry
+from totum.checking.evidence import Evidence, Sorry
 from totum.language import Law, Theorem
-from totum.library import check_once, forget
-from totum.program_cache import ProgramCache, Verdict, read_verdict, write_verdict
-from totum.prover_motion import Shown
-from totum.questions import REJECTED
-from totum.records import Record, frozen, take_written
-from totum.reductions import Reduction
-from totum.units import printed
-from totum.witness import Book, NotWritten
+from totum.checking.library import check_once, forget
+from totum.checking.program_cache import ProgramCache, Verdict, read_verdict, write_verdict
+from totum.prover.motion import Shown
+from totum.search.questions import REJECTED
+from totum.search.records import Record, frozen, take_written
+from totum.laws.reductions import Reduction
+from totum.numbers.units import printed
+from totum.prover.witness import Book, NotWritten
 
 
 def guide() -> str:

@@ -14,7 +14,7 @@ dt/ds = sqrt(T(q, dq/ds) / (E - V)). The time origin is free.
 See Arnold, Mathematical Methods of Classical Mechanics, §46, Maupertuis' principle.
 """
 
-from totum.units import middle as _middle
+from totum.numbers.units import middle as _middle
 
 _calculus = use("calculus")
 _least_action = use("least_action")

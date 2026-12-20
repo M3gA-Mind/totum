@@ -8,7 +8,7 @@ sets another. A fluid whose excitations all cost more than speed times momentum 
 anything down (Landau), and its whirls come in steps of h / m.
 """
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

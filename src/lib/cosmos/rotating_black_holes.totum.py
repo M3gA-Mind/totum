@@ -16,7 +16,7 @@ unknown above 3, which stands for every number in its place, and so for pi. The 
 r+ = M + sqrt(M^2 - a^2), is the root of a formula, and the proofs hold for every value under it.
 """
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

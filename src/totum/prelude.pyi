@@ -220,7 +220,7 @@ from totum import check_state_certificate as check_state_certificate
 from totum import chlorine as chlorine
 from totum import clockwise as clockwise
 from totum import comes_back as comes_back
-from totum import complex_gamma as complex_gamma
+from totum.prover import complex_gamma as complex_gamma
 from totum import conserved as conserved
 from totum import consistent as consistent
 from totum import continuous_markov_chain as continuous_markov_chain

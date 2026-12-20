@@ -20,19 +20,19 @@ from random import Random
 from types import CodeType, FunctionType, MappingProxyType
 from typing import Any, overload
 
-from totum.bonding import Fragment
-from totum.branches import every_path, reached_by
-from totum.centres import emerges as emerges
+from totum.chemistry.bonding import Fragment
+from totum.prover.branches import every_path, reached_by
+from totum.motions.centres import emerges as emerges
 from totum.certificates import Refused, _check_gene_reaction
-from totum.chemistry import Mixture, Reaction, Species, Structure, differences
-from totum.complex_gamma import complex_gamma as complex_gamma
-from totum.complex_gamma import gamma_axis_norm as gamma_axis_norm
-from totum.complex_gamma import gamma_integral as gamma_integral
-from totum.discovery import kept as kept
-from totum.discovery import reasons as reasons
-from totum.discovery import rising as rising
+from totum.chemistry.species import Mixture, Reaction, Species, Structure, differences
+from totum.prover.complex_gamma import complex_gamma as complex_gamma
+from totum.prover.complex_gamma import gamma_axis_norm as gamma_axis_norm
+from totum.prover.complex_gamma import gamma_integral as gamma_integral
+from totum.motions.discovery import kept as kept
+from totum.motions.discovery import reasons as reasons
+from totum.motions.discovery import rising as rising
 from totum.errors import ChemError, TheoremError
-from totum.evidence import (
+from totum.checking.evidence import (
     Evidence,
     assume,
     begin_stating,
@@ -47,55 +47,55 @@ from totum.evidence import (
     stating,
     use_theorem,
 )
-from totum.fitting import fit as fit
-from totum.flows import _check_motion_example
-from totum.flows import encloses as encloses
-from totum.flows import enclosure as enclosure
-from totum.functions import atan as atan
-from totum.functions import cosh as cosh
-from totum.functions import erf as erf
-from totum.functions import fresnel as fresnel
-from totum.functions import gamma as gamma
-from totum.functions import gamma_median as gamma_median
-from totum.functions import lower_gamma as lower_gamma
-from totum.functions import sinh as sinh
-from totum.functions import tan as tan
-from totum.functions import tanh as tanh
-from totum.genotypes import read_genotypes as read_genotypes
-from totum.graphs import match, without_marks
-from totum.intervals import along_segment as along_segment
-from totum.intervals import increases as increases
-from totum.intervals import mean_value as mean_value
-from totum.intervals import taylor_bound as taylor_bound
-from totum.joins import comes_back as comes_back
-from totum.joins import handed_over as handed_over
-from totum.law_derivations import LawDeclaration, declare
-from totum.library_inputs import boolean_number, check_case
-from totum.linear_programs import infeasible as infeasible
-from totum.linear_programs import optimum as optimum
-from totum.markov import finite_state_projection_certificate as finite_state_projection_certificate
-from totum.markov import two_state_relaxation as two_state_relaxation
-from totum.methods import answers as answers
-from totum.methods import asks as asks
-from totum.methods import ending as ending
-from totum.methods import goes_by as goes_by
-from totum.methods import goes_on as goes_on
-from totum.methods import says as says
-from totum.methods import tells as tells
-from totum.networks import Exchange
-from totum.networks import at_most as at_most
-from totum.networks import blocked as blocked
-from totum.networks import cannot_make as cannot_make
-from totum.networks import check_balance as check_balance
-from totum.networks import consistent as consistent
-from totum.networks import coupled as coupled
-from totum.networks import essential as essential
-from totum.networks import exchange as exchange
-from totum.networks import medium as medium
-from totum.networks import network as network
-from totum.networks import no_atp_cycle as no_atp_cycle
-from totum.networks import weakly_producible as weakly_producible
-from totum.networks import without as without
+from totum.numbers.fitting import fit as fit
+from totum.motions.flows import _check_motion_example
+from totum.motions.flows import encloses as encloses
+from totum.motions.flows import enclosure as enclosure
+from totum.numbers.functions import atan as atan
+from totum.numbers.functions import cosh as cosh
+from totum.numbers.functions import erf as erf
+from totum.numbers.functions import fresnel as fresnel
+from totum.numbers.functions import gamma as gamma
+from totum.numbers.functions import gamma_median as gamma_median
+from totum.numbers.functions import lower_gamma as lower_gamma
+from totum.numbers.functions import sinh as sinh
+from totum.numbers.functions import tan as tan
+from totum.numbers.functions import tanh as tanh
+from totum.biology.genotypes import read_genotypes as read_genotypes
+from totum.chemistry.graphs import match, without_marks
+from totum.prover.intervals import along_segment as along_segment
+from totum.prover.intervals import increases as increases
+from totum.prover.intervals import mean_value as mean_value
+from totum.prover.intervals import taylor_bound as taylor_bound
+from totum.motions.joins import comes_back as comes_back
+from totum.motions.joins import handed_over as handed_over
+from totum.laws.derivations import LawDeclaration, declare
+from totum.checking.library_inputs import boolean_number, check_case
+from totum.algebra.linear_programs import infeasible as infeasible
+from totum.algebra.linear_programs import optimum as optimum
+from totum.algebra.markov import finite_state_projection_certificate as finite_state_projection_certificate
+from totum.algebra.markov import two_state_relaxation as two_state_relaxation
+from totum.motions.methods import answers as answers
+from totum.motions.methods import asks as asks
+from totum.motions.methods import ending as ending
+from totum.motions.methods import goes_by as goes_by
+from totum.motions.methods import goes_on as goes_on
+from totum.motions.methods import says as says
+from totum.motions.methods import tells as tells
+from totum.chemistry.networks import Exchange
+from totum.chemistry.networks import at_most as at_most
+from totum.chemistry.networks import blocked as blocked
+from totum.chemistry.networks import cannot_make as cannot_make
+from totum.chemistry.networks import check_balance as check_balance
+from totum.chemistry.networks import consistent as consistent
+from totum.chemistry.networks import coupled as coupled
+from totum.chemistry.networks import essential as essential
+from totum.chemistry.networks import exchange as exchange
+from totum.chemistry.networks import medium as medium
+from totum.chemistry.networks import network as network
+from totum.chemistry.networks import no_atp_cycle as no_atp_cycle
+from totum.chemistry.networks import weakly_producible as weakly_producible
+from totum.chemistry.networks import without as without
 from totum.prover import (
     Claim,
     Guard,
@@ -118,44 +118,44 @@ from totum.prover import integral_substitution as integral_substitution
 from totum.prover import least as least
 from totum.prover import motion as motion
 from totum.prover import show as show
-from totum.prover_motion import Shown
-from totum.prover_proofs import Proof
-from totum.roots import root_between as root_between
-from totum.sequences import dna as dna
-from totum.sequences import protein as protein
-from totum.sequences import read_fasta as read_fasta
-from totum.sequences import read_gene_set as read_gene_set
-from totum.sequences import rna as rna
-from totum.series import counted_geometric_sum as counted_geometric_sum
-from totum.series import geometric_sum as geometric_sum
-from totum.series import power_series_tail as power_series_tail
-from totum.solver import solve
-from totum.states import check_state_certificate as check_state_certificate
-from totum.states import finite_states as finite_states
-from totum.sums import indexed as indexed
-from totum.sums import product_prefix as product_prefix
-from totum.sums import sum_prefix as sum_prefix
-from totum.tables import Column as Column
-from totum.tables import Table as Table
-from totum.tables import read_csv_table as read_csv_table
-from totum.tables import read_nist_levels as read_nist_levels
-from totum.units import (
+from totum.prover.motion import Shown
+from totum.prover.proofs import Proof
+from totum.prover.roots import root_between as root_between
+from totum.biology.sequences import dna as dna
+from totum.biology.sequences import protein as protein
+from totum.biology.sequences import read_fasta as read_fasta
+from totum.biology.sequences import read_gene_set as read_gene_set
+from totum.biology.sequences import rna as rna
+from totum.prover.series import counted_geometric_sum as counted_geometric_sum
+from totum.prover.series import geometric_sum as geometric_sum
+from totum.prover.series import power_series_tail as power_series_tail
+from totum.chemistry.solver import solve
+from totum.algebra.states import check_state_certificate as check_state_certificate
+from totum.algebra.states import finite_states as finite_states
+from totum.prover.sums import indexed as indexed
+from totum.prover.sums import product_prefix as product_prefix
+from totum.prover.sums import sum_prefix as sum_prefix
+from totum.numbers.tables import Column as Column
+from totum.numbers.tables import Table as Table
+from totum.numbers.tables import read_csv_table as read_csv_table
+from totum.numbers.tables import read_nist_levels as read_nist_levels
+from totum.numbers.units import (
     LogReading as LogReading,
 )
-from totum.units import Quantity, agrees, as_quantity
-from totum.units import (
+from totum.numbers.units import Quantity, agrees, as_quantity
+from totum.numbers.units import (
     TemperaturePoint as TemperaturePoint,
 )
-from totum.units import (
+from totum.numbers.units import (
     celsius as celsius,
 )
-from totum.units import (
+from totum.numbers.units import (
     decibels as decibels,
 )
-from totum.units import (
+from totum.numbers.units import (
     ph as ph,
 )
-from totum.vectors import rank_certificate as rank_certificate
+from totum.algebra.vectors import rank_certificate as rank_certificate
 
 Atoms = Structure | Fragment
 """Atoms that are not a substance yet: a formula, or a drawing with bonds."""

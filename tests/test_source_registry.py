@@ -5,8 +5,8 @@ from pathlib import Path
 import pytest
 
 from totum import ChemError, Source, exact, measured, quantity, source, use
-from totum.checker import check, check_file, run
-from totum.library import LIBRARY
+from totum.checking.checker import check, check_file, run
+from totum.checking.library import LIBRARY
 
 
 def test_sources_exports_separate_editions_with_retrievable_details() -> None:

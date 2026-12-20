@@ -9,7 +9,7 @@ description: Exact linear programming with automatically found primal, dual, and
 are integers or fractions. Each constraint is `(coefficients, bound)`.
 
 ```python
-from totum.linear_programs import infeasible, optimum
+from totum.algebra.linear_programs import infeasible, optimum
 
 maximum = optimum((3, 2), [((1, 1), 4), ((1, 0), 2), ((0, 1), 3)])
 print(maximum)

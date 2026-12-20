@@ -19,9 +19,9 @@ Neither supplies an independent finite, single-channel potential and matching
 elastic pole measurement for this comparison.
 """
 
-from totum.shells import shell_fraction as _shell_fraction
-from totum.shells import shell_isolated_window as _isolated
-from totum.shells import shell_pole as _shell_pole
+from totum.algebra.shells import shell_fraction as _shell_fraction
+from totum.algebra.shells import shell_isolated_window as _isolated
+from totum.algebra.shells import shell_pole as _shell_pole
 
 _scattering = use("scattering")
 _hbar = use("constants").reduced_planck

@@ -7,21 +7,11 @@ from typing import Any, cast
 
 import pytest
 
-from totum import (
-    ChemError,
-    Unknown,
-    box_roots,
-    certificates,
-    check_krawczyk_certificate,
-    exact,
-    exp,
-    quantity,
-    root_in,
-    shells,
-    unknown,
-)
-from totum.checker import check
-from totum.witness import Book
+from totum import ChemError, Unknown, certificates, check_krawczyk_certificate, exact, exp, quantity, root_in, unknown
+from totum.algebra import box_roots
+from totum.algebra import shells
+from totum.checking.checker import check
+from totum.prover.witness import Book
 
 
 def test_krawczyk_shows_the_only_root_of_x_cubed_minus_two_in_a_box() -> None:

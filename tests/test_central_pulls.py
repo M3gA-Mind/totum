@@ -6,9 +6,9 @@ from pathlib import Path
 import pytest
 
 from totum import certificates, use
-from totum.checker import check
+from totum.checking.checker import check
 from totum.cli import main as totum
-from totum.library import LIBRARY
+from totum.checking.library import LIBRARY
 
 PROGRAM = LIBRARY / "motion/central_pulls.totum.py"
 

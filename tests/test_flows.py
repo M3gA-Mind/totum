@@ -12,8 +12,8 @@ import pytest
 from conftest import add_normalized_construction
 
 from totum import ChemError, certificates, cos, enclosure, sin, unknown
-from totum.checker import Result, check
-from totum.witness import Book
+from totum.checking.checker import Result, check
+from totum.prover.witness import Book
 
 x, v = unknown("x"), unknown("v")
 HEAD = """

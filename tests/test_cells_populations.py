@@ -5,10 +5,10 @@ from typing import cast
 import pytest
 
 from totum import ChemError, Quantity, certificates, quantity, theorem, use
-from totum.checker import check_file
-from totum.library import LIBRARY
-from totum.tables import read_csv_table
-from totum.witness import Book
+from totum.checking.checker import check_file
+from totum.checking.library import LIBRARY
+from totum.numbers.tables import read_csv_table
+from totum.prover.witness import Book
 
 
 @pytest.fixture(scope="module")

@@ -9,7 +9,7 @@ equation 25.
 """
 
 from totum import *
-from totum.units import middle
+from totum.numbers.units import middle
 
 _constants = use("constants")
 _c, _hbar = _constants.speed_of_light, _constants.reduced_planck

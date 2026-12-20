@@ -5,11 +5,12 @@ from textwrap import dedent, indent
 
 import pytest
 
-from totum import certificates, joins
-from totum.checker import Result, check
+from totum import certificates
+from totum.motions import joins
+from totum.checking.checker import Result, check
 from totum.errors import ChemError
 from totum.prover import Claim, Placed
-from totum.witness import Book
+from totum.prover.witness import Book
 
 HEAD = """
 from totum import *
@@ -504,7 +505,7 @@ def test_show_uses_a_claim_common_to_a_methods_endings() -> None:
 def test_reuses_a_polynomial_premise_without_searching_for_a_counterexample(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    from totum import prover_core
+    from totum.prover import core as prover_core
 
     search = prover_core._a_case
 

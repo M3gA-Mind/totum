@@ -12,8 +12,8 @@ import pytest
 from conftest import add_normalized_construction
 
 from totum import certificates
-from totum.checker import check
-from totum.witness import Book
+from totum.checking.checker import check
+from totum.prover.witness import Book
 
 
 def _returns_certificate() -> dict[str, Any]:

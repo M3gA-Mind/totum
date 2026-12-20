@@ -22,8 +22,8 @@ from totum import (
     sqrt,
     whole_turn,
 )
-from totum.checker import check
-from totum.witness import Book
+from totum.checking.checker import check
+from totum.prover.witness import Book
 
 
 def _sine_and_cosine_cases() -> list[tuple[Callable[[Any], Any], str, str, Callable[[Any], Any]]]:

@@ -19,7 +19,7 @@ from itertools import product as _product
 from math import isqrt as _isqrt
 from operator import itemgetter as _itemgetter
 
-from totum.exactness import integer_sumprod as _sumprod
+from totum.numbers.exactness import integer_sumprod as _sumprod
 
 _counting = use("counting")
 _variation = use("variation")

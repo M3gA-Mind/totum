@@ -8,7 +8,7 @@ can be simulated on an ordinary computer at all.
 ## What Totum does today
 
 `Amplitude` holds a real and an imaginary `Quantity`
-([`amplitudes.py`](../../../src/totum/amplitudes.py)). `phase(angle)` computes
+([`amplitudes.py`](../../../src/totum/numbers/amplitudes.py)). `phase(angle)` computes
 `cos` and `sin`, which are bounded, and `1 / sqrt(2)` is bounded too. So in the
 [superposition program](../../../src/lib/quantum/superposition.totum.py) the dark port of an
 interferometer is checked with `agrees(0, ...)`, and in the

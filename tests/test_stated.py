@@ -9,9 +9,9 @@ from typing import Any
 import pytest
 
 from totum import certificates
-from totum.checker import Result, check
+from totum.checking.checker import Result, check
 from totum.cli import main as totum
-from totum.witness import Book
+from totum.prover.witness import Book
 
 # The slide of `test_methods.py`, split in two: the fast side is stated, the slow side is shown.
 COMMON = """

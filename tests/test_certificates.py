@@ -19,11 +19,12 @@ from typing import Any
 import pytest
 from conftest import add_normalized_construction
 
-from totum import certificates, joins
+from totum import certificates
+from totum.motions import joins
 from totum.certificates import Checked, main
-from totum.checker import check
+from totum.checking.checker import check
 from totum.cli import main as totum
-from totum.witness import Book, NotWritten
+from totum.prover.witness import Book, NotWritten
 
 HEAD = """
 from totum import *

@@ -26,11 +26,11 @@ from totum import (
     use,
 )
 from totum import given as assuming
-from totum.checker import check, run
-from totum.evidence import gather
-from totum.library import LIBRARY, check_once
-from totum.units import middle
-from totum.witness import Book
+from totum.checking.checker import check, run
+from totum.checking.evidence import gather
+from totum.checking.library import LIBRARY, check_once
+from totum.numbers.units import middle
+from totum.prover.witness import Book
 
 SOURCE = source("test-cosmos-galaxy", "Galaxy test data")
 MEV = quantity("1 MeV")

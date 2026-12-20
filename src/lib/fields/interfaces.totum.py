@@ -5,7 +5,7 @@ The optical formulas use coherent monochromatic waves in lossless media. The
 conductor models use a uniform half-space or a perfectly conducting grounded plane.
 """
 
-from totum.units import as_quantity as _as_quantity
+from totum.numbers.units import as_quantity as _as_quantity
 
 use("sources")
 _constants = use("constants")

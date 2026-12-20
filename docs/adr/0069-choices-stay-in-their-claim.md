@@ -43,7 +43,7 @@ another.
   program that it `use`s defines. It goes through lists, tuples, dicts, sets, the attributes of objects and
   classes, functions with their cells, defaults and attributes, and iterators and generators that were begun. An
   imported module is looked at for the names that it holds. Each place is compared by identity, or by value for a
-  number or text, and never with `==`, which on unknowns asks a question. This is `src/totum/outside.py`.
+  number or text, and never with `==`, which on unknowns asks a question. This is `src/totum/prover/outside.py`.
 - **It is looked at again when the claim ends.** If something changed, each choice of the claim is asked again
   with nothing given. One that is not shown, or a side that was taken, rested on what ends with the claim. Then
   the claim is refused, with a message that names the choice, what was changed, and what to write instead:

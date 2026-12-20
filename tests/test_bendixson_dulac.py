@@ -3,7 +3,7 @@
 import pytest
 
 from totum import ChemError, unknown
-from totum.library import use
+from totum.checking.library import use
 
 pytestmark = pytest.mark.xdist_group("bendixson dulac")
 

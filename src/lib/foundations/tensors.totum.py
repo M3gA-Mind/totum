@@ -20,8 +20,8 @@ from functools import cache as _cache
 from itertools import compress as _compress
 from operator import itemgetter as _itemgetter
 
-from totum.exactness import integer_product as _prod
-from totum.exactness import integer_sumprod as _sumprod
+from totum.numbers.exactness import integer_product as _prod
+from totum.numbers.exactness import integer_sumprod as _sumprod
 
 # Exact matrices, to check the quick sums against.
 _counting = use("counting")

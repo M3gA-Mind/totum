@@ -207,7 +207,7 @@ timing, so a 3x regression would land silently. Proposal (not an existing featur
    report them as their own line items so an improvement to the other 56 programs is
    visible rather than buried.
 5. **One extra job, not a matrix.** The harness adds minutes, so run it on pushes to `main`
-   and on pull requests that touch `src/totum/units.py`, `functions.py`, `checker.py`,
+   and on pull requests that touch `src/totum/numbers/units.py`, `functions.py`, `checker.py`,
    `library.py`, or `src/lib/`.
 
 The honest caveat: an operation-count gate measures the thing we believe causes the time,

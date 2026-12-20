@@ -7,7 +7,7 @@ link.
 
 from itertools import product as _product
 
-from totum.units import as_quantity, middle
+from totum.numbers.units import as_quantity, middle
 
 _angular = use("angular_momentum")
 _counting = use("counting")

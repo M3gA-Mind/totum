@@ -6,7 +6,7 @@ from typing import cast
 import pytest
 
 from totum import ChemError, Quantity, Source, exact, source, use
-from totum.tables import Table, read_csv_table
+from totum.numbers.tables import Table, read_csv_table
 
 
 def test_read_csv_table_keeps_units_bounds_text_and_sources(tmp_path: Path) -> None:

@@ -42,8 +42,8 @@ from totum import (
     triple,
     water,
 )
-from totum.chemistry import Structure
-from totum.mechanisms import _check_moved, _check_placed, _graph, _together
+from totum.chemistry.species import Structure
+from totum.chemistry.mechanisms import _check_moved, _check_placed, _graph, _together
 
 METHYL, ETHYL = C(H * 3), C(H * 2) - C(H * 3)
 HYDROXIDE, BROMIDE, PROTON = ion(O(H, charge=-1)), ion(Br, -1), ion(H, 1)

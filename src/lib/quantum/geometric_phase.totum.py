@@ -7,7 +7,7 @@ field gets such a phase too, though it never feels a force (Aharonov and Bohm).
 
 from itertools import pairwise as _pairwise
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 _calculus = use("calculus")
 _constants = use("constants")

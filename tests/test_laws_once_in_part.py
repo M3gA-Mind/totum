@@ -3,7 +3,7 @@
 import pytest
 
 from totum import ChemError, agrees, balance, exact, log, mass, molecule, quantity, use
-from totum.atoms import C, H, O
+from totum.chemistry.atoms import C, H, O
 
 DYE, CELL = quantity("10000 L mol^-1 cm^-1"), quantity("1 cm")
 

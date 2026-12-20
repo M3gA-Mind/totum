@@ -14,7 +14,7 @@ from fractions import Fraction as _Fraction
 from functools import cache as _cache
 from math import factorial as _fact
 
-from totum.units import Quantity as _Quantity
+from totum.numbers.units import Quantity as _Quantity
 
 _constants = use("constants")
 _gaussians = use("gaussian_orbitals")

@@ -24,8 +24,8 @@ from totum import (
     unknown,
     whole_turn,
 )
-from totum.checker import check
-from totum.witness import Book
+from totum.checking.checker import check
+from totum.prover.witness import Book
 
 Poly = dict[tuple[tuple[int, int], ...], Fraction]
 T = angle("t")

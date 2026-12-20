@@ -15,50 +15,16 @@ from test_law_inventory import check_law_inventory
 from test_truth_values import check_truth_value_calls
 from test_world import check_ranges, check_reductions
 
-from totum import (
-    ChemError,
-    Fe,
-    H,
-    He,
-    N,
-    O,
-    Quantity,
-    acetylene,
-    agrees,
-    ammonia,
-    amplitude,
-    benzene,
-    carbon_monoxide,
-    certificates,
-    dna,
-    ethylene,
-    exact,
-    formaldehyde,
-    hydrogen,
-    law,
-    library,
-    markov_chain,
-    measured,
-    methane,
-    nitrogen,
-    oxygen,
-    pi,
-    protein,
-    quantity,
-    reaction,
-    read_smiles,
-    source,
-    use,
-    water,
-)
+from totum import ChemError, Fe, H, He, N, O, Quantity, acetylene, agrees, ammonia, amplitude, benzene, carbon_monoxide, certificates, dna, ethylene, exact, formaldehyde, hydrogen, law, markov_chain, measured, methane, nitrogen, oxygen, pi, protein, quantity, reaction, read_smiles, source, use, water
+from totum.checking import library
 from totum import (
     theorem as check_theorem,
 )
-from totum.checker import _allows_import, check, check_file
+from totum.checking.checker import _allows_import, check, check_file
 from totum.cli import main
-from totum.library import LIBRARY, check_once
-from totum.tables import read_csv_table
-from totum.witness import Book
+from totum.checking.library import LIBRARY, check_once
+from totum.numbers.tables import read_csv_table
+from totum.prover.witness import Book
 
 HEADER = "from totum import *\n"
 

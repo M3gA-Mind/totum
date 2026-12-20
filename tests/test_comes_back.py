@@ -14,10 +14,10 @@ from conftest import add_normalized_construction
 
 from totum import ChemError, certificates
 from totum.certificates import Atom, Polynomial, Refused, Statement
-from totum.checker import Result, check
-from totum.joins import _ask_that_it_is_back
+from totum.checking.checker import Result, check
+from totum.motions.joins import _ask_that_it_is_back
 from totum.prover import Shown, _alone, _rates
-from totum.witness import Book
+from totum.prover.witness import Book
 
 HEAD = """
 x, v, t = unknown("x"), unknown("v"), unknown("t")

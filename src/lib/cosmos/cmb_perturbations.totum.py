@@ -9,7 +9,7 @@ effect changes the temperature seen from large gravitational wells.
 
 from itertools import pairwise
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 _expansion = use("expansion")

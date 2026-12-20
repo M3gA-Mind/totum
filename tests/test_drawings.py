@@ -20,8 +20,8 @@ from totum import (
     read_smiles,
     site,
 )
-from totum.drawings import standard
-from totum.graphs import Graph
+from totum.chemistry.drawings import standard
+from totum.chemistry.graphs import Graph
 
 BROMIDE, PROTON = ion(Br, -1), ion(H, 1)
 

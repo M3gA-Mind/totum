@@ -32,7 +32,7 @@ from dataclasses import dataclass
 from fractions import Fraction
 from itertools import pairwise
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

@@ -18,7 +18,7 @@ from functools import lru_cache as _remembered
 from itertools import compress as _compress
 from operator import itemgetter as _itemgetter
 
-from totum.exactness import integer_sumprod as _sumprod
+from totum.numbers.exactness import integer_sumprod as _sumprod
 
 _atoms = use("many_electrons")
 _constants = use("constants")

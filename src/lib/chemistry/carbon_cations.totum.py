@@ -37,7 +37,7 @@ component to radical addition. These runs are outside the ionic range.
 [Read Table I](https://www.electronicsandbooks.com/edt/manual/Magazine/J/Journal%20of%20Organic%20Chemistry%20US/1974%20v.39/24%20%283463-3618%29/3478-3481.pdf#page=2).
 """
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

@@ -20,7 +20,7 @@ from totum import (
     source,
     sqrt,
 )
-from totum.checker import check, check_file
+from totum.checking.checker import check, check_file
 from totum.cli import main
 
 NONE = (0,) * 7

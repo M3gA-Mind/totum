@@ -25,7 +25,7 @@ claim in unknowns.
 
 ## Decision
 
-The second. `src/totum/vectors.py` adds `Vector` and `Matrix`, with `vector`, `matrix`, `dot`, `cross`,
+The second. `src/totum/algebra/vectors.py` adds `Vector` and `Matrix`, with `vector`, `matrix`, `dot`, `cross`,
 `norm_squared`, `det`, `transpose`, and the operators `+`, `-`, `*` by a number, `/` by a number, `==`,
 and `@`. The size is fixed when the object is made. Each operation checks sizes and units, and refuses what
 does not fit.

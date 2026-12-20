@@ -11,9 +11,9 @@ from typing import Any
 import pytest
 
 from totum import certificates
-from totum.checker import check, check_file
-from totum.library import LIBRARY, check_once
-from totum.witness import Book
+from totum.checking.checker import check, check_file
+from totum.checking.library import LIBRARY, check_once
+from totum.prover.witness import Book
 
 
 def partial_proof(source: str) -> dict[str, Any]:

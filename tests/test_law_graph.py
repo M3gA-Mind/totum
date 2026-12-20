@@ -3,8 +3,8 @@
 from pathlib import Path
 from runpy import run_path
 
-from totum import library
-from totum.library import LIBRARY, check_once
+from totum.checking import library
+from totum.checking.library import LIBRARY, check_once
 
 _index = run_path(str(Path(__file__).parents[1] / "site/scripts/law_graph.py"))["index"]
 
@@ -71,7 +71,7 @@ def check_law_graph(roots: tuple[Path, ...]) -> None:
 
 def test_theorem_import_and_analytic_law_bindings_replay(tmp_path: Path) -> None:
     from totum import certificates
-    from totum.witness import Book
+    from totum.prover.witness import Book
 
     (tmp_path / "premise.totum.py").write_text(
         """

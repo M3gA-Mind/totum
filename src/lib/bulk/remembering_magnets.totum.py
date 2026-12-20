@@ -36,7 +36,7 @@ single-domain radius, eq. 10.18, and Table 10.2).
 
 from fractions import Fraction as _Fraction
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

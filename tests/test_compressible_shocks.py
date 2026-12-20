@@ -3,8 +3,8 @@ from fractions import Fraction
 import pytest
 
 from totum import ChemError, certificates
-from totum.library import LIBRARY, check_once
-from totum.witness import Book
+from totum.checking.library import LIBRARY, check_once
+from totum.prover.witness import Book
 
 
 def test_normal_shock_certificates_replay_from_euler_and_gas_laws() -> None:

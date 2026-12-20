@@ -23,9 +23,9 @@ from totum import (
     turn,
     use,
 )
-from totum.amplitudes import Amplitude
-from totum.balls import PRECISION, precision
-from totum.checker import check
+from totum.numbers.amplitudes import Amplitude
+from totum.numbers.balls import PRECISION, precision
+from totum.checking.checker import check
 
 NONE = (0,) * 7
 

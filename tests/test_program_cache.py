@@ -2,8 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from totum import library, program_cache
-from totum.checker import Result, check_file
+from totum.checking import library
+from totum.checking import program_cache
+from totum.checking.checker import Result, check_file
 from totum.cli import main
 
 

@@ -14,8 +14,8 @@ from conftest import add_normalized_construction
 
 from totum import certificates
 from totum.certificates import Checked
-from totum.checker import check
-from totum.witness import Book
+from totum.checking.checker import check
+from totum.prover.witness import Book
 
 
 def by_hand(rule: str = "numbers", **parts: Any) -> dict[str, Any]:

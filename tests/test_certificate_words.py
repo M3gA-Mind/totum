@@ -13,8 +13,8 @@ from conftest import add_normalized_construction
 
 from totum import certificates
 from totum.certificates import Atom, Polynomial, Statement
-from totum.checker import check
-from totum.witness import Book
+from totum.checking.checker import check
+from totum.prover.witness import Book
 
 PRINTED = 'x, t = unknown("x"), unknown("t")\n'
 

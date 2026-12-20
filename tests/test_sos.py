@@ -8,11 +8,12 @@ from typing import Any
 
 import pytest
 
-from totum import certificates, sos
-from totum.checker import check
+from totum import certificates
+from totum.prover import sos
+from totum.checking.checker import check
 from totum.cli import main
-from totum.polynomials import Polynomial
-from totum.witness import Book
+from totum.prover.polynomials import Polynomial
+from totum.prover.witness import Book
 
 PROGRAM = """
 from totum import *

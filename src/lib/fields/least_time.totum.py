@@ -16,7 +16,7 @@ the material between a stop and the next.
 
 from fractions import Fraction
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

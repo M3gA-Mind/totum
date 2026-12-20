@@ -18,7 +18,7 @@ from totum import (
     theorem,
     unknown,
 )
-from totum.checker import check
+from totum.checking.checker import check
 from totum.cli import main
 
 

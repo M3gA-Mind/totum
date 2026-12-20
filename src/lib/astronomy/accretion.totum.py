@@ -6,7 +6,7 @@ its disc. This is how black holes are seen at all, from X-rays in our own galaxy
 edge of the visible universe.
 """
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

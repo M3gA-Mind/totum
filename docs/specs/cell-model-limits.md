@@ -194,7 +194,7 @@ models includes work on biomarkers and potential targets.
 [Mardinoglu and Palsson 2025](https://doi.org/10.1038/s41576-024-00768-0),
 [Tatka et al. 2023](https://doi.org/10.1186/s12967-023-04290-5).
 
-[Totum's genotype reader](../../src/totum/genotypes.py) reads local files. The project excludes genotypes from its proof
+[Totum's genotype reader](../../src/totum/biology/genotypes.py) reads local files. The project excludes genotypes from its proof
 files, records of guesses, and parser error messages. An error message may name a variant
 identifier. A program can explicitly read and disclose the alleles it receives, so these
 rules describe Totum's own handling. See [ADR 51](../adr/0051-describe-the-chemistry-of-life.md)

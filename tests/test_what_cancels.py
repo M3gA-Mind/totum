@@ -13,10 +13,10 @@ from typing import Any
 import pytest
 
 from totum import ChemError, certificates, given, sqrt, unknown
-from totum.checker import Result, check
-from totum.evidence import gather
+from totum.checking.checker import Result, check
+from totum.checking.evidence import gather
 from totum.prover import _alone, _forgotten, _formula, _replaced, nothing_given
-from totum.witness import Book
+from totum.prover.witness import Book
 
 HEAD = """
 x, y, t = unknown("x"), unknown("y"), unknown("t")

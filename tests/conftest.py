@@ -14,8 +14,9 @@ import pytest
 from library_observations import Called, Observations, Tried
 from library_partitions import PROFILE, library_partitions
 
-from totum import Law, Reduction, library
-from totum.checker import Result, check_file
+from totum import Law, Reduction
+from totum.checking import library
+from totum.checking.checker import Result, check_file
 
 
 @pytest.fixture(scope="session", autouse=True)

@@ -18,7 +18,7 @@ very hot air does not.
 
 from itertools import pairwise as _pairwise
 
-from totum.units import middle as _middle
+from totum.numbers.units import middle as _middle
 
 _blast_waves = use("blast_waves")
 _mechanics = use("mechanics")

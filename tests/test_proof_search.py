@@ -10,22 +10,14 @@ from typing import Any
 
 import pytest
 
-from totum import (
-    ChemError,
-    certificates,
-    given,
-    polynomials,
-    prover,
-    prover_core,
-    quantity,
-    show,
-    unknown,
-)
-from totum.checker import check
-from totum.evidence import gather
-from totum.polynomials import Polynomial, solve_nonnegative
+from totum import ChemError, certificates, given, prover, quantity, show, unknown
+from totum.prover import polynomials
+from totum.prover import core as prover_core
+from totum.checking.checker import check
+from totum.checking.evidence import gather
+from totum.prover.polynomials import Polynomial, solve_nonnegative
 from totum.prover import nothing_given
-from totum.witness import Book
+from totum.prover.witness import Book
 
 
 @pytest.fixture(autouse=True)

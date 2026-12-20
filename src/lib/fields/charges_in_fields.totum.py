@@ -7,7 +7,7 @@ them are held against that. The bodies are slow: Newton's second law is used, an
 each law says where that stops.
 """
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

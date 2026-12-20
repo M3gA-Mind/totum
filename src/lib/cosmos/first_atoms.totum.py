@@ -18,7 +18,7 @@ caught all of its electrons before.
 
 from itertools import pairwise
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 _constants = use("constants")
 _c, _h = _constants.speed_of_light, _constants.planck

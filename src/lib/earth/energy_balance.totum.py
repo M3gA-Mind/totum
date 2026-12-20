@@ -6,7 +6,7 @@ absorb and emit the same fraction at every thermal wavelength. Real clouds, atmo
 convection, seasons, and oceans are outside this model.
 """
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

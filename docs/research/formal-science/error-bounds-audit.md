@@ -1,7 +1,7 @@
 # Audit of Totum's error bounds
 
-This reads [`units.py`](../../../src/totum/units.py) and
-[`functions.py`](../../../src/totum/functions.py) against the literature on interval and
+This reads [`units.py`](../../../src/totum/numbers/units.py) and
+[`functions.py`](../../../src/totum/numbers/functions.py) against the literature on interval and
 ball arithmetic, and tests them. It answers four questions: is the design sound, how does it
 compare to Arb, does worst-case widening hurt, and is three standard uncertainties a
 defensible hard bound. It also reports one soundness hole, which is in the checker rather than
@@ -164,7 +164,7 @@ Recommendations, in order of cost:
 ## A soundness hole: floats from integer division
 
 The checker rejects float **literals** before running a program
-([checker.py](../../../src/totum/checker.py)), and `Quantity` refuses floats. But Python's
+([checker.py](../../../src/totum/checking/checker.py)), and `Quantity` refuses floats. But Python's
 `/` on two `int`s returns a `float`, and so does `int ** negative int`. Neither involves a
 literal, and neither reaches `Quantity`. A plain `Fraction` (which `mass` returns) also
 silently becomes a `float` when multiplied by one. Reproduction, run with

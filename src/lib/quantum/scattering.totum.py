@@ -13,7 +13,7 @@ elastic pole gives the Breit-Wigner cross section. The raw steps are exact arith
 into steps, so their bounds do not cover the size of the steps.
 """
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

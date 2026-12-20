@@ -17,7 +17,7 @@ the table of the energy between each two functions, and `s` the table of their o
 from itertools import compress as _compress
 from math import isqrt as _isqrt
 
-from totum.exactness import integer_sumprod as _sumprod
+from totum.numbers.exactness import integer_sumprod as _sumprod
 
 # Exact matrices, which count the levels below a value with certainty.
 _counting = use("counting")

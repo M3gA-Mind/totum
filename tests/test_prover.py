@@ -40,11 +40,11 @@ from totum import (
     use,
 )
 from totum.certificates import check as replay
-from totum.checker import check
-from totum.evidence import gather
-from totum.polynomials import Polynomial
+from totum.checking.checker import check
+from totum.checking.evidence import gather
+from totum.prover.polynomials import Polynomial
 from totum.prover import Claim, _adds_up, _Fact, nothing_given
-from totum.witness import Book
+from totum.prover.witness import Book
 
 
 @pytest.fixture(autouse=True)

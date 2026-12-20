@@ -17,8 +17,8 @@ https://doi.org/10.1098/rspa.1985.0119, equations (15) through (27).
 from dataclasses import dataclass as _dataclass
 from math import isqrt as _isqrt
 
-from totum.amplitudes import Amplitude as _Amplitude
-from totum.units import _NONE
+from totum.numbers.amplitudes import Amplitude as _Amplitude
+from totum.numbers.units import _NONE
 
 _SPIN = exact("7/25")
 _HALF_GAP = exact("24/25")

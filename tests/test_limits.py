@@ -6,11 +6,12 @@ from typing import Any
 
 import pytest
 
-from totum import ChemError, certificates, given, joins, settles, sqrt, unknown
-from totum.checker import Result, check
-from totum.evidence import gather
+from totum import ChemError, certificates, given, settles, sqrt, unknown
+from totum.motions import joins
+from totum.checking.checker import Result, check
+from totum.checking.evidence import gather
 from totum.prover import Claim, Unknown, nothing_given
-from totum.witness import Book
+from totum.prover.witness import Book
 
 x, v, a = unknown("x", "m"), unknown("v", "m/s"), unknown("a", "m s^-2")
 last, margin = unknown("w", "m/s"), unknown("e", "m/s", above=0)

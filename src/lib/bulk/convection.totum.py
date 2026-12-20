@@ -18,7 +18,7 @@ to the tool that fetched it, and the 1931 report of Elias is a scan whose number
 Both are called approximate, and the program says so.
 """
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

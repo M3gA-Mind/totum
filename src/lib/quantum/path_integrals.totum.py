@@ -10,7 +10,7 @@ Lengths, times, and energies are such that hbar and the mass are 1.
 from itertools import pairwise as _pairwise
 from itertools import product as _product
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 _calculus = use("calculus")
 _counting = use("counting")

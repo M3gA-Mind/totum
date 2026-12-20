@@ -8,7 +8,7 @@ something false. So a claim that chose by what ends with it must change nothing 
 from pathlib import Path
 from textwrap import dedent
 
-from totum.checker import Result, check, run
+from totum.checking.checker import Result, check, run
 
 HEAD = """
 from totum import *

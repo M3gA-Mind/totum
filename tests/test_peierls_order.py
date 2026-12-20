@@ -6,8 +6,8 @@ from pathlib import Path
 import pytest
 
 from totum import ChemError, certificates, exact, use
-from totum.checker import check
-from totum.witness import Book
+from totum.checking.checker import check
+from totum.prover.witness import Book
 
 LIBRARY = Path(__file__).parent.parent / "src/lib/bulk/peierls_order.totum.py"
 NEIGHBOURS = ((1, 0), (-1, 0), (0, 1), (0, -1))

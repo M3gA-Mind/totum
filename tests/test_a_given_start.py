@@ -12,8 +12,8 @@ from typing import Any
 import pytest
 
 from totum import certificates
-from totum.checker import Result, check
-from totum.witness import Book
+from totum.checking.checker import Result, check
+from totum.prover.witness import Book
 
 HEAD = """
 x, v, t = unknown("x"), unknown("v"), unknown("t")

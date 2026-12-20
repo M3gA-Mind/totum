@@ -10,7 +10,7 @@ October 1995. They were later worked out again with better methods, and publishe
 Then it mixes the speeds up among the nights, to see how often chance would do as well.
 """
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 # The library's laws of planets and orbits, and chance that can be repeated.
 source("iau-circular-6251", "IAU Circular 6251 (1995)", year=1995)

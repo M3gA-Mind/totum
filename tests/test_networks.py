@@ -20,10 +20,10 @@ from totum import (
     unknown,
     water,
 )
-from totum.checker import check, check_file
-from totum.chemistry import Mixture
-from totum.library import LIBRARY
-from totum.witness import Book
+from totum.checking.checker import check, check_file
+from totum.chemistry.species import Mixture
+from totum.checking.library import LIBRARY
+from totum.prover.witness import Book
 
 
 def test_a_formal_species_can_be_created_by_a_reaction() -> None:

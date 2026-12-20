@@ -5,7 +5,7 @@ so the two masses come closer and circle faster, until they merge. The formulas 
 masses that move slowly compared with light (Einstein 1918; Peters and Mathews 1963).
 """
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

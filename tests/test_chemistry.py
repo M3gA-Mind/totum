@@ -23,8 +23,8 @@ from totum import (
     molecule,
     reaction,
 )
-from totum.atoms import C, __all__
-from totum.elements import ELEMENTS
+from totum.chemistry.atoms import C, __all__
+from totum.chemistry.elements import ELEMENTS
 
 HYDROGEN, OXYGEN, WATER = molecule(H * 2), molecule(O * 2), molecule(H * 2 + O)
 

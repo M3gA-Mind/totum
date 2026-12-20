@@ -7,8 +7,8 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from totum.checker import SUFFIX
-from totum.library import LIBRARY
+from totum.checking.checker import SUFFIX
+from totum.checking.library import LIBRARY
 
 PROFILE = Path(__file__).with_name("library-profile.json")
 

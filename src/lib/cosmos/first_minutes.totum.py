@@ -12,7 +12,7 @@ reaction instead of that rule, and gets what is seen.
 
 from itertools import pairwise
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

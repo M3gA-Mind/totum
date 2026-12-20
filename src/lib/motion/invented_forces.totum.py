@@ -20,7 +20,7 @@ from itertools import chain, pairwise
 from math import comb, lcm
 from types import MappingProxyType
 
-from totum.units import as_quantity, middle
+from totum.numbers.units import as_quantity, middle
 
 _counting = use("counting")
 _moving = use("moving_bodies")

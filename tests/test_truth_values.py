@@ -8,9 +8,10 @@ from types import GeneratorType
 import pytest
 from library_observations import Called
 
-from totum import ChemError, Law, Reduction, exact, library, quantity, use
-from totum.library import LIBRARY
-from totum.library_inputs import allows_truth
+from totum import ChemError, Law, Reduction, exact, quantity, use
+from totum.checking import library
+from totum.checking.library import LIBRARY
+from totum.checking.library_inputs import allows_truth
 
 
 def _formula(function: object) -> object:

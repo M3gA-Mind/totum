@@ -8,9 +8,9 @@ from typing import Any
 import pytest
 
 from totum import ChemError, agrees, amplitude, exact, phase, pi, sample, thing, turn, use
-from totum.checker import check
-from totum.library import LIBRARY
-from totum.units import Quantity
+from totum.checking.checker import check
+from totum.checking.library import LIBRARY
+from totum.numbers.units import Quantity
 
 HALF = exact("1/2")
 

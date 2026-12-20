@@ -20,7 +20,7 @@ from totum import (
     two_state_relaxation,
     unknown,
 )
-from totum.evidence import gather
+from totum.checking.evidence import gather
 from totum.prover import nothing_given
 
 

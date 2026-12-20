@@ -5,9 +5,9 @@ from fractions import Fraction
 import pytest
 
 from totum import ChemError, certificates, use
-from totum.checker import check
-from totum.library import LIBRARY
-from totum.witness import Book
+from totum.checking.checker import check
+from totum.checking.library import LIBRARY
+from totum.prover.witness import Book
 
 PROGRAM = LIBRARY / "motion/collinear_orbits.totum.py"
 

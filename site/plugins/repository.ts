@@ -188,8 +188,8 @@ const MODULES: Record<string, () => unknown> = {
   /** The names that `from totum import *` gives a program, for highlighting them. */
   "virtual:vocabulary": () => ({
     words: exported("src/totum/__init__.py"),
-    elements: exported("src/totum/atoms.py"),
-    molecules: exported("src/totum/molecules.py"),
+    elements: exported("src/totum/chemistry/atoms.py"),
+    molecules: exported("src/totum/chemistry/molecules.py"),
   }),
   /** What exists, and where. Small, as every page loads it. */
   "virtual:repository": () => ({
