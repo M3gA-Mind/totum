@@ -9,11 +9,11 @@ import re
 from dataclasses import dataclass, field
 
 from totum.chemistry.bonding import bonds_missing, checked
-from totum.chemistry.species import Species
 from totum.chemistry.elements import ELEMENTS
-from totum.errors import ChemError
 from totum.chemistry.graphs import Atom, Ends, Graph, parity
 from totum.chemistry.matching import pair_up
+from totum.chemistry.species import Species
+from totum.errors import ChemError
 
 _TOKEN = re.compile(
     r"(?P<atom>\[(?P<isotope>\d+)?(?P<symbol>[A-Z][a-z]?|se|as|[bcnops])(?P<turn>@{1,2})?"

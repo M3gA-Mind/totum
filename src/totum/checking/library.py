@@ -7,10 +7,11 @@ from types import SimpleNamespace
 
 from totum.checking.checker import OLD_SUFFIX, SUFFIX, Result, _take_imports, check_file
 from totum.errors import ChemError
-from totum.prover import reached, take_choices
 from totum.numbers.units import _import_sources
+from totum.prover import reached, take_choices
 
-_HERE = Path(__file__).parent
+_HERE = Path(__file__).parent.parent
+"""The `totum` package folder."""
 # An installed package carries the library inside it; a checkout keeps it beside the package.
 LIBRARY = _HERE / "lib" if (_HERE / "lib").is_dir() else _HERE.parent / "lib"
 """The folder that holds the library of natural laws."""

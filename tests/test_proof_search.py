@@ -11,12 +11,11 @@ from typing import Any
 import pytest
 
 from totum import ChemError, certificates, given, prover, quantity, show, unknown
-from totum.prover import polynomials
-from totum.prover import core as prover_core
 from totum.checking.checker import check
 from totum.checking.evidence import gather
+from totum.prover import core as prover_core
+from totum.prover import nothing_given, polynomials
 from totum.prover.polynomials import Polynomial, solve_nonnegative
-from totum.prover import nothing_given
 from totum.prover.witness import Book
 
 

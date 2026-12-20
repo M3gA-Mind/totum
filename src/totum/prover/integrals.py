@@ -5,12 +5,6 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 from totum.errors import ChemError
-from totum.prover.polynomials import (
-    ONE,
-    Monomial,
-    Polynomial,
-    add,
-)
 from totum.prover.core import (
     _PLAIN,
     Claim,
@@ -44,6 +38,12 @@ from totum.prover.core import (
 )
 from totum.prover.motions import (
     _rates,
+)
+from totum.prover.polynomials import (
+    ONE,
+    Monomial,
+    Polynomial,
+    add,
 )
 from totum.prover.proofs import (
     FromWindow,

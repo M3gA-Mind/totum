@@ -523,7 +523,9 @@ def test_a_last_step_that_ends_with_the_time_is_not_a_lost_motion(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """The time may end just after a step. What is left is short, but not as before a collision."""
-    monkeypatch.setattr("totum.motions.orbits._short", lambda _: Fraction(1, 8))  # Each step tries that.
+    monkeypatch.setattr(
+        "totum.motions.orbits._short", lambda _: Fraction(1, 8)
+    )  # Each step tries that.
     within = 1 + Fraction(1, 10**9)
     with pytest.raises(ChemError, match="did not surely come true within the time"):
         arrival(SPRING, [x == 1, v == 0], x == 5, within=within)

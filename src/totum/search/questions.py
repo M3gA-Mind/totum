@@ -11,10 +11,10 @@ from keyword import iskeyword
 from random import Random
 from unicodedata import normalize
 
-from totum.search.claims import Claim, read_claim
-from totum.errors import ChemError
 from totum.checking.evidence import Evidence, body_of, gather, rest_on
+from totum.errors import ChemError
 from totum.numbers.units import Quantity, as_quantity
+from totum.search.claims import Claim, read_claim
 
 REJECTED, UNDECIDED, HOLDS = "rejected", "undecided", "holds"
 """What can become of a claim. There is no word for `new`, which no program can know."""

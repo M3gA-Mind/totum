@@ -16,10 +16,10 @@ from dataclasses import dataclass, replace
 from itertools import product
 
 from totum.chemistry.bonding import bonds_missing, outer_electrons
-from totum.chemistry.species import Species
-from totum.errors import ChemError
 from totum.chemistry.graphs import Atom, Ends, Graph, without_marks
 from totum.chemistry.smiles import write_smiles
+from totum.chemistry.species import Species
+from totum.errors import ChemError
 
 
 @dataclass(frozen=True)

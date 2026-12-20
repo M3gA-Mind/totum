@@ -7,7 +7,14 @@ from dataclasses import dataclass
 from fractions import Fraction
 from typing import Any
 
-from totum.algebra.box_roots import _derivative, _equations, _evaluate, _variables, _write_polynomial
+from totum.algebra.box_roots import (
+    _derivative,
+    _equations,
+    _evaluate,
+    _variables,
+    _write_polynomial,
+)
+from totum.algebra.vectors import Matrix, char_poly, det
 from totum.certificates import (
     check_instability_certificate as check_instability_certificate,
 )
@@ -15,10 +22,9 @@ from totum.certificates import (
     check_routh_hurwitz_certificate as check_routh_hurwitz_certificate,
 )
 from totum.certificates import check_stability_certificate as check_stability_certificate
+from totum.chemistry.solver import _reduce
 from totum.errors import ChemError
 from totum.prover import Unknown
-from totum.chemistry.solver import _reduce
-from totum.algebra.vectors import Matrix, char_poly, det
 
 Number = int | Fraction
 

@@ -24,7 +24,6 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 from totum.errors import ChemError
-from totum.prover.polynomials import ONE, Monomial, Polynomial, add, over, solve_nonnegative
 from totum.prover import (
     _SIZES,
     Claim,
@@ -53,6 +52,7 @@ from totum.prover import (
     _sign,
     _written_out,
 )
+from totum.prover.polynomials import ONE, Monomial, Polynomial, add, over, solve_nonnegative
 
 _MOST = 3000
 """How many products are looked at. More take minutes, so the parts have to be named then."""

@@ -34,7 +34,6 @@ from typing import Literal as Literal
 from typing import Protocol as Protocol
 from typing import cast as cast
 
-from totum.errors import ChemError as ChemError
 from totum.checking.evidence import Evidence as Evidence
 from totum.checking.evidence import Limit as Limit
 from totum.checking.evidence import UnknownEvidence as UnknownEvidence
@@ -48,16 +47,12 @@ from totum.checking.evidence import settle as settle
 from totum.checking.evidence import shown_here as shown_here
 from totum.checking.evidence import stating as stating
 from totum.checking.evidence import use_theorem as use_theorem
-from totum.prover.polynomials import ONE as ONE
-from totum.prover.polynomials import Monomial as Monomial
-from totum.prover.polynomials import Polynomial as Polynomial
-from totum.prover.polynomials import add as add
-from totum.prover.polynomials import constant as constant
-from totum.prover.polynomials import divided as divided
-from totum.prover.polynomials import over as over
-from totum.prover.polynomials import solve_nonnegative as solve_nonnegative
-from totum.prover.polynomials import take_out as take_out
-from totum.prover.polynomials import times as times
+from totum.errors import ChemError as ChemError
+from totum.numbers.units import Dimension as Dimension
+from totum.numbers.units import OwnArithmetic as OwnArithmetic
+from totum.numbers.units import Quantity as Quantity
+from totum.numbers.units import as_quantity as as_quantity
+from totum.numbers.units import parse_unit as parse_unit
 from totum.prover.core import _COLUMNS as _COLUMNS
 from totum.prover.core import _HELPERS as _HELPERS
 from totum.prover.core import _ORDER_CASES as _ORDER_CASES
@@ -227,6 +222,16 @@ from totum.prover.motions import no_closed_orbit as no_closed_orbit
 from totum.prover.motions import returns as returns
 from totum.prover.motions import settles as settles
 from totum.prover.motions import settles_at as settles_at
+from totum.prover.polynomials import ONE as ONE
+from totum.prover.polynomials import Monomial as Monomial
+from totum.prover.polynomials import Polynomial as Polynomial
+from totum.prover.polynomials import add as add
+from totum.prover.polynomials import constant as constant
+from totum.prover.polynomials import divided as divided
+from totum.prover.polynomials import over as over
+from totum.prover.polynomials import solve_nonnegative as solve_nonnegative
+from totum.prover.polynomials import take_out as take_out
+from totum.prover.polynomials import times as times
 from totum.prover.proofs import ByLeast as ByLeast
 from totum.prover.proofs import ByRates as ByRates
 from totum.prover.proofs import ByRoot as ByRoot
@@ -243,8 +248,3 @@ from totum.prover.proofs import Sum as Sum
 from totum.prover.proofs import Use as Use
 from totum.prover.proofs import _Fact as _Fact
 from totum.prover.proofs import _Part as _Part
-from totum.numbers.units import Dimension as Dimension
-from totum.numbers.units import OwnArithmetic as OwnArithmetic
-from totum.numbers.units import Quantity as Quantity
-from totum.numbers.units import as_quantity as as_quantity
-from totum.numbers.units import parse_unit as parse_unit

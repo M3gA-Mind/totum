@@ -18,8 +18,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from types import CodeType
 
-from totum.errors import ChemError
 from totum.checking.evidence import assume, keep_shown, stating, use_theorem
+from totum.errors import ChemError
 from totum.motions.joins import _is_one_formula, _placed, put_together
 from totum.prover import (
     Claim,

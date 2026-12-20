@@ -3,7 +3,21 @@
 import pytest
 
 import totum
-from totum import C, H, O, conserved, double, ethanol, formula, mass, molecule, oxygen, read_smiles, water, write_smiles
+from totum import (
+    C,
+    H,
+    O,
+    conserved,
+    double,
+    ethanol,
+    formula,
+    mass,
+    molecule,
+    oxygen,
+    read_smiles,
+    water,
+    write_smiles,
+)
 from totum.chemistry import molecules
 
 # Molecular formulas from PubChem, written with carbon and hydrogen first.

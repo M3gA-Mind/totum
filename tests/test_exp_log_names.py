@@ -18,11 +18,11 @@ from typing import Any
 import pytest
 
 from totum import ChemError, certificates, exp, given, log, prover, show, unknown
-from totum.prover import core as prover_core
 from totum.checking.checker import check
 from totum.checking.evidence import gather
-from totum.prover.polynomials import add
+from totum.prover import core as prover_core
 from totum.prover import nothing_given
+from totum.prover.polynomials import add
 from totum.prover.witness import Book
 
 HEAD = """

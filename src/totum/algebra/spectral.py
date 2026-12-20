@@ -4,11 +4,11 @@ from collections.abc import Sequence
 from fractions import Fraction
 from itertools import pairwise
 
-from totum.certificates import check_spectral_certificate
-from totum.errors import ChemError
-from totum.checking.evidence import keep_shown
-from totum.prover.motion import Shown
 from totum.algebra.vectors import Matrix, char_poly
+from totum.certificates import check_spectral_certificate
+from totum.checking.evidence import keep_shown
+from totum.errors import ChemError
+from totum.prover.motion import Shown
 
 Number = int | Fraction
 

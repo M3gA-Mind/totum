@@ -4,8 +4,8 @@ from collections.abc import Mapping
 from fractions import Fraction
 
 from totum.errors import ChemError
-from totum.prover import Claim, Unknown, _is_plain
 from totum.numbers.units import _NONE, Dimension, Quantity, _provenance, agrees
+from totum.prover import Claim, Unknown, _is_plain
 
 
 def evaluate(formula: Unknown, inputs: Mapping[int, Quantity]) -> Quantity:

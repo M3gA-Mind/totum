@@ -14,10 +14,10 @@ from fractions import Fraction
 from types import MappingProxyType
 from typing import Any, overload
 
-from totum.numbers.amplitudes import Amplitude
-from totum.errors import ChemError
 from totum.checking.evidence import note
+from totum.errors import ChemError
 from totum.language import Thing
+from totum.numbers.amplitudes import Amplitude
 from totum.numbers.turns import Algebraic
 from totum.numbers.units import Quantity, as_quantity, middle, quantity
 

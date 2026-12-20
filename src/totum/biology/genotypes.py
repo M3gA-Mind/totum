@@ -14,8 +14,8 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from totum.errors import ChemError
 from totum.biology.sequences import beside_caller, read_lines
+from totum.errors import ChemError
 
 _GENOMES = ("NCBI36", "GRCh37", "GRCh38")
 _BUILDS = {"36": "NCBI36", "37": "GRCh37", "38": "GRCh38", "18": "NCBI36", "19": "GRCh37"}

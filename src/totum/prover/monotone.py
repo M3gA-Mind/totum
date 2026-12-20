@@ -18,7 +18,6 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 from totum.errors import ChemError
-from totum.prover.polynomials import ONE, Polynomial
 from totum.prover import (
     _PLAIN,
     Claim,
@@ -30,6 +29,7 @@ from totum.prover import (
     _now,
     _written_out,
 )
+from totum.prover.polynomials import ONE, Polynomial
 
 _STEPS = 80
 """The most claims that one search tries to show. A wrong guess should not run for long."""

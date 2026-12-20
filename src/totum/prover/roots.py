@@ -23,17 +23,9 @@ from collections.abc import Callable, Sequence
 from fractions import Fraction
 
 from totum.certificates import check
-from totum.errors import ChemError
 from totum.checking.evidence import assume, keep_shown
-from totum.prover.intervals import (
-    _NOT_SMOOTH,
-    Increasing,
-    _at_end,
-    _bound,
-    _end,
-    _is_smooth,
-    _runner,
-)
+from totum.errors import ChemError
+from totum.numbers.units import Quantity
 from totum.prover import (
     Claim,
     Proof,
@@ -47,7 +39,15 @@ from totum.prover import (
     _new_number,
     _now,
 )
-from totum.numbers.units import Quantity
+from totum.prover.intervals import (
+    _NOT_SMOOTH,
+    Increasing,
+    _at_end,
+    _bound,
+    _end,
+    _is_smooth,
+    _runner,
+)
 from totum.prover.witness import Book
 
 

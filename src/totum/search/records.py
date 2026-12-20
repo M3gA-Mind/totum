@@ -20,8 +20,8 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
-from totum.search.claims import Claim
 from totum.errors import ChemError
+from totum.search.claims import Claim
 from totum.search.questions import HOLDS, REJECTED, UNDECIDED, Question, Verdict
 
 _NOTES = {

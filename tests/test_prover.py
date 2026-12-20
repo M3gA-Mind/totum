@@ -42,8 +42,8 @@ from totum import (
 from totum.certificates import check as replay
 from totum.checking.checker import check
 from totum.checking.evidence import gather
-from totum.prover.polynomials import Polynomial
 from totum.prover import Claim, _adds_up, _Fact, nothing_given
+from totum.prover.polynomials import Polynomial
 from totum.prover.witness import Book
 
 

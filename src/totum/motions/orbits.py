@@ -26,9 +26,10 @@ from fractions import Fraction
 from math import isqrt
 
 from totum.certificates import Polynomial, Refused, Tube, _elementary_tube, _value, check
-from totum.errors import ChemError
 from totum.checking.evidence import assume, keep_shown
+from totum.errors import ChemError
 from totum.motions.gaps import write_with_gaps
+from totum.numbers.units import Quantity
 from totum.prover import (
     Claim,
     Shown,
@@ -54,7 +55,6 @@ from totum.prover import (
 from totum.prover import (
     _value as _value_of,
 )
-from totum.numbers.units import Quantity
 from totum.prover.witness import Book, Path, Stride, atoms_to_follow, motion_unknowns
 
 _Coefficient = dict[tuple[int, ...], int]

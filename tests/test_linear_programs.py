@@ -5,8 +5,8 @@ from fractions import Fraction
 import pytest
 
 from totum import certificates, check_linear_program_certificate
-from totum.checking.checker import check
 from totum.algebra.linear_programs import FarkasCertificate, OptimumCertificate, infeasible, optimum
+from totum.checking.checker import check
 from totum.prover.witness import Book
 
 

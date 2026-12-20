@@ -16,11 +16,12 @@ from time import perf_counter
 from types import CodeType, FunctionType, MethodType
 
 from totum import certificates
-from totum.errors import ChemError
 from totum.checking.evidence import gather, left_out, note, shown_here
-from totum.motions.joins import joined
-from totum.language import Theorem, in_range, theorem
 from totum.checking.library_inputs import boolean_number, check_case
+from totum.errors import ChemError
+from totum.language import Theorem, in_range, theorem
+from totum.motions.joins import joined
+from totum.numbers.units import Quantity, as_quantity, printed
 from totum.prover import (
     _PLAIN,
     NUMBER_PREMISES,
@@ -43,7 +44,6 @@ from totum.prover import (
     show,
 )
 from totum.prover.motion import Shown
-from totum.numbers.units import Quantity, as_quantity, printed
 from totum.prover.witness import Book, NotWritten
 
 _LOOSEST = Fraction(1, 10)

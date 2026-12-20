@@ -24,9 +24,9 @@ from functools import cache, lru_cache
 from math import factorial, isqrt, prod
 from typing import TYPE_CHECKING, Any, cast, overload
 
+from totum.errors import ChemError
 from totum.numbers import balls
 from totum.numbers.balls import Ball, precision
-from totum.errors import ChemError
 from totum.numbers.units import (
     OwnArithmetic,
     Quantity,

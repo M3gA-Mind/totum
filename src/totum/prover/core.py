@@ -30,7 +30,6 @@ from types import CodeType, FrameType, FunctionType
 from typing import TYPE_CHECKING, Literal, Protocol, cast, overload
 
 from totum.certificates import _FUNCTION_WORDS, _plain_name
-from totum.errors import ChemError
 from totum.checking.evidence import (
     STATED_ONLY as _STATED_ONLY,
 )
@@ -45,6 +44,25 @@ from totum.checking.evidence import (
     stating,
     use_theorem,
 )
+from totum.errors import ChemError
+from totum.numbers.units import (
+    Dimension,
+    MeasurementContext,
+    OwnArithmetic,
+    Quantity,
+    Source,
+    _unit_name,
+    as_quantity,
+    parse_unit,
+)
+from totum.numbers.units import agrees as _agrees
+from totum.prover.iterations import for_each_n as _for_each_n
+from totum.prover.motion import (
+    ABOUT_NUMBERS,
+    Indexed,
+    Shown,
+    Steps,
+)
 from totum.prover.polynomials import (
     ONE,
     Monomial,
@@ -56,13 +74,6 @@ from totum.prover.polynomials import (
     solve_nonnegative,
     take_out,
     times,
-)
-from totum.prover.iterations import for_each_n as _for_each_n
-from totum.prover.motion import (
-    ABOUT_NUMBERS,
-    Indexed,
-    Shown,
-    Steps,
 )
 from totum.prover.proofs import (
     ByRates,
@@ -80,17 +91,6 @@ from totum.prover.proofs import (
     _Fact,
     _Part,
 )
-from totum.numbers.units import (
-    Dimension,
-    MeasurementContext,
-    OwnArithmetic,
-    Quantity,
-    Source,
-    _unit_name,
-    as_quantity,
-    parse_unit,
-)
-from totum.numbers.units import agrees as _agrees
 
 if TYPE_CHECKING:
     from totum.prover.complex_gamma import _ComplexRule

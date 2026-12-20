@@ -4,11 +4,6 @@ from collections.abc import Sequence
 from fractions import Fraction
 
 from totum.errors import ChemError
-from totum.prover.polynomials import (
-    Polynomial,
-    add,
-    constant,
-)
 from totum.prover.core import (
     _PLAIN,
     Unknown,
@@ -24,6 +19,11 @@ from totum.prover.core import (
     _said_of_forgotten,
     _shown,
     _text,
+)
+from totum.prover.polynomials import (
+    Polynomial,
+    add,
+    constant,
 )
 from totum.prover.proofs import (
     ByLeast,

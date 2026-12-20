@@ -5,9 +5,9 @@ from textwrap import dedent
 import pytest
 
 from totum import ChemError
-from totum.prover.branches import PATHS, _all_ways, _Split
 from totum.checking.checker import Result, check
 from totum.prover import Shown
+from totum.prover.branches import PATHS, _all_ways, _Split
 
 HEADER = "from totum import *\n\n"
 

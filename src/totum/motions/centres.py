@@ -33,10 +33,11 @@ from totum.certificates import (
     _unknowns,
     check,
 )
-from totum.errors import ChemError
 from totum.checking.evidence import assume, keep_shown
+from totum.errors import ChemError
 from totum.motions.flows import _claims, _plain
 from totum.motions.joins import _clock
+from totum.numbers.units import Quantity
 from totum.prover import (
     Claim,
     Unknown,
@@ -53,7 +54,6 @@ from totum.prover import (
     _said_of_fixed,
     _unknowns_in,
 )
-from totum.numbers.units import Quantity
 from totum.prover.witness import Book, EmergencePath, enclosure_rates, motion_unknowns
 
 _MOST_ROUNDS = 80

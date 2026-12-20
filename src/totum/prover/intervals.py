@@ -19,7 +19,6 @@ from fractions import Fraction
 from math import factorial
 
 from totum.errors import ChemError
-from totum.prover.polynomials import Monomial
 from totum.prover import (
     Claim,
     Proof,
@@ -36,6 +35,7 @@ from totum.prover import (
     _now,
     _replaced,
 )
+from totum.prover.polynomials import Monomial
 
 
 @dataclass(frozen=True, eq=False)

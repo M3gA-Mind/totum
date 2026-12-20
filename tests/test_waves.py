@@ -11,8 +11,24 @@ from typing import Any, cast
 import pytest
 from conftest import add_normalized_construction
 
-from totum import ChemError, agrees, angle, certificates, change, cos, given, integer, integral, pi, pi_angle, show, sin, sqrt, unknown, whole_turn
-from totum.prover import core as prover_core
+from totum import (
+    ChemError,
+    agrees,
+    angle,
+    certificates,
+    change,
+    cos,
+    given,
+    integer,
+    integral,
+    pi,
+    pi_angle,
+    show,
+    sin,
+    sqrt,
+    unknown,
+    whole_turn,
+)
 from totum.checking.checker import check
 from totum.checking.evidence import gather, rest_on
 from totum.prover import (
@@ -33,6 +49,7 @@ from totum.prover import (
     _wave_angles_in,
     nothing_given,
 )
+from totum.prover import core as prover_core
 from totum.prover.witness import Book
 
 

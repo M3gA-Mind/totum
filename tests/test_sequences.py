@@ -8,7 +8,17 @@ from pathlib import Path
 
 import pytest
 
-from totum import ChemError, Genotypes, Sequence, dna, protein, read_fasta, read_gene_set, read_genotypes, rna
+from totum import (
+    ChemError,
+    Genotypes,
+    Sequence,
+    dna,
+    protein,
+    read_fasta,
+    read_gene_set,
+    read_genotypes,
+    rna,
+)
 from totum.checking import checker
 from totum.checking.checker import check_file
 from totum.cli import main

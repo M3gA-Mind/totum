@@ -12,7 +12,6 @@ from collections.abc import Sequence
 from fractions import Fraction
 
 from totum.errors import ChemError
-from totum.prover.polynomials import ONE
 from totum.prover import (
     Claim,
     Unknown,
@@ -25,6 +24,7 @@ from totum.prover import (
     _replaced,
     unknown_like,
 )
+from totum.prover.polynomials import ONE
 
 
 def _mine(word: str, value: object) -> Unknown:

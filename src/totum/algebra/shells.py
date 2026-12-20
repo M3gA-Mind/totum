@@ -5,9 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 from fractions import Fraction
 
-from totum.numbers.amplitudes import Amplitude, amplitude, phase
 from totum.algebra.box_roots import Interval, _enclosed_root, _newton_image
 from totum.errors import ChemError
+from totum.numbers.amplitudes import Amplitude, amplitude, phase
 from totum.numbers.functions import exp, sqrt
 from totum.numbers.units import _NONE, Quantity
 

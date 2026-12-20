@@ -20,10 +20,10 @@ import pytest
 from conftest import add_normalized_construction
 
 from totum import certificates
-from totum.motions import joins
 from totum.certificates import Checked, main
 from totum.checking.checker import check
 from totum.cli import main as totum
+from totum.motions import joins
 from totum.prover.witness import Book, NotWritten
 
 HEAD = """

@@ -18,12 +18,12 @@ from totum.chemistry.bonding import (
     outer_electrons,
     single,
 )
-from totum.chemistry.species import Mixture, Reaction, Species, Structure
 from totum.chemistry.drawings import MOST_WAYS, Part, Way, drawn_as, standard
 from totum.chemistry.elements import Element
-from totum.errors import ChemError, UnstatedError
 from totum.chemistry.graphs import Atom, Ends, Graph, meaningless_mark, without_marks
 from totum.chemistry.smiles import write_smiles
+from totum.chemistry.species import Mixture, Reaction, Species, Structure
+from totum.errors import ChemError, UnstatedError
 
 
 @dataclass(frozen=True, eq=False)

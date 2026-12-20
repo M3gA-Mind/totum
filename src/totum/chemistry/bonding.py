@@ -10,8 +10,8 @@ from enum import Enum
 from typing import Any
 
 from totum.chemistry.elements import Element
-from totum.errors import ChemError
 from totum.chemistry.graphs import Atom, Ends, Graph, match, meaningless_mark
+from totum.errors import ChemError
 
 
 class Turn(Enum):

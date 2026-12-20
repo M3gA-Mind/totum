@@ -9,8 +9,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from totum.certificates import check_state_certificate as check_state_certificate
-from totum.errors import ChemError
 from totum.checking.evidence import keep_shown
+from totum.errors import ChemError
 from totum.prover import Shown
 
 MAX_STATES = 4096

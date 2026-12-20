@@ -14,10 +14,10 @@ from dataclasses import dataclass, field, replace
 from itertools import combinations_with_replacement, product
 
 from totum.chemistry.bonding import bonds_missing, checked
-from totum.chemistry.species import Species
 from totum.chemistry.elements import ELEMENTS, Element
-from totum.errors import ChemError
 from totum.chemistry.graphs import Atom, Ends, Graph
+from totum.chemistry.species import Species
+from totum.errors import ChemError
 
 _HYDROGEN = ELEMENTS["H"]
 _SWAPPED = {"+": "-", "-": "+"}

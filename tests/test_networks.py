@@ -21,8 +21,8 @@ from totum import (
     water,
 )
 from totum.checking.checker import check, check_file
-from totum.chemistry.species import Mixture
 from totum.checking.library import LIBRARY
+from totum.chemistry.species import Mixture
 from totum.prover.witness import Book
 
 

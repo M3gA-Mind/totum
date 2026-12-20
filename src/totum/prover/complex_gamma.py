@@ -5,7 +5,6 @@ from typing import Literal
 
 from totum.errors import ChemError
 from totum.numbers.functions import cos, sin, sinh
-from totum.prover.polynomials import Polynomial
 from totum.prover.core import (
     _PLAIN,
     Claim,
@@ -23,6 +22,7 @@ from totum.prover.core import (
     analytic,
     pi_angle,
 )
+from totum.prover.polynomials import Polynomial
 
 
 @dataclass(frozen=True)

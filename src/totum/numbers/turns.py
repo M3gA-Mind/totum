@@ -16,9 +16,9 @@ from fractions import Fraction
 from functools import cache
 from math import gcd, lcm
 
+from totum.errors import ChemError
 from totum.numbers.amplitudes import Amplitude
 from totum.numbers.balls import precision
-from totum.errors import ChemError
 from totum.numbers.functions import cosine_of_turn
 from totum.numbers.units import OwnArithmetic, Quantity, as_quantity, printed
 

@@ -41,9 +41,8 @@ from totum.certificates import (
     _window_parts,
 )
 from totum.errors import ChemError
-from totum.prover.intervals import Increase
-from totum.motions.joins import _method_initial_claims
 from totum.laws.derivations import LawApplication, LawDeclaration, law_placement
+from totum.motions.joins import _method_initial_claims
 from totum.motions.methods import Asked, Method, Place, Went, WentBy
 from totum.prover import (
     _PLAIN,
@@ -112,6 +111,7 @@ from totum.prover.core import (
     _zero_givens,
     _zero_point,
 )
+from totum.prover.intervals import Increase
 
 Polynomial = dict[tuple[tuple[int, int], ...], Fraction]
 Step = list[Any]

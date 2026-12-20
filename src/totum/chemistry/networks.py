@@ -6,11 +6,6 @@ from fractions import Fraction
 from itertools import chain
 from typing import Any
 
-from totum.chemistry.atoms import C, H, N, O, P
-from totum.certificates import _production_words, check_network_certificate
-from totum.chemistry.species import Mixture, Species, Structure, differences
-from totum.errors import ChemError
-from totum.checking.evidence import keep_shown
 from totum.algebra.linear_programs import (
     Constraint,
     OptimumCertificate,
@@ -21,10 +16,15 @@ from totum.algebra.linear_programs import (
     _vector,
     _written_constraints,
 )
-from totum.prover.polynomials import solve_nonnegative
-from totum.prover import Shown, Unknown, _alone, _formula, _is_ordinary_name
+from totum.certificates import _production_words, check_network_certificate
+from totum.checking.evidence import keep_shown
+from totum.chemistry.atoms import C, H, N, O, P
 from totum.chemistry.solver import _reduce
+from totum.chemistry.species import Mixture, Species, Structure, differences
+from totum.errors import ChemError
 from totum.numbers.units import Quantity, quantity
+from totum.prover import Shown, Unknown, _alone, _formula, _is_ordinary_name
+from totum.prover.polynomials import solve_nonnegative
 
 Complex = tuple[int, ...]
 GeneRule = tuple[tuple[str, ...], ...]

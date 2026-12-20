@@ -7,8 +7,8 @@ import pytest
 
 from totum import certificates, use
 from totum.checking.checker import check
-from totum.cli import main as totum
 from totum.checking.library import LIBRARY
+from totum.cli import main as totum
 
 PROGRAM = LIBRARY / "motion/central_pulls.totum.py"
 

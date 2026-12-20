@@ -6,6 +6,7 @@ from fractions import Fraction
 from math import factorial
 from typing import Any, overload
 
+from totum.algebra.vectors import Matrix, Vector, inverse, matrix, null_space, vector
 from totum.certificates import (
     check_exponential_certificate as check_exponential_certificate,
 )
@@ -14,7 +15,6 @@ from totum.certificates import (
 )
 from totum.errors import ChemError
 from totum.prover import Unknown
-from totum.algebra.vectors import Matrix, Vector, inverse, matrix, null_space, vector
 
 Number = int | Fraction
 _MAX_SIZE = 6

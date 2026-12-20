@@ -6,8 +6,8 @@ import sys
 import pytest
 
 from totum import ChemError, certificates, use
-from totum.cli import main
 from totum.checking.library import LIBRARY
+from totum.cli import main
 
 
 @pytest.fixture(scope="module")

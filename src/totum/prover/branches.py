@@ -30,9 +30,9 @@ from io import StringIO
 from types import CodeType, FrameType, FunctionType
 from typing import Any, TextIO
 
-from totum.errors import ChemError, TheoremError
 from totum.checking.evidence import Evidence, forget_shown, is_written_in, keep_shown, shown_here
-from totum.prover.outside import Outside
+from totum.errors import ChemError, TheoremError
+from totum.numbers.units import Dimension
 from totum.prover import (
     ABOUT_NUMBERS,
     Claim,
@@ -51,7 +51,7 @@ from totum.prover import (
     kept_inside,
     nothing_given,
 )
-from totum.numbers.units import Dimension
+from totum.prover.outside import Outside
 
 PATHS = 32
 """The most paths that one claim may take. Each is a run of the whole claim, with its proofs."""

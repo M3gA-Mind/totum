@@ -13,10 +13,10 @@ from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from totum.numbers import balls
 from totum.checking import library
 from totum.checking.checker import SUFFIX, Problem
 from totum.errors import ChemError
+from totum.numbers import balls
 
 # This scan rejects common external inputs and effects. Python can reach either indirectly,
 # so opting in still requires programs whose result depends only on the keyed inputs.
@@ -75,7 +75,7 @@ def _digest(value: object) -> str:
 
 def _toolchain() -> str:
     """Identify the interpreter, platform, arithmetic precision, and actual checker sources."""
-    package = Path(__file__).resolve().parent
+    package = Path(__file__).resolve().parent.parent
     try:
         release = version("totum")
     except PackageNotFoundError:

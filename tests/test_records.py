@@ -8,9 +8,9 @@ import pytest
 
 from totum import ChemError, Question, Record, exact, measured, quantity, question, source, sqrt
 from totum.checking.checker import check, check_file, run
-from totum.search.claims import read_claim
-from totum.cli import main
 from totum.checking.library import forget
+from totum.cli import main
+from totum.search.claims import read_claim
 from totum.search.records import record
 
 PROGRAM = """from totum import *

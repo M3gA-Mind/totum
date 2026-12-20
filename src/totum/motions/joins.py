@@ -18,8 +18,8 @@ from dataclasses import dataclass, field
 from types import CodeType
 
 from totum.certificates import _HANDED_FIRST, _HANDED_SECOND, _follows_from_one, check
-from totum.errors import ChemError
 from totum.checking.evidence import assume, keep_shown, settle, use_theorem
+from totum.errors import ChemError
 from totum.prover import (
     NUMBER_PREMISES,
     Claim,

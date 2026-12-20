@@ -6,9 +6,9 @@ from textwrap import dedent, indent
 import pytest
 
 from totum import certificates
-from totum.motions import joins
 from totum.checking.checker import Result, check
 from totum.errors import ChemError
+from totum.motions import joins
 from totum.prover import Claim, Placed
 from totum.prover.witness import Book
 

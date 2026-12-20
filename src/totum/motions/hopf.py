@@ -5,10 +5,10 @@ from fractions import Fraction
 
 from totum.algebra.box_roots import _polynomial_system, _variables, _write_polynomial
 from totum.certificates import Refused, _check_hopf_certificate
-from totum.errors import ChemError
 from totum.checking.evidence import keep_shown
-from totum.prover import Shown, Unknown
+from totum.errors import ChemError
 from totum.motions.stability import _number
+from totum.prover import Shown, Unknown
 
 
 def hopf_at(

@@ -10,8 +10,8 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 from totum.checking.evidence import keep_shown
-from totum.prover.polynomials import Polynomial, solve_nonnegative
 from totum.prover import Shown
+from totum.prover.polynomials import Polynomial, solve_nonnegative
 
 Number = Fraction | int
 Vector = Sequence[Number]

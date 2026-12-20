@@ -19,13 +19,13 @@ from typing import Any, overload
 
 from totum.certificates import _determinant as _rational_determinant
 from totum.certificates import check_rank_certificate
-from totum.errors import ChemError
 from totum.checking.evidence import STATED_ONLY, keep_shown, stating
-from totum.prover import Proof, Scaled, Shown, Unknown, _formula
-from totum.prover.motion import MatrixRank
 from totum.chemistry.solver import _reduce as _row_reduce
+from totum.errors import ChemError
 from totum.numbers.turns import Algebraic
 from totum.numbers.units import Quantity
+from totum.prover import Proof, Scaled, Shown, Unknown, _formula
+from totum.prover.motion import MatrixRank
 
 _LARGEST_DETERMINANT = 6
 """A cofactor sum has n! terms. Six is enough for a Jacobian of two bodies, and is still quick."""

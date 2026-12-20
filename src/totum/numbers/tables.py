@@ -9,9 +9,17 @@ from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
 
-from totum.errors import ChemError
 from totum.biology.sequences import beside_caller, read_lines
-from totum.numbers.units import DataIdentity, Quantity, Source, _with_data, measured, parse_unit, quantity
+from totum.errors import ChemError
+from totum.numbers.units import (
+    DataIdentity,
+    Quantity,
+    Source,
+    _with_data,
+    measured,
+    parse_unit,
+    quantity,
+)
 
 _HEADER = re.compile(r"\s*(.*?)\s+\[([^\]]+)\]\s*")
 Cell = Quantity | str | None

@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from fractions import Fraction
 from types import CodeType, NotImplementedType
 
-from totum.errors import ChemError
 from totum.checking.evidence import (
     Limit,
     assume,
@@ -15,13 +14,8 @@ from totum.checking.evidence import (
     settle,
     shown_here,
 )
-from totum.prover.polynomials import (
-    ONE,
-    Monomial,
-    Polynomial,
-    add,
-    over,
-)
+from totum.errors import ChemError
+from totum.numbers.units import Dimension
 from totum.prover.core import (
     _NO_PARTS,
     _PLAIN,
@@ -77,11 +71,17 @@ from totum.prover.motion import (
     Shown,
     _about_motion,
 )
+from totum.prover.polynomials import (
+    ONE,
+    Monomial,
+    Polynomial,
+    add,
+    over,
+)
 from totum.prover.proofs import (
     ByRates,
     Proof,
 )
-from totum.numbers.units import Dimension
 
 
 @dataclass(frozen=True)

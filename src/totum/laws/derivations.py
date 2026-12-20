@@ -5,9 +5,10 @@ from dataclasses import dataclass
 from inspect import signature
 from typing import TYPE_CHECKING
 
-from totum.errors import ChemError
 from totum.checking.evidence import gather
+from totum.errors import ChemError
 from totum.laws.values import agrees_on, condition
+from totum.numbers.units import Quantity, as_quantity
 from totum.prover import (
     NUMBER_PREMISES,
     Claim,
@@ -36,7 +37,6 @@ from totum.prover import (
     given,
     set_aside,
 )
-from totum.numbers.units import Quantity, as_quantity
 
 if TYPE_CHECKING:
     from totum.language import Law, Theorem

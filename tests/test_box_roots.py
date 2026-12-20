@@ -7,9 +7,18 @@ from typing import Any, cast
 
 import pytest
 
-from totum import ChemError, Unknown, certificates, check_krawczyk_certificate, exact, exp, quantity, root_in, unknown
-from totum.algebra import box_roots
-from totum.algebra import shells
+from totum import (
+    ChemError,
+    Unknown,
+    certificates,
+    check_krawczyk_certificate,
+    exact,
+    exp,
+    quantity,
+    root_in,
+    unknown,
+)
+from totum.algebra import box_roots, shells
 from totum.checking.checker import check
 from totum.prover.witness import Book
 

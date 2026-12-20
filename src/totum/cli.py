@@ -12,17 +12,17 @@ from runpy import run_path
 
 from totum import certificates
 from totum.checking.checker import OLD_SUFFIX, SUFFIX, Problem, Result, run
-from totum.errors import ChemError
 from totum.checking.evidence import Evidence, Sorry
-from totum.language import Law, Theorem
 from totum.checking.library import check_once, forget
 from totum.checking.program_cache import ProgramCache, Verdict, read_verdict, write_verdict
-from totum.prover.motion import Shown
-from totum.search.questions import REJECTED
-from totum.search.records import Record, frozen, take_written
+from totum.errors import ChemError
+from totum.language import Law, Theorem
 from totum.laws.reductions import Reduction
 from totum.numbers.units import printed
+from totum.prover.motion import Shown
 from totum.prover.witness import Book, NotWritten
+from totum.search.questions import REJECTED
+from totum.search.records import Record, frozen, take_written
 
 
 def guide() -> str:

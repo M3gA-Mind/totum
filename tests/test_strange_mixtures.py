@@ -11,7 +11,14 @@ import pytest
 
 from totum import ChemError, Quantity, Reaction, Species, quantity
 from totum.checking.library import LIBRARY, check_once
-from totum.chemistry.molecules import ammonia, carbon_dioxide, carbon_monoxide, hydrogen, nitrogen, water
+from totum.chemistry.molecules import (
+    ammonia,
+    carbon_dioxide,
+    carbon_monoxide,
+    hydrogen,
+    nitrogen,
+    water,
+)
 
 KJ = quantity("1 kJ/mol")
 STEAM = carbon_monoxide + water

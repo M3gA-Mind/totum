@@ -8,8 +8,8 @@ from functools import cached_property
 
 from totum.chemistry.bonding import Fragment, Link, Order, Turn, centre
 from totum.chemistry.elements import ELEMENTS, Element
-from totum.errors import ChemError
 from totum.chemistry.graphs import Graph, match
+from totum.errors import ChemError
 
 
 def _whole(count: int, what: str) -> int:

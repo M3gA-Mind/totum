@@ -5,6 +5,7 @@ from collections.abc import Callable, Sequence
 from types import CodeType
 
 from totum.errors import ChemError
+from totum.numbers.units import parse_unit
 from totum.prover import (
     _PLAIN,
     Unknown,
@@ -19,7 +20,6 @@ from totum.prover import (
     unknown_like,
 )
 from totum.prover.series import _example, _mine
-from totum.numbers.units import parse_unit
 
 
 def sum_prefix(

@@ -17,10 +17,10 @@ from fractions import Fraction
 from itertools import count
 from typing import overload
 
+from totum.checking.evidence import note
+from totum.errors import ChemError
 from totum.numbers import balls
 from totum.numbers.balls import Ball, Point
-from totum.errors import ChemError
-from totum.checking.evidence import note
 from totum.numbers.exact_limits import check_power_size, checked_exact
 
 _BASE = ("kg", "m", "s", "A", "K", "mol", "cd")

@@ -26,8 +26,8 @@ from totum import (
     use,
 )
 from totum.checking.checker import check
-from totum.cli import main
 from totum.checking.library import LIBRARY, check_once
+from totum.cli import main
 from totum.prover.witness import Book
 
 PROGRAM = """from totum import *

@@ -33,9 +33,10 @@ from totum.certificates import (
     _interval_of,
     check,
 )
-from totum.errors import ChemError
 from totum.checking.evidence import assume, keep_shown
+from totum.errors import ChemError
 from totum.motions.orbits import _how_long, _refuse_what_cannot_start
+from totum.numbers.units import Quantity
 from totum.prover import (
     Claim,
     Unknown,
@@ -58,8 +59,13 @@ from totum.prover import (
     set_aside,
 )
 from totum.prover.motion import Shown
-from totum.numbers.units import Quantity
-from totum.prover.witness import Book, Enclosure, enclosure_rates, motion_denominators, motion_unknowns
+from totum.prover.witness import (
+    Book,
+    Enclosure,
+    enclosure_rates,
+    motion_denominators,
+    motion_unknowns,
+)
 
 _MOST_STEPS = 4000
 _TOO_BIG = 2**60

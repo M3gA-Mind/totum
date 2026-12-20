@@ -12,8 +12,8 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 
 from totum import ChemError, given, show, unknown
-from totum.prover import core as prover_core
 from totum.checking.evidence import gather
+from totum.prover import core as prover_core
 from totum.prover import nothing_given
 
 a, b, c, d, e, f, g, h = (unknown(n) for n in "abcdefgh")
