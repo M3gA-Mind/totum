@@ -941,16 +941,16 @@ def rosens_plane_wave_singularity_is_only_in_the_coordinates():
 
     The Rosen scales are sin(u) and exp(u). The first squared scale approaches
     zero at u = 0. The coordinate maps are inverse wherever sin(u) is nonzero.
-    The Brinkmann metric uses wave(-1) with the constant profile supplied as a
-    function. It is polynomial, with determinant -1 and constant Riemann entries
-    throughout, including u = 0.
+    The Brinkmann metric wave(lambda u: -1) is polynomial, with determinant -1
+    and constant Riemann entries throughout, including u = 0.
 
     Einstein and Rosen's 1936 draft claimed that exact plane gravitational waves
     could not exist. The referee H. P. Robertson questioned the inference from
     a singular coordinate expression. A regular nonflat vacuum plane wave gives
-    a counterexample to the draft's conclusion. See Kennefick, Physics Today
-    58(9), 43 (2005), https://doi.org/10.1063/1.2117822. For the chart change see
-    Griffiths and Podolsky, Exact Space-Times in Einstein's General Relativity, §17.5.
+    a counterexample to the draft's conclusion. The authors published a revised
+    paper on cylindrical waves in 1937. See Kennefick, Physics Today 58(9), 43
+    (2005), https://doi.org/10.1063/1.2117822. For the chart change see Griffiths
+    and Podolsky, Exact Space-Times in Einstein's General Relativity, §17.5.
     """
     u, v, x, y = (unknown(name) for name in ("u", "v", "X", "Y"))
     t, bx, by, z = (unknown(name) for name in ("t", "x", "y", "z"))
@@ -973,7 +973,7 @@ def rosens_plane_wave_singularity_is_only_in_the_coordinates():
     for i in _ALL:
         for j in range(i, 4):
             show(pulled[i][j] == table[i][j])
-    show(rosen(0, 0, 0, 0)[2][2] == 0)
+    caustic_entry = rosen(0, 0, 0, 0)[2][2]
 
     def to_rosen(u, v, x, y):
         shifted = v - (cos(u) * x**2 / sin(u) + y**2) / 2
@@ -997,9 +997,10 @@ def rosens_plane_wave_singularity_is_only_in_the_coordinates():
     x_wedge, y_wedge = (1, 0, 0, 0, 1, 0), (0, 1, 0, 0, 0, 1)
     for i, (a, b) in enumerate(pairs):
         for j, (c, d) in enumerate(pairs[i:], start=i):
-            show(curvature.riemann[a][b][c][d] == x_wedge[i] * x_wedge[j] - y_wedge[i] * y_wedge[j])
-    show(curvature.strength == 0)
-    return empty_space(curvature)
+            expected = x_wedge[i] * x_wedge[j] - y_wedge[i] * y_wedge[j]
+            if not show(curvature.riemann[a][b][c][d] == expected):
+                return False
+    return caustic_entry == 0 and show(curvature.strength == 0) and empty_space(curvature)
 
 
 @theorem
