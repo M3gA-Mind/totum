@@ -7,6 +7,11 @@ from itertools import pairwise as _pairwise
 
 _shells = use("shells")
 
+_TRENDS_DATA = (
+    "ionization energies from the PubChem periodic table and covalent radii of Cordero et al., "
+    "Dalton Trans. 2832 (2008), doi:10.1039/b801115j, for the first twenty elements"
+)
+
 # Ionization energy in electronvolts and Pauling electronegativity, from
 # https://pubchem.ncbi.nlm.nih.gov/periodic-table, and covalent radius in picometres, from
 # Cordero et al., Dalton Trans. 2832 (2008).
@@ -74,7 +79,7 @@ def _both_main_group(upper, lower):
     )
 
 
-@law(when=_same_period)
+@law(when=_same_period, fitted_on=_TRENDS_DATA)
 def harder_to_ionize_to_the_right(left, right):
     """Across a row the nuclear charge grows, and the outer electrons are held more tightly.
 
@@ -83,13 +88,13 @@ def harder_to_ionize_to_the_right(left, right):
     return ionization_energy(left) < ionization_energy(right)
 
 
-@law(when=_same_period)
+@law(when=_same_period, fitted_on=_TRENDS_DATA)
 def smaller_to_the_right(left, right):
     """Across a row, the stronger pull of the nucleus makes atoms smaller."""
     return covalent_radius(left) > covalent_radius(right)
 
 
-@law(when=_both_main_group)
+@law(when=_both_main_group, fitted_on=_TRENDS_DATA)
 def larger_and_looser_below(upper, lower):
     """Down a column, each row adds a shell: atoms are larger, and lose electrons more easily."""
     return covalent_radius(upper) < covalent_radius(lower) and (

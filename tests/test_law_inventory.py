@@ -111,8 +111,6 @@ def check_law_inventory(roots: tuple[Path, ...]) -> None:
 
 UNREVIEWED_LAYERS = frozenset(
     {
-        "astronomy",
-        "atoms",
         "biochemistry",
         "bulk",
         "chemistry",
@@ -135,7 +133,10 @@ Every other folder must give each law `source=`, `fitted_on=` or `from_=`. Each 
 finishes a folder removes it here. The conventions are in `docs/specs/law-standing.md`.
 """
 
-DEFERRED: dict[tuple[str, str], str] = {}
+DEFERRED: dict[tuple[str, str], str] = {
+    ("tidal_friction", "lagging_tide_moves_a_moon_out"): "no verified source yet",
+    ("hydrogen", "allowed_transition"): "no verified source yet",
+}
 """Laws that wait for something else, by program and name, and why no standing can be stated yet.
 
 An entry is for a law that is neither derived nor sourced nor fitted, and whose proof waits on

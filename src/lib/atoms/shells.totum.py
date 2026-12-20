@@ -123,7 +123,10 @@ def is_noble(atom):
 
 
 @law(
-    always=("The Pauli exclusion principle limits each subshell to its number of available states.")
+    always=(
+        "The Pauli exclusion principle limits each subshell to its number of available states."
+    ),
+    source="OpenStax University Physics Volume 3, §8.4, The Exclusion Principle and the Periodic Table",
 )
 def respects_exclusion(filled):
     """No subshell holds more electrons than it has states."""
@@ -135,7 +138,10 @@ def _one_element(atom):
     return len(atom.atoms) == 1
 
 
-@law(when=_one_element)
+@law(
+    when=_one_element,
+    source="OpenStax Chemistry 2e, §6.4, Electronic Structure of Atoms, the filling order",
+)
 def filling_rule(atom):
     """Subshells fill in order of n + l, and then of n.
 

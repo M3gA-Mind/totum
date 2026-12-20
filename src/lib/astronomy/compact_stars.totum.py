@@ -232,7 +232,10 @@ def _a_star_has_size(mass_, radius):
     return mass_ > quantity("0 kg") and radius > quantity("0 m")
 
 
-@law(when=_a_star_has_size, source="Buchdahl, General Relativistic Fluid Spheres (1959), doi:10.1103/PhysRev.116.1027")
+@law(
+    when=_a_star_has_size,
+    source="Buchdahl, General Relativistic Fluid Spheres (1959), doi:10.1103/PhysRev.116.1027",
+)
 def nothing_smaller_stands(mass_, radius):
     """No star stands that is smaller than 9/8 of its Schwarzschild radius (Buchdahl, 1959).
 
