@@ -66,6 +66,9 @@ def _tracked_ball_result(
     if displacement:
         clean[_next_noise()] = displacement
     result._affine = (rounded_center, _bounded_causes(clean))
+    return _provenance(result, *inputs)
+
+
 def _product_kind(a: Quantity, b: Quantity) -> str | None:
     """Keep a named kind only when the other factor is dimensionless."""
     if not any(a.dimension):
