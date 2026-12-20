@@ -1340,7 +1340,7 @@
     "dependencies": [
       "cosmos/einstein_equations.totum.py"
     ],
-    "seconds": 82.289
+    "seconds": 138.891
   },
   "cosmos/oldest_light.totum.py": {
     "dependencies": [
