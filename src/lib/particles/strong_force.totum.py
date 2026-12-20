@@ -155,7 +155,13 @@ def _many(ratio, energy, flavors):
     return 5 * _GEV < energy < 40 * _GEV
 
 
-@law(when=_many)
+@law(
+    when=_many,
+    source=(
+        "PDG 2025, Quantum Chromodynamics, R_EW = N_c sum e_q^2, "
+        "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-qcd.pdf"
+    ),
+)
 def quarks_come_in_three_colors(ratio, energy, flavors):
     """Electrons and positrons make quarks more often than muons by the sum of 3 charge^2.
 
