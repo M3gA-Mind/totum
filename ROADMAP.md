@@ -118,6 +118,9 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   vacuum cosine modes are checked at light speed with two physical polarizations, together
   with the first-order Brinkmann chart and plus-mode ring strain. The general Lorenz-gauge
   wave equation waits for derivative premises in `given`
+- pointwise mass, dipole and tensor virial balances for arbitrary symmetric stress on flat spacetime,
+  which give the conserved-source moment relations once integrated on a fixed box with vanishing
+  boundary stress; the box integration itself is not checked
 - stationary Killing horizon checks in regular axisymmetric charts, with constant Kerr–Newman
   surface gravity and the first law including electric work
 - a numerical Kasner benchmark with whole-step vacuum residual and constraint bounds and a

@@ -32,6 +32,10 @@ A weak Brinkmann wave admits a local transverse traceless chart, and a plus wave
 changes the two transverse radii of a free-fall ring by opposite fractions at first order.
 See MTW §§35.4 to 35.6 and Carroll, Spacetime and Geometry §7.4.
 
+For a symmetric stress tensor, the program checks the pointwise mass, dipole and tensor virial
+balances. Integrating them gives the source-moment relations for a conserved source that
+vanishes at the boundary of a fixed spatial box throughout the time interval.
+
 What they do not prove:
 
 - That the first-order parts of the exact Ricci, scalar and Einstein curvature equal those of
@@ -44,6 +48,8 @@ What they do not prove:
   which Totum cannot yet state. tinyhumansai/totum#629 tracks it. `lorenz_wave_operator` does
   the step for one ripple at a time. The dust example is checked in full for one closed-form
   ripple.
+- The integration of the source-moment balances over a box. Totum checks the pointwise
+  identities, and has no rule for integrating arbitrary fields with derivative premises.
 """
 
 _gravity = use("einstein_equations")
@@ -65,20 +71,20 @@ def ripple(h):
 
     def metric(t, x, y, z, eps):
         """Add the scaled ripple to the flat metric in the same coordinates."""
-        table = _ripple_table(h, (t, x, y, z))
+        table = _symmetric_table(h, (t, x, y, z), "ripple")
         eta = _gravity.flat(t, x, y, z)
         return [[eta[a][b] + eps * table[a][b] for b in _AXES] for a in _AXES]
 
     return metric
 
 
-def _ripple_table(h, event):
-    """Read and check a symmetric four by four ripple."""
-    table = h(*event)
+def _symmetric_table(tensor, event, name):
+    """Read and check a symmetric four by four tensor."""
+    table = tensor(*event)
     if len(table) != 4 or any(len(row) != 4 for row in table):
-        raise ChemError("give the ripple as a symmetric four by four table")
+        raise ChemError(f"give the {name} as a symmetric four by four table")
     if not all(_same(table[a][b], table[b][a]) for a in _AXES for b in range(a)):
-        raise ChemError("give the ripple as a symmetric four by four table")
+        raise ChemError(f"give the {name} as a symmetric four by four table")
     return table
 
 
@@ -145,7 +151,7 @@ def linear_curvature(h, event):
     _check_event(event)
     # The family η + ε h is affine in ε. Its coefficient is h even when h contains
     # coordinate derivatives, as it does for a gauge ripple.
-    return _LinearCurvature(_ripple_table(h, event), _gravity.flat(*event), event)
+    return _LinearCurvature(_symmetric_table(h, event, "ripple"), _gravity.flat(*event), event)
 
 
 class _LinearCurvature:
@@ -177,9 +183,11 @@ class _LinearCurvature:
         ]
 
 
-def _arbitrary_ripple(event, order):
+def _arbitrary_symmetric_tensor(event, order, name="h"):
     """One independent scalar field per upper-triangular slot."""
-    fields = {(a, b): field(f"h{a}{b}", of=event, order=order) for a in _AXES for b in range(a, 4)}
+    fields = {
+        (a, b): field(f"{name}{a}{b}", of=event, order=order) for a in _AXES for b in range(a, 4)
+    }
 
     def at(t, x, y, z):
         """Reflect the ten applications across the diagonal."""
@@ -192,7 +200,7 @@ def _arbitrary_ripple(event, order):
 def linear_riemann_matches_the_textbook_formula_for_every_ripple():
     """Every all-down component from the connection equals the four second-derivative terms."""
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
-    h = _arbitrary_ripple(event, 2)
+    h = _arbitrary_symmetric_tensor(event, 2)
     curvature = linear_curvature(h, event)
     table = h(*event)
     second = [
@@ -216,7 +224,7 @@ def linear_riemann_matches_the_textbook_formula_for_every_ripple():
 def linearised_bianchi_identity_holds_for_every_ripple():
     """The raised divergence of the first-order Einstein tensor vanishes in all four directions."""
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
-    curvature = linear_curvature(_arbitrary_ripple(event, 3), event)
+    curvature = linear_curvature(_arbitrary_symmetric_tensor(event, 3), event)
     eta = _gravity.flat(*event)
     return all(
         show(sum(eta[a][a] * partial(curvature.einstein[a][b], event[a]) for a in _AXES) == 0)
@@ -224,10 +232,126 @@ def linearised_bianchi_identity_holds_for_every_ripple():
     )
 
 
+def _source_divergence(stress, event):
+    """Contract the coordinate derivative with the first upper index of the stress tensor."""
+    return [sum(partial(stress[a][b], event[a]) for a in _AXES) for b in _AXES]
+
+
+def require_conserved_source(source, event):
+    """Require ∂_a T^ab = 0 for a supplied symmetric contravariant stress tensor.
+
+    Give a callable of four distinct symbolic Cartesian coordinates (t, x, y, z) with c = 1.
+    The test needs one continuous derivative. It checks the divergence as a formula under the
+    current assumptions and raises ChemError if a component cannot be shown to vanish.
+    The boundary condition for integrating source moments is separate.
+    """
+    _check_event(event)
+    stress = _symmetric_table(source, event, "stress tensor")
+    for b, residual in enumerate(_source_divergence(stress, event)):
+        if not _same(residual, 0):
+            raise ChemError(f"source conservation requires ∂_a T^a{b} = 0")
+
+
+def _spatial_divergence(flux, event):
+    """Take the Cartesian divergence of the three spatial flux components."""
+    return sum(partial(component, axis) for component, axis in zip(flux, event[1:], strict=True))
+
+
+def _second_moment_balance(weight, gradient, stress, event):
+    """Build the second time derivative plus the divergence of its time and stress fluxes."""
+    time = event[0]
+    flux = (
+        weight * partial(stress[k][0], time)
+        + sum(slope * stress[k][i] for i, slope in enumerate(gradient, start=1))
+        for k in range(1, 4)
+    )
+    return partial(partial(weight * stress[0][0], time), time) + _spatial_divergence(flux, event)
+
+
+@theorem
+def source_mass_and_dipole_divergence_identities():
+    """Check the pointwise mass and mass-dipole balances for arbitrary symmetric C² stress.
+
+    Use Cartesian Minkowski coordinates with c = 1, and write C^b = ∂_a T^ab.
+    The first mass balance has residual C^0. The first dipole balance has residual x^i C^0
+    and momentum density T^0i. The second dipole balance has residual x^i ∂_t C^0 + C^i.
+    Totum checks these identities with the residuals present, since derivative premises need
+    tinyhumansai/totum#629.
+
+    If C vanishes throughout a fixed spatial box and T vanishes on its boundary throughout
+    the time interval, the divergence theorem removes the fluxes. The boundary condition also
+    makes ∂_t T vanish there. Then d/dt ∫T^00 = 0 and d/dt ∫x^i T^00 = ∫T^0i, with
+    d²/dt² ∫x^i T^00 = 0. This is the conservation argument against mass monopole and dipole
+    radiation at linear order. The integration step is explained here because Totum's
+    integral rules do not handle arbitrary fields on a spatial box. See Maggiore,
+    Gravitational Waves, vol. 1, §3.2, equations (3.42) through (3.49).
+    """
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    time = event[0]
+    stress = _arbitrary_symmetric_tensor(event, 2, "T")(*event)
+    residual = _source_divergence(stress, event)
+    momentum = [stress[k][0] for k in range(1, 4)]
+
+    return show(
+        partial(stress[0][0], time) + _spatial_divergence(momentum, event) == residual[0]
+    ) and all(
+        show(
+            partial(event[i] * stress[0][0], time)
+            + _spatial_divergence((event[i] * entry for entry in momentum), event)
+            == stress[0][i] + event[i] * residual[0]
+        )
+        and show(
+            _second_moment_balance(
+                event[i], [1 if k == i else 0 for k in range(1, 4)], stress, event
+            )
+            == event[i] * partial(residual[0], time) + residual[i]
+        )
+        for i in range(1, 4)
+    )
+
+
+@theorem
+def source_tensor_virial_divergence_identity():
+    """Check the pointwise tensor virial balance for all nine spatial pairs of a C² stress.
+
+    In Cartesian Minkowski coordinates with c = 1, let C^b = ∂_a T^ab. The second time
+    derivative of x^i x^j T^00 plus the spatial divergence of
+    x^i x^j ∂_t T^k0 + x^j T^ki + x^i T^kj equals
+    2 T^ij + x^i x^j ∂_t C^0 + x^j C^i + x^i C^j, using symmetry of T.
+
+    When T is conserved throughout a fixed spatial box and vanishes on its boundary
+    throughout the time interval, the residuals and boundary flux vanish. Integrating
+    gives d²/dt² ∫x^i x^j T^00 = 2 ∫T^ij. This is the second mass moment before trace
+    removal. The divergence identity is checked pointwise because Totum's integral rules
+    do not handle arbitrary fields on a spatial box. See Maggiore, Gravitational Waves,
+    vol. 1, equation (3.52), and Einstein, Über Gravitationswellen (1918), pp. 154 to 167.
+    """
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    stress = _arbitrary_symmetric_tensor(event, 2, "T")(*event)
+    residual = _source_divergence(stress, event)
+    time_residual = partial(residual[0], event[0])
+    return all(
+        show(
+            _second_moment_balance(
+                event[i] * event[j],
+                [(event[j] if k == i else 0) + (event[i] if k == j else 0) for k in range(1, 4)],
+                stress,
+                event,
+            )
+            == 2 * stress[i][j]
+            + event[i] * event[j] * time_residual
+            + event[j] * residual[i]
+            + event[i] * residual[j]
+        )
+        for i in range(1, 4)
+        for j in range(1, 4)
+    )
+
+
 def trace_reversed(h, event):
     """Give h̄_ab = h_ab - η_ab tr(h)/2 for a symmetric ripple in Cartesian coordinates."""
     _check_event(event)
-    table, eta = _ripple_table(h, event), _gravity.flat(*event)
+    table, eta = _symmetric_table(h, event, "ripple"), _gravity.flat(*event)
     return _reverse_table(table, eta)
 
 
@@ -301,7 +425,7 @@ def einstein_tensor_and_wave_operator_differ_by_divergence_terms():
     refusing a ripple whose divergence and its first derivatives are not zero.
     """
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
-    h = _arbitrary_ripple(event, 2)
+    h = _arbitrary_symmetric_tensor(event, 2)
     bar, _, slope = _lorenz_data(h, event)
     eta = _gravity.flat(*event)
     einstein = linear_curvature(h, event).einstein
@@ -323,7 +447,7 @@ def linear_riemann_has_the_riemann_symmetries_for_every_ripple():
     235 entries.
     """
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
-    riemann = linear_curvature(_arbitrary_ripple(event, 2), event).riemann
+    riemann = linear_curvature(_arbitrary_symmetric_tensor(event, 2), event).riemann
     return all(
         show(riemann[b][a][c][d] == -riemann[a][b][c][d])
         and show(riemann[a][b][d][c] == -riemann[a][b][c][d])
@@ -350,7 +474,7 @@ def the_gauge_change_shifts_the_divergence_by_box_xi():
     solvability of a wave equation with a source.
     """
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
-    h = _arbitrary_ripple(event, 2)
+    h = _arbitrary_symmetric_tensor(event, 2)
     xi = tuple(field(f"xi{a}", of=event, order=2) for a in _AXES)
     gauge = gauge_ripple(xi)
     eta = _gravity.flat(*event)
@@ -405,7 +529,7 @@ def vacuum_plane_wave(amplitude, wave_vector):
     The amplitude must satisfy the Lorenz condition, and the wave covector must be null
     whenever the amplitude is nonzero. A zero covector gives a constant ripple.
     """
-    bar = matrix(*_ripple_table(lambda: amplitude, ()))
+    bar = matrix(*_symmetric_table(lambda: amplitude, (), "ripple"))
     k = vector(*wave_vector)
     if len(k) != 4:
         raise ChemError("give four covector components for the vacuum plane wave")
@@ -674,7 +798,7 @@ def exact_riemann_has_the_linear_curvature_of_every_ripple():
     """
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
     eps = unknown("eps")
-    h = _arbitrary_ripple(event, 2)
+    h = _arbitrary_symmetric_tensor(event, 2)
     family = ripple(h)
 
     def metric(t, x, y, z):
