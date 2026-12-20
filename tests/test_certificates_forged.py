@@ -1269,25 +1269,41 @@ def test_refuses_a_first_order_source_whose_compound_is_undefined_at_zero(
     # The compound that has the axis in its argument is the one the source uses; the one
     # without it is the value the source takes at zero.
     forged = [
-        atom
+        (atom, kind)
         for atom in statement["atoms"]
-        if key in atom and any(power[0] == by for term in atom[key] for power in term[1])
+        # The derivative of a log is the inverse of its argument, so change both together.
+        for kind in ([key, "inverse"] if key == "log" else [key])
+        if kind in atom and any(power[0] == by for term in atom[kind] for power in term[1])
     ]
     assert forged, "the forgery did not change the source"
-    for atom in forged:
-        atom[key] = eps
+    for atom, kind in forged:
+        atom[kind] = eps
     problems = certificates.check(data).problems
     assert problems
     assert any(expected in problem for problem in problems), problems
 
 
 @pytest.mark.parametrize(
-    "bound", [{"above": "0"}, {"above": "1"}, {"below": "0"}, {"below": "-1"}]
+    ("bound", "witness"),
+    [
+        ({"above": "0"}, "1/3"),
+        ({"above": "1"}, "2"),
+        ({"below": "0"}, "-1/3"),
+        ({"below": "-1"}, "-2"),
+    ],
 )
-def test_refuses_a_first_order_axis_that_does_not_have_zero_inside(bound: dict[str, str]) -> None:
+def test_refuses_a_first_order_axis_that_does_not_have_zero_inside(
+    bound: dict[str, str], witness: str
+) -> None:
     """An axis bounded at zero, or on one side of it, cannot be differentiated at zero."""
     data = _first_order_certificate("log(x + eps)", "1/x")
     _eps_atom(data).update(bound)
+    # Move the example point inside the new bound, so only the position of zero is wrong.
+    [statement] = data["statements"]
+    [by] = [n for n, atom in enumerate(statement["atoms"]) if atom.get("name") == "eps"]
+    statement["witness"] = [
+        [by, witness] if n == by else [n, value] for n, value in statement["witness"]
+    ]
     problems = certificates.check(data).problems
     assert any("first_order needs zero in the interior" in problem for problem in problems), (
         problems
