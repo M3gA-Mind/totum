@@ -17,7 +17,7 @@ for none of what their words said.
 ## Decision
 
 **One word, `no_closed_orbit(rates, weight=1, where=[...])`,** for rates of two unknowns, and **one rule of that name
-in `certificates.py`**. It does not write a `lasts`, as nothing in `lasts` holds Green's theorem. The statement keeps the
+in `certificates/`**. It does not write a `lasts`, as nothing in `lasts` holds Green's theorem. The statement keeps the
 rates, the weight, the region, and the claim that the divergence has one sign. The checker works the divergence out
 again, and reads the one proof of the claim, as `_check_lasts` reads the change of a formula.
 

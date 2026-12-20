@@ -71,7 +71,7 @@ Then it asks two things of each unknown:
 
 That fixed point is the one motion with each `u` in its box. It is regular at 0, and has the series as its place
 there. At the end, `u` lies in the image of its box at the clock `until`, which is narrower than the box, and
-`goal` is shown from that. `certificates.py` has this as `_check_emerges`. The search that picks the orders `j`
+`goal` is shown from that. `certificates/emerges.py` has this as `_check_emerges`. The search that picks the orders `j`
 and the boxes is in `centres.py`, and is not trusted.
 
 ## What it measured

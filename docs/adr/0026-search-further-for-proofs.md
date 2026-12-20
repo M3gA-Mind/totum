@@ -23,7 +23,7 @@ where it fell short. Each was reproduced, and each has a cause in the search, an
 
 ## Decision
 
-The search changes, and what a proof is does not. `_adds_up` in the prover and `certificates.py` are as they were.
+The search changes, and what a proof is does not. `_adds_up` in the prover and `certificates/` are as they were.
 
 - **Signs of either kind.** A name that is known to be below zero is multiplied into products as one above zero
   is, through the fact that says so. A name's sign is also looked for where it is below zero.

@@ -12,7 +12,7 @@ radius from a truncated series at the centre and took the error bound of the ser
 
 ## Decision
 
-- **A rule `emerges`, in `certificates.py`, and a word of that name.** The statement has the rates, a clock, a
+- **A rule `emerges`, in `certificates/`, and a word of that name.** The statement has the rates, a clock, a
   series for each other unknown that moves, an order `j` and a box for what is left, and the time `until`.
 - **A contraction on what is left.** Each unknown is its series `M` plus `c^j u`. The checker puts that into the
   rates, less the rate of `M`, as polynomials over one denominator, takes out the lowest power of the clock, and

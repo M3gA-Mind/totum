@@ -7,7 +7,7 @@ Lindelof: in a box, the map that takes a path to the start plus the integral of 
 stays in the box, and shrinks distances. So there is one path, and it never leaves the box.
 
 **Nothing here is trusted.** It guesses the length of each step and each box, with exact numbers.
-`_check_encloses` in `certificates.py` works out everything again, and `encloses` is only true once
+`_check_encloses` in `certificates/encloses.py` works out everything again, and `encloses` is only true once
 that has passed. So an error here can lose a proof, but not make one.
 
 **Next to `reaches`.** That one follows every motion from a box, with Taylor polynomials, to a

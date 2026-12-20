@@ -54,7 +54,7 @@ The certificate has a new atom and a new step:
   computes that value itself.
 
 The prover makes the atom when `integral(...)` is called, and adds the equality as a fact wherever the atom
-is used. The witness writes the atom and the step. `certificates.py` checks them. A formula that contains the
+is used. The witness writes the atom and the step. `certificates/` checks them. A formula that contains the
 atom is checked with the atom's value put in its place.
 
 ## Why it is sound

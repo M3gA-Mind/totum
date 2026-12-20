@@ -179,7 +179,7 @@ the theorem of Picard and Lindelof. So the motion from `T` on is the motion from
 piece from the start to `T`, laid end to end, never ends, and by the same theorem every motion from that start is a
 part of it.
 
-`_check_comes_back` in `certificates.py` is the rule. It reads no proof and searches for nothing. It asks that:
+`_check_comes_back` in `certificates/rounds.py` is the rule. It reads no proof and searches for nothing. It asks that:
 
 - the statement that it builds on is about the same motion, takes nothing for true that this one does not, and shows
   all that this one says of the later moment;

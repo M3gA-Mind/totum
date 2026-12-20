@@ -63,7 +63,7 @@ not reach a proof. `Quantity.__pow__` takes a power that comes to a whole number
 and `Quantity.__rpow__` takes a quantity as the power. Any other power of a number is the error of ADR 6,
 with its message, where it was a `TypeError`.
 
-`certificates.py` and `witness.py` are not changed.
+`certificates/` and `witness.py` are not changed.
 
 ## Why it is sound
 

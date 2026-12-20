@@ -14,7 +14,7 @@ use it.
 
 - `reaches` follows any motion whose rates are made of sums, products, divisions, and roots. `arrival` says what it
   could show.
-- `certificates.py` has a rule for it, with its own whole-number arithmetic. `reaches` always asks that rule, and not
+- `certificates/` has a rule for it, with its own whole-number arithmetic. `reaches` always asks that rule, and not
   only with `--proofs`. What finds the steps decides nothing.
 - Numbers are polynomials in time and in the place within the starting box, with a tube around them. Errors
   have a box that turns with the motion, after Lohner.

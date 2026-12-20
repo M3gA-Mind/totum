@@ -22,7 +22,7 @@ that another proved. Totum could not.
   every state, and nothing leans on itself.
 - For now the earlier induction has to be plain: its steps and its claims are polynomials, without roots and
   without dividing by an unknown. Then the checker can match the steps by renaming atoms, with no facts about roots.
-- The proof file gets one step, `kept`, with what the checker needs, and its check in `certificates.py`. The checker
+- The proof file gets one step, `kept`, with what the checker needs, and its check in `certificates/`. The checker
   matches the steps itself and refuses the facts that what is needed rests on, if they come after the first `kept`.
 
 ## Consequences

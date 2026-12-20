@@ -1345,7 +1345,7 @@ def _adds_up(
 
     With `times` as (g, p), they show that the goal is at least g times p, as `_found_but_for` asks.
     The two sides are compared as formulas are made: with each sine squared written as one less
-    the cosine squared. `certificates.py` compares them so too.
+    the cosine squared. `certificates/` compares them so too.
     """
     total = _written_out(_multiply(*times))
     above = False

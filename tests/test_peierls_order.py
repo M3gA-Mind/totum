@@ -80,7 +80,7 @@ def test_the_floor_is_the_one_minus_twice_the_sum_and_falls_as_it_warms() -> Non
 
 
 def test_the_sum_of_walls_and_the_floor_are_written_down_and_checked_again() -> None:
-    """Two theorems of the program are about every case, and `certificates.py` takes both."""
+    """Two theorems of the program are about every case, and `certificates/` takes both."""
     result = check(LIBRARY.read_text(encoding="utf-8"), str(LIBRARY))
     assert result.ok, result.problems
     book = Book()

@@ -29,7 +29,7 @@ Then we asked the search for what a reader would expect it to do, in 26 small cl
 
 ## Decision
 
-The search changes, and what a proof is does not. `_adds_up`, the written proof and `certificates.py` are as
+The search changes, and what a proof is does not. `_adds_up`, the written proof and `certificates/` are as
 they were. There is no new rule, no new step, and no new word.
 
 When every other try has failed, one more is made, `_found_by_products`:
@@ -54,7 +54,7 @@ added without a proof, and it was not:
 - The search offers facts and squares, and an exact linear program picks the shares. Then `_adds_up` adds the parts
   and compares the sum with the goal, using only the facts that are in the list. That check is the same as before.
 - Each product fact has a proof, which is a `Sum` with one part. `Book` writes it as a step `sum` of the facts that
-  it is made of, and `certificates.py` checks that a step `sum` is the sum of its parts, each a number above zero
+  it is made of, and `certificates/` checks that a step `sum` is the sum of its parts, each a number above zero
   times facts times squares, with a fact being strict only if all that it is the product of are. No product
   stands without that step.
 - A broken proof is refused by the checker as any other is. [The tests](../../tests/test_products_of_facts.py)

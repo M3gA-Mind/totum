@@ -15,7 +15,7 @@ have to grow with each turn. So there is a second box for the errors, which turn
 each step `_turn` lays it along the directions in which they grew most, as Lohner did it.
 
 **Nothing here is trusted.** It guesses polynomials, steps, and widths. `_check_reaches` in
-`certificates.py` then goes through every step with whole numbers, and says why a step is right.
+`certificates/` then goes through every step with whole numbers, and says why a step is right.
 `reaches` is only true once that has passed. So an error here can lose a proof, but not make one.
 """
 
@@ -891,7 +891,7 @@ def _turn(
 ) -> tuple[list[Tube], list[list[int]], bool] | None:
     """New tubes that hold the old ones, with all errors in a box that lies along them.
 
-    See `_turned` in `certificates.py` for why that is enough. `scale` has a usual size of each
+    See `_turned` in `certificates/tubes.py` for why that is enough. `scale` has a usual size of each
     atom, so that metres and kilograms can be compared. It gives nothing if a root or something that
     is divided by has come too close to zero. With the tubes come the numbers for the checker, and
     whether an error was too wide for the box.

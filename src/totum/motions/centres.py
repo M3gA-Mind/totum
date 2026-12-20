@@ -14,7 +14,7 @@ c^j u are put in. That map keeps the box, and shrinks distances by less than one
 one fixed point, and the remainder of each unknown is in a box.
 
 **Nothing here is trusted.** It guesses the orders j and the boxes. `_check_emerges` in
-`certificates.py` puts the series into the rates again with whole numbers, and `emerges` is only
+`certificates/` puts the series into the rates again with whole numbers, and `emerges` is only
 true once that has passed. So an error here can lose a proof, but not make one.
 """
 

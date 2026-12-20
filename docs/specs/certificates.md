@@ -20,8 +20,8 @@ cannot be written down, or is refused. The checker reads both forms and reports 
 alongside proofs that fail replay. It spools the steps of long motion certificates and replays them
 one at a time. Other certificate data remains in memory.
 
-The second reads only the file. To run no other part of Totum, copy `certificates.py` out of it and run
-`python certificates.py proofs.json`, which needs nothing but Python. It prints what each theorem says, made from
+The second reads only the file. To run no other part of Totum, copy `certificates/` out of it and run
+`python certificates/ proofs.json`, which needs nothing but Python. It prints what each theorem says, made from
 the formulas that it checked:
 
 The same file has `check_markov_certificate(data)`, a separate entry point for exact finite Markov-chain
@@ -221,7 +221,7 @@ that proof needs its bound. The decision is [ADR 71](../adr/0071-one-statement-p
 ## Why there are two
 
 The prover has to be clever, as it searches. The checker does not search. It is one file,
-`src/totum/certificates.py`, it uses nothing else of Totum, and it can be read in one sitting. A mistake in the
+`src/totum/certificates/`, it uses nothing else of Totum, and it can be read in one sitting. A mistake in the
 prover gives a file that is refused, unless the checker has a mistake that fits it.
 
 This has paid off. A review found that `joined` forgot a bound: for `p` above 0, with `p` only in what is given, a
@@ -401,7 +401,7 @@ What the file says is printed, so the checker reads all of it first. It refuses:
   cannot print lines that look like a result. A letter of another alphabet that looks like a Latin one is taken,
   so two theorems may look as if they had one name.
 - a field that is not read, in the file, a theorem, a statement, an atom, or the parts of a statement: a reader
-  would take it to have been checked. Each rule reads its own fields, listed in `_FIELDS` in `certificates.py`.
+  would take it to have been checked. Each rule reads its own fields, listed in `_FIELDS` in `certificates/statement_reader.py`.
 - a statement that says nothing: each needs a claim, but `encloses`, which says that the motion goes on.
 - an unknown named `pi` in a file that has the angle `pi`, as the two print the same.
 

@@ -11,7 +11,7 @@ the word, and what a test refuses.
 | --- | --- | --- |
 | core | `source="..."` | A premise. The source says where it comes from. Nothing in the library proves it. |
 | empirical | `fitted_on="..."` | Fitted to observations. The text names the data. |
-| derived | `from_=[...]` with `over=` | Proved from other laws, for every case in its range. `certificates.py` checks the proof. |
+| derived | `from_=[...]` with `over=` | Proved from other laws, for every case in its range. `certificates/` checks the proof. |
 
 A law takes exactly one of the three. `totum --laws` prints the standing of each law.
 

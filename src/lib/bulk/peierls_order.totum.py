@@ -16,7 +16,7 @@ and so the mean of the middle spin is at least 1 - 2 times that. It does not dep
 the sheet, so it holds for the sheet that never ends.
 
 What the code proves, and what it does not. The sum is proved for any number of terms, by induction
-(`counted_geometric_sum`), and `certificates.py` checks the steps again. The walls of each length
+(`counted_geometric_sum`), and `certificates/` checks the steps again. The walls of each length
 are counted by going through them, for L up to 10, in `lattice_walls`, and held to L 3^(L-1). The
 bound is held to every state of a 3 by 3 sheet with its edge at +1, and to Yang's order from
 `lined_up_spins`, which it must stay under. The step "turning the spins inside a wall over takes

@@ -63,7 +63,7 @@ another.
 - **A cache forgets.** A cache of `functools` (`cache`, `lru_cache`) that worked out something new while the
   claim ran is emptied when it ends, and so is a `cached_property` that was set then. The next claim works them
   out again, with what is given there. That refuses nothing, and costs only time.
-- **`certificates.py` does not change.** Which formula a program meant is not in the file of proofs.
+- **`certificates/` does not change.** Which formula a program meant is not in the file of proofs.
 
 Why this is enough: whatever the claim leaves for another claim has to be reached from the names of the program,
 from its own cells, or from a program that it uses. Anything new that is reached when it ends is reached

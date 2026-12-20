@@ -8,7 +8,7 @@ each times a product of names, and `(b + a) * (b - a)` is neither.
 This module reads how the two sides of a claim were written, and from that makes smaller claims:
 one for each pair of terms, factors, or powers, and one for each sign that is needed. Each of them
 is shown by the search as any claim is, and then given to whoever shows the large claim. So nothing
-that is found here is trusted. Each step is a claim with a proof of its own, which `certificates.py`
+that is found here is trusted. Each step is a claim with a proof of its own, which `certificates/`
 checks as it checks a claim that `using` shows first. A guess about shape that is wrong only means
 that the claim is refused as it was, and a little later.
 """

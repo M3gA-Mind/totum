@@ -21,7 +21,7 @@ Two were looked at here against the code.
 ## Decision
 
 - **`for_each_n(count, claim, each=[...], large=[...], varying=[...])`** shows a claim from what is true for each
-  n and from one n that is large enough. Its rule is `each_n`, and `certificates.py` has its part.
+  n and from one n that is large enough. Its rule is `each_n`, and `certificates/` has its part.
   [The spec](../specs/each-n.md) has the words and the argument.
 - **The statement is about numbers that are other for each n.** What is shown is: if for each n there are numbers
   for the unknowns in `varying`, with `count` as large as you like, that meet `each`, then `claim`. We took "as

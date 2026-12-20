@@ -1,4 +1,4 @@
-"""Writing down the proofs that the prover found, for `certificates.py` to check.
+"""Writing down the proofs that the prover found, for `certificates/` to check.
 
 The independent checker verifies the proof and replays recorded constructions. This writer
 still supplies the statement and its connection to the program that ran.

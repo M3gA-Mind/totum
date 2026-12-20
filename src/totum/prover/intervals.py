@@ -2,14 +2,14 @@
 
 `increases(F, by=u, start=a, end=b)` is the claim `F(b) - F(a) >= 0`. It is shown if `a <= b` is
 shown here, and the rate of `F` by `u`, which is the derivative, is shown not to be below zero for
-a `u` that is only known to be between `a` and `b`. `certificates.py` checks that as the step
+a `u` that is only known to be between `a` and `b`. `certificates/` checks that as the step
 `increases`: see the docstring of `Run._increases` for why it is enough.
 
 The mean value theorem and the Taylor bounds are not rules of their own. Each is a chain of such
 claims. The bound on the derivative is not taken: it has to be shown for a `u` between the ends, by
 the search that `show` uses, from what is given.
 
-**What has to be trusted.** Only the step in `certificates.py`. This module can lose a proof, and
+**What has to be trusted.** Only the step in `certificates/`. This module can lose a proof, and
 it cannot make a false one: if it writes a claim that does not follow, the checker refuses it.
 """
 

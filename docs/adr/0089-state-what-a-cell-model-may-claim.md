@@ -12,7 +12,7 @@ objective. Totum already has an exact rational simplex with Bland's rule in
 adding a runtime dependency. As its docstring says, “Nobody has to trust it: whoever asks
 can add up the columns.” An infeasibility witness can also be checked by exact arithmetic
 with no search. The independent checker checks the contradiction in the supplied witness.
-[Linear programming certificates](../../src/totum/certificates.py).
+[Linear programming certificates](../../src/totum/certificates/).
 
 The reporter measured sparse stoichiometry-shaped systems on one machine:
 

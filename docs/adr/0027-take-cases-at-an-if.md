@@ -35,7 +35,7 @@ theorems, each with a `given`, and then nothing checked that the two were every 
 - **The walk is not trusted to leave no path out.** A second function goes through the finished paths: all ask the
   same first, some take each side, and what is left of each side is such a tree again.
 - **One claim that every path shows is kept without the sides.** This is a rule of its own, "cases", and
-  `certificates.py` has its part: one claim, two proofs, and the two sides of one comparison, which it works out
+  `certificates/` has its part: one claim, two proofs, and the two sides of one comparison, which it works out
   itself. A side may be taken only once all in it has a value. It takes any two statements, so two `with given(...):`
   blocks join in the same way, and it does not rest on the walk.
 - **The evidence lists the paths.** They are how the claim was shown, and nothing that it rests on. A path on which
@@ -80,7 +80,7 @@ We built splitting alone, and splitting with the rule "cases", and ran the same 
 | a later theorem that builds on such a claim | refused, 5 of 5 | shown, 5 of 5 |
 | time for six of the programs | 0.2 s to 0.4 s each | the same, within 0.1 s |
 | time for Schur's inequality by six orders | 57.0 s | 59.3 s |
-| lines in `certificates.py` | 0 | 33 of 920 |
+| lines in `certificates/` | 0 | 33 of 920 |
 
 Splitting alone refused with `theorem 'schur' does not fit here: cannot show 'p - q >= 0' here, and it was given`.
 Every statement that it kept had a side in what it was given, so none could be used where the side is not known.
