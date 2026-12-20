@@ -14,6 +14,7 @@ from totum.amplitudes import Amplitude, amplitude, phase
 from totum.atoms import *
 from totum.bonding import anticlockwise, bond, clockwise, double, ring, single, triple
 from totum.box_roots import RootBox, check_krawczyk_certificate, root_in
+from totum.centres import emerges
 from totum.certificates import (
     check_instability_certificate,
     check_linear_program_certificate,
@@ -25,7 +26,6 @@ from totum.chemistry import Mixture, Reaction, Species, Structure, electron
 from totum.complex_gamma import complex_gamma, gamma_axis_norm, gamma_integral
 from totum.errors import ChemError, TheoremError
 from totum.fitting import fit
-from totum.centres import emerges
 from totum.flows import encloses, enclosure
 from totum.functions import (
     atan,

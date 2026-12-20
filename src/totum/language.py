@@ -22,6 +22,7 @@ from typing import Any, overload
 
 from totum.bonding import Fragment
 from totum.branches import every_path, reached_by
+from totum.centres import emerges as emerges
 from totum.certificates import Refused, _check_gene_reaction
 from totum.chemistry import Mixture, Reaction, Species, Structure, differences
 from totum.complex_gamma import complex_gamma as complex_gamma
@@ -48,7 +49,6 @@ from totum.evidence import (
 )
 from totum.fitting import fit as fit
 from totum.flows import _check_motion_example
-from totum.centres import emerges as emerges
 from totum.flows import encloses as encloses
 from totum.flows import enclosure as enclosure
 from totum.functions import atan as atan

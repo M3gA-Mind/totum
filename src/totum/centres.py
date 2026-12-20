@@ -42,7 +42,6 @@ from totum.prover import (
     Unknown,
     _about_motion,
     _alone,
-    _as_claims,
     _choices_hold,
     _formula,
     _itself,
@@ -355,4 +354,4 @@ def _boxes(
     raise why
 
 
-__all__ = ["emerges", "_end_of_emergence"]
+__all__ = ["_end_of_emergence", "emerges"]
