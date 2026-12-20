@@ -115,6 +115,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   with the contracted Bianchi identity, vanishing pure-gauge curvature, and the Einstein tensor's
   difference from the wave operator (divergence terms) checked for arbitrary symmetric ripples;
   the Lorenz-gauge wave equation itself waits for derivative premises in `given`
+- pointwise mass, dipole and tensor virial balances for arbitrary symmetric stress on flat spacetime,
+  yielding the conserved-source moment relations when integrated on a fixed box with vanishing boundary stress
 - stationary Killing horizon checks in regular axisymmetric charts, with constant Kerr–Newman
   surface gravity and the first law including electric work
 - a numerical Kasner benchmark with whole-step vacuum residual and constraint bounds and a
