@@ -648,7 +648,9 @@ def test_first_order_replays_a_field_partial_source() -> None:
         """)
 
 
-@pytest.mark.parametrize("forgery", ["plain source", "different partial", "partial axis", "zero axis"])
+@pytest.mark.parametrize(
+    "forgery", ["plain source", "different partial", "partial axis", "zero axis"]
+)
 def test_first_order_refuses_a_forged_partial_source(forgery: str) -> None:
     data = partial_proof("""
         @theorem

@@ -27,11 +27,11 @@ metric in Cartesian coordinates with G = c = 1. Curvature needs two continuous d
 and the Bianchi identity needs three. The identity holds in any gauge. The coefficients are
 exact at ε = 0 and provide no finite-ε error bound.
 
-`linear_curvature` is defined by the linearised formulas. The proofs show that its Riemann
-tensor is the textbook expression and that the divergence of its Einstein tensor vanishes, for
-every ripple. They do not show that it equals the first-order part of the exact `Curvature` of
-`η + ε h`. That equality is checked for one closed-form diagonal ripple only, until
-[#626](https://github.com/tinyhumansai/totum/issues/626) is done.
+The proof compares the independent all-down Riemann components of the exact metric
+`η + ε h` with `linear_curvature` for ten arbitrary fields. Antisymmetry in each pair
+and exchange of the pairs give every component. At zero the exact Riemann tensor
+vanishes and the metric and inverse are both Minkowski, so the product rule gives
+the Ricci, scalar and Einstein coefficients by contraction with the flat metric.
 
 ## Metric pull-back
 

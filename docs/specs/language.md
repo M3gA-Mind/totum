@@ -182,7 +182,8 @@ needs a condition, such as a positive denominator, give it while building the fo
 The zero-slice check uses only givens independent of the selected parameter. For a
 [field application](#fields-of-unknown-shape), the chain rule raises the derivative index in
 each moving argument's slot. Evaluation then puts the parameter at zero in every argument
-of each field value or derivative.
+of each field value or derivative. A source can include `partial` steps, which the written
+proof replays before extracting the coefficient.
 
 ## Changing metric coordinates
 
