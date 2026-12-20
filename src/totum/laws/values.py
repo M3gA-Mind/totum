@@ -4,9 +4,9 @@ from collections.abc import Mapping
 from fractions import Fraction
 
 from totum.errors import ChemError
+from totum.numbers.agreement import agrees
 from totum.numbers.dimensions import _NONE, Dimension
 from totum.numbers.units import Quantity, _provenance
-from totum.numbers.agreement import agrees
 from totum.prover import Claim, Unknown, _is_plain
 
 

@@ -22,8 +22,8 @@ from totum.chemistry.atoms import C, H, N, O, P
 from totum.chemistry.solver import _reduce
 from totum.chemistry.species import Mixture, Species, Structure, differences
 from totum.errors import ChemError
-from totum.numbers.units import Quantity
 from totum.numbers.unit_parsing import quantity
+from totum.numbers.units import Quantity
 from totum.prover import Shown, Unknown, _alone, _formula, _is_ordinary_name
 from totum.prover.polynomials import solve_nonnegative
 

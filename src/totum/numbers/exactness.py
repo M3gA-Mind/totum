@@ -17,8 +17,8 @@ from typing import Any, SupportsIndex, cast
 
 from totum.errors import ChemError
 from totum.numbers.exact_limits import check_power_size, checked_exact
-from totum.numbers.units import Quantity
 from totum.numbers.fast_fractions import _coprime
+from totum.numbers.units import Quantity
 
 _ROUNDED = (float, complex)
 """A tuple, because `isinstance` is much slower with `float | complex`, and runs very often."""

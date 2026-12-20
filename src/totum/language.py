@@ -88,6 +88,7 @@ from totum.motions.methods import goes_by as goes_by
 from totum.motions.methods import goes_on as goes_on
 from totum.motions.methods import says as says
 from totum.motions.methods import tells as tells
+from totum.numbers.agreement import agrees
 from totum.numbers.fitting import fit as fit
 from totum.numbers.functions import atan as atan
 from totum.numbers.functions import cosh as cosh
@@ -99,17 +100,16 @@ from totum.numbers.functions import lower_gamma as lower_gamma
 from totum.numbers.functions import sinh as sinh
 from totum.numbers.functions import tan as tan
 from totum.numbers.functions import tanh as tanh
-from totum.numbers.tables import Column as Column
-from totum.numbers.tables import Table as Table
-from totum.numbers.tables import read_csv_table as read_csv_table
-from totum.numbers.tables import read_nist_levels as read_nist_levels
 from totum.numbers.readings import LogReading as LogReading
-from totum.numbers.units import Quantity, as_quantity
-from totum.numbers.agreement import agrees
 from totum.numbers.readings import TemperaturePoint as TemperaturePoint
 from totum.numbers.readings import celsius as celsius
 from totum.numbers.readings import decibels as decibels
 from totum.numbers.readings import ph as ph
+from totum.numbers.tables import Column as Column
+from totum.numbers.tables import Table as Table
+from totum.numbers.tables import read_csv_table as read_csv_table
+from totum.numbers.tables import read_nist_levels as read_nist_levels
+from totum.numbers.units import Quantity, as_quantity
 from totum.prover import (
     Claim,
     Guard,

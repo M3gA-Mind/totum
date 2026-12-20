@@ -21,8 +21,8 @@ from totum.checking.library_inputs import boolean_number, check_case
 from totum.errors import ChemError
 from totum.language import Theorem, in_range, theorem
 from totum.motions.joins import joined
-from totum.numbers.units import Quantity, as_quantity
 from totum.numbers.printing import printed
+from totum.numbers.units import Quantity, as_quantity
 from totum.prover import (
     _PLAIN,
     NUMBER_PREMISES,

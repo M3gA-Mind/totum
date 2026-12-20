@@ -26,9 +26,9 @@ from typing import TYPE_CHECKING, Any, cast, overload
 
 from totum.errors import ChemError
 from totum.numbers import balls
+from totum.numbers.affine import _shared_ball_affine
 from totum.numbers.balls import Ball, precision
 from totum.numbers.units import OwnArithmetic, Quantity, _from_ball, _provenance, as_quantity
-from totum.numbers.affine import _shared_ball_affine
 
 if TYPE_CHECKING:
     from totum.prover import Unknown
