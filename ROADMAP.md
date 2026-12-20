@@ -57,6 +57,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   that later proofs can use
 - [convergence to a named equilibrium](docs/specs/every-case/in-the-end.md#approach-a-named-equilibrium)
   for bounded polynomial motions, including logistic growth and a finite-derivative case of LaSalle's principle
+- [first-order parts at zero](docs/specs/language.md#first-order-parts), with replay of differentiation, evaluation, and the domain at zero
 - [theorems reused as premises](docs/specs/every-case/joining.md#what-each-proof-contributes),
   including indexed claims, induction starts, and facts about a motion at certified moments
 - roles and meanings for unknowns in theorem evidence, with literal library declarations in the [agent guide](docs/specs/command.md)
@@ -105,6 +106,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   approaching the photon sphere, a local mode energy balance, and first-order Schutz–Will
   ringing compared with the GW150914 damped-sinusoid fit
 - Kerr vacuum and Kerr–Newman Einstein–Maxwell proofs at every event in the subextremal exterior chart
+- metric pull-backs with the Schwarzschild horizon and a Rosen plane-wave caustic checked in regular charts
 - stationary Killing horizon checks in regular axisymmetric charts, with constant Kerr–Newman
   surface gravity and the first law including electric work
 - a numerical Kasner benchmark with whole-step vacuum residual and constraint bounds and a

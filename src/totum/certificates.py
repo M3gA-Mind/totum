@@ -526,6 +526,7 @@ _FUNCTION_WORDS = frozenset(
         "integral",
         "open_integral",
         "partial",
+        "first_order",
         *_ANALYTIC,
         *_COMPLEX_GAMMA,
     )
@@ -4698,7 +4699,7 @@ def _check_numbers(
         _allow(run, s.given)
         _shows(run, kind, goal)
         if trace is not None:
-            s.partial_words.append(_read_residual(run, trace, kind, goal))
+            s.partial_words.append(_read_residual(run, trace, kind, goal, s.given))
         elif residuals is not None:
             s.partial_words.append(f"{_formula_in_words(s.atoms, goal)} {kind} 0")
 
@@ -4721,7 +4722,9 @@ def _check_partials(s: Statement, data: Json, before: Sequence[Statement]) -> No
     _check_numbers(s, data, before, residuals=rows)
 
 
-def _read_residual(run: Run, rows: Json, kind: str, goal: Polynomial) -> str:
+def _read_residual(
+    run: Run, rows: Json, kind: str, goal: Polynomial, given: Sequence[Claim]
+) -> str:
     """Replay the arithmetic of a residual, including the chain rule and its domain."""
     _ask(isinstance(rows, list) and bool(rows), "a partial residual is a list of operations")
     known: list[tuple[Polynomial, str, bool, set[int]]] = []
@@ -4751,6 +4754,11 @@ def _read_residual(run: Run, rows: Json, kind: str, goal: Polynomial) -> str:
                 result = run.read(value)
                 domain = defined(domain)
                 name, differentiates = _formula_in_words(run.atoms, result), False
+            case ["first_order", source, domain, by, point, value, entries, proof, signs]:
+                result, name = _read_first_order(
+                    run, given, source, domain, by, point, value, entries, proof, signs
+                )
+                differentiates, domain = True, set()
             case ["partial", part, by, value, domain, root_facts]:
                 source, text, _, source_domain = earlier(part)
                 _ask_unknowns(run.atoms, [by])
@@ -4809,6 +4817,132 @@ def _read_residual(run: Run, rows: Json, kind: str, goal: Polynomial) -> str:
         definitions = ", ".join(f"operation {n + 1} = {names[n]}" for n in sorted(names))
         comparison += f", where {definitions}"
     return comparison
+
+
+def _read_first_order(
+    run: Run,
+    given: Sequence[Claim],
+    written_source: Json,
+    domain: Json,
+    by: Json,
+    point: Json,
+    written_result: Json,
+    entries: Json,
+    proof: Json,
+    signs: Json,
+) -> tuple[Polynomial, str]:
+    """Replay the derivative and bind its axis before checking the specialized domain."""
+    atoms = run.atoms
+    _ask_unknowns(atoms, [by])
+    _ask(point == "0", "first_order evaluates at zero")
+    axis = atoms[by]
+    _ask(
+        (axis.above is None or axis.above < 0)
+        and (axis.below is None or axis.below > 0)
+        and (axis.range is None or axis.range[0] < 0 < axis.range[1]),
+        "first_order needs zero in the interior of the axis bounds",
+    )
+    source = _polynomial(written_source, len(atoms))
+    _ask(
+        isinstance(domain, list) and all(type(n) is int and 0 <= n < len(atoms) for n in domain),
+        "a first_order source has invalid domain atoms",
+    )
+    _ask(isinstance(signs, list), "first_order root denominator signs must be a list")
+    root_signs = [(_polynomial(of, len(atoms)), fact) for of, fact in signs]
+    reach = _reachable(atoms, source, *(_atom(n) for n in domain), *(of for of, _ in root_signs))
+    _ask(
+        all(atoms[n].kind in _SMOOTH for n in reach),
+        "first_order needs a smooth formula in real unknowns",
+    )
+    needed: set[int] = set()
+    derivative = _change(atoms, source, {by: _number(1)}, needed)
+    reach |= _reachable(atoms, derivative, *(_atom(n) for n in needed))
+    # A jet keeps its arguments in `members` and has an empty `of`, so one jet would pass for the
+    # zero-specialisation of another. Fields are refused here, not specialized.
+    _ask(
+        all(atoms[n].kind in _SMOOTH for n in reach),
+        "first_order needs a smooth formula in real unknowns",
+    )
+    compounds = sorted(n for n in reach if atoms[n].kind not in ("unknown", "pi"))
+
+    local = Run(atoms, run.statements).go(proof)
+    _allow(local, [claim for claim in given if by not in _reachable(atoms, claim[1])])
+    _ask(
+        isinstance(entries, list) and len(entries) == len(compounds),
+        "first_order must specialize each compound and its domain",
+    )
+    replacements: dict[int, Polynomial] = {by: {}}
+
+    def sign(fact: Json, expression: Polynomial, strict: bool) -> None:
+        kind, shown = local.fact(fact)
+        _ask(
+            (kind == ">" or (not strict and kind == ">=")) and local.same(shown, expression),
+            "a first_order domain must hold at zero",
+        )
+        _ask(by not in _reachable(atoms, shown), "a first_order domain proof depends on its axis")
+
+    for n, entry in zip(compounds, entries, strict=True):
+        atom = atoms[n]
+        size = 4 if atom.kind == "root" else 3 if atom.kind == "log" else 2
+        _ask(
+            isinstance(entry, list)
+            and len(entry) == size
+            and type(entry[0]) is int
+            and entry[0] == n,
+            "a first_order specialization is for the wrong atom",
+        )
+        value = local.read(entry[1])
+        _ask(by not in _reachable(atoms, value), "a first_order value still depends on its axis")
+        argument = _put_atoms(atom.of, replacements, keep=True)
+        if atom.kind == "inverse":
+            _ask(
+                local.same(_times(value, argument), _number(1)),
+                "a first_order denominator may be zero at zero",
+            )
+        elif atom.kind == "root":
+            sign(entry[2], argument, True)
+            sign(entry[3], value, False)
+            _ask(local.same(_times(value, value), argument), "a first_order root does not match")
+        else:
+            if atom.kind == "log":
+                sign(entry[2], argument, True)
+            lone = _lone_atom(value)
+            same_atom = (
+                lone is not None
+                and atoms[lone].kind == atom.kind
+                and local.same(atoms[lone].of, argument)
+            )
+            if atom.kind in ("sin", "cos"):
+                wave = {} if local.same(argument, {}) else argument
+                matches = same_atom or local.same(
+                    value, _wave_by_laws(atoms, atom.kind, wave, budget=10)
+                )
+            else:
+                folded = (
+                    atom.kind == "exp" and local.same(argument, {}) and value == _number(1)
+                ) or (atom.kind == "log" and local.same(argument, _number(1)) and not value)
+                matches = same_atom or folded
+            _ask(matches, "a first_order compound does not match at zero")
+        replacements[n] = value
+    for of, fact in root_signs:
+        sign(fact, _put_atoms(of, replacements, keep=True), True)
+    result = local.read(written_result)
+    _ask(by not in _reachable(atoms, result), "a first_order result still depends on its axis")
+    _ask(
+        local.same(result, _put_atoms(derivative, replacements, keep=True)),
+        "the first_order result does not match at zero",
+    )
+    run.exist.update(_atoms_in(result))
+    text = f"first_order({_formula_in_words(atoms, source)}, {axis.name})"
+    defined = [_formula_in_words(atoms, _atom(n)) for n in sorted(set(domain))]
+    positive = [_formula_in_words(atoms, of) for of, _ in root_signs]
+    obligations = [
+        *(f"{part} is defined" for part in defined),
+        *(f"{part} > 0" for part in positive),
+    ]
+    if obligations:
+        text += f" (at zero: {', '.join(obligations)})"
+    return result, text
 
 
 def _matrix_rank_goals(

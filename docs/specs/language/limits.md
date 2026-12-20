@@ -182,6 +182,20 @@ claim that it cannot show, with a case if it finds one.
   The rule covers pointwise claims. The proof search can treat applications at symbolically
   different arguments as independent, even if a given relates those arguments. A given about
   a jet at one point gives no identity to differentiate in a neighborhood. [ADR 105](../../adr/0105-fields-of-unknown-shape-and-first-order-parts.md) describes the jet rule and the separate design for evaluation at zero.
+- `first_order(f, eps)` checks smoothness on the zero slice. Zero must be in the interior of
+  the axis's declared range. Give any needed domain facts using inputs independent of `eps`.
+  Denominators and root or log arguments are checked even when their terms cancel.
+  Use a source formula built before any previous derivative or first-order step. It cannot
+  contain a `field` application, and `first_order` refuses one with a message that names `partial`.
+  You can use the result in a later `partial`. Evaluation is internal to this operation.
+  The rule checks a coefficient at zero.
+  Uniform bounds on the quadratic remainder and evaluation of field arguments that depend
+  on `eps` are deferred. See [first-order parts](../language.md#first-order-parts).
+- `pulled_back(metric, to)` evaluates on symbolic events. It requires a source
+  metric with one row and column per old coordinate and one distinct real unknown
+  per new coordinate. It computes a tensor and leaves chart invertibility to a
+  separate proof. To check curvature in the new chart, first show equality with an explicit
+  metric and pass that metric to `Curvature`. See [changing metric coordinates](../language.md#changing-metric-coordinates).
 - `least` and `greatest` take written-out polynomials in unknowns. There is no set type.
   See [least and greatest](../finite-sets.md) for the limits on changes and substitutions.
 - [Indexed sums and products](../series.md#indexed-families-sums-and-products) use one symbolic

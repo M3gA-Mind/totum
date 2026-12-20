@@ -1201,3 +1201,164 @@ def test_a_law_refuses_a_binding_that_differs_from_what_is_placed() -> None:
     # The words would say `positive(y, 3 * nu)` while the placement is still at `2 * nu`.
     binding[1] = [["3", [[1, 1]]]]
     assert certificates.check(data).problems == ["a law placement changes its stated binding"]
+
+
+def _first_order_certificate(formula: str, answer: str) -> dict[str, Any]:
+    """A written proof that the coefficient of `eps` in `formula` is `answer`, for `x > 0`."""
+    source = dedent(
+        f"""
+        @theorem
+        def coefficient():
+            eps, x = unknown("eps"), unknown("x")
+            with given(x > 0, x + eps > 0):
+                return show(first_order({formula}, eps) == {answer})
+        """
+    )
+    return _written(source)
+
+
+def _first_order_row(data: dict[str, Any]) -> list[Any]:
+    [row] = [
+        row
+        for statement in data["statements"]
+        for residual in statement["residuals"]
+        for row in residual
+        if row[0] == "first_order"
+    ]
+    assert isinstance(row, list)
+    return row
+
+
+def _eps_atom(data: dict[str, Any]) -> dict[str, Any]:
+    [statement] = data["statements"]
+    return next(atom for atom in statement["atoms"] if atom.get("name") == "eps")
+
+
+def _eps_polynomial(data: dict[str, Any]) -> list[Any]:
+    [statement] = data["statements"]
+    [eps] = [n for n, atom in enumerate(statement["atoms"]) if atom.get("name") == "eps"]
+    return [["1", [[eps, 1]]]]
+
+
+def test_accepts_the_unaltered_first_order_certificates_the_forgeries_start_from() -> None:
+    """The unaltered certificates the forgeries start from are accepted."""
+    for formula, answer in [
+        ("log(x + eps)", "1/x"),
+        ("1/(x + eps)", "-1/x**2"),
+        ("sqrt(x + eps)", "1/(2*sqrt(x))"),
+    ]:
+        assert not certificates.check(_first_order_certificate(formula, answer)).problems
+
+
+@pytest.mark.parametrize(
+    ("formula", "answer", "key", "expected"),
+    [
+        ("log(x + eps)", "1/x", "log", "a first_order domain must hold at zero"),
+        ("1/(x + eps)", "-1/x**2", "inverse", "a first_order denominator may be zero at zero"),
+        ("sqrt(x + eps)", "1/(2*sqrt(x))", "root", "a first_order domain must hold at zero"),
+    ],
+    ids=["log-of-eps", "one-over-eps", "root-of-eps-at-zero"],
+)
+def test_refuses_a_first_order_source_whose_compound_is_undefined_at_zero(
+    formula: str, answer: str, key: str, expected: str
+) -> None:
+    """Turn the argument into `eps` itself: the witness still claims a value at zero."""
+    data = _first_order_certificate(formula, answer)
+    [statement] = data["statements"]
+    eps = _eps_polynomial(data)
+    [by] = [n for n, atom in enumerate(statement["atoms"]) if atom.get("name") == "eps"]
+    # The compound that has the axis in its argument is the one the source uses; the one
+    # without it is the value the source takes at zero.
+    forged = [
+        (atom, kind)
+        for atom in statement["atoms"]
+        # The derivative of a log is the inverse of its argument, so change both together.
+        for kind in ([key, "inverse"] if key == "log" else [key])
+        if kind in atom and any(power[0] == by for term in atom[kind] for power in term[1])
+    ]
+    assert forged, "the forgery did not change the source"
+    for atom, kind in forged:
+        atom[kind] = eps
+    problems = certificates.check(data).problems
+    assert problems
+    assert any(expected in problem for problem in problems), problems
+
+
+@pytest.mark.parametrize(
+    ("bound", "witness"),
+    [
+        ({"above": "0"}, "1/3"),
+        ({"above": "1"}, "2"),
+        ({"below": "0"}, "-1/3"),
+        ({"below": "-1"}, "-2"),
+    ],
+)
+def test_refuses_a_first_order_axis_that_does_not_have_zero_inside(
+    bound: dict[str, str], witness: str
+) -> None:
+    """An axis bounded at zero, or on one side of it, cannot be differentiated at zero."""
+    data = _first_order_certificate("log(x + eps)", "1/x")
+    _eps_atom(data).update(bound)
+    # Move the example point inside the new bound, so only the position of zero is wrong.
+    [statement] = data["statements"]
+    [by] = [n for n, atom in enumerate(statement["atoms"]) if atom.get("name") == "eps"]
+    statement["witness"] = [
+        [by, witness] if n == by else [n, value] for n, value in statement["witness"]
+    ]
+    problems = certificates.check(data).problems
+    assert any("first_order needs zero in the interior" in problem for problem in problems), (
+        problems
+    )
+
+
+@pytest.mark.parametrize("coefficient", ["2", "-1", "0"])
+def test_refuses_a_first_order_result_with_the_wrong_coefficient(coefficient: str) -> None:
+    """The written coefficient must be the derivative of the source at zero."""
+    data = _first_order_certificate("sqrt(x + eps)", "1/(2*sqrt(x))")
+    result = _first_order_row(data)[5]
+    assert result
+    result[0][0] = coefficient
+    if coefficient == "0":
+        result.clear()
+    problems = certificates.check(data).problems
+    assert any(
+        "the first_order result does not match at zero" in problem for problem in problems
+    ), problems
+
+
+def test_refuses_a_first_order_source_changed_after_its_result_was_written() -> None:
+    """Scaling the source scales its coefficient, which the written result no longer is."""
+    data = _first_order_certificate("sqrt(x + eps)", "1/(2*sqrt(x))")
+    source = _first_order_row(data)[1]
+    source[0][0] = "2"
+    problems = certificates.check(data).problems
+    assert any(
+        "the first_order result does not match at zero" in problem for problem in problems
+    ), problems
+
+
+def _jet_atom(arguments: list[Any]) -> dict[str, Any]:
+    return {
+        "jet": {
+            "name": "F",
+            "coordinates": [[0, [0] * 7]],
+            "dimension": [0] * 7,
+            "order": 1,
+            "arguments": [[[0] * 7, arguments]],
+            "index": [0],
+            "result_dimension": [0] * 7,
+        }
+    }
+
+
+def test_refuses_a_first_order_over_field_applications_that_pass_for_each_other() -> None:
+    """A jet has no `of`, so it must not pass as the zero specialization of another jet."""
+    data = _first_order_certificate("log(x + eps)", "1/x")
+    [statement] = data["statements"]
+    atoms = statement["atoms"]
+    assert "log" in atoms[3] and "log" in atoms[5]
+    atoms[3] = _jet_atom([["1", [[0, 1]]], ["1", [[1, 1]]]])
+    atoms[5] = _jet_atom([["1", [[0, 1]]]])
+    assert certificates.check(data).problems == [
+        "coefficient: first_order needs a smooth formula in real unknowns"
+    ]

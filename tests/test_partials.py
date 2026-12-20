@@ -457,7 +457,9 @@ def jets_of(statement: dict[str, Any], name: str) -> list[dict[str, Any]]:
     return [atom["jet"] for atom in statement["atoms"] if atom.get("jet", {}).get("name") == name]
 
 
-@pytest.mark.parametrize("word", ["sin", "cos", "exp", "log", "partial", "pi", "sqrt", "floor"])
+@pytest.mark.parametrize(
+    "word", ["sin", "cos", "exp", "log", "partial", "first_order", "pi", "sqrt", "floor"]
+)
 def test_certificate_refuses_a_field_named_like_a_word_of_a_formula(word: str) -> None:
     data = partial_proof(TRAVELING)
     [statement] = data["statements"]
@@ -528,7 +530,7 @@ def test_a_field_named_like_no_word_of_a_formula_is_certified() -> None:
         """)
 
 
-@pytest.mark.parametrize("word", ["sin", "partial", "pi", "sqrt", "gamma", "least"])
+@pytest.mark.parametrize("word", ["sin", "partial", "first_order", "pi", "sqrt", "gamma", "least"])
 def test_a_field_named_like_a_word_of_a_formula_is_refused_in_the_prover(word: str) -> None:
     result = check(
         dedent(f"""
@@ -548,6 +550,7 @@ def test_every_function_word_that_a_formula_prints_is_a_reserved_field_name() ->
     sources: list[Callable[..., object]] = [
         certificates._formula_in_words,
         certificates._read_residual,
+        certificates._read_first_order,
     ]
     printed: set[str] = set()
     for function in sources:
@@ -556,7 +559,15 @@ def test_every_function_word_that_a_formula_prints_is_a_reserved_field_name() ->
                 printed.update(re.findall(r"\b([a-z][a-z_]*)\(", node.value))
             if isinstance(node, ast.Constant) and node.value in ("pi", "sqrt"):
                 printed.add(node.value)
-    assert {"partial", "integral", "least", "sqrt", "floor", "whole_turn"} <= printed
+    assert {
+        "partial",
+        "first_order",
+        "integral",
+        "least",
+        "sqrt",
+        "floor",
+        "whole_turn",
+    } <= printed
     assert printed <= certificates._FUNCTION_WORDS
 
 
@@ -587,3 +598,17 @@ def test_certificate_refuses_a_field_derivative_recorded_at_another_argument() -
     jet["arguments"][0][1] = [["1", [[0, 1]]], ["1", [[1, 1]]]]
     [problem] = certificates.check(data).problems
     assert "needs the next jet at the same arguments" in problem
+
+
+def test_first_order_refuses_a_field_application_in_the_prover() -> None:
+    result = check(
+        dedent("""
+        @theorem
+        def coefficient():
+            x, eps = unknown("x"), unknown("eps")
+            F = field("F", "1", of=[x], order=2)
+            return show(first_order(F(x + eps), eps) == first_order(F(x + eps), eps))
+        """)
+    )
+    [problem] = result.problems
+    assert "first_order does not take field applications; use partial" in problem.message

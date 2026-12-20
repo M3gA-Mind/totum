@@ -160,6 +160,47 @@ coordinate. Reversing the order of mixed partials gives the same counts and the 
 Each differentiation divides the unit by the unit of the axis. A counterexample can assign an
 exact coordinate point and exact values to the jet entries there.
 
+## First-order parts
+
+Use `first_order(f, eps)` for the coefficient of a small parameter `eps` about zero.
+For a pendulum with time scaled so that gravity divided by length is one, its angular
+acceleration is `-sin(angle)`. Its linear term is `-angle`.
+
+```python totum
+@theorem
+def pendulum_acceleration_near_rest():
+    angle = unknown("angle")
+    return show(first_order(-sin(angle), angle) == -1)
+```
+
+Totum differentiates the formula in the selected real unknown and evaluates the
+derivative at zero, holding the other inputs fixed. The coefficient has the unit of
+`f` divided by the unit of `eps`. Multiply by `eps` to get the linear term in the unit of
+`f`. The [written proof](certificates.md#partial-derivatives-and-evaluation-at-zero)
+replays both steps and checks that the source is smooth at zero. If building the source
+needs a condition, such as a positive denominator, give it while building the formula.
+The zero-slice check uses only givens independent of the selected parameter. `first_order` does not
+take [field applications](#fields-of-unknown-shape) yet and refuses them; use `partial` there.
+
+## Changing metric coordinates
+
+Use `pulled_back(metric, to)` to express a metric in new coordinates. If `x = to(y)`,
+the result at `y` is `Jᵀ g(x) J`, with each Jacobian entry computed by `partial`.
+
+```python totum
+@theorem
+def stretching_one_coordinate_changes_its_metric_entry():
+    y = unknown("y")
+    metric = pulled_back(lambda x: [[1]], lambda y: (2 * y,))
+    return show(metric(y)[0][0] == 4)
+```
+
+Pass one distinct real unknown per new coordinate and give the map and metric
+domains before evaluating the pull-back. The tensor formula works for a singular
+Jacobian too. To identify two coordinate charts, establish a smooth local inverse
+on their overlap. The [cosmos library](world.md#the-cosmos) uses the formula for
+Schwarzschild and for a plane wave with a Rosen coordinate singularity.
+
 ## Periodic motions and bifurcations
 
 [`periodic_orbit`](rounds.md#a-return-map-on-a-section) checks that some start on a planar section
