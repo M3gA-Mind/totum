@@ -9,7 +9,9 @@ the bead string and gas-cell checks.
 The superposition `F(x - c*t) + G(x + c*t)` solves the homogeneous one-dimensional wave
 equation for any two profiles with continuous second derivatives on the infinite line
 and any positive constant speed `c`. The certificate checks the equation at every place
-and time.
+and time. With continuous first derivatives, zero slopes of both profiles at their
+respective phases give zero time derivative there. If the slopes vanish on neighborhoods
+of those phases, the wave is stationary for as long as both phases stay in those neighborhoods.
 
 | Law | Program | Range |
 | --- | --- | --- |

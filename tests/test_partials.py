@@ -12,6 +12,7 @@ import pytest
 
 from totum import certificates
 from totum.checker import check, check_file
+from totum.library import LIBRARY, check_once
 from totum.witness import Book
 
 
@@ -752,3 +753,131 @@ def test_first_order_from_refuses_a_source_that_is_an_earlier_first_order() -> N
         "a first_order source row must use partial derivatives only" in problem
         for problem in problems
     ), problems
+
+
+@pytest.mark.parametrize("forgery", ["axis", "other jet", "missing trace", "coincident jets"])
+def test_replays_derivative_premises_for_an_ordinary_goal(forgery: str) -> None:
+    data = partial_proof("""
+        @theorem
+        def fixed_slope():
+            x, y, z = unknown("x"), unknown("y"), unknown("z")
+            F = field("F", "1", of=[x], order=1)
+            first = partial(F(x), x)
+            second = partial(F(y), y)
+            with given(first == z, second == 2, first == 1,
+                       example=[x == 0, y == 1, z == 1, first == 1, second == 2]):
+                return show(z == 1)
+        """)
+    [statement] = data["statements"]
+    first, second, third = statement["given_residuals"]
+    assert statement["rule"] == "partials"
+    assert "partial(F(x), x)" in " ".join(certificates.check(data).theorems[0][1][0])
+    if forgery == "axis":
+        operation = next(row for row in first["residual"] if row[0] == "partial")
+        operation[2] = next(
+            n for n, atom in enumerate(statement["atoms"]) if atom.get("name") == "y"
+        )
+        reason = "partial derivative does not match"
+    elif forgery == "other jet":
+        third["residual"] = second["residual"]
+        reason = "partial residual does not match the comparison"
+    elif forgery == "missing trace":
+        statement["given_residuals"][0] = None
+        reason = "field derivative premise needs a residual"
+    else:
+        y = next(n for n, atom in enumerate(statement["atoms"]) if atom.get("name") == "y")
+        next(pair for pair in statement["witness"] if pair[0] == y)[1] = "0"
+        reason = "same jet point"
+    [problem] = certificates.check(data).problems
+    assert reason in problem
+
+
+@pytest.mark.parametrize(
+    ("example", "message"),
+    [
+        (
+            "[x == 0, y == 0, first == 1, second == 2]",
+            "the example gives different values for the same jet entry at one point",
+        ),
+        ("[y == 1, first == 1, second == 2]", "example gives no number for x"),
+        ("[x == 0, y == 1, first == 1]", "example gives no number for"),
+        ("[x == 0, y == 1, first == 1, second == 3]", "no case was found"),
+    ],
+)
+def test_derivative_examples_must_supply_one_consistent_jet_at_each_point(
+    example: str, message: str
+) -> None:
+    result = check(
+        dedent(f"""
+        @theorem
+        def slopes():
+            x, y = unknown("x"), unknown("y")
+            F = field("F", "1", of=[x], order=1)
+            first, second = partial(F(x), x), partial(F(y), y)
+            with given(first == 1, second == 2, example={example}):
+                return show(first < second)
+        """)
+    )
+    assert message in result.problems[0].message
+
+
+def test_derivative_example_checks_retained_domain_at_its_point() -> None:
+    result = check(
+        dedent("""
+        @theorem
+        def slope_at_an_undefined_argument():
+            x, y = unknown("x"), unknown("y")
+            F = field("F", "1", of=[x], order=1)
+            with given(y > 0):
+                slope = partial(F(x) + sqrt(y), x)
+            with given(x == 0, example=[x == 0, y == 0, slope == 1]):
+                return show(x == 0)
+        """)
+    )
+    assert (
+        "the derivative in an example must have a value at that point" in result.problems[0].message
+    )
+
+
+def test_derivative_premise_can_use_an_earlier_domain_premise() -> None:
+    data = partial_proof("""
+        @theorem
+        def root_slope():
+            x = unknown("x")
+            F = field("F", "1", of=[x], order=1)
+            with given(F(x) > 0):
+                root = sqrt(F(x))
+                slope = partial(root, x)
+                with given(slope == 0):
+                    return show(partial(F(x), x) == 0)
+        """)
+    [statement] = data["statements"]
+    statement["given"].reverse()
+    statement["given_residuals"].reverse()
+    [problem] = certificates.check(data).problems
+    assert "a proof assumes what it may not" in problem
+
+
+@pytest.mark.library_program("motion/waves")
+def test_dalembert_wave_is_stationary_given_flat_profiles() -> None:
+    result = check_once(LIBRARY / "motion/waves.totum.py")
+    assert result.ok, result.problems
+    [theorem] = [
+        one
+        for one in result.theorems
+        if one.name == "flat_traveling_profiles_give_a_stationary_wave"
+    ]
+    book = Book()
+    assert book.add(theorem)
+    data = book.data()
+    [statement] = [row for row in data["statements"] if "given_residuals" in row]
+    assert len(statement["given_residuals"]) == 2
+    checked = certificates.check(data)
+    assert not checked.problems
+    [lines] = [
+        lines for lines in checked.theorems[0][1] if any("partial(" in line for line in lines)
+    ]
+    given = next(line for line in lines if line.startswith("given:"))
+    so = next(line for line in lines if line.startswith("so:"))
+    assert given.count("partial(") == 2
+    assert "partial(" in so

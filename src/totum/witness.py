@@ -1738,7 +1738,7 @@ class Book:
                     **({"of": of} if of is not None else {}),
                     **_WRITE[shown.rule](self, table, shown),
                 }
-            if "residuals" in statement:
+            if "residuals" in statement or "given_residuals" in statement:
                 statement["rule"] = "partials"
             words: tuple[str, ...] = ("given", "always", "start", "throughout", "goal")
             for word in words:
@@ -1749,7 +1749,7 @@ class Book:
                 claim.of._has_partial
                 for word in words
                 for claim in getattr(shown, word)
-                if word != "always" or statement["rule"] != "partials"
+                if word not in ("given", "always") or statement["rule"] != "partials"
             ):
                 raise NotWritten("partial derivatives must be shown in a claim about numbers")
             statement["construction"] = [
@@ -2016,6 +2016,15 @@ def _write_numbers(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
             "left_inverse": matrix(rank.left_inverse),
             "null_vectors": matrix(rank.null_vectors),
         }
+    given_residuals: list[dict[str, list[Step]] | None] = []
+    for i, premise in enumerate(shown.given if shown.rule == "numbers" else ()):
+        if premise.of._has_partial:
+            before = shown.given[:i]
+            writer = _Writer(book, table, _one_of(before))
+            trace = _partial_residual(writer, premise.of, before)
+            given_residuals.append({"residual": trace, "steps": writer.steps})
+        else:
+            given_residuals.append(None)
     proofs, residuals = [], []
     for i, proof in enumerate(_proofs(shown)):
         writer = _Writer(book, table, whole)
@@ -2028,6 +2037,7 @@ def _write_numbers(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         **({"matrix_rank": record} if rank is not None else {}),
         "proofs": proofs,
         **({"residuals": residuals} if any(row is not None for row in residuals) else {}),
+        **({"given_residuals": given_residuals} if any(given_residuals) else {}),
     }
 
 

@@ -3773,6 +3773,8 @@ class Statement:
     """Terms substituted simultaneously for bound unknowns."""
     refuted: int | None = None
     """The earlier statement whose one claim a refutation makes false."""
+    given_words: list[str] = field(default_factory=list)
+    """The checked givens when a premise uses partial derivatives."""
     partial_words: list[str] = field(default_factory=list)
     """The checked residual, including any partial derivatives marked in the statement."""
     explicit_words: list[str] = field(default_factory=list)
@@ -3801,7 +3803,7 @@ _FIELDS = {
     "hopf": {"hopf"},
     "network_production": {"production"},
     "numbers": {"proofs", "matrix_rank"},
-    "partials": {"proofs", "residuals"},
+    "partials": {"proofs", "matrix_rank", "residuals", "given_residuals"},
     "cases": {"on", "proofs"},
     "each_n": {"each", "large", "varies", "grows", "proofs"},
     "eventually": {*_MOTION, "counts", "proofs"},
@@ -4232,6 +4234,11 @@ def _read_statement(data: Json) -> Statement:
         return found
 
     stated = {field: claims(field) for field in _CLAIM_FIELDS}
+    if data["rule"] == "numbers" and any(atom.jet is not None for atom in atoms):
+        _ask(
+            not any(_has_derivative_jet(atoms, of) for _, of in stated["given"]),
+            "a field derivative premise needs a residual",
+        )
     each, large = claims("each"), claims("large")
     rates = {atom: _polynomial(of, n) for atom, of in data.get("rates", [])}
     fixed = set(data.get("fixed", []))
@@ -4715,15 +4722,59 @@ def _check_numbers(
 def _check_partials(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     """Check the numeric proofs and independently rebuild the residuals they compare."""
     rows = data.get("residuals")
+    premises = data.get("given_residuals")
     _ask(
-        isinstance(rows, list) and len(rows) == len(s.always) and any(rows),
+        rows is None or (isinstance(rows, list) and len(rows) == len(s.always)),
+        "a partial claim needs a residual with partial derivatives or an empty entry for each goal",
+    )
+    _ask(
+        premises is None or (isinstance(premises, list) and len(premises) == len(s.given)),
+        "each given has a residual or an empty entry",
+    )
+    _ask(
+        any(rows or ()) or any(premises or ()),
         "a partial claim needs a residual with partial derivatives",
     )
+    _check_given_residuals(s, premises, before)
     _check_numbers(s, data, before, residuals=rows)
 
 
+def _has_derivative_jet(atoms: Sequence[Atom], *formulas: Polynomial) -> bool:
+    return any(
+        jet is not None and any(jet.index)
+        for jet in (atoms[n].jet for n in _reachable(atoms, *formulas))
+    )
+
+
+def _check_given_residuals(s: Statement, rows: Json, before: Sequence[Statement]) -> None:
+    """Rebuild a derivative premise using domain facts available before that premise."""
+    for i, (kind, formula) in enumerate(s.given):
+        row = rows[i] if rows is not None else None
+        if row is None:
+            _ask(
+                not _has_derivative_jet(s.atoms, formula),
+                "a field derivative premise needs a residual",
+            )
+            if rows is not None:
+                s.given_words.append(f"{_formula_in_words(s.atoms, formula)} {kind} 0")
+            continue
+        _only(row, ("steps", "residual"), "a derivative premise has an unread field")
+        earlier = s.given[:i]
+        run = _run(s, row["steps"], before)
+        _allow(run, earlier)
+        s.given_words.append(
+            _read_residual(run, row["residual"], kind, formula, earlier, premise=True)
+        )
+
+
 def _read_residual(
-    run: Run, rows: Json, kind: str, goal: Polynomial, given: Sequence[Claim]
+    run: Run,
+    rows: Json,
+    kind: str,
+    goal: Polynomial,
+    given: Sequence[Claim],
+    *,
+    premise: bool = False,
 ) -> str:
     """Replay the arithmetic of a residual, including the chain rule and its domain."""
     _ask(isinstance(rows, list) and bool(rows), "a partial residual is a list of operations")
@@ -4755,6 +4806,11 @@ def _read_residual(
             case ["formula", value, domain]:
                 result = run.read(value)
                 domain = defined(domain)
+                if premise:
+                    _ask(
+                        not _has_derivative_jet(run.atoms, result, *(_atom(n) for n in domain)),
+                        "a field derivative in a premise must come from a partial operation",
+                    )
                 name, stage = _formula_in_words(run.atoms, result), plain
             case [
                 ("first_order" | "first_order_from") as operation,
@@ -4778,10 +4834,7 @@ def _read_residual(
                 else:
                     source = _polynomial(source, len(run.atoms))
                     _ask(
-                        not any(
-                            jet is not None and any(jet.index)
-                            for jet in (run.atoms[n].jet for n in _reachable(run.atoms, source))
-                        ),
+                        not _has_derivative_jet(run.atoms, source),
                         "a first_order source with a field derivative must be a "
                         "first_order_from row that follows its partial derivative",
                     )
@@ -8294,6 +8347,8 @@ def in_words(s: Statement) -> list[str]:
                 if found is s.always and s.partial_words
                 else claims(found)
             )
+            if word == "given" and s.given_words:
+                text = " and ".join([*s.given_words, *([claims(above)] if above else [])])
             lines.append(f"{word}: {text}")
     if s.matrix_rank is not None:
         source, rank = s.matrix_rank

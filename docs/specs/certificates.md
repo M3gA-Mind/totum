@@ -69,14 +69,16 @@ checker recomputes the derivative of `source` with respect to `variables[axis]` 
 rational coefficients. These are formal dimensionless variables. The record is not part of
 theorem proofs and does not establish units, domain assumptions, or a PDE residual.
 
-For a theorem that shows a comparison using `partial` or `first_order`, the proof has rule `partials`.
-Each such comparison has a residual in `residuals`, a list of operations with references to
-earlier results in the list. Formula entries use normalized exact formulas and retain their
-domain atoms. A `partial` operation gives its source result, the real unknown
+When a theorem's premise or conclusion uses `partial` or `first_order`, the proof has rule
+`partials`. A conclusion's residual is in `residuals`. A premise's residual is in
+`given_residuals`, alongside the proof steps for its domain. Replay allows those steps to
+use only earlier givens. It matches each residual to the corresponding comparison and
+checks the exact witness for the givens, including agreement of coincident jets.
+Residual operations refer to earlier results in the list. Formula entries retain their domain atoms. A `partial` operation gives its source result, the real unknown
 selected as the axis, its expanded derivative, and its domain and root proof references.
 The checker differentiates the source independently, checks the domain and the expanded result,
-and checks that the final residual matches the comparison shown by the algebraic proof. The
-printed theorem retains the derivatives, even if the expanded residual is zero.
+and checks that the final residual matches the comparison. The printed theorem retains
+the derivatives even when the expanded residual is zero.
 
 A `jet` atom records a field name, ordered coordinate references and dimensions, a field value
 dimension, and its maximum derivative order. The atom also gives the ordered application arguments

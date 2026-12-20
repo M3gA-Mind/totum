@@ -160,6 +160,27 @@ coordinate. Reversing the order of mixed partials gives the same counts and the 
 Each differentiation divides the unit by the unit of the axis. A counterexample can assign an
 exact coordinate point and exact values to the jet entries there.
 
+Use `given` to restrict a derivative at the field's application point. An explicit example
+can use the derivative itself to name one jet entry. Here `slope == 0` in the example assigns
+the first derivative of `F` at `x == 0`.
+
+```python totum
+@theorem
+def a_flat_profile_is_stationary_at_its_phase():
+    x, t = unknown("x"), unknown("t")
+    F = field("F", "1", of=[x], order=1)
+    u = F(x - t)
+    slope = partial(u, x)
+    with given(slope == 0, example=[x == 0, t == 0, slope == 0]):
+        return show(partial(u, t) == 0)
+```
+
+Give an exact number for each coordinate and each jet entry in the premises. An assignment
+must isolate one entry, such as a field value `F(x)` or its derivative `partial(F(x), x)`.
+Applications of the same field at the same evaluated point share every jet entry. If the
+profile slope vanishes on a neighborhood, the theorem applies at every phase in that
+neighborhood. A premise about one point supplies only the jet at that point.
+
 ## First-order parts
 
 Use `first_order(f, eps)` for the coefficient of a small parameter `eps` about zero.
