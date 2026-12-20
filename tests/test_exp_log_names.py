@@ -20,8 +20,8 @@ import pytest
 from totum import ChemError, certificates, exp, given, log, prover, show, unknown
 from totum.checking.checker import check
 from totum.checking.evidence import gather
-from totum.prover import core as prover_core
 from totum.prover import nothing_given
+from totum.prover.core import search as prover_search
 from totum.prover.polynomials import add
 from totum.prover.witness.book import Book
 
@@ -546,7 +546,7 @@ def test_a_gap_that_is_below_zero_in_a_case_is_not_searched_for(
         def no_search(*_: object, **__: object) -> None:
             raise AssertionError("a search was made")
 
-        monkeypatch.setattr(prover_core, "_searched", no_search)
+        monkeypatch.setattr(prover_search, "_searched", no_search)
         for gap in in_no_order:
             assert prover._order(gap, known, cases) == []
         with pytest.raises(AssertionError, match="a search was made"):

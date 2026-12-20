@@ -13,8 +13,8 @@ from contextlib import contextmanager
 
 from totum import ChemError, given, show, unknown
 from totum.checking.evidence import gather
-from totum.prover import core as prover_core
 from totum.prover import nothing_given
+from totum.prover.core import search as prover_search
 
 a, b, c, d, e, f, g, h = (unknown(n) for n in "abcdefgh")
 P, Q, R = (unknown(n, above=0) for n in "PQR")
@@ -57,13 +57,13 @@ CASES = [
 @contextmanager
 def products(on: bool) -> Iterator[None]:
     """The search with the products, or without them."""
-    original = prover_core._found_by_products
+    original = prover_search._found_by_products
     if not on:
-        prover_core._found_by_products = lambda *args: None  # type: ignore[assignment]
+        prover_search._found_by_products = lambda *args: None  # type: ignore[assignment]
     try:
         yield
     finally:
-        prover_core._found_by_products = original  # type: ignore[assignment]
+        prover_search._found_by_products = original  # type: ignore[assignment]
 
 
 def ask(known: list, claim) -> tuple[str, float]:

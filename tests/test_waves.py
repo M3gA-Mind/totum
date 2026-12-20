@@ -49,7 +49,7 @@ from totum.prover import (
     _wave_angles_in,
     nothing_given,
 )
-from totum.prover import core as prover_core
+from totum.prover.core import search as prover_search
 from totum.prover.witness.book import Book
 
 
@@ -1578,7 +1578,7 @@ def test_a_false_claim_of_high_degree_meets_its_case_before_any_search(
     def searched(*_: object, **__: object) -> None:
         raise AssertionError("a search was started for a claim that a case refutes")
 
-    monkeypatch.setattr(prover_core, "_found", searched)
+    monkeypatch.setattr(prover_search, "_found", searched)
     with pytest.raises(ChemError, match=r"it fails for ") as refused:
         show(claim)
     assert "first angle = 2" in str(refused.value)
@@ -1622,7 +1622,7 @@ def test_the_bounds_of_a_goal_of_high_degree_come_before_any_search(
     def searched(*_: object, **__: object) -> None:
         raise AssertionError("a search was started")
 
-    monkeypatch.setattr(prover_core, "_searched", searched)
+    monkeypatch.setattr(prover_search, "_searched", searched)
     assert show(-sin(2 * u + v) * sin(2 * u) * sin(-u) <= 1)
     assert show(sin(5 * u) <= 1)
     assert show(sin(2 * u - 3 * v) >= -1)
