@@ -4755,8 +4755,16 @@ def _read_residual(
                 domain = defined(domain)
                 name, differentiates = _formula_in_words(run.atoms, result), False
             case ["first_order", source, domain, by, point, value, entries, proof, signs]:
+                text = None
+                source_domain: set[int] = set()
+                if type(source) is int:
+                    source, text, differentiates, source_domain = earlier(source)
+                    _ask(differentiates, "a first_order source row must use partial derivatives")
+                else:
+                    source = _polynomial(source, len(run.atoms))
                 result, name = _read_first_order(
-                    run, given, source, domain, by, point, value, entries, proof, signs
+                    run, given, source, domain, by, point, value, entries, proof, signs,
+                    source_domain=source_domain, source_text=text,
                 )
                 differentiates, domain = True, set()
             case ["partial", part, by, value, domain, root_facts]:
@@ -4792,6 +4800,7 @@ def _read_residual(
                 _ask(needed <= run.exist, "the partial derivative may have no value")
                 result = run.read(value)
                 _ask(run.same(result, derivative), "the partial derivative does not match")
+                domain |= needed
                 name, differentiates = f"partial({text}, {run.atoms[by].name})", True
             case [("+" | "*") as op, a, b]:
                 left, u, first, left_domain = earlier(a)
@@ -4822,7 +4831,7 @@ def _read_residual(
 def _read_first_order(
     run: Run,
     given: Sequence[Claim],
-    written_source: Json,
+    source: Polynomial,
     domain: Json,
     by: Json,
     point: Json,
@@ -4830,6 +4839,9 @@ def _read_first_order(
     entries: Json,
     proof: Json,
     signs: Json,
+    *,
+    source_domain: set[int],
+    source_text: str | None,
 ) -> tuple[Polynomial, str]:
     """Replay the derivative and bind its axis before checking the specialized domain."""
     atoms = run.atoms
@@ -4842,11 +4854,11 @@ def _read_first_order(
         and (axis.range is None or axis.range[0] < 0 < axis.range[1]),
         "first_order needs zero in the interior of the axis bounds",
     )
-    source = _polynomial(written_source, len(atoms))
     _ask(
         isinstance(domain, list) and all(type(n) is int and 0 <= n < len(atoms) for n in domain),
         "a first_order source has invalid domain atoms",
     )
+    _ask(source_domain <= set(domain), "a first_order derivative must retain its source domain")
     _ask(isinstance(signs, list), "first_order root denominator signs must be a list")
     root_signs = [(_polynomial(of, len(atoms)), fact) for of, fact in signs]
     reach = _reachable(atoms, source, *(_atom(n) for n in domain), *(of for of, _ in root_signs))
@@ -4947,7 +4959,8 @@ def _read_first_order(
         "the first_order result does not match at zero",
     )
     run.exist.update(_atoms_in(result))
-    text = f"first_order({_formula_in_words(atoms, source)}, {axis.name})"
+    source_text = _formula_in_words(atoms, source) if source_text is None else source_text
+    text = f"first_order({source_text}, {axis.name})"
     defined = [_formula_in_words(atoms, _atom(n)) for n in sorted(set(domain))]
     positive = [_formula_in_words(atoms, of) for of, _ in root_signs]
     obligations = [

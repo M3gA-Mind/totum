@@ -805,6 +805,11 @@ class Unknown(OwnArithmetic):
         found._construction = ("log", self)
         return found
 
+    @property
+    def has_field(self) -> bool:
+        """Whether this formula contains a field application or a retained field derivative."""
+        return any(name.jet is not None for name in _all_names_in(*_parts_of(self)))
+
     def _has_sure_roots(self) -> bool:
         """Whether each root in this formula has a value in every case."""
         names = _all_names_in(self.top, *(key.base for key in self.below))
@@ -5140,8 +5145,13 @@ def first_order(formula: object, by: object) -> Unknown:
     source = _formula(formula, partials=True)
     if source is None:
         raise ChemError("first_order takes an exact formula to differentiate")
-    if source._has_partial:
-        raise ChemError("first_order takes a formula before other derivative or evaluation steps")
+    if source._has_partial and any(
+        part._construction and part._construction[0] == "first_order"
+        for part in _partial_domain(source)
+    ):
+        raise ChemError("first_order takes a formula before other first_order steps")
+    if source._has_partial and not _is_defined(source):
+        raise ChemError("first_order needs the domain of its partial derivatives")
     axis = _partial_axis(by, "first_order", "takes")
     if (
         (axis.above is not None and axis.above >= 0)
