@@ -65,7 +65,10 @@ def _line_range(points, intercept, slope):
     return len(points) >= 2 and len({x for x, _ in points}) >= 2
 
 
-@law(when=_line_range)
+@law(
+    when=_line_range,
+    source="Seber and Lee, Linear Regression Analysis (2nd ed., 2003), section 3.1, the normal equations",
+)
 def line_satisfies_normal_equations(points, intercept, slope):
     """A least-squares line has residuals summing to zero and residuals times x summing to zero."""
     return _normal_equations_hold(points, intercept, slope)
@@ -179,7 +182,10 @@ def _binomial_test_range(successes, tries, chance, alternative):
     )
 
 
-@law(when=_binomial_test_range)
+@law(
+    when=_binomial_test_range,
+    source="Kolmogorov, Foundations of the Theory of Probability (1933), the axioms of probability",
+)
 def binomial_test_is_a_chance(successes, tries, chance, alternative):
     """An exact binomial-test p-value is a chance, between zero and one.
 
