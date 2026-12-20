@@ -1,4 +1,7 @@
-"""The command of the checker: `python -m certificates proofs.json` prints what each theorem says. Trusts: only the standard library and its siblings in this folder."""
+"""The command of the checker: `python -m certificates proofs.json` prints what each theorem says.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
+"""
 
 import sys
 from collections.abc import Sequence

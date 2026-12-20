@@ -1,4 +1,4 @@
-"""The rule `encloses`: a motion followed in boxes, with its rates worked out again in whole numbers.
+"""The rule `encloses`: a motion followed in boxes, its rates worked out again in whole numbers.
 
 `_check_encloses` goes through each box, takes each rate over the box with exact intervals, and
 asks that the motion stays in the next box.

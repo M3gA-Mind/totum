@@ -1,4 +1,4 @@
-"""The words that every other part of the checker shares: the types of a formula, the file format, and the one error.
+"""What every other part of the checker shares: the types of a formula, the format, and the error.
 
 A polynomial is a dict from monomials to exact `Fraction`s, in atoms that are numbered. `Refused` is
 raised for a proof that does not show what it says, or that cannot be read, and `_ask` raises it.

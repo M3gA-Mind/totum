@@ -1,4 +1,4 @@
-"""The rules about how something moves: lasts, happens, hits, settles, repeats, root, joined, and more.
+"""The rules about how something moves: `lasts`, `happens`, `hits`, `settles`, `joined`, and more.
 
 Each rule reads a motion as rates of atoms and a clock, and shows what it says about every start in
 a range: that a claim lasts, that an event happens, that a value is first hit, that a motion

@@ -47,7 +47,13 @@ def _check_stream(raw: Any) -> Checked:
 
 def _cache_identity() -> str:
     """Name every implementation detail that can change replay of a certificate."""
-    checker = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    # Every module of the checker, by name and bytes, in a fixed order: a change to any of them
+    # is a change to the checker, so it must not reuse a verdict that an older one gave.
+    source = hashlib.sha256()
+    for module in sorted(Path(__file__).parent.glob("*.py")):
+        source.update(f"{module.name}\0{module.stat().st_size}\0".encode())
+        source.update(module.read_bytes())
+    checker = source.hexdigest()
     identity = {
         "format": FORMAT,
         "checker": checker,
