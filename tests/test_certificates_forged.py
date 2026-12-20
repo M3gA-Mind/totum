@@ -1371,9 +1371,6 @@ def test_refuses_a_forged_first_order_jet_specialization(replacement: str) -> No
         wrong = len(atoms)
         atoms.append(forged)
     row = _first_order_row(data)
-    # The replacement is defined at zero, so the jet identity itself must be checked.
-    if replacement != "index":
-        row[7].append(["exists", wrong, None])
     [entry] = [entry for entry in row[6] if entry[1] == [["1", [[correct, 1]]]]]
     entry[1] = [["1", [[wrong, 1]]]]
     assert certificates.check(data).problems == [

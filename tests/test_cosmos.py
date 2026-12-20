@@ -1828,3 +1828,49 @@ def test_scalar_hawking_scattering_proofs_replay() -> None:
     assert result.ok, result.problems
     assert not result.left_out
     _proved_again(result)
+
+
+@pytest.fixture(scope="module")
+def linear_gravity_proofs() -> dict[str, Any]:
+    result = check_once(LIBRARY / "cosmos/linear_gravity.totum.py")
+    assert result.ok, result.problems
+    book = Book()
+    for theorem in result.theorems:
+        assert book.add(theorem)
+    data: dict[str, Any] = json.loads(json.dumps(book.data()))
+    replayed = certificates.check(data)
+    assert not replayed.problems, replayed.problems
+    return data
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_linear_riemann_matches_the_textbook_formula_for_every_ripple(
+    linear_gravity_proofs: dict[str, Any],
+) -> None:
+    proved(linear_gravity_proofs, "linear_riemann_matches_the_textbook_formula_for_every_ripple")
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_linearised_bianchi_identity_holds_for_every_ripple(
+    linear_gravity_proofs: dict[str, Any],
+) -> None:
+    proved(linear_gravity_proofs, "linearised_bianchi_identity_holds_for_every_ripple")
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_a_wrong_sign_in_the_linear_ricci_tensor_is_refused() -> None:
+    result = check("""
+linear = use("linear_gravity")
+
+@theorem
+def wrong_time_contraction():
+    def h(t, x, y, z):
+        return [[x**2, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    curve = linear.linear_curvature(h, event)
+    return show(curve.ricci[1][1] == -1)
+""")
+    [problem] = result.problems
+    assert "wrong_time_contraction" in problem.message
+    assert "cannot show" in problem.message
