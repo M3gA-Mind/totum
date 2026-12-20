@@ -13,8 +13,8 @@ which is above zero, so there is no other.
 
 **What is shown here, and what is trusted.** The things above are shown by the search that
 `show` uses, as `increases` does it, and `certificates/rules_motion.py` checks them:
-`_check_root`. That the root exists and is one is argued once, in the docstring of that check, and not here. This module
-can lose a proof, and it cannot make a false one: `root_between` is true only once the second
+`_check_root`. That the root exists and is one is argued once, in the docstring of that check,
+and not here. This module can lose a proof, and it cannot make a false one: `root_between` is true only once the second
 checker has passed the statement, as for `encloses`.
 """
 
