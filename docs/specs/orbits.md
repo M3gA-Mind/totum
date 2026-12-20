@@ -180,7 +180,7 @@ at first: x - 1 >= 0 and -x + 11/10 >= 0 and t == 0
 so, after the hand-over, at a later moment: x - 1/4 == 0 and t - 47/50 >= 0 and -t + 23/20 >= 0
 ```
 
-`totum --evidence` lists `at the start: 'x == 1/2'` and the bounds on `t` under `it_then_cools_faster`, which assumes
+`totum --evidence` lists `at the start: '- 1/2 + x == 0'` and the bounds on `t` under `it_then_cools_faster`, which assumes
 them, and not under `it_cools_in_two_stages`, which shows them. The checker, and not the program, asks that each claim
 that the second starts from follows from one claim that the first reaches: a positive multiple of it and a number more,
 so `t >= 0.6` follows from `t >= 0.69`, and `t >= 0.7` does not. If it does not, the error names the claim and what
