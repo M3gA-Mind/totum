@@ -419,6 +419,7 @@ def test_the_second_checker_refuses_a_log_shown_from_a_fact_about_the_runner() -
     theorem = {"name": "it", "file": "", "shows": [0]}
     data = {"format": 2, "theorems": [theorem], "statements": [statement]}
     add_normalized_construction(data)
+    statement["witness"] = [[0, "1"]]
     assert "about the runner" in why(data)
 
 
