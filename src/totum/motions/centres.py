@@ -35,8 +35,8 @@ from totum.certificates import (
 )
 from totum.checking.evidence import assume, keep_shown
 from totum.errors import ChemError
+from totum.motions.comebacks import _clock
 from totum.motions.flows import _claims, _plain
-from totum.motions.joins import _clock
 from totum.numbers.units import Quantity
 from totum.prover import (
     Claim,

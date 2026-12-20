@@ -124,9 +124,10 @@ from totum.language import (
 from totum.laws.reductions import Reduction, reduction
 from totum.laws.worlds import Rule, World, rule, world
 from totum.motions.centres import emerges
+from totum.motions.comebacks import comes_back
 from totum.motions.flows import encloses, enclosure
 from totum.motions.hopf import hopf_at
-from totum.motions.joins import comes_back, handed_over, joined
+from totum.motions.joins import handed_over, joined
 from totum.motions.linear_motions import (
     LinearMotion,
     MatrixExponential,

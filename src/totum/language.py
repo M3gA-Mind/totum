@@ -73,13 +73,13 @@ from totum.chemistry.species import Mixture, Reaction, Species, Structure, diffe
 from totum.errors import ChemError, TheoremError
 from totum.laws.derivations import LawDeclaration, declare
 from totum.motions.centres import emerges as emerges
+from totum.motions.comebacks import comes_back as comes_back
 from totum.motions.discovery import kept as kept
 from totum.motions.discovery import reasons as reasons
 from totum.motions.discovery import rising as rising
 from totum.motions.flows import _check_motion_example
 from totum.motions.flows import encloses as encloses
 from totum.motions.flows import enclosure as enclosure
-from totum.motions.joins import comes_back as comes_back
 from totum.motions.joins import handed_over as handed_over
 from totum.motions.methods import answers as answers
 from totum.motions.methods import asks as asks
