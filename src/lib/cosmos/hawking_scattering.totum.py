@@ -7,8 +7,9 @@ affine horizon vacuum. Ignore back-reaction and transients. The exterior
 potential is real and stationary, so scattering preserves frequency and does
 not mix its positive and negative signs.
 
-The transmission interval uses the entire tortoise line for each positive
-angular frequency and whole degree l >= 0. The power interval at future null
+The greybody factor is the fraction of the incident mode energy that reaches
+infinity. Its bounds use the entire tortoise line for each positive angular
+frequency and whole degree l >= 0. The power interval at future null
 infinity sums only l = 0 and 1/8 <= M omega <= 1/4. See the gravity scattering
 notes for the asymptotic argument connecting the checked differential
 inequalities to the transmission bound.

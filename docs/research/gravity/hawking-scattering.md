@@ -70,7 +70,7 @@ At future null infinity the degree-zero power per angular frequency is
 quantum. The thermal occupation is n = 1/(exp(8πMω)−1), from
 [Hawking mode mixing](../../../src/lib/cosmos/hawking_quanta.totum.py)
 at κ = 1/(4M). This use of transmission in the flux follows the mode
-normalization in [Gray and Visser, section 2](https://www.mdpi.com/2218-1997/4/9/93).
+normalization in [Gray and Visser, equation (23)](https://www.mdpi.com/2218-1997/4/9/93).
 
 The program checks the occupation bounds from the two band edges and that the
 transmission lower bound within the band is at least 2/(1 + exp(2)). Integrating
