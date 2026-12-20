@@ -331,6 +331,20 @@ _STATEMENT_CASES = [
         "4",
         "a path may leave its box",
     ),
+    (
+        "handover",
+        "x, t = unknown('x'), unknown('t')\n@theorem\ndef first():\n"
+        "    return reaches([(x, -x), (t, 1)], start=[x >= 1, x <= exact('1.1'), t == 0],"
+        " goal=[x == exact('0.5'), t >= exact('0.69'), t <= exact('0.79')], within=1)\n"
+        "@theorem\ndef second():\n"
+        "    return reaches([(x, -2 * x), (t, 1)], start=[x == exact('0.5'), t >= exact('0.6'),"
+        " t <= exact('0.8')], goal=[x == exact('0.25'), t >= exact('0.94'), t <= exact('1.15')],"
+        " within=1)\n"
+        "@theorem\ndef it():\n    return handed_over(first, second)\n",
+        ("links", 1, "statement"),
+        "2",
+        "no such statement yet",
+    ),
 ]
 
 
