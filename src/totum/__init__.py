@@ -64,9 +64,8 @@ from totum.chemistry.bonding import anticlockwise, bond, clockwise, double, ring
 from totum.chemistry.inchi import read_inchi
 from totum.chemistry.mechanisms import Mechanism, arrow, mechanism, site
 from totum.chemistry.molecules import *
+from totum.chemistry.network_exchanges import Exchange, Medium
 from totum.chemistry.networks import (
-    Exchange,
-    Medium,
     ReactionNetwork,
     check_balance,
     consistent,

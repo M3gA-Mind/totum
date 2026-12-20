@@ -54,20 +54,20 @@ from totum.checking.evidence import (
 from totum.checking.library_inputs import boolean_number, check_case
 from totum.chemistry.bonding import Fragment
 from totum.chemistry.graphs import match, without_marks
-from totum.chemistry.networks import Exchange
-from totum.chemistry.networks import at_most as at_most
-from totum.chemistry.networks import blocked as blocked
-from totum.chemistry.networks import cannot_make as cannot_make
+from totum.chemistry.network_exchanges import Exchange
+from totum.chemistry.network_exchanges import exchange as exchange
+from totum.chemistry.network_exchanges import medium as medium
+from totum.chemistry.network_fluxes import at_most as at_most
+from totum.chemistry.network_fluxes import blocked as blocked
+from totum.chemistry.network_fluxes import coupled as coupled
+from totum.chemistry.network_knockouts import essential as essential
+from totum.chemistry.network_knockouts import without as without
+from totum.chemistry.network_production import cannot_make as cannot_make
+from totum.chemistry.network_production import weakly_producible as weakly_producible
 from totum.chemistry.networks import check_balance as check_balance
 from totum.chemistry.networks import consistent as consistent
-from totum.chemistry.networks import coupled as coupled
-from totum.chemistry.networks import essential as essential
-from totum.chemistry.networks import exchange as exchange
-from totum.chemistry.networks import medium as medium
 from totum.chemistry.networks import network as network
 from totum.chemistry.networks import no_atp_cycle as no_atp_cycle
-from totum.chemistry.networks import weakly_producible as weakly_producible
-from totum.chemistry.networks import without as without
 from totum.chemistry.solver import solve
 from totum.chemistry.species import Mixture, Reaction, Species, Structure, differences
 from totum.errors import ChemError, TheoremError
