@@ -329,7 +329,7 @@ _STATEMENT_CASES = [
         " (u, -exact('1/3') + x**2 / 30)], until=exact('0.5'), goal=[th > exact('0.95885')])\n",
         "until",
         "4",
-        "EXPECTED",
+        "a path may leave its box",
     ),
 ]
 
