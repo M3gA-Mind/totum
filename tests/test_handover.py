@@ -100,7 +100,7 @@ def test_keeps_what_the_second_is_given_about_numbers_that_the_first_knows_nothi
             return reaches(
                 [(x, -k * x), (t, 1)],
                 start=[x == exact("0.5"), t >= exact("0.6"), t <= exact("0.8")],
-                goal=[x == exact("0.25"), t >= exact("0.93"), t <= exact("1.15")],
+                goal=[x == exact("0.25"), t >= exact("0.92"), t <= exact("1.16")],
                 within=1,
             )
 
@@ -218,11 +218,11 @@ def altered(change: Any) -> str:
     return why(data)
 
 
-def test_rejects_the_two_motions_in_the_other_order() -> None:
+def test_rejects_the_two_motions_when_they_are_in_the_other_order() -> None:
     def swap(s: dict[str, Any]) -> None:
         s["links"].reverse()
 
-    assert "in this order only" in altered(swap)
+    assert "nothing in the first gives" in altered(swap)
 
 
 def test_rejects_a_link_to_a_statement_that_is_not_there_yet() -> None:

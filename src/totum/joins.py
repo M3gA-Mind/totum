@@ -391,7 +391,7 @@ def _hand_over(a: Shown, b: Shown, first: str, second: str, number: int) -> tupl
     """Two motions as one that is handed over, and the lines of the evidence that it shows."""
     where = f"theorems '{first}' and '{second}', motion {number + 1}"
     for shown in (a, b):
-        if shown.throughout or shown.section is not None or shown.rates is None:
+        if shown.throughout or shown.section is not None:
             raise ChemError(f"{where}: a motion that is taken for true at every moment is not taken")
         for claim in (*shown.given, *shown.start, *shown.goal):
             if not _is_polynomial(claim.of):
