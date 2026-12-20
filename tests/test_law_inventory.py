@@ -157,7 +157,6 @@ DEFERRED: dict[tuple[str, str], str] = {
     ("nuclear_force", "s_wave_binds"): "no verified source yet",
     ("open_systems", "times_fit"): "no verified source yet",
     ("optics", "prism_minimum_deviation"): "no verified source yet",
-    ("orbital_closure", "harmonic_orbit_closes"): "no verified source yet",
     ("paired_excitations", "bogoliubov_keeps_commutators"): "no verified source yet",
     ("paired_excitations", "bogoliubov_sound"): "no verified source yet",
     ("paired_excitations", "bogoliubov_spectrum"): "no verified source yet",
