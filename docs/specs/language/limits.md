@@ -175,6 +175,11 @@ claim that it cannot show, with a case if it finds one.
   can divide by a formula free of derivatives. There are no validated
   PDE enclosures or initial and boundary value proofs. See [partial derivatives](../language.md#partial-derivatives).
   [ADR 105](../../adr/0105-fields-of-unknown-shape-and-first-order-parts.md) proposes arbitrary field jets and evaluation at zero.
+- `pulled_back(metric, to)` evaluates on symbolic events. It requires a source
+  metric with one row and column per old coordinate and one distinct real unknown
+  per new coordinate. It computes a tensor and leaves chart invertibility to a
+  separate proof. To check curvature in the new chart, first show equality with an explicit
+  metric and pass that metric to `Curvature`. See [changing metric coordinates](../language.md#changing-metric-coordinates).
 - `least` and `greatest` take written-out polynomials in unknowns. There is no set type.
   See [least and greatest](../finite-sets.md) for the limits on changes and substitutions.
 - [Indexed sums and products](../series.md#indexed-families-sums-and-products) use one symbolic
