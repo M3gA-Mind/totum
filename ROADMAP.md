@@ -111,6 +111,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   certified error for the final transverse expansion rate
 - the fixed-spin energy minimum at the last equatorial Kerr orbit and the two equatorial light
   rings from affine geodesic rates for every subextremal spin
+- one certified spin-weight −2 Kerr quadrupole at a/M = 7/25 with regular poles, an ingoing horizon,
+  and outgoing infinity
 - Maupertuis’s fixed-energy paths and Jacobi length for smooth conservative systems, with bounded
   searches against Newton’s harmonic and Kepler paths
 - WKB transmission from a barrier action, Bohr–Sommerfeld levels, and the quantum virial theorem

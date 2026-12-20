@@ -9,6 +9,7 @@ import pytest
 from totum import (
     ChemError,
     agrees,
+    amplitude,
     certificates,
     change,
     det,
@@ -1583,6 +1584,22 @@ def test_schutz_will_frequency_quartic_is_derived_from_the_peak_equations() -> N
     assert law.standing == "derived"
     assert law.declaration is not None and law.declaration.proof is not None
     assert len(law.declaration.applications) == 2
+
+
+@pytest.mark.library_program("cosmos/kerr_modes")
+def test_kerr_quadrupole_certifies_one_shared_frequency_and_separation_constant() -> None:
+    modes = use("kerr_modes")
+    frequency, separation = modes.certify_quadrupole()
+    assert exact("0.415841349795") < frequency.re < exact("0.415841349798")
+    assert exact("-0.087863833925") < frequency.im < exact("-0.087863833922")
+    assert exact("3.679899658860") < separation.re < exact("3.679899658864")
+    assert exact("0.069875884282") < separation.im < exact("0.069875884286")
+
+    with pytest.raises(ChemError, match="could not certify a coupled Kerr mode"):
+        modes.certify_quadrupole(
+            amplitude(frequency.re.value, frequency.im.value),
+            amplitude(separation.re.value + exact("1e-8"), separation.im.value),
+        )
 
 
 @pytest.mark.library_program("cosmos/stationary_horizons")
