@@ -174,6 +174,7 @@ claim that it cannot show, with a case if it finds one.
   comparison, add, subtract, multiply, or take nonnegative whole powers of derivatives. You
   can divide by a formula free of derivatives. There are no validated
   PDE enclosures or initial and boundary value proofs. See [partial derivatives](../language.md#partial-derivatives).
+  [ADR 105](../../adr/0105-fields-of-unknown-shape-and-first-order-parts.md) proposes arbitrary field jets and evaluation at zero.
 - `least` and `greatest` take written-out polynomials in unknowns. There is no set type.
   See [least and greatest](../finite-sets.md) for the limits on changes and substitutions.
 - [Indexed sums and products](../series.md#indexed-families-sums-and-products) use one symbolic
