@@ -340,6 +340,7 @@ def test_a_counterexample_cannot_assign_different_jets_at_the_same_point() -> No
         """)
     )
     # A prover can conservatively leave the equality open. It cannot refute it.
+    assert result.problems
     for problem in result.problems:
         assert problem.message.startswith("cannot show"), problem.message
 
@@ -439,3 +440,145 @@ def test_a_fixed_field_argument_can_have_a_canceled_inner_chain_rule() -> None:
             with given(u > 0):
                 return show(partial(G(u/u), x) == 0)
         """)
+
+
+TRAVELING = """
+    @theorem
+    def traveling():
+        x, t = unknown("x"), unknown("t")
+        F = field("F", "1", of=[x], order=2)
+        G = field("G", "1", of=[x], order=2)
+        u = F(x - t) + G(x + t)
+        return show(partial(partial(u, t), t) == partial(partial(u, x), x))
+    """
+
+
+def jets_of(statement: dict[str, Any], name: str) -> list[dict[str, Any]]:
+    return [atom["jet"] for atom in statement["atoms"] if atom.get("jet", {}).get("name") == name]
+
+
+@pytest.mark.parametrize("word", ["sin", "cos", "exp", "log", "partial", "pi", "sqrt", "floor"])
+def test_certificate_refuses_a_field_named_like_a_word_of_a_formula(word: str) -> None:
+    data = partial_proof(TRAVELING)
+    [statement] = data["statements"]
+    for jet in jets_of(statement, "F"):
+        jet["name"] = word
+    [problem] = certificates.check(data).problems
+    assert "reads as a word of a formula" in problem
+
+
+def test_certificate_refuses_an_unused_field_named_partial() -> None:
+    data = partial_proof(TRAVELING)
+    [statement] = data["statements"]
+    extra = copy.deepcopy(jets_of(statement, "F")[0])
+    extra["name"] = "partial"
+    statement["atoms"].append({"jet": extra})
+    [problem] = certificates.check(data).problems
+    assert "reads as a word of a formula" in problem
+
+
+def test_certificate_refuses_an_unknown_named_like_a_field_that_follows_it() -> None:
+    data = partial_proof(TRAVELING)
+    [statement] = data["statements"]
+    statement["atoms"][0]["name"] = "F"
+    [problem] = certificates.check(data).problems
+    assert "a field has the name of an unknown" in problem
+
+
+def test_certificate_refuses_an_unknown_named_like_a_field_before_it() -> None:
+    data = partial_proof(TRAVELING)
+    [statement] = data["statements"]
+    statement["atoms"].append({"name": "F"})
+    [problem] = certificates.check(data).problems
+    assert "a field has the name of an unknown" in problem
+
+
+def test_certificate_refuses_a_whole_unknown_named_like_a_field() -> None:
+    data = partial_proof(TRAVELING)
+    [statement] = data["statements"]
+    statement["atoms"].append({"whole": "G"})
+    [problem] = certificates.check(data).problems
+    assert "a field has the name of an unknown" in problem
+
+
+def test_a_field_may_share_a_displayed_name_with_an_unknown_in_the_prover() -> None:
+    data = partial_proof("""
+        @theorem
+        def honest_names():
+            x = unknown("x")
+            F = field("x", "1", of=[x], order=1)
+            same = unknown("F")
+            return show(partial(F(x), x) + same == partial(F(x), x) + same)
+        """)
+    [statement] = data["statements"]
+    names = [atom.get("name") or atom["jet"]["name"] for atom in statement["atoms"]]
+    assert len(names) == len(set(names))
+    [(_, shown)] = certificates.check(data).theorems
+    assert any("x #2(x)" in line for block in shown for line in block)
+
+
+def test_a_field_named_like_no_word_of_a_formula_is_certified() -> None:
+    partial_proof("""
+        @theorem
+        def honest_field():
+            x = unknown("x")
+            sine = field("sine", "1", of=[x], order=1)
+            return show(partial(sine(x), x) == partial(sine(x), x))
+        """)
+
+
+@pytest.mark.parametrize("word", ["sin", "partial", "pi", "sqrt", "gamma", "least"])
+def test_a_field_named_like_a_word_of_a_formula_is_refused_in_the_prover(word: str) -> None:
+    result = check(
+        dedent(f"""
+        x = unknown("x")
+        field("{word}", "1", of=[x], order=1)
+        """)
+    )
+    [problem] = result.problems
+    assert f"rename the field {word!r}" in problem.message
+
+
+def test_every_function_word_that_a_formula_prints_is_a_reserved_field_name() -> None:
+    import ast
+    import inspect
+
+    sources = [certificates._formula_in_words, certificates._check_partials]
+    printed: set[str] = set()
+    for function in sources:
+        for node in ast.walk(ast.parse(dedent(inspect.getsource(function)))):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                printed.update(re.findall(r"\b([a-z][a-z_]*)\(", node.value))
+            if isinstance(node, ast.Constant) and node.value in ("pi", "sqrt"):
+                printed.add(node.value)
+    assert {"partial", "integral", "least", "sqrt", "floor", "whole_turn"} <= printed
+    assert printed <= certificates._FUNCTION_WORDS
+
+
+def test_a_field_applied_at_an_argument_of_another_unit_is_refused_in_the_prover() -> None:
+    result = check(
+        dedent("""
+        x, t = unknown("x", "m"), unknown("t", "s")
+        F = field("F", "K", of=[x], order=1)
+        F(t)
+        """)
+    )
+    [problem] = result.problems
+    assert "give field coordinate x an exact argument with matching units" in problem.message
+
+
+def test_certificate_refuses_a_field_derivative_recorded_under_another_field_name() -> None:
+    data = partial_proof(TRAVELING)
+    [statement] = data["statements"]
+    next(jet for jet in jets_of(statement, "F") if jet["index"] == [1])["name"] = "G"
+    [problem] = certificates.check(data).problems
+    assert "needs the next jet at the same arguments" in problem
+
+
+def test_certificate_refuses_a_field_derivative_recorded_at_another_argument() -> None:
+    data = partial_proof(TRAVELING)
+    [statement] = data["statements"]
+    jet = next(jet for jet in jets_of(statement, "F") if jet["index"] == [1])
+    jet["arguments"][0][1] = [["1", [[0, 1]]], ["1", [[1, 1]]]]
+    [problem] = certificates.check(data).problems
+    assert "needs the next jet at the same arguments" in problem
