@@ -33,39 +33,39 @@ And that the formulas written down are those of the program, which is up to `pro
 says nothing of units, as the prover has checked those.
 """
 
-from .core import Claim, FORMAT, Interval, Json, Monomial, Polynomial, Refused
-from .stream import read
 from .atoms import Atom, Jet
 from .box_roots import check_krawczyk_certificate
-from .statements import Emergence, Ending, Says, Statement
-from .steps import Key, Placed, Run
-from .words import in_words
-from .tubes import Tube
+from .cli import main
+from .core import FORMAT, Claim, Interval, Json, Monomial, Polynomial, Refused
+from .crystallographic import check_crystallographic_certificate
+from .driver import Checked, check
 from .emerges import Emerged
+from .exponentials import check_exponential_certificate, check_linear_motion_certificate
+from .files import check_file
 from .finite_states import check_markov_certificate, check_state_certificate
-from .rank_certificates import check_partial_derivative_certificate, check_rank_certificate
+from .linear_programs import check_linear_program_certificate
 from .lyapunov import (
     check_instability_certificate,
     check_routh_hurwitz_certificate,
     check_stability_certificate,
 )
-from .spectral_certificates import check_spectral_certificate
-from .linear_programs import check_linear_program_certificate
-from .exponentials import check_exponential_certificate, check_linear_motion_certificate
-from .crystallographic import check_crystallographic_certificate
 from .network_certificates import check_network_certificate
-from .driver import Checked, check
-from .files import check_file
-from .cli import main
+from .rank_certificates import check_partial_derivative_certificate, check_rank_certificate
+from .spectral_certificates import check_spectral_certificate
+from .statements import Emergence, Ending, Says, Statement
+from .steps import Key, Placed, Run
+from .stream import read
+from .tubes import Tube
+from .words import in_words
 
 __all__ = [
+    "FORMAT",
     "Atom",
     "Checked",
     "Claim",
     "Emerged",
     "Emergence",
     "Ending",
-    "FORMAT",
     "Interval",
     "Jet",
     "Json",
