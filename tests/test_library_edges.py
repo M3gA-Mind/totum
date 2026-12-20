@@ -282,3 +282,51 @@ def test_kasner_evolution_bounds_a_perturbed_nonuniform_history() -> None:
         2 * (result.initial_error + result.step_defect + result.discretization) / 3
         + result.constraint / exact("11/8")
     )
+
+
+@pytest.mark.library_program("cosmos/kasner_evolution")
+def test_kasner_constraint_bound_covers_interior_of_a_step() -> None:
+    result = use("kasner_evolution").check_expansion(6, [(0, 5, 4), (1, 4, 1)])
+    # At u = 7/8 the constraint exceeds both nodal values, 3 and 5.
+    trace, shear = exact("33/8"), exact("11/8")
+    assert 5 < (trace**2 - shear**2) / 3 <= result.constraint
+    assert result.initial_error == 1
+
+
+@pytest.mark.library_program("cosmos/kasner_evolution")
+def test_kasner_time_discretization_bound_decreases_with_euler_refinement() -> None:
+    kasner = use("kasner_evolution")
+    errors = []
+    for count in (1, 2, 4):
+        h = exact("1/4") / count
+        trace = exact(1)
+        nodes = [(exact(0), trace, trace)]
+        for i in range(1, count + 1):
+            trace -= h * trace**2
+            nodes.append((i * h, trace, trace))
+        result = kasner.check_expansion(1, nodes)
+        assert result.initial_error == result.step_defect == result.constraint == 0
+        assert 0 < abs(result.expansion - exact("8/15")) <= result.error
+        errors.append(result.error)
+    assert errors[0] > errors[1] > errors[2]
+
+
+@pytest.mark.parametrize(
+    ("initial_trace", "nodes", "message"),
+    [
+        (0, [(0, 1, 1), (1, 1, 1)], "positive initial trace"),
+        (1, [(0, 1, 1)], "at least two"),
+        (1, [(0, 1), (1, 1, 1)], "each Kasner node"),
+        (1, [(1, 1, 1), (2, 1, 1)], "start at zero"),
+        (1, [(0, 1, 1), (0, 1, 1)], "strictly increase"),
+        (1, [(0, 1, 1), (1, 1, -1)], "positive trace and shear"),
+        (1, [(0, 1, 1), (1, True, 1)], "is not an exact number"),
+    ],
+)
+@pytest.mark.library_program("cosmos/kasner_evolution")
+def test_kasner_evolution_refuses_invalid_data(
+    initial_trace: int, nodes: list[tuple[int, ...]], message: str
+) -> None:
+    kasner = use("kasner_evolution")
+    with pytest.raises(ChemError, match=message):
+        kasner.check_expansion(initial_trace, nodes)

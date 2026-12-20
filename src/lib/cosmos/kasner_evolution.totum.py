@@ -13,6 +13,8 @@ defines the continuum residual; both one-sided values at time steps are covered.
 no spatial discretization. The comparison observable is Hy at the last supplied proper time.
 """
 
+from itertools import pairwise as _pairwise
+
 _einstein = use("einstein_equations")
 
 
@@ -51,7 +53,7 @@ def check_expansion(initial_trace, nodes):
 
     initial_error = abs(rows[0][1] - initial_trace)
     step_defect = discretization = trace_residual = shear_residual = constraint = 0
-    for (start, trace, shear), (end, next_trace, next_shear) in zip(rows, rows[1:], strict=False):
+    for (start, trace, shear), (end, next_trace, next_shear) in _pairwise(rows):
         step = end - start
         if step <= 0:
             raise ChemError("Kasner node times must strictly increase")
