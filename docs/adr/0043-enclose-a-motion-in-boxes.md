@@ -68,4 +68,4 @@ one solution from the exact start is in the boxes for the whole time, and each c
 holds the range of a polynomial over a box.
 
 What is trusted is `_check_encloses`, `_end_of_step`, `_interval_of`, and `_derivative` of `certificates.py`, and that
-the formulas written down are those of the program (`witness.py`).
+the formulas written down are those of the program (`witness/`).

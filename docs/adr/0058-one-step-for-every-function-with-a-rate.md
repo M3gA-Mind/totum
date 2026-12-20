@@ -42,7 +42,7 @@ The prover follows:
 - `prover._replaced` puts a point into e and a log, when `intervals.py` asks. It makes them again with the same
   words, so a log at a point needs what it is the log of to be shown above zero there. For a theorem
   (`where`, `repeats`, `joined`) it refuses as before.
-- `witness.py` gives each atom of the formula a value in the proof of the rate, also where the rate does not name
+- `witness/` gives each atom of the formula a value in the proof of the rate, also where the rate does not name
   it: the rate of `log(u b) - log(u)` is zero. And it puts one over what a log is of in the list of atoms, as the
   checker's rate of a log is over that.
 

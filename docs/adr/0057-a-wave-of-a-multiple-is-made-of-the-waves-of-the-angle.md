@@ -56,7 +56,7 @@ number of times, here `a / 2`, and of several the one that takes the fewest step
 
 It is sound whatever the prover does. Each law holds for every angle, so what is made is the wave of the
 end, and it differs from what the prover wrote only by the circle, which the checker settles as before. It
-searches for nothing: a wave that a law needs is in the list or the step is refused. `witness.py` lists
+searches for nothing: a wave that a law needs is in the list or the step is refused. `witness/` lists
 both waves of each angle in what an interval claims, as the circle can leave only one of them there:
 `cos(2 a)` is `2 cos(a)^2 - 1`, and the checker needs `sin(a)` to make it.
 
