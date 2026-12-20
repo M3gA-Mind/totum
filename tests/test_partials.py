@@ -6,6 +6,8 @@ from pathlib import Path
 from textwrap import dedent
 from typing import Any
 
+import pytest
+
 from totum import certificates
 from totum.checker import check, check_file
 from totum.witness import Book
@@ -282,7 +284,16 @@ def test_a_wrong_wave_speed_is_refused_with_a_counterexample() -> None:
     assert "F" in message
 
 
-def test_certificate_refuses_a_tampered_field_derivative() -> None:
+@pytest.mark.parametrize(
+    ("key", "value", "reason"),
+    [
+        ("index", [3], "needs the next jet"),
+        ("result_dimension", [1, 0, 0, 0, 0, 0, 0], "wrong dimension"),
+    ],
+)
+def test_certificate_refuses_a_tampered_field_derivative(
+    key: str, value: list[int], reason: str
+) -> None:
     data = partial_proof("""
         @theorem
         def curvature():
@@ -296,8 +307,9 @@ def test_certificate_refuses_a_tampered_field_derivative() -> None:
     jet = next(
         atom["jet"] for atom in statement["atoms"] if "jet" in atom and atom["jet"]["index"] == [2]
     )
-    jet["index"] = [3]
-    assert certificates.check(data).problems
+    jet[key] = value
+    [problem] = certificates.check(data).problems
+    assert reason in problem
 
 
 def test_a_field_refuses_a_derivative_above_its_declared_order() -> None:

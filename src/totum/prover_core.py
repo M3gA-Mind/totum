@@ -20,7 +20,8 @@ import threading
 from collections.abc import Callable, Container, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from copy import copy
-from dataclasses import dataclass, field, fields, is_dataclass
+from dataclasses import dataclass, fields, is_dataclass
+from dataclasses import field as dataclass_field
 from fractions import Fraction
 from functools import lru_cache
 from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
@@ -2724,7 +2725,11 @@ def _is_defined_value(formula: Unknown) -> bool:
         *(key for name in names if name.wave_angle is not None for key in name.wave_angle.below),
     ]
     divisors.extend(
-        key for name in names if name.jet is not None for arg in name.jet.arguments for key in arg.below
+        key
+        for name in names
+        if name.jet is not None
+        for arg in name.jet.arguments
+        for key in arg.below
     )
     for key in divisors:
         if not (_sign(key.base) > 0 if key.signed else _is_not_zero(key.base)):
@@ -4236,7 +4241,9 @@ def wave(value: object, kind: str) -> Unknown | None:
 _POSITIVE_ARGUMENT = frozenset(("gamma", "gamma_prime"))
 
 
-def _wave_change(name: _Name, rates: Mapping[int, Unknown], field_partial: bool = False) -> Unknown | None:
+def _wave_change(
+    name: _Name, rates: Mapping[int, Unknown], field_partial: bool = False
+) -> Unknown | None:
     """How fast a sine or cosine changes, by the chain rule at its angle."""
     if name.wave_angle is None:
         return None
@@ -5053,7 +5060,11 @@ class Field:
             name = self._entries.get(key)
             if name is None:
                 dimension = tuple(
-                    power - sum(n * coord.dimension[i] for n, coord in zip(index, self._coordinates, strict=True))
+                    power
+                    - sum(
+                        n * coord.dimension[i]
+                        for n, coord in zip(index, self._coordinates, strict=True)
+                    )
                     for i, power in enumerate(self._dimension)
                 )
                 label = f"{self._name}({', '.join(map(str, arguments))})"
@@ -5097,14 +5108,18 @@ def field(name: str, unit: str = "1", *, of: Sequence[Unknown], order: int) -> F
     coordinates: list[_Name] = []
     for value in of:
         coordinate = (
-            _alone(value) if isinstance(value, Unknown) and not value._has_partial and not value.needs
+            _alone(value)
+            if isinstance(value, Unknown) and not value._has_partial and not value.needs
             else None
         )
         if (
             coordinate is None
             or not _is_ordinary_name(coordinate)
             or coordinate.measured
-            or any(bound is not None for bound in (coordinate.above, coordinate.below, coordinate.between))
+            or any(
+                bound is not None
+                for bound in (coordinate.above, coordinate.below, coordinate.between)
+            )
             or coordinate in coordinates
         ):
             raise ChemError("declare field coordinates as distinct unbounded real unknowns")
@@ -5393,7 +5408,7 @@ class Placed:
     """A theorem, with formulas to put in for some of its unknowns."""
 
     of: Usable
-    by: Mapping[int, Unknown] = field(default_factory=dict)
+    by: Mapping[int, Unknown] = dataclass_field(default_factory=dict)
 
 
 def _used(what: Usable | Placed, caller: CodeType) -> list[Claim]:
@@ -5889,7 +5904,9 @@ def _replaced(formula: Unknown, by: Mapping[int, Unknown], with_e: bool = False)
         return formula
     names = _all_names_in(*_parts_of(formula))
     if any(name.jet is not None for name in names):
-        raise ChemError("cannot substitute into field applications; apply the field at new arguments")
+        raise ChemError(
+            "cannot substitute into field applications; apply the field at new arguments"
+        )
     if any(
         name.opened is not None
         or name.least is not None

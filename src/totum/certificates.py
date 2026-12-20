@@ -533,13 +533,16 @@ def _read_jet(data: Json, atoms: Sequence[Atom]) -> Atom:
     """Read a field application and check its slots, order and derivative dimension."""
     _ask(
         isinstance(data, dict)
-        and set(data) == {
-            "name", "coordinates", "dimension", "order", "arguments", "index", "result_dimension"
-        },
+        and set(data)
+        == {"name", "coordinates", "dimension", "order", "arguments", "index", "result_dimension"},
         "a jet needs a field declaration, its arguments and its derivative index",
     )
     name, slots, order, arguments, index = (
-        data["name"], data["coordinates"], data["order"], data["arguments"], data["index"]
+        data["name"],
+        data["coordinates"],
+        data["order"],
+        data["arguments"],
+        data["index"],
     )
 
     def dimension(raw: Json) -> tuple[int, ...]:
@@ -567,15 +570,20 @@ def _read_jet(data: Json, atoms: Sequence[Atom]) -> Atom:
     seen: set[int] = set()
     for slot, argument in zip(slots, arguments, strict=True):
         _ask(
-            isinstance(slot, list) and len(slot) == 2
-            and isinstance(argument, list) and len(argument) == 2,
+            isinstance(slot, list)
+            and len(slot) == 2
+            and isinstance(argument, list)
+            and len(argument) == 2,
             "a field slot and its argument both need a dimension",
         )
         axis, raw_unit = slot
         _ask_unknowns(atoms, [axis])
         coord = atoms[axis]
         _ask(
-            axis not in seen and coord.above is None and coord.below is None and coord.range is None,
+            axis not in seen
+            and coord.above is None
+            and coord.below is None
+            and coord.range is None,
             "field coordinates must be distinct unbounded real unknowns",
         )
         seen.add(axis)
@@ -589,7 +597,9 @@ def _read_jet(data: Json, atoms: Sequence[Atom]) -> Atom:
     )
     _ask(result == expected, "a field derivative has the wrong dimension")
     return Atom(
-        "jet", name, members=tuple(members),
+        "jet",
+        name,
+        members=tuple(members),
         jet=Jet(tuple(coordinates), unit, order, tuple(index), result),
     )
 
@@ -1757,9 +1767,12 @@ def _jet_change(
         _ask(sum(index) <= jet.order, "a partial derivative exceeds the field's declared order")
         higher = next(
             (
-                n for n, part in enumerate(atoms)
-                if part.jet is not None and part.name == one.name
-                and part.jet.index == index and part.members == one.members
+                n
+                for n, part in enumerate(atoms)
+                if part.jet is not None
+                and part.name == one.name
+                and part.jet.index == index
+                and part.members == one.members
             ),
             None,
         )
@@ -3250,7 +3263,11 @@ def _atom_key(atoms: Sequence[Atom], atom: int, known: dict[int, Key] | None = N
     elif one.jet is not None:
         jet = one.jet
         found = (
-            one.kind, one.name, jet.dimension, jet.order, jet.index,
+            one.kind,
+            one.name,
+            jet.dimension,
+            jet.order,
+            jet.index,
             tuple((_atom_key(atoms, axis, known), unit) for axis, unit in jet.coordinates),
             tuple(_formula_key(atoms, arg, known) for arg in one.members),
         )

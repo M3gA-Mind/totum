@@ -14,7 +14,6 @@ from collections.abc import Sequence as Sequence
 from contextlib import contextmanager as contextmanager
 from copy import copy as copy
 from dataclasses import dataclass as dataclass
-from dataclasses import field as field
 from dataclasses import fields as fields
 from dataclasses import is_dataclass as is_dataclass
 from fractions import Fraction as Fraction
@@ -66,13 +65,12 @@ from totum.prover_core import _PLAIN as _PLAIN
 from totum.prover_core import _SIZES as _SIZES
 from totum.prover_core import NUMBER_PREMISES as NUMBER_PREMISES
 from totum.prover_core import Claim as Claim
+from totum.prover_core import Field as Field
 from totum.prover_core import Guard as Guard
 from totum.prover_core import Placed as Placed
 from totum.prover_core import Scaled as Scaled
 from totum.prover_core import Shape as Shape
-from totum.prover_core import Field as Field
 from totum.prover_core import Unknown as Unknown
-from totum.prover_core import field as field
 from totum.prover_core import Usable as Usable
 from totum.prover_core import _a_case as _a_case
 from totum.prover_core import _above as _above
@@ -165,6 +163,7 @@ from totum.prover_core import analytic as analytic
 from totum.prover_core import angle as angle
 from totum.prover_core import choices_of_a_claim as choices_of_a_claim
 from totum.prover_core import exact_log as exact_log
+from totum.prover_core import field as field
 from totum.prover_core import for_each_n as for_each_n
 from totum.prover_core import given as given
 from totum.prover_core import integer as integer

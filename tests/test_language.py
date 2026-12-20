@@ -456,7 +456,7 @@ def reading_matches():
         ("field('F', '1', of=[x], order=True)", "nonnegative integer order"),
         ("field('F', '1', of=[x, x], order=1)", "distinct unbounded real unknowns"),
         ("field('F', '1', of=[unknown('z', above=0)], order=1)", "unbounded real unknowns"),
-        ("field('F', '1', of=[x], order=1)()", "takes 1 field arguments"),
+        ("field('F', '1', of=[x], order=1)()", "field arguments"),
         ("field('F', '1', of=[x], order=1)(t)", "matching units"),
     ],
 )

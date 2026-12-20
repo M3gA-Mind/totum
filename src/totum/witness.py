@@ -24,12 +24,14 @@ from totum.certificates import (
     FORMAT,
     Atom,
     Interval,
+    Jet,
     Tube,
     _add,
     _atom,
     _atoms_in,
     _change,
     _has_a_value,
+    _jet_dependencies,
     _made_of,
     _power,
     _reachable,
@@ -49,6 +51,7 @@ from totum.prover import (
     ByRates,
     ByRoot,
     Claim,
+    Field,
     FromCircle,
     FromClaim,
     FromLaw,
@@ -141,6 +144,7 @@ class _Table:
         self._names: dict[object, int] = {}
         self._inverses: dict[Any, int] = {}
         self._places: dict[int, _Place] = {}
+        self._fields: dict[Field, str] = {}
         self._here: set[int] = set()
 
     def _place(self, name: _Name) -> _Place:
@@ -156,6 +160,8 @@ class _Table:
     def _made(self, name: _Name) -> _Place:
         if name.box_root is not None or _is_unknown(name):
             return (0, name.number)
+        if name.jet is not None:
+            return (1, "jet", name.number)
         if name.complex_rule is not None:
             rule = name.complex_rule
             return (
@@ -233,6 +239,21 @@ class _Table:
 
     def name(self, name: _Name) -> int:
         """The atom for a name: an unknown, a root, one over something, or an integral."""
+        if name.jet is not None:
+            if name.number not in self._names:
+                jet = name.jet
+                field = jet.field
+                coordinates = tuple(
+                    (self.name(coord), coord.dimension) for coord in field._coordinates
+                )
+                args = tuple(self.formula(arg) for arg in jet.arguments)
+                if field not in self._fields:
+                    self._fields[field] = self._unique_name(field._name)
+                record = Jet(coordinates, field._dimension, field._order, jet.index, name.dimension)
+                self._names[name.number] = self._new(
+                    Atom("jet", self._fields[field], members=args, jet=record), name
+                )
+            return self._names[name.number]
         if name.box_root is not None:
             if name.number not in self._names:
                 first = name.box_root.numbers[0]
@@ -599,6 +620,26 @@ class _Table:
                 if atom.range is not None:
                     fields["between"] = [str(bound) for bound in atom.range]
                 found.append(fields)
+            elif atom.jet is not None:
+                jet = atom.jet
+                found.append(
+                    {
+                        "jet": {
+                            "name": atom.name,
+                            "coordinates": [[axis, list(unit)] for axis, unit in jet.coordinates],
+                            "dimension": list(jet.dimension),
+                            "order": jet.order,
+                            "arguments": [
+                                [list(unit), _data(arg)]
+                                for (_, unit), arg in zip(
+                                    jet.coordinates, atom.members, strict=True
+                                )
+                            ],
+                            "index": list(jet.index),
+                            "result_dimension": list(jet.result_dimension),
+                        }
+                    }
+                )
             elif atom.kind == "box_root":
                 name = self.made_of[len(found)]
                 root = name.box_root
@@ -728,8 +769,9 @@ class _Writer:
             self.add("complex_gamma_value", atom, reasons)
             self.exist.add(atom)
             return True
-        if one.kind in ("sin", "cos", "atan", "erf_integral"):
-            if not all(self.make_exist(part, given) for part in sorted(_atoms_in(one.of))):
+        if one.kind in ("sin", "cos", "atan", "erf_integral", "jet"):
+            parts = _jet_dependencies(one) if one.kind == "jet" else _atoms_in(one.of)
+            if not all(self.make_exist(part, given) for part in sorted(parts)):
                 return False
             self.exist.add(atom)
             return True
@@ -790,7 +832,7 @@ class _Writer:
                 one = self.table.atoms[atom]
                 if one.kind == "integral":
                     waiting += [*_atoms_in(one.value), *(_window_parts(one) if one.opaque else [])]
-                elif one.kind in _COMPLEX_GAMMA:
+                elif one.kind in (*_COMPLEX_GAMMA, "jet"):
                     waiting += [part for arg in one.members for part in _atoms_in(arg)]
                 else:
                     waiting += _atoms_in(one.of)
@@ -1833,8 +1875,10 @@ def _partial_residual(writer: _Writer, formula: Unknown, given: Sequence[Claim])
                     part = visit(source)
                     by = table.name(axis)
                     before, after = table.formula(source), table.formula(one)
-                    _, needed = _rate_of(table, before, {by: _ONE})
                     domain = domain_atoms(source)
+                    derived = domain_atoms(one)
+                    _, needed = _rate_of(table, before, {by: _ONE})
+                    needed |= derived
                     writer.let_exist(needed | domain | _atoms_in(after), given)
                     roots = []
                     inside = _reachable(table.atoms, before, *(_alone(n) for n in domain))
@@ -1963,7 +2007,7 @@ def _rate_of(
             one = table.atoms[atom]
             if one.kind == "integral":
                 waiting += [*_atoms_in(one.value), *(_window_parts(one) if one.opaque else [])]
-            elif one.kind in _COMPLEX_GAMMA:
+            elif one.kind in (*_COMPLEX_GAMMA, "jet"):
                 waiting += [part for arg in one.members for part in _atoms_in(arg)]
             else:
                 waiting += _atoms_in(one.of)

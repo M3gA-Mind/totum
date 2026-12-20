@@ -11,7 +11,8 @@ import sys
 from bisect import bisect_right
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from copy import deepcopy
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+from dataclasses import field as dataclass_field
 from fractions import Fraction
 from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR, signature
 from itertools import accumulate
@@ -104,7 +105,9 @@ from totum.prover import (
     _mentions,
     _unknown_evidence,
 )
+from totum.prover import Field as Field
 from totum.prover import Motion as Motion
+from totum.prover import field as field
 from totum.prover import greatest as greatest
 from totum.prover import integral as integral
 from totum.prover import integral_substitution as integral_substitution
@@ -396,9 +399,9 @@ class Theorem(Usable):
     name: str
     statement: str
     evidence: Evidence
-    shown: tuple[object, ...] = field(default=(), compare=False, repr=False)
+    shown: tuple[object, ...] = dataclass_field(default=(), compare=False, repr=False)
     """The checked statements made by `show` and the rules for motions."""
-    instance_checked: bool = field(default=False, compare=False, repr=False)
+    instance_checked: bool = dataclass_field(default=False, compare=False, repr=False)
     """That an exact example checked a goal; this does not stand in for a proof."""
 
     def __call__(self) -> bool:
@@ -681,7 +684,7 @@ def _speaks_of_unknowns(claim: Callable[[], bool]) -> bool:
     words = {id(getattr(totum, word)) for word in _PROVING}
 
     def holds(value: object, depth: int = 0) -> bool:
-        if isinstance(value, Unknown | Claim) or id(value) in words:
+        if isinstance(value, Unknown | Claim | Field) or id(value) in words:
             return True
         if depth < 2 and isinstance(value, list | tuple | set | frozenset):
             return any(holds(one, depth + 1) for one in value)

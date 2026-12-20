@@ -58,6 +58,7 @@ from totum.inchi import read_inchi
 from totum.intervals import along_segment, increases, mean_value, taylor_bound
 from totum.joins import comes_back, joined
 from totum.language import (
+    Field,
     Law,
     Main,
     Theorem,
@@ -76,6 +77,7 @@ from totum.language import (
     essential,
     exact,
     exchange,
+    field,
     formula,
     ion,
     kept,
@@ -136,7 +138,6 @@ from totum.orbits import arrival, reaches
 from totum.periodic import periodic_orbit
 from totum.prover import (
     Motion,
-    Field,
     Unknown,
     abs_wave_integral,
     angle,
@@ -160,7 +161,6 @@ from totum.prover import (
     measured_unknown,
     motion,
     no_closed_orbit,
-    field,
     partial,
     pi_angle,
     refutes,
