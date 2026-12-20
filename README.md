@@ -4,14 +4,6 @@
 
 Totum checks whether a reaction balances or a satellite stays in orbit. If a claim fails, it points to the line and explains why. Python files ending in `.totum.py` can build on over 180 programs, from quarks to the expansion of the universe. For example, `use("transport")` checks [how scattering rates add](https://tinyhumansai.github.io/totum/library/). Euclidean points use exact coordinates, so the squared distance from `(0, 0)` to `(3, 4)` is `25`. The `tumour_populations` library certifies how two hypothetical cell populations sharing a substrate change under unequal losses and recover when those losses stop. The [excited-state ladder example](https://github.com/tinyhumansai/totum/tree/main/src/lib/chemistry#fluorescence-yield) computes exact photon yields from decay rates. The [five cell-model proofs](https://tinyhumansai.github.io/totum/specs/cell-model-limits/#replay-five-cell-model-claims) include a Farkas certificate that rules out acetaldehyde output at 1 mmol/s on ethanol feed without NAD⁺. For quantum memories, `t = use("code_thresholds")` and `t.crossing(t.surface_code, t.surface_counts, 3)` certify the [finite-size loss crossing](https://github.com/tinyhumansai/totum/tree/main/src/lib/information#finding-a-finite-size-crossing) of two rotated patches.
 
-The cosmos library checks how a metric changes coordinates. In the ingoing Schwarzschild chart, even the horizon has finite curvature.
-
-```python totum
-gravity = use("einstein_equations")
-ingoing = use("causal_structure").ingoing_schwarzschild(1)
-assert gravity.Curvature(ingoing, (0, 2, 0, 0)).strength == exact("3/4")
-```
-
 - [Learn it](https://tinyhumansai.github.io/totum/learn/) in fifteen minutes
 - [Try it in your browser](https://tinyhumansai.github.io/totum/play/), with nothing to install
 - [Read the documentation](https://tinyhumansai.github.io/totum/)
@@ -69,6 +61,14 @@ Now forget the two numbers in the reaction, and write `burn = reaction(methane +
 burn.totum.py:7: error: not balanced: CH4 + O2 -> CO2 + H2O
   H: 4 on the left, 2 on the right
   O: 2 on the left, 3 on the right
+```
+
+The cosmos library checks how a metric changes coordinates. In the ingoing Schwarzschild chart, even the horizon has finite curvature.
+
+```python totum
+gravity = use("einstein_equations")
+ingoing = use("causal_structure").ingoing_schwarzschild(1)
+assert gravity.Curvature(ingoing, (0, 2, 0, 0)).strength == exact("3/4")
 ```
 
 An [integral](https://tinyhumansai.github.io/totum/specs/integrals/) can reach positive infinity when the checker can show that the tail decays. Here the derivative of `-exp(-t)` is `exp(-t)`.
