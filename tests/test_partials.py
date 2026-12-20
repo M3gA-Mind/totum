@@ -814,29 +814,25 @@ def _forged_premise(extra: str) -> dict[str, Any]:
     slope = next(n for n, atom in enumerate(atoms) if "jet" in atom and atom["jet"]["index"] == [1])
     value = next(n for n, atom in enumerate(atoms) if "jet" in atom and atom["jet"]["index"] == [0])
     base = [["-1", [[z, 1]]], ["1", [[slope, 1]]]]
-    atoms.append({"inverse" if extra == "inverse" else "root": [["1", [[x, 1]]], ["-5", []]]})
-    hidden = len(atoms) - 1
-    goal = [["1", [[x, 1]]], ["-5", []]]
-    premise = [*base, ["1", [[hidden, 2]]], ["-1", [[x, 1]]], ["5", []]]
     witness = [[z, "0"], [slope, "0"], [x, "6"]]
     if extra == "inverse":
-        atoms[hidden] = {"inverse": [["1", [[x, 1]]]]}
+        atoms.append({"inverse": [["1", [[x, 1]]]]})
+        hidden = len(atoms) - 1
         premise = [*base, ["1", [[x, 1], [hidden, 1]]], ["-1", []]]
-        goal = [*base]
-        witness = [[z, "0"], [slope, "0"], [x, "6"]]
-    elif extra == "value":
-        atoms[hidden] = {"root": [["1", [[value, 1]]], ["-5", []]]}
-        premise = [*base, ["1", [[hidden, 2]]], ["-1", [[value, 1]]], ["5", []]]
-        goal = [["1", [[value, 1]]], ["-5", []]]
-        witness = [*witness[:2], [value, "6"], [x, "0"]]
-    s["given"] = [["==", premise]]
-    if extra == "inverse":
-        s["always"] = [["==", goal]]
-        s["proofs"] = [[["given", "==", premise, True], ["sum", "==", goal, [["1", [0], []]]]]]
+        goal, kind, steps = base, "==", [["sum", "==", base, [["1", [0], []]]]]
     else:
-        s["always"] = [[">=", goal]]
+        # The root of x - 5 or of F(x) - 5, whichever the premise polynomial is about.
+        of = x if extra == "root" else value
+        atoms.append({"root": [["1", [[of, 1]]], ["-5", []]]})
+        hidden = len(atoms) - 1
+        premise = [*base, ["1", [[hidden, 2]]], ["-1", [[of, 1]]], ["5", []]]
+        goal = [["1", [[of, 1]]], ["-5", []]]
         square = [["1", [], [[["1", [[hidden, 1]]]]]]]
-        s["proofs"] = [[["given", "==", premise, True], ["sum", ">=", goal, square]]]
+        kind, steps = ">=", [["sum", ">=", goal, square]]
+        witness.append([value, "6"] if extra == "value" else [value, "0"])
+    s["given"] = [["==", premise]]
+    s["always"] = [[kind, goal]]
+    s["proofs"] = [[["given", "==", premise, True], *steps]]
     s["residuals"] = [None]
     s["construction"] = [["given", 0, [["normalized", premise]]], ["always", 0, [["normalized", goal]]]]
     s["witness"] = witness
