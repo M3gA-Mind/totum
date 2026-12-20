@@ -1537,7 +1537,7 @@ def _witness_names(claims: Sequence[Claim]) -> list[_Name]:
                 for formula in (claim.of.top, *(key.base for key in claim.of.below))
             )
         )
-        if _is_unknown(name)
+        if _is_unknown(name) or name.jet is not None
     ]
 
 

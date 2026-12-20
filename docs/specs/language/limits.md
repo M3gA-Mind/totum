@@ -178,8 +178,9 @@ claim that it cannot show, with a case if it finds one.
   derivative order. Call it with one exact formula for each coordinate, in that coordinate's unit.
   When an argument changes along an axis, the chain rule needs the next jet entry for that
   argument. A required entry above the declared order is refused even if it would cancel later.
-  The rule covers pointwise claims. A given about a jet at one point gives no identity to
-  differentiate in a neighborhood. [ADR 105](../../adr/0105-fields-of-unknown-shape-and-first-order-parts.md) describes the jet rule and the separate design for evaluation at zero.
+  The rule covers pointwise claims. The proof search can treat applications at symbolically
+  different arguments as independent, even if a given relates those arguments. A given about
+  a jet at one point gives no identity to differentiate in a neighborhood. [ADR 105](../../adr/0105-fields-of-unknown-shape-and-first-order-parts.md) describes the jet rule and the separate design for evaluation at zero.
 - `least` and `greatest` take written-out polynomials in unknowns. There is no set type.
   See [least and greatest](../finite-sets.md) for the limits on changes and substitutions.
 - [Indexed sums and products](../series.md#indexed-families-sums-and-products) use one symbolic

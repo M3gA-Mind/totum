@@ -370,3 +370,35 @@ def test_a_given_on_a_jet_establishes_a_derivative_domain() -> None:
             with given(u > 0):
                 return show(partial(1/u, x) * u**2 == -partial(u, x))
         """)
+
+
+def test_certificate_refuses_inconsistent_jet_values_at_a_coincident_point() -> None:
+    data = partial_proof("""
+        @theorem
+        def different_signs_at_two_points():
+            x = unknown("x")
+            F = field("F", "1", of=[x], order=1)
+            with given(F(x) > 0, F(0) < 0):
+                return show(F(x) - F(0) > 0)
+        """)
+    [statement] = data["statements"]
+    x = next(n for n, atom in enumerate(statement["atoms"]) if atom.get("name") == "x")
+    assignment = next(pair for pair in statement["witness"] if pair[0] == x)
+    assert Fraction(assignment[1]) != 0
+    assignment[1] = "0"
+    [problem] = certificates.check(data).problems
+    assert "coincident" in problem or "same jet" in problem
+
+
+def test_partial_replays_a_second_derivative_with_a_rational_field_argument() -> None:
+    partial_proof("""
+        @theorem
+        def rational_argument():
+            x = unknown("x")
+            F = field("F", of=[x], order=2)
+            with given(x > 0):
+                u = F(1/x)
+                return show(x**2 * partial(partial(u, x), x) + 2*x * partial(u, x)
+                            == partial(F(1/x), x) * 0 + partial(partial(F(x), x), x) * 0
+                            + partial(partial(u, x), x) * x**2 + 2*x * partial(u, x))
+        """)

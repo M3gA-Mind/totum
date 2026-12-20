@@ -609,6 +609,7 @@ def _read_atoms(data: Json) -> list[Atom]:
     names: set[str] = set()
     fields: dict[str, tuple[object, ...]] = {}
     entries: set[tuple[object, ...]] = set()
+    coordinate_units: dict[int, tuple[int, ...]] = {}
     for one in data:
         # An atom is one kind, and an unknown may have a bound. Nothing else in it is read.
         _ask(isinstance(one, dict), "an atom is not written as its kind")
@@ -677,6 +678,11 @@ def _read_atoms(data: Json) -> list[Atom]:
                 fields.setdefault(atom.name, declaration) == declaration,
                 "a field must keep the same declaration throughout a statement",
             )
+            for axis, unit in jet.coordinates:
+                _ask(
+                    coordinate_units.setdefault(axis, unit) == unit,
+                    "a field coordinate must keep the same dimension",
+                )
             key = (atom.name, jet.index, *(frozenset(arg.items()) for arg in atom.members))
             _ask(key not in entries, "a field jet entry is written twice")
             entries.add(key)
@@ -1595,6 +1601,7 @@ def _vanishes(atoms: Sequence[Atom], a: Polynomial) -> bool:
 _OPAQUE = frozenset(
     (
         "unknown",
+        "jet",
         "least",
         "exp",
         "log",
@@ -4452,7 +4459,8 @@ def _check_witness(
     """Check an exact rational assignment against every given claim."""
     reachable = _reachable(atoms, *(of for _, of in claims))
     _ask(
-        set(witness) == {atom for atom in reachable if atoms[atom].kind in ("unknown", "whole")},
+        set(witness)
+        == {atom for atom in reachable if atoms[atom].kind in ("unknown", "whole", "jet")},
         "the witness gives a value for every unknown in the givens, and no others",
     )
     for atom, value in witness.items():
@@ -4471,8 +4479,17 @@ def _check_witness(
     def evaluate(formula: Polynomial) -> Interval:
         return _interval_of(formula, values, most_power=None)
 
-    for atom in sorted(reachable - values.keys()):
+    jets: dict[tuple[str, tuple[Fraction, ...], tuple[int, ...]], Fraction] = {}
+    for atom in sorted(reachable):
         one = atoms[atom]
+        if one.jet is not None:
+            point = tuple(evaluate(argument) for argument in one.members)
+            _ask(all(low == high for low, high in point), "a witness needs an exact jet point")
+            key = (one.name, tuple(low for low, _ in point), one.jet.index)
+            value = witness[atom]
+            _ask(jets.setdefault(key, value) == value, "a witness disagrees at the same jet point")
+        if atom in values:
+            continue
         if one.kind == "integral" and _total_integral(one):
             values[atom] = evaluate(one.value)
             continue
