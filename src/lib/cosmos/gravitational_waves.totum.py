@@ -27,7 +27,16 @@ def power_from_shape(shape, at):
     """The power of the waves from the third slopes of the masses' arrangement.
 
     `shape` gives the six sums of mass times position times position, xx, yy, zz, xy, xz, and
-    yz, as functions of time. The part that is the same in all directions sends out nothing.
+    yz, as functions of time with three derivatives. This is the leading power for an isolated,
+    slow source in weak gravity. Those physical conditions cannot be checked from the six moments
+    alone. The part that is the same in all directions sends out nothing.
+
+    For the conservation argument against mass monopole and dipole radiation, see
+    `linear_gravity.source_mass_and_dipole_divergence_identities`.
+    `linear_gravity.source_tensor_virial_divergence_identity` relates the second mass moment
+    to the stress integral. The power formula is taken from Maggiore, Gravitational Waves,
+    vol. 1, §3.3, following Einstein (1918). The retarded field and its energy flux are
+    additional steps in the derivation and are outside these checks.
     """
     # The arrangement, with its first three slopes in time, at this moment.
     moving = shape(_calculus.variables(at, order=3)[0])
@@ -104,7 +113,15 @@ def _slow(change, mass_a, mass_b, period, eccentricity):
     ),
 )
 def orbits_shrink(change, mass_a, mass_b, period, eccentricity):
-    """How much shorter an orbit gets for each unit of time, from the energy that it loses."""
+    """Check the decrease in orbital period per unit time from the radiated power.
+
+    The law uses Peters's leading quadrupole prediction. The masses move slowly: one orbit takes
+    over 10,000 times G M / c^3. The source-moment identities
+    `linear_gravity.source_mass_and_dipole_divergence_identities` explain why the mass monopole
+    and dipole give no radiation. `linear_gravity.source_tensor_virial_divergence_identity`
+    relates the second mass moment to the stress integral. The orbital decay law takes
+    the radiated power and orbital energy balance as inputs to the prediction.
+    """
     chirp = chirp_mass(mass_a, mass_b)
 
     # The waves have twice the pitch of the orbit, 2 / period.
@@ -135,8 +152,8 @@ def two_circling_masses_send_out_the_known_power():
 
 
 @theorem
-def a_star_that_only_pulses_sends_out_nothing():
-    """A round shape that grows and shrinks stays the same in every direction."""
+def a_spherical_pulsation_has_zero_quadrupole_power():
+    """The quadrupole power of a round shape vanishes when its only change is in size."""
 
     def shape(time):
         """The six sums of a round body that swells as time^4."""

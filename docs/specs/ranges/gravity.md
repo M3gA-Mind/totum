@@ -80,6 +80,32 @@ and its wave operator `□h̄` equals `-16πT`. The perfect-fluid check uses den
 scaled by `8π`, as required by `matter_tells_space_how_to_curve`.
 [Carroll, Spacetime and Geometry, §§7.1–7.2 and 7.5](https://pierre.ag.gerard.web.ulb.be/textbooks/books/Carroll_GR.pdf#page=287)
 
+## Source moments and quadrupole radiation
+
+`linear_gravity` checks the pointwise mass, dipole and tensor virial balances for any
+symmetric contravariant stress tensor with two continuous derivatives in Cartesian Minkowski
+coordinates with c = 1. The conservation residual is `C^b = ∂_a T^ab`. To obtain the integrated
+statements, require C = 0 throughout a fixed spatial box and T = 0 on its boundary throughout
+the time interval. The fluxes, including the time derivative of the mass flux, then vanish on the
+faces. Integrating gives constant total mass, zero mass-dipole acceleration and
+`d²/dt² ∫x^i x^j T^00 = 2 ∫T^ij`. Totum checks the pointwise identities with the residuals
+present. The arbitrary-field box integration and derivative premises are outside its current
+integral and `given` rules. These results concern the linearised source, before accounting for
+energy carried away by the waves.
+[Maggiore, Gravitational Waves, vol. 1, chapter 3](https://academic.oup.com/book/41655/chapter-abstract/353713409)
+
+`gravitational_waves.power_from_shape` uses the leading quadrupole power of an isolated,
+slow source in weak gravity. Give six second mass moments with three time derivatives. The six
+moments alone cannot establish the physical range. Conservation removes the mass monopole and
+dipole as radiation terms at this order. The formula for the power uses the retarded field and
+its energy flux, which are outside the moment proofs.
+[Einstein, Über Gravitationswellen (1918)](https://echo.mpiwg-berlin.mpg.de/MPIWG:8HSP60BU)
+
+`gravitational_waves.orbits_shrink` is a core law taken from Peters. The masses move slowly:
+one orbit takes over 10,000 times G M / c^3. The Hulse–Taylor system exercises the law in range
+and the fast pair of 30-solar-mass black holes exercises the refusal outside it.
+[Peters, Gravitational Radiation and the Motion of Two Point Masses (1964)](https://doi.org/10.1103/PhysRev.136.B1224)
+
 ## Metric pull-back
 
 Metric pull-back uses one distinct real unknown per new coordinate and the domain conditions for the map and metric. Schwarzschild and ingoing Eddington–Finkelstein agree for `M > 0`, `r > 0`, `-1 < u < 1`, and either side of `r = 2M`. The ingoing chart is regular on the future horizon, where the Kretschmann scalar is `3/(4M^4)`. At fixed positive mass the scalar exceeds any positive bound `B` for `r < 1` and `r < 48 M^2/B`. The plane-wave charts overlap wherever `sin(u)` is nonzero. The first squared Rosen scale approaches zero at `u = 0`, where the Brinkmann metric still has constant Riemann entries and determinant −1.

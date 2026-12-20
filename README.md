@@ -65,6 +65,8 @@ burn.totum.py:7: error: not balanced: CH4 + O2 -> CO2 + H2O
 
 For a symmetric metric ripple `h` on flat spacetime, `use("linear_gravity").linear_curvature(h, event).ricci` gives the first-order Ricci tensor at four symbolic coordinates. The [curvature examples](https://github.com/tinyhumansai/totum/tree/main/src/lib/cosmos#curvature-on-flat-spacetime) also show how `use("linear_gravity").gauge_ripple(shift)` makes a coordinate wave with zero first-order curvature and check the exact curvature at a Schwarzschild horizon.
 
+The linear gravity library also checks [pointwise mass, dipole and tensor virial balances](https://tinyhumansai.github.io/totum/specs/ranges/gravity/#source-moments-and-quadrupole-radiation). For a supplied stress tensor, `use("linear_gravity").require_conserved_source(source, event)` checks that its divergence vanishes.
+
 An [integral](https://tinyhumansai.github.io/totum/specs/integrals/) can reach positive infinity when the checker can show that the tail decays. Here the derivative of `-exp(-t)` is `exp(-t)`.
 
 ```python totum
