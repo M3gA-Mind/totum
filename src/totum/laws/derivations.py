@@ -1,4 +1,8 @@
-"""Declare exact laws as formulas and prove their implications from named premises."""
+"""Declare exact laws as formulas and prove their implications from named premises.
+
+`declare` freezes the formulas of a law, with the laws and theorems it depends on, and checks
+the derivation in isolation, so a law cannot rest on anything that it did not name.
+"""
 
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass

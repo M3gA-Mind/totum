@@ -10,6 +10,14 @@ CH4 + 2 O2 -> CO2 + 2 H2O
 """
 
 from totum.algebra.box_roots import RootBox, check_krawczyk_certificate, root_in
+from totum.algebra.elimination import (
+    char_poly,
+    inverse,
+    left_kernel,
+    null_space,
+    rank,
+    rank_certificate,
+)
 from totum.algebra.geometry import (
     CrystallographicRotation,
     check_crystallographic_certificate,
@@ -34,17 +42,11 @@ from totum.algebra.states import FiniteStates, check_state_certificate, finite_s
 from totum.algebra.vectors import (
     Matrix,
     Vector,
-    char_poly,
     cross,
     det,
     dot,
-    inverse,
-    left_kernel,
     matrix,
     norm_squared,
-    null_space,
-    rank,
-    rank_certificate,
     transpose,
     vector,
 )
@@ -64,9 +66,8 @@ from totum.chemistry.bonding import anticlockwise, bond, clockwise, double, ring
 from totum.chemistry.inchi import read_inchi
 from totum.chemistry.mechanisms import Mechanism, arrow, mechanism, site
 from totum.chemistry.molecules import *
+from totum.chemistry.network_exchanges import Exchange, Medium
 from totum.chemistry.networks import (
-    Exchange,
-    Medium,
     ReactionNetwork,
     check_balance,
     consistent,
@@ -123,9 +124,10 @@ from totum.language import (
 from totum.laws.reductions import Reduction, reduction
 from totum.laws.worlds import Rule, World, rule, world
 from totum.motions.centres import emerges
+from totum.motions.comebacks import comes_back
 from totum.motions.flows import encloses, enclosure
 from totum.motions.hopf import hopf_at
-from totum.motions.joins import comes_back, handed_over, joined
+from totum.motions.joins import handed_over, joined
 from totum.motions.linear_motions import (
     LinearMotion,
     MatrixExponential,
@@ -135,7 +137,8 @@ from totum.motions.linear_motions import (
     expm,
     linear_motion,
 )
-from totum.motions.methods import answers, asks, ending, goes_by, goes_on, says, tells
+from totum.motions.method_proofs import tells
+from totum.motions.methods import answers, asks, ending, goes_by, goes_on, says
 from totum.motions.orbits import arrival, reaches
 from totum.motions.periodic import periodic_orbit
 from totum.motions.stability import (

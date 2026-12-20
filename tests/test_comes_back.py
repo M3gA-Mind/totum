@@ -15,7 +15,7 @@ from conftest import add_normalized_construction
 from totum import ChemError, certificates
 from totum.certificates import Atom, Polynomial, Refused, Statement
 from totum.checking.checker import Result, check
-from totum.motions.joins import _ask_that_it_is_back
+from totum.motions.comebacks import _ask_that_it_is_back
 from totum.prover import Shown, _alone, _rates
 from totum.prover.witness import Book
 

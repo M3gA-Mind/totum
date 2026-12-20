@@ -25,7 +25,8 @@ from totum import (
 from totum.certificates import Tube
 from totum.checking.checker import Result, check
 from totum.motions.gaps import write_with_gaps
-from totum.motions.orbits import _FINE, _directions, _Guess, _Motion, _turn
+from totum.motions.orbit_steps import _Guess, _Motion
+from totum.motions.orbit_turns import _FINE, _directions, _turn
 from totum.prover import Claim, _now
 from totum.prover.witness import Book
 

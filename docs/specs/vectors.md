@@ -171,8 +171,8 @@ Units go through as they do for scalars: `dot` of lengths and forces is a work, 
 
 ## Vector operations in certificates
 
-For supported symbolic formulas, [`cross`](../../src/totum/algebra/vectors.py#L358) records both vectors
-and the component of their cross product. [`det`](../../src/totum/algebra/vectors.py#L401) records the matrix.
+For supported symbolic formulas, [`cross`](../../src/totum/algebra/vectors.py#L353) records both vectors
+and the component of their cross product. [`det`](../../src/totum/algebra/vectors.py#L396) records the matrix.
 The checker uses the cyclic component formula or the sum over column permutations, respectively,
 and checks the result against the scalar formula in the proof. Operands outside the supported
 scalar operations can enter the proof as normalized polynomials. See the
@@ -204,7 +204,9 @@ What the tests do about this independent library-code obligation:
 
 ## Where it lives
 
-`src/totum/algebra/vectors.py`. Vector claims use ordinary scalar certificates, with construction records
+`src/totum/algebra/vectors.py` holds vectors, matrices, `dot`, `cross`, and `det`.
+`src/totum/algebra/elimination.py` holds `inverse`, `rank`, `null_space`, `left_kernel`,
+`rank_certificate`, and `char_poly`. Vector claims use ordinary scalar certificates, with construction records
 where the operations above apply.
 Row reduction reuses the exact reduction used to balance reactions. Formula rank and kernel
 certificates include matrix operands so the checker can reconstruct the product identities. For points, squared distances, cosines, and an exact lattice

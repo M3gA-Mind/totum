@@ -1,4 +1,9 @@
-"""Bound the outgoing Wronskian of an exact real, finite radial shell potential."""
+"""Bound the outgoing Wronskian of an exact real, finite radial shell potential.
+
+`shell_pole` certifies exactly one simple outgoing pole in a box of dimensionless k, using
+the Newton image of `box_roots.py`. `shell_fraction` encloses the elastic partial cross section and
+`shell_isolated_window` checks the clearance around a pole.
+"""
 
 from __future__ import annotations
 

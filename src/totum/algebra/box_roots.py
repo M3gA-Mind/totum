@@ -1,4 +1,9 @@
-"""Exact Krawczyk witnesses for roots of finite systems of polynomials."""
+"""Exact Krawczyk witnesses for roots of finite systems of polynomials.
+
+`root_in` proves that a polynomial system has exactly one root in a rational box, and gives the
+root as symbolic coordinates. `certificates.py` checks the witness again with whole numbers.
+The polynomial reading helpers here are shared by `hopf`, `periodic`, `stability`, and `shells`.
+"""
 
 import json
 from collections.abc import Mapping, Sequence

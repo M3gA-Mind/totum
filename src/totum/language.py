@@ -20,6 +20,7 @@ from random import Random
 from types import CodeType, FunctionType, MappingProxyType
 from typing import Any, overload
 
+from totum.algebra.elimination import rank_certificate as rank_certificate
 from totum.algebra.linear_programs import infeasible as infeasible
 from totum.algebra.linear_programs import optimum as optimum
 from totum.algebra.markov import (
@@ -28,7 +29,6 @@ from totum.algebra.markov import (
 from totum.algebra.markov import two_state_relaxation as two_state_relaxation
 from totum.algebra.states import check_state_certificate as check_state_certificate
 from totum.algebra.states import finite_states as finite_states
-from totum.algebra.vectors import rank_certificate as rank_certificate
 from totum.biology.genotypes import read_genotypes as read_genotypes
 from totum.biology.sequences import dna as dna
 from totum.biology.sequences import protein as protein
@@ -54,40 +54,40 @@ from totum.checking.evidence import (
 from totum.checking.library_inputs import boolean_number, check_case
 from totum.chemistry.bonding import Fragment
 from totum.chemistry.graphs import match, without_marks
-from totum.chemistry.networks import Exchange
-from totum.chemistry.networks import at_most as at_most
-from totum.chemistry.networks import blocked as blocked
-from totum.chemistry.networks import cannot_make as cannot_make
+from totum.chemistry.network_exchanges import Exchange
+from totum.chemistry.network_exchanges import exchange as exchange
+from totum.chemistry.network_exchanges import medium as medium
+from totum.chemistry.network_fluxes import at_most as at_most
+from totum.chemistry.network_fluxes import blocked as blocked
+from totum.chemistry.network_fluxes import coupled as coupled
+from totum.chemistry.network_knockouts import essential as essential
+from totum.chemistry.network_knockouts import without as without
+from totum.chemistry.network_production import cannot_make as cannot_make
+from totum.chemistry.network_production import weakly_producible as weakly_producible
 from totum.chemistry.networks import check_balance as check_balance
 from totum.chemistry.networks import consistent as consistent
-from totum.chemistry.networks import coupled as coupled
-from totum.chemistry.networks import essential as essential
-from totum.chemistry.networks import exchange as exchange
-from totum.chemistry.networks import medium as medium
 from totum.chemistry.networks import network as network
 from totum.chemistry.networks import no_atp_cycle as no_atp_cycle
-from totum.chemistry.networks import weakly_producible as weakly_producible
-from totum.chemistry.networks import without as without
 from totum.chemistry.solver import solve
 from totum.chemistry.species import Mixture, Reaction, Species, Structure, differences
 from totum.errors import ChemError, TheoremError
 from totum.laws.derivations import LawDeclaration, declare
 from totum.motions.centres import emerges as emerges
+from totum.motions.comebacks import comes_back as comes_back
 from totum.motions.discovery import kept as kept
 from totum.motions.discovery import reasons as reasons
 from totum.motions.discovery import rising as rising
 from totum.motions.flows import _check_motion_example
 from totum.motions.flows import encloses as encloses
 from totum.motions.flows import enclosure as enclosure
-from totum.motions.joins import comes_back as comes_back
 from totum.motions.joins import handed_over as handed_over
+from totum.motions.method_proofs import tells as tells
 from totum.motions.methods import answers as answers
 from totum.motions.methods import asks as asks
 from totum.motions.methods import ending as ending
 from totum.motions.methods import goes_by as goes_by
 from totum.motions.methods import goes_on as goes_on
 from totum.motions.methods import says as says
-from totum.motions.methods import tells as tells
 from totum.numbers.fitting import fit as fit
 from totum.numbers.functions import atan as atan
 from totum.numbers.functions import cosh as cosh

@@ -1,4 +1,8 @@
-"""Finding the coefficients that balance a reaction."""
+"""Finding the coefficients that balance a reaction.
+
+`solve` finds the smallest whole coefficients by exact row reduction, and checks the answer with
+`Reaction.imbalances` before it returns it.
+"""
 
 from collections.abc import Callable
 from fractions import Fraction

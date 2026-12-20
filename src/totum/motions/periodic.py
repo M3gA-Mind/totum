@@ -1,4 +1,8 @@
-"""Certify a nonconstant orbit using a fixed point of a planar return map."""
+"""Certify a nonconstant orbit using a fixed point of a planar return map.
+
+`periodic_orbit` follows a polynomial planar motion from a section interval with `orbits.py`, and
+has `certificates.py` check that it returns to the same interval after a transverse crossing.
+"""
 
 from collections.abc import Sequence
 from dataclasses import replace

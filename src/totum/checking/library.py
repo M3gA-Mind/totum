@@ -1,4 +1,8 @@
-"""Building programs on other programs, including the library of natural laws."""
+"""Building programs on other programs, including the library of natural laws.
+
+`use` checks another program and returns what it defines. `check_once` remembers the result
+of each file until `forget` drops it. The library in `src/lib/` is reached through `use`.
+"""
 
 import sys
 from pathlib import Path

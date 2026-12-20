@@ -1,4 +1,8 @@
-"""Keep truth values out of library arguments that do not take them."""
+"""Keep truth values out of library arguments that do not take them.
+
+`True` and `False` are `int` in Python and would pass as numbers. This reads the annotations of
+a public library function, and guards each argument that is not declared Boolean.
+"""
 
 import ast
 from collections.abc import Callable

@@ -1,4 +1,8 @@
-"""The chemical objects the language talks about: species, mixtures, and reactions."""
+"""The chemical objects the language talks about: species, mixtures, and reactions.
+
+`Structure` is a formula, `Species` a particle with a charge and, if drawn, its bonds, `Mixture`
+whole amounts of species, and `Reaction` two mixtures. A reaction says what it fails to conserve.
+"""
 
 from collections import Counter
 from collections.abc import Iterable, Mapping
