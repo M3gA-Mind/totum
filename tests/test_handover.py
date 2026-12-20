@@ -42,7 +42,7 @@ def it_cools_in_two_stages():
 
 
 def ran(*parts: str) -> Result:
-    return check(dedent("".join(parts)), "handover.totum.py")
+    return check("".join(dedent(one) for one in parts), "handover.totum.py")
 
 
 def problem(*parts: str) -> str:
