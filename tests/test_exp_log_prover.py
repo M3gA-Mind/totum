@@ -402,9 +402,7 @@ def test_a_bound_that_needs_e_to_the_opposite_power_is_still_left_open() -> None
         assert show(exp(x) * (1 - x) <= exp(x) * exp(-x))
 
 
-def test_the_second_checker_takes_a_witness_for_a_given_about_e_to_a_power_only_if_it_meets_it() -> (
-    None
-):
+def test_the_second_checker_judges_a_witness_for_a_given_about_e_to_a_power() -> None:
     """exp(x) > 2 has the witness x = 1, whose e to a power is bounded outward. x = 0 gives 1."""
     data = accepted(
         "@theorem\ndef it():\n    with given(exp(x) > 2):\n        return show(exp(-x) < 1 / 2)\n"
