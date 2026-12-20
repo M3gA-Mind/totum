@@ -11,7 +11,7 @@ _electromagnetism = use("electromagnetism")
 _ohm_voltage = unknown("V", "V")
 _ohm_current = unknown("I", "A")
 _ohm_resistance = unknown("R", "ohm")
-_ohm_slope = unknown("dR/dI", "ohm/A")
+_ohm_slope = unknown("resistance slope", "ohm/A")
 _flat_resistance = quantity("0 ohm/A")
 
 
