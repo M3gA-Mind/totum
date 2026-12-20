@@ -76,7 +76,14 @@ def _meeting_limit(viscosity, temperature):
     return _catalysts.meeting_rate(viscosity, temperature, radius, radius)
 
 
-@law(when=_neutral_in_liquid)
+_DIFFUSION_LIMIT = (
+    "Alberty and Hammes, J. Phys. Chem. 62:154 (1958), doi:10.1021/j150560a005, diffusion-controlled "
+    "reactions of enzymes; Bar-Even et al., Biochemistry 50:4402 (2011), doi:10.1021/bi2002289, "
+    "enzyme kcat/Km far below the diffusion limit"
+)
+
+
+@law(when=_neutral_in_liquid, source=_DIFFUSION_LIMIT)
 def below_diffusion_limit(specificity, substrate, viscosity, temperature):
     """Test kcat/Km against the equal-sphere Smoluchowski meeting rate.
 
