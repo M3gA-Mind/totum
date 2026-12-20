@@ -49,9 +49,6 @@ model = network(
     objective={1: 1},
 )
 
-oxidation_only = network(
-    [oxidation_column], composition={name: species for species, name in names.items()}
-)
 ethanol_feed = medium(
     "ethanol feed without NAD+",
     [
@@ -61,6 +58,11 @@ ethanol_feed = medium(
         exchange("NADH", given_off=rate),
         exchange("proton", given_off=rate),
     ],
+)
+oxidation_only = network(
+    [oxidation_column],
+    composition={name: species for species, name in names.items()},
+    medium=ethanol_feed,
 )
 adenosine_pool_change = metabolism.adenosine_pool_change
 atp_rate, adp_rate, amp_rate = metabolism.atp_rate, metabolism.adp_rate, metabolism.amp_rate
