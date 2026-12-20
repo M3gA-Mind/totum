@@ -414,7 +414,6 @@ def einstein_tensor_and_wave_operator_differ_by_divergence_terms():
     Here D_b = ∂^a h̄_ab is the divergence of the trace-reversed ripple, and □ is the flat wave
     operator -∂_t² + ∇² in coordinates with c = 1. Both sides are checked as formulas in the
     ten independent second-derivative fields of h, for all sixteen components.
-
     """
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
     h = _arbitrary_symmetric_tensor(event, 2)
@@ -439,11 +438,12 @@ def _lorenz_premises(slope, a, b):
 
 @theorem
 def lorenz_gauge_turns_einsteins_equations_into_the_wave_equation():
-    """In Lorenz gauge, G¹_ab = -□h̄_ab/2 for every C² ripple.
+    """At an event where the first derivatives of the divergence vanish, G¹_ab = -□h̄_ab/2.
 
-    Each off-diagonal claim uses ∂_a D_b = ∂_b D_a = 0 at the event. Each diagonal
-    claim uses ∂_c D_c = 0 for each c. These premises hold wherever the divergence D
-    vanishes on a neighborhood.
+    This holds for every C² ripple. Each off-diagonal claim uses ∂_a D_b = ∂_b D_a = 0 at the
+    event. Each diagonal claim uses ∂_c D_c = 0 for each c. These premises are about the event
+    alone. They hold in Lorenz gauge, where D vanishes on a neighborhood, but the proof uses
+    only the derivatives at the event.
     """
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
     h = _arbitrary_ripple(event, 2)
@@ -505,7 +505,6 @@ def the_gauge_change_shifts_the_divergence_by_box_xi():
 
     This is the transformation law of the divergence, checked as a formula for all four
     components.
-
     """
     before, boxes, after = _gauge_divergences()
     return all(show(after[b] == before[b] - boxes[b]) for b in _AXES)
@@ -787,11 +786,11 @@ def a_gauge_wave_of_any_slowness_is_transported_and_flat():
 
 @theorem
 def the_gauge_ripple_inherits_transport():
-    """A covector transported on a neighborhood gives a gauge ripple obeying the same transport.
+    """At an event, a transported covector gives a gauge ripple obeying the same transport there.
 
     The covector has two continuous derivatives. For constant k, the claim for each
     component assumes that the two relevant first derivatives of (k ∂_t + ∂_z)ξ
-    vanish at the event.
+    vanish at the event. The claim is pointwise.
     """
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
     t, _, _, z = event

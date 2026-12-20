@@ -972,13 +972,13 @@ def test_derivative_premise_can_use_an_earlier_domain_premise() -> None:
 
 
 @pytest.mark.library_program("motion/waves")
-def test_dalembert_wave_is_stationary_given_flat_profiles() -> None:
+def test_dalembert_wave_has_no_time_change_at_an_event_given_flat_profiles() -> None:
     result = check_once(LIBRARY / "motion/waves.totum.py")
     assert result.ok, result.problems
     [theorem] = [
         one
         for one in result.theorems
-        if one.name == "flat_traveling_profiles_give_a_stationary_wave"
+        if one.name == "flat_profiles_at_an_event_give_no_time_change"
     ]
     book = Book()
     assert book.add(theorem)
