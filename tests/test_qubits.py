@@ -236,7 +236,7 @@ def test_a_part_is_named_by_qubits_that_are_there(places: tuple[int, ...]) -> No
             look(entanglement.singlet, *places)
     # `stands_alone` is a law, so its range refuses the places before its body runs.
     with pytest.raises(
-        ChemError, match="stands_alone.*does not cover this case.*different qubits of it"
+        ChemError, match=r"stands_alone.*does not cover this case.*different qubits of it"
     ):
         entanglement.stands_alone(entanglement.singlet, *places)
 
