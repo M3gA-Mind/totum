@@ -807,6 +807,16 @@ def exact_riemann_has_the_riemann_symmetries_for_every_ripple():
         return True
 
 
+def _agrees_at_zero(entry, pair, linear, eps):
+    """Show that `first_order` of a whole entry has the linear and the factored coefficient."""
+    part = first_order(entry, eps)
+    return (
+        show(part == linear)
+        and show(part == pair.coefficient)
+        and show(first_order(eps * entry, eps) == pair.value)
+    )
+
+
 @theorem
 def exact_riemann_has_the_linear_curvature_of_every_ripple():
     """Compare the Riemann coefficients of the exact metric with `linear_curvature`.
@@ -849,15 +859,21 @@ def exact_riemann_has_the_linear_curvature_of_every_ripple():
             )
             and all(
                 show(factored.riemann[a][b][c][d].value == 0)
-                and show(factored.riemann[a][b][c][d].coefficient == coefficient.riemann[a][b][c][d])
+                and show(
+                    factored.riemann[a][b][c][d].coefficient == coefficient.riemann[a][b][c][d]
+                )
                 for a in _AXES
                 for b in _AXES
                 for c in _AXES
                 for d in _AXES
             )
             and all(
-                _same_at_zero(exact.riemann[a][b][c][d], factored.riemann[a][b][c][d], eps)
-                and show(first_order(exact.riemann[a][b][c][d], eps) == coefficient.riemann[a][b][c][d])
+                _agrees_at_zero(
+                    exact.riemann[a][b][c][d],
+                    factored.riemann[a][b][c][d],
+                    coefficient.riemann[a][b][c][d],
+                    eps,
+                )
                 for a, b, c, d in independent
             )
         )
