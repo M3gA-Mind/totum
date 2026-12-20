@@ -25,6 +25,7 @@ from totum.chemistry import Mixture, Reaction, Species, Structure, electron
 from totum.complex_gamma import complex_gamma, gamma_axis_norm, gamma_integral
 from totum.errors import ChemError, TheoremError
 from totum.fitting import fit
+from totum.centres import emerges
 from totum.flows import encloses, enclosure
 from totum.functions import (
     atan,
@@ -339,6 +340,7 @@ __all__ = [
     "dot",
     "double",
     "electron",
+    "emerges",
     "encloses",
     "enclosure",
     "ending",

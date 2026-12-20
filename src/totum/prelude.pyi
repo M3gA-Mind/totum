@@ -241,6 +241,7 @@ from totum import dna as dna
 from totum import dot as dot
 from totum import double as double
 from totum import electron as electron
+from totum import emerges as emerges
 from totum import encloses as encloses
 from totum import enclosure as enclosure
 from totum import ending as ending

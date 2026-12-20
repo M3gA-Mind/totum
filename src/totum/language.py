@@ -48,6 +48,7 @@ from totum.evidence import (
 )
 from totum.fitting import fit as fit
 from totum.flows import _check_motion_example
+from totum.centres import emerges as emerges
 from totum.flows import encloses as encloses
 from totum.flows import enclosure as enclosure
 from totum.functions import atan as atan
@@ -685,6 +686,7 @@ _PROVING = (
     "settles_at",
     "reaches",
     "encloses",
+    "emerges",
     "eventually",
     "joined",
     "repeats",
