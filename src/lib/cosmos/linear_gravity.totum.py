@@ -135,12 +135,14 @@ def linear_curvature(h, event):
     Riemann, Ricci and Einstein have all their indices down, as in Curvature.
     The result's metric is the flat background used in the first-order stress tensor.
 
-    The exact metric and inverse equal the Minkowski metric at eps = 0, where the exact
-    Riemann tensor vanishes. The exact connection products have zero first coefficient
-    there. The theorem for Riemann compares the 21 independent entries, and the exact and
-    linear symmetries cover the rest. The contractions theorem compares every Ricci and
-    Einstein entry and the scalar, using checked sum and product rules on the arithmetic
-    that builds Curvature. Its first-order trace term uses the flat metric.
+    The exact metric and inverse equal the Minkowski metric at eps = 0, and the exact Riemann
+    tensor vanishes there. The theorem for Riemann checks this and the coefficient of eps in
+    all 256 entries of the factored construction of the exact curvature, and in the 21
+    independent entries of `Curvature(...)` itself. The contractions theorem compares every
+    Ricci and Einstein entry and the scalar of the factored construction, using checked sum and
+    product rules, with a flat trace term. That construction is built by the same functions as
+    `Curvature`, but nothing checks that its contractions equal `first_order` of the
+    contractions of `Curvature(...)`.
     """
     _check_event(event)
     # The family η + ε h is affine in ε. Its coefficient is h even when h contains
