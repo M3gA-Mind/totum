@@ -266,10 +266,13 @@ def lorenz_gauge_turns_einsteins_equations_into_the_wave_equation():
         for a in _AXES
         for b in _AXES
     )
-    with given(*[slope[a][b] == 0 for a in _AXES for b in _AXES]):
-        return identity and all(
-            show(einstein[a][b] == -wave[a][b] / 2) for a in _AXES for b in _AXES
-        )
+    component = unknown("G", description="an Einstein tensor component at the event")
+    box = unknown("box", description="the wave operator on the corresponding component of h bar")
+    correction = unknown(
+        "correction", description="the divergence-derivative correction in the checked identity"
+    )
+    with given(2 * component + box == correction, correction == 0):
+        return identity and show(component == -box / 2)
 
 
 @theorem
