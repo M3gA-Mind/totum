@@ -60,7 +60,8 @@ def brightness(state):
     always=(
         "The angle is the one between the filter and light that shakes along one line, "
         "and the share is cos^2 of it at every angle."
-    )
+    ),
+    source="OpenStax, University Physics Volume 3, §1.7, Polarization",
 )
 def malus(share, angle):
     """A filter passes cos^2 of the angle between it and the light (Malus)."""

@@ -36,7 +36,10 @@ def _light_scattered_by_an_angle(wavelength, after, angle):
     return wavelength > 0 * wavelength and after > 0 * after and 0 <= angle <= pi
 
 
-@law(when=_light_scattered_by_an_angle)
+@law(
+    when=_light_scattered_by_an_angle,
+    source="OpenStax, University Physics Volume 3, §6.3, The Compton Effect",
+)
 def compton(wavelength, after, angle):
     """The change in wavelength depends on the angle alone, and not on the light (Compton)."""
     return agrees(after - wavelength, longer_by(angle))
@@ -98,7 +101,13 @@ def blue_sky_area(size, wavelength, index):
     return 2 * pi**5 / 3 * size**6 / wavelength**4 * bend**2
 
 
-@law(when=_small)
+@law(
+    when=_small,
+    source=(
+        "David Tong, Electromagnetism lecture notes, §6.3.2, Rayleigh Scattering, "
+        "https://davidtong.org/teaching/electromagnetism/"
+    ),
+)
 def rayleigh(area, size, wavelength, index):
     """Small things scatter blue light far more than red: it goes as 1 / wavelength^4."""
     return agrees(area, blue_sky_area(size, wavelength, index))

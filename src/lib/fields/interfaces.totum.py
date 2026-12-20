@@ -127,7 +127,13 @@ def _total_reflection_range(power, index_in, index_out, sine_in):
     return _optical_number(power) and _above_critical(index_in, index_out, sine_in)
 
 
-@law(when=_total_reflection_range)
+@law(
+    when=_total_reflection_range,
+    source=(
+        "David Tong, Electromagnetism lecture notes, §7.4.2, Total Internal Reflection,"
+        " https://davidtong.org/teaching/electromagnetism/"
+    ),
+)
 def total_internal_reflection(power, index_in, index_out, sine_in):
     """Above critical and below grazing, both reflected power fractions are one.
 
@@ -153,7 +159,13 @@ def _evanescent_range(depth, wavelength, index_in, index_out, sine_in):
     )
 
 
-@law(when=_evanescent_range)
+@law(
+    when=_evanescent_range,
+    source=(
+        "David Tong, Electromagnetism lecture notes, §7.4.2, Total Internal Reflection,"
+        " https://davidtong.org/teaching/electromagnetism/"
+    ),
+)
 def evanescent_depth(depth, wavelength, index_in, index_out, sine_in):
     """The field drops by 1/e in λ₀/(2π sqrt(n_in² sin²(i) - n_out²)) beyond critical.
 
@@ -172,7 +184,13 @@ def _evanescent_field_range(field, transmitted, depth, wavelength, index_in, ind
     )
 
 
-@law(when=_evanescent_field_range)
+@law(
+    when=_evanescent_field_range,
+    source=(
+        "David Tong, Electromagnetism lecture notes, §7.4.2, Total Internal Reflection,"
+        " https://davidtong.org/teaching/electromagnetism/"
+    ),
+)
 def evanescent_field(field, transmitted, depth, wavelength, index_in, index_out, sine_in):
     """The normalized transmitted field falls as exp(-depth / penetration depth).
 
@@ -286,7 +304,13 @@ def _skin_range(depth, permeability, conductivity, omega):
     )
 
 
-@law(when=_skin_range)
+@law(
+    when=_skin_range,
+    source=(
+        "David Tong, Electromagnetism lecture notes, §7.6.2, Electromagnetic Waves in "
+        "Conductors, https://davidtong.org/teaching/electromagnetism/"
+    ),
+)
 def conducting_skin_depth(depth, permeability, conductivity, omega):
     """Magnetic diffusion in a conducting half-space gives depth sqrt(2/(mu sigma omega)).
 
@@ -341,7 +365,13 @@ def _eddy_range(current, surface, depth, skin):
     )
 
 
-@law(when=_eddy_range)
+@law(
+    when=_eddy_range,
+    source=(
+        "David Tong, Electromagnetism lecture notes, §7.6.2, Electromagnetic Waves in "
+        "Conductors, https://davidtong.org/teaching/electromagnetism/"
+    ),
+)
 def eddy_current_profile(current, surface, depth, skin):
     """The eddy-current density in a conducting half-space follows J(0) exp((-1+i)z/δ).
 
@@ -386,7 +416,13 @@ def _image_range(potential, charge, place, point):
     )
 
 
-@law(when=_image_range)
+@law(
+    when=_image_range,
+    source=(
+        "David Tong, Electromagnetism lecture notes, §2.4.3, Method of Images, "
+        "https://davidtong.org/teaching/electromagnetism/"
+    ),
+)
 def grounded_plane_potential(potential, charge, place, point):
     """Above a grounded conducting plane, the potential is that of a charge and its image.
 

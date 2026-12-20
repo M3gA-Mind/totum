@@ -242,7 +242,13 @@ def _slow_turn(period, mass_, charge_, field, speed):
     return _slow_charge(mass_, charge_, field, speed)
 
 
-@law(when=_slow_turn)
+@law(
+    when=_slow_turn,
+    source=(
+        "OpenStax, University Physics Volume 2, §11.3, Motion of a Charged Particle in "
+        "a Magnetic Field"
+    ),
+)
 def cyclotron_law(period, mass_, charge_, field, speed):
     """The time of one turn is 2 pi m / (|q| B), and the speed does not come into it."""
     return agrees(period, cyclotron_period(mass_, charge_, field, speed))
@@ -315,7 +321,13 @@ def _crossed_and_slow(drift, electric, magnetic):
     )
 
 
-@law(when=_crossed_and_slow)
+@law(
+    when=_crossed_and_slow,
+    source=(
+        "Wikipedia, Guiding center, section Electric field, "
+        "https://en.wikipedia.org/wiki/Guiding_center"
+    ),
+)
 def drift_law(drift, electric, magnetic):
     """Crossed fields carry a charge at E x B / B^2, the same way for every charge and mass.
 
@@ -338,7 +350,13 @@ def _slow_filter(speed, electric, field):
     return abs(field) > 0 * field and slow(abs(speed))
 
 
-@law(when=_slow_filter)
+@law(
+    when=_slow_filter,
+    source=(
+        "OpenStax, University Physics Volume 2, §11.7, Applications of Magnetic Forces "
+        "and Fields (velocity selector)"
+    ),
+)
 def velocity_filter(speed, electric, field):
     """A charge goes straight through crossed fields only at the speed E / B, for any charge."""
     return agrees(speed, filter_speed(electric, field))
@@ -368,7 +386,13 @@ def _smooth(reached, length, pitch_sin, gyro_radius):
     )
 
 
-@law(when=_smooth)
+@law(
+    when=_smooth,
+    source=(
+        "Wikipedia, Magnetic mirror, sections Mathematical derivation and Mirror "
+        "ratios, https://en.wikipedia.org/wiki/Magnetic_mirror"
+    ),
+)
 def magnetic_mirror(reached, length, pitch_sin, gyro_radius):
     """Charges turn back where the field is 1 / sin^2 (pitch) times that at the middle.
 
@@ -407,7 +431,13 @@ def _a_charge_in_a_field(period, mass_, charge_, field, momentum):
     return _real(mass_, charge_, field)
 
 
-@law(when=_a_charge_in_a_field)
+@law(
+    when=_a_charge_in_a_field,
+    source=(
+        "David Tong, Electromagnetism lecture notes, §5.4.2, Motion in Constant Fields,"
+        " https://davidtong.org/teaching/electromagnetism/"
+    ),
+)
 def relativistic_cyclotron(period, mass_, charge_, field, momentum):
     """The time of one turn is 2 pi E / (|q| B c^2), at any speed."""
     return agrees(period, relativistic_period(mass_, charge_, field, momentum))

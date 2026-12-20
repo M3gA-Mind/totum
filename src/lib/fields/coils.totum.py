@@ -89,7 +89,8 @@ def power_factor(resistance, inductance, capacitance, frequency):
     always=(
         "Inductance is defined as the flux through all the turns per amp, "
         "so the claim holds for every coil and every current."
-    )
+    ),
+    source="OpenStax, University Physics Volume 2, §14.2, Self-Inductance and Inductors",
 )
 def inductance_from_flux(inductance, turns, flux_per_turn, current):
     """A coil's inductance is the flux through all its turns, per amp."""
@@ -102,7 +103,12 @@ def _long(inductance, turns, area, length):
     return area > 0 * area and length > 0 * length and length**2 * pi >= 400 * area
 
 
-@law(when=_long)
+@law(
+    when=_long,
+    source=(
+        "OpenStax, University Physics Volume 2, §14.2, Self-Inductance and Inductors (solenoid)"
+    ),
+)
 def long_coil(inductance, turns, area, length):
     """A long coil has the inductance turns squared times mu0 times area over length.
 
@@ -118,7 +124,8 @@ def long_coil(inductance, turns, area, length):
     always=(
         "Bringing a current up through a coil of fixed inductance stores half the inductance "
         "times the current squared, for every inductance and every current."
-    )
+    ),
+    source="OpenStax, University Physics Volume 2, §14.3, Energy in a Magnetic Field",
 )
 def coil_energy(energy, inductance, current):
     """A coil with a current holds half its inductance times the current squared."""
@@ -132,7 +139,10 @@ def _a_transformer_with_turns(
     return primary_turns > 0 and secondary_turns > 0
 
 
-@law(when=_a_transformer_with_turns)
+@law(
+    when=_a_transformer_with_turns,
+    source="OpenStax, University Physics Volume 2, §15.6, Transformers",
+)
 def ideal_transformer(
     primary_volts, secondary_volts, primary_turns, secondary_turns, primary_amps, secondary_amps
 ):
@@ -154,7 +164,8 @@ def ideal_transformer(
     always=(
         "The power factor is defined as the average power over the volts times the amps, "
         "so the claim holds for any waveform."
-    )
+    ),
+    source="OpenStax, University Physics Volume 2, §15.4, Power in an AC Circuit",
 )
 def average_power(power_, volts_rms, amps_rms, factor):
     """An alternating source gives, on average, volts times amps times the power factor."""
