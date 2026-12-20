@@ -138,7 +138,13 @@ def odd_one_out(isotope_):
     raise ChemError(f"no level is listed for {odd} protons or neutrons")
 
 
-@law(when=_next_to_magic)
+@law(
+    when=_next_to_magic,
+    source=(
+        "Mayer (1949), doi:10.1103/PhysRev.75.1969, and Haxel, Jensen and Suess (1949), "
+        "doi:10.1103/PhysRev.75.1766.2"
+    ),
+)
 def one_particle_sets_the_spin(isotope_):
     """Filled shells have no spin, so one extra or missing particle gives the nucleus its own."""
     return (isotope_.spin, isotope_.parity) == spin_and_parity(odd_one_out(isotope_))
