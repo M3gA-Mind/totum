@@ -174,7 +174,10 @@ def _strong(energy, density, radius, time, outside):
     return front_pressure(density, radius, time) > 10 * outside
 
 
-@law(when=_strong)
+@law(
+    when=_strong,
+    source="G. I. Taylor, Proc. R. Soc. A 201, 159 (1950), doi:10.1098/rspa.1950.0049",
+)
 def blast_wave(energy, density, radius, time, outside):
     """The fifth power of the radius grows as energy * time^2 / density (Taylor and Sedov).
 
@@ -196,7 +199,10 @@ def _a_round_flow(flow):
     return len(flow) == 4 and flow[0].value > 0 and flow[1].value > 0 and flow[3].value > 0
 
 
-@law(when=_a_round_flow)
+@law(
+    when=_a_round_flow,
+    source="G. I. Taylor, Proc. R. Soc. A 201, 159 (1950), doi:10.1098/rspa.1950.0049",
+)
 def gas_is_kept(flow):
     """The gas in a shell changes only by what flows in and out.
 
@@ -206,7 +212,10 @@ def gas_is_kept(flow):
     return agrees(_d(density, 1) + _d(r**2 * density * speed, 0) / r.value**2, 0)
 
 
-@law(when=_a_round_flow)
+@law(
+    when=_a_round_flow,
+    source="G. I. Taylor, Proc. R. Soc. A 201, 159 (1950), doi:10.1098/rspa.1950.0049",
+)
 def pressure_moves_gas(flow):
     """The second law of Newton for a small piece of gas, with no friction (Euler)."""
     _, density, speed, pressure = flow
@@ -227,7 +236,10 @@ def _a_round_flow_of_a_gas(flow, index):
     return _a_round_flow(flow) and index > 1
 
 
-@law(when=_a_round_flow_of_a_gas)
+@law(
+    when=_a_round_flow_of_a_gas,
+    source="G. I. Taylor, Proc. R. Soc. A 201, 159 (1950), doi:10.1098/rspa.1950.0049",
+)
 def no_heat_is_exchanged(flow, index):
     """Behind the front, pressure / density^index stays the same for each piece of gas."""
     _, density, speed, pressure = flow
@@ -242,7 +254,13 @@ def _front_range(index, density, speed, pressure):
     return index > 1 and density > 0 and 0 < speed < 1 and pressure >= 0
 
 
-@law(when=_front_range)
+@law(
+    when=_front_range,
+    source=(
+        "NACA Report 1135, Equations, Tables, and Charts for Compressible Flow, "
+        "https://ntrs.nasa.gov/citations/19930091059, normal shock waves, equations (84)-(86)"
+    ),
+)
 def front_keeps_everything(index, density, speed, pressure):
     """Check the cold-upstream limit of the normal-shock jump in the frame of the front.
 

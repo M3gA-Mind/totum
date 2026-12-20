@@ -211,7 +211,10 @@ def _temperature_pressure_coordinates(energy, s, v, n):
     return bool(n > 0) and bool((t_s * p_v - t_v * p_s) ** 2 > 0)
 
 
-@law(when=_smooth_energy)
+@law(
+    when=_smooth_energy,
+    source="Arovas, Thermodynamics and Statistical Mechanics, §2.8, Maxwell Relations",
+)
 def maxwell_internal_energy(energy, s, v, n):
     """At fixed amount, T_V at fixed S equals minus P_S at fixed V.
 
@@ -223,7 +226,10 @@ def maxwell_internal_energy(energy, s, v, n):
     return t_v == -p_s
 
 
-@law(when=_pressure_coordinate)
+@law(
+    when=_pressure_coordinate,
+    source="Arovas, Thermodynamics and Statistical Mechanics, §2.8, Maxwell Relations",
+)
 def maxwell_enthalpy(energy, s, v, n):
     """At fixed amount, T_P at fixed S equals V_S at fixed P.
 
@@ -236,7 +242,10 @@ def maxwell_enthalpy(energy, s, v, n):
     return t_v / p_v == -p_s / p_v
 
 
-@law(when=_temperature_coordinate)
+@law(
+    when=_temperature_coordinate,
+    source="Arovas, Thermodynamics and Statistical Mechanics, §2.8, Maxwell Relations",
+)
 def maxwell_helmholtz(energy, s, v, n):
     """At fixed amount, S_V at fixed T equals P_T at fixed V.
 
@@ -249,7 +258,10 @@ def maxwell_helmholtz(energy, s, v, n):
     return -t_v / t_s == p_s / t_s
 
 
-@law(when=_temperature_pressure_coordinates)
+@law(
+    when=_temperature_pressure_coordinates,
+    source="Arovas, Thermodynamics and Statistical Mechanics, §2.8, Maxwell Relations",
+)
 def maxwell_gibbs(energy, s, v, n):
     """At fixed amount, S_P at fixed T equals minus V_T at fixed P.
 

@@ -73,7 +73,13 @@ def _prandtl_range(aspect, laminar_attached, viscosity, velocity, pressure, x, y
     return _thin_layer(aspect, laminar_attached, viscosity, velocity, x, y)
 
 
-@law(when=_prandtl_range)
+@law(
+    when=_prandtl_range,
+    source=(
+        "Bastankhah, L4 Fluid Mechanics, §4.3, "
+        "https://majidbastankhah.github.io/l4-fluid-mechanics/notes/ch4.html"
+    ),
+)
 def prandtl_boundary_layer(aspect, laminar_attached: bool, viscosity, velocity, pressure, x, y):
     """Check continuity, streamwise momentum and zero normal pressure gradient at a point.
 
@@ -130,7 +136,14 @@ def _above_the_plate(eta, profile, curvature, third_derivative):
     return eta >= 0
 
 
-@law(when=_above_the_plate)
+@law(
+    when=_above_the_plate,
+    source=(
+        "Bastankhah, L4 Fluid Mechanics, chapter 4, "
+        "https://majidbastankhah.github.io/l4-fluid-mechanics/notes/ch4.html; Fazio, "
+        "doi:10.1016/j.compfluid.2012.12.012"
+    ),
+)
 def blasius_equation(eta, profile, curvature, third_derivative):
     """Test 2 f''' + f f'' = 0 in the steady laminar flat-plate model.
 

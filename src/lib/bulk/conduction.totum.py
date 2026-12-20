@@ -241,7 +241,10 @@ def drude_conductivity(conductivity_, density, time, mass_):
     return mass_ * conductivity_, density * _e**2 * time
 
 
-@law(when=_slow)
+@law(
+    when=_slow,
+    source="Drude, Ann. Phys. 306, 566 (1900), doi:10.1002/andp.19003060312",
+)
 def drude(conductivity_, density, time, mass_, frequency):
     """Use the derived steady conductivity for a field that hardly changes between collisions.
 
@@ -282,7 +285,10 @@ def _weak(coefficient, density, charge_, field, time, mass_):
     )
 
 
-@law(when=_weak)
+@law(
+    when=_weak,
+    source="Hall, Am. J. Math. 2, 287 (1879), doi:10.2307/2369245",
+)
 def hall(coefficient, density, charge_, field, time, mass_):
     """The Hall coefficient is 1 / (n q): its sign is the sign of the carriers.
 
@@ -423,7 +429,13 @@ def _resolved(resistance_, filling, gap, temperature):
     )
 
 
-@law(when=_resolved)
+@law(
+    when=_resolved,
+    source=(
+        "von Klitzing, Dorda and Pepper, Phys. Rev. Lett. 45, 494 (1980), "
+        "doi:10.1103/PhysRevLett.45.494"
+    ),
+)
 def quantum_hall(resistance_, filling, gap, temperature):
     """The Hall resistance of a flat sheet of electrons sits at h / (filling * e^2).
 

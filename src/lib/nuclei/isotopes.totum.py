@@ -63,7 +63,10 @@ def _has_nucleon_numbers(isotope_):
     return all(name in isotope_.properties for name in ("mass_number", "protons", "neutrons"))
 
 
-@law(when=_has_nucleon_numbers)
+@law(
+    when=_has_nucleon_numbers,
+    source=("OpenStax University Physics Volume 3, §10.1, Properties of Nuclei"),
+)
 def mass_number_counts_nucleons(isotope_):
     """The mass number is the number of protons plus neutrons."""
     return isotope_.mass_number == isotope_.protons + isotope_.neutrons
@@ -96,7 +99,10 @@ def _a_natural_mixture(atom, weight):
     )
 
 
-@law(when=_a_natural_mixture)
+@law(
+    when=_a_natural_mixture,
+    source=("OpenStax Chemistry 2e, §2.3, Atomic Structure and Symbolism, average atomic mass"),
+)
 def isotopes_give_the_atomic_weight(atom, weight):
     """The weight of an element is the average over its isotopes, by how common each is.
 

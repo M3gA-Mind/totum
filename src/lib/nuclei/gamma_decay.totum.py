@@ -69,7 +69,13 @@ def _a_photon_between_two_states(before, after, order, kind):
     )
 
 
-@law(when=_a_photon_between_two_states)
+@law(
+    when=_a_photon_between_two_states,
+    source=(
+        "Weisskopf, Radiative Transition Probabilities in Nuclei (1951), "
+        "doi:10.1103/PhysRev.83.1073"
+    ),
+)
 def photon_allowed(before, after, order, kind):
     """Angular momentum and parity are conserved. States are written as (spin, parity)."""
     _counting.no_truth_values(order=order)
@@ -138,7 +144,13 @@ def _single(half_life, order, kind, energy, mass_number):
     return energy > quantity("10 keV")
 
 
-@law(when=_single)
+@law(
+    when=_single,
+    source=(
+        "Weisskopf, Radiative Transition Probabilities in Nuclei (1951), "
+        "doi:10.1103/PhysRev.83.1073"
+    ),
+)
 def weisskopf_estimate(half_life, order, kind, energy, mass_number):
     """One proton changing its level gives about the right rate.
 
