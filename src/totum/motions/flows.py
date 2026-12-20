@@ -22,17 +22,9 @@ from dataclasses import replace
 from fractions import Fraction
 from math import ceil, floor
 
-from totum.certificates import (
-    Atom,
-    Interval,
-    Polynomial,
-    Refused,
-    _end_of_step,
-    _flow_box,
-    _flow_derivatives,
-    _interval_of,
-    check,
-)
+from totum.certificates import Atom, Interval, Polynomial, Refused, check
+from totum.certificates.encloses import _end_of_step, _flow_box, _flow_derivatives
+from totum.certificates.intervals import _interval_of
 from totum.checking.evidence import assume, keep_shown
 from totum.errors import ChemError
 from totum.motions.orbits import _how_long, _refuse_what_cannot_start

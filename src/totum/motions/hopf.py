@@ -4,7 +4,8 @@ from collections.abc import Sequence
 from fractions import Fraction
 
 from totum.algebra.box_roots import _polynomial_system, _variables, _write_polynomial
-from totum.certificates import Refused, _check_hopf_certificate
+from totum.certificates import Refused
+from totum.certificates.lyapunov import _check_hopf_certificate
 from totum.checking.evidence import keep_shown
 from totum.errors import ChemError
 from totum.motions.stability import _number

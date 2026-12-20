@@ -15,12 +15,8 @@ from totum.algebra.box_roots import (
     _write_polynomial,
 )
 from totum.algebra.vectors import Matrix, char_poly, det
-from totum.certificates import (
-    check_instability_certificate as check_instability_certificate,
-)
-from totum.certificates import (
-    check_routh_hurwitz_certificate as check_routh_hurwitz_certificate,
-)
+from totum.certificates import check_instability_certificate as check_instability_certificate
+from totum.certificates import check_routh_hurwitz_certificate as check_routh_hurwitz_certificate
 from totum.certificates import check_stability_certificate as check_stability_certificate
 from totum.chemistry.solver import _reduce
 from totum.errors import ChemError

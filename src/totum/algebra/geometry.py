@@ -6,9 +6,7 @@ from fractions import Fraction
 from typing import Any
 
 from totum.algebra.vectors import Matrix, Vector, dot, norm_squared, vector
-from totum.certificates import (
-    check_crystallographic_certificate as check_crystallographic_certificate,
-)
+from totum.certificates import check_crystallographic_certificate as check_crystallographic_certificate
 from totum.errors import ChemError
 from totum.numbers.functions import sqrt
 

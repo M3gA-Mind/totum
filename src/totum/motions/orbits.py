@@ -25,7 +25,8 @@ from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from math import isqrt
 
-from totum.certificates import Polynomial, Refused, Tube, _elementary_tube, _value, check
+from totum.certificates import Polynomial, Refused, Tube, check
+from totum.certificates.tubes import _elementary_tube, _value
 from totum.checking.evidence import assume, keep_shown
 from totum.errors import ChemError
 from totum.motions.gaps import write_with_gaps

@@ -22,17 +22,9 @@ import sys
 from collections.abc import Sequence
 from fractions import Fraction
 
-from totum.certificates import (
-    Emergence,
-    Interval,
-    Refused,
-    _ask_emerged,
-    _bounds_of_numbers,
-    _emerged,
-    _end_of_emergence,
-    _unknowns,
-    check,
-)
+from totum.certificates import Emergence, Interval, Refused, check
+from totum.certificates.emerges import _ask_emerged, _bounds_of_numbers, _emerged, _end_of_emergence
+from totum.certificates.formulas import _unknowns
 from totum.checking.evidence import assume, keep_shown
 from totum.errors import ChemError
 from totum.motions.flows import _claims, _plain

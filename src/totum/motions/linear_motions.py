@@ -7,12 +7,8 @@ from math import factorial
 from typing import Any, overload
 
 from totum.algebra.vectors import Matrix, Vector, inverse, matrix, null_space, vector
-from totum.certificates import (
-    check_exponential_certificate as check_exponential_certificate,
-)
-from totum.certificates import (
-    check_linear_motion_certificate as check_linear_motion_certificate,
-)
+from totum.certificates import check_exponential_certificate as check_exponential_certificate
+from totum.certificates import check_linear_motion_certificate as check_linear_motion_certificate
 from totum.errors import ChemError
 from totum.prover import Unknown
 

@@ -29,7 +29,8 @@ from math import ceil, comb, floor, isqrt, lcm
 from types import CodeType, FrameType, FunctionType
 from typing import TYPE_CHECKING, Literal, Protocol, cast, overload
 
-from totum.certificates import _FUNCTION_WORDS, _plain_name
+from totum.certificates.atoms import _FUNCTION_WORDS
+from totum.certificates.names import _plain_name
 from totum.checking.evidence import (
     STATED_ONLY as _STATED_ONLY,
 )

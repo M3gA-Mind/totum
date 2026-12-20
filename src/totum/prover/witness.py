@@ -18,28 +18,11 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:
     from totum.language import Law
 
-from totum.certificates import (
-    _COMPLEX_GAMMA,
-    _GAMMA_INTEGRALS,
-    FORMAT,
-    Atom,
-    Interval,
-    Jet,
-    Tube,
-    _add,
-    _atom,
-    _atoms_in,
-    _change,
-    _has_a_value,
-    _jet_dependencies,
-    _made_of,
-    _power,
-    _reachable,
-    _times,
-    _total_integral,
-    _vanishes,
-    _window_parts,
-)
+from totum.certificates.atoms import _COMPLEX_GAMMA, _GAMMA_INTEGRALS, _atoms_in, _jet_dependencies
+from totum.certificates import FORMAT, Atom, Interval, Jet, Tube
+from totum.certificates.polynomials import _add, _atom, _made_of, _power, _times
+from totum.certificates.formulas import _change, _has_a_value, _reachable, _vanishes, _window_parts
+from totum.certificates.steps import _total_integral
 from totum.errors import ChemError
 from totum.laws.derivations import LawApplication, LawDeclaration, law_placement
 from totum.motions.joins import _method_initial_claims

@@ -35,7 +35,8 @@ from totum.biology.sequences import protein as protein
 from totum.biology.sequences import read_fasta as read_fasta
 from totum.biology.sequences import read_gene_set as read_gene_set
 from totum.biology.sequences import rna as rna
-from totum.certificates import Refused, _check_gene_reaction
+from totum.certificates import Refused
+from totum.certificates.gene_reaction import _check_gene_reaction
 from totum.checking.evidence import (
     Evidence,
     assume,

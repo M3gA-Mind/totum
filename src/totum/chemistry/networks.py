@@ -16,7 +16,8 @@ from totum.algebra.linear_programs import (
     _vector,
     _written_constraints,
 )
-from totum.certificates import _production_words, check_network_certificate
+from totum.certificates.network_production import _production_words
+from totum.certificates import check_network_certificate
 from totum.checking.evidence import keep_shown
 from totum.chemistry.atoms import C, H, N, O, P
 from totum.chemistry.solver import _reduce
