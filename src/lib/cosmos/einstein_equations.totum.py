@@ -301,63 +301,37 @@ def _slopes(table_of, event, twice):
     return at, first, second
 
 
-class Curvature:
-    """Everything about the curvature of a metric at one event, or at every event.
+def _raise_turning(inverse, turning):
+    """Raise the first index of the first-kind connection."""
+    return [
+        [[sum(inverse[n][m] * turning[m][b][c] for m in _ALL) for c in _ALL] for b in _ALL]
+        for n in _ALL
+    ]
 
-    The event is four numbers, and then each entry is a number. Or it is four unknowns, and then
-    each is a formula in them: give an unknown also for a direction that the metric does not use,
-    such as time for a metric that stays the same. Four of one kind are needed, as a slope along a
-    number cannot be taken. Formula entries may include field applications with two continuous
-    derivatives. The metric must be invertible on the given domain.
-    """
 
-    def __init__(self, metric, event):
-        """Work out the slopes of the metric, and from them the curvature."""
-        event = [exact(x) if isinstance(x, (int, str)) else x for x in event]
-        unknowns = [isinstance(x, Unknown) for x in event]
-        if any(unknowns) and not all(unknowns):
-            raise ChemError(
-                "an event is four numbers or four unknowns, not a mix: make an unknown also for "
-                "each direction that the metric does not depend on"
-            )
-        self.event = event
+def _riemann_tensor(second, turning, raised):
+    """Build the all-down tensor from the second metric derivatives and the connection."""
 
-        # The metric, and its slopes along each direction, once and twice.
-        at, first, second = _slopes(metric, event, True)
-        factors = getattr(metric, "_determinant_factors", None)
-        self.metric = at
-        self.inverse = inverse_metric(at, factors(*event) if factors else {})
+    def riemann(a, b, c, d):
+        """One entry of the Riemann curvature, with every index down."""
+        bent = second[b][c][a][d] + second[a][d][b][c]
+        bent = bent - second[a][c][b][d] - second[b][d][a][c]
+        turned = sum(
+            raised[n][b][c] * turning[n][a][d] - raised[n][b][d] * turning[n][a][c] for n in _ALL
+        )
+        return bent * exact("1/2") + turned
 
-        # How falling things turn, with every index down (Christoffel).
-        self.turning = [
-            [[(first[b][m][c] + first[c][m][b] - first[m][b][c]) / 2 for c in _ALL] for b in _ALL]
-            for m in _ALL
-        ]
+    return [[[[riemann(a, b, c, d) for d in _ALL] for c in _ALL] for b in _ALL] for a in _ALL]
 
-        # The same with one index up, which says how a path turns.
-        raised = [
-            [
-                [sum(self.inverse[n][m] * self.turning[m][b][c] for m in _ALL) for c in _ALL]
-                for b in _ALL
-            ]
-            for n in _ALL
-        ]
-        self.paths = raised
 
-        def riemann(a, b, c, d):
-            """One entry of the Riemann curvature, with every index down."""
-            bent = second[b][c][a][d] + second[a][d][b][c]
-            bent = bent - second[a][c][b][d] - second[b][d][a][c]
-            turned = sum(
-                raised[n][b][c] * self.turning[n][a][d] - raised[n][b][d] * self.turning[n][a][c]
-                for n in _ALL
-            )
-            return bent / 2 + turned
+class _Contractions:
+    """Curvature contractions, worked out with the arithmetic of the tensor entries."""
 
-        self.riemann = [
-            [[[riemann(a, b, c, d) for d in _ALL] for c in _ALL] for b in _ALL] for a in _ALL
-        ]
-
+    def __init__(self, metric, inverse, riemann):
+        """Keep the entries and defer the contractions until they are requested."""
+        self.metric = metric
+        self.inverse = inverse
+        self.riemann = riemann
         self._ricci = None
         self._scalar = None
         self._einstein = None
@@ -388,9 +362,67 @@ class Curvature:
         if self._einstein is None:
             at = self.metric
             self._einstein = [
-                [self.ricci[a][b] - self.scalar * at[a][b] / 2 for b in _ALL] for a in _ALL
+                [self.ricci[a][b] - self.scalar * at[a][b] * exact("1/2") for b in _ALL]
+                for a in _ALL
             ]
         return self._einstein
+
+
+def _curvature_inputs(metric, event):
+    """Work out the inverse metric, the first-kind connection and the second derivatives."""
+    event = [exact(x) if isinstance(x, (int, str)) else x for x in event]
+    unknowns = [isinstance(x, Unknown) for x in event]
+    if any(unknowns) and not all(unknowns):
+        raise ChemError(
+            "an event is four numbers or four unknowns, not a mix: make an unknown also for "
+            "each direction that the metric does not depend on"
+        )
+
+    # The metric, and its slopes along each direction, once and twice.
+    at, first, second = _slopes(metric, event, True)
+    factors = getattr(metric, "_determinant_factors", None)
+    inverse = inverse_metric(at, factors(*event) if factors else {})
+
+    # How falling things turn, with every index down (Christoffel).
+    turning = [
+        [[(first[b][m][c] + first[c][m][b] - first[m][b][c]) / 2 for c in _ALL] for b in _ALL]
+        for m in _ALL
+    ]
+
+    return event, at, inverse, turning, second
+
+
+class Curvature(_Contractions):
+    """Everything about the curvature of a metric at one event, or at every event.
+
+    The event is four numbers, and then each entry is a number. Or it is four unknowns, and then
+    each is a formula in them: give an unknown also for a direction that the metric does not use,
+    such as time for a metric that stays the same. Four of one kind are needed, as a slope along a
+    number cannot be taken. Formula entries may include field applications with two continuous
+    derivatives. The metric must be invertible on the given domain.
+    """
+
+    def __init__(self, metric, event):
+        """Work out the slopes of the metric, and from them the curvature."""
+        self.event, at, inverse, self.turning, second = _curvature_inputs(metric, event)
+        self.paths = _raise_turning(inverse, self.turning)
+        super().__init__(at, inverse, _riemann_tensor(second, self.turning, self.paths))
+
+    @staticmethod
+    def _factored_at_zero(metric, event, by):
+        """Run the exact curvature construction with checked value and coefficient pairs."""
+        _, at, inverse, turning, second = _curvature_inputs(metric, event)
+
+        def lift(table):
+            """Lift each operand before doing curvature products."""
+            return [[first_order(value, by, factored=True) for value in row] for row in table]
+
+        at, inverse = lift(at), lift(inverse)
+        turning = [lift(plane) for plane in turning]
+        second = [[lift(plane) for plane in by_axis] for by_axis in second]
+        return _Contractions(
+            at, inverse, _riemann_tensor(second, turning, _raise_turning(inverse, turning))
+        )
 
     @property
     def strength(self):

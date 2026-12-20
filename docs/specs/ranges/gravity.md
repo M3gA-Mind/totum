@@ -27,25 +27,18 @@ metric in Cartesian coordinates with G = c = 1. Curvature needs two continuous d
 and the Bianchi identity needs three. The identity holds in any gauge. The coefficients are
 exact at ε = 0 and provide no finite-ε error bound.
 
-What is proved, for ten arbitrary fields with two continuous derivatives:
+The linear Riemann tensor equals the textbook second-derivative formula. Both the exact
+and linear tensors are antisymmetric in each pair and invariant under pair exchange. The
+exact symmetry proof reduces each entry to zero or one of the 21 independent entries, on
+the negative-determinant domain containing ε = 0. The 21 coefficient comparisons therefore
+cover all 256 entries.
 
-- `linear_curvature` has the textbook second-derivative Riemann formula and all the Riemann
-  symmetries, in every one of its 256 entries.
-- The first-order part of the exact Riemann tensor of the metric `η + ε h` equals
-  `linear_curvature` in the 21 entries that are independent under those symmetries.
-- The divergence of the first-order Einstein tensor vanishes.
-
-What is assumed and not checked:
-
-- The Riemann symmetries of the exact tensor, which carry the 21 entries to the other 235.
-  They hold because the metric and its inverse are symmetric and mixed derivatives commute.
-- That the first-order parts of the exact Ricci, scalar and Einstein curvature are the
-  contractions that `linear_curvature` writes. At zero the exact Riemann tensor vanishes and
-  the metric and inverse are Minkowski, so a product rule gives them by contraction with the
-  flat metric. The program checks that product rule on abstract fields only. A test compares
-  the exact and linear Ricci, scalar and Einstein entries for one diagonal ripple.
-  A direct proof of one exact Ricci entry for all ten arbitrary fields took about 150 seconds with its setup,
-  so all ten entries, the scalar and the Einstein tensor are not in the program.
+At ε = 0 the exact metric and inverse equal the Minkowski metric, and the exact Riemann
+tensor vanishes. The checker verifies that the factors are smooth on an open domain at
+zero. It replays the sum and product rules through the same arithmetic that builds
+`Curvature`, including the connection products, inverse metric contractions and trace
+term. It compares every Ricci and Einstein coefficient and the scalar coefficient.
+The divergence of the first-order Einstein tensor vanishes.
 
 ## Linearised gauge and waves
 

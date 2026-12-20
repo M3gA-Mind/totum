@@ -5,9 +5,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 ## Works today
 
 - [first-order curvature](docs/specs/ranges/gravity.md#linearised-curvature) of every smooth
-  symmetric ripple of flat spacetime, with checked field derivatives, and its Riemann tensor
-  checked against the exact curvature in 21 independent entries; the exact Ricci, scalar and
-  Einstein coefficients are not yet checked against it
+  symmetric ripple of flat spacetime. The exact Riemann tensor has the pair symmetries, and
+  all Riemann, Ricci, scalar and Einstein coefficients agree with the exact curvature.
 
 - Viscous flow covers thin-layer momentum, a checked Blasius wall-shear enclosure, Oseen sphere
   drag against falling-sphere measurements, and empirical inertial spectra and cylinder shedding.
