@@ -809,27 +809,57 @@ def exact_riemann_has_the_riemann_symmetries_for_every_ripple():
 
 @theorem
 def exact_riemann_has_the_linear_curvature_of_every_ripple():
-    """Check the flat values and compare the 21 independent Riemann coefficients."""
+    """Compare the Riemann coefficients of the exact metric with `linear_curvature`.
+
+    What is checked, for ten arbitrary fields with two continuous derivatives:
+
+    - In all 256 entries, the factored construction of the exact curvature
+      (`Curvature.values_and_first_coefficients`) has value 0 at ε = 0 and its coefficient of ε
+      equals `linear_curvature`'s Riemann entry. Its metric and inverse have the Minkowski
+      value at ε = 0.
+    - In the 21 entries that are independent under the Riemann symmetries, the coefficient of
+      ε in the Riemann entry of `Curvature(metric, event)` itself, found by `first_order` on
+      the whole formula, equals `linear_curvature`'s entry and the coefficient of the factored
+      construction. Their value at ε = 0, from `first_order` of ε times the entry, is the
+      factored construction's value, and so is 0. The exact inverse has the Minkowski value at
+      ε = 0 in all sixteen entries.
+
+    The other 235 entries of `Curvature` are not compared with `first_order` of their own
+    formulas. `exact_riemann_has_the_riemann_symmetries_for_every_ripple` shows that each one is
+    zero or plus or minus one of the 21, and `first_order` of a formula and of its negation
+    differ by a sign, so the 235 follow. That last step is an argument, not a checked claim.
+    """
     event, eps, h, metric = _exact_ripple()
     coefficient = linear_curvature(h, event)
     eta = _gravity.flat(*event)
     determinant = det(matrix(*metric(*event)))
     show(first_order(determinant, eps, factored=True).value == -1)
     with given(determinant < 0):
-        exact_curvature = _gravity.Curvature.values_and_first_coefficients(metric, event, eps)
+        factored = _gravity.Curvature.values_and_first_coefficients(metric, event, eps)
+        exact = _gravity.Curvature(metric, event)
         pairs = [(a, b) for a in _AXES for b in range(a + 1, 4)]
-        return all(
-            show(exact_curvature.metric[a][b].value == eta[a][b])
-            and show(exact_curvature.inverse[a][b].value == eta[a][b])
-            for a in _AXES
-            for b in _AXES
-        ) and all(
-            show(exact_curvature.riemann[a][b][c][d].value == 0)
-            and show(
-                exact_curvature.riemann[a][b][c][d].coefficient == coefficient.riemann[a][b][c][d]
+        independent = [(a, b, c, d) for i, (a, b) in enumerate(pairs) for c, d in pairs[i:]]
+        return (
+            all(
+                show(factored.metric[a][b].value == eta[a][b])
+                and show(factored.inverse[a][b].value == eta[a][b])
+                and show(first_order(eps * exact.inverse[a][b], eps) == eta[a][b])
+                for a in _AXES
+                for b in _AXES
             )
-            for i, (a, b) in enumerate(pairs)
-            for c, d in pairs[i:]
+            and all(
+                show(factored.riemann[a][b][c][d].value == 0)
+                and show(factored.riemann[a][b][c][d].coefficient == coefficient.riemann[a][b][c][d])
+                for a in _AXES
+                for b in _AXES
+                for c in _AXES
+                for d in _AXES
+            )
+            and all(
+                _same_at_zero(exact.riemann[a][b][c][d], factored.riemann[a][b][c][d], eps)
+                and show(first_order(exact.riemann[a][b][c][d], eps) == coefficient.riemann[a][b][c][d])
+                for a, b, c, d in independent
+            )
         )
 
 
