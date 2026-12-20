@@ -4275,21 +4275,17 @@ def _check_witness(
         if one.kind == "integral" and _total_integral(one):
             values[atom] = evaluate(one.value)
             continue
-        if one.kind in ("pi", "whole_turn"):
+        if one.kind == "pi":
+            values[atom] = _witness_pi()
+            continue
+        if one.kind == "whole_turn":
             # A unit circle lies between the inscribed hexagon and circumscribed square.
-            # Their perimeters give 3 < pi < 4.
-            values[atom] = (
-                (Fraction(3), Fraction(4))
-                if one.kind == "pi"
-                else _times_interval((Fraction(6), Fraction(8)), evaluate(one.of))
-            )
+            # Their perimeters give 6 < 2 pi < 8.
+            values[atom] = _times_interval((Fraction(6), Fraction(8)), evaluate(one.of))
             continue
         if one.kind == "least":
             members = [evaluate(member) for member in one.members]
             values[atom] = (min(low for low, _ in members), min(high for _, high in members))
-            continue
-        if one.kind == "pi":
-            values[atom] = _witness_pi()
             continue
         _ask(
             one.kind in ("inverse", "root", "floor", "sin", "cos", "exp", "log"),
@@ -4312,9 +4308,12 @@ def _check_witness(
             values[atom] = (
                 (exact, exact) if exact is not None else _witness_wave(one.kind, low, high)
             )
-        else:
-            _ask(low == high == 0, "the witness gives an inexact function value")
+        elif low == high == 0:
             values[atom] = (Fraction(1), Fraction(1))
+        else:
+            # exp is increasing, so its ends enclose it; `_exp_point` rounds each outward.
+            grid = 2**96
+            values[atom] = (_exp_point(low, grid)[0], _exp_point(high, grid)[1])
 
     for kind, formula in claims:
         low, high = evaluate(formula)

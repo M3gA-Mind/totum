@@ -3543,9 +3543,23 @@ def _left_open(name: _Name, claims: Sequence[Claim]) -> list[Fraction]:
         )
     for claim in claims:
         top = claim.of.top
-        if claim.kind not in (">", ">=") or claim.of.below or set(top) - {alone, ONE}:
+        if claim.kind not in (">", ">=") or claim.of.below:
             continue
-        if alone not in top:
+        # Pi is no name that is drawn, and a claim such as `pi - 2 * x >= 0` bounds x by half of it.
+        # Pi is read as a number that its own claims allow. It only places the cases to try:
+        # `_is_met` judges each one with pi itself.
+        constant = top.get(ONE, Fraction(0))
+        pis = [one for one in top if one not in (alone, ONE) and _only_pi(one)]
+        if set(top) - {alone, ONE, *pis} or alone not in top:
+            continue
+        for one in pis:
+            places = _left_open(_names[one[0][0]], claims) if name.number != one[0][0] else []
+            if not places:
+                break
+            constant += top[one] * places[0] ** one[0][1]
+        else:
+            top = {alone: top[alone], ONE: constant}
+        if set(top) - {alone, ONE}:
             continue
         end, closed = -top.get(ONE, Fraction(0)) / top[alone], claim.kind == ">="
         if top[alone] > 0:
@@ -3559,6 +3573,11 @@ def _left_open(name: _Name, claims: Sequence[Claim]) -> list[Fraction]:
     if low[0] == high[0]:
         return ends[:1] if len(ends) == 2 else []
     return [*ends, (low[0] + high[0]) / 2, (2 * low[0] + high[0]) / 3]
+
+
+def _only_pi(monomial: Monomial) -> bool:
+    """Whether this monomial is one power of pi, and nothing else."""
+    return len(monomial) == 1 and _names[monomial[0][0]].pi_symbol
 
 
 def _linear_parts(claim: Claim) -> tuple[dict[int, Fraction], Fraction] | None:
