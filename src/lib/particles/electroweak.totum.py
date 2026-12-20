@@ -262,15 +262,18 @@ def the_light_mass_range_keeps_the_tree_level_correction_below_one_percent():
     # least the axial factor and at most 1 (its square is 1 - 12r^2 - 16r^3).
     # The axial factor decreases with r, and the full factor is a weighted mean.
     r = exact(1) / _light_mass_divisor**2
-    edge = _particles.z_boson.mass / _light_mass_divisor
+    # These exact masses bracket the cutoff even with the Z mass uncertainty.
+    inside, outside = (
+        quantity(energy_) / _c**2 / _light_mass_divisor for energy_ in ("91 GeV", "92 GeV")
+    )
     case = (quantity("84 MeV"), -_half, -1, 1)
     return (
         (1 - 4 * r) ** 3 > exact("0.99") ** 2
         and z_boson_pairs.applies(*case, quantity("0 kg"))
-        and z_boson_pairs.applies(*case, edge)
-        and not z_boson_pairs.applies(*case, edge * exact("1.01"))
+        and z_boson_pairs.applies(*case, inside)
+        and not z_boson_pairs.applies(*case, outside)
         and not z_boson_pairs.applies(*case, _particles.top.mass)
-        and not z_boson_pairs.applies(*case, -edge)
+        and not z_boson_pairs.applies(*case, -inside)
     )
 
 

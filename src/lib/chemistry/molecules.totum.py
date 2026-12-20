@@ -347,8 +347,11 @@ def methane_and_ammonium_have_the_same_shape():
 def burning_hydrogen_follows_from_its_bonds():
     """2 H2 + O2 makes two molecules of steam, each worth -241.826 kJ/mol (CODATA)."""
     heat = 2 * quantity("-241.826 kJ/mol")
-    return bonds_give_the_heat(heat, _burn_hydrogen, True) and not bonds_give_the_heat.applies(
-        heat, _burn_hydrogen, False
+    twice = reaction(4 * hydrogen + 2 * oxygen >> 4 * water)
+    return (
+        bonds_give_the_heat(heat, _burn_hydrogen, True)
+        and not bonds_give_the_heat.applies(heat, _burn_hydrogen, False)
+        and not bonds_give_the_heat.applies(2 * heat, twice, True)
     )
 
 
