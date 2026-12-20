@@ -171,8 +171,8 @@ def exact_riemann_has_the_linear_curvature_of_every_ripple():
     `linear_riemann_has_the_riemann_symmetries_for_every_ripple` proves them for all 256 entries.
     This program does not prove them for the exact tensor. They are assumed, because the exact
     entries are built from a symmetric metric, its symmetric inverse, and mixed second
-    derivatives that commute, and they survive taking the coefficient of eps. A sample of
-    exact entries was checked by hand and agreed; none of this is part of the proof.
+    derivatives that commute, and they survive taking the coefficient of eps. Proving all 256
+    entries costs several minutes, so a reader who doubts the assumption has that to check.
     """
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
     eps = unknown("eps")
