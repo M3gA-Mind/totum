@@ -107,6 +107,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   ringing compared with the GW150914 damped-sinusoid fit
 - Kerr vacuum and Kerr–Newman Einstein–Maxwell proofs at every event in the subextremal exterior chart
 - metric pull-backs with the Schwarzschild horizon and a Rosen plane-wave caustic checked in regular charts
+- [first-order curvature on Minkowski spacetime](src/lib/cosmos/linear_gravity.totum.py),
+  with the gauge-free contracted Bianchi identity checked for arbitrary symmetric ripples
 - stationary Killing horizon checks in regular axisymmetric charts, with constant Kerr–Newman
   surface gravity and the first law including electric work
 - a numerical Kasner benchmark with whole-step vacuum residual and constraint bounds and a

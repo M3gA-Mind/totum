@@ -20,6 +20,23 @@ The [range catalog](../ranges.md) describes how Totum checks these ranges.
 | `integrated_horizon_focusing_bound` | `causal_structure` | Both cut areas and the finite focusing margin are positive. |
 | `transported_horizon_area_never_shrinks` | `causal_structure` | Both cut areas and the margin are positive. If area fell, the margin is at most the loss. |
 
+## Linearised curvature
+
+`linear_gravity` gives coefficients at ε = 0 for a symmetric ripple of the Minkowski
+metric in Cartesian coordinates with G = c = 1. Curvature needs two continuous derivatives
+and the Bianchi identity needs three. The identity holds in any gauge. The coefficients are
+exact at ε = 0 and provide no finite-ε error bound.
+
+`linear_curvature` is defined by the linearised formulas. The proofs show that its Riemann
+tensor is the textbook expression and that the divergence of its Einstein tensor vanishes, for
+every ripple. They do not show that it equals the first-order part of the exact `Curvature` of
+`η + ε h`. That equality is checked for one closed-form diagonal ripple only, until
+[#626](https://github.com/tinyhumansai/totum/issues/626) is done.
+
+## Metric pull-back
+
+Metric pull-back uses one distinct real unknown per new coordinate and the domain conditions for the map and metric. Schwarzschild and ingoing Eddington–Finkelstein agree for `M > 0`, `r > 0`, `-1 < u < 1`, and either side of `r = 2M`. The ingoing chart is regular on the future horizon, where the Kretschmann scalar is `3/(4M^4)`. At fixed positive mass the scalar exceeds any positive bound `B` for `r < 1` and `r < 48 M^2/B`. The plane-wave charts overlap wherever `sin(u)` is nonzero. The first squared Rosen scale approaches zero at `u = 0`, where the Brinkmann metric still has constant Riemann entries and determinant −1.
+
 ## Null focusing
 
 The radial Schwarzschild proof uses the ingoing Eddington–Finkelstein chart at positive mass

@@ -4851,16 +4851,18 @@ def _read_first_order(
     root_signs = [(_polynomial(of, len(atoms)), fact) for of, fact in signs]
     reach = _reachable(atoms, source, *(_atom(n) for n in domain), *(of for of, _ in root_signs))
     _ask(
-        all(atoms[n].kind in _SMOOTH for n in reach),
+        all(atoms[n].kind in (*_SMOOTH, "jet") for n in reach),
         "first_order needs a smooth formula in real unknowns",
     )
     needed: set[int] = set()
-    derivative = _change(atoms, source, {by: _number(1)}, needed)
+    rates = {by: _number(1)}
+    derivative = _change(atoms, source, rates, needed)
+    for n in sorted(set(domain) - _atoms_in(source)):
+        if atoms[n].jet is not None:
+            _change(atoms, _atom(n), rates, needed)
     reach |= _reachable(atoms, derivative, *(_atom(n) for n in needed))
-    # A jet keeps its arguments in `members` and has an empty `of`, so one jet would pass for the
-    # zero-specialisation of another. Fields are refused here, not specialized.
     _ask(
-        all(atoms[n].kind in _SMOOTH for n in reach),
+        all(atoms[n].kind in (*_SMOOTH, "jet") for n in reach),
         "first_order needs a smooth formula in real unknowns",
     )
     compounds = sorted(n for n in reach if atoms[n].kind not in ("unknown", "pi"))
@@ -4894,7 +4896,19 @@ def _read_first_order(
         value = local.read(entry[1])
         _ask(by not in _reachable(atoms, value), "a first_order value still depends on its axis")
         argument = _put_atoms(atom.of, replacements, keep=True)
-        if atom.kind == "inverse":
+        if atom.jet is not None:
+            lone = _lone_atom(value)
+            _ask(
+                lone is not None
+                and atoms[lone].name == atom.name
+                and atoms[lone].jet == atom.jet
+                and all(
+                    local.same(actual, _put_atoms(original, replacements, keep=True))
+                    for actual, original in zip(atoms[lone].members, atom.members, strict=True)
+                ),
+                "a first_order field application does not match at zero",
+            )
+        elif atom.kind == "inverse":
             _ask(
                 local.same(_times(value, argument), _number(1)),
                 "a first_order denominator may be zero at zero",

@@ -837,7 +837,7 @@ class Unknown(OwnArithmetic):
             if name.jet is not None:
                 if not _field_partial:
                     raise ChemError("differentiate fields with partial(formula, coordinate)")
-                rate = name.jet.change(rates)
+                rate = name.jet.change(rates, formal=formal)
             elif name.trig is not None:
                 rate = _wave_change(name, rates, formal=formal, field_partial=_field_partial)
             elif name.square is not None:
@@ -5041,12 +5041,6 @@ def _partial_axis(by: object, word: str, action: str) -> _Name:
 
 def _require_smooth(source: Unknown, word: str) -> None:
     parts = [poly for part in _partial_domain(source) for poly in _parts_of(part)]
-    if word == "first_order" and (
-        any(name.jet is not None for name in _all_names_in(*parts))
-        or any(_names[number].jet is not None for number in source.needs)
-    ):
-        # A jet keeps its arguments apart from its formula, so the checker cannot specialize one.
-        raise ChemError("first_order does not take field applications; use partial")
     for name in _all_names_in(*parts):
         if not (
             _is_ordinary_name(name)
@@ -5072,7 +5066,7 @@ def _differentiate(source: Unknown, axis: _Name, *, formal: bool = False) -> Unk
     for number in sorted(source.needs - visible):
         jet = _names[number].jet
         if jet is not None:
-            needs |= jet.change(rates).needs
+            needs |= jet.change(rates, formal=formal).needs
     dimension = tuple(a - b for a, b in zip(source.dimension, axis.dimension, strict=True))
     assert not derivative.top or derivative.dimension == dimension
     return Unknown(
@@ -5102,7 +5096,7 @@ def _on_zero(formula: Unknown, axis: _Name) -> Unknown:
     bare = Unknown(
         formula.top, formula.below, formula.dimension, pieces=formula.pieces, needs=formula.needs
     )
-    return _replaced(bare, _zero_point(axis), True)
+    return _replaced(bare, _zero_point(axis), True, specialize_jets=True)
 
 
 def _root_checks(source: Unknown) -> list[Unknown]:
@@ -5168,7 +5162,7 @@ def first_order(formula: object, by: object) -> Unknown:
             domain.append(specialized)
             for name in _all_names_in(*_parts_of(part)):
                 if name.square is not None:
-                    positive.append(_put_in(name.square, point, True))
+                    positive.append(_put_in(name.square, point, True, specialize_jets=True))
         result = _on_zero(derivative, axis)
         if not _zero_domain_holds([result, *domain], positive):
             raise ChemError(_ZERO_DOMAIN)
@@ -5263,11 +5257,11 @@ class _Jet:
     arguments: tuple[Unknown, ...]
     index: tuple[int, ...]
 
-    def change(self, rates: Mapping[int, Unknown]) -> Unknown:
+    def change(self, rates: Mapping[int, Unknown], *, formal: bool = False) -> Unknown:
         """Multiply each argument's rate by the next jet in its slot."""
         total = Unknown({}, {}, _PLAIN)
         for slot, argument in enumerate(self.arguments):
-            slope = argument.change(rates, _field_partial=True)
+            slope = argument.change(rates, formal=formal, _field_partial=True)
             if slope.top:
                 higher = tuple(n + (i == slot) for i, n in enumerate(self.index))
                 total += self.field._entry(self.arguments, higher) * slope
@@ -6077,7 +6071,13 @@ def _mentions(formula: Unknown, numbers: Container[int]) -> bool:
     return any(name.number in numbers for name in _all_names_in(*_parts_of(formula)))
 
 
-def _replaced(formula: Unknown, by: Mapping[int, Unknown], with_e: bool = False) -> Unknown:
+def _replaced(
+    formula: Unknown,
+    by: Mapping[int, Unknown],
+    with_e: bool = False,
+    *,
+    specialize_jets: bool = False,
+) -> Unknown:
     """The formula with other formulas for some of its names, all put in at once.
 
     It is worked out again from its parts, by the same arithmetic that made it. So what is divided
@@ -6092,7 +6092,7 @@ def _replaced(formula: Unknown, by: Mapping[int, Unknown], with_e: bool = False)
     if not _mentions(formula, by):
         return formula
     names = _all_names_in(*_parts_of(formula))
-    if any(name.jet is not None for name in names):
+    if not specialize_jets and any(name.jet is not None for name in names):
         raise ChemError(
             "cannot substitute into field applications; apply the field at new arguments"
         )
@@ -6108,14 +6108,18 @@ def _replaced(formula: Unknown, by: Mapping[int, Unknown], with_e: bool = False)
     # The numbers in a polynomial have no unit of their own, so all of this is without units.
     result = Unknown({}, {}, _PLAIN, True, None, True)
     for under, top in formula.pieces.items():
-        part = _put_in(top, by, with_e)
+        part = _put_in(top, by, with_e, specialize_jets=specialize_jets)
         for key, power in under:
-            part = part / _put_in(key.base, by, with_e) ** power
+            part = part / _put_in(key.base, by, with_e, specialize_jets=specialize_jets) ** power
         result = result + part
     for number in sorted(formula.needs):
         # A root or a log that cancelled is made again of what is put in, and still counts.
         alone = Unknown({((number, 1),): Fraction(1)}, {}, _PLAIN, needs=frozenset({number}))
-        again = _one_put_in(_names[number], by, with_e) if _mentions(alone, by) else alone
+        again = (
+            _one_put_in(_names[number], by, with_e, specialize_jets=specialize_jets)
+            if _mentions(alone, by)
+            else alone
+        )
         result = result + 0 * again
     # It is only compared from here on, so it does not say whether it can be below zero.
     return Unknown(
@@ -6123,12 +6127,16 @@ def _replaced(formula: Unknown, by: Mapping[int, Unknown], with_e: bool = False)
     )
 
 
-def _put_in(a: Polynomial, by: Mapping[int, Unknown], with_e: bool = False) -> Unknown:
+def _put_in(
+    a: Polynomial, by: Mapping[int, Unknown], with_e: bool = False, *, specialize_jets: bool = False
+) -> Unknown:
     total = Unknown({}, {}, _PLAIN, True, None, True)
     for monomial, number in a.items():
         part = Unknown(constant(number), {}, _PLAIN, number >= 0, None, number >= 0)
         for x, power in monomial:
-            part = part * _one_put_in(_names[x], by, with_e) ** power
+            part = (
+                part * _one_put_in(_names[x], by, with_e, specialize_jets=specialize_jets) ** power
+            )
         total = total + part
     return total
 
@@ -6138,7 +6146,9 @@ def _total_integral(one: _Integral) -> bool:
     return not one.between and not one.opaque and one.against is None
 
 
-def _one_put_in(name: _Name, by: Mapping[int, Unknown], with_e: bool = False) -> Unknown:
+def _one_put_in(
+    name: _Name, by: Mapping[int, Unknown], with_e: bool = False, *, specialize_jets: bool = False
+) -> Unknown:
     if name.number in by:
         if name.box_root is not None:
             raise ChemError(f"cannot put a formula in for {name.text}: it is a certified root")
@@ -6146,25 +6156,32 @@ def _one_put_in(name: _Name, by: Mapping[int, Unknown], with_e: bool = False) ->
         return Unknown(
             one.top, one.below, _PLAIN, one.never_negative, one.pieces, one.everywhere, one.needs
         )
+    if name.jet is not None and specialize_jets:
+        jet = name.jet
+        arguments = tuple(_replaced(arg, by, with_e, specialize_jets=True) for arg in jet.arguments)
+        value = jet.field._entry(arguments, jet.index)
+        return Unknown(value.top, {}, _PLAIN, needs=value.needs)
     if name.inverse is not None and _mentions(Unknown(name.inverse, {}, _PLAIN), by):
-        return _put_in(name.inverse, by, with_e)._inverse()
+        return _put_in(name.inverse, by, with_e, specialize_jets=specialize_jets)._inverse()
     if name.complex_rule is not None and any(
         _mentions(Unknown(arg, {}, _PLAIN), by) for arg in name.complex_rule.arguments
     ):
         raise ChemError("substitution into a complex Gamma rule is not supported")
     if name.analytic is not None and name.arg is not None and _mentions(name.arg, by):
-        return analytic(_replaced(name.arg, by, with_e), name.analytic)
+        return analytic(
+            _replaced(name.arg, by, with_e, specialize_jets=specialize_jets), name.analytic
+        )
     if name.integral is not None and _total_integral(name.integral):
-        return _put_in(name.integral.value, by, with_e)
+        return _put_in(name.integral.value, by, with_e, specialize_jets=specialize_jets)
     if with_e and name.arg is not None and _mentions(name.arg, by):
-        inside = _replaced(name.arg, by, with_e)
+        inside = _replaced(name.arg, by, with_e, specialize_jets=specialize_jets)
         again = inside.exponential() if name.exp is not None else inside.logarithm()
         assert isinstance(again, Unknown)
         return again
     if name.trig is not None and name.wave_angle is not None:
         angle = name.wave_angle
         if _mentions(angle, by):
-            put = wave(_replaced(angle, by, with_e), name.trig)
+            put = wave(_replaced(angle, by, with_e, specialize_jets=specialize_jets), name.trig)
             assert put is not None
             return put
     partial = (
@@ -6184,4 +6201,4 @@ def _one_put_in(name: _Name, by: Mapping[int, Unknown], with_e: bool = False) ->
     )
     if name.square is None or not _mentions(alone, by):
         return alone
-    return _put_in(name.square, by, with_e).square_root()
+    return _put_in(name.square, by, with_e, specialize_jets=specialize_jets).square_root()

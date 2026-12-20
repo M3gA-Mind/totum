@@ -1337,28 +1337,48 @@ def test_refuses_a_first_order_source_changed_after_its_result_was_written() -> 
     ), problems
 
 
-def _jet_atom(arguments: list[Any]) -> dict[str, Any]:
-    return {
-        "jet": {
-            "name": "F",
-            "coordinates": [[0, [0] * 7]],
-            "dimension": [0] * 7,
-            "order": 1,
-            "arguments": [[[0] * 7, arguments]],
-            "index": [0],
-            "result_dimension": [0] * 7,
-        }
-    }
-
-
-def test_refuses_a_first_order_over_field_applications_that_pass_for_each_other() -> None:
-    """A jet has no `of`, so it must not pass as the zero specialization of another jet."""
-    data = _first_order_certificate("log(x + eps)", "1/x")
+@pytest.mark.parametrize("replacement", ["field", "index", "argument", "field_and_argument"])
+def test_refuses_a_forged_first_order_jet_specialization(replacement: str) -> None:
+    data = _written(
+        dedent("""
+        @theorem
+        def coefficient():
+            eps, x, y = unknown("eps"), unknown("x"), unknown("y")
+            F = field("F", of=[x, y], order=1)
+            return show(first_order(F(x, y + eps), eps) == partial(F(x, y), y))
+        """)
+    )
     [statement] = data["statements"]
     atoms = statement["atoms"]
-    assert "log" in atoms[3] and "log" in atoms[5]
-    atoms[3] = _jet_atom([["1", [[0, 1]]], ["1", [[1, 1]]]])
-    atoms[5] = _jet_atom([["1", [[0, 1]]]])
+    [y] = [n for n, atom in enumerate(atoms) if atom.get("name") == "y"]
+    argument = [["1", [[y, 1]]]]
+    [correct] = [
+        n
+        for n, atom in enumerate(atoms)
+        if (jet := atom.get("jet"))
+        and jet["index"] == [0, 0]
+        and jet["arguments"][1][1] == argument
+    ]
+    if replacement == "index":
+        [wrong] = [
+            n
+            for n, atom in enumerate(atoms)
+            if (jet := atom.get("jet"))
+            and jet["index"] == [0, 1]
+            and jet["arguments"][1][1] == argument
+        ]
+    else:
+        forged = copy.deepcopy(atoms[correct])
+        jet = forged["jet"]
+        if replacement in ("field", "field_and_argument"):
+            jet["name"] = "G"
+        if replacement in ("argument", "field_and_argument"):
+            jet["arguments"][1][1] = [["5", []]]
+        wrong = len(atoms)
+        atoms.append(forged)
+    row = _first_order_row(data)
+    [entry] = [entry for entry in row[6] if entry[1] == [["1", [[correct, 1]]]]]
+    entry[1] = [["1", [[wrong, 1]]]]
     assert certificates.check(data).problems == [
-        "coefficient: first_order needs a smooth formula in real unknowns"
+        "coefficient: a first_order field application does not match at zero"
     ]

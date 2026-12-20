@@ -97,7 +97,9 @@ and one that an unknown or a box root also has.
 A `first_order` operation records the normalized source and its domain atoms,
 the selected real axis, exact zero, the specialized result, and a local proof
 with the specialization of each compound atom. Replay differentiates the source and evaluates the derivative,
-rebuilding compound atoms with the axis set to zero. It checks the source and derivative
+rebuilding compound atoms with the axis set to zero. A specialized jet must have the same field
+declaration and derivative index, and each ordered argument must equal its zero specialization.
+Replay checks the source and derivative
 domains on that slice. The checker checks the domain atoms that the witness lists, and
 does not find the cancelled terms of the source itself. The prover refuses a formula whose
 cancelled terms, such as `eps / eps`, `log(eps)`, or a square root of `eps`, are undefined at

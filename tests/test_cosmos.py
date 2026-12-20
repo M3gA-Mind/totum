@@ -1,6 +1,7 @@
 """What the sky programs of the library refuse, and what they used to get wrong."""
 
 import json
+import re
 from itertools import pairwise
 from typing import Any
 
@@ -25,7 +26,7 @@ from totum import (
     use,
 )
 from totum import given as assuming
-from totum.checker import check
+from totum.checker import check, run
 from totum.evidence import gather
 from totum.library import LIBRARY, check_once
 from totum.units import middle
@@ -33,6 +34,11 @@ from totum.witness import Book
 
 SOURCE = source("test-cosmos-galaxy", "Galaxy test data")
 MEV = quantity("1 MeV")
+README_PROGRAMS = re.findall(
+    r"^```python totum\n(.*?)^```",
+    (LIBRARY / "cosmos/README.md").read_text(encoding="utf-8"),
+    re.M | re.S,
+)
 
 
 @pytest.fixture(scope="module")
@@ -1828,3 +1834,136 @@ def test_scalar_hawking_scattering_proofs_replay() -> None:
     assert result.ok, result.problems
     assert not result.left_out
     _proved_again(result)
+
+
+@pytest.fixture(scope="module")
+def linear_gravity_proofs() -> dict[str, Any]:
+    result = check_once(LIBRARY / "cosmos/linear_gravity.totum.py")
+    assert result.ok, result.problems
+    book = Book()
+    for theorem in result.theorems:
+        assert book.add(theorem)
+    data: dict[str, Any] = json.loads(json.dumps(book.data()))
+    replayed = certificates.check(data)
+    assert not replayed.problems, replayed.problems
+    return data
+
+
+def linear_gravity_components(proofs: dict[str, Any], name: str) -> int:
+    """Count components with replayed derivatives in a theorem's conclusions."""
+    [theorem] = [theorem for theorem in proofs["theorems"] if theorem["name"] == name]
+    return sum(proofs["statements"][index]["rule"] == "partials" for index in theorem["shows"])
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_linear_riemann_matches_the_textbook_formula_for_every_ripple(
+    linear_gravity_proofs: dict[str, Any],
+) -> None:
+    assert (
+        linear_gravity_components(
+            linear_gravity_proofs, "linear_riemann_matches_the_textbook_formula_for_every_ripple"
+        )
+        == 256
+    )
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_linearised_bianchi_identity_holds_for_every_ripple(
+    linear_gravity_proofs: dict[str, Any],
+) -> None:
+    assert (
+        linear_gravity_components(
+            linear_gravity_proofs, "linearised_bianchi_identity_holds_for_every_ripple"
+        )
+        == 4
+    )
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_a_wrong_sign_in_the_linear_ricci_tensor_is_refused() -> None:
+    result = check("""
+linear = use("linear_gravity")
+
+@theorem
+def wrong_time_contraction():
+    def h(t, x, y, z):
+        return [[x**2, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    curve = linear.linear_curvature(h, event)
+    return show(curve.ricci[1][1] == -1)
+""")
+    [problem] = result.problems
+    assert problem.message == "'2 == 0' does not hold: there is no unknown in it, and it is false"
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_diagonal_ripple_agrees_with_the_first_order_part_of_exact_curvature() -> None:
+    result = check("""
+gravity = use("einstein_equations")
+linear = use("linear_gravity")
+
+@theorem
+def diagonal_curvature():
+    def h(t, x, y, z):
+        return [[x**2, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+
+    t, x, y, z, eps = (unknown(axis) for axis in ("t", "x", "y", "z", "eps"))
+    event = (t, x, y, z)
+    family = linear.ripple(h)
+    coefficient = linear.linear_curvature(h, event)
+    with given(1 - eps*x**2 > 0):
+        full = gravity.Curvature(lambda t, x, y, z: family(t, x, y, z, eps), event)
+        return (
+            show(first_order(full.riemann[0][1][0][1], eps) == coefficient.riemann[0][1][0][1])
+            and show(first_order(full.ricci[1][1], eps) == coefficient.ricci[1][1])
+            and show(first_order(full.scalar, eps) == coefficient.scalar)
+            and show(first_order(full.einstein[2][2], eps) == coefficient.einstein[2][2])
+        )
+""")
+    assert result.ok, result.problems
+    book = Book()
+    for theorem in result.theorems:
+        assert book.add(theorem)
+    assert not certificates.check(book.data()).problems
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_ripple_refuses_an_asymmetric_metric() -> None:
+    linear = use("linear_gravity")
+    metric = linear.ripple(lambda *_: [[0, 1, 0, 0], [0] * 4, [0] * 4, [0] * 4])
+    with pytest.raises(ChemError, match="give the ripple as a symmetric four by four table"):
+        metric(0, 0, 0, 0, 1)
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_ripple_refuses_a_table_that_is_symmetric_only_for_some_values() -> None:
+    result = check("""
+linear = use("linear_gravity")
+
+@theorem
+def asymmetric_ripple():
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    F = field("F", of=event, order=2)
+    G = field("G", of=event, order=2)
+
+    def h(t, x, y, z):
+        return [[0, F(t, x, y, z), 0, 0], [G(t, x, y, z), 0, 0, 0], [0] * 4, [0] * 4]
+
+    linear.linear_curvature(h, event)
+    return True
+""")
+    [problem] = result.problems
+    assert problem.message == "give the ripple as a symmetric four by four table"
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+@pytest.mark.parametrize("source", README_PROGRAMS)
+def test_each_program_in_the_cosmos_readme_works_on_its_own(
+    source: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    result = check(source, "readme.totum.py")
+    assert not result.problems, result.problems
+    assert not run(result)
+    for line in capsys.readouterr().out.splitlines():
+        assert line in source

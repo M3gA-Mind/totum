@@ -63,13 +63,7 @@ burn.totum.py:7: error: not balanced: CH4 + O2 -> CO2 + H2O
   O: 2 on the left, 3 on the right
 ```
 
-The cosmos library checks how a metric changes coordinates. In the ingoing Schwarzschild chart, even the horizon has finite curvature.
-
-```python totum
-gravity = use("einstein_equations")
-ingoing = use("causal_structure").ingoing_schwarzschild(1)
-assert gravity.Curvature(ingoing, (0, 2, 0, 0)).strength == exact("3/4")
-```
+For a symmetric metric ripple `h` on flat spacetime, `use("linear_gravity").linear_curvature(h, event).ricci` gives the first-order Ricci tensor at four symbolic coordinates. The [curvature examples](https://github.com/tinyhumansai/totum/tree/main/src/lib/cosmos#curvature-on-flat-spacetime) also check the exact curvature at a Schwarzschild horizon.
 
 An [integral](https://tinyhumansai.github.io/totum/specs/integrals/) can reach positive infinity when the checker can show that the tail decays. Here the derivative of `-exp(-t)` is `exp(-t)`.
 
@@ -78,9 +72,7 @@ t = unknown("t")
 assert integral(-exp(-t), [(t, 1)], by=t, start=0, end=None) == 1
 ```
 
-An [oscillating power law](https://tinyhumansai.github.io/totum/specs/integrals/#power-law-integrals-with-an-oscillating-tail) can
-have an Abel limit even when its ordinary integral diverges. The Abel integral of
-`exp(-i*x)` from zero to infinity is `-i`.
+An [oscillating power law](https://tinyhumansai.github.io/totum/specs/integrals/#power-law-integrals-with-an-oscillating-tail) can have an Abel limit even when its ordinary integral diverges. The Abel integral of `exp(-i*x)` from zero to infinity is `-i`.
 
 ```python totum
 @theorem
