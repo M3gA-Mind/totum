@@ -758,10 +758,10 @@ def the_far_field_of_a_swinging_dipole_is_a_light_wave():
 
 @theorem
 def a_half_wave_antenna_has_73_ohms():
-    """Fitzpatrick, Classical Electromagnetism, section 9.2, eq (9.29): 73 ohms, 0.6094 Z0 / pi.
+    """Fitzpatrick, Classical Electromagnetism, section 9.2, eqs (9.27)-(9.29): 73 ohms.
 
-    Z0 is the impedance of space. The 0.6094 is the integral Cin(2 pi) / 2, which is 1.2188 / 2
-    in eq (9.28), for a cosine current: 73.1 ohms.
+    The book integrates the power of a cosine current numerically: R = 0.6094 Z0 / pi, with Z0
+    the impedance of space, which is 73.1 ohms.
 
     The sum is done without it. The short-antenna formula fails here: it would give 49 ohms.
     """
