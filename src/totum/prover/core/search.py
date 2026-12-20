@@ -1382,7 +1382,7 @@ def _not_zero(a: Polynomial) -> NotZero | None:
 
 def _fails_somewhere(goal: Polynomial) -> bool:
     """Whether one of a few cases that meet what is given has the goal below zero."""
-    # Imported here, not at the top: that module imports this one.
+    # Imported here, not at the top: `claims.py` imports this module.
     from totum.prover.core.claims import Claim
 
     below = Claim(Unknown(add({}, goal, -1), {}, _PLAIN), ">")

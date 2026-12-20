@@ -215,7 +215,7 @@ class Unknown(OwnArithmetic):
         return -self + other
 
     def __mul__(self, other: object) -> Unknown:
-        # Imported here, not at the top: `totum.prover.core.{M}` imports this module.
+        # Imported here, not at the top: `waves.py` imports this module.
         from totum.numbers.functions import pi
         from totum.prover.core.waves import pi_angle
 
@@ -357,7 +357,7 @@ class Unknown(OwnArithmetic):
         return result
 
     def _inverted(self, *, formal: bool = False) -> Unknown:
-        # Imported here, not at the top: `totum.prover.core.{M}` imports this module.
+        # Imported here, not at the top: `search.py` imports this module.
         from totum.prover.core.search import _is_not_zero, _sign
 
         top = constant(1)
@@ -407,7 +407,7 @@ class Unknown(OwnArithmetic):
 
     def _root(self) -> Unknown:
         """The root of what has the square of a unit and is shown not to be below zero."""
-        # Imported here, not at the top: `totum.prover.core.{M}` imports this module.
+        # Imported here, not at the top: `claims.py` imports this module.
         from totum.prover.core.claims import _chose_a_sign
 
         self._without_partial("take the root of")
@@ -530,7 +530,7 @@ class Unknown(OwnArithmetic):
         This is the chain rule: the sum over names of how much each matters, times how fast it
         changes. A root changes by its square, over twice the root. What it was made of is kept.
         """
-        # Imported here, not at the top: `totum.prover.core.{M}` imports this module.
+        # Imported here, not at the top: `waves.py` imports this module.
         from totum.prover.core.waves import _analytic_slope, _wave_change
         from totum.prover.integrals.records import _free_names
         from totum.prover.integrals.windows import _refuse_moving_window
