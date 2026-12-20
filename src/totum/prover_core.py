@@ -4406,8 +4406,8 @@ def _as_claims(claims: Iterable[object], word: str) -> list[Claim]:
     for claim in claims:
         if claim is False or not isinstance(claim, Claim | bool):
             raise ChemError(f"{word} takes comparisons of unknowns, such as x > 0, not {claim!r}")
-#EXP         if isinstance(claim, Claim) and claim.of._has_partial:
-#EXP             raise ChemError("use show(...) for comparisons of partial derivatives")
+        if isinstance(claim, Claim) and claim.of._has_partial:
+            raise ChemError("use show(...) for comparisons of partial derivatives")
     return [claim for claim in claims if isinstance(claim, Claim)]
 
 
