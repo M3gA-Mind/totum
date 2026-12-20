@@ -51,8 +51,8 @@ and proposes what to build first.
   phase rule for three metals; an exact solution for the three-dimensional Ising critical point, which `order_in_three_dimensions` only brackets and estimates; and radii of lead, tin, and bismuth in the same table as the others.
 - **Heat that flows.** `convection` works out when a layer between two free surfaces churns, exactly,
   and bounds it from above between two rigid plates, and it finds the cooling of a body in a flow
-  and the largest heat flux of a boiling pool. Missing: the lower bound for rigid plates (the number
-  1708 in `heat_flow` is still the published one), a Nusselt number worked out and not quoted, a
+  and the largest heat flux of a boiling pool. Missing: the lower bound for rigid plates (`heat_flow` holds the
+  published 1707.762 and refuses to decide between it and the proved 1707.7627), a Nusselt number worked out and not quoted, a
   comparison of the Nusselt number with measurements (no table of measured laminar flat-plate heat
   transfer could be read at its source), a comparison of Zuber's flux with a heater large enough for
   its range (one measured 12 mm heater is compared, outside the range, and passes 19% more than
