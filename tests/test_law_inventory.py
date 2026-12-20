@@ -112,7 +112,6 @@ def check_law_inventory(roots: tuple[Path, ...]) -> None:
 UNREVIEWED_LAYERS = frozenset(
     {
         "chemistry",
-        "cosmos",
     }
 )
 """Library folders whose laws are still being given a standing (issue 351).

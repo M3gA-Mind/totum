@@ -52,7 +52,7 @@ def hawking_temperature(pull, circle):
 
 
 def _planck_number(frequency, temperature):
-    """Evaluate the library Bose-Einstein occupation with hbar = k = 1."""
+    "''Evaluate the library Bose-Einstein occupation with hbar = k = 1.''"
     # One kelvin fixes the SI scale for both energy and temperature and cancels in the ratio.
     kelvin = quantity("1 K")
     energy = frequency * (_boltzmann * kelvin)

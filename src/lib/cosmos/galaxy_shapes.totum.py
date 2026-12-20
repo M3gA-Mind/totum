@@ -114,7 +114,13 @@ def _profile_range(n, radius, half_radius, edge_magnitude, magnitude):
     return True
 
 
-@law(when=_profile_range)
+@law(
+    when=_profile_range,
+    fitted_on=(
+        "the Sérsic profile (Graham and Driver 2005, doi:10.1071/AS05001), checked on "
+        "held-out photometry rows of M 87 and NGC 4478"
+    ),
+)
 def sersic_law(n, radius, half_radius, edge_magnitude, magnitude):
     """Test whether a magnitude agrees with a Sérsic profile within the supplied bounds.
 

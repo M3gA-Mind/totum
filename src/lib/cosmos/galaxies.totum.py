@@ -63,7 +63,10 @@ def _an_orbit_round_a_mass(speed, radius, pull):
     return speed > 0 * _kms and radius > 0 * _m and pull > 0 * _PULL
 
 
-@law(when=_an_orbit_round_a_mass)
+@law(
+    when=_an_orbit_round_a_mass,
+    source=("OpenStax University Physics Volume 1, §13.4, Satellite Orbits and Energy"),
+)
 def round_mass_sets_the_speed(speed, radius, pull):
     """A star circling a round mass moves at the speed that the mass inside gives it, to 2%.
 
@@ -91,7 +94,8 @@ def visible_speed(gas, disk, bulge):
     always=(
         "It is a hypothesis put to the test and not a claim that holds: where it fails differs "
         "from one galaxy to the next, so no narrower range exists."
-    )
+    ),
+    source="Lelli, McGaugh and Schombert, SPARC (2016), doi:10.3847/0004-6256/152/6/157",
 )
 def visible_matter_sets_the_speed(observed, gas, disk, bulge):
     """Newton's law with only the visible matter gives the speed, as far as the errors tell.
@@ -130,7 +134,7 @@ def _a_cluster_and_a_range_of_mass(low, high, spread, radius):
     return spread > 0 * _kms and radius > 0 * _m and low > 0 * _kg and high >= low
 
 
-@law(when=_a_cluster_and_a_range_of_mass)
+@law(when=_a_cluster_and_a_range_of_mass, source="Zwicky (1937), doi:10.1086/143864")
 def settled_cluster_weighs_what_its_galaxies_say(low, high, spread, radius):
     """The mass of a settled cluster lies in the range found by other means.
 
@@ -261,7 +265,13 @@ def _small(angle, pull, d_lens, d_source, d_between):
     )
 
 
-@law(when=_small)
+@law(
+    when=_small,
+    source=(
+        "Einstein, Lens-Like Action of a Star by the Deviation of Light in the "
+        "Gravitational Field (1936), doi:10.1126/science.84.2188.506"
+    ),
+)
 def einstein_ring(angle, pull, d_lens, d_source, d_between):
     """A mass turns light by just the angle that makes the source look like a ring."""
     # The light passes the mass at the angle times the distance of the lens.
@@ -295,7 +305,10 @@ def _a_ripple_in_gas(grows, sound_speed, density, wavelength):
     )
 
 
-@law(when=_a_ripple_in_gas)
+@law(
+    when=_a_ripple_in_gas,
+    source=("Jeans, The stability of a spherical nebula (1902), doi:10.1098/rsta.1902.0012"),
+)
 def jeans_collapse(grows: bool, sound_speed, density, wavelength):
     """A ripple in still gas grows if it is longer than the Jeans length, and otherwise rings."""
     return grows == (wavelength > jeans_length(sound_speed, density))
