@@ -38,7 +38,7 @@ every ripple. They do not show that it equals the first-order part of the exact 
 `linear_gravity.gauge_ripple(xi)` symmetrizes the derivative of four covariant coordinate-shift
 fields in the Cartesian Minkowski chart. If the fields have three continuous derivatives, every
 first-order Riemann component vanishes. A smooth profile of `t - z/v` travels along the z axis at
-any positive coordinate speed `v`. Its first-order curvature is zero at every speed.
+any nonzero signed coordinate speed `v`. Its first-order curvature is zero at every speed.
 [Eddington, 1922](https://doi.org/10.1098/rspa.1922.0085)
 
 For a twice continuously differentiable ripple, trace reversal subtracts half its flat trace
@@ -50,6 +50,8 @@ at the supplied event, under the current premises. In Lorenz gauge the Einstein 
 `-□h̄/2`, where `□ = -∂ₜ² + ∂ₓ² + ∂ᵧ² + ∂𝓏²` in units with `G = c = 1`.
 Thus `□h̄ = 0` in vacuum and `□h̄ = -16πT` when the first-order Einstein equation
 holds with source `T`. The characteristic speed is the metric's light speed.
+The perfect-fluid check uses density and pressure scaled by `8π`, as required by
+`matter_tells_space_how_to_curve`.
 [Carroll, Spacetime and Geometry, §§7.1–7.2 and 7.5](https://pierre.ag.gerard.web.ulb.be/textbooks/books/Carroll_GR.pdf#page=287)
 
 If a supplied shift solves `□ξ_b = ∂^a h̄_ab`, subtract its gauge ripple from `h` to
