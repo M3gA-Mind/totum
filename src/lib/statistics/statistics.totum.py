@@ -67,7 +67,7 @@ def _line_range(points, intercept, slope):
 
 @law(
     when=_line_range,
-    source="Seber and Lee, Linear Regression Analysis (2nd ed., 2003), section 3.1, the normal equations",
+    source="Seber and Lee, Linear Regression Analysis (2nd ed., 2003), section 3.1",
 )
 def line_satisfies_normal_equations(points, intercept, slope):
     """A least-squares line has residuals summing to zero and residuals times x summing to zero."""

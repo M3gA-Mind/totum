@@ -5,10 +5,11 @@ from collections.abc import Mapping
 from pathlib import Path
 from types import SimpleNamespace
 
+from test_world import law_declarations
+
 from totum import Law, library
 from totum.checker import Result, check
 from totum.library import LIBRARY
-from test_world import law_declarations
 
 
 def _called_laws(
