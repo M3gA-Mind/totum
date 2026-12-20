@@ -1,4 +1,4 @@
-"""Check proof files: `python -m certificates proofs.json`, or `python -I -S certificates proofs.json`.
+"""Check proof files: `python -m certificates F`, or `python -I -S certificates F`.
 
 The second form runs the folder itself, which Python does when it holds this file. It has no
 package around it then, so the folder's parent is put on the path and the folder is imported by
