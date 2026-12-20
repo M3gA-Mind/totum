@@ -116,7 +116,7 @@ def test_crystallographic_restriction_law_checks_planar_and_spatial_rotations() 
     rotation = ((0, 0, 1), (1, 0, 0), (0, 1, 0))
     assert restriction(rotation, _CUBIC_METRIC, 3) is True
     assert restriction(rotation, _CUBIC_METRIC, 5) is False
-    with pytest.raises(ChemError, match="positive integer"):
+    with pytest.raises(ChemError, match="`order` must be a number, not True"):
         restriction(rotation, _CUBIC_METRIC, True)
     with pytest.raises(ChemError, match="does not cover this case"):
         restriction(((1, 1, 0), (0, 1, 0), (0, 0, 1)), _CUBIC_METRIC, 1)
