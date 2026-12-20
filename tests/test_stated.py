@@ -131,6 +131,23 @@ def test_a_stated_claim_is_a_gap_and_what_uses_it_waits_for_it() -> None:
     assert waiting == {"theorem 'for_a_fast_one'", "theorem 'it'"}
 
 
+def test_a_stated_method_needs_no_checked_instance_that_nothing_could_give() -> None:
+    """No exact instance follows a method through time, so only a claim about numbers needs one."""
+    slow = ran(COMMON + FAST_STATED)
+    assert slow.ok and not slow.problems
+    assert "has no checked instance" in problem(
+        """
+p, q = unknown("p"), unknown("q")
+
+
+@theorem
+def motzkin():
+    with stated("the Motzkin form is not below zero"):
+        return show(p**4 * q**2 + p**2 * q**4 - 3 * p**2 * q**2 + 1 >= 0)
+"""
+    )
+
+
 def test_a_stated_method_has_the_words_of_one_that_is_shown() -> None:
     """A piece that is stated, and later shown, has one text: the one an answer is judged by."""
     proved = dict(certificates.check(written(ran(COMMON + FAST_SHOWN + TOGETHER))).theorems)
