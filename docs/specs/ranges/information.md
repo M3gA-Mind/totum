@@ -13,3 +13,18 @@ These laws cover qubits, entanglement, and circuits. The [range catalog](../rang
 | `is_a_fourier_sum` | `quantum_algorithms` | The number of qubits is a whole number, one or more. |
 | `circuits_do_the_same` | `qubits` | The number of qubits is a whole number, one or more. |
 | `describes` | `stabilizers` | The checks are as many as the qubits, real, and commuting, and none follows from another. |
+
+## Finite-size code crossings
+
+`code_thresholds.crossing` uses an odd distance from 3 and increasing exact unitless chances
+from 0 to 1/2. Supply one polynomial per size, for at most 64 locations. The open search range
+must contain exactly one sign-changing tie. Endpoint ties and tangencies are excluded. The
+certified interval has width at most 1/1000000. The bundled `final_only_counts` uses a Code, a
+positive whole number of rounds, and basis Z or X, with at most 64 fault locations and 16,384
+final syndrome/parity classes.
+
+`faulty_mending.scaled_fail` uses an odd distance from 3, an exact unitless chance strictly
+between zero and the threshold, and an exact prefactor. A crossing
+interval uses its lower endpoint. `distance_for` also needs an exact target strictly between
+zero and one and searches through distance 100001. The reported distance is for the formula,
+whose loss is checked against the exact curves in `code_thresholds`.

@@ -17,6 +17,7 @@ Gravity and the universe: curved spacetime around a mass, Einstein's equations, 
 | [`galaxies`](galaxies.totum.py) | Stars in the outskirts of galaxies move faster than visible matter holds, and gas clouds, lumps in the universe, and rings of lensed light follow from gravity, checked against SPARC, SLACS, and Coma. |
 | [`geodesics`](geodesics.totum.py) | Turn a metric into affine rates and prove what stays constant along free fall. |
 | [`gravitational_waves`](gravitational_waves.totum.py) | Ripples from masses circling each other: orbits shrink at the rate the waves carry off. |
+| [`kerr_modes`](kerr_modes.totum.py) | The spin-weighted Teukolsky equation separates on Kerr. One gravitational quadrupole is certified with common angular and radial eigenvalues and the quasinormal boundary conditions. |
 | [`hawking_quanta`](hawking_quanta.totum.py) | Mode mixing gives Hawking and Unruh temperatures. Together with the Kerr first law it fixes the entropy per unit area. |
 | [`inflation`](inflation.totum.py) | The hypothesized quadratic inflaton, slow-roll conditions and growth measured in e-folds. |
 | [`light_nuclei`](light_nuclei.totum.py) | Eleven nuclear reactions, one by one: helium and deuterium come out as they are seen, and lithium three times too high. |
@@ -72,6 +73,16 @@ fields = use("black_hole_fields")
 assert fields.regge_wheeler_potential(1, 4, 1) == exact("5/64")
 frequency, damping = fields.schutz_will_frequency(1, 30, 0)  # fundamental, G = c = 1
 ```
+
+## A rotating Kerr mode
+
+```python totum
+frequency, separation = use("kerr_modes").certify_quadrupole()
+assert exact("0.415841349795") < frequency.re < exact("0.415841349798")
+```
+
+Here the frequency is Mω in geometric units, and the coupled solution uses spin weight −2,
+l = m = 2 and a/M = 7/25. Each complex value lies within 10⁻¹² of its center. See the [certificate range](../../../docs/specs/ranges/cosmology.md#kerr-mode-bounds).
 
 ## How to check
 

@@ -47,6 +47,12 @@ temperature. The [radiation example](../../../examples/hawking_radiation.totum.p
 library proofs for the entropy slope, heating, shrinking area, and the constant rate of loss
 of mass cubed in the blackbody model.
 
+[`kerr_modes`](../../../src/lib/cosmos/kerr_modes.totum.py) checks Teukolsky separation and
+certifies one gravitational quadrupole on Kerr at a/M = 7/25. The mode is regular at both
+poles, ingoing at the outer horizon, and outgoing at infinity under Leaver's minimal-solution
+criterion. The certified angular and radial equations share both complex parameters. See
+[the mode bounds](../../specs/ranges/cosmology.md#kerr-mode-bounds).
+
 ## Results outside today's tools
 
 - **Mergers by numerical relativity.** The area comparison starts with supplied cuts and
@@ -61,8 +67,3 @@ of mass cubed in the blackbody model.
   scalar continuation argument provide part of the proof. The step to incompleteness
   needs global causal and topological reasoning about null generators, compactness,
   and Cauchy surfaces. [Global causality tools](https://github.com/tinyhumansai/totum/issues/562)
-- **Kerr's Teukolsky modes.** The [scalar Schwarzschild program](../../../src/lib/cosmos/black_hole_fields.totum.py)
-  checks a spherical scalar field and an approximate ringing frequency. Kerr's
-  gravitational perturbations need the spin-weighted angular and radial equations
-  and certificates for their coupled spectral problem with ingoing horizon and
-  outgoing infinity boundary conditions. [Kerr mode tools](https://github.com/tinyhumansai/totum/issues/563)
