@@ -681,12 +681,29 @@ def test_each_example_starts_from_its_main_and_shows_what_it_prints(
     assert certificates.check(json.loads(json.dumps(book.data()))).problems == []
 
 
-def test_gene_to_growth_reports_the_cited_link_and_replays_the_growth_proofs(
+def test_a_theorem_can_negate_a_failed_cannot_make_claim() -> None:
+    assert not problems(
+        dedent(
+            """
+            model = network([({"feed": 1}, {"product": 1})])
+            bath = medium("fed", [exchange("feed", taken_up=quantity("1 mmol/s"))])
+
+            @theorem
+            def product_can_be_made():
+                return not cannot_make(model, bath, "product")
+            """
+        )
+    )
+
+
+def test_five_cell_claims_pass_strict_certification_and_replay_without_totum(
     capsys: pytest.CaptureFixture[str], tmp_path: Path
 ) -> None:
     path = EXAMPLES / "gene_to_growth.totum.py"
-    proofs = tmp_path / "growth.json"
-    assert main(["--no-sorry", "--evidence", "--proofs", str(proofs), str(path)]) == 0
+    proofs = tmp_path / "proofs.json"
+    assert (
+        main(["--no-sorry", "--certified", "--evidence", "--proofs", str(proofs), str(path)]) == 0
+    )
     output = capsys.readouterr().out.splitlines()
     (citation,) = [line.strip() for line in output if line.strip().startswith("cited: ")]
     assert "the 'ADH1' protein" in citation
@@ -705,7 +722,39 @@ def test_gene_to_growth_reports_the_cited_link_and_replays_the_growth_proofs(
     assert maximum[-1].endswith("the knockout objective attains 0 mol/s")
     (demand,) = claims["growth_demand_is_infeasible_without_adh1"]
     assert "deleting 'ADH1' removes ordinary reactions: 1" in demand
+    assert "the intact objective attains 1/1000 mol/s" in demand[-1]
     assert demand[-1].endswith("the knockout has no steady state by a Farkas ray")
+    (production,) = claims["ethanol_feed_without_nad_cannot_supply_acetaldehyde"]
+    assert "acetaldehyde" in production[-1]
+    assert "ethanol feed without NAD+" in production[-1]
+    assert "a Farkas ray rules out steady state" in production[-1]
+    assert "reaction 1 requires at least 1/1000 mol/s" in production[-1]
+
+    checker = tmp_path / "certificates.py"
+    checker.write_bytes(Path(certificates.__file__).read_bytes())
+    replay = subprocess.run(
+        [sys.executable, "-I", "-S", checker.name, proofs.name],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout
+    assert set(claims) == {
+        "adh1_enables_ethanol_oxidation",
+        "adh1_is_needed_for_model_growth",
+        "cofactors_are_conserved_for_every_flux",
+        "ethanol_feed_without_nad_cannot_supply_acetaldehyde",
+        "growth_demand_is_infeasible_without_adh1",
+        "a_population_on_a_bounded_medium_stays_bounded",
+    }
+    for name in claims:
+        assert name in replay.splitlines()
+    pool = replay.split("\ncofactors_are_conserved_for_every_flux\n", 1)[1].split("\n\n", 1)[0]
+    for species in ("ATP", "ADP", "AMP", "oxidized NAD", "NADH"):
+        assert f"({species} change)" in pool
+    assert "flux_" in pool
+    assert "so: (ATP change) + (ADP change) + (AMP change) + " in pool
+    assert "(oxidized NAD change) + (NADH change) == 0" in pool
 
 
 def test_exact_division_checks_the_reduced_fraction() -> None:

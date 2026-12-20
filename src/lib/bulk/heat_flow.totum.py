@@ -124,7 +124,10 @@ def _layers_between_faces(flux, layers, faces):
     return len(faces) == len(layers) + 1 and all(d > 0 * d and k > 0 * k for d, k in layers)
 
 
-@law(when=_layers_between_faces)
+@law(
+    when=_layers_between_faces,
+    source="Wikipedia, Thermal conduction, https://en.wikipedia.org/wiki/Thermal_conduction",
+)
 def steady_layers(flux, layers, faces):
     """In steady flow the same heat crosses every layer, and each one obeys Fourier's law."""
     return all(
@@ -145,7 +148,10 @@ def _a_temperature_that_spreads(temperature, rate, place, time):
     return callable(temperature) and rate > 0 * rate
 
 
-@law(when=_a_temperature_that_spreads)
+@law(
+    when=_a_temperature_that_spreads,
+    source="Wikipedia, Heat equation, https://en.wikipedia.org/wiki/Heat_equation",
+)
 def heat_equation(temperature, rate, place, time):
     """Where a slope of temperature bends, the temperature changes: T_t = D T_xx.
 
@@ -257,7 +263,13 @@ def _near(now, start, surroundings, time_constant, elapsed):
     )
 
 
-@law(when=_near)
+@law(
+    when=_near,
+    source=(
+        "Wikipedia, Newton's law of cooling, "
+        "https://en.wikipedia.org/wiki/Newton%27s_law_of_cooling"
+    ),
+)
 def newton_cooling(now, start, surroundings, time_constant, elapsed):
     """A body's temperature difference from its surroundings fades as e^(-t / tau) (Newton).
 
@@ -417,7 +429,14 @@ def _wide_and_warmed_below(churning, gap, width, drop, expansion, viscosity, rat
     )
 
 
-@law(when=_wide_and_warmed_below)
+@law(
+    when=_wide_and_warmed_below,
+    source=(
+        "Pellew and Southwell, Proc. R. Soc. A 176, 312 (1940), doi:10.1098/rspa.1940.0092; "
+        "Wikipedia, Rayleigh-Benard convection, "
+        "https://en.wikipedia.org/wiki/Rayleigh%E2%80%93B%C3%A9nard_convection"
+    ),
+)
 def convection_onset(churning: bool, gap, width, drop, expansion, viscosity, rate):
     """Between two rigid flat plates a fluid churns exactly when the Rayleigh number is above 1708.
 

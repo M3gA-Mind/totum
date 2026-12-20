@@ -77,7 +77,11 @@ def net(steps):
     always=(
         "Atoms and charge are conserved in every chemical step, so a pathway of balanced steps "
         "adds up to a balanced reaction."
-    )
+    ),
+    source=(
+        "OpenStax Chemistry 2e, §4.1, Balancing Equations (conservation of matter); "
+        "OpenStax University Physics Volume 2, §5.1, Electric Charge (conservation of charge)"
+    ),
 )
 def each_step_balances(steps):
     """Each step of a pathway keeps every element and the charge.

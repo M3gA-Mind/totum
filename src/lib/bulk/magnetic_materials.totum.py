@@ -219,7 +219,10 @@ def _weak(chi, density, g, spin, field, temperature):
     return abs(g * _mu_b * spin * field) * 10 < _k * temperature
 
 
-@law(when=_weak)
+@law(
+    when=_weak,
+    source="Wikipedia, Curie's law, https://en.wikipedia.org/wiki/Curie%27s_law",
+)
 def curie_law(chi, density, g, spin, field, temperature):
     """The susceptibility of independent spins is C / T (Curie): it halves when T doubles.
 
@@ -234,7 +237,13 @@ def _above(chi, density, g, spin, temperature, weiss):
     return weiss > 0 * weiss and 2 * temperature >= 3 * weiss
 
 
-@law(when=_above)
+@law(
+    when=_above,
+    source=(
+        "Weiss, J. Phys. Theor. Appl. 6, 661 (1907), doi:10.1051/jphystap:019070060066100; "
+        "Arovas, Thermodynamics and Statistical Mechanics, §7.3, Mean Field Theory"
+    ),
+)
 def curie_weiss(chi, density, g, spin, temperature, weiss):
     """Spins that pull on each other give C / (T - theta) (Weiss), with theta the Weiss point.
 
@@ -254,7 +263,12 @@ def _closed_shell(chi, size_sum, angular_momentum):
     return angular_momentum == 0
 
 
-@law(when=_closed_shell)
+@law(
+    when=_closed_shell,
+    source=(
+        "Wikipedia, Diamagnetism, https://en.wikipedia.org/wiki/Diamagnetism, Langevin diamagnetism"
+    ),
+)
 def langevin_diamagnetism(chi, size_sum, angular_momentum):
     """Electrons circling in a field weaken it: chi = -mu0 N_A e^2 sum(r^2) / (6 m) (Langevin).
 

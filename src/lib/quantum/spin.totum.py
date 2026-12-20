@@ -109,7 +109,12 @@ def chsh(correlate, first_angles, second_angles):
     always=(
         "Bell's bound holds for every local hidden-variable model of the four correlations. "
         "Quantum totals may break it, and the law is then false."
-    )
+    ),
+    source=(
+        "David Tong, Topics in Quantum Mechanics lecture notes, "
+        "https://davidtong.org/teaching/topics-in-quantum-mechanics/, §5.1.3, CHSH "
+        "Inequality"
+    ),
 )
 def local_limit(total):
     """If each result were fixed in advance and locally, the CHSH sum would be at most 2 (Bell).

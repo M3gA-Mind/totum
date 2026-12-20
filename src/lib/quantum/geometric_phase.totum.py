@@ -169,7 +169,13 @@ def _a_loop_that_misses_the_flux(corners, flux, rounds):
     )
 
 
-@law(when=_a_loop_that_misses_the_flux)
+@law(
+    when=_a_loop_that_misses_the_flux,
+    source=(
+        "Y. Aharonov and D. Bohm, Significance of Electromagnetic Potentials in the "
+        "Quantum Theory, Phys. Rev. 115, 485 (1959), doi:10.1103/PhysRev.115.485"
+    ),
+)
 def only_the_flux_inside_counts(corners, flux, rounds):
     """The potential added up around a loop is the flux, times how often the loop goes around.
 

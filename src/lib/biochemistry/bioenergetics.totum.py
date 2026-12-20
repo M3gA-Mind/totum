@@ -63,7 +63,8 @@ _nothing = quantity("0 kJ/mol")
     always=(
         "The second law at constant temperature and pressure: a reaction goes forwards only if its "
         "Gibbs energy falls, whatever its rate or its enzymes."
-    )
+    ),
+    source="OpenStax Chemistry 2e, §16.4, Free Energy, Table 16.3 (spontaneous means dG < 0)",
 )
 def runs_downhill(energy):
     """A reaction or a pathway can go forwards only if its Gibbs energy falls.

@@ -79,7 +79,11 @@ def bonds_between(strand):
     always=(
         "Each base of a double strand faces its partner, so A pairs with T and G with C for every "
         "double strand, of any length or sequence."
-    )
+    ),
+    source=(
+        "Chargaff, Experientia 6:201 (1950), doi:10.1007/bf02173653; "
+        "Watson and Crick, Nature 171:737 (1953), doi:10.1038/171737a0 (A pairs with T, G with C)"
+    ),
 )
 def chargaff(strand):
     """In a double strand there is as much A as T, and as much G as C (Chargaff's rule).

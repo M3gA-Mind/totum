@@ -107,7 +107,13 @@ def _many_in_the_sphere(potential, charge_, distance, density, temperature, ion_
     return middle(4 * pi / 3 * density * reach**3) >= 10 and abs(middle(potential)) * _e < _k * cold
 
 
-@law(when=_many_in_the_sphere)
+@law(
+    when=_many_in_the_sphere,
+    source=(
+        "Arovas, Thermodynamics and Statistical Mechanics, §6.5, Coulomb Systems - Plasmas and "
+        "the Electron Gas"
+    ),
+)
 def debye_shielding(potential, charge_, distance, density, temperature, ion_temperature):
     """A charge has the Coulomb potential times exp(-distance / L) in a plasma, where L is the
     `shielding_length` of its electrons and its ions (Debye and Hueckel).
@@ -204,7 +210,10 @@ def _a_wave_and_a_layer(reflected: bool, frequency, peak_density):
     return frequency > 0 * frequency and peak_density > 0 * peak_density
 
 
-@law(when=_a_wave_and_a_layer)
+@law(
+    when=_a_wave_and_a_layer,
+    source="Wikipedia, Plasma oscillation, https://en.wikipedia.org/wiki/Plasma_oscillation",
+)
 def radio_reflection(reflected: bool, frequency, peak_density):
     """A wave sent up is turned back exactly when its frequency is below the plasma frequency.
 
@@ -248,7 +257,10 @@ def _enough_free_electrons(share, density, temperature):
     return middle(debye_number(share * density, temperature)) >= 10
 
 
-@law(when=_enough_free_electrons)
+@law(
+    when=_enough_free_electrons,
+    source="Saha, Phil. Mag. 40, 472 (1920), doi:10.1080/14786441008636148",
+)
 def saha_equation(share, density, temperature):
     """Electrons times ions over atoms is thermal density times exp(-energy / k T) (Saha).
 
@@ -353,7 +365,10 @@ def _field_does_not_slip(before, after, reynolds):
     return _above_zero(before[1], after[1]) and middle(reynolds) >= 100
 
 
-@law(when=_field_does_not_slip)
+@law(
+    when=_field_does_not_slip,
+    source="Alfven, Nature 150, 405 (1942), doi:10.1038/150405d0",
+)
 def frozen_in_field(before, after, reynolds):
     """Matter squeezed across a field carries it along: the field over the density stays put.
 
@@ -422,7 +437,10 @@ def _little_light_and_a_table(ignites, density, temperature, confinement, reacti
     return light <= exact("1/5") and middle(temperature) <= quantity("100 keV")
 
 
-@law(when=_little_light_and_a_table)
+@law(
+    when=_little_light_and_a_table,
+    source="Lawson, Proc. Phys. Soc. B 70, 6 (1957), doi:10.1088/0370-1301/70/1/303",
+)
 def lawson_criterion(ignites: bool, density, temperature, confinement, reactivity):
     """A deuterium-tritium plasma ignites exactly when n T tau is at least 12 T^2 / (<sigma v> E).
 

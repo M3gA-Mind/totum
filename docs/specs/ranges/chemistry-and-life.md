@@ -57,6 +57,16 @@ Hydrolysis can use at most two ATP per glucose taken up and reaches 2 mmol/s at 
 The ceiling is exact and applies to the stated glycolysis and fermentation reactions.
 An aerobic whole-cell yield requires respiratory reactions and a separate medium.
 
+The combined ATP, ADP, AMP, NAD⁺ and NADH pool is conserved for every signed flux in
+the glucose and pyruvate medium. Its certificate uses the five species rate equations.
+
+## Acetaldehyde on ethanol feed without NAD⁺
+
+The [gene-to-growth example](../../../examples/gene_to_growth.totum.py) uses ethanol
+oxidation as the sole reaction. Ethanol uptake and secretion of acetaldehyde, NADH
+and protons are each capped at 1 mmol/s, and NAD⁺ exchange is closed. Requiring the
+reaction to produce at least 1 mmol/s of acetaldehyde makes steady state infeasible.
+
 ## E. coli core network
 
 The [E. coli core network](../../../src/lib/cells/ecoli_core.totum.py) conserves ATP + ADP + AMP, NAD+ + NADH, and NADP+ + NADPH for every flux. Carbon and phosphorus can change only through exchange. The anaerobic glucose medium allows glucose, ammonium, and phosphate uptake up to 1 mmol/s each and water and proton uptake up to 20 mmol/s each. Both directions of oxygen exchange are closed. Every other exchange allows secretion up to 20 mmol/s. At steady state, secretion is at most two D-lactate per glucose taken up, including zero lactate at zero glucose uptake. Closing ammonium uptake rules out positive net L-glutamate production at steady state, so the model cannot support growth requiring that precursor. The results are exact for these reactions, directions, and bounds.

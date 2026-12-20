@@ -114,42 +114,47 @@ def a_seeded_population_stays_positive():
     return lasts(_rates, always=[_biomass > 0])
 
 
+_biomass_factor = unknown("biomass factor", role="state")
+_substrate_factor = unknown("substrate factor", role="state")
+_net_growth = _uptake * _substrate - _death - _dilution
+_substrate_loss = _dilution + _uptake * _biomass
+_difference = _feed - _biomass - _substrate
+
+# Both factors can start at one along every motion. Weighted biomass is constant.
+# Weighted substrate gains the nonnegative feed and recycling terms.
+bounded_population_rates = [
+    *_rates,
+    (_biomass_factor, -_biomass_factor * _net_growth),
+    (_substrate_factor, _substrate_factor * _substrate_loss),
+]
+nonnegative_death = _death >= 0
+bounded_population_invariants = {
+    "always": [_biomass_factor > 0, _substrate_factor > 0],
+    "never_falls": [
+        _biomass_factor * _biomass >= 0,
+        _substrate_factor * _substrate >= 0,
+        -(_difference**2) >= 0,
+    ],
+    "using": [_difference**2 >= 0, 2 * _dilution * _difference**2 >= 0],
+    "so": [_biomass >= 0, _substrate >= 0, _biomass <= _feed],
+    "example": [
+        _biomass_factor == 1,
+        _substrate_factor == 1,
+        _biomass == 1,
+        _substrate == 1,
+        _feed == 2,
+        _uptake == 1,
+        _dilution == 1,
+        _death == 0,
+    ],
+}
+
+
 @theorem
 def a_population_on_a_bounded_medium_stays_bounded():
     """Both pools stay nonnegative, and biomass never exceeds the conserved feed total."""
-    biomass_factor = unknown("biomass factor", role="state")
-    substrate_factor = unknown("substrate factor", role="state")
-    net_growth = _uptake * _substrate - _death - _dilution
-    substrate_loss = _dilution + _uptake * _biomass
-    difference = _feed - _biomass - _substrate
-    # The factors can start at one along every motion. The weighted biomass is constant,
-    # and the weighted substrate gains the nonnegative feed and recycling terms.
-    with given(_death >= 0):
-        return lasts(
-            [
-                *_rates,
-                (biomass_factor, -biomass_factor * net_growth),
-                (substrate_factor, substrate_factor * substrate_loss),
-            ],
-            always=[biomass_factor > 0, substrate_factor > 0],
-            never_falls=[
-                biomass_factor * _biomass >= 0,
-                substrate_factor * _substrate >= 0,
-                -(difference**2) >= 0,
-            ],
-            using=[difference**2 >= 0, 2 * _dilution * difference**2 >= 0],
-            so=[_biomass >= 0, _substrate >= 0, _biomass <= _feed],
-            example=[
-                biomass_factor == 1,
-                substrate_factor == 1,
-                _biomass == 1,
-                _substrate == 1,
-                _feed == 2,
-                _uptake == 1,
-                _dilution == 1,
-                _death == 0,
-            ],
-        )
+    with given(nonnegative_death):
+        return lasts(bounded_population_rates, **bounded_population_invariants)
 
 
 @theorem

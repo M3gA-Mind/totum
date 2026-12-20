@@ -165,7 +165,10 @@ def magnetosonic_speeds(sound, alfven, cosine):
     return sqrt(fast2), slow
 
 
-@law(when=_magnetosonic_range)
+@law(
+    when=_magnetosonic_range,
+    source=_MHD,
+)
 def magnetosonic_dispersion(speed, sound, alfven, cosine):
     """The plane-wave compressional modes are the two roots in squared phase speed.
 
@@ -182,7 +185,10 @@ def _long_electron_wave(turning, cold_turning, debye_wave_number):
     return cold_turning > 0 * cold_turning and 0 < debye_wave_number <= exact("0.1")
 
 
-@law(when=_long_electron_wave)
+@law(
+    when=_long_electron_wave,
+    source="Bohm and Gross, Phys. Rev. 75, 1851 (1949), doi:10.1103/PhysRev.75.1851",
+)
 def bohm_gross(turning, cold_turning, debye_wave_number):
     """The squared Langmuir frequency is ω_p²(1 + 3(k λ_D)²) to leading thermal order.
 
@@ -195,7 +201,10 @@ def bohm_gross(turning, cold_turning, debye_wave_number):
     return agrees(turning**2, cold_turning**2 * (1 + 3 * debye_wave_number**2))
 
 
-@law(when=_long_electron_wave)
+@law(
+    when=_long_electron_wave,
+    source=_KINETIC,
+)
 def landau_damping(rate, cold_turning, debye_wave_number):
     """The leading weak-damping rate of a Maxwellian Langmuir wave is negative.
 
@@ -220,7 +229,10 @@ def _pinch_range(integrated_pressure, current, permeability):
     return integrated_pressure >= 0 * integrated_pressure and permeability > 0 * permeability
 
 
-@law(when=_pinch_range)
+@law(
+    when=_pinch_range,
+    source="Bennett, Phys. Rev. 45, 890 (1934), doi:10.1103/PhysRev.45.890",
+)
 def bennett_pinch(integrated_pressure, current, permeability):
     """A static cylindrical Z pinch balances ∫(p - p_edge) dA = μ I²/(8π).
 

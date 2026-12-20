@@ -431,7 +431,7 @@ def adh1_is_required_for_growth_in_this_model():
 
 The intact model meets the 1 mmol/s biomass demand. Deleting ADH1 removes column 0, and a Farkas ray
 proves no steady state can meet that demand. The [full example](../examples/gene_to_growth.totum.py)
-also proves zero biomass output after deletion and prints the evidence for each link.
+also proves zero biomass output after deletion. See [five cell claims with standalone replay](specs/cell-model-limits.md#replay-five-cell-model-claims).
 
 ## Let time run
 

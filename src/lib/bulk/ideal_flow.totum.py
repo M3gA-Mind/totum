@@ -209,7 +209,13 @@ def _not_squeezed(push, density, speed, size, sound_speed):
     return _is(speed, "m/s") and _is(sound_speed, "m/s") and 10 * speed < 3 * sound_speed
 
 
-@law(when=_not_squeezed)
+@law(
+    when=_not_squeezed,
+    source=(
+        "Wikipedia, Kutta-Joukowski theorem, "
+        "https://en.wikipedia.org/wiki/Kutta%E2%80%93Joukowski_theorem"
+    ),
+)
 def kutta_joukowski(lift, density, speed, circulation, sound_speed):
     """A body in a steady frictionless flow is pushed across it by density x speed x circulation.
 
@@ -251,7 +257,12 @@ def _without_friction(drag, density, speed, size, sound_speed, viscosity):
     )
 
 
-@law(when=_without_friction)
+@law(
+    when=_without_friction,
+    source=(
+        "Wikipedia, D'Alembert's paradox, https://en.wikipedia.org/wiki/D%27Alembert%27s_paradox"
+    ),
+)
 def d_alembert(drag, density, speed, size, sound_speed, viscosity):
     """A body in a steady flow with NO FRICTION feels no force along the flow (d'Alembert).
 
@@ -418,7 +429,10 @@ def _a_vorticity_at_a_point(vorticity, point):
     return callable(vorticity) and isinstance(point, (tuple, list)) and len(point) == 3
 
 
-@law(when=_a_vorticity_at_a_point)
+@law(
+    when=_a_vorticity_at_a_point,
+    source="Helmholtz, J. Reine Angew. Math. 55, 25 (1858), doi:10.1515/crll.1858.55.25",
+)
 def vortex_lines_do_not_end(vorticity, point):
     """The vorticity of a flow has no source: its vortex lines close, or reach the edge (Helmholtz).
 
@@ -448,7 +462,10 @@ def _unspread(here, there, radius, age, viscosity):
     )
 
 
-@law(when=_unspread)
+@law(
+    when=_unspread,
+    source="Helmholtz, J. Reine Angew. Math. 55, 25 (1858), doi:10.1515/crll.1858.55.25",
+)
 def helmholtz_tube(here, there, radius, age, viscosity):
     """The strength of a vortex tube is the same along it: vorticity x cross-section (Helmholtz).
 
