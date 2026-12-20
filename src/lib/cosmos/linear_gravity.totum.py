@@ -141,13 +141,38 @@ def linearised_bianchi_identity_holds_for_every_ripple():
 
 
 @theorem
+def linear_riemann_has_the_riemann_symmetries_for_every_ripple():
+    """Every linear Riemann entry is antisymmetric in each pair and unchanged by swapping pairs.
+
+    This covers all 256 entries, for the ten arbitrary fields with two continuous derivatives.
+    It is the linear half of what the 21-component comparison below uses to reach the other
+    235 entries.
+    """
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    riemann = linear_curvature(_arbitrary_ripple(event, 2), event).riemann
+    return all(
+        show(riemann[b][a][c][d] == -riemann[a][b][c][d])
+        and show(riemann[a][b][d][c] == -riemann[a][b][c][d])
+        and show(riemann[c][d][a][b] == riemann[a][b][c][d])
+        for a in _AXES
+        for b in _AXES
+        for c in _AXES
+        for d in _AXES
+    )
+
+
+@theorem
 def exact_riemann_has_the_linear_curvature_of_every_ripple():
     """Compare 21 all-down Riemann entries for ten arbitrary smooth fields.
 
-    Both tensors are antisymmetric in the first pair and in the last pair, and unchanged
-    by exchanging the two pairs. For exact curvature these are the Levi-Civita Riemann
-    symmetries, which are preserved by taking a coefficient. For linear curvature they follow
-    from the textbook second-derivative formula, symmetry of h, and equality of mixed partials.
+    The 21 entries are the independent ones under the Riemann symmetries: antisymmetry in the
+    first pair, antisymmetry in the last pair, and exchange of the two pairs. The other 235
+    entries are not compared. The linear tensor has these symmetries, and
+    `linear_riemann_has_the_riemann_symmetries_for_every_ripple` proves them for all 256 entries.
+    This program does not prove them for the exact tensor. They are assumed, because the exact
+    entries are built from a symmetric metric, its symmetric inverse, and mixed second
+    derivatives that commute, and they survive taking the coefficient of eps. A sample of
+    exact entries was checked by hand and agreed; none of this is part of the proof.
     """
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
     eps = unknown("eps")
