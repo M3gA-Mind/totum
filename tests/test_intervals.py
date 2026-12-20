@@ -773,7 +773,7 @@ def test_the_second_checker_refuses_a_reciprocal_shown_from_a_fact_about_the_run
         ["exists", 1, 3],
         ["sum", ">=", [["1", [[1, 2]]]], [["1", [], []]]],
     ]
-    data = {
+    data: dict[str, Any] = {
         "format": 2,
         "theorems": [{"name": "it", "file": "", "shows": [0]}],
         "statements": [
@@ -806,8 +806,7 @@ def test_the_second_checker_refuses_a_reciprocal_shown_from_a_fact_about_the_run
         ],
     }
     add_normalized_construction(data)
-    statements: list[dict[str, Any]] = data["statements"]
-    statements[0]["witness"] = [[0, "1"]]
+    data["statements"][0]["witness"] = [[0, "1"]]
     assert "about the runner" in why(data)
 
 
