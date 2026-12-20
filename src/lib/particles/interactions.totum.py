@@ -15,19 +15,40 @@ def _total(particles, number):
     return sum(particle.properties[number] for particle in particles)
 
 
-@law(always="Electric charge is conserved in every interaction, with no exception seen.", source="PDG 2025, Tests of Conservation Laws, https://pdg.lbl.gov/2025/reviews/rpp2025-rev-conservation-laws.pdf §4, Electric charge")
+@law(
+    always="Electric charge is conserved in every interaction, with no exception seen.",
+    source=(
+        "PDG 2025, Tests of Conservation Laws, "
+        "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-conservation-laws.pdf §4, Electric "
+        "charge"
+    ),
+)
 def charge_is_conserved(before, after):
     """The total electric charge never changes."""
     return _total(before, "charge") == _total(after, "charge")
 
 
-@law(always="Baryon number is conserved in every interaction, with no exception seen.", source="PDG 2025, Tests of Conservation Laws, https://pdg.lbl.gov/2025/reviews/rpp2025-rev-conservation-laws.pdf §6, Baryon and Lepton Number")
+@law(
+    always="Baryon number is conserved in every interaction, with no exception seen.",
+    source=(
+        "PDG 2025, Tests of Conservation Laws, "
+        "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-conservation-laws.pdf §6, Baryon "
+        "and Lepton Number"
+    ),
+)
 def baryon_number_is_conserved(before, after):
     """Baryons minus antibaryons never changes. No exception has been seen."""
     return _total(before, "baryon_number") == _total(after, "baryon_number")
 
 
-@law(always="Total lepton number is conserved in every interaction, with no exception seen.", source="PDG 2025, Tests of Conservation Laws, https://pdg.lbl.gov/2025/reviews/rpp2025-rev-conservation-laws.pdf §6, Baryon and Lepton Number")
+@law(
+    always="Total lepton number is conserved in every interaction, with no exception seen.",
+    source=(
+        "PDG 2025, Tests of Conservation Laws, "
+        "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-conservation-laws.pdf §6, Baryon "
+        "and Lepton Number"
+    ),
+)
 def lepton_number_is_conserved(before, after):
     """Leptons minus antileptons never changes. No exception has been seen."""
     families = ("electron_number", "muon_number", "tau_number")
@@ -41,7 +62,13 @@ def lepton_number_is_conserved(before, after):
     always=(
         "Every interaction conserves each family number. Neutrinos change family between "
         "interactions, as they travel, and this law takes one interaction."
-    ), source="PDG 2025, Tests of Conservation Laws, https://pdg.lbl.gov/2025/reviews/rpp2025-rev-conservation-laws.pdf §5, Lepton family numbers")
+    ),
+    source=(
+        "PDG 2025, Tests of Conservation Laws, "
+        "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-conservation-laws.pdf §5, Lepton "
+        "family numbers"
+    ),
+)
 def lepton_families_are_conserved(before, after):
     """Each family of leptons keeps its own number.
 
@@ -58,7 +85,9 @@ def lepton_families_are_conserved(before, after):
     always=(
         "Energy and momentum are conserved in every interaction, because the laws do not change "
         "with time or place."
-    ), source="Emmy Noether, Invariant Variation Problems (1918), arXiv:physics/0503066")
+    ),
+    source="Emmy Noether, Invariant Variation Problems (1918), arXiv:physics/0503066",
+)
 def energy_and_momentum_are_conserved(before, after):
     """The total energy and the total momentum along a line never change.
 

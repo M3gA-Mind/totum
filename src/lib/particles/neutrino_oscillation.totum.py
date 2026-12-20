@@ -123,7 +123,13 @@ def _a_flight(start, distance, energy):
     return start in KINDS and distance >= 0 * distance and energy > 0 * energy
 
 
-@law(when=_a_flight, source="PDG 2025, Neutrino Masses, Mixing, and Oscillations, unitary mixing matrix, https://pdg.lbl.gov/2025/reviews/rpp2025-rev-neutrino-mixing.pdf")
+@law(
+    when=_a_flight,
+    source=(
+        "PDG 2025, Neutrino Masses, Mixing, and Oscillations, unitary mixing matrix, "
+        "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-neutrino-mixing.pdf"
+    ),
+)
 def nothing_is_lost(start, distance, energy):
     """A neutrino is always found as one of the three kinds."""
     return agrees(sum(chance(start, end, distance, energy) for end in KINDS), 1)
