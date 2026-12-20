@@ -7,8 +7,8 @@ not that the second is about what the first has shown. `joined` checks that.
 **What has to be trusted.** Beside the prover, the rule in `joined`, and what `Shown` says that
 each kind of theorem means.
 
-`comes_back` takes one such theorem, which says that a motion is where it began at a later moment,
-and says that it then goes round for ever. It trusts one more thing: that one start has one motion.
+`handed_over` joins a theorem about one motion to another that starts where the first ends.
+`comes_back`, in `comebacks.py`, builds on `joined`.
 """
 
 import sys
