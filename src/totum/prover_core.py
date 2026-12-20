@@ -2703,7 +2703,7 @@ def _signed(a: Polynomial) -> NotZero | None:
     by = _shown(a, True)
     if by:
         return NotZero(a, 1, by)
-    by = _shown(add({}, a, -1), True)
+    by = _shown(negative, True)
     return NotZero(a, -1, by) if by else None
 
 
