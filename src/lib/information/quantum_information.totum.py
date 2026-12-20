@@ -31,7 +31,13 @@ def _both_are_copied(circuit, one, other):
     return copied(circuit, one) and copied(circuit, other)
 
 
-@law(when=_both_are_copied)
+@law(
+    when=_both_are_copied,
+    source=(
+        "Wootters and Zurek (1982), doi:10.1038/299802a0, and Dieks (1982), "
+        "doi:10.1016/0375-9601(82)90084-6"
+    ),
+)
 def copies_only_what_can_be_told_apart(circuit, one, other):
     """Two states that one machine can copy are either the same or have nothing in common.
 
@@ -115,7 +121,8 @@ def guess_at(share, turned_by):
     always=(
         "Helstrom's bound holds for every turn of the second state and every direction to "
         "measure along."
-    )
+    ),
+    source="Helstrom, Quantum detection and estimation theory (1969), doi:10.1007/BF01007479",
 )
 def no_guess_is_better(share, turned_by):
     """No direction to measure along tells two states apart more often than the best guess."""

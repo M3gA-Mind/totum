@@ -189,7 +189,13 @@ def _ratio_for(a, b, c, y):
     return quintic(a, b, c, y) == 0
 
 
-@law(when=_is_a_line)
+@law(
+    when=_is_a_line,
+    source=(
+        "Moulton, The Straight Line Solutions of the Problem of N Bodies (1910), "
+        "doi:10.2307/2007159"
+    ),
+)
 def collinear_balance(a, b, c, ratio):
     """Three masses a, b, c in this order on a line, with the gap from b to c `ratio` times the gap
     from a to b, keep their shape under gravity exactly when the pulls on them fit one turning:

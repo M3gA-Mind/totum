@@ -175,13 +175,23 @@ def _a_hadron(hadron):
     return "quarks" in hadron.properties
 
 
-@law(when=_a_hadron)
+@law(
+    when=_a_hadron,
+    source=("PDG 2025, Quark Model, https://pdg.lbl.gov/2025/reviews/rpp2025-rev-quark-model.pdf"),
+)
 def quarks_give_a_hadron_its_charge(hadron):
     """The charge of a hadron is the sum of the charges of its quarks."""
     return sum(quark.charge for quark in hadron.quarks) == hadron.charge
 
 
-@law(when=_a_hadron)
+@law(
+    when=_a_hadron,
+    source=(
+        "PDG 2025, Quark Model, "
+        "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-quark-model.pdf, baryon number 1/3 "
+        "for a quark"
+    ),
+)
 def quarks_give_a_hadron_its_baryon_number(hadron):
     """The baryon number of a hadron is the sum over its quarks, a third for each."""
     return sum(quark.baryon_number for quark in hadron.quarks) == hadron.baryon_number

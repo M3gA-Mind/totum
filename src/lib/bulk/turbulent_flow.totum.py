@@ -21,7 +21,10 @@ def _four_fifths_range(moment, dissipation, separation, homogeneous, isotropic, 
     )
 
 
-@law(when=_four_fifths_range)
+@law(
+    when=_four_fifths_range,
+    source="Kolmogorov, Proc. R. Soc. A 434, 15 (1991), doi:10.1098/rspa.1991.0076",
+)
 def kolmogorov_four_fifths(
     moment, dissipation, separation, homogeneous: bool, isotropic: bool, inertial_limit: bool
 ):

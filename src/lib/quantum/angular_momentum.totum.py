@@ -69,7 +69,14 @@ def _three_matrices_of_one_size(parts):
     )
 
 
-@law(when=_three_matrices_of_one_size)
+@law(
+    when=_three_matrices_of_one_size,
+    source=(
+        "David Tong, Quantum Mechanics lecture notes, "
+        "https://davidtong.org/teaching/quantum-mechanics/, §4.1.1, Angular Momentum "
+        "Commutation Relations"
+    ),
+)
 def components_turn_into_each_other(parts):
     """[x, y] = i z, and so on around. Everything else about angular momentum follows."""
     x, y, z = parts

@@ -119,7 +119,8 @@ def moment_of_inertia(shape, mass_, size):
     always=(
         "For rotation about a fixed axis with constant moment of inertia, torque is inertia "
         "times angular acceleration."
-    )
+    ),
+    source="OpenStax University Physics Volume 1, §10.7, Newton's Second Law for Rotation",
 )
 def torque_spins_up(torque, inertia, spin_up):
     """A torque is the moment of inertia times the rate at which the spin grows."""
@@ -130,7 +131,8 @@ def torque_spins_up(torque, inertia, spin_up):
     always=(
         "With zero external torque, angular momentum conservation keeps the sum of inertia "
         "times spin unchanged."
-    )
+    ),
+    source="OpenStax University Physics Volume 1, §11.3, Conservation of Angular Momentum",
 )
 def angular_momentum_kept(before, after):
     """With no torque, the moment of inertia times the spin stays the same.
@@ -144,7 +146,11 @@ def angular_momentum_kept(before, after):
     always=(
         "For parallel axes, the moment of inertia differs by the body's mass times the square "
         "of the distance between them."
-    )
+    ),
+    source=(
+        "OpenStax University Physics Volume 1, §10.5, Calculating Moments of Inertia, the"
+        " parallel-axis theorem"
+    ),
 )
 def parallel_axes(about_the_axis, about_the_middle, mass_, apart):
     """The moment of inertia about an axis `apart` from the middle exceeds the middle's by m d^2."""
@@ -170,7 +176,10 @@ def _holds_without_slipping(acceleration, gravity, sine, cosine, shape_factor, f
     )
 
 
-@law(when=_holds_without_slipping)
+@law(
+    when=_holds_without_slipping,
+    source=("OpenStax University Physics Volume 1, §11.1, Rolling Motion"),
+)
 def rolling_acceleration(acceleration, gravity, sine, cosine, shape_factor, friction):
     """A body rolling down a slope speeds up by g sin(slope) over one plus its shape factor.
 
@@ -201,7 +210,7 @@ def _fast(rate, mass_, gravity, arm, inertia, spin, transverse):
     )
 
 
-@law(when=_fast)
+@law(when=_fast, source="OpenStax University Physics Volume 1, §11.4, Precession of a Gyroscope")
 def top_precession(rate, mass_, gravity, arm, inertia, spin, transverse):
     """A fast top leans over and turns slowly round the vertical at m g r over I times its spin.
 

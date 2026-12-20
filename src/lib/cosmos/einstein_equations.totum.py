@@ -399,7 +399,11 @@ def _nothing(table):
     always=(
         "Einstein's equation is local: a curvature exists only where the metric is smooth with "
         "an inverse, and the law holds at every such event."
-    )
+    ),
+    source=(
+        "Carroll, Lecture Notes on General Relativity, arXiv:gr-qc/9712019, chapter 4, "
+        "Gravitation, Einstein's equation in vacuum"
+    ),
 )
 def empty_space(curvature):
     """Without matter the averaged curvature vanishes: R_ab = 0. Tides remain."""
@@ -428,7 +432,13 @@ def _static_spherical_vacuum(time_factor, radial_factor, t, r, u, angle, referen
     return all(_is_zero(x) for row in found.ricci for x in row)
 
 
-@law(when=_static_spherical_vacuum)
+@law(
+    when=_static_spherical_vacuum,
+    source=(
+        "Carroll, Lecture Notes on General Relativity, arXiv:gr-qc/9712019, chapter 7, "
+        "Birkhoff's theorem"
+    ),
+)
 def birkhoff_static_vacuum(time_factor, radial_factor, t, r, u, angle, reference):
     """Birkhoff's static spherical vacuum converse, in areal radius.
 
@@ -455,7 +465,11 @@ def birkhoff_static_vacuum(time_factor, radial_factor, t, r, u, angle, reference
     always=(
         "Every entry of the Riemann tensor is a coordinate expression at one event, and flat "
         "space has all of them zero in any coordinates."
-    )
+    ),
+    source=(
+        "Carroll, Lecture Notes on General Relativity, arXiv:gr-qc/9712019, chapter 3, "
+        "Curvature, the Riemann tensor vanishes exactly when space is flat"
+    ),
 )
 def has_no_curvature(curvature):
     """Without curvature every entry of the Riemann tensor is zero, in any coordinates."""
@@ -466,7 +480,11 @@ def has_no_curvature(curvature):
     always=(
         "With a cosmological constant and no matter, Einstein's equation gives the trace at "
         "every event of a smooth metric (Kottler)."
-    )
+    ),
+    source=(
+        "Kottler (1918), doi:10.1002/andp.19183611402, and Carroll, Lecture Notes on "
+        "General Relativity, arXiv:gr-qc/9712019, chapter 4, the cosmological constant"
+    ),
 )
 def dark_energy_curves_space(curvature, stretch):
     """With a cosmological constant L and no matter, R_ab = L g_ab, and so R = 4 L (Kottler).
@@ -483,7 +501,11 @@ def dark_energy_curves_space(curvature, stretch):
     always=(
         "Maxwell's equations are local and take the same form at every event of a smooth "
         "metric, with the connection corrected for the curved paths."
-    )
+    ),
+    source=(
+        "Carroll, Lecture Notes on General Relativity, arXiv:gr-qc/9712019, chapter 4, "
+        "Gravitation, Maxwell's equations in curved spacetime"
+    ),
 )
 def field_obeys_maxwell(curvature, field):
     """Maxwell's equations on the curved background: dF = 0 and the divergence of F is zero.
@@ -519,7 +541,11 @@ def field_obeys_maxwell(curvature, field):
     always=(
         "Einstein's equation with the stress of an electromagnetic field holds at every event "
         "of a smooth metric, in units with G = c = 1."
-    )
+    ),
+    source=(
+        "Carroll, Lecture Notes on General Relativity, arXiv:gr-qc/9712019, chapter 4, "
+        "Gravitation, Einstein's equation with the stress of matter"
+    ),
 )
 def field_curves_space(curvature, field):
     """An electromagnetic field curves space: G_ab = 8 pi T_ab, with T_ab the stress of the field.
@@ -548,7 +574,11 @@ def field_curves_space(curvature, field):
     always=(
         "Einstein's equation with the stress of a perfect fluid holds at every event of a "
         "smooth metric, whatever the density and pressure."
-    )
+    ),
+    source=(
+        "Carroll, Lecture Notes on General Relativity, arXiv:gr-qc/9712019, chapter 4, "
+        "Gravitation, Einstein's equation with a perfect fluid"
+    ),
 )
 def matter_tells_space_how_to_curve(curvature, density, pressure, motion):
     """G_ab = 8 pi T_ab, for a fluid with this density and pressure.
@@ -890,7 +920,7 @@ def a_universe_of_light_grows_in_step():
 
 @theorem
 def waves_of_any_shape_pass_through_empty_space():
-    """Einstein doubted it in 1936. This is exact, and not only for weak waves."""
+    "''Einstein doubted it in 1936. This is exact, and not only for weak waves.''"
     # Two shapes for the wave, and the curvature of each.
     shapes = (lambda u: u**3 - 2 * u, lambda u: 1 / (1 + u**2))
     waves = [Curvature(wave(s), (2, 1, 3, exact("1/2"))) for s in shapes]

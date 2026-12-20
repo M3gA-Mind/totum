@@ -16,7 +16,11 @@ def _possible(chance):
 @law(
     always=(
         "A probability distribution assigns shares between 0 and 1 that sum to one by definition."
-    )
+    ),
+    source=(
+        "OpenStax Introductory Statistics 2e, §4.1, Probability Distribution Function for"
+        " a Discrete Random Variable"
+    ),
 )
 def chances_add_to_one(distribution):
     """Every chance is between 0 and 1, and together they make 1."""
@@ -24,13 +28,25 @@ def chances_add_to_one(distribution):
     return all(_possible(chance) for chance in chances) and agrees(sum(chances), 1)
 
 
-@law(always="Independence is defined by the product rule for joint probability.")
+@law(
+    always="Independence is defined by the product rule for joint probability.",
+    source=(
+        "OpenStax Introductory Statistics 2e, §3.3, Two Basic Rules of Probability, the "
+        "multiplication rule"
+    ),
+)
 def independent(both, first, second):
     """If neither event affects the other, the chance of both is the product of their chances."""
     return agrees(both, first * second)
 
 
-@law(always="The probability of a union is the sum of both chances less their intersection.")
+@law(
+    always="The probability of a union is the sum of both chances less their intersection.",
+    source=(
+        "OpenStax Introductory Statistics 2e, §3.3, Two Basic Rules of Probability, the "
+        "addition rule"
+    ),
+)
 def either(one_or_other, first, second, both):
     """The chance of either event is the sum of their chances, without counting both twice."""
     return agrees(one_or_other, first + second - both)

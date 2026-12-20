@@ -83,7 +83,10 @@ def _disjoint_range(separation, horizon):
     return separation > 0 * _MPC and horizon > 0 * _MPC
 
 
-@law(when=_disjoint_range)
+@law(
+    when=_disjoint_range,
+    source=("Baumann, TASI Lectures on Inflation, arXiv:0907.5424, §4.2, Horizon Problem"),
+)
 def causally_disconnected(separation, horizon):
     """Two points on a flat last-scattering surface have disjoint pasts if d > 2χ.
 
@@ -168,7 +171,13 @@ def _at_recombination(length, redshift):
     return length > 0 * _MPC and 1000 <= redshift <= 1500
 
 
-@law(when=_at_recombination)
+@law(
+    when=_at_recombination,
+    source=(
+        "Hu and Dodelson, Cosmic Microwave Background Anisotropies (2002), "
+        "doi:10.1146/annurev.astro.40.060401.093926, and Silk (1968), doi:10.1086/149449"
+    ),
+)
 def silk_damping(length, redshift):
     """The comoving Silk scale is k_D^-1, so the amplitude falls as exp(-k²/k_D²).
 
@@ -196,7 +205,13 @@ def _drag_range(length, redshift):
     return length > 0 * _MPC and 0 < redshift < 10**7
 
 
-@law(when=_drag_range)
+@law(
+    when=_drag_range,
+    source=(
+        "Eisenstein and Hu, Baryonic Features in the Matter Transfer Function (1998), "
+        "doi:10.1086/305424"
+    ),
+)
 def bao_ruler(length, redshift):
     """The BAO ruler is the sound horizon at baryon drag.
 

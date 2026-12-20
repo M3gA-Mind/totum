@@ -257,7 +257,10 @@ def _creeping(force, density, viscosity, radius, velocity, flow, curving):
     return _fluids.reynolds(density, seen, 2 * radius, viscosity) < exact("0.1")
 
 
-@law(when=_creeping)
+@law(
+    when=_creeping,
+    source="Faxen, Ann. Phys. 373, 89 (1922), doi:10.1002/andp.19223731003",
+)
 def faxen_force(force, density, viscosity, radius, velocity, flow, curving):
     """The force of the fluid on a ball: Stokes drag, with the flow averaged over the ball.
 
@@ -297,7 +300,10 @@ def _turning_slowly(torque, density, viscosity, radius, spin, turning):
     return _fluids.reynolds(density, seen, radius, viscosity) < exact("0.1")
 
 
-@law(when=_turning_slowly)
+@law(
+    when=_turning_slowly,
+    source="Faxen, Ann. Phys. 373, 89 (1922), doi:10.1002/andp.19223731003",
+)
 def faxen_torque(torque, density, viscosity, radius, spin, turning):
     """The torque of the fluid on a ball: 8 pi mu a^3 times (half the curl of the flow - the spin).
 

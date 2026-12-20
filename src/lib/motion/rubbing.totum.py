@@ -37,7 +37,7 @@ def _at_rest(friction, normal, mu, speed):
     return speed == 0 * speed
 
 
-@law(when=_at_rest)
+@law(when=_at_rest, source="OpenStax University Physics Volume 1, §6.2, Friction")
 def static_friction(friction, normal, mu, speed):
     """Surfaces that do not slide can be held by a friction up to mu times the force that
     presses them together.
@@ -53,7 +53,7 @@ def _sliding(friction, normal, mu, speed):
     return speed > 0 * speed
 
 
-@law(when=_sliding)
+@law(when=_sliding, source="OpenStax University Physics Volume 1, §6.2, Friction")
 def kinetic_friction(friction, normal, mu, speed):
     """Surfaces that slide are held back by a friction of mu times the force that presses them
     together, whatever the speed.
@@ -241,7 +241,10 @@ def peak_frequency(mass_, stiffness, damping):
     return sqrt(stiffness / mass_ - (damping / mass_) ** 2 / 2)
 
 
-@law(when=_peaked)
+@law(
+    when=_peaked,
+    source=("OpenStax University Physics Volume 1, §15.6, Forced Oscillations, Eq. 15.29"),
+)
 def resonance_peak(frequency, mass_, stiffness, damping):
     """A pushed swing is widest at sqrt(k / m - (b / m)^2 / 2), not at the natural frequency.
 

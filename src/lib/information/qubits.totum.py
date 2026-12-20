@@ -360,7 +360,13 @@ def _a_register(number, first, second):
     return isinstance(number, int) and number >= 1
 
 
-@law(when=_a_register)
+@law(
+    when=_a_register,
+    source=(
+        "Wilde, From Classical to Quantum Shannon Theory, arXiv:1106.1445 (v8, 2019), "
+        "§3.3, linearity of the quantum theory"
+    ),
+)
 def circuits_do_the_same(number, first, second):
     """Two circuits are the same if they do the same to every outcome: the rest follows.
 

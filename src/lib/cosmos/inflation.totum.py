@@ -142,7 +142,13 @@ def _within_slow_roll(folds, start, end, tolerance):
     return 0 < tolerance < 1 and start >= end > 0 and tolerance * end**2 >= 2
 
 
-@law(when=_within_slow_roll)
+@law(
+    when=_within_slow_roll,
+    source=(
+        "Baumann, TASI Lectures on Inflation, arXiv:0907.5424, slow-roll inflation and "
+        "the number of e-folds"
+    ),
+)
 def efolds(folds, start, end, tolerance):
     """The leading-order logarithmic growth between two positive field values.
 

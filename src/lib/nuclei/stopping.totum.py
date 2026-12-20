@@ -53,7 +53,13 @@ def _bethe_bloch_range(kinetic_energy, stopping_power):
     return _water_window(kinetic_energy)
 
 
-@law(when=_bethe_bloch_range)
+@law(
+    when=_bethe_bloch_range,
+    source=(
+        "PDG 2025, Passage of Particles Through Matter, §34.2.3, Eq. (34.5), "
+        "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-passage-particles-matter.pdf"
+    ),
+)
 def bethe_bloch(kinetic_energy, stopping_power):
     """The uncorrected relativistic Bethe-Bloch formula gives electronic mass stopping power.
 

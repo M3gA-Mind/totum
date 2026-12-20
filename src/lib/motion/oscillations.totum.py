@@ -68,7 +68,7 @@ def _small_swing(period, length, gravity, swing):
     return swing * 10 < 1
 
 
-@law(when=_small_swing)
+@law(when=_small_swing, source="OpenStax University Physics Volume 1, §15.4, Pendulums")
 def small_pendulum(period, length, gravity, swing):
     """The period of a pendulum depends only on its length and on gravity.
 

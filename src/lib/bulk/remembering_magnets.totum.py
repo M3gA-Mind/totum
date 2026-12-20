@@ -98,7 +98,12 @@ def _a_field_between_axes(field, anisotropy, saturation, angle):
     return _positive(anisotropy, saturation) and 0 * angle <= angle <= pi / 2
 
 
-@law(when=_a_field_between_axes)
+@law(
+    when=_a_field_between_axes,
+    source=(
+        "Stoner and Wohlfarth, Phil. Trans. R. Soc. A 240, 599 (1948), doi:10.1098/rsta.1948.0007"
+    ),
+)
 def stoner_wohlfarth_switching(field, anisotropy, saturation, angle):
     """A single-domain grain flips when the field against it reaches H_K / (cos^(2/3) +
     sin^(2/3))^(3/2).

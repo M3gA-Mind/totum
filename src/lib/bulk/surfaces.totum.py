@@ -58,7 +58,10 @@ def _a_film(force, tension, length):
     return tension > 0 * tension and length > 0 * length
 
 
-@law(when=_a_film)
+@law(
+    when=_a_film,
+    source="Wikipedia, Surface tension, https://en.wikipedia.org/wiki/Surface_tension",
+)
 def film_pull(force, tension, length):
     """A film with two faces pulls on a bar of this length with twice the tension times the length.
 
@@ -73,7 +76,13 @@ def _smooth(excess, tension, radius, other=None):
     return tension > 0 * tension and smaller >= quantity("1 nm")
 
 
-@law(when=_smooth)
+@law(
+    when=_smooth,
+    source=(
+        "Young, Phil. Trans. R. Soc. 95, 65 (1805), doi:10.1098/rstl.1805.0005; Wikipedia, "
+        "Young-Laplace equation, https://en.wikipedia.org/wiki/Young%E2%80%93Laplace_equation"
+    ),
+)
 def laplace(excess, tension, radius, other=None):
     """The pressure just inside a curved surface is higher by the tension times its curvature.
 
@@ -106,7 +115,10 @@ def _wets_and_is_thin_tube(height, tension, density, radius, angle):
     return _thin_and_wetted(tension, density, radius, angle)
 
 
-@law(when=_wets_and_is_thin_tube)
+@law(
+    when=_wets_and_is_thin_tube,
+    source="Jurin, Phil. Trans. R. Soc. 30, 739 (1718), doi:10.1098/rstl.1717.0026",
+)
 def jurin(height, tension, density, radius, angle):
     """A liquid climbs a thin tube until the weight of the column equals the pull of the wall.
 
@@ -316,7 +328,10 @@ def _a_jet(radius, wavelength, grows):
     return radius > 0 * radius and wavelength > 0 * wavelength
 
 
-@law(when=_a_jet)
+@law(
+    when=_a_jet,
+    source="Rayleigh, Proc. Lond. Math. Soc. s1-10, 4 (1878), doi:10.1112/plms/s1-10.1.4",
+)
 def rayleigh_plateau(radius, wavelength, grows: bool):
     """A ripple on a jet grows if it is longer than the jet is round, 2 pi times its radius.
 
@@ -419,7 +434,10 @@ def drop_vapour_ratio(tension, molar_volume, radius, temperature):
     return exp(2 * tension * molar_volume / (radius * _R * temperature))
 
 
-@law(when=_large_enough)
+@law(
+    when=_large_enough,
+    source="Thomson, Phil. Mag. 42, 448 (1871), doi:10.1080/14786447108640606",
+)
 def kelvin(ratio, tension, molar_volume, temperature, radius, other=None):
     """The vapour pressure over a curved liquid, against a plain one, is exp(Vm p / (R T)).
 

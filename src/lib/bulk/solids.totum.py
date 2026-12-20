@@ -36,7 +36,10 @@ def _a_wave_on_layers(order, wavelength, spacing, angle):
     )
 
 
-@law(when=_a_wave_on_layers)
+@law(
+    when=_a_wave_on_layers,
+    source="Bragg and Bragg, Proc. R. Soc. A 88, 428 (1913), doi:10.1098/rspa.1913.0040",
+)
 def bragg(order, wavelength, spacing, angle):
     """Layers of atoms reflect waves strongly where their paths differ by whole waves.
 
@@ -65,7 +68,10 @@ def _small_strain(stress, stiffness, strain):
     return abs(strain) < exact("1/1000")
 
 
-@law(when=_small_strain)
+@law(
+    when=_small_strain,
+    source="Wikipedia, Hooke's law, https://en.wikipedia.org/wiki/Hooke%27s_law",
+)
 def hooke(stress, stiffness, strain):
     """Check uniaxial Hooke elasticity with free lateral faces.
 
@@ -105,7 +111,12 @@ def _warm(capacity, temperature, einstein_temperature):
     return temperature > einstein_temperature
 
 
-@law(when=_warm)
+@law(
+    when=_warm,
+    source=(
+        "Arovas, Thermodynamics and Statistical Mechanics, §4.7, Ideal Gas Statistical Mechanics"
+    ),
+)
 def dulong_petit(capacity, temperature, einstein_temperature):
     """A mole of atoms in any warm solid takes about 3R of heat per degree.
 

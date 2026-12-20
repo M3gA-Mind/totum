@@ -15,7 +15,9 @@ and the archived model at https://github.com/opencobra/cobrapy/blob/0.29.1/src/c
 Fluxes are signed numbers in mmol/s. The hypothetical medium allows glucose uptake and pyruvate
 secretion, each up to 1 mmol/s, with the opposite directions closed. The ATP-open medium also
 allows ATP secretion up to 1 mmol/s. The algebraic identities hold for arbitrary signed fluxes,
-so in particular for every choice within these bounds. The yield and blockage theorems additionally
+so in particular for every choice within these bounds. The individual rates of ATP, ADP, AMP,
+NAD+ and NADH give the premises for the combined pool proof in `gene_to_growth`.
+The yield and blockage theorems additionally
 require steady state, meaning no species accumulates. The yield model adds lactate dehydrogenase
 to recycle NAD+ and allows lactate and proton secretion. Its ATP hydrolysis flux measures ATP
 available for use.
@@ -132,10 +134,32 @@ def _pool_change(model, weights, fluxes):
     return dot(row, matrix(*model.stoichiometry) @ fluxes)
 
 
+_core_fluxes = _fluxes(core_network)
+_atp_change = unknown("ATP change")
+_adp_change = unknown("ADP change")
+_amp_change = unknown("AMP change")
+_nad_change = unknown("oxidized NAD change")
+_nadh_change = unknown("NADH change")
+adenosine_pool_change = _atp_change + _adp_change + _amp_change
+cofactor_pool_change = adenosine_pool_change + _nad_change + _nadh_change
+# Keep the individual rows in the certificate before their sum cancels.
+atp_rate, adp_rate, amp_rate, nad_rate, nadh_rate = (
+    amount_change == _pool_change(core_network, {name: 1}, _core_fluxes)
+    for amount_change, name in (
+        (_atp_change, "atp"),
+        (_adp_change, "adp"),
+        (_amp_change, "amp"),
+        (_nad_change, "nad"),
+        (_nadh_change, "nadh"),
+    )
+)
+
+
 @theorem
 def test_adenosine_is_conserved_for_every_flux():
     """ATP, ADP and AMP together stay constant for every flux in the glucose and pyruvate medium."""
-    return show(_pool_change(core_network, _adenosine, _fluxes(core_network)) == 0)
+    with given(atp_rate, adp_rate, amp_rate):
+        return show(adenosine_pool_change == 0)
 
 
 @theorem

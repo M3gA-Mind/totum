@@ -103,7 +103,12 @@ def grip(particle):
     always=(
         "Weak hypercharge is defined so that electric charge is weak spin plus hidden charge, for "
         "every particle of the standard model."
-    )
+    ),
+    source=(
+        "PDG 2025, Electroweak Model and Constraints on New Physics, the "
+        "Gell-Mann-Nishijima relation Q = T3 + Y/2, "
+        "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-standard-model.pdf"
+    ),
 )
 def charge_is_a_mixture(charge_, spin, hidden):
     """Electric charge is weak spin plus hidden charge, for every particle."""
@@ -111,7 +116,13 @@ def charge_is_a_mixture(charge_, spin, hidden):
     return charge_ == spin + hidden
 
 
-@law
+@law(
+    source=(
+        "PDG 2025, Electroweak Model and Constraints on New Physics, partial widths of "
+        "weak gauge bosons, "
+        "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-standard-model.pdf"
+    )
+)
 def z_boson_pairs(width, spin, charge_, colors):
     """How often the Z makes a pair. Approximate: to 2%, for particles much lighter than it."""
     return abs(width / z_rate(spin, charge_, colors) - 1) < exact("0.02")

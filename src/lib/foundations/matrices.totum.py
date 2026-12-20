@@ -316,7 +316,13 @@ def same(a, b):
     return all(alike(x, y) for p, q in pairs for x, y in zip(p, q, strict=True))
 
 
-@law(always="A Hermitian matrix is exactly the condition for an operator to be observable.")
+@law(
+    always="A Hermitian matrix is exactly the condition for an operator to be observable.",
+    source=(
+        "Wilde, From Classical to Quantum Shannon Theory, arXiv:1106.1445 (v8, 2019), "
+        "§3.4, Measurement"
+    ),
+)
 def observable(a):
     """Everything that can be measured is a matrix equal to its own dagger."""
     return same(a, a.dagger)
@@ -326,7 +332,11 @@ def observable(a):
     always=(
         "A unitary matrix is exactly a square transformation that preserves inner products and "
         "total probability."
-    )
+    ),
+    source=(
+        "Wilde, From Classical to Quantum Shannon Theory, arXiv:1106.1445 (v8, 2019), "
+        "§3.3, Reversible Evolution"
+    ),
 )
 def unitary(a):
     """Everything that can happen to an isolated system keeps the chances adding up to 1.

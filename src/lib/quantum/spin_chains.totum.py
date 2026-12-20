@@ -76,7 +76,13 @@ def _has_two_neighbours(size, waves, coupling):
     return size >= 3
 
 
-@law(when=_has_two_neighbours)
+@law(
+    when=_has_two_neighbours,
+    source=(
+        "F. Bloch, Zur Theorie des Ferromagnetismus, Z. Phys. 61, 206 (1930), "
+        "doi:10.1007/BF01339661"
+    ),
+)
 def flips_travel(size, waves, coupling):
     """In a ring of aligned spins, a single flip moves as a wave (Bloch).
 

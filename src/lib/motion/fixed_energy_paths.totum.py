@@ -90,7 +90,13 @@ def _lagrangian(kinetic, potential, count):
     return lagrangian
 
 
-@law(when=_on_energy_shell)
+@law(
+    when=_on_energy_shell,
+    source=(
+        "Chanda, Gibbons and Guha, Jacobi-Maupertuis-Eisenhart metric and geodesic flows "
+        "(2017), arXiv:1612.00375"
+    ),
+)
 def maupertuis(kinetic, potential, energy, places, speeds):
     """At physical speed, Jacobi and ordinary Lagrangian momenta and spatial slopes coincide.
 
@@ -113,7 +119,13 @@ def maupertuis(kinetic, potential, energy, places, speeds):
     return all(agrees(jacobi, ordinary) for jacobi, ordinary in zip(slopes, physical, strict=True))
 
 
-@law(when=_regular)
+@law(
+    when=_regular,
+    source=(
+        "Chanda, Gibbons and Guha, Jacobi-Maupertuis-Eisenhart metric and geodesic flows "
+        "(2017), arXiv:1612.00375"
+    ),
+)
 def jacobi_metric(kinetic, potential, energy, places, tangent):
     """Jacobi length is p · dq/ds with p evaluated at the fixed-energy physical speed."""
     gap, moving = energy - potential(*places), kinetic(places, tangent)
@@ -133,7 +145,13 @@ def _forward(kinetic, potential, energy, places, tangent, scale):
     return _regular(kinetic, potential, energy, places, tangent) and scale > 0
 
 
-@law(when=_forward)
+@law(
+    when=_forward,
+    source=(
+        "Chanda, Gibbons and Guha, Jacobi-Maupertuis-Eisenhart metric and geodesic flows "
+        "(2017), arXiv:1612.00375"
+    ),
+)
 def path_without_time(kinetic, potential, energy, places, tangent, scale):
     """Rescaling the tangent by a positive rate rescales the length density by that rate.
 

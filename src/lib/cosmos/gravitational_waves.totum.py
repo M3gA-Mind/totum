@@ -96,7 +96,13 @@ def _slow(change, mass_a, mass_b, period, eccentricity):
     return _c**3 * period > 10**4 * _gravity * (mass_a + mass_b)
 
 
-@law(when=_slow)
+@law(
+    when=_slow,
+    source=(
+        "Peters, Gravitational Radiation and the Motion of Two Point Masses (1964), "
+        "doi:10.1103/PhysRev.136.B1224"
+    ),
+)
 def orbits_shrink(change, mass_a, mass_b, period, eccentricity):
     """How much shorter an orbit gets for each unit of time, from the energy that it loses."""
     chirp = chirp_mass(mass_a, mass_b)

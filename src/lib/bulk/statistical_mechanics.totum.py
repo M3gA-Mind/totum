@@ -31,7 +31,13 @@ def _square_lattice(correlation, coupling, temperature):
     )
 
 
-@law(when=_square_lattice)
+@law(
+    when=_square_lattice,
+    source=(
+        "Peierls, Math. Proc. Camb. Phil. Soc. 32, 477 (1936), doi:10.1017/S0305004100019174; "
+        "Griffiths, Phys. Rev. 136, A437 (1964), doi:10.1103/PhysRev.136.A437"
+    ),
+)
 def ising_low_temp_correlation(correlation, coupling, temperature):
     """The mean product of any two spins in a cold square Ising sheet is at least 1/2.
 
@@ -146,7 +152,12 @@ def _quadratic_range(energy, stiffness, temperature):
     return stiffness > quantity("0 J") and temperature > quantity("0 K")
 
 
-@law(when=_quadratic_range)
+@law(
+    when=_quadratic_range,
+    source=(
+        "Arovas, Thermodynamics and Statistical Mechanics, §4.7, Ideal Gas Statistical Mechanics"
+    ),
+)
 def quadratic_equipartition(energy, stiffness, temperature):
     """One separable classical term a q² on the whole real line has mean energy k T / 2.
 
@@ -195,7 +206,10 @@ def _entropy_range(entropy, amount, volume, mass_, temperature):
     return _dilute_monatomic(amount, volume, mass_, temperature)
 
 
-@law(when=_entropy_range)
+@law(
+    when=_entropy_range,
+    source="Arovas, Thermodynamics and Statistical Mechanics, §4.8, Selected Examples",
+)
 def monatomic_entropy(entropy, amount, volume, mass_, temperature):
     """The macroscopic monatomic ideal-gas entropy is the Sackur-Tetrode expression.
 
@@ -218,7 +232,13 @@ def _mixing_range(change, left, right, volume_per_mole, mass_, temperature):
     )
 
 
-@law(when=_mixing_range)
+@law(
+    when=_mixing_range,
+    source=(
+        "Arovas, Thermodynamics and Statistical Mechanics, §2.12, Entropy of Mixing and the "
+        "Gibbs Paradox"
+    ),
+)
 def identical_gas_mixing(change, left, right, volume_per_mole, mass_, temperature):
     """Removing a partition between identical dilute gases adds no extensive entropy.
 
@@ -273,7 +293,10 @@ def _states_at_a_temperature(chance_high, chance_low, energy_gap, temperature):
     return temperature > 0 * temperature and 0 <= chance_high <= 1 and 0 <= chance_low <= 1
 
 
-@law(when=_states_at_a_temperature)
+@law(
+    when=_states_at_a_temperature,
+    source="Arovas, Thermodynamics and Statistical Mechanics, §4.4, Ordinary Canonical Ensemble",
+)
 def boltzmann_distribution(chance_high, chance_low, energy_gap, temperature):
     """In equilibrium, a state is less likely the more energy it has."""
     return agrees(chance_high, chance_low * boltzmann_ratio(energy_gap, temperature))
@@ -335,7 +358,10 @@ def _a_black_surface(power, area, temperature):
     return area > 0 * area and temperature > 0 * temperature
 
 
-@law(when=_a_black_surface)
+@law(
+    when=_a_black_surface,
+    source="Arovas, Thermodynamics and Statistical Mechanics, §5.5, Photon Statistics",
+)
 def stefan_boltzmann(power, area, temperature):
     """A black surface gives off power in proportion to the fourth power of temperature."""
     return agrees(power, _constants.stefan_boltzmann * area * temperature**4)
