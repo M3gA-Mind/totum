@@ -12,7 +12,6 @@ from totum.numbers import balls
 from totum.numbers.balls import Ball
 from totum.numbers.fast_fractions import _fraction
 
-
 _NOISE_IDS = count()
 Affine = tuple[Fraction, dict[int, Fraction]]
 _PI_NOISE_IDS: dict[int, int] = {}

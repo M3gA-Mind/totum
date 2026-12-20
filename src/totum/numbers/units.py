@@ -9,8 +9,8 @@ error to keep this true. A comparison that the error leaves open raises `ChemErr
 """
 
 from fractions import Fraction
-from typing import overload
 
+from totum.checking.evidence import note
 from totum.errors import ChemError
 from totum.numbers import balls
 from totum.numbers.affine import (
@@ -20,12 +20,9 @@ from totum.numbers.affine import (
     _fresh_affine,
     _has_persistent_cause,
     _next_noise,
-    _shared_ball_affine,
-    _shared_noise,
 )
 from totum.numbers.balls import Ball, Point
 from totum.numbers.dimensions import (
-    _BASE,
     _KIND_UNITS,
     _NONE,
     Dimension,
@@ -93,6 +90,7 @@ def _product_kind(a: Quantity, b: Quantity) -> str | None:
     if not any(b.dimension):
         return a.kind
     return None
+
 
 class OwnArithmetic:
     """A number of another kind, which knows by itself how to combine with a quantity.
@@ -346,6 +344,8 @@ class Quantity:
         For a unit expression with an ambiguous kind, give `kind` explicitly. A named kind that
         differs from this quantity requires calling `as_kind` first.
         """
+        from totum.numbers.unit_parsing import parse_unit  # unit_parsing builds Quantities
+
         size = parse_unit(unit)
         if kind is not None:
             size = size.as_kind(kind)
@@ -374,6 +374,8 @@ class Quantity:
 
     def show(self, unit: str, *, kind: str | None = None) -> str:
         """Print this quantity in `unit`, with its error if it has one."""
+        from totum.numbers.unit_parsing import parse_unit  # unit_parsing builds Quantities
+
         size = parse_unit(unit)
         if kind is not None:
             size = size.as_kind(kind)
@@ -900,6 +902,7 @@ def _has_own_sum(value: object) -> bool:
         return True
     known = as_quantity(value) is not None or isinstance(value, float | complex)
     return not known and hasattr(value, "__radd__")
+
 
 def middle(x: int | Fraction | Quantity) -> Fraction | Quantity:
     """The middle of a number's bound, to 24 digits. This is where the error is left behind.

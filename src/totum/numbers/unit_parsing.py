@@ -13,7 +13,6 @@ from totum.numbers.dimensions import _NONE, _PREFIXES, _UNIT_KINDS, _UNITS, _UNP
 from totum.numbers.sources import _CODATA_2022, MeasurementContext, Source, source
 from totum.numbers.units import Quantity
 
-
 _FACTOR = re.compile(r"([A-Za-zµÅ]+)(?:\^(-?\d+))?", re.ASCII)
 _QUANTITY = re.compile(r"\s*([+-]?\d+(?:\.\d+)?(?:e[+-]?\d+)?)\s*(.*?)\s*", re.ASCII)
 _MEASURED = re.compile(r"\s*([+-]?\d+(?:\.(\d+))?)\((\d+)\)(?:e([+-]?\d+))?\s*(.*?)\s*", re.ASCII)

@@ -3,7 +3,6 @@
 from collections.abc import Callable
 from fractions import Fraction
 
-
 _coprime: Callable[[int, int], Fraction] = Fraction._from_coprime_ints  # type: ignore[attr-defined]
 """`Fraction(top, bottom)` for a top and a bottom above zero with no common divisor.
 

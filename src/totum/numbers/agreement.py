@@ -10,7 +10,6 @@ from totum.checking.evidence import note
 from totum.errors import ChemError
 from totum.numbers.units import OwnArithmetic, Quantity, as_quantity
 
-
 _WIDEST = Fraction(1, 10)
 """The errors of two numbers that agree, as a share of the larger one, unless told otherwise."""
 

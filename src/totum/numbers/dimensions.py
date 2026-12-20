@@ -9,7 +9,6 @@ from fractions import Fraction
 
 from totum.errors import ChemError
 
-
 _BASE = ("kg", "m", "s", "A", "K", "mol", "cd")
 Dimension = tuple[int, ...]
 _NONE: Dimension = (0,) * len(_BASE)
