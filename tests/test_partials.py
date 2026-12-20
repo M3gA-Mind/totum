@@ -824,3 +824,32 @@ def test_first_order_arithmetic_retains_a_zero_factors_domain() -> None:
     )
     [problem] = result.problems
     assert "first_order needs an open domain at zero" in problem.message
+
+
+@pytest.mark.parametrize(
+    ("operation", "message"),
+    [
+        ("1 - pair", "subtract a first_order pair only from another pair"),
+        ("pair / 2", "divide a first_order pair"),
+        ("2 / pair", "divide a first_order pair"),
+        ("pair ** 2", "raise a first_order pair to a power"),
+        ("2 ** pair", "raise a first_order pair to a power"),
+        ("pair == 0", "compare the .value or the .coefficient of a first_order pair"),
+        ("pair != 0", "compare the .value or the .coefficient of a first_order pair"),
+    ],
+)
+def test_first_order_pairs_refuse_what_they_cannot_replay_with_a_message(
+    operation: str, message: str
+) -> None:
+    result = check(
+        dedent(f"""
+        @theorem
+        def pair_arithmetic():
+            eps = unknown("eps")
+            pair = first_order(2 + eps, eps, factored=True)
+            return show({operation})
+        """)
+    )
+    [problem] = result.problems
+    assert message in problem.message
+    assert "TypeError" not in problem.message
