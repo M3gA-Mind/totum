@@ -204,7 +204,7 @@ def thomas_fermi_normalization_and_energy():
     mass, length = unknown("m", "kg", above=0), unknown("a", "m", above=0)
     rates = tuple(unknown(name, "s^-1", above=0) for name in ("wx", "wy", "wz"))
     hbar = unknown("hbar", "J s", above=0)
-    circle = unknown("pi", above=0)
+    circle = unknown("circle", above=0)
     speed = unknown("edge speed", "m/s", above=0)
     mu, radii, peak, energy = _ellipsoid(number, mass, length, rates, hbar, circle, speed)
     coupling = _coupling(mass, length, hbar, circle)
