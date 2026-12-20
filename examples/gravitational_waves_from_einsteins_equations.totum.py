@@ -5,8 +5,9 @@ The library compares the first-order Riemann tensor with exact Curvature and
 checks the Ricci and Einstein coefficients using the factored curvature.
 
 A coordinate shift changes the divergence D of the trace-reversed ripple by
-−□ξ. A supplied solution of □ξ = D reaches Lorenz gauge. Given vanishing
-derivatives of D, the linear Einstein tensor is −□h̄/2, so vacuum gives □h̄ = 0.
+-□ξ. A supplied shift satisfying □ξ = D at an event makes D zero there. In
+Lorenz gauge D vanishes throughout a neighborhood. Its first derivatives then
+vanish, so the linear Einstein tensor is -□h̄/2 and vacuum gives □h̄ = 0.
 For a nonconstant cosine mode with nonzero amplitude the wave covector is null,
 giving speed c. Residual gauge and the Lorenz constraints leave plus and cross.
 
@@ -37,7 +38,7 @@ assert _linear.source_mass_and_dipole_divergence_identities()
 
 @theorem
 def a_plus_ripple_is_a_vacuum_wave():
-    """Check a plus mode with phase t − z and nonzero first-order tidal curvature."""
+    """Check a plus mode with phase t - z and nonzero first-order tidal curvature."""
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
     plus = [[0, 0, 0, 0], [0, 1, 0, 0], [0, 0, -1, 0], [0, 0, 0, 0]]
     ripple = _linear.vacuum_plane_wave(plus, (1, 0, 0, -1))
