@@ -8,20 +8,37 @@ Most quantities are exact. A measured number, a root, or a wave is not, so it ca
 error to keep this true. A comparison that the error leaves open raises `ChemError`.
 """
 
-import re
-from collections.abc import Callable, Iterator, Mapping
-from contextlib import contextmanager
-from contextvars import ContextVar
-from dataclasses import dataclass
 from fractions import Fraction
-from itertools import count
 from typing import overload
 
-from totum.checking.evidence import note
 from totum.errors import ChemError
 from totum.numbers import balls
+from totum.numbers.affine import (
+    Affine,
+    _affine_radius,
+    _bounded_causes,
+    _fresh_affine,
+    _has_persistent_cause,
+    _next_noise,
+    _shared_ball_affine,
+    _shared_noise,
+)
 from totum.numbers.balls import Ball, Point
+from totum.numbers.dimensions import (
+    _BASE,
+    _KIND_UNITS,
+    _NONE,
+    Dimension,
+    _checked_kind,
+    _inverted,
+    _kinds_for,
+    _product,
+    _unit_name,
+)
 from totum.numbers.exact_limits import check_power_size, checked_exact
+from totum.numbers.fast_fractions import _coprime, _fraction
+from totum.numbers.printing import _number
+from totum.numbers.sources import MeasurementContext, Source
 
 DataIdentity = tuple[str, str, int, str]
 _ZERO = Fraction(0)
