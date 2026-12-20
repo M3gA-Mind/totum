@@ -16,8 +16,14 @@ def checked_proofs(tmp_path_factory: pytest.TempPathFactory) -> str:
     model = LIBRARY / "cells" / "tumour_populations.totum.py"
     proof = tmp_path / "proof.json"
     assert main(["--no-sorry", "--proofs", str(proof), str(model)]) == 0
+    shutil.copytree(
+        Path(certificates.__file__).parent,
+        tmp_path / "certificates",
+        ignore=shutil.ignore_patterns("__pycache__"),
+    )
     checked = subprocess.run(
-        [sys.executable, "-I", "-m", "totum.certificates", str(proof)],
+        [sys.executable, "-I", "-m", "certificates", str(proof)],
+        cwd=tmp_path,
         capture_output=True,
         text=True,
         check=True,
