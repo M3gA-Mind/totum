@@ -95,7 +95,10 @@ def _a_cosine_wave(wave):
     )
 
 
-@law(when=_a_cosine_wave)
+@law(
+    when=_a_cosine_wave,
+    source="OpenStax, University Physics Volume 2, §16.2, Plane Electromagnetic Waves",
+)
 def wave_obeys_maxwell(wave):
     """A plane wave keeps itself going: each field changes just as the other one demands.
 

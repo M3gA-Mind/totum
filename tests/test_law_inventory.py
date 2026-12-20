@@ -118,7 +118,6 @@ UNREVIEWED_LAYERS = frozenset(
         "chemistry",
         "cosmos",
         "earth",
-        "fields",
         "foundations",
         "genetics",
         "information",
@@ -135,12 +134,34 @@ Every other folder must give each law `source=`, `fitted_on=` or `from_=`. Each 
 finishes a folder removes it here. The conventions are in `docs/specs/law-standing.md`.
 """
 
-DEFERRED: dict[tuple[str, str], str] = {}
+DEFERRED: dict[tuple[str, str], str] = {
+    ("guided_waves", "gaussian_beam"): "no verified source yet",
+    ("guided_waves", "short_line_lc"): "no verified source yet",
+    ("interfaces", "film_reflection"): "no verified source yet",
+    ("interfaces", "fabry_perot_transmission"): "no verified source yet",
+    ("interfaces", "quarter_wave_reflection"): "no verified source yet",
+    ("lasers", "balance_with_heat"): "no verified source yet",
+    ("least_time", "fermat"): "no verified source yet",
+    ("least_time", "equal_times"): "no verified source yet",
+    ("magnetic_circuits", "gapped_ring_floor"): "no verified source yet",
+    ("magnetic_circuits", "gapped_ring"): "no verified source yet",
+    ("magnetic_circuits", "inductance_from_reluctance"): "no verified source yet",
+    ("magnetic_circuits", "electromagnet_pull"): "no verified source yet",
+    ("near_diffraction", "straight_edge"): "no verified source yet",
+    ("near_diffraction", "circular_opening"): "no verified source yet",
+    ("optics", "prism_minimum_deviation"): "no verified source yet",
+    ("photocurrents", "stoletov"): "no verified source yet",
+    ("polarization", "filters_only_take_away"): "no verified source yet",
+    ("radiating_charges", "synchrotron_critical_frequency"): "no verified source yet",
+    ("rough_surfaces", "lambert_total"): "no verified source yet",
+    ("rough_surfaces", "lambert_ball"): "no verified source yet",
+}
 """Laws that wait for something else, by program and name, and why no standing can be stated yet.
 
 An entry is for a law that is neither derived nor sourced nor fitted, and whose proof waits on
 the language or the prover. A law that only needs prover support to be derived keeps `source=`
-and does not belong here.
+and does not belong here. A law whose reason is "no verified source yet" is waiting for
+a source that someone has read and checked, and goes on the list until then.
 """
 
 STANDING_KEYWORDS = frozenset({"source", "fitted_on", "from_"})

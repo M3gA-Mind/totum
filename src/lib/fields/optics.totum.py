@@ -26,7 +26,10 @@ def _angles_from_the_normal(*angles):
     return all(0 <= angle <= pi / 2 for angle in angles)
 
 
-@law(when=_angles_from_the_normal)
+@law(
+    when=_angles_from_the_normal,
+    source="OpenStax, University Physics Volume 3, §1.2, The Law of Reflection",
+)
 def reflection(angle_in, angle_out):
     """A mirror sends light back at the angle at which it came."""
     return agrees(angle_in, angle_out)
@@ -37,7 +40,10 @@ def _a_bend_between_two_materials(index_a, angle_a, index_b, angle_b):
     return index_a > 0 and index_b > 0 and _angles_from_the_normal(angle_a, angle_b)
 
 
-@law(when=_a_bend_between_two_materials)
+@law(
+    when=_a_bend_between_two_materials,
+    source="OpenStax, University Physics Volume 3, §1.3, Refraction",
+)
 def snell(index_a, angle_a, index_b, angle_b):
     """Light bends where it changes speed."""
     return agrees(index_a * sin(angle_a), index_b * sin(angle_b))
@@ -53,7 +59,7 @@ def reflected_share(index_a, index_b):
     return ((index_a - index_b) / (index_a + index_b)) ** 2
 
 
-@law(when=_wide)
+@law(when=_wide, source="OpenStax, University Physics Volume 3, §2.4, Thin Lenses")
 def thin_lens(opening, wavelength, focal, object_distance, image_distance):
     """A lens gathers the rays from each point of an object into a point of its image.
 
@@ -74,7 +80,10 @@ def _slits_and_light(order, wavelength, spacing, angle):
     return wavelength > 0 * wavelength and spacing > 0 * spacing and -pi / 2 <= angle <= pi / 2
 
 
-@law(when=_slits_and_light)
+@law(
+    when=_slits_and_light,
+    source="OpenStax, University Physics Volume 3, §4.4, Diffraction Gratings",
+)
 def grating(order, wavelength, spacing, angle):
     """Slits send light to the angles at which neighbouring paths differ by whole waves."""
     _counting.no_truth_values(order=order)

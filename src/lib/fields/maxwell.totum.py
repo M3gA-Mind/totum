@@ -110,7 +110,11 @@ def _zero(numbers):
     always=(
         "The magnetic field is the curl of the potential, and a curl has no source, "
         "so it holds for every potential and every event."
-    )
+    ),
+    source=(
+        "David Tong, Electromagnetism lecture notes, §3.2, The Vector Potential, "
+        "https://davidtong.org/teaching/electromagnetism/"
+    ),
 )
 def no_magnetic_poles(fields):
     """Magnetic field lines never start or end."""
@@ -121,7 +125,11 @@ def no_magnetic_poles(fields):
     always=(
         "Both fields are made from one potential, and Faraday's equation then holds "
         "for every potential and every event."
-    )
+    ),
+    source=(
+        "David Tong, Electromagnetism lecture notes, §4.1, Faraday's Law of Induction, "
+        "https://davidtong.org/teaching/electromagnetism/"
+    ),
 )
 def faraday(fields):
     """A changing magnetic field makes an electric one that goes round it."""
@@ -133,7 +141,13 @@ def _fields_of_a_potential(fields):
     return isinstance(fields, Fields)
 
 
-@law(when=_fields_of_a_potential)
+@law(
+    when=_fields_of_a_potential,
+    source=(
+        "David Tong, Electromagnetism lecture notes, §4.3, And There Was Light, "
+        "https://davidtong.org/teaching/electromagnetism/"
+    ),
+)
 def empty_space(fields):
     """Where there are no charges or currents, neither kind of field needs any."""
     return agrees(fields.charge, 0) and _zero(fields.current)
@@ -144,7 +158,13 @@ def _fields_that_need_no_current(fields):
     return isinstance(fields, Fields) and _zero(fields.current)
 
 
-@law(when=_fields_that_need_no_current)
+@law(
+    when=_fields_that_need_no_current,
+    source=(
+        "David Tong, Electromagnetism lecture notes, §4.4, Transport of Energy: The "
+        "Poynting Vector, https://davidtong.org/teaching/electromagnetism/"
+    ),
+)
 def energy_is_conserved(fields):
     """Where the fields need no current, energy in one place changes only by flowing (Poynting)."""
     return agrees(fields.energy_balance, 0)

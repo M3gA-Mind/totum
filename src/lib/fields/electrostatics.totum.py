@@ -28,7 +28,7 @@ def _separated(_force, _charge_a, _charge_b, distance):
     return distance > 0 * distance
 
 
-@law(when=_separated)
+@law(when=_separated, source="OpenStax, University Physics Volume 2, §5.3, Coulomb's Law")
 def coulomb_law(force_, charge_a, charge_b, distance):
     """The force between charges at rest falls with the square of the distance."""
     return agrees(force_, force(charge_a, charge_b, distance))
@@ -311,7 +311,13 @@ def multipole_fields(charges, place):
     return tuple(tuple(_k * x for x in term) for term in (monopole, dipole, quadrupole))
 
 
-@law(when=_outside_sources)
+@law(
+    when=_outside_sources,
+    source=(
+        "David Tong, Electromagnetism lecture notes, §2.2.3, General Charge "
+        "Distributions, https://davidtong.org/teaching/electromagnetism/"
+    ),
+)
 def electric_multipoles(fields, charges, place):
     """The first three exterior Coulomb field terms decay as 1/r², 1/r³, and 1/r⁴.
 
