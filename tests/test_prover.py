@@ -1608,6 +1608,19 @@ def test_first_order_part_of_relativistic_energy_is_kinetic_energy() -> None:
     assert not replay(book.data()).problems
 
 
+def test_first_order_has_the_unit_of_the_formula_over_the_axis() -> None:
+    """With `x` in m and `eps` in s, the coefficient of `eps` in `x*eps` is in m."""
+    x, eps = unknown("x", "m"), unknown("eps", "s")
+    length, speed, product = unknown("d", "m"), unknown("v", "m/s"), x * eps
+    coefficient = first_order(product, eps)
+    assert coefficient == x
+    assert coefficient - length == x - length
+    with pytest.raises(ChemError, match="cannot compare: the units are those of 1 m and 1 m s"):
+        _ = coefficient == speed
+    with pytest.raises(ChemError, match="cannot compare: the units are those of 1 m and 1 m s"):
+        _ = coefficient == product
+
+
 @pytest.mark.parametrize(
     "formula", ["1/eps", "eps/eps - 1", "sqrt(eps**2)", "sqrt(0*eps)", "log(eps)"]
 )
