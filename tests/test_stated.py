@@ -76,13 +76,13 @@ MOTZKIN = """
 p, q = unknown("p"), unknown("q")
 
 
-@theorem
+@theorem(example=[p == 1, q == 1])
 def motzkin():
     with stated("the Motzkin form is not below zero"):
         return show(p**4 * q**2 + p**2 * q**4 - 3 * p**2 * q**2 + 1 >= 0)
 
 
-@theorem
+@theorem(example=[p == 1, q == 1])
 def and_one_more():
     return show(p**4 * q**2 + p**2 * q**4 - 3 * p**2 * q**2 + 2 >= 1, using=[motzkin])
 """
@@ -323,13 +323,13 @@ p, q = unknown("p"), unknown("q")
 x = unknown("x", above=0)
 
 
-@theorem
+@theorem(example=[p == 1, q == 1, x == 1])
 def motzkin_and_more():
     with stated("the Motzkin form and a little more is above zero"):
         return show(p**4 * q**2 + p**2 * q**4 - 3 * p**2 * q**2 + 1 + x > 0)
 
 
-@theorem
+@theorem(example=[p == 1, q == 1, x == 1])
 def and_one():
     return show(p**4 * q**2 + p**2 * q**4 - 3 * p**2 * q**2 + 2 + x > 1, using=[motzkin_and_more])
 """
