@@ -26,6 +26,12 @@ What the theorems prove, for every ripple of that kind:
 - The identity 2 G¹ + □h̄ = (divergence terms) for the Einstein tensor and the wave operator on
   the trace-reversed ripple, and the law that a gauge shift changes the divergence by -□ξ.
 
+For a vacuum cosine mode in Lorenz gauge, the covector is null when the amplitude is
+nonzero. Nonzero null covectors give two physical polarizations after residual gauge.
+A weak Brinkmann wave admits a local transverse traceless chart, and a plus wave
+changes the two transverse radii of a free-fall ring by opposite fractions at first order.
+See MTW §§35.4–35.6 and Carroll, Spacetime and Geometry §7.4.
+
 What they do not prove:
 
 - That the first-order parts of the exact Ricci, scalar and Einstein curvature equal those of

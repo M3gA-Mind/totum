@@ -19,6 +19,21 @@ The modified Monod and Pirt fits use aerobic, glucose-limited E. coli K-12 MG165
 
 In `relativity`, `first_order_energy_is_newtons_kinetic_energy` gives an exact coefficient at zero squared-speed scale. The scale `eps` multiplies v² in the Lorentz factor. At `eps = 0` the square root has argument one for every finite speed parameter. The finite-speed relativistic energy still requires a subluminal speed.
 
+## Linear gravity
+
+The [linear gravity](world.md#the-cosmos) plane-wave proofs use real constant
+amplitudes and covectors on Cartesian Minkowski spacetime with c = 1. For a
+nonzero Lorenz-gauge amplitude in vacuum, the covector is null. A nonzero null
+covector has two physical polarizations after residual gauge; a zero covector
+gives a constant perturbation.
+
+The Brinkmann pull-back holds to first order in wave strength for any C³
+profile F, with Brinkmann shape ε F″/2. The local chart is regular near ε = 0
+at each event. The free-fall ring theorem uses a C² plus profile and
+infinitesimal separations. The axial fractional changes relative to the
+unperturbed ring are F/2 and −F/2 at first order. These coefficient identities
+are exact.
+
 ## Shortcuts that were compared
 
 Each reduction was compared with the raw physics it replaces and differed by at most the share under "Within". The library checks these comparisons again each time it runs. The raw physics may not call the formula it checks, even through another function. The model proofs for Michaelis–Menten, DNA melting, Jukes–Cantor and membrane transport state their assumptions in the [map of the world](world.md). The Michaelis–Menten reduction below proves its 0.5% bound against the exact instantaneous mass-action rate at the stated reading time. The time-stepping trials give a separate numerical comparison.
