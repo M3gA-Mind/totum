@@ -1155,7 +1155,7 @@ def two_traveling_profiles_solve_the_wave_equation():
 
 @theorem
 def flat_profiles_at_an_event_give_no_time_change():
-    """If both profile slopes vanish at their phases at an event, the wave has zero time derivative there.
+    """At an event where both profile slopes vanish at their phases, the time derivative is zero.
 
     If the slopes vanish on neighborhoods of those phases, the same pointwise claim applies
     throughout the times and places whose phases stay in those neighborhoods. A single flat
