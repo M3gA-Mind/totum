@@ -33,6 +33,25 @@ every ripple. They do not show that it equals the first-order part of the exact 
 `η + ε h`. That equality is checked for one closed-form diagonal ripple only, until
 [#626](https://github.com/tinyhumansai/totum/issues/626) is done.
 
+## Linearised gauge and waves
+
+`linear_gravity.gauge_ripple(xi)` symmetrizes the derivative of four covariant coordinate-shift
+fields in the Cartesian Minkowski chart. If the fields have three continuous derivatives, every
+first-order Riemann component vanishes. A smooth profile of `t - z/v` travels along the z axis at
+any nonzero signed coordinate speed `v`. Its first-order curvature is zero at every speed.
+[Eddington, 1922](https://doi.org/10.1098/rspa.1922.0085)
+
+For a twice continuously differentiable ripple, trace reversal subtracts half its flat trace
+times the flat metric. The wave form requires the raised divergence of the trace-reversed
+ripple to vanish throughout the chart. In this Lorenz gauge the Einstein tensor is
+`-□h̄/2`, where `□ = -∂ₜ² + ∂ₓ² + ∂ᵧ² + ∂𝓏²` in units with `G = c = 1`.
+Thus `□h̄ = 0` in vacuum and `□h̄ = -16πT` when the first-order Einstein equation
+holds with source `T`. The characteristic speed is the metric's light speed.
+[Carroll, §6](https://arxiv.org/abs/gr-qc/9712019)
+
+If a supplied shift solves `□ξ_b = ∂^a h̄_ab`, subtract its gauge ripple from `h` to
+reach Lorenz gauge. Existence of a shift solving that PDE is a premise.
+
 ## Metric pull-back
 
 Metric pull-back uses one distinct real unknown per new coordinate and the domain conditions for the map and metric. Schwarzschild and ingoing Eddington–Finkelstein agree for `M > 0`, `r > 0`, `-1 < u < 1`, and either side of `r = 2M`. The ingoing chart is regular on the future horizon, where the Kretschmann scalar is `3/(4M^4)`. At fixed positive mass the scalar exceeds any positive bound `B` for `r < 1` and `r < 48 M^2/B`. The plane-wave charts overlap wherever `sin(u)` is nonzero. The first squared Rosen scale approaches zero at `u = 0`, where the Brinkmann metric still has constant Riemann entries and determinant −1.
