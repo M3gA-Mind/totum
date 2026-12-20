@@ -338,7 +338,7 @@ _MOTION_RULES = ("lasts", "hits", "settles", "reaches", "encloses")
 
 
 def test_every_statement_rule_has_a_forgery_case() -> None:
-    assert {rule for rule, *_ in _STATEMENT_CASES} | {*_MOTION_RULES, "returns"} == set(
+    assert {rule for rule, *_ in _STATEMENT_CASES} | {*_MOTION_RULES, "returns", "handover"} == set(
         certificates._FIELDS
     )
 

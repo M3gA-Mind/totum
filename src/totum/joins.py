@@ -17,6 +17,7 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from types import CodeType
 
+from totum.certificates import _HANDED_FIRST, _HANDED_SECOND, _follows_from_one, check
 from totum.errors import ChemError
 from totum.evidence import assume, keep_shown, settle, use_theorem
 from totum.prover import (
@@ -303,6 +304,137 @@ def put_together(
         limits=told.limits,
     )
     return shown, [*_said_of_fixed(unnamed), *goes_on, *_said_of_limits(told.limits)]
+
+
+def handed_over(first: object, second: object) -> bool:
+    """Put two motions with different rates together: the second goes on from where the first ends.
+
+        @theorem
+        def a_stone_falls_into_a_pond():
+            return handed_over(it_falls, it_sinks)
+
+    `first` and `second` are theorems by name, each of which used `reaches`, one after the other
+    and in the same order if they used it several times. The motion that they show is: follow
+    the rates of the first, from its start, to its goal; then follow the rates of the second from
+    the state that has been reached, to its goal. A law that changes at a moment, as at a surface
+    or a jump in density, is two laws, and each is followed by `reaches` as it is.
+
+    What the second takes for its `start`, and for `given`, has to follow from the first. Each
+    claim has to follow from *one* claim of the first's `goal`, or of what the first is given or
+    starts at about what does not move in it: it is a number more than a positive multiple of it,
+    as `x > 3` follows from `x > 4` and `x >= 3`, and `x == 2` from `x == 2`, and from nothing else.
+    Nothing is searched for or combined, so write the goal of the first as the second wants its
+    start. A claim of what the second is given, about unknowns that the first has nothing to do
+    with, is not shown, and stays assumed. The evidence lists it, and no longer lists what is shown.
+
+    The result is a motion with no rates of its own, that has the start and the given of the first,
+    and the goal of the second. It can be the `second` of another `handed_over`, but not the first,
+    and it is not for `joined`.
+
+    It does not say that the hand-over is at the first moment at which the goal of the first is
+    met, as `reaches` does not say that either: that is for a law that changes where something
+    crosses a mark, and only holds where the motion crosses it once. See `docs/specs/orbits.md`.
+    """
+    caller = sys._getframe(1).f_code
+    one, two = _placed(first), _placed(second)
+    if one.by or two.by:
+        raise ChemError("`handed_over` takes theorems as they are, without `where`")
+    wanted = [(one, _HANDED_FIRST), (two, _HANDED_SECOND)]
+    parts = []
+    for placed, allowed in wanted:
+        found = [item for item in placed.of.shown if isinstance(item, Shown)]
+        bad = [item.rule for item in found if item.rule not in allowed]
+        if not found or bad:
+            raise ChemError(
+                f"theorem '{placed.of.name}' shows {', '.join(bad) or 'nothing about a motion'}, "
+                f"and `handed_over` takes {' or '.join(f'`{word}`' for word in allowed)} there"
+            )
+        parts.append(found)
+    if len(parts[0]) != len(parts[1]):
+        raise ChemError(
+            f"theorem '{one.of.name}' followed {len(parts[0])} motions and theorem "
+            f"'{two.of.name}' {len(parts[1])}. They are put together one by one, in order"
+        )
+    from totum.witness import Book
+
+    results = [
+        _hand_over(a, b, one.of.name, two.of.name, number)
+        for number, (a, b) in enumerate(zip(*parts, strict=True))
+    ]
+    book = Book()
+    for shown, _ in results:
+        number = book.number(shown)
+        book.theorems.append({"name": "it", "file": "", "shows": [number]})
+    problems = check(book.data()).problems
+    if problems:
+        raise ChemError(f"these two do not fit together: {problems[0]}")
+    use_theorem(one.of.name, one.of.evidence, caller, assumed=False)
+    use_theorem(two.of.name, two.of.evidence, caller, assumed=False)
+    discharged: set[str] = set()
+    fresh: list[str] = []
+    for (_, discharge), (a, b) in zip(results, zip(*parts, strict=True), strict=True):
+        discharged |= discharge
+        names = [n for n in b.fixed if n not in a.fixed and n not in (a.rates or {})]
+        fresh += _said_of_fixed(_names[n] for n in names)
+    lines = [
+        *one.of.evidence.assumed,
+        *(line for line in two.of.evidence.assumed if line not in discharged),
+    ]
+    assume([*lines, *(line for line in fresh if line not in lines)], caller)
+    for shown, _ in results:
+        keep_shown(shown)
+    return True
+
+
+def _hand_over(a: Shown, b: Shown, first: str, second: str, number: int) -> tuple[Shown, set[str]]:
+    """Two motions as one that is handed over, and the lines of the evidence that it shows."""
+    where = f"theorems '{first}' and '{second}', motion {number + 1}"
+    for shown in (a, b):
+        if shown.throughout or shown.section is not None:
+            raise ChemError(
+                f"{where}: a motion that is taken for true at every moment is not taken"
+            )
+        for claim in (*shown.given, *shown.start, *shown.goal):
+            if not _is_polynomial(claim.of):
+                raise ChemError(f"{where}: '{claim}' is not of plain unknowns")
+    moving = set(a.rates or {})
+    facts = [*a.goal]
+    facts += [c for c in (*a.given, *a.start) if not _mentions(c.of, moving)]
+    known = {
+        name.number for claim in (*a.given, *a.start, *a.goal) for name in _unknowns_in([claim.of])
+    }
+    known |= set(a.rates or {}) | set(a.fixed)
+    carried: list[Claim] = []
+    discharged: set[str] = set()
+    for word, claims in (("start", b.start), ("given", b.given)):
+        for claim in claims:
+            if any(
+                _follows_from_one((f.kind, dict(f.of.top)), (claim.kind, dict(claim.of.top)))
+                for f in facts
+            ):
+                discharged.add(
+                    f"at the start: '{claim}'" if word == "start" else f"given: '{claim}'"
+                )
+                continue
+            about = {name.number for name in _unknowns_in([claim.of])}
+            if word == "given" and not about & known:
+                carried.append(claim)
+                continue
+            raise ChemError(
+                f"{where}: the second motion needs '{claim}' "
+                f"{'at its start' if word == 'start' else 'of what it is given'}, and "
+                f"the first does not give that. It gives: "
+                f"{'; '.join(f"'{f}'" for f in facts) or 'nothing'}. Make its goal say it, "
+                "with one claim, as the second wants it"
+            )
+    shown = Shown(
+        "handover",
+        given=(*a.given, *carried),
+        start=a.start,
+        goal=b.goal,
+        parts=(a, b),
+    )
+    return shown, discharged
 
 
 _WAITS = ("happens", "hits", "joined", "reaches", "eventually")

@@ -158,3 +158,40 @@ def test_refuses_a_fixed_number_without_two_ends() -> None:
     )
     [found] = check(program, "free.totum.py").problems
     assert "no two ends" in found.message
+
+
+def test_a_motion_that_emerges_can_be_the_first_stage_of_a_hand_over() -> None:
+    """`handed_over` takes the box that `emerges` shows as the start of a `reaches`."""
+    program = dedent(HEAD) + dedent(
+        """
+            def make_rates():
+                return [(x, 1), (th, x * u), (u, -(th + 3 * u) / x)]
+
+            @theorem
+            def it_emerges():
+                with given(x > 0):
+                    rates = make_rates()
+                return emerges(
+                    rates, clock=x, series=SERIES, until=exact("0.5"),
+                    remainders=[(th, eps)],
+                    goal=[th > exact("0.95885"), th < exact("0.95886"), u > -exact("0.35"),
+                          u < -exact("0.3")],
+                )
+
+            @theorem
+            def it_goes_on():
+                with given(x > 0):
+                    return reaches(
+                        make_rates(),
+                        start=[x == exact("0.5"), th > exact("0.95885"), th < exact("0.95886"),
+                               u > -exact("0.35"), u < -exact("0.3")],
+                        goal=[x >= exact("0.6")], within=1,
+                    )
+
+            @theorem
+            def it_all_together():
+                return handed_over(it_emerges, it_goes_on)
+            """
+    )
+    result = check(program, "hand.totum.py")
+    assert not result.problems, result.problems

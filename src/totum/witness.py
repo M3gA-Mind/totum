@@ -1954,6 +1954,14 @@ def _partial_residual(writer: _Writer, formula: Unknown, given: Sequence[Claim])
             match shape:
                 case ("first_order", Unknown() as source, _Name() as axis, _, _):
                     row = at_zero(one, source, axis, visit(source) if source._has_partial else None)
+                case (
+                    ("first_order_sum" | "first_order_product") as op,
+                    Unknown() as left,
+                    Unknown() as right,
+                ):
+                    row = [op, visit(left), visit(right)]
+                case ("first_order_value", Unknown() as coefficient):
+                    row = ["first_order_value", visit(coefficient)]
                 case ("partial", Unknown() as source, _Name() as axis):
                     part = visit(source)
                     by = table.name(axis)
@@ -2683,6 +2691,20 @@ def _write_comes_back(book: Book, table: _Table, shown: Shown) -> dict[str, Any]
     return {"back": book.number(shown.back), **_motion(table, shown)[1]}
 
 
+def _write_handover(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """Name the two motions, and where each of their atoms is among those of this statement."""
+    links = []
+    for part in shown.parts:
+        number = book.number(part)  # Written first, so that this one can name it by its number.
+        other = book.tables[number]
+        into = [
+            table.name(made) if atom.kind == "unknown" and isinstance(made, _Name) else None
+            for atom, made in zip(other.atoms, other.made_of, strict=True)
+        ]
+        links.append({"statement": number, "into": into})
+    return {"links": links}
+
+
 def _write_tells(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     method = shown.method
     assert isinstance(method, Method)
@@ -2884,6 +2906,7 @@ _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "encloses": _write_encloses,
     "emerges": _write_emerges,
     "comes_back": _write_comes_back,
+    "handover": _write_handover,
     "tells": _write_tells,
     "no_closed_orbit": _write_no_closed_orbit,
 }
