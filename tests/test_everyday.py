@@ -195,7 +195,10 @@ def _rigid_layer(rayleigh_number: str, churning: bool) -> tuple[object, ...]:
     gap, expansion = quantity("1 cm"), quantity("2e-4 K^-1")
     viscosity, rate = quantity("1e-6 m^2/s"), quantity("1e-7 m^2/s")
     drop = (
-        exact(rayleigh_number) * viscosity * rate / (constants.standard_gravity * expansion * gap**3)
+        exact(rayleigh_number)
+        * viscosity
+        * rate
+        / (constants.standard_gravity * expansion * gap**3)
     )
     assert heat.rayleigh(gap, drop, expansion, viscosity, rate) == exact(rayleigh_number)
     return (churning, gap, 20 * gap, drop, expansion, viscosity, rate)
