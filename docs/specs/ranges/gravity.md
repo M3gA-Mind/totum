@@ -79,6 +79,19 @@ GW150914 check compares the bounded totals directly. The transported area and th
 focusing margin require separate geometric inputs.
 [Reall, §§4.9–4.11](https://www.damtp.cam.ac.uk/user/hsr1000/black_holes_lectures_2020.pdf)
 
+## Stationary Killing horizons
+
+The general check in `stationary_horizons` takes a smooth metric of (r, u) in a
+regular chart with cyclic time and azimuth. The caller supplies the clock
+normalization. On the candidate horizon the lowered generator must be a nonzero
+multiple of dr and the cut must be spacelike. Constancy can be checked over a
+patch by proving a single surface gravity for all values of u in the patch.
+
+Kerr–Newman uses a regular ingoing chart at the outer radius R > 0, with
+a² + Q² < R² and -1 < u < 1, and the time translation normalized at infinity.
+The charged first law varies the radius, spin parameter, and charge independently
+within that family.
+
 ## Blackbody evaporation
 
 For a nonrotating hole of positive mass, the Schwarzschild Hawking temperature falls as
