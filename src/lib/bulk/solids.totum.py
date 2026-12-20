@@ -25,7 +25,18 @@ def crystal_density(substance, per_cell, edge):
     return per_cell * _matter.molar_mass(substance) / (_constants.avogadro * edge**3)
 
 
-@law
+def _a_wave_on_layers(order, wavelength, spacing, angle):
+    """The order is a whole number from 1, and the wavelength and the spacing are above zero."""
+    return (
+        isinstance(order, int)
+        and not isinstance(order, bool)
+        and order >= 1
+        and wavelength > 0 * wavelength
+        and spacing > 0 * spacing
+    )
+
+
+@law(when=_a_wave_on_layers)
 def bragg(order, wavelength, spacing, angle):
     """Layers of atoms reflect waves strongly where their paths differ by whole waves.
 
@@ -255,3 +266,17 @@ def table_salt_weighs_2_16_grams_per_cubic_centimetre():
     """
     density = crystal_density(Na + Cl, rock_salt, quantity("5.64e-10 m"))
     return abs(density - quantity("2.16 g cm^-3")) < quantity("0.01 g cm^-3")
+
+
+@theorem
+def a_reflection_has_an_order_a_wavelength_and_layers():
+    """Order 0, a wave of no length, and layers with no spacing are refused."""
+    wave, gap, angle = quantity("0.154 nm"), quantity("0.3 nm"), exact("1/2")
+    return bragg.applies(1, wave, gap, angle) and not any(
+        (
+            bragg.applies(0, wave, gap, angle),
+            bragg.applies(exact("1/2"), wave, gap, angle),
+            bragg.applies(1, 0 * wave, gap, angle),
+            bragg.applies(1, wave, 0 * gap, angle),
+        )
+    )

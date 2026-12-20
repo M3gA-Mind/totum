@@ -11,7 +11,12 @@ def pressure_below(density, depth, gravity=_g):
     return density * gravity * depth
 
 
-@law
+def _a_fluid_at_rest(pressure, surface_pressure, density, depth):
+    """The density is above zero and the depth is not below zero."""
+    return density > 0 * density and depth >= 0 * depth
+
+
+@law(when=_a_fluid_at_rest)
 def hydrostatics(pressure, surface_pressure, density, depth):
     """Pressure in a fluid at rest grows with depth, whatever the shape of the container."""
     return agrees(pressure, surface_pressure + pressure_below(density, depth))
@@ -25,7 +30,18 @@ def pressed_force(force, area, other_area):
     return force * other_area / area
 
 
-@law
+def _a_body_in_a_fluid(force, fluid_density, volume_under, gravity=_g):
+    """The density of the fluid and gravity are above zero, and the volume under is not below
+    zero.
+    """
+    return (
+        fluid_density > 0 * fluid_density
+        and gravity > 0 * gravity
+        and volume_under >= 0 * volume_under
+    )
+
+
+@law(when=_a_body_in_a_fluid)
 def buoyancy(force, fluid_density, volume_under, gravity=_g):
     """A fluid pushes up with the weight of the fluid that a body displaces (Archimedes)."""
     return agrees(force, fluid_density * volume_under * gravity)
@@ -38,7 +54,17 @@ def floating_share(body_density, fluid_density):
     return body_density / fluid_density
 
 
-@law
+def _a_channel(area_a, speed_a, area_b, speed_b):
+    """The areas are above zero, and the speeds are not below zero."""
+    return (
+        area_a > 0 * area_a
+        and area_b > 0 * area_b
+        and speed_a >= 0 * speed_a
+        and speed_b >= 0 * speed_b
+    )
+
+
+@law(when=_a_channel)
 def continuity(area_a, speed_a, area_b, speed_b):
     """A fluid that keeps its density flows faster where its channel is narrower."""
     return agrees(area_a * speed_a, area_b * speed_b)
@@ -106,7 +132,12 @@ def reynolds(density, speed, size, viscosity):
     return density * speed * size / viscosity
 
 
-@law
+def _a_flow_with_a_number(reynolds_number):
+    """The Reynolds number is above zero."""
+    return reynolds_number > 0
+
+
+@law(when=_a_flow_with_a_number)
 def smooth_flow(reynolds_number):
     """Flow in a round pipe stays smooth below a Reynolds number of about 2000.
 
@@ -280,3 +311,27 @@ def a_press_gives_no_energy_for_free():
     area, other = unknown("A", "m^2", above=0), unknown("B", "m^2", above=0)
     moved = path * area / other
     return show(pressed_force(push, area, other) * moved == push * path)
+
+
+@theorem
+def a_fluid_has_a_density_a_body_has_a_volume_and_a_channel_has_an_area():
+    """No density, a negative depth or volume, no area, and no Reynolds number are refused."""
+    rho, depth, volume = quantity("1000 kg/m^3"), quantity("2 m"), quantity("1 m^3")
+    pressure, area, speed = quantity("1 Pa"), quantity("1 m^2"), quantity("1 m/s")
+    return (
+        hydrostatics.applies(pressure, pressure, rho, depth)
+        and buoyancy.applies(pressure, rho, volume)
+        and continuity.applies(area, speed, area, speed)
+        and smooth_flow.applies(1000)
+        and not any(
+            (
+                hydrostatics.applies(pressure, pressure, 0 * rho, depth),
+                hydrostatics.applies(pressure, pressure, rho, -depth),
+                buoyancy.applies(pressure, rho, -volume),
+                buoyancy.applies(pressure, 0 * rho, volume),
+                continuity.applies(0 * area, speed, area, speed),
+                continuity.applies(area, -speed, area, speed),
+                smooth_flow.applies(0),
+            )
+        )
+    )

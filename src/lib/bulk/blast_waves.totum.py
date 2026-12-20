@@ -189,7 +189,14 @@ def _d(x, by):
     return _calculus.derivative(x, by).value
 
 
-@law
+def _a_round_flow(flow):
+    """The flow is a place, a density, a speed, and a pressure, with the place, the density, and
+    the pressure above zero.
+    """
+    return len(flow) == 4 and flow[0].value > 0 and flow[1].value > 0 and flow[3].value > 0
+
+
+@law(when=_a_round_flow)
 def gas_is_kept(flow):
     """The gas in a shell changes only by what flows in and out.
 
@@ -199,7 +206,7 @@ def gas_is_kept(flow):
     return agrees(_d(density, 1) + _d(r**2 * density * speed, 0) / r.value**2, 0)
 
 
-@law
+@law(when=_a_round_flow)
 def pressure_moves_gas(flow):
     """The second law of Newton for a small piece of gas, with no friction (Euler)."""
     _, density, speed, pressure = flow
@@ -213,7 +220,14 @@ def pressure_moves_gas(flow):
     )
 
 
-@law
+def _a_round_flow_of_a_gas(flow, index):
+    """The flow is a place, a density, a speed, and a pressure, with the place, the density, and
+    the pressure above zero, and the ratio of heat capacities is above 1.
+    """
+    return _a_round_flow(flow) and index > 1
+
+
+@law(when=_a_round_flow_of_a_gas)
 def no_heat_is_exchanged(flow, index):
     """Behind the front, pressure / density^index stays the same for each piece of gas."""
     _, density, speed, pressure = flow
@@ -337,6 +351,24 @@ def the_front_keeps_mass_momentum_and_energy():
         )
 
     return all(jump(g) for g in _indices)
+
+
+@theorem
+def a_flow_is_four_series_and_a_gas_has_a_ratio_above_one():
+    """Three series, or a ratio of 1, are no flow of a gas, so the laws refuse them."""
+    flow = air.flow(exact("1/3"), exact("3/2"))
+    return (
+        gas_is_kept.applies(flow)
+        and pressure_moves_gas.applies(flow)
+        and no_heat_is_exchanged.applies(flow, air_index)
+        and not any(
+            (
+                gas_is_kept.applies(flow[:3]),
+                pressure_moves_gas.applies(flow[:3]),
+                no_heat_is_exchanged.applies(flow, exact(1)),
+            )
+        )
+    )
 
 
 @theorem

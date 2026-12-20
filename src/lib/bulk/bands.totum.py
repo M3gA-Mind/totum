@@ -82,16 +82,19 @@ def _alike(x, y):
     return abs((x - y).re) + abs((x - y).im) < exact("1e-6")
 
 
-@law
+def _a_ring(state, wave_number, spacing):
+    """The ring has at least one cell, and the spacing is above zero."""
+    return len(state) >= 1 and _above_zero(spacing)
+
+
+@law(when=_a_ring)
 def bloch(state, wave_number, spacing):
     """A crystal repeats one cell, so a state can be chosen in which each cell is the one before
     it times one phase, e^(i k a) (Bloch). The state holds the amplitude in each cell of a ring.
 
     Only whole turns around the ring fit, so a wave number that does not fit is refused.
     """
-    _need("m", spacing=spacing)
-    if not state:
-        raise ChemError("the state of a ring needs at least one cell")
+    _in("m", spacing=spacing)
 
     # Each cell on, the amplitude must turn by e^(i k a), all around the ring.
     step = phase(wave_number * spacing)
@@ -861,4 +864,13 @@ def a_range_is_false_for_a_spacing_hop_or_temperature_that_is_not_above_zero():
         and not mass_action.applies(
             -voltages[2], voltages[3], voltages[3], voltages[2] * 100, voltages[2] * 100
         )
+    )
+
+
+@theorem
+def a_ring_needs_a_cell_and_a_spacing():
+    """A ring with no cell, and a spacing of nothing, are refused, not found to fail."""
+    wave = bloch_wave(1, 4)
+    return bloch.applies(wave, exact(0), _a) and not any(
+        (bloch.applies([], exact(0), _a), bloch.applies(wave, exact(0), 0 * _a))
     )

@@ -99,7 +99,12 @@ def clausius_clapeyron(pressure, temperature, substance):
     return abs(pressure - expected) < expected / 50
 
 
-@law(source="OpenStax Physics, §11.3, Phase Change and Latent Heat")
+def _a_sample(heat, sample_mass, heat_per_mass):
+    """The sample has a mass above zero."""
+    return sample_mass > 0 * sample_mass
+
+
+@law(when=_a_sample, source="OpenStax Physics, §11.3, Phase Change and Latent Heat")
 def latent_heat(heat, sample_mass, heat_per_mass):
     """Melting or boiling takes heat in proportion to mass, and the temperature stays put."""
     return agrees(heat, sample_mass * heat_per_mass)
@@ -204,3 +209,12 @@ def fuels_and_solvents_are_what_we_know_them_as():
 def a_wrong_vapour_pressure_is_refused():
     """Water at 90 degrees does not have the vapour pressure it has at 85."""
     return not clausius_clapeyron(quantity("57808 Pa"), quantity("363.15 K"), water)
+
+
+@theorem
+def a_sample_must_have_a_mass():
+    """A sample with no mass, or a negative one, is refused, not found to take no heat."""
+    heat, per_mass = quantity("334 kJ"), quantity("334 kJ/kg")
+    return latent_heat.applies(heat, quantity("1 kg"), per_mass) and not any(
+        latent_heat.applies(heat, mass, per_mass) for mass in (quantity("0 kg"), quantity("-1 kg"))
+    )

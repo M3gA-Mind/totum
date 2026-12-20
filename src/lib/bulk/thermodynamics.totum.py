@@ -7,6 +7,7 @@ _gases = use("gases")
 
 
 @law(
+    always="Energy is conserved for every closed system, whatever the change.",
     over=(unknown("energy", "J"), unknown("heat", "J"), unknown("work", "J")),
     source="OpenStax College Physics, §15.1, The First Law of Thermodynamics",
 )
@@ -21,6 +22,7 @@ def _entropy_is_nondecreasing(total):
 
 
 @law(
+    always="The second law holds for every process of a system and its surroundings.",
     over=(unknown("total_entropy_change", "J/K"),),
     source="OpenStax College Physics 2e, §15.3, Introduction to the Second Law of Thermodynamics",
 )
@@ -29,7 +31,7 @@ def total_entropy_nondecrease(total):
     return _entropy_is_nondecreasing(total)
 
 
-@law
+@law(always="The second law holds for every process, so it holds for the parts of one as well.")
 def second_law(system_entropy_change, surroundings_entropy_change):
     """Check total entropy nondecrease from its parts, including with measured changes."""
     return _entropy_is_nondecreasing(system_entropy_change + surroundings_entropy_change)
@@ -40,7 +42,12 @@ def gibbs_change(enthalpy_change, temperature, entropy_change):
     return enthalpy_change - temperature * entropy_change
 
 
-@law
+def _at_a_temperature(enthalpy_change, temperature, entropy_change):
+    """The temperature is above zero."""
+    return temperature > 0 * temperature
+
+
+@law(when=_at_a_temperature)
 def spontaneous(enthalpy_change, temperature, entropy_change):
     """At fixed temperature and pressure, a change can go by itself if it lowers Gibbs energy.
 
@@ -81,7 +88,14 @@ def carnot_efficiency(hot, cold):
     return 1 - cold / hot
 
 
-@law
+def _an_engine_between_two_heats(work_out, heat_in, hot, cold):
+    """The cold side is above 0 K and colder than the hot side, and the heat in is not below
+    zero.
+    """
+    return 0 * cold < cold < hot and heat_in >= 0 * heat_in
+
+
+@law(when=_an_engine_between_two_heats)
 def carnot_limit(work_out, heat_in, hot, cold):
     """No engine between two temperatures beats the Carnot efficiency."""
     best = heat_in * carnot_efficiency(hot, cold)
@@ -574,4 +588,23 @@ def the_cycle_laws_reject_degenerate_inputs():
         and not reservoir_entropy.applies(q, 0, capacity)
         and refrigerator_carnot_limit(1, hotter, t)
         and not refrigerator_carnot_limit.applies(1, t, t)
+    )
+
+
+@theorem
+def a_change_needs_a_temperature_and_an_engine_needs_two_heats():
+    """No temperature, a cold side that is hotter, and heat taken out are refused."""
+    warm, cold = quantity("400 K"), quantity("300 K")
+    work, heat = quantity("1 J"), quantity("10 J")
+    change = quantity("-100 kJ/mol"), quantity("-100 J/mol/K")
+    return (
+        spontaneous.applies(change[0], warm, change[1])
+        and carnot_limit.applies(work, heat, warm, cold)
+        and not any(
+            (
+                spontaneous.applies(change[0], 0 * warm, change[1]),
+                carnot_limit.applies(work, heat, cold, warm),
+                carnot_limit.applies(work, -heat, warm, cold),
+            )
+        )
     )

@@ -1,0 +1,36 @@
+---
+description: Where the checked laws of fluids, heat, gases, solids, plasma, and thermodynamics hold.
+---
+# Bulk matter ranges
+
+These laws cover matter in bulk. The [range catalog](../ranges.md) describes how Totum checks their ranges. Most state that the sizes in the law are physical: a density, a temperature, or a thickness is above zero, so that a case with none is refused and not told that it fails. Laws that hold for every case are in [Laws with no narrower range: bulk](../language/reasons/bulk.md). The approximations that need more than their arguments say, such as the thickness of a gas or a pipe's roundness, state that in their docstrings and do not have a range that the code could check.
+
+| Law | Program | Holds when |
+| --- | --- | --- |
+| `bloch` | `bands` | The ring has at least one cell, and the spacing is above zero. |
+| `gas_is_kept` | `blast_waves` | The flow is a place, a density, a speed, and a pressure, with the place, the density, and the pressure above zero. |
+| `pressure_moves_gas` | `blast_waves` | The flow is a place, a density, a speed, and a pressure, with the place, the density, and the pressure above zero. |
+| `no_heat_is_exchanged` | `blast_waves` | The flow is a place, a density, a speed, and a pressure, with the place, the density, and the pressure above zero, and the ratio of heat capacities is above 1. |
+| `bbgky_equation` | `crowd_correlations` | The arguments give a crowd of members (chance, states), a polynomial of fewer than all the particles, which of them as a tuple of distinct numbers, a pair force that can be called, and a mass above zero. |
+| `diffusion_equation` | `diffusion` | The density is a function of place and time, and the diffusion rate is above zero. |
+| `hydrostatics` | `fluids` | The density is above zero and the depth is not below zero. |
+| `buoyancy` | `fluids` | The density of the fluid and gravity are above zero, and the volume under is not below zero. |
+| `continuity` | `fluids` | The areas are above zero, and the speeds are not below zero. |
+| `smooth_flow` | `fluids` | The Reynolds number is above zero. |
+| `dalton` | `gases` | There is at least one gas, and no partial pressure is below zero. |
+| `van_der_waals` | `gases` | The amount and the temperature are above zero, and the molecules take up less than the volume. |
+| `steady_layers` | `heat_flow` | There is a face on each side of every layer, and each layer has a thickness and a conductivity above zero. |
+| `heat_equation` | `heat_flow` | The temperature is a function of place and time, and the diffusivity is above zero. |
+| `vortex_lines_do_not_end` | `ideal_flow` | The vorticity is a function of x, y, and z, and the point is three numbers (x, y, z). |
+| `chain_correlation` | `lined_up_spins` | The temperature is above zero, and the distance is a whole number, 0 or more. |
+| `critical_point` | `lined_up_spins` | The temperature is above zero. |
+| `latent_heat` | `phases` | The sample has a mass above zero. |
+| `radio_reflection` | `plasma` | The frequency and the peak density are above zero. |
+| `bragg` | `solids` | The order is a whole number from 1, and the wavelength and the spacing are above zero. |
+| `boltzmann_distribution` | `statistical_mechanics` | The temperature is above zero, and each chance is from 0 to 1. |
+| `stefan_boltzmann` | `statistical_mechanics` | The area and the temperature are above zero. |
+| `fields_stay_outside` | `superconductivity` | The depth is above zero. |
+| `spontaneous` | `thermodynamics` | The temperature is above zero. |
+| `carnot_limit` | `thermodynamics` | The cold side is above 0 K and colder than the hot side, and the heat in is not below zero. |
+| `nothing_piles_up` | `viscous_flow` | The flow is one that `Flow` made, with its slopes at a place and a time. |
+| `navier_stokes` | `viscous_flow` | The flow is one that `Flow` made, with its slopes at a place and a time. |

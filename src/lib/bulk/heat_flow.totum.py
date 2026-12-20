@@ -117,7 +117,14 @@ def temperatures_between(layers, hot, cold):
     return faces
 
 
-@law
+def _layers_between_faces(flux, layers, faces):
+    """There is a face on each side of every layer, and each layer has a thickness and a
+    conductivity above zero.
+    """
+    return len(faces) == len(layers) + 1 and all(d > 0 * d and k > 0 * k for d, k in layers)
+
+
+@law(when=_layers_between_faces)
 def steady_layers(flux, layers, faces):
     """In steady flow the same heat crosses every layer, and each one obeys Fourier's law."""
     return all(
@@ -133,7 +140,12 @@ def diffusivity(conductivity, density, heat_capacity):
     return conductivity / (density * heat_capacity)
 
 
-@law
+def _a_temperature_that_spreads(temperature, rate, place, time):
+    """The temperature is a function of place and time, and the diffusivity is above zero."""
+    return callable(temperature) and rate > 0 * rate
+
+
+@law(when=_a_temperature_that_spreads)
 def heat_equation(temperature, rate, place, time):
     """Where a slope of temperature bends, the temperature changes: T_t = D T_xx.
 
@@ -785,4 +797,20 @@ def heat_formulas_refuse_what_makes_no_sense():
             0 * _water_viscosity,
             _water_spread,
         )
+    )
+
+
+@theorem
+def layers_need_faces_and_a_thickness_and_heat_needs_a_diffusivity():
+    """A missing face, a layer of no thickness, and no diffusivity are refused, not found wrong."""
+    flux, wall = quantity("10 W/m^2"), (quantity("1 m"), quantity("1 W/m/K"))
+    faces = [quantity("20 K"), quantity("10 K")]
+    spread = quantity("1 m^2/s")
+    return (
+        steady_layers.applies(flux, [wall], faces)
+        and heat_equation.applies(lambda x, t: x, spread, quantity("1 m"), quantity("1 s"))
+        and not steady_layers.applies(flux, [wall], faces[:1])
+        and not steady_layers.applies(flux, [(0 * wall[0], wall[1])], faces)
+        and not heat_equation.applies(lambda x, t: x, 0 * spread, quantity("1 m"), quantity("1 s"))
+        and not heat_equation.applies(spread, spread, quantity("1 m"), quantity("1 s"))
     )

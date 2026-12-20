@@ -268,7 +268,12 @@ def mean_energy(levels, temperature):
     return sum(chances[name] * energy for name, (energy, _) in levels.items())
 
 
-@law
+def _states_at_a_temperature(chance_high, chance_low, energy_gap, temperature):
+    """The temperature is above zero, and each chance is from 0 to 1."""
+    return temperature > 0 * temperature and 0 <= chance_high <= 1 and 0 <= chance_low <= 1
+
+
+@law(when=_states_at_a_temperature)
 def boltzmann_distribution(chance_high, chance_low, energy_gap, temperature):
     """In equilibrium, a state is less likely the more energy it has."""
     return agrees(chance_high, chance_low * boltzmann_ratio(energy_gap, temperature))
@@ -325,7 +330,12 @@ def peak_wavelength(temperature):
     return quantity("2.897771955e-3 m K") / temperature
 
 
-@law
+def _a_black_surface(power, area, temperature):
+    """The area and the temperature are above zero."""
+    return area > 0 * area and temperature > 0 * temperature
+
+
+@law(when=_a_black_surface)
 def stefan_boltzmann(power, area, temperature):
     """A black surface gives off power in proportion to the fourth power of temperature."""
     return agrees(power, _constants.stefan_boltzmann * area * temperature**4)
@@ -540,4 +550,23 @@ def argon_entropy_at_its_normal_boiling_point():
     prediction = sackur_tetrode(amount, volume, mass_, temperature)
     return quantity("129.20 J/K") < prediction < quantity("129.22 J/K") and monatomic_entropy(
         observation, amount, volume, mass_, temperature
+    )
+
+
+@theorem
+def a_temperature_above_zero_and_a_surface_with_an_area_are_needed():
+    """No temperature, a chance of 2, and a surface with no area are refused."""
+    gap, hot = quantity("0.1 eV"), quantity("300 K")
+    watts, area = quantity("460 W"), quantity("1 m^2")
+    return (
+        boltzmann_distribution.applies(exact("1/4"), exact("3/4"), gap, hot)
+        and stefan_boltzmann.applies(watts, area, hot)
+        and not any(
+            (
+                boltzmann_distribution.applies(exact("1/4"), exact("3/4"), gap, 0 * hot),
+                boltzmann_distribution.applies(exact(2), exact("3/4"), gap, hot),
+                stefan_boltzmann.applies(watts, 0 * area, hot),
+                stefan_boltzmann.applies(watts, area, -hot),
+            )
+        )
     )

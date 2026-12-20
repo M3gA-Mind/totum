@@ -176,11 +176,7 @@ def check_ranges(roots: tuple[Path, ...]) -> None:
     assert all(row[1].strip("`") in STATUS for row in RANGES)
 
 
-UNREVIEWED_LAYERS = frozenset(
-    {
-        "bulk",
-    }
-)
+UNREVIEWED_LAYERS: frozenset[str] = frozenset()
 """Library folders whose laws are still being given a range or a reason (issue 306).
 
 Every other folder must state one for each law. Each change that finishes a folder removes it here.

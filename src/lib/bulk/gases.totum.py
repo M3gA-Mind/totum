@@ -122,7 +122,12 @@ def the_helmholtz_pressure_matches_the_ideal_case():
     return helmholtz_ideal_pressure(pressure, volume, amount, temperature)
 
 
-@law(source="OpenStax Chemistry 2e, §9.3, Dalton's law")
+def _a_mixture(total, partial_pressures):
+    """There is at least one gas, and no partial pressure is below zero."""
+    return len(partial_pressures) >= 1 and all(p >= 0 * p for p in partial_pressures)
+
+
+@law(when=_a_mixture, source="OpenStax Chemistry 2e, §9.3, Dalton's law")
 def dalton(total, partial_pressures):
     """The pressure of a mixture is the sum of the pressures each gas has on its own."""
     return total == sum(partial_pressures)
@@ -218,7 +223,14 @@ def real_pressure(volume, n, temperature, gas):
     return n * _R * temperature / room - gas.attraction * (n / volume) ** 2
 
 
-@law
+def _molecules_that_fit(pressure, volume, n, temperature, gas):
+    """The amount and the temperature are above zero, and the molecules take up less than the
+    volume.
+    """
+    return n > 0 * n and temperature > 0 * temperature and volume - n * gas.size > 0 * volume
+
+
+@law(when=_molecules_that_fit)
 def van_der_waals(pressure, volume, n, temperature, gas):
     """A correction to the ideal gas law for the size and attraction of molecules.
 
@@ -393,3 +405,18 @@ def volumes_show_that_oxygen_comes_in_pairs():
     pairs, alone = (balance(_hydrogen + oxygen >> _steam) for oxygen in (_oxygen, single))
     (used, made), (used_alone, made_alone) = (combining_volumes(r, p, t) for r in (pairs, alone))
     return made[_steam] == 2 * used[_oxygen] and made_alone[_steam] == used_alone[single]
+
+
+@theorem
+def a_mixture_needs_a_gas_and_a_real_gas_needs_room():
+    """No gas, a negative pressure, and molecules that do not fit are refused, not found wrong."""
+    one, many = quantity("100 kPa"), [quantity("79 kPa"), quantity("21 kPa")]
+    case = quantity("100 kPa"), quantity("24 L"), quantity("1 mol"), quantity("300 K"), nitrogen
+    return (
+        dalton.applies(one, many)
+        and van_der_waals.applies(*case)
+        and not dalton.applies(one, [])
+        and not dalton.applies(one, [quantity("-1 kPa")])
+        and not van_der_waals.applies(case[0], quantity("0.01 L"), *case[2:])
+        and not van_der_waals.applies(*case[:3], quantity("0 K"), nitrogen)
+    )
