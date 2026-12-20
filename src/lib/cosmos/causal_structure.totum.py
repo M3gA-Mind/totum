@@ -85,7 +85,9 @@ def the_horizon_is_not_a_curvature_singularity():
         show(strength == 48 * mass_**2 / r**6)
         with given(r == 2 * mass_):
             # The determinant stays nonzero wherever the angular chart is defined.
-            show(_einstein._determinant(curvature.metric) == -(r**4))
+            table = curvature.metric
+            radial_det = table[0][0] * table[1][1] - table[0][1] * table[1][0]
+            show(radial_det * table[2][2] * table[3][3] == -(r**4))
             show(1 - 2 * mass_ / r == 0)
             show(strength == 3 / (4 * mass_**4))
         with given(r < 1, r < 48 * mass_**2 / bound):
