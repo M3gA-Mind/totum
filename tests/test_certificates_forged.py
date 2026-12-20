@@ -1337,42 +1337,43 @@ def test_refuses_a_first_order_source_changed_after_its_result_was_written() -> 
     ), problems
 
 
-@pytest.mark.parametrize("replacement", ["field", "index", "argument"])
+@pytest.mark.parametrize("replacement", ["field", "index", "argument", "field_and_argument"])
 def test_refuses_a_forged_first_order_jet_specialization(replacement: str) -> None:
     data = _written(dedent("""
         @theorem
         def coefficient():
             eps, x = unknown("eps"), unknown("x")
             F = field("F", of=[x], order=1)
-            G = field("G", of=[x], order=1)
-            wrong_field = G(5)
-            wrong_argument = F(5)
-            assert show(wrong_field == wrong_field and wrong_argument == wrong_argument)
             return show(first_order(F(x + eps), eps) == partial(F(x), x))
         """))
     [statement] = data["statements"]
     atoms = statement["atoms"]
     [x] = [n for n, atom in enumerate(atoms) if atom.get("name") == "x"]
-    argument = [[1, [[x, 1]]]]
+    argument = [["1", [[x, 1]]]]
     [correct] = [
         n for n, atom in enumerate(atoms)
-        if (jet := atom.get("jet")) and jet["name"] == "F"
-        and jet["index"] == [0]
-        and jet["arguments"][0][1] == [["1", argument[0][1]]]
+        if (jet := atom.get("jet")) and jet["index"] == [0]
+        and jet["arguments"][0][1] == argument
     ]
-    wrong = next(
-        n for n, atom in enumerate(atoms)
-        if (jet := atom.get("jet")) and (
-            (replacement == "field" and jet["name"] == "G")
-            or (replacement == "index" and jet["name"] == "F" and jet["index"] == [1]
-                and jet["arguments"][0][1] == [["1", argument[0][1]]])
-            or (replacement == "argument" and jet["name"] == "F"
-                and jet["arguments"][0][1] == [["5", []]])
-        )
-    )
+    if replacement == "index":
+        [wrong] = [
+            n for n, atom in enumerate(atoms)
+            if (jet := atom.get("jet")) and jet["index"] == [1]
+            and jet["arguments"][0][1] == argument
+        ]
+    else:
+        forged = copy.deepcopy(atoms[correct])
+        jet = forged["jet"]
+        if replacement in ("field", "field_and_argument"):
+            jet["name"] = "G"
+        if replacement in ("argument", "field_and_argument"):
+            jet["arguments"][0][1] = [["5", []]]
+        wrong = len(atoms)
+        atoms.append(forged)
     row = _first_order_row(data)
-    # Introduce both atoms on the zero slice so the mismatch must be caught by jet replay.
-    row[7].append(["exists", wrong])
+    # The replacement is defined at zero, so the jet identity itself must be checked.
+    if replacement != "index":
+        row[7].append(["exists", wrong, None])
     [entry] = [entry for entry in row[6] if entry[1] == [["1", [[correct, 1]]]]]
     entry[1] = [["1", [[wrong, 1]]]]
     assert certificates.check(data).problems == [
