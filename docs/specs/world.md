@@ -490,7 +490,7 @@ The library cannot define these, and does not guess:
 
 ## What cannot be computed
 
-Known laws do not make everything computable. Describing many quantum particles exactly takes effort that grows exponentially with their number, so a glass of water cannot be simulated from its electrons. A full state of qubits stops at 12 here if every outcome can happen, and only circuits without an eighth of a turn go further. Large magnets without a simple pattern and the states behind the fractional quantum Hall effect are out of reach for the same reason. A theorem about qubits is checked for the number it names, and its docstring explains where a finite check covers every state.
+Known laws do not make everything computable. Describing many quantum particles exactly takes effort that grows exponentially with their number, so a glass of water cannot be simulated from its electrons. A full state of qubits stops at 12 here if every outcome can happen, and only circuits without an eighth of a turn go further. Large magnets without a simple pattern, and the states behind the fractional quantum Hall effect, are out of reach for the same reason. A theorem about qubits is checked for the number of them that it names, and its docstring says why a finite check covers every state, where it does.
 Turbulent and chaotic motion loses its predictability over time.
 
 Each experiment uses the level of theory that suits it. Whole-cell models list selected processes and often borrow constants from other organisms. They help identify gaps in understanding but have no computed range for prediction.
