@@ -245,7 +245,7 @@ def require_conserved_source(source, event):
 
 def _spatial_divergence(flux, event):
     """Take the Cartesian divergence of the three spatial flux components."""
-    return sum(partial(component, axis) for component, axis in zip(flux, event[1:]))
+    return sum(partial(component, axis) for component, axis in zip(flux, event[1:], strict=True))
 
 
 def _second_moment_balance(weight, gradient, stress, event):
@@ -275,7 +275,7 @@ def source_mass_and_dipole_divergence_identities():
     d²/dt² ∫x^i T^00 = 0. This is the conservation argument against mass monopole and dipole
     radiation at linear order. The integration step is explained here because Totum's
     integral rules do not handle arbitrary fields on a spatial box. See Maggiore,
-    Gravitational Waves, vol. 1, §3.2, equations (3.42)–(3.49).
+    Gravitational Waves, vol. 1, §3.2, equations (3.42) through (3.49).
     """
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
     time = event[0]
@@ -315,7 +315,7 @@ def source_tensor_virial_divergence_identity():
     gives d²/dt² ∫x^i x^j T^00 = 2 ∫T^ij. This is the second mass moment before trace
     removal. The divergence identity is checked pointwise because Totum's integral rules
     do not handle arbitrary fields on a spatial box. See Maggiore, Gravitational Waves,
-    vol. 1, equation (3.52), and Einstein, Über Gravitationswellen (1918), pp. 154–167.
+    vol. 1, equation (3.52), and Einstein, Über Gravitationswellen (1918), pp. 154 to 167.
     """
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
     stress = _arbitrary_symmetric_tensor(event, 2, "T")(*event)
