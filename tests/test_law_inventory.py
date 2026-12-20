@@ -8,6 +8,7 @@ from types import SimpleNamespace
 from totum import Law, library
 from totum.checker import Result, check
 from totum.library import LIBRARY
+from test_world import law_declarations
 
 
 def _called_laws(
@@ -104,4 +105,62 @@ def check_law_inventory(roots: tuple[Path, ...]) -> None:
         law.standing in (None, "core", "empirical", "derived")
         for program in programs.values()
         for law in program.laws
+    )
+
+
+UNREVIEWED_LAYERS = frozenset(
+    {
+        "astronomy",
+        "atoms",
+        "biochemistry",
+        "bulk",
+        "chemistry",
+        "cosmos",
+        "earth",
+        "fields",
+        "foundations",
+        "genetics",
+        "information",
+        "life",
+        "motion",
+        "nuclei",
+        "particles",
+        "quantum",
+    }
+)
+"""Library folders whose laws are still being given a standing (issue 351).
+
+Every other folder must give each law `source=`, `fitted_on=` or `from_=`. Each change that
+finishes a folder removes it here. The conventions are in `docs/specs/law-standing.md`.
+"""
+
+DEFERRED: dict[tuple[str, str], str] = {}
+"""Laws that wait for something else, by program and name, and why no standing can be stated yet.
+
+An entry is for a law that is neither derived nor sourced nor fitted, and whose proof waits on
+the language or the prover. A law that only needs prover support to be derived keeps `source=`
+and does not belong here.
+"""
+
+STANDING_KEYWORDS = frozenset({"source", "fitted_on", "from_"})
+
+
+def test_every_law_in_the_library_has_a_standing() -> None:
+    """A law is core (`source=`), empirical (`fitted_on=`) or derived (`from_=`)."""
+    bare: dict[str, list[str]] = {}
+    waiting: set[tuple[str, str]] = set()
+    for path, name, keywords in law_declarations():
+        if keywords is not None and STANDING_KEYWORDS & keywords.keys():
+            continue
+        program = path.stem.removesuffix(".totum")
+        if (program, name) in DEFERRED:
+            waiting.add((program, name))
+            continue
+        bare.setdefault(path.parent.name, []).append(f"{path.name}:{name}")
+    assert waiting == DEFERRED.keys(), "a deferred law now has a standing: take it off the list"
+    refused = {folder: names for folder, names in bare.items() if folder not in UNREVIEWED_LAYERS}
+    assert not refused, f"laws with no source=, fitted_on= or from_=: {refused}"
+    finished = sorted(UNREVIEWED_LAYERS - bare.keys())
+    assert not finished, (
+        f"these folders are finished, so take them off UNREVIEWED_LAYERS: {finished}"
     )
