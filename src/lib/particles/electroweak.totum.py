@@ -116,15 +116,29 @@ def charge_is_a_mixture(charge_, spin, hidden):
     return charge_ == spin + hidden
 
 
+_light_mass_divisor = 25
+
+
+def _light_fermions(width, spin, charge_, colors, mass_):
+    """The fermion mass is nonnegative and at most one twenty-fifth of the Z mass."""
+    return quantity("0 kg") <= mass_ <= _particles.z_boson.mass / _light_mass_divisor
+
+
 @law(
+    when=_light_fermions,
     source=(
         "PDG 2025, Electroweak Model and Constraints on New Physics, partial widths of "
         "weak gauge bosons, "
         "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-standard-model.pdf"
-    )
+    ),
 )
-def z_boson_pairs(width, spin, charge_, colors):
-    """How often the Z makes a pair. Approximate: to 2%, for particles much lighter than it."""
+def z_boson_pairs(width, spin, charge_, colors, mass_):
+    """Compare the width for a fermion pair with the light-fermion prediction, to 2%.
+
+    Give the mass of one fermion as a mass quantity. At up to 1/25 of the Z mass,
+    the tree-level mass correction is below 1% for any vector and axial couplings.
+    The comparison also includes the effects of radiative corrections on the given width.
+    """
     return abs(width / z_rate(spin, charge_, colors) - 1) < exact("0.02")
 
 
@@ -236,7 +250,30 @@ def the_z_counts_three_families():
     # Three kinds, and the measured width of the Z
     # into a charged lepton and its antiparticle.
     return abs(kinds - 3) < exact("0.05") and z_boson_pairs(
-        measured("83.984(86) MeV", "pdg-2025"), -_half, -1, 1
+        measured("83.984(86) MeV", "pdg-2025"), -_half, -1, 1, _particles.electron.mass
+    )
+
+
+@theorem
+def the_light_mass_range_keeps_the_tree_level_correction_below_one_percent():
+    """The pure axial width gives the largest suppression at a given mass."""
+    # Baur et al., hep-ph/0108274, Eq. (A2): for r = (m/M_Z)^2 the two factors
+    # are sqrt(1 - 4r) times (1 + 2r) or (1 - 4r). The vector factor is at
+    # least the axial factor and at most 1 (its square is 1 - 12r^2 - 16r^3).
+    # The axial factor decreases with r, and the full factor is a weighted mean.
+    r = exact(1) / _light_mass_divisor**2
+    # These exact masses bracket the cutoff even with the Z mass uncertainty.
+    inside, outside = (
+        quantity(energy_) / _c**2 / _light_mass_divisor for energy_ in ("91 GeV", "92 GeV")
+    )
+    case = (quantity("84 MeV"), -_half, -1, 1)
+    return (
+        (1 - 4 * r) ** 3 > exact("0.99") ** 2
+        and z_boson_pairs.applies(*case, quantity("0 kg"))
+        and z_boson_pairs.applies(*case, inside)
+        and not z_boson_pairs.applies(*case, outside)
+        and not z_boson_pairs.applies(*case, _particles.top.mass)
+        and not z_boson_pairs.applies(*case, -inside)
     )
 
 
