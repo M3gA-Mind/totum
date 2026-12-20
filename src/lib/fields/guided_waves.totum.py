@@ -142,7 +142,12 @@ def _real_load(reflected, impedance, load):
     from_=[
         (
             _circuits.ohm,
-            (_impedance * _one_amp * (1 + _reflection), _one_amp * (1 - _reflection), _load),
+            (
+                _impedance * _one_amp * (1 + _reflection),
+                _one_amp * (1 - _reflection),
+                _load,
+                quantity("0 ohm/A"),
+            ),
         )
     ],
     example=[_reflection == 1 / 3, _impedance == quantity("2 ohm"), _load == quantity("4 ohm")],
@@ -153,7 +158,8 @@ def reflection_coefficient(reflected, impedance, load):
     times the incident voltage on a uniform lossless line of positive impedance Z.
 
     Forward and backward waves have opposite current signs. Normalize the incident current to
-    one amp, then apply Ohm's law to the sum of the voltages and the difference of the currents.
+    one amp, then apply Ohm's law for a constant load resistance to the sum of the voltages and
+    the difference of the currents.
     """
     return (load + impedance) * reflected, load - impedance
 

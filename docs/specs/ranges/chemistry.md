@@ -29,12 +29,19 @@ These laws cover how reactions settle and how fast they go, and the shapes, bond
 | `raman_stokes_shift` | `molecular_spectra` | The turn constant is above zero, and J is a whole number from 0 up. |
 | `isotopes_scale_with_mass` | `molecular_spectra` | The swings, the turns, and the reduced masses are all above zero. |
 | `shift_follows_shielding` | `molecular_spectra` | The shielding of the reference nucleus is under 1. |
+| `bonds_give_the_heat` | `molecules` | All species are gases, and the drawn reaction matches one of the five benchmark equations. |
 | `octet_rule` | `molecules` | The central atom is carbon, nitrogen, oxygen, or fluorine. |
 | `heat_of_a_step` | `radical_chains` | The energies of the bond that breaks and of the one that forms are above zero. |
 | `lennard_jones` | `weak_attractions` | The depth, the size, and the distance are above zero. |
 
 `radius_ratio_rule` is often wrong: it is right for 8 of the 14 salts that it lists. Its range is those salts, because its docstring gives no narrower one.
 
-## Laws that wait for a redesign
+The five gas-phase benchmarks use these equations at their listed coefficients:
 
-`bonds_give_the_heat` in `molecules` is within 10 kJ/mol "for small molecules with ordinary bonds", and "several fluorines or chlorines on one atom" can be off by 50 kJ/mol for each bond. It takes only the lists of bonds that `bonds_changed` makes, which hold neither the size of a molecule nor how many halogens sit on one atom. It needs the molecules as an argument, and numbers for "small", "ordinary", and "several" that its docstring does not give, before it can have a range.
+- 2 H₂ + O₂ → 2 H₂O
+- C₂H₄ + H₂ → C₂H₆
+- N₂ + 3 H₂ → 2 NH₃
+- H₂ + Cl₂ → 2 HCl
+- H₂ + I₂ → 2 HI
+
+The comparisons use heats of formation from CODATA and OpenStax Appendix G. The 10 kJ/mol comparison applies to each equation as written. Multiplying its coefficients also multiplies the error. Even small molecules can have unusual bond energies, as the methane combustion comparison shows. To calculate an estimate for other drawn reactions, use `energy_from_bonds(*bonds_changed(r))`. [OpenStax on average bond energies](https://openstax.org/books/chemistry-2e/pages/7-5-strengths-of-ionic-and-covalent-bonds)

@@ -440,6 +440,6 @@ def the_stopping_voltage_rises_by_h_over_e_for_each_hertz_as_millikan_measured()
 def a_current_of_half_a_milliampere_across_a_kilohm_is_half_a_volt():
     """The trap at 633 nm and 1 mW, read through 1 kohm: the circuit law of `circuits`."""
     current, load = _at_633 * quantity("1 mW"), quantity("1 kohm")
-    return _circuits.ohm(current * load, current, load) and agrees(
+    return _circuits.ohm(current * load, current, load, quantity("0 ohm/A")) and agrees(
         current * load, quantity("0.5014 V"), within=quantity("0.001 V")
     )

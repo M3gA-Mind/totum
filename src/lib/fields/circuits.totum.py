@@ -11,18 +11,27 @@ _electromagnetism = use("electromagnetism")
 _ohm_voltage = unknown("V", "V")
 _ohm_current = unknown("I", "A")
 _ohm_resistance = unknown("R", "ohm")
+_ohm_slope = unknown("resistance slope", "ohm/A")
+_flat_resistance = quantity("0 ohm/A")
+
+
+def _constant_resistance(voltage, current, resistance, resistance_slope):
+    """The resistance has zero slope with respect to current throughout the current interval."""
+    return resistance_slope == _flat_resistance
 
 
 @law(
-    over=(_ohm_voltage, _ohm_current, _ohm_resistance),
+    when=_constant_resistance,
+    over=(_ohm_voltage, _ohm_current, _ohm_resistance, _ohm_slope),
     source="OpenStax, University Physics Volume 2, §9.4, Ohm's Law",
     agreement=True,
 )
-def ohm(voltage, current, resistance):
+def ohm(voltage, current, resistance, resistance_slope):
     """The current through a resistor is proportional to the voltage across it.
 
     Give voltage, current, and resistance as quantities in volts, amperes, and ohms.
-    This suits metals at a steady temperature, but not diodes or lamps that heat up.
+    Give the slope dR/dI in ohms per ampere. It must be zero throughout the current interval,
+    as for an ideal resistor or a metal held at steady temperature.
     """
     return voltage, current * resistance
 
@@ -103,7 +112,12 @@ def a_divider_shares_its_voltage():
     # Round the loop, the supply raises the voltage by 12 V and each resistor
     # lowers it.
     drops = [supply, -current * first, -current * second]
-    return ohm(quantity("4 V"), current, first) and voltages_balance(_desk, _mains, drops)
+    case = (quantity("4 V"), current, first)
+    return (
+        ohm(*case, _flat_resistance)
+        and not ohm.applies(*case, quantity("1 ohm/A"))
+        and voltages_balance(_desk, _mains, drops)
+    )
 
 
 @theorem
