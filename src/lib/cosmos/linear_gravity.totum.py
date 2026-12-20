@@ -494,3 +494,95 @@ def coefficient_of_a_product_with_a_factor_that_vanishes_at_zero():
         and show(first_order(scalar_term, eps) == b * a * B(0))
         and show(first_order(trace_term, eps) == c * b * a * B(0) / 2)
     )
+
+
+def _plus_ripple(profile):
+    """Return the transverse traceless ripple with h_xx = -h_yy = profile(t-z)."""
+
+    def h(t, x, y, z):
+        """Put the profile on the two transverse diagonal entries."""
+        value = profile(t - z)
+        return [[0, 0, 0, 0], [0, value, 0, 0], [0, 0, -value, 0], [0, 0, 0, 0]]
+
+    return h
+
+
+@theorem
+def brinkmanns_exact_wave_is_plus_polarized_at_first_order():
+    """Pull back the exact Brinkmann metric of shape ε F″/2, for any C³ profile F.
+
+    Use new coordinates (u, v, X, Y) with u = t - z and v = (t + z)/2 at ε = 0.
+    Keep u fixed and set the old coordinates to x = (1 + ε F/2) X,
+    y = (1 - ε F/2) Y and (t + z)/2 = v + ε F′(X² - Y²)/4.
+    This is a local chart for sufficiently small ε because its Jacobian is invertible
+    at ε = 0. The coefficient of ε in the pulled-back metric has just
+    h_XX = F(u), h_YY = -F(u). Returning to Cartesian time and longitudinal
+    coordinates leaves these transverse components unchanged.
+    """
+    u, v, x, y, eps = (unknown(axis) for axis in ("u", "v", "X", "Y", "eps"))
+    profile = field("F", of=[u], order=3)
+
+    def shape(phase):
+        """Scale the Brinkmann profile by the second derivative of F."""
+        return eps * partial(partial(profile(phase), u), u) / 2
+
+    def to_brinkmann(u, v, x, y):
+        """Map Rosen-like coordinates to the Cartesian Brinkmann chart of wave."""
+        scale = eps * profile(u) / 2
+        shifted_v = v + eps * partial(profile(u), u) * (x**2 - y**2) / 4
+        return shifted_v + u / 2, (1 + scale) * x, (1 - scale) * y, shifted_v - u / 2
+
+    pulled = pulled_back(_gravity.wave(shape), to_brinkmann)(u, v, x, y)
+    diagonal = (0, 0, profile(u), -profile(u))
+    return all(
+        show(first_order(pulled[a][b], eps) == (diagonal[a] if a == b else 0))
+        for a in _AXES
+        for b in _AXES
+    )
+
+
+@theorem
+def a_plus_wave_stretches_and_squeezes_a_ring():
+    """A small free-fall ring in a C² plus wave has opposite first-order arm strains.
+
+    For the transverse traceless ripple h_xx = F(t-z) = -h_yy, the signed fractional
+    changes of the two axial radii are F/2 and -F/2 relative to the unperturbed ring.
+    Choose the rest congruence in these coordinates. Its infinitesimal separations
+    solve the linear geodesic-deviation equation in the local orthonormal axes,
+    with initial deviations and velocities obtained from these same scale factors.
+    This is infinitesimal separation and first order in wave strength, in units c = 1.
+    See gravitational_waves.they_shook_the_earth_by_less_than_a_proton for the
+    corresponding [detector arm strain](https://tinyhumansai.github.io/totum/library/gravitational_waves/#they_shook_the_earth_by_less_than_a_proton).
+    """
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    t = event[0]
+    profile = field("F", of=[t], order=2)
+    h = _plus_ripple(profile)
+    perturbation = h(*event)
+    curvature = linear_curvature(h, event)
+    axes = range(1, 4)
+    radius = tuple(unknown(axis) for axis in ("X0", "Y0", "Z0"))
+    strain = (perturbation[1][1] / 2, perturbation[2][2] / 2, 0)
+    # Squaring the first-order orthonormal scales gives the TT spatial metric.
+    eps = unknown("eps")
+    scales = tuple(1 + eps * value for value in strain)
+    spatial_metric = all(
+        show(first_order(scales[i - 1] ** 2, eps) == perturbation[i][i]) for i in axes
+    )
+    # R^i_{0j0} raises a spatial index with the background metric. The Riemann
+    # coefficient already has order one, so multiply by the unperturbed separation.
+    deviation = [strain[i - 1] * radius[i - 1] for i in axes]
+    tidal_equation = all(
+        show(
+            partial(partial(deviation[i - 1], t), t)
+            == -sum(curvature.riemann[i][0][j][0] * radius[j - 1] for j in axes)
+        )
+        for i in axes
+    )
+    # In TT coordinates h_0a = 0, hence the rest congruence has no coordinate
+    # acceleration: Γ^i_00 = ∂_0 h_i0 - ∂_i h_00 / 2 = 0.
+    at_rest = all(
+        show(partial(perturbation[i][0], t) - partial(perturbation[0][0], event[i]) / 2 == 0)
+        for i in axes
+    )
+    return spatial_metric and tidal_equation and at_rest and show(strain[0] == -strain[1])

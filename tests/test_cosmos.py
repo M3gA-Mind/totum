@@ -2161,15 +2161,21 @@ def warped_plane_curvature():
 def test_brinkmanns_exact_wave_is_plus_polarized_at_first_order(
     linear_gravity_proofs: dict[str, Any],
 ) -> None:
-    assert linear_gravity_components(
-        linear_gravity_proofs, "brinkmanns_exact_wave_is_plus_polarized_at_first_order"
-    ) >= 16
+    assert (
+        linear_gravity_components(
+            linear_gravity_proofs, "brinkmanns_exact_wave_is_plus_polarized_at_first_order"
+        )
+        >= 16
+    )
 
 
 @pytest.mark.library_program("cosmos/linear_gravity")
 def test_plus_polarization_stretches_and_squeezes_a_ring(
     linear_gravity_proofs: dict[str, Any],
 ) -> None:
-    assert linear_gravity_components(
-        linear_gravity_proofs, "a_plus_wave_stretches_and_squeezes_a_ring"
-    ) >= 9
+    assert (
+        linear_gravity_components(
+            linear_gravity_proofs, "a_plus_wave_stretches_and_squeezes_a_ring"
+        )
+        >= 9
+    )
