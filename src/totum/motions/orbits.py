@@ -21,20 +21,21 @@ each step `_turn` lays it along the directions in which they grew most, as Lohne
 
 import sys
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import replace
 from fractions import Fraction
-from math import isqrt
 
-from totum.certificates import Polynomial, Refused, Tube, _elementary_tube, _value, check
+from totum.certificates import Tube, _value, check
 from totum.checking.evidence import assume, keep_shown
 from totum.errors import ChemError
 from totum.motions.gaps import write_with_gaps
+from totum.motions.orbit_crossings import _crossing
+from totum.motions.orbit_steps import _begin, _bounds, _Guess, _Motion, _spread, _step
+from totum.motions.orbit_turns import _turn
 from totum.numbers.units import Quantity
 from totum.prover import (
     Claim,
     Shown,
     Unknown,
-    _about_motion,
     _above,
     _as_claims,
     _ask_for_a_start,
@@ -55,14 +56,14 @@ from totum.prover import (
 from totum.prover import (
     _value as _value_of,
 )
-from totum.prover.witness import Book, Path, Stride, atoms_to_follow, motion_unknowns
-
+from totum.prover.witness import Book, Path, atoms_to_follow
 
 _MOST_STEPS = 100_000
 """The most that `steps` can be. Each step is kept until the last, and is in the certificate, so
 this bounds the memory and the file. See `docs/specs/orbits.md` for what that many steps took."""
 _MUCH_SHORTER = 65536
 """A step this many times shorter than the longest one before it is taken for one of a row that
+gets shorter without an end, as towards a moment at which something has no value."""
 
 
 def reaches(
@@ -157,7 +158,6 @@ def arrival(
         found.append(Claim(one - Quantity(low, one.dimension), ">="))
         found.append(Claim(-(one - Quantity(high, one.dimension)), ">="))
     return found
-
 
 
 def _read(
@@ -457,7 +457,6 @@ def _short(time: Fraction) -> Fraction:
 
 def _about(number: Fraction) -> str:
     return str(Quantity(Fraction(round(number * 1000), 1000)))
-
 
 
 def _is_shown(kind: str, value: Tube) -> bool:

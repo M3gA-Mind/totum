@@ -11,7 +11,7 @@ from collections.abc import Sequence
 from math import isqrt
 
 from totum.certificates import Tube, _value
-
+from totum.motions.orbit_steps import _Guess, _in_order, _solve
 
 _FINE = 1 << 80
 

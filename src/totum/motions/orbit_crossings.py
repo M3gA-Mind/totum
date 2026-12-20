@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from fractions import Fraction
 
 from totum.certificates import Polynomial, Tube, _value
+from totum.motions.orbit_steps import _Guess, _series, _tried
 from totum.prover.witness import Stride
 
 
