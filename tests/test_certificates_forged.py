@@ -1239,7 +1239,7 @@ def _eps_polynomial(data: dict[str, Any]) -> list[Any]:
     return [["1", [[eps, 1]]]]
 
 
-def test_first_order_forgery_is_accepted_only_when_it_is_the_written_proof() -> None:
+def test_accepts_the_unaltered_first_order_certificates_the_forgeries_start_from() -> None:
     """The unaltered certificates the forgeries start from are accepted."""
     for formula, answer in [
         ("log(x + eps)", "1/x"),
