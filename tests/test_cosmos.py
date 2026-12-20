@@ -178,7 +178,7 @@ def test_penrose_argument_uses_focusing_and_the_global_obstruction(
         assert any("slice_compact == 0" in line for line in step)
         assert step[-1].startswith("so, at the start or later, unless the motion ends first:")
         assert "-normal_continuation + 1 > 0" in step[-1]
-        assert "-lam + lam0 + affine_span >= 0" in step[-1]
+        assert "-lam + 2 >= 0" in step[-1]
         assert any("shear_squared >= 0" in line for line in step) == (surface == "surface")
 
 

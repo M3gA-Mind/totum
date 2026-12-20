@@ -349,7 +349,6 @@ _projection_compact = _proposition(
     "projection_compact", "The timelike projection of the future boundary is compact."
 )
 _slice_compact = _proposition("slice_compact", "The connected Cauchy surface is compact.")
-_penrose_span = unknown("affine_span", above=0, description="Uniform upper bound on focal length.")
 
 # These are the set and projection lemmas for the same trapped surface and Cauchy slice.
 _penrose_topology = (
@@ -370,8 +369,9 @@ def noncompact_cauchy_surface_rules_out_full_normal_coverage():
 
     In a connected, time-oriented, globally hyperbolic four-dimensional spacetime,
     let T be a nonempty closed trapped surface and B = boundary(I+(T)) = J+(T) minus
-    I+(T). Use the compact bundle of both future null normals normalized against a
-    timelike field on T.
+    I+(T). Normalize both future null normals to initial expansion -1, so the
+    common affine span is 2. This is a continuous rescaling of the compact bundle
+    obtained by normalizing against a smooth timelike field on T.
     If all those normals extend through the span, their continuous affine image
     through that span is compact. If it covers B, B is compact since B is closed.
 
@@ -394,11 +394,8 @@ def noncompact_cauchy_surface_rules_out_full_normal_coverage():
 
 
 _penrose_example = [
-    _focus_theta0 == -1,
-    _penrose_span == 2,
     _focus_q == -1,
     _focus_lam == 0,
-    _focus_lam0 == 0,
     _focus_ricci == 0,
     _normal_continuation == 0,
     _boundary_covered == 0,
@@ -412,8 +409,8 @@ _penrose_example = [
 def penrose_trapped_sphere_implies_future_null_incompleteness():
     """A trapped sphere forces a future-incomplete null normal under the global premises.
 
-    Normalize both radial families and choose a common span at least as large as
-    both focal deadlines. Either family can furnish the boundary witness, since
+    Normalize both radial families to expansion -1 at the sphere, giving each
+    a focal deadline of 2. Either family can furnish the boundary witness, since
     the spherical focusing proof applies with that family's expansion as theta0.
     The null convergence condition holds along the normals, with zero shear and twist.
     Apply the future boundary and Cauchy projection lemmas. If all normals
@@ -423,25 +420,19 @@ def penrose_trapped_sphere_implies_future_null_incompleteness():
     first-hit's continuation condition in this case. The hit contradicts full
     continuation. Some maximal future null normal has affine length at most the span.
     """
-    with (
-        given(_focus_theta0 < 0, _focus_theta_in < 0),
-        given(
-            *_penrose_topology,
-            -2 / _focus_theta0 <= _penrose_span,
-            -2 / _focus_theta_in <= _penrose_span,
-            example=[*_penrose_example, _focus_theta_in == -2],
-        ),
-    ):
+    with given(*_penrose_topology, example=_penrose_example):
         return joined(
             [
                 noncompact_cauchy_surface_rules_out_full_normal_coverage,
-                trapped_sphere_outgoing_rays_focus,
+                trapped_sphere_outgoing_rays_focus.where(
+                    [(_focus_theta0, -1), (_focus_theta_in, -1), (_focus_lam0, 0)]
+                ),
             ],
             [(_focus_q, inverse_expansion_rate(_focus_q, 0, _focus_ricci)), (_focus_lam, 1)],
-            once=[_normal_continuation < 1, _focus_lam <= _focus_lam0 + _penrose_span],
-            start=[_focus_q == 1 / _focus_theta0, _focus_lam == _focus_lam0],
+            once=[_normal_continuation < 1, _focus_lam <= 2],
+            start=[_focus_q == -1, _focus_lam == 0],
             throughout=[_focus_ricci >= 0, _boundary_witness],
-            example=[*_penrose_example, _focus_theta_in == -2],
+            example=_penrose_example,
         )
 
 
@@ -451,9 +442,10 @@ def penrose_trapped_surface_implies_future_null_incompleteness():
 
     Normalize the two future null directions at each point by a smooth timelike
     field. Their bundle over the compact surface is compact even without a global
-    labeling of the two branches. The continuous, strictly negative expansion on
-    this bundle has a negative maximum, giving a common finite span at least as
-    large as every focal deadline. Before a focal point, the normal congruence is
+    labeling of the two branches. Rescale each tangent by the negative reciprocal
+    of its initial expansion. This continuous positive rescaling preserves
+    compactness of the bundle and makes every initial expansion -1, so all focal
+    deadlines are 2. Before a focal point, the normal congruence is
     twist-free. Its squared shear can vary and need only be nonnegative, and null
     convergence holds along the rays. Under the same global premises as for the
     sphere, full continuation would produce a boundary segment beyond the span.
@@ -461,25 +453,18 @@ def penrose_trapped_surface_implies_future_null_incompleteness():
     for the first hit, so some maximal future null normal has affine length at
     most the span.
     """
-    with (
-        given(_focus_theta0 < 0),
-        given(
-            *_penrose_topology,
-            -2 / _focus_theta0 <= _penrose_span,
-            example=[*_penrose_example, _focus_shear == 1],
-        ),
-    ):
+    with given(*_penrose_topology, example=_penrose_example):
         return joined(
             [
                 noncompact_cauchy_surface_rules_out_full_normal_coverage,
-                inverse_expansion_hits_zero,
+                inverse_expansion_hits_zero.where([(_focus_theta0, -1), (_focus_lam0, 0)]),
             ],
             [
                 (_focus_q, inverse_expansion_rate(_focus_q, _focus_shear, _focus_ricci)),
                 (_focus_lam, 1),
             ],
-            once=[_normal_continuation < 1, _focus_lam <= _focus_lam0 + _penrose_span],
-            start=[_focus_q == 1 / _focus_theta0, _focus_lam == _focus_lam0],
+            once=[_normal_continuation < 1, _focus_lam <= 2],
+            start=[_focus_q == -1, _focus_lam == 0],
             throughout=[_focus_shear >= 0, _focus_ricci >= 0, _boundary_witness],
             example=[*_penrose_example, _focus_shear == 1],
         )

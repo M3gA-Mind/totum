@@ -215,8 +215,9 @@ uncovered boundary point under full continuation. Its normal segment, supplied
 by global hyperbolicity, extends strictly past the span and has no focal point
 through it. That makes the reciprocal expansion regular through the deadline
 under the very hypothesis being ruled out. The joined proof reaches a first hit
-and rules out full continuation. A compact normalized null bundle provides the
-uniform deadline for a nonspherical surface, and the existing reciprocal rate
+and rules out full continuation. Normalizing the initial expansion to `-1` in both
+directions preserves compactness of the normal bundle and gives the common affine
+deadline `2`, including for nonspherical surfaces. The existing reciprocal rate
 allows nonzero shear.
 
 The geometric lemmas are documented premises. This keeps the proof usable with
