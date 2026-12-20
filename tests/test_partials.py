@@ -792,6 +792,64 @@ def test_replays_derivative_premises_for_an_ordinary_goal(forgery: str) -> None:
     assert reason in problem
 
 
+def _forged_premise(extra: str) -> dict[str, Any]:
+    """A certificate whose premise polynomial hides an atom that its residual never builds.
+
+    The printed premise says only that the derivative equals z. The polynomial also holds an atom
+    that `run.same` sees as zero where it has a value, so taking the premise whole would assume
+    that value exists. The conclusion shown for the root forgery, x >= 5, is not in the premise.
+    """
+    data = partial_proof("""
+        @theorem
+        def slope():
+            x, z = unknown("x"), unknown("z")
+            F = field("F", "1", of=[x], order=1)
+            with given(partial(F(x), x) == z):
+                return show(z == partial(F(x), x))
+        """)
+    [s] = data["statements"]
+    atoms = s["atoms"]
+    names = {atom["name"]: n for n, atom in enumerate(atoms) if "name" in atom}
+    x, z = names["x"], names["z"]
+    slope = next(n for n, atom in enumerate(atoms) if "jet" in atom and atom["jet"]["index"] == [1])
+    value = next(n for n, atom in enumerate(atoms) if "jet" in atom and atom["jet"]["index"] == [0])
+    base = [["-1", [[z, 1]]], ["1", [[slope, 1]]]]
+    atoms.append({"inverse" if extra == "inverse" else "root": [["1", [[x, 1]]], ["-5", []]]})
+    hidden = len(atoms) - 1
+    goal = [["1", [[x, 1]]], ["-5", []]]
+    premise = [*base, ["1", [[hidden, 2]]], ["-1", [[x, 1]]], ["5", []]]
+    witness = [[z, "0"], [slope, "0"], [x, "6"]]
+    if extra == "inverse":
+        atoms[hidden] = {"inverse": [["1", [[x, 1]]]]}
+        premise = [*base, ["1", [[x, 1], [hidden, 1]]], ["-1", []]]
+        goal = [*base]
+        witness = [[z, "0"], [slope, "0"], [x, "6"]]
+    elif extra == "value":
+        atoms[hidden] = {"root": [["1", [[value, 1]]], ["-5", []]]}
+        premise = [*base, ["1", [[hidden, 2]]], ["-1", [[value, 1]]], ["5", []]]
+        goal = [["1", [[value, 1]]], ["-5", []]]
+        witness = [*witness[:2], [value, "6"], [x, "0"]]
+    s["given"] = [["==", premise]]
+    if extra == "inverse":
+        s["always"] = [["==", goal]]
+        s["proofs"] = [[["given", "==", premise, True], ["sum", "==", goal, [["1", [0], []]]]]]
+    else:
+        s["always"] = [[">=", goal]]
+        square = [["1", [], [[["1", [[hidden, 1]]]]]]]
+        s["proofs"] = [[["given", "==", premise, True], ["sum", ">=", goal, square]]]
+    s["residuals"] = [None]
+    s["construction"] = [["given", 0, [["normalized", premise]]], ["always", 0, [["normalized", goal]]]]
+    s["witness"] = witness
+    return data
+
+
+@pytest.mark.parametrize("extra", ["root", "value", "inverse"])
+def test_refuses_a_premise_polynomial_with_an_atom_that_has_no_earlier_value(extra: str) -> None:
+    data = _forged_premise(extra)
+    problems = certificates.check(data).problems
+    assert any("what is given may have no value" in problem for problem in problems), problems
+
+
 @pytest.mark.parametrize(
     ("example", "message"),
     [
