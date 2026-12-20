@@ -585,8 +585,8 @@ def _nucleons_are_slow(deuterons, temperature, ratio):
 @law(
     when=_nucleons_are_slow,
     source=(
-        "Alpher, Bethe and Gamow, The Origin of Chemical Elements (1948), "
-        "doi:10.1103/PhysRev.73.803, and PDG 2025, Big-Bang Nucleosynthesis, §24"
+        "PDG 2025, Big-Bang Nucleosynthesis, §24, photo-dissociation delays deuterium, "
+        "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-bbang-nucleosynthesis.pdf"
     ),
 )
 def photons_hold_deuterium_back(deuterons, temperature, ratio):
