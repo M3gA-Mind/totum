@@ -640,7 +640,7 @@ def essential(
             "gene": gene,
             "genes": sorted(model.genes),
             "rules": [
-                [index, sorted(sorted(set(part)) for part in rule if part)]
+                [index, sorted({tuple(sorted(set(part))) for part in rule if part})]
                 for index, rule in sorted(model.gene_rules)
             ],
             "intact": intact,

@@ -754,10 +754,17 @@ def a_is_essential():
 
 
 @pytest.mark.parametrize(
-    "alternatives",
-    ['(("a", "b"), ("b", "a"))', '(("a",), ("a",))', '(("a", "a"), ("a",))'],
+    ("alternatives", "written"),
+    [
+        ('(("a", "b"), ("b", "a"))', [["a", "b"]]),
+        ('(("a",), ("a",))', [["a"]]),
+        ('(("a", "a"), ("a",))', [["a"]]),
+        ('(("b", "a"), ("a",))', [["a"], ["a", "b"]]),
+    ],
 )
-def test_alternatives_that_repeat_one_another_are_written_once(alternatives: str) -> None:
+def test_alternatives_that_repeat_one_another_are_written_once(
+    alternatives: str, written: list[list[str]]
+) -> None:
     """A rule that lists the same alternative twice has the meaning of listing it once."""
     result = check(
         f"""
@@ -780,10 +787,7 @@ def a_is_essential():
         for step in data["statements"]
         if step.get("rule") == "network_production"
     ]
-    [[_, written]] = proof["rules"]
-    assert written == sorted({tuple(sorted(set(part))) for part in eval(alternatives)} and [
-        sorted(set(part)) for part in {tuple(sorted(set(p))) for p in eval(alternatives)}
-    ])
+    assert proof["rules"] == [[0, written]]
 
 
 _ESSENTIALITY = """
