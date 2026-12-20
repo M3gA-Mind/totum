@@ -4800,7 +4800,7 @@ def _read_residual(
                 _ask(needed <= run.exist, "the partial derivative may have no value")
                 result = run.read(value)
                 _ask(run.same(result, derivative), "the partial derivative does not match")
-                domain |= needed
+                domain |= {n for n in needed if run.atoms[n].jet is not None}
                 name, differentiates = f"partial({text}, {run.atoms[by].name})", True
             case [("+" | "*") as op, a, b]:
                 left, u, first, left_domain = earlier(a)
