@@ -151,6 +151,37 @@ def focus_despite_negative_curvature():
     assert "may rise more slowly" in problem.message
 
 
+@pytest.mark.library_program("cosmos/causal_structure")
+def test_penrose_argument_uses_focusing_and_the_global_obstruction(
+    causal_proofs: dict[str, Any],
+) -> None:
+    theorems = {one["name"]: one["shows"] for one in causal_proofs["theorems"]}
+    statements = causal_proofs["statements"]
+    replayed = dict(certificates.check(causal_proofs).theorems)
+    topology_name = "noncompact_cauchy_surface_rules_out_full_normal_coverage"
+    [topology_index] = theorems[topology_name]
+    [topology] = replayed[topology_name]
+    assert any("slice_compact == 0" in line for line in topology)
+    for surface, focus in (
+        ("sphere", "trapped_sphere_outgoing_rays_focus"),
+        ("surface", "inverse_expansion_hits_zero"),
+    ):
+        name = f"penrose_trapped_{surface}_implies_future_null_incompleteness"
+        [index] = theorems[name]
+        proof = statements[index]
+        assert proof["rule"] == "joined"
+        assert [link["statement"] for link in proof["links"]] == theorems[focus]
+        assert any(
+            line[:2] == ["use", topology_index] for steps in proof["proofs"] for line in steps
+        )
+        [step] = replayed[name]
+        assert any("slice_compact == 0" in line for line in step)
+        assert step[-1].startswith("so, at the start or later, unless the motion ends first:")
+        assert "-normal_continuation + 1 > 0" in step[-1]
+        assert "-lam + lam0 + affine_span >= 0" in step[-1]
+        assert any("shear_squared >= 0" in line for line in step) == (surface == "surface")
+
+
 def test_hawking_flux_violates_the_null_energy_condition_on_outgoing_rays(
     causal_proofs: dict[str, Any],
 ) -> None:

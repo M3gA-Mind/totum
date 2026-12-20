@@ -194,3 +194,32 @@ The planned [world map entry](../specs/world/gaps.md#planned-programs) records
 docstrings used by the site, enforce computable ranges and record each law's range in
 [Shortcuts and ranges](../specs/ranges.md), with cases inside and outside. The first-hit
 example uses the existing language and independent checker.
+
+## Global argument for Penrose's theorem
+
+The [#562](https://github.com/tinyhumansai/totum/issues/562) extension uses
+[Reall, §4.12](https://www.damtp.cam.ac.uk/user/hsr1000/black_holes_lectures_2020.pdf)
+for the geometry of the future boundary and its Cauchy projection. It represents
+global properties by propositions with values 0 and 1. For example, the
+continuation proposition says every normalized future null normal exists up to
+a common finite affine span in the whole spacetime. A local chart exit supplies
+no value for this proposition. The boundary is the boundary of the chronological
+future of the same trapped surface whose normals are used in the motion.
+
+The scalar checker proves the contradiction from separate geometric lemmas.
+Continuation and coverage by the compact normal image imply compactness of the
+boundary. Projection of a compact boundary onto the connected Cauchy slice is
+compact and, by achronality and invariance of domain, open. The nonempty image
+would be the entire slice. A slice given to be noncompact therefore forces an
+uncovered boundary point under full continuation. Its normal segment, supplied
+by global hyperbolicity, extends strictly past the span and has no focal point
+through it. That makes the reciprocal expansion regular through the deadline
+under the very hypothesis being ruled out. The joined proof reaches a first hit
+and rules out full continuation. A compact normalized null bundle provides the
+uniform deadline for a nonspherical surface, and the existing reciprocal rate
+allows nonzero shear.
+
+The geometric lemmas are documented premises. This keeps the proof usable with
+the existing independent checker and avoids treating a finite causal graph as a
+smooth spacetime. Deriving those premises from an atlas would require the manifold
+and topology rules discussed above.

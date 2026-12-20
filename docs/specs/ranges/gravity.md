@@ -46,8 +46,41 @@ even though trapped spheres exist between the horizons.
 
 From either family of normals of a trapped sphere, the spherical Penrose focusing step
 has affine deadline `2 / abs(theta0)`. The regular family ends by the deadline under the
-conditions above. A ray may continue through a caustic. The causal and topological
-hypotheses of the incompleteness theorem are outside the checker's scope.
+conditions above. A ray may continue through a caustic.
+
+## Future null incompleteness
+
+`use("causal_structure")` checks
+`penrose_trapped_sphere_implies_future_null_incompleteness` and
+`penrose_trapped_surface_implies_future_null_incompleteness`. Both take a smooth,
+connected, time-oriented, globally hyperbolic spacetime with a noncompact Cauchy
+surface, a nonempty compact spacelike two-surface without boundary, and null
+convergence. Both normalized future null expansions must be strictly negative
+everywhere on the trapped surface. Compactness gives one finite affine span at
+least as large as every focal deadline. The nonspherical proof allows nonzero
+squared shear and uses the twist-free rate along the normal congruence.
+
+The global premises concern the boundary of the chronological future of the trapped
+surface. Global hyperbolicity identifies it with the causal future minus the
+chronological future and supplies normal segments from the surface. A focal point
+strictly before an endpoint puts that endpoint inside the chronological future.
+If every normal reached the common span, their bounded-parameter image would be
+compact. If it covered the closed boundary, that boundary would be compact too.
+A timelike projection of the achronal boundary onto the Cauchy surface is
+continuous, injective and open. Compactness would also make its image closed.
+The nonempty image would then be the entire connected slice, contradicting its
+noncompactness.
+
+The certificate checks those implications and joins them to the first hit. Under
+full continuation, an uncovered point would lie on a boundary segment extending
+past the span. Its focal-free segment through the span supplies the continuation
+needed by the reciprocal-expansion proof, which forces a focal point there. Hence
+some future null normal has maximal affine length at most the span in the supplied
+spacetime.
+The cited geometric lemmas are inputs to the model. It checks no atlas, causal
+diagram, or maximal extension of a metric. See
+[Reall, §4.12](https://www.damtp.cam.ac.uk/user/hsr1000/black_holes_lectures_2020.pdf)
+and [Galloway, Proposition 1.21 and Theorem 3.1](https://www.math.miami.edu/~galloway/Cop.pdf).
 
 ## Horizon area
 
