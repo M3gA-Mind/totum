@@ -1343,27 +1343,27 @@ def test_refuses_a_forged_first_order_jet_specialization(replacement: str) -> No
         dedent("""
         @theorem
         def coefficient():
-            eps, x = unknown("eps"), unknown("x")
-            F = field("F", of=[x], order=1)
-            return show(first_order(F(x + eps), eps) == partial(F(x), x))
+            eps, x, y = unknown("eps"), unknown("x"), unknown("y")
+            F = field("F", of=[x, y], order=1)
+            return show(first_order(F(x, y + eps), eps) == partial(F(x, y), y))
         """)
     )
     [statement] = data["statements"]
     atoms = statement["atoms"]
-    [x] = [n for n, atom in enumerate(atoms) if atom.get("name") == "x"]
-    argument = [["1", [[x, 1]]]]
+    [y] = [n for n, atom in enumerate(atoms) if atom.get("name") == "y"]
+    argument = [["1", [[y, 1]]]]
     [correct] = [
         n
         for n, atom in enumerate(atoms)
-        if (jet := atom.get("jet")) and jet["index"] == [0] and jet["arguments"][0][1] == argument
+        if (jet := atom.get("jet")) and jet["index"] == [0, 0] and jet["arguments"][1][1] == argument
     ]
     if replacement == "index":
         [wrong] = [
             n
             for n, atom in enumerate(atoms)
             if (jet := atom.get("jet"))
-            and jet["index"] == [1]
-            and jet["arguments"][0][1] == argument
+            and jet["index"] == [0, 1]
+            and jet["arguments"][1][1] == argument
         ]
     else:
         forged = copy.deepcopy(atoms[correct])
@@ -1371,7 +1371,7 @@ def test_refuses_a_forged_first_order_jet_specialization(replacement: str) -> No
         if replacement in ("field", "field_and_argument"):
             jet["name"] = "G"
         if replacement in ("argument", "field_and_argument"):
-            jet["arguments"][0][1] = [["5", []]]
+            jet["arguments"][1][1] = [["5", []]]
         wrong = len(atoms)
         atoms.append(forged)
     row = _first_order_row(data)

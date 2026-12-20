@@ -72,9 +72,7 @@ t = unknown("t")
 assert integral(-exp(-t), [(t, 1)], by=t, start=0, end=None) == 1
 ```
 
-An [oscillating power law](https://tinyhumansai.github.io/totum/specs/integrals/#power-law-integrals-with-an-oscillating-tail) can
-have an Abel limit even when its ordinary integral diverges. The Abel integral of
-`exp(-i*x)` from zero to infinity is `-i`.
+An [oscillating power law](https://tinyhumansai.github.io/totum/specs/integrals/#power-law-integrals-with-an-oscillating-tail) can have an Abel limit even when its ordinary integral diverges. The Abel integral of `exp(-i*x)` from zero to infinity is `-i`.
 
 ```python totum
 @theorem

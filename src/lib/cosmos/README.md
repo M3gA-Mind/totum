@@ -30,8 +30,8 @@ Gravity and the universe: curved spacetime around a mass, Einstein's equations, 
 
 ## Curvature on flat spacetime
 
-The linear gravity program computes the curvature of a ripple on flat spacetime to first order. Here the ripple changes
-only the time-time entry of the metric.
+The linear gravity program computes the curvature of a ripple on flat spacetime to first order.
+Here the ripple changes only the time-time entry of the metric.
 
 ```python totum
 gravity = use("linear_gravity")
