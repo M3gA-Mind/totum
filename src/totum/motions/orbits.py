@@ -892,9 +892,9 @@ def _turn(
     """New tubes that hold the old ones, with all errors in a box that lies along them.
 
     See `_turned` in `certificates/tubes.py` for why that is enough. `scale` has a usual size of
-each     atom, so that metres and kilograms can be compared. It gives nothing if a root or something that
-    is divided by has come too close to zero. With the tubes come the numbers for the checker, and
-    whether an error was too wide for the box.
+    each atom, so that metres and kilograms can be compared. It gives nothing if a root or something
+    that is divided by has come too close to zero. With the tubes come the numbers for the checker,
+    and whether an error was too wide for the box.
 
     **How wide the box is.** Let g be the gap of each atom that moves: what it is off from the part
     of its tube that has no error. A gap has a number g[p] for each old error p, and its `off`. A
