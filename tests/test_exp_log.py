@@ -396,6 +396,7 @@ def test_refuses_the_number_one_in_for_e_to_a_power() -> None:
 
     It was refused for every entry before ADR 72. The number 1 is what e to the power 0 is, but
     the entry says that it stands for e to a power of x, which is not 1 for each x.
+    The power x itself is put in too, as a formula that is put in for the power is read first.
     """
     first = {
         "rule": "numbers",
@@ -409,7 +410,7 @@ def test_refuses_the_number_one_in_for_e_to_a_power() -> None:
         "atoms": [{"name": "z"}],
         "given": [],
         "always": [[">", poly(("1", atom(0)))]],
-        "proofs": [[["use", 0, 0, [None, ONE], [], []]]],
+        "proofs": [[["use", 0, 0, [poly(("1", atom(0))), ONE], [], []]]],
     }
     theorem = {"name": "it", "file": "", "shows": [1]}
     data = {"format": 2, "theorems": [theorem], "statements": [first, second]}
