@@ -602,7 +602,10 @@ def _helium_to_potassium(atom):
     return len(atom.atoms) == 1 and 2 <= _isotopes.atomic_number(atom) <= 19
 
 
-@law(when=_helium_to_potassium)
+@law(
+    when=_helium_to_potassium,
+    fitted_on="the first ionization energies of helium to potassium in periodic_trends (PubChem)",
+)
 def predicts_ionization(atom):
     """Approximate: to 15%, as it leaves out how electrons dodge each other."""
     return abs(ionization_energy(atom) / _trends.ionization_energy(atom) - 1) < exact("0.15")
