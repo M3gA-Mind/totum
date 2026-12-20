@@ -7,7 +7,7 @@ that the language gives a program, including those defined elsewhere (`totum.pro
 
 | Module | Words |
 | --- | --- |
-| `chemistry` | `molecule`, `ion`, `formula`, `reaction`, `balance`, `mass`, `charge`, `count`, ... |
+| `chemistry` | `molecule`, `ion`, `formula`, `reaction`, `balance`, `mass`, `describe`, ... |
 | `values` | `exact`, `pulled_back` |
 | `theorems` | `theorem`, `Theorem`, `sorry`, `stated` |
 | `biology` | `show_gene_reaction` |

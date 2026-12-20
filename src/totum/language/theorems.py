@@ -32,6 +32,7 @@ from totum.errors import ChemError, TheoremError
 from totum.motions.flows import _check_motion_example
 from totum.prover import (
     Claim,
+    Field,
     Unknown,
     Usable,
     _as_claims,

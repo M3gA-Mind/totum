@@ -17,6 +17,7 @@ from totum.prover import (
     Claim,
     Guard,
     Unknown,
+    show,
 )
 
 
