@@ -829,7 +829,8 @@ def _forged_premise(extra: str) -> dict[str, Any]:
         goal = [["1", [[of, 1]]], ["-5", []]]
         square = [["1", [], [[["1", [[hidden, 1]]]]]]]
         kind, steps = ">=", [["sum", ">=", goal, square]]
-        witness.append([value, "6"] if extra == "value" else [value, "0"])
+        if extra == "value":
+            witness.append([value, "6"])
     s["given"] = [["==", premise]]
     s["always"] = [[kind, goal]]
     s["proofs"] = [[["given", "==", premise, True], *steps]]
