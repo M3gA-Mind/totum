@@ -891,8 +891,8 @@ def _turn(
 ) -> tuple[list[Tube], list[list[int]], bool] | None:
     """New tubes that hold the old ones, with all errors in a box that lies along them.
 
-    See `_turned` in `certificates/tubes.py` for why that is enough. `scale` has a usual size of each
-    atom, so that metres and kilograms can be compared. It gives nothing if a root or something that
+    See `_turned` in `certificates/tubes.py` for why that is enough. `scale` has a usual size of
+each     atom, so that metres and kilograms can be compared. It gives nothing if a root or something that
     is divided by has come too close to zero. With the tubes come the numbers for the checker, and
     whether an error was too wide for the box.
 
