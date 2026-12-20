@@ -105,7 +105,10 @@ def _one_valence(configuration, charge, ladder):
     )
 
 
-@law(when=_one_valence)
+@law(
+    when=_one_valence,
+    fitted_on="NIST ASD 5.12 levels of Na I, Mg II, Al III and Si IV (stripped_atoms_data)",
+)
 def displaced_levels(configuration, charge, ladder):
     """A listed 3s through 4f configuration of a sodium-like spectrum with core charge 1 to 4.
 
@@ -183,7 +186,10 @@ def _coulomb_binding(charge, n):
     return -_hydrogen.coulomb_energy(n, charge, _hydrogen.rydberg_energy) / _hc
 
 
-@law(when=_outside_the_core)
+@law(
+    when=_outside_the_core,
+    fitted_on="NIST ASD 5.12 term centers of Na I, Mg II, Al III and Si IV (stripped_atoms_data)",
+)
 def hydrogen_like_outside_the_core(charge, n, orbital, observed):
     """The core charge is 1 to 4, the level is 3d or 4f, and its binding wavenumber is positive.
 

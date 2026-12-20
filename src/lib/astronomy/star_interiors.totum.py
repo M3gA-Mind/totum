@@ -164,7 +164,10 @@ def _weak_pull(drop, density, mass_inside, distance):
     return 1000 * _gravity * mass_inside < distance * _constants.speed_of_light**2
 
 
-@law(when=_weak_pull)
+@law(
+    when=_weak_pull,
+    source="OpenStax Astronomy 2e, §16.3, The Solar Interior: Theory, hydrostatic equilibrium",
+)
 def pressure_holds_the_weight(drop, density, mass_inside, distance):
     """Going outwards, pressure drops by the weight of each layer. Otherwise the layer would move.
 

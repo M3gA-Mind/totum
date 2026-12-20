@@ -137,7 +137,13 @@ def _unsaturated(mmf, flux, length, permeability, area, saturation):
     )
 
 
-@law(when=_unsaturated)
+@law(
+    when=_unsaturated,
+    source=(
+        "Wikipedia, Magnetic circuit, https://en.wikipedia.org/wiki/Magnetic_circuit "
+        "(Hopkinson's law)"
+    ),
+)
 def hopkinson(mmf, flux, length, permeability, area, saturation):
     """The magnetomotive force along a uniform piece is its flux times its reluctance.
 

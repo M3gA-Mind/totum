@@ -123,7 +123,10 @@ def _a_hydrogen_line(wavelength_, upper, lower, isotope_):
     )
 
 
-@law(when=_a_hydrogen_line)
+@law(
+    when=_a_hydrogen_line,
+    source="OpenStax University Physics Volume 3, §6.4, Bohr's Model of the Hydrogen Atom",
+)
 def rydberg_formula(wavelength_, upper, lower, isotope_):
     """The spectrum follows the difference of two inverse squares.
 
