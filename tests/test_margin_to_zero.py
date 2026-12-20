@@ -5,7 +5,7 @@ from textwrap import dedent
 
 from totum import certificates
 from totum.checking.checker import check
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 PROGRAM = """
 x, y = unknown("x"), unknown("y")

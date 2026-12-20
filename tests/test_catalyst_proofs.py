@@ -5,7 +5,7 @@ import pytest
 
 from totum import certificates, exact
 from totum.checking.library import LIBRARY, check_once
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 pytestmark = pytest.mark.xdist_group("catalysts")
 

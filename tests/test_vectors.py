@@ -32,7 +32,7 @@ from totum import (
 )
 from totum.checking.checker import check
 from totum.numbers.units import Quantity, quantity
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 U = [unknown(n) for n in "abc"]
 V = [unknown(n) for n in "def"]

@@ -355,7 +355,7 @@ def handed_over(first: object, second: object) -> bool:
             f"theorem '{one.of.name}' followed {len(parts[0])} motions and theorem "
             f"'{two.of.name}' {len(parts[1])}. They are put together one by one, in order"
         )
-    from totum.prover.witness import Book
+    from totum.prover.witness.book import Book
 
     results = [
         _hand_over(a, b, one.of.name, two.of.name, number)

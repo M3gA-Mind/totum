@@ -20,7 +20,8 @@ from totum.language import Law, Theorem
 from totum.laws.reductions import Reduction
 from totum.numbers.units import printed
 from totum.prover.motion import Shown
-from totum.prover.witness import Book, NotWritten
+from totum.prover.witness.book import Book
+from totum.prover.witness.table import NotWritten
 from totum.search.questions import REJECTED
 from totum.search.records import Record, frozen, take_written
 

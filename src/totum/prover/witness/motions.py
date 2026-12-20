@@ -7,22 +7,22 @@ looked up by rule name in `book.py`.
 
 from typing import TYPE_CHECKING
 from typing import Any
-from totum.prover import ByRates
+from totum.prover.proofs import ByRates
 from fractions import Fraction
-from totum.prover import InProportion
+from totum.prover.motions.eventually import InProportion
 from collections.abc import Mapping
-from totum.prover import Shown
-from totum.prover import Unknown
+from totum.prover.motion import Shown
+from totum.prover.core.unknowns import Unknown
 from totum.certificates import _COMPLEX_GAMMA
-from totum.prover import _Name
-from totum.prover import _alone as _alone_in
-from totum.prover import _analytic_slope
+from totum.prover.core.state import _Name
+from totum.prover.core.unknowns import _alone as _alone_in
+from totum.prover.core.waves import _analytic_slope
 from totum.certificates import _atoms_in
 from totum.certificates import _change
 from totum.certificates import _has_a_value
-from totum.prover import _itself
+from totum.prover.core.placement import _itself
 from totum.motions.joins import _method_initial_claims
-from totum.prover import _names
+from totum.prover.core.state import _names
 from totum.certificates import _times
 from totum.certificates import _window_parts
 from totum.prover.witness.table import NotWritten, Polynomial, Step, _ONE, _Table, _alone, _data

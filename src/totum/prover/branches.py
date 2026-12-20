@@ -33,24 +33,15 @@ from typing import Any, TextIO
 from totum.checking.evidence import Evidence, forget_shown, is_written_in, keep_shown, shown_here
 from totum.errors import ChemError, TheoremError
 from totum.numbers.units import Dimension
-from totum.prover import (
-    ABOUT_NUMBERS,
-    Claim,
-    Proof,
-    Shown,
-    Use,
-    _a_case,
-    _Choice,
-    _is_defined,
-    _Name,
-    _named,
-    _need,
-    _not_shown,
-    _now,
-    _spoken,
-    kept_inside,
-    nothing_given,
-)
+from totum.prover.motion import ABOUT_NUMBERS, Shown
+from totum.prover.core.claims import Claim, _not_shown, kept_inside
+from totum.prover.proofs import Proof, Use
+from totum.prover.core.cases import _a_case, _spoken
+from totum.prover.core.state import _Choice, _Name, _now
+from totum.prover.core.domains import _is_defined
+from totum.prover.core.unknowns import _named
+from totum.prover.core.placement import _need
+from totum.prover.core.given import nothing_given
 from totum.prover.outside import Outside
 
 PATHS = 32

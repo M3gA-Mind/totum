@@ -9,7 +9,7 @@ import pytest
 
 from totum import certificates
 from totum.checking.checker import Result, check
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 # A body that slides at a steady speed. It goes past every mark, or it stays behind one.
 HEAD = """

@@ -14,7 +14,7 @@ from conftest import add_normalized_construction
 
 from totum import certificates
 from totum.checking.checker import check, run
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 DOCS = Path(__file__).parent.parent / "docs"
 
@@ -846,7 +846,7 @@ def test_the_product_of_gaps_is_not_built_for_a_least_of_many_members(
 ) -> None:
     """Above the member limit the product is skipped before it is built, not only left out."""
     from totum.prover import finite_sets as prover_finite_sets
-    from totum.prover.core import _multiply
+    from totum.prover.core.arithmetic import _multiply
 
     names = [f"v{n}" for n in range(prover_finite_sets._ATTAINED + 6)]
     sizes: list[int] = []

@@ -7,7 +7,7 @@ import pytest
 from totum import ChemError, certificates, use
 from totum.checking.checker import check
 from totum.checking.library import LIBRARY
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 PROGRAM = LIBRARY / "motion/collinear_orbits.totum.py"
 

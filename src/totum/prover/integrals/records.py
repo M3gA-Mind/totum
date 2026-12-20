@@ -7,27 +7,27 @@ and when an end is entire, so that the rules in `definite.py` and `windows.py` p
 """
 
 from totum.errors import ChemError
-from totum.prover.core import Claim
+from totum.prover.core.claims import Claim
 from fractions import Fraction
 from collections.abc import Mapping
 from totum.prover.polynomials import Monomial
 from totum.prover.polynomials import ONE
 from totum.prover.polynomials import Polynomial
 from collections.abc import Sequence
-from totum.prover.core import Unknown
+from totum.prover.core.unknowns import Unknown
 from totum.prover.proofs import _Fact
-from totum.prover.core import _Name
-from totum.prover.core import _PLAIN
-from totum.prover.core import _all_names_in
-from totum.prover.core import _alone
-from totum.prover.core import _is_not_zero
-from totum.prover.core import _is_ordinary_name
-from totum.prover.core import _is_unknown
-from totum.prover.core import _mentions
-from totum.prover.core import _names
-from totum.prover.core import _names_in
-from totum.prover.core import _now
-from totum.prover.core import _shown
+from totum.prover.core.state import _Name
+from totum.prover.core.state import _PLAIN
+from totum.prover.core.unknowns import _all_names_in
+from totum.prover.core.unknowns import _alone
+from totum.prover.core.search import _is_not_zero
+from totum.prover.core.unknowns import _is_ordinary_name
+from totum.prover.core.unknowns import _is_unknown
+from totum.prover.core.unknowns import _mentions
+from totum.prover.core.state import _names
+from totum.prover.core.unknowns import _names_in
+from totum.prover.core.state import _now
+from totum.prover.core.search import _shown
 from totum.prover.polynomials import add
 from dataclasses import dataclass
 

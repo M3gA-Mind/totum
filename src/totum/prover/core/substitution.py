@@ -18,7 +18,7 @@ from totum.prover.core.waves import _POSITIVE_ARGUMENT, analytic, wave
 from totum.prover.polynomials import Polynomial, constant
 
 if TYPE_CHECKING:
-    from totum.prover.integrals import _Integral
+    from totum.prover.integrals.records import _Integral
 
 
 def _replaced(

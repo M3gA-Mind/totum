@@ -12,13 +12,13 @@ from collections.abc import Callable
 from totum.certificates import FORMAT
 from totum.laws.derivations import LawApplication
 from totum.laws.derivations import LawDeclaration
-from totum.prover import Shown
-from totum.prover import Usable
-from totum.prover import _a_case
+from totum.prover.motion import Shown
+from totum.prover.core.placement import Usable
+from totum.prover.core.cases import _a_case
 from totum.certificates import _atom
 from totum.certificates import _atoms_in
-from totum.prover import _is_met
-from totum.prover import _names
+from totum.prover.core.cases import _is_met
+from totum.prover.core.state import _names
 from totum.laws.derivations import law_placement
 from totum.prover.witness.motions import _motion, _write_eventually, _write_happens, _write_hits, _write_joined, _write_lasts, _write_no_closed_orbit, _write_repeats, _write_returns, _write_root, _write_settles, _write_settles_at
 from totum.prover.witness.paths import _placed_in, _stated, _write_comes_back, _write_emerges, _write_encloses, _write_handover, _write_reaches, _write_tells

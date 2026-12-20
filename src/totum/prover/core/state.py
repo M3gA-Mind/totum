@@ -24,7 +24,7 @@ if TYPE_CHECKING:
     from totum.prover.core.claims import Claim
     from totum.prover.core.fields import _Jet
     from totum.prover.core.unknowns import Unknown
-    from totum.prover.integrals import _Integral, _Open
+    from totum.prover.integrals.records import _Integral, _Open
 
 
 _PLAIN: Dimension = parse_unit("").dimension

@@ -15,14 +15,17 @@ from totum.errors import ChemError
 if TYPE_CHECKING:
     from fractions import Fraction
 
-    from totum.prover.core import Claim, Unknown, _Case, _Name
-    from totum.prover.motions import InProportion
+    from totum.prover.core.claims import Claim
+    from totum.prover.core.unknowns import Unknown
+    from totum.prover.core.cases import _Case
+    from totum.prover.core.state import _Name
+    from totum.prover.motions.eventually import InProportion
     from totum.prover.proofs import Proof
 
 
 def _given_witness() -> _Case | None:
     """Capture the checked assignment of the active premise block."""
-    from totum.prover.core import _now
+    from totum.prover.core.state import _now
 
     return _now.given_case
 
@@ -149,7 +152,7 @@ class Shown:
 
     def witness_assignments(self) -> list[str]:
         """Show each choice made by a witness, in the prover's notation."""
-        from totum.prover import _names
+        from totum.prover.core.state import _names
 
         if self.witness_case is not None:
             return [f"{_names[n].text} = {value}" for n, value in self.witness_case.items()]

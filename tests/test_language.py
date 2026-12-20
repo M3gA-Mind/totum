@@ -41,7 +41,7 @@ from totum import (
 from totum.checking.checker import check
 from totum.chemistry.elements import ELEMENTS
 from totum.cli import main
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 HYDROGEN, OXYGEN, WATER = molecule(H * 2), molecule(O * 2), molecule(H * 2 + O)
 METHANE, CARBON_DIOXIDE = molecule(C + H * 4), molecule(C + O * 2)

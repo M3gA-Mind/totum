@@ -23,7 +23,7 @@ from totum.checking.evidence import gather
 from totum.prover import core as prover_core
 from totum.prover import nothing_given
 from totum.prover.polynomials import add
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 HEAD = """
 from totum import *

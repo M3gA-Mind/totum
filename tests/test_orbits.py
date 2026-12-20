@@ -27,7 +27,7 @@ from totum.checking.checker import Result, check
 from totum.motions.gaps import write_with_gaps
 from totum.motions.orbits import _FINE, _directions, _Guess, _Motion, _turn
 from totum.prover import Claim, _now
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 x, v, t, x0 = (unknown(name) for name in ("x", "v", "t", "x0"))
 SPRING = [(x, v), (v, -x)]

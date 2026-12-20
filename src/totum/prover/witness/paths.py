@@ -10,27 +10,27 @@ statements `reaches`, `periodic_orbit`, `encloses`, `emerges`, `comes_back`, `ha
 from typing import TYPE_CHECKING
 from typing import Any
 from totum.motions.methods import Asked
-from totum.prover import Claim
+from totum.prover.core.claims import Claim
 from fractions import Fraction
 from totum.certificates import Interval
 from collections.abc import Iterable
 from collections.abc import Mapping
 from totum.motions.methods import Method
 from totum.motions.methods import Place
-from totum.prover import Proof
+from totum.prover.proofs import Proof
 from collections.abc import Sequence
-from totum.prover import Shown
+from totum.prover.motion import Shown
 from totum.certificates import Tube
-from totum.prover import Unknown
+from totum.prover.core.unknowns import Unknown
 from totum.motions.methods import Went
 from totum.motions.methods import WentBy
-from totum.prover import _Name
-from totum.prover import _all_names_in
+from totum.prover.core.state import _Name
+from totum.prover.core.unknowns import _all_names_in
 from totum.certificates import _atoms_in
-from totum.prover import _forgotten
-from totum.prover import _is_unknown
-from totum.prover import _names
-from totum.prover import _unknowns_in
+from totum.prover.core.unknowns import _forgotten
+from totum.prover.core.unknowns import _is_unknown
+from totum.prover.core.state import _names
+from totum.prover.core.unknowns import _unknowns_in
 from dataclasses import dataclass
 from totum.prover.witness.motions import _motion, _rate_of, _write_joined
 from totum.prover.witness.table import NotWritten, Polynomial, Step, _Table, _alone, _data

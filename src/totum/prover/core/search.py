@@ -64,7 +64,8 @@ def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> lis
     and the order of two powers is looked for where it is not given word for word.
     """
     from totum.prover.finite_sets import _least_facts
-    from totum.prover.integrals import _apart, _between_shown, _window_facts
+    from totum.prover.integrals.records import _apart, _between_shown
+    from totum.prover.integrals.windows import _window_facts
 
     facts = []
     for claim in _now.given:

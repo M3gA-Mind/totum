@@ -48,7 +48,7 @@ from totum.prover.proofs import FromName, _Fact, _Part
 
 if TYPE_CHECKING:
     from totum.prover.core.claims import Claim
-    from totum.prover.integrals import _Integral, _Open
+    from totum.prover.integrals.records import _Integral, _Open
 
 
 class Scaled:
@@ -524,7 +524,8 @@ class Unknown(OwnArithmetic):
         """
         # Imported here, not at the top: that module imports this one.
         from totum.prover.core.waves import _analytic_slope, _wave_change
-        from totum.prover.integrals import _free_names, _refuse_moving_window
+        from totum.prover.integrals.records import _free_names
+        from totum.prover.integrals.windows import _refuse_moving_window
 
         total = Unknown({}, {}, _PLAIN, needs=self.needs)
         for name in _names_in(self.top, *(key.base for key in self.below)):

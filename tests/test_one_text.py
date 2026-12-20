@@ -11,7 +11,7 @@ import pytest
 
 from totum import certificates
 from totum.checking.checker import check
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 NUMBERS = 'x, y, z = unknown("x"), unknown("y"), unknown("z")\n'
 HEAT = 'a, t, c = unknown("a", above=0), unknown("t", above=0), unknown("c", above=0)\n'

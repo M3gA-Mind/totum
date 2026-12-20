@@ -23,7 +23,7 @@ from totum import (
 from totum.checking.checker import check, check_file
 from totum.checking.library import LIBRARY
 from totum.chemistry.species import Mixture
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 
 def test_a_formal_species_can_be_created_by_a_reaction() -> None:

@@ -12,33 +12,33 @@ import json
 from typing import Any
 from totum.certificates import Atom
 from totum.errors import ChemError
-from totum.prover import Claim
-from totum.prover import Field
+from totum.prover.core.claims import Claim
+from totum.prover.core.fields import Field
 from fractions import Fraction
 from collections.abc import Iterable
 from totum.certificates import Jet
 from collections.abc import Mapping
-from totum.prover import Unknown
-from totum.prover import _Below
+from totum.prover.core.unknowns import Unknown
+from totum.prover.core.arithmetic import _Below
 from totum.certificates import _COMPLEX_GAMMA
 from totum.certificates import _GAMMA_INTEGRALS
-from totum.prover import _Name
-from totum.prover import _PLAIN
+from totum.prover.core.state import _Name
+from totum.prover.core.state import _PLAIN
 from totum.certificates import _add
-from totum.prover import _all_names_in
-from totum.prover import _alone as _alone_in
-from totum.prover.core import _exact_wave
-from totum.prover import _is_unknown
-from totum.prover import _key
-from totum.prover import _names
-from totum.prover import _names_in
+from totum.prover.core.unknowns import _all_names_in
+from totum.prover.core.unknowns import _alone as _alone_in
+from totum.prover.core.waves import _exact_wave
+from totum.prover.core.unknowns import _is_unknown
+from totum.prover.core.unknowns import _key
+from totum.prover.core.state import _names
+from totum.prover.core.unknowns import _names_in
 from totum.certificates import _power
-from totum.prover import _replaced
-from totum.prover.core import _term_unknown
+from totum.prover.core.substitution import _replaced
+from totum.prover.core.waves import _term_unknown
 from totum.certificates import _times
 from totum.certificates import _vanishes
-from totum.prover.core import _wave_atoms
-from totum.prover.core import _wave_base
+from totum.prover.core.waves import _wave_atoms
+from totum.prover.core.waves import _wave_base
 
 
 Polynomial = dict[tuple[tuple[int, int], ...], Fraction]

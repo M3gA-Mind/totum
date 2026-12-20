@@ -16,7 +16,7 @@ from totum import ChemError, certificates, given, sqrt, unknown
 from totum.checking.checker import Result, check
 from totum.checking.evidence import gather
 from totum.prover import _alone, _forgotten, _formula, _replaced, nothing_given
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 HEAD = """
 x, y, t = unknown("x"), unknown("y"), unknown("t")

@@ -24,7 +24,8 @@ from totum.certificates import Checked, main
 from totum.checking.checker import check
 from totum.cli import main as totum
 from totum.motions import joins
-from totum.prover.witness import Book, NotWritten
+from totum.prover.witness.book import Book
+from totum.prover.witness.table import NotWritten
 
 HEAD = """
 from totum import *

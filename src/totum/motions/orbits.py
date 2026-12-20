@@ -55,7 +55,8 @@ from totum.prover import (
 from totum.prover import (
     _value as _value_of,
 )
-from totum.prover.witness import Book, Path, Stride, atoms_to_follow, motion_unknowns
+from totum.prover.witness.book import Book
+from totum.prover.witness.paths import Path, Stride, atoms_to_follow, motion_unknowns
 
 _Coefficient = dict[tuple[int, ...], int]
 """What stands before one power of time: a polynomial in the places within the box."""

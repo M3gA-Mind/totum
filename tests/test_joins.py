@@ -10,7 +10,7 @@ from totum.checking.checker import Result, check
 from totum.errors import ChemError
 from totum.motions import joins
 from totum.prover import Claim, Placed
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 HEAD = """
 from totum import *

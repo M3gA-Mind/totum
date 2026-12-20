@@ -18,17 +18,11 @@ from dataclasses import dataclass
 from fractions import Fraction
 
 from totum.errors import ChemError
-from totum.prover import (
-    _PLAIN,
-    Claim,
-    Proof,
-    Sum,
-    Unknown,
-    _formula,
-    _key,
-    _now,
-    _written_out,
-)
+from totum.prover.core.state import _PLAIN, _now
+from totum.prover.core.claims import Claim
+from totum.prover.proofs import Proof, Sum
+from totum.prover.core.unknowns import Unknown, _formula, _key
+from totum.prover.core.arithmetic import _written_out
 from totum.prover.polynomials import ONE, Polynomial
 
 _STEPS = 80

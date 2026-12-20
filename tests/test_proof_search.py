@@ -16,7 +16,7 @@ from totum.checking.evidence import gather
 from totum.prover import core as prover_core
 from totum.prover import nothing_given, polynomials
 from totum.prover.polynomials import Polynomial, solve_nonnegative
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 
 @pytest.fixture(autouse=True)

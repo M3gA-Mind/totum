@@ -13,7 +13,7 @@ from totum import certificates
 from totum.checking.checker import check
 from totum.checking.evidence import gather
 from totum.prover import nothing_given
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 
 @pytest.fixture(autouse=True)

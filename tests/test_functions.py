@@ -33,7 +33,7 @@ from totum import (
     unknown,
 )
 from totum.checking.checker import check
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 # From published tables, to 50 decimal places.
 PI = Fraction("3.14159265358979323846264338327950288419716939937510")

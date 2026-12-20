@@ -50,7 +50,7 @@ from totum.prover import (
     nothing_given,
 )
 from totum.prover import core as prover_core
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 
 def written(body: str) -> dict[str, Any]:

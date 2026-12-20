@@ -7,26 +7,26 @@ all zero. `change` is the rate of a formula along the motion. `_taken_as_fixed` 
 """
 
 from totum.errors import ChemError
-from totum.prover.core import Claim
+from totum.prover.core.claims import Claim
 from fractions import Fraction
 from collections.abc import Iterable
 from collections.abc import Mapping
 from totum.prover.polynomials import Monomial
 from types import NotImplementedType
 from collections.abc import Sequence
-from totum.prover.core import Unknown
-from totum.prover.core import _Name
-from totum.prover.core import _a_case
-from totum.prover.core import _alone
-from totum.prover.core import _formula
-from totum.prover.core import _is_defined
-from totum.prover.core import _is_plain
-from totum.prover.core import _is_plain_zero
-from totum.prover.core import _mentions
-from totum.prover.core import _now
-from totum.prover.core import _replaced
-from totum.prover.core import _spoken
-from totum.prover.core import _unknowns_in
+from totum.prover.core.unknowns import Unknown
+from totum.prover.core.state import _Name
+from totum.prover.core.cases import _a_case
+from totum.prover.core.unknowns import _alone
+from totum.prover.core.unknowns import _formula
+from totum.prover.core.domains import _is_defined
+from totum.prover.core.unknowns import _is_plain
+from totum.prover.core.unknowns import _is_plain_zero
+from totum.prover.core.unknowns import _mentions
+from totum.prover.core.state import _now
+from totum.prover.core.substitution import _replaced
+from totum.prover.core.cases import _spoken
+from totum.prover.core.unknowns import _unknowns_in
 from dataclasses import dataclass
 
 

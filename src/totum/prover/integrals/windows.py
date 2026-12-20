@@ -13,27 +13,27 @@ from totum.prover.polynomials import Monomial
 from totum.prover.polynomials import ONE
 from totum.prover.polynomials import Polynomial
 from collections.abc import Sequence
-from totum.prover.core import Unknown
+from totum.prover.core.unknowns import Unknown
 from totum.prover.proofs import _Fact
-from totum.prover.core import _Name
-from totum.prover.core import _PLAIN
-from totum.prover.core import _all_names_in
-from totum.prover.core import _alone
-from totum.prover.core import _formula
-from totum.prover.core import _is_ordinary_name
-from totum.prover.core import _key
-from totum.prover.core import _multiply
-from totum.prover.core import _named
-from totum.prover.core import _names
-from totum.prover.core import _names_in
-from totum.prover.core import _new_names
-from totum.prover.motions import _rates
-from totum.prover.core import _replaced
-from totum.prover.core import _text
-from totum.prover.core import _written_out
+from totum.prover.core.state import _Name
+from totum.prover.core.state import _PLAIN
+from totum.prover.core.unknowns import _all_names_in
+from totum.prover.core.unknowns import _alone
+from totum.prover.core.unknowns import _formula
+from totum.prover.core.unknowns import _is_ordinary_name
+from totum.prover.core.unknowns import _key
+from totum.prover.core.arithmetic import _multiply
+from totum.prover.core.unknowns import _named
+from totum.prover.core.state import _names
+from totum.prover.core.unknowns import _names_in
+from totum.prover.core.state import _new_names
+from totum.prover.motions.system import _rates
+from totum.prover.core.substitution import _replaced
+from totum.prover.core.unknowns import _text
+from totum.prover.core.arithmetic import _written_out
 from totum.prover.polynomials import add
-from totum.prover.core import pi_angle
-from totum.prover.core import wave
+from totum.prover.core.waves import pi_angle
+from totum.prover.core.waves import wave
 from totum.prover.integrals.records import _Integral, _is_rate_one, _is_wave_end
 
 

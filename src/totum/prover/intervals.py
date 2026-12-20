@@ -19,22 +19,12 @@ from fractions import Fraction
 from math import factorial
 
 from totum.errors import ChemError
-from totum.prover import (
-    Claim,
-    Proof,
-    Unknown,
-    _all_names_in,
-    _alone,
-    _formula,
-    _is_defined,
-    _is_ordinary_name,
-    _is_plain_zero,
-    _mentions,
-    _named,
-    _not_shown,
-    _now,
-    _replaced,
-)
+from totum.prover.core.claims import Claim, _not_shown
+from totum.prover.proofs import Proof
+from totum.prover.core.unknowns import Unknown, _all_names_in, _alone, _formula, _is_ordinary_name, _is_plain_zero, _mentions, _named
+from totum.prover.core.domains import _is_defined
+from totum.prover.core.state import _now
+from totum.prover.core.substitution import _replaced
 from totum.prover.polynomials import Monomial
 
 

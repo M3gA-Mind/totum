@@ -8,7 +8,7 @@ from totum import ChemError, Quantity, certificates, quantity, theorem, use
 from totum.checking.checker import check_file
 from totum.checking.library import LIBRARY
 from totum.numbers.tables import read_csv_table
-from totum.prover.witness import Book
+from totum.prover.witness.book import Book
 
 
 @pytest.fixture(scope="module")
