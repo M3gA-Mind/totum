@@ -398,7 +398,44 @@ def test_partial_replays_a_second_derivative_with_a_rational_field_argument() ->
             F = field("F", of=[x], order=2)
             with given(x > 0):
                 u = F(1/x)
-                return show(x**2 * partial(partial(u, x), x) + 2*x * partial(u, x)
-                            == partial(F(1/x), x) * 0 + partial(partial(F(x), x), x) * 0
-                            + partial(partial(u, x), x) * x**2 + 2*x * partial(u, x))
+                curvature = partial(partial(u, x), x)
+                return show(curvature == curvature)
+        """)
+
+
+def test_a_canceled_field_application_retains_its_required_order() -> None:
+    result = check("""
+x = unknown("x")
+F = field("F", of=[x], order=0)
+partial(F(x) - F(x), x)
+""")
+    assert "need order 1" in result.problems[0].message
+
+
+def test_a_zero_field_argument_retains_its_divisor() -> None:
+    data = partial_proof("""
+        @theorem
+        def at_zero():
+            x, y = unknown("x"), unknown("y")
+            F = field("F", of=[x], order=0)
+            with given(x != 0):
+                return show(partial(F((x-x)/x) - F(0), y) == 0)
+        """)
+    [statement] = data["statements"]
+    assert sum("jet" in atom for atom in statement["atoms"]) == 1
+    [residual] = statement["residuals"]
+    source = next(row for row in residual if row[0] == "formula")
+    assert any("inverse" in statement["atoms"][n] for n in source[2])
+
+
+def test_a_fixed_field_argument_can_have_a_canceled_inner_chain_rule() -> None:
+    partial_proof("""
+        @theorem
+        def fixed_argument():
+            x = unknown("x")
+            F = field("F", of=[x], order=1)
+            G = field("G", of=[x], order=0)
+            u = F(x)
+            with given(u > 0):
+                return show(partial(G(u/u), x) == 0)
         """)

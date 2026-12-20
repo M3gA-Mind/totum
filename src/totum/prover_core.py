@@ -5071,7 +5071,8 @@ class Field:
         normalized = []
         obligations: set[int] = set()
         for arg in arguments:
-            top, below = arg.top, {}
+            top = arg.top
+            below: dict[_Below, int] = {}
             obligations.update(arg.needs)
             for denominator, power in arg.below.items():
                 base = denominator.base
