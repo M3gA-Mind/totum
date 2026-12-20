@@ -810,7 +810,15 @@ def _with_parts(molecule_, *parts):
     return len(parts) > 0
 
 
-@law(when=_with_parts)
+@law(
+    when=_with_parts,
+    source=(
+        "Wikipedia, Variational method (quantum mechanics), "
+        "https://en.wikipedia.org/wiki/Variational_method_(quantum_mechanics), read on "
+        "2026-12-20; Wikipedia, Bond-dissociation energy, "
+        "https://en.wikipedia.org/wiki/Bond-dissociation_energy, read on 2026-12-20"
+    ),
+)
 def is_bound(molecule_, *parts):
     """A molecule holds together if it has less energy than its parts (a list of energies).
 

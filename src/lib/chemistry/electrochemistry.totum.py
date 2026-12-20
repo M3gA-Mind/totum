@@ -32,7 +32,10 @@ def _a_charge_through_a_cell(of, deposited_mass, charge_passed, electrons):
     )
 
 
-@law(when=_a_charge_through_a_cell)
+@law(
+    when=_a_charge_through_a_cell,
+    source="OpenStax Chemistry 2e, §17.7, Electrolysis (Faraday's constant)",
+)
 def electrolysis(of, deposited_mass, charge_passed, electrons):
     """The mass an electrode gains is proportional to the charge passed (Faraday).
 

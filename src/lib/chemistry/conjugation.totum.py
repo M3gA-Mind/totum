@@ -81,7 +81,10 @@ def _a_table_that_can_be_measured(rows, levels):
     )
 
 
-@law(when=_a_table_that_can_be_measured)
+@law(
+    when=_a_table_that_can_be_measured,
+    source="Hückel, Z. Phys. 70:204 (1931), doi:10.1007/BF01339530",
+)
 def are_levels(rows, levels):
     """The list has exactly the energies of this table, as `matrices` counts them."""
     # Level k, counted from 0, is within 1e-12 of the k-th value: no more than k
@@ -268,7 +271,13 @@ def _even_ring(count):
     return count >= 4 and count % 2 == 0
 
 
-@law(when=_even_ring)
+@law(
+    when=_even_ring,
+    source=(
+        "Hückel, Z. Phys. 70:204 (1931), doi:10.1007/BF01339530; Wikipedia, Hückel's "
+        "rule, https://en.wikipedia.org/wiki/H%C3%BCckel%27s_rule, read on 2026-12-20"
+    ),
+)
 def aromatic(count):
     """A ring with one electron for each atom is special if it has 4 k + 2 of them (Huckel).
 

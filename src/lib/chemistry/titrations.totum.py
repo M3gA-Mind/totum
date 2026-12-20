@@ -316,7 +316,14 @@ def _within_a_tenth(gamma, ionic_strength_, z_plus, z_minus):
     return abs(z_plus * z_minus) == 1 and ionic_strength_ <= quantity("0.1 mol/kg")
 
 
-@law(when=_within_a_tenth)
+@law(
+    when=_within_a_tenth,
+    source=(
+        "Wikipedia, Debye–Hückel theory, "
+        "https://en.wikipedia.org/wiki/Debye%E2%80%93H%C3%BCckel_equation, read on "
+        "2026-12-20"
+    ),
+)
 def extended_debye_hueckel(gamma, ionic_strength_, z_plus, z_minus):
     """The cloud around an ion has a size, which the extended law keeps, to a tenth of a mole.
 
@@ -335,7 +342,13 @@ def _within_a_fifth(gamma, ionic_strength_, z_plus, z_minus):
     return abs(z_plus * z_minus) == 1 and ionic_strength_ <= quantity("0.2 mol/kg")
 
 
-@law(when=_within_a_fifth)
+@law(
+    when=_within_a_fifth,
+    source=(
+        "Davies, J. Chem. Soc. 2093 (1938), doi:10.1039/JR9380002093; Wikipedia, Davies "
+        "equation, https://en.wikipedia.org/wiki/Davies_equation, read on 2026-12-20"
+    ),
+)
 def davies(gamma, ionic_strength_, z_plus, z_minus):
     """Davies' formula follows the measured coefficients of salts of single charges to 0.2 mol/kg.
 

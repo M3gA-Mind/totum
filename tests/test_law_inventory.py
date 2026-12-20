@@ -115,7 +115,6 @@ UNREVIEWED_LAYERS = frozenset(
         "atoms",
         "biochemistry",
         "bulk",
-        "chemistry",
         "cosmos",
         "earth",
         "foundations",

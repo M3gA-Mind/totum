@@ -148,7 +148,13 @@ def _miller_faces(face, level):
     return True
 
 
-@law(when=_miller_faces)
+@law(
+    when=_miller_faces,
+    source=(
+        "Wikipedia, Law of rational indices, "
+        "https://en.wikipedia.org/wiki/Law_of_rational_indices, read on 2026-12-20"
+    ),
+)
 def hauy(face, level):
     """The finite axis intercepts of a lattice plane away from the origin are rational.
 
@@ -283,7 +289,13 @@ def _like_salts(first, second):
     return x1 == x2 and abs(r1 - r2) * 100 <= min(r1, r2) * 15
 
 
-@law(when=_like_salts)
+@law(
+    when=_like_salts,
+    source=(
+        "Wikipedia, Isomorphism (crystallography), Mitscherlich's law, "
+        "https://en.wikipedia.org/wiki/Isomorphism_(crystallography), read on 2026-12-20"
+    ),
+)
 def mitscherlich(first, second):
     """Like salts tend to share a crystal form. In this set, 12 of 13 pairs do.
 
@@ -343,7 +355,13 @@ def _linear_edge(share, a, b):
     return a + share * (b - a)
 
 
-@law(when=_small_mismatch)
+@law(
+    when=_small_mismatch,
+    source=(
+        "Vegard, Z. Phys. 5:17 (1921), doi:10.1007/BF01349680; Wikipedia, Vegard's law, "
+        "https://en.wikipedia.org/wiki/Vegard%27s_law, read on 2026-12-20"
+    ),
+)
 def vegard(share, first, second, mixed):
     """A cubic solid solution's edge is approximately the mole-fraction-weighted mean.
 

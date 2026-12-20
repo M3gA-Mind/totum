@@ -166,7 +166,15 @@ def _tafel_slope_range(slope, temperature, transfer):
     return temperature > quantity("0 K") and 0 < transfer < 1
 
 
-@law(when=_tafel_slope_range)
+@law(
+    when=_tafel_slope_range,
+    source=(
+        "Wikipedia, Butler–Volmer equation, "
+        "https://en.wikipedia.org/wiki/Butler%E2%80%93Volmer_equation, read on "
+        "2026-12-20; Wikipedia, Tafel equation, "
+        "https://en.wikipedia.org/wiki/Tafel_equation, read on 2026-12-20"
+    ),
+)
 def limiting_tafel_slope(slope, temperature, transfer):
     """The retained branch gains one decade per RT ln(10)/(F transfer) volts.
 

@@ -158,7 +158,10 @@ def _a_step_of_the_ladder(fewer, more):
     )
 
 
-@law(when=_a_step_of_the_ladder)
+@law(
+    when=_a_step_of_the_ladder,
+    source="OpenStax Organic Chemistry, §7.9, Carbocation Structure and Stability",
+)
 def more_carbons_steady_the_cation(fewer, more):
     """Each carbon added beside the charge lowers the hydride affinity, so it steadies the cation.
 
@@ -348,7 +351,13 @@ def _ionic_with_sourced_energies(alkene, cation, conditions="ionic"):
     )
 
 
-@law(when=_ionic_with_sourced_energies)
+@law(
+    when=_ionic_with_sourced_energies,
+    source=(
+        "OpenStax Organic Chemistry, §7.8, Orientation of Electrophilic Additions: "
+        "Markovnikov's Rule"
+    ),
+)
 def markovnikov(alkene, cation, conditions="ionic"):
     """H+ goes to the end of the double bond that leaves the lower-energy cation.
 
@@ -590,7 +599,13 @@ def _measured_on_both_roads(fewer, more):
     )
 
 
-@law(when=_measured_on_both_roads)
+@law(
+    when=_measured_on_both_roads,
+    source=(
+        "OpenStax Organic Chemistry, §11.3, Characteristics of the SN2 Reaction; OpenStax "
+        "Organic Chemistry, §11.5, Characteristics of the SN1 Reaction"
+    ),
+)
 def the_roads_run_in_opposite_orders(fewer, more):
     """More carbons beside the carbon slow the one-step road and speed the road through a cation.
 
@@ -787,7 +802,13 @@ def _both_energies_known(before, after):
     return energy_of(before) is not None and energy_of(after) is not None
 
 
-@law(when=_both_energies_known)
+@law(
+    when=_both_energies_known,
+    source=(
+        "OpenStax Organic Chemistry, §7.11, Evidence for the Mechanism of Electrophilic "
+        "Additions: Carbocation Rearrangements"
+    ),
+)
 def a_hydride_shift_goes_to_the_steadier_cation(before, after):
     """A hydrogen moves to the cation next to it if that leaves a cation of lower energy.
 

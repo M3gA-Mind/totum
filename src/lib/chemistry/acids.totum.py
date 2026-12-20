@@ -60,7 +60,10 @@ def _a_listed_temperature(hydrogen, hydroxide, celsius=25):
     return celsius in _WATER and hydrogen > 0 * hydrogen and hydroxide > 0 * hydroxide
 
 
-@law(when=_a_listed_temperature)
+@law(
+    when=_a_listed_temperature,
+    source="OpenStax Chemistry 2e, §14.2, pH and pOH (ion product of water)",
+)
 def water_ionizes(hydrogen, hydroxide, celsius=25):
     """In every dilute solution, H+ times OH- stays the same at a fixed temperature."""
     return agrees(hydrogen * hydroxide, water_constant(celsius) * _MOLAR**2)
@@ -80,7 +83,10 @@ def _acid_beats_water(hydrogen, concentration, constant):
     return constant * concentration / _MOLAR > 10_000 * water_constant()
 
 
-@law(when=_acid_beats_water)
+@law(
+    when=_acid_beats_water,
+    source="OpenStax Chemistry 2e, §14.3, Relative Strengths of Acids and Bases",
+)
 def weak_acid(hydrogen, concentration, constant):
     """A weak acid splits only in part, until mass action is satisfied."""
     return agrees(hydrogen, weak_acid_hydrogen(concentration, constant))
@@ -100,7 +106,10 @@ def buffer_ph(constant, acid, base):
     return -_log10(constant) + _log10(base / acid)
 
 
-@law(when=_enough_of_both)
+@law(
+    when=_enough_of_both,
+    source="OpenStax Chemistry 2e, §14.6, Buffers (Henderson-Hasselbalch equation)",
+)
 def buffer(ph_, constant, acid, base):
     """A mixture of a weak acid and its base fixes the pH by their ratio."""
     return agrees(ph_, buffer_ph(constant, acid, base))

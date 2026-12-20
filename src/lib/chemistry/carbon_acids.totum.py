@@ -147,7 +147,10 @@ def _one_solvent(log_constant, used, formed):
     return used.solvent == formed.solvent and used.solvent in ("water", "DMSO")
 
 
-@law(when=_one_solvent)
+@law(
+    when=_one_solvent,
+    source="OpenStax Organic Chemistry, §2.9, Predicting Acid-Base Reactions from pKa Values",
+)
 def proton_transfer(log_constant, used, formed):
     """The log of the constant of a proton transfer is the pKa of the acid formed less that used.
 
@@ -180,7 +183,13 @@ def _apart(candidates, chosen):
     )
 
 
-@law(when=_apart)
+@law(
+    when=_apart,
+    source=(
+        "OpenStax Organic Chemistry, §2.9, Predicting Acid-Base Reactions from pKa "
+        "Values; OpenStax Organic Chemistry, §2.8, Acid and Base Strength"
+    ),
+)
 def lowest_pka_leaves(candidates, chosen):
     """Of the hydrogens a base could take, the one with the lowest pKa is the one that leaves.
 
@@ -276,7 +285,14 @@ def _through_the_ring(log_ratio, sigma_, anchor_log_ratio, anchor_sigma, positio
     return _clear(sigma_ + exact("0.25"), 0) and _clear(exact("0.3") - sigma_, 0)
 
 
-@law(when=_through_the_ring)
+@law(
+    when=_through_the_ring,
+    source=(
+        "Hammett, J. Am. Chem. Soc. 59:96 (1937), doi:10.1021/ja01280a022; Wikipedia, "
+        "Hammett equation, https://en.wikipedia.org/wiki/Hammett_equation, read on "
+        "2026-12-20"
+    ),
+)
 def hammett(log_ratio, sigma_, anchor_log_ratio, anchor_sigma, position, solvent="water"):
     """The log of K over K0 is rho times sigma, with sigma from benzoic acids in water at 25 C.
 
