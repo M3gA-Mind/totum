@@ -52,4 +52,5 @@ their own docstrings.
   `methods.py` and `_method_initial_claims` of `joins.py`.
 - `algebra` supplies the exact matrices, roots, and polynomial reading that `linear_motions.py`,
   `stability.py`, `hopf.py`, and `periodic.py` use.
-- Specs: [`orbits.md`](../../../docs/specs/orbits.md), [`methods.md`](../../../docs/specs/methods.md).
+- Specs, in [`docs/specs/`](../../../docs/specs/): `orbits.md`, `flows.md`, `singular.md`, `methods.md`,
+  `discovery.md`, `linear-motions.md`, `stability.md`, `closed-orbits.md`, `hopf.md`.
