@@ -251,19 +251,55 @@ def bonds_changed(r):
     return bonds_in(r.reactants), bonds_in(r.products)
 
 
+_burn_hydrogen = reaction(2 * hydrogen + oxygen >> 2 * water)
+_hydrogenate_ethene = reaction(ethylene + hydrogen >> ethane)
+_make_ammonia = reaction(nitrogen + 3 * hydrogen >> 2 * ammonia)
+_make_hydrogen_chloride = reaction(hydrogen + chlorine >> 2 * molecule(H - Cl))
+_iodide = molecule(H - I)
+_make_hydrogen_iodide = reaction(hydrogen + iodine >> 2 * _iodide)
+
+# The checked heats below support these particular equations. The absolute error
+# can add up when the coefficients grow, even with the same molecules and bonds.
+_bond_heat_benchmarks = (
+    _burn_hydrogen,
+    _hydrogenate_ethene,
+    _make_ammonia,
+    _make_hydrogen_chloride,
+    _make_hydrogen_iodide,
+)
+
+
+def _benchmarked_bond_heat(enthalpy, r, gas_phase: bool):
+    """All species are gases, and the drawn reaction matches one of the five benchmark equations."""
+    return (
+        gas_phase is True
+        and isinstance(r, Reaction)
+        and all(
+            species.graph is not None
+            for side in (r.reactants, r.products)
+            for species in side.amounts
+        )
+        and r in _bond_heat_benchmarks
+    )
+
+
 @law(
+    when=_benchmarked_bond_heat,
     source=(
         "OpenStax Chemistry 2e, §7.5, Strengths of Ionic and Covalent Bonds (average bond energies)"
-    )
+    ),
 )
-def bonds_give_the_heat(enthalpy, broken, formed):
-    """Bond energies predict the heat of a reaction between gases.
+def bonds_give_the_heat(enthalpy, r, gas_phase: bool):
+    """Average bond energies predict the heat of the five benchmark reactions within 10 kJ/mol.
 
-    Approximate, because they are averages: within 10 kJ/mol for small molecules with
-    ordinary bonds. Carbon dioxide holds its oxygen more tightly than most C=O bonds. Several
-    fluorines or chlorines on one atom can be off by 50 kJ/mol for each bond, as in CF4.
+    Give the reaction with bonds drawn and say whether all species are in the gas phase.
+    The comparisons below cover hydrogen burning to steam, ethene hydrogenation, and formation
+    of ammonia, hydrogen chloride, and hydrogen iodide from gaseous elements, with the stated
+    coefficients. The largest molecule is ethane, with eight atoms. The error depends on
+    the bond environment as well as the size. Carbon dioxide holds its oxygen more tightly than
+    an average C=O bond, and several fluorines on one carbon can also make the estimate too low.
     """
-    return abs(enthalpy - energy_from_bonds(broken, formed)) < quantity("10 kJ/mol")
+    return abs(enthalpy - energy_from_bonds(*bonds_changed(r))) < quantity("10 kJ/mol")
 
 
 # Four small molecules with one centre each, for the theorems below.
@@ -310,15 +346,19 @@ def methane_and_ammonium_have_the_same_shape():
 @theorem
 def burning_hydrogen_follows_from_its_bonds():
     """2 H2 + O2 makes two molecules of steam, each worth -241.826 kJ/mol (CODATA)."""
-    burn = reaction(2 * hydrogen + oxygen >> 2 * water)
-    return bonds_give_the_heat(2 * quantity("-241.826 kJ/mol"), *bonds_changed(burn))
+    heat = 2 * quantity("-241.826 kJ/mol")
+    twice = reaction(4 * hydrogen + 2 * oxygen >> 4 * water)
+    return (
+        bonds_give_the_heat(heat, _burn_hydrogen, True)
+        and not bonds_give_the_heat.applies(heat, _burn_hydrogen, False)
+        and not bonds_give_the_heat.applies(2 * heat, twice, True)
+    )
 
 
 @theorem
 def adding_hydrogen_to_a_double_bond_gives_heat():
     """Formation takes 52.4 kJ/mol for ethylene and -84.0 for ethane (OpenStax, appendix G)."""
-    add = reaction(ethylene + hydrogen >> ethane)
-    return bonds_give_the_heat(quantity("-136.4 kJ/mol"), *bonds_changed(add))
+    return bonds_give_the_heat(quantity("-136.4 kJ/mol"), _hydrogenate_ethene, True)
 
 
 # Heats of formation in kJ/mol at 298.15 K. Atoms, CO, H2S, SiF4, HBr, HI, Br2, and I2: CODATA key
@@ -351,7 +391,7 @@ _KEY_VALUES = {
     hydrogen_sulfide: "-20.6(5)",
     molecule(Si(F * 4)): "-1615.0(8)",
     molecule(H - Br): "-36.29(16)",
-    molecule(H - I): "26.50(10)",
+    _iodide: "26.50(10)",
     bromine: "30.91(11)",
     iodine: "62.42(8)",
 }
@@ -446,9 +486,9 @@ def hydrogen_iodide_follows_from_its_bonds():
     """H2 and iodine vapour make two molecules of it."""
     # The heat of the reaction: what the products took to form, less what
     # the iodine did (hydrogen, an element as it is found, takes none).
-    iodide = molecule(H - I)
-    make = reaction(hydrogen + iodine >> 2 * iodide)
-    return bonds_give_the_heat(2 * _formation[iodide] - _formation[iodine], *bonds_changed(make))
+    return bonds_give_the_heat(
+        2 * _formation[_iodide] - _formation[iodine], _make_hydrogen_iodide, True
+    )
 
 
 @theorem
@@ -495,7 +535,10 @@ def every_atom_of_caffeine_has_eight_electrons():
 def carbon_dioxide_is_bound_more_tightly_than_average():
     """Burning methane to steam gives -802.6 kJ/mol, far more than average bonds predict."""
     burn = reaction(methane + 2 * oxygen >> carbon_dioxide + 2 * water)
-    return not bonds_give_the_heat(quantity("-802.6 kJ/mol"), *bonds_changed(burn))
+    heat = quantity("-802.6 kJ/mol")
+    return not bonds_give_the_heat.applies(heat, burn, True) and energy_from_bonds(
+        *bonds_changed(burn)
+    ) - heat > quantity("10 kJ/mol")
 
 
 @theorem
@@ -519,13 +562,9 @@ def shapes_match_those_measured():
 @theorem
 def making_ammonia_and_hydrogen_chloride_follows_from_bonds():
     """Two molecules of each. Formation takes -45.94 and -92.31 kJ/mol (CODATA)."""
-    # Bonds broken and formed: N2 + 3 H2 makes six N-H bonds, and H2 + Cl2
-    # makes two H-Cl bonds.
-    ammonia = [(1, N, N, 3), (3, H, H, 1)], [(6, N, H, 1)]
-    chloride = [(1, H, H, 1), (1, Cl, Cl, 1)], [(2, H, Cl, 1)]
-    return bonds_give_the_heat(2 * quantity("-45.94 kJ/mol"), *ammonia) and bonds_give_the_heat(
-        2 * quantity("-92.31 kJ/mol"), *chloride
-    )
+    return bonds_give_the_heat(
+        2 * quantity("-45.94 kJ/mol"), _make_ammonia, True
+    ) and bonds_give_the_heat(2 * quantity("-92.31 kJ/mol"), _make_hydrogen_chloride, True)
 
 
 @theorem
