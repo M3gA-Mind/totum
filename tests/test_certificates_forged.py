@@ -320,6 +320,17 @@ _STATEMENT_CASES = [
         "0",
         "witness does not meet every given",
     ),
+    (
+        "emerges",
+        "x, th, u = unknown('x'), unknown('th'), unknown('u')\n@theorem\ndef it():\n"
+        "    with given(x > 0):\n"
+        "        rates = [(x, 1), (th, x * u), (u, -(th + 3 * u) / x)]\n"
+        "    return emerges(rates, clock=x, series=[(th, 1 - x**2 / 6 + x**4 / 120),"
+        " (u, -exact('1/3') + x**2 / 30)], until=exact('0.5'), goal=[th > exact('0.95885')])\n",
+        "until",
+        "4",
+        "EXPECTED",
+    ),
 ]
 
 
