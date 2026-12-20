@@ -1,4 +1,8 @@
-"""TODO."""
+"""Checking a proof file: from bytes, with an optional cache of verdicts on disk.
+
+The cache keys on every input to replay: the exact bytes, the format, the source of every module
+of the checker, and the Python implementation and version. Only a successful replay is stored. Trusts: only the standard library and its siblings in this folder.
+"""
 
 import gzip
 import hashlib

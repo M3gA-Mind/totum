@@ -1,4 +1,9 @@
-"""TODO."""
+"""Exact interval arithmetic and bounds on `e` and logs, with whole numbers only.
+
+An `Interval` is a pair of fractions. This adds, multiplies, and raises intervals to powers,
+brackets `exp` and `log` of a point with series, and takes the derivative of a polynomial.
+No float appears. Every bound is outward: what it says holds for every number in the interval. Trusts: only the standard library and its siblings in this folder.
+"""
 
 import re
 from fractions import Fraction

@@ -1,4 +1,9 @@
-"""TODO."""
+"""The rules `numbers` and `partials`: claims about numbers, and about derivatives of fields.
+
+`numbers` shows a claim from its givens by a proof gone through by `Run`. `partials` rebuilds the
+residuals of derivative premises, with the chain rule and its domain, and the left inverse and
+kernel identities of a matrix. Trusts: only the standard library and its siblings in this folder.
+"""
 
 from collections.abc import Sequence
 

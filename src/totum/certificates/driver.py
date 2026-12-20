@@ -1,4 +1,10 @@
-"""TODO."""
+"""`check`: go through every statement of a proof file in order, and report what it shows.
+
+`_check` sends each statement to the module of its rule, `check` reads the statements, the
+theorems that show them, and the laws, and returns a `Checked` with what is wrong and what each
+theorem says. The table of rules is here, so that the modules of the rules do not import each
+other. Trusts: only the standard library and its siblings in this folder.
+"""
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field

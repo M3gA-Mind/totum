@@ -1,4 +1,8 @@
-"""TODO."""
+"""The rule `tells`: one method that tells how every exact start of a motion ends.
+
+For each answer a method gives, this makes the statement that a `joined` would show, and asks for
+the ends to be told apart by the method. Trusts: only the standard library and its siblings in this folder.
+"""
 
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass

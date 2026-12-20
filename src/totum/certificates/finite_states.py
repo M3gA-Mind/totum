@@ -1,4 +1,10 @@
-"""TODO."""
+"""Finite Boolean graphs and finite Markov chains: reachability, components, and flux bounds.
+
+Checks `check_state_certificate` (a graph's reachable states and strongly connected components,
+walked again), `check_markov_certificate` (finite Markov equations, or a finite-state projection
+flux bound, with exact fractions), and the rule `finite_states`, a claim in one fixed graph with
+its entire state space and transitions. Trusts: only the standard library and its siblings in this folder.
+"""
 
 from collections.abc import Iterable, Mapping, Sequence
 from fractions import Fraction

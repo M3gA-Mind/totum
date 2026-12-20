@@ -1,4 +1,9 @@
-"""TODO."""
+"""What a statement is once it is read: its atoms, claims, endings, and the statements it rests on.
+
+These are the dataclasses `Statement`, `Ending`, `Says`, and `Emergence`, and `_Cited`, which
+notes each earlier statement that a proof reads, so that a theorem knows what it rests on. They
+carry data and check nothing themselves. Trusts: only the standard library and its siblings in this folder.
+"""
 
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field

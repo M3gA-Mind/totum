@@ -1,4 +1,9 @@
-"""TODO."""
+"""Which names the checker accepts for theorems and unknowns, and the text it refuses.
+
+A name is printed, also in what is wrong, so it is held to one plain Python name in one alphabet,
+with nothing that hides in text (zero-width and blank-looking characters). `_quoted` writes a name
+back safely. Trusts: only the standard library and its siblings in this folder.
+"""
 
 import re
 import unicodedata

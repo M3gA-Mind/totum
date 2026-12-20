@@ -1,4 +1,9 @@
-"""TODO."""
+"""The rules that give a point, take cases, or go by induction: `there_is`, `there_is_by`, `refutes`, `cases`, `each_n`.
+
+`there_is` and `refutes` show or refute a claim at an exact point. `cases` shows one claim twice,
+where a comparison is true and where it is not. `each_n` shows a claim from what is true for each
+n and an n that is large enough. Trusts: only the standard library and its siblings in this folder.
+"""
 
 from collections.abc import Sequence
 from fractions import Fraction

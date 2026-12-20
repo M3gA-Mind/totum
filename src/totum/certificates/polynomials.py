@@ -1,4 +1,9 @@
-"""TODO."""
+"""Exact polynomials in atoms: how to make one, add, multiply, raise to a power, and differentiate.
+
+A polynomial is `{monomial: Fraction}`, and a monomial is a tuple of `(atom, power)` pairs. All
+the arithmetic is whole numbers and fractions. `_put_atoms` writes formulas in for atoms.
+This is the only arithmetic that a claim is checked with. Trusts: only the standard library and its siblings in this folder.
+"""
 
 from collections.abc import Iterable, Sequence
 from fractions import Fraction

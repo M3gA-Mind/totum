@@ -1,4 +1,9 @@
-"""TODO."""
+"""Rank and partial derivative certificates, replayed with exact fractions.
+
+`check_rank_certificate` checks a matrix rank from a nonzero minor and a basis of the kernel.
+`check_partial_derivative_certificate` checks a formal partial derivative of one rational
+polynomial. Trusts: only the standard library and its siblings in this folder.
+"""
 
 from fractions import Fraction
 

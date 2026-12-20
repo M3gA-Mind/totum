@@ -1,4 +1,4 @@
-"""TODO."""
+"""The command of the checker: `python -m certificates proofs.json` prints what each theorem says. Trusts: only the standard library and its siblings in this folder."""
 
 import sys
 from collections.abc import Sequence

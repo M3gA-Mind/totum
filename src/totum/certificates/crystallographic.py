@@ -1,4 +1,8 @@
-"""TODO."""
+"""The integer trace of a planar or spatial lattice isometry.
+
+`check_crystallographic_certificate` checks an integer isometry in a positive rational metric, and
+the order that its trace gives. Trusts: only the standard library and its siblings in this folder.
+"""
 
 from fractions import Fraction
 

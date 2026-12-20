@@ -1,4 +1,8 @@
-"""TODO."""
+"""Spectral certificates: Rayleigh-Ritz energies of finite Hermitian matrices, and finite densities.
+
+`check_spectral_certificate` replays a ground energy bound or a finite density certificate
+without the producer, and checks the premises of Hohenberg-Kohn on a finite chain. Trusts: only the standard library and its siblings in this folder.
+"""
 
 from collections.abc import Sequence
 from fractions import Fraction

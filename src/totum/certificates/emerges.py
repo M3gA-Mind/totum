@@ -1,4 +1,8 @@
-"""TODO."""
+"""The rule `emerges`: the one motion that is regular at a singular point, from a series.
+
+The series is put into the rates again with whole numbers and the remainder is bounded with exact
+intervals. Trusts: only the standard library and its siblings in this folder.
+"""
 
 from collections.abc import Container, Iterable, Mapping, Sequence
 from dataclasses import dataclass

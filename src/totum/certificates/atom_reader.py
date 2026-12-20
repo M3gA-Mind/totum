@@ -1,4 +1,11 @@
-"""TODO."""
+"""Reading atoms from a proof file, including integrals, motions, and fields.
+
+Each atom is read from its written form, and refused if it is not well formed: a root that is not
+between its bounds, a quotient by something that may vanish, an integral with ends that are not
+shown to be ordered, a motion whose rates do not close, and so on. Integrals of waves are checked
+for the sign of their integrand. This is where a file first meets the checker, and what it reads
+is only used after the rules have shown it. Trusts: only the standard library and its siblings in this folder.
+"""
 
 from collections.abc import Sequence
 from fractions import Fraction

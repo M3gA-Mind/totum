@@ -1,4 +1,10 @@
-"""TODO."""
+"""Integrals of a wave that is split where it changes sign, and the angle of a wave.
+
+Sines and cosines of an angle in turns of pi change sign at quarter turns. This works out which
+quarter an end is in, the magnitude of a wave at an end, and whether a wave is nonnegative on a
+stretch, so that an integral of its absolute value can be written as a sum of integrals. It also
+puts the end of a wave in for an atom. Trusts: only the standard library and its siblings in this folder.
+"""
 
 from collections.abc import Sequence
 from fractions import Fraction

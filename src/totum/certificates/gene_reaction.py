@@ -1,4 +1,8 @@
-"""TODO."""
+"""The rule `gene_reaction`: translation of a gene, and the Boolean rule of a reaction.
+
+Replays the translation of a gene to its protein and the rule of the reaction, using the cited
+assignments as premises. It reads no library and no database. Trusts: only the standard library and its siblings in this folder.
+"""
 
 import re
 from collections.abc import Sequence

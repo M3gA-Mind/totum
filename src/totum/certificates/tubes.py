@@ -1,4 +1,10 @@
-"""TODO."""
+"""Motions that are followed in boxes of time and place: the rules `reaches` and `periodic_orbit`.
+
+A `Tube` is a polynomial in `s0` (time, from 0 to 1 in each step) and in numbers that each range
+over -1 to 1. `_check_reaches` follows every motion that starts in a box, step by step, with whole
+numbers. `_turned` asks that new tubes hold all that old ones do, and `_check_return_fixed_point`
+shows that a return map has a fixed point. Trusts: only the standard library and its siblings in this folder.
+"""
 
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass

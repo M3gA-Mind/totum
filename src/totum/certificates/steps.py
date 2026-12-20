@@ -1,4 +1,12 @@
-"""TODO."""
+"""The steps of a proof, and `Run`, which goes through them and keeps the facts that were shown.
+
+`Run` has every kind of step in `_STEPS`: a fact is taken from a premise, built from known facts
+and squares, or shown by a rule about sums, products, `exp`, `log`, integrals, least and greatest
+of finitely many, floors, whole numbers, and so on. Nearly all the work is the step `sum`, where a
+sum of products of known facts and squares is the goal. `Placed` writes a proof about one
+statement into another, with formulas put in for atoms. This is the largest part of what has to be
+trusted, and the docstring of each step says what it shows. Trusts: only the standard library and its siblings in this folder.
+"""
 
 from collections.abc import Iterable, Sequence
 from fractions import Fraction

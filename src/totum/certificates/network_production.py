@@ -1,4 +1,9 @@
-"""TODO."""
+"""The rule `network_production`: what a metabolic network produces, and what a knockout loses.
+
+Rebuilds the stoichiometry and the exchange bounds from the file, checks each linear program
+(the intact one and the knockout) with its witness or Farkas ray, and writes the words that say
+what was shown. Trusts: only the standard library and its siblings in this folder.
+"""
 
 from collections.abc import Sequence
 from fractions import Fraction
