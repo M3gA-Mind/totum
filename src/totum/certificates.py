@@ -4741,7 +4741,11 @@ def _read_residual(run: Run, rows: Json, kind: str, goal: Polynomial) -> str:
                         "a partial derivative needs every root to be strictly positive",
                     )
                 needed: set[int] = set()
-                derivative = _change(run.atoms, source, {by: _number(1)}, needed)
+                rates = {by: _number(1)}
+                derivative = _change(run.atoms, source, rates, needed)
+                for n in sorted(source_domain - _atoms_in(source)):
+                    if run.atoms[n].jet is not None:
+                        _change(run.atoms, _atom(n), rates, needed)
                 _ask(needed <= run.exist, "the partial derivative may have no value")
                 result = run.read(value)
                 _ask(run.same(result, derivative), "the partial derivative does not match")
@@ -7778,9 +7782,13 @@ def _formula_in_words(atoms: Sequence[Atom], a: Polynomial) -> str:
             jet = one.jet
             args = ", ".join(_formula_in_words(atoms, arg) for arg in one.members)
             word = f"{_shown_name(one.name)}({args})"
-            for (axis, _), count in zip(jet.coordinates, jet.index, strict=True):
-                if count:
-                    word = f"partial({word}, {atoms[axis].name}, order={count})"
+            counts = ", ".join(
+                f"{atoms[axis].name}={count}"
+                for (axis, _), count in zip(jet.coordinates, jet.index, strict=True)
+                if count
+            )
+            if counts:
+                word += f" [jet {counts}]"
         elif one.kind == "box_root":
             word = _shown_name(one.name)
         elif one.kind == "least":
@@ -7912,6 +7920,10 @@ def in_words(s: Statement) -> list[str]:
         return ", ".join(s.atoms[atom].name for atom in sorted(found))
 
     lines = []
+    fields = {one.name: one.jet for one in s.atoms if one.jet is not None}
+    for name, jet in fields.items():
+        coordinates = ", ".join(s.atoms[axis].name for axis, _ in jet.coordinates)
+        lines.append(f"field {_shown_name(name)} of ({coordinates}) through order {jet.order}")
     whole = [one.name for one in s.atoms if one.kind == "whole"]
     if whole:
         # Without this line a claim about a whole number reads as a claim about every real number.

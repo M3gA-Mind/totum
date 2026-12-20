@@ -1877,7 +1877,12 @@ def _partial_residual(writer: _Writer, formula: Unknown, given: Sequence[Claim])
                     before, after = table.formula(source), table.formula(one)
                     domain = domain_atoms(source)
                     derived = domain_atoms(one)
-                    _, needed = _rate_of(table, before, {by: _ONE})
+                    rates = {by: _ONE}
+                    _, needed = _rate_of(table, before, rates)
+                    for n in sorted(domain - _atoms_in(before)):
+                        if table.atoms[n].jet is not None:
+                            _, retained = _rate_of(table, _alone(n), rates)
+                            needed |= retained
                     needed |= derived
                     writer.let_exist(needed | domain | _atoms_in(after), given)
                     roots = []

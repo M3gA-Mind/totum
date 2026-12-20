@@ -1055,7 +1055,11 @@ def _forgotten(formula: Unknown) -> list[_Name]:
 
 def _said_of_forgotten(name: _Name) -> str:
     """Why a root or a log that cancelled still counts, for a message."""
-    if name.log is not None:
+    if name.jet is not None:
+        where = "its arguments are defined"
+    elif name.inverse is not None:
+        where = f"{_text(name.inverse)} is nonzero"
+    elif name.log is not None:
         where = f"{_text(name.log)} is above zero"
     elif name.complex_rule is not None:
         where = "its complex Gamma domain conditions hold"
@@ -5006,7 +5010,16 @@ def partial(formula: object, by: object) -> Unknown:
             "give the domain before differentiating"
         )
     rate = Unknown(constant(1), {}, _PLAIN)
-    derivative = source.change({axis.number: rate}, _field_partial=True)
+    rates = {axis.number: rate}
+    derivative = source.change(rates, _field_partial=True)
+    # A jet can disappear from the polynomial before the chain rule is used.
+    # Retain its required order and the domain of the derivative in that case too.
+    visible = {name.number for name in _names_in(source.top, *(key.base for key in source.below))}
+    needs = derivative.needs
+    for number in sorted(source.needs - visible):
+        jet = _names[number].jet
+        if jet is not None:
+            needs |= jet.change(rates).needs
     dimension = tuple(a - b for a, b in zip(source.dimension, axis.dimension, strict=True))
     assert not derivative.top or derivative.dimension == dimension
     result = Unknown(
@@ -5016,7 +5029,7 @@ def partial(formula: object, by: object) -> Unknown:
         derivative.never_negative,
         derivative.pieces,
         derivative.everywhere,
-        derivative.needs,
+        needs,
     )
     result._construction = ("partial", source, axis)
     result._has_partial = True
@@ -5055,7 +5068,25 @@ class Field:
             raise ChemError(
                 f"field {self._name} has declared order {self._order}; need order {sum(index)}"
             )
-        key = (index, tuple((_key(arg.top), frozenset(arg.below.items())) for arg in arguments))
+        normalized = []
+        obligations: set[int] = set()
+        for arg in arguments:
+            top, below = arg.top, {}
+            obligations.update(arg.needs)
+            for denominator, power in arg.below.items():
+                base = denominator.base
+                if not top:
+                    obligations.add(_one_over(base, None))
+                    continue
+                # Use one representation regardless of what is known of the divisor's sign.
+                # An odd power can be made even by multiplying the top and bottom by the base.
+                if power % 2:
+                    top = _multiply(top, base)
+                    power += 1
+                unsigned = _Below(denominator.terms, False)
+                below[unsigned] = below.get(unsigned, 0) + power
+            normalized.append(Unknown(top, below, arg.dimension))
+        key = (index, tuple((_key(arg.top), frozenset(arg.below.items())) for arg in normalized))
         with self._lock:
             name = self._entries.get(key)
             if name is None:
@@ -5072,10 +5103,9 @@ class Field:
                     label += f" jet {index}"
                 name = _named(label, dimension)
                 # Extra domain obligations belong to each application, not the shared atom.
-                normalized = tuple(Unknown(arg.top, arg.below, arg.dimension) for arg in arguments)
-                name.jet = _Jet(self, normalized, index)
+                name.jet = _Jet(self, tuple(normalized), index)
                 self._entries[key] = name
-        needs = frozenset({name.number}).union(*(arg.needs for arg in arguments))
+        needs = frozenset(obligations | {name.number})
         return Unknown({((name.number, 1),): Fraction(1)}, {}, name.dimension, needs=needs)
 
 
@@ -5095,6 +5125,8 @@ class _Jet:
             if slope.top:
                 higher = tuple(n + (i == slot) for i, n in enumerate(self.index))
                 total += self.field._entry(self.arguments, higher) * slope
+            else:
+                total += Unknown({}, {}, _PLAIN, needs=slope.needs)
         return total
 
 
@@ -5103,13 +5135,19 @@ def field(name: str, unit: str = "1", *, of: Sequence[Unknown], order: int) -> F
     _plain_name_or_refuse(name, "give the field a name")
     if type(order) is not int or order < 0:
         raise ChemError("give the field a nonnegative integer order")
+    if not isinstance(unit, str):
+        raise ChemError("give the field a unit as text")
     if not isinstance(of, Sequence) or not of:
         raise ChemError("give the field a nonempty sequence of coordinates")
     coordinates: list[_Name] = []
     for value in of:
         coordinate = (
             _alone(value)
-            if isinstance(value, Unknown) and not value._has_partial and not value.needs
+            if isinstance(value, Unknown)
+            and value.shape is None
+            and value._construction is None
+            and value._declaration is None
+            and not value.needs
             else None
         )
         if (
