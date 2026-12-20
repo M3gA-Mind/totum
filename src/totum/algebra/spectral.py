@@ -4,7 +4,8 @@ from collections.abc import Sequence
 from fractions import Fraction
 from itertools import pairwise
 
-from totum.algebra.vectors import Matrix, char_poly
+from totum.algebra.elimination import char_poly
+from totum.algebra.vectors import Matrix
 from totum.certificates import check_spectral_certificate
 from totum.checking.evidence import keep_shown
 from totum.errors import ChemError

@@ -6,7 +6,8 @@ from fractions import Fraction
 from math import factorial
 from typing import Any, overload
 
-from totum.algebra.vectors import Matrix, Vector, inverse, matrix, null_space, vector
+from totum.algebra.elimination import inverse, null_space
+from totum.algebra.vectors import Matrix, Vector, matrix, vector
 from totum.certificates import (
     check_exponential_certificate as check_exponential_certificate,
 )

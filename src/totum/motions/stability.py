@@ -14,7 +14,8 @@ from totum.algebra.box_roots import (
     _variables,
     _write_polynomial,
 )
-from totum.algebra.vectors import Matrix, char_poly, det
+from totum.algebra.elimination import char_poly
+from totum.algebra.vectors import Matrix, det
 from totum.certificates import (
     check_instability_certificate as check_instability_certificate,
 )
