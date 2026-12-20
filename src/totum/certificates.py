@@ -6995,9 +6995,9 @@ def _check_handover(s: Statement, data: Json, before: Sequence[Statement]) -> No
         s.goal == _handed_claims(s, second, second_into, second.goal),
         "the goal is not that of the second",
     )
-    for link, (other, _) in zip(links, placed, strict=True):
+    for when, (other, _) in zip(("first", "after the hand-over"), placed, strict=True):
         s.handed += [
-            f"in statement {link['statement']}, {other.atoms[atom].name} changes at the rate "
+            f"{when}, {other.atoms[atom].name} changes at the rate "
             f"{_formula_in_words(other.atoms, rate)}"
             for atom, rate in sorted(other.rates.items())
         ]
