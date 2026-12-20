@@ -220,7 +220,6 @@ from totum import check_state_certificate as check_state_certificate
 from totum import chlorine as chlorine
 from totum import clockwise as clockwise
 from totum import comes_back as comes_back
-from totum import handed_over as handed_over
 from totum import complex_gamma as complex_gamma
 from totum import conserved as conserved
 from totum import consistent as consistent
@@ -280,6 +279,7 @@ from totum import goes_by as goes_by
 from totum import goes_on as goes_on
 from totum import greatest as greatest
 from totum import gronwall as gronwall
+from totum import handed_over as handed_over
 from totum import happens as happens
 from totum import hits as hits
 from totum import hopf_at as hopf_at
