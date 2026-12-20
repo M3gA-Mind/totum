@@ -64,8 +64,9 @@ oxidation_only = network(
     composition={name: species for species, name in names.items()},
     medium=ethanol_feed,
 )
-adenosine_pool_change = metabolism.adenosine_pool_change
+cofactor_pool_change = metabolism.cofactor_pool_change
 atp_rate, adp_rate, amp_rate = metabolism.atp_rate, metabolism.adp_rate, metabolism.amp_rate
+nad_rate, nadh_rate = metabolism.nad_rate, metabolism.nadh_rate
 bounded_population_rates = populations.bounded_population_rates
 bounded_population_invariants = populations.bounded_population_invariants
 nonnegative_death = populations.nonnegative_death
@@ -90,10 +91,10 @@ def growth_demand_is_infeasible_without_adh1():
 
 
 @theorem
-def adenosine_is_conserved_for_every_flux():
-    """The glucose and pyruvate glycolysis network conserves the ATP + ADP + AMP pool."""
-    with given(atp_rate, adp_rate, amp_rate):
-        return show(adenosine_pool_change == 0)
+def cofactors_are_conserved_for_every_flux():
+    """Every flux conserves ATP + ADP + AMP + NAD+ + NADH in the glucose and pyruvate medium."""
+    with given(atp_rate, adp_rate, amp_rate, nad_rate, nadh_rate):
+        return show(cofactor_pool_change == 0)
 
 
 @theorem
@@ -118,6 +119,9 @@ def a_population_on_a_bounded_medium_stays_bounded():
 #     Exact: the ADH1 rule enables ethanol oxidation, which supplies the biomass drain.
 #     Proved: maximum biomass flux is 1 mmol/s with ADH1 and zero without it.
 #     A demand of 1 mmol/s without ADH1 has no steady state (Farkas ray).
+#     Ethanol feed without NAD+ cannot sustain 1 mmol/s of acetaldehyde output (Farkas ray).
+#     Every glycolysis flux preserves the total of ATP, ADP, AMP, NAD+ and NADH.
+#     Biomass stays between zero and the feed total in the balanced vessel model.
 @main
 def follow_adh1_to_growth():
     """Print each link in the chain and what supports it."""
@@ -130,3 +134,6 @@ def follow_adh1_to_growth():
     print("Exact: the ADH1 rule enables ethanol oxidation, which supplies the biomass drain.")
     print("Proved: maximum biomass flux is 1 mmol/s with ADH1 and zero without it.")
     print("A demand of 1 mmol/s without ADH1 has no steady state (Farkas ray).")
+    print("Ethanol feed without NAD+ cannot sustain 1 mmol/s of acetaldehyde output (Farkas ray).")
+    print("Every glycolysis flux preserves the total of ATP, ADP, AMP, NAD+ and NADH.")
+    print("Biomass stays between zero and the feed total in the balanced vessel model.")

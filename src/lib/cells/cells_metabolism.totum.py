@@ -136,11 +136,20 @@ _core_fluxes = _fluxes(core_network)
 _atp_change = unknown("ATP change")
 _adp_change = unknown("ADP change")
 _amp_change = unknown("AMP change")
+_nad_change = unknown("NAD+ change")
+_nadh_change = unknown("NADH change")
 adenosine_pool_change = _atp_change + _adp_change + _amp_change
+cofactor_pool_change = adenosine_pool_change + _nad_change + _nadh_change
 # Keep the individual rows in the certificate before their sum cancels.
-atp_rate, adp_rate, amp_rate = (
-    change == _pool_change(core_network, {name: 1}, _core_fluxes)
-    for change, name in [(_atp_change, "atp"), (_adp_change, "adp"), (_amp_change, "amp")]
+atp_rate, adp_rate, amp_rate, nad_rate, nadh_rate = (
+    amount_change == _pool_change(core_network, {name: 1}, _core_fluxes)
+    for amount_change, name in (
+        (_atp_change, "atp"),
+        (_adp_change, "adp"),
+        (_amp_change, "amp"),
+        (_nad_change, "nad"),
+        (_nadh_change, "nadh"),
+    )
 )
 
 

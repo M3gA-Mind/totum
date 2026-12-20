@@ -727,18 +727,21 @@ def test_five_cell_claims_pass_strict_certification_and_replay_without_totum(
     assert set(claims) == {
         "adh1_enables_ethanol_oxidation",
         "adh1_is_needed_for_model_growth",
-        "adenosine_is_conserved_for_every_flux",
+        "cofactors_are_conserved_for_every_flux",
         "ethanol_feed_without_nad_cannot_supply_acetaldehyde",
         "growth_demand_is_infeasible_without_adh1",
         "a_population_on_a_bounded_medium_stays_bounded",
     }
     for name in claims:
         assert name in replay.splitlines()
-    pool = replay.split("\nadenosine_is_conserved_for_every_flux\n", 1)[1].split("\n\n", 1)[0]
-    for species in ("ATP", "ADP", "AMP"):
+    pool = replay.split("\ncofactors_are_conserved_for_every_flux\n", 1)[1].split("\n\n", 1)[0]
+    for species in ("ATP", "ADP", "AMP", "NAD+", "NADH"):
         assert f"({species} change)" in pool
     assert "flux_" in pool
-    assert "so: (ATP change) + (ADP change) + (AMP change) == 0" in pool
+    assert (
+        "so: (ATP change) + (ADP change) + (AMP change) + (NAD+ change) + (NADH change) == 0"
+        in pool
+    )
 
 
 def test_exact_division_checks_the_reduced_fraction() -> None:
