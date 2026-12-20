@@ -1,6 +1,6 @@
 # 105. Fields of unknown shape and first-order parts
 
-**Status:** Proposed
+**Status:** Fields implemented in #611. First-order parts proposed.
 
 To derive the linearized field equations, write the metric as `η + eps * h`, with
 `h` an arbitrary symmetric ripple on flat spacetime, and keep the coefficient
@@ -59,8 +59,26 @@ would cancel later. Use the existing sum, product and elementary chain rules
 for the surrounding formula.
 
 The witness supplies the entries it uses. The independent checker validates
-declarations, axes, argument formulas, units and indices, and reconstructs
+declarations, axes, argument formulas and indices, and reconstructs
 the same transitions using exact arithmetic and only the standard library.
+
+Units are checked by the prover, as for every other certificate
+(see the module docstring of `certificates.py`). The prover refuses a field
+applied at an argument of another unit than its coordinate's. The checker
+sees dimensions that the certificate declares for itself, so it only checks
+that they agree with each other: each argument with its slot, and each
+derivative's dimension with the field's value dimension divided by the
+coordinate dimensions. A certificate that consistently relabels every
+dimension of a field is not refused by the checker, and its dimensions are
+not evidence of units.
+
+A field has a name that is printed with its arguments, as `F(x)`. The checker
+refuses a name that is a word the proof prints for an operation or function
+(`sin`, `partial`, `pi`, `sqrt`, ...), as the field's words would read as
+that operation. It also refuses a name that an unknown or a box root has, in
+either order, so that one name is one thing in the words. The prover refuses
+the function words with a message that says to rename the field. It gives a
+field the name `x #2` in a certificate when an unknown is called `x`.
 It checks the result is the value used by subsequent arithmetic and the final
 comparison. A jet entry cannot enter as an ordinary independent unknown and
 then acquire field provenance from a label. Retain the field operations and
@@ -145,6 +163,13 @@ certifies a coefficient at zero.
 - `test_certificate_refuses_a_tampered_field_derivative` changes the field
   reference, axis or jet index while keeping the result fixed and checks
   refusal. Also test refusal of requests above the declared order.
+  `test_certificate_refuses_a_field_derivative_recorded_under_another_field_name`
+  and `test_certificate_refuses_a_field_derivative_recorded_at_another_argument`
+  hold the field reference and the argument.
+- `test_certificate_refuses_a_field_named_like_a_word_of_a_formula` and the tests
+  beside it refuse a field named like a function word or like an unknown, and
+  `test_a_field_applied_at_an_argument_of_another_unit_is_refused_in_the_prover`
+  holds the units to the prover.
 
 [Issue 612](https://github.com/tinyhumansai/totum/issues/612) must add:
 

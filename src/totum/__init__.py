@@ -58,6 +58,7 @@ from totum.inchi import read_inchi
 from totum.intervals import along_segment, increases, mean_value, taylor_bound
 from totum.joins import comes_back, joined
 from totum.language import (
+    Field,
     Law,
     Main,
     Theorem,
@@ -76,6 +77,7 @@ from totum.language import (
     essential,
     exact,
     exchange,
+    field,
     formula,
     ion,
     kept,
@@ -235,6 +237,7 @@ __all__ = [
     "CrystallographicRotation",
     "Exchange",
     "FarkasCertificate",
+    "Field",
     "FiniteStates",
     "Gene",
     "Genotype",
@@ -349,6 +352,7 @@ __all__ = [
     "exp",
     "expectation",
     "expm",
+    "field",
     "finite_state_projection_bound",
     "finite_state_projection_certificate",
     "finite_states",

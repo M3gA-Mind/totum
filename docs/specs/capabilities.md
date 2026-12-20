@@ -24,7 +24,10 @@ networks and use Celsius points and pH or decibel readings.
 The prover can show exact claims about unknown numbers. Its rules cover polynomial and rational
 inequalities, cases, induction, integrals, exponentials and logarithms, waves, Taylor bounds, and
 motions. Partial derivatives can be replayed in comparisons of closed-form expressions,
-including the Gaussian heat equation. The library also checks the two-species Turing condition.
+including the Gaussian heat equation. [Fields of unknown shape](language.md#fields-of-unknown-shape)
+also let the prover check pointwise identities for arbitrary profiles, such as d'Alembert's
+solutions of the one-dimensional wave equation. The library also checks the two-species Turing
+condition.
 Totum checks roots in rational polynomial boxes, explicit Boolean graphs, linear program
 witnesses, and exact numerical models of linear stability, finite Markov chains, and linear motions.
 Points and vectors can be used in scalar proofs of distance and angle relations. The independent
@@ -60,7 +63,7 @@ These names are available to every program:
 
 `describe`, `det`, `digits`, `dna`, `dot`, `double`, `electron`, `encloses`.
 
-`enclosure`, `ending`, `essential`, `event`, `eventually`, `exact`, `exact_log`, `exchange`, `exp`, `first_order`, `for_each_n`.
+`enclosure`, `ending`, `essential`, `event`, `eventually`, `exact`, `exact_log`, `exchange`, `exp`, `field`, `first_order`, `for_each_n`.
 
 `formula`, `fresnel`, `geometric_sum`, `given`, `goes_by`, `goes_on`, `greatest`, `gronwall`, `happens`.
 
@@ -122,7 +125,7 @@ These names are available to every program:
 
 `Exchange`, `Medium`.
 
-`Algebraic`, `Amplitude`, `ChemError`, `Gene`, `Genotype`, `Genotypes`, `Law`, `Main`, `Matrix`,
+`Algebraic`, `Amplitude`, `ChemError`, `Field`, `Gene`, `Genotype`, `Genotypes`, `Law`, `Main`, `Matrix`,
 `Mechanism`, `Mixture`, `Motion`, `Quantity`, `Question`, `Reaction`, `Record`, `Reduction`, `Rule`,
 `Exchange`, `Medium`, `Sequence`, `Species`, `Structure`, `Theorem`, `TheoremError`, `Thing`, `Unknown`, `Vector`,
 `Verdict`, `World`.

@@ -130,8 +130,9 @@ Claims about how a formula changes between two points, about the sum of a change
 | Name | Result |
 | --- | --- |
 | `increases(F, by=u, start=a, end=b, strict=True)`, `mean_value(f, by=u, start=a, end=b, lower=m, upper=M)`, `taylor_bound(f, by=u, at=a, end=b, order=n, bound=M)` | claims that a formula does not fall (or strictly rises with `strict=True`) on an interval, the [mean value theorem](../intervals.md) as an inequality, and the Taylor remainder bound; Taylor can find a conservative polynomial bound when `bound` is omitted |
+| `field(name, unit, of=[x, ...], order=n)` | a callable scalar [field of unknown shape](../language.md#fields-of-unknown-shape) with continuous derivatives through order `n` |
 | `first_order(f, eps)` | the coefficient of `eps` at zero, holding the other inputs fixed |
-| `partial(f, x)` | a formula for the derivative in the real unknown `x`, holding every other unknown fixed. Use it again for repeated or mixed derivatives. |
+| `partial(f, x)` | a formula for the derivative in the real unknown `x`, holding other independent unknowns fixed and differentiating through field applications. Use it again for repeated or mixed derivatives. |
 | `pulled_back(metric, to)` | express a metric at `x = to(y)` on the new coordinates `y` using the Jacobian of `to`. |
 | `root_between(f, by=u, start=a, end=b, rising_by=c, at=r)` | claims that `f` is zero at exactly one number `r` between the ends, from a sign change and a rise: the intermediate value theorem and the mean value theorem, see [roots](../roots.md); `f` is as for `increases`, `c` is above zero, and `r` is a new unknown that nothing else speaks of |
 | `along_segment(f, [x, y], [a, b], [c, d], by=t)` | `f` at the point `(a, b) + t * ((c, d) - (a, b))`, as a formula of `t`, so that `increases`, `mean_value`, and `taylor_bound` from 0 to 1 are about `f` between two points |

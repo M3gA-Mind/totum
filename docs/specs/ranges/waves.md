@@ -4,6 +4,13 @@ These ranges apply to the linear wave equation, lossless interfaces, sound inten
 traveling profiles, and fluid-interface growth. The [wave reductions](../ranges.md) retain
 the bead string and gas-cell checks.
 
+## D'Alembert's solution
+
+The superposition `F(x - c*t) + G(x + c*t)` solves the homogeneous one-dimensional wave
+equation for any two profiles with continuous second derivatives on the infinite line
+and any positive constant speed `c`. The certificate checks the equation at every place
+and time.
+
 | Law | Program | Range |
 | --- | --- | --- |
 | `wave_equation` | `waves` | The wave speed is positive. |

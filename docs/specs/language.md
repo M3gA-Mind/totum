@@ -139,6 +139,27 @@ derivatives and checks them along with the equation. Give domain conditions befo
 differentiating, for example a strictly positive time for the heat kernel. See the
 [limits](language/limits.md) for what formulas and claims can be used.
 
+## Fields of unknown shape
+
+Use `field` to prove a pointwise claim for every sufficiently differentiable scalar profile.
+Declare the field's value unit, its ordered coordinates, and the highest derivative order needed.
+Call the field at a point to get a formula that `partial` can differentiate by the chain rule.
+
+```python totum
+@theorem
+def every_traveling_profile_solves_the_wave_equation():
+    x, t = unknown("x"), unknown("t")
+    F = field("F", "1", of=[x], order=2)
+    u = F(x - t)
+    return show(partial(partial(u, t), t) == partial(partial(u, x), x))
+```
+
+This proves the unit-speed wave equation for a traveling profile with two continuous derivatives.
+At a point, the field's value and its derivatives form a *jet*. Each derivative has one count per
+coordinate. Reversing the order of mixed partials gives the same counts and the same jet entry.
+Each differentiation divides the unit by the unit of the axis. A counterexample can assign an
+exact coordinate point and exact values to the jet entries there.
+
 ## First-order parts
 
 Use `first_order(f, eps)` for the coefficient of a small parameter `eps` about zero.
@@ -158,7 +179,8 @@ derivative at zero, holding the other inputs fixed. The coefficient has the unit
 `f`. The [written proof](certificates.md#partial-derivatives-and-evaluation-at-zero)
 replays both steps and checks that the source is smooth at zero. If building the source
 needs a condition, such as a positive denominator, give it while building the formula.
-The zero-slice check uses only givens independent of the selected parameter.
+The zero-slice check uses only givens independent of the selected parameter. `first_order` does not
+take [field applications](#fields-of-unknown-shape) yet and refuses them; use `partial` there.
 
 ## Changing metric coordinates
 
@@ -310,7 +332,7 @@ Each page below is a part of this reference. Start with the one that matches wha
 - [Limits](language/limits.md): what the language does not do, in groups by topic, with a link to the page that
   explains each limit. It also states the `use` rule that a local program
   cannot hide a library program, and the limits of [linear programs](linear-programs.md) and the `statistics` program.
-  [ADR 105](../adr/0105-fields-of-unknown-shape-and-first-order-parts.md) describes first-order parts and the proposed field declarations.
+  [ADR 105](../adr/0105-fields-of-unknown-shape-and-first-order-parts.md) records fields of unknown shape and the design for first-order parts.
 
 - [Finite state graphs](finite-states.md) describes explicit Boolean states, paths, and attractors.
 - [Finite Markov processes](markov.md) describes exact finite transition matrices, two-state relaxation, and checked escape bounds.

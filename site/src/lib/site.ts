@@ -60,6 +60,7 @@ export const SECTIONS: { title: string; items: NavItem[] }[] = [
     items: [
       page("Proofs for every case", "/every-case/"),
       page("Partial derivatives", "/reference/#partial-derivatives"),
+      page("Fields of unknown shape", "/reference/#fields-of-unknown-shape"),
       page("First-order parts", "/reference/#first-order-parts"),
       page("What to trust", "/specs/every-case-trust/"),
       page("Taking cases", "/cases/"),

@@ -1335,3 +1335,30 @@ def test_refuses_a_first_order_source_changed_after_its_result_was_written() -> 
     assert any(
         "the first_order result does not match at zero" in problem for problem in problems
     ), problems
+
+
+def _jet_atom(arguments: list[Any]) -> dict[str, Any]:
+    return {
+        "jet": {
+            "name": "F",
+            "coordinates": [[0, [0] * 7]],
+            "dimension": [0] * 7,
+            "order": 1,
+            "arguments": [[[0] * 7, arguments]],
+            "index": [0],
+            "result_dimension": [0] * 7,
+        }
+    }
+
+
+def test_refuses_a_first_order_over_field_applications_that_pass_for_each_other() -> None:
+    """A jet has no `of`, so it must not pass as the zero specialization of another jet."""
+    data = _first_order_certificate("log(x + eps)", "1/x")
+    [statement] = data["statements"]
+    atoms = statement["atoms"]
+    assert "log" in atoms[3] and "log" in atoms[5]
+    atoms[3] = _jet_atom([["1", [[0, 1]]], ["1", [[1, 1]]]])
+    atoms[5] = _jet_atom([["1", [[0, 1]]]])
+    assert certificates.check(data).problems == [
+        "coefficient: first_order needs a smooth formula in real unknowns"
+    ]

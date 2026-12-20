@@ -187,6 +187,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   mass below which fusion fails, helium burning in a giant's core, what their light tells, and how far
   away things are, up to exploding stars half way across the universe
 - one-dimensional wave dispersion, phase and group speeds, lossless interface scattering, and sound levels.
+  The d'Alembert certificate covers every pair of profiles with continuous second derivatives.
   KdV solitons and viscous Burgers fronts have exact substitution proofs. Kelvin–Helmholtz and
   Rayleigh–Taylor growth follow from the two-fluid interface dispersion relation.
 - guided waves in uniform transmission lines, rectangular waveguides and cavities, and paraxial Gaussian beams

@@ -43,6 +43,7 @@ from totum import Exchange as Exchange
 from totum import F as F
 from totum import FarkasCertificate as FarkasCertificate
 from totum import Fe as Fe
+from totum import Field as Field
 from totum import FiniteStates as FiniteStates
 from totum import Fl as Fl
 from totum import Fm as Fm
@@ -256,6 +257,7 @@ from totum import exchange as exchange
 from totum import exp as exp
 from totum import expectation as expectation
 from totum import expm as expm
+from totum import field as field
 from totum import finite_state_projection_bound as finite_state_projection_bound
 from totum import finite_state_projection_certificate as finite_state_projection_certificate
 from totum import finite_states as finite_states

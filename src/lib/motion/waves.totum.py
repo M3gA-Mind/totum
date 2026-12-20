@@ -95,12 +95,11 @@ def linear_phase_velocity(omega, wavenumber, speed):
 
 
 def d_alembert(right, left, speed, place, time):
-    """Superpose two twice-differentiable profiles on the infinite line.
+    """Superpose two profiles on the infinite line at a positive constant speed.
 
     Evaluate the right-going profile at x - c t and the left-going one at x + c t.
-    Two applications of the chain rule multiply each profile's second derivative by c²
-    for the time derivative and by 1 for the space derivative. Certifying this for
-    arbitrary callable profiles and proving completeness await #321.
+    For profiles with continuous second derivatives, the chain rule gives the wave equation.
+    The solution theorem below checks this identity for fields of arbitrary shape.
     """
     _above_zero("wave speed", speed)
     return right(place - speed * time) + left(place + speed * time)
@@ -1139,9 +1138,16 @@ def the_water_dispersion_relation_selects_the_positive_branch():
 
 @theorem
 def two_traveling_profiles_solve_the_wave_equation():
-    """Check a sum of two different traveling profiles with arbitrary coefficients."""
+    """The sum of two traveling C² profiles solves the one-dimensional wave equation.
+
+    At positive constant speed c, two time derivatives multiply each profile's curvature
+    by c². Two space derivatives leave each curvature unchanged. The identity holds at every
+    place and time on the infinite line.
+    """
     speed = unknown("profile speed", "m/s", above=0)
     x, t = unknown("profile place", "m"), unknown("profile time", "s")
-    a, b = unknown("right amplitude"), unknown("left amplitude")
-    field = d_alembert(lambda q: a * cos(_k * q), lambda q: b * sin(2 * _k * q), speed, x, t)
-    return show(partial(partial(field, t), t) == speed**2 * partial(partial(field, x), x))
+    q = unknown("profile coordinate", "m")
+    right = field("F", "1", of=[q], order=2)
+    left = field("G", "1", of=[q], order=2)
+    u = d_alembert(right, left, speed, x, t)
+    return show(partial(partial(u, t), t) == speed**2 * partial(partial(u, x), x))

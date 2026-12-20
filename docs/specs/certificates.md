@@ -78,6 +78,22 @@ The checker differentiates the source independently, checks the domain and the e
 and checks that the final residual matches the comparison shown by the algebraic proof. The
 printed theorem retains the derivatives, even if the expanded residual is zero.
 
+A `jet` atom records a field name, ordered coordinate references and dimensions, a field value
+dimension, and its maximum derivative order. The atom also gives the ordered application arguments
+with their dimensions, the derivative index, and the result dimension. The index has one count per
+coordinate. Its all-zero form denotes the field value. The checker validates the index and
+dimensions against the declaration. To replay a partial, it differentiates each argument in the
+selected axis and builds the sum of those derivatives times the jet entries with the respective
+counts raised by one. A fixed slot contributes zero. The reconstructed derivative must match the
+expanded derivative in the residual.
+
+The checker reads the dimensions in a jet only as a check on the certificate itself: each
+argument has the dimension of its slot, and a derivative has the field's dimension divided by
+those of its axes. They are the certificate's own claims, so the checker does not establish units.
+The prover does, and refuses a field applied at an argument of another unit. The checker refuses a
+field whose name is a word that a formula prints for an operation (`sin`, `partial`, `pi`, ...),
+and one that an unknown or a box root also has.
+
 A `first_order` operation records the normalized source and its domain atoms,
 the selected real axis, exact zero, the specialized result, and a local proof
 with the specialization of each compound atom. Replay differentiates the source and evaluates the derivative,
@@ -219,7 +235,7 @@ cases with the checker's lists of statement rules and primitive steps.
 | Statement rule | Forged-certificate test | Exact simulation |
 | --- | --- | --- |
 | `numbers` | Remove its proof | — |
-| `partials` | Change the derivative axis or remove its source domain. Change the evaluation point, axis, or result of a first-order part. | — |
+| `partials` | Change the derivative axis or field jet index, or remove the source domain. Change the evaluation point, axis, or result of a first-order part. | — |
 | `cases` | Change the split to leave out equality | — |
 | `each_n` | Remove the claim for large n or change either polynomial construction | — |
 | `eventually` | Replace its distance and rate with zero | — |

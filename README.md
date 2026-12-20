@@ -102,7 +102,7 @@ pip install totum       # or into a Python 3.14 or later environment
 It has no other dependencies. Totum used to be called Chemlean. To move an older program, rename `x.chem.py` to `x.totum.py` and delete its `from chemlean import *` line. Run it on a file with `totum burn.totum.py` or a folder with `totum my_programs`. Checking a program runs it as Python, so only check programs you trust. Use `totum --program-cache .totum-cache src/lib/foundations/constants.totum.py` to reuse a reproducible check. Add `--no-cache` for a fresh verdict.
 
 ## What you can write
-[Indexed sums](https://tinyhumansai.github.io/totum/specs/series/#indexed-families-sums-and-products) can prove a formula for every prefix length.
+With `q = unknown("q")`, `F = field("F", "1", of=[q], order=2)` names any profile with two continuous derivatives. Apply it as `F(q)` and take its slope with `partial(F(q), q)`. The [waves program](https://github.com/tinyhumansai/totum/blob/main/src/lib/motion/waves.totum.py) uses two such profiles to prove the wave equation for d'Alembert's solution. [Indexed sums](https://tinyhumansai.github.io/totum/specs/series/#indexed-families-sums-and-products) can prove a formula for every prefix length.
 
 ```python totum
 n = unknown("n")

@@ -17,4 +17,4 @@ spherical symmetry.
 [ADR 102](0102-derive-laws-from-checked-theorems.md) lets named laws build on checked
 theorems and keeps the arguments of analytic atoms in their certificates.
 
-[ADR 105](0105-fields-of-unknown-shape-and-first-order-parts.md) proposes fields of unknown shape and replayable first-order parts.
+[ADR 105](0105-fields-of-unknown-shape-and-first-order-parts.md) records fields of unknown shape and proposes replayable first-order parts.

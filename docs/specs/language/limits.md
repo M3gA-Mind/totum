@@ -174,11 +174,19 @@ claim that it cannot show, with a case if it finds one.
   comparison, add, subtract, multiply, or take nonnegative whole powers of derivatives. You
   can divide by a formula free of derivatives. There are no validated
   PDE enclosures or initial and boundary value proofs. See [partial derivatives](../language.md#partial-derivatives).
-  [ADR 105](../../adr/0105-fields-of-unknown-shape-and-first-order-parts.md) describes evaluation at zero and the proposed field jets.
+- `field` needs distinct unbounded real unknowns as coordinates and a nonnegative integer
+  derivative order. Its name cannot be a word that a proof prints for a function, such as `sin`,
+  `partial`, or `pi`. Call it with one exact formula for each coordinate, in that coordinate's unit.
+  When an argument changes along an axis, the chain rule needs the next jet entry for that
+  argument. A required entry above the declared order is refused even if it would cancel later.
+  The rule covers pointwise claims. The proof search can treat applications at symbolically
+  different arguments as independent, even if a given relates those arguments. A given about
+  a jet at one point gives no identity to differentiate in a neighborhood. [ADR 105](../../adr/0105-fields-of-unknown-shape-and-first-order-parts.md) describes the jet rule and the separate design for evaluation at zero.
 - `first_order(f, eps)` checks smoothness on the zero slice. Zero must be in the interior of
   the axis's declared range. Give any needed domain facts using inputs independent of `eps`.
   Denominators and root or log arguments are checked even when their terms cancel.
-  Use a source formula built before any previous derivative or first-order step.
+  Use a source formula built before any previous derivative or first-order step. It cannot
+  contain a `field` application, and `first_order` refuses one with a message that names `partial`.
   You can use the result in a later `partial`. Evaluation is internal to this operation.
   The rule checks a coefficient at zero.
   Uniform bounds on the quadratic remainder and evaluation of field arguments that depend

@@ -1,10 +1,14 @@
-"""Proof replay for partial derivatives of closed-form expressions."""
+"""Proof replay for partial derivatives of explicit formulas and fields."""
 
 import copy
 import json
+import re
+from fractions import Fraction
 from pathlib import Path
 from textwrap import dedent
 from typing import Any
+
+import pytest
 
 from totum import certificates
 from totum.checker import check, check_file
@@ -235,3 +239,376 @@ def test_partial_certificate_retains_a_canceled_root_from_the_source() -> None:
     derivative[-2].clear()
     derivative[-1].clear()
     assert "must retain its source domain" in certificates.check(data).problems[0]
+
+
+def test_dalembert_solves_the_wave_equation_for_every_shape() -> None:
+    data = partial_proof("""
+        @theorem
+        def traveling_profiles():
+            x, t = unknown("x"), unknown("t")
+            F = field("F", "1", of=[x], order=2)
+            G = field("G", "1", of=[x], order=2)
+            u = F(x - t) + G(x + t)
+            return show(partial(partial(u, t), t) == partial(partial(u, x), x))
+        """)
+    [statement] = data["statements"]
+    assert statement["rule"] == "partials"
+    assert sum("jet" in atom for atom in statement["atoms"]) >= 4
+
+
+def test_mixed_partials_of_a_field_commute() -> None:
+    partial_proof("""
+        @theorem
+        def mixed_field():
+            x, t = unknown("x", "m"), unknown("t", "s")
+            h = field("h", "K", of=[x, t], order=2)
+            xt = partial(partial(h(x, t), x), t)
+            tx = partial(partial(h(x, t), t), x)
+            shift = quantity("1 K/m/s")
+            return show(xt + shift == tx + shift)
+        """)
+
+
+def test_a_wrong_wave_speed_is_refused_with_a_counterexample() -> None:
+    result = check(
+        dedent("""
+        @theorem
+        def wrong_speed():
+            x, t = unknown("x"), unknown("t")
+            F = field("F", "1", of=[x], order=2)
+            u = F(x - 2*t)
+            return show(partial(partial(u, t), t) == partial(partial(u, x), x))
+        """)
+    )
+    assert len(result.problems) == 1
+    message = result.problems[0].message
+    assert "it fails for" in message
+    jet = re.search(r"F at jet point \(([^)]+)\), index \(2,\) = ([^,\s]+)", message)
+    assert jet, message
+    assert 3 * Fraction(jet[2]) != 0
+
+
+@pytest.mark.parametrize(
+    ("key", "value", "reason"),
+    [
+        ("index", [3], "needs the next jet"),
+        ("result_dimension", [1, 0, 0, 0, 0, 0, 0], "wrong dimension"),
+    ],
+)
+def test_certificate_refuses_a_tampered_field_derivative(
+    key: str, value: list[int], reason: str
+) -> None:
+    data = partial_proof("""
+        @theorem
+        def curvature():
+            x = unknown("x")
+            F = field("F", "1", of=[x], order=3)
+            u = F(2*x)
+            curved = partial(partial(u, x), x)
+            return show(curved == curved)
+        """)
+    [statement] = data["statements"]
+    jet = next(
+        atom["jet"] for atom in statement["atoms"] if "jet" in atom and atom["jet"]["index"] == [2]
+    )
+    jet[key] = value
+    [problem] = certificates.check(data).problems
+    assert reason in problem
+
+
+def test_a_field_refuses_a_derivative_above_its_declared_order() -> None:
+    result = check(
+        dedent("""
+        x = unknown("x")
+        F = field("F", "1", of=[x], order=1)
+        partial(partial(F(x), x), x)
+        """)
+    )
+    assert len(result.problems) == 1
+    assert "order" in result.problems[0].message
+
+
+def test_a_counterexample_cannot_assign_different_jets_at_the_same_point() -> None:
+    result = check(
+        dedent("""
+        @theorem
+        def coincident_arguments():
+            x, t = unknown("x"), unknown("t")
+            F = field("F", "1", of=[x], order=1)
+            with given(x == 0):
+                return show(partial(F(t + x), t) == partial(F(t), t))
+        """)
+    )
+    # A prover can conservatively leave the equality open. It cannot refute it.
+    assert result.problems
+    for problem in result.problems:
+        assert problem.message.startswith("cannot show"), problem.message
+
+
+def test_field_arguments_keep_their_domain_when_the_application_cancels() -> None:
+    result = check(
+        dedent("""
+        @theorem
+        def lost_argument_domain():
+            x, y = unknown("x"), unknown("y")
+            F = field("F", "1", of=[x], order=1)
+            with given(x > 0):
+                u = F(x / x)
+            return show(partial(u - u, y) == 0)
+        """)
+    )
+    assert len(result.problems) == 1
+    assert "partial needs a defined formula" in result.problems[0].message
+
+
+def test_a_given_on_a_jet_establishes_a_derivative_domain() -> None:
+    partial_proof("""
+        @theorem
+        def reciprocal_field():
+            x = unknown("x")
+            F = field("F", "1", of=[x], order=1)
+            u = F(x)
+            with given(u > 0):
+                return show(partial(1/u, x) * u**2 == -partial(u, x))
+        """)
+
+
+def test_certificate_refuses_inconsistent_jet_values_at_a_coincident_point() -> None:
+    data = partial_proof("""
+        @theorem
+        def different_signs_at_two_points():
+            x = unknown("x")
+            F = field("F", "1", of=[x], order=1)
+            with given(F(x) > 0, F(0) < 0):
+                return show(F(x) - F(0) > 0)
+        """)
+    [statement] = data["statements"]
+    x = next(n for n, atom in enumerate(statement["atoms"]) if atom.get("name") == "x")
+    assignment = next(pair for pair in statement["witness"] if pair[0] == x)
+    assert Fraction(assignment[1]) != 0
+    assignment[1] = "0"
+    [problem] = certificates.check(data).problems
+    assert "coincident" in problem or "same jet" in problem
+
+
+def test_partial_replays_a_second_derivative_with_a_rational_field_argument() -> None:
+    partial_proof("""
+        @theorem
+        def rational_argument():
+            x = unknown("x")
+            F = field("F", of=[x], order=2)
+            with given(x > 0):
+                u = F(1/x)
+                curvature = partial(partial(u, x), x)
+                return show(curvature == curvature)
+        """)
+
+
+def test_a_canceled_field_application_retains_its_required_order() -> None:
+    result = check("""
+x = unknown("x")
+F = field("F", of=[x], order=0)
+partial(F(x) - F(x), x)
+""")
+    assert "need order 1" in result.problems[0].message
+
+
+def test_a_zero_field_argument_retains_its_divisor() -> None:
+    data = partial_proof("""
+        @theorem
+        def at_zero():
+            x, y = unknown("x"), unknown("y")
+            F = field("F", of=[x], order=0)
+            with given(x != 0):
+                return show(partial(F((x-x)/x) - F(0), y) == 0)
+        """)
+    [statement] = data["statements"]
+    assert sum("jet" in atom for atom in statement["atoms"]) == 1
+    [residual] = statement["residuals"]
+    source = next(row for row in residual if row[0] == "formula")
+    assert any("inverse" in statement["atoms"][n] for n in source[2])
+
+
+def test_a_fixed_field_argument_can_have_a_canceled_inner_chain_rule() -> None:
+    partial_proof("""
+        @theorem
+        def fixed_argument():
+            x = unknown("x")
+            F = field("F", of=[x], order=1)
+            G = field("G", of=[x], order=0)
+            u = F(x)
+            with given(u > 0):
+                return show(partial(G(u/u), x) == 0)
+        """)
+
+
+TRAVELING = """
+    @theorem
+    def traveling():
+        x, t = unknown("x"), unknown("t")
+        F = field("F", "1", of=[x], order=2)
+        G = field("G", "1", of=[x], order=2)
+        u = F(x - t) + G(x + t)
+        return show(partial(partial(u, t), t) == partial(partial(u, x), x))
+    """
+
+
+def jets_of(statement: dict[str, Any], name: str) -> list[dict[str, Any]]:
+    return [atom["jet"] for atom in statement["atoms"] if atom.get("jet", {}).get("name") == name]
+
+
+@pytest.mark.parametrize(
+    "word", ["sin", "cos", "exp", "log", "partial", "first_order", "pi", "sqrt", "floor"]
+)
+def test_certificate_refuses_a_field_named_like_a_word_of_a_formula(word: str) -> None:
+    data = partial_proof(TRAVELING)
+    [statement] = data["statements"]
+    for jet in jets_of(statement, "F"):
+        jet["name"] = word
+    [problem] = certificates.check(data).problems
+    assert "reads as a word of a formula" in problem
+
+
+def test_certificate_refuses_an_unused_field_named_partial() -> None:
+    data = partial_proof(TRAVELING)
+    [statement] = data["statements"]
+    extra = copy.deepcopy(jets_of(statement, "F")[0])
+    extra["name"] = "partial"
+    statement["atoms"].append({"jet": extra})
+    [problem] = certificates.check(data).problems
+    assert "reads as a word of a formula" in problem
+
+
+def test_certificate_refuses_an_unknown_named_like_a_field_that_follows_it() -> None:
+    data = partial_proof(TRAVELING)
+    [statement] = data["statements"]
+    statement["atoms"][0]["name"] = "F"
+    [problem] = certificates.check(data).problems
+    assert "a field has the name of an unknown" in problem
+
+
+def test_certificate_refuses_an_unknown_named_like_a_field_before_it() -> None:
+    data = partial_proof(TRAVELING)
+    [statement] = data["statements"]
+    statement["atoms"].append({"name": "F"})
+    [problem] = certificates.check(data).problems
+    assert "a field has the name of an unknown" in problem
+
+
+def test_certificate_refuses_a_whole_unknown_named_like_a_field() -> None:
+    data = partial_proof(TRAVELING)
+    [statement] = data["statements"]
+    statement["atoms"].append({"whole": "G"})
+    [problem] = certificates.check(data).problems
+    assert "a field has the name of an unknown" in problem
+
+
+def test_a_field_may_share_a_displayed_name_with_an_unknown_in_the_prover() -> None:
+    data = partial_proof("""
+        @theorem
+        def honest_names():
+            x = unknown("x")
+            F = field("x", "1", of=[x], order=1)
+            same = unknown("F")
+            return show(partial(F(x), x) + same == partial(F(x), x) + same)
+        """)
+    [statement] = data["statements"]
+    unknowns = {atom["name"] for atom in statement["atoms"] if "name" in atom}
+    [field_name] = {atom["jet"]["name"] for atom in statement["atoms"] if "jet" in atom}
+    assert field_name not in unknowns
+    [(_, shown)] = certificates.check(data).theorems
+    assert any("partial((x #2)(x), x)" in line for block in shown for line in block)
+
+
+def test_a_field_named_like_no_word_of_a_formula_is_certified() -> None:
+    partial_proof("""
+        @theorem
+        def honest_field():
+            x = unknown("x")
+            sine = field("sine", "1", of=[x], order=1)
+            return show(partial(sine(x), x) == partial(sine(x), x))
+        """)
+
+
+@pytest.mark.parametrize("word", ["sin", "partial", "first_order", "pi", "sqrt", "gamma", "least"])
+def test_a_field_named_like_a_word_of_a_formula_is_refused_in_the_prover(word: str) -> None:
+    result = check(
+        dedent(f"""
+        x = unknown("x")
+        field("{word}", "1", of=[x], order=1)
+        """)
+    )
+    [problem] = result.problems
+    assert f"rename the field {word!r}" in problem.message
+
+
+def test_every_function_word_that_a_formula_prints_is_a_reserved_field_name() -> None:
+    import ast
+    import inspect
+    from collections.abc import Callable
+
+    sources: list[Callable[..., object]] = [
+        certificates._formula_in_words,
+        certificates._read_residual,
+        certificates._read_first_order,
+    ]
+    printed: set[str] = set()
+    for function in sources:
+        for node in ast.walk(ast.parse(dedent(inspect.getsource(function)))):
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                printed.update(re.findall(r"\b([a-z][a-z_]*)\(", node.value))
+            if isinstance(node, ast.Constant) and node.value in ("pi", "sqrt"):
+                printed.add(node.value)
+    assert {
+        "partial",
+        "first_order",
+        "integral",
+        "least",
+        "sqrt",
+        "floor",
+        "whole_turn",
+    } <= printed
+    assert printed <= certificates._FUNCTION_WORDS
+
+
+def test_a_field_applied_at_an_argument_of_another_unit_is_refused_in_the_prover() -> None:
+    result = check(
+        dedent("""
+        x, t = unknown("x", "m"), unknown("t", "s")
+        F = field("F", "K", of=[x], order=1)
+        F(t)
+        """)
+    )
+    [problem] = result.problems
+    assert "give field coordinate x an exact argument with matching units" in problem.message
+
+
+def test_certificate_refuses_a_field_derivative_recorded_under_another_field_name() -> None:
+    data = partial_proof(TRAVELING)
+    [statement] = data["statements"]
+    next(jet for jet in jets_of(statement, "F") if jet["index"] == [1])["name"] = "G"
+    [problem] = certificates.check(data).problems
+    assert "needs the next jet at the same arguments" in problem
+
+
+def test_certificate_refuses_a_field_derivative_recorded_at_another_argument() -> None:
+    data = partial_proof(TRAVELING)
+    [statement] = data["statements"]
+    jet = next(jet for jet in jets_of(statement, "F") if jet["index"] == [1])
+    jet["arguments"][0][1] = [["1", [[0, 1]]], ["1", [[1, 1]]]]
+    [problem] = certificates.check(data).problems
+    assert "needs the next jet at the same arguments" in problem
+
+
+def test_first_order_refuses_a_field_application_in_the_prover() -> None:
+    result = check(
+        dedent("""
+        @theorem
+        def coefficient():
+            x, eps = unknown("x"), unknown("eps")
+            F = field("F", "1", of=[x], order=2)
+            return show(first_order(F(x + eps), eps) == first_order(F(x + eps), eps))
+        """)
+    )
+    [problem] = result.problems
+    assert "first_order does not take field applications; use partial" in problem.message
