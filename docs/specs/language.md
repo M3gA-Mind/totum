@@ -211,6 +211,12 @@ returns to itself after a positive time. Pass the theorem to `comes_back` to pro
 for ever. [`hopf_at`](hopf.md) checks a local bifurcation at an exact equilibrium by checking
 the trace crossing and the sign of the first Lyapunov coefficient.
 
+## Motions whose rates change
+
+`reaches` follows one set of rates. A law that changes where something crosses a mark, such as a density that jumps at a
+pressure, is two sets, and two `reaches`. [`handed_over(first, second)`](orbits.md#rates-that-change) says that the
+second goes on from where the first ends, and checks that the second's start follows from the first's goal.
+
 ## Named limits of motions
 
 Use [`settles_at`](every-case/in-the-end.md#approach-a-named-equilibrium) to prove that a

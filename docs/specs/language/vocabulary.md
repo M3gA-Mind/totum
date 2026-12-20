@@ -176,6 +176,7 @@ Words that look for what a motion keeps, or follow a motion from a box. See [fin
 | `encloses(rates, start, time, goal, always)`, `enclosure(rates, start, time, of)` | [holds](../flows.md) the one motion from an exact start in boxes for a stretch of time, showing that it exists and is the only one; rates can include division, exp, and log; `enclosure` only gives the bounds |
 | `periodic_orbit(rates, section=state, level=number, interval=(low, high), within=time)` | [shows](../rounds.md#a-return-map-on-a-section) that some nonconstant planar orbit starts on the section interval and returns to itself |
 | `comes_back(theorem, rates, clock=None)` | [shows](../rounds.md) that a motion goes round for ever. Supply a clock for an exact start, or a `periodic_orbit` theorem for an existential return |
+| `handed_over(first, second)` | [puts together](../orbits.md#rates-that-change) two `reaches` theorems whose rates differ, the second going on from the goal of the first. What the second starts from has to follow from the first, and the evidence no longer lists it |
 | `hopf_at(rates, variables, parameter, point, kind=..., crossing=...)` | [shows](../hopf.md) a nondegenerate planar Hopf bifurcation and the direction of its trace crossing |
 | `tells(rates, start, endings, method)` | [shows](../methods.md) that one method says how a motion ends, for every exact start, and always stops |
 | `ending(name, says(...), some)`, `says(once, always, for_each)` | [one way](../methods.md#what-an-ending-is) in which a motion can go, and what that means |
