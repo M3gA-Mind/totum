@@ -5,8 +5,8 @@ The curvature coefficients at ε = 0 need two continuous derivatives of the symm
 The divergence and the curvature of a gauge ripple need three derivatives of the underlying
 fields. In Lorenz gauge the trace-reversed ripple obeys a wave equation; the theorems check the
 identity behind it, and the step that the divergence terms vanish is not yet checked (see below).
-The linearised Bianchi identity requires a conserved source when the Einstein tensor is set equal to a multiple of the
-stress tensor. See MTW §18.1 and Carroll, Spacetime and Geometry §7.2 and Lecture Notes on
+The linearised Bianchi identity requires a conserved source when the Einstein tensor is set
+equal to a multiple of the stress tensor. See MTW §18.1 and Carroll, Spacetime and Geometry §7.2 and Lecture Notes on
 General Relativity §6,
 https://arxiv.org/abs/gr-qc/9712019.
 
