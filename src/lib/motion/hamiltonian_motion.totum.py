@@ -99,7 +99,14 @@ def _nothing_rubs(before, after, rubbing):
     return rubbing == 0 * rubbing
 
 
-@law(when=_nothing_rubs)
+@law(
+    when=_nothing_rubs,
+    source=(
+        "Tong, Classical Dynamics (Cambridge Part II lecture notes, 2004-2005), section 4.2, "
+        "Liouville's theorem, equations (4.42)-(4.44): the volume of a region of phase space is "
+        "kept, whether or not the energy is conserved"
+    ),
+)
 def patches_keep_their_area(before, after, rubbing):
     """A patch of phase space has the same area at every time, however it is bent (Liouville).
 

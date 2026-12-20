@@ -269,7 +269,13 @@ def _a_nearly_straight_small_swing(rate, spin, latitude, swing, width, frequency
     return swing * 10 < 1 and 100 * own < spin * abs(sin(latitude))
 
 
-@law(when=_a_nearly_straight_small_swing)
+@law(
+    when=_a_nearly_straight_small_swing,
+    source=(
+        "Cline, Variational Principles in Classical Mechanics (open textbook, University of "
+        "Rochester), section 12.13, Foucault pendulum: the plane turns at Omega sin(latitude)"
+    ),
+)
 def foucault_turn(rate, spin, latitude, swing, width, frequency):
     """The plane of a pendulum turns against the Earth at its spin times the sine of the latitude.
 
