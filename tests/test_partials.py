@@ -847,7 +847,7 @@ def _forged_premise(extra: str) -> dict[str, Any]:
 def test_refuses_a_premise_polynomial_with_an_atom_that_has_no_earlier_value(extra: str) -> None:
     data = _forged_premise(extra)
     problems = certificates.check(data).problems
-    assert any("what is given may have no value" in problem for problem in problems), problems
+    assert any("uses what may have no value before it" in problem for problem in problems), problems
 
 
 @pytest.mark.parametrize(

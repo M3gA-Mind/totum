@@ -4765,6 +4765,13 @@ def _check_given_residuals(s: Statement, rows: Json, before: Sequence[Statement]
         s.given_words.append(
             _read_residual(run, row["residual"], kind, formula, earlier, premise=True)
         )
+        # The residual equals the premise only up to what `run.same` sees as zero, such as
+        # sqrt(p)^2 - p or x (1/x) - 1. An atom of the premise with no value before it would be
+        # given one when the premise is taken whole, and the printed residual would not say so.
+        _ask(
+            _atoms_in(formula) <= run.exist,
+            "a derivative premise uses what may have no value before it",
+        )
 
 
 def _read_residual(
