@@ -4,9 +4,6 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import overload
 
-from totum.algebra.markov import (
-    finite_state_projection_certificate as finite_state_projection_certificate,
-)
 from totum.checking.evidence import (
     note,
 )

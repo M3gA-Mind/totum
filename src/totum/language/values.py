@@ -3,9 +3,6 @@
 from collections.abc import Callable, Sequence
 from fractions import Fraction
 
-from totum.algebra.markov import (
-    finite_state_projection_certificate as finite_state_projection_certificate,
-)
 from totum.errors import ChemError
 from totum.prover import (
     Unknown,

@@ -13,9 +13,6 @@ from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
 from types import CodeType, FunctionType
 from typing import overload
 
-from totum.algebra.markov import (
-    finite_state_projection_certificate as finite_state_projection_certificate,
-)
 from totum.checking.evidence import (
     Evidence,
     begin_stating,

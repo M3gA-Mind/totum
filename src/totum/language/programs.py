@@ -4,9 +4,6 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from inspect import signature
 
-from totum.algebra.markov import (
-    finite_state_projection_certificate as finite_state_projection_certificate,
-)
 from totum.errors import ChemError
 
 

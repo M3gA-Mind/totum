@@ -18,6 +18,7 @@ that the language gives a program, including those defined elsewhere (`totum.pro
 
 from totum.algebra.linear_programs import infeasible as infeasible
 from totum.algebra.linear_programs import optimum as optimum
+from totum.algebra.markov import finite_state_projection_certificate as finite_state_projection_certificate
 from totum.algebra.markov import two_state_relaxation as two_state_relaxation
 from totum.algebra.states import check_state_certificate as check_state_certificate
 from totum.algebra.states import finite_states as finite_states

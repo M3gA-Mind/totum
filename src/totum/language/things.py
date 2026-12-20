@@ -9,9 +9,6 @@ from random import Random
 from types import MappingProxyType
 from typing import Any
 
-from totum.algebra.markov import (
-    finite_state_projection_certificate as finite_state_projection_certificate,
-)
 from totum.errors import ChemError
 from totum.numbers.agreement import agrees
 from totum.numbers.units import Quantity, as_quantity

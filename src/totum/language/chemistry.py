@@ -9,9 +9,6 @@ and reactions with `+` and `>>`. Where a substance is expected, atoms will do, s
 from collections.abc import Iterable
 from fractions import Fraction
 
-from totum.algebra.markov import (
-    finite_state_projection_certificate as finite_state_projection_certificate,
-)
 from totum.chemistry.bonding import Fragment
 from totum.chemistry.graphs import match, without_marks
 from totum.chemistry.networks import Exchange

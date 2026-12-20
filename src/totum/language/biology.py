@@ -3,9 +3,6 @@
 import sys
 from copy import deepcopy
 
-from totum.algebra.markov import (
-    finite_state_projection_certificate as finite_state_projection_certificate,
-)
 from totum.certificates import Refused, _check_gene_reaction
 from totum.checking.evidence import (
     assume,
