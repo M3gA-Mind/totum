@@ -436,8 +436,12 @@ def false_square() -> dict[str, Any]:
 
 
 def test_the_second_checker_refuses_a_rate_shown_from_what_is_given_of_the_runner() -> None:
-    """The false claim that 1 - 4 >= 0, from u >= 0 taken for the runner, is refused."""
-    assert "about the runner" in why(false_square())
+    """The false claim that 1 - 4 >= 0, from u >= 0 taken for the runner, is refused.
+
+    The given has a witness, as every given must, so the file is refused for the claim itself."""
+    data = false_square()
+    data["statements"][0]["witness"] = [[0, "1"]]
+    assert "about the runner" in why(data)
 
 
 def test_the_second_checker_accepts_the_same_claim_when_it_is_true() -> None:
@@ -769,7 +773,7 @@ def test_the_second_checker_refuses_a_reciprocal_shown_from_a_fact_about_the_run
         ["exists", 1, 3],
         ["sum", ">=", [["1", [[1, 2]]]], [["1", [], []]]],
     ]
-    data = {
+    data: dict[str, Any] = {
         "format": 2,
         "theorems": [{"name": "it", "file": "", "shows": [0]}],
         "statements": [
@@ -802,6 +806,7 @@ def test_the_second_checker_refuses_a_reciprocal_shown_from_a_fact_about_the_run
         ],
     }
     add_normalized_construction(data)
+    data["statements"][0]["witness"] = [[0, "1"]]
     assert "about the runner" in why(data)
 
 
@@ -1307,3 +1312,30 @@ def test_refuses_a_taylor_bound_whose_help_only_took_its_claim_for_true() -> Non
 
                 return show(all(taylor_bound(f, by=u, at=0, end=b, order=1, bound=1, using=[help])))
         """)
+
+
+PI_GIVEN = """
+    @theorem
+    def it():
+        e = unknown("e")
+        pi = pi_angle
+        with given(pi > 3, pi < exact("16/5"), e > exact("13/10"), 2 * e <= pi):
+            return show(e < exact("8/5"))
+    """
+
+
+def test_a_witness_is_found_for_a_given_that_bounds_an_unknown_by_pi() -> None:
+    """e lies above 13/10 and below pi / 2, and only pi bounds it from above. The witness is
+    drawn between the two, with pi taken at a number that its own givens allow."""
+    accepted(PI_GIVEN)
+
+
+def test_the_second_checker_judges_a_witness_against_the_digits_of_pi() -> None:
+    """e = 8/5 has 2 e = 16/5 above pi, which the digits of pi show and 3 < pi < 4 does not."""
+    data = written(PI_GIVEN)
+    [statement] = data["statements"]
+    [[atom, _]] = statement["witness"]
+    statement["witness"] = [[atom, "8/5"]]
+    assert why(data) == "it: the witness does not meet every given"
+    statement["witness"] = [[atom, "3/2"]]
+    assert not certificates.check(data).problems

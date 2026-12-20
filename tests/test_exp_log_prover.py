@@ -400,3 +400,15 @@ def test_a_bound_that_needs_e_to_the_opposite_power_is_still_left_open() -> None
         with pytest.raises(ChemError, match="It may still be true"):
             show(exp(x) * (1 - x) <= 1)
         assert show(exp(x) * (1 - x) <= exp(x) * exp(-x))
+
+
+def test_the_second_checker_judges_a_witness_for_a_given_about_e_to_a_power() -> None:
+    """exp(x) > 2 has the witness x = 1, whose e to a power is bounded outward. x = 0 gives 1."""
+    data = accepted(
+        "@theorem\ndef it():\n    with given(exp(x) > 2):\n        return show(exp(-x) < 1 / 2)\n"
+    )
+    witness = data["statements"][0]["witness"]
+    assert len(witness) == 1
+    witness[0][1] = "0"
+    problems = certificates.check(data).problems
+    assert [str(one) for one in problems] == ["it: the witness does not meet every given"]
