@@ -648,6 +648,8 @@ _PROVING = (
     "taylor_bound",
     "optimum",
     "infeasible",
+    "cannot_make",
+    "essential",
     "show_gene_reaction",
     "geometric_sum",
     "counted_geometric_sum",

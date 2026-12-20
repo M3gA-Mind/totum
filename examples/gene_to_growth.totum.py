@@ -1,12 +1,15 @@
 """Follow baker's yeast ADH1 from reference DNA to growth in a two-reaction model.
 
 The medium and biomass drain are illustrative. Here growth means the rate of a formal
-drain that takes acetaldehyde as its only input.
+drain that takes acetaldehyde as its only input. The separate glycolysis and population
+proofs use the corresponding Cells library models.
 """
 
 cells = use("cells_gene_reactions")
 code = use("genetic_code")
 metabolites = use("metabolites")
+metabolism = use("cells_metabolism")
+populations = use("cells_populations")
 
 gene = "ADH1"
 rule = cells.adh1_rule
@@ -46,6 +49,21 @@ model = network(
     objective={1: 1},
 )
 
+oxidation_only = network([oxidation_column])
+ethanol_feed = medium(
+    "ethanol feed without NAD+",
+    [
+        exchange("ethanol", taken_up=rate),
+        exchange("acetaldehyde", given_off=rate),
+        exchange("NADH", given_off=rate),
+        exchange("proton", given_off=rate),
+    ],
+)
+adenosine_pool_change = metabolism.adenosine_pool_change
+bounded_population_rates = populations.bounded_population_rates
+bounded_population_invariants = populations.bounded_population_invariants
+nonnegative_death = populations.nonnegative_death
+
 
 @theorem
 def adh1_enables_ethanol_oxidation():
@@ -63,6 +81,26 @@ def adh1_is_needed_for_model_growth():
 def growth_demand_is_infeasible_without_adh1():
     """Require flux through the retained biomass drain to get a Farkas certificate."""
     return essential(model, bath, gene, flux_bounds={1: (rate, None)})
+
+
+@theorem
+def adenosine_is_conserved_for_every_flux():
+    """The glucose and pyruvate glycolysis network conserves the ATP + ADP + AMP pool."""
+    return show(adenosine_pool_change == 0)
+
+
+@theorem
+def ethanol_feed_without_nad_cannot_supply_acetaldehyde():
+    """A Farkas ray rules out 1 mmol/s or more of acetaldehyde on the NAD+-free feed."""
+    # Oxidation is the only reaction. One turnover makes one acetaldehyde.
+    return cannot_make(oxidation_only, ethanol_feed, "acetaldehyde", flux_bounds={0: (rate, None)})
+
+
+@theorem
+def a_population_on_a_bounded_medium_stays_bounded():
+    """Both pools stay nonnegative and biomass stays at or below the initial feed total."""
+    with given(nonnegative_death):
+        return lasts(bounded_population_rates, **bounded_population_invariants)
 
 
 # Prints:
