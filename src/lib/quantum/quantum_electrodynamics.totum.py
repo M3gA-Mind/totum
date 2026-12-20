@@ -158,7 +158,10 @@ def _light_scattered_by_an_electron(squared, before, after, cosine):
     return before > 0 * before and after > 0 * after and -1 <= cosine <= 1
 
 
-@law(when=_light_scattered_by_an_electron)
+@law(
+    when=_light_scattered_by_an_electron,
+    source="O. Klein and Y. Nishina, Z. Phys. 52, 853 (1929), doi:10.1007/BF01366453",
+)
 def klein_nishina(squared, before, after, cosine):
     """Light of energy `before` leaves an electron with `after`, at an angle with this cosine."""
     return agrees(squared, 2 * (after / before + before / after - (1 - cosine**2)))

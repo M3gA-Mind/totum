@@ -75,7 +75,14 @@ def _a_matrix(rho):
     return isinstance(rho, _m.Matrix)
 
 
-@law(when=_a_matrix)
+@law(
+    when=_a_matrix,
+    source=(
+        "David Tong, Topics in Quantum Mechanics lecture notes, "
+        "https://davidtong.org/teaching/topics-in-quantum-mechanics/, §5.3, Density "
+        "Matrices"
+    ),
+)
 def is_state(rho):
     """The matrix of a state equals its own dagger, has trace 1, and gives no negative chance."""
     rows, columns = rho.shape
@@ -214,7 +221,14 @@ def _entropies(whole, first, second):
     return all(agrees(entropy, 0) or entropy > 0 for entropy in (whole, first, second))
 
 
-@law(when=_entropies)
+@law(
+    when=_entropies,
+    source=(
+        "David Tong, Topics in Quantum Mechanics lecture notes, "
+        "https://davidtong.org/teaching/topics-in-quantum-mechanics/, §5.3.3, Entropy "
+        "(subadditivity)"
+    ),
+)
 def whole_and_parts(whole, first, second):
     """The entropy of a whole is at most the sum of that of its two parts, and at least their gap.
 

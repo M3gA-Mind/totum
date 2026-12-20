@@ -74,7 +74,14 @@ def _slow_in_box(energy, level, mass_, width):
     return _slow(energy, mass_)
 
 
-@law(when=_slow_in_box)
+@law(
+    when=_slow_in_box,
+    source=(
+        "David Tong, Quantum Mechanics lecture notes, "
+        "https://davidtong.org/teaching/quantum-mechanics/, §2.1.2, The Infinite "
+        "Potential Well"
+    ),
+)
 def box_levels(energy, level, mass_, width):
     """A trapped particle may have only certain energies, and the lowest is not zero."""
     return agrees(energy, box_energy(level, mass_, width))

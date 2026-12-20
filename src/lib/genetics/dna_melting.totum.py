@@ -149,7 +149,14 @@ def _in_molar_salt(strand, total, salt, measured_melting, gap):
     return salt == one_molar
 
 
-@law(when=_in_molar_salt)
+_FITTED_DATA = (
+    "the melting of 108 oligonucleotide duplexes in 1 M NaCl, fitted as the unified "
+    "nearest-neighbour parameters of SantaLucia 1998, PNAS 95:1460, "
+    "doi:10.1073/pnas.95.4.1460, Table 2"
+)
+
+
+@law(when=_in_molar_salt, fitted_on=_FITTED_DATA)
 def melts_within(strand, total, salt, measured_melting, gap):
     """The model puts the melting temperature within `gap` of the measured one.
 

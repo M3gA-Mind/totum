@@ -103,7 +103,14 @@ def _a_well_with_a_lowest_energy(state, strength, lowest):
     return strength >= 0 and overlap(state, state) > 0
 
 
-@law(when=_a_well_with_a_lowest_energy)
+@law(
+    when=_a_well_with_a_lowest_energy,
+    source=(
+        "David Tong, Topics in Quantum Mechanics lecture notes, "
+        "https://davidtong.org/teaching/topics-in-quantum-mechanics/, §2.1.1, An Upper "
+        "Bound on the Ground State"
+    ),
+)
 def no_state_is_below_the_lowest(state, strength, lowest):
     """The average energy of any state whatever is at least the lowest energy (Ritz)."""
     return mean_energy(state, strength) >= lowest
@@ -255,7 +262,14 @@ def _flat_continuum(link, states_per_energy, rate):
     return states_per_energy > 0 * states_per_energy and rate >= 0 * rate
 
 
-@law(when=_flat_continuum)
+@law(
+    when=_flat_continuum,
+    source=(
+        "P. A. M. Dirac, The Quantum Theory of the Emission and Absorption of "
+        "Radiation, Proc. R. Soc. A 114, 243 (1927), doi:10.1098/rspa.1927.0039. The "
+        "proof from Schrödinger's equation waits on tinyhumansai/totum#321."
+    ),
+)
 def fermi_golden_rule(link, states_per_energy, rate):
     """The first-order escape rate for a weak steady link into a flat continuum.
 
