@@ -142,6 +142,12 @@ def emerges(
     return True
 
 
+def _name_of(value: object) -> _Name | None:
+    """The unknown that a value is, or None."""
+    formula = _formula(value)
+    return None if formula is None else _alone(formula)
+
+
 def _given() -> list[Claim]:
     from totum.prover import _now
 
@@ -159,15 +165,13 @@ def _end_of(until: object) -> Fraction:
     return time.top[()]
 
 
-def _series(
-    series: object, timer: _Name, moving: dict[int, Unknown]
-) -> dict[int, Unknown]:
+def _series(series: object, timer: _Name, moving: dict[int, Unknown]) -> dict[int, Unknown]:
     """The series of each unknown that moves, but the clock."""
     found: dict[int, Unknown] = {}
     for pair in _listed(series, "series", "pairs"):
         if not isinstance(pair, tuple | list) or len(pair) != 2:
             raise ChemError("`series` takes pairs: an unknown, and its series in the clock")
-        name = _alone(_formula(pair[0]) or _formula(0))
+        name = _name_of(pair[0])
         of = _formula(pair[1])
         if name is None or name.number not in moving or of is None:
             raise ChemError(
@@ -186,7 +190,9 @@ def _series(
         found[name.number] = of
     for number in moving:
         if number not in found:
-            raise ChemError(f"give a series for {_names[number].text}, as in ({_names[number].text}, ...)")
+            raise ChemError(
+                f"give a series for {_names[number].text}, as in ({_names[number].text}, ...)"
+            )
     return found
 
 
@@ -197,7 +203,7 @@ def _remainders(
     for pair in _listed(remainders, "remainders", "pairs"):
         if not isinstance(pair, tuple | list) or len(pair) != 2:
             raise ChemError("`remainders` takes pairs: an unknown, and what is left of it")
-        one, rest = _alone(_formula(pair[0]) or _formula(0)), _alone(_formula(pair[1]) or _formula(0))
+        one, rest = _name_of(pair[0]), _name_of(pair[1])
         if one is None or one.number not in moving or rest is None or rest.number in changing:
             raise ChemError(
                 "`remainders` takes pairs of an unknown that moves, and one that never changes"
@@ -223,12 +229,14 @@ def _follow(
     remains = {atom[n]: table.name(name) for n, name in left.items()}
     fixed = {table.name(_names[n]) for n in shown.fixed}  # type: ignore[attr-defined]
     try:
-        numbers = (fixed | _unknowns(table.atoms, *rates.values())) - rates.keys() - set(
-            remains.values()
+        numbers = (
+            (fixed | _unknowns(table.atoms, *rates.values())) - rates.keys() - set(remains.values())
         )
         box = _bounds_of_numbers(table.atoms, given, sorted(numbers))
         orders = _orders(table.atoms, rates, atom[timer.number], end, polynomials, box)
-        boxes = _boxes(table.atoms, rates, atom[timer.number], end, polynomials, orders, remains, box)
+        boxes = _boxes(
+            table.atoms, rates, atom[timer.number], end, polynomials, orders, remains, box
+        )
     except Refused as why:
         raise ChemError(f"the motion cannot be followed from the singular point: {why}") from why
     inverse = {value: key for key, value in atom.items()}
@@ -261,7 +269,9 @@ def _orders(
     first = _emerged(
         atoms,  # type: ignore[arg-type]
         rates,
-        Emergence(clock, end, series, {z: _NO_LIMIT for z in series}, dict.fromkeys(series, tiny), {}),
+        Emergence(
+            clock, end, series, {z: _NO_LIMIT for z in series}, dict.fromkeys(series, tiny), {}
+        ),
         box,
     )
     for z, (power, _) in first.images.items():
