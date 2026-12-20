@@ -6,9 +6,8 @@ The divergence and the curvature of a gauge ripple need three derivatives of the
 fields. In Lorenz gauge the trace-reversed ripple obeys a wave equation; the theorems check the
 identity behind it, and the step that the divergence terms vanish is not yet checked (see below).
 The linearised Bianchi identity requires a conserved source when the Einstein tensor is set
-equal to a multiple of the stress tensor. See MTW §18.1 and Carroll, Spacetime and Geometry §7.2 and Lecture Notes on
-General Relativity §6,
-https://arxiv.org/abs/gr-qc/9712019.
+equal to a multiple of the stress tensor. See MTW §18.1 and Carroll, Spacetime and Geometry
+§7.2 and Lecture Notes on General Relativity §6, https://arxiv.org/abs/gr-qc/9712019.
 
 What is proved, and what is not. `linear_curvature` is defined by the linearised formulas
 below: the first-order Riemann tensor is built from the first-order connection, and Ricci and
@@ -352,7 +351,7 @@ def a_gauge_wave_of_any_slowness_is_transported_and_flat():
 def the_wave_equation_with_matter_holds_for_a_constant_dust_ripple():
     """For dust at rest with constant density, □ h̄_ab = -16π T_ab and G¹_ab = 8π T_ab agree.
 
-    The ripple h = diag(-ρ x²/2, ...) of the unknown density ρ (scaled by 8π, as in
+    The ripple h = diag(-d x²/2, ...) of the unknown density d (scaled by 8π, as in
     matter_tells_space_how_to_curve) is in Lorenz gauge: `lorenz_wave_operator` refuses it
     otherwise. The theorem checks that the real first-order Einstein tensor of this ripple
     equals the scaled dust stress in all sixteen components, and that the real wave operator
