@@ -16,7 +16,7 @@ from typing import Any, overload
 
 from totum.checking.evidence import note
 from totum.errors import ChemError
-from totum.language import Thing
+from totum.language.things import Thing
 from totum.numbers.amplitudes import Amplitude
 from totum.numbers.turns import Algebraic
 from totum.numbers.unit_parsing import quantity

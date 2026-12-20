@@ -16,7 +16,8 @@ from totum.checking.evidence import Evidence, Sorry
 from totum.checking.library import check_once, forget
 from totum.checking.program_cache import ProgramCache, Verdict, read_verdict, write_verdict
 from totum.errors import ChemError
-from totum.language import Law, Theorem
+from totum.language.laws import Law
+from totum.language.theorems import Theorem
 from totum.laws.reductions import Reduction
 from totum.numbers.printing import printed
 from totum.prover.motion import Shown

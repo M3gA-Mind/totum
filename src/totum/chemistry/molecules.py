@@ -6,7 +6,7 @@ electrons and not a measurement: `oxygen` in fact has two unpaired electrons.
 
 from totum.chemistry.atoms import Br, C, Cl, F, H, I, N, O, P, S
 from totum.chemistry.bonding import anticlockwise, bond, clockwise, double, ring, triple
-from totum.language import molecule
+from totum.language.chemistry import molecule
 
 __all__ = [
     "acetic_acid",

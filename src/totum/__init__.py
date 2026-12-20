@@ -68,61 +68,49 @@ from totum.chemistry.networks import (
     Exchange,
     Medium,
     ReactionNetwork,
+    at_most,
+    blocked,
+    cannot_make,
     check_balance,
     consistent,
+    coupled,
+    essential,
+    exchange,
+    medium,
     network,
     no_atp_cycle,
+    weakly_producible,
+    without,
 )
 from totum.chemistry.smiles import read_smiles, write_smiles
 from totum.chemistry.species import Mixture, Reaction, Species, Structure, electron
 from totum.errors import ChemError, TheoremError
-from totum.language import (
-    Field,
-    Law,
-    Main,
-    Theorem,
-    Thing,
+from totum.language.biology import show_gene_reaction
+from totum.language.chemistry import (
     amount,
-    at_most,
     balance,
     balanced,
-    blocked,
-    cannot_make,
     charge,
     conserved,
     count,
-    coupled,
     describe,
-    essential,
-    exact,
-    exchange,
-    field,
     formula,
     ion,
-    kept,
-    law,
-    main,
     mass,
-    medium,
     molecule,
-    pulled_back,
     reaction,
-    reasons,
-    rising,
     same_bonds,
-    sample,
-    show_gene_reaction,
     simulate,
-    sorry,
-    stated,
-    theorem,
-    thing,
-    weakly_producible,
-    without,
 )
+from totum.language.laws import Law, law
+from totum.language.programs import Main, main
+from totum.language.theorems import Theorem, sorry, stated, theorem
+from totum.language.things import Thing, sample, thing
+from totum.language.values import exact, pulled_back
 from totum.laws.reductions import Reduction, reduction
 from totum.laws.worlds import Rule, World, rule, world
 from totum.motions.centres import emerges
+from totum.motions.discovery import kept, reasons, rising
 from totum.motions.flows import encloses, enclosure
 from totum.motions.hopf import hopf_at
 from totum.motions.joins import comes_back, handed_over, joined
@@ -175,6 +163,7 @@ from totum.numbers.turns import Algebraic, turn
 from totum.numbers.unit_parsing import measured, quantity
 from totum.numbers.units import Quantity
 from totum.prover import (
+    Field,
     Motion,
     Unknown,
     abs_wave_integral,
@@ -184,6 +173,7 @@ from totum.prover import (
     event,
     eventually,
     exact_log,
+    field,
     first_order,
     for_each_n,
     given,
