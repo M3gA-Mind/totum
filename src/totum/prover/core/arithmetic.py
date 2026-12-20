@@ -14,7 +14,8 @@ from fractions import Fraction
 from math import comb
 
 from totum.checking.evidence import note
-from totum.prover.core.state import _any_waves, _names
+from totum.prover.core import state
+from totum.prover.core.state import _names
 from totum.prover.polynomials import Monomial, Polynomial, add, constant, times
 
 
@@ -89,7 +90,7 @@ def _times(a: _Pieces, b: _Pieces) -> _Pieces:
 
 def _has_waves(a: Polynomial) -> bool:
     """Whether a polynomial holds a sine or cosine of a symbolic angle."""
-    return _any_waves and any(_names[atom].trig is not None for one in a for atom, _ in one)
+    return state._any_waves and any(_names[atom].trig is not None for one in a for atom, _ in one)
 
 
 def _reduce_waves(a: Polynomial) -> Polynomial:

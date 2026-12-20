@@ -18,6 +18,7 @@ from totum.errors import ChemError
 from totum.numbers.units import OwnArithmetic, as_quantity
 from totum.prover.core.arithmetic import _NO_PARTS
 from totum.prover.core.constructors import _plain_name_or_refuse, unknown
+from totum.prover.core import state
 from totum.prover.core.state import (
     _PLAIN,
     _analytics,
@@ -207,8 +208,8 @@ def _wave_atoms(key: tuple[object, ...], share: Fraction) -> tuple[Unknown, Unkn
                 one.wave_angle = angle
             found = (sine, cosine)
             _waves[cache] = found
-            global _any_waves
-            _any_waves = True
+            # A name, not an import of the value: `arithmetic._has_waves` reads it from `state`.
+            state._any_waves = True
         sine, cosine = found
     return (
         Unknown({((sine.number, 1),): Fraction(1)}, {}, _PLAIN),
