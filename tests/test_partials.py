@@ -1,4 +1,4 @@
-"""Proof replay for partial derivatives of closed-form expressions."""
+"""Proof replay for partial derivatives of explicit formulas and fields."""
 
 import copy
 import json
@@ -235,3 +235,72 @@ def test_partial_certificate_retains_a_canceled_root_from_the_source() -> None:
     derivative[-2].clear()
     derivative[-1].clear()
     assert "must retain its source domain" in certificates.check(data).problems[0]
+
+
+def test_dalembert_solves_the_wave_equation_for_every_shape() -> None:
+    data = partial_proof("""
+        @theorem
+        def traveling_profiles():
+            x, t = unknown("x"), unknown("t")
+            F = field("F", "1", of=[x], order=2)
+            G = field("G", "1", of=[x], order=2)
+            u = F(x - t) + G(x + t)
+            return show(partial(partial(u, t), t) == partial(partial(u, x), x))
+        """)
+    [statement] = data["statements"]
+    assert statement["rule"] == "partials"
+    assert sum("jet" in atom for atom in statement["atoms"]) >= 4
+
+
+def test_mixed_partials_of_a_field_commute() -> None:
+    partial_proof("""
+        @theorem
+        def mixed_field():
+            x, t = unknown("x", "m"), unknown("t", "s")
+            h = field("h", "K", of=[x, t], order=2)
+            xt = partial(partial(h(x, t), x), t)
+            tx = partial(partial(h(x, t), t), x)
+            shift = quantity("1 K/m/s")
+            return show(xt + shift == tx + shift)
+        """)
+
+
+def test_a_wrong_wave_speed_is_refused_with_a_counterexample() -> None:
+    result = check(dedent("""
+        @theorem
+        def wrong_speed():
+            x, t = unknown("x"), unknown("t")
+            F = field("F", "1", of=[x], order=2)
+            u = F(x - 2*t)
+            return show(partial(partial(u, t), t) == partial(partial(u, x), x))
+        """))
+    assert len(result.problems) == 1
+    message = result.problems[0].message
+    assert "jet point" in message
+    assert "F" in message
+
+
+def test_certificate_refuses_a_tampered_field_derivative() -> None:
+    data = partial_proof("""
+        @theorem
+        def curvature():
+            x = unknown("x")
+            F = field("F", "1", of=[x], order=3)
+            u = F(2*x)
+            curved = partial(partial(u, x), x)
+            return show(curved == curved)
+        """)
+    [statement] = data["statements"]
+    jet = next(atom["jet"] for atom in statement["atoms"] if "jet" in atom and atom["jet"]["index"] == [2])
+    jet["index"] = [3]
+    assert certificates.check(data).problems
+
+
+def test_a_field_refuses_a_derivative_above_its_declared_order() -> None:
+    result = check(dedent("""
+        x = unknown("x")
+        F = field("F", "1", of=[x], order=1)
+        partial(partial(F(x), x), x)
+        """))
+    assert len(result.problems) == 1
+    assert "order" in result.problems[0].message
