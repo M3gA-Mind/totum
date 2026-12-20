@@ -430,13 +430,26 @@ def shapiro_delay(pull, closest, start, end):
     return (travel - chord) * closest / _c
 
 
-@law(when=_shapiro_range)
+@law(
+    when=_shapiro_range,
+    source=(
+        "Shapiro, Fourth Test of General Relativity (1964), "
+        "doi:10.1103/PhysRevLett.13.789, and Carroll, Lecture Notes on General "
+        "Relativity, arXiv:gr-qc/9712019, chapter 7"
+    ),
+)
 def shapiro_time_excess(pull, closest, start, end, delay):
     """The reported delay agrees with the integrated Schwarzschild time excess."""
     return agrees(delay, shapiro_delay(pull, closest, start, end))
 
 
-@law(when=_weak_bend)
+@law(
+    when=_weak_bend,
+    source=(
+        "Carroll, Lecture Notes on General Relativity, arXiv:gr-qc/9712019, chapter 7, "
+        "Schwarzschild solution, deflection of light"
+    ),
+)
 def light_bends(angle, pull, distance):
     """Gravity turns light twice as much as Newton's laws would suggest.
 
@@ -452,7 +465,13 @@ def turn_per_orbit(pull, path):
     return 6 * pi * pull / (_c**2 * path.half_length * (1 - path.eccentricity**2))
 
 
-@law(when=_weak_turn)
+@law(
+    when=_weak_turn,
+    source=(
+        "Carroll, Lecture Notes on General Relativity, arXiv:gr-qc/9712019, chapter 7, "
+        "Schwarzschild solution, precession of perihelia"
+    ),
+)
 def orbits_turn(angle, pull, path):
     """An orbit is not quite a closed ellipse: it turns a little with every lap.
 

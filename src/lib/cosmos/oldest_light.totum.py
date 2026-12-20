@@ -185,7 +185,10 @@ def _helium_keeps_its_electrons(share, temperature, atoms):
     return ratio * 100 < 1
 
 
-@law(when=_helium_keeps_its_electrons)
+@law(
+    when=_helium_keeps_its_electrons,
+    source=("Saha, Ionization in the solar chromosphere (1920), doi:10.1080/14786441008636148"),
+)
 def saha(share, temperature, atoms):
     """In balance, ions times electrons over atoms is a fixed number per volume (Saha).
 
@@ -341,7 +344,13 @@ def _small_angle(angle, horizon, distance):
     )
 
 
-@law(when=_small_angle)
+@law(
+    when=_small_angle,
+    source=(
+        "Hu and Dodelson (2002), doi:10.1146/annurev.astro.40.060401.093926, the angular "
+        "diameter of the sound horizon"
+    ),
+)
 def acoustic_angle(angle, horizon, distance):
     """A ruler of known size across the sky fills an angle of its size over its distance."""
     return agrees(angle, horizon / distance)
@@ -352,7 +361,13 @@ def _a_peak_and_a_pull(multipole, angle, shift):
     return angle > 0 and shift >= 0 and shift < 1
 
 
-@law(when=_a_peak_and_a_pull)
+@law(
+    when=_a_peak_and_a_pull,
+    fitted_on=(
+        "the first peak of the WMAP temperature spectrum and its shift from pi over the "
+        "angle (page-2003)"
+    ),
+)
 def first_peak(multipole, angle, shift):
     """The first peak sits at pi over the angle, pulled lower by the share `shift`.
 
@@ -366,7 +381,8 @@ def first_peak(multipole, angle, shift):
     always=(
         "It bounds the share of curvature of the whole universe, which has no scale to vary: "
         "it states what is observed on the largest scales."
-    )
+    ),
+    fitted_on="the curvature share of Planck 2018 results VI (planck-2018-vi), 0.0007(19)",
 )
 def flat_space(curvature):
     """Space is flat on the largest scales: its share of curvature is under a hundredth."""

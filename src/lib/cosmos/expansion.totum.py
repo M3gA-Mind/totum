@@ -162,7 +162,13 @@ def _after_radiation(rate, size):
     return size > exact("1/100")
 
 
-@law(when=_after_radiation)
+@law(
+    when=_after_radiation,
+    source=(
+        "Friedman (1922), doi:10.1007/BF01332580, and Carroll, Lecture Notes on General "
+        "Relativity, arXiv:gr-qc/9712019, chapter 8, Cosmology"
+    ),
+)
 def friedmann(rate, size):
     """What fills the universe sets how fast it expands. Space on the whole is flat.
 
@@ -201,7 +207,7 @@ def _nearby(speed, distance):
     return speed * 10 < _c
 
 
-@law(when=_nearby)
+@law(when=_nearby, source="Hubble (1929), doi:10.1073/pnas.15.3.168")
 def hubble_law(speed, distance):
     """Galaxies move away from us in proportion to their distance.
 

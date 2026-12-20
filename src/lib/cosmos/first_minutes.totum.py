@@ -551,7 +551,13 @@ def _in_touch(ratio, temperature, families):
     )
 
 
-@law(when=_in_touch)
+@law(
+    when=_in_touch,
+    source=(
+        "PDG 2025, Big-Bang Nucleosynthesis, §24, n/p = exp(-Q/T), "
+        "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-bbang-nucleosynthesis.pdf"
+    ),
+)
 def balance_of_neutrons_and_protons(ratio, temperature, families):
     """While weak reactions win over the expansion, neutrons per proton is e^(-Q/kT) (Boltzmann).
 
@@ -576,7 +582,13 @@ def _nucleons_are_slow(deuterons, temperature, ratio):
     )
 
 
-@law(when=_nucleons_are_slow)
+@law(
+    when=_nucleons_are_slow,
+    source=(
+        "Alpher, Bethe and Gamow, The Origin of Chemical Elements (1948), "
+        "doi:10.1103/PhysRev.73.803, and PDG 2025, Big-Bang Nucleosynthesis, §24"
+    ),
+)
 def photons_hold_deuterium_back(deuterons, temperature, ratio):
     """While a photon per baryon can split deuterons, they are under a hundredth of the neutrons.
 
@@ -597,7 +609,13 @@ def _deuterium_survives(helium, neutrons_per_proton, temperature, ratio):
     )
 
 
-@law(when=_deuterium_survives)
+@law(
+    when=_deuterium_survives,
+    source=(
+        "PDG 2025, Big-Bang Nucleosynthesis, §24, the helium-4 abundance from counting "
+        "neutrons, https://pdg.lbl.gov/2025/reviews/rpp2025-rev-bbang-nucleosynthesis.pdf"
+    ),
+)
 def neutrons_end_up_in_helium(helium, neutrons_per_proton, temperature, ratio):
     """Nearly every neutron ends in helium-4, so its share of baryons is 2 n / (n + p).
 
