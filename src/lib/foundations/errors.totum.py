@@ -35,7 +35,11 @@ def together(*spreads):
     always=(
         "For independent errors with finite variances, the variance of their sum is the sum of "
         "their variances."
-    )
+    ),
+    source=(
+        "PDG 2025, Probability, §39, V[x + y] = V[x] + V[y] for independent x and y, "
+        "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-probability.pdf"
+    ),
 )
 def independent_errors_add_as_squares(total, *spreads):
     """The square of the whole spread is the sum of the squares, as some errors cancel."""
@@ -234,7 +238,11 @@ def misfit(readings):
     always=(
         "The three-sigma chi-square cutoff defines this test of consistency for readings with "
         "stated spreads."
-    )
+    ),
+    source=(
+        "PDG 2025, Statistics, §40.3.3.1, Goodness-of-fit with chi-square, "
+        "https://pdg.lbl.gov/2025/reviews/rpp2025-rev-statistics.pdf"
+    ),
 )
 def readings_are_consistent(readings):
     """Readings of one thing scatter about as much as their spreads say.

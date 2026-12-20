@@ -308,7 +308,14 @@ def _a_table_that_fixes_a_state(table, state):
     return _fixes_a_state(table, _q.count(state))
 
 
-@law(when=_a_table_that_fixes_a_state)
+@law(
+    when=_a_table_that_fixes_a_state,
+    source=(
+        "Gottesman, Stabilizer Codes and Quantum Error Correction (1997), "
+        "arXiv:quant-ph/9705052, and Aaronson and Gottesman (2004), "
+        "doi:10.1103/PhysRevA.70.052328"
+    ),
+)
 def describes(table, state):
     """Every check of the table surely gives 1 in this state.
 

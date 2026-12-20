@@ -116,9 +116,7 @@ UNREVIEWED_LAYERS = frozenset(
         "chemistry",
         "cosmos",
         "earth",
-        "foundations",
         "genetics",
-        "information",
         "life",
         "motion",
         "nuclei",
@@ -133,6 +131,7 @@ finishes a folder removes it here. The conventions are in `docs/specs/law-standi
 """
 
 DEFERRED: dict[tuple[str, str], str] = {
+    ("crystals", "crystallographic_restriction"): "no verified source yet",
     ("guided_waves", "gaussian_beam"): "no verified source yet",
     ("guided_waves", "short_line_lc"): "no verified source yet",
     ("hydrogen", "allowed_transition"): "no verified source yet",

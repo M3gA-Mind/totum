@@ -518,7 +518,8 @@ def independent(states, s, off=1):
     always=(
         "For a Hermitian Hamiltonian, positive-definite overlaps, and a nonzero state, the "
         "Rayleigh quotient is at least the least energy."
-    )
+    ),
+    source="Ritz (1909), doi:10.1515/crll.1909.135.1",
 )
 def no_state_is_below_the_lowest(h, s, state, lowest):
     """Whatever the state, its average energy is at least the lowest energy (Ritz)."""

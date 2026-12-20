@@ -64,7 +64,13 @@ def _a_whole_state_and_parts_of_it(state, *places):
     )
 
 
-@law(when=_a_whole_state_and_parts_of_it)
+@law(
+    when=_a_whole_state_and_parts_of_it,
+    source=(
+        "Wilde, From Classical to Quantum Shannon Theory, arXiv:1106.1445 (v8, 2019), "
+        "§11.2, Theorem 11.2.1"
+    ),
+)
 def stands_alone(state, *places):
     """In a state that is fully known, a part with a purity of 1 shares nothing with the rest."""
     return agrees(_mixed.purity(seen_from(state, *places)), 1)
@@ -188,7 +194,13 @@ def _tangles(whole, *pairs):
     return all(0 <= tangle <= 1 for tangle in (whole, *pairs))
 
 
-@law(when=_tangles)
+@law(
+    when=_tangles,
+    source=(
+        "Coffman, Kundu and Wootters, Distributed Entanglement (2000), "
+        "doi:10.1103/PhysRevA.61.052306"
+    ),
+)
 def one_partner_at_a_time(whole, *pairs):
     """What a qubit shares with each other one adds up to at most what it shares with all.
 
