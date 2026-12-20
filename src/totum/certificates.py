@@ -4763,8 +4763,18 @@ def _read_residual(
                 else:
                     source = _polynomial(source, len(run.atoms))
                 result, name = _read_first_order(
-                    run, given, source, domain, by, point, value, entries, proof, signs,
-                    source_domain=source_domain, source_text=text,
+                    run,
+                    given,
+                    source,
+                    domain,
+                    by,
+                    point,
+                    value,
+                    entries,
+                    proof,
+                    signs,
+                    source_domain=source_domain,
+                    source_text=text,
                 )
                 differentiates, domain = True, set()
             case ["partial", part, by, value, domain, root_facts]:

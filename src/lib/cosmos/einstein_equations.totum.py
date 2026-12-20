@@ -262,7 +262,9 @@ def _divided(cofactor, det, block):
 
 def _by(x, coordinate):
     """The slope of a formula along a coordinate that is an unknown."""
-    return change(x, [(coordinate, 1)]) if isinstance(x, Unknown) else exact(0)
+    if isinstance(x, Unknown):
+        return partial(x, coordinate) if x.has_field else change(x, [(coordinate, 1)])
+    return exact(0)
 
 
 def _slope(x, *by):
@@ -287,7 +289,19 @@ def _slopes(table_of, event, twice):
         second = None
         if twice:
             second = [
-                [[[_by(x, event[f]) for x in row] for row in first[e]] for f in _ALL] for e in _ALL
+                [
+                    [
+                        [
+                            partial(first[e][a][b], event[f])
+                            if isinstance(at[a][b], Unknown) and at[a][b].has_field
+                            else _by(first[e][a][b], event[f])
+                            for b in _ALL
+                        ]
+                        for a in _ALL
+                    ]
+                    for f in _ALL
+                ]
+                for e in _ALL
             ]
         return at, first, second
     table = table_of(*_calculus.variables(*event, order=2 if twice else 1))
@@ -305,7 +319,8 @@ class Curvature:
     The event is four numbers, and then each entry is a number. Or it is four unknowns, and then
     each is a formula in them: give an unknown also for a direction that the metric does not use,
     such as time for a metric that stays the same. Four of one kind are needed, as a slope along a
-    number cannot be taken.
+    number cannot be taken. Formula entries may include field applications with two continuous
+    derivatives. The metric must be invertible on the given domain.
     """
 
     def __init__(self, metric, event):

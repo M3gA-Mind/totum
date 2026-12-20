@@ -148,3 +148,35 @@ def linearised_bianchi_identity_holds_for_every_ripple():
         show(sum(eta[a][a] * partial(curvature.einstein[a][b], event[a]) for a in _AXES) == 0)
         for b in _AXES
     )
+
+
+@theorem
+def exact_riemann_has_the_linear_curvature_of_every_ripple():
+    """Compare the 21 independent all-down Riemann entries for ten arbitrary smooth fields.
+
+    Both tensors are antisymmetric in the first pair and in the last pair, and unchanged
+    by exchanging the two pairs. For exact curvature these are the Levi-Civita Riemann
+    symmetries, which are preserved by taking a coefficient. For linear curvature they follow
+    from the textbook second-derivative formula, symmetry of h, and equality of mixed partials.
+    """
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    eps = unknown("eps")
+    h = _arbitrary_ripple(event, 2)
+    family = ripple(h)
+
+    def metric(t, x, y, z):
+        """Use the same perturbation parameter at every coordinate."""
+        return family(t, x, y, z, eps)
+
+    coefficient = linear_curvature(h, event)
+    with given(_gravity._determinant(metric(*event)) < 0):
+        exact_curvature = _gravity.Curvature(metric, event)
+        pairs = [(a, b) for a in _AXES for b in range(a + 1, 4)]
+        return all(
+            show(
+                first_order(exact_curvature.riemann[a][b][c][d], eps)
+                == coefficient.riemann[a][b][c][d]
+            )
+            for i, (a, b) in enumerate(pairs)
+            for c, d in pairs[i:]
+        )
