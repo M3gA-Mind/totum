@@ -160,7 +160,8 @@ DEFERRED: dict[tuple[str, str], str] = {
 
 An entry is for a law that is neither derived nor sourced nor fitted, and whose proof waits on
 the language or the prover. A law that only needs prover support to be derived keeps `source=`
-and does not belong here.
+and does not belong here. A law whose reason is "no verified source yet" is waiting for
+a source that someone has read and checked, and goes on the list until then.
 """
 
 STANDING_KEYWORDS = frozenset({"source", "fitted_on", "from_"})
