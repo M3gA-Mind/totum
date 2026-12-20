@@ -358,3 +358,15 @@ def test_field_arguments_keep_their_domain_when_the_application_cancels() -> Non
     )
     assert len(result.problems) == 1
     assert "partial needs a defined formula" in result.problems[0].message
+
+
+def test_a_given_on_a_jet_establishes_a_derivative_domain() -> None:
+    partial_proof("""
+        @theorem
+        def reciprocal_field():
+            x = unknown("x")
+            F = field("F", "1", of=[x], order=1)
+            u = F(x)
+            with given(u > 0):
+                return show(partial(1/u, x) * u**2 == -partial(u, x))
+        """)
