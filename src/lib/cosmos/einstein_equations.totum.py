@@ -939,6 +939,63 @@ def a_wave_has_no_strength_of_its_own():
 
 
 @theorem
+def rosens_plane_wave_singularity_is_only_in_the_coordinates():
+    """A vacuum plane wave crosses the Rosen caustic at u = 0 in a regular chart.
+
+    The Rosen scales are sin(u) and exp(u). The first squared scale approaches
+    zero at u = 0. The coordinate maps are inverse wherever sin(u) is nonzero.
+    The Brinkmann metric uses wave(-1) with the constant profile supplied as a
+    function. It is polynomial, with determinant -1 and constant Riemann entries
+    throughout, including u = 0.
+
+    Einstein and Rosen's 1936 draft claimed that exact plane gravitational waves
+    could not exist. The referee H. P. Robertson questioned the inference from
+    a singular coordinate expression. A regular nonflat vacuum plane wave gives
+    a counterexample to the draft's conclusion. See Kennefick, Physics Today
+    58(9), 43 (2005), https://doi.org/10.1063/1.2117822. For the chart change see
+    Griffiths and Podolsky, Exact Space-Times in Einstein's General Relativity, §17.5.
+    """
+    u, v, x, y = (unknown(name) for name in ("u", "v", "X", "Y"))
+    t, bx, by, z = (unknown(name) for name in ("t", "x", "y", "z"))
+    brinkmann = wave(lambda u: -1)
+
+    def rosen(u, v, x, y):
+        return [[0, -1, 0, 0], [-1, 0, 0, 0], [0, 0, sin(u) ** 2, 0], [0, 0, 0, exp(u) ** 2]]
+
+    def to_brinkmann(u, v, x, y):
+        a, b = sin(u), exp(u)
+        shifted = v + (a * cos(u) * x**2 + b**2 * y**2) / 2
+        return shifted + u / 2, a * x, b * y, shifted - u / 2
+
+    pulled = pulled_back(brinkmann, to_brinkmann)(u, v, x, y)
+    table = rosen(u, v, x, y)
+    for i in _ALL:
+        for j in range(i, 4):
+            show(pulled[i][j] == table[i][j])
+    show(rosen(0, 0, 0, 0)[2][2] == 0)
+
+    def to_rosen(t, x, y, z):
+        u = t - z
+        shifted = (t + z - cos(u) * x**2 / sin(u) - y**2) / 2
+        return u, shifted, x / sin(u), y / exp(u)
+
+    with given(sin(t - z) != 0):
+        event = (t, bx, by, z)
+        restored = pulled_back(rosen, to_rosen)(*event)
+        regular = brinkmann(*event)
+        for i in _ALL:
+            for j in range(i, 4):
+                show(restored[i][j] == regular[i][j])
+
+    curvature = Curvature(brinkmann, (t, bx, by, z))
+    show(_determinant(curvature.metric) == -1)
+    show(curvature.riemann[0][1][0][1] == 1)
+    show(curvature.riemann[0][2][0][2] == -1)
+    show(curvature.strength == 0)
+    return empty_space(curvature)
+
+
+@theorem
 def far_away_the_equation_is_newtons():
     """A thing at rest far from a mass falls with M / r^2, up to one part in r / (2 M)."""
     # A million times M away, at rest.

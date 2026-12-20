@@ -320,13 +320,13 @@ def pulled_back(
 
         # Each row above is a tangent vector in the old coordinates.
         lowered = [
-            [sum(component * g for component, g in zip(tangent, row)) for row in table]
+            [sum(component * g for component, g in zip(tangent, row, strict=True)) for row in table]
             for tangent in jacobian
         ]
         return [
             [
                 sum(
-                    (component * g for component, g in zip(tangent[1:], row[1:])),
+                    (component * g for component, g in zip(tangent[1:], row[1:], strict=True)),
                     tangent[0] * row[0],
                 )
                 for row in lowered
