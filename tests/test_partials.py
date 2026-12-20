@@ -755,6 +755,107 @@ def test_first_order_from_refuses_a_source_that_is_an_earlier_first_order() -> N
     ), problems
 
 
+_FACTORED_FIRST_ORDER = """
+    @theorem
+    def coefficient():
+        eps, x = unknown("eps"), unknown("x")
+        F = field("F", of=[x], order=2)
+        A = first_order(2 + eps, eps, factored=True)
+        B = first_order(eps * partial(F(x), x), eps, factored=True)
+        C = first_order(3 - eps, eps, factored=True)
+        product = A * B * C
+        total = product + A * C + 2 * B
+        return (
+            show(total.value == 6)
+            and show(total.coefficient == 8 * partial(F(x), x) + 1)
+        )
+"""
+
+
+def test_first_order_arithmetic_replays_flat_and_nonflat_products() -> None:
+    partial_proof(_FACTORED_FIRST_ORDER)
+
+
+@pytest.mark.parametrize(
+    "forgery", ["sum", "product", "value", "axis", "plain operand", "plain value"]
+)
+def test_first_order_arithmetic_refuses_forged_operations(forgery: str) -> None:
+    data = partial_proof(_FACTORED_FIRST_ORDER)
+    statement = next(
+        s
+        for s in data["statements"]
+        if any(row[0] == "first_order_value" for row in s["residuals"][0])
+    )
+    [rows] = statement["residuals"]
+    if forgery == "axis":
+        # A constant can be expanded in either axis, so changing this leaf alone is valid.
+        leaf = next(row for row in rows if row[0] == "first_order" and row[1] == [["2", []]])
+        leaf[3] = next(n for n, atom in enumerate(statement["atoms"]) if atom.get("name") == "x")
+        expected = "first_order arithmetic needs the same axis"
+    elif forgery == "plain operand":
+        # A formula row has a value but no coefficient, so it cannot be one side of a sum.
+        operation = next(row for row in rows if row[0] == "first_order_product")
+        operation[2] = next(n for n, row in enumerate(rows) if row[0] == "formula")
+        expected = "first_order arithmetic needs coefficients"
+    elif forgery == "plain value":
+        value = next(row for row in rows if row[0] == "first_order_value")
+        value[1] = next(n for n, row in enumerate(rows) if row[0] == "formula")
+        expected = "first_order value needs a coefficient"
+    elif forgery == "value":
+        value = next(row for row in rows if row[0] == "first_order_value")
+        value[1] = next(n for n, row in enumerate(rows) if row[0] == "first_order")
+        expected = "a partial residual does not match the comparison"
+    else:
+        row = next(row for row in rows if row[0] == f"first_order_{forgery}")
+        row[0] = "first_order_product" if forgery == "sum" else "first_order_sum"
+        expected = "a partial residual does not match the comparison"
+    assert any(expected in problem for problem in certificates.check(data).problems)
+
+
+def test_first_order_arithmetic_retains_a_zero_factors_domain() -> None:
+    result = check(
+        dedent("""
+        @theorem
+        def coefficient():
+            eps = unknown("eps")
+            with given(eps > 0):
+                zero = first_order(0, eps, factored=True)
+                return show((zero * (1 / eps)).coefficient == 0)
+        """)
+    )
+    [problem] = result.problems
+    assert "first_order needs an open domain at zero" in problem.message
+
+
+@pytest.mark.parametrize(
+    ("operation", "message"),
+    [
+        ("1 - pair", "subtract a first_order pair only from another pair"),
+        ("pair / 2", "divide a first_order pair"),
+        ("2 / pair", "divide a first_order pair"),
+        ("pair ** 2", "raise a first_order pair to a power"),
+        ("2 ** pair", "raise a first_order pair to a power"),
+        ("pair == 0", "compare the .value or the .coefficient of a first_order pair"),
+        ("pair != 0", "compare the .value or the .coefficient of a first_order pair"),
+    ],
+)
+def test_first_order_pairs_refuse_what_they_cannot_replay_with_a_message(
+    operation: str, message: str
+) -> None:
+    result = check(
+        dedent(f"""
+        @theorem
+        def pair_arithmetic():
+            eps = unknown("eps")
+            pair = first_order(2 + eps, eps, factored=True)
+            return show({operation})
+        """)
+    )
+    [problem] = result.problems
+    assert message in problem.message
+    assert "TypeError" not in problem.message
+
+
 @pytest.mark.parametrize("forgery", ["axis", "other jet", "missing trace", "coincident jets"])
 def test_replays_derivative_premises_for_an_ordinary_goal(forgery: str) -> None:
     data = partial_proof("""

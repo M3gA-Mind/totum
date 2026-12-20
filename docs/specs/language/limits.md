@@ -197,8 +197,9 @@ claim that it cannot show, with a case if it finds one.
   A moving field argument needs the field to declare enough derivatives for the chain rule.
   All field arguments
   must be defined and smooth at zero, including those retained when a term cancels.
-  You can use the result in a later `partial`. Evaluation is internal to this operation.
-  The rule checks a coefficient at zero.
+  You can use the result in a later `partial`. Factored pairs can be added, subtracted,
+  negated and multiplied. The pairs must use the same axis, and each factor must pass
+  the same checks at zero even if its contribution to the result vanishes.
   Uniform bounds on the quadratic remainder are deferred. See [first-order parts](../language.md#first-order-parts).
 - `pulled_back(metric, to)` evaluates on symbolic events. It requires a source
   metric with one row and column per old coordinate and one distinct real unknown

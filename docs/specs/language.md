@@ -206,6 +206,22 @@ each moving argument's slot. Evaluation then puts the parameter at zero in every
 of each field value or derivative. A source can include `partial` steps, which the written
 proof replays before extracting the coefficient.
 
+Use `factored=True` when the source is a large sum of products. Lift each factor once,
+then add, subtract, negate or multiply the resulting pairs. Each pair gives its
+`.value` and `.coefficient` at zero. The checker uses the sum and product rules directly.
+If a factor vanishes at zero, only its coefficient times the other factor's value
+contributes to the product coefficient.
+
+```python totum
+@theorem
+def coefficient_of_a_factored_product():
+    eps = unknown("eps")
+    left = first_order(2 + eps, eps, factored=True)
+    right = first_order(3 * eps + eps**2, eps, factored=True)
+    product = left * right
+    return show(product.value == 0) and show(product.coefficient == 6)
+```
+
 ## Changing metric coordinates
 
 Use `pulled_back(metric, to)` to express a metric in new coordinates. If `x = to(y)`,
