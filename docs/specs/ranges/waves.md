@@ -6,10 +6,10 @@ the bead string and gas-cell checks.
 
 ## D'Alembert's solution
 
-At positive constant speed, any two profiles with continuous second derivatives on the
-infinite line solve the homogeneous one-dimensional wave equation when superposed as
-`F(x - c*t) + G(x + c*t)`. The certificate checks the equation pointwise at every
-place and time.
+The superposition `F(x - c*t) + G(x + c*t)` solves the homogeneous one-dimensional wave
+equation for any two profiles with continuous second derivatives on the infinite line
+and any positive constant speed `c`. The certificate checks the equation at every place
+and time.
 
 | Law | Program | Range |
 | --- | --- | --- |

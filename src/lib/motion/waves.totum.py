@@ -1138,10 +1138,11 @@ def the_water_dispersion_relation_selects_the_positive_branch():
 
 @theorem
 def two_traveling_profiles_solve_the_wave_equation():
-    """At positive constant speed, any two C² profiles on the line solve the wave equation.
+    """The sum of two traveling C² profiles solves the one-dimensional wave equation.
 
-    Two time derivatives multiply each profile's curvature by c². Two space derivatives
-    leave each curvature unchanged. The identity holds at every place and time.
+    At positive constant speed c, two time derivatives multiply each profile's curvature
+    by c². Two space derivatives leave each curvature unchanged. The identity holds at every
+    place and time on the infinite line.
     """
     speed = unknown("profile speed", "m/s", above=0)
     x, t = unknown("profile place", "m"), unknown("profile time", "s")
