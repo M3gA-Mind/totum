@@ -368,9 +368,10 @@ _boundary_witness = _focus_q < 1 - _normal_continuation + _boundary_covered
 def noncompact_cauchy_surface_rules_out_full_normal_coverage():
     """If the normals reach the span, their bounded image misses part of the future boundary.
 
-    In a connected, time-oriented, globally hyperbolic spacetime, let T be a nonempty
-    closed trapped surface and B = boundary(I+(T)) = J+(T) minus I+(T). Use the compact
-    bundle of both future null normals normalized against a timelike field on T.
+    In a connected, time-oriented, globally hyperbolic four-dimensional spacetime,
+    let T be a nonempty closed trapped surface and B = boundary(I+(T)) = J+(T) minus
+    I+(T). Use the compact bundle of both future null normals normalized against a
+    timelike field on T.
     If all those normals extend through the span, their continuous affine image
     through that span is compact. If it covers B, B is compact since B is closed.
 

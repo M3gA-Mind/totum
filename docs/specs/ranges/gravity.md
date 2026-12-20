@@ -53,10 +53,10 @@ conditions above. A ray may continue through a caustic.
 `use("causal_structure")` checks
 `penrose_trapped_sphere_implies_future_null_incompleteness` and
 `penrose_trapped_surface_implies_future_null_incompleteness`. Both take a smooth,
-connected, time-oriented, globally hyperbolic spacetime with a noncompact Cauchy
-surface, a nonempty compact spacelike two-surface without boundary, and null
-convergence. Both normalized future null expansions must be strictly negative
-everywhere on the trapped surface. Compactness gives one finite affine span at
+connected, time-oriented, globally hyperbolic four-dimensional spacetime with a
+noncompact Cauchy surface, a nonempty compact spacelike two-surface without
+boundary, and null convergence. Both normalized future null expansions must be
+strictly negative everywhere on the trapped surface. Compactness gives one finite affine span at
 least as large as every focal deadline. The nonspherical proof allows nonzero
 squared shear and uses the twist-free rate along the normal congruence.
 
