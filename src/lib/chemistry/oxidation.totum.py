@@ -119,6 +119,7 @@ def _decidable(species, element, number):
 @law(
     when=_decidable,
     source="OpenStax Chemistry 2e, §4.2, Classifying Chemical Reactions (oxidation numbers)",
+    source="OpenStax Chemistry 2e, §4.2, Classifying Chemical Reactions (oxidation numbers)",
 )
 def oxidation_number_of(species, element, number):
     """An atom's oxidation number is its charge after each bond gives its electrons away.
@@ -136,7 +137,11 @@ def _one_for_each_atom(species, numbers):
     return len(numbers) == sum(species.atoms.values())
 
 
-@law(when=_one_for_each_atom, source="OpenStax Chemistry 2e, §17.1, Review of Redox Chemistry")
+@law(
+    when=_one_for_each_atom,
+    source="OpenStax Chemistry 2e, §17.1, Review of Redox Chemistry",
+    source="OpenStax Chemistry 2e, §17.1, Review of Redox Chemistry",
+)
 def numbers_add_up_to_the_charge(species, numbers):
     """The oxidation numbers of all atoms of a species add up to its charge."""
     return sum(numbers) == charge(species)
@@ -226,6 +231,7 @@ def _numbered(reaction):
 @law(
     when=_numbered,
     source="OpenStax Chemistry 2e, §17.1, Review of Redox Chemistry (half-reaction method)",
+    source="OpenStax Chemistry 2e, §17.1, Review of Redox Chemistry (half-reaction method)",
 )
 def electrons_lost_equal_electrons_gained(reaction):
     """In a balanced reaction, the oxidation numbers that rise do so as much as the rest fall."""
@@ -282,6 +288,10 @@ def _swap_electrons(giving, taking, whole):
 
 @law(
     when=_swap_electrons,
+    source=(
+        "OpenStax Chemistry 2e, §17.2, Galvanic Cells; OpenStax Chemistry 2e, §17.1, "
+        "Review of Redox Chemistry"
+    ),
     source=(
         "OpenStax Chemistry 2e, §17.2, Galvanic Cells; OpenStax Chemistry 2e, §17.1, "
         "Review of Redox Chemistry"
@@ -436,6 +446,10 @@ def _metal_in_acid(metal, acid):
         "OpenStax Chemistry 2e, §17.3, Electrode and Cell Potentials (spontaneity from "
         "standard potentials)"
     ),
+    source=(
+        "OpenStax Chemistry 2e, §17.3, Electrode and Cell Potentials (spontaneity from "
+        "standard potentials)"
+    ),
 )
 def dissolves_in(metal, acid):
     """A metal dissolves in an acid if the acid's oxidant can take its electrons downhill in energy.
@@ -486,6 +500,10 @@ def _chain(steps, whole):
         "OpenStax Chemistry 2e, §16.4, Free Energy (a state function); OpenStax Chemistry "
         "2e, §17.4, Potential, Free Energy, and Equilibrium"
     ),
+    source=(
+        "OpenStax Chemistry 2e, §16.4, Free Energy (a state function); OpenStax Chemistry "
+        "2e, §17.4, Potential, Free Energy, and Equilibrium"
+    ),
 )
 def gibbs_energy_adds(steps, whole):
     """Along a chain of steps, Gibbs energies add, not volts (Latimer).
@@ -507,6 +525,11 @@ def _meets(species, producing, reducing):
 
 @law(
     when=_meets,
+    source=(
+        "OpenStax Chemistry 2e, §4.2, Classifying Chemical Reactions "
+        "(disproportionation); OpenStax Chemistry 2e, §17.3, Electrode and Cell "
+        "Potentials"
+    ),
     source=(
         "OpenStax Chemistry 2e, §4.2, Classifying Chemical Reactions "
         "(disproportionation); OpenStax Chemistry 2e, §17.3, Electrode and Cell "

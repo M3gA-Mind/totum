@@ -29,6 +29,9 @@ def _a_sample_of_a_compound(element, x, element_mass, total_mass):
     source=(
         "OpenStax Chemistry 2e, §2.1, Early Ideas in Atomic Theory (law of definite proportions)"
     ),
+    source=(
+        "OpenStax Chemistry 2e, §2.1, Early Ideas in Atomic Theory (law of definite proportions)"
+    ),
 )
 def definite_proportions(element, x, element_mass, total_mass):
     """A pure compound always holds each element in the same proportion by mass."""

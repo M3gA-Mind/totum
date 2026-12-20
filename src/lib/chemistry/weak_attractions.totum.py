@@ -555,6 +555,7 @@ def _a_pair_with_a_depth_and_a_distance(energy, epsilon, sigma, r):
 @law(
     when=_a_pair_with_a_depth_and_a_distance,
     source="Lennard-Jones, Proc. R. Soc. A 106:463 (1924), doi:10.1098/rspa.1924.0082",
+    source="Lennard-Jones, Proc. R. Soc. A 106:463 (1924), doi:10.1098/rspa.1924.0082",
 )
 def lennard_jones(energy, epsilon, sigma, r):
     """The energy of two atoms is 4 e ((s/r)^12 - (s/r)^6): the pull falls as 1/r^6, and a wall

@@ -234,6 +234,11 @@ def allowed_gap(exponent):
         "https://en.wikipedia.org/wiki/Born%E2%80%93Land%C3%A9_equation, read on "
         "2026-12-20"
     ),
+    source=(
+        "Wikipedia, Born-Landé equation, "
+        "https://en.wikipedia.org/wiki/Born%E2%80%93Land%C3%A9_equation, read on "
+        "2026-12-20"
+    ),
 )
 def born_lande(lattice, cation, anion, z_plus, z_minus, madelung, distance, exponent):
     """The energy of a salt is that of point ions, less what the push at short range gives back.
@@ -254,6 +259,11 @@ def born_lande(lattice, cation, anion, z_plus, z_minus, madelung, distance, expo
     always=(
         "Enthalpy is a state function, so the heat from the elements to the crystal is the same by "
         "either path, for every salt."
+    ),
+    source=(
+        "OpenStax Chemistry 2e, §7.5, Strengths of Ionic and Covalent Bonds (Born-Haber "
+        "cycle); Wikipedia, Hess's law, https://en.wikipedia.org/wiki/Hess%27s_law, read "
+        "on 2026-12-20"
     ),
     source=(
         "OpenStax Chemistry 2e, §7.5, Strengths of Ionic and Covalent Bonds (Born-Haber "
@@ -429,6 +439,10 @@ def _a_salt_that_was_tried(name):
 
 @law(
     when=_a_salt_that_was_tried,
+    source=(
+        "Wikipedia, Pauling's rules (first rule, the radius ratio rule), "
+        "https://en.wikipedia.org/wiki/Pauling%27s_rules, read on 2026-12-20"
+    ),
     source=(
         "Wikipedia, Pauling's rules (first rule, the radius ratio rule), "
         "https://en.wikipedia.org/wiki/Pauling%27s_rules, read on 2026-12-20"

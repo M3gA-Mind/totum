@@ -84,6 +84,7 @@ def _a_table_that_can_be_measured(rows, levels):
 @law(
     when=_a_table_that_can_be_measured,
     source="Hückel, Z. Phys. 70:204 (1931), doi:10.1007/BF01339530",
+    source="Hückel, Z. Phys. 70:204 (1931), doi:10.1007/BF01339530",
 )
 def are_levels(rows, levels):
     """The list has exactly the energies of this table, as `matrices` counts them."""
@@ -273,6 +274,10 @@ def _even_ring(count):
 
 @law(
     when=_even_ring,
+    source=(
+        "Hückel, Z. Phys. 70:204 (1931), doi:10.1007/BF01339530; Wikipedia, Hückel's "
+        "rule, https://en.wikipedia.org/wiki/H%C3%BCckel%27s_rule, read on 2026-12-20"
+    ),
     source=(
         "Hückel, Z. Phys. 70:204 (1931), doi:10.1007/BF01339530; Wikipedia, Hückel's "
         "rule, https://en.wikipedia.org/wiki/H%C3%BCckel%27s_rule, read on 2026-12-20"

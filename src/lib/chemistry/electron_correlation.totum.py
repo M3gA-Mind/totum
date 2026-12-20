@@ -606,6 +606,13 @@ def _electrons_in_pairs(mixture, molecule_):
         "https://en.wikipedia.org/wiki/Variational_method_(quantum_mechanics), read on "
         "2026-12-20"
     ),
+    source=(
+        "Wikipedia, Configuration interaction, "
+        "https://en.wikipedia.org/wiki/Configuration_interaction, read on 2026-12-20; "
+        "Wikipedia, Variational method (quantum mechanics), "
+        "https://en.wikipedia.org/wiki/Variational_method_(quantum_mechanics), read on "
+        "2026-12-20"
+    ),
 )
 def mixing_never_hurts(mixture, molecule_):
     """Electrons that may dodge each other have less energy than in one arrangement.
@@ -625,6 +632,10 @@ def _richer_orbitals_for_light_atoms(found, measured_, molecule_):
 
 @law(
     when=_richer_orbitals_for_light_atoms,
+    source=(
+        "Wikipedia, Configuration interaction, "
+        "https://en.wikipedia.org/wiki/Configuration_interaction, read on 2026-12-20"
+    ),
     source=(
         "Wikipedia, Configuration interaction, "
         "https://en.wikipedia.org/wiki/Configuration_interaction, read on 2026-12-20"

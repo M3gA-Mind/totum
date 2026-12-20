@@ -213,6 +213,11 @@ def _a_count_of_atoms(energy, atoms):
         "https://en.wikipedia.org/wiki/Variational_method_(quantum_mechanics), read on "
         "2026-12-20"
     ),
+    source=(
+        "Wikipedia, Variational method (quantum mechanics), "
+        "https://en.wikipedia.org/wiki/Variational_method_(quantum_mechanics), read on "
+        "2026-12-20"
+    ),
 )
 def surely_bound(energy, atoms):
     """A state with less energy than the separate atoms cannot come apart by itself.

@@ -1090,6 +1090,12 @@ def _factors(table, m, n, a, b, apart):
         "2026-12-20; Häser and Ahlrichs, J. Comput. Chem. 10:104 (1989), "
         "doi:10.1002/jcc.540100111, an integral bound for prescreening"
     ),
+    source=(
+        "Wikipedia, Cauchy-Schwarz inequality, "
+        "https://en.wikipedia.org/wiki/Cauchy%E2%80%93Schwarz_inequality, read on "
+        "2026-12-20; Häser and Ahlrichs, J. Comput. Chem. 10:104 (1989), "
+        "doi:10.1002/jcc.540100111, an integral bound for prescreening"
+    ),
 )
 def clouds_push_themselves_the_most(table):
     """Two clouds of charge never push each other more than they push themselves (Schwarz).

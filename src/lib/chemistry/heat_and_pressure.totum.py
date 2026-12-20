@@ -289,6 +289,10 @@ def _enthalpy_barely_moves(ln_k1, t1, ln_k2, t2, enthalpy, heat_capacity_change)
         "Wikipedia, Van 't Hoff equation, "
         "https://en.wikipedia.org/wiki/Van_%27t_Hoff_equation, read on 2026-12-20"
     ),
+    source=(
+        "Wikipedia, Van 't Hoff equation, "
+        "https://en.wikipedia.org/wiki/Van_%27t_Hoff_equation, read on 2026-12-20"
+    ),
 )
 def van_t_hoff(ln_k1, t1, ln_k2, t2, enthalpy, heat_capacity_change):
     """ln K changes by the heat over R times the change in 1/T, if the heat is held fixed.
@@ -323,6 +327,10 @@ def _under_100_bar(r, k, pressure, fractions):
 
 @law(
     when=_under_100_bar,
+    source=(
+        "OpenStax Chemistry 2e, §9.3, Stoichiometry of Gaseous Substances, Mixtures, and "
+        "Reactions (Dalton's law); OpenStax Chemistry 2e, §13.2, Equilibrium Constants"
+    ),
     source=(
         "OpenStax Chemistry 2e, §9.3, Stoichiometry of Gaseous Substances, Mixtures, and "
         "Reactions (Dalton's law); OpenStax Chemistry 2e, §13.2, Equilibrium Constants"

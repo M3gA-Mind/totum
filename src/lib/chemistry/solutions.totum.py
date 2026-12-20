@@ -98,6 +98,7 @@ def _mostly_solvent(solution_pressure, pure_pressure, solvent_fraction):
 @law(
     when=_mostly_solvent,
     source="OpenStax Chemistry 2e, §11.4, Colligative Properties (Raoult's law)",
+    source="OpenStax Chemistry 2e, §11.4, Colligative Properties (Raoult's law)",
 )
 def raoult(solution_pressure, pure_pressure, solvent_fraction):
     """A solvent's vapour pressure falls in proportion to its share of the molecules.
@@ -279,7 +280,11 @@ def _dilute_gas(concentration, pressure, constant):
     return concentration < quantity("0.1 mol/L")
 
 
-@law(when=_dilute_gas, source="OpenStax Chemistry 2e, §11.3, Solubility (Henry's law)")
+@law(
+    when=_dilute_gas,
+    source="OpenStax Chemistry 2e, §11.3, Solubility (Henry's law)",
+    source="OpenStax Chemistry 2e, §11.3, Solubility (Henry's law)",
+)
 def henry(concentration, pressure, constant):
     """The amount of a gas that dissolves is in proportion to its pressure above the liquid.
 
@@ -337,6 +342,7 @@ def _dilute_ions(r, concentrations, ksp):
 
 @law(
     when=_dilute_ions,
+    source="OpenStax Chemistry 2e, §15.1, Precipitation and Dissolution (solubility product)",
     source="OpenStax Chemistry 2e, §15.1, Precipitation and Dissolution (solubility product)",
 )
 def solubility_product(r, concentrations, ksp):
@@ -450,6 +456,7 @@ def _dilute_salt(dissolved, ksp, cations, anions, added, cation_charge, anion_ch
 
 @law(
     when=_dilute_salt,
+    source="OpenStax Chemistry 2e, §15.1, Precipitation and Dissolution (common ion effect)",
     source="OpenStax Chemistry 2e, §15.1, Precipitation and Dissolution (common ion effect)",
 )
 def common_ion_effect(dissolved, ksp, cations, anions, added, cation_charge, anion_charge):
@@ -597,6 +604,11 @@ def _dilute_electrolyte(gamma, ionic_strength, z_plus, z_minus):
     when=_dilute_electrolyte,
     source=(
         "Wikipedia, Debye–Hückel theory, "
+        "https://en.wikipedia.org/wiki/Debye%E2%80%93H%C3%BCckel_equation, read on "
+        "2026-12-20"
+    ),
+    source=(
+        "Wikipedia, Debye-Hückel theory, "
         "https://en.wikipedia.org/wiki/Debye%E2%80%93H%C3%BCckel_equation, read on "
         "2026-12-20"
     ),

@@ -154,6 +154,10 @@ def _miller_faces(face, level):
         "Wikipedia, Law of rational indices, "
         "https://en.wikipedia.org/wiki/Law_of_rational_indices, read on 2026-12-20"
     ),
+    source=(
+        "Wikipedia, Law of rational indices, "
+        "https://en.wikipedia.org/wiki/Law_of_rational_indices, read on 2026-12-20"
+    ),
 )
 def hauy(face, level):
     """The finite axis intercepts of a lattice plane away from the origin are rational.
@@ -295,6 +299,10 @@ def _like_salts(first, second):
         "Wikipedia, Isomorphism (crystallography), Mitscherlich's law, "
         "https://en.wikipedia.org/wiki/Isomorphism_(crystallography), read on 2026-12-20"
     ),
+    source=(
+        "Wikipedia, Isomorphism (crystallography), Mitscherlich's law, "
+        "https://en.wikipedia.org/wiki/Isomorphism_(crystallography), read on 2026-12-20"
+    ),
 )
 def mitscherlich(first, second):
     """Like salts tend to share a crystal form. In this set, 12 of 13 pairs do.
@@ -357,6 +365,10 @@ def _linear_edge(share, a, b):
 
 @law(
     when=_small_mismatch,
+    source=(
+        "Vegard, Z. Phys. 5:17 (1921), doi:10.1007/BF01349680; Wikipedia, Vegard's law, "
+        "https://en.wikipedia.org/wiki/Vegard%27s_law, read on 2026-12-20"
+    ),
     source=(
         "Vegard, Z. Phys. 5:17 (1921), doi:10.1007/BF01349680; Wikipedia, Vegard's law, "
         "https://en.wikipedia.org/wiki/Vegard%27s_law, read on 2026-12-20"

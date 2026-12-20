@@ -44,7 +44,11 @@ def _a_mixture_of_the_reaction(r, concentrations, constant, standard=_STANDARD):
     )
 
 
-@law(when=_a_mixture_of_the_reaction, source="OpenStax Chemistry 2e, §13.2, Equilibrium Constants")
+@law(
+    when=_a_mixture_of_the_reaction,
+    source="OpenStax Chemistry 2e, §13.2, Equilibrium Constants",
+    source="OpenStax Chemistry 2e, §13.2, Equilibrium Constants",
+)
 def mass_action(r, concentrations, constant, standard=_STANDARD):
     """At equilibrium the reaction quotient equals the equilibrium constant.
 
@@ -55,6 +59,10 @@ def mass_action(r, concentrations, constant, standard=_STANDARD):
 
 @law(
     when=_a_mixture_of_the_reaction,
+    source=(
+        "OpenStax Chemistry 2e, §13.2, Equilibrium Constants (reaction quotient); "
+        "OpenStax Chemistry 2e, §13.3, Shifting Equilibria: Le Châtelier's Principle"
+    ),
     source=(
         "OpenStax Chemistry 2e, §13.2, Equilibrium Constants (reaction quotient); "
         "OpenStax Chemistry 2e, §13.3, Shifting Equilibria: Le Châtelier's Principle"
