@@ -1225,6 +1225,7 @@ def _first_order_row(data: dict[str, Any]) -> list[Any]:
         for row in residual
         if row[0] == "first_order"
     ]
+    assert isinstance(row, list)
     return row
 
 
