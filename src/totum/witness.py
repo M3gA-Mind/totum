@@ -2660,11 +2660,59 @@ def _write_encloses(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     return {**data, "time": str(path.time), "steps": steps}
 
 
+@dataclass(frozen=True)
+class EmergencePath:
+    """For "emerges": the clock, the series, and a box of what is left of each unknown."""
+
+    clock: int
+    until: Fraction
+    series: Mapping[int, Unknown]
+    orders: Mapping[int, int]
+    boxes: Mapping[int, tuple[Fraction, Fraction]]
+    remainders: Mapping[int, int]
+
+
+def _write_emerges(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    path = shown.path
+    if not isinstance(path, EmergencePath):
+        raise NotWritten("a motion from a singular point does not say what its series are")
+    enclosure_rates(shown, table)
+    data = _motion(table, shown)[1]
+    atom = {number: table.name(_names[number]) for number in (*path.series, path.clock)}
+    series = [[atom[n], _data(table.formula(of))] for n, of in path.series.items()]
+    errors = [
+        [atom[n], path.orders[n], str(low), str(high)] for n, (low, high) in path.boxes.items()
+    ]
+    remainders = [[atom[n], table.name(_names[m])] for n, m in path.remainders.items()]
+    return {
+        **data,
+        "clock": atom[path.clock],
+        "until": str(path.until),
+        "series": sorted(series),
+        "errors": sorted(errors),
+        "remainders": sorted(remainders),
+    }
+
+
 def _write_comes_back(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     if shown.back is None:
         raise NotWritten("a motion that goes round does not say what shows that it is back")
     # That one is written first, so that this one can name it by its number.
     return {"back": book.number(shown.back), **_motion(table, shown)[1]}
+
+
+def _write_handover(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """Name the two motions, and where each of their atoms is among those of this statement."""
+    links = []
+    for part in shown.parts:
+        number = book.number(part)  # Written first, so that this one can name it by its number.
+        other = book.tables[number]
+        into = [
+            table.name(made) if atom.kind == "unknown" and isinstance(made, _Name) else None
+            for atom, made in zip(other.atoms, other.made_of, strict=True)
+        ]
+        links.append({"statement": number, "into": into})
+    return {"links": links}
 
 
 def _write_tells(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
@@ -2866,7 +2914,9 @@ _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "reaches": _write_reaches,
     "periodic_orbit": _write_reaches,
     "encloses": _write_encloses,
+    "emerges": _write_emerges,
     "comes_back": _write_comes_back,
+    "handover": _write_handover,
     "tells": _write_tells,
     "no_closed_orbit": _write_no_closed_orbit,
 }

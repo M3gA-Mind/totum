@@ -70,9 +70,11 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `reaches` | that no motion from the box can leave a tube, step by step, and that the goal is true at the end. Replay checks the starting Taylor models of exp and log, reciprocal residuals, and log domains |
 | `periodic_orbit` | a positive-time transverse return with a checked Krawczyk inclusion on a planar section |
 | `hopf` | zero trace, positive determinant, nonzero trace derivative along the equilibrium branch, and the first Lyapunov coefficient sign at an exact planar equilibrium |
+| `handover` | that two statements before it, of `reaches` and then of `reaches` or `handover`, are both sure of their goals and have no `throughout`; that their claims are those of this one when put into its atoms, which are plain unknowns of one name and one bound in both; and that each claim of the second's `start` and `given` follows from one fact at the hand-over (a claim of the first's `goal`, or of its `given` or `start` about what does not move in it) as a positive multiple and a number more, or is a `given` about unknowns the first never mentions, and then is in this one's `given`. It reads no proof. See [rates that change](../orbits.md#rates-that-change) |
 | `comes_back` | that a statement before it, about the same motion, says that each unknown but a clock is at a later moment what it was at the start. It reads no proof. See [going round](../rounds.md) |
 | `tells` | that a method divides by nothing that may be zero, keeps what it has to, and counts down where it goes on, each without a motion, and that what each answer says is true of the motion, as for `joined`. See [a method](#a-method) |
 | `encloses` | that from an exact start there is one motion, for the `time`, that is in each step's box, and that `goal` is true at the end and `always` throughout. Replay bounds exp, log, and reciprocal atoms over each step box. See [boxes](../flows.md) |
+| `emerges` | that the series and the boxes of what is left, put into the rates, map each box into itself and shrink distances, so there is one motion that is regular at the clock 0 in them, and that `goal` is true at `until`. See [singular points](../singular.md) |
 
 Each rule reads `rule`, `atoms`, `given`, `always`, `start`, `throughout`, and `goal`, and the fields of its own:
 `_FIELDS` in `certificates.py` lists them. A field that its rule does not read is refused, as are those of a link,
@@ -89,6 +91,7 @@ Why each rule is enough:
 - `cases`, in [taking cases](../cases.md),
 - `reaches`, in [following motions](../orbits.md),
 - `encloses`, in [boxes](../flows.md),
+- `emerges`, in [singular points](../singular.md),
 - `periodic_orbit` and `comes_back`, in [going round](../rounds.md),
 - `tells`, in [one method for every start](../methods.md#why-it-is-so).
 

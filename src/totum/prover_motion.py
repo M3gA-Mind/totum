@@ -112,6 +112,8 @@ class Shown:
     """For "each_n": the one among them that passes every number."""
     back: Shown | None = None
     """For "comes_back": what says that the motion is where it began, at a later moment."""
+    parts: tuple[Shown, ...] = ()
+    """For "handover": the motion that is followed first, and the one that goes on from its goal."""
     endings: tuple[Any, ...] = ()
     """For "tells": the answers that the method may give, each an `Ending` of `methods.py`."""
     method: object = None

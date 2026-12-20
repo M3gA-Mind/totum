@@ -14,6 +14,7 @@ from totum.amplitudes import Amplitude, amplitude, phase
 from totum.atoms import *
 from totum.bonding import anticlockwise, bond, clockwise, double, ring, single, triple
 from totum.box_roots import RootBox, check_krawczyk_certificate, root_in
+from totum.centres import emerges
 from totum.certificates import (
     check_instability_certificate,
     check_linear_program_certificate,
@@ -56,7 +57,7 @@ from totum.geometry import (
 from totum.hopf import hopf_at
 from totum.inchi import read_inchi
 from totum.intervals import along_segment, increases, mean_value, taylor_bound
-from totum.joins import comes_back, joined
+from totum.joins import comes_back, handed_over, joined
 from totum.language import (
     Field,
     Law,
@@ -339,6 +340,7 @@ __all__ = [
     "dot",
     "double",
     "electron",
+    "emerges",
     "encloses",
     "enclosure",
     "ending",
@@ -371,6 +373,7 @@ __all__ = [
     "goes_on",
     "greatest",
     "gronwall",
+    "handed_over",
     "happens",
     "hits",
     "hopf_at",

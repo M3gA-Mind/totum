@@ -211,6 +211,9 @@ then add, subtract, negate or multiply the resulting pairs. Each pair gives its
 `.value` and `.coefficient` at zero. The checker uses the sum and product rules directly.
 If a factor vanishes at zero, only its coefficient times the other factor's value
 contributes to the product coefficient.
+A pair cannot be divided or raised to a power, a pair cannot be subtracted from a number
+(lift the number first), and a pair is not compared: compare its `.value` or `.coefficient`.
+Each of these raises an error that says so.
 
 ```python totum
 @theorem
@@ -247,6 +250,12 @@ Schwarzschild and for a plane wave with a Rosen coordinate singularity.
 returns to itself after a positive time. Pass the theorem to `comes_back` to prove it repeats
 for ever. [`hopf_at`](hopf.md) checks a local bifurcation at an exact equilibrium by checking
 the trace crossing and the sign of the first Lyapunov coefficient.
+
+## Motions whose rates change
+
+`reaches` follows one set of rates. A law that changes where something crosses a mark, such as a density that jumps at a
+pressure, is two sets, and two `reaches`. [`handed_over(first, second)`](orbits.md#rates-that-change) says that the
+second goes on from where the first ends, and checks that the second's start follows from the first's goal.
 
 ## Named limits of motions
 

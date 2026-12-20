@@ -161,6 +161,15 @@ claim that it cannot show, with a case if it finds one.
 - `show(..., rates=..., using=[...])` checks a comparison at the last moment in a chain.
   Each theorem contributes only the claims [valid at that moment](../every-case/joining.md#what-each-proof-contributes).
   For a claim from that moment onward, use `joined` with `always`.
+- `handed_over(first, second)` takes two theorems that used `reaches`, or a first that used `emerges` (the box that it
+  shows is the start of the second), with the same number of them, put together
+  in order. It has no rates of its own, so `joined` cannot use it, and it can only be the second of another
+  `handed_over`. Each claim that the second starts from, and each it is `given`, has to follow from *one* claim of the
+  first's goal, or of what the first is given or starts at about what does not move in it: a positive multiple of it,
+  and a number more. Nothing is combined, so a start of `r >= 1` is not shown by `r >= 1/2` and `r <= 4`. A claim that
+  the second is given about unknowns that the first never mentions stays assumed. It does not say that the hand-over
+  is at the first moment at which the first goal is met, as `reaches` does not say that. Two unknowns that are named
+  alike but are not the same unknown are not put together. See [rates that change](../orbits.md#rates-that-change).
 - `show(..., sos=...)` checks a supplied sum of positive rational multiples of polynomial squares. The claim has
   to be polynomial and `>= 0`; squares must use plain unknowns and have the same unit when squared. Their exact
   sum must equal the claim. With `totum[sos]`, `sos=True` searches for squares under the same rules. It considers

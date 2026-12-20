@@ -241,6 +241,7 @@ from totum import dna as dna
 from totum import dot as dot
 from totum import double as double
 from totum import electron as electron
+from totum import emerges as emerges
 from totum import encloses as encloses
 from totum import enclosure as enclosure
 from totum import ending as ending
@@ -279,6 +280,7 @@ from totum import goes_by as goes_by
 from totum import goes_on as goes_on
 from totum import greatest as greatest
 from totum import gronwall as gronwall
+from totum import handed_over as handed_over
 from totum import happens as happens
 from totum import hits as hits
 from totum import hopf_at as hopf_at

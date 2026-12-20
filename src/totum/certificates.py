@@ -3691,6 +3691,18 @@ class Statement:
       the motion exists and is the only one from the start, for the whole `time`. At every moment
       from 0 to `time`, all of `always` is true, and at the moment `time`, all of `goal` is. Each
       claim is `>` or `>=`.
+    - "emerges": `rates` has a clock, which begins at 0, where the other rates are singular.
+      There is one motion that is regular there: each other unknown is its series in the clock
+      plus a power of the clock times a number in a box. It goes on until the clock is `until`,
+      and at that moment all of `goal` is true. `start` is the place that the series has at the
+      clock 0.
+    - "handover": two statements in `links`, in order, each about a motion with rates of its own.
+      Every motion that obeys the rates of the first from `start` reaches the goal of the first,
+      and then obeys the rates of the second from there, as one that begins at that state, and
+      reaches `goal`. It has no rates of its own. Each claim of the second's `start` and `given`
+      follows from one fact at the moment of the hand-over: a claim of the first's `goal`, or one
+      of its `given` or `start` that is about nothing that moves in the first. `sure` is true if
+      both are. It does not say that the hand-over is the first moment at which that goal is met.
     - "repeats": `always` is true after any number of steps, if `given` is true, and `throughout`
       is true at each step.
     - "tells": there is one method, made of exact sums, products, divisions, and comparisons. Put in
@@ -3783,6 +3795,27 @@ class Statement:
     """The verified matrix and rank for a scalar statement with matrix products."""
     indexed: tuple[int, list[int], list[tuple[str, int, Polynomial]]] | None = None
     """The position, family values and verified folds of an indexed induction."""
+    emergence: Emergence | None = None
+    """For "emerges": the clock, the series, and the boxes of what is left over."""
+    handed: list[str] = field(default_factory=list)
+    """For "handover": the rates of each stage, in words, as the stage says them."""
+
+
+@dataclass
+class Emergence:
+    """For "emerges": what is said of the one motion that is regular at a singular point.
+
+    Each unknown z that moves, but the clock, is `series[z]` plus the clock to the power `order`
+    times a number in `box`, as far as the clock goes, up to `until`. `remainders` names, for some
+    of them, the unknown that stands for what is left of z over its series at the end.
+    """
+
+    clock: int
+    until: Fraction
+    series: dict[int, Polynomial]
+    orders: dict[int, int]
+    boxes: dict[int, tuple[Fraction, Fraction]]
+    remainders: dict[int, int]
 
 
 def _ask_unknowns(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
@@ -3830,7 +3863,9 @@ _FIELDS = {
     "reaches": {*_MOTION, "many", "most", "bits", "when", "gaps", "steps"},
     "periodic_orbit": {*_MOTION, "many", "most", "bits", "when", "gaps", "steps", "section"},
     "encloses": {*_MOTION, "time", "steps"},
+    "emerges": {*_MOTION, "clock", "until", "series", "errors", "remainders"},
     "comes_back": {*_MOTION, "back"},
+    "handover": {"links"},
     "tells": {*_MOTION, "endings", "method"},
     "no_closed_orbit": {*_MOTION, "weight", "proofs"},
     "there_is": {"witness"},
@@ -3876,6 +3911,7 @@ _PARTS = {
     "reaches": ("steps", {"time", "grow", "tubes", "turned"}),
     "periodic_orbit": ("steps", {"time", "grow", "tubes", "turned"}),
     "encloses": ("steps", {"time", "box", "end"}),
+    "handover": ("links", {"statement", "into"}),
     "repeats": ("proofs", {"steps", "into"}),
 }
 """For a rule whose statement has a list of parts, the fields that it reads of each."""
@@ -4312,6 +4348,8 @@ def _read_statement(data: Json) -> Statement:
     )
     if statement.rule == "tells":
         _ask_what_it_tells(statement)
+    if statement.rule == "emerges":
+        statement.emergence = _read_emergence(data, atoms)
     if statement.rule == "there_is_by":
         statement.witness_terms = _read_witness_terms(data["terms"], atoms)
     if statement.rule in ("there_is", "refutes"):
@@ -4459,7 +4497,9 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "reaches": _check_reaches,
         "periodic_orbit": _check_periodic_orbit,
         "encloses": _check_encloses,
+        "emerges": _check_emerges,
         "comes_back": _check_comes_back,
+        "handover": _check_handover,
         "tells": _check_tells,
         "no_closed_orbit": _check_no_closed_orbit,
         "there_is": _check_point,
@@ -6938,6 +6978,157 @@ def _says(claims: Sequence[Claim], kind: str, of: Polynomial) -> bool:
     return any(known == kind and here in sides for known, here in claims)
 
 
+_HANDED_FIRST = ("reaches", "emerges")
+"""The rules of the statement that a hand-over begins with. Its `given` and `start` are read as
+about what does not move in it, which a "handover" could not say of each of its stages."""
+_HANDED_SECOND = ("reaches", "handover")
+"""The rules of the statement that a hand-over goes on with, from a state that it names."""
+
+
+def _handed_claims(
+    s: Statement, other: Statement, into: Json, claims: Iterable[Claim]
+) -> list[Claim]:
+    """Claims of another statement, in the atoms of this one. Each atom is a plain unknown."""
+    found: list[Claim] = []
+    for kind, of in claims:
+        put: Polynomial = {}
+        for monomial, number in of.items():
+            pairs = []
+            for atom, power in monomial:
+                here = into[atom]
+                _ask(type(here) is int and 0 <= here < len(s.atoms), "a hand-over has no such atom")
+                one, there = other.atoms[atom], s.atoms[here]
+                _ask(
+                    one.kind == "unknown" and there.kind == "unknown",
+                    "a hand-over reads only plain unknowns",
+                )
+                _ask(
+                    (one.name, one.above, one.below, one.range)
+                    == (there.name, there.above, there.below, there.range),
+                    "an unknown is not the same unknown, with the same bounds, in both",
+                )
+                pairs.append((here, power))
+            monomial_here = tuple(sorted(pairs))
+            put[monomial_here] = put.get(monomial_here, Fraction(0)) + number
+        found.append((kind, {m: n for m, n in put.items() if n}))
+    return found
+
+
+def _follows_from_one(fact: Claim, claim: Claim) -> bool:
+    """Whether a claim follows from one fact: it is a positive multiple of it, and a number more.
+
+    With C = mu F + kappa: F > 0 gives C > kappa, F >= 0 gives C >= kappa, and F == 0 gives
+    C == kappa, whatever mu is but zero. Nothing is searched for, and no other fact is combined.
+    """
+    fact_kind, rest = fact
+    kind, of = claim
+    leading = sorted(m for m in rest if m)
+    if not leading:
+        return False
+    mu = of.get(leading[0], Fraction(0)) / rest[leading[0]]
+    if mu == 0:
+        return False
+    remainder = _add(of, rest, -mu)
+    if any(monomial for monomial in remainder):
+        return False
+    kappa = remainder.get((), Fraction(0))
+    if fact_kind == "==":
+        return {"==": kappa == 0, ">": kappa > 0, ">=": kappa >= 0, "!=": kappa != 0}[kind]
+    if fact_kind == "!=":
+        return kind == "!=" and kappa == 0
+    if mu < 0:
+        return False
+    if kind == ">":
+        return kappa > 0 or (fact_kind == ">" and kappa >= 0)
+    return kind == ">=" and kappa >= 0
+
+
+def _check_handover(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """Two motions, the second beginning where the first reached its goal. See `handed_over`.
+
+    The two have rates of their own and this has none. Their claims are put into the atoms of this
+    statement, which are plain unknowns that are the same in both: by name and by bound. At the
+    moment of the hand-over the first has met its `goal`, and what it has `given` or at `start`
+    about unknowns that do not move in it is still so. Each claim that the second takes for its
+    `start`, and each that it is `given`, has to follow from one of those facts (see
+    `_follows_from_one`), or else be a `given` about unknowns that the first has nothing to do
+    with: it is then taken as given here too. So there is a state at the moment of the hand-over
+    from which the second's motions are all followed, and each reaches its goal, as the second
+    says. Both have to be sure of their goals, as the motion would otherwise end first, and
+    neither has what is taken for true at every moment (`throughout`). Nothing is said of the
+    hand-over being the first moment at which the goal of the first is met, as `reaches` does not
+    say that either.
+    """
+    _ask(
+        not (s.rates or s.fixed or s.limits or s.always or s.throughout or s.at_once),
+        "not for this",
+    )
+    links = data["links"]
+    _ask(isinstance(links, list) and len(links) == 2, "a hand-over is of two statements")
+    placed: list[tuple[Statement, Json]] = []
+    for link, allowed in zip(links, (_HANDED_FIRST, _HANDED_SECOND), strict=True):
+        number = link["statement"]
+        _ask(type(number) is int and 0 <= number < len(before), "no such statement yet")
+        other = before[number]
+        _ask(other.rule in allowed, "a hand-over takes these motions, in this order only")
+        _ask(
+            other.sure and not other.throughout,
+            "a hand-over takes a motion that does not end first",
+        )
+        into = link["into"]
+        _ask(
+            isinstance(into, list) and len(into) == len(other.atoms),
+            "a hand-over says where each atom of a statement goes",
+        )
+        used = [here for here in into if here is not None]
+        _ask(len(set(used)) == len(used), "two atoms of a statement go to one")
+        placed.append((other, into))
+    (first, first_into), (second, second_into) = placed
+    moving = first.rates.keys()
+    fixed_claims = [
+        claim
+        for claim in [*first.given, *first.start]
+        if not _unknowns(first.atoms, claim[1]) & moving
+    ]
+    there = [
+        *_handed_claims(s, first, first_into, first.goal),
+        *_handed_claims(s, first, first_into, fixed_claims),
+    ]
+    names = {one.name for one in first.atoms if one.kind == "unknown"}
+    carried: list[Claim] = []
+    for word, claims in (("start", second.start), ("given", second.given)):
+        for original, claim in zip(
+            claims, _handed_claims(s, second, second_into, claims), strict=True
+        ):
+            if any(_follows_from_one(fact, claim) for fact in there):
+                continue
+            about = {second.atoms[atom].name for atom in _unknowns(second.atoms, original[1])}
+            _ask(
+                word == "given" and not about & names,
+                f"the second motion needs a claim of its {word} that nothing in the first gives",
+            )
+            carried.append(claim)
+    _ask(
+        s.start == _handed_claims(s, first, first_into, first.start),
+        "the start is not that of the first",
+    )
+    _ask(
+        s.given == [*_handed_claims(s, first, first_into, first.given), *carried],
+        "what is given is not what the first gives, and what the second needs apart from it",
+    )
+    _ask(
+        s.goal == _handed_claims(s, second, second_into, second.goal),
+        "the goal is not that of the second",
+    )
+    for when, (other, _) in zip(("first", "after the hand-over"), placed, strict=True):
+        s.handed += [
+            f"{when}, {other.atoms[atom].name} changes at the rate "
+            f"{_formula_in_words(other.atoms, rate)}"
+            for atom, rate in sorted(other.rates.items())
+        ]
+    s.sure = True
+
+
 def _check_comes_back(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     """A motion that is back where it began goes round for ever. See `comes_back` in `joins.py`.
 
@@ -8071,6 +8262,401 @@ def _starts(s: Statement) -> dict[int, Fraction]:
     return found
 
 
+# --- A motion that is regular at a singular point. ---
+
+
+def _read_emergence(data: Json, atoms: Sequence[Atom]) -> Emergence:
+    """Read the clock, the series, the boxes, and the remainders of an "emerges" statement."""
+    n = len(atoms)
+
+    def atom_of(number: Json) -> int:
+        _ask(type(number) is int and 0 <= number < n, "there is no such unknown")
+        _ask(atoms[number].kind == "unknown", "only an unknown moves or is a remainder")
+        return int(number)
+
+    clock = atom_of(data.get("clock"))
+    until = _fraction(data.get("until"), "the end is not an exact number")
+    _ask(until > 0, "the clock does not go above 0")
+    pairs = data.get("series")
+    _ask(isinstance(pairs, list), "the series are not a list")
+    series: dict[int, Polynomial] = {}
+    for pair in pairs:
+        _ask(isinstance(pair, list) and len(pair) == 2, "a series is an unknown and a formula")
+        atom = atom_of(pair[0])
+        _ask(atom not in series, "an unknown has two series")
+        series[atom] = _polynomial(pair[1], n)
+    errors = data.get("errors")
+    _ask(isinstance(errors, list), "the errors are not a list")
+    orders: dict[int, int] = {}
+    boxes: dict[int, tuple[Fraction, Fraction]] = {}
+    for one in errors:
+        _ask(isinstance(one, list) and len(one) == 4, "an error has an unknown, order, and box")
+        atom = atom_of(one[0])
+        _ask(atom not in orders, "an unknown has two errors")
+        _ask(type(one[1]) is int and 1 <= one[1] <= 1000, "an order is a whole number")
+        low = _fraction(one[2], "a bound is not an exact number")
+        high = _fraction(one[3], "a bound is not an exact number")
+        _ask(low < high, "a box has no width, or its ends are the wrong way round")
+        orders[atom], boxes[atom] = one[1], (low, high)
+    remainders: dict[int, int] = {}
+    for pair in data.get("remainders", []):
+        _ask(isinstance(pair, list) and len(pair) == 2, "a remainder is two unknowns")
+        moved = atom_of(pair[0])
+        _ask(moved not in remainders, "an unknown has two remainders")
+        remainders[moved] = atom_of(pair[1])
+    return Emergence(clock, until, series, orders, boxes, remainders)
+
+
+def _lowest(a: Polynomial, atom: int) -> int:
+    """The lowest power of an atom in a polynomial that is not 0."""
+    return min(dict(monomial).get(atom, 0) for monomial in a)
+
+
+def _lifted(a: Polynomial, atom: int, power: int) -> Polynomial:
+    """A polynomial divided by a power of an atom that every term has."""
+    found: Polynomial = {}
+    for monomial, number in a.items():
+        powers = dict(monomial)
+        powers[atom] = powers.get(atom, 0) - power
+        found[tuple(sorted((x, p) for x, p in powers.items() if p))] = number
+    return found
+
+
+def _put_in(a: Polynomial, to: Mapping[int, Polynomial]) -> Polynomial:
+    """A polynomial with a formula for some of its atoms, all put in at once."""
+    total: Polynomial = {}
+    for monomial, number in a.items():
+        term = _number(number)
+        rest = []
+        for atom, power in monomial:
+            if atom in to:
+                term = _times(term, _power(to[atom], power))
+            else:
+                rest.append((atom, power))
+        total = _add(total, _times(term, {tuple(rest): Fraction(1)}))
+    return total
+
+
+def _over_one_denominator(
+    atoms: Sequence[Atom], a: Polynomial, to: Mapping[int, Polynomial]
+) -> tuple[Polynomial, list[tuple[Polynomial, int]]]:
+    """A formula with each atom in `to` put in, as a polynomial over a product of powers.
+
+    The atoms that are one over a polynomial are taken out: with D = the polynomial of each, and
+    J the highest power of its atom that the formula has, the formula is the first polynomial
+    divided by the product of the powers D^J that come second. Each D has `to` put into it.
+    """
+    inverse = sorted(atom for atom in _atoms_in(a) if atoms[atom].kind == "inverse")
+    for atom in inverse:
+        _ask(
+            all(atoms[x].kind == "unknown" for x in _atoms_in(atoms[atom].of)),
+            "a denominator is of plain unknowns",
+        )
+    most = {atom: max(dict(monomial).get(atom, 0) for monomial in a) for atom in inverse}
+    bottoms = {atom: _put_in(atoms[atom].of, to) for atom in inverse}
+    _ask(all(bottoms.values()), "a denominator is 0")
+    top: Polynomial = {}
+    for monomial, number in a.items():
+        powers = dict(monomial)
+        term = _put_in({tuple((x, p) for x, p in monomial if x not in most): number}, to)
+        for atom in inverse:
+            term = _times(term, _power(bottoms[atom], most[atom] - powers.get(atom, 0)))
+        top = _add(top, term)
+    return top, [(bottoms[atom], most[atom]) for atom in inverse]
+
+
+def _centred(a: Polynomial, box: Mapping[int, Interval], keep: Container[int] = ()) -> Interval:
+    """An interval that holds a polynomial on a box, with each wide side taken about its middle.
+
+    A number between two ends is its middle plus a number from minus to plus half the width. The
+    polynomial is worked out again so, so that what a number makes of itself cancels before it is
+    bounded, as 2x - 2x does, and the width that is left is the one that the formula really has.
+    """
+    moved: dict[int, Polynomial] = {}
+    narrow: dict[int, Interval] = {}
+    for atom, (low, high) in box.items():
+        if atom in keep or low == high:
+            narrow[atom] = (low, high)
+        else:
+            moved[atom] = _add(_number((low + high) / 2), _atom(atom))
+            narrow[atom] = ((low - high) / 2, (high - low) / 2)
+    return _interval_of(_put_in(a, moved), narrow, most_power=None)
+
+
+def _pulled(
+    atoms: Sequence[Atom],
+    a: Polynomial,
+    to: Mapping[int, Polynomial],
+    clock: int,
+    box: Mapping[int, Interval],
+    minus: Polynomial | None = None,
+) -> tuple[int | None, Interval]:
+    """A formula, less a polynomial, as a power of the clock times a number in an interval.
+
+    `to` is put into the formula first. The power is the lowest one that the top of the fraction
+    has, less those of its denominators. The interval holds what is left, at each point of the box,
+    where the clock goes from 0. It is the power None, with the interval 0, if there is nothing
+    left. A denominator that may be 0 after its power of the clock is taken out is refused.
+    """
+    top, bottoms = _over_one_denominator(atoms, a, to)
+    if minus is not None:
+        whole = _number(1)
+        for bottom, power in bottoms:
+            whole = _times(whole, _power(bottom, power))
+        top = _add(top, _times(minus, whole), -1)
+    if not top:
+        return None, (Fraction(0), Fraction(0))
+    low = _lowest(top, clock)
+    below: Interval = (Fraction(1), Fraction(1))
+    for bottom, power in bottoms:
+        least = _lowest(bottom, clock)
+        low -= power * least
+        lifted = _centred(_lifted(bottom, clock, least), box, (clock,))
+        below = _times_interval(below, _power_interval(lifted, power))
+    _ask(below[0] > 0 or below[1] < 0, "a denominator may be 0 near the singular point")
+    above = _centred(_lifted(top, clock, _lowest(top, clock)), box, (clock,))
+    return low, _times_interval(above, (1 / below[1], 1 / below[0]))
+
+
+def _bounds_of_numbers(
+    atoms: Sequence[Atom], given: Sequence[Claim], numbers: Iterable[int]
+) -> dict[int, Interval]:
+    """The ends between which each unknown that never changes is, as the givens say plainly."""
+    wanted = set(numbers)
+    low: dict[int, Fraction] = {}
+    high: dict[int, Fraction] = {}
+    for atom in wanted:
+        one = atoms[atom]
+        if one.above is not None:
+            low[atom] = max(low.get(atom, one.above), one.above)
+        if one.below is not None:
+            high[atom] = min(high.get(atom, one.below), one.below)
+        if one.range is not None:
+            low[atom] = max(low.get(atom, one.range[0]), one.range[0])
+            high[atom] = min(high.get(atom, one.range[1]), one.range[1])
+    for kind, of in given:
+        names = _atoms_in(of)
+        if len(names) != 1:
+            continue
+        [atom] = names
+        alone = ((atom, 1),)
+        if atom not in wanted or not set(of) <= {(), alone} or alone not in of:
+            continue
+        value = -of.get((), Fraction(0)) / of[alone]
+        if kind == "==" or (kind in (">", ">=") and of[alone] > 0):
+            low[atom] = max(low.get(atom, value), value)
+        if kind == "==" or (kind in (">", ">=") and of[alone] < 0):
+            high[atom] = min(high.get(atom, value), value)
+    _ask(low.keys() >= wanted and high.keys() >= wanted, "a number has no two ends")
+    return {atom: (low[atom], high[atom]) for atom in wanted}
+
+
+@dataclass
+class Emerged:
+    """What the series and boxes of a motion come to when they are put into its rates."""
+
+    images: dict[int, tuple[int | None, Interval]]
+    """For each unknown that moves: the power of the clock that its rate leaves over, and the
+    interval that holds the rest."""
+    slopes: dict[tuple[int, int], tuple[int, Fraction]]
+    """For each pair of unknowns that move: the power of the clock in how much the rate of one
+    changes with the other, and the greatest size of the rest."""
+
+
+def _emerged(
+    atoms: Sequence[Atom],
+    rates: Mapping[int, Polynomial],
+    e: Emergence,
+    numbers: Mapping[int, Interval],
+) -> Emerged:
+    """Put each series and its box into the rates, and bound what is left, as `_check_emerges` says.
+
+    A number z that moves is its series plus c^order times a number `u` in its box, where c is
+    the clock, so the atom of z stands for u from here on. Put into a rate, and less the rate of
+    the series, what is left is c^p times a number in an interval. The same is done to how much
+    each rate changes with each other unknown, which is c^s times a number.
+    """
+    moving = sorted(e.series)
+    to = {
+        z: _add(e.series[z], _times({((e.clock, e.orders[z]),): Fraction(1)}, _atom(z)))
+        for z in moving
+    }
+    box: dict[int, Interval] = {e.clock: (Fraction(0), e.until), **numbers}
+    box.update({z: e.boxes[z] for z in moving})
+    images: dict[int, tuple[int | None, Interval]] = {}
+    slopes: dict[tuple[int, int], tuple[int, Fraction]] = {}
+    for z in moving:
+        speed = _derivative(e.series[z], e.clock)
+        images[z] = _pulled(atoms, rates[z], to, e.clock, box, speed)
+        for other in moving:
+            change = _change(atoms, rates[z], {other: _number(1)}, set())
+            if not change:
+                continue
+            power, size = _pulled(atoms, change, to, e.clock, box)
+            if power is not None:
+                slopes[z, other] = (power, max(abs(size[0]), abs(size[1])))
+    return Emerged(images, slopes)
+
+
+def _end_of_emergence(e: Emergence, found: Emerged) -> dict[int, Interval]:
+    """What is left of each number over its series at the end: `until^(p + 1) / (p + 1)` times
+    the interval of what is left of its rate, if that is c^p times it."""
+    ends: dict[int, Interval] = {}
+    for z, (power, size) in found.images.items():
+        if power is None:
+            ends[z] = (Fraction(0), Fraction(0))
+        else:
+            scale = e.until ** (power + 1) / (power + 1)
+            ends[z] = (scale * size[0], scale * size[1])
+    return ends
+
+
+def _check_emerges(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """The one motion that is regular at a singular point, by a contraction on what is left over.
+
+    The clock c begins at 0, where some rate has a denominator that is 0. Each other unknown z that
+    moves is written z = M + c^j u, where M is the series that the statement gives, j its order,
+    and u a function that has a box [a, b] to be in. Where c is above 0 the rates are those of the
+    motion, so z solves them if and only if u is a fixed point of
+
+        (T u)(c) = c^(-j) times the integral from 0 to c of (rate of z at M + s^j u) - M'(s) ds.
+
+    The checker puts M + c^j u into each rate, less M', and works out each denominator and
+    numerator as polynomials. `_pulled` takes the lowest power c^p out of both, and bounds what is
+    left over the box with an interval, which is where c is from 0 to `until`, each number that
+    never changes is in the box that its givens give it, and each u in its box. What it bounds does
+    not have a denominator that is 0. The rest are asks, with c^p times R standing for the
+    integrand, and h = p + 1 - j:
+
+    1. h is not below 0. Then (T u)(c) is c^h / (p + 1) times a number of the hull of R, and so is
+       in the box for each c, if the hull of 0 and `until`^h / (p + 1) times R is. So T takes paths
+       in the boxes to paths in them, and is continuous at 0, where it is R(0, u(0)) / (p + 1) if
+       h is 0 and 0 if h is above 0.
+    2. The slopes. How much the rate of z changes with another number w is c^s times a number of
+       size at most S, so the part of (T u) that is from w changes at most c^(s + k + 1 - j) S / (s
+       + k + 1) times the greatest distance of u_w, where k is the order of w. That needs s + k + 1
+       above 0 and, so that it grows with c, s + k + 1 - j not below 0. The sum of those over w,
+       each times the size of the box of w, must be below the size of the box of z, for each z. So
+       T shrinks distances, in the norm of the greatest distance of each u_z divided by the size
+       of its box, and by Banach it has one fixed point, which is in the boxes.
+    3. That fixed point gives z = M + c^j u on the whole of the clock, from 0. It solves the rates
+       where c is above 0 and is regular at 0, with the series as its place there. And it is the
+       one motion that has each z in its box, as T has one fixed point there.
+
+    At the end, u is in T u, so z is its series plus what is left, which is only as wide as
+    `until^(p + 1) / (p + 1)` times the interval of R. The claims of `goal` are shown at the
+    moment `until` from that, each number that never changes in its box, and the unknowns that
+    stand for what is left in `remainders` as those intervals.
+    """
+    e = s.emergence
+    assert e is not None
+    _ask(
+        not (s.throughout or s.always or s.limits or s.each or s.large or s.varies), "not for this"
+    )
+    _ask(
+        all(a.kind in ("unknown", "inverse") for a in s.atoms),
+        "a rate uses something that cannot be followed from a singular point",
+    )
+    clock, moving = e.clock, s.rates.keys() - {e.clock}
+    _ask(s.rates.get(clock) == _number(1), "the clock does not change at the rate 1")
+    _ask(bool(moving), "nothing but the clock moves")
+    _ask(e.series.keys() == moving and e.orders.keys() == moving, "an unknown has no series")
+    for atom in e.remainders:
+        _ask(atom in moving, "a remainder is of an unknown that moves")
+    leftover = set(e.remainders.values())
+    _ask(len(leftover) == len(e.remainders), "two unknowns have one remainder")
+    _ask(not leftover & s.rates.keys(), "a remainder is something that moves")
+    numbers = (s.fixed | _unknowns(s.atoms, *s.rates.values())) - s.rates.keys() - leftover
+    _ask(
+        _unknowns(s.atoms, *s.rates.values()) <= s.rates.keys() | numbers,
+        "a rate is of an unknown that is neither fixed nor moving",
+    )
+    for atom in moving:
+        _ask(
+            _unknowns(s.atoms, e.series[atom]) <= {clock} | numbers,
+            "a series is of the clock and of what never changes",
+        )
+        _ask(
+            s.atoms[atom].above is None
+            and s.atoms[atom].below is None
+            and s.atoms[atom].range is None,
+            "a moving unknown has no bound of its own",
+        )
+    _ask(
+        all(kind in (">", ">=", "==") for kind, _ in s.goal) and bool(s.goal),
+        "a goal is a bound or an equality",
+    )
+    # Where it begins: the clock at 0, and each unknown at its series there.
+    wanted = [_atom(clock)]
+    for atom in sorted(moving):
+        wanted.append(_add(_atom(atom), _put_in(e.series[atom], {clock: {}}), -1))
+    stated = [of for kind, of in s.start if kind == "=="]
+    _ask(len(stated) == len(s.start) == len(wanted), "it begins in another place")
+    for of in wanted:
+        _ask(
+            of in stated or _add({}, of, -1) in stated,
+            "it begins in another place than the series says",
+        )
+    box = _bounds_of_numbers(s.atoms, s.given, sorted(numbers))
+    found = _emerged(s.atoms, s.rates, e, box)
+    _ask_emerged(e, found)
+    ends = _end_of_emergence(e, found)
+    # The end: each number is its series at the clock `until`, and what is left of it.
+    at_end: dict[int, Polynomial] = {clock: _number(e.until)}
+    last: dict[int, Interval] = {}
+    for z in moving:
+        series = _put_in(e.series[z], {clock: _number(e.until)})
+        name = e.remainders.get(z, z)
+        at_end[z] = _add(series, _atom(name))
+        last[name] = ends[z]
+    where = {**box, **last}
+    for kind, of in s.goal:
+        _ask(
+            all(s.atoms[atom].kind == "unknown" for atom in _atoms_in(of)),
+            "a claim of the goal is of plain unknowns",
+        )
+        shown = _put_in(of, at_end)
+        _ask(_atoms_in(shown) <= where.keys(), "a claim is of an unknown with no bounds")
+        if kind == "==":
+            _ask(not shown, "an equality of the goal is not shown")
+        else:
+            low = _centred(shown, where)[0]
+            _ask(low > 0 or (kind == ">=" and low >= 0), "a claim is not shown by the boxes")
+    s.sure = True
+
+
+def _ask_emerged(e: Emergence, found: Emerged) -> None:
+    """Asks 1 and 2 of `_check_emerges`: the boxes are mapped into themselves, and shrunk."""
+    moving = sorted(e.series)
+    sizes = {z: max(abs(e.boxes[z][0]), abs(e.boxes[z][1])) for z in moving}
+    for z in moving:
+        low, high = e.boxes[z]
+        power, size = found.images[z]
+        reach = (Fraction(0), Fraction(0))
+        if power is not None:
+            h = power + 1 - e.orders[z]
+            _ask(h >= 0, "the series is too short: what is left of its rate is of too low a power")
+            scale = e.until**h / (power + 1)
+            reach = (scale * size[0], scale * size[1])
+            if h > 0:
+                reach = (min(reach[0], Fraction(0)), max(reach[1], Fraction(0)))
+        _ask(low <= reach[0] and reach[1] <= high, "a path may leave its box")
+    for z in moving:
+        total = Fraction(0)
+        for w in moving:
+            if (z, w) not in found.slopes:
+                continue
+            power, size_of_slope = found.slopes[z, w]
+            need = power + e.orders[w] + 1
+            _ask(need > 0, "a rate changes too fast with another number near the singular point")
+            _ask(
+                need - e.orders[z] >= 0,
+                "the series is too short: a rate changes with another number at too low a power",
+            )
+            total += e.until ** (need - e.orders[z]) * size_of_slope / need * sizes[w]
+        _ask(total < sizes[z], "the map of paths does not shrink distances")
+
+
 # --- In words. ---
 
 
@@ -8261,6 +8847,7 @@ def in_words(s: Statement) -> list[str]:
         f"{s.atoms[atom].name} changes at the rate {_formula_in_words(s.atoms, rate)}"
         for atom, rate in sorted(s.rates.items())
     ]
+    lines += s.handed
     if s.section is not None:
         axis, level, low, high = s.section
         along = 1 - axis
@@ -8357,6 +8944,26 @@ def in_words(s: Statement) -> list[str]:
     if encloses:
         lines.append(f"there is one motion from the start, and it goes on for the time {s.time}")
         goal = f"so, at the moment {s.time}"
+    elif s.rule == "emerges" and s.emergence is not None:
+        e = s.emergence
+        clock = s.atoms[e.clock].name
+        for atom in sorted(e.series):
+            low, high = e.boxes[atom]
+            lines.append(
+                f"{s.atoms[atom].name} is {_formula_in_words(s.atoms, e.series[atom])} plus "
+                f"{clock}^{e.orders[atom]} times a number from {low} to {high}, "
+                f"for {clock} from 0 to {e.until}"
+            )
+        lines.append(
+            f"there is one motion with that, it is regular where {clock} is 0, and it goes on "
+            f"until {clock} is {e.until}"
+        )
+        for atom, rest in sorted(e.remainders.items()):
+            lines.append(
+                f"{s.atoms[rest].name} is what is left of {s.atoms[atom].name} over its series, "
+                f"at the moment {e.until}"
+            )
+        goal = f"so, at the moment {e.until}"
     elif s.rule == "root":
         goal = f"so, there is exactly one number {s.atoms[s.root_at].name} with"
     elif s.at_once:
@@ -8364,6 +8971,8 @@ def in_words(s: Statement) -> list[str]:
     elif s.rule == "comes_back":
         # Its goal says that a clock is above 0, at which it was at first.
         goal = f"so, at some later moment{unless}"
+    elif s.rule == "handover":
+        goal = f"so, after the hand-over, at a later moment{unless}"
     else:
         goal = f"so, at the start or later{unless}"
     for word, found in (

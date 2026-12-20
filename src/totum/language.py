@@ -22,6 +22,7 @@ from typing import Any, overload
 
 from totum.bonding import Fragment
 from totum.branches import every_path, reached_by
+from totum.centres import emerges as emerges
 from totum.certificates import Refused, _check_gene_reaction
 from totum.chemistry import Mixture, Reaction, Species, Structure, differences
 from totum.complex_gamma import complex_gamma as complex_gamma
@@ -67,6 +68,7 @@ from totum.intervals import increases as increases
 from totum.intervals import mean_value as mean_value
 from totum.intervals import taylor_bound as taylor_bound
 from totum.joins import comes_back as comes_back
+from totum.joins import handed_over as handed_over
 from totum.law_derivations import LawDeclaration, declare
 from totum.library_inputs import boolean_number, check_case
 from totum.linear_programs import infeasible as infeasible
@@ -685,10 +687,12 @@ _PROVING = (
     "settles_at",
     "reaches",
     "encloses",
+    "emerges",
     "eventually",
     "joined",
     "repeats",
     "comes_back",
+    "handed_over",
     "periodic_orbit",
     "hopf_at",
     "tells",
