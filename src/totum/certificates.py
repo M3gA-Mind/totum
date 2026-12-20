@@ -8372,14 +8372,14 @@ def _ask_emerged(e: Emergence, found: Emerged) -> None:
     for z in moving:
         low, high = e.boxes[z]
         power, size = found.images[z]
-        if power is None:
-            continue
-        h = power + 1 - e.orders[z]
-        _ask(h >= 0, "the series is too short: what is left of its rate is of too low a power")
-        scale = e.until**h / (power + 1)
-        reach = (scale * size[0], scale * size[1])
-        if h > 0:
-            reach = (min(reach[0], Fraction(0)), max(reach[1], Fraction(0)))
+        reach = (Fraction(0), Fraction(0))
+        if power is not None:
+            h = power + 1 - e.orders[z]
+            _ask(h >= 0, "the series is too short: what is left of its rate is of too low a power")
+            scale = e.until**h / (power + 1)
+            reach = (scale * size[0], scale * size[1])
+            if h > 0:
+                reach = (min(reach[0], Fraction(0)), max(reach[1], Fraction(0)))
         _ask(low <= reach[0] and reach[1] <= high, "a path may leave its box")
     for z in moving:
         total = Fraction(0)
