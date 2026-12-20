@@ -6,7 +6,7 @@ Gravity and the universe: curved spacetime around a mass, Einstein's equations, 
 | --- | --- |
 | [`black_hole_fields`](black_hole_fields.totum.py) | A massless scalar wave in the Schwarzschild exterior separates into one spherical harmonic and a radial equation. Its potential is positive and peaks inside the photon sphere. The mode obeys a local energy balance. The first-order Schutz–Will frequency gives a scalar benchmark for the GW150914 ringdown. |
 | [`black_hole_paths`](black_hole_paths.totum.py) | Light and bodies close to a black hole, followed step by step: its shadow, the last orbit, and falling in. |
-| [`causal_structure`](causal_structure.totum.py) | Radial light obeys Raychaudhuri in Schwarzschild. Trapped spheres and Penrose's spherical focusing step. The focusing bound gives an area law for supplied horizons. |
+| [`causal_structure`](causal_structure.totum.py) | Radial light obeys Raychaudhuri in Schwarzschild. Penrose's global argument gives future null incompleteness for spherical and nonspherical trapped surfaces under supplied geometric premises. Focusing also gives an area law for supplied horizons. |
 | [`cmb_perturbations`](cmb_perturbations.totum.py) | Disjoint pasts at recombination, the ordinary Sachs-Wolfe temperature shift, Silk diffusion and the DESI baryon acoustic ruler. |
 | [`curved_spacetime`](curved_spacetime.totum.py) | Space and time around one round, still mass (Schwarzschild): the exterior metric is core, and gives still-clock rates, the radial potential, the photon sphere, and the last stable circular orbit. Weak-field light bending and precession have separate formulas. |
 | [`einstein_equations`](einstein_equations.totum.py) | Gravity as curvature, checked by computing the curvature itself, at one event or as formulas for every event. Kerr is empty and Kerr–Newman solves Einstein and Maxwell throughout the subextremal exterior chart, away from the axis. The static Birkhoff converse checks supplied spherical vacuum metrics. |
@@ -17,12 +17,15 @@ Gravity and the universe: curved spacetime around a mass, Einstein's equations, 
 | [`galaxies`](galaxies.totum.py) | Stars in the outskirts of galaxies move faster than visible matter holds, and gas clouds, lumps in the universe, and rings of lensed light follow from gravity, checked against SPARC, SLACS, and Coma. |
 | [`geodesics`](geodesics.totum.py) | Turn a metric into affine rates and prove what stays constant along free fall. |
 | [`gravitational_waves`](gravitational_waves.totum.py) | Ripples from masses circling each other: orbits shrink at the rate the waves carry off. |
+| [`kerr_modes`](kerr_modes.totum.py) | The spin-weighted Teukolsky equation separates on Kerr. One gravitational quadrupole is certified with common angular and radial eigenvalues and the quasinormal boundary conditions. |
 | [`hawking_quanta`](hawking_quanta.totum.py) | Mode mixing gives Hawking and Unruh temperatures. Together with the Kerr first law it fixes the entropy per unit area. |
+| [`hawking_scattering`](hawking_scattering.totum.py) | The exterior potential bounds massless scalar transmission and the s-wave Hawking power in a fixed frequency band. |
 | [`inflation`](inflation.totum.py) | The hypothesized quadratic inflaton, slow-roll conditions and growth measured in e-folds. |
 | [`kasner_evolution`](kasner_evolution.totum.py) | Check numerical vacuum expansion on a periodic three-torus against continuum residual, Hamiltonian constraint and temporal discretization bounds. |
 | [`light_nuclei`](light_nuclei.totum.py) | Eleven nuclear reactions, one by one: helium and deuterium come out as they are seen, and lithium three times too high. |
 | [`oldest_light`](oldest_light.totum.py) | The glow of the sky: its photons and perfect blackbody, when atoms would have formed in balance (Saha, 18% too early; see `first_atoms`), three measurements of the dipole, and the sound horizon, spot angle, first peak and flatness. |
 | [`rotating_black_holes`](rotating_black_holes.totum.py) | The energy minimum at the last equatorial timelike orbit, both equatorial light rings at subextremal spin, and the four laws of black holes, including Smarr's formula and the irreducible mass. The merger area comparison follows from focusing under generator transport assumptions. |
+| [`stationary_horizons`](stationary_horizons.totum.py) | A regular chart checks a stationary Killing generator. Kerr–Newman has constant surface gravity and horizon potential, and its first law includes electric work. |
 
 ## Free fall in a metric
 
@@ -59,6 +62,39 @@ rates to `kept`, `rising`, or `lasts`, or use `show(change(value, motion) == 0)`
 prove conservation. If the claim mentions the affine parameter, append a pair
 `(parameter, 1)` for that independent clock. Conservation holds while the path stays in the chart.
 
+## Stationary Killing horizons
+
+Use the outer radius R, spin parameter a = J/M, and charge Q to keep the horizon
+calculation rational. This example has mass 13 and checks a pure charge
+variation at fixed radius and spin parameter.
+
+```python totum
+horizons = use("stationary_horizons")
+pull, density_squared = horizons.kerr_newman_horizon(25, 3, -4).section(0)
+assert pull == exact("6/317") and density_squared == 634**2
+assert horizons.kerr_newman_first_law(25, 3, -4, 0, 0, 1)
+```
+
+For a supplied metric, `KillingHorizon(metric, radius, angular_velocity)` uses
+coordinates (v, r, u, phi) and calls `metric(r, u)` with series to take exact
+derivatives. The metric must be smooth at the cut. Independence of v and phi
+makes both translations Killing vectors. The coefficient of ∂v is one, so
+the caller chooses the clock that sets the generator's scale. The check lowers
+the generator and checks that it is a nonzero multiple of dr and that the cut
+is spacelike. Surface gravity follows from the gradient of the generator's
+squared norm. To prove constancy, pass an unknown u and show that the returned
+surface gravity is independent of u throughout the chart. This checks the
+geometry directly. The field-equation and energy-condition routes to a
+general zeroth law are outside this calculation.
+
+Kerr–Newman uses the clock at infinity in a regular ingoing chart. The proof
+covers R > 0, a² + Q² < R², and −1 < u < 1. The supplied electric potential
+vanishes at infinity. Its contraction with the normalized generator gives
+the work coefficient Φ on the horizon. The first law applies to variations
+within this family. Scaling all lengths gives the charged Smarr relation
+M = κ A/(4 pi) + 2 Ω J + Φ Q. The extremal boundary and arbitrary stationary
+perturbations are outside its scope. [Adamo and Newman, Kerr–Newman metric](https://www.scholarpedia.org/article/Kerr-Newman_metric)
+
 ## Scalar ringing
 
 Use the Schwarzschild potential peak to estimate the real angular frequency and
@@ -73,6 +109,31 @@ fields = use("black_hole_fields")
 assert fields.regge_wheeler_potential(1, 4, 1) == exact("5/64")
 frequency, damping = fields.schutz_will_frequency(1, 30, 0)  # fundamental, G = c = 1
 ```
+
+## A rotating Kerr mode
+
+```python totum
+frequency, separation = use("kerr_modes").certify_quadrupole()
+assert exact("0.415841349795") < frequency.re < exact("0.415841349798")
+```
+
+Here the frequency is Mω in geometric units, and the coupled solution uses spin weight −2,
+l = m = 2 and a/M = 7/25. Each complex value lies within 10⁻¹² of its center. See the [certificate range](../../../docs/specs/ranges/cosmology.md#kerr-mode-bounds).
+
+## Hawking power at infinity
+
+In Planck units, for a fixed Schwarzschild mass of one, the s-wave power in
+the band `1/8 <= M omega <= 1/4` is between 0.0000016 and 0.00017.
+
+```python totum
+scattering = use("hawking_scattering")
+lower, upper = scattering.s_wave_band_power_bounds(1)
+assert exact("0.0000016") < lower < upper < exact("0.00017")
+```
+
+The Unruh state supplies the horizon occupation and has no incident bath.
+The [scattering proof](../../../docs/research/gravity/hawking-scattering.md) gives
+the full-exterior transmission bound and the assumptions behind the band power.
 
 ## How to check
 

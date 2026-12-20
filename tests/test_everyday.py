@@ -187,3 +187,48 @@ def test_a_flat_frame_has_two_parts_of_velocity_and_bodies_have_mass() -> None:
     )
     assert bodies.top_precession.applies(quantity("1 s^-1"), *top)
     assert not bodies.top_precession.applies(quantity("1 s^-1"), top[0], G, -top[2], *top[3:])
+
+
+def _rigid_layer(rayleigh_number: str, churning: bool) -> tuple[object, ...]:
+    """The arguments of `heat_flow.convection_onset` for an exact layer of this Rayleigh number."""
+    heat, constants = use("heat_flow"), use("constants")
+    gap, expansion = quantity("1 cm"), quantity("2e-4 K^-1")
+    viscosity, rate = quantity("1e-6 m^2/s"), quantity("1e-7 m^2/s")
+    drop = (
+        exact(rayleigh_number)
+        * viscosity
+        * rate
+        / (constants.standard_gravity * expansion * gap**3)
+    )
+    assert heat.rayleigh(gap, drop, expansion, viscosity, rate) == exact(rayleigh_number)
+    return (churning, gap, 20 * gap, drop, expansion, viscosity, rate)
+
+
+def test_rigid_plates_churn_at_a_rayleigh_number_between_the_published_one_and_1708() -> None:
+    """The least number is at most 1707.7627, so a layer at 1707.9 churns, which 1708 denied."""
+    onset = use("heat_flow").convection_onset
+    assert onset(*_rigid_layer("1707.9", True))
+    assert not onset(*_rigid_layer("1707.9", False))
+    assert onset(*_rigid_layer("1707.8", True))
+    assert onset(*_rigid_layer("1708.5", True))
+    assert not onset(*_rigid_layer("1708.5", False))
+
+
+def test_rigid_plates_rest_below_the_published_number() -> None:
+    onset = use("heat_flow").convection_onset
+    assert onset(*_rigid_layer("1707.7", False))
+    assert not onset(*_rigid_layer("1707.7", True))
+    assert onset(*_rigid_layer("1707.7614", False))
+
+
+def test_rigid_plates_are_not_decided_between_the_published_number_and_the_proved_bound() -> None:
+    """Nothing bounds the number from below but its printed digits, so the band is refused."""
+    onset = use("heat_flow").convection_onset
+    for number in ("1707.7615", "1707.7622", "1707.7627"):
+        for churning in (True, False):
+            case = _rigid_layer(number, churning)
+            assert not onset.applies(*case)
+            with pytest.raises(ChemError, match="law 'convection_onset' does not cover"):
+                onset(*case)
+    assert onset.applies(*_rigid_layer("1707.76149", False))
+    assert onset.applies(*_rigid_layer("1707.76271", True))

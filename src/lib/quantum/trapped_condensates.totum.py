@@ -148,7 +148,14 @@ def thomas_fermi_ground_state(
     return _ground_state(number, mass, length, frequencies)
 
 
-@law(when=_ground_state_range)
+@law(
+    when=_ground_state_range,
+    source=(
+        "Dalfovo, Giorgini, Pitaevskii and Stringari, Rev. Mod. Phys. 71, 463 (1999), "
+        "arXiv:cond-mat/9806038, section III.D, eqs (50)-(52): n = (mu - V)/g, mu = "
+        "(hbar w_ho / 2) (15 N a / a_ho)^(2/5), E/N = 5 mu / 7"
+    ),
+)
 def thomas_fermi_condensate(
     number, mass, length, frequencies, temperature=0, interaction="contact"
 ):

@@ -413,13 +413,26 @@ def rayleigh(gap, drop, expansion, viscosity, rate):
     return _constants.standard_gravity * expansion * drop * gap**3 / (viscosity * rate)
 
 
-# The Rayleigh number above which a layer between rigid plates churns (see
-# `convection_onset`).
-_CRITICAL = exact("1708")
+# The least Rayleigh number at which a layer between rigid plates churns is not worked out here.
+# It is known from two sides, and between them is a band of 0.0012 that `convection_onset` does
+# not decide.
+#
+# Above: `convection` proves, with a Ritz calculation in exact fractions, that the least number is
+# below this (its theorem holds the Ritz bound under it). So a layer above it churns.
+rigid_rayleigh_proved_above = exact("1707.7627")
+
+# Below: the published value, 1707.762 (Chandrasekhar, Hydrodynamic and Hydromagnetic Stability,
+# ch. II, eq. 217), kept as the decimal it is printed as and not rounded to a whole number. It is
+# printed to three decimals, so the true value is taken to be at least half a unit of the last
+# digit below it. This side is the published number, and is not proved here.
+rigid_rayleigh_published = exact("1707.762")
+rigid_rayleigh_published_below = rigid_rayleigh_published - exact("0.0005")
 
 
 def _wide_and_warmed_below(churning, gap, width, drop, expansion, viscosity, rate):
-    """The layer is warmer below and at least ten times wider than deep, so sides hardly matter.
+    """The layer is warmer below and at least ten times wider than deep, so sides hardly matter,
+    and its Rayleigh number is not between 1707.7615 and 1707.7627, where the least number is not
+    known to the digits that would settle it.
 
     The depth, the viscosity, and the diffusivity are above zero.
     """
@@ -429,6 +442,10 @@ def _wide_and_warmed_below(churning, gap, width, drop, expansion, viscosity, rat
         and viscosity > 0 * viscosity
         and rate > 0 * rate
         and width >= 10 * gap
+        and not (
+            rayleigh(gap, drop, expansion, viscosity, rate) >= rigid_rayleigh_published_below
+            and rayleigh(gap, drop, expansion, viscosity, rate) <= rigid_rayleigh_proved_above
+        )
     )
 
 
@@ -436,24 +453,29 @@ def _wide_and_warmed_below(churning, gap, width, drop, expansion, viscosity, rat
     when=_wide_and_warmed_below,
     source=(
         "Pellew and Southwell, Proc. R. Soc. A 176, 312 (1940), doi:10.1098/rspa.1940.0092; "
-        "Wikipedia, Rayleigh-Benard convection, "
-        "https://en.wikipedia.org/wiki/Rayleigh%E2%80%93B%C3%A9nard_convection"
+        "Chandrasekhar, Hydrodynamic and Hydromagnetic Stability (1961), ch. II, eq. 217"
     ),
 )
 def convection_onset(churning: bool, gap, width, drop, expansion, viscosity, rate):
-    """Between two rigid flat plates a fluid churns exactly when the Rayleigh number is above 1708.
+    """Between two rigid flat plates a fluid churns exactly when the Rayleigh number is above
+    1707.762, but not for a band around that number, which this law refuses to decide.
 
-    "Exactly" is for plates that hold the fluid still at both faces (rigid, no slip): that gives
-    the published number 1708 (Koschmieder, quoted by Wikipedia, "Rayleigh-Benard convection").
-    A free surface, as on an open pan, holds the fluid less, and the number is lower there, so
-    this is not for it; `convection` works that number out (27 pi^4 / 4, about 657.5).
+    "Exactly" is for plates that hold the fluid still at both faces (rigid, no slip). A free
+    surface, as on an open pan, holds the fluid less, and the number is lower there, so this is
+    not for it; `convection` works that number out (27 pi^4 / 4, about 657.5).
 
-    The number is quoted here, not worked out. `convection` bounds it from above with a Ritz
-    calculation in exact fractions: the least Rayleigh number is at most 1707.7627, so every layer
-    above 1708 does churn. The other side is the published 1707.762, which is below 1708 by 0.014%:
-    a layer between the two churns, and this law says it does not.
+    The number is not worked out here. It is known from two sides. Above, `convection` proves with
+    a Ritz calculation in exact fractions that the least Rayleigh number is at most 1707.7627, so a
+    layer above that churns. Below, the published value is 1707.762 (Chandrasekhar), printed to
+    three decimals, so a layer below 1707.7615 rests. Nothing here bounds the number from below
+    but the publication, and a layer in the band between the two is neither said to churn nor to
+    rest: the law does not cover it. The number 1708 that is often quoted is the published one
+    rounded up to a whole number, and is above the true one, so it would have called a layer
+    between them still when it churns.
     """
-    return churning == (rayleigh(gap, drop, expansion, viscosity, rate) > _CRITICAL)
+    return churning == (
+        rayleigh(gap, drop, expansion, viscosity, rate) > rigid_rayleigh_proved_above
+    )
 
 
 @theorem
@@ -721,7 +743,7 @@ def a_surface_that_absorbs_more_than_it_gives_off_would_warm_by_itself():
 
 @theorem
 def a_centimetre_of_water_churns_when_the_bottom_is_a_tenth_of_a_degree_warmer():
-    """Water at 20 C: Ra = 1708 at a drop of about 0.12 K. A prediction, not a measurement."""
+    """Water at 20 C: Ra = 1707.8 at a drop of about 0.12 K. A prediction, not a measurement."""
     # A layer of water 1 cm deep and 20 cm wide.
     gap, wide = quantity("1 cm"), quantity("20 cm")
     water = (_expansion, _water_viscosity, _water_spread)
@@ -736,7 +758,7 @@ def a_centimetre_of_water_churns_when_the_bottom_is_a_tenth_of_a_degree_warmer()
         convection_onset(*case("0.11 K", False))
         and convection_onset(*case("0.13 K", True))
         and not convection_onset(*case("0.13 K", False))
-        and agrees(rayleigh(gap, quantity("0.12 K"), *water), _CRITICAL)
+        and agrees(rayleigh(gap, quantity("0.12 K"), *water), rigid_rayleigh_published)
         # The Rayleigh number grows as the cube of the depth.
         and agrees(
             rayleigh(2 * gap, quantity("0.1 K"), *water),
