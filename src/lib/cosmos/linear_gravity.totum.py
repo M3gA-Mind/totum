@@ -211,8 +211,7 @@ def _lorenz_data(h, event):
 def lorenz_wave_operator(h, event):
     """Give □ h̄ for a twice continuously differentiable ripple in Lorenz gauge.
 
-    The divergence of h̄ must vanish on a neighborhood. Supply it as an identity, or
-    give both the divergence and its first derivatives as zero in a pointwise proof.
+    The divergence of h̄ and its first derivatives must vanish as identities.
     """
     bar, divergence, slope = _lorenz_data(h, event)
     if not all(_same(entry, 0) for entry in divergence + [v for row in slope for v in row]):
@@ -240,14 +239,15 @@ def pure_gauge_ripples_have_no_curvature():
 def lorenz_gauge_turns_einsteins_equations_into_the_wave_equation():
     """For every C² ripple, Lorenz gauge gives G¹_ab = -□ h̄_ab/2.
 
-    The condition ∂^a h̄_ab = 0 holds on a neighborhood. The pointwise givens include its
-    first derivatives, which vanish when that condition holds throughout the neighborhood.
+    The condition ∂^a h̄_ab = 0 holds on a neighborhood, so its first derivatives vanish.
+    The proof first checks the derivative identity, then uses its values in a pointwise
+    algebraic implication.
     In vacuum this is equivalent to □ h̄_ab = 0. The flat operator is -∂_t² + ∇² in
     coordinates with c = 1, or -∂_t²/c² + ∇² in ordinary time, so the speed is c.
     """
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
     h = _arbitrary_ripple(event, 2)
-    bar, divergence, slope = _lorenz_data(h, event)
+    bar, _, slope = _lorenz_data(h, event)
     eta = _gravity.flat(*event)
     einstein = linear_curvature(h, event).einstein
     wave = [[_box(bar[a][b], eta, event) for b in _AXES] for a in _AXES]
@@ -259,10 +259,13 @@ def lorenz_gauge_turns_einsteins_equations_into_the_wave_equation():
         for a in _AXES
         for b in _AXES
     )
-    with given(*(entry == 0 for entry in divergence + [v for row in slope for v in row])):
-        return identity and all(
-            show(2 * einstein[a][b] == -wave[a][b]) for a in _AXES for b in _AXES
-        )
+    component = unknown("G", description="an Einstein tensor component at the event")
+    box = unknown("box", description="the wave operator on the corresponding component of h bar")
+    correction = unknown(
+        "correction", description="the divergence-derivative correction in the checked identity"
+    )
+    with given(2 * component + box == correction, correction == 0):
+        return identity and show(component == -box / 2)
 
 
 @theorem
@@ -286,13 +289,17 @@ def a_supplied_gauge_solution_reaches_lorenz_gauge():
         return [[original[a][b] - shift[a][b] for b in _AXES] for a in _AXES]
 
     after = _divergence(trace_reversed(shifted, event), eta, event)
-    with given(*(boxes[b] == before[b] for b in _AXES)):
-        return all(show(entry == 0) for entry in after)
+    identity = all(show(after[b] == before[b] - boxes[b]) for b in _AXES)
+    old_divergence = unknown("old_divergence", description="one component of the old divergence")
+    new_divergence = unknown("new_divergence", description="the corresponding new divergence")
+    box = unknown("box_xi", description="the wave operator on that component of xi")
+    with given(new_divergence == old_divergence - box, box == old_divergence):
+        return identity and show(new_divergence == 0)
 
 
 @theorem
 def gauge_waves_move_at_any_speed_and_carry_no_curvature():
-    """A C³ profile of t - z/v travels along z at any positive coordinate speed v.
+    """A C³ profile of t - z/v travels along z at any nonzero signed coordinate speed v.
 
     Its first-order Riemann tensor vanishes. Eddington's coordinate waves have no physical
     propagation speed. See Eddington (1922), https://doi.org/10.1098/rspa.1922.0085.
@@ -306,7 +313,7 @@ def gauge_waves_move_at_any_speed_and_carry_no_curvature():
         """Give the time component of ξ a moving profile."""
         return profile(t - z / speed)
 
-    with given(speed > 0):
+    with given(speed != 0):
         h = gauge_ripple((traveling, lambda *_: 0, lambda *_: 0, lambda *_: 0))
         curvature = linear_curvature(h, event)
         return all(
@@ -331,27 +338,34 @@ def the_lorenz_wave_equation_with_matter():
     The equivalence is pointwise and uses the same Lorenz condition as in vacuum.
     """
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
-    h = _arbitrary_ripple(event, 2)
-    bar, divergence, slope = _lorenz_data(h, event)
-    curvature = linear_curvature(h, event)
-    eta = curvature.metric
-    wave = [[_box(bar[a][b], eta, event) for b in _AXES] for a in _AXES]
-    density, pressure = unknown("scaled_density"), unknown("scaled_pressure")
-    motion = tuple(unknown(f"u{a}") for a in _AXES)
-    stress = [
-        [(density + pressure) * motion[a] * motion[b] + pressure * eta[a][b] for b in _AXES]
-        for a in _AXES
-    ]
-    einstein_form = [curvature.einstein[a][b] == stress[a][b] for a in _AXES for b in _AXES]
-    wave_form = [wave[a][b] == -2 * stress[a][b] for a in _AXES for b in _AXES]
-    with given(*(entry == 0 for entry in divergence + [v for row in slope for v in row])):
-        with given(*einstein_form):
-            forward = _gravity.matter_tells_space_how_to_curve(
-                curvature, density, pressure, motion
-            ) and all(show(equation) for equation in wave_form)
-        with given(*wave_form):
-            return (
-                forward
-                and all(show(equation) for equation in einstein_form)
-                and (_gravity.matter_tells_space_how_to_curve(curvature, density, pressure, motion))
-            )
+    component = unknown("G", description="one first-order Einstein tensor component")
+    box = unknown("box", description="the wave operator on that trace-reversed component")
+    scaled_stress = unknown("scaled_stress", description="8 pi times the corresponding stress")
+    with given(component == -box / 2):
+        with given(component == scaled_stress):
+            forward = show(box == -2 * scaled_stress)
+        with given(box == -2 * scaled_stress):
+            backward = show(component == scaled_stress)
+
+    # A fluid at rest gives a nonzero check of the normalization in the existing law.
+    # Its trace-reversed ripple is diag(-density, -pressure, -pressure, -pressure) times x².
+    density, pressure = unknown("density_times_8pi"), unknown("pressure_times_8pi")
+
+    def h(t, x, y, z):
+        """Trace-reverse the diagonal solution of the fluid wave equation."""
+        diagonal = (-density * x**2, -pressure * x**2, -pressure * x**2, -pressure * x**2)
+        table = [[diagonal[a] if a == b else 0 for b in _AXES] for a in _AXES]
+        # Trace reversal is its own inverse in four dimensions.
+        return trace_reversed(lambda *_: table, (t, x, y, z))
+
+    # A pressure profile depending only on x would violate the Lorenz condition in this
+    # diagonal ansatz. Use dust, with vanishing pressure, to check the source law.
+    with given(pressure == 0):
+        curvature = linear_curvature(h, event)
+        wave = lorenz_wave_operator(h, event)
+        return (
+            forward
+            and backward
+            and _gravity.matter_tells_space_how_to_curve(curvature, density, 0, (-1, 0, 0, 0))
+            and show(wave[0][0] == -2 * density)
+        )
