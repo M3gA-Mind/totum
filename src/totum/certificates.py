@@ -553,6 +553,9 @@ def _jet_dependencies(atom: Atom) -> set[int]:
     return {part for argument in atom.members for part in _atoms_in(argument)}
 
 
+_FIELD_NAME_TAKEN = "a field has the name of an unknown or a box root"
+
+
 def _read_jet(data: Json, atoms: Sequence[Atom]) -> Atom:
     """Read a field application and check its slots, order and derivative dimension."""
     _ask(
@@ -661,6 +664,7 @@ def _read_atoms(data: Json) -> list[Atom]:
             )
             _ask(_plain_name(name), "the name of an unknown is a plain word")
             _ask(name not in names, "two unknowns have the same name")
+            _ask(name not in fields, _FIELD_NAME_TAKEN)
             _ask(above is None or isinstance(above, str), "a bound is inexact")
             _ask(below is None or isinstance(below, str), "a bound is inexact")
             _ask(
@@ -701,6 +705,7 @@ def _read_atoms(data: Json) -> list[Atom]:
             atom = _read_jet(one["jet"], atoms)
             jet = atom.jet
             assert jet is not None
+            _ask(atom.name not in names, _FIELD_NAME_TAKEN)
             declaration = (jet.coordinates, jet.dimension, jet.order)
             _ask(
                 fields.setdefault(atom.name, declaration) == declaration,
@@ -718,6 +723,7 @@ def _read_atoms(data: Json) -> list[Atom]:
         elif "box_root" in one:
             root = _read_box_root(one["box_root"], atoms)
             _ask(root.name not in names, "two atoms have the same name")
+            _ask(root.name not in fields, _FIELD_NAME_TAKEN)
             names.add(root.name)
             atoms.append(root)
         elif "integral" in one:
@@ -731,6 +737,7 @@ def _read_atoms(data: Json) -> list[Atom]:
             name = one["whole"]
             _ask(_plain_name(name), "the name of an unknown is a plain word")
             _ask(name not in names, "two unknowns have the same name")
+            _ask(name not in fields, _FIELD_NAME_TAKEN)
             names.add(name)
             atoms.append(Atom("whole", name))
         elif "floor" in one:
