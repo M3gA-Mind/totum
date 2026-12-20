@@ -55,7 +55,7 @@ from totum.prover import (
     _unknowns_in,
 )
 from totum.units import Quantity
-from totum.witness import Book, Emerged, enclosure_rates, motion_unknowns
+from totum.witness import Book, EmergencePath, enclosure_rates, motion_unknowns
 
 _MOST_ROUNDS = 80
 """How many times the boxes are made again before it is given up."""
@@ -214,7 +214,7 @@ def _follow(
     end: Fraction,
     series_of: dict[int, Unknown],
     left: dict[int, _Name],
-) -> Emerged:
+) -> EmergencePath:
     """The orders and boxes, for the certificate to check."""
     table, rates = enclosure_rates(shown)  # type: ignore[arg-type]
     atom = {number: table.name(_names[number]) for number in (*series_of, timer.number)}
@@ -222,7 +222,6 @@ def _follow(
     polynomials = {atom[n]: table.formula(of) for n, of in series_of.items()}
     remains = {atom[n]: table.name(name) for n, name in left.items()}
     fixed = {table.name(_names[n]) for n in shown.fixed}  # type: ignore[attr-defined]
-    moving = {atom[n] for n in series_of}
     try:
         numbers = (fixed | _unknowns(table.atoms, *rates.values())) - rates.keys() - set(
             remains.values()
@@ -233,14 +232,14 @@ def _follow(
     except Refused as why:
         raise ChemError(f"the motion cannot be followed from the singular point: {why}") from why
     inverse = {value: key for key, value in atom.items()}
-    return Emerged(
+    return EmergencePath(
         timer.number,
         end,
         series_of,
         {inverse[z]: j for z, j in orders.items()},
         {inverse[z]: b for z, b in boxes.items()},
         {n: name.number for n, name in left.items()},
-    ) if moving else None  # type: ignore[return-value]
+    )
 
 
 def _orders(

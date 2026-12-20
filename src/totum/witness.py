@@ -2643,7 +2643,7 @@ def _write_encloses(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
 
 
 @dataclass(frozen=True)
-class Emerged:
+class EmergencePath:
     """For "emerges": the clock, the series, and a box of what is left of each unknown."""
 
     clock: int
@@ -2656,7 +2656,7 @@ class Emerged:
 
 def _write_emerges(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     path = shown.path
-    if not isinstance(path, Emerged):
+    if not isinstance(path, EmergencePath):
         raise NotWritten("a motion from a singular point does not say what its series are")
     enclosure_rates(shown, table)
     data = _motion(table, shown)[1]
