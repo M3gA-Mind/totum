@@ -15,7 +15,7 @@ from totum.witness import Book
 HEAD = """
 from totum import *
 x, th, u, eps = unknown("x"), unknown("th"), unknown("u"), unknown("eps")
-SERIES = "[(th, 1 - x**2 / 6 + x**4 / 120), (u, -exact('1/3') + x**2 / 30)]"
+SERIES = [(th, 1 - x**2 / 6 + x**4 / 120), (u, -exact("1/3") + x**2 / 30)]
 """
 # Lane-Emden with n = 1 has the solution sin(x) / x, and u = th' / x. At x = 1/2 it is 0.95885107...
 TRUE = math.sin(0.5) / 0.5
