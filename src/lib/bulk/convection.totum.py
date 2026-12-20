@@ -220,7 +220,10 @@ def _range_of_plate(nusselt, reynolds, prandtl):
     return 0 < reynolds < 500000 and prandtl >= exact("0.6")
 
 
-@law(when=_range_of_plate)
+@law(
+    when=_range_of_plate,
+    source="Pohlhausen, ZAMM 1, 115 (1921), doi:10.1002/zamm.19210010205",
+)
 def laminar_plate(nusselt, reynolds, prandtl):
     """The average Nusselt number of a smooth flat plate, held at one temperature, is
     0.664 Re^(1/2) Pr^(1/3) (Pohlhausen, 1921; see Incropera, Fundamentals of Heat and Mass
@@ -530,7 +533,12 @@ def _large_surface(flux, latent, vapour, liquid, tension, size):
     return size >= 10 * _surfaces.capillary_length(tension, liquid - vapour)
 
 
-@law(when=_large_surface)
+@law(
+    when=_large_surface,
+    source=(
+        "Zuber, Hydrodynamic Aspects of Boiling Heat Transfer, thesis (1959), doi:10.2172/4175511"
+    ),
+)
 def zuber(flux, latent, vapour, liquid, tension, size):
     """The largest heat flux that a boiling surface can pass is 0.131 h_fg sqrt(rho_v)
     (sigma g (rho_l - rho_v))^(1/4) (Zuber, 1959): above it vapour leaves too slowly for liquid to

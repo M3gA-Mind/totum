@@ -213,7 +213,10 @@ def _junction_range(voltage, first, second, cold, hot):
     )
 
 
-@law(when=_junction_range)
+@law(
+    when=_junction_range,
+    source="Wikipedia, Thermocouple, https://en.wikipedia.org/wiki/Thermocouple",
+)
 def thermocouple_voltage(voltage, first, second, cold, hot):
     """Open-circuit voltage is the integral of the second Seebeck coefficient minus the first.
 
@@ -418,7 +421,10 @@ def _mott_range(coefficient, temperature, filling_level, scattering):
     return _has_unit(coefficient, _SEEBECK) and _degenerate(temperature, filling_level, scattering)
 
 
-@law(when=_mott_range)
+@law(
+    when=_mott_range,
+    source="Cutler and Mott, Phys. Rev. 181, 1336 (1969), doi:10.1103/PhysRev.181.1336",
+)
 def mott(coefficient, temperature, filling_level, scattering):
     """The free-electron Mott coefficient is the leading term in k T / chemical potential.
 
@@ -506,7 +512,10 @@ def _ioffe_range(merit, hot, cold, efficiency):
     )
 
 
-@law(when=_ioffe_range)
+@law(
+    when=_ioffe_range,
+    source="Kim et al., https://pmc.ncbi.nlm.nih.gov/articles/PMC4500231/",
+)
 def ioffe_efficiency(merit, hot, cold, efficiency):
     """The best efficiency equals Carnot efficiency times (s - 1)/(s + cold/hot).
 

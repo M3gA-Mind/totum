@@ -87,7 +87,10 @@ def _a_ring(state, wave_number, spacing):
     return len(state) >= 1 and _above_zero(spacing)
 
 
-@law(when=_a_ring)
+@law(
+    when=_a_ring,
+    source="Bloch, Z. Phys. 52, 555 (1929), doi:10.1007/BF01339455",
+)
 def bloch(state, wave_number, spacing):
     """A crystal repeats one cell, so a state can be chosen in which each cell is the one before
     it times one phase, e^(i k a) (Bloch). The state holds the amplitude in each cell of a ring.
@@ -129,7 +132,10 @@ def _in_first_zone(energy, wave_number, spacing, on_site, hop):
     return _above_zero(spacing, hop) and middle(abs(wave_number * spacing)) < middle(pi)
 
 
-@law(when=_in_first_zone)
+@law(
+    when=_in_first_zone,
+    source="Slater and Koster, Phys. Rev. 94, 1498 (1954), doi:10.1103/PhysRev.94.1498",
+)
 def tight_binding(energy, wave_number, spacing, on_site, hop):
     """Atoms that hop to their nearest neighbours make a cosine band 4 hops wide.
 
@@ -150,7 +156,13 @@ def _near_the_bottom(energy, wave_number, spacing, on_site, hop):
     return _above_zero(spacing, hop) and abs(wave_number * spacing) < exact("1/4")
 
 
-@law(when=_near_the_bottom)
+@law(
+    when=_near_the_bottom,
+    source=(
+        "Wikipedia, Effective mass (solid-state physics), "
+        "https://en.wikipedia.org/wiki/Effective_mass_(solid-state_physics)"
+    ),
+)
 def effective_mass(energy, wave_number, spacing, on_site, hop):
     """Near the bottom of a band an electron has the energy of a free particle, ħ² k² / 2 m*, with
     a mass that the band sets. A tighter hop makes it lighter.
@@ -239,7 +251,10 @@ def _settled_by_counting(electrons_per_cell, hop_inside, hop_between, conducting
     )
 
 
-@law(when=_settled_by_counting)
+@law(
+    when=_settled_by_counting,
+    source="Wilson, Proc. R. Soc. A 133, 458 (1931), doi:10.1098/rspa.1931.0162",
+)
 def counting(electrons_per_cell, hop_inside, hop_between, conducting: bool):
     """Each band holds two electrons per cell. A crystal whose cells hold an odd number conducts,
     because a band is half full. With an even number whole bands are full, and it insulates.
@@ -372,7 +387,10 @@ def _sparse(electrons, holes, intrinsic, electron_states, hole_states):
     )
 
 
-@law(when=_sparse)
+@law(
+    when=_sparse,
+    source="Shockley, Bell Syst. Tech. J. 28, 435 (1949), doi:10.1002/j.1538-7305.1949.tb03645.x",
+)
 def mass_action(electrons, holes, intrinsic, electron_states, hole_states):
     """Electrons times holes make one number that doping cannot change: n p = n_i².
 
@@ -408,7 +426,10 @@ def _doped_but_not_crowded(
     )
 
 
-@law(when=_doped_but_not_crowded)
+@law(
+    when=_doped_but_not_crowded,
+    source="Shockley, Bell Syst. Tech. J. 28, 435 (1949), doi:10.1002/j.1538-7305.1949.tb03645.x",
+)
 def junction_voltage(
     voltage, temperature, acceptors, donors, intrinsic, electron_states, hole_states
 ):
@@ -486,7 +507,10 @@ def _below_the_built_in_step(current, saturation, voltage, temperature, built_in
     return _above_zero(temperature, saturation, built_in) and middle(voltage) < middle(built_in)
 
 
-@law(when=_below_the_built_in_step)
+@law(
+    when=_below_the_built_in_step,
+    source="Shockley, Bell Syst. Tech. J. 28, 435 (1949), doi:10.1002/j.1538-7305.1949.tb03645.x",
+)
 def shockley(current, saturation, voltage, temperature, built_in):
     """The current through a p-n junction is I_s (e^(eV/kT) - 1): tenfold for each 59 mV forward
     at room temperature, and levelling off at -I_s backwards (Shockley).

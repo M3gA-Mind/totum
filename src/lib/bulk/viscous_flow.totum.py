@@ -54,7 +54,10 @@ def _a_flow_at_an_event(flow):
     return isinstance(flow, Flow)
 
 
-@law(when=_a_flow_at_an_event)
+@law(
+    when=_a_flow_at_an_event,
+    source="Batchelor, An Introduction to Fluid Dynamics, §3.3",
+)
 def nothing_piles_up(flow):
     """As much fluid leaves every place as enters it, if it cannot be squeezed."""
     return agrees(flow.spreading, 0)
@@ -182,7 +185,10 @@ def _creeping(force, density, viscosity, radius, speed):
     return _fluids.reynolds(density, speed, 2 * radius, viscosity) < exact("0.1")
 
 
-@law(when=_creeping)
+@law(
+    when=_creeping,
+    source="Wikipedia, Stokes' law, https://en.wikipedia.org/wiki/Stokes%27_law",
+)
 def stokes_drag(force, density, viscosity, radius, speed):
     """Approximate: to 2%, as the ball must creep."""
     return abs(force / slow_drag(viscosity, radius, speed) - 1) < exact("0.02")
@@ -207,7 +213,10 @@ def oseen_drag_coefficient(reynolds):
     return 24 * _oseen_normalized(reynolds) / reynolds
 
 
-@law(when=_oseen_range)
+@law(
+    when=_oseen_range,
+    source="Proudman and Pearson, J. Fluid Mech. 2, 237 (1957), doi:10.1017/S0022112057000105",
+)
 def oseen_sphere_drag(coefficient, reynolds):
     """Check the first-order Oseen model, C_d = (24/Re)(1 + 3 Re/16).
 

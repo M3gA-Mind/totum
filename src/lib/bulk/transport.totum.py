@@ -352,7 +352,13 @@ def entropy_production(population, equilibrium, time):
     )
 
 
-@law(when=_finite_equilibrium)
+@law(
+    when=_finite_equilibrium,
+    source=(
+        "Arovas, Thermodynamics and Statistical Mechanics, §3.1, Modeling the Approach to "
+        "Equilibrium"
+    ),
+)
 def finite_h_theorem(population, equilibrium, time):
     """Homogeneous relaxation of discrete velocities makes relative H nonincreasing.
 

@@ -209,7 +209,10 @@ def _a_chain_at_a_heat(value, coupling, temperature, distance):
     )
 
 
-@law(when=_a_chain_at_a_heat)
+@law(
+    when=_a_chain_at_a_heat,
+    source="Arovas, Thermodynamics and Statistical Mechanics, §6.1, Ising Model",
+)
 def chain_correlation(value, coupling, temperature, distance):
     """In an endless chain, spins this far apart agree by tanh(J/kT) to that power."""
     return agrees(value, correlation(bond_ratio(coupling, temperature), distance))
@@ -227,13 +230,19 @@ def _a_sheet_at_a_heat(coupling, temperature):
     return temperature > 0 * temperature
 
 
-@law(when=_a_sheet_at_a_heat)
+@law(
+    when=_a_sheet_at_a_heat,
+    source="Kramers and Wannier, Phys. Rev. 60, 252 (1941), doi:10.1103/PhysRev.60.252",
+)
 def critical_point(coupling, temperature):
     """A square sheet orders where sinh(2J/kT) = 1, which a duality between hot and cold shows."""
     return agrees(_sinh_2k(bond_ratio(coupling, temperature)), 1)
 
 
-@law(when=critical_range)
+@law(
+    when=critical_range,
+    source="Yang, Phys. Rev. 85, 808 (1952), doi:10.1103/PhysRev.85.808",
+)
 def spontaneous_magnetization(value, coupling, temperature):
     """Below its critical temperature a sheet is magnetic with no field, by Yang's formula."""
     return agrees(value, magnetization(bond_ratio(coupling, temperature)))
@@ -247,7 +256,10 @@ def ordered_in_mean_field(order, coupling, temperature, neighbours):
     return neighbours * strength(coupling, temperature) > 1
 
 
-@law(when=ordered_in_mean_field)
+@law(
+    when=ordered_in_mean_field,
+    source="Arovas, Thermodynamics and Statistical Mechanics, §7.3, Mean Field Theory",
+)
 def mean_field_magnetization(order, coupling, temperature, neighbours):
     """Each spin follows the average of its z neighbours: m = tanh(zJm / kT). Approximate."""
     _counting.no_truth_values(neighbours=neighbours)

@@ -164,7 +164,14 @@ def _fluid(spacing, simulated, up=1, down=1):
     return 0 < spacing <= 100
 
 
-@law(when=_fluid)
+@law(
+    when=_fluid,
+    fitted_on=(
+        "Ceperley and Alder, Phys. Rev. Lett. 45, 566 (1980), table I, "
+        "doi:10.1103/PhysRevLett.45.566; the formulas are the fit of Perdew and Wang, Phys. "
+        "Rev. B 45, 13244 (1992)"
+    ),
+)
 def matches_simulation(spacing, simulated, up=1, down=1):
     """The formulas give the energy that electrons have when followed one by one.
 
@@ -357,7 +364,10 @@ def _sommerfeld_range(capacity, electrons, fermi_energy, temperature):
     return _degenerate(electrons, fermi_energy, temperature)
 
 
-@law(when=_sommerfeld_range)
+@law(
+    when=_sommerfeld_range,
+    source="Arovas, Thermodynamics and Statistical Mechanics, §5.8, The Ideal Fermi Gas",
+)
 def sommerfeld_heat_capacity(capacity, electrons, fermi_energy, temperature):
     """The leading electronic heat capacity at fixed particle number and volume is gamma T.
 

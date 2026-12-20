@@ -230,7 +230,10 @@ def _molecules_that_fit(pressure, volume, n, temperature, gas):
     return n > 0 * n and temperature > 0 * temperature and volume - n * gas.size > 0 * volume
 
 
-@law(when=_molecules_that_fit)
+@law(
+    when=_molecules_that_fit,
+    source="Arovas, Thermodynamics and Statistical Mechanics, §7.1, The van der Waals system",
+)
 def van_der_waals(pressure, volume, n, temperature, gas):
     """A correction to the ideal gas law for the size and attraction of molecules.
 

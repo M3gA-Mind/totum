@@ -101,7 +101,14 @@ def _turn_range(ratio, mach, slope, turn):
     return _plain(turn) and _steep(ratio, mach, slope)
 
 
-@law(when=_turn_range)
+@law(
+    when=_turn_range,
+    source=(
+        "NACA Report 1135, Equations, Tables, and Charts for Compressible Flow, "
+        "https://ntrs.nasa.gov/citations/19930091059, oblique shock waves, equations "
+        "(138)-(139)"
+    ),
+)
 def theta_beta_mach(ratio, mach, slope, turn):
     """A planar oblique compression shock turns the flow by the theta-beta-Mach relation.
 
@@ -155,7 +162,10 @@ def _detached(ratio, mach, slope):
     return _steep(ratio, mach, slope) and not _regular(ratio, mach, slope)
 
 
-@law(when=_steep)
+@law(
+    when=_steep,
+    source="Ben-Dor et al., Prog. Aerosp. Sci. 38, 347 (2002), doi:10.1016/S0376-0421(02)00009-X",
+)
 def detachment_criterion(ratio, mach, slope):
     """An attached reflected shock exists precisely when it can cancel the incident turn.
 
@@ -176,7 +186,10 @@ def _returns_to_wall(ratio, mach, slope, reflected):
     return reflected > 0 and (square - 1) * reflected**2 > 1
 
 
-@law(when=_returns_to_wall)
+@law(
+    when=_returns_to_wall,
+    source="Ben-Dor et al., Prog. Aerosp. Sci. 38, 347 (2002), doi:10.1016/S0376-0421(02)00009-X",
+)
 def regular_reflection(ratio, mach, slope, reflected):
     """Two straight shocks give regular reflection if their opposite turns cancel.
 
@@ -189,7 +202,10 @@ def regular_reflection(ratio, mach, slope, reflected):
     return agrees(turn, _turn(*_coefficients(ratio, square), reflected))
 
 
-@law(when=_detached)
+@law(
+    when=_detached,
+    source="Ben-Dor et al., Prog. Aerosp. Sci. 38, 347 (2002), doi:10.1016/S0376-0421(02)00009-X",
+)
 def mach_reflection(ratio, mach, slope):
     """In the steady reflection model a Mach stem is required beyond regular detachment.
 
@@ -200,7 +216,10 @@ def mach_reflection(ratio, mach, slope):
     return not detachment_criterion(ratio, mach, slope)
 
 
-@law(when=_regular)
+@law(
+    when=_regular,
+    source="Ben-Dor et al., Prog. Aerosp. Sci. 38, 347 (2002), doi:10.1016/S0376-0421(02)00009-X",
+)
 def von_neumann_criterion(ratio, mach, slope):
     """The weak regular reflection can reach the pressure of a normal Mach stem.
 

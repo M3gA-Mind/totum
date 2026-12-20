@@ -16,7 +16,13 @@ def _a_fluid_at_rest(pressure, surface_pressure, density, depth):
     return density > 0 * density and depth >= 0 * depth
 
 
-@law(when=_a_fluid_at_rest)
+@law(
+    when=_a_fluid_at_rest,
+    source=(
+        "OpenStax, University Physics Volume 1, §14.1 Fluids, Density, and Pressure, "
+        "https://openstax.org/books/university-physics-volume-1/pages/14-1-fluids-density-and-pressure"
+    ),
+)
 def hydrostatics(pressure, surface_pressure, density, depth):
     """Pressure in a fluid at rest grows with depth, whatever the shape of the container."""
     return agrees(pressure, surface_pressure + pressure_below(density, depth))
@@ -41,7 +47,13 @@ def _a_body_in_a_fluid(force, fluid_density, volume_under, gravity=_g):
     )
 
 
-@law(when=_a_body_in_a_fluid)
+@law(
+    when=_a_body_in_a_fluid,
+    source=(
+        "OpenStax, University Physics Volume 1, §14.4 Archimedes' Principle and Buoyancy, "
+        "https://openstax.org/books/university-physics-volume-1/pages/14-4-archimedes-principle-and-buoyancy"
+    ),
+)
 def buoyancy(force, fluid_density, volume_under, gravity=_g):
     """A fluid pushes up with the weight of the fluid that a body displaces (Archimedes)."""
     return agrees(force, fluid_density * volume_under * gravity)
@@ -64,7 +76,13 @@ def _a_channel(area_a, speed_a, area_b, speed_b):
     )
 
 
-@law(when=_a_channel)
+@law(
+    when=_a_channel,
+    source=(
+        "OpenStax, University Physics Volume 1, §14.5 Fluid Dynamics, "
+        "https://openstax.org/books/university-physics-volume-1/pages/14-5-fluid-dynamics"
+    ),
+)
 def continuity(area_a, speed_a, area_b, speed_b):
     """A fluid that keeps its density flows faster where its channel is narrower."""
     return agrees(area_a * speed_a, area_b * speed_b)
@@ -137,7 +155,14 @@ def _a_flow_with_a_number(reynolds_number):
     return reynolds_number > 0
 
 
-@law(when=_a_flow_with_a_number)
+@law(
+    when=_a_flow_with_a_number,
+    source=(
+        "OpenStax, University Physics Volume 1, §14.7 Viscosity and Turbulence, "
+        "https://openstax.org/books/university-physics-volume-1/pages/14-7-viscosity-and-turbulence"
+        "; Reynolds, Phil. Trans. R. Soc. 174, 935 (1883), doi:10.1098/rstl.1883.0029"
+    ),
+)
 def smooth_flow(reynolds_number):
     """Flow in a round pipe stays smooth below a Reynolds number of about 2000.
 

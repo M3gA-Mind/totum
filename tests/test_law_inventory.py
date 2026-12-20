@@ -111,7 +111,6 @@ def check_law_inventory(roots: tuple[Path, ...]) -> None:
 
 UNREVIEWED_LAYERS = frozenset(
     {
-        "bulk",
         "chemistry",
         "cosmos",
         "foundations",
@@ -126,6 +125,8 @@ finishes a folder removes it here. The conventions are in `docs/specs/law-standi
 """
 
 DEFERRED: dict[tuple[str, str], str] = {
+    ("alloys", "miscibility_gap"): "no verified source yet",
+    ("alloys", "on_the_ideal_lens"): "no verified source yet",
     ("angular_momentum", "whole_is_j_times_j_plus_one"): "no verified source yet",
     ("cold_atoms", "degenerate_gas_condenses"): "no verified source yet",
     ("cold_atoms", "trap_condensate_fraction"): "no verified source yet",
@@ -180,7 +181,10 @@ DEFERRED: dict[tuple[str, str], str] = {
     ("optics", "prism_minimum_deviation"): "no verified source yet",
     ("photocurrents", "stoletov"): "no verified source yet",
     ("polarization", "filters_only_take_away"): "no verified source yet",
+    ("polymers", "freely_rotating_chain"): "no verified source yet",
     ("radiating_charges", "synchrotron_critical_frequency"): "no verified source yet",
+    ("remembering_magnets", "bloch_wall_energy"): "no verified source yet",
+    ("remembering_magnets", "bloch_wall_width"): "no verified source yet",
     ("rough_surfaces", "lambert_ball"): "no verified source yet",
     ("rough_surfaces", "lambert_total"): "no verified source yet",
     ("tidal_friction", "lagging_tide_moves_a_moon_out"): "no verified source yet",
