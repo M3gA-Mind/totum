@@ -31,7 +31,10 @@ def total_entropy_nondecrease(total):
     return _entropy_is_nondecreasing(total)
 
 
-@law(always="The second law holds for every process, so it holds for the parts of one as well.")
+@law(
+    always="The second law holds for every process, so it holds for the parts of one as well.",
+    source="Arovas, Thermodynamics and Statistical Mechanics, §2.6, The Entropy",
+)
 def second_law(system_entropy_change, surroundings_entropy_change):
     """Check total entropy nondecrease from its parts, including with measured changes."""
     return _entropy_is_nondecreasing(system_entropy_change + surroundings_entropy_change)
@@ -47,7 +50,10 @@ def _at_a_temperature(enthalpy_change, temperature, entropy_change):
     return temperature > 0 * temperature
 
 
-@law(when=_at_a_temperature)
+@law(
+    when=_at_a_temperature,
+    source="Arovas, Thermodynamics and Statistical Mechanics, §2.9, Equilibrium and Stability",
+)
 def spontaneous(enthalpy_change, temperature, entropy_change):
     """At fixed temperature and pressure, a change can go by itself if it lowers Gibbs energy.
 
@@ -95,7 +101,13 @@ def _an_engine_between_two_heats(work_out, heat_in, hot, cold):
     return 0 * cold < cold < hot and heat_in >= 0 * heat_in
 
 
-@law(when=_an_engine_between_two_heats)
+@law(
+    when=_an_engine_between_two_heats,
+    source=(
+        "Arovas, Thermodynamics and Statistical Mechanics, §2.5, Heat Engines and the Second "
+        "Law of Thermodynamics"
+    ),
+)
 def carnot_limit(work_out, heat_in, hot, cold):
     """No engine between two temperatures beats the Carnot efficiency."""
     best = heat_in * carnot_efficiency(hot, cold)

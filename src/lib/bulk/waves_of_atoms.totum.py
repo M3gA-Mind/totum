@@ -94,7 +94,10 @@ def _first_zone(frequency, mass_, stiffness, spacing, wavenumber):
     return agrees(phase, pi) or phase < pi
 
 
-@law(when=_first_zone)
+@law(
+    when=_first_zone,
+    source="Wikipedia, Phonon, https://en.wikipedia.org/wiki/Phonon",
+)
 def dispersion(frequency, mass_, stiffness, spacing, wavenumber):
     """The frequency of a wave on a chain depends on its wavelength, and not as a straight line.
 
@@ -112,7 +115,10 @@ def _long_wave(frequency, wavenumber, speed, spacing):
     ) * spacing < exact("1/10")
 
 
-@law(when=_long_wave)
+@law(
+    when=_long_wave,
+    source="Wikipedia, Phonon, https://en.wikipedia.org/wiki/Phonon",
+)
 def sound_speed(frequency, wavenumber, speed, spacing):
     """Long waves all travel at one speed, the speed of sound: frequency over wavenumber.
 
@@ -163,7 +169,10 @@ def _unequal(top_of_acoustic, bottom_of_optical, light, heavy, stiffness):
     return _above_zero(light, stiffness) and middle(light) < middle(heavy)
 
 
-@law(when=_unequal)
+@law(
+    when=_unequal,
+    source="Wikipedia, Phonon, https://en.wikipedia.org/wiki/Phonon",
+)
 def gap_between_branches(top_of_acoustic, bottom_of_optical, light, heavy, stiffness):
     """With two kinds of atoms, waves have a gap: none has a frequency between two limits.
 
@@ -536,7 +545,10 @@ def _very_cold(capacity, temperature, debye_temperature_):
     )
 
 
-@law(when=_very_cold)
+@law(
+    when=_very_cold,
+    source="Debye, Ann. Phys. 344, 789 (1912), doi:10.1002/andp.19123441404",
+)
 def cold_solid(capacity, temperature, debye_temperature_):
     """Far below its Debye temperature, an insulating solid holds heat as the cube of T.
 
@@ -555,7 +567,10 @@ def _not_too_cold(capacity, temperature, debye_temperature_):
     )
 
 
-@law(when=_not_too_cold)
+@law(
+    when=_not_too_cold,
+    source="Debye, Ann. Phys. 344, 789 (1912), doi:10.1002/andp.19123441404",
+)
 def debye(capacity, temperature, debye_temperature_):
     """Debye's curve gives the heat capacity of a simple solid, from one number.
 

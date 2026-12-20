@@ -40,7 +40,10 @@ def _a_field_and_a_depth(field, inside, depth):
     return depth > 0 * depth
 
 
-@law(when=_a_field_and_a_depth)
+@law(
+    when=_a_field_and_a_depth,
+    source="London and London, Proc. R. Soc. A 149, 71 (1935), doi:10.1098/rspa.1935.0048",
+)
 def fields_stay_outside(field, inside, depth):
     """The field obeys B'' = B / depth^2, so it dies away within a thin skin (London)."""
     return agrees(_calculus.slope(field, inside, 2), _calculus.slope(field, inside, 0) / depth**2)
@@ -262,7 +265,12 @@ def _positive_kappa_squared(kappa_squared, kind):
     return kappa_squared > 0
 
 
-@law(when=_positive_kappa_squared)
+@law(
+    when=_positive_kappa_squared,
+    source=(
+        "Wikipedia, Type-II superconductor, https://en.wikipedia.org/wiki/Type-II_superconductor"
+    ),
+)
 def gl_superconductor_type(kappa_squared, kind):
     """The isotropic single-component GL model has type I below 1/sqrt(2) and type II above.
 
@@ -385,7 +393,12 @@ def _weak_coupling(gap, critical_temperature):
     return gap / (_boltzmann * critical_temperature) < 2
 
 
-@law(when=_weak_coupling)
+@law(
+    when=_weak_coupling,
+    source=(
+        "Bardeen, Cooper and Schrieffer, Phys. Rev. 108, 1175 (1957), doi:10.1103/PhysRev.108.1175"
+    ),
+)
 def one_ratio_for_all(gap, critical_temperature):
     """The gap is 1.764 k T_c. Approximate: to 5%, if the attraction is weak."""
     # The gap measured in units of k T_c, against the 1.764 found above.

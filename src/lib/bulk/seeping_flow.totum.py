@@ -92,7 +92,10 @@ def _creeping(flux, permeability, viscosity, density, grain, gradient):
     return _fits(*units) and _below(_fluids.reynolds(density, flux, grain, viscosity), 1)
 
 
-@law(when=_creeping)
+@law(
+    when=_creeping,
+    source="Wikipedia, Darcy's law, https://en.wikipedia.org/wiki/Darcy%27s_law",
+)
 def darcy(flux, permeability, viscosity, density, grain, gradient):
     """The flux is the permeability over the viscosity times the pressure gradient.
 
@@ -124,7 +127,14 @@ def _open(permeability, porosity, grain):
     return True
 
 
-@law(when=_open)
+@law(
+    when=_open,
+    source=(
+        "Wikipedia, Kozeny-Carman equation, "
+        "https://en.wikipedia.org/wiki/Kozeny%E2%80%93Carman_equation; Carman, Chem. Eng. Res. "
+        "Des. 75, S32 (1997), doi:10.1016/S0263-8762(97)80003-2"
+    ),
+)
 def kozeny_carman(permeability, porosity, grain):
     """Packed equal spheres have a permeability of d^2 p^3 / (180 (1 - p)^2), for porosity p.
 

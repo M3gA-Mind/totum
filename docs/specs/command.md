@@ -106,7 +106,8 @@ Options may come before or after the paths. `--cache-verdicts` goes with `--proo
 
 `--evidence`, `--laws`, and `--reductions` add detail to the output. `--certified`, `--frozen`,
 `--no-sorry`, and `--proofs` can make the command exit with 1. CI holds them in its tests: it checks
-`src/lib` with `--no-sorry --proofs`, and runs each example once, held to all three.
+`src/lib` and the examples with proof replay. The [five cell-model claims](cell-model-limits.md#replay-five-cell-model-claims)
+also pass `--certified` as a group in the gene-to-growth example.
 
 `--cache-verdicts` is an opt-in shortcut for repeated independent replay. The program still runs and
 writes the proof file on every command; only replay of identical proof bytes may be reused. Keep the

@@ -175,7 +175,13 @@ def holevo_gap(ensemble, ways):
     return _holevo_gap(ensemble, ways)
 
 
-@law(when=_is_qubit_ensemble_and_measurement)
+@law(
+    when=_is_qubit_ensemble_and_measurement,
+    source=(
+        "Wilde, From Classical to Quantum Shannon Theory, arXiv:1106.1445 (v8, 2019), "
+        "§12.6.5, Holevo Bound"
+    ),
+)
 def holevo_bound(ensemble, ways):
     """Every measurement extracts at most S(sum_x p_x rho_x) - sum_x p_x S(rho_x) bits.
 
@@ -238,7 +244,7 @@ def conditional_information(rho):
     return _conditional_information(rho)
 
 
-@law(when=_is_three_qubits)
+@law(when=_is_three_qubits, source="Lieb and Ruskai (1973), doi:10.1063/1.1666274")
 def strong_subadditivity(rho):
     """S(AB) + S(BC) is at least S(B) + S(ABC).
 
@@ -364,7 +370,13 @@ def pure_phase_information(count, weights):
     return _variance_information(_probability.variance(weights))
 
 
-@law(when=_independent_probes)
+@law(
+    when=_independent_probes,
+    source=(
+        "Giovannetti, Lloyd and Maccone, Quantum Metrology (2006), "
+        "doi:10.1103/PhysRevLett.96.010401"
+    ),
+)
 def standard_quantum_limit(probes):
     """Independent probes give at most N quantum Fisher information per radian squared.
 
@@ -380,7 +392,13 @@ def standard_quantum_limit(probes):
     return product_phase_information(probes) <= len(probes)
 
 
-@law(when=_phase_weights)
+@law(
+    when=_phase_weights,
+    source=(
+        "Giovannetti, Lloyd and Maccone, Quantum Metrology (2006), "
+        "doi:10.1103/PhysRevLett.96.010401"
+    ),
+)
 def heisenberg_limit(count, weights):
     """Pure-state probes give quantum Fisher information at most N squared per radian squared.
 
@@ -426,7 +444,13 @@ def _open_chain_norms(commutator_norm, first_norm, second_norm, distance, coupli
     )
 
 
-@law(when=_open_chain_norms)
+@law(
+    when=_open_chain_norms,
+    source=(
+        "Lieb and Robinson (1972), doi:10.1007/BF01645779, and Bravyi, Hastings and "
+        "Verstraete (2006), doi:10.1103/PhysRevLett.97.050401"
+    ),
+)
 def lieb_robinson_bound(commutator_norm, first_norm, second_norm, distance, coupling, time):
     """The norm of [A(t), B] is at most 2 ||A|| ||B|| exp(6 e J |t| - distance).
 

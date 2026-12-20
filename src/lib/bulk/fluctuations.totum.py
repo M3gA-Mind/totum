@@ -156,7 +156,13 @@ def _activated(rate_scale, mobility, thermal, barrier, well_curvature, saddle_cu
     )
 
 
-@law(when=_activated)
+@law(
+    when=_activated,
+    source=(
+        "Kramers, Physica 7, 284 (1940), doi:10.1016/S0031-8914(40)90098-2; Hanggi, Talkner and "
+        "Borkovec, Rev. Mod. Phys. 62, 251 (1990), doi:10.1103/RevModPhys.62.251"
+    ),
+)
 def kramers_escape(rate_scale, mobility, thermal, barrier, well_curvature, saddle_curvature):
     """The leading rate is mu sqrt(U''(well) |U''(saddle)|)/(2 pi) exp(-barrier/kT).
 

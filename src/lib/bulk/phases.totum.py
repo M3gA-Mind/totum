@@ -88,7 +88,13 @@ def _near_boiling(pressure, temperature, substance):
     return abs(temperature - boils) < boils / 20
 
 
-@law(when=_near_boiling)
+@law(
+    when=_near_boiling,
+    source=(
+        "Arovas, Thermodynamics and Statistical Mechanics, §2.11, Phase Transitions and Phase "
+        "Equilibria"
+    ),
+)
 def clausius_clapeyron(pressure, temperature, substance):
     """The vapour pressure of a liquid rises steeply with temperature.
 

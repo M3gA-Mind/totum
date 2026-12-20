@@ -196,7 +196,13 @@ def _sound_range(index, pressure, density, speed):
     return index > 1 and pressure > 0 * pressure and density > 0 * density and speed >= 0 * speed
 
 
-@law(when=_sound_range)
+@law(
+    when=_sound_range,
+    source=(
+        "NACA Report 1135, Equations, Tables, and Charts for Compressible Flow, "
+        "https://ntrs.nasa.gov/citations/19930091059, speed of sound"
+    ),
+)
 def gas_sound_speed(index, pressure, density, speed):
     """Small isentropic disturbances of an ideal gas travel at sqrt(gamma p / rho).
 
@@ -266,7 +272,13 @@ def _isentropic_range(index, mach, temperature_ratio, pressure_ratio, density_ra
     return index > 1 and mach >= 0 and temperature_ratio > 0
 
 
-@law(when=_isentropic_range)
+@law(
+    when=_isentropic_range,
+    source=(
+        "NASA Glenn, Isentropic Flow Relations, "
+        "https://www.grc.nasa.gov/www/k-12/airplane/isentrop.html"
+    ),
+)
 def stagnation_ratios(index, mach, temperature_ratio, pressure_ratio, density_ratio):
     """Compare stagnation to static temperature, pressure and density in an ideal gas.
 
@@ -289,7 +301,13 @@ def _area_range(index, mach, area_ratio):
     return index > 1 and mach > 0
 
 
-@law(when=_area_range)
+@law(
+    when=_area_range,
+    source=(
+        "NASA Glenn, Isentropic Flow Relations, "
+        "https://www.grc.nasa.gov/www/k-12/airplane/isentrop.html"
+    ),
+)
 def area_mach(index, mach, area_ratio):
     """Compare the section area to the sonic area A* for steady isentropic nozzle flow.
 
@@ -314,7 +332,10 @@ def _choked_range(index, pressure, temperature, gas_constant, area, mass_flow):
     )
 
 
-@law(when=_choked_range)
+@law(
+    when=_choked_range,
+    source="NASA Glenn, Mass Flow Choking, https://www.grc.nasa.gov/www/k-12/airplane/astar.html",
+)
 def choked_mass_flow(index, pressure, temperature, gas_constant, area, mass_flow):
     """Compare the maximum mass flow through a sonic throat in a steady ideal nozzle.
 
@@ -336,7 +357,13 @@ def _expansion_range(index, mach, angle):
     return index > 1 and mach >= 1
 
 
-@law(when=_expansion_range)
+@law(
+    when=_expansion_range,
+    source=(
+        "NACA Report 1135, Equations, Tables, and Charts for Compressible Flow, "
+        "https://ntrs.nasa.gov/citations/19930091059, Prandtl-Meyer expansion"
+    ),
+)
 def prandtl_meyer(index, mach, angle):
     """Compare the turning angle in radians from sonic flow through an ideal expansion fan.
 

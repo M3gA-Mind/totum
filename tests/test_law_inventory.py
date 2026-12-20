@@ -111,11 +111,8 @@ def check_law_inventory(roots: tuple[Path, ...]) -> None:
 
 UNREVIEWED_LAYERS = frozenset(
     {
-        "bulk",
         "chemistry",
         "cosmos",
-        "foundations",
-        "information",
     }
 )
 """Library folders whose laws are still being given a standing (issue 351).
@@ -125,6 +122,9 @@ finishes a folder removes it here. The conventions are in `docs/specs/law-standi
 """
 
 DEFERRED: dict[tuple[str, str], str] = {
+    ("crystals", "crystallographic_restriction"): "no verified source yet",
+    ("alloys", "miscibility_gap"): "no verified source yet",
+    ("alloys", "on_the_ideal_lens"): "no verified source yet",
     ("angular_momentum", "whole_is_j_times_j_plus_one"): "no verified source yet",
     ("chaos", "full_map_exponent"): "no verified source yet",
     ("cold_atoms", "degenerate_gas_condenses"): "no verified source yet",
@@ -174,6 +174,9 @@ DEFERRED: dict[tuple[str, str], str] = {
     ("quantum_light", "could_be_a_wave"): "no verified source yet",
     ("radiating_charges", "synchrotron_critical_frequency"): "no verified source yet",
     ("resonance_poles", "shell_breit_wigner"): "no verified source yet",
+    ("polymers", "freely_rotating_chain"): "no verified source yet",
+    ("remembering_magnets", "bloch_wall_energy"): "no verified source yet",
+    ("remembering_magnets", "bloch_wall_width"): "no verified source yet",
     ("rough_surfaces", "lambert_ball"): "no verified source yet",
     ("rough_surfaces", "lambert_total"): "no verified source yet",
     ("scattering", "born_shift"): "no verified source yet",

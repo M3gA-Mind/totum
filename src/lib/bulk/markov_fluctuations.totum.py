@@ -84,7 +84,10 @@ def _expected_work_factor(weights, chains, initial_partition):
     return sum(weighted)
 
 
-@law(when=_protocol_range)
+@law(
+    when=_protocol_range,
+    source="Jarzynski, Phys. Rev. Lett. 78, 2690 (1997), doi:10.1103/PhysRevLett.78.2690",
+)
 def jarzynski(weights, chains):
     """The forward mean of exp(-work / (k T)) equals the final over initial partition sum.
 
@@ -120,7 +123,10 @@ def _path_weights(weights, chains, path, initial_partition, final_partition):
     return forward, reverse, work_factor
 
 
-@law(when=_path_range)
+@law(
+    when=_path_range,
+    source="Crooks, Phys. Rev. E 60, 2721 (1999), doi:10.1103/PhysRevE.60.2721",
+)
 def crooks(weights, chains, path):
     """Forward path probability times exp(-work / (k T)) equals reverse path probability
     times the final over initial partition sum.
