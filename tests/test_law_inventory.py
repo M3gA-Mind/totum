@@ -113,16 +113,12 @@ UNREVIEWED_LAYERS = frozenset(
     {
         "astronomy",
         "atoms",
-        "biochemistry",
         "bulk",
         "chemistry",
         "cosmos",
-        "earth",
         "fields",
         "foundations",
-        "genetics",
         "information",
-        "life",
         "motion",
         "nuclei",
         "particles",
@@ -135,7 +131,9 @@ Every other folder must give each law `source=`, `fitted_on=` or `from_=`. Each 
 finishes a folder removes it here. The conventions are in `docs/specs/law-standing.md`.
 """
 
-DEFERRED: dict[tuple[str, str], str] = {}
+DEFERRED: dict[tuple[str, str], str] = {
+    ("variants", "carries"): "no verified source yet for counting an allele in a raw genotype file",
+}
 """Laws that wait for something else, by program and name, and why no standing can be stated yet.
 
 An entry is for a law that is neither derived nor sourced nor fitted, and whose proof waits on
