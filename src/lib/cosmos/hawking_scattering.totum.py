@@ -86,7 +86,8 @@ def the_free_coefficients_change_at_a_rate_controlled_by_the_potential():
     a, b, p, q = [unknown(name) for name in ("a", "b", "p", "q")]
     cosine, sine = unknown("cosine"), unknown("sine")
     frequency, coupling = unknown("omega", above=0), unknown("V over omega", above=0)
-    rates = _radial_rates(a, b, p, q, frequency, coupling) + [
+    rates = [
+        *_radial_rates(a, b, p, q, frequency, coupling),
         (cosine, -frequency * sine),
         (sine, frequency * cosine),
     ]
