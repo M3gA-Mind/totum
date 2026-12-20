@@ -512,6 +512,30 @@ _GAMMA = ("gamma", "gamma_prime")
 _COMPLEX_COMPONENTS = ("gamma_re", "gamma_im")
 _GAMMA_INTEGRALS = ("gamma_integral_re", "gamma_integral_im")
 _COMPLEX_GAMMA = (*_COMPLEX_COMPONENTS, *_GAMMA_INTEGRALS, "gamma_axis_norm")
+_FUNCTION_WORDS = frozenset(
+    (
+        "sin",
+        "cos",
+        "exp",
+        "log",
+        "pi",
+        "sqrt",
+        "floor",
+        "least",
+        "whole_turn",
+        "integral",
+        "open_integral",
+        "partial",
+        *_ANALYTIC,
+        *_COMPLEX_GAMMA,
+    )
+)
+"""The words that `_formula_in_words` and the partial rows print for an operation or function.
+
+A field is printed as its name and its arguments, `F(x)`. If its name were one of these words, its
+application would read as that operation, so a field may not have one. A test reads the strings of
+those two functions and holds this set to every word that they print before a bracket.
+"""
 
 
 @dataclass(frozen=True)
