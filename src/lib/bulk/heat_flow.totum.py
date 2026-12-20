@@ -126,7 +126,10 @@ def _layers_between_faces(flux, layers, faces):
 
 @law(
     when=_layers_between_faces,
-    source="Wikipedia, Thermal conduction, https://en.wikipedia.org/wiki/Thermal_conduction",
+    source=(
+        "OpenStax University Physics Volume 2, §1.6, Mechanisms of Heat Transfer "
+        "(conduction through rods joined end to end, thermal resistances add)"
+    ),
 )
 def steady_layers(flux, layers, faces):
     """In steady flow the same heat crosses every layer, and each one obeys Fourier's law."""

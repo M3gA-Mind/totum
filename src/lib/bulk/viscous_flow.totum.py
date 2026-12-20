@@ -187,7 +187,10 @@ def _creeping(force, density, viscosity, radius, speed):
 
 @law(
     when=_creeping,
-    source="Wikipedia, Stokes' law, https://en.wikipedia.org/wiki/Stokes%27_law",
+    source=(
+        "OpenStax University Physics Volume 1, §6.4, Drag Force and Terminal Speed "
+        "(Stokes' law, F = 6 pi r eta v)"
+    ),
 )
 def stokes_drag(force, density, viscosity, radius, speed):
     """Approximate: to 2%, as the ball must creep."""
