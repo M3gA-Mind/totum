@@ -87,6 +87,7 @@ programs each proposal will need. Library tests do not require planned programs 
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
+| `linear_gravity` | a symmetric ripple of flat spacetime and its source | first-order curvature and the linearized Bianchi identity; gauge and the Lorenz-gauge wave equation; plane-wave polarizations and the leading radiating multipole | first order about Minkowski spacetime, with derivatives through order two for curvature and three for its divergence; stated gauge and source hypotheses where used | `einstein_equations` | planned |
 | `relativistic_collapse` | collapsing stars, merging black holes, and magnetized jets | strong-gravity motion coupled to fields and matter | stated numerical model and scale | `curved_spacetime` | planned |
 
 ### `earth`
