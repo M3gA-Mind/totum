@@ -96,7 +96,8 @@ of atoms such as sine and log.
 the original formula with `partial(f, eps)` and evaluate that derivative
 with `eps = 0`. The axis is an independent real unknown. Hold the other
 inputs fixed. A field application whose arguments depend on `eps` is
-evaluated at zero too, by the replay described below. The result is independent of `eps` and has unit `unit(f) / unit(eps)`.
+evaluated at zero too, by the replay described below. The result is
+independent of `eps` and has unit `unit(f) / unit(eps)`.
 Multiplication by `eps` gives the linear term with the original unit.
 
 Keep evaluation internal to `first_order`. In the proof file an evaluation
