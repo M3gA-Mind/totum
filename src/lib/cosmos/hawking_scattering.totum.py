@@ -106,7 +106,8 @@ def free_wave_amplitudes_give_the_energy_and_current_at_each_end():
 
 def _transmission_lower(barrier):
     """Lower bound from the growth of the weighted wave norm."""
-    return 2 / (1 + exp(barrier))
+    weight = exp(-barrier)
+    return 2 * weight / (1 + weight)
 
 
 @theorem
@@ -126,7 +127,9 @@ def the_asymptotic_norm_bound_limits_transmission():
         example=[outgoing == 1, incoming == 0, barrier == 1],
     ):
         gamma = 1 / outgoing
-        return show(gamma <= 1) and show(gamma >= _transmission_lower(barrier))
+        return show(gamma <= 1) and show(
+            gamma >= _transmission_lower(barrier), using=[exp(barrier) * exp(-barrier) == 1]
+        )
 
 
 def transmission_bounds(mass_, frequency, degree):
@@ -134,7 +137,7 @@ def transmission_bounds(mass_, frequency, degree):
 
     Give positive Schwarzschild mass, positive angular frequency, and a nonnegative
     whole harmonic degree. Both ends of the exterior are included. The lower
-    bound is an enclosure endpoint, not an estimate of the transmission.
+    bound is rounded down to a nonnegative rational; the upper bound is one.
     """
     if not mass_ > 0:
         raise ChemError("the mass must be positive")
@@ -144,7 +147,7 @@ def transmission_bounds(mass_, frequency, degree):
         raise ChemError("the degree must be a nonnegative whole number")
 
     barrier = _potential_tail(mass_, degree, 1 / (2 * mass_)) / frequency
-    return _transmission_lower(barrier), 1
+    return max(0, _transmission_lower(barrier).least), 1
 
 
 def _occupation(scaled_frequency, circle):
@@ -199,4 +202,7 @@ def s_wave_band_power_bounds(mass_):
 
     weight = _band_weight(mass_, pi)
     lower, _ = transmission_bounds(mass_, _BAND_START / mass_, 0)
-    return lower * _occupation(_BAND_END, pi) * weight, _occupation(_BAND_START, pi) * weight
+    return (
+        (lower * _occupation(_BAND_END, pi) * weight).least,
+        (_occupation(_BAND_START, pi) * weight).most,
+    )
