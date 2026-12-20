@@ -2,10 +2,11 @@
 
 Write the metric as η + ε h in Cartesian coordinates (t, x, y, z), in units where G = c = 1.
 The curvature coefficients at ε = 0 need two continuous derivatives of the symmetric ripple h.
-The divergence needs three. The ten independent entries can have any smooth shape and no gauge
-condition is imposed. If the first-order Einstein tensor is set equal to a multiple of the
-stress tensor, its vanishing divergence requires a conserved source. See MTW §18.1 and Carroll,
-Lecture Notes on General Relativity §6, equations (6.5) through (6.8),
+The divergence and the curvature of a gauge ripple need three derivatives of the underlying
+fields. In Lorenz gauge the trace-reversed ripple obeys a wave equation. The linearised Bianchi
+identity requires a conserved source when the Einstein tensor is set equal to a multiple of the
+stress tensor. See MTW §18.1 and Carroll, Spacetime and Geometry §7.2 and Lecture Notes on
+General Relativity §6,
 https://arxiv.org/abs/gr-qc/9712019.
 
 What is proved, and what is not. `linear_curvature` is defined by the linearised formulas
@@ -36,15 +37,48 @@ def ripple(h):
 
     def metric(t, x, y, z, eps):
         """Add the scaled ripple to the flat metric in the same coordinates."""
-        table = h(t, x, y, z)
-        if len(table) != 4 or any(len(row) != 4 for row in table):
-            raise ChemError("give the ripple as a symmetric four by four table")
-        if not all(_same(table[a][b], table[b][a]) for a in _AXES for b in range(a)):
-            raise ChemError("give the ripple as a symmetric four by four table")
+        table = _ripple_table(h, (t, x, y, z))
         eta = _gravity.flat(t, x, y, z)
         return [[eta[a][b] + eps * table[a][b] for b in _AXES] for a in _AXES]
 
     return metric
+
+
+def _ripple_table(h, event):
+    """Read and check a symmetric four by four ripple."""
+    table = h(*event)
+    if len(table) != 4 or any(len(row) != 4 for row in table):
+        raise ChemError("give the ripple as a symmetric four by four table")
+    if not all(_same(table[a][b], table[b][a]) for a in _AXES for b in range(a)):
+        raise ChemError("give the ripple as a symmetric four by four table")
+    return table
+
+
+def _check_event(event):
+    """Require four distinct coordinate slots before differentiating."""
+    if len(event) != 4 or any(event[a] is event[b] for a in _AXES for b in range(a)):
+        raise ChemError("give four distinct real coordinate unknowns as the event")
+
+
+def gauge_ripple(xi):
+    """Return a ripple with entries ∂_a ξ_b + ∂_b ξ_a.
+
+    Give four covector component functions of (t, x, y, z). Evaluate the ripple on four
+    distinct real coordinate unknowns. Its curvature needs three continuous derivatives
+    of the component functions.
+    """
+    if len(xi) != 4:
+        raise ChemError("give four covector component functions for the gauge ripple")
+
+    def h(t, x, y, z):
+        """Differentiate the covector and add its transposed derivative."""
+        event = (t, x, y, z)
+        _check_event(event)
+        values = [component(*event) for component in xi]
+        slopes = [[partial(values[b], event[a]) for b in _AXES] for a in _AXES]
+        return [[slopes[a][b] + slopes[b][a] for b in _AXES] for a in _AXES]
+
+    return h
 
 
 def linear_curvature(h, event):
@@ -66,13 +100,10 @@ def linear_curvature(h, event):
     and refused a diagonal field h_tt = F(t, x, y, z) in 3 ms. Its symbolic slope uses
     change, which refuses field applications. These timings exclude library loading.
     """
-    if len(event) != 4 or any(event[a] is event[b] for a in _AXES for b in range(a)):
-        raise ChemError("give four distinct real coordinate unknowns as the event")
-    eps = unknown("eps")
-    g = ripple(h)(*event, eps)
-    eta = _gravity.flat(*event)
-    coefficient = [[first_order(entry, eps) for entry in row] for row in g]
-    return _LinearCurvature(coefficient, eta, event)
+    _check_event(event)
+    # The family η + ε h is affine in ε. Its coefficient is h even when h contains
+    # coordinate derivatives, as it does for a gauge ripple.
+    return _LinearCurvature(_ripple_table(h, event), _gravity.flat(*event), event)
 
 
 class _LinearCurvature:
@@ -80,6 +111,7 @@ class _LinearCurvature:
 
     def __init__(self, coefficient, eta, event):
         """Differentiate the first-kind connection and contract with the flat inverse."""
+        self.metric = eta
         first = [[[partial(entry, axis) for entry in row] for row in coefficient] for axis in event]
         connection = [
             [[(first[b][a][c] + first[c][a][b] - first[a][b][c]) / 2 for c in _AXES] for b in _AXES]
@@ -148,3 +180,143 @@ def linearised_bianchi_identity_holds_for_every_ripple():
         show(sum(eta[a][a] * partial(curvature.einstein[a][b], event[a]) for a in _AXES) == 0)
         for b in _AXES
     )
+
+
+def trace_reversed(h, event):
+    """Give h̄_ab = h_ab − η_ab tr(h)/2 for a symmetric ripple in Cartesian coordinates."""
+    _check_event(event)
+    table, eta = _ripple_table(h, event), _gravity.flat(*event)
+    trace = sum(eta[a][a] * table[a][a] for a in _AXES)
+    return [[table[a][b] - eta[a][b] * trace / 2 for b in _AXES] for a in _AXES]
+
+
+def _divergence(table, eta, event):
+    """Raise the derivative index with the inverse flat metric and contract the first slot."""
+    return [sum(eta[a][a] * partial(table[a][b], event[a]) for a in _AXES) for b in _AXES]
+
+
+def _box(formula, eta, event):
+    """Apply the Cartesian wave operator −∂_t² + ∂_x² + ∂_y² + ∂_z²."""
+    return sum(eta[a][a] * partial(partial(formula, event[a]), event[a]) for a in _AXES)
+
+
+def _lorenz_data(h, event):
+    """Build the divergence and its first derivatives and keep the trace reversal."""
+    bar, eta = trace_reversed(h, event), _gravity.flat(*event)
+    divergence = _divergence(bar, eta, event)
+    slope = [[partial(divergence[b], axis) for b in _AXES] for axis in event]
+    return bar, divergence, slope
+
+
+def lorenz_wave_operator(h, event):
+    """Give □ h̄ for a twice continuously differentiable ripple in Lorenz gauge.
+
+    The divergence of h̄ must vanish on a neighborhood. Supply it as an identity, or
+    give both the divergence and its first derivatives as zero in a pointwise proof.
+    """
+    bar, divergence, slope = _lorenz_data(h, event)
+    if not all(_same(entry, 0) for entry in divergence + [v for row in slope for v in row]):
+        raise ChemError("the wave form requires the Lorenz condition throughout a neighborhood")
+    eta = _gravity.flat(*event)
+    return [[_box(bar[a][b], eta, event) for b in _AXES] for a in _AXES]
+
+
+@theorem
+def pure_gauge_ripples_have_no_curvature():
+    """For every C³ covector ξ, every first-order Riemann component of its gauge ripple is zero."""
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    xi = tuple(field(f"xi{a}", of=event, order=3) for a in _AXES)
+    curvature = linear_curvature(gauge_ripple(xi), event)
+    return all(
+        show(entry == 0)
+        for cube in curvature.riemann
+        for plane in cube
+        for row in plane
+        for entry in row
+    )
+
+
+@theorem
+def lorenz_gauge_turns_einsteins_equations_into_the_wave_equation():
+    """For every C² ripple, Lorenz gauge gives G¹_ab = −□ h̄_ab/2.
+
+    The condition ∂^a h̄_ab = 0 holds on a neighborhood. The pointwise givens include its
+    first derivatives, which vanish when that condition holds throughout the neighborhood.
+    In vacuum this is equivalent to □ h̄_ab = 0. The flat operator is −∂_t² + ∇² in
+    coordinates with c = 1, or −∂_t²/c² + ∇² in ordinary time, so the speed is c.
+    """
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    h = _arbitrary_ripple(event, 2)
+    bar, divergence, slope = _lorenz_data(h, event)
+    eta = _gravity.flat(*event)
+    einstein = linear_curvature(h, event).einstein
+    wave = [[_box(bar[a][b], eta, event) for b in _AXES] for a in _AXES]
+    contraction = sum(eta[a][a] * slope[a][a] for a in _AXES)
+
+    # Keeping the divergence terms also checks which terms the Lorenz condition removes.
+    identity = all(
+        show(2 * einstein[a][b] + wave[a][b] == slope[a][b] + slope[b][a] - eta[a][b] * contraction)
+        for a in _AXES
+        for b in _AXES
+    )
+    with given(*(entry == 0 for entry in divergence + [v for row in slope for v in row])):
+        return identity and all(
+            show(2 * einstein[a][b] == -wave[a][b]) for a in _AXES for b in _AXES
+        )
+
+
+@theorem
+def a_supplied_gauge_solution_reaches_lorenz_gauge():
+    """Subtract the gauge ripple of ξ to reach Lorenz gauge when □ ξ_b = ∂^a h̄_ab.
+
+    The existence of a smooth solution ξ of that PDE is given. This theorem checks the
+    implication for any supplied solution, at every point where the PDE holds.
+    """
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    h = _arbitrary_ripple(event, 2)
+    xi = tuple(field(f"xi{a}", of=event, order=2) for a in _AXES)
+    gauge = gauge_ripple(xi)
+    eta = _gravity.flat(*event)
+    before = _divergence(trace_reversed(h, event), eta, event)
+    boxes = [_box(component(*event), eta, event) for component in xi]
+
+    def shifted(*point):
+        """Apply the coordinate change with the minus sign."""
+        original, shift = h(*point), gauge(*point)
+        return [[original[a][b] - shift[a][b] for b in _AXES] for a in _AXES]
+
+    after = _divergence(trace_reversed(shifted, event), eta, event)
+    with given(*(boxes[b] == before[b] for b in _AXES)):
+        return all(show(entry == 0) for entry in after)
+
+
+@theorem
+def gauge_waves_move_at_any_speed_and_carry_no_curvature():
+    """A C³ profile of t − z/v travels along z at any positive coordinate speed v.
+
+    Its first-order Riemann tensor vanishes. Eddington's coordinate waves have no physical
+    propagation speed. See Eddington (1922), https://doi.org/10.1098/rspa.1922.0085.
+    """
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    t, _, _, z = event
+    speed = unknown("v", description="coordinate speed of the gauge pattern")
+    profile = field("profile", of=[t], order=3)
+
+    def traveling(t, x, y, z):
+        """Give the time component of ξ a moving profile."""
+        return profile(t - z / speed)
+
+    with given(speed > 0):
+        h = gauge_ripple((traveling, lambda *_: 0, lambda *_: 0, lambda *_: 0))
+        curvature = linear_curvature(h, event)
+        return all(
+            show(partial(entry, t) + speed * partial(entry, z) == 0)
+            for row in h(*event)
+            for entry in row
+        ) and all(
+            show(entry == 0)
+            for cube in curvature.riemann
+            for plane in cube
+            for row in plane
+            for entry in row
+        )

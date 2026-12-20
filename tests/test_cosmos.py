@@ -1972,9 +1972,7 @@ def test_each_program_in_the_cosmos_readme_works_on_its_own(
 @pytest.mark.library_program("cosmos/linear_gravity")
 def test_pure_gauge_ripples_have_no_curvature(linear_gravity_proofs: dict[str, Any]) -> None:
     assert (
-        linear_gravity_components(
-            linear_gravity_proofs, "pure_gauge_ripples_have_no_curvature"
-        )
+        linear_gravity_components(linear_gravity_proofs, "pure_gauge_ripples_have_no_curvature")
         == 256
     )
 
@@ -2035,4 +2033,6 @@ def a_non_lorenz_ripple():
     return True
 """)
     [problem] = result.problems
-    assert problem.message == "the wave form requires the Lorenz condition throughout a neighborhood"
+    assert (
+        problem.message == "the wave form requires the Lorenz condition throughout a neighborhood"
+    )
