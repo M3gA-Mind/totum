@@ -63,7 +63,6 @@ def _a_listed_temperature(hydrogen, hydroxide, celsius=25):
 @law(
     when=_a_listed_temperature,
     source="OpenStax Chemistry 2e, §14.2, pH and pOH (ion product of water)",
-    source="OpenStax Chemistry 2e, §14.2, pH and pOH (ion product of water)",
 )
 def water_ionizes(hydrogen, hydroxide, celsius=25):
     """In every dilute solution, H+ times OH- stays the same at a fixed temperature."""
@@ -87,7 +86,6 @@ def _acid_beats_water(hydrogen, concentration, constant):
 @law(
     when=_acid_beats_water,
     source="OpenStax Chemistry 2e, §14.3, Relative Strengths of Acids and Bases",
-    source="OpenStax Chemistry 2e, §14.3, Relative Strengths of Acids and Bases",
 )
 def weak_acid(hydrogen, concentration, constant):
     """A weak acid splits only in part, until mass action is satisfied."""
@@ -110,7 +108,6 @@ def buffer_ph(constant, acid, base):
 
 @law(
     when=_enough_of_both,
-    source="OpenStax Chemistry 2e, §14.6, Buffers (Henderson-Hasselbalch equation)",
     source="OpenStax Chemistry 2e, §14.6, Buffers (Henderson-Hasselbalch equation)",
 )
 def buffer(ph_, constant, acid, base):

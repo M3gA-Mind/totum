@@ -10,10 +10,6 @@ _particles = use("particles")
         "OpenStax Chemistry 2e, §2.1, Early Ideas in Atomic Theory (conservation of "
         "matter); OpenStax Chemistry 2e, §4.1, Writing and Balancing Chemical Equations"
     ),
-    source=(
-        "OpenStax Chemistry 2e, §2.1, Early Ideas in Atomic Theory (conservation of "
-        "matter); OpenStax Chemistry 2e, §4.1, Writing and Balancing Chemical Equations"
-    ),
 )
 def atoms_are_conserved(r):
     """A chemical reaction rearranges atoms and never makes, destroys, or converts them."""
@@ -23,7 +19,6 @@ def atoms_are_conserved(r):
 
 @law(
     always="Every chemical reaction preserves net electric charge.",
-    source="OpenStax University Physics Volume 2, §5.1, Electric Charge",
     source="OpenStax University Physics Volume 2, §5.1, Electric Charge",
 )
 def charge_is_conserved(r):
@@ -35,10 +30,6 @@ def charge_is_conserved(r):
     always=(
         "In this chemistry model, atom counts are conserved and masses sum fixed atomic masses; "
         "the mass defect from chemical binding energy is omitted."
-    ),
-    source=(
-        "OpenStax Chemistry 2e, §2.1, Early Ideas in Atomic Theory (conservation of "
-        "matter); OpenStax Chemistry 2e, §4.1, Writing and Balancing Chemical Equations"
     ),
     source=(
         "OpenStax Chemistry 2e, §2.1, Early Ideas in Atomic Theory (conservation of "

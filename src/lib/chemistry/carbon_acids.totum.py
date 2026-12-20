@@ -150,7 +150,6 @@ def _one_solvent(log_constant, used, formed):
 @law(
     when=_one_solvent,
     source="OpenStax Organic Chemistry, §2.9, Predicting Acid-Base Reactions from pKa Values",
-    source="OpenStax Organic Chemistry, §2.9, Predicting Acid-Base Reactions from pKa Values",
 )
 def proton_transfer(log_constant, used, formed):
     """The log of the constant of a proton transfer is the pKa of the acid formed less that used.
@@ -186,10 +185,6 @@ def _apart(candidates, chosen):
 
 @law(
     when=_apart,
-    source=(
-        "OpenStax Organic Chemistry, §2.9, Predicting Acid-Base Reactions from pKa "
-        "Values; OpenStax Organic Chemistry, §2.8, Acid and Base Strength"
-    ),
     source=(
         "OpenStax Organic Chemistry, §2.9, Predicting Acid-Base Reactions from pKa "
         "Values; OpenStax Organic Chemistry, §2.8, Acid and Base Strength"
@@ -292,11 +287,6 @@ def _through_the_ring(log_ratio, sigma_, anchor_log_ratio, anchor_sigma, positio
 
 @law(
     when=_through_the_ring,
-    source=(
-        "Hammett, J. Am. Chem. Soc. 59:96 (1937), doi:10.1021/ja01280a022; Wikipedia, "
-        "Hammett equation, https://en.wikipedia.org/wiki/Hammett_equation, read on "
-        "2026-12-20"
-    ),
     source=(
         "Hammett, J. Am. Chem. Soc. 59:96 (1937), doi:10.1021/ja01280a022; Wikipedia, "
         "Hammett equation, https://en.wikipedia.org/wiki/Hammett_equation, read on "

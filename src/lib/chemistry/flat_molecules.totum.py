@@ -155,11 +155,6 @@ def skeletons(most):
         "(1931), doi:10.1007/BF01339530), by exhaustive search; the written proof in "
         "docs/research/flat-molecules is not machine-checked"
     ),
-    fitted_on=(
-        "every way to link up to 14 atoms, in the Hückel model (Hückel, Z. Phys. 70:204 "
-        "(1931), doi:10.1007/BF01339530), by exhaustive search; the written proof in "
-        "docs/research/flat-molecules is not machine-checked"
-    ),
 )
 def one_high_level_takes_three_links(count, links):
     """Three times the number of levels above 1 is at most the number of links and one more.
@@ -175,11 +170,6 @@ def one_high_level_takes_three_links(count, links):
 
 @law(
     when=_in_one_piece,
-    fitted_on=(
-        "every way to link up to 14 atoms, in the Hückel model (Hückel, Z. Phys. 70:204 "
-        "(1931), doi:10.1007/BF01339530), by exhaustive search; the written proof in "
-        "docs/research/flat-molecules is not machine-checked"
-    ),
     fitted_on=(
         "every way to link up to 14 atoms, in the Hückel model (Hückel, Z. Phys. 70:204 "
         "(1931), doi:10.1007/BF01339530), by exhaustive search; the written proof in "
@@ -202,11 +192,6 @@ def weak_levels_and_double_bonds_share_the_links(count, links):
         "(1931), doi:10.1007/BF01339530), by exhaustive search; no proof of it is "
         "machine-checked"
     ),
-    fitted_on=(
-        "every way to link up to 14 atoms, in the Hückel model (Hückel, Z. Phys. 70:204 "
-        "(1931), doi:10.1007/BF01339530), by exhaustive search; no proof of it is "
-        "machine-checked"
-    ),
 )
 def weak_levels_take_two_links(count, links):
     """At most half the links, and one more, is the number of levels between -1 and 1."""
@@ -215,11 +200,6 @@ def weak_levels_take_two_links(count, links):
 
 @law(
     when=_skeleton,
-    fitted_on=(
-        "every way to link up to 14 atoms, in the Hückel model (Hückel, Z. Phys. 70:204 "
-        "(1931), doi:10.1007/BF01339530), by exhaustive search; no proof of it is "
-        "machine-checked"
-    ),
     fitted_on=(
         "every way to link up to 14 atoms, in the Hückel model (Hückel, Z. Phys. 70:204 "
         "(1931), doi:10.1007/BF01339530), by exhaustive search; no proof of it is "
@@ -238,11 +218,6 @@ def levels_at_zero_take_three_links(count, links):
         "(1931), doi:10.1007/BF01339530), by exhaustive search; no proof of it is "
         "machine-checked"
     ),
-    fitted_on=(
-        "every way to link up to 14 atoms, in the Hückel model (Hückel, Z. Phys. 70:204 "
-        "(1931), doi:10.1007/BF01339530), by exhaustive search; no proof of it is "
-        "machine-checked"
-    ),
 )
 def levels_at_zero_cost_double_bonds(count, links):
     """Twice the levels at zero and the double bonds are together at most the links and two more."""
@@ -251,9 +226,6 @@ def levels_at_zero_cost_double_bonds(count, links):
 
 @law(
     when=_few_links,
-    source=(
-        "Acharya, Jeter and Jiang, Median eigenvalues of subcubic graphs, arXiv:2502.13139 (2025)"
-    ),
     source=(
         "Acharya, Jeter and Jiang, Median eigenvalues of subcubic graphs, arXiv:2502.13139 (2025)"
     ),

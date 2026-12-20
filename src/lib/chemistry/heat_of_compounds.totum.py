@@ -131,10 +131,6 @@ def _residual(compound, heat, values):
 @law(
     when=_warm,
     source=(
-        "Wikipedia, Kopp's law (Kopp–Neumann law), "
-        "https://en.wikipedia.org/wiki/Kopp%E2%80%93Neumann_law, read on 2026-12-20"
-    ),
-    source=(
         "Wikipedia, Kopp's law (Kopp-Neumann law), "
         "https://en.wikipedia.org/wiki/Kopp%E2%80%93Neumann_law, read on 2026-12-20"
     ),

@@ -241,9 +241,6 @@ def _two_bond_energies(heat, broken, formed):
     source=(
         "OpenStax Chemistry 2e, §7.5, Strengths of Ionic and Covalent Bonds (average bond energies)"
     ),
-    source=(
-        "OpenStax Chemistry 2e, §7.5, Strengths of Ionic and Covalent Bonds (average bond energies)"
-    ),
 )
 def heat_of_a_step(heat, broken, formed):
     """A step takes in the energy of the bond that it breaks and gives out that of the one it makes.
@@ -261,10 +258,6 @@ def heat_of_a_step(heat, broken, formed):
     always=(
         "A step must climb to its end, so a step that takes in heat has a barrier at least as "
         "high, and no barrier is below zero."
-    ),
-    source=(
-        "Wikipedia, Energy profile (chemistry), "
-        "https://en.wikipedia.org/wiki/Energy_profile_(chemistry), read on 2026-12-20"
     ),
     source=(
         "Wikipedia, Energy profile (chemistry), "
@@ -541,10 +534,6 @@ def _comparable(share, alkane, kind, reactivity, temperature, calibrated_at):
 
 @law(
     when=_comparable,
-    source=(
-        "OpenStax Organic Chemistry, §10.2, Preparing Alkyl Halides from Alkanes: Radical "
-        "Halogenation"
-    ),
     source=(
         "OpenStax Organic Chemistry, §10.2, Preparing Alkyl Halides from Alkanes: Radical "
         "Halogenation"

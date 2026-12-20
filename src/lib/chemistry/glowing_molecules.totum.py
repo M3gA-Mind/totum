@@ -133,10 +133,6 @@ def _kasha_range(rungs):
         "Kasha, Discuss. Faraday Soc. 9:14 (1950), doi:10.1039/DF9500900014; Wikipedia, "
         "Kasha's rule, https://en.wikipedia.org/wiki/Kasha%27s_rule, read on 2026-12-20"
     ),
-    source=(
-        "Kasha, Discuss. Faraday Soc. 9:14 (1950), doi:10.1039/DF9500900014; Wikipedia, "
-        "Kasha's rule, https://en.wikipedia.org/wiki/Kasha%27s_rule, read on 2026-12-20"
-    ),
 )
 def kasha_rule(rungs):
     """At least 99% of fluorescence comes from the lowest rung, from every initial rung.
@@ -166,11 +162,6 @@ def _el_sayed_range(rungs, rung):
 
 @law(
     when=_el_sayed_range,
-    source=(
-        "El-Sayed, J. Chem. Phys. 38:2834 (1963), doi:10.1063/1.1733610; Wikipedia, "
-        "El-Sayed rule (Mostafa El-Sayed), https://en.wikipedia.org/wiki/El-Sayed_rule, "
-        "read on 2026-12-20"
-    ),
     source=(
         "El-Sayed, J. Chem. Phys. 38:2834 (1963), doi:10.1063/1.1733610; Wikipedia, "
         "El-Sayed rule (Mostafa El-Sayed), https://en.wikipedia.org/wiki/El-Sayed_rule, "

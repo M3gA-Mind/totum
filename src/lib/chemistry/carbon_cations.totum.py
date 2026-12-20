@@ -161,7 +161,6 @@ def _a_step_of_the_ladder(fewer, more):
 @law(
     when=_a_step_of_the_ladder,
     source="OpenStax Organic Chemistry, §7.9, Carbocation Structure and Stability",
-    source="OpenStax Organic Chemistry, §7.9, Carbocation Structure and Stability",
 )
 def more_carbons_steady_the_cation(fewer, more):
     """Each carbon added beside the charge lowers the hydride affinity, so it steadies the cation.
@@ -354,10 +353,6 @@ def _ionic_with_sourced_energies(alkene, cation, conditions="ionic"):
 
 @law(
     when=_ionic_with_sourced_energies,
-    source=(
-        "OpenStax Organic Chemistry, §7.8, Orientation of Electrophilic Additions: "
-        "Markovnikov's Rule"
-    ),
     source=(
         "OpenStax Organic Chemistry, §7.8, Orientation of Electrophilic Additions: "
         "Markovnikov's Rule"
@@ -610,10 +605,6 @@ def _measured_on_both_roads(fewer, more):
         "OpenStax Organic Chemistry, §11.3, Characteristics of the SN2 Reaction; OpenStax "
         "Organic Chemistry, §11.5, Characteristics of the SN1 Reaction"
     ),
-    source=(
-        "OpenStax Organic Chemistry, §11.3, Characteristics of the SN2 Reaction; OpenStax "
-        "Organic Chemistry, §11.5, Characteristics of the SN1 Reaction"
-    ),
 )
 def the_roads_run_in_opposite_orders(fewer, more):
     """More carbons beside the carbon slow the one-step road and speed the road through a cation.
@@ -813,10 +804,6 @@ def _both_energies_known(before, after):
 
 @law(
     when=_both_energies_known,
-    source=(
-        "OpenStax Organic Chemistry, §7.11, Evidence for the Mechanism of Electrophilic "
-        "Additions: Carbocation Rearrangements"
-    ),
     source=(
         "OpenStax Organic Chemistry, §7.11, Evidence for the Mechanism of Electrophilic "
         "Additions: Carbocation Rearrangements"

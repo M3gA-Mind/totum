@@ -169,12 +169,6 @@ def _tafel_slope_range(slope, temperature, transfer):
 @law(
     when=_tafel_slope_range,
     source=(
-        "Wikipedia, Butler–Volmer equation, "
-        "https://en.wikipedia.org/wiki/Butler%E2%80%93Volmer_equation, read on "
-        "2026-12-20; Wikipedia, Tafel equation, "
-        "https://en.wikipedia.org/wiki/Tafel_equation, read on 2026-12-20"
-    ),
-    source=(
         "Wikipedia, Butler-Volmer equation, "
         "https://en.wikipedia.org/wiki/Butler%E2%80%93Volmer_equation, read on "
         "2026-12-20; Wikipedia, Tafel equation, "

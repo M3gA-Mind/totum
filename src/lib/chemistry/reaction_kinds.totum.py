@@ -118,7 +118,6 @@ def _sum(steps):
         "again cancels in the sum of any steps."
     ),
     source="OpenStax Chemistry 2e, §12.6, Reaction Mechanisms",
-    source="OpenStax Chemistry 2e, §12.6, Reaction Mechanisms",
 )
 def steps_add_up(steps, whole):
     """The steps of a reaction add up to the whole, and what comes between them cancels."""
@@ -443,7 +442,6 @@ def _room_for_the_base(bromide, base, shares):
 
 @law(
     when=_room_for_the_base,
-    source="OpenStax Organic Chemistry, §11.7, Elimination Reactions: Zaitsev's Rule",
     source="OpenStax Organic Chemistry, §11.7, Elimination Reactions: Zaitsev's Rule",
 )
 def zaitsev(bromide, base, shares):

@@ -243,10 +243,6 @@ def field_splitting(geometry, ligand_charge, distance, r2, r4):
         "Wikipedia, Crystal field theory, "
         "https://en.wikipedia.org/wiki/Crystal_field_theory, read on 2026-12-20"
     ),
-    source=(
-        "Wikipedia, Crystal field theory, "
-        "https://en.wikipedia.org/wiki/Crystal_field_theory, read on 2026-12-20"
-    ),
 )
 def tetrahedral_is_four_ninths(octahedral_gap, tetrahedral_gap):
     """For the same metal, ligands and distance, the tetrahedral gap is -4/9 of the octahedral."""
@@ -392,10 +388,6 @@ def _there_is_a_choice(geometry, d, gap, pairing, seen):
         "OpenStax Chemistry 2e, §19.3, Spectroscopic and Magnetic Properties of "
         "Coordination Compounds"
     ),
-    source=(
-        "OpenStax Chemistry 2e, §19.3, Spectroscopic and Magnetic Properties of "
-        "Coordination Compounds"
-    ),
 )
 def spin_follows_the_gap(geometry, d, gap, pairing, seen):
     """The unpaired electrons seen are those of the filling with less energy.
@@ -430,12 +422,6 @@ _NEIGHBOURS = exact("1/2")
 
 @law(
     when=_orbit_is_quenched,
-    source=(
-        "Wikipedia, Magnetochemistry (spin-only formula), "
-        "https://en.wikipedia.org/wiki/Magnetochemistry, read on 2026-12-20; OpenStax "
-        "Chemistry 2e, §19.3, Spectroscopic and Magnetic Properties of Coordination "
-        "Compounds"
-    ),
     source=(
         "Wikipedia, Magnetochemistry (spin-only formula), "
         "https://en.wikipedia.org/wiki/Magnetochemistry, read on 2026-12-20; OpenStax "
@@ -499,10 +485,6 @@ def _only_pi_acids(metal, ligands, charge, metal_bonds):
 
 @law(
     when=_only_pi_acids,
-    source=(
-        "Wikipedia, 18-electron rule, https://en.wikipedia.org/wiki/18-electron_rule, "
-        "read on 2026-12-20"
-    ),
     source=(
         "Wikipedia, 18-electron rule, https://en.wikipedia.org/wiki/18-electron_rule, "
         "read on 2026-12-20"

@@ -399,12 +399,6 @@ def _above_zero_kelvin(observed, gap, temperature):
         "read on 2026-12-20; Eyring, J. Chem. Phys. 3:107 (1935), doi:10.1063/1.1749604, "
         "the activated complex"
     ),
-    source=(
-        "Wikipedia, Thermodynamic and kinetic reaction control, "
-        "https://en.wikipedia.org/wiki/Thermodynamic_versus_kinetic_reaction_control, "
-        "read on 2026-12-20; Eyring, J. Chem. Phys. 3:107 (1935), doi:10.1063/1.1749604, "
-        "the activated complex"
-    ),
 )
 def product_ratio(observed, gap, temperature):
     """The ratio of two products is exp(gap / RT), for the gap that decides between them.

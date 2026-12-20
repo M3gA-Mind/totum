@@ -1085,12 +1085,6 @@ def _factors(table, m, n, a, b, apart):
         "inequality holds for every pair of functions."
     ),
     source=(
-        "Wikipedia, Cauchy–Schwarz inequality, "
-        "https://en.wikipedia.org/wiki/Cauchy%E2%80%93Schwarz_inequality, read on "
-        "2026-12-20; Häser and Ahlrichs, J. Comput. Chem. 10:104 (1989), "
-        "doi:10.1002/jcc.540100111, an integral bound for prescreening"
-    ),
-    source=(
         "Wikipedia, Cauchy-Schwarz inequality, "
         "https://en.wikipedia.org/wiki/Cauchy%E2%80%93Schwarz_inequality, read on "
         "2026-12-20; Häser and Ahlrichs, J. Comput. Chem. 10:104 (1989), "

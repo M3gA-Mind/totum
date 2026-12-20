@@ -103,7 +103,6 @@ def _rare(rate, enthalpy, entropy, temperature, molecularity):
 @law(
     when=_rare,
     source=("Eyring, J. Chem. Phys. 3:107 (1935), doi:10.1063/1.1749604, the activated complex"),
-    source=("Eyring, J. Chem. Phys. 3:107 (1935), doi:10.1063/1.1749604, the activated complex"),
 )
 def eyring(rate, enthalpy, entropy, temperature, molecularity):
     """Molecules at the top of a barrier are in balance with those below, and cross at kT/h.
@@ -123,11 +122,6 @@ def eyring(rate, enthalpy, entropy, temperature, molecularity):
     always=(
         "It is an identity of the algebra: the temperature in front of the exponential of Eyring's "
         "rate adds one RT to the enthalpy, at any temperature and for any molecularity."
-    ),
-    source=(
-        "Eyring, J. Chem. Phys. 3:107 (1935), doi:10.1063/1.1749604, the activated "
-        "complex; Wikipedia, Eyring equation, "
-        "https://en.wikipedia.org/wiki/Eyring_equation, read on 2026-12-20"
     ),
     source=(
         "Eyring, J. Chem. Phys. 3:107 (1935), doi:10.1063/1.1749604, the activated "
@@ -293,10 +287,6 @@ def _two_swings_and_their_masses(light, heavy, light_mass, heavy_mass):
         "Wikipedia, Kinetic isotope effect, "
         "https://en.wikipedia.org/wiki/Kinetic_isotope_effect, read on 2026-12-20"
     ),
-    source=(
-        "Wikipedia, Kinetic isotope effect, "
-        "https://en.wikipedia.org/wiki/Kinetic_isotope_effect, read on 2026-12-20"
-    ),
 )
 def heavier_swings_slower(light, heavy, light_mass, heavy_mass):
     """The same bond swings at a wavenumber that goes as one over the root of its mass.
@@ -324,10 +314,6 @@ def _a_light_bond_and_a_heavy_one(observed, light, heavy, temperature):
 
 @law(
     when=_a_light_bond_and_a_heavy_one,
-    source=(
-        "Wikipedia, Kinetic isotope effect, "
-        "https://en.wikipedia.org/wiki/Kinetic_isotope_effect, read on 2026-12-20"
-    ),
     source=(
         "Wikipedia, Kinetic isotope effect, "
         "https://en.wikipedia.org/wiki/Kinetic_isotope_effect, read on 2026-12-20"
@@ -491,11 +477,6 @@ def _unattracted(rate, rate_a, rate_b, radius_a, radius_b, charge_a, charge_b):
 
 @law(
     when=_unattracted,
-    source=(
-        "von Smoluchowski, Z. Phys. Chem. 92:129 (1918), doi:10.1515/zpch-1918-9209; "
-        "Wikipedia, Diffusion-controlled reaction, "
-        "https://en.wikipedia.org/wiki/Diffusion-controlled_reaction, read on 2026-12-20"
-    ),
     source=(
         "von Smoluchowski, Z. Phys. Chem. 92:129 (1918), doi:10.1515/zpch-1918-9209; "
         "Wikipedia, Diffusion-controlled reaction, "

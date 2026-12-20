@@ -34,7 +34,6 @@ _none = quantity("0 mol/L")
         "so it cannot change whether the reaction balances."
     ),
     source="OpenStax Chemistry 2e, §12.7, Catalysis (a catalyst is not consumed)",
-    source="OpenStax Chemistry 2e, §12.7, Catalysis (a catalyst is not consumed)",
 )
 def catalyst_keeps_the_balance(plain, catalysed, catalyst):
     """A catalyst stands on both sides in the same amount, so the reaction balances as before.
@@ -63,10 +62,6 @@ def _four_rate_constants(forward, back, forward_catalysed, back_catalysed):
 
 @law(
     when=_four_rate_constants,
-    source=(
-        "OpenStax Chemistry 2e, §13.3, Shifting Equilibria: Le Châtelier's Principle "
-        "(effect of a catalyst)"
-    ),
     source=(
         "OpenStax Chemistry 2e, §13.3, Shifting Equilibria: Le Châtelier's Principle "
         "(effect of a catalyst)"
@@ -757,11 +752,6 @@ def _one_gas_that_leaves(covered, sticking, leaving, pressure):
         "Langmuir adsorption model, "
         "https://en.wikipedia.org/wiki/Langmuir_adsorption_model, read on 2026-12-20"
     ),
-    source=(
-        "Langmuir, J. Am. Chem. Soc. 40:1361 (1918), doi:10.1021/ja02242a004; Wikipedia, "
-        "Langmuir adsorption model, "
-        "https://en.wikipedia.org/wiki/Langmuir_adsorption_model, read on 2026-12-20"
-    ),
 )
 def langmuir_isotherm(covered, sticking, leaving, pressure):
     """One gas on a surface covers K p / (1 + K p) of the sites, where K = sticking / leaving.
@@ -857,11 +847,6 @@ def _neither_pulls(specificity, limit, charge, other_charge):
         "diffusion-controlled reactions of enzymes; Bar-Even et al., Biochemistry 50:4402 "
         "(2011), doi:10.1021/bi2002289, enzyme kcat/Km far below the diffusion limit"
     ),
-    source=(
-        "Alberty and Hammes, J. Phys. Chem. 62:154 (1958), doi:10.1021/j150560a005, "
-        "diffusion-controlled reactions of enzymes; Bar-Even et al., Biochemistry 50:4402 "
-        "(2011), doi:10.1021/bi2002289, enzyme kcat/Km far below the diffusion limit"
-    ),
 )
 def no_faster_than_meeting(specificity, limit, charge, other_charge):
     """An enzyme's kcat/Km is no more than the rate at which it and its substrate meet.
@@ -889,11 +874,6 @@ def _an_enzyme_that_does_something(specificity):
 
 @law(
     when=_an_enzyme_that_does_something,
-    source=(
-        "Albery and Knowles, Biochemistry 15:5631 (1976), doi:10.1021/bi00670a032, "
-        "catalytic efficiency and perfect enzymes; Bar-Even et al., Biochemistry 50:4402 "
-        "(2011), doi:10.1021/bi2002289"
-    ),
     source=(
         "Albery and Knowles, Biochemistry 15:5631 (1976), doi:10.1021/bi00670a032, "
         "catalytic efficiency and perfect enzymes; Bar-Even et al., Biochemistry 50:4402 "

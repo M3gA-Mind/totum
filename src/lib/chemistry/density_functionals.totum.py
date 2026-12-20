@@ -586,12 +586,6 @@ def _clear_choice(found, measured_, density):
         "doi:10.1103/PhysRevLett.77.3865; Perdew, Ernzerhof and Burke, J. Chem. Phys. "
         "105:9982 (1996), doi:10.1063/1.472933"
     ),
-    source=(
-        "Kohn and Sham, Phys. Rev. 140:A1133 (1965), doi:10.1103/PhysRev.140.A1133; "
-        "Perdew, Burke and Ernzerhof, Phys. Rev. Lett. 77:3865 (1996), "
-        "doi:10.1103/PhysRevLett.77.3865; Perdew, Ernzerhof and Burke, J. Chem. Phys. "
-        "105:9982 (1996), doi:10.1063/1.472933"
-    ),
 )
 def gives_the_bond(found, measured_, density):
     """Approximate: the energy to take a molecule apart is within a quarter of what is measured.

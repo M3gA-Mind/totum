@@ -267,10 +267,6 @@ def _two_charges_in_the_span_measured(gamma, total, constant, charge):
         "Wikipedia, Ion association, https://en.wikipedia.org/wiki/Ion_association, read "
         "on 2026-12-20"
     ),
-    source=(
-        "Wikipedia, Ion association, https://en.wikipedia.org/wiki/Ion_association, read "
-        "on 2026-12-20"
-    ),
 )
 def ion_pairing(gamma, total, constant, charge):
     """Magnesium sulfate's coefficient is that of the free ions, times their share, as the pairs go.
@@ -509,11 +505,6 @@ def _a_chain_of_the_series(cmc, carbons):
 
 @law(
     when=_a_chain_of_the_series,
-    source=(
-        "Klevens, J. Am. Oil Chem. Soc. 30:74 (1953), doi:10.1007/bf02635002; Mukerjee "
-        "and Mysels, NSRDS-NBS 36 (1971), doi:10.6028/nbs.nsrds.36, critical micelle "
-        "concentrations"
-    ),
     source=(
         "Klevens, J. Am. Oil Chem. Soc. 30:74 (1953), doi:10.1007/bf02635002; Mukerjee "
         "and Mysels, NSRDS-NBS 36 (1971), doi:10.6028/nbs.nsrds.36, critical micelle "

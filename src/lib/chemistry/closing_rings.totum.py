@@ -249,12 +249,6 @@ def _ring_of_overlaps(count, electrons, twists):
         "Hückel's rule, https://en.wikipedia.org/wiki/H%C3%BCckel%27s_rule, read on "
         "2026-12-20"
     ),
-    source=(
-        "Hückel, Z. Phys. 70:204 (1931), doi:10.1007/BF01339530; Woodward and Hoffmann, "
-        "Angew. Chem. Int. Ed. 8:781 (1969), doi:10.1002/anie.196907811; Wikipedia, "
-        "Hückel's rule, https://en.wikipedia.org/wiki/H%C3%BCckel%27s_rule, read on "
-        "2026-12-20"
-    ),
 )
 def huckel_and_mobius(count, electrons, twists):
     """A ring of p orbitals is steady with 4n+2 electrons if its sign holds, 4n if it flips once.
@@ -268,12 +262,6 @@ def huckel_and_mobius(count, electrons, twists):
 
 @law(
     when=_ring_of_overlaps,
-    source=(
-        "Woodward and Hoffmann, Angew. Chem. Int. Ed. 8:781 (1969), "
-        "doi:10.1002/anie.196907811; Wikipedia, Woodward–Hoffmann rules, "
-        "https://en.wikipedia.org/wiki/Woodward%E2%80%93Hoffmann_rules, read on "
-        "2026-12-20"
-    ),
     source=(
         "Woodward and Hoffmann, Angew. Chem. Int. Ed. 8:781 (1969), "
         "doi:10.1002/anie.196907811; Wikipedia, Woodward-Hoffmann rules, "
@@ -305,12 +293,6 @@ def _two_systems(first, second):
 
 @law(
     when=_two_systems,
-    source=(
-        "Woodward and Hoffmann, Angew. Chem. Int. Ed. 8:781 (1969), "
-        "doi:10.1002/anie.196907811; Wikipedia, Woodward–Hoffmann rules, "
-        "https://en.wikipedia.org/wiki/Woodward%E2%80%93Hoffmann_rules, read on "
-        "2026-12-20"
-    ),
     source=(
         "Woodward and Hoffmann, Angew. Chem. Int. Ed. 8:781 (1969), "
         "doi:10.1002/anie.196907811; Wikipedia, Woodward-Hoffmann rules, "
@@ -349,12 +331,6 @@ def _chain_that_closes(count, lit=False):
 
 @law(
     when=_chain_that_closes,
-    source=(
-        "Woodward and Hoffmann, Angew. Chem. Int. Ed. 8:781 (1969), "
-        "doi:10.1002/anie.196907811; Wikipedia, Woodward–Hoffmann rules, "
-        "https://en.wikipedia.org/wiki/Woodward%E2%80%93Hoffmann_rules, read on "
-        "2026-12-20"
-    ),
     source=(
         "Woodward and Hoffmann, Angew. Chem. Int. Ed. 8:781 (1969), "
         "doi:10.1002/anie.196907811; Wikipedia, Woodward-Hoffmann rules, "
@@ -834,11 +810,6 @@ def _near_the_known_temperature(observed, known_temperature, known_rate, energy,
 
 @law(
     when=_near_the_known_temperature,
-    source=(
-        "Eyring, J. Chem. Phys. 3:107 (1935), doi:10.1063/1.1749604, the activated "
-        "complex; Wikipedia, Eyring equation, "
-        "https://en.wikipedia.org/wiki/Eyring_equation, read on 2026-12-20"
-    ),
     source=(
         "Eyring, J. Chem. Phys. 3:107 (1935), doi:10.1063/1.1749604, the activated "
         "complex; Wikipedia, Eyring equation, "

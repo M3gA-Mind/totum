@@ -319,11 +319,6 @@ def _within_a_tenth(gamma, ionic_strength_, z_plus, z_minus):
 @law(
     when=_within_a_tenth,
     source=(
-        "Wikipedia, Debye–Hückel theory, "
-        "https://en.wikipedia.org/wiki/Debye%E2%80%93H%C3%BCckel_equation, read on "
-        "2026-12-20"
-    ),
-    source=(
         "Wikipedia, Debye-Hückel theory, "
         "https://en.wikipedia.org/wiki/Debye%E2%80%93H%C3%BCckel_equation, read on "
         "2026-12-20"
@@ -349,10 +344,6 @@ def _within_a_fifth(gamma, ionic_strength_, z_plus, z_minus):
 
 @law(
     when=_within_a_fifth,
-    source=(
-        "Davies, J. Chem. Soc. 2093 (1938), doi:10.1039/JR9380002093; Wikipedia, Davies "
-        "equation, https://en.wikipedia.org/wiki/Davies_equation, read on 2026-12-20"
-    ),
     source=(
         "Davies, J. Chem. Soc. 2093 (1938), doi:10.1039/JR9380002093; Wikipedia, Davies "
         "equation, https://en.wikipedia.org/wiki/Davies_equation, read on 2026-12-20"
