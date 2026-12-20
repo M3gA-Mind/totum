@@ -277,7 +277,18 @@ def _slow_and_flat(binds, depth, radius, mass_):
         return False
 
 
-@law(when=_slow_and_flat)
+@law(
+    when=_slow_and_flat,
+    source=(
+        "Tong, Quantum Mechanics (Cambridge lecture notes), section 4.2.2, Bound States "
+        "in 3d, with Eq. 2.38 of section 2.3.1: the s-wave of a spherical well is the "
+        "odd solution of the one-dimensional well, which exists only if 2 m V0 "
+        "a^2/hbar^2 > pi^2/4, that is, k0 a > pi/2 (shallow wells in three dimensions "
+        "hold no bound state); Fitzpatrick, Quantum Mechanics (University of Texas "
+        "lecture notes), Scattering Theory, Resonances, Eq. 1345: sqrt(2 m |V0| "
+        "a^2/hbar^2) = pi/2 is the condition for a bound state at zero energy"
+    ),
+)
 def s_wave_binds(binds: bool, depth, radius, mass_):
     """A flat well holds a bound s-wave exactly when k0 R is above pi/2, and not otherwise.
 

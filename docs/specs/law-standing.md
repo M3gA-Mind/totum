@@ -27,6 +27,10 @@ A law takes exactly one of the three. `totum --laws` prints the standing of each
 - A law that waits for prover support, such as Maxwell's relations, slow-speed Larmor radiation
   and Fermi's golden rule (issue [#321](https://github.com/tinyhumansai/totum/issues/321)), keeps
   `source=` or `fitted_on=` until the proof exists. Say in its docstring what the proof needs.
+- A `@law` that only does bookkeeping, such as counting an allele in a genotype file, claims
+  nothing about nature and has no source, fit or derivation to give. None of the three standings
+  fits it, so it waits in `DEFERRED` with that reason (`variants.carries`). The way out is to make
+  it a plain function with its own check, which is a change to the program and not to this page.
 - A law that restates a consequence of another law, without deriving it, is a candidate for
   `from_=`. `tests/test_law_inventory.py` lists those with `check_law_inventory`.
 
