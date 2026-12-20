@@ -4777,6 +4777,14 @@ def _read_residual(
                     )
                 else:
                     source = _polynomial(source, len(run.atoms))
+                    _ask(
+                        not any(
+                            run.atoms[n].jet is not None and any(run.atoms[n].jet.index)
+                            for n in _reachable(run.atoms, source)
+                        ),
+                        "a first_order source with a field derivative must be a "
+                        "first_order_from row that follows its partial derivative",
+                    )
                 result, name = _read_first_order(
                     run,
                     given,
