@@ -4,9 +4,8 @@ A vector or a matrix here is a fixed list of numbers or formulas. Every operatio
 out at once, entry by entry, with scalar arithmetic. The dot product conjugates the left entry when
 a vector contains exact algebraic values. The cross product uses real entries, and the determinant
 uses a cofactor sum. The certificate records operands of symbolic cross products and determinants
-when it can record the arithmetic that formed their entries. The independent checker verifies a
-rational rank witness from a nonzero minor and independent null vectors. Formula matrices use
-scalar claims for a left inverse of the pivot columns and for the normalized null vectors.
+when it can record the arithmetic that formed their entries. Inverse, rank, null space, and
+characteristic polynomial are in `elimination.py`.
 
 The sizes are fixed when a vector is made, and a mismatch is an error. There is no
 broadcasting, and no float entry.

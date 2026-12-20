@@ -204,7 +204,9 @@ What the tests do about this independent library-code obligation:
 
 ## Where it lives
 
-`src/totum/algebra/vectors.py`. Vector claims use ordinary scalar certificates, with construction records
+`src/totum/algebra/vectors.py` holds vectors, matrices, `dot`, `cross`, and `det`.
+`src/totum/algebra/elimination.py` holds `inverse`, `rank`, `null_space`, `left_kernel`,
+`rank_certificate`, and `char_poly`. Vector claims use ordinary scalar certificates, with construction records
 where the operations above apply.
 Row reduction reuses the exact reduction used to balance reactions. Formula rank and kernel
 certificates include matrix operands so the checker can reconstruct the product identities. For points, squared distances, cosines, and an exact lattice
