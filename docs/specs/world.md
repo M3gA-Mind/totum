@@ -24,9 +24,7 @@ Each section is a folder in `src/lib/`. Use a program by its unique name, as in 
 
 Use `use("constants").speed_of_light` for the SI value, `use("particles").electron.mass` for the CODATA electron mass, and `use("orbits").sun.temperature` for the IAU nominal solar temperature. The nominal Earth used in `orbits` has the IAU radius. For Earth's other radii, choose the mean, NASA equatorial or polar, WGS 84 equatorial, or IGRF reference radius in `constants` according to the model. `use("expansion")` supplies today's measured background temperature and Planck's redshift at last scattering. Published reference values can also check a calculation. For example, `hydrogen` compares its calculated Bohr radius with `use("constants").bohr_radius_codata`.
 
-Pass counts, indices and integer charges as integers, such as `0` or `1`. Library calls refuse Boolean
-numbers with a named `ChemError`. Parameters declared to accept truth values still take `True` and
-`False`. See [the numeric limits](language/limits.md#numbers-and-amplitudes).
+Pass counts, indices and integer charges as integers, such as `0` or `1`. Library calls refuse Boolean numbers with a named `ChemError`. Parameters declared to accept truth values still take `True` and `False`. See [the numeric limits](language/limits.md#numbers-and-amplitudes).
 
 ## Foundations
 
@@ -492,10 +490,8 @@ The library cannot define these, and does not guess:
 
 ## What cannot be computed
 
-Known laws do not make everything computable. Describing many quantum particles exactly takes effort that grows exponentially with their number, so a glass of water cannot be simulated from its electrons. A full state of qubits stops at 12 here if every outcome can happen, and only circuits without an eighth of a turn go further. Large magnets without a simple pattern, and the
-states behind the fractional quantum Hall effect, are out of reach for the same reason. A theorem
-about qubits is checked for the number of them that it names, and its docstring says why a finite
-check covers every state, where it does. Turbulent and chaotic motion loses its predictability over time.
+Known laws do not make everything computable. Describing many quantum particles exactly takes effort that grows exponentially with their number, so a glass of water cannot be simulated from its electrons. A full state of qubits stops at 12 here if every outcome can happen, and only circuits without an eighth of a turn go further. Large magnets without a simple pattern and the states behind the fractional quantum Hall effect are out of reach for the same reason. A theorem about qubits is checked for the number it names, and its docstring explains where a finite check covers every state.
+Turbulent and chaotic motion loses its predictability over time.
 
 Each experiment uses the level of theory that suits it. Whole-cell models list selected processes and often borrow constants from other organisms. They help identify gaps in understanding but have no computed range for prediction.
 

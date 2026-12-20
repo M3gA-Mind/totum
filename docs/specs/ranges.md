@@ -7,7 +7,6 @@ The [map of the world](world.md) says what each program of the library claims. T
 
 Metric pull-back uses one distinct real unknown per new coordinate and the domain conditions for the map and metric. Schwarzschild and ingoing Eddington–Finkelstein agree for `M > 0`, `r > 0`, `-1 < u < 1`, and either side of `r = 2M`. The ingoing chart is regular on the future horizon, where the Kretschmann scalar is `3/(4M^4)`. At fixed positive mass the scalar exceeds any positive bound `B` for `r < 1` and `r < 48 M^2/B`. The plane-wave charts overlap wherever `sin(u)` is nonzero. The first squared Rosen scale approaches zero at `u = 0`, where the Brinkmann metric still has constant Riemann entries and determinant −1.
 
-
 See [cell population ranges](ranges/chemistry-and-life.md#cell-populations) for the shared-substrate proofs, mixed populations under treatment, and tumour fits.
 
 In `ecoli_core`, the knockout result uses steady state, the published biomass drain, the cited

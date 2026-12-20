@@ -177,7 +177,8 @@ claim that it cannot show, with a case if it finds one.
 - `pulled_back(metric, to)` evaluates on symbolic events. It requires a source
   metric with one row and column per old coordinate and one distinct real unknown
   per new coordinate. It computes a tensor and leaves chart invertibility to a
-  separate proof. See [changing metric coordinates](../language.md#changing-metric-coordinates).
+  separate proof. To check curvature in the new chart, first show equality with an explicit
+  metric and pass that metric to `Curvature`. See [changing metric coordinates](../language.md#changing-metric-coordinates).
 - `least` and `greatest` take written-out polynomials in unknowns. There is no set type.
   See [least and greatest](../finite-sets.md) for the limits on changes and substitutions.
 - [Indexed sums and products](../series.md#indexed-families-sums-and-products) use one symbolic
