@@ -168,7 +168,7 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
    and say which observable and reading time the proof and the simulation share.
 - **No required runtime dependencies.** Adding a dependency needs an ADR. The `sos` extra finds
   candidates for exact checking, as described in [ADR 97](docs/adr/0097-search-for-sums-of-squares.md).
-- A new word in the language goes in `language.py`, `__init__.py`, and
+- A new word in the language goes in the module of `language/` for its domain, `__init__.py`, and
   `docs/specs/language.md` in the same change, with tests.
 
 ## Coding Style
@@ -236,7 +236,7 @@ someone who has never seen the code can read what it does, how to use it, and wh
 | what the project can do | `README.md`, with a short example, and `ROADMAP.md` |
 | a kind of claim, or what claims rest on | how the site shows it, in `site/src/`; look at its pages and its playground |
 | a page that an agent should read, or a library program or law | nothing by hand for a program or a law: `llms-full.txt` is never checked in, and the site build, the wheel build, and `totum --llms` make it from the pages. `llms.txt` lists documents only; if you change the title or description of one it links to, run `uv run python site/scripts/llms.py`, and a test fails if it is old |
-| a module, a command, or a way of working | this file |
+| a module, a command, or a way of working | this file, and the `README.md` of the package it is in |
 | something that is hard to reverse | a new record in `docs/adr/`, with what was decided against and why |
 
 **How to write it.**
