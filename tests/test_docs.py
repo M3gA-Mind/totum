@@ -508,7 +508,6 @@ def test_the_causal_structure_decision_shows_a_conditional_first_hit(
     ]
 
 
-
 def test_field_and_first_order_decision_is_linked_from_the_reference_and_index() -> None:
     decision = "0105-fields-of-unknown-shape-and-first-order-parts.md"
     reference = (DOCS / "specs/language.md").read_text(encoding="utf-8")
