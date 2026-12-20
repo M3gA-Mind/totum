@@ -148,8 +148,9 @@ def check_file(path: str | Path, *, cache_dir: str | Path | None = None) -> Chec
     """Check a proof file, optionally reusing its exact, successful certificate verdict.
 
     The opt-in disk cache keys on every input to standalone replay: the exact compressed or plain
-    bytes, proof format, the source of every module of this checker, and the Python implementation and version. Only a
-    successful replay is stored. A miss is checked from the same byte snapshot that was hashed.
+    bytes, proof format, the source of every module of this checker, and the Python implementation
+    and version. Only a successful replay is stored. A miss is checked from the same byte snapshot
+    that was hashed.
     """
     try:
         if cache_dir is None:
