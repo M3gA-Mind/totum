@@ -876,6 +876,64 @@ def test_derivative_examples_must_supply_one_consistent_jet_at_each_point(
     assert message in result.problems[0].message
 
 
+def test_refuses_an_example_that_names_a_jet_no_premise_mentions() -> None:
+    result = check(
+        dedent("""
+        @theorem
+        def a_slope_nothing_restricts():
+            x, y = unknown("x"), unknown("y")
+            F = field("F", "1", of=[x], order=1)
+            with given(partial(F(x), x) == 1, example=[x == 0, y == 1, partial(F(y), y) == 2,
+                                                       partial(F(x), x) == 1]):
+                return show(partial(F(x), x) == 1)
+        """)
+    )
+    [problem] = result.problems
+    assert "the example names partial(F(y), y), which no given mentions" in problem.message
+
+
+def test_refuses_a_derivative_premise_under_a_rule_that_cannot_write_it() -> None:
+    """Only `show` about numbers has a residual for each premise, so another rule refuses it."""
+    result = check(
+        dedent("""
+        @theorem
+        def a_slope_with_a_witness():
+            x, z = unknown("x"), unknown("z")
+            F = field("F", "1", of=[x], order=1)
+            slope = partial(F(x), x)
+            with given(slope == z, example=[x == 0, z == 1, slope == 1]):
+                return there_is(z == 1)
+        """)
+    )
+    [problem] = result.problems
+    assert "a premise about partial derivatives is allowed only in `show`" in problem.message
+
+
+def test_does_not_join_branches_whose_premise_is_about_a_derivative() -> None:
+    """The join of two sides would be a `cases` statement, which has no residual to replay."""
+    result = check(
+        dedent("""
+        @theorem
+        def a_slope_on_both_sides():
+            x, z = unknown("x"), unknown("z")
+            F = field("F", "1", of=[x], order=1)
+            slope = partial(F(x), x)
+            with given(slope == z):
+                with given(x > 0):
+                    show(z == slope)
+                with given(x <= 0):
+                    show(z == slope)
+                return True
+        """)
+    )
+    assert result.ok, result.problems
+    [theorem] = result.theorems
+    assert [one.rule for one in theorem.shown] == ["numbers", "numbers"]
+    book = Book()
+    assert book.add(theorem)
+    assert not certificates.check(book.data()).problems
+
+
 def test_derivative_example_checks_retained_domain_at_its_point() -> None:
     result = check(
         dedent("""
