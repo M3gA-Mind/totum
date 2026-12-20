@@ -190,8 +190,7 @@ claim that it cannot show, with a case if it finds one.
   must be defined and smooth at zero, including those retained when a term cancels.
   You can use the result in a later `partial`. Evaluation is internal to this operation.
   The rule checks a coefficient at zero.
-  Uniform bounds on the quadratic remainder and evaluation of field arguments that depend
-  on `eps` are deferred. See [first-order parts](../language.md#first-order-parts).
+  Uniform bounds on the quadratic remainder are deferred. See [first-order parts](../language.md#first-order-parts).
 - `pulled_back(metric, to)` evaluates on symbolic events. It requires a source
   metric with one row and column per old coordinate and one distinct real unknown
   per new coordinate. It computes a tensor and leaves chart invertibility to a
