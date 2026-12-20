@@ -17,22 +17,7 @@ In `cells_growth`, positive biomass and zero biomass change force net growth to 
 
 The modified Monod and Pirt fits use aerobic, glucose-limited E. coli K-12 MG1655 at 37 °C and pH 7. Modified Monod accepts residual glucose at or above the adopted minimum of 12 µg/L. The Pirt range is 0.10 to 0.40 per hour, the reported chemostat span. The parameter bounds give no bound on prediction error. See [the cell library](../../src/lib/cells/README.md#growth-in-a-chemostat) for the independent yield comparison and the fit sources. See [glycolysis](ranges/chemistry-and-life.md#glycolysis) for the conserved pools and ATP ceiling. See [guided-wave ranges](ranges/fields.md) for lines, conducting guides and cavities, and Gaussian beams. See [Ranges in cosmology](ranges/cosmology.md) for expansion, inflation, and the oldest light. See [nuclear ranges](ranges/nuclei.md) for nuclear structure, decay, and fission. See [molecular dispersion ranges](ranges/chemistry-and-life.md#molecular-dispersion) for finite molecular pairs.
 
-In `relativity`, `first_order_energy_is_newtons_kinetic_energy` gives an exact coefficient at zero squared-speed scale. The scale `eps` multiplies v² in the Lorentz factor. At `eps = 0` the square root has argument one for every finite speed parameter. The finite-speed relativistic energy still requires a subluminal speed.
-
-## Linear gravity
-
-The [linear gravity](world.md#the-cosmos) plane-wave proofs use real constant
-amplitudes and covectors on Cartesian Minkowski spacetime with c = 1. For a
-nonzero Lorenz-gauge amplitude in vacuum, the covector is null. A nonzero null
-covector has two physical polarizations after residual gauge; a zero covector
-gives a constant perturbation.
-
-The Brinkmann pull-back holds to first order in wave strength for any C³
-profile F, with Brinkmann shape ε F″/2. The local chart is regular near ε = 0
-at each event. The free-fall ring theorem uses a C² plus profile and
-infinitesimal separations. The axial fractional changes relative to the
-unperturbed ring are F/2 and −F/2 at first order. These coefficient identities
-are exact.
+In `relativity`, `first_order_energy_is_newtons_kinetic_energy` gives an exact coefficient at zero squared-speed scale. The scale `eps` multiplies v² in the Lorentz factor. At `eps = 0` the square root has argument one for every finite speed parameter. The finite-speed relativistic energy still requires a subluminal speed. The [linear gravity](world.md#the-cosmos) plane-wave proofs use real constant amplitudes and covectors on Cartesian Minkowski spacetime with c = 1. For a nonzero Lorenz-gauge amplitude in vacuum, the covector is null. A nonzero null covector has two physical polarizations after residual gauge; a zero covector gives a constant perturbation. The Brinkmann pull-back holds to first order in wave strength for any C³ profile F, with Brinkmann shape ε F″/2. The local chart is regular near ε = 0 at each event. The free-fall ring theorem uses a C² plus profile and infinitesimal separations. The axial fractional changes relative to the unperturbed ring are F/2 and −F/2 at first order. These coefficient identities are exact.
 
 ## Shortcuts that were compared
 

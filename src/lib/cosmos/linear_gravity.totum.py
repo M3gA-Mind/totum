@@ -30,7 +30,7 @@ For a vacuum cosine mode in Lorenz gauge, the covector is null when the amplitud
 nonzero. Nonzero null covectors give two physical polarizations after residual gauge.
 A weak Brinkmann wave admits a local transverse traceless chart, and a plus wave
 changes the two transverse radii of a free-fall ring by opposite fractions at first order.
-See MTW §§35.4–35.6 and Carroll, Spacetime and Geometry §7.4.
+See MTW §§35.4 to 35.6 and Carroll, Spacetime and Geometry §7.4.
 
 What they do not prove:
 
@@ -741,7 +741,7 @@ def brinkmanns_exact_wave_is_plus_polarized_at_first_order():
 
     Use new coordinates (u, v, X, Y) with u = t - z and v = (t + z)/2 at ε = 0.
     Keep u fixed and set the old coordinates to x = (1 + ε F/2) X,
-    y = (1 - ε F/2) Y and (t + z)/2 = v + ε F′(X² - Y²)/4.
+    y = (1 - ε F/2) Y and (t + z)/2 = v + ε F'(X² - Y²)/4.
     This is a local chart for sufficiently small ε because its Jacobian is invertible
     at ε = 0. The coefficient of ε in the pulled-back metric has just
     h_XX = F(u), h_YY = -F(u). Returning to Cartesian time and longitudinal
