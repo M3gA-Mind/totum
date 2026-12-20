@@ -320,3 +320,38 @@ def gauge_waves_move_at_any_speed_and_carry_no_curvature():
             for row in plane
             for entry in row
         )
+
+
+@theorem
+def the_lorenz_wave_equation_with_matter():
+    """In Lorenz gauge, □ h̄_ab = −16π T_ab is equivalent to G¹_ab = 8π T_ab.
+
+    For a perfect fluid, use the density and pressure scaled by 8π as in
+    matter_tells_space_how_to_curve. At first order the stress uses the flat metric.
+    The equivalence is pointwise and uses the same Lorenz condition as in vacuum.
+    """
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    h = _arbitrary_ripple(event, 2)
+    bar, divergence, slope = _lorenz_data(h, event)
+    curvature = linear_curvature(h, event)
+    eta = curvature.metric
+    wave = [[_box(bar[a][b], eta, event) for b in _AXES] for a in _AXES]
+    density, pressure = unknown("scaled_density"), unknown("scaled_pressure")
+    motion = tuple(unknown(f"u{a}") for a in _AXES)
+    stress = [
+        [(density + pressure) * motion[a] * motion[b] + pressure * eta[a][b] for b in _AXES]
+        for a in _AXES
+    ]
+    einstein_form = [curvature.einstein[a][b] == stress[a][b] for a in _AXES for b in _AXES]
+    wave_form = [wave[a][b] == -2 * stress[a][b] for a in _AXES for b in _AXES]
+    with given(*(entry == 0 for entry in divergence + [v for row in slope for v in row])):
+        with given(*einstein_form):
+            forward = _gravity.matter_tells_space_how_to_curve(
+                curvature, density, pressure, motion
+            ) and all(show(equation) for equation in wave_form)
+        with given(*wave_form):
+            return (
+                forward
+                and all(show(equation) for equation in einstein_form)
+                and (_gravity.matter_tells_space_how_to_curve(curvature, density, pressure, motion))
+            )
