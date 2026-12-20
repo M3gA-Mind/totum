@@ -49,17 +49,21 @@ model = network(
     objective={1: 1},
 )
 
-oxidation_only = network([oxidation_column])
+oxidation_only = network(
+    [oxidation_column], composition={name: species for species, name in names.items()}
+)
 ethanol_feed = medium(
     "ethanol feed without NAD+",
     [
         exchange("ethanol", taken_up=rate),
+        exchange("NAD+", taken_up=0 * rate),
         exchange("acetaldehyde", given_off=rate),
         exchange("NADH", given_off=rate),
         exchange("proton", given_off=rate),
     ],
 )
 adenosine_pool_change = metabolism.adenosine_pool_change
+atp_rate, adp_rate, amp_rate = metabolism.atp_rate, metabolism.adp_rate, metabolism.amp_rate
 bounded_population_rates = populations.bounded_population_rates
 bounded_population_invariants = populations.bounded_population_invariants
 nonnegative_death = populations.nonnegative_death
@@ -86,7 +90,8 @@ def growth_demand_is_infeasible_without_adh1():
 @theorem
 def adenosine_is_conserved_for_every_flux():
     """The glucose and pyruvate glycolysis network conserves the ATP + ADP + AMP pool."""
-    return show(adenosine_pool_change == 0)
+    with given(atp_rate, adp_rate, amp_rate):
+        return show(adenosine_pool_change == 0)
 
 
 @theorem

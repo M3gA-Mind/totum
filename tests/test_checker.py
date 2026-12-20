@@ -686,7 +686,9 @@ def test_five_cell_claims_pass_strict_certification_and_replay_without_totum(
 ) -> None:
     path = EXAMPLES / "gene_to_growth.totum.py"
     proofs = tmp_path / "proofs.json"
-    assert main(["--no-sorry", "--certified", "--evidence", "--proofs", str(proofs), str(path)]) == 0
+    assert (
+        main(["--no-sorry", "--certified", "--evidence", "--proofs", str(proofs), str(path)]) == 0
+    )
     output = capsys.readouterr().out.splitlines()
     (citation,) = [line.strip() for line in output if line.strip().startswith("cited: ")]
     assert "the 'ADH1' protein" in citation
@@ -710,7 +712,8 @@ def test_five_cell_claims_pass_strict_certification_and_replay_without_totum(
     (production,) = claims["ethanol_feed_without_nad_cannot_supply_acetaldehyde"]
     assert "acetaldehyde" in production[-1]
     assert "ethanol feed without NAD+" in production[-1]
-    assert "Farkas ray" in production[-1]
+    assert "a Farkas ray rules out steady state" in production[-1]
+    assert "reaction 1 requires at least 1/1000 mol/s" in production[-1]
 
     checker = tmp_path / "certificates.py"
     checker.write_bytes(Path(certificates.__file__).read_bytes())
@@ -721,13 +724,21 @@ def test_five_cell_claims_pass_strict_certification_and_replay_without_totum(
         text=True,
         check=True,
     ).stdout
-    assert {
+    assert set(claims) == {
         "adh1_enables_ethanol_oxidation",
+        "adh1_is_needed_for_model_growth",
         "adenosine_is_conserved_for_every_flux",
         "ethanol_feed_without_nad_cannot_supply_acetaldehyde",
         "growth_demand_is_infeasible_without_adh1",
         "a_population_on_a_bounded_medium_stays_bounded",
-    } <= set(replay.splitlines())
+    }
+    for name in claims:
+        assert name in replay.splitlines()
+    pool = replay.split("\nadenosine_is_conserved_for_every_flux\n", 1)[1].split("\n\n", 1)[0]
+    for species in ("ATP", "ADP", "AMP"):
+        assert f"({species} change)" in pool
+    assert "flux_" in pool
+    assert "so: (ATP change) + (ADP change) + (AMP change) == 0" in pool
 
 
 def test_exact_division_checks_the_reduced_fraction() -> None:

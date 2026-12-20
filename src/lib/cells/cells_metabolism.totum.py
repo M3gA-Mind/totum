@@ -132,13 +132,23 @@ def _pool_change(model, weights, fluxes):
     return dot(row, matrix(*model.stoichiometry) @ fluxes)
 
 
-adenosine_pool_change = _pool_change(core_network, _adenosine, _fluxes(core_network))
+_core_fluxes = _fluxes(core_network)
+_atp_change = unknown("ATP change")
+_adp_change = unknown("ADP change")
+_amp_change = unknown("AMP change")
+adenosine_pool_change = _atp_change + _adp_change + _amp_change
+# Keep the individual rows in the certificate before their sum cancels.
+atp_rate, adp_rate, amp_rate = (
+    change == _pool_change(core_network, {name: 1}, _core_fluxes)
+    for change, name in [(_atp_change, "atp"), (_adp_change, "adp"), (_amp_change, "amp")]
+)
 
 
 @theorem
 def test_adenosine_is_conserved_for_every_flux():
     """ATP, ADP and AMP together stay constant for every flux in the glucose and pyruvate medium."""
-    return show(adenosine_pool_change == 0)
+    with given(atp_rate, adp_rate, amp_rate):
+        return show(adenosine_pool_change == 0)
 
 
 @theorem
