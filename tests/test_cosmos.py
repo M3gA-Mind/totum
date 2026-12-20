@@ -1978,15 +1978,26 @@ def test_pure_gauge_ripples_have_no_curvature(linear_gravity_proofs: dict[str, A
 
 
 @pytest.mark.library_program("cosmos/linear_gravity")
-def test_lorenz_gauge_turns_einsteins_equations_into_the_wave_equation(
+def test_the_lorenz_gauge_theorems_state_only_what_they_prove(
     linear_gravity_proofs: dict[str, Any],
 ) -> None:
     names = {theorem["name"] for theorem in linear_gravity_proofs["theorems"]}
     assert {
+        "einstein_tensor_and_wave_operator_differ_by_divergence_terms",
+        "the_gauge_change_shifts_the_divergence_by_box_xi",
+        "the_wave_equation_with_matter_holds_for_a_constant_dust_ripple",
+    } <= names
+    assert not names & {
         "lorenz_gauge_turns_einsteins_equations_into_the_wave_equation",
         "a_supplied_gauge_solution_reaches_lorenz_gauge",
         "the_lorenz_wave_equation_with_matter",
-    } <= names
+    }
+    conclusions = {
+        theorem["name"]: len(theorem["shows"]) for theorem in linear_gravity_proofs["theorems"]
+    }
+    assert conclusions["einstein_tensor_and_wave_operator_differ_by_divergence_terms"] == 16
+    assert conclusions["the_gauge_change_shifts_the_divergence_by_box_xi"] == 4
+    assert conclusions["the_wave_equation_with_matter_holds_for_a_constant_dust_ripple"] > 16
 
     result = check("""
 linear = use("linear_gravity")
