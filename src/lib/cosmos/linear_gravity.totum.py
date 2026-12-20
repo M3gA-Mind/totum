@@ -11,19 +11,33 @@ equal to a multiple of the stress tensor. See MTW §18.1 and Carroll, Spacetime 
 
 What is proved, and what is not. `linear_curvature` is defined by the linearised formulas
 below: the first-order Riemann tensor is built from the first-order connection, and Ricci and
-Einstein from it with the flat metric. The theorems show that, for every ripple, this Riemann
-tensor is the textbook second-derivative expression and that the divergence of its Einstein
-tensor vanishes. That `linear_curvature` equals `first_order` of the exact `Curvature` of
-`eta + eps * h` is checked for one closed-form diagonal ripple only, in the tests. It is not a
-theorem for every ripple, because `Curvature` cannot yet differentiate metric entries that
-contain field applications and `first_order` cannot yet take a formula that contains `partial`
-steps. tinyhumansai/totum#626 tracks it.
+Einstein from it with the flat metric.
 
-The Lorenz-gauge wave equation G¹ = -□h̄/2 is not a theorem for every ripple either. The theorems
-prove the identity 2 G¹ + □h̄ = (divergence terms), and the law for how a gauge change shifts the
-divergence. Concluding that the divergence terms vanish needs a `given` about derivatives, which
-Totum cannot yet state. tinyhumansai/totum#629 tracks it. `lorenz_wave_operator` does the step
-for one ripple at a time. The dust example is checked in full for one closed-form ripple.
+What the theorems prove, for every ripple of that kind:
+
+- The first-order Riemann tensor of `linear_curvature` equals the textbook second-derivative
+  formula, in all 256 entries, and has the Riemann symmetries.
+- The first-order part of the exact Riemann tensor of `einstein_equations.Curvature`, for the
+  metric η + ε h, equals `linear_curvature`'s Riemann in 21 entries: the independent ones under
+  the Riemann symmetries. The symmetries of the exact tensor are assumed, not proved.
+- The divergence of the first-order Einstein tensor vanishes.
+- The first-order Riemann tensor of every pure-gauge ripple vanishes, including Eddington's
+  coordinate waves of any slowness.
+- The identity 2 G¹ + □h̄ = (divergence terms) for the Einstein tensor and the wave operator on
+  the trace-reversed ripple, and the law that a gauge shift changes the divergence by -□ξ.
+
+What they do not prove:
+
+- That the first-order parts of the exact Ricci, scalar and Einstein curvature equal those of
+  `linear_curvature`. That is an argument, set out in the docstring of `linear_curvature`, and
+  the program does not check it. The only theorem about contractions is a product rule on
+  abstract fields, with no `Curvature` in it. They are compared with the exact curvature in a
+  test for one closed-form diagonal ripple only.
+- The Lorenz-gauge wave equation G¹ = -□h̄/2 for every ripple, and that a gauge shift reaches
+  Lorenz gauge. Concluding that the divergence terms vanish needs a `given` about derivatives,
+  which Totum cannot yet state. tinyhumansai/totum#629 tracks it. `lorenz_wave_operator` does
+  the step for one ripple at a time. The dust example is checked in full for one closed-form
+  ripple.
 """
 
 _gravity = use("einstein_equations")
@@ -97,18 +111,30 @@ def linear_curvature(h, event):
     Riemann, Ricci and Einstein have all their indices down, as in Curvature.
     The result's metric is the flat background used in the first-order stress tensor.
 
-    Take Curvature's first-order part term by term. Its connection starts at order eps because
-    the flat metric is constant. The quadratic connection term in Riemann has zero first-order
-    coefficient. Lowering the first connection index uses the constant metric at this order.
-    Riemann and Ricci vanish at zero, so contracting with the first-order inverse adds nothing,
-    and the trace term in Einstein uses only the constant metric.
+    The Riemann coefficient is checked against `Curvature` in 21 entries, as the theorem
+    `exact_riemann_has_the_linear_curvature_of_every_ripple` says. The Ricci, scalar and Einstein
+    coefficients are not checked against `Curvature`. They rest on this argument, whose steps
+    Totum does not check:
 
-    The result is defined by these formulas. Its equality with the first-order part of the
-    exact Curvature is checked for one closed-form ripple, not proved for every ripple.
+    1. The exact Riemann tensor vanishes at ε = 0, because the flat metric is constant.
+    2. Each exact Riemann entry is ε times a function that is smooth in ε near zero, because
+       its denominators come from the determinant, which is -1 there.
+    3. The exact metric and inverse metric are smooth in ε, and equal η at ε = 0.
+    4. Each summand of a contraction is a product of such factors, so its coefficient of ε
+       is the value at zero of the smooth factors times the Riemann coefficient. The theorem
+       `coefficient_of_a_product_with_a_factor_that_vanishes_at_zero` checks this product rule
+       for abstract fields only.
+    5. The coefficient of a sum is the sum of the coefficients.
+    6. Lowering an index, the quadratic connection term and the trace term, as `Curvature`
+       builds them, behave as this paragraph says. The code that does this is read, not
+       compared with this function.
+    7. The 235 Riemann entries not compared follow from the symmetries, which are assumed for
+       the exact tensor.
 
-    On CPython 3.14, the full Curvature took 47 ms for the diagonal test h_tt = x**2
-    and refused a diagonal field h_tt = F(t, x, y, z) in 3 ms. Its symbolic slope uses
-    change, which refuses field applications. These timings exclude library loading.
+    This function takes the same coefficient term by term. The connection starts at order ε.
+    The quadratic connection term in Riemann has no first-order part. Riemann and Ricci vanish
+    at zero, so contracting with the first-order inverse adds nothing, and the trace term in
+    Einstein uses only the constant metric.
     """
     _check_event(event)
     # The family η + ε h is affine in ε. Its coefficient is h even when h contains
@@ -278,6 +304,27 @@ def einstein_tensor_and_wave_operator_differ_by_divergence_terms():
 
 
 @theorem
+def linear_riemann_has_the_riemann_symmetries_for_every_ripple():
+    """Every linear Riemann entry is antisymmetric in each pair and unchanged by swapping pairs.
+
+    This covers all 256 entries, for the ten arbitrary fields with two continuous derivatives.
+    It is the linear half of what the 21-component comparison below uses to reach the other
+    235 entries.
+    """
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    riemann = linear_curvature(_arbitrary_ripple(event, 2), event).riemann
+    return all(
+        show(riemann[b][a][c][d] == -riemann[a][b][c][d])
+        and show(riemann[a][b][d][c] == -riemann[a][b][c][d])
+        and show(riemann[c][d][a][b] == riemann[a][b][c][d])
+        for a in _AXES
+        for b in _AXES
+        for c in _AXES
+        for d in _AXES
+    )
+
+
+@theorem
 def the_gauge_change_shifts_the_divergence_by_box_xi():
     """For every C² ripple h and C² covector ξ, subtracting the gauge ripple of ξ from h changes
     the divergence of h̄ from D_b to D_b - □ξ_b.
@@ -377,4 +424,73 @@ def the_wave_equation_with_matter_holds_for_a_constant_dust_ripple():
     wave = lorenz_wave_operator(h, event)
     return _gravity.matter_tells_space_how_to_curve(curvature, density, 0, motion) and all(
         show(wave[a][b] == -2 * density * motion[a] * motion[b]) for a in _AXES for b in _AXES
+    )
+
+
+@theorem
+def exact_riemann_has_the_linear_curvature_of_every_ripple():
+    """Compare 21 all-down Riemann entries for ten arbitrary smooth fields.
+
+    The 21 entries are the independent ones under the Riemann symmetries: antisymmetry in the
+    first pair, antisymmetry in the last pair, and exchange of the two pairs. The other 235
+    entries are not compared. The linear tensor has these symmetries, and
+    `linear_riemann_has_the_riemann_symmetries_for_every_ripple` proves them for all 256 entries.
+    This program does not prove them for the exact tensor. They are assumed, because the exact
+    entries are built from a symmetric metric, its symmetric inverse, and mixed second
+    derivatives that commute, and they survive taking the coefficient of eps. Proving all 256
+    entries would add minutes to the check, so it is left to a reader who doubts the assumption.
+    """
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    eps = unknown("eps")
+    h = _arbitrary_ripple(event, 2)
+    family = ripple(h)
+
+    def metric(t, x, y, z):
+        """Use the same perturbation parameter at every coordinate."""
+        return family(t, x, y, z, eps)
+
+    coefficient = linear_curvature(h, event)
+    with given(det(matrix(*metric(*event))) < 0):
+        exact_curvature = _gravity.Curvature(metric, event)
+        pairs = [(a, b) for a in _AXES for b in range(a + 1, 4)]
+        return all(
+            show(
+                first_order(exact_curvature.riemann[a][b][c][d], eps)
+                == coefficient.riemann[a][b][c][d]
+            )
+            for i, (a, b) in enumerate(pairs)
+            for c, d in pairs[i:]
+        )
+
+
+@theorem
+def coefficient_of_a_product_with_a_factor_that_vanishes_at_zero():
+    """Give the coefficient of ε in a chain of products when the last factor is ε times a field.
+
+    This is only algebra on abstract fields A, B, C and D of one unknown. It says that if
+    R = ε B(ε), then the coefficient of ε in (a + ε A) R is a B(0), and likewise for the
+    next two products with a second inverse factor and a metric factor and one half.
+
+    It is the product rule behind the contractions in `linear_curvature`, and nothing else.
+    `Curvature` does not appear, so this does not show that the exact Ricci, scalar or
+    Einstein curvature has the coefficient that `linear_curvature` gives. The steps that
+    would show it are listed in the docstring of `linear_curvature` and are not checked.
+    """
+    eps = unknown("eps")
+    a, b, c = (
+        unknown(name)
+        for name in ("first inverse at zero", "second inverse at zero", "metric at zero")
+    )
+    A = field("A", of=[eps], order=1)
+    B = field("B", of=[eps], order=1)
+    C = field("C", of=[eps], order=1)
+    D = field("D", of=[eps], order=1)
+    riemann = eps * B(eps)
+    ricci_term = (a + eps * A(eps)) * riemann
+    scalar_term = (b + eps * C(eps)) * ricci_term
+    trace_term = (c + eps * D(eps)) * scalar_term / 2
+    return (
+        show(first_order(ricci_term, eps) == a * B(0))
+        and show(first_order(scalar_term, eps) == b * a * B(0))
+        and show(first_order(trace_term, eps) == c * b * a * B(0) / 2)
     )

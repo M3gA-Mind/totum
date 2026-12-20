@@ -164,6 +164,10 @@ Calling a [`Field`](language.md#fields-of-unknown-shape) returns an `Unknown` in
 value unit. A call and its partial derivatives represent entries of the field's jet at the call's
 arguments.
 
+| Kind | Read | Gives |
+| --- | --- | --- |
+| `Unknown` | `f.has_field` | whether the formula contains a field value or derivative, including an application retained after cancellation |
+
 ## Chemistry
 
 ```python totum
