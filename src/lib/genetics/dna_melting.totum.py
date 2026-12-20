@@ -151,7 +151,8 @@ def _in_molar_salt(strand, total, salt, measured_melting, gap):
 
 _FITTED_DATA = (
     "the melting of 108 oligonucleotide duplexes in 1 M NaCl, fitted as the unified "
-    "nearest-neighbour parameters of SantaLucia 1998, PNAS 95:1460, doi:10.1073/pnas.95.4.1460, Table 2"
+    "nearest-neighbour parameters of SantaLucia 1998, PNAS 95:1460, "
+    "doi:10.1073/pnas.95.4.1460, Table 2"
 )
 
 
