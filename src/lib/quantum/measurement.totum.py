@@ -33,7 +33,14 @@ def _some_results_on_one_space(ways):
     )
 
 
-@law(when=_some_results_on_one_space)
+@law(
+    when=_some_results_on_one_space,
+    source=(
+        "David Tong, Topics in Quantum Mechanics lecture notes, "
+        "https://davidtong.org/teaching/topics-in-quantum-mechanics/, §5.4.2, "
+        "Generalised Measurements"
+    ),
+)
 def results_are_complete(ways):
     """Something is always found: K-dagger K added over all results changes nothing."""
     first, *rest = (effect(way) for way in ways)
@@ -93,7 +100,14 @@ def _two_observables_and_a_state(a, b, rho):
     )
 
 
-@law(when=_two_observables_and_a_state)
+@law(
+    when=_two_observables_and_a_state,
+    source=(
+        "David Tong, Quantum Mechanics lecture notes, "
+        "https://davidtong.org/teaching/quantum-mechanics/, §3.4.1, The Heisenberg "
+        "Uncertainty Principle"
+    ),
+)
 def no_two_sharp(a, b, rho):
     """The spreads of two observables multiply to at least half the average of their commutator.
 

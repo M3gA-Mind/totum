@@ -40,7 +40,13 @@ def _partly_filled_chain(hopping, particles):
     )
 
 
-@law(when=_partly_filled_chain)
+@law(
+    when=_partly_filled_chain,
+    source=(
+        "P. Hohenberg and W. Kohn, Inhomogeneous Electron Gas, Phys. Rev. 136, B864 "
+        "(1964), doi:10.1103/PhysRev.136.B864"
+    ),
+)
 def hohenberg_kohn(hopping, particles):
     """For every pair of site potentials, equal ground densities fix their difference to a constant.
 

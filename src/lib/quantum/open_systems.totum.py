@@ -102,7 +102,11 @@ def done_to_half_a_pair(change):
     always=(
         "Choi's theorem: a change is possible exactly if the state it makes of half a pair is a "
         "state, for every change."
-    )
+    ),
+    source=(
+        "M.-D. Choi, Completely positive linear maps on complex matrices, Linear "
+        "Algebra Appl. 10, 285 (1975), doi:10.1016/0024-3795(75)90075-0"
+    ),
 )
 def can_happen(change):
     """A change of a qubit must give a state also if done to one half of a pair.

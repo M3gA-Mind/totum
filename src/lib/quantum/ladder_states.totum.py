@@ -109,7 +109,14 @@ def _a_state_with_some_length(state):
     return not _m.is_zero((_superposition.overlap(state, state) * turn(0)).re)
 
 
-@law(when=_a_state_with_some_length)
+@law(
+    when=_a_state_with_some_length,
+    source=(
+        "David Tong, Quantum Mechanics lecture notes, "
+        "https://davidtong.org/teaching/quantum-mechanics/, §3.4.1, The Heisenberg "
+        "Uncertainty Principle"
+    ),
+)
 def uncertain(state):
     """The spreads of place and momentum multiply to at least 1/2, or 1/4 when squared."""
     product = spread_squared(placed, state) * spread_squared(pushed, state)
@@ -168,7 +175,13 @@ def later(state, angle):
     return {n: x * phase(-(n + _half) * angle) for n, x in state.items()}
 
 
-@law(always="The product rule gives it for every wave with a slope, at every point.")
+@law(
+    always="The product rule gives it for every wave with a slope, at every point.",
+    source=(
+        "David Tong, Quantum Mechanics lecture notes, "
+        "https://davidtong.org/teaching/quantum-mechanics/, §3.4, Commutation Relations"
+    ),
+)
 def place_and_momentum_do_not_commute(wave, points):
     """x (p f) - p (x f) = i f for every wave f, as p is -i times the slope.
 

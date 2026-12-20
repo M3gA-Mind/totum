@@ -520,7 +520,14 @@ def _a_wave_that_leaves_the_beam(area, k, forward):
     return k > 0 * k
 
 
-@law(when=_a_wave_that_leaves_the_beam)
+@law(
+    when=_a_wave_that_leaves_the_beam,
+    source=(
+        "David Tong, Topics in Quantum Mechanics lecture notes, "
+        "https://davidtong.org/teaching/topics-in-quantum-mechanics/, §6.2.4, The "
+        "Optical Theorem"
+    ),
+)
 def optical_theorem(area, k, forward):
     """The total area is (4 pi / k) Im f(0): what leaves the beam is shown by the forward wave."""
     return abs(area - 4 * pi / k * forward) < area / 10**4
@@ -629,7 +636,14 @@ def _far_and_weak(area, coupling, energy, reduced_mass, angle, screening, identi
     return 2 * k * sin(angle / 2) * screening > 20 and sommerfeld < _tenth
 
 
-@law(when=_far_and_weak)
+@law(
+    when=_far_and_weak,
+    source=(
+        "David Tong, Topics in Quantum Mechanics lecture notes, "
+        "https://davidtong.org/teaching/topics-in-quantum-mechanics/, §6.4, Rutherford "
+        "Scattering"
+    ),
+)
 def rutherford(area, coupling, energy, reduced_mass, angle, screening, identical: bool):
     """A screened charge, seen from well inside its screen, scatters as Rutherford says (to 1%).
 

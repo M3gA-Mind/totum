@@ -126,7 +126,6 @@ UNREVIEWED_LAYERS = frozenset(
         "motion",
         "nuclei",
         "particles",
-        "quantum",
     }
 )
 """Library folders whose laws are still being given a standing (issue 351).
@@ -135,12 +134,48 @@ Every other folder must give each law `source=`, `fitted_on=` or `from_=`. Each 
 finishes a folder removes it here. The conventions are in `docs/specs/law-standing.md`.
 """
 
-DEFERRED: dict[tuple[str, str], str] = {}
+DEFERRED: dict[tuple[str, str], str] = {
+    ("angular_momentum", "whole_is_j_times_j_plus_one"): "no verified source yet",
+    ("cold_atoms", "degenerate_gas_condenses"): "no verified source yet",
+    ("cold_atoms", "trap_condensate_fraction"): "no verified source yet",
+    ("cold_atoms", "landau_criterion"): "no verified source yet",
+    ("cold_atoms", "quantized_whirls"): "no verified source yet",
+    ("cold_atoms", "doppler_floor"): "no verified source yet",
+    ("decoherence", "coherence_dies_first"): "no verified source yet",
+    ("dirac", "clifford_rule"): "no verified source yet",
+    ("driven_atoms", "optical_bloch"): "no verified source yet",
+    ("driven_atoms", "steady_scattering"): "no verified source yet",
+    ("driven_atoms", "power_broadening"): "no verified source yet",
+    ("driven_atoms", "light_shift"): "no verified source yet",
+    ("ladder_states", "slopes_push"): "no verified source yet",
+    ("many_particles", "swapped_signs"): "no verified source yet",
+    ("open_systems", "times_fit"): "no verified source yet",
+    ("paired_excitations", "bogoliubov_keeps_commutators"): "no verified source yet",
+    ("paired_excitations", "bogoliubov_spectrum"): "no verified source yet",
+    ("paired_excitations", "bogoliubov_sound"): "no verified source yet",
+    ("path_integrals", "phase_stands_still"): "no verified source yet",
+    ("quantum_light", "could_be_a_wave"): "no verified source yet",
+    ("resonance_poles", "shell_breit_wigner"): "no verified source yet",
+    ("scattering", "levinson_square_well"): "no verified source yet",
+    ("scattering", "low_energy_area"): "no verified source yet",
+    ("scattering", "born_shift"): "no verified source yet",
+    ("scattering", "mott"): "no verified source yet",
+    ("self_polarizing_beams", "sokolov_ternov"): "no verified source yet",
+    ("self_polarizing_beams", "against_or_along"): "no verified source yet",
+    ("semiclassical", "quantum_virial"): "no verified source yet",
+    ("spin", "half_angle"): "no verified source yet",
+    ("spin", "quantum_limit"): "no verified source yet",
+    ("time_evolution", "dyson_remainder"): "no verified source yet",
+    ("time_evolution", "averages_change_by_commutators"): "no verified source yet",
+    ("time_evolution", "stays_the_same"): "no verified source yet",
+    ("trapped_condensates", "thomas_fermi_condensate"): "no verified source yet",
+}
 """Laws that wait for something else, by program and name, and why no standing can be stated yet.
 
 An entry is for a law that is neither derived nor sourced nor fitted, and whose proof waits on
 the language or the prover. A law that only needs prover support to be derived keeps `source=`
-and does not belong here.
+and does not belong here. A law whose reason is "no verified source yet" is waiting for
+a source that someone has read and checked, and goes on the list until then.
 """
 
 STANDING_KEYWORDS = frozenset({"source", "fitted_on", "from_"})

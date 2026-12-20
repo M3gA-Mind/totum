@@ -57,7 +57,14 @@ def _one_record_for_each_way(probability, amplitudes, records):
     return len(amplitudes) > 0 and len(amplitudes) == len(records)
 
 
-@law(when=_one_record_for_each_way)
+@law(
+    when=_one_record_for_each_way,
+    source=(
+        "David Tong, Topics in Quantum Mechanics lecture notes, "
+        "https://davidtong.org/teaching/topics-in-quantum-mechanics/, §5.5.2, "
+        "Decoherence"
+    ),
+)
 def overlap_is_coherence(probability, amplitudes, records):
     """Two ways interfere as much as their records are alike: by the overlap of the two."""
     # The chances added, plus the interference of each pair of ways, weighted by
@@ -79,7 +86,13 @@ def _visibility_and_knowledge_as_shares(visibility_, knowledge):
     return 0 <= visibility_ <= 1 and 0 <= knowledge <= 1
 
 
-@law(when=_visibility_and_knowledge_as_shares)
+@law(
+    when=_visibility_and_knowledge_as_shares,
+    source=(
+        "B.-G. Englert, Fringe Visibility and Which-Way Information: An Inequality, "
+        "Phys. Rev. Lett. 77, 2154 (1996), doi:10.1103/PhysRevLett.77.2154"
+    ),
+)
 def stripes_or_path(visibility_, knowledge):
     """Clear stripes and knowledge of the path exclude each other (Englert, 1996).
 

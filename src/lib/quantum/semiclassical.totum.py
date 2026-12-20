@@ -31,7 +31,14 @@ def _allowed_action(level, action):
     return _level_number(level) and _kind(action, _action_dimension) and action > 0 * action
 
 
-@law(when=_allowed_action)
+@law(
+    when=_allowed_action,
+    source=(
+        "David Tong, Topics in Quantum Mechanics lecture notes, "
+        "https://davidtong.org/teaching/topics-in-quantum-mechanics/, §2.2.4, "
+        "Bohr-Sommerfeld Quantisation"
+    ),
+)
 def bohr_sommerfeld(level, action):
     """The one-way action is (n + 1/2) h/2, where n counts levels from zero.
 
@@ -232,7 +239,14 @@ def _opaque_barrier(chance, action):
     return _large_barrier_action(action)
 
 
-@law(when=_opaque_barrier)
+@law(
+    when=_opaque_barrier,
+    source=(
+        "David Tong, Topics in Quantum Mechanics lecture notes, "
+        "https://davidtong.org/teaching/topics-in-quantum-mechanics/, §2.2.5, "
+        "Tunnelling out of a Trap"
+    ),
+)
 def wkb_transmission(chance, action):
     """The leading WKB transmission probability is exp(-2 S / hbar).
 
