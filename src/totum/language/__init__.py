@@ -1,3 +1,21 @@
+"""The vocabulary of the language: what a `*.totum.py` program is written with.
+
+Each word is defined in one of the modules here, grouped by what it speaks of, and `totum`
+exports it to programs. This package is also the index of the vocabulary: it names every word
+that the language gives a program, including those defined elsewhere (`totum.prover`,
+`totum.motions`, `totum.chemistry`, ...), so `language.kept is totum.kept` for each of them.
+
+| Module | Words |
+| --- | --- |
+| `chemistry` | `molecule`, `ion`, `formula`, `reaction`, `balance`, `mass`, `charge`, `count`, ... |
+| `values` | `exact`, `pulled_back` |
+| `theorems` | `theorem`, `Theorem`, `sorry`, `stated` |
+| `biology` | `show_gene_reaction` |
+| `programs` | `main`, `Main` |
+| `laws` | `law`, `Law`, `in_range` |
+| `things` | `thing`, `Thing`, `sample` |
+"""
+
 from totum.algebra.linear_programs import infeasible as infeasible
 from totum.algebra.linear_programs import optimum as optimum
 from totum.algebra.markov import two_state_relaxation as two_state_relaxation
@@ -23,6 +41,37 @@ from totum.chemistry.networks import network as network
 from totum.chemistry.networks import no_atp_cycle as no_atp_cycle
 from totum.chemistry.networks import weakly_producible as weakly_producible
 from totum.chemistry.networks import without as without
+from totum.language.biology import show_gene_reaction as show_gene_reaction
+from totum.language.chemistry import Atoms as Atoms
+from totum.language.chemistry import Matter as Matter
+from totum.language.chemistry import amount as amount
+from totum.language.chemistry import balance as balance
+from totum.language.chemistry import balanced as balanced
+from totum.language.chemistry import charge as charge
+from totum.language.chemistry import conserved as conserved
+from totum.language.chemistry import count as count
+from totum.language.chemistry import describe as describe
+from totum.language.chemistry import formula as formula
+from totum.language.chemistry import ion as ion
+from totum.language.chemistry import mass as mass
+from totum.language.chemistry import molecule as molecule
+from totum.language.chemistry import reaction as reaction
+from totum.language.chemistry import same_bonds as same_bonds
+from totum.language.chemistry import simulate as simulate
+from totum.language.laws import Law as Law
+from totum.language.laws import in_range as in_range
+from totum.language.laws import law as law
+from totum.language.programs import Main as Main
+from totum.language.programs import main as main
+from totum.language.theorems import Theorem as Theorem
+from totum.language.theorems import sorry as sorry
+from totum.language.theorems import stated as stated
+from totum.language.theorems import theorem as theorem
+from totum.language.things import Thing as Thing
+from totum.language.things import sample as sample
+from totum.language.things import thing as thing
+from totum.language.values import exact as exact
+from totum.language.values import pulled_back as pulled_back
 from totum.motions.centres import emerges as emerges
 from totum.motions.discovery import kept as kept
 from totum.motions.discovery import reasons as reasons

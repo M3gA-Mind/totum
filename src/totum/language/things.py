@@ -1,63 +1,20 @@
 """Things with properties, and drawing a sample from a distribution of them: `thing`, `sample`."""
 
-import dis
-import sys
 from bisect import bisect_right
-from collections.abc import Callable, Iterable, Mapping, Sequence
-from copy import deepcopy
+from collections.abc import Mapping
 from dataclasses import dataclass
-from dataclasses import field as dataclass_field
 from fractions import Fraction
-from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR, signature
 from itertools import accumulate
 from random import Random
-from types import CodeType, FunctionType, MappingProxyType
-from typing import Any, overload
+from types import MappingProxyType
+from typing import Any
+
 from totum.algebra.markov import (
     finite_state_projection_certificate as finite_state_projection_certificate,
 )
-from totum.certificates import Refused, _check_gene_reaction
-from totum.checking.evidence import (
-    Evidence,
-    assume,
-    begin_stating,
-    body_of,
-    declarations_here,
-    end_stating,
-    gather,
-    keep_shown,
-    leave_out,
-    note,
-    shown_here,
-    stating,
-    use_theorem,
-)
-from totum.checking.library_inputs import boolean_number, check_case
-from totum.chemistry.bonding import Fragment
-from totum.chemistry.graphs import match, without_marks
-from totum.chemistry.networks import Exchange
-from totum.chemistry.solver import solve
-from totum.chemistry.species import Mixture, Reaction, Species, Structure, differences
-from totum.errors import ChemError, TheoremError
-from totum.laws.derivations import LawDeclaration, declare
-from totum.motions.flows import _check_motion_example
+from totum.errors import ChemError
 from totum.numbers.agreement import agrees
 from totum.numbers.units import Quantity, as_quantity
-from totum.prover import (
-    Claim,
-    Guard,
-    Unknown,
-    Usable,
-    _as_claims,
-    _case_for_example,
-    _instance_counterexample,
-    _mentions,
-    _unknown_evidence,
-    partial,
-)
-from totum.prover.branches import every_path, reached_by
-from totum.prover.motion import Shown
-from totum.prover.proofs import Proof
 
 
 @dataclass(frozen=True)

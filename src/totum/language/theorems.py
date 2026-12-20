@@ -6,50 +6,32 @@ nothing. `_PROVING` lists the words that prove something about unknowns.
 
 import dis
 import sys
-from bisect import bisect_right
-from collections.abc import Callable, Iterable, Mapping, Sequence
-from copy import deepcopy
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from dataclasses import field as dataclass_field
-from fractions import Fraction
-from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR, signature
-from itertools import accumulate
-from random import Random
-from types import CodeType, FunctionType, MappingProxyType
-from typing import Any, overload
+from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
+from types import CodeType, FunctionType
+from typing import overload
+
 from totum.algebra.markov import (
     finite_state_projection_certificate as finite_state_projection_certificate,
 )
-from totum.certificates import Refused, _check_gene_reaction
 from totum.checking.evidence import (
     Evidence,
-    assume,
     begin_stating,
     body_of,
     declarations_here,
     end_stating,
     gather,
-    keep_shown,
     leave_out,
-    note,
     shown_here,
     stating,
     use_theorem,
 )
-from totum.checking.library_inputs import boolean_number, check_case
-from totum.chemistry.bonding import Fragment
-from totum.chemistry.graphs import match, without_marks
-from totum.chemistry.networks import Exchange
-from totum.chemistry.solver import solve
-from totum.chemistry.species import Mixture, Reaction, Species, Structure, differences
 from totum.errors import ChemError, TheoremError
-from totum.laws.derivations import LawDeclaration, declare
 from totum.motions.flows import _check_motion_example
-from totum.numbers.agreement import agrees
-from totum.numbers.units import Quantity, as_quantity
 from totum.prover import (
     Claim,
-    Guard,
     Unknown,
     Usable,
     _as_claims,
@@ -57,7 +39,6 @@ from totum.prover import (
     _instance_counterexample,
     _mentions,
     _unknown_evidence,
-    partial,
 )
 from totum.prover.branches import every_path, reached_by
 from totum.prover.motion import Shown
@@ -342,7 +323,6 @@ def _speaks_of_unknowns(claim: Callable[[], bool]) -> bool:
     own local names are not looked up, so a local function called `joined` is not the word.
     """
     import totum
-    from totum.prover import Claim, Unknown
 
     words = {id(getattr(totum, word)) for word in _PROVING}
 
