@@ -43,11 +43,14 @@ any nonzero signed coordinate speed `v`. Its first-order curvature is zero at ev
 
 For a twice continuously differentiable ripple, trace reversal subtracts half its flat trace
 times the flat metric. The wave form requires the raised divergence of the trace-reversed
-ripple to vanish throughout the chart. In this Lorenz gauge the Einstein tensor is
+ripple to vanish throughout the chart. Pass `h` and the four coordinate unknowns to
+`linear_gravity.lorenz_wave_operator(h, event)` to get the wave operator on its
+trace reversal. In a pointwise proof, supply that the divergence and its first
+derivatives vanish. In this Lorenz gauge the Einstein tensor is
 `-□h̄/2`, where `□ = -∂ₜ² + ∂ₓ² + ∂ᵧ² + ∂𝓏²` in units with `G = c = 1`.
 Thus `□h̄ = 0` in vacuum and `□h̄ = -16πT` when the first-order Einstein equation
 holds with source `T`. The characteristic speed is the metric's light speed.
-[Carroll, §6](https://arxiv.org/abs/gr-qc/9712019)
+[Carroll, Spacetime and Geometry, §§7.1–7.2 and 7.5](https://pierre.ag.gerard.web.ulb.be/textbooks/books/Carroll_GR.pdf#page=287)
 
 If a supplied shift solves `□ξ_b = ∂^a h̄_ab`, subtract its gauge ripple from `h` to
 reach Lorenz gauge. Existence of a shift solving that PDE is a premise.
