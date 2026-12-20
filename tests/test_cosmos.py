@@ -1892,6 +1892,72 @@ def test_linearised_bianchi_identity_holds_for_every_ripple(
 
 
 @pytest.mark.library_program("cosmos/linear_gravity")
+def test_a_conserved_source_keeps_its_mass_and_its_dipole_does_not_accelerate(
+    linear_gravity_proofs: dict[str, Any],
+) -> None:
+    assert (
+        linear_gravity_components(
+            linear_gravity_proofs, "source_mass_and_dipole_divergence_identities"
+        )
+        == 7
+    )
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_tensor_virial_theorem_for_every_conserved_source(
+    linear_gravity_proofs: dict[str, Any],
+) -> None:
+    assert (
+        linear_gravity_components(linear_gravity_proofs, "source_tensor_virial_divergence_identity")
+        == 9
+    )
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_an_unconserved_source_is_refused_with_a_counterexample() -> None:
+    result = check("""
+linear = use("linear_gravity")
+
+def growing_density(t, x, y, z):
+    # The source vanishes on every face of the box [-1, 1]^3 and carries no momentum.
+    density = t * (1 - x**2) * (1 - y**2) * (1 - z**2)
+    return [[density, 0, 0, 0], [0]*4, [0]*4, [0]*4]
+
+@theorem
+def the_density_grows_at_the_centre_without_any_flux():
+    t = unknown("t")
+    return show(partial(growing_density(t, 0, 0, 0)[0][0], t) == 1)
+
+@theorem
+def reject_the_growing_density():
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    linear.require_conserved_source(growing_density, event)
+    return True
+""")
+    _proved_again(result)
+    [problem] = result.problems
+    assert problem.message == "source conservation requires ∂_a T^a0 = 0"
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_a_translated_null_source_is_conserved() -> None:
+    result = check("""
+linear = use("linear_gravity")
+
+@theorem
+def density_and_flux_move_together():
+    def stress(t, x, y, z):
+        density = (x - t)**2
+        return [[density, density, 0, 0], [density, density, 0, 0], [0]*4, [0]*4]
+
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    linear.require_conserved_source(stress, event)
+    return True
+""")
+    assert result.ok, result.problems
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
 def test_a_wrong_sign_in_the_linear_ricci_tensor_is_refused() -> None:
     result = check("""
 linear = use("linear_gravity")
