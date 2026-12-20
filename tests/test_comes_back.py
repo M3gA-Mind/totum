@@ -10,6 +10,7 @@ from textwrap import dedent
 from typing import Any
 
 import pytest
+from conftest import add_normalized_construction
 
 from totum import ChemError, certificates
 from totum.certificates import Atom, Polynomial, Refused, Statement
@@ -374,7 +375,12 @@ def test_an_unknown_that_may_change_from_outside_is_refused(spring: Result) -> N
 
 def test_the_page_shows_a_program_that_passes_and_what_the_checker_prints() -> None:
     page = (Path(__file__).parent.parent / "docs/specs/rounds.md").read_text(encoding="utf-8")
-    [source] = re.findall(r"^```python totum\n(.*?)^```", page, re.M | re.S)
+    # The page has a second program, for a return map on a section, which `test_docs.py` runs.
+    [source] = [
+        one
+        for one in re.findall(r"^```python totum\n(.*?)^```", page, re.M | re.S)
+        if "def it_goes_round" in one
+    ]
     # The second shows the words for a motion that may end first: see `test_certificate_words.py`.
     [shown, _] = re.findall(r"^```text\n(.*?)^```", page, re.M | re.S)
     result = check(source, "rounds.totum.py")
@@ -501,6 +507,7 @@ def test_a_statement_about_numbers_is_refused(spring_data: dict[str, Any]) -> No
         for link in other.get("links", []):
             link["statement"] += 1
     one["back"] = 0
+    add_normalized_construction(data)
     assert why(data) == "it: it builds on nothing that is so at a later moment"
 
 

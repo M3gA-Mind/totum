@@ -467,6 +467,9 @@ def test_the_second_checker_refuses_a_square_of_what_may_be_zero() -> None:
         for step in proof:
             if step[0] == "given":
                 step[1] = ">="
+    # The witness of `x != 0` may be below zero. Give `x >= 0` one that meets it, so the file is
+    # refused for the square and not for its witness.
+    statement["witness"] = [[atom, "1"] for atom, _ in statement["witness"]]
     assert certificates.check(data).problems == ["it: that may be zero"]
 
 
