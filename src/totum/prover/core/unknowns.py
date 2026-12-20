@@ -215,8 +215,9 @@ class Unknown(OwnArithmetic):
         return -self + other
 
     def __mul__(self, other: object) -> Unknown:
-        # Imported here, not at the top: `waves.py` imports this module.
         from totum.numbers.functions import pi
+
+        # Imported here, not at the top: `waves.py` imports this module.
         from totum.prover.core.waves import pi_angle
 
         value = pi_angle if other is pi else _formula(other, partials=True)
