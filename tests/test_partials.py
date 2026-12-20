@@ -2,6 +2,8 @@
 
 import copy
 import json
+import re
+from fractions import Fraction
 from pathlib import Path
 from textwrap import dedent
 from typing import Any
@@ -280,8 +282,10 @@ def test_a_wrong_wave_speed_is_refused_with_a_counterexample() -> None:
     )
     assert len(result.problems) == 1
     message = result.problems[0].message
-    assert "jet point" in message
-    assert "F" in message
+    assert "it fails for" in message
+    jet = re.search(r"F at jet point \(([^)]+)\), index \(2,\) = ([^,\s]+)", message)
+    assert jet, message
+    assert 3 * Fraction(jet[2]) != 0
 
 
 @pytest.mark.parametrize(

@@ -5124,7 +5124,7 @@ def field(name: str, unit: str = "1", *, of: Sequence[Unknown], order: int) -> F
         ):
             raise ChemError("declare field coordinates as distinct unbounded real unknowns")
         coordinates.append(coordinate)
-    return Field(name, parse_unit(unit).dimension, tuple(coordinates), order)
+    return Field(name, parse_unit("" if unit == "1" else unit).dimension, tuple(coordinates), order)
 
 
 def _is_ordinary_name(name: _Name) -> bool:
