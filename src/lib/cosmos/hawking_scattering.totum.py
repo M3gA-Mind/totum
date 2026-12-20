@@ -119,12 +119,13 @@ def the_asymptotic_norm_bound_limits_transmission():
     mode by A gives unit incidence from the horizon and transmission 1/|A|².
     """
     outgoing, incoming = unknown("A squared", above=0), unknown("B squared")
-    barrier = unknown("integrated barrier over omega", above=0)
+    barrier = unknown("integrated barrier over omega")
     with given(
         outgoing - incoming == 1,
         incoming >= 0,
+        barrier >= 0,
         outgoing + incoming <= exp(barrier),
-        example=[outgoing == 1, incoming == 0, barrier == 1],
+        example=[outgoing == 1, incoming == 0, barrier == 0],
     ):
         gamma = 1 / outgoing
         return show(gamma <= 1) and show(
@@ -156,15 +157,22 @@ def _occupation(scaled_frequency, circle):
 
 
 @theorem
-def the_s_wave_band_bounds_the_thermal_and_transmission_factors():
-    """Across the band the occupation decreases and the transmission lower bound increases."""
+def the_s_wave_band_bounds_the_thermal_occupation():
+    """The occupation throughout the band is bounded by its values at the two ends."""
     z, circle = unknown("M omega", above=0), unknown("circle", above=3)
     with given(z >= _BAND_START, z <= _BAND_END, example=[z == _BAND_START, circle == 4]):
         return (
             show(_occupation(z, circle) >= _occupation(_BAND_END, circle))
             and show(_occupation(z, circle) <= _occupation(_BAND_START, circle))
-            and show(_transmission_lower(1 / (4 * z)) >= _transmission_lower(2))
         )
+
+
+@theorem
+def the_s_wave_transmission_lower_bound_increases_with_frequency():
+    """The bound at any positive start frequency applies also above it."""
+    z, start = unknown("M omega", above=0), unknown("band start", above=0)
+    with given(z >= start, example=[z == 1 / 4, start == 1 / 8]):
+        return show(_transmission_lower(1 / (4 * z)) >= _transmission_lower(1 / (4 * start)))
 
 
 def _band_weight(mass_, circle):
