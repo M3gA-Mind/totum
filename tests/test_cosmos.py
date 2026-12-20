@@ -1943,6 +1943,30 @@ def test_linear_riemann_has_the_riemann_symmetries_for_every_ripple(
 
 
 @pytest.mark.library_program("cosmos/linear_gravity")
+def test_exact_curvature_agrees_with_linear_gravity_for_every_ripple(
+    linear_gravity_proofs: dict[str, Any],
+) -> None:
+    assert (
+        linear_gravity_components(
+            linear_gravity_proofs, "exact_riemann_has_the_linear_curvature_of_every_ripple"
+        )
+        == 1 + 16 + 16 + 2 * 21
+    )
+    assert (
+        linear_gravity_components(
+            linear_gravity_proofs, "exact_riemann_has_the_riemann_symmetries_for_every_ripple"
+        )
+        == 256 - 21
+    )
+    assert (
+        linear_gravity_components(
+            linear_gravity_proofs, "exact_contractions_have_the_linear_curvature_of_every_ripple"
+        )
+        == 16 + 1 + 16
+    )
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
 def test_linearised_bianchi_identity_holds_for_every_ripple(
     linear_gravity_proofs: dict[str, Any],
 ) -> None:

@@ -167,6 +167,7 @@ arguments.
 | Kind | Read | Gives |
 | --- | --- | --- |
 | `Unknown` | `f.has_field` | whether the formula contains a field value or derivative, including an application retained after cancellation |
+| `FirstOrder` | `part.value`, `part.coefficient` | formulas for the value and first coefficient at zero of a factored expression |
 
 ## Chemistry
 

@@ -96,12 +96,10 @@ and one that an unknown or a box root also has.
 
 A `first_order` operation records its source and domain atoms. For a source built from
 partial derivatives, the `first_order_from` row refers to an earlier operation in the
-same residual. Replay uses
-that operation's checked value and requires its domain to be retained. Other sources
-are recorded as normalized polynomials, and must not contain a field derivative: that
-source would lose its link to the `partial` step that made it. The operation also records
-the selected real axis, exact zero, the specialized result, and a local proof
-with the specialization of each compound atom. Replay differentiates the source and evaluates the derivative,
+same residual. Replay uses that operation's checked value and retains its domain.
+Other sources are normalized polynomials, with any field derivative linked through
+`first_order_from`. The operation also records the axis, exact zero, specialized
+result and a local proof that specializes each compound atom. Replay differentiates the source and evaluates the derivative,
 rebuilding compound atoms with the axis set to zero. A specialized jet must have the same field
 declaration and derivative index, and each ordered argument must equal its zero specialization.
 Replay checks the source and derivative
@@ -111,6 +109,10 @@ cancelled terms, such as `eps / eps`, `log(eps)`, or a square root of `eps`, are
 zero, so the witness lists their domain atoms. Only givens independent of the axis can justify
 those atoms. The result is checked against the value
 used by later residual operations, including further derivatives.
+
+Factored arithmetic rows refer to earlier expansions in the same axis. A `first_order_sum`
+adds their values and coefficients. A `first_order_product` reconstructs `(a0*b0, a0*b1 + a1*b0)` from the input pairs.
+A `first_order_value` selects the value, which replay rebuilds from the checked zero-slice data.
 
 `rank_certificate(matrix)` writes a rational matrix, its proposed rank, row and column indices of a
 square minor, and `columns - rank` null vectors. `check_rank_certificate(data)` checks that the

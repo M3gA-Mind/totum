@@ -1337,10 +1337,10 @@
     "seconds": 36.082
   },
   "cosmos/linear_gravity.totum.py": {
+    "seconds": 64.004,
     "dependencies": [
       "cosmos/einstein_equations.totum.py"
-    ],
-    "seconds": 82.289
+    ]
   },
   "cosmos/oldest_light.totum.py": {
     "dependencies": [
