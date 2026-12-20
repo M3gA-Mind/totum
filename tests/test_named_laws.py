@@ -1264,11 +1264,18 @@ def test_a_triaxial_condensate_has_one_chemical_potential_and_three_radii() -> N
         paired.trapped_axial_sound_speed(number, mass, length, frequencies)
 
 
-@pytest.mark.parametrize("bad", ["5 nm", None, True, quantity("1 s"), quantity("-5 nm")])
+@pytest.mark.parametrize("bad", ["5 nm", None, quantity("1 s"), quantity("-5 nm")])
 def test_thomas_fermi_refuses_nonpositive_or_nonlength_scattering(bad: object) -> None:
     with pytest.raises(ChemError, match=r"scattering length.*positive.*Attractive"):
         use("trapped_condensates").thomas_fermi_ground_state(
             240_000, quantity("1.44e-25 kg"), bad, (quantity("220 s^-1"),) * 3
+        )
+
+
+def test_thomas_fermi_refuses_a_truth_value_for_the_scattering_length() -> None:
+    with pytest.raises(ChemError, match="`length` must be a number, not True"):
+        use("trapped_condensates").thomas_fermi_ground_state(
+            240_000, quantity("1.44e-25 kg"), True, (quantity("220 s^-1"),) * 3
         )
 
 
