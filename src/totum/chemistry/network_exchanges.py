@@ -5,6 +5,7 @@ group of them. All limits are exact fluxes in mol/s or mol/kg/s, never measured 
 """
 
 from collections.abc import Iterable
+from dataclasses import dataclass
 from fractions import Fraction
 
 from totum.errors import ChemError
