@@ -274,8 +274,9 @@ def _even_ring(count):
 @law(
     when=_even_ring,
     source=(
-        "Hückel, Z. Phys. 70:204 (1931), doi:10.1007/BF01339530; Wikipedia, Hückel's "
-        "rule, https://en.wikipedia.org/wiki/H%C3%BCckel%27s_rule, read on 2026-12-20"
+        "Hückel, Z. Phys. 70:204 (1931), doi:10.1007/BF01339530; OpenStax Organic "
+        "Chemistry, §15.3, Aromaticity and the Hückel 4n + 2 Rule (a planar, monocyclic "
+        "ring with 4n + 2 pi electrons is aromatic, and one with 4n is not)"
     ),
 )
 def aromatic(count):
