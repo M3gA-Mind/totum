@@ -48,7 +48,10 @@ def _all_slow(before, after):
     return all(_slow(speed) for _, speed in (*before, *after))
 
 
-@law(when=_all_slow)
+@law(
+    when=_all_slow,
+    source=("OpenStax University Physics Volume 1, §9.3, Conservation of Linear Momentum"),
+)
 def momentum_is_conserved(before, after):
     """Bodies that only push on each other keep their total momentum.
 
@@ -62,7 +65,7 @@ def _slow_body(energy, mass_, speed):
     return _slow(speed)
 
 
-@law(when=_slow_body)
+@law(when=_slow_body, source="OpenStax University Physics Volume 1, §7.2, Kinetic Energy")
 def energy_of_motion(energy, mass_, speed):
     """The energy of motion is half the mass times the speed squared.
 
@@ -128,7 +131,7 @@ def rocket_velocity_gain(initial, final, exhaust):
     return gain
 
 
-@law(when=_rocket_range)
+@law(when=_rocket_range, source="OpenStax University Physics Volume 1, §9.7, Rocket Propulsion")
 def rocket_equation(gain, initial, final, exhaust):
     """An ideal rocket gains u log(m_initial/m_final) at fixed relative exhaust speed u.
 
@@ -299,7 +302,12 @@ def _virial_range(kinetic, potential, exponent, surface, boundary):
     )
 
 
-@law(when=_virial_range)
+@law(
+    when=_virial_range,
+    source=(
+        "Clausius, On a mechanical theorem applicable to heat (1870), doi:10.1080/14786447008640370"
+    ),
+)
 def power_law_virial(kinetic, potential, exponent, surface, boundary):
     """For a homogeneous potential of degree n, 2⟨T⟩ = n⟨U⟩ + surface + boundary.
 

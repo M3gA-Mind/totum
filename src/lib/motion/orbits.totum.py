@@ -73,7 +73,10 @@ def orbit_period(half_length, pull):
     return 2 * pi * sqrt(half_length**3 / pull)
 
 
-@law(when=_weak_gravity)
+@law(
+    when=_weak_gravity,
+    source=("OpenStax University Physics Volume 1, §13.5, Kepler's Laws of Planetary Motion"),
+)
 def kepler_third(period, half_length, pull):
     """The period squared grows as the cube of the size of the orbit."""
     return agrees(period**2 * pull, 4 * pi**2 * half_length**3)
@@ -98,7 +101,11 @@ def orbit_speed(distance, half_length, pull):
     always=(
         "Angular momentum is conserved under a central force, so radius times transverse speed "
         "is constant along the orbit."
-    )
+    ),
+    source=(
+        "OpenStax University Physics Volume 1, §13.5, Kepler's Laws of Planetary Motion, "
+        "the second law"
+    ),
 )
 def equal_areas(near, speed_near, far, speed_far):
     """At its closest and furthest points, distance times speed is the same (Kepler's second)."""

@@ -36,7 +36,10 @@ def kepler_radial_state(pull, spin, eccentricity, angle):
     )
 
 
-@law(when=_bound_kepler)
+@law(
+    when=_bound_kepler,
+    source=("OpenStax University Physics Volume 1, §13.5, Kepler's Laws of Planetary Motion"),
+)
 def kepler_orbit_closes(pull, spin, eccentricity):
     """Every bounded noncollision Kepler orbit returns to its full state after one revolution.
 
