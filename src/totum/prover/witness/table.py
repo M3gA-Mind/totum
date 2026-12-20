@@ -9,37 +9,29 @@ still be right.
 """
 
 import json
+from collections.abc import Iterable, Mapping
+from fractions import Fraction
 from typing import Any
-from totum.certificates import Atom
+
+from totum.certificates import (
+    _COMPLEX_GAMMA,
+    _GAMMA_INTEGRALS,
+    Atom,
+    Jet,
+    _add,
+    _power,
+    _times,
+    _vanishes,
+)
 from totum.errors import ChemError
+from totum.prover.core.arithmetic import _Below
 from totum.prover.core.claims import Claim
 from totum.prover.core.fields import Field
-from fractions import Fraction
-from collections.abc import Iterable
-from totum.certificates import Jet
-from collections.abc import Mapping
-from totum.prover.core.unknowns import Unknown
-from totum.prover.core.arithmetic import _Below
-from totum.certificates import _COMPLEX_GAMMA
-from totum.certificates import _GAMMA_INTEGRALS
-from totum.prover.core.state import _Name
-from totum.prover.core.state import _PLAIN
-from totum.certificates import _add
-from totum.prover.core.unknowns import _all_names_in
-from totum.prover.core.unknowns import _alone as _alone_in
-from totum.prover.core.waves import _exact_wave
-from totum.prover.core.unknowns import _is_unknown
-from totum.prover.core.unknowns import _key
-from totum.prover.core.state import _names
-from totum.prover.core.unknowns import _names_in
-from totum.certificates import _power
+from totum.prover.core.state import _PLAIN, _Name, _names
 from totum.prover.core.substitution import _replaced
-from totum.prover.core.waves import _term_unknown
-from totum.certificates import _times
-from totum.certificates import _vanishes
-from totum.prover.core.waves import _wave_atoms
-from totum.prover.core.waves import _wave_base
-
+from totum.prover.core.unknowns import Unknown, _all_names_in, _is_unknown, _key, _names_in
+from totum.prover.core.unknowns import _alone as _alone_in
+from totum.prover.core.waves import _exact_wave, _term_unknown, _wave_atoms, _wave_base
 
 Polynomial = dict[tuple[tuple[int, int], ...], Fraction]
 

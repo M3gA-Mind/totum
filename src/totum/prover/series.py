@@ -13,10 +13,17 @@ from fractions import Fraction
 
 from totum.errors import ChemError
 from totum.prover.core.claims import Claim
-from totum.prover.core.unknowns import Unknown, _alone, _formula, _is_ordinary_name, _mentions, _names_in
+from totum.prover.core.constructors import unknown_like
 from totum.prover.core.repeats import _repeats
 from totum.prover.core.substitution import _replaced
-from totum.prover.core.constructors import unknown_like
+from totum.prover.core.unknowns import (
+    Unknown,
+    _alone,
+    _formula,
+    _is_ordinary_name,
+    _mentions,
+    _names_in,
+)
 from totum.prover.polynomials import ONE
 
 

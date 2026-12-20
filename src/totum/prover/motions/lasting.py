@@ -6,48 +6,40 @@ past a whole turn, and `no_closed_orbit` shows that a planar motion has none.
 """
 
 import sys
-from totum.prover.proofs import ByRates
-from totum.errors import ChemError
-from totum.prover.core.claims import Claim
-from types import CodeType
-from collections.abc import Container
+from collections.abc import Container, Mapping, Sequence
 from fractions import Fraction
-from totum.prover.motion import Jump
-from collections.abc import Mapping
-from totum.prover.proofs import Proof
-from collections.abc import Sequence
-from totum.prover.motion import Shown
-from totum.prover.core.unknowns import Unknown
-from totum.prover.core.state import _PLAIN
-from totum.prover.core.cases import _a_case
-from totum.prover.motion import _about_motion
-from totum.prover.core.unknowns import _all_names_in
-from totum.prover.core.unknowns import _alone
-from totum.prover.core.given import _as_claims
-from totum.prover.core.given import _ask_for_a_start
-from totum.prover.core.claims import _choices_hold
-from totum.prover.events import _events
-from totum.prover.core.unknowns import _formula
-from totum.prover.core.given import _has_a_case
-from totum.prover.core.placement import _help_from
+from types import CodeType
+
+from totum.checking.evidence import assume, keep_shown
+from totum.errors import ChemError
+from totum.prover.core.cases import _a_case, _spoken
+from totum.prover.core.claims import Claim, _choices_hold
 from totum.prover.core.domains import _is_defined
-from totum.prover.core.unknowns import _is_ordinary_name
-from totum.prover.events import _keep_through
-from totum.prover.core.unknowns import _key
-from totum.prover.core.unknowns import _mentions
-from totum.prover.core.state import _names
-from totum.prover.core.state import _now
-from totum.prover.core.unknowns import _parts_of
-from totum.prover.core.given import _proof_with
-from totum.prover.core.placement import _refuse_wave_placement
-from totum.prover.core.cases import _spoken
-from totum.prover.core.given import _use_if_defined
-from totum.prover.core.placement import _wave_angles_in
-from totum.checking.evidence import assume
-from totum.checking.evidence import keep_shown
+from totum.prover.core.given import (
+    _as_claims,
+    _ask_for_a_start,
+    _has_a_case,
+    _proof_with,
+    _use_if_defined,
+)
+from totum.prover.core.placement import _help_from, _refuse_wave_placement, _wave_angles_in
+from totum.prover.core.state import _PLAIN, _names, _now
+from totum.prover.core.unknowns import (
+    Unknown,
+    _all_names_in,
+    _alone,
+    _formula,
+    _is_ordinary_name,
+    _key,
+    _mentions,
+    _parts_of,
+)
 from totum.prover.core.waves import wave
+from totum.prover.events import _events, _keep_through
+from totum.prover.motion import Jump, Shown, _about_motion
 from totum.prover.motions.eventually import InProportion, _in_proportion
 from totum.prover.motions.system import _rates, _said_of_fixed, _taken_as_fixed
+from totum.prover.proofs import ByRates, Proof
 
 
 def lasts(

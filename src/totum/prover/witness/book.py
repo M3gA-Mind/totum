@@ -6,25 +6,60 @@ writer of each kind of statement in `_WRITE`, and says that a theorem is `NotWri
 none that can write it.
 """
 
-from typing import TYPE_CHECKING
-from typing import Any
 from collections.abc import Callable
-from totum.certificates import FORMAT
-from totum.laws.derivations import LawApplication
-from totum.laws.derivations import LawDeclaration
-from totum.prover.motion import Shown
+from typing import TYPE_CHECKING, Any
+
+from totum.certificates import FORMAT, _atom, _atoms_in
+from totum.laws.derivations import LawApplication, LawDeclaration, law_placement
+from totum.prover.core.cases import _a_case, _is_met
 from totum.prover.core.placement import Usable
-from totum.prover.core.cases import _a_case
-from totum.certificates import _atom
-from totum.certificates import _atoms_in
-from totum.prover.core.cases import _is_met
 from totum.prover.core.state import _names
-from totum.laws.derivations import law_placement
-from totum.prover.witness.motions import _motion, _write_eventually, _write_happens, _write_hits, _write_joined, _write_lasts, _write_no_closed_orbit, _write_repeats, _write_returns, _write_root, _write_settles, _write_settles_at
-from totum.prover.witness.paths import _placed_in, _stated, _write_comes_back, _write_emerges, _write_encloses, _write_handover, _write_reaches, _write_tells
-from totum.prover.witness.statements import _write_cases, _write_each_n, _write_finite_spectrum, _write_finite_states, _write_gene_reaction, _write_hopf, _write_linear_program, _write_numbers, _write_point, _write_production, _write_witness_terms
-from totum.prover.witness.table import NotWritten, _Table, _data
-from totum.prover.witness.writer import _Writer, _one_of, _runner_number, _witness_names, _write_witness
+from totum.prover.motion import Shown
+from totum.prover.witness.motions import (
+    _motion,
+    _write_eventually,
+    _write_happens,
+    _write_hits,
+    _write_joined,
+    _write_lasts,
+    _write_no_closed_orbit,
+    _write_repeats,
+    _write_returns,
+    _write_root,
+    _write_settles,
+    _write_settles_at,
+)
+from totum.prover.witness.paths import (
+    _placed_in,
+    _stated,
+    _write_comes_back,
+    _write_emerges,
+    _write_encloses,
+    _write_handover,
+    _write_reaches,
+    _write_tells,
+)
+from totum.prover.witness.statements import (
+    _write_cases,
+    _write_each_n,
+    _write_finite_spectrum,
+    _write_finite_states,
+    _write_gene_reaction,
+    _write_hopf,
+    _write_linear_program,
+    _write_numbers,
+    _write_point,
+    _write_production,
+    _write_witness_terms,
+)
+from totum.prover.witness.table import NotWritten, _data, _Table
+from totum.prover.witness.writer import (
+    _one_of,
+    _runner_number,
+    _witness_names,
+    _write_witness,
+    _Writer,
+)
 
 if TYPE_CHECKING:
     from totum.language import Law

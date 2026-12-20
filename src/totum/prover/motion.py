@@ -15,10 +15,10 @@ from totum.errors import ChemError
 if TYPE_CHECKING:
     from fractions import Fraction
 
-    from totum.prover.core.claims import Claim
-    from totum.prover.core.unknowns import Unknown
     from totum.prover.core.cases import _Case
+    from totum.prover.core.claims import Claim
     from totum.prover.core.state import _Name
+    from totum.prover.core.unknowns import Unknown
     from totum.prover.motions.eventually import InProportion
     from totum.prover.proofs import Proof
 

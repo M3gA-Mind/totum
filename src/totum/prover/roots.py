@@ -27,12 +27,10 @@ from totum.checking.evidence import assume, keep_shown
 from totum.errors import ChemError
 from totum.numbers.units import Quantity
 from totum.prover.core.claims import Claim
-from totum.prover.proofs import Proof
-from totum.prover.motion import Rooted, Shown
-from totum.prover.core.unknowns import Unknown, _alone, _formula, _mentions
-from totum.prover.core.placement import _itself
 from totum.prover.core.given import _new_number
+from totum.prover.core.placement import _itself
 from totum.prover.core.state import _now
+from totum.prover.core.unknowns import Unknown, _alone, _formula, _mentions
 from totum.prover.intervals import (
     _NOT_SMOOTH,
     Increasing,
@@ -42,6 +40,8 @@ from totum.prover.intervals import (
     _is_smooth,
     _runner,
 )
+from totum.prover.motion import Rooted, Shown
+from totum.prover.proofs import Proof
 from totum.prover.witness.book import Book
 
 

@@ -6,62 +6,51 @@ proof (the sum of products, a root, a use of another theorem or a law, an integr
 along a motion), and the small helpers that rule writers share.
 """
 
-from typing import TYPE_CHECKING
-from typing import Any
-from totum.prover.proofs import ByLeast
-from totum.prover.proofs import ByRates
-from totum.prover.proofs import ByRoot
-from collections.abc import Callable
-from totum.prover.core.claims import Claim
-from fractions import Fraction
-from totum.prover.proofs import FromCircle
-from totum.prover.proofs import FromClaim
-from totum.prover.proofs import FromLaw
-from totum.prover.proofs import FromName
-from totum.prover.proofs import FromWindow
-from totum.prover.intervals import Increase
-from collections.abc import Iterable
-from collections.abc import Iterator
-from totum.prover.proofs import Kept
-from collections.abc import Mapping
-from totum.prover.proofs import NotZero
-from totum.prover.proofs import PolynomialProof
-from totum.prover.proofs import Proof
-from collections.abc import Sequence
-from totum.prover.motion import Shown
-from totum.prover.proofs import Sum
-from totum.prover.core.unknowns import Unknown
-from totum.prover.proofs import Use
-from totum.certificates import _COMPLEX_GAMMA
-from totum.prover.proofs import _Fact
-from totum.prover.core.state import _Name
-from totum.prover.proofs import _Part
-from totum.prover.core.unknowns import _all_names_in
-from totum.certificates import _atoms_in
-from totum.prover.integrals.records import _between_given
-from totum.certificates import _change
-from totum.prover.integrals.records import _ends_gap
-from totum.prover.core.unknowns import _is_unknown
-from totum.prover.core.placement import _itself
-from totum.certificates import _jet_dependencies
-from totum.certificates import _made_of
-from totum.prover.core.unknowns import _mentions
-from totum.prover.core.state import _names
-from totum.prover.core.search import _not_zero
-from totum.prover.core.state import _now
-from totum.prover.core.placement import _number_conclusions
-from totum.prover.core.placement import _number_premises
-from totum.prover.core.substitution import _one_put_in
-from totum.prover.integrals.records import _ordered_ends
-from totum.certificates import _power
-from totum.prover.core.substitution import _put_in
-from totum.prover.core.search import _shown
-from totum.certificates import _times
-from totum.certificates import _total_integral
-from totum.certificates import _window_parts
-from totum.prover.core.arithmetic import _written_out
+from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from totum.prover.witness.table import NotWritten, Polynomial, Step, _ONE, _Table, _alone, _data
+from fractions import Fraction
+from typing import TYPE_CHECKING, Any
+
+from totum.certificates import (
+    _COMPLEX_GAMMA,
+    _atoms_in,
+    _change,
+    _jet_dependencies,
+    _made_of,
+    _power,
+    _times,
+    _total_integral,
+    _window_parts,
+)
+from totum.prover.core.arithmetic import _written_out
+from totum.prover.core.claims import Claim
+from totum.prover.core.placement import _itself, _number_conclusions, _number_premises
+from totum.prover.core.search import _not_zero, _shown
+from totum.prover.core.state import _Name, _names, _now
+from totum.prover.core.substitution import _one_put_in, _put_in
+from totum.prover.core.unknowns import Unknown, _all_names_in, _is_unknown, _mentions
+from totum.prover.integrals.records import _between_given, _ends_gap, _ordered_ends
+from totum.prover.intervals import Increase
+from totum.prover.motion import Shown
+from totum.prover.proofs import (
+    ByLeast,
+    ByRates,
+    ByRoot,
+    FromCircle,
+    FromClaim,
+    FromLaw,
+    FromName,
+    FromWindow,
+    Kept,
+    NotZero,
+    PolynomialProof,
+    Proof,
+    Sum,
+    Use,
+    _Fact,
+    _Part,
+)
+from totum.prover.witness.table import _ONE, NotWritten, Polynomial, Step, _alone, _data, _Table
 
 if TYPE_CHECKING:
     from totum.prover.witness.book import Book

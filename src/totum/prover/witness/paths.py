@@ -7,34 +7,21 @@ statements `reaches`, `periodic_orbit`, `encloses`, `emerges`, `comes_back`, `ha
 `tells`.
 """
 
-from typing import TYPE_CHECKING
-from typing import Any
-from totum.motions.methods import Asked
-from totum.prover.core.claims import Claim
-from fractions import Fraction
-from totum.certificates import Interval
-from collections.abc import Iterable
-from collections.abc import Mapping
-from totum.motions.methods import Method
-from totum.motions.methods import Place
-from totum.prover.proofs import Proof
-from collections.abc import Sequence
-from totum.prover.motion import Shown
-from totum.certificates import Tube
-from totum.prover.core.unknowns import Unknown
-from totum.motions.methods import Went
-from totum.motions.methods import WentBy
-from totum.prover.core.state import _Name
-from totum.prover.core.unknowns import _all_names_in
-from totum.certificates import _atoms_in
-from totum.prover.core.unknowns import _forgotten
-from totum.prover.core.unknowns import _is_unknown
-from totum.prover.core.state import _names
-from totum.prover.core.unknowns import _unknowns_in
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from fractions import Fraction
+from typing import TYPE_CHECKING, Any
+
+from totum.certificates import Interval, Tube, _atoms_in
+from totum.motions.methods import Asked, Method, Place, Went, WentBy
+from totum.prover.core.claims import Claim
+from totum.prover.core.state import _Name, _names
+from totum.prover.core.unknowns import Unknown, _all_names_in, _forgotten, _is_unknown, _unknowns_in
+from totum.prover.motion import Shown
+from totum.prover.proofs import Proof
 from totum.prover.witness.motions import _motion, _rate_of, _write_joined
-from totum.prover.witness.table import NotWritten, Polynomial, Step, _Table, _alone, _data
-from totum.prover.witness.writer import _Writer, _one_of
+from totum.prover.witness.table import NotWritten, Polynomial, Step, _alone, _data, _Table
+from totum.prover.witness.writer import _one_of, _Writer
 
 if TYPE_CHECKING:
     from totum.prover.witness.book import Book

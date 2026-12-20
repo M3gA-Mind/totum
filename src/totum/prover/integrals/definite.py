@@ -6,30 +6,45 @@ changes inside. `integral_substitution` changes the variable and `by_parts` show
 integration by parts, with the integral of what is left as a name.
 """
 
-from totum.errors import ChemError
 from fractions import Fraction
-from totum.prover.core.unknowns import Unknown
-from totum.prover.core.state import _Name
-from totum.prover.core.state import _PLAIN
-from totum.prover.core.unknowns import _all_names_in
-from totum.prover.core.unknowns import _alone
-from totum.prover.core.unknowns import _forgotten
-from totum.prover.core.unknowns import _formula
-from totum.prover.core.unknowns import _in_parts
-from totum.prover.core.unknowns import _is_ordinary_name
-from totum.prover.core.unknowns import _is_plain
-from totum.prover.core.unknowns import _is_plain_zero
-from totum.prover.core.unknowns import _is_unknown
-from totum.prover.core.unknowns import _key
-from totum.prover.core.unknowns import _mentions
-from totum.prover.core.unknowns import _named
-from totum.prover.core.state import _names
-from totum.prover.core.state import _now
-from totum.prover.motions.system import _rates
+
+from totum.errors import ChemError
+from totum.prover.core.state import _PLAIN, _Name, _names, _now
 from totum.prover.core.substitution import _replaced
-from totum.prover.core.unknowns import _said_of_forgotten
-from totum.prover.core.unknowns import _text
-from totum.prover.integrals.records import _Integral, _Open, _between_given, _has_e, _has_wave, _integrals, _is_entire, _is_exp_wave_polynomial, _is_rate_one, _is_wave_end, _is_wave_polynomial, _ordered_ends, _tail_limit, _valued_between
+from totum.prover.core.unknowns import (
+    Unknown,
+    _all_names_in,
+    _alone,
+    _forgotten,
+    _formula,
+    _in_parts,
+    _is_ordinary_name,
+    _is_plain,
+    _is_plain_zero,
+    _is_unknown,
+    _key,
+    _mentions,
+    _named,
+    _said_of_forgotten,
+    _text,
+)
+from totum.prover.integrals.records import (
+    _between_given,
+    _has_e,
+    _has_wave,
+    _Integral,
+    _integrals,
+    _is_entire,
+    _is_exp_wave_polynomial,
+    _is_rate_one,
+    _is_wave_end,
+    _is_wave_polynomial,
+    _Open,
+    _ordered_ends,
+    _tail_limit,
+    _valued_between,
+)
+from totum.prover.motions.system import _rates
 
 
 def integral(

@@ -5,48 +5,40 @@ that it comes to a given one, with the convergence proofs that both use.
 """
 
 import sys
-from totum.errors import ChemError
-from totum.prover.core.claims import Claim
-from totum.prover.motion import Convergence
+from collections.abc import Mapping, Sequence
 from fractions import Fraction
-from totum.checking.evidence import Limit
-from collections.abc import Mapping
-from totum.prover.polynomials import ONE
-from totum.prover.proofs import Proof
-from collections.abc import Sequence
-from totum.prover.motion import Settling
-from totum.prover.motion import Shown
-from totum.prover.core.unknowns import Unknown
-from totum.prover.core.state import _PLAIN
-from totum.prover.motion import _about_motion
-from totum.prover.core.unknowns import _alone
-from totum.prover.core.given import _as_claims
-from totum.prover.core.given import _ask_for_a_start
-from totum.prover.core.claims import _choices_hold
-from totum.prover.core.unknowns import _formula
-from totum.prover.core.given import _has_a_case
-from totum.prover.core.domains import _is_defined
-from totum.prover.core.unknowns import _is_plain
-from totum.prover.core.unknowns import _is_plain_zero
-from totum.prover.core.placement import _itself
-from totum.prover.core.unknowns import _key
-from totum.prover.core.given import _listed
-from totum.prover.core.unknowns import _mentions
-from totum.prover.core.state import _names
-from totum.prover.core.given import _new_number
-from totum.prover.core.state import _now
-from totum.prover.core.given import _proof_with
-from totum.prover.core.substitution import _replaced
-from totum.prover.core.given import _use_if_defined
+
+from totum.checking.evidence import Limit, assume, forget_shown, keep_shown, settle, shown_here
+from totum.errors import ChemError
 from totum.prover.core.arithmetic import _written_out
-from totum.checking.evidence import assume
-from totum.checking.evidence import forget_shown
-from totum.checking.evidence import keep_shown
-from totum.prover.polynomials import over
-from totum.checking.evidence import settle
-from totum.checking.evidence import shown_here
+from totum.prover.core.claims import Claim, _choices_hold
+from totum.prover.core.domains import _is_defined
+from totum.prover.core.given import (
+    _as_claims,
+    _ask_for_a_start,
+    _has_a_case,
+    _listed,
+    _new_number,
+    _proof_with,
+    _use_if_defined,
+)
+from totum.prover.core.placement import _itself
+from totum.prover.core.state import _PLAIN, _names, _now
+from totum.prover.core.substitution import _replaced
+from totum.prover.core.unknowns import (
+    Unknown,
+    _alone,
+    _formula,
+    _is_plain,
+    _is_plain_zero,
+    _key,
+    _mentions,
+)
+from totum.prover.motion import Convergence, Settling, Shown, _about_motion
 from totum.prover.motions.lasting import _lasts
 from totum.prover.motions.system import _not_at_each_moment, _rates, _said_of_fixed, _taken_as_fixed
+from totum.prover.polynomials import ONE
+from totum.prover.proofs import Proof
 
 
 def hits(

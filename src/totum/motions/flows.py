@@ -60,7 +60,12 @@ from totum.prover import (
 )
 from totum.prover.motion import Shown
 from totum.prover.witness.book import Book
-from totum.prover.witness.paths import Enclosure, enclosure_rates, motion_denominators, motion_unknowns
+from totum.prover.witness.paths import (
+    Enclosure,
+    enclosure_rates,
+    motion_denominators,
+    motion_unknowns,
+)
 
 _MOST_STEPS = 4000
 _TOO_BIG = 2**60

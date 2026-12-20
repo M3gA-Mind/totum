@@ -4,10 +4,21 @@ from collections.abc import Sequence
 from fractions import Fraction
 
 from totum.errors import ChemError
-from totum.prover.core.state import _PLAIN, _Name
-from totum.prover.core.unknowns import Unknown, _forgotten, _formula, _is_plain, _is_plain_zero, _key, _named, _names_in, _said_of_forgotten, _text
 from totum.prover.core.arithmetic import _multiply
 from totum.prover.core.search import _shown
+from totum.prover.core.state import _PLAIN, _Name
+from totum.prover.core.unknowns import (
+    Unknown,
+    _forgotten,
+    _formula,
+    _is_plain,
+    _is_plain_zero,
+    _key,
+    _named,
+    _names_in,
+    _said_of_forgotten,
+    _text,
+)
 from totum.prover.polynomials import (
     Polynomial,
     add,

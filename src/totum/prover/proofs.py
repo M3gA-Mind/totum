@@ -15,9 +15,9 @@ from totum.prover.polynomials import Polynomial
 
 if TYPE_CHECKING:
     from totum.prover.core.claims import Claim
-    from totum.prover.motion import Shown
-    from totum.prover.core.unknowns import Unknown
     from totum.prover.core.state import _Name
+    from totum.prover.core.unknowns import Unknown
+    from totum.prover.motion import Shown
 
 
 @dataclass(frozen=True, eq=False)

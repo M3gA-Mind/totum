@@ -6,11 +6,18 @@ from types import CodeType
 
 from totum.errors import ChemError
 from totum.numbers.units import parse_unit
-from totum.prover.core.state import _PLAIN
-from totum.prover.core.unknowns import Unknown, _all_names_in, _alone, _is_ordinary_name, _names_in, _parts_of
-from totum.prover.core.given import _as_claims
 from totum.prover.core.constructors import _plain_name_or_refuse, unknown_like
+from totum.prover.core.given import _as_claims
 from totum.prover.core.repeats import _repeats
+from totum.prover.core.state import _PLAIN
+from totum.prover.core.unknowns import (
+    Unknown,
+    _all_names_in,
+    _alone,
+    _is_ordinary_name,
+    _names_in,
+    _parts_of,
+)
 from totum.prover.series import _example, _mine
 
 

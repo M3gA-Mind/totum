@@ -6,51 +6,43 @@ moment, and `returns` that the motion comes back to where it was. `InProportion`
 """
 
 import sys
-from totum.errors import ChemError
-from totum.prover.core.claims import Claim
-from totum.numbers.units import Dimension
-from fractions import Fraction
-from collections.abc import Mapping
-from totum.prover.polynomials import Monomial
-from totum.prover.polynomials import ONE
-from totum.prover.polynomials import Polynomial
-from totum.prover.proofs import Proof
-from collections.abc import Sequence
-from totum.prover.core.unknowns import Unknown
-from totum.prover.core.arithmetic import _Below
-from totum.prover.core.arithmetic import _NO_PARTS
-from totum.prover.core.state import _PLAIN
-from totum.prover.core.cases import _a_case
-from totum.prover.motion import _about_motion
-from totum.prover.core.unknowns import _all_names_in
-from totum.prover.core.unknowns import _alone
-from totum.prover.core.given import _as_claims
-from totum.prover.core.given import _ask_for_a_start
-from totum.prover.core.claims import _choices_hold
-from totum.prover.core.unknowns import _formula
-from totum.prover.core.search import _found_but_for
-from totum.prover.core.given import _has_a_case
-from totum.prover.core.domains import _is_defined
-from totum.prover.core.unknowns import _is_plain_zero
-from totum.prover.core.unknowns import _is_unknown
-from totum.prover.core.placement import _itself
-from totum.prover.core.unknowns import _mentions
-from totum.prover.core.arithmetic import _multiply
-from totum.prover.core.state import _names
-from totum.prover.core.unknowns import _names_in
-from totum.prover.core.state import _now
-from totum.prover.core.given import _proof_with
-from totum.prover.core.substitution import _put_in
-from totum.prover.core.cases import _spoken
-from totum.prover.core.given import _use_if_defined
-from totum.prover.core.given import _use_if_shown
-from totum.prover.core.arithmetic import _written_out
-from totum.prover.polynomials import add
-from totum.checking.evidence import assume
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from totum.checking.evidence import keep_shown
-from totum.prover.polynomials import over
-from totum.prover.motions.system import _rates, _said_of_fixed, _taken_as_fixed, change
+from fractions import Fraction
+
+from totum.checking.evidence import assume, keep_shown
+from totum.errors import ChemError
+from totum.numbers.units import Dimension
+from totum.prover.core.arithmetic import _NO_PARTS, _Below, _multiply, _written_out
+from totum.prover.core.cases import _a_case, _spoken
+from totum.prover.core.claims import Claim, _choices_hold
+from totum.prover.core.domains import _is_defined
+from totum.prover.core.given import (
+    _as_claims,
+    _ask_for_a_start,
+    _has_a_case,
+    _proof_with,
+    _use_if_defined,
+    _use_if_shown,
+)
+from totum.prover.core.placement import _itself
+from totum.prover.core.search import _found_but_for
+from totum.prover.core.state import _PLAIN, _names, _now
+from totum.prover.core.substitution import _put_in
+from totum.prover.core.unknowns import (
+    Unknown,
+    _all_names_in,
+    _alone,
+    _formula,
+    _is_plain_zero,
+    _is_unknown,
+    _mentions,
+    _names_in,
+)
+from totum.prover.motion import _about_motion
+from totum.prover.motions.system import _rates, _said_of_fixed, _taken_as_fixed
+from totum.prover.polynomials import ONE, Monomial, Polynomial, add, over
+from totum.prover.proofs import Proof
 
 
 @dataclass(frozen=True, eq=False)

@@ -7,29 +7,27 @@ checked facts of other modules (a gene reaction, a network, a linear program, a 
 spectrum, a Hopf point) carry their own witness, so their writers pass it on.
 """
 
-from typing import TYPE_CHECKING
-from typing import Any
-from totum.prover.core.claims import Claim
 from collections.abc import Sequence
-from totum.prover.motion import Shown
-from totum.prover.core.unknowns import Unknown
-from totum.prover.core.state import _Name
-from totum.certificates import _atoms_in
+from typing import TYPE_CHECKING, Any
+
+from totum.certificates import _atoms_in, _reachable
+from totum.prover.core.claims import Claim
+from totum.prover.core.domains import (
+    _on_zero,
+    _partial_domain,
+    _root_checks,
+    _zero_givens,
+    _zero_point,
+)
 from totum.prover.core.fields import _differentiate
-from totum.prover.core.unknowns import _in_parts
-from totum.prover.core.state import _names
-from totum.prover.core.domains import _on_zero
-from totum.prover.core.substitution import _one_put_in
-from totum.prover.core.domains import _partial_domain
-from totum.prover.core.substitution import _put_in
-from totum.certificates import _reachable
-from totum.prover.core.domains import _root_checks
 from totum.prover.core.search import _shown
-from totum.prover.core.domains import _zero_givens
-from totum.prover.core.domains import _zero_point
+from totum.prover.core.state import _Name, _names
+from totum.prover.core.substitution import _one_put_in, _put_in
+from totum.prover.core.unknowns import Unknown, _in_parts
+from totum.prover.motion import Shown
 from totum.prover.witness.motions import _rate_of
-from totum.prover.witness.table import NotWritten, Step, _ONE, _Table, _alone, _data
-from totum.prover.witness.writer import _Writer, _one_of, _proofs
+from totum.prover.witness.table import _ONE, NotWritten, Step, _alone, _data, _Table
+from totum.prover.witness.writer import _one_of, _proofs, _Writer
 
 if TYPE_CHECKING:
     from totum.prover.witness.book import Book

@@ -5,37 +5,29 @@ multiple of an angle over a window of whole quarter turns, splitting where the w
 `_window_facts` gives the facts that the search may use for it.
 """
 
-from totum.errors import ChemError
+from collections.abc import Mapping, Sequence
 from fractions import Fraction
-from totum.prover.proofs import FromWindow
-from collections.abc import Mapping
-from totum.prover.polynomials import Monomial
-from totum.prover.polynomials import ONE
-from totum.prover.polynomials import Polynomial
-from collections.abc import Sequence
-from totum.prover.core.unknowns import Unknown
-from totum.prover.proofs import _Fact
-from totum.prover.core.state import _Name
-from totum.prover.core.state import _PLAIN
-from totum.prover.core.unknowns import _all_names_in
-from totum.prover.core.unknowns import _alone
-from totum.prover.core.unknowns import _formula
-from totum.prover.core.unknowns import _is_ordinary_name
-from totum.prover.core.unknowns import _key
-from totum.prover.core.arithmetic import _multiply
-from totum.prover.core.unknowns import _named
-from totum.prover.core.state import _names
-from totum.prover.core.unknowns import _names_in
-from totum.prover.core.state import _new_names
-from totum.prover.motions.system import _rates
-from totum.prover.core.substitution import _replaced
-from totum.prover.core.unknowns import _text
-from totum.prover.core.arithmetic import _written_out
-from totum.prover.polynomials import add
-from totum.prover.core.waves import pi_angle
-from totum.prover.core.waves import wave
-from totum.prover.integrals.records import _Integral, _is_rate_one, _is_wave_end
 
+from totum.errors import ChemError
+from totum.prover.core.arithmetic import _multiply, _written_out
+from totum.prover.core.state import _PLAIN, _Name, _names, _new_names
+from totum.prover.core.substitution import _replaced
+from totum.prover.core.unknowns import (
+    Unknown,
+    _all_names_in,
+    _alone,
+    _formula,
+    _is_ordinary_name,
+    _key,
+    _named,
+    _names_in,
+    _text,
+)
+from totum.prover.core.waves import pi_angle, wave
+from totum.prover.integrals.records import _Integral, _is_rate_one, _is_wave_end
+from totum.prover.motions.system import _rates
+from totum.prover.polynomials import ONE, Monomial, Polynomial, add
+from totum.prover.proofs import FromWindow, _Fact
 
 # --- Integrals of a wave that is split where it changes sign. ---
 _MOST_QUARTERS = 64
