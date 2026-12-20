@@ -42,7 +42,9 @@ def brightest(mass_):
 
 
 def _hydrogen_in_isotropic_light(power, mass_, electrons_per_nucleon, isotropic: bool):
-    """The gas is fully ionized hydrogen (one free electron per nucleon) and the light is isotropic."""
+    """The gas is fully ionized hydrogen (one free electron per nucleon)
+    and the light is isotropic.
+    """
     return electrons_per_nucleon == 1 and isotropic is True
 
 

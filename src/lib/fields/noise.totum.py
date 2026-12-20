@@ -62,7 +62,9 @@ def _poisson_noise(mean_square, current, band, fano_factor):
 
 @law(
     when=_poisson_noise,
-    source="Blanter and Büttiker, Shot Noise in Mesoscopic Conductors (2000), arXiv:cond-mat/9910158",
+    source=(
+        "Blanter and Büttiker, Shot Noise in Mesoscopic Conductors (2000), arXiv:cond-mat/9910158"
+    ),
 )
 def shot_noise(mean_square, current, band, fano_factor):
     """A current of charges that arrive independently has the mean square 2 e I * band (Schottky).
