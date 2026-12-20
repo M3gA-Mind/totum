@@ -101,7 +101,10 @@ def _classical_pair(temperature, minimum, depth, lower, upper):
     )
 
 
-@law(when=_classical_pair)
+@law(
+    when=_classical_pair,
+    source="Arovas, Thermodynamics and Statistical Mechanics, §6.2, Nonideal Classical Gases",
+)
 def lennard_jones_virial_bounds(temperature, minimum, depth, lower, upper):
     """The supplied bounds contain the molar integral of the Mayer pair factor with sign reversed.
 

@@ -49,7 +49,10 @@ def _long(spread, temperature, friction_, mass_, time):
     return time > 1000 * forgetting_time(mass_, friction_)
 
 
-@law(when=_long)
+@law(
+    when=_long,
+    source="Einstein, Ann. Phys. 322, 549 (1905), doi:10.1002/andp.19053220806",
+)
 def brownian_motion(spread, temperature, friction_, mass_, time):
     """The mean square distance along a line is 2 kT * time / friction, for grains on their own."""
     return agrees(spread, mean_square(spread_rate(temperature, friction_), time))
@@ -66,7 +69,10 @@ def _a_density_that_spreads(density, rate, place, time):
     return callable(density) and rate > 0 * rate
 
 
-@law(when=_a_density_that_spreads)
+@law(
+    when=_a_density_that_spreads,
+    source="Fick, Ann. Phys. 170, 59 (1855), doi:10.1002/andp.18551700105",
+)
 def diffusion_equation(density, rate, place, time):
     """Where grains are crowded they spread out: n_t = D n_xx (Fick)."""
     x, t = _calculus.variables(place, time, order=2)

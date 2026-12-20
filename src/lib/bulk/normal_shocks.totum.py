@@ -221,7 +221,14 @@ def _entropy_range(index, mach_squared):
     return index > 1 and mach_squared > 0 and 2 * index * mach_squared > index - 1
 
 
-@law(when=_entropy_range)
+@law(
+    when=_entropy_range,
+    source=(
+        "NACA Report 1135, Equations, Tables, and Charts for Compressible Flow, "
+        "https://ntrs.nasa.gov/citations/19930091059, normal shock waves, equations (84)-(86) "
+        "and the entropy change across the shock"
+    ),
+)
 def normal_shock_entropy_rises(index, mach_squared):
     """Specific entropy rises exactly when the upstream Mach number exceeds one.
 

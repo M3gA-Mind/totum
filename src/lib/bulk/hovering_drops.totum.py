@@ -296,7 +296,10 @@ def _a_hovering_time(time, first, last, plate, liquid, steam):
     )
 
 
-@law(when=_a_hovering_gap)
+@law(
+    when=_a_hovering_gap,
+    source="Biance, Clanet and Quere, Phys. Fluids 15, 1632 (2003), doi:10.1063/1.1572161",
+)
 def leidenfrost_gap(gap, radius, plate, liquid, steam):
     """Weight, flow of steam in the gap, and conduction through it fix the gap of a puddle, as
     `film_gap` says. Give a positive gap and use its radius, plate and thickness range, with
@@ -305,7 +308,10 @@ def leidenfrost_gap(gap, radius, plate, liquid, steam):
     return agrees(gap**4, _gap_fourth_power(radius, plate, liquid, steam))
 
 
-@law(when=_a_hovering_time)
+@law(
+    when=_a_hovering_time,
+    source="Biance, Clanet and Quere, Phys. Fluids 15, 1632 (2003), doi:10.1063/1.1572161",
+)
 def leidenfrost_lifetime(time, first, last, plate, liquid, steam):
     """A puddle on its own steam shrinks from one radius to another in the time of `shrinking_time`.
 
@@ -326,7 +332,13 @@ def _known_side(floats, plate, liquid):
     return offset.most < 0 or offset.least > 0
 
 
-@law(when=_known_side)
+@law(
+    when=_known_side,
+    source=(
+        "Bernardin and Mudawar, The Leidenfrost Point (1999), "
+        "https://engineering.purdue.edu/mudawar/files/articles-all/1999/1999_10.pdf"
+    ),
+)
 def leidenfrost_effect(floats: bool, plate, liquid):
     """A drop floats on its own steam if the plate is above the Leidenfrost point of the liquid,
     given a temperature entirely outside the uncertainty band of that point.

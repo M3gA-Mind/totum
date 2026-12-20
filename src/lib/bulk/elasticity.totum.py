@@ -438,7 +438,10 @@ def _buckling_load(young, second_moment, effective_length):
     return pi**2 * young * second_moment / effective_length**2
 
 
-@law(when=_column_range)
+@law(
+    when=_column_range,
+    source="Wikipedia, Buckling, https://en.wikipedia.org/wiki/Buckling",
+)
 def euler_buckling(load, young, second_moment, effective_length):
     """An ideal Euler column first buckles at load pi² E I / (K L)².
 
@@ -527,7 +530,10 @@ def _round_rod_range(torque, shear, radius, twist_rate):
     )
 
 
-@law(when=_round_rod_range)
+@law(
+    when=_round_rod_range,
+    source="Landau and Lifshitz, Theory of Elasticity, 3rd ed., Torsion of rods",
+)
 def round_rod_torsion(torque, shear, radius, twist_rate):
     """A solid round rod in uniform torsion has torque G (pi R⁴ / 2) times twist per length.
 
@@ -693,7 +699,10 @@ def _rayleigh_cubic(ratio_squared, speed_ratio_squared):
     return r**3 - 8 * r**2 + (24 - 16 * b) * r - 16 * (1 - b)
 
 
-@law(when=_rayleigh_range)
+@law(
+    when=_rayleigh_range,
+    source="Rayleigh, Proc. Lond. Math. Soc. s1-17, 4 (1885), doi:10.1112/plms/s1-17.1.4",
+)
 def rayleigh_wave_speed(speed, p_speed, s_speed):
     """A Rayleigh wave on a traction-free isotropic half-space has a speed set by a cubic.
 
@@ -747,7 +756,10 @@ def _brittle_plate(stress, young, half_crack, surface_energy):
     )
 
 
-@law(when=_brittle_plate)
+@law(
+    when=_brittle_plate,
+    source="Griffith, Phil. Trans. R. Soc. A 221, 163 (1921), doi:10.1098/rsta.1921.0006",
+)
 def griffith_fracture(stress, young, half_crack, surface_energy):
     """A central crack in a brittle plate can extend when pi a stress² / E reaches 2 gamma.
 

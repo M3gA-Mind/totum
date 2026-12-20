@@ -150,7 +150,10 @@ def _lamm_rate(r, c, gradient, curvature, sigma, D):
     return D * (curvature + gradient / r) - sigma * (2 * c + r * gradient)
 
 
-@law(when=_positive_radius)
+@law(
+    when=_positive_radius,
+    source="Wikipedia, Lamm equation, https://en.wikipedia.org/wiki/Lamm_equation",
+)
 def lamm_equation(density, s, D, omega, place, time):
     """Test c_t = -(1/r) d(r J)/dr for J = s omega^2 r c - D c_r, in a dilute sector cell.
 

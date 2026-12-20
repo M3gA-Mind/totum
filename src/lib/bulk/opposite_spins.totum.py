@@ -110,7 +110,10 @@ def _pulls_apart(t_neel, coupling, neighbours, spin):
     )
 
 
-@law(when=_pulls_apart)
+@law(
+    when=_pulls_apart,
+    source="Neel, Ann. Phys. 10, 5 (1932), doi:10.1051/anphys/193210180005",
+)
 def mean_field_neel_point(t_neel, coupling, neighbours, spin):
     """Two sublattices of z neighbours each order at T_N = z J S (S + 1) / (3 k) (Neel, 1932).
 
@@ -129,7 +132,10 @@ def _warm_above(chi, density, g, spin, temperature, weiss):
     return weiss > 0 * weiss and temperature >= 5 * weiss
 
 
-@law(when=_warm_above)
+@law(
+    when=_warm_above,
+    source="Neel, Ann. Phys. 12, 137 (1948), doi:10.1051/anphys/194812030137",
+)
 def curie_weiss_antiferromagnet(chi, density, g, spin, temperature, weiss):
     """Spins that prefer opposite neighbours give C / (T + theta), with theta above zero (Neel).
 
@@ -260,7 +266,13 @@ def _degenerate(chi, density, temperature):
     )
 
 
-@law(when=_degenerate)
+@law(
+    when=_degenerate,
+    source=(
+        "Pauli, Z. Phys. 41, 81 (1927), doi:10.1007/BF01391920; Arovas, Thermodynamics and "
+        "Statistical Mechanics, §5.8, The Ideal Fermi Gas"
+    ),
+)
 def pauli_paramagnetism(chi, density, temperature):
     """Electrons that do not push each other have chi = mu0 mu_B^2 g(E_F) = 3 mu0 mu_B^2 n / 2 E_F.
 
@@ -272,7 +284,13 @@ def pauli_paramagnetism(chi, density, temperature):
     return agrees(chi, pauli_susceptibility(density) * _FREE)
 
 
-@law(when=_degenerate)
+@law(
+    when=_degenerate,
+    source=(
+        "Landau, Z. Phys. 64, 629 (1930), doi:10.1007/BF01397213; Arovas, Thermodynamics and "
+        "Statistical Mechanics, §5.8, The Ideal Fermi Gas"
+    ),
+)
 def landau_diamagnetism_of_free_electrons(chi, density, temperature):
     """The orbits of the electrons give -1/3 of the Pauli value (Landau, 1930), for the free mass.
 

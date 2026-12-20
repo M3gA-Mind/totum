@@ -236,7 +236,10 @@ def _between_the_phases(fraction, overall, first, second):
     return first < overall < second
 
 
-@law(when=_between_the_phases)
+@law(
+    when=_between_the_phases,
+    source="Wikipedia, Lever rule, https://en.wikipedia.org/wiki/Lever_rule",
+)
 def lever_rule(fraction, overall, first, second):
     """The share of the first phase is the far arm of the lever over the whole: (x2 - x0) / (x2 -
     x1).
@@ -581,7 +584,10 @@ def _both_have_radii(first, second, mix_completely):
     return first in RADII and second in RADII
 
 
-@law(when=_both_have_radii)
+@law(
+    when=_both_have_radii,
+    source="Wikipedia, Hume-Rothery rules, https://en.wikipedia.org/wiki/Hume-Rothery_rules",
+)
 def hume_rothery_size(first, second, mix_completely: bool):
     """Metals that mix in every proportion in the solid have radii within 15% of each other.
 

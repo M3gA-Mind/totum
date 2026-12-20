@@ -99,7 +99,10 @@ def _energy_range(expected, microstates, temperature):
     )
 
 
-@law(when=_energy_range)
+@law(
+    when=_energy_range,
+    source="Arovas, Thermodynamics and Statistical Mechanics, §4.4, Ordinary Canonical Ensemble",
+)
 def canonical_mean_energy(expected, microstates, temperature):
     """The mean energy is minus the slope of log Z with inverse thermal energy.
 
@@ -124,7 +127,10 @@ def _pressure_range(expected, microstates, temperature):
     )
 
 
-@law(when=_pressure_range)
+@law(
+    when=_pressure_range,
+    source="Arovas, Thermodynamics and Statistical Mechanics, §4.4, Ordinary Canonical Ensemble",
+)
 def canonical_pressure(expected, microstates, temperature):
     """Pressure is minus the Boltzmann-weighted average of the level volume slopes.
 
