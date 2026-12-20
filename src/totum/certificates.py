@@ -294,7 +294,7 @@ def _theorem_name(name: object) -> bool:
 
 
 _BLANK_LOOKING = frozenset("\u034f\u115f\u1160\u17b4\u17b5\u2800\u3164\uffa0")
-"""Printable characters that draw nothing: a joiner of marks, fillers, and the blank braille cell."""
+"""Printable characters that draw nothing: a mark joiner, fillers, and the blank braille cell."""
 _BLANK_RANGES = ((0x180B, 0x180D), (0xFE00, 0xFE0F), (0xE0100, 0xE01EF))
 """The selectors that change a glyph, and are not seen when nothing precedes them."""
 
@@ -308,12 +308,13 @@ def _hides_in_text(text: str) -> bool:
 
 
 def _mixes_alphabets(text: str) -> bool:
-    """Whether one word has letters of two alphabets, as `pаth` with a Cyrillic `а` does.
+    """Whether one word has letters of two alphabets, such as a Latin word with a Cyrillic letter.
 
-    A word ends at a space or a mark of ASCII, so `α-D-glucose` is three words, each of one alphabet.
-    The alphabet of a letter is the first word of its Unicode name. This does not find a word that is
-    entirely in another alphabet and looks like a Latin one; the text is only quoted and compared as
-    it is, and no stdlib table says which letters look alike.
+    A word ends at a space or a mark of ASCII, so a Greek letter, a hyphen, and a Latin name are
+    three words, each of one alphabet. The alphabet of a letter is the first word of its Unicode
+    name. This does not find a word that is entirely in another alphabet and looks like a Latin
+    one: no table in the standard library says which letters look alike, and the text is only
+    quoted and compared as it is.
     """
     alphabets: set[str] = set()
     for letter in text + " ":
