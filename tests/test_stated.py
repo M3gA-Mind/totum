@@ -76,13 +76,13 @@ MOTZKIN = """
 p, q = unknown("p"), unknown("q")
 
 
-@theorem
+@theorem(example=[p == 1, q == 1])
 def motzkin():
     with stated("the Motzkin form is not below zero"):
         return show(p**4 * q**2 + p**2 * q**4 - 3 * p**2 * q**2 + 1 >= 0)
 
 
-@theorem
+@theorem(example=[p == 1, q == 1])
 def and_one_more():
     return show(p**4 * q**2 + p**2 * q**4 - 3 * p**2 * q**2 + 2 >= 1, using=[motzkin])
 """
@@ -129,6 +129,23 @@ def test_a_stated_claim_is_a_gap_and_what_uses_it_waits_for_it() -> None:
     assert gap.why == "a fast one goes past every mark"
     waiting = {e.claim for e in result.evidence if gap in e.sorry}
     assert waiting == {"theorem 'for_a_fast_one'", "theorem 'it'"}
+
+
+def test_a_stated_method_needs_no_checked_instance_that_nothing_could_give() -> None:
+    """No exact instance follows a method through time, so only a claim about numbers needs one."""
+    slow = ran(COMMON + FAST_STATED)
+    assert slow.ok and not slow.problems
+    assert "has no checked instance" in problem(
+        """
+p, q = unknown("p"), unknown("q")
+
+
+@theorem
+def motzkin():
+    with stated("the Motzkin form is not below zero"):
+        return show(p**4 * q**2 + p**2 * q**4 - 3 * p**2 * q**2 + 1 >= 0)
+"""
+    )
 
 
 def test_a_stated_method_has_the_words_of_one_that_is_shown() -> None:
@@ -306,13 +323,13 @@ p, q = unknown("p"), unknown("q")
 x = unknown("x", above=0)
 
 
-@theorem
+@theorem(example=[p == 1, q == 1, x == 1])
 def motzkin_and_more():
     with stated("the Motzkin form and a little more is above zero"):
         return show(p**4 * q**2 + p**2 * q**4 - 3 * p**2 * q**2 + 1 + x > 0)
 
 
-@theorem
+@theorem(example=[p == 1, q == 1, x == 1])
 def and_one():
     return show(p**4 * q**2 + p**2 * q**4 - 3 * p**2 * q**2 + 2 + x > 1, using=[motzkin_and_more])
 """

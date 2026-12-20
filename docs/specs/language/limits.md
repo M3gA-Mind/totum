@@ -181,6 +181,8 @@ claim that it cannot show, with a case if it finds one.
   intervals, nested folds and symbolic extrema are outside this rule.
 - A theorem that speaks of unknowns has to show something about them on some path, or it is refused. An unproved
   theorem also needs `@theorem(example=[x == 2, ...])`; Totum checks the givens and goals at those exact values.
+  A theorem that shows only methods (`tells`) has no such check, since no exact instance follows a method
+  through time, so it needs no example.
   This catches a false goal but does not prove it for every value. `encloses` also checks an exact start against
   its verified tube, and `reaches` checks a verified path from its starting box. With `example_time`,
   `happens` checks the endpoint goal and `settles` checks its bound and direction over a finite run.
