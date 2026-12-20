@@ -6,8 +6,8 @@ and writes each proof down so that `totum.certificates` can check it again.
 ```python
 from totum import *
 
-x = unknown("x", "m", above=0)
-assert x + 1 / x >= quantity("2 m")  # for every positive length, not for a few
+x = unknown("x", above=0)
+assert x + 1 / x >= 2  # for every positive number, not for a few
 ```
 
 `unknown` makes a name for a number. The arithmetic of names gives a formula, a comparison of
