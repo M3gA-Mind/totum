@@ -374,7 +374,12 @@ def test_an_unknown_that_may_change_from_outside_is_refused(spring: Result) -> N
 
 def test_the_page_shows_a_program_that_passes_and_what_the_checker_prints() -> None:
     page = (Path(__file__).parent.parent / "docs/specs/rounds.md").read_text(encoding="utf-8")
-    [source] = re.findall(r"^```python totum\n(.*?)^```", page, re.M | re.S)
+    # The page has a second program, for a return map on a section, which `test_docs.py` runs.
+    [source] = [
+        one
+        for one in re.findall(r"^```python totum\n(.*?)^```", page, re.M | re.S)
+        if "def it_goes_round" in one
+    ]
     # The second shows the words for a motion that may end first: see `test_certificate_words.py`.
     [shown, _] = re.findall(r"^```text\n(.*?)^```", page, re.M | re.S)
     result = check(source, "rounds.totum.py")
