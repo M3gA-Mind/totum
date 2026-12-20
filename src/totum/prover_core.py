@@ -5170,9 +5170,14 @@ def _first_order_domains_hold(formula: Unknown) -> bool:
 _ZERO_DOMAIN = "first_order needs an open domain at zero; give a formula defined and smooth at zero"
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class FirstOrder:
-    """The value and first coefficient of a factored expression at zero."""
+    """The value and first coefficient of a factored expression at zero.
+
+    Pairs add, subtract, negate and multiply, with another pair or a number. They cannot be
+    divided or raised to a power, and a pair is not a number to compare: compare `.value` or
+    `.coefficient`.
+    """
 
     _at: Unknown
     coefficient: Unknown
@@ -5220,6 +5225,35 @@ class FirstOrder:
 
     def __sub__(self, other: object) -> FirstOrder:
         return self + -self._operand(other)
+
+    def __rsub__(self, other: object) -> FirstOrder:
+        raise ChemError(
+            "subtract a first_order pair only from another pair: "
+            "lift the number first with first_order(number, axis, factored=True)"
+        )
+
+    def __truediv__(self, other: object) -> FirstOrder:
+        raise ChemError(
+            "divide a first_order pair is not supported: "
+            "lift the quotient as one formula with first_order(..., factored=True)"
+        )
+
+    __rtruediv__ = __truediv__
+
+    def __pow__(self, other: object) -> FirstOrder:
+        raise ChemError(
+            "raise a first_order pair to a power is not supported: multiply it by itself, "
+            "or lift the power as one formula with first_order(..., factored=True)"
+        )
+
+    __rpow__ = __pow__
+
+    def __eq__(self, other: object) -> bool:
+        raise ChemError("compare the .value or the .coefficient of a first_order pair, not the pair")
+
+    __ne__ = __eq__
+
+    __hash__ = None  # type: ignore[assignment]
 
 
 @overload
