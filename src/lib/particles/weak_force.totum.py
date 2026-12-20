@@ -102,7 +102,7 @@ def _a_lepton_that_decays(lifetime, parent, child, share):
     return lifetime > 0 * lifetime and child.mass < parent.mass and 0 < share <= 1
 
 
-@law(when=_a_lepton_that_decays)
+@law(when=_a_lepton_that_decays, source="PDG 2025, Electroweak Model and Constraints on New Physics, Eq. (10.22), the muon lifetime, https://pdg.lbl.gov/2025/reviews/rpp2025-rev-standard-model.pdf")
 def lepton_lifetime(lifetime, parent, child, share):
     """The rate grows as the fifth power of the mass, for every lepton alike.
 
