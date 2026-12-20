@@ -128,7 +128,7 @@ writes a string. Text with a line break, a control character, or a mark that is 
 text right to left, is refused. So a gene named `a) or (b` prints as `('a) or (b')`, and cannot pass for a
 rule with two genes. A test changes each premise of a valid certificate of each of these rules, one at a time,
 and fails if the checker accepts the change with the same words. The decision is
-[ADR 100](../../adr/0100-words-name-every-premise.md).
+[ADR 104](../../adr/0104-words-name-every-premise.md).
 
 ## Steps
 

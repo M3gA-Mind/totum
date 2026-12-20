@@ -753,6 +753,43 @@ def a_is_essential():
     assert certificates.check(data).problems
 
 
+@pytest.mark.parametrize(
+    ("alternatives", "written"),
+    [
+        ('(("a", "b"), ("b", "a"))', [["a", "b"]]),
+        ('(("a",), ("a",))', [["a"]]),
+        ('(("a", "a"), ("a",))', [["a"]]),
+        ('(("b", "a"), ("a",))', [["a"], ["a", "b"]]),
+    ],
+)
+def test_alternatives_that_repeat_one_another_are_written_once(
+    alternatives: str, written: list[list[str]]
+) -> None:
+    """A rule that lists the same alternative twice has the meaning of listing it once."""
+    result = check(
+        f"""
+u = quantity("1 mol/s")
+feed = medium("feed", [exchange("A", taken_up=u), exchange("B", given_off=u)])
+model = network([({{"A": 1}}, {{"B": 1}})], gene_rules={{0: {alternatives}}}, objective={{0: 1}})
+@theorem
+def a_is_essential():
+    return essential(model, feed, "a")
+"""
+    )
+    assert not result.problems
+    [claim] = result.theorems
+    book = Book()
+    assert book.add(claim)
+    data = book.data()
+    assert not certificates.check(data).problems
+    [proof] = [
+        step["production"]
+        for step in data["statements"]
+        if step.get("rule") == "network_production"
+    ]
+    assert proof["rules"] == [[0, written]]
+
+
 _ESSENTIALITY = """
 u = quantity("1 mol/s")
 feed = medium("feed", [exchange("A", taken_up=u), exchange("B", given_off=u)])
