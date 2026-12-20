@@ -1843,18 +1843,34 @@ def linear_gravity_proofs() -> dict[str, Any]:
     return data
 
 
+def linear_gravity_components(proofs: dict[str, Any], name: str) -> int:
+    """Count components with replayed derivatives in a theorem's conclusions."""
+    [theorem] = [theorem for theorem in proofs["theorems"] if theorem["name"] == name]
+    return sum(proofs["statements"][index]["rule"] == "partials" for index in theorem["shows"])
+
+
 @pytest.mark.library_program("cosmos/linear_gravity")
 def test_linear_riemann_matches_the_textbook_formula_for_every_ripple(
     linear_gravity_proofs: dict[str, Any],
 ) -> None:
-    proved(linear_gravity_proofs, "linear_riemann_matches_the_textbook_formula_for_every_ripple")
+    assert (
+        linear_gravity_components(
+            linear_gravity_proofs, "linear_riemann_matches_the_textbook_formula_for_every_ripple"
+        )
+        == 256
+    )
 
 
 @pytest.mark.library_program("cosmos/linear_gravity")
 def test_linearised_bianchi_identity_holds_for_every_ripple(
     linear_gravity_proofs: dict[str, Any],
 ) -> None:
-    proved(linear_gravity_proofs, "linearised_bianchi_identity_holds_for_every_ripple")
+    assert (
+        linear_gravity_components(
+            linear_gravity_proofs, "linearised_bianchi_identity_holds_for_every_ripple"
+        )
+        == 4
+    )
 
 
 @pytest.mark.library_program("cosmos/linear_gravity")
