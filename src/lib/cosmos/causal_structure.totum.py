@@ -31,6 +31,73 @@ def ingoing_schwarzschild(mass_):
     return metric
 
 
+@theorem
+def kretschmann_is_the_same_in_schwarzschild_and_eddington_finkelstein_charts():
+    """Both charts give 48 M^2/r^6 throughout their overlap.
+
+    Use M > 0, r > 0, -1 < u < 1, and either side of r = 2M. Schwarzschild time
+    is t = v - r - 2M log(|r - 2M|), up to an additive constant. The other
+    coordinates are unchanged. The map is a clock translation at fixed radius
+    and angle, with a smooth inverse on each side.
+    """
+    v, r, u, angle = (unknown(name) for name in ("v", "r", "u", "angle"))
+    mass_ = unknown("M", above=0)
+    gap = r - 2 * mass_
+    old, ingoing = _einstein.kerr(mass_, 0), ingoing_schwarzschild(mass_)
+    event = (v, r, u, angle)
+    with given(r > 0, u > -1, u < 1):
+        new_table = ingoing(*event)
+        new_strength = _einstein.Curvature(ingoing, event).strength
+        show(new_strength == 48 * mass_**2 / r**6)
+        for side in (1, -1):
+            with given(side * gap > 0):
+
+                def to_schwarzschild(v, r, u, angle, side=side):
+                    return v - r - 2 * mass_ * log(side * (r - 2 * mass_)), r, u, angle
+
+                pulled = _einstein.pulled_back(old, to_schwarzschild)(*event)
+                for i in range(4):
+                    for j in range(i, 4):
+                        show(pulled[i][j] == new_table[i][j])
+
+                # The old metric is stationary, so its curvature at t(v,r)
+                # equals its curvature at an arbitrary independent time v.
+                old_strength = _einstein.Curvature(old, event).strength
+                show(old_strength == new_strength)
+    return True
+
+
+@theorem
+def the_horizon_is_not_a_curvature_singularity():
+    """The ingoing chart is regular at the future horizon, and strength diverges at r = 0.
+
+    Use M > 0, r > 0 and -1 < u < 1. At r = 2M the ingoing chart has Kretschmann
+    scalar 3/(4M^4). The reciprocal radial entry in the Schwarzschild chart
+    has a zero denominator there. Toward the center at fixed mass, every
+    positive curvature bound B is exceeded for r < 1 and r < 48 M^2/B.
+    """
+    v, r, u, angle = (unknown(name) for name in ("v", "r", "u", "angle"))
+    mass_, bound = unknown("M", above=0), unknown("B", above=0)
+    metric = ingoing_schwarzschild(mass_)
+    with given(r > 0, u > -1, u < 1):
+        curvature = _einstein.Curvature(metric, (v, r, u, angle))
+        strength = curvature.strength
+        show(strength == 48 * mass_**2 / r**6)
+        with given(r == 2 * mass_):
+            # The determinant stays nonzero wherever the angular chart is defined.
+            table = curvature.metric
+            radial_det = table[0][0] * table[1][1] - table[0][1] * table[1][0]
+            show(radial_det * table[2][2] * table[3][3] == -(r**4))
+            show(1 - 2 * mass_ / r == 0)
+            show(strength == 3 / (4 * mass_**4))
+        with given(r < 1, r < 48 * mass_**2 / bound):
+            show(r**6 < r)
+            show(bound * r < 48 * mass_**2)
+            show(bound * r**6 < 48 * mass_**2)
+            show(strength > bound)
+    return True
+
+
 def _expansion_rate(theta, shear_squared, twist_squared, ricci):
     """Evaluate the optical rate in the null Raychaudhuri equation."""
     return -(theta**2) / 2 - shear_squared + twist_squared - ricci

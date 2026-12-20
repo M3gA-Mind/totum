@@ -343,6 +343,7 @@ from totum import power_series_tail as power_series_tail
 from totum import product_prefix as product_prefix
 from totum import propane as propane
 from totum import protein as protein
+from totum import pulled_back as pulled_back
 from totum import quantity as quantity
 from totum import question as question
 from totum import rank as rank

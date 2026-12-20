@@ -372,21 +372,22 @@ class Curvature:
 
     @property
     def strength(self):
-        """The sum of all squared curvatures, which no choice of coordinates can hide.
+        """The Kretschmann scalar, formed by contracting Riemann with itself.
 
-        For an event of numbers. For unknowns it is a sum of products of formulas, which is
-        too long to be worth proving anything about, so the theorems for every event do not use it.
+        The contraction uses the inverse metric at a numeric or symbolic event.
+        A nonflat spacetime can have zero Kretschmann scalar.
         """
         g = self.inverse
 
         # Only the entries of the inverse metric that are not zero.
-        links = [(a, b, g[a][b]) for a in _ALL for b in _ALL if g[a][b] != 0]
+        links = [(a, b, g[a][b]) for a in _ALL for b in _ALL if not _is_zero(g[a][b])]
         return sum(
             self.riemann[a][b][c][d] * self.riemann[e][f][h][k] * p * q * r * s
             for a, e, p in links
             for b, f, q in links
             for c, h, r in links
             for d, k, s in links
+            if not _is_zero(self.riemann[a][b][c][d]) and not _is_zero(self.riemann[e][f][h][k])
         )
 
 
@@ -932,6 +933,74 @@ def a_wave_has_no_strength_of_its_own():
     """Its squared curvature is zero, yet it stretches one way and squeezes the other."""
     w = Curvature(wave(lambda u: u**2 + 1), (2, 1, 3, 0))
     return w.strength == 0 and w.riemann[1][0][1][0] == -w.riemann[2][0][2][0] != 0
+
+
+@theorem
+def rosens_plane_wave_singularity_is_only_in_the_coordinates():
+    """A vacuum plane wave crosses the Rosen caustic at u = 0 in a regular chart.
+
+    The Rosen scales are sin(u) and exp(u). The first squared scale approaches
+    zero at u = 0. The coordinate maps are inverse wherever sin(u) is nonzero.
+    The Brinkmann metric wave(lambda u: -1) is polynomial, with determinant -1
+    and constant Riemann entries throughout, including u = 0.
+
+    Einstein and Rosen's 1936 draft claimed that exact plane gravitational waves
+    could not exist. The referee H. P. Robertson questioned the inference from
+    a singular coordinate expression. A regular nonflat vacuum plane wave gives
+    a counterexample to the draft's conclusion. The authors published a revised
+    paper on cylindrical waves in 1937. See Kennefick, Physics Today 58(9), 43
+    (2005), https://doi.org/10.1063/1.2117822. For the chart change see Griffiths
+    and Podolsky, Exact Space-Times in Einstein's General Relativity, §17.5.
+    """
+    u, v, x, y = (unknown(name) for name in ("u", "v", "X", "Y"))
+    t, bx, by, z = (unknown(name) for name in ("t", "x", "y", "z"))
+    brinkmann = wave(lambda u: -1)
+
+    def rosen(u, v, x, y):
+        return [[0, -1, 0, 0], [-1, 0, 0, 0], [0, 0, sin(u) ** 2, 0], [0, 0, 0, exp(u) ** 2]]
+
+    def to_null(u, v, x, y):
+        a, b = sin(u), exp(u)
+        return u, v + (a * cos(u) * x**2 + b**2 * y**2) / 2, a * x, b * y
+
+    def to_brinkmann(u, v, x, y):
+        u, v, x, y = to_null(u, v, x, y)
+        return v + u / 2, x, y, v - u / 2
+
+    rosen_event = (u, v, x, y)
+    pulled = pulled_back(brinkmann, to_brinkmann)(*rosen_event)
+    table = rosen(*rosen_event)
+    for i in _ALL:
+        for j in range(i, 4):
+            show(pulled[i][j] == table[i][j])
+    caustic_entry = rosen(0, 0, 0, 0)[2][2]
+
+    def to_rosen(u, v, x, y):
+        shifted = v - (cos(u) * x**2 / sin(u) + y**2) / 2
+        return u, shifted, x / sin(u), y / exp(u)
+
+    # On the overlap the inverse pulls the Rosen metric back to Brinkmann:
+    # its two compositions are the identity, so the Jacobians cancel by the chain rule.
+    null_event = (u, v, bx, by)
+    for side in (1, -1):
+        with given(side * sin(u) > 0):
+            for actual, expected in zip(to_rosen(*to_null(*rosen_event)), rosen_event, strict=True):
+                show(actual == expected)
+            for actual, expected in zip(to_null(*to_rosen(*null_event)), null_event, strict=True):
+                show(actual == expected)
+
+    curvature = Curvature(brinkmann, (t, bx, by, z))
+    show(_determinant(curvature.metric) == -1)
+    # The independent entries are products of the components of
+    # (dt - dz) wedge dx and (dt - dz) wedge dy.
+    pairs = [(a, b) for a in _ALL for b in range(a + 1, 4)]
+    x_wedge, y_wedge = (1, 0, 0, 0, 1, 0), (0, 1, 0, 0, 0, 1)
+    for i, (a, b) in enumerate(pairs):
+        for j, (c, d) in enumerate(pairs[i:], start=i):
+            expected = x_wedge[i] * x_wedge[j] - y_wedge[i] * y_wedge[j]
+            if not show(curvature.riemann[a][b][c][d] == expected):
+                return False
+    return caustic_entry == 0 and show(curvature.strength == 0) and empty_space(curvature)
 
 
 @theorem

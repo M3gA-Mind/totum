@@ -160,6 +160,25 @@ replays both steps and checks that the source is smooth at zero. If building the
 needs a condition, such as a positive denominator, give it while building the formula.
 The zero-slice check uses only givens independent of the selected parameter.
 
+## Changing metric coordinates
+
+Use `pulled_back(metric, to)` to express a metric in new coordinates. If `x = to(y)`,
+the result at `y` is `Jᵀ g(x) J`, with each Jacobian entry computed by `partial`.
+
+```python totum
+@theorem
+def stretching_one_coordinate_changes_its_metric_entry():
+    y = unknown("y")
+    metric = pulled_back(lambda x: [[1]], lambda y: (2 * y,))
+    return show(metric(y)[0][0] == 4)
+```
+
+Pass one distinct real unknown per new coordinate and give the map and metric
+domains before evaluating the pull-back. The tensor formula works for a singular
+Jacobian too. To identify two coordinate charts, establish a smooth local inverse
+on their overlap. The [cosmos library](world.md#the-cosmos) uses the formula for
+Schwarzschild and for a plane wave with a Rosen coordinate singularity.
+
 ## Periodic motions and bifurcations
 
 [`periodic_orbit`](rounds.md#a-return-map-on-a-section) checks that some start on a planar section

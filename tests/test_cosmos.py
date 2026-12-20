@@ -92,6 +92,36 @@ def test_raychaudhuri_holds_for_radial_light_in_schwarzschild_at_every_event(
     )
 
 
+@pytest.mark.library_program("cosmos/causal_structure")
+def test_kretschmann_is_the_same_in_schwarzschild_and_eddington_finkelstein_charts(
+    causal_proofs: dict[str, Any],
+) -> None:
+    proved(
+        causal_proofs, "kretschmann_is_the_same_in_schwarzschild_and_eddington_finkelstein_charts"
+    )
+    einstein = use("einstein_equations")
+    mass = exact(2)
+    schwarzschild = einstein.kerr(mass, 0)
+    ingoing = use("causal_structure").ingoing_schwarzschild(mass)
+    for radius in (3, 5):
+        event = (0, radius, exact("3/5"), 0)
+        expected = 48 * mass**2 / radius**6
+        assert einstein.Curvature(schwarzschild, event).strength == expected
+        assert einstein.Curvature(ingoing, event).strength == expected
+
+
+@pytest.mark.library_program("cosmos/causal_structure")
+def test_the_horizon_is_not_a_curvature_singularity(causal_proofs: dict[str, Any]) -> None:
+    proved(causal_proofs, "the_horizon_is_not_a_curvature_singularity")
+    einstein = use("einstein_equations")
+    mass = exact(2)
+    horizon = (0, 2 * mass, exact("3/5"), 0)
+    ingoing = use("causal_structure").ingoing_schwarzschild(mass)
+    assert einstein.Curvature(ingoing, horizon).strength == exact("3/64")
+    with pytest.raises(ZeroDivisionError):
+        einstein.kerr(mass, 0)(*horizon)
+
+
 def test_every_sphere_inside_the_horizon_is_trapped(causal_proofs: dict[str, Any]) -> None:
     proved(
         causal_proofs,
@@ -752,6 +782,68 @@ def _proved_again(result: Any) -> None:
     book = Book()
     assert all(book.add(proved) for proved in result.theorems)
     assert not certificates.check(book.data()).problems
+
+
+@pytest.mark.library_program("cosmos/einstein_equations")
+def test_rosens_plane_wave_singularity_is_only_in_the_coordinates() -> None:
+    result = check_once(LIBRARY / "cosmos/einstein_equations.totum.py")
+    assert result.ok, result.problems
+    [wave_proof] = [
+        proof
+        for proof in result.theorems
+        if proof.name == "rosens_plane_wave_singularity_is_only_in_the_coordinates"
+    ]
+    book = Book()
+    assert book.add(wave_proof)
+    assert not certificates.check(book.data()).problems
+
+    einstein = use("einstein_equations")
+    brinkmann = einstein.wave(lambda _: -1)
+    at_caustic = einstein.Curvature(brinkmann, (1, 2, 3, 1))
+    assert at_caustic.strength == 0
+    assert at_caustic.riemann[0][1][0][1] == 1
+    assert at_caustic.riemann[0][2][0][2] == -1
+
+
+@pytest.mark.library_program("cosmos/einstein_equations")
+def test_a_wrong_pull_back_is_refused() -> None:
+    result = _checked(
+        """
+def to(t, x, y, z):
+    return t + x**2, 2 * x, y, z
+
+@theorem
+def pulled_back_flat_metric():
+    t, x, y, z = event()
+    actual = einstein.pulled_back(einstein.flat, to)
+    table = actual(t, x, y, z)
+    show(table[0][1] == -2 * x)
+    show(table[1][1] == 4 - 4 * x**2)
+
+    expanding = einstein.expanding(lambda t: t)
+    composed = pulled_back(expanding, to)
+    return show(composed(t, x, y, z)[0][0] == -(t + x**2)**2)
+"""
+    )
+    assert result.ok, result.problems
+    _proved_again(result)
+
+    refused = _checked(
+        """
+def to(t, x, y, z):
+    return t + x**2, 2 * x, y, z
+
+@theorem
+def omitting_the_jacobian():
+    t, x, y, z = event()
+    with given(x == 1, example=[x == 1]):
+        wrong = einstein.flat(*to(t, x, y, z))
+        actual = pulled_back(einstein.flat, to)(t, x, y, z)
+        return show(wrong[0][1] == actual[0][1])
+"""
+    )
+    [problem] = refused.problems
+    assert "does not hold in every case: it fails for r = 1" in problem.message
 
 
 def test_curvature_for_every_event_proves_schwarzschild_empty() -> None:
