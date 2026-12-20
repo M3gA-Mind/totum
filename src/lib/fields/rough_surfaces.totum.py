@@ -135,7 +135,12 @@ def _seen_at(share, angle):
     return _is_plain(share) and _is_plain(angle) and _in_front(angle)
 
 
-@law(when=_seen_at)
+@law(
+    when=_seen_at,
+    source=(
+        "Wikipedia, Lambert's cosine law, https://en.wikipedia.org/wiki/Lambert%27s_cosine_law"
+    ),
+)
 def lambert_cosine(share, angle):
     """A matte patch sends along a slant the cosine of its angle from the normal (Lambert).
 
@@ -365,7 +370,13 @@ def _same_ground(polarization_a, albedo_a, polarization_b, albedo_b):
     return max(albedo_a, albedo_b) <= exact("5/4") * min(albedo_a, albedo_b)
 
 
-@law(when=_same_ground)
+@law(
+    when=_same_ground,
+    source=(
+        "Wikipedia, Umov effect, https://en.wikipedia.org/wiki/Umov_effect, citing N. "
+        "Umov, Phys. Z. 6, 674 (1905)"
+    ),
+)
 def umov(polarization_a, albedo_a, polarization_b, albedo_b):
     """On ground of one kind, with albedos within a quarter, polarization times albedo is the same.
 
@@ -419,7 +430,13 @@ def line_albedo(slope):
     return exp(middle(_C2) * log(10) + middle(_C1) * log(middle(slope)))
 
 
-@law(when=_calibrated)
+@law(
+    when=_calibrated,
+    fitted_on=(
+        "The polarimetric slope and geometric albedo of 15 asteroids, Cellino et al. "
+        "2015 (arXiv:1506.00554, MNRAS 451, 3473), Tables 1 and 3"
+    ),
+)
 def slope_albedo(albedo, slope):
     """An asteroid's geometric albedo is 10^C2 times its polarimetric slope to the power C1.
 

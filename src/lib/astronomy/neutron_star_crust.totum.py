@@ -234,7 +234,12 @@ def build(central_density, steps=128):
     )
 
 
-@law(when=_density_in_range)
+@law(
+    when=_density_in_range,
+    source=(
+        "Douchin and Haensel (2001), doi:10.1051/0004-6361:20011402, the SLy4 neutron drip density"
+    ),
+)
 def cold_star_has_two_crust_layers(central_density):
     """Neutron drip lies between the core and the surface in this cold SLy4 star."""
     star = build(central_density)
