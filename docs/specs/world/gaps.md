@@ -87,6 +87,7 @@ programs each proposal will need. Library tests do not require planned programs 
 
 | Program | Things and state | Laws | Holds when | Deeper theory | Status |
 | --- | --- | --- | --- | --- | --- |
+| `linear_gravity` (plane waves) | vacuum cosine modes and a weak Brinkmann wave | null propagation, two physical polarizations, and ring strain | first order about flat spacetime | `einstein_equations` | planned |
 | `relativistic_collapse` | collapsing stars, merging black holes, and magnetized jets | strong-gravity motion coupled to fields and matter | stated numerical model and scale | `curved_spacetime` | planned |
 
 ### `earth`
