@@ -3693,8 +3693,9 @@ class Statement:
       claim is `>` or `>=`.
     - "emerges": `rates` has a clock, which begins at 0, where the other rates are singular.
       There is one motion that is regular there: each other unknown is its series in the clock
-      plus a power of the clock times a number in a box. It goes on until the clock is `until`, and at that
-      moment all of `goal` is true. `start` is the place that the series has at the clock 0.
+      plus a power of the clock times a number in a box. It goes on until the clock is `until`,
+      and at that moment all of `goal` is true. `start` is the place that the series has at the
+      clock 0.
     - "repeats": `always` is true after any number of steps, if `given` is true, and `throughout`
       is true at each step.
     - "tells": there is one method, made of exact sums, products, divisions, and comparisons. Put in
