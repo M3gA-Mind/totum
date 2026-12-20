@@ -21,7 +21,7 @@ alongside proofs that fail replay. It spools the steps of long motion certificat
 one at a time. Other certificate data remains in memory.
 
 The second reads only the file. To run no other part of Totum, copy the folder `src/totum/certificates/` out of it
-and run `python -I -S -m certificates proofs.json` from the folder that holds the copy, which needs nothing but
+and run `python -I -S certificates proofs.json` from the folder that holds the copy, which needs nothing but
 Python. Every module in the folder imports only the standard library and its siblings, with relative imports.
 [Its README](../../src/totum/certificates/README.md) says what is in each module. It prints what each theorem
 says, made from the formulas that it checked:

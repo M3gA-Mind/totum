@@ -155,7 +155,7 @@ Copy the standalone checker folder next to the exported proof file, then run it 
 ```sh
 uv run totum --no-sorry --certified --proofs proofs.json examples/gene_to_growth.totum.py
 cp -r src/totum/certificates certificates
-uv run python -I -S -m certificates proofs.json
+uv run python -I -S certificates proofs.json
 ```
 
 The last command reports six theorems. The five claims below include the deletion with a

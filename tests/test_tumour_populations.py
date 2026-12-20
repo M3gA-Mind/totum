@@ -24,7 +24,7 @@ def checked_proofs(tmp_path_factory: pytest.TempPathFactory) -> str:
         ignore=shutil.ignore_patterns("__pycache__"),
     )
     checked = subprocess.run(
-        [sys.executable, "-I", "-m", "certificates", str(proof)],
+        [sys.executable, "-I", "certificates", str(proof)],
         cwd=tmp_path,
         capture_output=True,
         text=True,

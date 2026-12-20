@@ -5,7 +5,7 @@ this package reads it and checks each step. It imports nothing else of Totum, an
 nothing. Every module of it imports only the standard library, or a sibling by a relative import,
 so the folder can be copied anywhere and run by itself, from the folder that holds it:
 
-    python -I -S -m certificates proofs.json
+    python -I -S certificates proofs.json
 
 Inside Totum, `python -m totum.certificates proofs.json` does the same. The README of this folder
 says what is in each module and in what order to read them.

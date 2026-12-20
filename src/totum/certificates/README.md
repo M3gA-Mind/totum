@@ -15,7 +15,7 @@ proof is wrong, or only the prover thought it was right, the file is refused.
 - A test holds this to every module: `test_shares_no_code_with_what_it_checks` in
   `tests/test_certificates.py` reads each `*.py` here and refuses any import that is not the
   standard library or a sibling. A second test copies the whole folder to an empty directory and
-  runs it with `python -I -S -m certificates`, with no site packages and Totum not installed.
+  runs it with `python -I -S certificates`, with no site packages and Totum not installed.
 - Never make a module laxer so that a proof passes. A new rule for proofs comes with its part
   here, and it argues itself in its docstring.
 
@@ -37,7 +37,7 @@ Without Totum, copy the folder to any directory and run it from the directory th
 ```sh
 mkdir work && cp -r src/totum/certificates work/certificates && cp proofs.json work/
 cd work
-python -I -S -m certificates proofs.json              # also reads proofs.json.gz
+python -I -S certificates proofs.json              # also reads proofs.json.gz
 ```
 
 The command prints what each theorem says, written from the formulas it checked, and exits with 1

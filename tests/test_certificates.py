@@ -1441,7 +1441,7 @@ def test_runs_where_totum_is_not_installed(tmp_path: Path) -> None:
     shutil.copytree(
         Path(certificates.__file__).parent, alone, ignore=shutil.ignore_patterns("__pycache__")
     )
-    run = [sys.executable, "-I", "-S", "-m", "certificates", str(proofs)]
+    run = [sys.executable, "-I", "-S", "certificates", str(proofs)]
     done = subprocess.run(run, capture_output=True, text=True, check=True, cwd=tmp_path)
     assert "ok (1 theorems)" in done.stdout
     proofs.write_bytes(gzip.compress(json.dumps(one("show(x**2 >= 0)")).encode()))

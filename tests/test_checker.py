@@ -737,7 +737,7 @@ def test_five_cell_claims_pass_strict_certification_and_replay_without_totum(
         ignore=shutil.ignore_patterns("__pycache__"),
     )
     replay = subprocess.run(
-        [sys.executable, "-I", "-S", "-m", "certificates", proofs.name],
+        [sys.executable, "-I", "-S", "certificates", proofs.name],
         cwd=tmp_path,
         capture_output=True,
         text=True,
