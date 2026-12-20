@@ -735,11 +735,11 @@ def test_five_cell_claims_pass_strict_certification_and_replay_without_totum(
     for name in claims:
         assert name in replay.splitlines()
     pool = replay.split("\ncofactors_are_conserved_for_every_flux\n", 1)[1].split("\n\n", 1)[0]
-    for species in ("ATP", "ADP", "AMP", "NAD+", "NADH"):
+    for species in ("ATP", "ADP", "AMP", "oxidized NAD", "NADH"):
         assert f"({species} change)" in pool
     assert "flux_" in pool
     assert (
-        "so: (ATP change) + (ADP change) + (AMP change) + (NAD+ change) + (NADH change) == 0"
+        "so: (ATP change) + (ADP change) + (AMP change) + (oxidized NAD change) + (NADH change) == 0"
         in pool
     )
 
