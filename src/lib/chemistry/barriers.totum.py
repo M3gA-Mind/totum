@@ -284,8 +284,11 @@ def _two_swings_and_their_masses(light, heavy, light_mass, heavy_mass):
 @law(
     when=_two_swings_and_their_masses,
     source=(
-        "Wikipedia, Kinetic isotope effect, "
-        "https://en.wikipedia.org/wiki/Kinetic_isotope_effect, read on 2026-12-20"
+        "OpenStax University Physics Volume 1, §15.1, Simple Harmonic Motion, Eq. 15.9 "
+        "(omega = sqrt(k/m)); OpenStax University Physics Volume 3, §9.2, Molecular "
+        "Spectra, Eqs. 9.11 and 9.12 (the spring model of a bond). The text does not "
+        "work out the reduced mass for the vibration; this law takes it to replace the "
+        "mass"
     ),
 )
 def heavier_swings_slower(light, heavy, light_mass, heavy_mass):
@@ -315,8 +318,12 @@ def _a_light_bond_and_a_heavy_one(observed, light, heavy, temperature):
 @law(
     when=_a_light_bond_and_a_heavy_one,
     source=(
-        "Wikipedia, Kinetic isotope effect, "
-        "https://en.wikipedia.org/wiki/Kinetic_isotope_effect, read on 2026-12-20"
+        "OpenStax Organic Chemistry, §11.8, The E2 Reaction and the Deuterium Isotope "
+        "Effect (a C-H bond is about 5 kJ/mol weaker than C-D and breaks faster; 7.11 "
+        "observed for one elimination); OpenStax Chemistry 2e, §12.5, Collision Theory, "
+        "Arrhenius equation k = A exp(-Ea/RT). Neither gives the ceiling exp(gap/RT) "
+        "itself: it is the Arrhenius ratio for equal A and the gap in zero-point energy "
+        "that this law adds"
     ),
 )
 def kinetic_isotope_ceiling(observed, light, heavy, temperature):

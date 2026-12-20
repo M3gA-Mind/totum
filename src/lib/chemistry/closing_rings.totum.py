@@ -244,10 +244,11 @@ def _ring_of_overlaps(count, electrons, twists):
 @law(
     when=_ring_of_overlaps,
     source=(
-        "Hückel, Z. Phys. 70:204 (1931), doi:10.1007/BF01339530; Woodward and Hoffmann, "
-        "Angew. Chem. Int. Ed. 8:781 (1969), doi:10.1002/anie.196907811; Wikipedia, "
-        "Hückel's rule, https://en.wikipedia.org/wiki/H%C3%BCckel%27s_rule, read on "
-        "2026-12-20"
+        "Hückel, Z. Phys. 70:204 (1931), doi:10.1007/BF01339530; OpenStax Organic "
+        "Chemistry, §15.3, Aromaticity and the Hückel 4n + 2 Rule (a planar ring with "
+        "4n + 2 pi electrons is aromatic); the 4n half for a ring with one sign flip is "
+        "in Woodward and Hoffmann, Angew. Chem. Int. Ed. 8:781 (1969), "
+        "doi:10.1002/anie.196907811, and not in the OpenStax text"
     ),
 )
 def huckel_and_mobius(count, electrons, twists):
@@ -263,10 +264,10 @@ def huckel_and_mobius(count, electrons, twists):
 @law(
     when=_ring_of_overlaps,
     source=(
-        "Woodward and Hoffmann, Angew. Chem. Int. Ed. 8:781 (1969), "
-        "doi:10.1002/anie.196907811; Wikipedia, Woodward-Hoffmann rules, "
-        "https://en.wikipedia.org/wiki/Woodward%E2%80%93Hoffmann_rules, read on "
-        "2026-12-20"
+        "OpenStax Organic Chemistry, §30.9, A Summary of Rules for Pericyclic "
+        "Reactions, Table 30.4 (going from thermal to photochemical swaps the outcome "
+        "for each count of electron pairs); Woodward and Hoffmann, Angew. Chem. Int. "
+        "Ed. 8:781 (1969), doi:10.1002/anie.196907811"
     ),
 )
 def light_swaps_the_rule(count, electrons, twists):
@@ -294,10 +295,10 @@ def _two_systems(first, second):
 @law(
     when=_two_systems,
     source=(
-        "Woodward and Hoffmann, Angew. Chem. Int. Ed. 8:781 (1969), "
-        "doi:10.1002/anie.196907811; Wikipedia, Woodward-Hoffmann rules, "
-        "https://en.wikipedia.org/wiki/Woodward%E2%80%93Hoffmann_rules, read on "
-        "2026-12-20"
+        "OpenStax Organic Chemistry, §30.5, Cycloaddition Reactions (the [4 + 2] "
+        "Diels-Alder reaction goes thermally; the [2 + 2] cycloaddition of two alkenes "
+        "does not, and takes place only on irradiation) and §30.9, Table 30.4; Woodward "
+        "and Hoffmann, Angew. Chem. Int. Ed. 8:781 (1969), doi:10.1002/anie.196907811"
     ),
 )
 def suprafacial_cycloaddition(first, second):
@@ -332,10 +333,10 @@ def _chain_that_closes(count, lit=False):
 @law(
     when=_chain_that_closes,
     source=(
-        "Woodward and Hoffmann, Angew. Chem. Int. Ed. 8:781 (1969), "
-        "doi:10.1002/anie.196907811; Wikipedia, Woodward-Hoffmann rules, "
-        "https://en.wikipedia.org/wiki/Woodward%E2%80%93Hoffmann_rules, read on "
-        "2026-12-20"
+        "OpenStax Organic Chemistry, §30.9, A Summary of Rules for Pericyclic "
+        "Reactions, Table 30.4 (thermal and an even number of electron pairs: "
+        "conrotatory; an odd number: disrotatory; photochemical: the reverse), with "
+        "§30.3 and §30.4"
     ),
 )
 def electrocyclic_closing(count, lit=False):

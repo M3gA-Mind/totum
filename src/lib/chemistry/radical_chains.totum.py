@@ -260,8 +260,9 @@ def heat_of_a_step(heat, broken, formed):
         "high, and no barrier is below zero."
     ),
     source=(
-        "Wikipedia, Energy profile (chemistry), "
-        "https://en.wikipedia.org/wiki/Energy_profile_(chemistry), read on 2026-12-20"
+        "OpenStax Organic Chemistry, §6.9, Describing a Reaction: Energy Diagrams and "
+        "Transition States (the transition state is the highest-energy structure of the "
+        "step, and an endergonic step ends above where it began)"
     ),
 )
 def a_step_climbs_at_least_its_heat(barrier, heat):

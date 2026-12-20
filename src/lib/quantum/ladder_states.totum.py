@@ -197,7 +197,14 @@ def place_and_momentum_do_not_commute(wave, points):
     return all(holds(at) for at in points)
 
 
-@law(always="The product rule gives it for every potential and wave with a slope, at every point.")
+@law(
+    always="The product rule gives it for every potential and wave with a slope, at every point.",
+    source=(
+        "R. Fitzpatrick, Quantum Mechanics (2010), "
+        "https://farside.ph.utexas.edu/teaching/qmech/Quantum/Quantum.html, section "
+        "4.5, Ehrenfest's Theorem, eqs (177)-(179): d<p>/dt = -<dV/dx>"
+    ),
+)
 def slopes_push(potential, wave, points):
     """p (V f) - V (p f) = -i V' f: momentum changes at the rate of the force -V' (Ehrenfest).
 
