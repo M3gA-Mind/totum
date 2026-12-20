@@ -155,12 +155,12 @@ def test_a_link_to_a_part_of_a_page_finds_its_heading() -> None:
     assert checked > 50
 
 
-def test_the_black_hole_papers_link_to_library_theorems() -> None:
+def test_the_gravity_papers_link_to_library_theorems() -> None:
     research = DOCS / "research"
     assert "(gravity/papers.md)" in (research / "README.md").read_text(encoding="utf-8")
     page = (research / "gravity/papers.md").read_text(encoding="utf-8")
     rows = re.findall(r"^\| \[.*? \| ([^|]+) \|", page, re.M)
-    assert len(rows) == 11
+    assert len(rows) == 17
 
     cosmos = DOCS.parent / "src/lib/cosmos"
     theorems = {}
@@ -180,11 +180,11 @@ def test_the_black_hole_papers_link_to_library_theorems() -> None:
                 for mark in node.decorator_list
             )
         }
+    reference = re.compile(r"`(\w+)\.(\w+)`")
     for row in rows:
-        references = re.findall(r"`([a-z_]+)\.([a-z_0-9]+)`", row)
-        assert references, row
-        for program, theorem in references:
-            assert theorem in theorems.get(program, set()), f"{program}.{theorem}"
+        assert reference.search(row), row
+    for program, theorem in reference.findall(page):
+        assert theorem in theorems.get(program, set()), f"{program}.{theorem}"
 
 
 def test_each_rule_of_a_proof_file_has_one_row() -> None:

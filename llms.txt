@@ -31,7 +31,7 @@ The whole guide, in one file for a model to read at once: [llms-full.txt](https:
 - [Capabilities](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/capabilities.md): What Totum's language gives a program, held to the names exported by the package.
 - [Limits of cell models](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/cell-model-limits.md): Follow yeast ADH1 from DNA to a certified network claim and see where cell models need biological evidence.
 - [Gaps in Totum](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/research/gaps/README.md): A dated audit of current capabilities and open gaps.
-- [Classic black hole papers in Totum](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/research/gravity/papers.md): The checked results, premises, and remaining gaps for classic black hole papers.
+- [Classic black hole and gravitational wave papers in Totum](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/research/gravity/papers.md): The checked results, premises, and remaining gaps for classic black hole and gravitational wave papers.
 
 ## The library
 

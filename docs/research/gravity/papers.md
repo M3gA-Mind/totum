@@ -1,15 +1,15 @@
 ---
-description: The checked results, premises, and remaining gaps for classic black hole papers.
+description: The checked results, premises, and remaining gaps for classic black hole and gravitational wave papers.
 ---
 
-# Classic black hole papers in Totum
+# Classic black hole and gravitational wave papers in Totum
 
 This ledger traces each published result to the part Totum checks and the premises that part
 needs. Read a name such as `geodesics.carters_constant_is_kept_for_every_start` as a theorem
 in [the named library program](../../../src/lib/cosmos/README.md).
 
 From the repository root, run the [evidence report](../../specs/command.md#options) for the
-programs in the ledger.
+black hole programs.
 
 ```sh
 uv run totum --no-sorry --evidence \
@@ -22,6 +22,8 @@ report. The library audit also exports and replays symbolic proofs that the repo
 `[computed]`. The ledger names both the evidence categories and the physical inputs
 supplied by the model, such as the metric, the choice of vacuum, and the geometry of the
 horizon cuts. Use `--laws` to see the standing of the declared laws.
+
+## Black holes
 
 | Paper | Library theorems and checked result | What it rests on | What remains outside the check |
 | --- | --- | --- | --- |
@@ -52,6 +54,29 @@ certifies one gravitational quadrupole on Kerr at a/M = 7/25. The mode is regula
 poles, ingoing at the outer horizon, and outgoing at infinity under Leaver's minimal-solution
 criterion. The certified angular and radial equations share both complex parameters. See
 [the mode bounds](../../specs/ranges/cosmology.md#kerr-mode-bounds).
+
+## Gravitational waves
+
+The [prediction example](../../../examples/gravitational_waves_from_einsteins_equations.totum.py)
+follows a small metric ripple from Einstein's equations to the two vacuum polarizations.
+The [1936 example](../../../examples/do_gravitational_waves_exist.totum.py) checks a
+counterexample to the draft's claim and shows how a change of coordinates can make a wave
+pattern with zero first-order curvature. The [gravity ranges](../../specs/ranges/gravity.md)
+give the precise premises for linearisation, the gauge, the source balances and the pull-back.
+
+| Paper | Library theorems and checked result | What it rests on | What remains outside the check |
+| --- | --- | --- | --- |
+| [Einstein (1916), *Näherungsweise Integration der Feldgleichungen der Gravitation*](https://edition-open-sources.org/media/sources/10/4/sources10chap2.pdf#page=3) | `linear_gravity.exact_riemann_has_the_linear_curvature_of_every_ripple` checks the independent exact Riemann entries at first order. `linear_gravity.exact_contractions_have_the_linear_curvature_of_every_ripple` checks Ricci, scalar and Einstein coefficients using factored exact curvature. `linear_gravity.lorenz_gauge_turns_einsteins_equations_into_the_wave_equation` reduces the vacuum equations, and `linear_gravity.a_vacuum_plane_wave_has_a_null_wave_vector` gives light speed for a propagating vacuum cosine mode. | A symmetric C² ripple of Cartesian Minkowski spacetime. The Lorenz reduction takes the relevant first derivatives of the trace-reversed divergence to be zero. The plane-wave conclusion takes a nonzero amplitude and a nonzero wave covector. | The existence of a gauge shift for arbitrary data and a retarded solution for general sources. |
+| [Einstein (1918), *Über Gravitationswellen*](https://echo-old.mpiwg-berlin.mpg.de/ECHOdocuView?url=%2Fpermanent%2Fecho%2Feinstein%2Fsitzungsberichte%2FW7ZU8V1E%2Findex.meta&viewMode=index) | `linear_gravity.source_mass_and_dipole_divergence_identities` checks the local balances behind the absence of mass monopole and dipole radiation. `linear_gravity.source_tensor_virial_divergence_identity` checks the local identity linking second mass moments to spatial stress. | A symmetric C² stress tensor in flat Cartesian coordinates. The identities retain the divergence residual. Conservation throughout a fixed spatial box and vanishing stress on its boundary throughout the interval give the integrated balances by the divergence theorem. | Integration of arbitrary fields on a box and the derivation of the quadrupole power formula from the retarded solution and its energy flux. |
+| [Eddington (1922), *The Propagation of Gravitational Waves*](https://doi.org/10.1098/rspa.1922.0085) | `linear_gravity.pure_gauge_ripples_have_no_curvature` checks the first-order Riemann tensor of a coordinate shift. `linear_gravity.a_gauge_wave_of_any_slowness_is_transported_and_flat` checks transport and zero first-order Riemann curvature for a traveling coordinate pattern. | A C³ coordinate shift of flat spacetime. The traveling profile has phase `t - k z` with arbitrary real `k`. For nonzero `k` the coordinate speed read from the phase is `1/k` in units with c = 1. | The coordinate check is first order. Second-order gravitational wave energy is beyond it. |
+| [Einstein and Rosen (1936), *Do Gravitational Waves Exist?* (withdrawn draft)](https://doi.org/10.1063/1.2117822), and [*On Gravitational Waves* (1937)](https://doi.org/10.1016/S0016-0032(37)90583-0) | `einstein_equations.rosens_plane_wave_singularity_is_only_in_the_coordinates` checks the Rosen–Brinkmann pull-back and an exact nonflat vacuum counterexample to the 1936 claim. | The supplied Rosen scales are sine and exponential. The charts are inverse where `sin(u)` is nonzero. At `u = 0` the Rosen scale vanishes, while the polynomial Brinkmann metric has determinant −1 and finite, nonzero Riemann curvature. | The published 1937 solution for cylindrical waves and a general classification of caustics in wave metrics. |
+| [Pirani (1957), *Invariant Formulation of Gravitational Radiation Theory*](https://doi.org/10.1103/PhysRev.105.1089) | `linear_gravity.a_null_plane_wave_has_exactly_two_polarizations` checks the plus and cross amplitudes after removing residual gauge freedom. `linear_gravity.a_plus_wave_stretches_and_squeezes_a_ring` checks the tidal response of perpendicular radii. | A nonzero null plane wave and a frame aligned with its direction. The ring uses a C² plus profile, infinitesimal separations and the initial data of the coordinate-rest congruence. The linear geodesic-deviation equation gives opposite signed axial strains. | Pirani's curvature discontinuities across general null wavefronts and the invariant classification of radiation on curved backgrounds. |
+| [Peters and Mathews (1963), *Gravitational Radiation from Point Masses in a Keplerian Orbit*](https://doi.org/10.1103/PhysRev.131.435) | `gravitational_waves.two_circling_masses_send_out_the_known_power` compares the quadrupole-moment computation with the circular binary power at two times. `gravitational_waves.thin_orbits_send_out_more` checks the supplied eccentricity enhancement against a bounded orbit average at e = 0.617. | The leading quadrupole power formula is supplied for isolated, slow sources in weak gravity. The circular example uses two specified masses, their separation and the Kepler rate. The eccentric comparison integrates the supplied angular power expression. | A symbolic derivation of the closed eccentricity formula for all bound eccentricities and the angular distribution of radiated power. |
+
+The wave checks leave open the retarded-field derivation of the quadrupole power formula,
+[Isaacson's averaged energy of high-frequency waves](https://doi.org/10.1103/PhysRev.166.1272),
+and [nonlinear memory](https://doi.org/10.1103/PhysRevLett.67.1486), the permanent displacement
+left by a burst through the waves' own contribution to gravity.
 
 ## Results outside today's tools
 

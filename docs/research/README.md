@@ -35,7 +35,7 @@ record what was tried, what worked, where it stopped, and why.
 | [`physics/`](physics/README.md) | Physics as a language: Modelica, UFL, units type systems, simulation DSLs |
 | [`quantum-computing/`](quantum-computing/README.md) | States, operators, measurement: QASM, Silq, verified quantum, exact amplitudes |
 | [`biology/`](biology/README.md) | Sequence to cell to phenotype: SBOL, SBML, whole-cell models, disease maps |
-| [Classic black hole papers](gravity/papers.md) | The checked theorems, their premises, and the remaining gaps |
+| [Classic black hole and gravitational wave papers](gravity/papers.md) | The checked theorems, their premises, and the remaining gaps |
 | [`coverage/`](coverage/README.md) | What the library says against what is known: an audit, with the gaps in order |
 | [`formal-science/`](formal-science/README.md) | Proving it: PhysLean, Lean and Isabelle physics, verified numerics |
 | [`competitors/`](competitors/README.md) | Programs that discover things, how often they are right, and where Totum could: with a catalogue of 348 programs |
