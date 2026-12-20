@@ -129,7 +129,10 @@ def _light(gap, n, j, protons):
     return protons <= 10
 
 
-@law(when=_light)
+@law(
+    when=_light,
+    source="Dirac, The Quantum Theory of the Electron (1928), doi:10.1098/rspa.1928.0023",
+)
 def fine_structure_rule(shift, n, j, protons):
     """Relativity lowers a level by E (Z alpha)^2 / n^2 (n / (j + 1/2) - 3/4).
 

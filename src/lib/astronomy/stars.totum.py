@@ -28,7 +28,10 @@ def _a_star_has_size_and_heat(power, radius, temperature):
     return radius > quantity("0 m") and temperature > quantity("0 K")
 
 
-@law(when=_a_star_has_size_and_heat)
+@law(
+    when=_a_star_has_size_and_heat,
+    source="OpenStax Astronomy 2e, §18.3, Diameters of Stars, the Stefan-Boltzmann law for a star",
+)
 def star_is_a_blackbody(power, radius, temperature):
     """A star shines about as a black surface of its size and temperature would.
 
@@ -99,7 +102,10 @@ def _cold_electrons_hold_it_up(mass_, nucleons_per_electron=2):
     return mass_ > quantity("0 kg") and abs(nucleons_per_electron - 2) <= exact("0.002")
 
 
-@law(when=_cold_electrons_hold_it_up)
+@law(
+    when=_cold_electrons_hold_it_up,
+    source="Chandrasekhar, The Maximum Mass of Ideal White Dwarfs (1931), doi:10.1086/143324",
+)
 def white_dwarfs_stay_below_the_limit(mass_, nucleons_per_electron=2):
     """A white dwarf of helium, carbon, or oxygen is lighter than about 1.46 suns.
 
