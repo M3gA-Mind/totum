@@ -44,7 +44,7 @@ What is assumed and not checked:
   the metric and inverse are Minkowski, so a product rule gives them by contraction with the
   flat metric. The program checks that product rule on abstract fields only. A test compares
   the exact and linear Ricci, scalar and Einstein entries for one diagonal ripple.
-  A direct proof of one exact Ricci entry for all ten arbitrary fields took about 150 seconds,
+  A direct proof of one exact Ricci entry for all ten arbitrary fields took about 150 seconds with its setup,
   so all ten entries, the scalar and the Einstein tensor are not in the program.
 
 ## Metric pull-back

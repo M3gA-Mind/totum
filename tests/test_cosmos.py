@@ -1868,6 +1868,18 @@ def test_linear_riemann_matches_the_textbook_formula_for_every_ripple(
 
 
 @pytest.mark.library_program("cosmos/linear_gravity")
+def test_linear_riemann_has_the_riemann_symmetries_for_every_ripple(
+    linear_gravity_proofs: dict[str, Any],
+) -> None:
+    assert (
+        linear_gravity_components(
+            linear_gravity_proofs, "linear_riemann_has_the_riemann_symmetries_for_every_ripple"
+        )
+        == 3 * 256
+    )
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
 def test_linearised_bianchi_identity_holds_for_every_ripple(
     linear_gravity_proofs: dict[str, Any],
 ) -> None:
