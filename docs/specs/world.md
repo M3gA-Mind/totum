@@ -24,9 +24,7 @@ Each section is a folder in `src/lib/`. Use a program by its unique name, as in 
 
 Use `use("constants").speed_of_light` for the SI value, `use("particles").electron.mass` for the CODATA electron mass, and `use("orbits").sun.temperature` for the IAU nominal solar temperature. The nominal Earth used in `orbits` has the IAU radius. For Earth's other radii, choose the mean, NASA equatorial or polar, WGS 84 equatorial, or IGRF reference radius in `constants` according to the model. `use("expansion")` supplies today's measured background temperature and Planck's redshift at last scattering. Published reference values can also check a calculation. For example, `hydrogen` compares its calculated Bohr radius with `use("constants").bohr_radius_codata`.
 
-Pass counts, indices and integer charges as integers, such as `0` or `1`. Library calls refuse Boolean
-numbers with a named `ChemError`. Parameters declared to accept truth values still take `True` and
-`False`. See [the numeric limits](language/limits.md#numbers-and-amplitudes).
+Pass counts, indices and integer charges as integers, such as `0` or `1`. Library calls refuse Boolean numbers with a named `ChemError`. Parameters declared to accept truth values still take `True` and `False`. See [the numeric limits](language/limits.md#numbers-and-amplitudes).
 
 ## Foundations
 
@@ -480,10 +478,8 @@ The library cannot define these, and does not guess:
 
 - **Dark matter:** what makes up most of the mass in galaxies.
 - **Dark energy:** why the expansion of the universe is speeding up.
-- **Quantum gravity:** how gravity works where quantum effects matter, as inside black holes
-  and at the very start of the universe.
-- **Measurement:** why a quantum measurement has one outcome. The library uses the Born
-  rule, which predicts the chances without explaining them.
+- **Quantum gravity:** how gravity works where quantum effects matter, as inside black holes and at the very start of the universe.
+- **Measurement:** why a quantum measurement has one outcome. The library uses the Born rule, which predicts the chances without explaining them.
 - **More matter than antimatter:** how the early universe came to be lopsided.
 - **Neutrino masses:** their values. Only the differences between their squares are measured.
 - **Genotype to phenotype:** which trait, or which disease, a given genome produces. Over half of the variants in ClinVar are of uncertain clinical significance, even where an effect on a molecule is measured, and the methods that estimate a causal effect from genetics rest on assumptions that no data can test.
