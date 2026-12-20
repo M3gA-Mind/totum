@@ -262,7 +262,12 @@ def _divided(cofactor, det, block):
 
 def _by(x, coordinate):
     """The slope of a formula along a coordinate that is an unknown."""
-    return change(x, [(coordinate, 1)]) if isinstance(x, Unknown) else exact(0)
+    if not isinstance(x, Unknown):
+        return exact(0)
+    try:
+        return change(x, [(coordinate, 1)])
+    except ChemError:
+        return partial(x, coordinate)
 
 
 def _slope(x, *by):
