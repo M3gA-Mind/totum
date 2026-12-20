@@ -394,10 +394,11 @@ def _above_zero_kelvin(observed, gap, temperature):
 @law(
     when=_above_zero_kelvin,
     source=(
-        "Wikipedia, Thermodynamic and kinetic reaction control, "
-        "https://en.wikipedia.org/wiki/Thermodynamic_versus_kinetic_reaction_control, "
-        "read on 2026-12-20; Eyring, J. Chem. Phys. 3:107 (1935), doi:10.1063/1.1749604, "
-        "the activated complex"
+        "OpenStax Organic Chemistry, §14.3, Kinetic versus Thermodynamic Control of "
+        "Reactions (the faster-formed product wins under kinetic control, the more "
+        "stable one at equilibrium); OpenStax Chemistry 2e, §12.5, Collision Theory (k "
+        "= A exp(-Ea/RT)) and §16.4, Free Energy (K = exp(-dG/RT)); Eyring, J. Chem. "
+        "Phys. 3:107 (1935), doi:10.1063/1.1749604, the activated complex"
     ),
 )
 def product_ratio(observed, gap, temperature):

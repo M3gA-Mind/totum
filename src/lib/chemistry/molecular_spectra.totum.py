@@ -189,9 +189,9 @@ def _resolved(line, constant, stretch, j):
 @law(
     when=_resolved,
     source=(
-        "OpenStax University Physics Volume 3, §9.2, Molecular Spectra; Wikipedia, "
-        "Rotational spectroscopy, https://en.wikipedia.org/wiki/Rotational_spectroscopy, "
-        "read on 2026-12-20"
+        "OpenStax University Physics Volume 3, §9.2, Molecular Spectra, Eq. 9.9 (the "
+        "levels E_l = l(l+1)E_0 are 2(l+1)E_0 apart) with the selection rule Delta l = "
+        "+-1 of Eq. 9.10 and the HCl lines of Figure 9.6"
     ),
 )
 def rotation_lines_are_two_b_apart(line, constant, stretch, j):
@@ -225,9 +225,10 @@ def _two_turn_constants(origin, r_zero, p_one, turn_up, turn_low):
 @law(
     when=_two_turn_constants,
     source=(
-        "Wikipedia, Rotational-vibrational spectroscopy, "
-        "https://en.wikipedia.org/wiki/Rotational%E2%80%93vibrational_spectroscopy, read "
-        "on 2026-12-20"
+        "OpenStax University Physics Volume 3, §9.2, Molecular Spectra: the "
+        "vibration-rotation lines lie at hbar omega +- 2(l+1)E_0 (right band) and hbar "
+        "omega - 2l E_0 (left band), so none falls at hbar omega and the gap between "
+        "the bands is 4E_0 (Figure 9.6)"
     ),
 )
 def band_has_no_middle_line(origin, r_zero, p_one, turn_up, turn_low):
@@ -364,9 +365,12 @@ def _two_isotopes(wave_a, turn_a, mu_a, wave_b, turn_b, mu_b):
 @law(
     when=_two_isotopes,
     source=(
-        "Wikipedia, Kinetic isotope effect, "
-        "https://en.wikipedia.org/wiki/Kinetic_isotope_effect, read on 2026-12-20; "
-        "OpenStax University Physics Volume 3, §9.2, Molecular Spectra"
+        "OpenStax University Physics Volume 3, §9.2, Molecular Spectra: the turn goes "
+        "as E_0 = hbar^2/(2I) with I = mu r_0^2 (Eqs. 9.7 and 9.8), so as 1/mu; the "
+        "swing is that of the spring model of the bond (Eqs. 9.11 and 9.12), whose "
+        "angular frequency goes as 1/sqrt(mass) (OpenStax University Physics Volume 1, "
+        "§15.1, Eq. 15.9). The text does not work out the reduced mass for the "
+        "vibration; this law takes it to replace the mass there"
     ),
 )
 def isotopes_scale_with_mass(wave_a, turn_a, mu_a, wave_b, turn_b, mu_b):
