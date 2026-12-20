@@ -6,6 +6,8 @@ This map describes the physical world in [`src/lib/`](../../src/lib). It lists w
 
 The [December coverage audit gaps](world-audit-gaps.md) list the textbook topics and the core laws each group would use.
 
+Each law is core, empirical or derived; [law standing](law-standing.md) says how to choose.
+
 The [law derivation graph](https://tinyhumansai.github.io/totum/derivations/) follows individual proofs. For example, in `effusion`, `maxwell_mean_speed` and `flux_to_a_hole` give `effusive_flux`, which gives `graham` when applied to two gases at the same temperature and density. The graph also lists laws still awaiting classification.
 
 ## How to read it

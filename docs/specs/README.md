@@ -34,6 +34,7 @@ A page that grows past about 250 lines becomes a short parent page with parts in
   physics.
 - [`records.md`](records.md): how a search keeps its guesses.
 - [`sorry.md`](sorry.md): how to leave a step of a proof open.
+- [`law-standing.md`](law-standing.md): whether a law is core, empirical or derived, and how to say so.
 - [`every-case.md`](every-case.md): how to prove something for every number at once.
 - [`every-case-trust.md`](every-case-trust.md): what such a proof assumes, and what to trust in it.
 - [`worlds.md`](worlds.md): how a world moves in time, with its rules.
