@@ -36,4 +36,4 @@ A law takes exactly one of the three. `totum --laws` prints the standing of each
 none of the three, in each folder that is not in `UNREVIEWED_LAYERS`. Each change that gives the
 laws of one folder a standing removes the folder from that set, and the test then refuses the
 folder if a law goes bare again. `DEFERRED` names a law that cannot have a standing yet, by
-program and name, with the reason. It is empty today.
+program and name, with the reason. It lists the laws that have no verified source yet.
