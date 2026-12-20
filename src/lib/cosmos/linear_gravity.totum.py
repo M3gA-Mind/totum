@@ -446,7 +446,7 @@ def lorenz_gauge_turns_einsteins_equations_into_the_wave_equation():
     only the derivatives at the event.
     """
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
-    h = _arbitrary_ripple(event, 2)
+    h = _arbitrary_symmetric_tensor(event, 2)
     bar, _, slope = _lorenz_data(h, event)
     eta = _gravity.flat(*event)
     einstein = linear_curvature(h, event).einstein
@@ -823,7 +823,7 @@ def the_lorenz_wave_equation_with_matter():
     source entry as 8π T_ab.
     """
     event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
-    h = _arbitrary_ripple(event, 2)
+    h = _arbitrary_symmetric_tensor(event, 2)
     bar, _, slope = _lorenz_data(h, event)
     eta = _gravity.flat(*event)
     einstein = linear_curvature(h, event).einstein
