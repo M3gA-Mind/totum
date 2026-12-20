@@ -1337,28 +1337,44 @@ def test_refuses_a_first_order_source_changed_after_its_result_was_written() -> 
     ), problems
 
 
-def _jet_atom(arguments: list[Any]) -> dict[str, Any]:
-    return {
-        "jet": {
-            "name": "F",
-            "coordinates": [[0, [0] * 7]],
-            "dimension": [0] * 7,
-            "order": 1,
-            "arguments": [[[0] * 7, arguments]],
-            "index": [0],
-            "result_dimension": [0] * 7,
-        }
-    }
-
-
-def test_refuses_a_first_order_over_field_applications_that_pass_for_each_other() -> None:
-    """A jet has no `of`, so it must not pass as the zero specialization of another jet."""
-    data = _first_order_certificate("log(x + eps)", "1/x")
+@pytest.mark.parametrize("replacement", ["field", "index", "argument"])
+def test_refuses_a_forged_first_order_jet_specialization(replacement: str) -> None:
+    data = _written(dedent("""
+        @theorem
+        def coefficient():
+            eps, x = unknown("eps"), unknown("x")
+            F = field("F", of=[x], order=1)
+            G = field("G", of=[x], order=1)
+            wrong_field = G(5)
+            wrong_argument = F(5)
+            assert show(wrong_field == wrong_field and wrong_argument == wrong_argument)
+            return show(first_order(F(x + eps), eps) == partial(F(x), x))
+        """))
     [statement] = data["statements"]
     atoms = statement["atoms"]
-    assert "log" in atoms[3] and "log" in atoms[5]
-    atoms[3] = _jet_atom([["1", [[0, 1]]], ["1", [[1, 1]]]])
-    atoms[5] = _jet_atom([["1", [[0, 1]]]])
+    [x] = [n for n, atom in enumerate(atoms) if atom.get("name") == "x"]
+    argument = [[1, [[x, 1]]]]
+    [correct] = [
+        n for n, atom in enumerate(atoms)
+        if (jet := atom.get("jet")) and jet["name"] == "F"
+        and jet["index"] == [0]
+        and jet["arguments"][0][1] == [["1", argument[0][1]]]
+    ]
+    wrong = next(
+        n for n, atom in enumerate(atoms)
+        if (jet := atom.get("jet")) and (
+            (replacement == "field" and jet["name"] == "G")
+            or (replacement == "index" and jet["name"] == "F" and jet["index"] == [1]
+                and jet["arguments"][0][1] == [["1", argument[0][1]]])
+            or (replacement == "argument" and jet["name"] == "F"
+                and jet["arguments"][0][1] == [["5", []]])
+        )
+    )
+    row = _first_order_row(data)
+    # Introduce both atoms on the zero slice so the mismatch must be caught by jet replay.
+    row[7].append(["exists", wrong])
+    [entry] = [entry for entry in row[6] if entry[1] == [["1", [[correct, 1]]]]]
+    entry[1] = [["1", [[wrong, 1]]]]
     assert certificates.check(data).problems == [
-        "coefficient: first_order needs a smooth formula in real unknowns"
+        "coefficient: a first_order field application does not match at zero"
     ]

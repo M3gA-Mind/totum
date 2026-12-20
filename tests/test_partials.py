@@ -600,15 +600,35 @@ def test_certificate_refuses_a_field_derivative_recorded_at_another_argument() -
     assert "needs the next jet at the same arguments" in problem
 
 
-def test_first_order_refuses_a_field_application_in_the_prover() -> None:
-    result = check(
-        dedent("""
+def test_first_order_replays_the_chain_rule_and_specializes_all_field_arguments() -> None:
+    partial_proof("""
+        @theorem
+        def coefficient():
+            x, y, eps = unknown("x"), unknown("y"), unknown("eps")
+            F = field("F", "1", of=[x, y], order=2)
+            dx = partial(F(x, y), x)
+            dy = partial(F(x, y), y)
+            return show(first_order(F(x + eps, y - 2*eps), eps) == dx - 2*dy)
+        """)
+
+
+def test_first_order_replays_field_arguments_that_are_themselves_fields() -> None:
+    partial_proof("""
         @theorem
         def coefficient():
             x, eps = unknown("x"), unknown("eps")
-            F = field("F", "1", of=[x], order=2)
-            return show(first_order(F(x + eps), eps) == first_order(F(x + eps), eps))
+            F = field("F", of=[x], order=2)
+            G = field("G", of=[x], order=2)
+            return show(first_order(F(G(x + eps)), eps) == partial(F(G(x)), x))
         """)
-    )
+
+
+def test_first_order_checks_a_cancelled_field_applications_argument_at_zero() -> None:
+    result = check(dedent("""
+        eps, x = unknown("eps"), unknown("x")
+        F = field("F", of=[x], order=1)
+        with given(eps > 0):
+            first_order(0 * F(1/eps), eps)
+        """))
     [problem] = result.problems
-    assert "first_order does not take field applications; use partial" in problem.message
+    assert "first_order needs an open domain at zero" in problem.message
