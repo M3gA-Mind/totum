@@ -231,9 +231,14 @@ def test_entropy_does_not_depend_on_where_the_search_for_levels_looks() -> None:
 @pytest.mark.parametrize("places", [(-1,), (2,), (0, 0)])
 def test_a_part_is_named_by_qubits_that_are_there(places: tuple[int, ...]) -> None:
     entanglement = use("entanglement")
-    for look in (entanglement.seen_from, entanglement.shared_bits, entanglement.stands_alone):
+    for look in (entanglement.seen_from, entanglement.shared_bits):
         with pytest.raises(ChemError, match="no part made of qubits"):
             look(entanglement.singlet, *places)
+    # `stands_alone` is a law, so its range refuses the places before its body runs.
+    with pytest.raises(
+        ChemError, match="stands_alone.*does not cover this case.*different qubits of it"
+    ):
+        entanglement.stands_alone(entanglement.singlet, *places)
 
 
 def test_a_state_must_be_complete_before_its_parts_are_judged() -> None:
