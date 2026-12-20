@@ -1874,3 +1874,42 @@ def wrong_time_contraction():
     [problem] = result.problems
     assert "wrong_time_contraction" in problem.message
     assert "cannot show" in problem.message
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_diagonal_ripple_agrees_with_the_first_order_part_of_exact_curvature() -> None:
+    result = check("""
+gravity = use("einstein_equations")
+linear = use("linear_gravity")
+
+@theorem
+def diagonal_curvature():
+    def h(t, x, y, z):
+        return [[x**2, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+
+    t, x, y, z, eps = (unknown(axis) for axis in ("t", "x", "y", "z", "eps"))
+    event = (t, x, y, z)
+    family = linear.ripple(h)
+    coefficient = linear.linear_curvature(h, event)
+    with given(1 - eps*x**2 > 0):
+        full = gravity.Curvature(lambda t, x, y, z: family(t, x, y, z, eps), event)
+        return (
+            show(first_order(full.riemann[0][1][0][1], eps) == coefficient.riemann[0][1][0][1])
+            and show(first_order(full.ricci[1][1], eps) == coefficient.ricci[1][1])
+            and show(first_order(full.scalar, eps) == coefficient.scalar)
+            and show(first_order(full.einstein[2][2], eps) == coefficient.einstein[2][2])
+        )
+""")
+    assert result.ok, result.problems
+    book = Book()
+    for theorem in result.theorems:
+        assert book.add(theorem)
+    assert not certificates.check(book.data()).problems
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_ripple_refuses_an_asymmetric_metric() -> None:
+    linear = use("linear_gravity")
+    metric = linear.ripple(lambda *_: [[0, 1, 0, 0], [0] * 4, [0] * 4, [0] * 4])
+    with pytest.raises(ChemError, match="give the ripple as a symmetric four by four table"):
+        metric(0, 0, 0, 0, 1)

@@ -71,7 +71,7 @@ ingoing = use("causal_structure").ingoing_schwarzschild(1)
 assert gravity.Curvature(ingoing, (0, 2, 0, 0)).strength == exact("3/4")
 ```
 
-The [linear gravity program](https://tinyhumansai.github.io/totum/library/cosmos/linear_gravity/)
+The [linear gravity program](https://tinyhumansai.github.io/totum/library/linear_gravity/)
 computes the curvature of a ripple on flat spacetime to first order. Here the ripple changes
 only the time-time entry of the metric.
 
