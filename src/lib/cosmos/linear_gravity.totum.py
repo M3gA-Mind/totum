@@ -169,7 +169,7 @@ def exact_riemann_has_the_linear_curvature_of_every_ripple():
         return family(t, x, y, z, eps)
 
     coefficient = linear_curvature(h, event)
-    with given(_gravity._determinant(metric(*event)) < 0):
+    with given(det(matrix(*metric(*event))) < 0):
         exact_curvature = _gravity.Curvature(metric, event)
         pairs = [(a, b) for a in _AXES for b in range(a + 1, 4)]
         return all(
