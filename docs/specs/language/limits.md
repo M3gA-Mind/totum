@@ -174,7 +174,15 @@ claim that it cannot show, with a case if it finds one.
   comparison, add, subtract, multiply, or take nonnegative whole powers of derivatives. You
   can divide by a formula free of derivatives. There are no validated
   PDE enclosures or initial and boundary value proofs. See [partial derivatives](../language.md#partial-derivatives).
-  [ADR 105](../../adr/0105-fields-of-unknown-shape-and-first-order-parts.md) proposes arbitrary field jets and evaluation at zero.
+  [ADR 105](../../adr/0105-fields-of-unknown-shape-and-first-order-parts.md) describes evaluation at zero and the proposed field jets.
+- `first_order(f, eps)` checks smoothness on the zero slice. Zero must be in the interior of
+  the axis's declared range. Give any needed domain facts using inputs independent of `eps`.
+  Denominators and root or log arguments are checked even when their terms cancel.
+  Use a source formula built before any previous derivative or first-order step.
+  You can use the result in a later `partial`. Evaluation is internal to this operation.
+  The rule checks a coefficient at zero.
+  Uniform bounds on the quadratic remainder and evaluation of field arguments that depend
+  on `eps` are deferred. See [first-order parts](../language.md#first-order-parts).
 - `least` and `greatest` take written-out polynomials in unknowns. There is no set type.
   See [least and greatest](../finite-sets.md) for the limits on changes and substitutions.
 - [Indexed sums and products](../series.md#indexed-families-sums-and-products) use one symbolic

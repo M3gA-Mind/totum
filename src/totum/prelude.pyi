@@ -259,6 +259,7 @@ from totum import expm as expm
 from totum import finite_state_projection_bound as finite_state_projection_bound
 from totum import finite_state_projection_certificate as finite_state_projection_certificate
 from totum import finite_states as finite_states
+from totum import first_order as first_order
 from totum import fit as fit
 from totum import fluorine as fluorine
 from totum import for_each_n as for_each_n

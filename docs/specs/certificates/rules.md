@@ -42,7 +42,7 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `there_is_by` | polynomial terms for the bound unknowns, with proofs of the substituted givens, declared bounds, and claim |
 | `refutes` | one exact point that meets every given and makes its numerical claim false |
 | `numbers` | each claim, from what is given |
-| `partials` | each claim as for `numbers`, with the derivative sources, axes, domains, and residual operations independently checked |
+| `partials` | each claim as for `numbers`, with the derivative sources, axes, domains, evaluation at zero, and residual operations independently checked |
 | `gene_reaction` | the checker redoes translation and evaluates the Boolean alternatives. The code, public coding sequences, and cited protein-to-reaction assignments are premises, and the words print each of them in full. Names, the organism, the reaction, and citations are quoted, and text that is not printable is refused. |
 | `finite_states` | reachability, invariance, or the attractors of an explicit Boolean graph. The checker walks its edges and verifies its strongly connected components. See [finite state graphs](../finite-states.md). |
 | `linear_program` | the maximum in a rational linear program or proof that it has no feasible point. The checker verifies the primal and dual inequalities and their common value, or a Farkas ray. See [linear programs](../linear-programs.md). |

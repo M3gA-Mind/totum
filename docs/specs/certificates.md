@@ -59,6 +59,8 @@ by index. The checker verifies the witness before reading facts about the coordi
 bound otherwise. `["box_equation", atoms, index]` adds the zero equality of equation `index` after
 checking that `atoms` lists all coordinates from that system in order.
 
+## Partial derivatives and evaluation at zero
+
 `check_partial_derivative_certificate(data)` checks a standalone formal derivative of a rational
 polynomial. Its record has `kind: "polynomial_partial_derivative"`, ordered distinct `variables`,
 an integer `axis`, and `source` and `derivative` polynomials. Each polynomial is a list of
@@ -67,7 +69,7 @@ checker recomputes the derivative of `source` with respect to `variables[axis]` 
 rational coefficients. These are formal dimensionless variables. The record is not part of
 theorem proofs and does not establish units, domain assumptions, or a PDE residual.
 
-For a theorem that shows a comparison using `partial`, the proof has rule `partials`.
+For a theorem that shows a comparison using `partial` or `first_order`, the proof has rule `partials`.
 Each such comparison has a residual in `residuals`, a list of operations with references to
 earlier results in the list. Formula entries use normalized exact formulas and retain their
 domain atoms. A `partial` operation gives its source result, the real unknown
@@ -75,6 +77,14 @@ selected as the axis, its expanded derivative, and its domain and root proof ref
 The checker differentiates the source independently, checks the domain and the expanded result,
 and checks that the final residual matches the comparison shown by the algebraic proof. The
 printed theorem retains the derivatives, even if the expanded residual is zero.
+
+A `first_order` operation records the normalized source and its domain atoms,
+the selected real axis, exact zero, the specialized result, and a local proof
+with the specialization of each compound atom. Replay differentiates the source and evaluates the derivative,
+rebuilding compound atoms with the axis set to zero. It checks the source and derivative
+domains on that slice, including obligations from canceled terms. Only givens independent
+of the axis can justify those obligations. The result is checked against the value
+used by later residual operations, including further derivatives.
 
 `rank_certificate(matrix)` writes a rational matrix, its proposed rank, row and column indices of a
 square minor, and `columns - rank` null vectors. `check_rank_certificate(data)` checks that the
@@ -206,7 +216,7 @@ cases with the checker's lists of statement rules and primitive steps.
 | Statement rule | Forged-certificate test | Exact simulation |
 | --- | --- | --- |
 | `numbers` | Remove its proof | — |
-| `partials` | Change the derivative axis or remove its source domain | — |
+| `partials` | Change the derivative axis or remove its source domain. Change the evaluation point, axis, or result of a first-order part. | — |
 | `cases` | Change the split to leave out equality | — |
 | `each_n` | Remove the claim for large n or change either polynomial construction | — |
 | `eventually` | Replace its distance and rate with zero | — |

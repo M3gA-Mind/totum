@@ -203,6 +203,7 @@ def test_the_words_of_the_proofs_are_words_of_the_language() -> None:
     from totum import language
 
     for word in (
+        "first_order",
         "integral",
         "least",
         "greatest",
@@ -218,6 +219,24 @@ def test_the_words_of_the_proofs_are_words_of_the_language() -> None:
         "taylor_bound",
     ):
         assert getattr(language, word) is getattr(totum, word)
+
+
+def test_a_program_can_write_and_replay_the_first_order_pendulum(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    program, proofs = tmp_path / "pendulum.totum.py", tmp_path / "proofs.json"
+    program.write_text(
+        """
+@theorem
+def pendulum_acceleration_near_rest():
+    angle = unknown("angle")
+    return show(first_order(-sin(angle), angle) == -1)
+""",
+        encoding="utf-8",
+    )
+    assert main(["--no-sorry", "--proofs", str(proofs), str(program)]) == 0
+    assert certificates.main([str(proofs)]) == 0
+    assert "first_order(" in capsys.readouterr().out
 
 
 DERIVABLE_GAS = """

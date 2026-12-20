@@ -97,7 +97,17 @@ from totum.prover import (
 from totum.prover import (
     _alone as _alone_in,
 )
-from totum.prover_core import _exact_wave, _term_unknown, _wave_atoms, _wave_base
+from totum.prover_core import (
+    _exact_wave,
+    _in_parts,
+    _on_zero,
+    _root_checks,
+    _term_unknown,
+    _wave_atoms,
+    _wave_base,
+    _zero_givens,
+    _zero_point,
+)
 
 Polynomial = dict[tuple[tuple[int, int], ...], Fraction]
 Step = list[Any]
@@ -1817,6 +1827,66 @@ def _partial_residual(writer: _Writer, formula: Unknown, given: Sequence[Claim])
             domain |= {table.inverse(key.base) for key in part.below}
         return domain
 
+    def at_zero(one: Unknown, source: Unknown, axis: _Name) -> Step:
+        by = table.name(axis)
+        before, result = table.formula(source), table.formula(one)
+        domain = domain_atoms(source)
+        derivative, needed = _rate_of(table, before, {by: _ONE})
+        signs = [(part, table.formula(part)) for part in _root_checks(source)]
+        reach = _reachable(
+            table.atoms,
+            before,
+            derivative,
+            *(_alone(n) for n in domain | needed),
+            *(of for _, of in signs),
+        )
+        assumptions = _zero_givens(given, axis)
+        zero_writer = _Writer(writer.book, table, writer.whole)
+        point = _zero_point(axis)
+
+        def sign(formula: Unknown, strict: bool) -> int:
+            proof = _shown(_in_parts(formula), strict, split=True)
+            if proof is None:
+                raise NotWritten("a first_order domain needs a proof at zero")
+            return zero_writer.polynomial_proof(proof, assumptions)
+
+        entries = []
+        with zero_writer.within(assumptions):
+            for n in sorted(reach):
+                kind = table.atoms[n].kind
+                if kind in ("unknown", "pi"):
+                    continue
+                original = table.made_of[n]
+                if kind == "inverse":
+                    base, _ = original
+                    put = _put_in(base, point, True)._inverse()
+                else:
+                    assert isinstance(original, _Name)
+                    put = _one_put_in(original, point, True)
+                value = table.formula(put)
+                zero_writer.let_exist(_atoms_in(value), assumptions)
+                entry: Step = [n, _data(value)]
+                if kind == "root":
+                    square = _put_in(original.square, point, True)
+                    entry.extend((sign(square, True), sign(put, False)))
+                if kind == "log":
+                    argument = _put_in(original.log, point, True)
+                    entry.append(sign(argument, True))
+                entries.append(entry)
+            roots = [[_data(of), sign(_on_zero(base, axis), True)] for base, of in signs]
+            zero_writer.let_exist(_atoms_in(result), assumptions)
+        return [
+            "first_order",
+            _data(before),
+            sorted(domain),
+            by,
+            "0",
+            _data(result),
+            entries,
+            zero_writer.steps,
+            roots,
+        ]
+
     def visit(one: Unknown) -> int:
         if id(one) in known:
             return known[id(one)]
@@ -1829,6 +1899,8 @@ def _partial_residual(writer: _Writer, formula: Unknown, given: Sequence[Claim])
             row = ["formula", _data(of), sorted(domain)]
         else:
             match shape:
+                case ("first_order", Unknown() as source, _Name() as axis, _, _):
+                    row = at_zero(one, source, axis)
                 case ("partial", Unknown() as source, _Name() as axis):
                     part = visit(source)
                     by = table.name(axis)

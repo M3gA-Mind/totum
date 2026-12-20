@@ -139,6 +139,27 @@ derivatives and checks them along with the equation. Give domain conditions befo
 differentiating, for example a strictly positive time for the heat kernel. See the
 [limits](language/limits.md) for what formulas and claims can be used.
 
+## First-order parts
+
+Use `first_order(f, eps)` for the coefficient of a small parameter `eps` about zero.
+For a pendulum with time scaled so that gravity divided by length is one, its angular
+acceleration is `-sin(angle)`. Its linear term is `-angle`.
+
+```python totum
+@theorem
+def pendulum_acceleration_near_rest():
+    angle = unknown("angle")
+    return show(first_order(-sin(angle), angle) == -1)
+```
+
+Totum differentiates the formula in the selected real unknown and evaluates the
+derivative at zero, holding the other inputs fixed. The coefficient has the unit of
+`f` divided by the unit of `eps`. Multiply by `eps` to get the linear term in the unit of
+`f`. The [written proof](certificates.md#partial-derivatives-and-evaluation-at-zero)
+replays both steps and checks that the source is smooth at zero. If building the source
+needs a condition, such as a positive denominator, give it while building the formula.
+The zero-slice check uses only givens independent of the selected parameter.
+
 ## Periodic motions and bifurcations
 
 [`periodic_orbit`](rounds.md#a-return-map-on-a-section) checks that some start on a planar section
@@ -270,7 +291,7 @@ Each page below is a part of this reference. Start with the one that matches wha
 - [Limits](language/limits.md): what the language does not do, in groups by topic, with a link to the page that
   explains each limit. It also states the `use` rule that a local program
   cannot hide a library program, and the limits of [linear programs](linear-programs.md) and the `statistics` program.
-  [ADR 105](../adr/0105-fields-of-unknown-shape-and-first-order-parts.md) proposes fields of unknown shape and first-order parts.
+  [ADR 105](../adr/0105-fields-of-unknown-shape-and-first-order-parts.md) describes first-order parts and the proposed field declarations.
 
 - [Finite state graphs](finite-states.md) describes explicit Boolean states, paths, and attractors.
 - [Finite Markov processes](markov.md) describes exact finite transition matrices, two-state relaxation, and checked escape bounds.

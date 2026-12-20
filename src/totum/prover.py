@@ -163,6 +163,7 @@ from totum.prover_core import analytic as analytic
 from totum.prover_core import angle as angle
 from totum.prover_core import choices_of_a_claim as choices_of_a_claim
 from totum.prover_core import exact_log as exact_log
+from totum.prover_core import first_order as first_order
 from totum.prover_core import for_each_n as for_each_n
 from totum.prover_core import given as given
 from totum.prover_core import integer as integer
