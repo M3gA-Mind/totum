@@ -114,8 +114,13 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
 - metric pull-backs with the Schwarzschild horizon and a Rosen plane-wave caustic checked in regular charts
 - [first-order curvature on Minkowski spacetime](src/lib/cosmos/linear_gravity.totum.py),
   with the contracted Bianchi identity, vanishing pure-gauge curvature, and the Einstein tensor's
-  difference from the wave operator checked for arbitrary symmetric ripples. Derivative premises
-  give the Lorenz-gauge wave equation with matter and the divergence after a supplied gauge shift
+  difference from the wave operator checked for arbitrary symmetric ripples; vacuum cosine modes
+  are checked at light speed with two physical polarizations, together with the first-order
+  Brinkmann chart and plus-mode ring strain. Derivative premises give the Lorenz-gauge wave
+  equation with matter and the divergence after a supplied gauge shift
+- pointwise mass, dipole and tensor virial balances for arbitrary symmetric stress on flat spacetime,
+  which give the conserved-source moment relations once integrated on a fixed box with vanishing
+  boundary stress; the box integration itself is not checked
 - stationary Killing horizon checks in regular axisymmetric charts, with constant Kerr–Newman
   surface gravity and the first law including electric work
 - a numerical Kasner benchmark with whole-step vacuum residual and constraint bounds and a

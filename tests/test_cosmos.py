@@ -1856,6 +1856,69 @@ def linear_gravity_components(proofs: dict[str, Any], name: str) -> int:
 
 
 @pytest.mark.library_program("cosmos/linear_gravity")
+def test_gravitational_waves_move_at_the_speed_of_light(
+    linear_gravity_proofs: dict[str, Any],
+) -> None:
+    names = {theorem["name"] for theorem in linear_gravity_proofs["theorems"]}
+    assert "a_vacuum_plane_wave_has_a_null_wave_vector" in names
+    assert "a_cosine_plane_wave_reduces_the_lorenz_and_vacuum_equations" in names
+    result = check("""
+linear = use("linear_gravity")
+event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+# Spatial covector (3, 4, 0), with the plus axes along (-4, 3, 0) and z.
+h = linear.vacuum_plane_wave(
+    [[0, 0, 0, 0], [0, 16, -12, 0], [0, -12, 9, 0], [0, 0, 0, -25]],
+    (-5, 3, 4, 0),
+)
+@theorem
+def the_oblique_mode_is_vacuum():
+    curvature = linear.linear_curvature(h, event)
+    return all(show(entry == 0) for row in curvature.einstein for entry in row)
+""")
+    assert result.ok, result.problems
+    _proved_again(result)
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_gravitational_waves_have_exactly_two_polarizations(
+    linear_gravity_proofs: dict[str, Any],
+) -> None:
+    proofs = linear_gravity_proofs
+    [theorem] = [
+        theorem
+        for theorem in proofs["theorems"]
+        if theorem["name"] == "a_null_plane_wave_has_exactly_two_polarizations"
+    ]
+    witnesses = [
+        proofs["statements"][index]["matrix_rank"]
+        for index in theorem["shows"]
+        if "matrix_rank" in proofs["statements"][index]
+    ]
+    assert sorted(
+        (len(witness["matrix"]), len(witness["pivots"]), len(witness["null_vectors"]))
+        for witness in witnesses
+    ) == [(4, 4, 0), (4, 4, 6), (8, 8, 2)]
+    assert any(
+        theorem["name"] == "spatial_rotations_preserve_the_plane_wave_constraints"
+        for theorem in proofs["theorems"]
+    )
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_a_massive_wave_vector_is_refused_in_vacuum() -> None:
+    result = check("""
+linear = use("linear_gravity")
+# This transverse traceless amplitude obeys Lorenz gauge, even for k² = -3.
+linear.vacuum_plane_wave(
+    [[0, 0, 0, 0], [0, 1, 0, 0], [0, 0, -1, 0], [0, 0, 0, 0]],
+    (-2, 0, 0, 1),
+)
+""")
+    [problem] = result.problems
+    assert problem.message == "a nonzero vacuum plane wave requires a null wave vector"
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
 def test_linear_riemann_matches_the_textbook_formula_for_every_ripple(
     linear_gravity_proofs: dict[str, Any],
 ) -> None:
@@ -1889,6 +1952,72 @@ def test_linearised_bianchi_identity_holds_for_every_ripple(
         )
         == 4
     )
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_a_conserved_source_keeps_its_mass_and_its_dipole_does_not_accelerate(
+    linear_gravity_proofs: dict[str, Any],
+) -> None:
+    assert (
+        linear_gravity_components(
+            linear_gravity_proofs, "source_mass_and_dipole_divergence_identities"
+        )
+        == 7
+    )
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_tensor_virial_theorem_for_every_conserved_source(
+    linear_gravity_proofs: dict[str, Any],
+) -> None:
+    assert (
+        linear_gravity_components(linear_gravity_proofs, "source_tensor_virial_divergence_identity")
+        == 9
+    )
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_an_unconserved_source_is_refused_with_a_counterexample() -> None:
+    result = check("""
+linear = use("linear_gravity")
+
+def growing_density(t, x, y, z):
+    # The source vanishes on every face of the box [-1, 1]^3 and carries no momentum.
+    density = t * (1 - x**2) * (1 - y**2) * (1 - z**2)
+    return [[density, 0, 0, 0], [0]*4, [0]*4, [0]*4]
+
+@theorem
+def the_density_grows_at_the_centre_without_any_flux():
+    t = unknown("t")
+    return show(partial(growing_density(t, 0, 0, 0)[0][0], t) == 1)
+
+@theorem
+def reject_the_growing_density():
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    linear.require_conserved_source(growing_density, event)
+    return True
+""")
+    _proved_again(result)
+    [problem] = result.problems
+    assert problem.message == "source conservation requires ∂_a T^a0 = 0"
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_a_translated_null_source_is_conserved() -> None:
+    result = check("""
+linear = use("linear_gravity")
+
+@theorem
+def density_and_flux_move_together():
+    def stress(t, x, y, z):
+        density = (x - t)**2
+        return [[density, density, 0, 0], [density, density, 0, 0], [0]*4, [0]*4]
+
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    linear.require_conserved_source(stress, event)
+    return True
+""")
+    assert result.ok, result.problems
 
 
 @pytest.mark.library_program("cosmos/linear_gravity")
@@ -2108,3 +2237,27 @@ def warped_plane_curvature():
     for theorem in result.theorems:
         assert book.add(theorem)
     assert not certificates.check(book.data()).problems
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_brinkmanns_exact_wave_is_plus_polarized_at_first_order(
+    linear_gravity_proofs: dict[str, Any],
+) -> None:
+    assert (
+        linear_gravity_components(
+            linear_gravity_proofs, "brinkmanns_exact_wave_is_plus_polarized_at_first_order"
+        )
+        >= 16
+    )
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_plus_polarization_stretches_and_squeezes_a_ring(
+    linear_gravity_proofs: dict[str, Any],
+) -> None:
+    assert (
+        linear_gravity_components(
+            linear_gravity_proofs, "a_plus_wave_stretches_and_squeezes_a_ring"
+        )
+        >= 9
+    )

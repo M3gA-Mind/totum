@@ -71,17 +71,62 @@ when `D_b` vanishes on a neighborhood. Totum proves
 `□h̄_ab = -16πT_ab`. In vacuum this gives `□h̄ = 0`. The characteristic speed is
 the metric's light speed. The gauge theorem assumes a supplied shift satisfying
 `□ξ_b = D_b` at the event and proves zero divergence of the shifted ripple there.
+Totum does not show such a shift exists.
 A C² shift whose transport residual has vanishing first derivatives at the event
 gives a gauge ripple that satisfies the same transport equation there.
 
 `linear_gravity.lorenz_wave_operator(h, event)` returns `□h̄` when the current
 premises show that the divergence and its first derivatives vanish at the event.
 
-One closed-form case is checked in full: constant dust at rest, `h = diag(-ρx²/2, …)`. It is in
+The matter equation is checked in full for constant dust at rest, `h = diag(-ρx²/2, …)`. It is in
 Lorenz gauge, its real Einstein tensor equals the scaled dust stress in all sixteen components,
 and its wave operator `□h̄` equals `-16πT`. The perfect-fluid check uses density and pressure
 scaled by `8π`, as required by `matter_tells_space_how_to_curve`.
 [Carroll, Spacetime and Geometry, §§7.1–7.2 and 7.5](https://pierre.ag.gerard.web.ulb.be/textbooks/books/Carroll_GR.pdf#page=287)
+
+## Vacuum plane waves
+
+`linear_gravity.vacuum_plane_wave(amplitude, wave_vector)` takes a symmetric
+trace-reversed amplitude and a four-component covector with constant exact real
+entries. In the Cartesian Minkowski chart with c = 1, the Lorenz condition is
+`k^a A_ab = 0`. The vacuum condition for nonzero amplitude requires a null
+covector, so the phase speed is one. A zero covector gives a constant ripple.
+The four Lorenz constraints and four residual gauge freedoms leave two physical
+polarizations for every nonzero null covector.
+
+The Brinkmann pull-back holds to first order in wave strength for any C³
+profile F, with Brinkmann shape ε F″/2. The local chart is regular near ε = 0
+at each event. The free-fall ring theorem uses a C² plus profile, infinitesimal
+separations, and the initial data of the coordinate-rest congruence. The axial
+fractional changes relative to the unperturbed ring are F/2 and −F/2 at first
+order. These are exact coefficients at ε = 0.
+
+## Source moments and quadrupole radiation
+
+`linear_gravity` checks the pointwise mass, dipole and tensor virial balances for any
+symmetric contravariant stress tensor with two continuous derivatives in Cartesian Minkowski
+coordinates with c = 1. The conservation residual is `C^b = ∂_a T^ab`. To obtain the integrated
+statements, require C = 0 throughout a fixed spatial box and T = 0 on its boundary throughout
+the time interval. The fluxes, including the time derivative of the mass flux, then vanish on the
+faces. Integrating gives constant total mass, zero mass-dipole acceleration and
+`d²/dt² ∫x^i x^j T^00 = 2 ∫T^ij`. Totum checks the pointwise identities with the residuals
+present. The arbitrary-field box integration and derivative premises are outside its current
+integral and `given` rules. These results concern the linearised source, before accounting for
+energy carried away by the waves.
+[Maggiore, Gravitational Waves, vol. 1, chapter 3](https://academic.oup.com/book/41655/chapter-abstract/353713409)
+
+`gravitational_waves.power_from_shape` uses the leading quadrupole power of an isolated,
+slow source in weak gravity. Give six second mass moments with three time derivatives. The six
+moments alone cannot establish the physical range. Conservation removes the mass monopole and
+dipole as radiation terms at this order. The formula for the power uses the retarded field and
+its energy flux, which are outside the moment proofs.
+[Einstein, Über Gravitationswellen (1918)](https://echo.mpiwg-berlin.mpg.de/MPIWG:8HSP60BU)
+
+`gravitational_waves.orbits_shrink` is a core law taken from Peters for a bound binary in weak
+gravity with slow motion throughout the orbit. The period guard requires one orbit to take over
+10,000 times G M / c^3. The Hulse–Taylor system exercises the law in range and the fast pair of
+30-solar-mass black holes exercises the refusal outside it.
+[Peters, Gravitational Radiation and the Motion of Two Point Masses (1964)](https://doi.org/10.1103/PhysRev.136.B1224)
 
 ## Metric pull-back
 
