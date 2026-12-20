@@ -262,12 +262,7 @@ def _divided(cofactor, det, block):
 
 def _by(x, coordinate):
     """The slope of a formula along a coordinate that is an unknown."""
-    if not isinstance(x, Unknown):
-        return exact(0)
-    try:
-        return change(x, [(coordinate, 1)])
-    except ChemError:
-        return partial(x, coordinate)
+    return change(x, [(coordinate, 1)]) if isinstance(x, Unknown) else exact(0)
 
 
 def _slope(x, *by):
@@ -360,39 +355,20 @@ class Curvature:
             [[[riemann(a, b, c, d) for d in _ALL] for c in _ALL] for b in _ALL] for a in _ALL
         ]
 
-        self._ricci = None
-        self._scalar = None
-        self._einstein = None
-
-    @property
-    def ricci(self):
-        """The Ricci curvature: Riemann averaged over directions. Worked out on first use."""
-        if self._ricci is None:
-            self._ricci = [
-                [
-                    sum(self.inverse[a][c] * self.riemann[a][b][c][d] for a in _ALL for c in _ALL)
-                    for d in _ALL
-                ]
-                for b in _ALL
+        # The Ricci curvature, its average over directions, and its trace.
+        self.ricci = [
+            [
+                sum(self.inverse[a][c] * self.riemann[a][b][c][d] for a in _ALL for c in _ALL)
+                for d in _ALL
             ]
-        return self._ricci
+            for b in _ALL
+        ]
+        self.scalar = sum(self.inverse[a][b] * self.ricci[a][b] for a in _ALL for b in _ALL)
 
-    @property
-    def scalar(self):
-        """The trace of the Ricci curvature. Worked out on first use."""
-        if self._scalar is None:
-            self._scalar = sum(self.inverse[a][b] * self.ricci[a][b] for a in _ALL for b in _ALL)
-        return self._scalar
-
-    @property
-    def einstein(self):
-        """What matter sets (Einstein). Worked out on first use."""
-        if self._einstein is None:
-            at = self.metric
-            self._einstein = [
-                [self.ricci[a][b] - self.scalar * at[a][b] / 2 for b in _ALL] for a in _ALL
-            ]
-        return self._einstein
+        # What matter sets (Einstein).
+        self.einstein = [
+            [self.ricci[a][b] - self.scalar * at[a][b] / 2 for b in _ALL] for a in _ALL
+        ]
 
     @property
     def strength(self):
