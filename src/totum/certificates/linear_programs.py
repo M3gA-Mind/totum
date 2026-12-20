@@ -1,7 +1,9 @@
 """Linear programs: a primal and dual witness, or a Farkas ray, with exact arithmetic.
 
 `check_linear_program_certificate` reads a serialized witness. The rule `linear_program` uses it
-inside a statement. Trusts: only the standard library and its siblings in this folder.
+inside a statement.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 from collections.abc import Sequence

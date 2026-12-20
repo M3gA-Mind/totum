@@ -2,7 +2,9 @@
 
 Checks that a statement has exactly the fields its rule reads (`_FIELDS`), reads each claim and
 the construction that says how its formulas are made from the atoms, and refuses what is not
-well formed. A construction is checked by exact arithmetic before any proof is read. Trusts: only the standard library and its siblings in this folder.
+well formed. A construction is checked by exact arithmetic before any proof is read.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 import re

@@ -2,7 +2,9 @@
 
 `in_words` makes the text that is printed for each theorem, so that what is printed is what was
 checked, and not what the program meant. `_formula_in_words` writes a formula, naming each atom
-by its role. The text is made here and not copied from the file. Trusts: only the standard library and its siblings in this folder.
+by its role. The text is made here and not copied from the file.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 from collections.abc import Iterable, Sequence

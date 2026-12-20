@@ -2,7 +2,9 @@
 
 A long path need not fit in memory: `_JsonStream` reads the JSON text once, and keeps the steps of
 a motion in a spool until a rule asks for them. `read` loads a whole file. Each part of what is
-read is checked where a rule reads it, not here. Trusts: only the standard library and its siblings in this folder.
+read is checked where a rule reads it, not here.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 import gzip

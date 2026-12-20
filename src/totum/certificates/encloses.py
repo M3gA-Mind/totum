@@ -1,7 +1,9 @@
 """The rule `encloses`: a motion followed in boxes, with its rates worked out again in whole numbers.
 
 `_check_encloses` goes through each box, takes each rate over the box with exact intervals, and
-asks that the motion stays in the next box. Trusts: only the standard library and its siblings in this folder.
+asks that the motion stays in the next box.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 from collections.abc import Sequence

@@ -1,7 +1,9 @@
 """The rules for a motion that goes round: `handover` and `comes_back`.
 
 `handover` shows that one motion takes over from another where an event happens. `comes_back` shows
-that a motion returns to where it began, and that a claim then holds again. Trusts: only the standard library and its siblings in this folder.
+that a motion returns to where it began, and that a claim then holds again.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 from collections.abc import Iterable, Sequence

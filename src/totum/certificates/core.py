@@ -4,7 +4,7 @@ A polynomial is a dict from monomials to exact `Fraction`s, in atoms that are nu
 raised for a proof that does not show what it says, or that cannot be read, and `_ask` raises it.
 Interval is a closed range of exact fractions. Nothing here checks anything.
 
-Trusts: only the standard library and its siblings in this folder.
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 from collections.abc import Iterable

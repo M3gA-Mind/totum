@@ -2,7 +2,9 @@
 
 These are the dataclasses `Statement`, `Ending`, `Says`, and `Emergence`, and `_Cited`, which
 notes each earlier statement that a proof reads, so that a theorem knows what it rests on. They
-carry data and check nothing themselves. Trusts: only the standard library and its siblings in this folder.
+carry data and check nothing themselves.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 from collections.abc import Iterable, Sequence

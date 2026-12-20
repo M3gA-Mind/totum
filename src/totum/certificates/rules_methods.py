@@ -1,7 +1,9 @@
 """The rule `tells`: one method that tells how every exact start of a motion ends.
 
 For each answer a method gives, this makes the statement that a `joined` would show, and asks for
-the ends to be told apart by the method. Trusts: only the standard library and its siblings in this folder.
+the ends to be told apart by the method.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 from collections.abc import Iterable, Mapping, Sequence

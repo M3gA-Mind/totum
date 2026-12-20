@@ -2,7 +2,9 @@
 
 Given the system, a box, and an approximate inverse of its Jacobian, this works out the Krawczyk
 image with exact intervals and asks that it lies strictly inside the box. That shows one root and
-no other in the box. Everything is recomputed here; nothing of the search is read. Trusts: only the standard library and its siblings in this folder.
+no other in the box. Everything is recomputed here; nothing of the search is read.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 from collections.abc import Sequence

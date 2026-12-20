@@ -3,7 +3,9 @@
 Each rule reads a motion as rates of atoms and a clock, and shows what it says about every start in
 a range: that a claim lasts, that an event happens, that a value is first hit, that a motion
 settles or repeats, that a root lies between two ends, that two motions join. The rates are
-polynomials, and every step is checked by `Run`. Trusts: only the standard library and its siblings in this folder.
+polynomials, and every step is checked by `Run`.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 from collections.abc import Sequence

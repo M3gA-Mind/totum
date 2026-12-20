@@ -4,7 +4,9 @@ Each atom is read from its written form, and refused if it is not well formed: a
 between its bounds, a quotient by something that may vanish, an integral with ends that are not
 shown to be ordered, a motion whose rates do not close, and so on. Integrals of waves are checked
 for the sign of their integrand. This is where a file first meets the checker, and what it reads
-is only used after the rules have shown it. Trusts: only the standard library and its siblings in this folder.
+is only used after the rules have shown it.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 from collections.abc import Sequence

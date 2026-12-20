@@ -1,7 +1,9 @@
 """Reaction network certificates: the matrix, what it conserves, and its deficiency.
 
 `check_network_certificate` rebuilds a formal network's stoichiometric matrix, a conservation
-basis, the deficiency, and reversibility, with its own row reduction. Trusts: only the standard library and its siblings in this folder.
+basis, the deficiency, and reversibility, with its own row reduction.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 from collections.abc import Mapping, Sequence

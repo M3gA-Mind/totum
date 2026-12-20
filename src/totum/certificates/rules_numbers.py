@@ -2,7 +2,9 @@
 
 `numbers` shows a claim from its givens by a proof gone through by `Run`. `partials` rebuilds the
 residuals of derivative premises, with the chain rule and its domain, and the left inverse and
-kernel identities of a matrix. Trusts: only the standard library and its siblings in this folder.
+kernel identities of a matrix.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 from collections.abc import Sequence

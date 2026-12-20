@@ -3,7 +3,9 @@
 `Atom` is one entry of a table of atoms: an unknown, a root, a quotient, `e` to a power, a log, an
 integral, a least of finitely many, a wave, and so on. `Jet` is a field and its derivatives. These
 are data and what can be said of them; reading them from JSON is `atom_reader`, and what they
-mean in a proof is `formulas` and `steps`. Trusts: only the standard library and its siblings in this folder.
+mean in a proof is `formulas` and `steps`.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 from dataclasses import dataclass, field

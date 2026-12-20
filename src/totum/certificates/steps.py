@@ -5,7 +5,9 @@ and squares, or shown by a rule about sums, products, `exp`, `log`, integrals, l
 of finitely many, floors, whole numbers, and so on. Nearly all the work is the step `sum`, where a
 sum of products of known facts and squares is the goal. `Placed` writes a proof about one
 statement into another, with formulas put in for atoms. This is the largest part of what has to be
-trusted, and the docstring of each step says what it shows. Trusts: only the standard library and its siblings in this folder.
+trusted, and the docstring of each step says what it shows.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 from collections.abc import Iterable, Sequence

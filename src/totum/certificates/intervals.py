@@ -2,7 +2,9 @@
 
 An `Interval` is a pair of fractions. This adds, multiplies, and raises intervals to powers,
 brackets `exp` and `log` of a point with series, and takes the derivative of a polynomial.
-No float appears. Every bound is outward: what it says holds for every number in the interval. Trusts: only the standard library and its siblings in this folder.
+No float appears. Every bound is outward: what it says holds for every number in the interval.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 import re

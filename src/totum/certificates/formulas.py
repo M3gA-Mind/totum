@@ -4,7 +4,8 @@
 waves and by reducing atoms that can be reduced. `_change` is the rate of a formula along a motion,
 `_at` is a formula at a time or an end, and `_reachable` is what must have a value for a claim to
 mean anything. These are the checker's decision procedures, so every rule leans on them.
-Trusts: only the standard library and its siblings in this folder.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 from collections.abc import Sequence

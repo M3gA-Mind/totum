@@ -2,7 +2,9 @@
 
 Rebuilds the stoichiometry and the exchange bounds from the file, checks each linear program
 (the intact one and the knockout) with its witness or Farkas ray, and writes the words that say
-what was shown. Trusts: only the standard library and its siblings in this folder.
+what was shown.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 from collections.abc import Sequence

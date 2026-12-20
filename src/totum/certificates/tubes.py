@@ -3,7 +3,9 @@
 A `Tube` is a polynomial in `s0` (time, from 0 to 1 in each step) and in numbers that each range
 over -1 to 1. `_check_reaches` follows every motion that starts in a box, step by step, with whole
 numbers. `_turned` asks that new tubes hold all that old ones do, and `_check_return_fixed_point`
-shows that a return map has a fixed point. Trusts: only the standard library and its siblings in this folder.
+shows that a return map has a fixed point.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 from collections.abc import Mapping, Sequence

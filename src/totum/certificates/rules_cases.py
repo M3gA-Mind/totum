@@ -2,7 +2,9 @@
 
 `there_is` and `refutes` show or refute a claim at an exact point. `cases` shows one claim twice,
 where a comparison is true and where it is not. `each_n` shows a claim from what is true for each
-n and an n that is large enough. Trusts: only the standard library and its siblings in this folder.
+n and an n that is large enough.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 from collections.abc import Sequence

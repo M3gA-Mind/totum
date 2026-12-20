@@ -1,7 +1,9 @@
 """Exact rational vectors and matrices, as the standalone certificates read them.
 
 Reads lists and matrices of fractions written as text, and has the determinant, product,
-transpose, and the tests for a symmetric or positive definite matrix. All of it is exact. Trusts: only the standard library and its siblings in this folder.
+transpose, and the tests for a symmetric or positive definite matrix. All of it is exact.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 from collections.abc import Sequence

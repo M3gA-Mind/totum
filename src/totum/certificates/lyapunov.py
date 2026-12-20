@@ -3,7 +3,9 @@
 `check_stability_certificate` recomputes the field, its Jacobian, and the Sylvester tests of a
 quadratic Lyapunov witness. `check_instability_certificate` checks a positive eigenpair,
 `check_routh_hurwitz_certificate` all leading Hurwitz determinants, and the Hopf check the first
-Lyapunov coefficient. All with exact fractions. Trusts: only the standard library and its siblings in this folder.
+Lyapunov coefficient. All with exact fractions.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 from collections.abc import Sequence

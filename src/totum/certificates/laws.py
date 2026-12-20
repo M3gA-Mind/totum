@@ -1,7 +1,9 @@
 """Laws that are derived from other laws: each use of a premise, and the implication.
 
 `_check_laws` reads each derived law, checks each premise application, and then checks the
-implication from those premises to the conclusion with `Run`. Trusts: only the standard library and its siblings in this folder.
+implication from those premises to the conclusion with `Run`.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 from collections.abc import Sequence

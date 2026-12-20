@@ -2,7 +2,9 @@
 
 A polynomial is `{monomial: Fraction}`, and a monomial is a tuple of `(atom, power)` pairs. All
 the arithmetic is whole numbers and fractions. `_put_atoms` writes formulas in for atoms.
-This is the only arithmetic that a claim is checked with. Trusts: only the standard library and its siblings in this folder.
+This is the only arithmetic that a claim is checked with.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 from collections.abc import Iterable, Sequence

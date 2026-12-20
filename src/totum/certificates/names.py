@@ -2,7 +2,9 @@
 
 A name is printed, also in what is wrong, so it is held to one plain Python name in one alphabet,
 with nothing that hides in text (zero-width and blank-looking characters). `_quoted` writes a name
-back safely. Trusts: only the standard library and its siblings in this folder.
+back safely.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 import re

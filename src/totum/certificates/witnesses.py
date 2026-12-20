@@ -2,7 +2,9 @@
 
 `_run` starts a proof of a statement, `_allow` and `_shows` take what it may use and ask what it
 must show. `_check_witness` and its helpers ask that the given values and witnesses of a statement
-sit inside its declared bounds, with exact enclosures of pi, waves, and roots. Trusts: only the standard library and its siblings in this folder.
+sit inside its declared bounds, with exact enclosures of pi, waves, and roots.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 from collections.abc import Container, Iterable, Sequence

@@ -2,7 +2,9 @@
 
 `check_exponential_certificate` recomputes `sum (At)^k/k!` and bounds the omitted tail on its
 own, or checks `M(0) = I` and `M' = AM` for a polynomial-exponential `M`.
-`check_linear_motion_certificate` checks a state against its exponential and its start. Trusts: only the standard library and its siblings in this folder.
+`check_linear_motion_certificate` checks a state against its exponential and its start.
+
+Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
 from fractions import Fraction
