@@ -1,4 +1,9 @@
-"""Exact Lyapunov certificates for local stability of polynomial equilibria."""
+"""Exact certificates for local stability and instability of polynomial equilibria.
+
+`stable_at` checks a rational Lyapunov matrix (supplied or found) for the Jacobian at an exact
+equilibrium, with Routh-Hurwitz evidence as a second route. `unstable_at` checks a positive rational
+eigenpair of the Jacobian. `certificates.py` checks each witness again.
+"""
 
 from __future__ import annotations
 

@@ -1,4 +1,9 @@
-"""Exact witnesses for finite Hermitian spectra and density uniqueness."""
+"""Exact witnesses for finite Hermitian spectra and density uniqueness.
+
+`ground_energy_polynomial` certifies the ground energy as the least root of the characteristic
+polynomial of an exact Hermitian matrix. `certify_density_chain` records a proof for an open
+chain. `certificates.py` checks both.
+"""
 
 from collections.abc import Sequence
 from fractions import Fraction

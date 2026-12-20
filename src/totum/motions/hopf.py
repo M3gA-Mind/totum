@@ -1,4 +1,9 @@
-"""Exact checks for nondegenerate Hopf bifurcations of planar polynomial families."""
+"""Exact checks for nondegenerate Hopf bifurcations of planar polynomial families.
+
+`hopf_at` takes two polynomial rates, a parameter, and an exact point, and has `certificates.py`
+check that the trace of the Jacobian vanishes, the determinant is positive, the trace crosses
+zero in the stated direction, and the first Lyapunov coefficient has the stated sign.
+"""
 
 from collections.abc import Sequence
 from fractions import Fraction

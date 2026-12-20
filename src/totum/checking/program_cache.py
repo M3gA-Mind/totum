@@ -1,4 +1,8 @@
-"""Disk verdicts for explicitly opted-in, reproducible command-line checks."""
+"""Disk verdicts for explicitly opted-in, reproducible command-line checks.
+
+A verdict is keyed by the sources of a program and of the programs it `use`s, so a changed
+source is checked again. Entries are written atomically, so several writers can share a directory.
+"""
 
 import ast
 import hashlib

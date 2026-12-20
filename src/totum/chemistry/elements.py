@@ -1,4 +1,7 @@
-"""The chemical elements: symbols, atomic numbers, and standard atomic weights."""
+"""The chemical elements: symbols, atomic numbers, and standard atomic weights.
+
+`Element` is one element, or one isotope of it. `atoms.py` makes one variable for each.
+"""
 
 from dataclasses import dataclass
 from fractions import Fraction

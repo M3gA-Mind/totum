@@ -1,4 +1,9 @@
-"""Exact Euclidean coordinates and checked planar and spatial lattice rotations."""
+"""Exact Euclidean coordinates and checked planar and spatial lattice rotations.
+
+`point`, `distance_squared`, and `cosine` work on the vectors of `vectors.py`.
+`crystallographic_restriction` checks the order of an integer lattice isometry, which
+`certificates.py` re-derives.
+"""
 
 from collections.abc import Sequence
 from dataclasses import dataclass

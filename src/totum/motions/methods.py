@@ -6,8 +6,8 @@ and what is asked is whether there is a way to find it: one method, for all star
 stops, and is never wrong.
 
 `ending` says what an answer means, with `says` for each thing that it says of the motion. `asks`,
-`goes_on`, `goes_by`, and `answers` are what a method is made of. `tells`, in `method_proofs.py`, shows
-that the method stops, and that each answer is true when it is given. The records that it
+`goes_on`, `goes_by`, and `answers` are what a method is made of. `tells`, in `method_proofs.py`,
+shows that the method stops, and that each answer is true when it is given. The records that it
 returns, `Method` and the places in it, are here.
 """
 

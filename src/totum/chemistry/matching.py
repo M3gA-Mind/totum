@@ -1,4 +1,7 @@
-"""Pairing up atoms so that double bonds can be drawn between them."""
+"""Pairing up atoms so that double bonds can be drawn between them.
+
+`pair_up` gives every atom one neighbour as a partner, or `None` if that cannot be done.
+"""
 
 from collections import deque
 from collections.abc import Mapping, Sequence

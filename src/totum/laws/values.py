@@ -1,4 +1,8 @@
-"""Evaluate frozen polynomial comparisons with exact or bounded quantities."""
+"""Evaluate frozen polynomial comparisons with exact or bounded quantities.
+
+`evaluate`, `condition`, and `agrees_on` apply the formulas that `derivations.py` froze to
+SI values, keeping error bounds and the `measured` mark, for the range of a law and its checks.
+"""
 
 from collections.abc import Mapping
 from fractions import Fraction
