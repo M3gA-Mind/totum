@@ -160,7 +160,14 @@ def _times_to_lose_energy_and_phase(t1, t2):
     return t1 > 0 * t1 and t2 > 0 * t2
 
 
-@law(when=_times_to_lose_energy_and_phase)
+@law(
+    when=_times_to_lose_energy_and_phase,
+    source=(
+        "D. A. Steck, Quantum and Atom Optics (rev. 0.16.11), "
+        "https://steck.us/teaching, section 5.5, eq (5.124) and the text after it: T1 = "
+        "1/Gamma, T2 = 1/gamma_perp, gamma_perp = Gamma/2 + gamma_c, so T2 <= 2 T1"
+    ),
+)
 def times_fit(t1, t2):
     """The phase lasts at most twice as long as the energy: T2 <= 2 T1.
 

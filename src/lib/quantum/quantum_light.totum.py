@@ -132,7 +132,14 @@ def _chances_of_some_light(number_chances):
     )
 
 
-@law(when=_chances_of_some_light)
+@law(
+    when=_chances_of_some_light,
+    source=(
+        "D. A. Steck, Quantum and Atom Optics (rev. 0.16.11), "
+        "https://steck.us/teaching, section 2.6, eqs (2.70)-(2.72): classically g2(0) = "
+        "<I^2>/<I>^2 >= 1"
+    ),
+)
 def could_be_a_wave(number_chances):
     """Light whose strength only varies, like any classical wave, never has g2 below 1.
 

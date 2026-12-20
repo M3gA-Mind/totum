@@ -82,7 +82,14 @@ def bosonic_modes(mixing):
     return tuple(modes)
 
 
-@law(when=_canonical_coordinates)
+@law(
+    when=_canonical_coordinates,
+    source=(
+        "Dalfovo, Giorgini, Pitaevskii and Stringari, Rev. Mod. Phys. 71, 463 (1999), "
+        "arXiv:cond-mat/9806038, section IV.A, eq (69): the Bose commutation rules give "
+        "|u|^2 - |v|^2 = 1 for the quasiparticle amplitudes"
+    ),
+)
 def bogoliubov_keeps_commutators(mixing):
     """Canonical quadrature mixing preserves [b_i, b_j-dagger] = delta_ij and [b_i, b_j] = 0.
 
@@ -160,7 +167,14 @@ def _spectrum_range(energy, momentum, density, mass, length, thermal_share):
     )
 
 
-@law(when=_spectrum_range)
+@law(
+    when=_spectrum_range,
+    source=(
+        "Dalfovo, Giorgini, Pitaevskii and Stringari, Rev. Mod. Phys. 71, 463 (1999), "
+        "arXiv:cond-mat/9806038, section IV.A, eq (70): (hbar omega)^2 = (hbar^2 q^2 / "
+        "2m)^2 + 2 g n (hbar^2 q^2 / 2m)"
+    ),
+)
 def bogoliubov_spectrum(energy, momentum, density, mass, length, thermal_share):
     """An excitation of momentum p costs sqrt(e (e + 2 g n)), where e = p^2 / (2 m).
 
@@ -182,7 +196,13 @@ def _sound_range(speed, density, mass, length, thermal_share):
     return _unit(speed, "m/s") and _cold_dilute(density, mass, length, thermal_share)
 
 
-@law(when=_sound_range)
+@law(
+    when=_sound_range,
+    source=(
+        "Dalfovo, Giorgini, Pitaevskii and Stringari, Rev. Mod. Phys. 71, 463 (1999), "
+        "arXiv:cond-mat/9806038, section IV.A, eq (71): c = sqrt(g n / m)"
+    ),
+)
 def bogoliubov_sound(speed, density, mass, length, thermal_share):
     """The long-wave slope in a uniform condensate is the sound speed sqrt(g n / m).
 

@@ -58,3 +58,11 @@ invariant discs. A contraction check then uses the same frequency and angular se
 constant in both equations. The frequency enclosure near Mω = 0.41584135 − 0.08786383 i
 identifies the radial mode locally. The certificate does not order the overtones or follow
 the mode as the spin varies.
+
+## Schwarzschild Hawking transmission
+
+In [`hawking_scattering`](../world.md#the-cosmos), give positive exact Schwarzschild mass and
+angular frequency in Planck units, and a nonnegative whole harmonic degree. Both ends of the exterior are included.
+The power bound uses the stationary Unruh state and ignores back-reaction. It covers the single
+angular mode at degree zero and 1/8 ≤ Mω ≤ 1/4 at future null infinity, in units with G = c = ℏ = k = 1.
+See the [scattering proof](../../research/gravity/hawking-scattering.md) for the asymptotic estimates.
