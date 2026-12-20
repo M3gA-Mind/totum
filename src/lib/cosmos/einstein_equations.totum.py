@@ -409,8 +409,22 @@ class Curvature(_Contractions):
         super().__init__(at, inverse, _riemann_tensor(second, self.turning, self.paths))
 
     @staticmethod
-    def _factored_at_zero(metric, event, by):
-        """Run the exact curvature construction with checked value and coefficient pairs."""
+    def values_and_first_coefficients(metric, event, by):
+        """Give the curvature as pairs: its value at zero and its coefficient of `by`.
+
+        Give a metric that depends on one real unknown `by`, which has zero inside its bounds,
+        and four unknowns as the event. Each entry of the result is what `first_order(formula,
+        by, factored=True)` gives: a `.value` and a `.coefficient` at `by = 0`, which the
+        checker replays with the sum and product rules.
+
+        This runs the same functions as `Curvature(metric, event)` on the same inputs: the
+        slopes of the metric, the inverse, the connection, the Riemann formula and the
+        contractions. It differs only in that each metric, inverse, connection and second
+        derivative entry is first lifted to a pair, so every product is of pairs. Nothing
+        checks that the pairs agree with `first_order` of the entries of `Curvature(...)`: a
+        program that needs that compares them entry by entry, as `linear_gravity` does for the
+        independent Riemann entries.
+        """
         _, at, inverse, turning, second = _curvature_inputs(metric, event)
 
         def lift(table):

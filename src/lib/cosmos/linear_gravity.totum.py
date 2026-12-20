@@ -816,7 +816,7 @@ def exact_riemann_has_the_linear_curvature_of_every_ripple():
     determinant = det(matrix(*metric(*event)))
     show(first_order(determinant, eps, factored=True).value == -1)
     with given(determinant < 0):
-        exact_curvature = _gravity.Curvature._factored_at_zero(metric, event, eps)
+        exact_curvature = _gravity.Curvature.values_and_first_coefficients(metric, event, eps)
         pairs = [(a, b) for a in _AXES for b in range(a + 1, 4)]
         return all(
             show(exact_curvature.metric[a][b].value == eta[a][b])
@@ -839,7 +839,7 @@ def exact_contractions_have_the_linear_curvature_of_every_ripple():
     event, eps, h, metric = _exact_ripple()
     coefficient = linear_curvature(h, event)
     with given(det(matrix(*metric(*event))) < 0):
-        curvature = _gravity.Curvature._factored_at_zero(metric, event, eps)
+        curvature = _gravity.Curvature.values_and_first_coefficients(metric, event, eps)
         return (
             all(
                 show(curvature.ricci[a][b].coefficient == coefficient.ricci[a][b])
