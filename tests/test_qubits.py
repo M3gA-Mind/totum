@@ -22,13 +22,21 @@ def q() -> Any:
 
 def test_the_circuits_in_the_readme_run(capsys: pytest.CaptureFixture[str]) -> None:
     text = (LIBRARY / "information/README.md").read_text(encoding="utf-8")
-    simulate, export = re.findall(r"```python totum\n(.*?)```", text, re.S)
+    simulate, export, *_ = re.findall(r"```python totum\n(.*?)```", text, re.S)
     assert not check(simulate).problems
     capsys.readouterr()
     assert not check(export).problems
     shown = re.search(r"```text\n(.*?)```", text, re.S)
     assert shown
     assert capsys.readouterr().out == shown[1]
+
+
+def test_the_memory_and_threshold_programs_in_the_readme_run() -> None:
+    text = (LIBRARY / "information/README.md").read_text(encoding="utf-8")
+    later = re.findall(r"```python totum\n(.*?)```", text, re.S)[2:]
+    assert len(later) == 2, "a program was added to the README: check it here too"
+    for program in later:
+        assert not check(program).problems
 
 
 def test_a_pair_is_drawn_as_a_pair(q: Any) -> None:
