@@ -20,6 +20,7 @@ from random import Random
 from types import CodeType, FunctionType, MappingProxyType
 from typing import Any, overload
 
+from totum.algebra.elimination import rank_certificate as rank_certificate
 from totum.algebra.linear_programs import infeasible as infeasible
 from totum.algebra.linear_programs import optimum as optimum
 from totum.algebra.markov import (
@@ -28,7 +29,6 @@ from totum.algebra.markov import (
 from totum.algebra.markov import two_state_relaxation as two_state_relaxation
 from totum.algebra.states import check_state_certificate as check_state_certificate
 from totum.algebra.states import finite_states as finite_states
-from totum.algebra.elimination import rank_certificate as rank_certificate
 from totum.biology.genotypes import read_genotypes as read_genotypes
 from totum.biology.sequences import dna as dna
 from totum.biology.sequences import protein as protein

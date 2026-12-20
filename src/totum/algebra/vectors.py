@@ -415,4 +415,3 @@ def det(m: Matrix) -> Any:
         rows = tuple(tuple(_formula(entry) for entry in row) for row in m.rows)
         value._construction = ("det", rows)
     return value
-

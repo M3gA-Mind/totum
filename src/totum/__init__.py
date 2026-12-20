@@ -10,6 +10,14 @@ CH4 + 2 O2 -> CO2 + 2 H2O
 """
 
 from totum.algebra.box_roots import RootBox, check_krawczyk_certificate, root_in
+from totum.algebra.elimination import (
+    char_poly,
+    inverse,
+    left_kernel,
+    null_space,
+    rank,
+    rank_certificate,
+)
 from totum.algebra.geometry import (
     CrystallographicRotation,
     check_crystallographic_certificate,
@@ -34,17 +42,11 @@ from totum.algebra.states import FiniteStates, check_state_certificate, finite_s
 from totum.algebra.vectors import (
     Matrix,
     Vector,
-    char_poly,
     cross,
     det,
     dot,
-    inverse,
-    left_kernel,
     matrix,
     norm_squared,
-    null_space,
-    rank,
-    rank_certificate,
     transpose,
     vector,
 )
