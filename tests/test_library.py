@@ -450,11 +450,8 @@ def test_adenosine_is_conserved_for_every_flux() -> None:
 
 def test_no_single_reaction_spans_the_combined_cofactor_pool() -> None:
     model = use("cells_metabolism").core_network
-    rows = [
-        model.stoichiometry[model.species.index(name)]
-        for name in ("atp", "adp", "amp", "nad", "nadh")
-    ]
-    assert all(not all(column) for column in zip(*rows, strict=True))
+    pool = [model.species.index(name) for name in ("atp", "adp", "amp", "nad", "nadh")]
+    assert all(not all(left[i] or right[i] for i in pool) for left, right in model.reactions)
 
 
 def test_the_core_network_reuses_the_glycolysis_reactions_of_the_pathways_program() -> None:
