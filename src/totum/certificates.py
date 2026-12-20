@@ -8683,6 +8683,26 @@ def in_words(s: Statement) -> list[str]:
     if encloses:
         lines.append(f"there is one motion from the start, and it goes on for the time {s.time}")
         goal = f"so, at the moment {s.time}"
+    elif s.rule == "emerges" and s.emergence is not None:
+        e = s.emergence
+        clock = s.atoms[e.clock].name
+        for atom in sorted(e.series):
+            low, high = e.boxes[atom]
+            lines.append(
+                f"{s.atoms[atom].name} is {_formula_in_words(s.atoms, e.series[atom])} plus "
+                f"{clock}^{e.orders[atom]} times a number from {low} to {high}, "
+                f"for {clock} from 0 to {e.until}"
+            )
+        lines.append(
+            f"there is one motion with that, it is regular where {clock} is 0, and it goes on "
+            f"until {clock} is {e.until}"
+        )
+        for atom, rest in sorted(e.remainders.items()):
+            lines.append(
+                f"{s.atoms[rest].name} is what is left of {s.atoms[atom].name} over its series, "
+                f"at the moment {e.until}"
+            )
+        goal = f"so, at the moment {e.until}"
     elif s.rule == "root":
         goal = f"so, there is exactly one number {s.atoms[s.root_at].name} with"
     elif s.at_once:
