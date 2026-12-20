@@ -1967,3 +1967,72 @@ def test_each_program_in_the_cosmos_readme_works_on_its_own(
     assert not run(result)
     for line in capsys.readouterr().out.splitlines():
         assert line in source
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_pure_gauge_ripples_have_no_curvature(linear_gravity_proofs: dict[str, Any]) -> None:
+    assert (
+        linear_gravity_components(
+            linear_gravity_proofs, "pure_gauge_ripples_have_no_curvature"
+        )
+        == 256
+    )
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_lorenz_gauge_turns_einsteins_equations_into_the_wave_equation(
+    linear_gravity_proofs: dict[str, Any],
+) -> None:
+    names = {theorem["name"] for theorem in linear_gravity_proofs["theorems"]}
+    assert {
+        "lorenz_gauge_turns_einsteins_equations_into_the_wave_equation",
+        "a_supplied_gauge_solution_reaches_lorenz_gauge",
+        "the_lorenz_wave_equation_with_matter",
+    } <= names
+
+    result = check("""
+linear = use("linear_gravity")
+
+@theorem
+def a_nonzero_wave_operator_with_a_source():
+    def h(t, x, y, z):
+        return [[-x**2, 0, 0, 0], [0, -x**2, 0, 0],
+                [0, 0, -x**2, 0], [0, 0, 0, -x**2]]
+
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    wave = linear.lorenz_wave_operator(h, event)
+    einstein = linear.linear_curvature(h, event).einstein
+    return show(wave[0][0] == -4) and show(einstein[0][0] == 2)
+""")
+    assert result.ok, result.problems
+    _proved_again(result)
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_gauge_waves_move_at_any_speed_and_carry_no_curvature(
+    linear_gravity_proofs: dict[str, Any],
+) -> None:
+    assert (
+        linear_gravity_components(
+            linear_gravity_proofs, "gauge_waves_move_at_any_speed_and_carry_no_curvature"
+        )
+        == 272
+    )
+
+
+@pytest.mark.library_program("cosmos/linear_gravity")
+def test_without_the_lorenz_condition_the_wave_form_is_refused() -> None:
+    result = check("""
+linear = use("linear_gravity")
+
+@theorem
+def a_non_lorenz_ripple():
+    def h(t, x, y, z):
+        return [[x**2, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    linear.lorenz_wave_operator(h, event)
+    return True
+""")
+    [problem] = result.problems
+    assert problem.message == "the wave form requires the Lorenz condition throughout a neighborhood"
