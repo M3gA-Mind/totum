@@ -4312,9 +4312,12 @@ def _check_witness(
             values[atom] = (
                 (exact, exact) if exact is not None else _witness_wave(one.kind, low, high)
             )
-        else:
-            _ask(low == high == 0, "the witness gives an inexact function value")
+        elif low == high == 0:
             values[atom] = (Fraction(1), Fraction(1))
+        else:
+            # exp is increasing, so its ends enclose it; `_exp_point` rounds each outward.
+            grid = 2**96
+            values[atom] = (_exp_point(low, grid)[0], _exp_point(high, grid)[1])
 
     for kind, formula in claims:
         low, high = evaluate(formula)
