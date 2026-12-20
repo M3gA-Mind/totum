@@ -126,7 +126,9 @@ def is_noble(atom):
     always=(
         "The Pauli exclusion principle limits each subshell to its number of available states."
     ),
-    source="OpenStax University Physics Volume 3, §8.4, The Exclusion Principle and the Periodic Table",
+    source=(
+        "OpenStax University Physics Volume 3, §8.4, The Exclusion Principle and the Periodic Table"
+    ),
 )
 def respects_exclusion(filled):
     """No subshell holds more electrons than it has states."""

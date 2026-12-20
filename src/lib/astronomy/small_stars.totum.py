@@ -273,7 +273,10 @@ def _has_a_boiling_middle_and_not_degenerate(power, mass_, radius):
 
 @law(
     when=_has_a_boiling_middle_and_not_degenerate,
-    source="Chabrier and Baraffe, doi:10.1146/annurev.astro.38.1.337 (2000), a fully convective star is an n = 3/2 polytrope",
+    source=(
+        "Chabrier and Baraffe (2000), doi:10.1146/annurev.astro.38.1.337, "
+        "a fully convective star is an n = 3/2 polytrope"
+    ),
 )
 def a_boiling_star_is_lit_by_protons(power, mass_, radius):
     """A star that boils all through shines as much as its protons give, for its mass and size.
