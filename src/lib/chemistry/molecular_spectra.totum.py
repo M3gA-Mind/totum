@@ -186,7 +186,14 @@ def _resolved(line, constant, stretch, j):
     return next_term * 10**6 < abs(rotation_line(b, d, j))
 
 
-@law(when=_resolved)
+@law(
+    when=_resolved,
+    source=(
+        "OpenStax University Physics Volume 3, §9.2, Molecular Spectra; Wikipedia, "
+        "Rotational spectroscopy, https://en.wikipedia.org/wiki/Rotational_spectroscopy, "
+        "read on 2026-12-20"
+    ),
+)
 def rotation_lines_are_two_b_apart(line, constant, stretch, j):
     """The line from J to J + 1 lies at 2 B (J + 1) less 4 D (J + 1)^3, to a millionth.
 
@@ -215,7 +222,14 @@ def _two_turn_constants(origin, r_zero, p_one, turn_up, turn_low):
     return turn_up > 0 * turn_up and turn_low > 0 * turn_low
 
 
-@law(when=_two_turn_constants)
+@law(
+    when=_two_turn_constants,
+    source=(
+        "Wikipedia, Rotational-vibrational spectroscopy, "
+        "https://en.wikipedia.org/wiki/Rotational%E2%80%93vibrational_spectroscopy, read "
+        "on 2026-12-20"
+    ),
+)
 def band_has_no_middle_line(origin, r_zero, p_one, turn_up, turn_low):
     """R(0) and P(1) lie 2 (B' + B'') apart, with the band origin between: that line is missing."""
     return agrees(r_zero - p_one, 2 * (turn_up + turn_low)) and p_one < origin < r_zero
@@ -244,7 +258,13 @@ def _a_turn_that_starts_from_a_level(shift, constant, j):
     return constant > 0 * constant and isinstance(j, int) and j >= 0
 
 
-@law(when=_a_turn_that_starts_from_a_level)
+@law(
+    when=_a_turn_that_starts_from_a_level,
+    source=(
+        "Wikipedia, Rotational spectroscopy (rotational Raman spectra), "
+        "https://en.wikipedia.org/wiki/Rotational_spectroscopy, read on 2026-12-20"
+    ),
+)
 def raman_stokes_shift(shift, constant, j):
     """The turn from J to J + 2 shifts scattered light by B (4 J + 6), without the stretch."""
     _whole_turn(j)
@@ -341,7 +361,14 @@ def _two_isotopes(wave_a, turn_a, mu_a, wave_b, turn_b, mu_b):
     return all(x > 0 * x for x in (wave_a, turn_a, mu_a, wave_b, turn_b, mu_b))
 
 
-@law(when=_two_isotopes)
+@law(
+    when=_two_isotopes,
+    source=(
+        "Wikipedia, Kinetic isotope effect, "
+        "https://en.wikipedia.org/wiki/Kinetic_isotope_effect, read on 2026-12-20; "
+        "OpenStax University Physics Volume 3, §9.2, Molecular Spectra"
+    ),
+)
 def isotopes_scale_with_mass(wave_a, turn_a, mu_a, wave_b, turn_b, mu_b):
     """With one electron cloud, the swing goes as 1 / sqrt(mu) and the turn as 1 / mu (to 0.1%).
 
@@ -367,7 +394,13 @@ def _a_reference_with_some_field(shift, shielded, bare):
     return bare < 1
 
 
-@law(when=_a_reference_with_some_field)
+@law(
+    when=_a_reference_with_some_field,
+    source=(
+        "OpenStax Organic Chemistry, §13.3, Chemical Shifts; Wikipedia, Chemical shift, "
+        "https://en.wikipedia.org/wiki/Chemical_shift, read on 2026-12-20"
+    ),
+)
 def shift_follows_shielding(shift, shielded, bare):
     """A nucleus feels (1 - s) of the field, so the shift in millionths is (s0 - s) / (1 - s0)."""
     return agrees(shift, (bare - shielded) / (1 - bare) * 10**6)

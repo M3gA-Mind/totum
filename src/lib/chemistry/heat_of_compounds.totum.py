@@ -128,7 +128,13 @@ def _residual(compound, heat, values):
     return additive_property(compound, values) / heat - 1
 
 
-@law(when=_warm)
+@law(
+    when=_warm,
+    source=(
+        "Wikipedia, Kopp's law (Kopp-Neumann law), "
+        "https://en.wikipedia.org/wiki/Kopp%E2%80%93Neumann_law, read on 2026-12-20"
+    ),
+)
 def neumann_kopp(compound, heat, values, temperature, debye):
     """The molar heat capacity of a solid is approximately the sum of its elemental contributions.
 

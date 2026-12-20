@@ -391,7 +391,13 @@ def _settled(found, measured_, density):
     return known and density.gap() * hartree > quantity("5 eV")
 
 
-@law(when=_settled)
+@law(
+    when=_settled,
+    source=(
+        "Tkatchenko and Scheffler, Phys. Rev. Lett. 102:073005 (2009), "
+        "doi:10.1103/PhysRevLett.102.073005"
+    ),
+)
 def pulls_as_measured(found, measured_, density):
     """Approximate: C between two alike molecules is within 2/5 of what their light says.
 

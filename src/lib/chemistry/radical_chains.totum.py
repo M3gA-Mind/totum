@@ -236,7 +236,12 @@ def _two_bond_energies(heat, broken, formed):
     return broken > 0 * broken and formed > 0 * formed
 
 
-@law(when=_two_bond_energies)
+@law(
+    when=_two_bond_energies,
+    source=(
+        "OpenStax Chemistry 2e, §7.5, Strengths of Ionic and Covalent Bonds (average bond energies)"
+    ),
+)
 def heat_of_a_step(heat, broken, formed):
     """A step takes in the energy of the bond that it breaks and gives out that of the one it makes.
 
@@ -253,7 +258,11 @@ def heat_of_a_step(heat, broken, formed):
     always=(
         "A step must climb to its end, so a step that takes in heat has a barrier at least as "
         "high, and no barrier is below zero."
-    )
+    ),
+    source=(
+        "Wikipedia, Energy profile (chemistry), "
+        "https://en.wikipedia.org/wiki/Energy_profile_(chemistry), read on 2026-12-20"
+    ),
 )
 def a_step_climbs_at_least_its_heat(barrier, heat):
     """The barrier of a step is no lower than its heat, and no lower than zero.
@@ -523,7 +532,13 @@ def _comparable(share, alkane, kind, reactivity, temperature, calibrated_at):
     )
 
 
-@law(when=_comparable)
+@law(
+    when=_comparable,
+    source=(
+        "OpenStax Organic Chemistry, §10.2, Preparing Alkyl Halides from Alkanes: Radical "
+        "Halogenation"
+    ),
+)
 def share_follows_count_times_reactivity(
     share, alkane, kind, reactivity, temperature, calibrated_at
 ):

@@ -436,7 +436,13 @@ def _fair_start(clusters, plain, lowest):
     return largest(clusters) <= exact("0.25")
 
 
-@law(when=_fair_start)
+@law(
+    when=_fair_start,
+    source=(
+        "Čížek, J. Chem. Phys. 45:4256 (1966), doi:10.1063/1.1727484; Bartlett and "
+        "Musiał, Rev. Mod. Phys. 79:291 (2007), doi:10.1103/RevModPhys.79.291"
+    ),
+)
 def dodging_is_found(clusters, plain, lowest):
     """Approximate: of the energy that electrons gain by dodging, all but 5% is found.
 

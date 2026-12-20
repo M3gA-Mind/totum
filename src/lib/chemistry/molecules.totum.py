@@ -83,7 +83,10 @@ def _a_centre_that_wants_eight(compound_):
     return _isotopes.atomic_number(compound_.centre) in (6, 7, 8, 9)
 
 
-@law(when=_a_centre_that_wants_eight)
+@law(
+    when=_a_centre_that_wants_eight,
+    source="OpenStax Chemistry 2e, §7.3, Lewis Symbols and Structures (the octet rule)",
+)
 def octet_rule(compound_):
     """Atoms share electrons until eight surround them, like a noble gas.
 
@@ -248,7 +251,11 @@ def bonds_changed(r):
     return bonds_in(r.reactants), bonds_in(r.products)
 
 
-@law
+@law(
+    source=(
+        "OpenStax Chemistry 2e, §7.5, Strengths of Ionic and Covalent Bonds (average bond energies)"
+    )
+)
 def bonds_give_the_heat(enthalpy, broken, formed):
     """Bond energies predict the heat of a reaction between gases.
 

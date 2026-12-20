@@ -109,11 +109,7 @@ def check_law_inventory(roots: tuple[Path, ...]) -> None:
     )
 
 
-UNREVIEWED_LAYERS = frozenset(
-    {
-        "chemistry",
-    }
-)
+UNREVIEWED_LAYERS: frozenset[str] = frozenset()
 """Library folders whose laws are still being given a standing (issue 351).
 
 Every other folder must give each law `source=`, `fitted_on=` or `from_=`. Each change that

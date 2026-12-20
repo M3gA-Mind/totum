@@ -241,7 +241,15 @@ def _ring_of_overlaps(count, electrons, twists):
     )
 
 
-@law(when=_ring_of_overlaps)
+@law(
+    when=_ring_of_overlaps,
+    source=(
+        "Hückel, Z. Phys. 70:204 (1931), doi:10.1007/BF01339530; Woodward and Hoffmann, "
+        "Angew. Chem. Int. Ed. 8:781 (1969), doi:10.1002/anie.196907811; Wikipedia, "
+        "Hückel's rule, https://en.wikipedia.org/wiki/H%C3%BCckel%27s_rule, read on "
+        "2026-12-20"
+    ),
+)
 def huckel_and_mobius(count, electrons, twists):
     """A ring of p orbitals is steady with 4n+2 electrons if its sign holds, 4n if it flips once.
 
@@ -252,7 +260,15 @@ def huckel_and_mobius(count, electrons, twists):
     return steady(count, electrons, twists) == counted(electrons, twists)
 
 
-@law(when=_ring_of_overlaps)
+@law(
+    when=_ring_of_overlaps,
+    source=(
+        "Woodward and Hoffmann, Angew. Chem. Int. Ed. 8:781 (1969), "
+        "doi:10.1002/anie.196907811; Wikipedia, Woodward-Hoffmann rules, "
+        "https://en.wikipedia.org/wiki/Woodward%E2%80%93Hoffmann_rules, read on "
+        "2026-12-20"
+    ),
+)
 def light_swaps_the_rule(count, electrons, twists):
     """In light the ring is steady exactly where it was not in the dark.
 
@@ -275,7 +291,15 @@ def _two_systems(first, second):
     )
 
 
-@law(when=_two_systems)
+@law(
+    when=_two_systems,
+    source=(
+        "Woodward and Hoffmann, Angew. Chem. Int. Ed. 8:781 (1969), "
+        "doi:10.1002/anie.196907811; Wikipedia, Woodward-Hoffmann rules, "
+        "https://en.wikipedia.org/wiki/Woodward%E2%80%93Hoffmann_rules, read on "
+        "2026-12-20"
+    ),
+)
 def suprafacial_cycloaddition(first, second):
     """Two pi systems that meet face to face close a ring in the dark if their electrons are 4n+2.
 
@@ -305,7 +329,15 @@ def _chain_that_closes(count, lit=False):
     return isinstance(count, int) and 4 <= count <= 16 and count % 2 == 0
 
 
-@law(when=_chain_that_closes)
+@law(
+    when=_chain_that_closes,
+    source=(
+        "Woodward and Hoffmann, Angew. Chem. Int. Ed. 8:781 (1969), "
+        "doi:10.1002/anie.196907811; Wikipedia, Woodward-Hoffmann rules, "
+        "https://en.wikipedia.org/wiki/Woodward%E2%80%93Hoffmann_rules, read on "
+        "2026-12-20"
+    ),
+)
 def electrocyclic_closing(count, lit=False):
     """A chain with an even number of pairs closes conrotatory, and with an odd number disrotatory.
 
@@ -776,7 +808,14 @@ def _near_the_known_temperature(observed, known_temperature, known_rate, energy,
     return abs(temperature - known_temperature) <= known_temperature / 5
 
 
-@law(when=_near_the_known_temperature)
+@law(
+    when=_near_the_known_temperature,
+    source=(
+        "Eyring, J. Chem. Phys. 3:107 (1935), doi:10.1063/1.1749604, the activated "
+        "complex; Wikipedia, Eyring equation, "
+        "https://en.wikipedia.org/wiki/Eyring_equation, read on 2026-12-20"
+    ),
+)
 def a_rate_carries_to_another_temperature(
     observed, known_temperature, known_rate, energy, temperature
 ):

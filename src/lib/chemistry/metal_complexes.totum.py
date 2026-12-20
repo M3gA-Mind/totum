@@ -238,7 +238,11 @@ def field_splitting(geometry, ligand_charge, distance, r2, r4):
     always=(
         "The two gaps are two expansions of the same potential in powers of r / a, and the charge, "
         "the distance, and the size of the orbital cancel from their ratio of -4/9."
-    )
+    ),
+    source=(
+        "Wikipedia, Crystal field theory, "
+        "https://en.wikipedia.org/wiki/Crystal_field_theory, read on 2026-12-20"
+    ),
 )
 def tetrahedral_is_four_ninths(octahedral_gap, tetrahedral_gap):
     """For the same metal, ligands and distance, the tetrahedral gap is -4/9 of the octahedral."""
@@ -378,7 +382,13 @@ def _there_is_a_choice(geometry, d, gap, pairing, seen):
     return abs(gap - pairing) > pairing / 10
 
 
-@law(when=_there_is_a_choice)
+@law(
+    when=_there_is_a_choice,
+    source=(
+        "OpenStax Chemistry 2e, §19.3, Spectroscopic and Magnetic Properties of "
+        "Coordination Compounds"
+    ),
+)
 def spin_follows_the_gap(geometry, d, gap, pairing, seen):
     """The unpaired electrons seen are those of the filling with less energy.
 
@@ -410,7 +420,15 @@ def _orbit_is_quenched(low, high, seen):
 _NEIGHBOURS = exact("1/2")
 
 
-@law(when=_orbit_is_quenched)
+@law(
+    when=_orbit_is_quenched,
+    source=(
+        "Wikipedia, Magnetochemistry (spin-only formula), "
+        "https://en.wikipedia.org/wiki/Magnetochemistry, read on 2026-12-20; OpenStax "
+        "Chemistry 2e, §19.3, Spectroscopic and Magnetic Properties of Coordination "
+        "Compounds"
+    ),
+)
 def spin_only(low, high, seen):
     """The moment seen, in Bohr magnetons, agrees with the spin-only moment.
 
@@ -465,7 +483,13 @@ def _only_pi_acids(metal, ligands, charge, metal_bonds):
     )
 
 
-@law(when=_only_pi_acids)
+@law(
+    when=_only_pi_acids,
+    source=(
+        "Wikipedia, 18-electron rule, https://en.wikipedia.org/wiki/18-electron_rule, "
+        "read on 2026-12-20"
+    ),
+)
 def eighteen_electrons(metal, ligands, charge, metal_bonds):
     """A metal with only pi-acid ligands has 18 electrons: a full s, p, and d shell.
 

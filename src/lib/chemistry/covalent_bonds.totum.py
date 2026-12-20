@@ -206,7 +206,14 @@ def _a_count_of_atoms(energy, atoms):
     return isinstance(atoms, int) and atoms >= 0
 
 
-@law(when=_a_count_of_atoms)
+@law(
+    when=_a_count_of_atoms,
+    source=(
+        "Wikipedia, Variational method (quantum mechanics), "
+        "https://en.wikipedia.org/wiki/Variational_method_(quantum_mechanics), read on "
+        "2026-12-20"
+    ),
+)
 def surely_bound(energy, atoms):
     """A state with less energy than the separate atoms cannot come apart by itself.
 

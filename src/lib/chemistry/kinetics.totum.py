@@ -63,7 +63,7 @@ def _a_rate_with_its_orders(rate_, constant, concentrations, orders):
     )
 
 
-@law(when=_a_rate_with_its_orders)
+@law(when=_a_rate_with_its_orders, source="OpenStax Chemistry 2e, §12.3, Rate Laws")
 def rate_law(rate_, constant, concentrations, orders):
     """The rate depends on concentrations through orders that experiments must supply.
 
@@ -339,7 +339,10 @@ def _a_rate_within_120000_times(constant, temperature, known_constant, known_tem
     return change <= 120_000 * known_constant and 120_000 * change >= known_constant
 
 
-@law(when=_a_rate_within_120000_times)
+@law(
+    when=_a_rate_within_120000_times,
+    source="OpenStax Chemistry 2e, §12.5, Collision Theory (Arrhenius equation)",
+)
 def arrhenius(constant, temperature, known_constant, known_temperature, barrier):
     """Rates grow with temperature, because more collisions carry enough energy.
 

@@ -597,7 +597,16 @@ def _electrons_in_pairs(mixture, molecule_):
     return molecule_.filled[0] == molecule_.filled[1]
 
 
-@law(when=_electrons_in_pairs)
+@law(
+    when=_electrons_in_pairs,
+    source=(
+        "Wikipedia, Configuration interaction, "
+        "https://en.wikipedia.org/wiki/Configuration_interaction, read on 2026-12-20; "
+        "Wikipedia, Variational method (quantum mechanics), "
+        "https://en.wikipedia.org/wiki/Variational_method_(quantum_mechanics), read on "
+        "2026-12-20"
+    ),
+)
 def mixing_never_hurts(mixture, molecule_):
     """Electrons that may dodge each other have less energy than in one arrangement.
 
@@ -614,7 +623,13 @@ def _richer_orbitals_for_light_atoms(found, measured_, molecule_):
     return molecule_.rich
 
 
-@law(when=_richer_orbitals_for_light_atoms)
+@law(
+    when=_richer_orbitals_for_light_atoms,
+    source=(
+        "Wikipedia, Configuration interaction, "
+        "https://en.wikipedia.org/wiki/Configuration_interaction, read on 2026-12-20"
+    ),
+)
 def gives_the_bond(found, measured_, molecule_):
     """Approximate: the energy to take a molecule apart is at most 15% below what is measured.
 
