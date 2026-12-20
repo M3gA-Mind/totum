@@ -58,7 +58,7 @@ def _distance_ratio_is_positive(nearer, further, times_as_far):
     return times_as_far > 0
 
 
-@law(when=_distance_ratio_is_positive)
+@law(when=_distance_ratio_is_positive, source="OpenStax Astronomy 2e, §17.1, The Brightness of Stars")
 def five_magnitudes_for_each_tenfold_distance(nearer, further, times_as_far):
     """Light spreads over a sphere, so ten times as far means 100 times less of it.
 

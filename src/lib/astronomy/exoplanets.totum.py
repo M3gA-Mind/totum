@@ -126,7 +126,7 @@ def _in_front(dip, planet_radius, star_radius):
     return planet_radius < star_radius
 
 
-@law(when=_in_front)
+@law(when=_in_front, source="Winn, Transits and Occultations (2010), arXiv:1001.2010, Eq. (22)")
 def a_planet_hides_its_share_of_the_star(dip, planet_radius, star_radius):
     """When a planet is wholly in front of its star, the light drops by the ratio of their areas.
 

@@ -41,7 +41,7 @@ def brightest(mass_):
     return pull * _c / _electrodynamics.thomson_area
 
 
-@law
+@law(source="Lasota, Black hole accretion discs (2016), doi:10.1007/978-3-662-52859-4_1, Eq. (2), the Eddington luminosity")
 def light_holds_gas_off(power, mass_):
     """Gas falls in steadily only if what it gives off stays below the limit of Eddington.
 
