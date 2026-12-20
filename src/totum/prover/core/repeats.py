@@ -7,30 +7,48 @@ it without a reverse import.
 """
 
 import sys
-from totum.errors import ChemError
+from collections.abc import Mapping, Sequence
 from types import CodeType
+
+from totum.checking.evidence import assume, keep_shown, use_theorem
+from totum.errors import ChemError
 from totum.numbers.units import Dimension
-from totum.prover.motion import Indexed
-from totum.prover.proofs import Kept
-from collections.abc import Mapping
-from totum.prover.polynomials import Polynomial
-from totum.prover.proofs import Proof
-from collections.abc import Sequence
-from totum.prover.motion import Shown
-from totum.prover.motion import Steps
-from totum.prover.iterations import for_each_n as _for_each_n
-from totum.checking.evidence import assume
-from totum.checking.evidence import keep_shown
-from totum.checking.evidence import use_theorem
 from totum.prover.core.arithmetic import _written_out
 from totum.prover.core.cases import _a_case, _spoken
 from totum.prover.core.claims import Claim, _choices_hold, _not_shown
 from totum.prover.core.domains import _is_defined
-from totum.prover.core.given import _as_claims, _ask_for_a_start, _has_a_case, _listed, _new_number, _use_if_defined, given
-from totum.prover.core.placement import Placed, Usable, _above, _help_from, _need, _pairs, _refuse_wave_placement, _wave_angles_in
-from totum.prover.core.state import _Name, _PLAIN, _names, _now
+from totum.prover.core.given import (
+    _as_claims,
+    _ask_for_a_start,
+    _has_a_case,
+    _listed,
+    _new_number,
+    _use_if_defined,
+)
+from totum.prover.core.placement import (
+    Placed,
+    Usable,
+    _above,
+    _help_from,
+    _need,
+    _pairs,
+    _refuse_wave_placement,
+    _wave_angles_in,
+)
+from totum.prover.core.state import _PLAIN, _Name, _names, _now
 from totum.prover.core.substitution import _replaced
-from totum.prover.core.unknowns import Unknown, _all_names_in, _alone, _is_ordinary_name, _is_plain_zero, _mentions
+from totum.prover.core.unknowns import (
+    Unknown,
+    _all_names_in,
+    _alone,
+    _is_ordinary_name,
+    _is_plain_zero,
+    _mentions,
+)
+from totum.prover.iterations import for_each_n as _for_each_n
+from totum.prover.motion import Indexed, Shown, Steps
+from totum.prover.polynomials import Polynomial
+from totum.prover.proofs import Kept, Proof
 
 
 # --- For each n, and an n that is large enough. ---

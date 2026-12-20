@@ -8,23 +8,43 @@ about in `domains.py`.
 """
 
 import threading
-from totum.errors import ChemError
-from totum.numbers.units import Dimension
-from fractions import Fraction
-from typing import Literal
-from collections.abc import Mapping
-from collections.abc import Sequence
-from totum.certificates import _FUNCTION_WORDS
-from totum.prover.polynomials import constant
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import overload
-from totum.numbers.units import parse_unit
+from fractions import Fraction
+from typing import Literal, overload
+
+from totum.certificates import _FUNCTION_WORDS
+from totum.errors import ChemError
+from totum.numbers.units import Dimension, parse_unit
 from totum.prover.core.arithmetic import _Below, _Key, _multiply
 from totum.prover.core.constructors import _plain_name_or_refuse
-from totum.prover.core.domains import _are_defined, _first_order_domains_hold, _is_defined, _on_zero, _partial_domain, _partial_roots_are_positive, _root_checks, _zero_domain_holds, _zero_givens, _zero_point
-from totum.prover.core.state import _Name, _PLAIN, _names, _now
+from totum.prover.core.domains import (
+    _are_defined,
+    _first_order_domains_hold,
+    _is_defined,
+    _on_zero,
+    _partial_domain,
+    _partial_roots_are_positive,
+    _root_checks,
+    _zero_domain_holds,
+    _zero_givens,
+    _zero_point,
+)
+from totum.prover.core.state import _PLAIN, _Name, _names, _now
 from totum.prover.core.substitution import _put_in
-from totum.prover.core.unknowns import Unknown, _all_names_in, _alone, _formula, _is_ordinary_name, _key, _named, _names_in, _one_over, _parts_of
+from totum.prover.core.unknowns import (
+    Unknown,
+    _all_names_in,
+    _alone,
+    _formula,
+    _is_ordinary_name,
+    _key,
+    _named,
+    _names_in,
+    _one_over,
+    _parts_of,
+)
+from totum.prover.polynomials import constant
 
 
 def partial(formula: object, by: object) -> Unknown:

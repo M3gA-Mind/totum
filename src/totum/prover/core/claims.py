@@ -10,37 +10,35 @@ does.
 
 import dis
 import sys
-from totum.prover.proofs import ByRates
-from totum.errors import ChemError
-from types import CodeType
-from fractions import Fraction
-from types import FrameType
-from totum.prover.proofs import FromClaim
-from collections.abc import Iterable
-from collections.abc import Iterator
-from totum.prover.proofs import Kept
-from totum.prover.polynomials import Polynomial
-from totum.prover.proofs import Proof
-from typing import Protocol
-from collections.abc import Sequence
-from totum.prover.motion import Shown
-from totum.prover.proofs import Sum
-from totum.prover.proofs import Use
-from totum.prover.proofs import _Fact
-from totum.checking.evidence import STATED_ONLY as _STATED_ONLY
-from totum.numbers.units import agrees as _agrees
-from totum.prover.polynomials import add
-from typing import cast
+from collections.abc import Iterable, Iterator, Sequence
 from contextlib import contextmanager
-from totum.checking.evidence import keep_shown
-from totum.checking.evidence import note
-from totum.checking.evidence import stating
+from fractions import Fraction
+from types import CodeType, FrameType
+from typing import Protocol, cast
+
+from totum.checking.evidence import STATED_ONLY as _STATED_ONLY
+from totum.checking.evidence import keep_shown, note, stating
+from totum.errors import ChemError
+from totum.numbers.units import agrees as _agrees
 from totum.prover.core.arithmetic import _multiply, _written_out
 from totum.prover.core.cases import _HIGH_DEGREE, _a_case, _spoken
 from totum.prover.core.domains import _is_defined
 from totum.prover.core.search import _degree, _not_zero, _shown
 from totum.prover.core.state import _Choice, _now
-from totum.prover.core.unknowns import Unknown, _all_names_in, _dimension, _forgotten, _in_parts, _is_plain, _mentions, _note_measurements, _said_of_forgotten
+from totum.prover.core.unknowns import (
+    Unknown,
+    _all_names_in,
+    _dimension,
+    _forgotten,
+    _in_parts,
+    _is_plain,
+    _mentions,
+    _note_measurements,
+    _said_of_forgotten,
+)
+from totum.prover.motion import Shown
+from totum.prover.polynomials import Polynomial, add
+from totum.prover.proofs import ByRates, FromClaim, Kept, Proof, Sum, Use, _Fact
 
 
 class Claim:

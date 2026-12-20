@@ -9,27 +9,22 @@ the choices made, and what moves. It is the context that every rule of the prove
 This module imports nothing else of the prover's core, and each of the others imports it.
 """
 
-from typing import TYPE_CHECKING
 import threading
-from totum.numbers.units import Dimension
+from dataclasses import dataclass
 from fractions import Fraction
 from types import FrameType
-from totum.numbers.units import MeasurementContext
-from totum.prover.polynomials import Monomial
-from totum.prover.polynomials import Polynomial
+from typing import TYPE_CHECKING, Protocol
+
+from totum.numbers.units import Dimension, MeasurementContext, Source, parse_unit
+from totum.prover.polynomials import Monomial, Polynomial
 from totum.prover.proofs import Proof
-from typing import Protocol
-from totum.numbers.units import Source
-from dataclasses import dataclass
-from totum.numbers.units import parse_unit
 
 if TYPE_CHECKING:
     from totum.prover.complex_gamma import _ComplexRule
-    from totum.prover.integrals import _Integral
-    from totum.prover.integrals import _Open
     from totum.prover.core.claims import Claim
     from totum.prover.core.fields import _Jet
     from totum.prover.core.unknowns import Unknown
+    from totum.prover.integrals import _Integral, _Open
 
 
 _PLAIN: Dimension = parse_unit("").dimension

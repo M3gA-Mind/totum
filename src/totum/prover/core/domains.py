@@ -6,18 +6,24 @@ those is fine in every case that is open now. `_is_defined` asks, from what is s
 `first_order` it also checks the domain that survives the derivative, which includes zero.
 """
 
-from typing import TYPE_CHECKING
+from collections.abc import Iterable, Sequence
 from fractions import Fraction
-from collections.abc import Iterable
-from totum.prover.polynomials import Monomial
-from totum.prover.polynomials import Polynomial
-from collections.abc import Sequence
+from typing import TYPE_CHECKING
+
 from totum.prover.core.arithmetic import _Below
 from totum.prover.core.search import _is_not_zero, _shown, _sign
-from totum.prover.core.state import _Name, _PLAIN, _now
+from totum.prover.core.state import _PLAIN, _Name, _now
 from totum.prover.core.substitution import _replaced
-from totum.prover.core.unknowns import Unknown, _all_names_in, _is_shown, _mentions, _partial_sources, _parts_of
+from totum.prover.core.unknowns import (
+    Unknown,
+    _all_names_in,
+    _is_shown,
+    _mentions,
+    _partial_sources,
+    _parts_of,
+)
 from totum.prover.core.waves import _POSITIVE_ARGUMENT
+from totum.prover.polynomials import Monomial, Polynomial
 
 if TYPE_CHECKING:
     from totum.prover.core.claims import Claim

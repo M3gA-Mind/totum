@@ -9,20 +9,38 @@ are kept as names (`atan`, `erf_integral`, `gamma`). `Unknown` calls `_wave_chan
 it does, as this module imports `Unknown`.
 """
 
-from totum.errors import ChemError
-from fractions import Fraction
 from collections.abc import Mapping
-from totum.numbers.units import OwnArithmetic
-from totum.prover.polynomials import Polynomial
-from totum.numbers.units import as_quantity
-from totum.prover.polynomials import constant
 from copy import copy
+from fractions import Fraction
+
 from totum.checking.evidence import note
+from totum.errors import ChemError
+from totum.numbers.units import OwnArithmetic, as_quantity
 from totum.prover.core.arithmetic import _NO_PARTS
 from totum.prover.core.constructors import _plain_name_or_refuse, unknown
-from totum.prover.core.state import _Name, _PLAIN, _analytics, _names, _new_waves, _opaque_forms, _wave_angles, _waves, _whole_turn_names
-from totum.prover.core.unknowns import Unknown, _alone, _formula, _in_parts, _is_shown, _key, _named, _one, _text
-
+from totum.prover.core.state import (
+    _PLAIN,
+    _analytics,
+    _Name,
+    _names,
+    _new_waves,
+    _opaque_forms,
+    _wave_angles,
+    _waves,
+    _whole_turn_names,
+)
+from totum.prover.core.unknowns import (
+    Unknown,
+    _alone,
+    _formula,
+    _in_parts,
+    _is_shown,
+    _key,
+    _named,
+    _one,
+    _text,
+)
+from totum.prover.polynomials import Polynomial, constant
 
 _MAX_WAVE_TERMS = 10
 """The most angles in a sum whose sine or cosine is taken apart by the addition laws.

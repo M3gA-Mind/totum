@@ -8,17 +8,14 @@ dictionaries of `polynomials.py`, with the names of `state.py`.
 """
 
 import itertools
-from fractions import Fraction
 from collections.abc import Mapping
-from totum.prover.polynomials import Monomial
-from totum.prover.polynomials import Polynomial
-from totum.prover.polynomials import add
-from math import comb
-from totum.prover.polynomials import constant
 from dataclasses import dataclass
+from fractions import Fraction
+from math import comb
+
 from totum.checking.evidence import note
-from totum.prover.polynomials import times
 from totum.prover.core.state import _any_waves, _names
+from totum.prover.polynomials import Monomial, Polynomial, add, constant, times
 
 
 def _multiply(a: Polynomial, b: Polynomial) -> Polynomial:

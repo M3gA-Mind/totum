@@ -6,16 +6,16 @@ made it, so that the result is the formula that the program would have written. 
 cannot be replaced, and nor can an unknown inside a complex Gamma rule: these are refused.
 """
 
-from typing import TYPE_CHECKING
-from totum.errors import ChemError
-from fractions import Fraction
 from collections.abc import Mapping
-from totum.prover.polynomials import Polynomial
-from totum.prover.polynomials import constant
+from fractions import Fraction
+from typing import TYPE_CHECKING
+
+from totum.errors import ChemError
 from totum.prover.core.arithmetic import _NO_PARTS
-from totum.prover.core.state import _Name, _PLAIN, _names
+from totum.prover.core.state import _PLAIN, _Name, _names
 from totum.prover.core.unknowns import Unknown, _all_names_in, _mentions, _parts_of
-from totum.prover.core.waves import _POSITIVE_ARGUMENT, analytic, angle, wave
+from totum.prover.core.waves import _POSITIVE_ARGUMENT, analytic, wave
+from totum.prover.polynomials import Polynomial, constant
 
 if TYPE_CHECKING:
     from totum.prover.integrals import _Integral

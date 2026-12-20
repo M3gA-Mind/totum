@@ -6,22 +6,27 @@ again. `measured_unknown` is one that has a value and a bound, and keeps the `me
 `_plain_name_or_refuse` is the check of names that `angle` and `integer` share.
 """
 
-from totum.errors import ChemError
+from collections.abc import Sequence
+from copy import copy
 from fractions import Fraction
 from types import FunctionType
-from totum.numbers.units import Quantity
-from collections.abc import Sequence
-from totum.prover.motion import Shown
-from totum.checking.evidence import UnknownEvidence
+
 from totum.certificates import _plain_name
-from totum.numbers.units import _unit_name
-from totum.numbers.units import as_quantity
-from copy import copy
-from totum.checking.evidence import keep_declaration
-from totum.checking.evidence import note
-from totum.numbers.units import parse_unit
-from totum.prover.core.state import _Name, _PLAIN, _names, _now
-from totum.prover.core.unknowns import Unknown, _all_names_in, _alone, _is_unknown, _named, _names_in, _partial_sources, _parts_of
+from totum.checking.evidence import UnknownEvidence, keep_declaration, note
+from totum.errors import ChemError
+from totum.numbers.units import Quantity, _unit_name, as_quantity, parse_unit
+from totum.prover.core.state import _PLAIN, _Name, _names, _now
+from totum.prover.core.unknowns import (
+    Unknown,
+    _all_names_in,
+    _alone,
+    _is_unknown,
+    _named,
+    _names_in,
+    _partial_sources,
+    _parts_of,
+)
+from totum.prover.motion import Shown
 
 
 # --- What a program uses. ---

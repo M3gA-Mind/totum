@@ -8,26 +8,30 @@ motion. `_use_if_defined` and `_use_if_shown` add helpers that follow from what 
 """
 
 import sys
-from inspect import CO_ASYNC_GENERATOR
-from inspect import CO_COROUTINE
-from inspect import CO_GENERATOR
-from totum.errors import ChemError
-from collections.abc import Container
-from fractions import Fraction
-from collections.abc import Iterable
-from collections.abc import Iterator
-from totum.prover.polynomials import ONE
-from totum.prover.proofs import Proof
-from collections.abc import Sequence
-from totum.checking.evidence import assume
+from collections.abc import Container, Iterable, Iterator, Sequence
 from contextlib import contextmanager
-from dataclasses import fields
-from totum.checking.evidence import mark_fixed_unknown
-from totum.prover.core.cases import _Case, _a_case, _consistent_jets, _in_bounds, _is_met, _spoken
+from fractions import Fraction
+from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
+
+from totum.checking.evidence import assume, mark_fixed_unknown
+from totum.errors import ChemError
+from totum.prover.core.cases import _a_case, _Case, _consistent_jets, _in_bounds, _is_met, _spoken
 from totum.prover.core.claims import Claim, choices_of_a_claim
 from totum.prover.core.domains import _is_defined
 from totum.prover.core.state import _Choice, _Name, _names, _now
-from totum.prover.core.unknowns import Unknown, _all_names_in, _alone, _is_ordinary_name, _is_unknown, _mentions, _names_in, _note_measurements, _unknowns_in
+from totum.prover.core.unknowns import (
+    Unknown,
+    _all_names_in,
+    _alone,
+    _is_ordinary_name,
+    _is_unknown,
+    _mentions,
+    _names_in,
+    _note_measurements,
+    _unknowns_in,
+)
+from totum.prover.polynomials import ONE
+from totum.prover.proofs import Proof
 
 
 def _listed(values: object, word: str, what: str) -> list[object]:

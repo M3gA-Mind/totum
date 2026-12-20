@@ -8,29 +8,34 @@ exactly. `placement.py` has what these take from other theorems.
 """
 
 import sys
-from totum.prover.motion import ABOUT_NUMBERS
-from totum.errors import ChemError
+from collections.abc import Iterator, Sequence
 from fractions import Fraction
-from collections.abc import Iterator
 from typing import Literal
-from totum.prover.polynomials import Monomial
-from totum.prover.polynomials import ONE
-from totum.prover.proofs import Proof
-from collections.abc import Sequence
-from totum.prover.motion import Shown
-from totum.prover.proofs import Sum
-from totum.prover.proofs import _Part
-from totum.prover.polynomials import constant
-from totum.checking.evidence import keep_shown
-from totum.checking.evidence import stating
+
+from totum.checking.evidence import keep_shown, stating
+from totum.errors import ChemError
 from totum.prover.core.arithmetic import _written_out
-from totum.prover.core.cases import _Case, _a_case, _in_bounds, _is_met
+from totum.prover.core.cases import _a_case, _Case, _in_bounds, _is_met
 from totum.prover.core.claims import Claim, _chose, _is_totum, _not_shown, _placed_in, may_be_caught
 from totum.prover.core.domains import _is_defined
 from totum.prover.core.given import _listed
 from totum.prover.core.placement import Usable, _help_from, _need, _put_into
 from totum.prover.core.state import _Choice, _Name, _names, _now
-from totum.prover.core.unknowns import Unknown, _adds_up, _all_names_in, _alone, _dimension, _formula, _is_plain_zero, _is_unknown, _mentions, _names_in
+from totum.prover.core.unknowns import (
+    Unknown,
+    _adds_up,
+    _all_names_in,
+    _alone,
+    _dimension,
+    _formula,
+    _is_plain_zero,
+    _is_unknown,
+    _mentions,
+    _names_in,
+)
+from totum.prover.motion import ABOUT_NUMBERS, Shown
+from totum.prover.polynomials import ONE, Monomial, constant
+from totum.prover.proofs import Proof, Sum, _Part
 
 
 def show(

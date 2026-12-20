@@ -7,38 +7,33 @@ place (as a wave of an angle that was put in), and `_need` proves a claim with w
 premises and the conclusions of the words about numbers are collected here as well.
 """
 
-from totum.prover.motion import ABOUT_NUMBERS
-from collections.abc import Callable
-from totum.errors import ChemError
-from types import CodeType
-from collections.abc import Container
-from totum.checking.evidence import Evidence
-from fractions import Fraction
-from collections.abc import Iterable
-from totum.prover.proofs import Kept
-from collections.abc import Mapping
-from totum.prover.polynomials import Monomial
-from totum.prover.polynomials import Polynomial
-from totum.prover.proofs import Proof
-from totum.numbers.units import Quantity
-from collections.abc import Sequence
-from totum.prover.motion import Shown
-from totum.prover.proofs import Use
-from typing import cast
-from totum.prover.polynomials import constant
-from dataclasses import dataclass
+from collections.abc import Callable, Container, Iterable, Mapping, Sequence
+from dataclasses import dataclass, fields, is_dataclass
 from dataclasses import field as dataclass_field
-from dataclasses import fields
-from dataclasses import is_dataclass
-from totum.checking.evidence import use_theorem
+from fractions import Fraction
+from types import CodeType
+from typing import cast
+
+from totum.checking.evidence import Evidence, use_theorem
+from totum.errors import ChemError
+from totum.numbers.units import Quantity
 from totum.prover.core.cases import _a_case, _spoken
 from totum.prover.core.claims import Claim, _not_shown
 from totum.prover.core.domains import _is_defined
 from totum.prover.core.given import _as_claims, _listed, _proof_with
 from totum.prover.core.state import _Name, _names, _now
 from totum.prover.core.substitution import _replaced
-from totum.prover.core.unknowns import Unknown, _all_names_in, _alone, _formula, _is_plain_zero, _unknowns_in
-from totum.prover.core.waves import angle
+from totum.prover.core.unknowns import (
+    Unknown,
+    _all_names_in,
+    _alone,
+    _formula,
+    _is_plain_zero,
+    _unknowns_in,
+)
+from totum.prover.motion import ABOUT_NUMBERS, Shown
+from totum.prover.polynomials import Monomial, Polynomial, constant
+from totum.prover.proofs import Kept, Proof, Use
 
 
 def _wave_angles_in_names(names: Iterable[_Name]) -> set[int]:

@@ -11,40 +11,44 @@ These are the arithmetic that has to be trusted. `certificates.py` checks them a
 this code.
 """
 
-from typing import TYPE_CHECKING
-from totum.errors import ChemError
-from collections.abc import Container
-from totum.numbers.units import Dimension
+from collections.abc import Container, Iterable, Mapping, Sequence
 from fractions import Fraction
-from totum.prover.proofs import FromName
-from collections.abc import Iterable
-from collections.abc import Mapping
-from totum.prover.polynomials import ONE
-from totum.numbers.units import OwnArithmetic
-from totum.prover.polynomials import Polynomial
-from totum.numbers.units import Quantity
-from collections.abc import Sequence
-from totum.checking.evidence import UnknownEvidence
-from totum.prover.proofs import _Fact
-from totum.prover.proofs import _Part
-from totum.prover.polynomials import add
-from totum.numbers.units import as_quantity
-from math import ceil
-from totum.prover.polynomials import constant
-from totum.prover.polynomials import divided
-from math import floor
-from math import isqrt
 from functools import lru_cache
-from totum.checking.evidence import note
-from totum.prover.polynomials import take_out
-from totum.prover.polynomials import times
-from totum.prover.core.arithmetic import Shape, _Below, _Key, _NO_PARTS, _Pieces, _has_waves, _multiply, _power, _reduce_waves, _times, _written_out
-from totum.prover.core.state import _Name, _PLAIN, _exps, _inverses, _logs, _names, _new_names, _roots
+from math import ceil, floor, isqrt
+from typing import TYPE_CHECKING
+
+from totum.checking.evidence import UnknownEvidence, note
+from totum.errors import ChemError
+from totum.numbers.units import Dimension, OwnArithmetic, Quantity, as_quantity
+from totum.prover.core.arithmetic import (
+    _NO_PARTS,
+    Shape,
+    _Below,
+    _has_waves,
+    _Key,
+    _multiply,
+    _Pieces,
+    _power,
+    _reduce_waves,
+    _times,
+    _written_out,
+)
+from totum.prover.core.state import (
+    _PLAIN,
+    _exps,
+    _inverses,
+    _logs,
+    _Name,
+    _names,
+    _new_names,
+    _roots,
+)
+from totum.prover.polynomials import ONE, Polynomial, add, constant, divided, take_out
+from totum.prover.proofs import FromName, _Fact, _Part
 
 if TYPE_CHECKING:
-    from totum.prover.integrals import _Integral
-    from totum.prover.integrals import _Open
     from totum.prover.core.claims import Claim
+    from totum.prover.integrals import _Integral, _Open
 
 
 class Scaled:
@@ -204,8 +208,8 @@ class Unknown(OwnArithmetic):
 
     def __mul__(self, other: object) -> Unknown:
         # Imported here, not at the top: that module imports this one.
-        from totum.prover.core.waves import pi_angle
         from totum.numbers.functions import pi
+        from totum.prover.core.waves import pi_angle
 
         value = pi_angle if other is pi else _formula(other, partials=True)
         if value is None:
@@ -347,6 +351,7 @@ class Unknown(OwnArithmetic):
     def _inverted(self, *, formal: bool = False) -> Unknown:
         # Imported here, not at the top: that module imports this one.
         from totum.prover.core.search import _is_not_zero, _sign
+
         top = constant(1)
         for key, power in self.below.items():
             top = _multiply(top, _power(key.base, power))
@@ -396,6 +401,7 @@ class Unknown(OwnArithmetic):
         """The root of what has the square of a unit and is shown not to be below zero."""
         # Imported here, not at the top: that module imports this one.
         from totum.prover.core.claims import _chose_a_sign
+
         self._without_partial("take the root of")
         half = tuple(power // 2 for power in self.dimension)
         top, below = self.top, dict(self.below)
@@ -619,34 +625,40 @@ class Unknown(OwnArithmetic):
     def __eq__(self, other: object) -> Claim:  # type: ignore[override]
         # Imported here, not at the top: that module imports this one.
         from totum.prover.core.claims import Claim
+
         return Claim(self - self._with(other, "compare"), "==")
 
     def __ne__(self, other: object) -> Claim:  # type: ignore[override]
         # Imported here, not at the top: that module imports this one.
         from totum.prover.core.claims import Claim
+
         return Claim(self - self._with(other, "compare"), "!=")
 
     def __gt__(self, other: object) -> Claim:
         # Imported here, not at the top: that module imports this one.
         from totum.prover.core.claims import Claim
+
         value = self._with(other, "compare")
         return Claim(self - value, ">", (self, value))
 
     def __ge__(self, other: object) -> Claim:
         # Imported here, not at the top: that module imports this one.
         from totum.prover.core.claims import Claim
+
         value = self._with(other, "compare")
         return Claim(self - value, ">=", (self, value))
 
     def __lt__(self, other: object) -> Claim:
         # Imported here, not at the top: that module imports this one.
         from totum.prover.core.claims import Claim
+
         value = self._with(other, "compare")
         return Claim(-(self - value), ">", (value, self))
 
     def __le__(self, other: object) -> Claim:
         # Imported here, not at the top: that module imports this one.
         from totum.prover.core.claims import Claim
+
         value = self._with(other, "compare")
         return Claim(-(self - value), ">=", (value, self))
 

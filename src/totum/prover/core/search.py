@@ -9,37 +9,48 @@ module because each uses the other: a fact about a log asks for a proof of what 
 """
 
 import itertools
-from totum.prover.proofs import ByRoot
-from collections.abc import Callable
-from totum.errors import ChemError
+from collections.abc import Callable, Iterator, Mapping, Sequence
 from fractions import Fraction
-from totum.prover.proofs import FromCircle
-from totum.prover.proofs import FromLaw
-from totum.prover.proofs import FromName
-from collections.abc import Iterator
-from collections.abc import Mapping
-from totum.prover.polynomials import Monomial
-from totum.prover.proofs import NotZero
-from totum.prover.polynomials import ONE
-from totum.prover.polynomials import Polynomial
-from totum.prover.proofs import PolynomialProof
-from collections.abc import Sequence
-from totum.prover.proofs import Sum
-from totum.prover.proofs import _Fact
-from totum.prover.proofs import _Part
-from totum.prover.polynomials import add
-from totum.prover.polynomials import constant
-from math import isqrt
-from math import lcm
-from totum.prover.polynomials import over
-from totum.prover.polynomials import solve_nonnegative
-from totum.prover.polynomials import times
-from totum.prover.core.arithmetic import _Key, _has_waves, _multiply, _reduce_waves, _written_out
-from totum.prover.core.cases import _Case, _HIGH_DEGREE, _a_case, _cases, _value
-from totum.prover.core.state import _Name, _PLAIN, _exps, _logs, _names, _now
-from totum.prover.core.unknowns import Unknown, _adds_up, _all_names_in, _expanded, _in_parts, _key, _named, _names_in, _one, _rational_log_facts, _text
-from totum.prover.core.waves import angle, wave
+from math import isqrt, lcm
 
+from totum.errors import ChemError
+from totum.prover.core.arithmetic import _has_waves, _Key, _multiply, _reduce_waves, _written_out
+from totum.prover.core.cases import _HIGH_DEGREE, _a_case, _Case, _cases, _value
+from totum.prover.core.state import _PLAIN, _exps, _logs, _Name, _names, _now
+from totum.prover.core.unknowns import (
+    Unknown,
+    _adds_up,
+    _all_names_in,
+    _expanded,
+    _in_parts,
+    _key,
+    _named,
+    _names_in,
+    _one,
+    _rational_log_facts,
+    _text,
+)
+from totum.prover.polynomials import (
+    ONE,
+    Monomial,
+    Polynomial,
+    add,
+    constant,
+    over,
+    solve_nonnegative,
+    times,
+)
+from totum.prover.proofs import (
+    ByRoot,
+    FromCircle,
+    FromLaw,
+    FromName,
+    NotZero,
+    PolynomialProof,
+    Sum,
+    _Fact,
+    _Part,
+)
 
 _COLUMNS = 600
 """The most products that one search looks at. More would take minutes and seldom help."""
@@ -1372,5 +1383,6 @@ def _fails_somewhere(goal: Polynomial) -> bool:
     """Whether one of a few cases that meet what is given has the goal below zero."""
     # Imported here, not at the top: that module imports this one.
     from totum.prover.core.claims import Claim
+
     below = Claim(Unknown(add({}, goal, -1), {}, _PLAIN), ">")
     return _a_case([*_now.given, below], 20) is not None

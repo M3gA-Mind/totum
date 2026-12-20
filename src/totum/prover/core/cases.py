@@ -6,24 +6,17 @@ every claim of a list true, `_value` works a formula out at them, and `_spoken` 
 a message. The case is exact, and is found with `Fraction` and not with floats.
 """
 
-from typing import TYPE_CHECKING
 import random
-from totum.errors import ChemError
+from collections.abc import Iterator, Mapping, Sequence
 from fractions import Fraction
-from collections.abc import Iterator
-from collections.abc import Mapping
-from totum.prover.polynomials import Monomial
-from totum.prover.polynomials import ONE
-from totum.prover.polynomials import Polynomial
-from totum.prover.proofs import Proof
+from typing import TYPE_CHECKING
+
+from totum.errors import ChemError
 from totum.numbers.units import Quantity
-from collections.abc import Sequence
-from totum.prover.polynomials import constant
-from totum.prover.polynomials import take_out
-from totum.prover.polynomials import times
 from totum.prover.core.state import _Name, _names, _now
 from totum.prover.core.unknowns import Unknown, _all_names_in
-from totum.prover.core.waves import angle
+from totum.prover.polynomials import ONE, Monomial, Polynomial, take_out
+from totum.prover.proofs import Proof
 
 if TYPE_CHECKING:
     from totum.prover.core.claims import Claim
