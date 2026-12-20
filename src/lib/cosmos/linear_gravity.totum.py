@@ -89,7 +89,7 @@ def linear_curvature(h, event):
 
     Give four independent real unknowns as the event. The entries returned are formulas.
     Riemann, Ricci and Einstein have all their indices down, as in Curvature.
-The result's metric is the flat background used in the first-order stress tensor.
+    The result's metric is the flat background used in the first-order stress tensor.
 
     Take Curvature's first-order part term by term. Its connection starts at order eps because
     the flat metric is constant. The quadratic connection term in Riemann has zero first-order
