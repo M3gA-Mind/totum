@@ -138,7 +138,10 @@ def _both_energies_are_bound(energy, best_known):
     return energy < 0 and best_known < 0
 
 
-@law(when=_both_energies_are_bound)
+@law(
+    when=_both_energies_are_bound,
+    source="Ritz (1909), doi:10.1515/crll.1909.135.1, and Hylleraas (1929), doi:10.1007/BF01375457",
+)
 def a_bound_from_above(energy, best_known):
     """The energy of a state is never below the true one. These are within 0.1%."""
     return best_known < energy < best_known * exact("0.999")

@@ -55,7 +55,7 @@ def johnson_nyquist(mean_square, resistance, temperature, band, highest):
     return mean_square, thermal_noise(resistance, temperature, band)
 
 
-@law
+@law(source=("Wikipedia, Shot noise, https://en.wikipedia.org/wiki/Shot_noise (Schottky formula)"))
 def shot_noise(mean_square, current, band):
     """A current of charges that arrive independently has the mean square 2 e I * band (Schottky).
 

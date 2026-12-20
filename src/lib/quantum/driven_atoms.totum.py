@@ -176,7 +176,13 @@ def ramsey_probability(detuning, time):
     return (1 + cos(2 * pi * detuning * time)) / 2
 
 
-@law(when=_nonnegative_time)
+@law(
+    when=_nonnegative_time,
+    source=(
+        "N. F. Ramsey, A Molecular Beam Resonance Method with Separated Oscillating "
+        "Fields, Phys. Rev. 78, 695 (1950), doi:10.1103/PhysRev.78.695"
+    ),
+)
 def ramsey_fringe(chance, detuning, time):
     """Two ideal in-phase π/2 pulses give excited probability (1 + cos(2 π Δν T))/2.
 
@@ -203,7 +209,13 @@ def ramsey_width(time):
     return 1 / (2 * time)
 
 
-@law(when=_positive_time)
+@law(
+    when=_positive_time,
+    source=(
+        "N. F. Ramsey, A Molecular Beam Resonance Method with Separated Oscillating "
+        "Fields, Phys. Rev. 78, 695 (1950), doi:10.1103/PhysRev.78.695"
+    ),
+)
 def ramsey_linewidth(width, time):
     """The central Ramsey fringe has ordinary-frequency full width 1/(2 T) at half maximum.
 

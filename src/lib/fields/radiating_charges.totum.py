@@ -158,7 +158,14 @@ def _retarded_field_range(electric, magnetic, charge_, displacement, velocity, a
     return _away_from_subluminal_charge(0, (), charge_, displacement, velocity)
 
 
-@law(when=_retarded_field_range)
+@law(
+    when=_retarded_field_range,
+    source=(
+        "David Tong, Electromagnetism lecture notes, §6.4.3, Computing the Electric and"
+        " Magnetic Fields, https://davidtong.org/teaching/electromagnetism/. The proof "
+        "from the potentials waits on tinyhumansai/totum#321."
+    ),
+)
 def lienard_wiechert_fields(electric, magnetic, charge_, displacement, velocity, acceleration):
     """The retarded fields have velocity (1/R²) and acceleration (1/R) terms.
 
@@ -316,7 +323,14 @@ def _slow(power, charge_, acceleration, speed):
     return abs(speed) * 40 < _c
 
 
-@law(when=_slow)
+@law(
+    when=_slow,
+    source=(
+        "David Tong, Electromagnetism lecture notes, §6.2.2, Power Radiated: Larmor "
+        "Formula, https://davidtong.org/teaching/electromagnetism/. The proof of the "
+        "slow-speed bound from the relativistic power waits on tinyhumansai/totum#321."
+    ),
+)
 def larmor(power, charge_, acceleration, speed):
     """A slow charge radiates the power q²a²/(6π ε₀ c³), to 1%, however it is pushed.
 
@@ -355,7 +369,13 @@ def _slower_than_light(power, charge_, velocity, acceleration):
     return _dot(velocity, velocity) < _c**2
 
 
-@law(when=_slower_than_light)
+@law(
+    when=_slower_than_light,
+    source=(
+        "David Tong, Electromagnetism lecture notes, §6.4.5, Bremsstrahlung, Cyclotron "
+        "and Synchrotron Radiation, https://davidtong.org/teaching/electromagnetism/"
+    ),
+)
 def lienard(power, charge_, velocity, acceleration):
     """The power is q^2 gamma^6 (a^2 - (v x a)^2 / c^2) / (6 pi eps0 c^3), at any speed below c."""
     return agrees(power, lienard_power(charge_, velocity, acceleration))
@@ -885,7 +905,10 @@ def _cherenkov_range(cosine, index, beta):
     return not isinstance(cosine, bool) and index > 1 and 0 < beta < 1 and index * beta > 1
 
 
-@law(when=_cherenkov_range)
+@law(
+    when=_cherenkov_range,
+    source=("Wikipedia, Cherenkov radiation, https://en.wikipedia.org/wiki/Cherenkov_radiation"),
+)
 def cherenkov_angle(cosine, index, beta):
     """The Cherenkov cone has cos θ = 1/(nβ) in a homogeneous transparent dielectric.
 
@@ -902,7 +925,13 @@ def _cherenkov_index(threshold, index):
     return not isinstance(threshold, bool) and index > 1
 
 
-@law(when=_cherenkov_index)
+@law(
+    when=_cherenkov_index,
+    source=(
+        "Wikipedia, Cherenkov radiation, "
+        "https://en.wikipedia.org/wiki/Cherenkov_radiation (threshold velocity)"
+    ),
+)
 def cherenkov_onset(threshold, index):
     """The lower endpoint of particle speeds that form a cone, in units of c, is 1/n.
 
@@ -945,7 +974,13 @@ def _slow_reaction(force, charge_, mass_, jerk, speed, timescale):
     return mass_ > 0 * mass_ and 40 * abs(speed) < _c and timescale > 100 * reaction_time
 
 
-@law(when=_slow_reaction)
+@law(
+    when=_slow_reaction,
+    source=(
+        "Wikipedia, Abraham-Lorentz force, "
+        "https://en.wikipedia.org/wiki/Abraham%E2%80%93Lorentz_force"
+    ),
+)
 def abraham_lorentz(force, charge_, mass_, jerk, speed, timescale):
     """One component of the leading classical self-force is q²/(6π ε₀ c³) times jerk.
 

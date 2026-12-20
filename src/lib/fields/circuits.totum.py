@@ -32,7 +32,7 @@ def _small(size, frequency, currents):
     return size * frequency * 10 <= _c
 
 
-@law(when=_small)
+@law(when=_small, source="OpenStax, University Physics Volume 2, §10.3, Kirchhoff's Rules")
 def currents_balance(size, frequency, currents):
     """As much current flows into a junction as out of it (Kirchhoff).
 
@@ -41,7 +41,7 @@ def currents_balance(size, frequency, currents):
     return agrees(sum(currents), quantity("0 A"))
 
 
-@law(when=_small)
+@law(when=_small, source="OpenStax, University Physics Volume 2, §10.3, Kirchhoff's Rules")
 def voltages_balance(size, frequency, voltages):
     """Around any closed loop the voltages add up to zero (Kirchhoff).
 
