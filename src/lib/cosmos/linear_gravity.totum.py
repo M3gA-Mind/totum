@@ -26,6 +26,8 @@ _AXES = range(4)
 
 def _same(first, second):
     """Whether two entries are equal for every value of the unknowns in them."""
+    if first is second:
+        return True
     try:
         return bool(first == second)
     except ChemError:
@@ -76,7 +78,8 @@ def gauge_ripple(xi):
         _check_event(event)
         values = [component(*event) for component in xi]
         slopes = [[partial(values[b], event[a]) for b in _AXES] for a in _AXES]
-        return [[slopes[a][b] + slopes[b][a] for b in _AXES] for a in _AXES]
+        symmetric = {(a, b): slopes[a][b] + slopes[b][a] for a in _AXES for b in range(a, 4)}
+        return [[symmetric[min(a, b), max(a, b)] for b in _AXES] for a in _AXES]
 
     return h
 
@@ -334,7 +337,11 @@ def gauge_waves_move_at_any_speed_and_carry_no_curvature():
     speed = unknown("v", description="signed coordinate speed along z")
     time_slope = unknown("time_slope", description="time derivative of a ripple component")
     space_slope = unknown("space_slope", description="z derivative of the same ripple component")
-    with given(slowness * speed == 1, slowness * time_slope + space_slope == 0):
+    with given(
+        slowness * speed == 1,
+        slowness * time_slope + space_slope == 0,
+        example=[slowness == 1, speed == 1, time_slope == 0, space_slope == 0],
+    ):
         return transport and flat and show(time_slope + speed * space_slope == 0)
 
 
