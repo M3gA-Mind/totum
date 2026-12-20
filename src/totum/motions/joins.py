@@ -17,8 +17,8 @@ from contextlib import contextmanager
 from dataclasses import dataclass, field
 from types import CodeType
 
-from totum.certificates.rounds import _HANDED_FIRST, _HANDED_SECOND, _follows_from_one
 from totum.certificates import check
+from totum.certificates.rounds import _HANDED_FIRST, _HANDED_SECOND, _follows_from_one
 from totum.checking.evidence import assume, keep_shown, settle, use_theorem
 from totum.errors import ChemError
 from totum.prover import (

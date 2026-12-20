@@ -17,8 +17,8 @@ from fractions import Fraction
 from functools import reduce
 from typing import Any, overload
 
-from totum.certificates.rational import _determinant as _rational_determinant
 from totum.certificates import check_rank_certificate
+from totum.certificates.rational import _determinant as _rational_determinant
 from totum.checking.evidence import STATED_ONLY, keep_shown, stating
 from totum.chemistry.solver import _reduce as _row_reduce
 from totum.errors import ChemError
