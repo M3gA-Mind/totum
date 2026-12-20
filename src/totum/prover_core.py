@@ -4975,6 +4975,7 @@ def _partial_sources(
                 source, axis, _, _ = operands
                 assert isinstance(source, Unknown) and isinstance(axis, _Name)
                 found.append((source, axis))
+                waiting.append(source)
         else:
             waiting.extend(part for part in operands if isinstance(part, Unknown))
     return found

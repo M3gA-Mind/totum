@@ -134,6 +134,11 @@ later expression, including a spatial derivative of a linearized tensor.
 Such a derivative acts on the zero-specialized expression with the
 remaining field dependencies and domain obligations.
 
+A source built with `partial` refers to an earlier operation in the same
+residual. The checker replays that operation and its prerequisites before
+taking the coefficient. It then checks the retained domain at zero. A
+source with an earlier coefficient evaluation is outside this rule.
+
 A uniform bound `abs(f - f(0) - eps * first_order(f, eps)) <= C * eps**2`
 on a stated box belongs to a later decision. It needs bounds throughout
 the box, for example on a second derivative in `eps`. This decision

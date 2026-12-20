@@ -53,7 +53,7 @@ def linear_curvature(h, event):
     Riemann and Ricci vanish at zero, so contracting with the first-order inverse adds nothing,
     and the trace term in Einstein uses only the constant metric.
 
-    The Riemann proof checks the independent exact components for ten arbitrary fields.
+    The Riemann proof checks 21 components for ten arbitrary fields, using the pair symmetries.
     The contraction proof checks the product rule term by term, using flatness at ε = 0.
     """
     if len(event) != 4 or any(event[a] is event[b] for a in _AXES for b in range(a)):
@@ -142,7 +142,7 @@ def linearised_bianchi_identity_holds_for_every_ripple():
 
 @theorem
 def exact_riemann_has_the_linear_curvature_of_every_ripple():
-    """Compare the 21 independent all-down Riemann entries for ten arbitrary smooth fields.
+    """Compare 21 all-down Riemann entries for ten arbitrary smooth fields.
 
     Both tensors are antisymmetric in the first pair and in the last pair, and unchanged
     by exchanging the two pairs. For exact curvature these are the Levi-Civita Riemann
