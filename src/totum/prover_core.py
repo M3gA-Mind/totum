@@ -6117,10 +6117,15 @@ def _replaced(
         raise ChemError("e to a power, or a log, cannot be put in for another name yet")
     # The numbers in a polynomial have no unit of their own, so all of this is without units.
     result = Unknown({}, {}, _PLAIN, True, None, True)
+    again: dict[tuple[int, int], Unknown] = {}
     for under, top in formula.pieces.items():
-        part = _put_in(top, by, with_e, specialize_jets=specialize_jets)
+        part = _put_in(top, by, with_e, specialize_jets=specialize_jets, again=again)
         for key, power in under:
-            part = part / _put_in(key.base, by, with_e, specialize_jets=specialize_jets) ** power
+            part = (
+                part
+                / _put_in(key.base, by, with_e, specialize_jets=specialize_jets, again=again)
+                ** power
+            )
         result = result + part
     for number in sorted(formula.needs):
         # A root or a log that cancelled is made again of what is put in, and still counts.
@@ -6138,15 +6143,28 @@ def _replaced(
 
 
 def _put_in(
-    a: Polynomial, by: Mapping[int, Unknown], with_e: bool = False, *, specialize_jets: bool = False
+    a: Polynomial,
+    by: Mapping[int, Unknown],
+    with_e: bool = False,
+    *,
+    specialize_jets: bool = False,
+    again: dict[tuple[int, int], Unknown] | None = None,
 ) -> Unknown:
+    """A polynomial with formulas put in for names.
+
+    `again` keeps each power of a name once it is put in, for the other polynomials of one
+    formula that are put in with the same formulas, so that a name which many terms share is
+    worked out once.
+    """
+    again = {} if again is None else again
     total = Unknown({}, {}, _PLAIN, True, None, True)
     for monomial, number in a.items():
         part = Unknown(constant(number), {}, _PLAIN, number >= 0, None, number >= 0)
         for x, power in monomial:
-            part = (
-                part * _one_put_in(_names[x], by, with_e, specialize_jets=specialize_jets) ** power
-            )
+            if (x, power) not in again:
+                one = _one_put_in(_names[x], by, with_e, specialize_jets=specialize_jets)
+                again[x, power] = one**power
+            part = part * again[x, power]
         total = total + part
     return total
 
