@@ -2737,7 +2737,7 @@ def _not_zero(a: Polynomial) -> NotZero | None:
     return NotZero(a, factors=shown) if len(shown) == len(factors) else None
 
 
-def _is_defined_value(formula: Unknown) -> bool:
+def _is_defined_value(formula: Unknown, divisors_shown: set[_Below] | None = None) -> bool:
     """Check the domain of an expanded formula and its retained roots and logarithms."""
     names = _all_names_in(*_parts_of(formula))
     # What a wave divides by is in its angle, so it is asked for as it is for the formula itself.
@@ -2753,8 +2753,12 @@ def _is_defined_value(formula: Unknown) -> bool:
         for key in arg.below
     )
     for key in divisors:
+        if divisors_shown is not None and key in divisors_shown:
+            continue
         if not (_sign(key.base) > 0 if key.signed else _is_not_zero(key.base)):
             return False
+        if divisors_shown is not None:
+            divisors_shown.add(key)
     return all(
         (name.sure or name.square is None or _shown(name.square, False) is not None)
         and (name.log is None or _shown(name.log, True) is not None)
@@ -2775,6 +2779,12 @@ def _is_defined_value(formula: Unknown) -> bool:
     )
 
 
+def _are_defined(parts: Iterable[Unknown]) -> bool:
+    """Check the parts under the same givens, proving each shared divisor just once."""
+    divisors_shown: set[_Below] = set()
+    return all(_is_defined_value(part, divisors_shown) for part in parts)
+
+
 def _is_defined(formula: Unknown) -> bool:
     """Whether it has a value in every case that is open now: no division by zero, no bad root.
 
@@ -2783,12 +2793,11 @@ def _is_defined(formula: Unknown) -> bool:
     in a root, as of what the formula itself divides by.
     """
     if formula._has_partial:
-        if not all(_is_defined_value(part) for part in _partial_domain(formula)):
+        if not _are_defined(_partial_domain(formula)):
             return False
         if not all(_partial_roots_are_positive(source) for source, _ in _partial_sources(formula)):
             return False
-        if not _first_order_domains_hold(formula):
-            return False
+        return _first_order_domains_hold(formula)
     return _is_defined_value(formula)
 
 
@@ -5024,7 +5033,7 @@ def partial(formula: object, by: object) -> Unknown:
     axis = _partial_axis(by, "partial", "differentiates by")
     _require_smooth(source, "partial")
     if (
-        not all(_is_defined_value(part) for part in _partial_domain(source))
+        not _are_defined(_partial_domain(source))
         or not _partial_roots_are_positive(source)
         or (source._has_partial and not _first_order_domains_hold(source))
     ):
@@ -5122,9 +5131,11 @@ def _root_checks(source: Unknown) -> list[Unknown]:
 
 
 def _zero_domain_holds(domain: Sequence[Unknown], positive: Sequence[Unknown]) -> bool:
-    return all(
-        _is_defined_value(part) and _partial_roots_are_positive(part) for part in domain
-    ) and all(_is_shown(part > 0) for part in positive)
+    return (
+        _are_defined(domain)
+        and all(_partial_roots_are_positive(part) for part in domain)
+        and all(_is_shown(part > 0) for part in positive)
+    )
 
 
 def _first_order_domains_hold(formula: Unknown) -> bool:
