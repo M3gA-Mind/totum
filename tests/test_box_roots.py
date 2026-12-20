@@ -168,12 +168,12 @@ def test_the_interval_newton_image_agrees_with_the_checker_on_random_witnesses()
             for _ in range(size)
         ]
         assert box_roots._newton_image(box, values, jacobian, inverse) == (
-            certificates._krawczyk_image(box, values, jacobian, inverse)
+            certificates.box_roots._krawczyk_image(box, values, jacobian, inverse)
         )
 
 
 def test_the_finders_of_poles_share_no_newton_kernel_with_the_checker() -> None:
-    assert box_roots._newton_image is not certificates._krawczyk_image
+    assert box_roots._newton_image is not certificates.box_roots._krawczyk_image
     assert not hasattr(box_roots, "_krawczyk_image")
     assert not hasattr(shells, "_krawczyk_image")
     assert vars(shells)["_newton_image"] is box_roots._newton_image

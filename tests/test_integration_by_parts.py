@@ -350,14 +350,14 @@ def test_forged_step_with_a_wrong_apartness_fact_is_refused() -> None:
 
 def test_an_integral_by_parts_is_not_rewritten_as_its_value_by_the_checker() -> None:
     data = _k7()
-    atoms = certificates._read_atoms(_atoms(data))
+    atoms = certificates.atom_reader._read_atoms(_atoms(data))
     n, _ = _closing(data)
     o, _ = _open(data)
     value = atoms[n].value
     # B - (boundary - A) is not zero as a formula, so no step may use it unless a step shows it.
-    gap = certificates._add({((n, 1),): Fraction(1)}, value, -1)
-    assert not certificates._vanishes(atoms, gap)
-    assert o in certificates._atoms_in(value)
+    gap = certificates.polynomials._add({((n, 1),): Fraction(1)}, value, -1)
+    assert not certificates.formulas._vanishes(atoms, gap)
+    assert o in certificates.atoms._atoms_in(value)
 
 
 def test_the_checker_recomputes_the_antiderivative() -> None:
@@ -459,29 +459,29 @@ def test_the_checker_refuses_other_waves_and_other_atoms_in_the_integrals() -> N
 
 def test_the_checker_keeps_open_integrals_that_differ_apart() -> None:
     data = _k7()
-    atoms = certificates._read_atoms(_atoms(data))
+    atoms = certificates.atom_reader._read_atoms(_atoms(data))
     o, _ = _open(data)
     n, _ = _closing(data)
-    assert certificates._atom_key(atoms, o) != certificates._atom_key(atoms, n)
+    assert certificates.steps._atom_key(atoms, o) != certificates.steps._atom_key(atoms, n)
     changed = copy.deepcopy(_atoms(data))
     o_data = next(a["open_integral"] for a in changed if "open_integral" in a)
     o_data["at_to"][1][1] = _poly(("1", [[_name(data, "ea"), 1]]))
-    other = certificates._read_atoms(changed[:n])  # the open integral alone, with other ends
-    assert certificates._atom_key(other, o) != certificates._atom_key(atoms, o)
+    other = certificates.atom_reader._read_atoms(changed[:n])  # the open integral alone, with other ends
+    assert certificates.steps._atom_key(other, o) != certificates.steps._atom_key(atoms, o)
 
 
 def test_an_open_integral_may_not_be_in_a_motion_that_moves_what_it_depends_on() -> None:
     data = _k7()
-    atoms = certificates._read_atoms(_atoms(data))
+    atoms = certificates.atom_reader._read_atoms(_atoms(data))
     o, _ = _open(data)
     n, _ = _closing(data)
     th, ea = _name(data, "th"), _name(data, "ea")
     for atom in (o, n):
         rest: certificates.Polynomial = {((atom, 1),): Fraction(1)}
-        assert certificates._change(atoms, rest, {_name(data, "t"): {(): Fraction(1)}}, set()) == {}
+        assert certificates.formulas._change(atoms, rest, {_name(data, "t"): {(): Fraction(1)}}, set()) == {}
         for free in (th, ea):
             with pytest.raises(certificates.Refused, match="changes in this motion"):
-                certificates._change(atoms, rest, {free: {(): Fraction(1)}}, set())
+                certificates.formulas._change(atoms, rest, {free: {(): Fraction(1)}}, set())
 
 
 @pytest.mark.parametrize("which", ["open", "closing"])
@@ -579,8 +579,8 @@ def _forged_moving_end() -> dict[str, Any]:
 def test_a_given_about_an_open_integral_depends_on_the_names_in_its_ends() -> None:
     """A is minus x(t) here, so A > 0 cannot stay true while x grows at the rate v > 0."""
     data = _forged_moving_end()
-    atoms = certificates._read_atoms(data["statements"][0]["atoms"])
+    atoms = certificates.atom_reader._read_atoms(data["statements"][0]["atoms"])
     open_atom = len(atoms) - 1
     formula: certificates.Polynomial = {((open_atom, 1),): Fraction(1)}
-    assert {0, 5, 6, 7} <= certificates._unknowns(atoms, formula)
+    assert {0, 5, 6, 7} <= certificates.formulas._unknowns(atoms, formula)
     assert certificates.check(data).problems, "the forged certificate was accepted"

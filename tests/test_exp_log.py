@@ -430,7 +430,7 @@ def tube_solves(kind: str, argument: int, value: int, off: int) -> None:
     of = certificates.Tube({(0,): argument}, 0, TUBE_ONE)
     tube = certificates.Tube({(0,): value}, off, TUBE_ONE)
     formula: certificates.Polynomial = {((0, 1),): Fraction(1)}
-    certificates._solves(kind, formula, tube, [of, tube], [1, 1, 1])
+    certificates.tubes._solves(kind, formula, tube, [of, tube], [1, 1, 1])
 
 
 @pytest.mark.parametrize(

@@ -454,7 +454,7 @@ def test_checker_refuses_the_integral_step_of_a_window() -> None:
     data = _written(_BOUND)
     statement = data["statements"][0]
     atom = next(n for _, n, one in _integrals(data) if one["opaque"])
-    run = certificates.Run(certificates._read_atoms(statement["atoms"]), [])
+    run = certificates.Run(certificates.atom_reader._read_atoms(statement["atoms"]), [])
     with pytest.raises(certificates.Refused):
         run._integral(atom)
 
@@ -518,7 +518,7 @@ def test_checker_refuses_windows_of_different_integrands() -> None:
 def test_checker_only_takes_a_factor_that_is_never_below_zero() -> None:
     data = _written(_BOUND)
     [statement] = data["statements"]
-    atoms = certificates._read_atoms(statement["atoms"])
+    atoms = certificates.atom_reader._read_atoms(statement["atoms"])
     sine_atom = next(i for i, a in enumerate(atoms) if a.kind == "sin")
     cosine_atom = next(i for i, a in enumerate(atoms) if a.kind == "cos")
     unknown_atom = next(i for i, a in enumerate(atoms) if a.kind == "unknown")
@@ -534,7 +534,7 @@ def test_checker_only_takes_a_factor_that_is_never_below_zero() -> None:
         "x": ({((unknown_atom, 1),): one}, False),
     }
     for name, (factor, ok) in cases.items():
-        assert certificates._nonnegative_factor(atoms, factor) is ok, name
+        assert certificates.wave_integrals._nonnegative_factor(atoms, factor) is ok, name
 
 
 def test_checker_refuses_a_closed_form_when_a_constant_makes_the_antiderivative_jump() -> None:
@@ -558,7 +558,7 @@ def test_checker_refuses_a_split_integral_that_runs_backwards() -> None:
 
 def test_checker_divides_an_antiderivative_by_the_wave_only_where_it_is_zero_there() -> None:
     [statement] = _written(_CLOSED)["statements"]
-    atoms = certificates._read_atoms(statement["atoms"])
+    atoms = certificates.atom_reader._read_atoms(statement["atoms"])
     by = next(i for i, a in enumerate(atoms) if a.kind == "unknown" and a.name == "t")
     sine_atom = next(i for i, a in enumerate(atoms) if a.kind == "sin" and a.of == _atom(by))
     cosine_atom = next(i for i, a in enumerate(atoms) if a.kind == "cos" and a.of == _atom(by))
@@ -567,9 +567,9 @@ def test_checker_divides_an_antiderivative_by_the_wave_only_where_it_is_zero_the
     one: Poly = {(): Fraction(1)}
 
     def part(top: Any, kind: str) -> Any:
-        return certificates._vanishing_part(atoms, top, by, kind)
+        return certificates.wave_integrals._vanishing_part(atoms, top, by, kind)
 
-    times, add = certificates._times, certificates._add
+    times, add = certificates.polynomials._times, certificates.polynomials._add
     # The sine: s^2 = 1 - c^2 is s * s, s c is s * c, and s is s * 1. A constant or a cosine is not.
     assert part(times(s, s), "sin") == s
     assert part(add(one, times(c, c), -1), "sin") == s

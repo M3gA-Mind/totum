@@ -209,7 +209,7 @@ def _check(options: argparse.Namespace) -> int:
                             step
                             for statement in theorem.shown
                             if isinstance(statement, Shown) and statement.gene_reaction is not None
-                            for step in certificates._check_gene_reaction(statement.gene_reaction)[
+                            for step in certificates.gene_reaction._check_gene_reaction(statement.gene_reaction)[
                                 1
                             ]
                         ]

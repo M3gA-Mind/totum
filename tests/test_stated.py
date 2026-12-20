@@ -395,6 +395,6 @@ def it():
     checked = certificates.check(data)
     assert checked.problems == []
     assert [name for name, _, _ in checked.resting] == ["it"]
-    one = certificates._read_statement(data["statements"][0])
-    certificates._check_open(one)
+    one = certificates.statement_reader._read_statement(data["statements"][0])
+    certificates.witnesses._check_open(one)
     assert {one.atoms[n].name for n in one.bounds} == {"a"}

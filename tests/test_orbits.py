@@ -406,7 +406,7 @@ def test_the_checker_puts_each_gap_back(passed: dict[str, Any]) -> None:
 
 def test_a_gap_may_not_be_used_before_its_unknowns_are_known() -> None:
     """A root over a gap waits for both unknowns of it, and not only for those in its formula."""
-    close = certificates._Gaps([{((0, 1),): Fraction(1), ((1, 1),): Fraction(-1)}], [], [{}] * 2)
+    close = certificates.tubes._Gaps([{((0, 1),): Fraction(1), ((1, 1),): Fraction(-1)}], [], [{}] * 2)
     close = replace(close, of=[{}, {}, {((3, 2),): Fraction(1), ((0, 1),): Fraction(1)}])
     assert close.made_of(2) == {0, 1}
 
@@ -426,7 +426,7 @@ def test_finds_gaps_where_they_make_a_formula_shorter() -> None:
     assert made[4] == plain
     back = {5 + n: gap for n, gap in enumerate(gaps)}
     for one, was in zip(made, [square, both, pull, to_a_sun, plain], strict=True):
-        assert certificates._put_atoms(one, back, keep=True) == was
+        assert certificates.polynomials._put_atoms(one, back, keep=True) == was
 
 
 def test_gaps_never_change_a_formula() -> None:
@@ -442,7 +442,7 @@ def test_gaps_never_change_a_formula() -> None:
             formulas.append(one)
         gaps, made = write_with_gaps(5, range(4), formulas)
         back = {5 + n: gap for n, gap in enumerate(gaps)}
-        assert [certificates._put_atoms(one, back, keep=True) for one in made] == formulas
+        assert [certificates.polynomials._put_atoms(one, back, keep=True) for one in made] == formulas
         assert all(len(new) <= len(old) for new, old in zip(made, formulas, strict=True))
 
 
@@ -618,8 +618,8 @@ def test_the_checker_accepts_how_any_tubes_are_turned() -> None:
         statement: Any = SimpleNamespace(
             rates=rates, atoms=[SimpleNamespace(kind="unknown")] * size
         )
-        close = certificates._Gaps([], [], [{}] * size)
-        certificates._turned(statement, old, new, back, close, guess.most)  # Or it raises.
+        close = certificates.tubes._Gaps([], [], [{}] * size)
+        certificates.tubes._turned(statement, old, new, back, close, guess.most)  # Or it raises.
 
 
 def test_says_when_an_error_left_the_box_and_what_keeps_it_in() -> None:

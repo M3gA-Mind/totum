@@ -77,7 +77,7 @@ def test_follows_the_regular_motion_out_of_the_singular_point(data: dict[str, An
 
 
 def test_says_what_it_rests_on_in_words(data: dict[str, Any]) -> None:
-    words = "\n".join(certificates.in_words(certificates._read_statement(statement(data))))
+    words = "\n".join(certificates.in_words(certificates.statement_reader._read_statement(statement(data))))
     assert "it is regular where x is 0" in words
     assert "eps is what is left of th over its series" in words
 

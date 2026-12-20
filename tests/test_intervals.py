@@ -978,7 +978,7 @@ def test_one_over_a_zero_constant_at_an_end_is_refused_not_a_crash() -> None:
         certificates.Atom("inverse", "i", of={((0, 1),): Fraction(1)}),
     ]
     with pytest.raises(certificates.Refused):
-        certificates._at(atoms, {((1, 1),): Fraction(1)}, 0, {(): Fraction(0)})
+        certificates.formulas._at(atoms, {((1, 1),): Fraction(1)}, 0, {(): Fraction(0)})
 
 
 @pytest.mark.parametrize(
@@ -1062,7 +1062,7 @@ def test_the_checker_makes_a_wave_at_an_end_by_the_laws_of_waves() -> None:
     """With s, c for the waves of `a` (atoms 5, 6) and t, d for those of `b` (atoms 7, 8)."""
     atoms = _waves_of({(_A,): Fraction(1)}, {(_B,): Fraction(1)})
     s, c, t, d = (((n, 1),) for n in (5, 6, 7, 8))
-    at = certificates._at
+    at = certificates.formulas._at
     # The opposite angle turns the sine and keeps the cosine.
     assert at(atoms, _SIN_U, 0, {(_A,): Fraction(-1)}) == {s: -1}
     assert at(atoms, _COS_U, 0, {(_A,): Fraction(-1)}) == {c: 1}
@@ -1084,19 +1084,19 @@ def test_the_checker_makes_a_wave_at_an_end_by_the_laws_of_waves() -> None:
 def test_the_checker_takes_the_atom_of_a_part_of_an_angle() -> None:
     """`3 a / 2` is three times `a / 2`, and not a multiple of `a`."""
     half = _waves_of({(_A,): Fraction(1, 2)})
-    assert certificates._at(half, _SIN_U, 0, {(_A,): Fraction(3, 2)}) == {
+    assert certificates.formulas._at(half, _SIN_U, 0, {(_A,): Fraction(3, 2)}) == {
         ((5, 1), (6, 2)): 4,
         ((5, 1),): -1,
     }
     whole = _waves_of({(_A,): Fraction(1)})
     with pytest.raises(certificates.Refused, match="an atom at an end is not in the list"):
-        certificates._at(whole, _SIN_U, 0, {(_A,): Fraction(3, 2)})
+        certificates.formulas._at(whole, _SIN_U, 0, {(_A,): Fraction(3, 2)})
     # With both in the list, the one that takes the fewest steps is used, as the prover does.
     both = _waves_of({(_A,): Fraction(1, 2)}, {(_A,): Fraction(1)})
-    assert certificates._at(both, _SIN_U, 0, {(_A,): Fraction(2)}) == {((7, 1), (8, 1)): 2}
+    assert certificates.formulas._at(both, _SIN_U, 0, {(_A,): Fraction(2)}) == {((7, 1), (8, 1)): 2}
     # An atom of the angle itself comes before any law, as it always did.
     own = _waves_of({(_A,): Fraction(1)}, {(_A,): Fraction(2)})
-    assert certificates._at(own, _SIN_U, 0, {(_A,): Fraction(2)}) == {((7, 1),): 1}
+    assert certificates.formulas._at(own, _SIN_U, 0, {(_A,): Fraction(2)}) == {((7, 1),): 1}
 
 
 def test_the_checker_asks_for_each_wave_that_a_law_needs() -> None:
@@ -1104,33 +1104,33 @@ def test_the_checker_asks_for_each_wave_that_a_law_needs() -> None:
     refused = pytest.raises(certificates.Refused, match="an atom at an end is not in the list")
     without_cosine = [one for n, one in enumerate(atoms) if n != 6]
     # The sine of the opposite angle needs the sine alone. A double angle needs both.
-    assert certificates._at(without_cosine, _SIN_U, 0, {(_A,): Fraction(-1)}) == {((5, 1),): -1}
+    assert certificates.formulas._at(without_cosine, _SIN_U, 0, {(_A,): Fraction(-1)}) == {((5, 1),): -1}
     with refused:
-        certificates._at(without_cosine, _SIN_U, 0, {(_A,): Fraction(2)})
+        certificates.formulas._at(without_cosine, _SIN_U, 0, {(_A,): Fraction(2)})
     # So does a sum, of every angle in it: `b` has no waves here.
     with refused:
-        certificates._at(atoms, _SIN_U, 0, {(_A,): Fraction(1), (_B,): Fraction(1)})
+        certificates.formulas._at(atoms, _SIN_U, 0, {(_A,): Fraction(1), (_B,): Fraction(1)})
     # A root of the angle is no wave of it, and neither is a wave of another angle.
     rooted = [*atoms[:5], certificates.Atom("root", of={(_A,): Fraction(1)}), atoms[6]]
     with refused:
-        certificates._at(rooted, _SIN_U, 0, {(_A,): Fraction(2)})
+        certificates.formulas._at(rooted, _SIN_U, 0, {(_A,): Fraction(2)})
     with refused:
-        certificates._at(atoms, _SIN_U, 0, {(_B,): Fraction(2)})
+        certificates.formulas._at(atoms, _SIN_U, 0, {(_B,): Fraction(2)})
     with refused:
-        certificates._at(atoms, _SIN_U, 0, {(_A, _B): Fraction(2)})
+        certificates.formulas._at(atoms, _SIN_U, 0, {(_A, _B): Fraction(2)})
 
 
 def test_a_term_of_an_end_with_zero_in_front_adds_nothing() -> None:
     """A file may write `0 a`. The sine of that is 0, and not the sine of `a`."""
     atoms = _waves_of({(_A,): Fraction(1)}, {(_B,): Fraction(1)})
     zero_a: dict[Any, Fraction] = {(_A,): Fraction(0), (_B,): Fraction(2)}
-    assert certificates._at(atoms, _SIN_U, 0, zero_a) == {((7, 1), (8, 1)): 2}
+    assert certificates.formulas._at(atoms, _SIN_U, 0, zero_a) == {((7, 1), (8, 1)): 2}
     only_zero: dict[Any, Fraction] = {(_A,): Fraction(0)}
-    assert certificates._at(atoms, _SIN_U, 0, only_zero) == {}
-    assert certificates._at(atoms, _COS_U, 0, only_zero) == {(): 1}
+    assert certificates.formulas._at(atoms, _SIN_U, 0, only_zero) == {}
+    assert certificates.formulas._at(atoms, _COS_U, 0, only_zero) == {(): 1}
     # The law itself does not rely on whoever calls it to have left such a term out.
-    assert certificates._wave_by_laws(atoms, "sin", zero_a) == {((7, 1), (8, 1)): 2}
-    assert certificates._wave_by_laws(atoms, "cos", only_zero) == {(): 1}
+    assert certificates.formulas._wave_by_laws(atoms, "sin", zero_a) == {((7, 1), (8, 1)): 2}
+    assert certificates.formulas._wave_by_laws(atoms, "cos", only_zero) == {(): 1}
 
 
 def test_random_ends_give_the_waves_that_floats_give() -> None:
@@ -1169,7 +1169,7 @@ def test_random_ends_give_the_waves_that_floats_give() -> None:
                 )
                 values[n] = math.sin(at) if one.kind == "sin" else math.cos(at)
         for wave, real in ((_SIN_U, math.sin), (_COS_U, math.cos)):
-            made = certificates._at(atoms, wave, 0, end)
+            made = certificates.formulas._at(atoms, wave, 0, end)
             total = sum(
                 float(share) * math.prod(values[x] ** power for x, power in monomial)
                 for monomial, share in made.items()
