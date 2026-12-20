@@ -3691,6 +3691,10 @@ class Statement:
       the motion exists and is the only one from the start, for the whole `time`. At every moment
       from 0 to `time`, all of `always` is true, and at the moment `time`, all of `goal` is. Each
       claim is `>` or `>=`.
+    - "emerges": `rates` has a clock, which begins at 0, where the other rates are singular. There is
+      one motion that is regular there: each other unknown is its series in the clock plus a power
+      of the clock times a number in a box. It goes on until the clock is `until`, and at that
+      moment all of `goal` is true. `start` is the place that the series has at the clock 0.
     - "repeats": `always` is true after any number of steps, if `given` is true, and `throughout`
       is true at each step.
     - "tells": there is one method, made of exact sums, products, divisions, and comparisons. Put in
@@ -3781,6 +3785,25 @@ class Statement:
     """The verified matrix and rank for a scalar statement with matrix products."""
     indexed: tuple[int, list[int], list[tuple[str, int, Polynomial]]] | None = None
     """The position, family values and verified folds of an indexed induction."""
+    emergence: "Emergence | None" = None
+    """For "emerges": the clock, the series, and the boxes of what is left over."""
+
+
+@dataclass
+class Emergence:
+    """For "emerges": what is said of the one motion that is regular at a singular point.
+
+    Each unknown z that moves, but the clock, is `series[z]` plus the clock to the power `order`
+    times a number in `box`, as far as the clock goes, up to `until`. `remainders` names, for some
+    of them, the unknown that stands for what is left of z over its series at the end.
+    """
+
+    clock: int
+    until: Fraction
+    series: dict[int, Polynomial]
+    orders: dict[int, int]
+    boxes: dict[int, tuple[Fraction, Fraction]]
+    remainders: dict[int, int]
 
 
 def _ask_unknowns(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
@@ -3828,6 +3851,7 @@ _FIELDS = {
     "reaches": {*_MOTION, "many", "most", "bits", "when", "gaps", "steps"},
     "periodic_orbit": {*_MOTION, "many", "most", "bits", "when", "gaps", "steps", "section"},
     "encloses": {*_MOTION, "time", "steps"},
+    "emerges": {*_MOTION, "clock", "until", "series", "errors", "remainders"},
     "comes_back": {*_MOTION, "back"},
     "tells": {*_MOTION, "endings", "method"},
     "no_closed_orbit": {*_MOTION, "weight", "proofs"},
@@ -4305,6 +4329,8 @@ def _read_statement(data: Json) -> Statement:
     )
     if statement.rule == "tells":
         _ask_what_it_tells(statement)
+    if statement.rule == "emerges":
+        statement.emergence = _read_emergence(data, atoms)
     if statement.rule == "there_is_by":
         statement.witness_terms = _read_witness_terms(data["terms"], atoms)
     if statement.rule in ("there_is", "refutes"):
@@ -4452,6 +4478,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "reaches": _check_reaches,
         "periodic_orbit": _check_periodic_orbit,
         "encloses": _check_encloses,
+        "emerges": _check_emerges,
         "comes_back": _check_comes_back,
         "tells": _check_tells,
         "no_closed_orbit": _check_no_closed_orbit,
