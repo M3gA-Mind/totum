@@ -142,7 +142,6 @@ DEFERRED: dict[tuple[str, str], str] = {
     ("invented_forces", "a_beat_grows_as_the_sideways_push_says"): "no verified source yet",
     ("invented_forces", "a_mirror_leaves_no_rhythm"): "no verified source yet",
     ("ladder_states", "slopes_push"): "no verified source yet",
-    ("lasers", "balance_with_heat"): "no verified source yet",
     ("least_action", "conserved"): "no verified source yet",
     ("least_time", "equal_times"): "no verified source yet",
     ("least_time", "fermat"): "no verified source yet",
