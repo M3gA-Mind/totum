@@ -51,8 +51,9 @@ def _cache_identity() -> str:
     # is a change to the checker, so it must not reuse a verdict that an older one gave.
     source = hashlib.sha256()
     for module in sorted(Path(__file__).parent.glob("*.py")):
-        source.update(f"{module.name}\0{module.stat().st_size}\0".encode())
-        source.update(module.read_bytes())
+        code = module.read_bytes()
+        source.update(f"{module.name}\0{len(code)}\0".encode())
+        source.update(code)
     checker = source.hexdigest()
     identity = {
         "format": FORMAT,
@@ -147,7 +148,7 @@ def check_file(path: str | Path, *, cache_dir: str | Path | None = None) -> Chec
     """Check a proof file, optionally reusing its exact, successful certificate verdict.
 
     The opt-in disk cache keys on every input to standalone replay: the exact compressed or plain
-    bytes, proof format, this checker source, and the Python implementation and version. Only a
+    bytes, proof format, the source of every module of this checker, and the Python implementation and version. Only a
     successful replay is stored. A miss is checked from the same byte snapshot that was hashed.
     """
     try:
