@@ -95,7 +95,7 @@ def test_collection_groups_library_checks_without_running_programs() -> None:
 from unittest.mock import patch
 
 import pytest
-from totum import library
+from totum.checking import library
 
 
 def refuse(path):

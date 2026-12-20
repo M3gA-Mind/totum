@@ -58,7 +58,7 @@ def _inside_a_claim(request: pytest.FixtureRequest) -> Iterator[None]:
     ("module", "names"),
     [
         (
-            "prover_motions",
+            "prover.motions",
             (
                 "Motion",
                 "change",
@@ -76,11 +76,11 @@ def _inside_a_claim(request: pytest.FixtureRequest) -> Iterator[None]:
             ),
         ),
         (
-            "prover_integrals",
+            "prover.integrals",
             ("abs_wave_integral", "by_parts", "integral", "integral_substitution"),
         ),
-        ("prover_events", ("event",)),
-        ("prover_finite_sets", ("greatest", "least")),
+        ("prover.events", ("event",)),
+        ("prover.finite_sets", ("greatest", "least")),
     ],
 )
 def test_claim_rules_live_in_their_modules_and_keep_their_exports(
