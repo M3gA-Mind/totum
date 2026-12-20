@@ -29,6 +29,12 @@ What the theorems prove, for every ripple of that kind:
 - The identity 2 G¹ + □h̄ = (divergence terms) for the Einstein tensor and the wave operator on
   the trace-reversed ripple, and the law that a gauge shift changes the divergence by -□ξ.
 
+For a vacuum cosine mode in Lorenz gauge, the covector is null when the amplitude is
+nonzero. Nonzero null covectors give two physical polarizations after residual gauge.
+A weak Brinkmann wave admits a local transverse traceless chart, and a plus wave
+changes the two transverse radii of a free-fall ring by opposite fractions at first order.
+See MTW §§35.4 to 35.6 and Carroll, Spacetime and Geometry §7.4.
+
 For a symmetric stress tensor, the program checks the pointwise mass, dipole and tensor virial
 balances. Integrating them gives the source-moment relations for a conserved source that
 vanishes at the boundary of a fixed spatial box throughout the time interval.
@@ -45,6 +51,8 @@ What they do not prove:
   which Totum cannot yet state. tinyhumansai/totum#629 tracks it. `lorenz_wave_operator` does
   the step for one ripple at a time. The dust example is checked in full for one closed-form
   ripple.
+- The integration of the source-moment balances over a box. Totum checks the pointwise
+  identities, and has no rule for integrating arbitrary fields with derivative premises.
 """
 
 _gravity = use("einstein_equations")
@@ -329,6 +337,11 @@ def trace_reversed(h, event):
     """Give h̄_ab = h_ab - η_ab tr(h)/2 for a symmetric ripple in Cartesian coordinates."""
     _check_event(event)
     table, eta = _symmetric_table(h, event, "ripple"), _gravity.flat(*event)
+    return _reverse_table(table, eta)
+
+
+def _reverse_table(table, eta):
+    """Trace-reverse a tensor table with the Cartesian flat metric."""
     trace = sum(eta[a][a] * table[a][a] for a in _AXES)
     return [[table[a][b] - eta[a][b] * trace / 2 for b in _AXES] for a in _AXES]
 
@@ -459,6 +472,227 @@ def the_gauge_change_shifts_the_divergence_by_box_xi():
 
     after = _divergence(trace_reversed(shifted, event), eta, event)
     return all(show(after[b] == before[b] - boxes[b]) for b in _AXES)
+
+
+_PLANE_SLOTS = tuple((a, b) for a in _AXES for b in range(a, 4))
+_PLANE_ETA = _gravity.flat(0, 0, 0, 0)
+
+
+def _plane_amplitude(entries):
+    """Fill the lower triangle from the ten independent amplitudes."""
+    slots = dict(zip(_PLANE_SLOTS, entries, strict=True))
+    return matrix(*(tuple(slots[min(a, b), max(a, b)] for b in _AXES) for a in _AXES))
+
+
+def _raise_plane_vector(k):
+    """Raise the covector index in Cartesian Minkowski coordinates."""
+    return vector(*(_PLANE_ETA[a][a] * k[a] for a in _AXES))
+
+
+def _plane_phase(k, event):
+    """Contract a constant wave covector against the event."""
+    return sum(k[a] * event[a] for a in _AXES)
+
+
+def _cosine_ripple(amplitude, k):
+    """Build the metric ripple from its constant trace-reversed amplitude."""
+    h = _reverse_table(amplitude.rows, _PLANE_ETA)
+
+    def at(*event):
+        """Evaluate the metric ripple at one event."""
+        phase = cos(_plane_phase(k, event))
+        return [[entry * phase for entry in row] for row in h]
+
+    return at
+
+
+def vacuum_plane_wave(amplitude, wave_vector):
+    """Give a vacuum cosine ripple from a symmetric trace-reversed amplitude and covector.
+
+    Give constant exact real entries in flat Cartesian coordinates with c = 1.
+    The amplitude must satisfy the Lorenz condition, and the wave covector must be null
+    whenever the amplitude is nonzero. A zero covector gives a constant ripple.
+    """
+    bar = matrix(*_symmetric_table(lambda: amplitude, (), "ripple"))
+    k = vector(*wave_vector)
+    if len(k) != 4:
+        raise ChemError("give four covector components for the vacuum plane wave")
+    raised = _raise_plane_vector(k)
+    if not all(_same(entry, 0) for entry in bar @ raised):
+        raise ChemError("a vacuum plane wave requires a Lorenz-gauge amplitude")
+    if not _same(_plane_phase(raised, k), 0) and not all(
+        _same(bar.rows[a][b], 0) for a, b in _PLANE_SLOTS
+    ):
+        raise ChemError("a nonzero vacuum plane wave requires a null wave vector")
+    return _cosine_ripple(bar, k)
+
+
+@theorem
+def a_cosine_plane_wave_reduces_the_lorenz_and_vacuum_equations():
+    """Differentiate h̄ = A cos(k·x) for all ten amplitudes and four covector components.
+
+    Its raised divergence is -(A k↑) sin(k·x), and its wave operator is -k² A cos(k·x).
+    For k ≠ 0, the sine factor is not identically zero: its gradient at the origin is k.
+    The cosine is one at the origin, including when k = 0. Thus the equations on the
+    entire wave are equivalent to the equations on the constant coefficients. The
+    derivative of the divergence carries the same four Lorenz coefficients, so those
+    conditions also make all derivative terms in the Einstein tensor identity vanish.
+    """
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    k = vector(*(unknown(f"k{a}") for a in _AXES))
+    amplitude = _plane_amplitude(unknown(f"A{a}{b}") for a, b in _PLANE_SLOTS)
+    raised = _raise_plane_vector(k)
+    norm = _plane_phase(raised, k)
+    lorenz = amplitude @ raised
+    phase = _plane_phase(k, event)
+    bar, divergence, slope = _lorenz_data(_cosine_ripple(amplitude, k), event)
+    return (
+        all(show(divergence[b] == -lorenz[b] * sin(phase)) for b in _AXES)
+        and all(show(slope[a][b] == -k[a] * lorenz[b] * cos(phase)) for a in _AXES for b in _AXES)
+        and all(
+            show(_box(bar[a][b], _PLANE_ETA, event) == -norm * amplitude.rows[a][b] * cos(phase))
+            for a, b in _PLANE_SLOTS
+        )
+    )
+
+
+@theorem
+def a_vacuum_plane_wave_has_a_null_wave_vector():
+    """The vacuum cosine coefficients force k² = 0 whenever any amplitude entry is nonzero.
+
+    The proof names an arbitrary nonzero entry a of the symmetric amplitude. The
+    coefficient equation is the same for each of the ten choices. The resulting
+    equality |k_spatial|² = k_t² gives unit phase speed in c = 1 coordinates for
+    nonzero k. At k = 0 the ripple is constant and has no phase speed.
+    """
+    amplitude = unknown("a", description="any nonzero entry of the trace-reversed amplitude")
+    k = vector(*(unknown(f"k{a}") for a in _AXES))
+    norm = _plane_phase(_raise_plane_vector(k), k)
+    with given(amplitude != 0, norm * amplitude == 0):
+        return show(norm == 0) and show(sum(k[a] ** 2 for a in range(1, 4)) == k[0] ** 2)
+
+
+def _plane_gauge(k, shift):
+    """Trace-reversed amplitude of gauge_ripple for ξ = shift sin(k·x)."""
+    table = [[k[a] * shift[b] + k[b] * shift[a] for b in _AXES] for a in _AXES]
+    return matrix(*_reverse_table(table, _PLANE_ETA))
+
+
+@theorem
+def a_null_sine_shift_is_residual_gauge():
+    """Check the gauge amplitude and homogeneous wave equation for a sine coordinate shift.
+
+    Its derivative has the cosine phase of the ripple. The Lorenz coefficient of the
+    shift is k² times the shift covector amplitude, which vanishes for any null k.
+    """
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    k = vector(*(unknown(f"k{a}") for a in _AXES))
+    shift = vector(*(unknown(f"b{a}") for a in _AXES))
+    phase = _plane_phase(k, event)
+    raised = _raise_plane_vector(k)
+    norm = _plane_phase(raised, k)
+
+    def component(a):
+        """Form one covector component at an arbitrary event."""
+        return lambda *point: shift[a] * sin(_plane_phase(k, point))
+
+    bar = trace_reversed(gauge_ripple(tuple(component(a) for a in _AXES)), event)
+    gauge = _plane_gauge(k, shift)
+    divergence = gauge @ raised
+    return (
+        all(show(bar[a][b] == gauge.rows[a][b] * cos(phase)) for a, b in _PLANE_SLOTS)
+        and all(
+            show(_box(shift[b] * sin(phase), _PLANE_ETA, event) == -norm * shift[b] * sin(phase))
+            for b in _AXES
+        )
+        and all(show(divergence[b] == norm * shift[b]) for b in _AXES)
+    )
+
+
+@theorem
+def a_null_plane_wave_has_exactly_two_polarizations():
+    """In a frame aligned with a nonzero null wave, the physical kernel is plus and cross.
+
+    The four Lorenz constraints on the ten entries of h̄ have rank four. The four
+    residual gauge parameters can give an arbitrary change to the time row of h
+    because the gauge-to-time-row matrix has rank four. Setting that row to zero
+    therefore selects a unique representative in each gauge class. The combined
+    eight constraints have rank eight and their checked kernel is spanned by
+    h_xx = -h_yy and h_xy = h_yx. In this kernel h and h̄ agree.
+    """
+    frequency = unknown("q", description="nonzero time component of the null covector")
+    k = vector(frequency, 0, 0, -frequency)
+    raised = _raise_plane_vector(k)
+    amplitudes = [_plane_amplitude(int(i == j) for i in range(10)) for j in range(10)]
+    # Work with the entries of h, so the four gauge conditions are coordinate rows.
+    lorenz = transpose(
+        matrix(*(matrix(*_reverse_table(h.rows, _PLANE_ETA)) @ raised for h in amplitudes))
+    )
+    time_rows = transpose(matrix(*(h.rows[0] for h in amplitudes)))
+    fixed = matrix(*time_rows.rows, *lorenz.rows)
+    gauge_fix = transpose(
+        matrix(
+            *(
+                _reverse_table(
+                    _plane_gauge(k, vector(*(int(a == b) for a in _AXES))).rows, _PLANE_ETA
+                )[0]
+                for b in _AXES
+            )
+        )
+    )
+    plus = vector(*(int((a, b) == (1, 1)) - int((a, b) == (2, 2)) for a, b in _PLANE_SLOTS))
+    cross = vector(*(int((a, b) == (1, 2)) for a, b in _PLANE_SLOTS))
+    with given(frequency != 0):
+        kernel = null_space(fixed)
+        return (
+            rank(lorenz) == 4
+            and rank(gauge_fix) == 4
+            and len(kernel) == 2
+            # The normalized kernel uses xy and yy as its free coordinates.
+            and all(show(kernel[0][i] == cross[i]) for i in range(len(_PLANE_SLOTS)))
+            and all(show(kernel[1][i] == -plus[i]) for i in range(len(_PLANE_SLOTS)))
+        )
+
+
+@theorem
+def spatial_rotations_preserve_the_plane_wave_constraints():
+    """Rotate the wave, amplitude and shift together and preserve gauge equivalence.
+
+    Each spatial coordinate plane rotation is orthogonal and fixes time. The checked
+    identities transport the null, Lorenz and time-row constraints and the gauge map.
+    Any nonzero spatial direction can be rotated onto z using two such rotations:
+    first rotate its xy projection onto x (or leave it at zero), then rotate in xz.
+    Thus the aligned kernel and gauge ranks apply to every nonzero null covector.
+    """
+    k = vector(*(unknown(f"k{a}") for a in _AXES))
+    shift = vector(*(unknown(f"b{a}") for a in _AXES))
+    bar = _plane_amplitude(unknown(f"A{a}{b}") for a, b in _PLANE_SLOTS)
+    cosine, sine = unknown("C"), unknown("S")
+    with given(cosine**2 + sine**2 == 1):
+        for i, j in ((1, 2), (1, 3)):
+            rows = [[int(a == b) for b in _AXES] for a in _AXES]
+            rows[i][i], rows[i][j] = cosine, -sine
+            rows[j][i], rows[j][j] = sine, cosine
+            rotation = matrix(*rows)
+            inverse = transpose(rotation)
+            product = rotation @ inverse
+            assert all(show(product.rows[a][b] == int(a == b)) for a, b in _PLANE_SLOTS)
+            moved_k, moved_shift = rotation @ k, rotation @ shift
+            moved_bar = rotation @ bar @ inverse
+            moved_gauge = _plane_gauge(moved_k, moved_shift)
+            gauge = rotation @ _plane_gauge(k, shift) @ inverse
+            before = rotation @ (bar @ _raise_plane_vector(k))
+            after = moved_bar @ _raise_plane_vector(moved_k)
+            before_time = rotation @ vector(*_reverse_table(bar.rows, _PLANE_ETA)[0])
+            after_time = _reverse_table(moved_bar.rows, _PLANE_ETA)[0]
+            assert show(
+                _plane_phase(moved_k, _raise_plane_vector(moved_k))
+                == _plane_phase(k, _raise_plane_vector(k))
+            )
+            assert all(show(after[b] == before[b]) for b in _AXES)
+            assert all(show(after_time[b] == before_time[b]) for b in _AXES)
+            assert all(show(moved_gauge.rows[a][b] == gauge.rows[a][b]) for a, b in _PLANE_SLOTS)
+    return True
 
 
 @theorem
@@ -619,3 +853,98 @@ def exact_contractions_have_the_linear_curvature_of_every_ripple():
                 for b in _AXES
             )
         )
+
+
+def _plus_ripple(profile):
+    """Return the transverse traceless ripple with h_xx = -h_yy = profile(t-z)."""
+
+    def h(t, x, y, z):
+        """Put the profile on the two transverse diagonal entries."""
+        value = profile(t - z)
+        return [[0, 0, 0, 0], [0, value, 0, 0], [0, 0, -value, 0], [0, 0, 0, 0]]
+
+    return h
+
+
+@theorem
+def brinkmanns_exact_wave_is_plus_polarized_at_first_order():
+    """Pull back the exact Brinkmann metric of shape ε F″/2, for any C³ profile F.
+
+    Use new coordinates (u, v, X, Y) with u = t - z and v = (t + z)/2 at ε = 0.
+    Keep u fixed and set the old coordinates to x = (1 + ε F/2) X,
+    y = (1 - ε F/2) Y and (t + z)/2 = v + ε F'(X² - Y²)/4.
+    This is a local chart for sufficiently small ε because its Jacobian is invertible
+    at ε = 0. The coefficient of ε in the pulled-back metric has just
+    h_XX = F(u), h_YY = -F(u). Returning to Cartesian time and longitudinal
+    coordinates leaves these transverse components unchanged.
+    """
+    u, v, x, y, eps = (unknown(axis) for axis in ("u", "v", "X", "Y", "eps"))
+    profile = field("F", of=[u], order=3)
+
+    shape_at_u = eps * partial(partial(profile(u), u), u) / 2
+
+    def shape(phase):
+        """At a pulled-back event the Brinkmann phase is the unchanged u."""
+        show(phase == u)
+        return shape_at_u
+
+    def to_brinkmann(u, v, x, y):
+        """Map Rosen-like coordinates to the Cartesian Brinkmann chart of wave."""
+        scale = eps * profile(u) / 2
+        shifted_v = v + eps * partial(profile(u), u) * (x**2 - y**2) / 4
+        return shifted_v + u / 2, (1 + scale) * x, (1 - scale) * y, shifted_v - u / 2
+
+    pulled = pulled_back(_gravity.wave(shape), to_brinkmann)(u, v, x, y)
+    diagonal = (0, 0, profile(u), -profile(u))
+    return all(
+        show(first_order(pulled[a][b], eps) == (diagonal[a] if a == b else 0))
+        for a in _AXES
+        for b in _AXES
+    )
+
+
+@theorem
+def a_plus_wave_stretches_and_squeezes_a_ring():
+    """A small free-fall ring in a C² plus wave has opposite first-order arm strains.
+
+    For the transverse traceless ripple h_xx = F(t-z) = -h_yy, the signed fractional
+    changes of the two axial radii are F/2 and -F/2 relative to the unperturbed ring.
+    Choose the rest congruence in these coordinates. Its infinitesimal separations
+    solve the linear geodesic-deviation equation in the local orthonormal axes,
+    with initial deviations and velocities obtained from these same scale factors.
+    This is infinitesimal separation and first order in wave strength, in units c = 1.
+    See gravitational_waves.they_shook_the_earth_by_less_than_a_proton for the
+    corresponding [detector arm strain](https://tinyhumansai.github.io/totum/library/gravitational_waves/#they_shook_the_earth_by_less_than_a_proton).
+    """
+    event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+    t = event[0]
+    profile = field("F", of=[t], order=2)
+    h = _plus_ripple(profile)
+    perturbation = h(*event)
+    curvature = linear_curvature(h, event)
+    axes = range(1, 4)
+    radius = tuple(unknown(axis) for axis in ("X0", "Y0", "Z0"))
+    strain = (perturbation[1][1] / 2, perturbation[2][2] / 2, 0)
+    # Squaring the first-order orthonormal scales gives the TT spatial metric.
+    eps = unknown("eps")
+    scales = tuple(1 + eps * value for value in strain)
+    spatial_metric = all(
+        show(first_order(scales[i - 1] ** 2, eps) == perturbation[i][i]) for i in axes
+    )
+    # R^i_{0j0} raises a spatial index with the background metric. The Riemann
+    # coefficient already has order one, so multiply by the unperturbed separation.
+    deviation = [strain[i - 1] * radius[i - 1] for i in axes]
+    tidal_equation = all(
+        show(
+            partial(partial(deviation[i - 1], t), t)
+            == -sum(curvature.riemann[i][0][j][0] * radius[j - 1] for j in axes)
+        )
+        for i in axes
+    )
+    # In TT coordinates h_0a = 0, hence the rest congruence has no coordinate
+    # acceleration: Γ^i_00 = ∂_0 h_i0 - ∂_i h_00 / 2 = 0.
+    at_rest = all(
+        show(partial(perturbation[i][0], t) - partial(perturbation[0][0], event[i]) / 2 == 0)
+        for i in axes
+    )
+    return spatial_metric and tidal_equation and at_rest and show(strain[0] == -strain[1])

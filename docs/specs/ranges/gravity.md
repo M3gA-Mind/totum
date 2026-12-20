@@ -67,11 +67,28 @@ shift exists. `linear_gravity.lorenz_wave_operator(h, event)` applies the step t
 returns `□h̄` and refuses a ripple whose divergence and its first derivatives are not zero at the
 event, under the current premises.
 
-One closed-form case is checked in full: constant dust at rest, `h = diag(-ρx²/2, …)`. It is in
+The matter equation is checked in full for constant dust at rest, `h = diag(-ρx²/2, …)`. It is in
 Lorenz gauge, its real Einstein tensor equals the scaled dust stress in all sixteen components,
 and its wave operator `□h̄` equals `-16πT`. The perfect-fluid check uses density and pressure
 scaled by `8π`, as required by `matter_tells_space_how_to_curve`.
 [Carroll, Spacetime and Geometry, §§7.1–7.2 and 7.5](https://pierre.ag.gerard.web.ulb.be/textbooks/books/Carroll_GR.pdf#page=287)
+
+## Vacuum plane waves
+
+`linear_gravity.vacuum_plane_wave(amplitude, wave_vector)` takes a symmetric
+trace-reversed amplitude and a four-component covector with constant exact real
+entries. In the Cartesian Minkowski chart with c = 1, the Lorenz condition is
+`k^a A_ab = 0`. The vacuum condition for nonzero amplitude requires a null
+covector, so the phase speed is one. A zero covector gives a constant ripple.
+The four Lorenz constraints and four residual gauge freedoms leave two physical
+polarizations for every nonzero null covector.
+
+The Brinkmann pull-back holds to first order in wave strength for any C³
+profile F, with Brinkmann shape ε F″/2. The local chart is regular near ε = 0
+at each event. The free-fall ring theorem uses a C² plus profile, infinitesimal
+separations, and the initial data of the coordinate-rest congruence. The axial
+fractional changes relative to the unperturbed ring are F/2 and −F/2 at first
+order. These are exact coefficients at ε = 0.
 
 ## Source moments and quadrupole radiation
 
