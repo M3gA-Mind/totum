@@ -81,7 +81,10 @@ def the_tail_weight_gives_a_monotone_amplitude_bound():
     energy, tail, slope = [unknown(name) for name in ("E", "Q", "E'")]
     frequency, potential = unknown("omega", above=0), unknown("V", above=0)
     coupling = potential / frequency
-    with given(slope >= -coupling * energy, example=[slope == 0, energy == 1, potential == 1, frequency == 1]):
+    with given(
+        slope >= -coupling * energy,
+        example=[slope == 0, energy == 1, potential == 1, frequency == 1],
+    ):
         weighted = energy * exp(-tail / frequency)
         derivative = change(weighted, [(energy, slope), (tail, -potential)])
         factor = slope + coupling * energy
@@ -161,9 +164,8 @@ def the_s_wave_band_bounds_the_thermal_occupation():
     """The occupation throughout the band is bounded by its values at the two ends."""
     z, circle = unknown("M omega", above=0), unknown("circle", above=3)
     with given(z >= _BAND_START, z <= _BAND_END, example=[z == _BAND_START, circle == 4]):
-        return (
-            show(_occupation(z, circle) >= _occupation(_BAND_END, circle))
-            and show(_occupation(z, circle) <= _occupation(_BAND_START, circle))
+        return show(_occupation(z, circle) >= _occupation(_BAND_END, circle)) and show(
+            _occupation(z, circle) <= _occupation(_BAND_START, circle)
         )
 
 
@@ -183,19 +185,30 @@ def _band_weight(mass_, circle):
 @theorem
 def the_s_wave_band_weight_is_the_integrated_energy_per_mode():
     """The energy omega times the mode density 1/(2 pi) integrates to the band weight."""
-    mass_, frequency = unknown("M", above=0), unknown("omega")
+    mass_, z = unknown("M", above=0), unknown("M omega")
     circle = unknown("circle", above=3)
-    primitive = frequency**2 / (4 * circle)
-    return show(
-        integral(
-            primitive,
-            [(frequency, 1)],
-            by=frequency,
-            start=_BAND_START / mass_,
-            end=_BAND_END / mass_,
-        )
+    # With omega = z/M, omega d omega = z dz/M².
+    primitive = z**2 / (4 * circle * mass_**2)
+    return show(partial(primitive, z) == (z / mass_) / (2 * circle * mass_)) and show(
+        integral(primitive, [(z, 1)], by=z, start=_BAND_START, end=_BAND_END)
         == _band_weight(mass_, circle)
     )
+
+
+@theorem
+def multiplying_transmission_and_occupation_bounds_the_power_density():
+    """If L <= Γ <= 1 and n_min <= n <= n_max, then L n_min <= Γ n <= n_max."""
+    lower, gamma, n_min, n, n_max = [
+        unknown(name, above=0) for name in ("L", "Gamma", "n min", "n", "n max")
+    ]
+    with given(
+        lower <= gamma,
+        gamma <= 1,
+        n_min <= n,
+        n <= n_max,
+        example=[lower == 1 / 2, gamma == 3 / 4, n_min == 1, n == 2, n_max == 3],
+    ):
+        return show(lower * n_min <= gamma * n) and show(gamma * n <= n_max)
 
 
 def s_wave_band_power_bounds(mass_):

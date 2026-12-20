@@ -1594,6 +1594,7 @@ def test_scalar_hawking_transmission_and_band_power() -> None:
     low_l1, _ = scattering.transmission_bounds(1, exact("1/8"), 1)
     assert 0 < low_l1 < low
     assert scattering.transmission_bounds(2, exact("1/16"), 0) == (low, high)
+    assert scattering.transmission_bounds(1, exact("1/1000000"), 0) == (0, 1)
 
     lower, upper = scattering.s_wave_band_power_bounds(1)
     assert exact("0.0000016") < lower < exact("0.0000017")
@@ -1614,3 +1615,11 @@ def test_scalar_hawking_bounds_refuse_inputs_outside_their_range() -> None:
             scattering.transmission_bounds(mass, frequency, degree)
     with pytest.raises(ChemError, match="mass must be positive"):
         scattering.s_wave_band_power_bounds(-1)
+
+
+@pytest.mark.library_program("cosmos/hawking_scattering")
+def test_scalar_hawking_scattering_proofs_replay() -> None:
+    result = check_once(LIBRARY / "cosmos/hawking_scattering.totum.py")
+    assert result.ok, result.problems
+    assert not result.left_out
+    _proved_again(result)
