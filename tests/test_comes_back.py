@@ -10,6 +10,7 @@ from textwrap import dedent
 from typing import Any
 
 import pytest
+from conftest import add_normalized_construction
 
 from totum import ChemError, certificates
 from totum.certificates import Atom, Polynomial, Refused, Statement
@@ -506,6 +507,7 @@ def test_a_statement_about_numbers_is_refused(spring_data: dict[str, Any]) -> No
         for link in other.get("links", []):
             link["statement"] += 1
     one["back"] = 0
+    add_normalized_construction(data)
     assert why(data) == "it: it builds on nothing that is so at a later moment"
 
 
