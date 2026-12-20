@@ -161,7 +161,8 @@ claim that it cannot show, with a case if it finds one.
 - `show(..., rates=..., using=[...])` checks a comparison at the last moment in a chain.
   Each theorem contributes only the claims [valid at that moment](../every-case/joining.md#what-each-proof-contributes).
   For a claim from that moment onward, use `joined` with `always`.
-- `handed_over(first, second)` takes two theorems that used `reaches`, with the same number of them, put together
+- `handed_over(first, second)` takes two theorems that used `reaches`, or a first that used `emerges` (the box that it
+  shows is the start of the second), with the same number of them, put together
   in order. It has no rates of its own, so `joined` cannot use it, and it can only be the second of another
   `handed_over`. Each claim that the second starts from, and each it is `given`, has to follow from *one* claim of the
   first's goal, or of what the first is given or starts at about what does not move in it: a positive multiple of it,

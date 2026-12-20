@@ -14,6 +14,7 @@ from totum.amplitudes import Amplitude, amplitude, phase
 from totum.atoms import *
 from totum.bonding import anticlockwise, bond, clockwise, double, ring, single, triple
 from totum.box_roots import RootBox, check_krawczyk_certificate, root_in
+from totum.centres import emerges
 from totum.certificates import (
     check_instability_certificate,
     check_linear_program_certificate,
@@ -339,6 +340,7 @@ __all__ = [
     "dot",
     "double",
     "electron",
+    "emerges",
     "encloses",
     "enclosure",
     "ending",

@@ -22,6 +22,7 @@ from typing import Any, overload
 
 from totum.bonding import Fragment
 from totum.branches import every_path, reached_by
+from totum.centres import emerges as emerges
 from totum.certificates import Refused, _check_gene_reaction
 from totum.chemistry import Mixture, Reaction, Species, Structure, differences
 from totum.complex_gamma import complex_gamma as complex_gamma
@@ -686,6 +687,7 @@ _PROVING = (
     "settles_at",
     "reaches",
     "encloses",
+    "emerges",
     "eventually",
     "joined",
     "repeats",

@@ -61,7 +61,7 @@ These names are available to every program:
 
 `charge`, `clockwise`, `comes_back`, `conserved`, `cos`, `count`, `counted_geometric_sum`, `cross`.
 
-`describe`, `det`, `digits`, `dna`, `dot`, `double`, `electron`, `encloses`.
+`describe`, `det`, `digits`, `dna`, `dot`, `double`, `electron`, `emerges`, `encloses`.
 
 `enclosure`, `ending`, `essential`, `event`, `eventually`, `exact`, `exact_log`, `exchange`, `exp`, `field`, `first_order`, `for_each_n`.
 

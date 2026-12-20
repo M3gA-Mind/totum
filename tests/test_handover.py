@@ -156,8 +156,9 @@ def test_refuses_a_first_motion_that_is_not_one_of_reaches() -> None:
     def it_cools_in_two_stages():
         return handed_over(it_is_positive, it_then_cools_faster)
     """
-    assert "theorem 'it_is_positive' shows numbers, and `handed_over` takes `reaches` there" in (
-        problem(HEAD, SECOND, first)
+    assert (
+        "theorem 'it_is_positive' shows numbers, "
+        "and `handed_over` takes `reaches` or `emerges` there" in (problem(HEAD, SECOND, first))
     )
 
 
@@ -171,7 +172,7 @@ def test_refuses_a_hand_over_as_the_first_motion() -> None:
     def it_again():
         return handed_over(it_cools_in_two_stages, it_then_cools_faster)
     """
-    assert "`handed_over` takes `reaches` there" in problem(HEAD, SECOND, more)
+    assert "`handed_over` takes `reaches` or `emerges` there" in problem(HEAD, SECOND, more)
 
 
 def test_refuses_theorems_that_followed_different_numbers_of_motions() -> None:
@@ -249,8 +250,20 @@ def test_rejects_a_goal_that_is_not_that_of_the_second_motion() -> None:
     def other(s: dict[str, Any]) -> None:
         s["goal"][0][1] = [["1", [[0, 1]]]]
 
-    problems = certificates.check(_with(other)).problems
-    assert problems
+    assert "the goal is not that of the second" in why(_with(other))
+
+
+def test_rejects_a_first_motion_that_is_not_reaches_or_emerges() -> None:
+    first = """
+    @theorem
+    def it_is_positive():
+        with given(k > 0):
+            return show(k > 0)
+    """
+    data = written(ran(HEAD, first, SECOND, BOTH))
+    [[hand]] = [[s] for s in data["statements"] if s["rule"] == "handover"]
+    hand["links"][0]["statement"] = 1
+    assert "a hand-over takes these motions, in this order only" in why(data)
 
 
 def _with(change: Any) -> dict[str, Any]:
