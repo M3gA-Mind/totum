@@ -201,22 +201,31 @@ def _rigid_layer(rayleigh_number: str, churning: bool) -> tuple[object, ...]:
     return (churning, gap, 20 * gap, drop, expansion, viscosity, rate)
 
 
-def test_rigid_plates_do_not_decide_between_the_published_number_and_the_proved_bound() -> None:
-    """The least Rayleigh number is published as 1707.762 and bounded above by 1707.7627, so a
-    layer at 1707.9 churns, though the old number 1708 said it did not. Nothing is claimed there."""
+def test_rigid_plates_churn_at_a_rayleigh_number_between_the_published_one_and_1708() -> None:
+    """The least number is at most 1707.7627, so a layer at 1707.9 churns, which 1708 denied."""
     onset = use("heat_flow").convection_onset
-    for number in ("1707.9", "1707.7622", "1707.7627"):
+    assert onset(*_rigid_layer("1707.9", True))
+    assert not onset(*_rigid_layer("1707.9", False))
+    assert onset(*_rigid_layer("1707.8", True))
+    assert onset(*_rigid_layer("1708.5", True))
+    assert not onset(*_rigid_layer("1708.5", False))
+
+
+def test_rigid_plates_rest_below_the_published_number() -> None:
+    onset = use("heat_flow").convection_onset
+    assert onset(*_rigid_layer("1707.7", False))
+    assert not onset(*_rigid_layer("1707.7", True))
+    assert onset(*_rigid_layer("1707.7614", False))
+
+
+def test_rigid_plates_are_not_decided_between_the_published_number_and_the_proved_bound() -> None:
+    """Nothing bounds the number from below but its printed digits, so the band is refused."""
+    onset = use("heat_flow").convection_onset
+    for number in ("1707.7615", "1707.7622", "1707.7627"):
         for churning in (True, False):
             case = _rigid_layer(number, churning)
             assert not onset.applies(*case)
             with pytest.raises(ChemError, match="law 'convection_onset' does not cover"):
                 onset(*case)
-
-
-def test_rigid_plates_churn_above_the_proved_bound_and_rest_below_the_published_number() -> None:
-    onset = use("heat_flow").convection_onset
-    assert onset(*_rigid_layer("1707.8", True))
-    assert not onset(*_rigid_layer("1707.8", False))
-    assert onset(*_rigid_layer("1708.5", True))
-    assert onset(*_rigid_layer("1707.7", False))
-    assert not onset(*_rigid_layer("1707.7", True))
+    assert onset.applies(*_rigid_layer("1707.76149", False))
+    assert onset.applies(*_rigid_layer("1707.76271", True))
