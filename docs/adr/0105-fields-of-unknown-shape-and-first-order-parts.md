@@ -1,6 +1,6 @@
 # 105. Fields of unknown shape and first-order parts
 
-**Status:** Proposed
+**Status:** Fields implemented in #611. First-order parts proposed.
 
 To derive the linearized field equations, write the metric as `η + eps * h`, with
 `h` an arbitrary symmetric ripple on flat spacetime, and keep the coefficient

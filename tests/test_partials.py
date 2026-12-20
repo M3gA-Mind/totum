@@ -266,14 +266,16 @@ def test_mixed_partials_of_a_field_commute() -> None:
 
 
 def test_a_wrong_wave_speed_is_refused_with_a_counterexample() -> None:
-    result = check(dedent("""
+    result = check(
+        dedent("""
         @theorem
         def wrong_speed():
             x, t = unknown("x"), unknown("t")
             F = field("F", "1", of=[x], order=2)
             u = F(x - 2*t)
             return show(partial(partial(u, t), t) == partial(partial(u, x), x))
-        """))
+        """)
+    )
     assert len(result.problems) == 1
     message = result.problems[0].message
     assert "jet point" in message
@@ -291,16 +293,38 @@ def test_certificate_refuses_a_tampered_field_derivative() -> None:
             return show(curved == curved)
         """)
     [statement] = data["statements"]
-    jet = next(atom["jet"] for atom in statement["atoms"] if "jet" in atom and atom["jet"]["index"] == [2])
+    jet = next(
+        atom["jet"] for atom in statement["atoms"] if "jet" in atom and atom["jet"]["index"] == [2]
+    )
     jet["index"] = [3]
     assert certificates.check(data).problems
 
 
 def test_a_field_refuses_a_derivative_above_its_declared_order() -> None:
-    result = check(dedent("""
+    result = check(
+        dedent("""
         x = unknown("x")
         F = field("F", "1", of=[x], order=1)
         partial(partial(F(x), x), x)
-        """))
+        """)
+    )
     assert len(result.problems) == 1
     assert "order" in result.problems[0].message
+
+
+def test_a_counterexample_cannot_assign_different_jets_at_the_same_point() -> None:
+    result = check(
+        dedent("""
+        @theorem
+        def coincident_arguments():
+            x, t = unknown("x"), unknown("t")
+            F = field("F", "1", of=[x], order=1)
+            with given(x == 0):
+                return show(partial(F(t + x), t) == partial(F(t), t))
+        """)
+    )
+    # A prover can conservatively leave the equality open. It cannot refute it.
+    for problem in result.problems:
+        assert "counterexample" not in problem.message
+        assert "jet point" not in problem.message
+        assert "NameError" not in problem.message

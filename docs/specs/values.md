@@ -19,6 +19,7 @@ so does a test such as `isinstance(x, Quantity)`.
 | `Algebraic` | `turn` | an exact number made of turns, which may be complex |
 | `Amplitude` | `amplitude`, `phase` | a complex number whose two parts are quantities |
 | `Unknown` | `unknown`, `angle`, `integer`, `integral`, indexed family members and prefixes, and arithmetic with them | a formula in numbers that nobody has chosen |
+| `Field` | `field` | a scalar profile of unknown shape, callable with one formula per coordinate |
 | `Motion` | `motion`, `+` | immutable state and rate pairs; addition sums rates of shared states; `model.equilibrium(state)` derives a coordinate of a nonsingular affine system of up to six states |
 | `Vector`, `Matrix` | `vector`, `matrix`, `cross`, `transpose`, `@` | a fixed list or grid of numbers or formulas; vectors also admit exact algebraic entries for Hermitian dot products |
 | `Structure` | `H * 2 + O` | a formula: which atoms, and not how they are joined |
@@ -158,6 +159,10 @@ is asked. `sqrt`, `exp`, `log`, `sin`, `cos`, `abs`, `change`, `partial`, and th
 [other real functions](language/functions.md) take and return formulas. It prints as it would be written: `x**2 + 1` prints as `1 + x^2`. `**` takes a whole number, another exact number, or a formula as
 the power, and [a power that is not whole](exp-log/powers.md) is a root, or e to a
 log: `p ** y` prints as `exp(y log(p))`.
+
+Calling a [`Field`](language.md#fields-of-unknown-shape) returns an `Unknown` in the declared
+value unit. A call and its partial derivatives represent entries of the field's jet at the call's
+arguments.
 
 ## Chemistry
 

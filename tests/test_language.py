@@ -216,6 +216,7 @@ def test_the_words_of_the_proofs_are_words_of_the_language() -> None:
         "increases",
         "mean_value",
         "taylor_bound",
+        "field",
     ):
         assert getattr(language, word) is getattr(totum, word)
 

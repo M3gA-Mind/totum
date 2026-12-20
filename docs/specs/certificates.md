@@ -76,6 +76,15 @@ The checker differentiates the source independently, checks the domain and the e
 and checks that the final residual matches the comparison shown by the algebraic proof. The
 printed theorem retains the derivatives, even if the expanded residual is zero.
 
+A `jet` atom records a field name, ordered coordinate references and dimensions, a field value
+dimension, and its maximum derivative order. The atom also gives the ordered application arguments
+with their dimensions, the derivative index, and the result dimension. The index has one count per
+coordinate. Its all-zero form denotes the field value. The checker validates the index and
+dimensions against the declaration. To replay a partial, it differentiates each argument in the
+selected axis and builds the sum of those derivatives times the jet entries with the respective
+counts raised by one. A fixed slot contributes zero. The reconstructed derivative must match the
+expanded derivative in the residual.
+
 `rank_certificate(matrix)` writes a rational matrix, its proposed rank, row and column indices of a
 square minor, and `columns - rank` null vectors. `check_rank_certificate(data)` checks that the
 minor is nonzero, each vector is in the null space, and the listed free coordinates of the vectors
@@ -206,7 +215,7 @@ cases with the checker's lists of statement rules and primitive steps.
 | Statement rule | Forged-certificate test | Exact simulation |
 | --- | --- | --- |
 | `numbers` | Remove its proof | — |
-| `partials` | Change the derivative axis or remove its source domain | — |
+| `partials` | Change the derivative axis or field jet index, or remove the source domain | — |
 | `cases` | Change the split to leave out equality | — |
 | `each_n` | Remove the claim for large n or change either polynomial construction | — |
 | `eventually` | Replace its distance and rate with zero | — |
