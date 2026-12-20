@@ -1079,7 +1079,12 @@ def _factors(table, m, n, a, b, apart):
     return [table[m][n], moving, table[m + 1][n]]
 
 
-@law
+@law(
+    always=(
+        "The push between two clouds of charge is an inner product of the clouds, so Schwarz's "
+        "inequality holds for every pair of functions."
+    )
+)
 def clouds_push_themselves_the_most(table):
     """Two clouds of charge never push each other more than they push themselves (Schwarz).
 

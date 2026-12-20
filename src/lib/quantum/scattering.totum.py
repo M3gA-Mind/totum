@@ -283,6 +283,10 @@ _x, _separation, _u, _v = (unknown(s) for s in ("detuning", "separation", "real"
 
 
 @law(
+    always=(
+        "The two equations are the parts of one equation that defines a pure elastic pole, so "
+        "they hold at every detuning on it."
+    ),
     over=(_x, _u, _v),
     source="J. R. Taylor, Scattering Theory (1972), §20, pure Breit-Wigner pole",
 )
@@ -292,6 +296,10 @@ def elastic_pole_real(detuning, real, imaginary):
 
 
 @law(
+    always=(
+        "The two equations are the parts of one equation that defines a pure elastic pole, so "
+        "they hold at every detuning on it."
+    ),
     over=(_x, _u, _v),
     source="J. R. Taylor, Scattering Theory (1972), §20, pure Breit-Wigner pole",
 )
@@ -507,10 +515,14 @@ def area_by_angle(shifts, k, slices=60):
     return 2 * pi * total * 2 / (3 * slices)
 
 
-@law
+def _a_wave_that_leaves_the_beam(area, k, forward):
+    """The wave number is above zero."""
+    return k > 0 * k
+
+
+@law(when=_a_wave_that_leaves_the_beam)
 def optical_theorem(area, k, forward):
     """The total area is (4 pi / k) Im f(0): what leaves the beam is shown by the forward wave."""
-    _need(k=k)
     return abs(area - 4 * pi / k * forward) < area / 10**4
 
 
@@ -1308,3 +1320,14 @@ def the_natural_rubidium_pole_underpredicts_the_trapped_atoms_wing():
     predicted = peak_extinction * breit_wigner_fraction(at, center, width, separation)
     miss = wing_extinction - predicted
     return exact("0.013") < middle(miss) < exact("0.014") and abs(miss.value) <= miss.error
+
+
+@theorem
+def the_optical_theorem_needs_a_wave_number_above_zero():
+    """A wave number of zero is refused, and not found to break the theorem."""
+    shifts = [hard_ball_tan_shift(m, _one_per_nm, _nm).value for m in range(4)]
+    area = area_by_angle(shifts, _one_per_nm)
+    forward = forward_part_in_step(shifts, _one_per_nm)
+    return optical_theorem.applies(area, _one_per_nm, forward) and not (
+        optical_theorem.applies(area, 0 * _one_per_nm, forward)
+    )

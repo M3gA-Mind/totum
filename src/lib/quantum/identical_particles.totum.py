@@ -84,7 +84,15 @@ def both_found(first_in_a, first_in_b, second_in_a, second_in_b, fermions: bool)
     return _superposition.chance(ways) / 2
 
 
-@law(source="W. Pauli, Exclusion principle and quantum mechanics, Nobel Lecture (1946)")
+def _occupation_numbers(occupation):
+    """Each occupation is a whole number, not below zero."""
+    return all(isinstance(number, int) and number >= 0 for number in occupation)
+
+
+@law(
+    when=_occupation_numbers,
+    source="W. Pauli, Exclusion principle and quantum mechanics, Nobel Lecture (1946)",
+)
 def exclusion(occupation):
     """No two identical fermions share a state (Pauli). The case lists how many fill each."""
     return all(number in (0, 1) for number in occupation)
@@ -235,4 +243,12 @@ def the_exchange_area_of_two_real_waves_follows_the_spin_count_and_refuses_no_sp
         and exchange_area(a, b, half) == 7 * square
         and exchange_area(a, b, 1) == 17 * square
         and len(refused) == 2
+    )
+
+
+@theorem
+def an_occupation_is_a_whole_number_not_below_zero():
+    """A negative count, and half a particle, are refused, and not found to break the rule."""
+    return exclusion.applies([1, 0, 1]) and not any(
+        exclusion.applies(filling) for filling in ([-1, 0], [exact("1/2"), 0])
     )

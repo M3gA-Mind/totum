@@ -172,3 +172,20 @@ files, records of guesses, and parser error messages. An error message may name 
 identifier. A program can explicitly read and disclose the alleles it receives, so these
 rules describe Totum's own handling. See [ADR 51](../adr/0051-describe-the-chemistry-of-life.md)
 and [Sequences and genomes](sequences.md).
+
+
+## Core knockout comparison
+
+The E. coli MG1655 core growth network adds the published biomass drain to the chemical
+reactions. An exact LP certificate shows what the model can attain at steady state under its
+oxygenated glucose exchange limits. A gene can be essential in the model when all feasible
+knockout fluxes give zero biomass, or when no knockout flux satisfies the constraints.
+[Bespoke biomass coefficients and published charge conventions](https://doi.org/10.1128/ecosalplus.10.2.1).
+
+The [Keio experiment](../../examples/experiments/keio_glucose.totum.py) compares the computed
+calls with growth of BW25113 deletion strains in glucose MOPS after 48 hours. The endpoint is
+the reported OD600 relative to the Figure 6 cutoff of 0.084. Both strains are K-12. The model’s
+finite oxygen uptake cap is hypothetical, and the experiment reports an incubation without
+shaking. The workbook provides comparable readings for 128 of the 134 modeled genes.
+124 calls agree and four disagree. The paper gives no assay-specific false-positive rate
+for this cutoff. [Baba et al., Figure 6 and Supplementary Table 3](https://doi.org/10.1038/msb4100050).

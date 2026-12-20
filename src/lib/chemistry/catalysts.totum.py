@@ -28,7 +28,12 @@ _per_second = quantity("1 s^-1")
 _none = quantity("0 mol/L")
 
 
-@law
+@law(
+    always=(
+        "A catalyst on both sides in equal amounts adds the same atoms and charge to each side, "
+        "so it cannot change whether the reaction balances."
+    )
+)
 def catalyst_keeps_the_balance(plain, catalysed, catalyst):
     """A catalyst stands on both sides in the same amount, so the reaction balances as before.
 
@@ -49,7 +54,12 @@ def rate_constant(prefactor, barrier, temperature):
     return prefactor * exp(-barrier / (_R * temperature))
 
 
-@law
+def _four_rate_constants(forward, back, forward_catalysed, back_catalysed):
+    """All four rate constants are above zero."""
+    return all(x > 0 * x for x in (forward, back, forward_catalysed, back_catalysed))
+
+
+@law(when=_four_rate_constants)
 def catalyst_leaves_equilibrium(forward, back, forward_catalysed, back_catalysed):
     """The ratio of the two rate constants is the same with the catalyst as without it.
 
@@ -723,7 +733,12 @@ def share_covered(sticking, leaving, pressures):
     return shares_covered(sticking, leaving, pressures)[0]
 
 
-@law
+def _one_gas_that_leaves(covered, sticking, leaving, pressure):
+    """The sticking and the pressure are not below zero, and the leaving rate is above zero."""
+    return not sticking < 0 * sticking and not pressure < 0 * pressure and leaving > 0 * leaving
+
+
+@law(when=_one_gas_that_leaves)
 def langmuir_isotherm(covered, sticking, leaving, pressure):
     """One gas on a surface covers K p / (1 + K p) of the sites, where K = sticking / leaving.
 
@@ -831,7 +846,12 @@ def no_faster_than_meeting(specificity, limit, charge, other_charge):
 _PERFECT = quantity("100000000 L/mol/s")
 
 
-@law
+def _an_enzyme_that_does_something(specificity):
+    """The specificity is above zero at its measured value, whatever its error bound."""
+    return specificity.value > 0
+
+
+@law(when=_an_enzyme_that_does_something)
 def kinetically_perfect(specificity):
     """The enzyme's kcat/Km is at least 10^8 L/mol/s, the low end of the range for perfect ones.
 
@@ -1233,4 +1253,21 @@ def yeast_tim_is_not_shown_to_be_perfect_by_these_numbers():
         and not no_faster_than_meeting.applies(_tim_specificity, _floor, -1, -2)
         and needed < exact("1/5")
         and needed.least < exact("1/20") < needed.most
+    )
+
+
+@theorem
+def the_rate_laws_refuse_a_rate_of_none_and_a_gas_that_never_leaves():
+    """A rate constant of none, a pressure below zero, and an idle enzyme are refused."""
+    rate = quantity("1 s^-1")
+    sticking, leaving, pressure = quantity("2 bar^-1 s^-1"), quantity("4 s^-1"), quantity("2 bar")
+    return (
+        catalyst_leaves_equilibrium.applies(rate, rate, 2 * rate, 2 * rate)
+        and not catalyst_leaves_equilibrium.applies(rate, 0 * rate, 2 * rate, 2 * rate)
+        and not catalyst_leaves_equilibrium.applies(rate, rate, 2 * rate, 0 * rate)
+        and langmuir_isotherm.applies(exact("1/2"), sticking, leaving, pressure)
+        and not langmuir_isotherm.applies(exact("1/2"), sticking, 0 * leaving, pressure)
+        and not langmuir_isotherm.applies(exact("1/2"), sticking, leaving, -pressure)
+        and kinetically_perfect.applies(quantity("1e9 L/mol/s"))
+        and not kinetically_perfect.applies(quantity("0 L/mol/s"))
     )

@@ -104,3 +104,6 @@ Both slits open, 3000 electrons
                   ######    #######   ########    #######    ######
      ######### ###########################################  ########## ########
 ```
+
+- [Keio glucose growth](keio_glucose.totum.py) compares E. coli core knockout predictions with
+  the published screen and prints agreements, missing readings, and each disagreement.

@@ -201,7 +201,12 @@ def _two_electrons(distance, equal_spins):
     return _worth(energies, overlaps, off, state, distance)
 
 
-@law
+def _a_count_of_atoms(energy, atoms):
+    """The number of atoms is a whole number, not below zero."""
+    return isinstance(atoms, int) and atoms >= 0
+
+
+@law(when=_a_count_of_atoms)
 def surely_bound(energy, atoms):
     """A state with less energy than the separate atoms cannot come apart by itself.
 
@@ -273,10 +278,10 @@ def two_hydrogen_atoms_form_a_bond():
 @theorem
 def equal_spins_do_not_bond():
     """Electrons with equal spins cannot both be in the middle (Pauli), so the atoms repel."""
-    # Two electrons with spin up in one place break the exclusion rule; and at
-    # 1, 2, and 3 Bohr radii, the best state of equal spins lies above two
-    # atoms.
-    return not _identical.exclusion({"the middle, spin up": 2}) and not any(
+    # Two electrons with spin up in one place break the exclusion rule (the
+    # occupation of "the middle, spin up" is 2); and at 1, 2, and 3 Bohr radii,
+    # the best state of equal spins lies above two atoms.
+    return not _identical.exclusion([2]) and not any(
         surely_bound(two_electrons(exact(d), equal_spins=True), 2) for d in (1, 2, 3)
     )
 
@@ -333,3 +338,11 @@ def the_energy_of_an_atom_is_exact():
     wave = _schrodinger.hydrogen_wave(1, 0, lambda x, y, z: 1)
     at = [(exact(1), exact(2), exact(2)), (exact(2), exact(3), exact(6))]
     return _schrodinger.stationary(wave, _schrodinger.pull_of(1), atom, at)
+
+
+@theorem
+def a_number_of_atoms_is_whole_and_not_below_zero():
+    """Minus one atom, and half of one, are refused and not found to be bound."""
+    return surely_bound.applies(-1, 1) and not any(
+        surely_bound.applies(-1, atoms) for atoms in (-1, exact("1/2"))
+    )

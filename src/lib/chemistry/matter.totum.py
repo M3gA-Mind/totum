@@ -19,7 +19,12 @@ def particles(n):
     return n * constants.avogadro
 
 
-@law
+def _a_sample_of_a_compound(element, x, element_mass, total_mass):
+    """The compound has the element, and the two masses are above zero."""
+    return count(element, x) > 0 and element_mass > 0 * element_mass and total_mass > 0 * total_mass
+
+
+@law(when=_a_sample_of_a_compound)
 def definite_proportions(element, x, element_mass, total_mass):
     """A pure compound always holds each element in the same proportion by mass."""
     return element_mass * mass(x) == total_mass * count(element, x) * mass(element)
@@ -147,4 +152,15 @@ def water_holds_twice_as_many_hydrogen_atoms_as_molecules():
     # Avogadro constant from `foundations.constants`.
     return definite_proportions(H, _water, quantity("2.016 g"), quantity("18.015 g")) and (
         particles(moles(_water, quantity("18.015 g"))) == constants.avogadro * quantity("1 mol")
+    )
+
+
+@theorem
+def proportions_are_asked_of_an_element_that_the_compound_has():
+    """Oxygen in water is in range; carbon in water, and a sample of none, are refused."""
+    sample, total = quantity("15.999 g"), quantity("18.015 g")
+    return (
+        definite_proportions.applies(O, _water, sample, total)
+        and not definite_proportions.applies(C, _water, sample, total)
+        and not definite_proportions.applies(O, _water, 0 * sample, total)
     )

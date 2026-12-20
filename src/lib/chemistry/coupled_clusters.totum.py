@@ -635,8 +635,12 @@ def both_ways_to_count_agree():
     # `molecules`.
     return (
         all(abs(x - y) < exact("0.003") for x, y in zip(found, mixed, strict=True))
-        and _correlation.gives_the_bond(bonds[0], _molecules.bond_energy(N, N, 3))
-        and _correlation.gives_the_bond(bonds[1], 2 * _molecules.bond_energy(O, H))
+        and _correlation.gives_the_bond(
+            bonds[0], _molecules.bond_energy(N, N, 3), _correlation.rich_nitrogen
+        )
+        and _correlation.gives_the_bond(
+            bonds[1], 2 * _molecules.bond_energy(O, H), _correlation.rich_water
+        )
         and (nitrogen.energy - found[0]) * _correlation.kilojoules > quantity("25 kJ/mol")
     )
 

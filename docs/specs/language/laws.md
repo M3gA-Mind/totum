@@ -158,7 +158,7 @@ on a public argument belongs in `when=`, where a call can check it.
 - `ideal_mhd_induction` (`plasma_waves`): The three arguments are components for ideal, perfectly conducting MHD.
 
 These laws declare why their claim holds throughout the model they describe. The reason is explanatory, not a proof.
-Laws in the other layers of the library give theirs on a page for each layer: [biochemistry](reasons/biochemistry.md), [bulk](reasons/bulk.md), [cosmos](reasons/cosmos.md), [fields](reasons/fields.md), [genetics](reasons/genetics.md), [information](reasons/information.md), [nuclei](reasons/nuclei.md), and [particles](reasons/particles.md).
+Laws in the other layers of the library give theirs on a page for each layer: [biochemistry](reasons/biochemistry.md), [bulk](reasons/bulk.md), [chemistry](reasons/chemistry.md), [cosmos](reasons/cosmos.md), [fields](reasons/fields.md), [genetics](reasons/genetics.md), [information](reasons/information.md), [nuclei](reasons/nuclei.md), [particles](reasons/particles.md), and [quantum](reasons/quantum.md).
 
 - `interval_is_the_same_in_every_frame` (`spacetime`): Lorentz transformations preserve the interval for every permitted speed.
 - `independent_errors_add_as_squares` (`errors`): For independent errors with finite variances, the variance of their sum is the sum of their variances.

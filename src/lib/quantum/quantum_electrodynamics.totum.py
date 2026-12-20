@@ -153,7 +153,12 @@ def pair_diagram(first, second, out, out_other):
     return total / 4 / _dot(whole, whole) ** 2
 
 
-@law
+def _light_scattered_by_an_electron(squared, before, after, cosine):
+    """Both energies are above zero, and the cosine is from -1 to 1."""
+    return before > 0 * before and after > 0 * after and -1 <= cosine <= 1
+
+
+@law(when=_light_scattered_by_an_electron)
 def klein_nishina(squared, before, after, cosine):
     """Light of energy `before` leaves an electron with `after`, at an angle with this cosine."""
     return agrees(squared, 2 * (after / before + before / after - (1 - cosine**2)))
@@ -339,3 +344,13 @@ def the_anomaly_is_the_one_in_magnetic_moments():
     """The anomaly measured here agrees with the g of the electron in
     `magnetic_moments`."""
     return agrees(_moments.electron_g / 2 - 1, measured_anomaly)
+
+
+@theorem
+def light_that_scatters_has_an_energy_and_the_cosine_of_an_angle():
+    """An energy of zero, and a cosine above 1, are refused, and not found to fail."""
+    one = exact(1)
+    return klein_nishina.applies(one, one, one, exact("1/2")) and not any(
+        klein_nishina.applies(one, *case)
+        for case in ((0 * one, one, exact("1/2")), (one, one, exact(2)), (one, -one, one))
+    )

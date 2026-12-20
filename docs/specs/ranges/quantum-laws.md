@@ -1,0 +1,40 @@
+---
+description: Where the checked laws of spin, measurement, states, scattering, and the ladder of a well hold.
+---
+# Quantum law ranges
+
+These laws cover angular momentum, cold atoms, decoherence, the Dirac matrices, measurement, mixed states, open systems, scattering, and light. The [range catalog](../ranges.md) describes how Totum checks their ranges. The laws of `schrodinger`, `spin`, and `scattering` that state an equation or a bound for every case have no narrower range: see [Laws with no narrower range: quantum](../language/reasons/quantum.md).
+
+| Law | Program | Holds when |
+| --- | --- | --- |
+| `components_turn_into_each_other` | `angular_momentum` | The argument is three square matrices of one size. |
+| `whole_is_j_times_j_plus_one` | `angular_momentum` | The spin is a whole or half whole number, 0 or more. |
+| `degenerate_gas_condenses` | `cold_atoms` | The density, the mass, and the temperature are above zero. |
+| `landau_criterion` | `cold_atoms` | The spectrum lists at least one excitation, and the speed is not below zero. |
+| `overlap_is_coherence` | `decoherence` | There is at least one way, and one record for each. |
+| `stripes_or_path` | `decoherence` | The visibility and the knowledge are each from 0 to 1. |
+| `coherence_dies_first` | `decoherence` | Both times are above zero. |
+| `clifford_rule` | `dirac` | The argument is four square matrices of four by four. |
+| `dirac_equation` | `dirac` | The state is a column of four amplitudes, and the momentum has three parts. |
+| `only_the_flux_inside_counts` | `geometric_phase` | The loop has at least two corners, and no side of it passes through the flux, which sits at the origin. |
+| `exclusion` | `identical_particles` | Each occupation is a whole number, not below zero. |
+| `uncertain` | `ladder_states` | The state has some length: it is not empty and not all zero. |
+| `levels_split_evenly` | `magnetic_moments` | The unit and the field are not below zero. |
+| `swapped_signs` | `many_particles` | The number of places is a whole number from 1, and the sign is 1 for fermions or -1 for bosons. |
+| `de_broglie` | `matter_waves` | The wavelength and the momentum are above zero. |
+| `uncertainty` | `matter_waves` | Both spreads are not below zero. |
+| `results_are_complete` | `measurement` | There is at least one result, and each is a matrix with the same number of rows and columns. |
+| `no_two_sharp` | `measurement` | Both are observables and rho is a state, all of one size. |
+| `is_state` | `mixed_states` | The argument is a matrix. |
+| `whole_and_parts` | `mixed_states` | The three entropies are not below zero. |
+| `times_fit` | `open_systems` | Both times are above zero. |
+| `phase_stands_still` | `path_integrals` | The path has a place between its two ends. |
+| `no_state_is_below_the_lowest` | `perturbation` | The strength is not below zero, and the state has some length. |
+| `klein_nishina` | `quantum_electrodynamics` | Both energies are above zero, and the cosine is from -1 to 1. |
+| `could_be_a_wave` | `quantum_light` | The chances are not below zero, they add up to 1, and some light is there. |
+| `optical_theorem` | `scattering` | The wave number is above zero. |
+| `amplitudes_add` | `superposition` | There is at least one amplitude. |
+| `recorded_chances_add` | `superposition` | There is at least one amplitude. |
+| `state_is_complete` | `superposition` | The state lists at least one outcome. |
+| `averages_change_by_commutators` | `time_evolution` | The observable and the energy are matrices, the state is a matrix, and hbar is above zero. |
+| `stays_the_same` | `time_evolution` | The observable and the energy are square matrices of one size. |

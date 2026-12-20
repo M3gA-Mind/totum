@@ -592,7 +592,12 @@ def estimate(mixture):
     return mixture.energy + mixture.left_out(exact("5e-5"))
 
 
-@law
+def _electrons_in_pairs(mixture, molecule_):
+    """The molecule has as many electrons with spin up as with spin down."""
+    return molecule_.filled[0] == molecule_.filled[1]
+
+
+@law(when=_electrons_in_pairs)
 def mixing_never_hurts(mixture, molecule_):
     """Electrons that may dodge each other have less energy than in one arrangement.
 
@@ -602,8 +607,15 @@ def mixing_never_hurts(mixture, molecule_):
     return mixture.energy <= molecule_.energy
 
 
-@law
-def gives_the_bond(found, measured_):
+def _richer_orbitals_for_light_atoms(found, measured_, molecule_):
+    """The molecule has the richer orbitals, which exist only for hydrogen, carbon, nitrogen, and
+    oxygen.
+    """
+    return molecule_.rich
+
+
+@law(when=_richer_orbitals_for_light_atoms)
+def gives_the_bond(found, measured_, molecule_):
     """Approximate: the energy to take a molecule apart is at most 15% below what is measured.
 
     With the richer orbitals, and for molecules of hydrogen, carbon, nitrogen, and oxygen. What
@@ -693,8 +705,8 @@ def more_orbitals_give_most_of_the_bond():
     water_ = (oxygen_atom + 2 * hydrogen_atom - estimate(mixed_water)) * kilojoules
     return (
         plain < _molecules.bond_energy(N, N, 3) / 2
-        and gives_the_bond(nitrogen, _molecules.bond_energy(N, N, 3))
-        and gives_the_bond(water_, 2 * _molecules.bond_energy(O, H))
+        and gives_the_bond(nitrogen, _molecules.bond_energy(N, N, 3), rich_nitrogen)
+        and gives_the_bond(water_, 2 * _molecules.bond_energy(O, H), rich_water)
     )
 
 
@@ -767,3 +779,21 @@ def a_search_that_makes_no_sense_is_refused():
             continue
         return False
     return True
+
+
+@theorem
+def the_bond_is_judged_only_for_rich_orbitals():
+    """Plain orbitals are refused: only the richer ones were compared with measurements."""
+    bond = _molecules.bond_energy(N, N, 3)
+    return gives_the_bond.applies(bond, bond, rich_nitrogen) and not gives_the_bond.applies(
+        bond, bond, _nitrogen
+    )
+
+
+@theorem
+def mixing_is_judged_only_for_electrons_in_pairs():
+    """An atom of nitrogen, with three unpaired electrons, is refused, and a molecule is not."""
+    atom = _orbitals.Molecule([(N, (0, 0, 0))], unpaired=3)
+    return mixing_never_hurts.applies(mixed_nitrogen, _nitrogen) and not (
+        mixing_never_hurts.applies(mixed_nitrogen, atom)
+    )

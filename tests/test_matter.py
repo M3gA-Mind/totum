@@ -193,7 +193,7 @@ def test_a_gas_of_bosons_needs_a_real_atom_and_a_spectrum_that_is_not_empty() ->
         cold.landau_speed([])
     with pytest.raises(ChemError, match="at least one excitation"):
         cold.landau_criterion(quantity("1 m/s"), [], False)
-    with pytest.raises(ChemError, match="the speed cannot be below zero"):
+    with pytest.raises(ChemError, match="the speed is not below zero"):
         cold.landau_criterion(-quantity("1 m/s"), [(quantity("1 kg m/s"), quantity("1 J"))], False)
     with pytest.raises(ChemError, match="the gap must be above zero"):
         cold.roton_spectrum(

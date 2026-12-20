@@ -59,7 +59,17 @@ def total_squared(parts):
     return x @ x + y @ y + z @ z
 
 
-@law
+def _three_matrices_of_one_size(parts):
+    """The argument is three square matrices of one size."""
+    return (
+        len(parts) == 3
+        and all(isinstance(part, _m.Matrix) for part in parts)
+        and all(part.shape == parts[0].shape for part in parts)
+        and parts[0].shape[0] == parts[0].shape[1]
+    )
+
+
+@law(when=_three_matrices_of_one_size)
 def components_turn_into_each_other(parts):
     """[x, y] = i z, and so on around. Everything else about angular momentum follows."""
     x, y, z = parts
@@ -68,7 +78,12 @@ def components_turn_into_each_other(parts):
     )
 
 
-@law
+def _a_whole_or_half_whole_spin(j):
+    """The spin is a whole or half whole number, 0 or more."""
+    return j >= 0 and 2 * j == int(2 * j)
+
+
+@law(when=_a_whole_or_half_whole_spin)
 def whole_is_j_times_j_plus_one(j):
     """The square of the whole is j (j + 1), which is more than the largest part squared."""
     size = int(2 * j) + 1
@@ -298,3 +313,23 @@ def the_vector_of_angular_momentum_uses_one_reduced_element():
         for row, final_m in enumerate(magnetic)
         for col, m in enumerate(magnetic)
     ) and not wigner_eckart.applies(j, 2, 1, 0, j, 0, reduced, 0)
+
+
+@theorem
+def only_three_matrices_of_one_size_are_checked_as_angular_momentum():
+    """Two matrices, or three of different sizes, are refused, and not found to fail."""
+    x, y, z = components(exact("1/2"))
+    bigger = components(1)[2]
+    return (
+        components_turn_into_each_other.applies((x, y, z))
+        and not components_turn_into_each_other.applies((x, y))
+        and not components_turn_into_each_other.applies((x, y, bigger))
+    )
+
+
+@theorem
+def a_spin_is_a_whole_or_half_whole_number_from_zero():
+    """A third, and a spin below zero, are refused, and not found to fail."""
+    return whole_is_j_times_j_plus_one.applies(exact("3/2")) and not any(
+        whole_is_j_times_j_plus_one.applies(j) for j in (exact("1/3"), exact(-1))
+    )

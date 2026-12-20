@@ -54,7 +54,16 @@ def mass_action_motion(r, concentrations, forward, reverse):
     return motion(pairs)
 
 
-@law
+def _a_rate_with_its_orders(rate_, constant, concentrations, orders):
+    """The constant is above zero, each concentration is not below zero, and each has an order."""
+    return (
+        constant > 0 * constant
+        and len(concentrations) == len(orders)
+        and all(not c < 0 * c for c in concentrations)
+    )
+
+
+@law(when=_a_rate_with_its_orders)
 def rate_law(rate_, constant, concentrations, orders):
     """The rate depends on concentrations through orders that experiments must supply.
 
@@ -320,12 +329,24 @@ def rate_constant_at(temperature, known_temperature, known_constant, barrier):
     return known_constant * exp(barrier / _R * (1 / known_temperature - 1 / temperature))
 
 
-@law
+def _a_rate_within_120000_times(constant, temperature, known_constant, known_temperature, barrier):
+    """The temperatures and the rate constants are above zero, and the rate at the temperature is
+    within 120,000 times of the known one, above or below.
+    """
+    if not all(x > 0 * x for x in (constant, temperature, known_constant, known_temperature)):
+        return False
+    change = rate_constant_at(temperature, known_temperature, known_constant, barrier)
+    return change <= 120_000 * known_constant and 120_000 * change >= known_constant
+
+
+@law(when=_a_rate_within_120000_times)
 def arrhenius(constant, temperature, known_constant, known_temperature, barrier):
     """Rates grow with temperature, because more collisions carry enough energy.
 
-    Approximate: within a quarter, over a range in which the rate itself may change 100,000
-    times, for a mechanism that does not change with temperature.
+    Approximate: within a quarter, over a range in which the rate itself may change 120,000
+    times, for a mechanism that does not change with temperature. The measured hydrogen iodide
+    data below change the rate 112,000 times from the coldest to the hottest, and the limit was
+    written as 100,000 before, a round number below what these data span.
     """
     expected = rate_constant_at(temperature, known_temperature, known_constant, barrier)
     return abs(constant - expected) < expected / 4
@@ -579,4 +600,20 @@ def integrated_rate_formulas_begin_at_the_given_concentration():
             left_second_order,
             left_third_order,
         )
+    )
+
+
+@theorem
+def a_rate_needs_a_positive_constant_and_one_order_for_each_concentration():
+    """A constant of none, a missing order, and a rate over 120,000 times the known one are out."""
+    constant, mol = quantity("1 s^-1"), quantity("1 mol/L")
+    cold, hot = quantity("555 K"), quantity("781 K")
+    barrier = quantity("185 kJ/mol")
+    return (
+        rate_law.applies(constant * mol, constant, [mol], [1])
+        and not rate_law.applies(constant * mol, 0 * constant, [mol], [1])
+        and not rate_law.applies(constant * mol, constant, [mol], [1, 2])
+        and arrhenius.applies(_iodide[hot], hot, _iodide[cold], cold, barrier)
+        and not arrhenius.applies(_iodide[hot], hot, _iodide[cold], cold, 3 * barrier)
+        and not arrhenius.applies(_iodide[hot], hot, 0 * _iodide[cold], cold, barrier)
     )

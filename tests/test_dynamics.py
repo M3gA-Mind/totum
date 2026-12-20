@@ -246,8 +246,10 @@ def test_the_length_of_a_state_does_not_change_its_averages() -> None:
     assert ladder.spread_squared(ladder.placed, short) == HALF
     assert ladder.average(ladder.counted, ladder.scaled(ladder.quanta(3), 2)) == 3
     for nothing in ({}, {0: turn(0) * 0}):
-        with pytest.raises(ChemError, match="nothing is in this state"):
+        with pytest.raises(ChemError, match="The state has some length"):
             ladder.uncertain(nothing)
+        with pytest.raises(ChemError, match="nothing is in this state"):
+            ladder.spread_squared(ladder.placed, nothing)
 
 
 def test_quanta_are_whole() -> None:

@@ -1,5 +1,5 @@
 ---
-description: Assumptions for field symmetries, conserved currents, and relativistic field laws.
+description: Where the checked scalar and Dirac field symmetries, currents, mode identities, and relativistic field laws apply, and their assumptions.
 ---
 
 # Field symmetry ranges
