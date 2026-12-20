@@ -1,7 +1,7 @@
 """Exact polynomials with rational coefficients, and the linear programs that search for proofs.
 
 A polynomial maps each product of powers to its coefficient. The names in it are whole numbers, and
-what those stand for is the business of `prover_core.py`.
+what those stand for is the business of `core/`.
 """
 
 import sys

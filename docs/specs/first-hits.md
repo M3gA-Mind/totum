@@ -101,7 +101,7 @@ the value that leans on `level < 0` are all refused.
 
 ## Where it lives
 
-The prover is [`hits`](../../src/totum/prover/motions.py#L1585). The checker is `_check_hits` in
+The prover is [`hits`](../../src/totum/prover/motions/limits.py#L47). The checker is `_check_hits` in
 [the certificate file](certificates.md). The decision, and what was decided against, is
 [ADR 41](../adr/0041-first-hits.md). [ADR 87](../adr/0087-causal-structure.md)
 uses `hits` on `1/theta` to say that light rays which converge meet within `2 / |theta_0|`.
