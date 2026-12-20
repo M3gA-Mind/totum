@@ -1992,14 +1992,12 @@ def test_the_lorenz_gauge_theorems_state_only_what_they_prove(
         "a_supplied_gauge_solution_reaches_lorenz_gauge",
         "the_lorenz_wave_equation_with_matter",
     }
-    for name in (
-        "einstein_tensor_and_wave_operator_differ_by_divergence_terms",
-        "the_gauge_change_shifts_the_divergence_by_box_xi",
-        "the_wave_equation_with_matter_holds_for_a_constant_dust_ripple",
-    ):
-        [theorem] = [t for t in linear_gravity_proofs["theorems"] if t["name"] == name]
-        rules = [linear_gravity_proofs["statements"][i]["rule"] for i in theorem["shows"]]
-        print(name, len(rules), rules.count("partials"))
+    identity = "einstein_tensor_and_wave_operator_differ_by_divergence_terms"
+    assert linear_gravity_components(linear_gravity_proofs, identity) == 16
+    gauge = "the_gauge_change_shifts_the_divergence_by_box_xi"
+    assert linear_gravity_components(linear_gravity_proofs, gauge) >= 4
+    dust = "the_wave_equation_with_matter_holds_for_a_constant_dust_ripple"
+    assert linear_gravity_components(linear_gravity_proofs, dust) >= 16
 
     result = check("""
 linear = use("linear_gravity")
