@@ -3,7 +3,8 @@
 A layer of fluid warmed from below stays still until buoyancy beats viscosity and the spreading of
 heat, which is the Rayleigh number passing a critical value. For two free surfaces that value is
 worked out here, exactly: 27 pi^4 / 4. For two rigid plates it is bounded from above by a Ritz
-calculation in exact fractions, and its lower side is still the published number. A body in a flow
+calculation in exact fractions, and its lower side is still the published number, which `heat_flow`
+uses with a band that it does not decide. A body in a flow
 loses heat at a rate set by a heat-transfer coefficient, which a Nusselt correlation gives
 (Newton's law of cooling, with the coefficient found and not given). Boiling takes the latent heat
 of `phases`, passes through the regimes of Nukiyama's curve, and has a largest heat flux, which
@@ -147,8 +148,8 @@ def rigid_rayleigh_bound(wavenumber_squared, speed=_SPEED, temperature=_TEMPERAT
 # A squared wavenumber near where a layer between rigid plates first churns: (3.117)^2.
 _RIGID_WAVE_SQUARED = exact("9.715689")
 
-# The published number (Koschmieder; Wikipedia, "Rayleigh-Benard convection"): 1707.762.
-rigid_published_rayleigh = exact("1707.762")
+# The published number (Chandrasekhar, ch. II, eq. 217), as printed: 1707.762. `heat_flow` holds it.
+rigid_published_rayleigh = _heat.rigid_rayleigh_published
 
 
 @theorem
@@ -183,17 +184,19 @@ def rigid_plates_need_no_more_than_1707_7627_which_is_the_published_number():
     """Exact fractions, for a wave of 3.117 depths: at most 1707.7627, so at most 1708 for sure.
 
     The published number is 1707.762, which is 0.0007 below. So every layer between rigid plates
-    with a Rayleigh number above 1708 churns, and so does one above 1707.7627: the number that
-    `heat_flow` uses, 1708, is the published one rounded up to a whole number, and is above the
-    true one by 0.014%. A layer of Rayleigh number between 1707.762 and 1708 churns, though
-    `heat_flow.convection_onset` says it does not. This program can bound the number from above and
-    cannot bound it from below, so the lower side is the published value, still.
+    with a Rayleigh number above 1707.7627 churns, and `heat_flow.convection_onset` says so: this
+    bound is the number it holds as `rigid_rayleigh_proved_above`, and this theorem fails if the
+    bound rises above it. A layer below 1707.7615, the published number less half of its last
+    digit, rests, on the word of the publication. This program can bound the number from above and
+    cannot bound it from below, so `convection_onset` does not decide the band between the two.
+    The whole number 1708, the published one rounded up, is above the true one and is not used.
     """
     bound = rigid_rayleigh_bound(_RIGID_WAVE_SQUARED)
     flat_shapes = rigid_rayleigh_bound(_RIGID_WAVE_SQUARED, [exact(1), 0, 0], [exact(1), 0, 0])
     return (
-        bound < exact("1707.7627")
-        and bound < 1708
+        bound < _heat.rigid_rayleigh_proved_above
+        and _heat.rigid_rayleigh_proved_above < 1708
+        and bound > _heat.rigid_rayleigh_published_below
         and bound - rigid_published_rayleigh < exact("0.001")
         # A bound is never below the true value, so below the published one it would be a lie.
         and bound > rigid_published_rayleigh
