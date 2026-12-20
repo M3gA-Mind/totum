@@ -444,7 +444,7 @@ of a whole number of turns.
 - [`_angle_of`](../../src/totum/prover/core.py#L3867) and [`wave`](../../src/totum/prover/core.py#L4081)
   break up angles and expand the addition law. [`_construction_wave`](../../src/totum/certificates.py#L3416)
   checks the supplied split and redoes the expansion without search.
-- [`cross`](../../src/totum/algebra/vectors.py#L358) and [`det`](../../src/totum/algebra/vectors.py#L401) retain
+- [`cross`](../../src/totum/algebra/vectors.py#L353) and [`det`](../../src/totum/algebra/vectors.py#L396) retain
   operands for replay before their operations become scalar formulas.
 - [`_Table.formula`](../../src/totum/prover/witness.py#L415) translates normalized formulas into certificate
   polynomials. [`_Table.construction`](../../src/totum/prover/witness.py#L443) writes the separate arithmetic
