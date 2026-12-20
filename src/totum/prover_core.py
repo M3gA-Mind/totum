@@ -5126,7 +5126,9 @@ def _first_order_domains_hold(formula: Unknown) -> bool:
     """Recheck specialized obligations if a coefficient is used under different givens."""
     for part in _partial_domain(formula):
         match part._construction:
-            case ("first_order", _, _Name() as axis, tuple() as domain, tuple() as positive):
+            case ("first_order", Unknown() as source, _Name() as axis, domain, positive):
+                if source._has_partial and not _is_defined(source):
+                    return False
                 before = _now.given[:]
                 _now.given[:] = _zero_givens(before, axis)
                 try:

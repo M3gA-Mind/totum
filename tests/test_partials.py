@@ -680,3 +680,32 @@ def test_first_order_refuses_a_forged_partial_source(forgery: str) -> None:
         row[3] = x
         expected = "first_order"
     assert any(expected in problem for problem in certificates.check(data).problems)
+
+
+def test_first_order_after_a_partial_checks_cancelled_denominators_at_zero() -> None:
+    result = check(
+        dedent("""
+        @theorem
+        def coefficient():
+            x, eps = unknown("x"), unknown("eps")
+            with given(eps > 0):
+                return show(first_order(partial(x + 0/eps, x), eps) == 0)
+        """)
+    )
+    [problem] = result.problems
+    assert "first_order needs an open domain at zero" in problem.message
+
+
+def test_formula_has_field_even_when_the_application_cancels() -> None:
+    result = check(
+        dedent("""
+        x = unknown("x")
+        F = field("F", of=[x], order=1)
+        assert F(x).has_field
+        assert (F(x) - F(x)).has_field
+        assert partial(F(x), x).has_field
+        assert (1/(1 + F(x)**2)).has_field
+        assert not (x**2 + 1).has_field
+        """)
+    )
+    assert result.ok, result.problems
