@@ -19,9 +19,6 @@ which turns every metric here into fractions.
 
 _calculus = use("calculus")
 
-# Also available to programs that import their metric tools together.
-pulled_back = pulled_back
-
 # The four directions: time and three of space.
 _ALL = range(4)
 
@@ -974,23 +971,30 @@ def rosens_plane_wave_singularity_is_only_in_the_coordinates():
             show(pulled[i][j] == table[i][j])
     show(rosen(0, 0, 0, 0)[2][2] == 0)
 
-    def to_rosen(t, x, y, z):
-        u = t - z
-        shifted = (t + z - cos(u) * x**2 / sin(u) - y**2) / 2
+    def to_rosen(u, v, x, y):
+        shifted = v - (cos(u) * x**2 / sin(u) + y**2) / 2
         return u, shifted, x / sin(u), y / exp(u)
 
-    with given(sin(t - z) != 0):
-        event = (t, bx, by, z)
+    def from_null_coordinates(u, v, x, y):
+        return v + u / 2, x, y, v - u / 2
+
+    with given(sin(u) != 0):
+        event = (u, v, bx, by)
         restored = pulled_back(rosen, to_rosen)(*event)
-        regular = brinkmann(*event)
+        regular = pulled_back(brinkmann, from_null_coordinates)(*event)
         for i in _ALL:
             for j in range(i, 4):
                 show(restored[i][j] == regular[i][j])
 
     curvature = Curvature(brinkmann, (t, bx, by, z))
     show(_determinant(curvature.metric) == -1)
-    show(curvature.riemann[0][1][0][1] == 1)
-    show(curvature.riemann[0][2][0][2] == -1)
+    # The independent entries are products of the components of
+    # (dt - dz) wedge dx and (dt - dz) wedge dy.
+    pairs = [(a, b) for a in _ALL for b in range(a + 1, 4)]
+    x_wedge, y_wedge = (1, 0, 0, 0, 1, 0), (0, 1, 0, 0, 0, 1)
+    for i, (a, b) in enumerate(pairs):
+        for j, (c, d) in enumerate(pairs[i:], start=i):
+            show(curvature.riemann[a][b][c][d] == x_wedge[i] * x_wedge[j] - y_wedge[i] * y_wedge[j])
     show(curvature.strength == 0)
     return empty_space(curvature)
 
