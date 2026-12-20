@@ -2,7 +2,7 @@
 
 Gene-to-reaction rules with cited enzyme assignments, mathematical models of metabolic reactions, and hypothetical tumour cell populations.
 The model assumptions determine the claims in this folder. See the [limits of cell models](../../../docs/specs/cell-model-limits.md)
-for how to read those claims and for the [walkthrough from ADH1 to a network certificate](../../../docs/specs/cell-model-limits.md#gene-rules-and-their-evidence).
+for how to read those claims and [replay five cell-model certificates](../../../docs/specs/cell-model-limits.md#replay-five-cell-model-claims).
 
 | Program | What it claims |
 | --- | --- |

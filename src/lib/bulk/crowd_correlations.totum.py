@@ -365,7 +365,13 @@ def _a_crowd(ensemble, q, who, force, mass_, alike: bool):
     return _problem(ensemble, q, who, force, mass_) is None
 
 
-@law(when=_a_crowd)
+@law(
+    when=_a_crowd,
+    source=(
+        "Wikipedia, BBGKY hierarchy (Bogoliubov, Born, Green, Kirkwood, Yvon), "
+        "https://en.wikipedia.org/wiki/BBGKY_hierarchy"
+    ),
+)
 def bbgky_equation(ensemble, q, who, force, mass_, alike: bool):
     """The average of any polynomial `q` of the particles in `who` changes as the equation says.
 
@@ -406,7 +412,13 @@ def _uncorrelated(ensemble, q, who, force, mass_, alike):
     )
 
 
-@law(when=_uncorrelated)
+@law(
+    when=_uncorrelated,
+    source=(
+        "Wikipedia, BBGKY hierarchy (Bogoliubov, Born, Green, Kirkwood, Yvon), "
+        "https://en.wikipedia.org/wiki/BBGKY_hierarchy"
+    ),
+)
 def mean_field_closure(ensemble, q, who, force, mass_, alike: bool):
     """With no correlation of the other particles with `who`, the equation closes on `who` alone.
 

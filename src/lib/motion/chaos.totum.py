@@ -114,7 +114,13 @@ def _gaps_are_small(first, second, third):
     return third - second < exact("0.005")
 
 
-@law(when=_gaps_are_small)
+@law(
+    when=_gaps_are_small,
+    source=(
+        "Feigenbaum, Quantitative universality for a class of nonlinear transformations "
+        "(1978), doi:10.1007/BF01020332"
+    ),
+)
 def feigenbaum_scaling(first, second, third):
     """Each gap between successive period doublings is about 4.669 times smaller than the last.
 
@@ -238,7 +244,13 @@ def _still_small(first, later, time, rate):
     return first > 0 and later < exact("0.01") and time >= 0
 
 
-@law(when=_still_small)
+@law(
+    when=_still_small,
+    source=(
+        "Eckmann and Ruelle, Ergodic theory of chaos and strange attractors (1985), "
+        "doi:10.1103/RevModPhys.57.617"
+    ),
+)
 def grows_exponentially(first, later, time, rate):
     """While a gap between two paths is small, it has grown by at least e^(rate x time).
 

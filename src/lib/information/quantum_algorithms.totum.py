@@ -174,7 +174,10 @@ def _a_register(count):
     return isinstance(count, int) and count >= 1
 
 
-@law(when=_a_register)
+@law(
+    when=_a_register,
+    source=("Shor (1997), doi:10.1137/S0097539795293172, §4, Quantum Fourier transforms"),
+)
 def is_a_fourier_sum(count):
     """The circuit gives each outcome y the amplitude exp(2 pi i x y / 2^n) / root(2^n)."""
     _counting.no_truth_values(count=count)

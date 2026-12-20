@@ -291,7 +291,13 @@ def _flory_numbers(steps, bond, excluded_volume, dimension):
     return at_rest, at_rest**2 >= (steps * bond**2) ** (dimension + 2)
 
 
-@law(when=_swollen)
+@law(
+    when=_swollen,
+    source=(
+        "Flory, J. Chem. Phys. 17, 303 (1949), doi:10.1063/1.1747243; Arovas, Thermodynamics "
+        "and Statistical Mechanics, §6.6, Polymers"
+    ),
+)
 def flory_size(size, steps, bond, excluded_volume, dimension):
     """The size R of a swollen chain rests where its energy is lowest: R^(d+2) = (d/2) v b^2 N^3.
 
@@ -383,7 +389,10 @@ def _well_below_taut(stress, stretch, chains, temperature, steps):
     return 16 * stretch**2 < steps
 
 
-@law(when=_well_below_taut)
+@law(
+    when=_well_below_taut,
+    source="Treloar, Trans. Faraday Soc. 39, 36 (1943), doi:10.1039/TF9433900036",
+)
 def rubber_stress(stress, stretch, chains, temperature, steps):
     """A stretched rubber pulls back with n k T (s - 1 / s^2), for each area of its section.
 
@@ -430,7 +439,10 @@ def mean_length(extent):
     return 1 / (1 - exact(extent))
 
 
-@law(when=_short_of_all)
+@law(
+    when=_short_of_all,
+    source="Carothers, Trans. Faraday Soc. 32, 39 (1936), doi:10.1039/TF9363200039",
+)
 def carothers(length, extent):
     """The average length is 1 / (1 - p), for units with two ends that join without making rings."""
     return length == mean_length(extent)

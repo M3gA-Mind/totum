@@ -75,19 +75,25 @@ def _sublight(*case):
     return abs(case[-1]) < _c
 
 
-@law(always="Lorentz transformations preserve the interval for every permitted speed.")
+@law(
+    always="Lorentz transformations preserve the interval for every permitted speed.",
+    source=(
+        "OpenStax University Physics Volume 3, §5.5, The Lorentz Transformation, the "
+        "space-time interval"
+    ),
+)
 def interval_is_the_same_in_every_frame(separation, speed):
     """Moving observers disagree about time and distance, but not about the interval."""
     return agrees(interval(separation), interval(seen_from(separation, speed)))
 
 
-@law(when=_sublight)
+@law(when=_sublight, source="OpenStax University Physics Volume 3, §5.3, Time Dilation")
 def time_dilation(elsewhere, own, speed):
     """A clock moving past at `speed` shows less time (`own`) than the clocks it passes."""
     return agrees(elsewhere, gamma(speed) * own)
 
 
-@law(when=_sublight)
+@law(when=_sublight, source="OpenStax University Physics Volume 3, §5.4, Length Contraction")
 def length_contraction(moving, at_rest, speed):
     """An object moving at `speed` is shorter along its motion than when it is at rest."""
     return agrees(moving, at_rest / gamma(speed))

@@ -51,7 +51,13 @@ def cold_enough(value, coupling, temperature):
     return _ising.bond_ratio(coupling, temperature) <= exact("1/5")
 
 
-@law(when=cold_enough)
+@law(
+    when=cold_enough,
+    source=(
+        "Peierls, Math. Proc. Camb. Phil. Soc. 32, 477 (1936), doi:10.1017/S0305004100019174; "
+        "Griffiths, Phys. Rev. 136, A437 (1964), doi:10.1103/PhysRev.136.A437"
+    ),
+)
 def order_at_least_peierls_floor(value, coupling, temperature):
     """The mean of the middle spin of a square sheet, with its edge held at +1, is at least
     1 - (4/3) r^2 (2 - r) / (1 - r)^2, where r = 9 e^(-4J/kT).

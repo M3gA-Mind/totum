@@ -29,7 +29,8 @@ def momentum_from_kinetic_energy(mass_, kinetic):
     always=(
         "A free body's energy, momentum, and rest mass obey the exact mass-shell identity in "
         "special relativity."
-    )
+    ),
+    source="OpenStax University Physics Volume 3, §5.9, Relativistic Energy, Eq. 5.11",
 )
 def energy_momentum(total_energy, momentum_, mass_):
     """Energy squared is momentum and mass, each in units of energy, squared and added.

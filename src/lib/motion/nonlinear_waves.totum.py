@@ -24,7 +24,7 @@ def _soliton(dispersion, inverse_width, centre, place, time, direction=1):
     return 2 * speed * decay / (1 + decay) ** 2
 
 
-@law(when=_kdv_range)
+@law(when=_kdv_range, source="Korteweg and de Vries (1895), doi:10.1080/14786449508620739")
 def kdv_soliton(value, dispersion, inverse_width, centre, place, time):
     """A single pulse of the KdV equation u_t + 6 u u_x + beta u_xxx = 0.
 
@@ -51,7 +51,12 @@ def _shock(viscosity, left, right, centre, place, time, direction=1):
     return speed - jump * direction * (1 - decay) / (2 * (1 + decay))
 
 
-@law(when=_burgers_range)
+@law(
+    when=_burgers_range,
+    source=(
+        "Burgers (1948), doi:10.1016/S0065-2156(08)70100-5, and Cole (1951), doi:10.1090/qam/42889"
+    ),
+)
 def burgers_shock(value, viscosity, left, right, centre, place, time):
     """A smooth compressive front of viscous Burgers, u_t + u u_x = nu u_xx.
 

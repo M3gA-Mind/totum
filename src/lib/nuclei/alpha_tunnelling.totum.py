@@ -104,7 +104,13 @@ def _even_and_alpha(isotope_):
     return even and isotope_.decays.get("A", 0) > exact("0.9")
 
 
-@law(when=_even_and_alpha)
+@law(
+    when=_even_and_alpha,
+    source=(
+        "Gamow (1928), doi:10.1007/BF01343196, and Gurney and Condon (1929), "
+        "doi:10.1103/PhysRev.33.127"
+    ),
+)
 def geiger_nuttall(isotope_):
     """The half-life follows from the energy and the charge, by tunnelling.
 

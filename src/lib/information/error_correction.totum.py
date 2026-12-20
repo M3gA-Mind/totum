@@ -128,7 +128,11 @@ def errors_on(count, most, letters="XYZ"):
     always=(
         "The condition of Knill and Laflamme for a stabilizer code: it holds for any set of Pauli "
         "errors, which are all the errors that need be checked."
-    )
+    ),
+    source=(
+        "Knill and Laflamme, Theory of quantum error-correcting codes (1997), "
+        "doi:10.1103/PhysRevA.55.900"
+    ),
 )
 def can_mend(code, errors):
     """Any two errors look different to the checks, or the same repair serves for both.

@@ -588,7 +588,13 @@ def _long_and_strong(current, gate, drain, threshold, beta, length, saturation_f
     return min(middle(drain), middle(over)) * 20 <= middle(saturation_field * length)
 
 
-@law(when=_long_and_strong)
+@law(
+    when=_long_and_strong,
+    source=(
+        "Shichman and Hodges, IEEE J. Solid-State Circuits 3, 285 (1968), "
+        "doi:10.1109/JSSC.1968.1049902"
+    ),
+)
 def square_law(current, gate, drain, threshold, beta, length, saturation_field, temperature):
     """A channel with the same mobility everywhere carries (V_G - V_T) V_D - V_D^2 / 2 times
     mu C_ox W / L, and the square of V_G - V_T over two once the drain pinches it off (Wikipedia,

@@ -339,7 +339,10 @@ def arccosine(x):
     return 2 * arctangent(sqrt((1 - x) / (1 + x)))
 
 
-@law(always="The product rule is an exact identity wherever both derivatives exist.")
+@law(
+    always="The product rule is an exact identity wherever both derivatives exist.",
+    source=("OpenStax Calculus Volume 1, §3.3, Differentiation Rules, the product rule"),
+)
 def product_rule(f, g, at):
     """The derivative of a product is f' g + f g'."""
     together = slope(lambda x: f(x) * g(x), at)
@@ -354,7 +357,8 @@ def product_rule(f, g, at):
     always=(
         "The fundamental theorem equates the integral of a derivative with the endpoint change "
         "when that integral exists."
-    )
+    ),
+    source="OpenStax Calculus Volume 1, §5.3, The Fundamental Theorem of Calculus",
 )
 def fundamental_theorem(f, start, end):
     """Adding up every small change of a function gives its whole change."""

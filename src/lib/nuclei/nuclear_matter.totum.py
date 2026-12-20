@@ -251,7 +251,13 @@ def _matter_at_a_density(made, crowd):
     return getattr(made, "lone_push", None) is not None and crowd > 0
 
 
-@law(when=_matter_at_a_density)
+@law(
+    when=_matter_at_a_density,
+    source=(
+        "Bedaque and Steiner, Sound Velocity Bound and Neutron Stars (2015), "
+        "doi:10.1103/PhysRevLett.114.031103"
+    ),
+)
 def sound_is_slower_than_light(made, crowd):
     """Nothing that is squeezed may answer faster than light.
 

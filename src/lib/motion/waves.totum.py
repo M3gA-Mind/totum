@@ -520,7 +520,10 @@ def _lower_than_sound(heard, frequency, sound, source, listener):
     return sound > 0 * sound and frequency > 0 * frequency and source < sound and listener > -sound
 
 
-@law(when=_lower_than_sound)
+@law(
+    when=_lower_than_sound,
+    source=("OpenStax University Physics Volume 1, §17.7, The Doppler Effect"),
+)
 def doppler(heard, frequency, sound, source, listener):
     """Sound is higher when a source comes toward us, or we go toward it, in still air.
 
@@ -559,7 +562,7 @@ def _faster_than_sound(angle, source, sound):
     return sound > 0 * sound and source > sound
 
 
-@law(when=_faster_than_sound)
+@law(when=_faster_than_sound, source="OpenStax University Physics Volume 1, §17.8, Shock Waves")
 def mach_cone(angle, source, sound):
     """A source faster than sound trails a cone of waves whose half angle has sine sound / speed."""
     return agrees(sin(angle), sound / source)
@@ -570,7 +573,10 @@ def _a_whole_mode(frequency, lowest, mode):
     return mode >= 1 and mode % 1 == 0 and lowest > 0 * lowest
 
 
-@law(when=_a_whole_mode)
+@law(
+    when=_a_whole_mode,
+    source=("OpenStax University Physics Volume 1, §16.6, Standing Waves and Resonance"),
+)
 def harmonic(frequency, lowest, mode):
     """The overtones of a string or an ideal open pipe are whole multiples of its lowest note.
 
@@ -581,7 +587,10 @@ def harmonic(frequency, lowest, mode):
     return agrees(frequency, _harmonic_frequency(lowest, mode))
 
 
-@law(when=_a_whole_mode)
+@law(
+    when=_a_whole_mode,
+    source=("OpenStax University Physics Volume 1, §17.4, Normal Modes of a Standing Sound Wave"),
+)
 def closed_pipe_harmonic(frequency, lowest, mode):
     """An ideal pipe closed at one end has only odd multiples of its lowest note.
 
@@ -595,7 +604,8 @@ def closed_pipe_harmonic(frequency, lowest, mode):
     always=(
         "The envelope of two tones has a beat frequency equal to the absolute difference of "
         "their frequencies."
-    )
+    ),
+    source="OpenStax University Physics Volume 1, §17.6, Beats",
 )
 def beats(beat, first, second):
     """Two close notes together swell and fade at the difference of their frequencies."""
@@ -688,7 +698,7 @@ def _speed_with_surface_tension(wavelength, depth, gravity, tension, density):
     return sqrt((gravity / k + tension * k / density) * _water_depth_factor(k * depth))
 
 
-@law(when=_thin)
+@law(when=_thin, source=_WAVE_SOURCE)
 def shallow_water(speed, wavelength, depth, gravity):
     """Long waves in shallow water go at the square root of g times depth, whatever their length.
 

@@ -51,7 +51,13 @@ def _a_gate_that_leaves_the_far_qubit_alone(state, what, far):
     return _superposition.state_is_complete(state) and far not in what.places
 
 
-@law(when=_a_gate_that_leaves_the_far_qubit_alone)
+@law(
+    when=_a_gate_that_leaves_the_far_qubit_alone,
+    source=(
+        "Peres and Terno, Quantum information and relativity theory (2004), "
+        "doi:10.1103/RevModPhys.76.93"
+    ),
+)
 def no_message(state, what, far):
     """Nothing done to one qubit changes what can be seen of another (no signalling).
 

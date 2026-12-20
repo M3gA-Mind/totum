@@ -83,6 +83,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   structures, conserved pools, a D-lactate yield ceiling, and precursor infeasibility without nitrogen uptake
 - [certified gene knockouts](docs/specs/networks.md#gene-essentiality) with a published biomass objective
   and a separate comparison against Keio glucose-minimal growth readings
+- [five standalone cell-model proofs](docs/specs/cell-model-limits.md#replay-five-cell-model-claims),
+  including two Farkas rays for a named production demand and a model gene deletion
 - [chemostat growth](src/lib/cells/README.md#growth-in-a-chemostat), with a certified dilution equality and uptake ceiling, a measured yield comparison, and marked Monod and Pirt fits
 - [populations sharing a substrate](src/lib/cells/README.md#populations-on-a-shared-medium), with certified feed bounds and equilibrium or washout, and empirical LM2-4 tumour fits
 - [mixed populations sharing a substrate](src/lib/cells/README.md#mixed-populations-under-treatment),

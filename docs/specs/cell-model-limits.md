@@ -147,6 +147,33 @@ annotation snapshots.
 [EcoCyc database, table 2](https://doi.org/10.1128/ecosalplus.esp-0019-2024),
 [Serres et al. 2001](https://doi.org/10.1152/physiolgenomics.00086.2001).
 
+## Replay five cell-model claims
+
+Run the [gene-to-growth example](../../examples/gene_to_growth.totum.py) from the repository root.
+Copy the standalone checker next to the exported proof file, then run it with site packages disabled.
+
+```sh
+uv run totum --no-sorry --certified --proofs proofs.json examples/gene_to_growth.totum.py
+cp src/totum/certificates.py certificates.py
+uv run python -I -S certificates.py proofs.json
+```
+
+The last command reports six theorems. The five claims below include the deletion with a
+positive demand. The sixth theorem separately certifies a zero knockout maximum when the
+demand is removed.
+
+| Claim | What the proof checks | What the proof takes as input |
+| --- | --- | --- |
+| ADH1 enables ethanol oxidation | Exact translation yields the 348-residue Adh1 sequence, and the Boolean rule enables the reaction. | RefSeq letters, the standard genetic code, and the **cited** enzyme activity from Green et al. |
+| The combined cofactor pool is conserved | The five species rate equations sum to zero for every signed flux. No reaction contains all five species. | Stoichiometric rows for ATP, ADP, AMP, NAD⁺ and NADH from the [glucose and pyruvate network](../../src/lib/cells/cells_metabolism.totum.py). |
+| Ethanol feed without NAD⁺ cannot sustain 1 mmol/s of acetaldehyde output | The Farkas ray combines NAD⁺ balance with the positive lower bound on the only reaction. Each turnover produces one acetaldehyde. | The cited oxidation reaction, the named medium with closed NAD⁺ exchange, and the stated demand. |
+| Deleting ADH1 makes the demanded steady state infeasible | An exact primal and dual witness show the intact biomass drain can carry 1 mmol/s. A Farkas ray rules out the same demand after deletion. | The declared two-column model, single-gene rule, ethanol and NAD⁺ feed, and formal biomass drain. The separate optimum theorem is relative to that chosen drain. |
+| A population stays between zero and the feed total | The rate equations preserve nonnegative biomass and substrate and bound biomass for all times of the motion. | The [well-mixed vessel model](../../src/lib/cells/README.md#populations-on-a-shared-medium), initially balanced, with positive feed, uptake and dilution and nonnegative death. |
+
+The proof checker checks the written arithmetic, rate equations and LP witnesses. The
+named media, biomass drain, and population equations are model assumptions. The assay is
+the empirical link between protein and reaction. Its citation is visible in standalone replay.
+
 ## Compare a prediction with a baseline
 
 Sanghvi and colleagues compared a whole-cell model with measured growth rates for 86 viable
