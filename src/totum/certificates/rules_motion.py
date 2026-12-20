@@ -277,9 +277,8 @@ def _check_returns(s: Statement, data: Json, before: Sequence[Statement]) -> Non
 
     See `returns` in `prover/motions/eventually.py`. The cycle variable counts down to zero from
     `by` at rate -1, so the net change of the formula is the integral of its rate over that
-    variable, from
-    zero to `by`. Both the rate and the integral are worked out again here from the rates of the
-    motion, so nothing rests on what the search found.
+    variable, from zero to `by`. Both the rate and the integral are worked out again here from the
+    rates of the motion, so nothing rests on what the search found.
     """
     _ask(len(s.goal) == 2 and not s.always, "one formula comes back at the end of the cycle")
     cycle_end, (kind, goal) = s.goal
