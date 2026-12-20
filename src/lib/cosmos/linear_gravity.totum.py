@@ -4,8 +4,9 @@ Write the metric as η + ε h in Cartesian coordinates (t, x, y, z), in units wh
 The curvature coefficients at ε = 0 need two continuous derivatives of the symmetric ripple h.
 The divergence needs three. The ten independent entries can have any smooth shape and no gauge
 condition is imposed. If the first-order Einstein tensor is set equal to a multiple of the
-stress tensor, its vanishing divergence requires a conserved source. See MTW §18.1 and Carroll, Lecture Notes on General Relativity §6,
-equations (6.5)–(6.8), https://arxiv.org/abs/gr-qc/9712019.
+stress tensor, its vanishing divergence requires a conserved source. See MTW §18.1 and Carroll,
+Lecture Notes on General Relativity §6, equations (6.5) through (6.8),
+https://arxiv.org/abs/gr-qc/9712019.
 """
 
 _gravity = use("einstein_equations")
