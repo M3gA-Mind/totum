@@ -16,9 +16,9 @@ from fractions import Fraction
 from totum.checking.evidence import note
 from totum.errors import ChemError
 from totum.numbers.units import OwnArithmetic, as_quantity
+from totum.prover.core import state
 from totum.prover.core.arithmetic import _NO_PARTS
 from totum.prover.core.constructors import _plain_name_or_refuse, unknown
-from totum.prover.core import state
 from totum.prover.core.state import (
     _PLAIN,
     _analytics,
