@@ -383,7 +383,14 @@ def _a_state_and_the_energy_that_moves_it(observable, energy, state, time, hbar)
     return all(isinstance(x, _m.Matrix) for x in (observable, energy, state)) and hbar > 0 * hbar
 
 
-@law(when=_a_state_and_the_energy_that_moves_it)
+@law(
+    when=_a_state_and_the_energy_that_moves_it,
+    source=(
+        "D. Tong, Lectures on Quantum Field Theory (Cambridge Part III), section 2.6, "
+        "eqs (2.77)-(2.78): dO_H/dt = i[H, O_H] with hbar = 1, "
+        "https://www.damtp.cam.ac.uk/user/tong/qft/qft.pdf"
+    ),
+)
 def averages_change_by_commutators(observable, energy, state, time, hbar):
     """The average of A changes at the rate of the average of i [H, A] / hbar (Ehrenfest).
 
@@ -416,7 +423,15 @@ def _an_observable_and_an_energy_of_one_size(observable, energy):
     )
 
 
-@law(when=_an_observable_and_an_energy_of_one_size)
+@law(
+    when=_an_observable_and_an_energy_of_one_size,
+    source=(
+        "R. Fitzpatrick, Quantum Mechanics (2010), "
+        "https://farside.ph.utexas.edu/teaching/qmech/Quantum/Quantum.html, section "
+        "4.12, Stationary States, after eq (299): an operator with no explicit time "
+        "dependence that commutes with H has time-independent expectation values"
+    ),
+)
 def stays_the_same(observable, energy):
     """What commutes with the energy never changes its average, in any state."""
     nothing = observable * 0

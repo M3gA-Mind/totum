@@ -372,7 +372,7 @@ See the [quantum law ranges](ranges/quantum-laws.md) for angular momentum, measu
 | `newton_cooling` | `heat_flow` | The body is within a sixtieth of its surroundings' absolute temperature of them, and the time constant is above zero and the time is not negative. |
 | `linear_expansion` | `heat_flow` | The temperature changes by at most 30 K: a metal's coefficient then moves by under 5%. |
 | `kirchhoff` | `heat_flow` | Both are for the same wavelength of light (and the same direction and polarization). |
-| `convection_onset` | `heat_flow` | The layer is warmer below and at least ten times wider than deep, so sides hardly matter. |
+| `convection_onset` | `heat_flow` | The layer is warmer below and at least ten times wider than deep, so sides hardly matter, and its Rayleigh number is not between 1707.7615 and 1707.7627, where the least number is not known to the digits that would settle it. |
 | `counterflow_effectiveness` | `stream_exchange` | The exchanger has positive length and conductance, so its NTU is positive. |
 | `laminar_plate` | `convection` | The flow stays smooth along the plate: a Reynolds number below 500,000 (from the length), and motion spreads in the fluid at least 0.6 times as fast as heat does: a Prandtl number of at least 0.6. |
 | `zuber` | `convection` | The surface is at least ten times as wide as the capillary length, so the vapour leaves by waves and not by one bubble. The heat of boiling, the densities, and the tension are above zero, and the liquid is denser than its vapour. |
@@ -493,25 +493,6 @@ See the [quantum law ranges](ranges/quantum-laws.md) for angular momentum, measu
 | `lorentz_boost_component` | `spacetime` | The boost is subluminal, with its positive Lorentz factor. |
 | `time_dilation` | `spacetime` | The frame speed is below light speed. |
 
-See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions. See [mechanics ranges](ranges/mechanics.md) for fixed-energy paths, Hamiltonian area, Kepler orbits, and elasticity. See [mechanical wave ranges](ranges/mechanical-waves.md) for sound and water waves. The [radiation and plasma ranges](ranges/radiation-and-plasma.md) include the checked ranges for magnetic-dipole radiation and pulsar spin-down. See the [quantum ranges](ranges/quantum.md) for free waves, step transmission, isolated poles, driven systems, and density uniqueness. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges. See [Schwarzschild scalar waves and ringing](ranges/cosmology.md#schwarzschild-scalar-waves-and-ringing) for the potential and Schutz–Will ranges.
+See [laws with no narrower range](language/laws.md#laws-with-no-narrower-range) for identities and definitions. See [mechanics ranges](ranges/mechanics.md) for fixed-energy paths, Hamiltonian area, Kepler orbits, and elasticity. See [mechanical wave ranges](ranges/mechanical-waves.md) for sound and water waves. The [radiation and plasma ranges](ranges/radiation-and-plasma.md) include the checked ranges for magnetic-dipole radiation and pulsar spin-down. See the [quantum ranges](ranges/quantum.md) for free waves, step transmission, isolated poles, driven systems, and density uniqueness. See [horizon mode mixing](ranges/horizon-mode-mixing.md) for the Hawking and Unruh ranges. See [Schwarzschild scalar waves and ringing](ranges/cosmology.md#schwarzschild-scalar-waves-and-ringing) for the potential and Schutz–Will ranges. See [Hawking transmission](ranges/cosmology.md#schwarzschild-hawking-transmission) for the stationary scalar spectrum and power band.
 
-See [field symmetry ranges](ranges/field-symmetries.md) for the free-field and light-hadron laws.
-
-### Finite-size code crossings
-
-`code_thresholds.crossing` uses an odd distance from 3 and increasing exact unitless chances
-from 0 to 1/2. Supply one polynomial per size, for at most 64 locations. The open search range
-must contain exactly one sign-changing tie. Endpoint ties and tangencies are excluded. The
-certified interval has width at most 1/1000000. The bundled `final_only_counts` uses a Code, a
-positive whole number of rounds, and basis Z or X, with at most 64 fault locations and 16,384
-final syndrome/parity classes.
-
-`faulty_mending.scaled_fail` uses an odd distance from 3, an exact unitless chance strictly
-between zero and the threshold, and an exact prefactor. A crossing
-interval uses its lower endpoint. `distance_for` also needs an exact target strictly between
-zero and one and searches through distance 100001. The reported distance is for the formula,
-whose loss is checked against the exact curves in `code_thresholds`.
-
-## Schwarzschild scalar waves
-
-In [`black_hole_fields`](world.md#the-cosmos), mass is positive, radius is strictly greater than twice the mass, and degree is nonnegative. The potential and peak bound also hold for real degrees. Separation uses one nonzero spherical harmonic of whole degree and a twice continuously differentiable radial profile, in the angular chart with the cosine of colatitude strictly between −1 and 1. The mode energy has a checked local flux balance. Conservation requires finite energy, passage of the time derivative through the integral, and flux tending to zero at both ends of the tortoise line. These conditions exclude exponential growth in energy for a nonzero mode. [The exponential-tail integral rule](../adr/0093-check-exponential-tails-of-integrals.md) does not cover an arbitrary mode profile.
+See [field symmetry ranges](ranges/field-symmetries.md) for the free-field and light-hadron laws. See [finite-size code crossings](ranges/information.md#finite-size-code-crossings) and [Kerr mode bounds](ranges/cosmology.md#kerr-mode-bounds).

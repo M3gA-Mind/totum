@@ -9,6 +9,7 @@ import pytest
 from totum import (
     ChemError,
     agrees,
+    amplitude,
     certificates,
     change,
     det,
@@ -1583,3 +1584,124 @@ def test_schutz_will_frequency_quartic_is_derived_from_the_peak_equations() -> N
     assert law.standing == "derived"
     assert law.declaration is not None and law.declaration.proof is not None
     assert len(law.declaration.applications) == 2
+
+
+@pytest.mark.library_program("cosmos/kerr_modes")
+def test_kerr_quadrupole_certifies_one_shared_frequency_and_separation_constant() -> None:
+    modes = use("kerr_modes")
+    frequency, separation = modes.certify_quadrupole()
+    assert exact("0.415841349795") < frequency.re < exact("0.415841349798")
+    assert exact("-0.087863833925") < frequency.im < exact("-0.087863833922")
+    assert exact("3.679899658860") < separation.re < exact("3.679899658864")
+    assert exact("0.069875884282") < separation.im < exact("0.069875884286")
+
+    with pytest.raises(ChemError, match="could not certify a coupled Kerr mode"):
+        modes.certify_quadrupole(
+            amplitude(frequency.re.value, frequency.im.value),
+            amplitude(separation.re.value + exact("1e-8"), separation.im.value),
+        )
+
+
+@pytest.mark.library_program("cosmos/stationary_horizons")
+def test_killing_horizon_checks_normality_and_surface_gravity() -> None:
+    horizons = use("stationary_horizons")
+
+    def metric(r: Any, x: Any) -> list[list[Any]]:
+        return [[r * (-2 * x), 1, 0, 0], [1, 0, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]
+
+    horizon = horizons.KillingHorizon(metric, 0)
+    assert horizon.section(2) == (2, 1)
+    assert horizon.section(3) == (3, 1)
+    with pytest.raises(ChemError, match="generator must be normal"):
+        horizons.KillingHorizon(metric, 1).section(2)
+    with pytest.raises(ChemError, match="generator must be normal"):
+        horizons.KillingHorizon(metric, 0, exact("1/2")).section(2)
+
+    def tangent_only(r: Any, x: Any) -> list[list[Any]]:
+        return [[x, 1, 0, 0], [1, 0, 0, 0], [0, 0, 1, 0], [0, 0, 0, 1]]
+
+    with pytest.raises(ChemError, match="squared generator norm must be constant"):
+        horizons.KillingHorizon(tangent_only, 0).section(0)
+
+
+@pytest.mark.library_program("cosmos/stationary_horizons")
+def test_kerr_newman_first_law_includes_independent_electric_work() -> None:
+    horizons = use("stationary_horizons")
+    # M = 13, a = 3, Q = -4, r+ = 25. Vary Q at fixed radius and spin.
+    assert horizons.kerr_newman_horizon(25, 3, -4).section(exact("1/2")) == (
+        exact("6/317"),
+        634**2,
+    )
+    assert horizons.kerr_newman_first_law(25, 3, -4, 0, 0, 1)
+
+
+@pytest.mark.library_program("cosmos/stationary_horizons")
+def test_stationary_horizon_proofs_replay() -> None:
+    result = check_once(LIBRARY / "cosmos/stationary_horizons.totum.py")
+    assert result.ok, result.problems
+    book = Book()
+    for theorem in result.theorems:
+        book.add(theorem)
+    data = json.loads(json.dumps(book.data()))
+    proved(
+        data,
+        "kerr_newman_has_constant_surface_gravity_and_potential",
+        "the_charged_first_law_holds_for_every_subextremal_variation",
+        "scaling_the_charged_first_law_gives_smarrs_formula",
+    )
+    assert not certificates.check(data).problems
+
+
+@pytest.mark.library_program("cosmos/stationary_horizons")
+def test_kerr_newman_horizon_covers_charged_spheres_and_refuses_extremality() -> None:
+    horizons = use("stationary_horizons")
+    # R = 4, a = 0, Q = 2 gives M = 5/2 and κ = (R-M)/R².
+    horizon = horizons.kerr_newman_horizon(4, 0, 2)
+    assert horizon.section(exact("-1/2")) == (exact("3/32"), 256)
+    with pytest.raises(ChemError, match="away from the polar axis"):
+        horizon.section(1)
+    with pytest.raises(ChemError, match="give an outer radius"):
+        horizons.kerr_newman_horizon(5, 3, 4)
+
+
+@pytest.mark.library_program("cosmos/hawking_scattering")
+def test_scalar_hawking_transmission_and_band_power() -> None:
+    scattering = use("hawking_scattering")
+    low, high = scattering.transmission_bounds(1, exact("1/8"), 0)
+    assert exact("0.238") < low < exact("0.239")
+    assert high == 1
+    low_l1, _ = scattering.transmission_bounds(1, exact("1/8"), 1)
+    assert 0 < low_l1 < low
+    assert scattering.transmission_bounds(2, exact("1/16"), 0) == (low, high)
+    assert scattering.transmission_bounds(1, exact("1/1000000"), 0) == (0, 1)
+
+    lower, upper = scattering.s_wave_band_power_bounds(1)
+    assert exact("0.0000016") < lower < exact("0.0000017")
+    assert exact("0.00016") < upper < exact("0.00017")
+    assert scattering.s_wave_band_power_bounds(2) == (lower / 4, upper / 4)
+
+
+@pytest.mark.library_program("cosmos/hawking_scattering")
+def test_scalar_hawking_bounds_refuse_inputs_outside_their_range() -> None:
+    scattering = use("hawking_scattering")
+    for mass, frequency, degree, message in (
+        (0, 1, 0, "mass must be positive"),
+        (1, 0, 0, "frequency must be positive"),
+        (1, unknown("omega", above=0), 0, "frequency must be positive and exact"),
+        (1, 1, -1, "degree must be a nonnegative whole number"),
+        (1, 1, exact("1/2"), "degree must be a nonnegative whole number"),
+    ):
+        with pytest.raises(ChemError, match=message):
+            scattering.transmission_bounds(mass, frequency, degree)
+    with pytest.raises(ChemError, match="mass must be positive"):
+        scattering.s_wave_band_power_bounds(-1)
+    with pytest.raises(ChemError, match="mass must be positive and exact"):
+        scattering.s_wave_band_power_bounds(quantity("1 kg"))
+
+
+@pytest.mark.library_program("cosmos/hawking_scattering")
+def test_scalar_hawking_scattering_proofs_replay() -> None:
+    result = check_once(LIBRARY / "cosmos/hawking_scattering.totum.py")
+    assert result.ok, result.problems
+    assert not result.left_out
+    _proved_again(result)

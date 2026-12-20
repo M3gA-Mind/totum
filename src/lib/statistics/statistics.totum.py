@@ -67,7 +67,11 @@ def _line_range(points, intercept, slope):
 
 @law(
     when=_line_range,
-    source="Seber and Lee, Linear Regression Analysis (2nd ed., 2003), section 3.1",
+    source=(
+        "MIT OpenCourseWare 18.650 Statistics for Applications (Fall 2016), Lecture 7 "
+        "Regression, slides 12 and 15-16: the least-squares line and, with a leading column of "
+        "ones in the design, the fit as the orthogonal projection of Y onto the columns of X"
+    ),
 )
 def line_satisfies_normal_equations(points, intercept, slope):
     """A least-squares line has residuals summing to zero and residuals times x summing to zero."""
@@ -184,7 +188,12 @@ def _binomial_test_range(successes, tries, chance, alternative):
 
 @law(
     when=_binomial_test_range,
-    source="Kolmogorov, Foundations of the Theory of Probability (1933), the axioms of probability",
+    source=(
+        "Kolmogorov, Foundations of the Theory of Probability (Grundbegriffe der "
+        "Wahrscheinlichkeitsrechnung, 1933; 2nd English ed., Chelsea, 1956), Chapter I, "
+        "section 1, Axioms III to V, and section 4, formulas (1) and (2): "
+        "P(A) + P(not A) = 1"
+    ),
 )
 def binomial_test_is_a_chance(successes, tries, chance, alternative):
     """An exact binomial-test p-value is a chance, between zero and one.
