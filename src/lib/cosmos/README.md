@@ -45,6 +45,18 @@ event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
 assert gravity.linear_curvature(h, event).ricci[1][1] == 1
 ```
 
+A [pure-gauge wave](../../../docs/specs/ranges/gravity.md#linearised-gauge-and-waves)
+can travel at twice the coordinate light speed while carrying zero first-order curvature.
+For example, use a coordinate shift with only a time component:
+
+```python totum
+gravity = use("linear_gravity")
+event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+shift = (lambda t, x, y, z: (t - z / 2)**3, lambda *_: 0, lambda *_: 0, lambda *_: 0)
+ripple = gravity.gauge_ripple(shift)
+assert gravity.linear_curvature(ripple, event).riemann[0][3][0][3] == 0
+```
+
 ## Curvature at a horizon
 
 The cosmos library checks how a metric changes coordinates. In the ingoing Schwarzschild chart, even the horizon has finite curvature.
