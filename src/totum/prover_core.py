@@ -27,7 +27,7 @@ from functools import lru_cache
 from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
 from math import ceil, comb, floor, isqrt, lcm
 from types import CodeType, FrameType, FunctionType
-from typing import TYPE_CHECKING, Literal, Protocol, cast
+from typing import TYPE_CHECKING, Literal, Protocol, cast, overload
 
 from totum.certificates import _FUNCTION_WORDS, _plain_name
 from totum.errors import ChemError
@@ -5170,8 +5170,72 @@ def _first_order_domains_hold(formula: Unknown) -> bool:
 _ZERO_DOMAIN = "first_order needs an open domain at zero; give a formula defined and smooth at zero"
 
 
-def first_order(formula: object, by: object) -> Unknown:
-    """Give the coefficient of one independent real unknown at zero, holding the others fixed."""
+@dataclass(frozen=True)
+class FirstOrder:
+    """The value and first coefficient of a factored expression at zero."""
+
+    _at: Unknown
+    coefficient: Unknown
+    _axis: Unknown
+
+    @property
+    def value(self) -> Unknown:
+        """Give the checked value at zero."""
+        at = self._at
+        result = Unknown(at.top, at.below, at.dimension, pieces=at.pieces, needs=at.needs)
+        result._has_partial = True
+        result._construction = ("first_order_value", self.coefficient)
+        return result
+
+    def _operand(self, other: object) -> FirstOrder:
+        if isinstance(other, FirstOrder):
+            if self._axis is not other._axis:
+                raise ChemError("combine first_order factors in the same axis")
+            return other
+        result = first_order(other, self._axis, factored=True)
+        return result
+
+    def __add__(self, other: object) -> FirstOrder:
+        if type(other) in (int, Fraction) and other == 0:
+            return self
+        right = self._operand(other)
+        at = self._at + right._at
+        coefficient = self.coefficient + right.coefficient
+        coefficient._construction = ("first_order_sum", self.coefficient, right.coefficient)
+        return FirstOrder(at, coefficient, self._axis)
+
+    __radd__ = __add__
+
+    def __mul__(self, other: object) -> FirstOrder:
+        right = self._operand(other)
+        at = self._at * right._at
+        coefficient = self._at * right.coefficient + self.coefficient * right._at
+        coefficient._construction = ("first_order_product", self.coefficient, right.coefficient)
+        return FirstOrder(at, coefficient, self._axis)
+
+    __rmul__ = __mul__
+
+    def __neg__(self) -> FirstOrder:
+        return self * -1
+
+    def __sub__(self, other: object) -> FirstOrder:
+        return self + -self._operand(other)
+
+
+@overload
+def first_order(formula: object, by: object, *, factored: Literal[False] = False) -> Unknown: ...
+
+
+@overload
+def first_order(formula: object, by: object, *, factored: Literal[True]) -> FirstOrder: ...
+
+
+@overload
+def first_order(formula: object, by: object, *, factored: bool) -> Unknown | FirstOrder: ...
+
+
+def first_order(formula: object, by: object, *, factored: bool = False) -> Unknown | FirstOrder:
+    """Give the coefficient at zero, or retain both terms for arithmetic with factored formulas."""
     source = _formula(formula, partials=True)
     if source is None:
         raise ChemError("first_order takes an exact formula to differentiate")
@@ -5193,7 +5257,6 @@ def first_order(formula: object, by: object) -> Unknown:
     before = _now.given[:]
     _now.given[:] = _zero_givens(before, axis)
     try:
-        derivative = _differentiate(source, axis, formal=True)
         domain = []
         point = _zero_point(axis)
         positive = [_on_zero(part, axis) for part in _root_checks(source)]
@@ -5203,7 +5266,7 @@ def first_order(formula: object, by: object) -> Unknown:
             for name in _all_names_in(*_parts_of(part)):
                 if name.square is not None:
                     positive.append(_put_in(name.square, point, True, specialize_jets=True))
-        result = _on_zero(derivative, axis)
+        result = _on_zero(_differentiate(source, axis, formal=True), axis)
         if not _zero_domain_holds([result, *domain], positive):
             raise ChemError(_ZERO_DOMAIN)
     except ChemError as error:
@@ -5212,6 +5275,10 @@ def first_order(formula: object, by: object) -> Unknown:
         _now.given[:] = before
     result._construction = ("first_order", source, axis, tuple(domain), tuple(positive))
     result._has_partial = True
+    if factored:
+        assert isinstance(by, Unknown)
+        # The domain walk visits the source before its operands.
+        return FirstOrder(domain[0], result, by)
     return result
 
 

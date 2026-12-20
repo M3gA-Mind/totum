@@ -4728,6 +4728,7 @@ def _read_residual(
     """Replay the arithmetic of a residual, including the chain rule and its domain."""
     _ask(isinstance(rows, list) and bool(rows), "a partial residual is a list of operations")
     known: list[tuple[Polynomial, str, int, set[int]]] = []
+    expansions: dict[int, tuple[int, Polynomial, str]] = {}
     names: dict[int, str] = {}
     # Track which derivative steps a row depends on, including through arithmetic.
     plain, partial, evaluated = 0, 1, 2
@@ -4785,7 +4786,7 @@ def _read_residual(
                         "a first_order source with a field derivative must be a "
                         "first_order_from row that follows its partial derivative",
                     )
-                result, name = _read_first_order(
+                result, name, at_zero, expression = _read_first_order(
                     run,
                     given,
                     source,
@@ -4799,6 +4800,40 @@ def _read_residual(
                     source_domain=source_domain,
                     source_text=text,
                 )
+                expansions[len(known)] = (by, at_zero, expression)
+                stage, domain = evaluated, set()
+            case [("first_order_sum" | "first_order_product") as op, a, b]:
+                left, _, _, _ = earlier(a)
+                right, _, _, _ = earlier(b)
+                _ask(
+                    a in expansions and b in expansions, "first_order arithmetic needs coefficients"
+                )
+                axis, at_left, u = expansions[a]
+                other_axis, at_right, v = expansions[b]
+                _ask(axis == other_axis, "first_order arithmetic needs the same axis")
+                if op == "first_order_sum":
+                    at_zero, result, sign = _add(at_left, at_right), _add(left, right), "+"
+                else:
+                    at_zero = _times(at_left, at_right)
+                    result = _add(_times(at_left, right), _times(left, at_right))
+                    sign = "*"
+
+                def operand(index: int, text: str) -> str:
+                    if len(text) > 180:
+                        # The earlier operation already names the expansion of this operand.
+                        earlier(index)
+                        return f"source of [operation {index + 1}]"
+                    return f"({text})"
+
+                expression = f"{operand(a, u)} {sign} {operand(b, v)}"
+                expansions[len(known)] = (axis, at_zero, expression)
+                name = f"first_order({expression}, {run.atoms[axis].name})"
+                stage, domain = evaluated, set()
+            case ["first_order_value", index]:
+                earlier(index)
+                _ask(index in expansions, "first_order value needs a coefficient")
+                axis, result, expression = expansions[index]
+                name = f"({expression}) at {run.atoms[axis].name} = 0"
                 stage, domain = evaluated, set()
             case ["partial", part, by, value, domain, root_facts]:
                 source, text, source_stage, source_domain = earlier(part)
@@ -4876,7 +4911,7 @@ def _read_first_order(
     *,
     source_domain: set[int],
     source_text: str | None,
-) -> tuple[Polynomial, str]:
+) -> tuple[Polynomial, str, Polynomial, str]:
     """Replay the derivative and bind its axis before checking the specialized domain."""
     atoms = run.atoms
     _ask_unknowns(atoms, [by])
@@ -4992,7 +5027,9 @@ def _read_first_order(
         local.same(result, _put_atoms(derivative, replacements, keep=True)),
         "the first_order result does not match at zero",
     )
-    run.exist.update(_atoms_in(result))
+    at_zero = _put_atoms(source, replacements, keep=True)
+    _ask(_atoms_in(at_zero) <= local.exist, "the first_order source may have no value at zero")
+    run.exist.update(_atoms_in(result) | _atoms_in(at_zero))
     source_text = _formula_in_words(atoms, source) if source_text is None else source_text
     text = f"first_order({source_text}, {axis.name})"
     defined = [_formula_in_words(atoms, _atom(n)) for n in sorted(set(domain))]
@@ -5003,7 +5040,7 @@ def _read_first_order(
     ]
     if obligations:
         text += f" (at zero: {', '.join(obligations)})"
-    return result, text
+    return result, text, at_zero, source_text
 
 
 def _matrix_rank_goals(

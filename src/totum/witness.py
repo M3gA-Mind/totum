@@ -1954,6 +1954,14 @@ def _partial_residual(writer: _Writer, formula: Unknown, given: Sequence[Claim])
             match shape:
                 case ("first_order", Unknown() as source, _Name() as axis, _, _):
                     row = at_zero(one, source, axis, visit(source) if source._has_partial else None)
+                case (
+                    ("first_order_sum" | "first_order_product") as op,
+                    Unknown() as left,
+                    Unknown() as right,
+                ):
+                    row = [op, visit(left), visit(right)]
+                case ("first_order_value", Unknown() as coefficient):
+                    row = ["first_order_value", visit(coefficient)]
                 case ("partial", Unknown() as source, _Name() as axis):
                     part = visit(source)
                     by = table.name(axis)

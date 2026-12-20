@@ -752,3 +752,64 @@ def test_first_order_from_refuses_a_source_that_is_an_earlier_first_order() -> N
         "a first_order source row must use partial derivatives only" in problem
         for problem in problems
     ), problems
+
+
+_FACTORED_FIRST_ORDER = """
+    @theorem
+    def coefficient():
+        eps, x = unknown("eps"), unknown("x")
+        F = field("F", of=[x], order=2)
+        A = first_order(2 + eps, eps, factored=True)
+        B = first_order(eps * partial(F(x), x), eps, factored=True)
+        C = first_order(3 - eps, eps, factored=True)
+        product = A * B * C
+        total = product + A * C + 2 * B
+        return (
+            show(total.value == 6)
+            and show(total.coefficient == 8 * partial(F(x), x) + 1)
+        )
+"""
+
+
+def test_first_order_arithmetic_replays_flat_and_nonflat_products() -> None:
+    partial_proof(_FACTORED_FIRST_ORDER)
+
+
+@pytest.mark.parametrize("forgery", ["sum", "product", "value", "axis"])
+def test_first_order_arithmetic_refuses_forged_operations(forgery: str) -> None:
+    data = partial_proof(_FACTORED_FIRST_ORDER)
+    statement = next(
+        s
+        for s in data["statements"]
+        if any(row[0] == "first_order_value" for row in s["residuals"][0])
+    )
+    [rows] = statement["residuals"]
+    if forgery == "axis":
+        # A constant can be expanded in either axis, so changing this leaf alone is valid.
+        leaf = next(row for row in rows if row[0] == "first_order" and row[1] == [["2", []]])
+        leaf[3] = next(n for n, atom in enumerate(statement["atoms"]) if atom.get("name") == "x")
+        expected = "first_order arithmetic needs the same axis"
+    elif forgery == "value":
+        value = next(row for row in rows if row[0] == "first_order_value")
+        value[1] = next(n for n, row in enumerate(rows) if row[0] == "first_order")
+        expected = "a partial residual does not match the comparison"
+    else:
+        row = next(row for row in rows if row[0] == f"first_order_{forgery}")
+        row[0] = "first_order_product" if forgery == "sum" else "first_order_sum"
+        expected = "a partial residual does not match the comparison"
+    assert any(expected in problem for problem in certificates.check(data).problems)
+
+
+def test_first_order_arithmetic_retains_a_zero_factors_domain() -> None:
+    result = check(
+        dedent("""
+        @theorem
+        def coefficient():
+            eps = unknown("eps")
+            with given(eps > 0):
+                zero = first_order(0, eps, factored=True)
+                return show((zero * (1 / eps)).coefficient == 0)
+        """)
+    )
+    [problem] = result.problems
+    assert "first_order needs an open domain at zero" in problem.message
