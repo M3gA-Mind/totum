@@ -6,7 +6,7 @@ step of time and write, for each number that changes, a polynomial in the time a
 the start, with a bound on what it leaves out. `orbits.py` chains the steps; `orbit_turns.py`
 turns the box of errors between them.
 
-Nothing here is trusted. `_check_reaches` in `certificates.py` goes through every step again.
+Nothing here is trusted. `_check_reaches` in `certificates/` goes through every step again.
 """
 
 from collections.abc import Mapping, Sequence
@@ -14,7 +14,8 @@ from dataclasses import dataclass, field
 from fractions import Fraction
 from math import isqrt
 
-from totum.certificates import Polynomial, Refused, Tube, _elementary_tube, _value
+from totum.certificates import Polynomial, Refused, Tube
+from totum.certificates.tubes import _elementary_tube, _value
 from totum.errors import ChemError
 from totum.prover import (
     Claim,

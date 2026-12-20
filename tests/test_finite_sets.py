@@ -476,7 +476,9 @@ def test_refuses_the_rate_of_a_least() -> None:
         certificates.Atom("least", members=({((0, 1),): Fraction(1)}, {((1, 1),): Fraction(1)}))
     )
     with pytest.raises(certificates.Refused, match="has no rate"):
-        certificates._change(atoms, {((2, 1),): Fraction(1)}, {0: {(): Fraction(1)}}, set())
+        certificates.formulas._change(
+            atoms, {((2, 1),): Fraction(1)}, {0: {(): Fraction(1)}}, set()
+        )
 
 
 def test_refuses_a_least_that_another_statement_uses_as_an_atom() -> None:

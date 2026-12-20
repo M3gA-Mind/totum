@@ -3,7 +3,7 @@
 `weakly_producible` decides the matrix-only question with every reaction reversible.
 `cannot_make` proves, for a medium and flux limits, that a species cannot be made: by a
 conserved quantity, an infeasible steady state, or a production ceiling of zero. Each proof is
-written down and kept for `certificates.py` to check again.
+written down and kept for `certificates/` to check again.
 """
 
 from collections.abc import Iterable, Mapping, Sequence
@@ -11,7 +11,7 @@ from fractions import Fraction
 from typing import Any
 
 from totum.algebra.linear_programs import _encode, _find_optimum, _find_ray, _written_constraints
-from totum.certificates import _production_words
+from totum.certificates.network_production import _production_words
 from totum.checking.evidence import keep_shown
 from totum.chemistry.network_exchanges import Medium
 from totum.chemistry.network_fluxes import (

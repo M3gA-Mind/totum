@@ -1,0 +1,145 @@
+# The checker of written proofs
+
+`totum --proofs proofs.json program.totum.py` writes down each proof that the prover found. This
+folder reads that file and checks every step again, with exact fractions and whole numbers. It is
+a second, smaller checker for a reader who does not trust the prover. It searches for nothing: if a
+proof is wrong, or only the prover thought it was right, the file is refused.
+
+## The trust boundary
+
+- Every module here imports only the Python standard library, or a sibling in this folder by a
+  relative import (`from .formulas import _vanishes`). It never imports the prover, the language,
+  the library, or any other part of Totum.
+- It shares no code with what found the proofs. `prover/witness.py` writes the file, and nothing
+  of the prover is read back.
+- A test holds this to every module: `test_shares_no_code_with_what_it_checks` in
+  `tests/test_certificates.py` reads each `*.py` here and refuses any import that is not the
+  standard library or a sibling. A second test copies the whole folder to an empty directory and
+  runs it with `python -I -S certificates`, with no site packages and Totum not installed.
+- Never make a module laxer so that a proof passes. A new rule for proofs comes with its part
+  here, and it argues itself in its docstring.
+
+What has to be trusted, then, is this folder: the steps in `steps.py`, and the rules that are
+listed in `driver.py`. That the formulas written down are the formulas of the program is up to
+`prover/witness.py`, and a claim says nothing of units, as the prover has checked those.
+
+## Replaying a proof file on its own
+
+From a checkout of Totum:
+
+```sh
+uv run totum --proofs proofs.json examples/gene_to_growth.totum.py
+uv run python -m totum.certificates proofs.json       # from the installed package
+```
+
+Without Totum, copy the folder to any directory and run it from the directory that holds it:
+
+```sh
+mkdir work && cp -r src/totum/certificates work/certificates && cp proofs.json work/
+cd work
+python -I -S certificates proofs.json              # also reads proofs.json.gz
+```
+
+The command prints what each theorem says, written from the formulas it checked, and exits with 1
+if anything is refused. `certificates.check_file(path, cache_dir=...)` does the same from Python,
+and can keep a verdict on disk: the cache key holds the bytes of the file, the proof format, the
+source of every `*.py` in this folder (so any change to the checker drops old verdicts), and the
+Python version.
+
+## Modules
+
+Each module has a docstring that says what it checks and what it trusts. Imports only point to
+earlier rows of the same table, so there are no cycles. The table is in the order of the layers.
+
+### Shared words
+
+| Module | Lines | What it is |
+| --- | --- | --- |
+| `core.py` | 62 | Types of a formula (`Polynomial`, `Claim`, `Interval`), the file format, `Refused`, `_ask` |
+| `names.py` | 105 | Plain names for theorems and unknowns; refuses hidden and mixed-alphabet text |
+| `stream.py` | 221 | Reading plain or gzip JSON as a stream, spooling motion steps; `read` |
+| `atoms.py` | 140 | `Atom` and `Jet`: what an atom is, as data |
+| `polynomials.py` | 138 | Exact arithmetic on polynomials in atoms |
+| `intervals.py` | 166 | Exact interval arithmetic, and bounds on `exp` and `log` |
+| `rational.py` | 98 | Exact rational lists and matrices for the standalone certificates |
+
+### What a formula is and what is true of it
+
+| Module | Lines | What it is |
+| --- | --- | --- |
+| `formulas.py` | 647 | When two formulas are the same (`_vanishes`), their change along a motion, their value at an end |
+| `wave_integrals.py` | 222 | Waves split where they change sign, and the end of a wave |
+| `box_roots.py` | 172 | The Krawczyk test that a box holds one root, for `box_root` atoms |
+| `atom_reader.py` | 880 | Reads atoms, jets, integrals, and motions from the file, and refuses what is not well formed |
+| `statements.py` | 235 | `Statement`, `Ending`, `Says`, `Emergence`, and `_Cited` (what a proof reads) |
+| `steps.py` | 1,435 | The steps of a proof: `Run`, which goes through them, and `Placed`; the largest part to trust |
+| `words.py` | 439 | What a statement says, in words, from the checked data |
+| `statement_reader.py` | 737 | Reads a statement: its fields, claims, and construction |
+| `witnesses.py` | 220 | What every rule shares: running a proof, bounds of unknowns, and witnesses |
+
+### Rules
+
+A rule is one kind of statement. Its function is `_check_<rule>`, and `driver.py` has the table.
+
+| Module | Lines | Rules |
+| --- | --- | --- |
+| `rules_numbers.py` | 504 | `numbers`, `partials` |
+| `rules_cases.py` | 217 | `there_is`, `there_is_by`, `refutes`, `cases`, `each_n` |
+| `rules_motion.py` | 1,005 | `lasts`, `eventually`, `happens`, `returns`, `hits`, `root`, `settles`, `settles_at`, `no_closed_orbit`, `repeats`, `joined` |
+| `tubes.py` | 684 | `reaches`, `periodic_orbit`, with the `Tube` it follows |
+| `rounds.py` | 272 | `handover`, `comes_back` |
+| `rules_methods.py` | 297 | `tells` |
+| `encloses.py` | 225 | `encloses` |
+| `emerges.py` | 368 | `emerges` |
+| `laws.py` | 304 | Laws derived from other laws |
+| `finite_states.py` | 303 | `finite_states`, and the Markov and state-graph certificates |
+| `gene_reaction.py` | 115 | `gene_reaction` |
+| `lyapunov.py` | 289 | `hopf`, and the stability, instability, and Routh-Hurwitz certificates |
+| `spectral_certificates.py` | 161 | `finite_spectrum`, and its density certificate |
+| `linear_programs.py` | 126 | `linear_program`, and the linear-program certificate |
+| `network_production.py` | 479 | `network_production`, knockouts and exchange bounds |
+
+### Separate certificates
+
+These have a public `check_..._certificate(data)` and no proof file: Totum's own classes hand them
+a JSON-safe record, and they replay it.
+
+| Module | Lines | Certificate |
+| --- | --- | --- |
+| `rank_certificates.py` | 156 | Matrix rank, and a formal partial derivative |
+| `exponentials.py` | 170 | Matrix exponentials, and linear motions |
+| `crystallographic.py` | 72 | The integer trace of a lattice isometry |
+| `network_certificates.py` | 190 | A reaction network's matrix, conservation basis, and deficiency |
+
+### Driver and command
+
+| Module | Lines | What it is |
+| --- | --- | --- |
+| `driver.py` | 208 | `check`, which goes through a file in order, and `_check`, the table of rules; `Checked` |
+| `files.py` | 177 | `check_file`: the bytes of a file, the on-disk cache of verdicts |
+| `cli.py` | 35 | `main`, which prints what each theorem says |
+| `__main__.py` | 5 | `python -m certificates` |
+| `__init__.py` | 101 | The package docstring (what a formula and a proof are), and the public names |
+
+## Reading order
+
+1. `__init__.py`: what a formula is and what a proof is.
+2. `core.py`, `atoms.py`, `polynomials.py`: the data.
+3. `formulas.py`: how two formulas are told to be equal. Every rule leans on this.
+4. `steps.py`: the steps. Read `Run.sum` first, as nearly all the work is done there.
+5. `statements.py`, `statement_reader.py`, `witnesses.py`: what a statement is and how it is read.
+6. `driver.py`: the table of rules, and `check`.
+7. The rule you care about, with its docstring. The more a rule is about motion, the further it
+   leans on `formulas.py` and `witnesses.py`.
+
+## Changing it
+
+- Do not rename a public name. `__init__.py` has the ones that the rest of Totum and the tests use.
+  Code elsewhere that needs a private helper imports it from the module that defines it, for
+  example `from totum.certificates.gene_reaction import _check_gene_reaction`.
+- A new rule is a module, or a function in the module of its family, with its row in the table of
+  `driver.py:_check` and its fields in `_FIELDS` of `statement_reader.py`. Registries live in the
+  driver so that the rule modules never import each other in a circle.
+- A new module imports only the standard library and earlier rows of the tables above. The test
+  that reads every `*.py` here will refuse anything else.
+- `docs/specs/certificates.md` and `docs/specs/certificates/` describe the format and each rule.

@@ -681,7 +681,7 @@ def test_a_statement_may_be_read_without_its_method(puck: dict[str, Any]) -> Non
     """The words of a goal that nobody has shown yet are made in this way."""
     _, told, _ = copied(puck)
     del told["method"]
-    statement = certificates._read_statement(told)
+    statement = certificates.statement_reader._read_statement(told)
     assert certificates.in_words(statement) == words(ran())
 
 

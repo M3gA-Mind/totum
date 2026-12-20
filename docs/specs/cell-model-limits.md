@@ -150,12 +150,12 @@ annotation snapshots.
 ## Replay five cell-model claims
 
 Run the [gene-to-growth example](../../examples/gene_to_growth.totum.py) from the repository root.
-Copy the standalone checker next to the exported proof file, then run it with site packages disabled.
+Copy the standalone checker folder next to the exported proof file, then run it with site packages disabled.
 
 ```sh
 uv run totum --no-sorry --certified --proofs proofs.json examples/gene_to_growth.totum.py
-cp src/totum/certificates.py certificates.py
-uv run python -I -S certificates.py proofs.json
+cp -r src/totum/certificates certificates
+uv run python -I -S certificates proofs.json
 ```
 
 The last command reports six theorems. The five claims below include the deletion with a

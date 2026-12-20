@@ -2,7 +2,7 @@
 
 `expm` is exact for a nilpotent generator and otherwise a Taylor sum with a proved bound on the
 rest. `linear_motion` gives the state at any time from an exact rational generator and start,
-with a per-coordinate error bound. `certificates.py` checks both kinds of result.
+with a per-coordinate error bound. `certificates/` checks both kinds of result.
 """
 
 from collections.abc import Sequence

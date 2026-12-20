@@ -42,7 +42,7 @@ chapters 7 and 10). There the region of a flow is assumed in the same way as `th
 
 ## Consequences
 
-- The second checker, `certificates.py` ([ADR 22](0022-write-proofs-down.md)), checks events and `so` too. A
+- The second checker, `certificates/` ([ADR 22](0022-write-proofs-down.md)), checks events and `so` too. A
   statement of `lasts` lists its events, each with what it makes of the unknowns, its `when`, and one proof for each
   claim of `start`. The checker puts the event into each claim, as it puts a step into a claim of `repeats`, and
   asks for a proof of that from all that holds at each moment and from `when`. Claims of `so` come after those of

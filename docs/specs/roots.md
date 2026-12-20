@@ -69,7 +69,7 @@ def one_over_u_crosses_one_root():
 
 ## What the checker checks
 
-The rule is `root` in [the certificate file](certificates.md), and `_check_root` is the part of `certificates.py` that
+The rule is `root` in [the certificate file](certificates.md), and `_check_root` is the part of `certificates/rules_motion.py` that
 trusts nothing of the prover. It makes the statement again from the formula, the ends, and the rise, and refuses any
 other. Each of the five things has a proof of its own, and the fifth has to contain an `increases` step of
 `f - c u` between those ends. The tests change the rise, the ends, the goal, the root, and the proofs of a file,

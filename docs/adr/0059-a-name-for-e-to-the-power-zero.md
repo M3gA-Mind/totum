@@ -26,7 +26,7 @@ ADR 36 left "laws that the search does not make names for" for later. This is th
   steps: `e^0 = e^a e^b`, by the law of sums, and `e^0 = 1`. The name cancels in the sum, so the search works
   with the two names that it had, and has two more facts about them.
 - The witness writes the atom `{"exp": []}` and the steps `exp_add` and `exp_zero`. Both steps were in
-  `certificates.py` already. That file does not change.
+  `certificates/` already. That file does not change.
 - The prover adds the two steps up itself before it offers the fact, and offers nothing if they do not give it.
 
 ## Why it is sound

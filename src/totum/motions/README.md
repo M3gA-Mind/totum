@@ -5,7 +5,7 @@ How things change with time. A motion is a set of rates for unknowns that move, 
 happens, or settles. This package finds what is true of a motion that has no formula, and puts
 such statements together.
 
-Almost every result here is a guess that `certificates.py` goes through again with whole numbers.
+Almost every result here is a guess that `certificates/` goes through again with whole numbers.
 A mistake in these modules can lose a proof but cannot make a false one. The exceptions say so in
 their own docstrings.
 
@@ -44,7 +44,7 @@ their own docstrings.
 
 - The words `reaches`, `joined`, `tells`, and the others are exported by `totum/__init__.py` and
   `language.py`. The records they leave (`Shown`) are in `totum.prover.motion`.
-- `certificates.py` shares no code with this package. It re-checks `reaches`, `encloses`,
+- `certificates/` shares no code with this package. It re-checks `reaches`, `encloses`,
   `emerges`, `joined`, `handover`, `comes_back`, `tells`, `periodic_orbit`, `hopf`, the stability
   witnesses, and the matrix exponentials. See
   [`docs/specs/certificates/rules.md`](../../../docs/specs/certificates/rules.md).

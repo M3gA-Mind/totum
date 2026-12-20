@@ -101,7 +101,7 @@ computed by the checker.
 The rule checks the signed K7 linear combination, the `sin(t) cos(t)` quadratic windows, and cubic
 antiderivatives including the integral of `sin(t)^3`. It also checks sine and cosine over symbolic and
 whole-turn intervals. Each accepted example in the tests is serialized and checked by
-`certificates.py`.
+`certificates/`.
 
 This does not close a three-body parent theorem by itself. It supplies only the wave-integral
 composition step; the other lemmas and joins remain open. Nor is it a completeness claim for

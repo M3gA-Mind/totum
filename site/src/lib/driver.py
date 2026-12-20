@@ -10,7 +10,7 @@ from pathlib import PurePath
 sys.path.insert(0, "/totum/src")
 
 from totum import certificates
-from totum.certificates import _check_gene_reaction
+from totum.certificates.gene_reaction import _check_gene_reaction
 from totum.checking import checker
 from totum.checking.evidence import Evidence
 from totum.prover.motion import Shown

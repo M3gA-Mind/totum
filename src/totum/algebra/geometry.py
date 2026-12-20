@@ -2,7 +2,7 @@
 
 `point`, `distance_squared`, and `cosine` work on the vectors of `vectors.py`.
 `crystallographic_restriction` checks the order of an integer lattice isometry, which
-`certificates.py` re-derives.
+`certificates/` re-derives.
 """
 
 from collections.abc import Sequence

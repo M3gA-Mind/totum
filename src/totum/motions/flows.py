@@ -7,8 +7,8 @@ Lindelof: in a box, the map that takes a path to the start plus the integral of 
 stays in the box, and shrinks distances. So there is one path, and it never leaves the box.
 
 **Nothing here is trusted.** It guesses the length of each step and each box, with exact numbers.
-`_check_encloses` in `certificates.py` works out everything again, and `encloses` is only true once
-that has passed. So an error here can lose a proof, but not make one.
+`_check_encloses` in `certificates/encloses.py` works out everything again, and `encloses` is
+only true once that has passed. So an error here can lose a proof, but not make one.
 
 **Next to `reaches`.** That one follows every motion from a box, with Taylor polynomials, to a
 goal at one moment, and says nothing between. This one starts from one point, and says where the
@@ -22,17 +22,9 @@ from dataclasses import replace
 from fractions import Fraction
 from math import ceil, floor
 
-from totum.certificates import (
-    Atom,
-    Interval,
-    Polynomial,
-    Refused,
-    _end_of_step,
-    _flow_box,
-    _flow_derivatives,
-    _interval_of,
-    check,
-)
+from totum.certificates import Atom, Interval, Polynomial, Refused, check
+from totum.certificates.encloses import _end_of_step, _flow_box, _flow_derivatives
+from totum.certificates.intervals import _interval_of
 from totum.checking.evidence import assume, keep_shown
 from totum.errors import ChemError
 from totum.motions.orbits import _how_long, _refuse_what_cannot_start

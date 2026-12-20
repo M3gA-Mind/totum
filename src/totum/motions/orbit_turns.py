@@ -4,13 +4,14 @@ If each number had its own bound, the box around them would have to grow with ea
 motion. `_turn` lays a second box, for the errors, along the directions in which they grew
 most, as Lohner did it, with whole numbers only. `_directions` finds those directions.
 
-Nothing here is trusted: `_check_reaches` in `certificates.py` checks each turn again.
+Nothing here is trusted: `_check_reaches` in `certificates/` checks each turn again.
 """
 
 from collections.abc import Sequence
 from math import isqrt
 
-from totum.certificates import Tube, _value
+from totum.certificates import Tube
+from totum.certificates.tubes import _value
 from totum.motions.orbit_steps import _Guess, _in_order, _solve
 
 _FINE = 1 << 80
@@ -21,7 +22,7 @@ def _turn(
 ) -> tuple[list[Tube], list[list[int]], bool] | None:
     """New tubes that hold the old ones, with all errors in a box that lies along them.
 
-    See `_turned` in `certificates.py` for why that is enough. `scale` has a usual size of each
+    See `_turned` in `certificates/` for why that is enough. `scale` has a usual size of each
     atom, so that metres and kilograms can be compared. It gives nothing if a root or something that
     is divided by has come too close to zero. With the tubes come the numbers for the checker, and
     whether an error was too wide for the box.

@@ -137,7 +137,7 @@ class Shown:
     def __post_init__(self) -> None:
         """Refuse a premise about partial derivatives under a rule that cannot write it down.
 
-        Only `show` about numbers writes a residual for each premise, which `certificates.py`
+        Only `show` about numbers writes a residual for each premise, which `certificates/`
         replays. Another rule would be accepted here and then refused when its proof is written.
         """
         if self.rule != "numbers" and any(claim.of._has_partial for claim in self.given):

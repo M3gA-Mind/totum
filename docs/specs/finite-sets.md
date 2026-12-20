@@ -5,7 +5,7 @@ description: How least and greatest take the smallest or largest of finitely man
 # Least and greatest of finitely many numbers
 
 A set of costs that is written out has a least member. `least` and `greatest` let a proof say that "the
-cheapest of these is at most any of them, and is one of them", and `certificates.py` checks it again.
+cheapest of these is at most any of them, and is one of them", and `certificates/` checks it again.
 
 ```python totum
 a, b, c, d = unknown("a"), unknown("b"), unknown("c"), unknown("d")
@@ -99,5 +99,5 @@ has the argument for `lower`.
   costs is up to the reader.
 
 The rules are checked by `_read_least`, `Run._least`, and `Run._lower` in
-[`certificates.py`](../../src/totum/certificates.py), and [the checker's page](certificates.md) says what the
+[`certificates/`](../../src/totum/certificates/), and [the checker's page](certificates.md) says what the
 file holds.

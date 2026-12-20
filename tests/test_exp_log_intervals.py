@@ -67,7 +67,7 @@ def steps_in(node: Any) -> set[str]:
         for one in node.values():
             found |= steps_in(one)
     elif isinstance(node, list):
-        if node and isinstance(node[0], str) and node[0] in certificates._STEPS:
+        if node and isinstance(node[0], str) and node[0] in certificates.steps._STEPS:
             found.add(node[0])
         for one in node:
             found |= steps_in(one)

@@ -26,7 +26,7 @@ equations together, including zero duality gap. For infeasibility it normalizes 
 `y · b = -1`. The returned value is accepted only after checking the witness with exact arithmetic.
 An optional `OptimumCertificate` or `FarkasCertificate` checks a witness supplied by the caller.
 
-The independent `check_linear_program_certificate` in `certificates.py` reads only serialized
+The independent `check_linear_program_certificate` in `certificates/linear_programs.py` reads only serialized
 constraints and primal/dual values or a Farkas ray. It checks the inequalities and equality itself,
 without using the search. Use either word in a theorem to write the constraints, result, and witness
 to the proof file:

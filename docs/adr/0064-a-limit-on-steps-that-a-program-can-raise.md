@@ -31,7 +31,7 @@ takes them had two ways to stop that were tied to the wrong thing.
   motion alone. So a longer `within` never refuses a step that a shorter one takes.
 - **A step that ends with `within` is not judged that way,** as only the time that was left made it short.
 
-Nothing changes in `certificates.py`. It reads the steps as it did, however many there are.
+Nothing changes in `certificates/`. It reads the steps as it did, however many there are.
 
 ## Consequences
 

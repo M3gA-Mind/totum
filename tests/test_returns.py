@@ -85,7 +85,7 @@ def comes_back() -> bool:
 
 
 def _written(source: str = HEAD) -> dict[str, Any]:
-    """Write the proof of the cycle down, and check it as `certificates.py` would."""
+    """Write the proof of the cycle down, and check it as `certificates/` would."""
     result: Result = check(dedent(source), "returns.totum.py")
     assert result.ok, result.problems
     book = Book()

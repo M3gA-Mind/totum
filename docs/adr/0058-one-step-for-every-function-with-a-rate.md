@@ -23,7 +23,7 @@ whether the checker should hold every rule that is true, or a few that the rest 
 
 ## Decision
 
-**The step `increases` takes e to a power and logs.** Three things in `certificates.py` change, and no step is
+**The step `increases` takes e to a power and logs.** Three things in `certificates/` change, and no step is
 added:
 
 - `_SMOOTH`, the kinds of atom that the step takes, has `exp` and `log`.

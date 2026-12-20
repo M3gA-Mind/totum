@@ -65,7 +65,7 @@ time, and no other solution starts at the same place. The last two lines are tru
 
 ## How it works
 
-The search is a guess. The checker is `_check_encloses` in `certificates.py`, and it works everything out with whole
+The search is a guess. The checker is `_check_encloses` in `certificates/encloses.py`, and it works everything out with whole
 numbers and intervals. A step has a time `h`, a box `B`, and an end `E`, with one part of each for every unknown that
 moves.
 

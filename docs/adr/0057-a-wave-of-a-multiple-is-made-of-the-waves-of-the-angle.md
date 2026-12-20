@@ -48,7 +48,7 @@ counts as one angle of a sum however large it is. A number is no share of a name
 makes a wave itself ([ADR 50](0050-rational-and-wave-taylor-bounds.md)): for `increases`, `mean_value`,
 and `taylor_bound` it puts the end into the angle of each wave, and looked for the atom of that angle in
 the list. For the end `2 a` that is the atom `sin(2 a)`, which the prover no longer writes. So
-`_wave_by_laws` in `certificates.py` now makes a wave that has no atom of its own from waves that are in
+`_wave_by_laws` in `certificates/formulas.py` now makes a wave that has no atom of its own from waves that are in
 the list: the opposite angle turns the sine and keeps the cosine, the sum of two angles has the sine
 `sin a cos b + cos a sin b` and the cosine `cos a cos b - sin a sin b`, and a whole multiple of an angle
 is that angle added up. For a term such as `3 a / 2` it takes the waves of a part that the term is a whole
@@ -85,7 +85,7 @@ quickly, then held against 400. That order rests on the quick search being quick
 of degree 6 it took 38 seconds, and the case that refutes it is found in 0.004. So a goal of degree 4 or
 more is held against all 400 first, which took 0.001 to 0.1 seconds for the claims that were timed.
 
-But for the end of an interval, `certificates.py` is not changed. A proof never carries the addition
+But for the end of an interval, `certificates/` is not changed. A proof never carries the addition
 law as a step: every wave in a written proof about `sin(5 * u)` is a wave of `u`, and a sum of two squares
 was already a step.
 
@@ -154,7 +154,7 @@ shows that the multiple is taken.
 
 The tests are in `tests/test_waves.py`. They hold 400 random shares of angles against floats, check that
 no random false claim about a multiple is shown, write proofs about multiples and their bounds and check
-them with `certificates.py` alone, and change one square in a written bound to see it refused.
+them with `certificates/` alone, and change one square in a written bound to see it refused.
 
 The laws at an end are tested in `tests/test_intervals.py`: each law by itself on a list of atoms made by
 hand, 300 random ends held against floats, a wave that is missing from the list, a root where a wave is

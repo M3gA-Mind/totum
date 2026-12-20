@@ -2,7 +2,7 @@
 
 `at_most`, `blocked`, and `coupled` turn a medium, per-reaction flux limits, and the
 network's balance equations into one linear program. The optimum is found by
-`algebra.linear_programs` and written with its dual weights, so `certificates.py` can check it
+`algebra.linear_programs` and written with its dual weights, so `certificates/` can check it
 without trusting the search. `network_production` and `network_knockouts` build on these.
 """
 
@@ -16,7 +16,7 @@ from totum.algebra.linear_programs import (
     _vector,
     _written_constraints,
 )
-from totum.certificates import _production_words
+from totum.certificates.network_production import _production_words
 from totum.checking.evidence import keep_shown
 from totum.chemistry.network_exchanges import (
     _FLUX_DIMENSIONS,

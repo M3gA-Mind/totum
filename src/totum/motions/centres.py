@@ -14,7 +14,7 @@ c^j u are put in. That map keeps the box, and shrinks distances by less than one
 one fixed point, and the remainder of each unknown is in a box.
 
 **Nothing here is trusted.** It guesses the orders j and the boxes. `_check_emerges` in
-`certificates.py` puts the series into the rates again with whole numbers, and `emerges` is only
+`certificates/` puts the series into the rates again with whole numbers, and `emerges` is only
 true once that has passed. So an error here can lose a proof, but not make one.
 """
 
@@ -22,17 +22,9 @@ import sys
 from collections.abc import Sequence
 from fractions import Fraction
 
-from totum.certificates import (
-    Emergence,
-    Interval,
-    Refused,
-    _ask_emerged,
-    _bounds_of_numbers,
-    _emerged,
-    _end_of_emergence,
-    _unknowns,
-    check,
-)
+from totum.certificates import Emergence, Interval, Refused, check
+from totum.certificates.emerges import _ask_emerged, _bounds_of_numbers, _emerged, _end_of_emergence
+from totum.certificates.formulas import _unknowns
 from totum.checking.evidence import assume, keep_shown
 from totum.errors import ChemError
 from totum.motions.comebacks import _clock

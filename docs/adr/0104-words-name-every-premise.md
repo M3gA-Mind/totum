@@ -40,7 +40,7 @@ unless it has text that is not printable or a start codon listed twice. Its word
   its protein 348 letters. `finite_states` already prints up to 4,096 states.
 - **Refusing every code but the standard one.** The library has the vertebrate mitochondrial code too, and
   such genes are real. Printing the 64 letters lets a reader compare them with NCBI table 1 or 2 at a glance,
-  and keeps biological data out of `certificates.py`.
+  and keeps biological data out of `certificates/`.
 - **Escaping free text without refusing it.** `repr` would show a line break as `\n`, but a mark that turns
   text right to left can still make printed text read in another order. Names and citations need neither.
 

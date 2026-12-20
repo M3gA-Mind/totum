@@ -19,7 +19,7 @@ step only if the steps are named, as `using=[...]` names them by hand.
 ## Decision
 
 The search gets one more step, after the search that was there and only if that refused the claim. No rule of
-proof is new, and `certificates.py` is as it was.
+proof is new, and `certificates/` is as it was.
 
 - **A formula keeps how it was written.** An `Unknown` has a `shape`: `+`, `neg`, `*`, `^`, `inv` or `sqrt`,
   with the formulas it was made of. A `Claim` made by `<`, `<=`, `>` or `>=` keeps its two sides. Neither is
@@ -59,12 +59,12 @@ proof is new, and `certificates.py` is as it was.
 - **A refused claim pays.** A claim that stays out of reach is searched as before, and then the parts are
   shown. A fourth of a minute more is typical, and the quotient above takes the whole budget.
 - **An attack.** See the pull request: false claims that look part by part, and random ones that were checked
-  on 28,561 exact cases each. Five ways of breaking a written proof are refused by `certificates.py`.
+  on 28,561 exact cases each. Five ways of breaking a written proof are refused by `certificates/`.
 
 ## What we decided against
 
 - **A new rule in the checker for "larger part by part".** It is the honest name, and a rule that `gcongr`
-  has. But then `certificates.py` grows with a rule about shape, and a wrong shape would need a wrong proof to
+  has. But then `certificates/` grows with a rule about shape, and a wrong shape would need a wrong proof to
   be trusted. As claims that are shown first, the shape is no more than a way to guess the claims.
 - **Giving all that is given to each part.** It is simpler, and it took 25 seconds a part where this takes 0.1,
   and failed for a fifth power.

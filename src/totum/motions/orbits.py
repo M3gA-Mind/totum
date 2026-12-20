@@ -15,7 +15,7 @@ have to grow with each turn. So there is a second box for the errors, which turn
 each step `_turn` lays it along the directions in which they grew most, as Lohner did it.
 
 **Nothing here is trusted.** It guesses polynomials, steps, and widths. `_check_reaches` in
-`certificates.py` then goes through every step with whole numbers, and says why a step is right.
+`certificates/` then goes through every step with whole numbers, and says why a step is right.
 `reaches` is only true once that has passed. So an error here can lose a proof, but not make one.
 """
 
@@ -24,7 +24,8 @@ from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from fractions import Fraction
 
-from totum.certificates import Tube, _value, check
+from totum.certificates import Tube, check
+from totum.certificates.tubes import _value
 from totum.checking.evidence import assume, keep_shown
 from totum.errors import ChemError
 from totum.motions.gaps import write_with_gaps

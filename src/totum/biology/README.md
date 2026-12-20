@@ -26,6 +26,6 @@ each residue, belongs to the library in `src/lib/`, not here.
 - The words `dna`, `rna`, `protein`, `read_fasta`, `read_gene_set`, and `read_genotypes` are
   exported by `totum/__init__.py` and `language.py`.
 - The library in `src/lib/` (translation, gene reactions, variants) gives the sequences
-  their meaning. `certificates.py` re-checks the `gene_reaction` claim: it redoes the translation
+  their meaning. `certificates/` re-checks the `gene_reaction` claim: it redoes the translation
   and evaluates the Boolean alternatives of a gene rule. `chemistry.networks` takes those rules.
 - Specs: [`sequences.md`](../../../docs/specs/sequences.md).

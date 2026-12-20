@@ -16,7 +16,7 @@ itself, whatever becomes of the walk.
 
 **By cases.** If two paths show the same claim, one where `x > 0` and one where `x <= 0`, with the
 same given besides, then `_joined_by_cases` keeps the claim without either. That is a rule of its
-own, "cases", with its part in `certificates.py`. It does not rest on the walk: it takes two
+own, "cases", with its part in `certificates/`. It does not rest on the walk: it takes two
 statements that were shown, and asks only that their sides are the two sides of one comparison.
 """
 
@@ -481,7 +481,7 @@ def _both_sides(
 
     Wherever `rest` is true, `side` is true or it is not, as long as it has a value there. So that
     is asked first. Then the claim is shown twice, each time from one of the two statements, and
-    `certificates.py` checks both again.
+    `certificates/` checks both again.
     """
     claim = a.always[0]
     before = _now.given[:]

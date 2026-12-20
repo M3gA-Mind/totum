@@ -254,7 +254,7 @@ def test_a_reach_refuses_a_wave() -> None:
         fixed=set(),
     )
     with pytest.raises(certificates.Refused, match="reach has no"):
-        certificates._check_reaches(
+        certificates.tubes._check_reaches(
             statement, {"many": 1, "most": [0, 0, 0], "bits": 0, "steps": []}, []
         )
 
@@ -458,7 +458,7 @@ def test_waves_of_different_fractions_stay_apart() -> None:
 
 
 def test_the_checker_keeps_different_angle_bottoms_apart() -> None:
-    atoms = certificates._read_atoms(
+    atoms = certificates.atom_reader._read_atoms(
         [
             {"name": "x"},
             {"name": "y"},
@@ -473,8 +473,8 @@ def test_the_checker_keeps_different_angle_bottoms_apart() -> None:
         ((5, 1),): Fraction(1),
         ((6, 1),): Fraction(-1),
     }
-    assert certificates._settle_waves(atoms, difference) == difference
-    assert not certificates._vanishes(atoms, difference)
+    assert certificates.formulas._settle_waves(atoms, difference) == difference
+    assert not certificates.formulas._vanishes(atoms, difference)
 
 
 def test_an_integer_example_has_to_be_a_whole_number() -> None:
@@ -983,7 +983,7 @@ def _integral_atom(end: list[Any], antiderivative: list[Any] | None = None) -> d
 
 def test_the_checker_keeps_waves_of_integrals_with_other_ends_apart() -> None:
     """sin(integral_0^1 u du) is not sin(integral_0^2 u du), though the integrand is the same."""
-    atoms = certificates._read_atoms(
+    atoms = certificates.atom_reader._read_atoms(
         [
             {"name": "u"},
             _integral_atom([["1", []]]),
@@ -992,13 +992,13 @@ def test_the_checker_keeps_waves_of_integrals_with_other_ends_apart() -> None:
             {"sin": [["1", [[2, 1]]]]},
         ]
     )
-    assert certificates._atom_key(atoms, 1) != certificates._atom_key(atoms, 2)
-    assert certificates._atom_key(atoms, 3) != certificates._atom_key(atoms, 4)
+    assert certificates.steps._atom_key(atoms, 1) != certificates.steps._atom_key(atoms, 2)
+    assert certificates.steps._atom_key(atoms, 3) != certificates.steps._atom_key(atoms, 4)
 
 
 def test_an_angle_made_of_an_integral_holds_the_names_at_its_ends() -> None:
     """The angle integral_0^t u du is t^2 / 2, so t may not be replaced under its wave."""
-    atoms = certificates._read_atoms(
+    atoms = certificates.atom_reader._read_atoms(
         [
             {"name": "u"},
             {"name": "t"},
@@ -1006,7 +1006,7 @@ def test_an_angle_made_of_an_integral_holds_the_names_at_its_ends() -> None:
             {"sin": [["1", [[2, 1]]]]},
         ]
     )
-    assert 1 in certificates._wave_angle_atoms(atoms)
+    assert 1 in certificates.wave_integrals._wave_angle_atoms(atoms)
 
 
 _WITHOUT_ATOMS = frozenset(
@@ -1073,7 +1073,7 @@ def test_an_unknown_anywhere_in_an_angle_may_not_be_replaced(
         certificates.Atom(kind, **{field: value}),
         certificates.Atom("sin", of={((2, 1),): Fraction(1)}),
     ]
-    assert 0 in certificates._wave_angle_atoms(atoms)
+    assert 0 in certificates.wave_integrals._wave_angle_atoms(atoms)
 
 
 def test_a_theorem_with_a_wave_is_used_with_a_formula_for_a_name_outside_its_angle() -> None:
@@ -1214,7 +1214,7 @@ def test_what_the_checker_compares_of_nested_waves_grows_by_one_step_for_each_wa
     atoms = [certificates.Atom("unknown", name="x")]
     for _ in range(40):
         atoms.append(certificates.Atom("sin", of={((len(atoms) - 1, 1),): Fraction(1)}))
-    assert len(repr(certificates._atom_key(atoms, len(atoms) - 1))) < 10_000
+    assert len(repr(certificates.steps._atom_key(atoms, len(atoms) - 1))) < 10_000
 
 
 def test_a_given_that_cannot_open_leaves_nothing_given() -> None:

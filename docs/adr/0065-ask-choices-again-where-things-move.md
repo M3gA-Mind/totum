@@ -59,7 +59,7 @@ choice in them.
   A theorem that sets a name outside itself, with `global` or `nonlocal`, may hand a chosen formula to another,
   so its choices are kept for the rest of the program too. A program starts with none, and so does each thread.
   Inside a word about a motion nothing is kept, as there it is shown from what holds at every moment.
-- **`certificates.py` does not change.** It checks what a proof says about the formulas it is given. Which
+- **`certificates/` does not change.** It checks what a proof says about the formulas it is given. Which
   formula a program meant is not in the file.
 
 ## Consequences

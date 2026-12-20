@@ -15,7 +15,8 @@ from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from fractions import Fraction
 
-from totum.certificates import Monomial, Polynomial, _add, _atom, _number, _put_atoms, _times
+from totum.certificates import Monomial, Polynomial
+from totum.certificates.polynomials import _add, _atom, _number, _put_atoms, _times
 
 
 @dataclass

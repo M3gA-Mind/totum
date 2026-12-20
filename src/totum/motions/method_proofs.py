@@ -344,7 +344,7 @@ def tells(
     carried out exactly. What it keeps is so at first, and each step keeps it, so it is so at every
     step. What counts down cannot fall for ever, so the method gets to an answer. There, all that
     was given, kept, and answered on the way is true of its numbers, and the theorems in `because`
-    show from that what the ending says. `certificates.py` has the rule.
+    show from that what the ending says. `certificates/` has the rule.
 
     What is given about what moves, or about what the method keeps, is not used.
 

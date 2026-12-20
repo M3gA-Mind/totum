@@ -3,7 +3,8 @@
 import sys
 from copy import deepcopy
 
-from totum.certificates import Refused, _check_gene_reaction
+from totum.certificates import Refused
+from totum.certificates.gene_reaction import _check_gene_reaction
 from totum.checking.evidence import (
     assume,
     keep_shown,

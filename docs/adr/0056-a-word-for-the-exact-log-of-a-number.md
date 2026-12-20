@@ -59,7 +59,7 @@ to list, and the refusal ended in "it fails for" and nothing more. It now reads 
 no unknown in it, and it is false". Such claims were rare before, and are what a wrong claim about
 `exact_log(2)` is.
 
-`certificates.py` is not changed. The atom is `{"log": [["2", []]]}`, with the step `exists` and the step that
+`certificates/` is not changed. The atom is `{"log": [["2", []]]}`, with the step `exists` and the step that
 2 is above zero.
 
 ## Why it is sound

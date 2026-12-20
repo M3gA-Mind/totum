@@ -27,7 +27,7 @@ A program runs with full privileges, so only check programs you trust.
 
 - `evidence.py` is imported by almost every module that proves something, because they call
   `keep_shown` and `note` to leave a trail. The proof writer (`totum.prover.witness`) turns what
-  was kept into a book that `certificates.py` checks.
+  was kept into a book that `certificates/` checks.
 - `checker.py` imports `totum.language`, `totum.laws.reductions`, and `totum.search` to run laws,
   reductions, questions, and records.
 - `cli.py` calls `check_file` and `ProgramCache`. Its options are in

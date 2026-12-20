@@ -56,7 +56,7 @@ Then for every number that meets `given`, there is one `r` from `a` to `b` with 
 
 ## Consequences
 
-- One more rule has to be trusted, with its part in `certificates.py`: `_check_root`, and a list of the `increases`
+- One more rule has to be trusted, with its part in `certificates/rules_motion.py`: `_check_root`, and a list of the `increases`
   steps of a proof. The new work in the checker is the statement and five proofs.
 - Any law whose balance is a root of a formula that rises can say that there is exactly one: an equilibrium of a
   force that falls with the distance, a break-even point, a pH where a charge balance is zero. `collinear_orbits`

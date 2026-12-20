@@ -30,7 +30,7 @@ their `show` calls end before the last try is reached.
 
 `tests/test_products_of_facts.py` has 10 claims that were refused and are shown now, such as `(a - b)**3 >= 0` from
 `a >= b`, `(a - b)**2 * (c - d) >= 0` from `a >= b` and `c >= d`, and a product of four given gaps. Their proofs
-are written down and checked by `certificates.py`.
+are written down and checked by `certificates/`.
 
 ## What it costs
 

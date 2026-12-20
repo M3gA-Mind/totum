@@ -29,7 +29,8 @@ from math import ceil, comb, floor, isqrt, lcm
 from types import CodeType, FrameType, FunctionType
 from typing import TYPE_CHECKING, Literal, Protocol, cast, overload
 
-from totum.certificates import _FUNCTION_WORDS, _plain_name
+from totum.certificates.atoms import _FUNCTION_WORDS
+from totum.certificates.names import _plain_name
 from totum.checking.evidence import (
     STATED_ONLY as _STATED_ONLY,
 )
@@ -1338,7 +1339,7 @@ def _adds_up(
 
     With `times` as (g, p), they show that the goal is at least g times p, as `_found_but_for` asks.
     The two sides are compared as formulas are made: with each sine squared written as one less
-    the cosine squared. `certificates.py` compares them so too.
+    the cosine squared. `certificates/` compares them so too.
     """
     total = _written_out(_multiply(*times))
     above = False

@@ -57,7 +57,7 @@ def comes_back(theorem: object, rates: object, clock: object = None) -> bool:
 
     **Why.** From the later moment on, the motion obeys the same rates, from the same place. The
     rates do not have the time in them, and one start has one motion where the rates are
-    polynomials (Picard and Lindelof). So what follows is what followed before. `certificates.py`
+    polynomials (Picard and Lindelof). So what follows is what followed before. `certificates/`
     has the rule, and reads no proof for it: it asks only that the theorem says all of this.
 
     It takes for true all that the theorem does. With a clock, a chain can use its goal at

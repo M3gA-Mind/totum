@@ -43,7 +43,7 @@ a rule that says that an event fires at its hit, is large. This ADR makes the fi
 
 ## Consequences
 
-- One more rule has to be trusted, with its part in `certificates.py`. It is small, and the new work in the
+- One more rule has to be trusted, with its part in `certificates/`. It is small, and the new work in the
   checker is the statement and three proofs.
 - `joined` takes it with no change. A theorem that shows the deadline, such as one that gives `a >= c`
   from a `lasts`, can be put before it, and what is true at the hit follows after.

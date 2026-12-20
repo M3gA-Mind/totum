@@ -35,7 +35,7 @@ greatest(a, b, c)
   each `pi + rest`. Each is a goal about plain polynomials, which the existing search takes.
 - **The proof file.** An atom `{"least": [P, ...]}` with `P` polynomials in unknown atoms, and two steps.
   `least`, atom, `which` adds `pi - m >= 0` for `which = i`, and the product `== 0` for `which = n`. It adds the
-  atom to what has a value. `lower`, kind, goal, atom, facts is the rule above. `certificates.py` has both.
+  atom to what has a value. `lower`, kind, goal, atom, facts is the rule above. `certificates/` has both.
 - **Quantifiers over a finite set** reduce to the members: "every member is `>= m`" is `n` facts, and "some
   member is `m`" is the product. There is no new induction. Where the members are explicit, there is nothing to
   induct on.
@@ -63,7 +63,7 @@ each state, and the atom has a value in each. They are all that is known of it: 
   least of a least is `least` of the members of both, and can be written as one.
 - **The prover.** `_value` takes the least of the members for a sample case, and a least is not sampled as an
   unknown. A `lasts` that would take its change is refused. The prover's own claims are not trusted: `totum
-  --proofs` writes each down and `certificates.py` checks it again.
+  --proofs` writes each down and `certificates/` checks it again.
 
 ## What was tried to fool it
 

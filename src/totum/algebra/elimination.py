@@ -3,7 +3,7 @@
 These work on the `Matrix` and `Vector` of `vectors.py`. Rational matrices are row reduced
 exactly. A formula matrix has its inverse, rank, and null vectors proved by ordinary scalar
 claims in the current proof context. `rank_certificate` writes an exact rank witness (a nonzero
-minor and independent null vectors) that `certificates.py` checks again without this code.
+minor and independent null vectors) that `certificates/` checks again without this code.
 """
 
 from fractions import Fraction
@@ -19,8 +19,8 @@ from totum.algebra.vectors import (
     _sum,
     transpose,
 )
-from totum.certificates import _determinant as _rational_determinant
 from totum.certificates import check_rank_certificate
+from totum.certificates.rational import _determinant as _rational_determinant
 from totum.checking.evidence import STATED_ONLY, keep_shown, stating
 from totum.chemistry.solver import _reduce as _row_reduce
 from totum.errors import ChemError

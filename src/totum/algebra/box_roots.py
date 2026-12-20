@@ -1,7 +1,7 @@
 """Exact Krawczyk witnesses for roots of finite systems of polynomials.
 
 `root_in` proves that a polynomial system has exactly one root in a rational box, and gives the
-root as symbolic coordinates. `certificates.py` checks the witness again with whole numbers.
+root as symbolic coordinates. `certificates/` checks the witness again with whole numbers.
 The polynomial reading helpers here are shared by `hopf`, `periodic`, `stability`, and `shells`.
 """
 
@@ -95,7 +95,7 @@ def _newton_image(
     Row i is `c_i - sum_j P_ij f_j + sum_j (delta_ij - sum_k P_ik J_kj) (x_j - c_j)`, where `c` is
     the midpoint, `P` the preconditioner, `f` the enclosed value there, and `J` the enclosed
     Jacobian over the whole box. Every interval operation uses exact rationals and rounds outward.
-    This stands apart from the checker in `certificates.py`: a test compares them.
+    This stands apart from the checker in `certificates/`: a test compares them.
     """
     centers = [(low + high) / 2 for low, high in box]
     rows: list[Interval] = []

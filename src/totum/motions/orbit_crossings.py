@@ -4,13 +4,14 @@
 sign change and the shorter step that ends there. `orbits.py` uses it to stop at a moment at
 which something has no value, such as a divisor reaching zero.
 
-Nothing here is trusted: `_check_reaches` in `certificates.py` checks each crossing again.
+Nothing here is trusted: `_check_reaches` in `certificates/` checks each crossing again.
 """
 
 from collections.abc import Sequence
 from fractions import Fraction
 
-from totum.certificates import Polynomial, Tube, _value
+from totum.certificates import Polynomial, Tube
+from totum.certificates.tubes import _value
 from totum.motions.orbit_steps import _Guess, _series, _tried
 from totum.prover.witness import Stride
 

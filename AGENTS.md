@@ -57,7 +57,7 @@ src/totum/
 ├── outside.py      # what a claim can reach outside itself, and whether it changed it
 ├── monotone.py     # bigger term by term: shows the parts of a claim, and gives them to its proof
 ├── witness.py      # writes proofs down, step by step
-├── certificates.py # checks written proofs, and shares no code with what found them
+├── certificates/   # checks written proofs, and shares no code with what found them; see its README.md
 ├── box_roots.py    # certifies and names the unique root of a rational polynomial system
 ├── shells.py       # bounds radial shell matching and certifies complex elastic poles
 ├── vectors.py     # exact vectors and matrices, with checked rank and kernel witnesses
@@ -74,7 +74,7 @@ src/totum/
 ├── joins.py        # puts theorems about one motion together, and says when it goes round
 ├── methods.py      # shows that one method tells how a motion ends, for every exact start
 ├── discovery.py    # looks for what a motion never changes, and for why something lasts
-├── orbits.py       # follows every motion from a box, for `certificates.py` to check each step
+├── orbits.py       # follows every motion from a box, for `certificates/` to check each step
 ├── gaps.py         # writes the rates of a motion with the gaps between unknowns, such as x - y
 ├── flows.py        # follows one motion with elementary rates from an exact start in boxes
 ├── centres.py      # `emerges`: the one motion that is regular at a singular point, from a series
@@ -200,8 +200,9 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
   before returning it. Keep that check.
 - **Do not trust the search either.** `graphs.match` checks each pairing of atoms with `holds`,
   which does not rely on how the pairing was found. Keep it that way.
-- **Do not trust the prover either.** `certificates.py` imports nothing but the standard library and searches
-  for nothing. A new rule for proofs comes with its part there. Never make that file laxer so that a proof passes.
+- **Do not trust the prover either.** Every module of `certificates/` imports nothing but the standard library and its
+  siblings (relative imports), and searches for nothing. A new rule for proofs comes with its part there. Never make
+  those modules laxer so that a proof passes.
 - **Reject, do not guess.** Unreadable or unknown input raises `ChemError` with a
   message that says what to change.
 - **Declare Boolean inputs.** If an argument of a public library function takes truth values,

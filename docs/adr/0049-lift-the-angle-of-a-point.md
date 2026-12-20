@@ -16,7 +16,7 @@ change adds the least that is needed, and none of it is trusted.
 ## Decision
 
 Add one word, `lift_angle(x, z, rates, theta, throughout=[...], ...)`. It is a thin wrapper over `lasts`, as
-`gronwall` is. It has **no new atom, step, rule, or schema**, so `certificates.py` is unchanged and it checks the
+`gronwall` is. It has **no new atom, step, rule, or schema**, so `certificates/` is unchanged and it checks the
 result as it checks any `lasts`.
 
 It gives the angle the rate `(x z' - z x') / (x^2 + z^2)`, and asks `lasts` to keep these, each both ways, in

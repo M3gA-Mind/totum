@@ -67,7 +67,7 @@ no free squares.
 - One more rule is trusted by the prover. It was tried against random motions of two unknowns with rates of degree
   2 at most, with claims about one unknown and claims about a gap.
   [The spec](../specs/every-case-trust.md#what-you-have-to-trust) has the numbers.
-- The second checker, `certificates.py` ([ADR 22](0022-write-proofs-down.md)), checks it too. For each claim settled
+- The second checker, `certificates/` ([ADR 22](0022-write-proofs-down.md)), checks it too. For each claim settled
   this way, the proof file has the share g, a proof that the change less g times the claim is not below zero, and a
   proof that g has a value where the claims are only just true. The checker works out the change itself. As the
   share is a formula like any other, a share with a root or one over something in it is checked in the same way.

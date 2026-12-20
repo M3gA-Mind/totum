@@ -45,7 +45,7 @@ Everything is exact: whole numbers and `Fraction`. A float never appears except 
 - Nothing here is trusted by search. `solve` checks its answer with `Reaction.imbalances`,
   `graphs.match` checks each pairing with `holds`, and a mechanism re-checks where its sites
   were placed and which electrons moved without using how the search found them.
-- The network proofs are written down (`network_production` records) and `certificates.py` checks
+- The network proofs are written down (`network_production` records) and `certificates/` checks
   them again from the model and the witness: `check_network_certificate` for the structure of a
   network, and the `network_production` rule for conservation obstructions, flux witnesses, flux
   maxima, and infeasibility. `networks.py` calls `algebra.linear_programs` for the search.

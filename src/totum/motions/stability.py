@@ -2,7 +2,7 @@
 
 `stable_at` checks a rational Lyapunov matrix (supplied or found) for the Jacobian at an exact
 equilibrium, with Routh-Hurwitz evidence as a second route. `unstable_at` checks a positive rational
-eigenpair of the Jacobian. `certificates.py` checks each witness again.
+eigenpair of the Jacobian. `certificates/` checks each witness again.
 """
 
 from __future__ import annotations
