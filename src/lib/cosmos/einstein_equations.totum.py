@@ -9,8 +9,8 @@ An event may be four numbers, and then the curvature is a table of numbers there
 four unknowns, made by `unknown`, and then it is a table of formulas in the coordinates, and a
 claim about it holds at every event that the unknowns may be. `given` says which events: a metric
 may break down at some, such as the horizon, and a claim is refused where it does. The same code
-works the tensors out in both cases, and only the slopes differ: `change` takes them of formulas,
-and `calculus` of numbers.
+works the tensors out in both cases. For formulas, `partial` takes the slopes of field
+applications and `change` takes the others. For numbers, `calculus` gives the slopes.
 
 Lengths, times, and masses are all plain numbers, in units where G = c = 1, so that a proof for
 every event needs no measured constant. The second coordinate angle is replaced by its cosine,
@@ -289,19 +289,7 @@ def _slopes(table_of, event, twice):
         second = None
         if twice:
             second = [
-                [
-                    [
-                        [
-                            partial(first[e][a][b], event[f])
-                            if isinstance(at[a][b], Unknown) and at[a][b].has_field
-                            else _by(first[e][a][b], event[f])
-                            for b in _ALL
-                        ]
-                        for a in _ALL
-                    ]
-                    for f in _ALL
-                ]
-                for e in _ALL
+                [[[_by(x, event[f]) for x in row] for row in first[e]] for f in _ALL] for e in _ALL
             ]
         return at, first, second
     table = table_of(*_calculus.variables(*event, order=2 if twice else 1))

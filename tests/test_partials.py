@@ -655,8 +655,9 @@ def test_first_order_refuses_a_forged_partial_source(forgery: str) -> None:
         def coefficient():
             x, eps = unknown("x"), unknown("eps")
             F = field("F", of=[x], order=2)
-            return show(first_order(partial(F(2*x + eps), x), eps)
-                        == 2*partial(partial(F(2*x), x), x)/4)
+            other = partial(F(2*x), x)
+            return show(0*other + first_order(partial(F(2*x + eps), x), eps)
+                        == partial(other, x)/2)
         """)
     [statement] = data["statements"]
     [rows] = statement["residuals"]
