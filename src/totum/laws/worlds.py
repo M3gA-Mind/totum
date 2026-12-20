@@ -19,7 +19,8 @@ from totum.errors import ChemError
 from totum.language import Thing
 from totum.numbers.amplitudes import Amplitude
 from totum.numbers.turns import Algebraic
-from totum.numbers.units import Quantity, as_quantity, middle, quantity
+from totum.numbers.units import Quantity, as_quantity, middle
+from totum.numbers.unit_parsing import quantity
 
 _MILLISECOND = quantity("1 ms")
 _KEEP_EVERY = 64

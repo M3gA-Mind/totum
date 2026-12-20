@@ -18,7 +18,7 @@ from dataclasses import dataclass as _dataclass
 from math import isqrt as _isqrt
 
 from totum.numbers.amplitudes import Amplitude as _Amplitude
-from totum.numbers.units import _NONE
+from totum.numbers.dimensions import _NONE
 
 _SPIN = exact("7/25")
 _HALF_GAP = exact("24/25")

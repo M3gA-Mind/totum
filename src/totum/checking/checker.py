@@ -23,7 +23,7 @@ from totum.language import _PROVING, Law, Main, Theorem
 from totum.laws.reductions import Reduction
 from totum.numbers.balls import PRECISION, Keeping
 from totum.numbers.exactness import FUNCTIONS, without_floats
-from totum.numbers.units import Source, _source_scope
+from totum.numbers.sources import Source, _source_scope
 from totum.prover import _Choice, refused_here, set_aside
 from totum.prover.branches import every_path
 from totum.search.questions import Question

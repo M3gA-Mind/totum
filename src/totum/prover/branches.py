@@ -32,7 +32,7 @@ from typing import Any, TextIO
 
 from totum.checking.evidence import Evidence, forget_shown, is_written_in, keep_shown, shown_here
 from totum.errors import ChemError, TheoremError
-from totum.numbers.units import Dimension
+from totum.numbers.dimensions import Dimension
 from totum.prover import (
     ABOUT_NUMBERS,
     Claim,

@@ -9,7 +9,8 @@ from totum.algebra.box_roots import Interval, _enclosed_root, _newton_image
 from totum.errors import ChemError
 from totum.numbers.amplitudes import Amplitude, amplitude, phase
 from totum.numbers.functions import exp, sqrt
-from totum.numbers.units import _NONE, Quantity
+from totum.numbers.dimensions import _NONE
+from totum.numbers.units import Quantity
 
 _Box = tuple[Interval, Interval]
 _Layers = tuple[tuple[Fraction, Fraction], ...]

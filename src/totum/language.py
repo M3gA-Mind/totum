@@ -103,22 +103,13 @@ from totum.numbers.tables import Column as Column
 from totum.numbers.tables import Table as Table
 from totum.numbers.tables import read_csv_table as read_csv_table
 from totum.numbers.tables import read_nist_levels as read_nist_levels
-from totum.numbers.units import (
-    LogReading as LogReading,
-)
-from totum.numbers.units import Quantity, agrees, as_quantity
-from totum.numbers.units import (
-    TemperaturePoint as TemperaturePoint,
-)
-from totum.numbers.units import (
-    celsius as celsius,
-)
-from totum.numbers.units import (
-    decibels as decibels,
-)
-from totum.numbers.units import (
-    ph as ph,
-)
+from totum.numbers.readings import LogReading as LogReading
+from totum.numbers.units import Quantity, as_quantity
+from totum.numbers.agreement import agrees
+from totum.numbers.readings import TemperaturePoint as TemperaturePoint
+from totum.numbers.readings import celsius as celsius
+from totum.numbers.readings import decibels as decibels
+from totum.numbers.readings import ph as ph
 from totum.prover import (
     Claim,
     Guard,

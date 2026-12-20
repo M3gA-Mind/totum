@@ -18,7 +18,7 @@ from totum.checking.program_cache import ProgramCache, Verdict, read_verdict, wr
 from totum.errors import ChemError
 from totum.language import Law, Theorem
 from totum.laws.reductions import Reduction
-from totum.numbers.units import printed
+from totum.numbers.printing import printed
 from totum.prover.motion import Shown
 from totum.prover.witness import Book, NotWritten
 from totum.search.questions import REJECTED

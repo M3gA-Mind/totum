@@ -168,21 +168,12 @@ from totum.numbers.functions import (
 )
 from totum.numbers.tables import Column, Table, read_csv_table, read_nist_levels
 from totum.numbers.turns import Algebraic, turn
-from totum.numbers.units import (
-    LogReading,
-    MeasurementContext,
-    Quantity,
-    Source,
-    TemperaturePoint,
-    agrees,
-    celsius,
-    decibels,
-    digits,
-    measured,
-    ph,
-    quantity,
-    source,
-)
+from totum.numbers.readings import LogReading, TemperaturePoint, celsius, decibels, ph
+from totum.numbers.sources import MeasurementContext, Source, source
+from totum.numbers.units import Quantity
+from totum.numbers.agreement import agrees
+from totum.numbers.balls import digits
+from totum.numbers.unit_parsing import measured, quantity
 from totum.prover import (
     Motion,
     Unknown,

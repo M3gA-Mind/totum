@@ -48,11 +48,11 @@ from totum.checking.evidence import shown_here as shown_here
 from totum.checking.evidence import stating as stating
 from totum.checking.evidence import use_theorem as use_theorem
 from totum.errors import ChemError as ChemError
-from totum.numbers.units import Dimension as Dimension
+from totum.numbers.dimensions import Dimension as Dimension
 from totum.numbers.units import OwnArithmetic as OwnArithmetic
 from totum.numbers.units import Quantity as Quantity
 from totum.numbers.units import as_quantity as as_quantity
-from totum.numbers.units import parse_unit as parse_unit
+from totum.numbers.unit_parsing import parse_unit as parse_unit
 from totum.prover.core import _COLUMNS as _COLUMNS
 from totum.prover.core import _HELPERS as _HELPERS
 from totum.prover.core import _ORDER_CASES as _ORDER_CASES
