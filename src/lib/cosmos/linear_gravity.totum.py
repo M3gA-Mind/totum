@@ -13,6 +13,14 @@ _gravity = use("einstein_equations")
 _AXES = range(4)
 
 
+def _same(first, second):
+    """Whether two entries are equal for every value of the unknowns in them."""
+    try:
+        return bool(first == second)
+    except ChemError:
+        return False
+
+
 def ripple(h):
     """Turn a symmetric tensor function h(t, x, y, z) into a metric g(t, x, y, z, eps)."""
 
@@ -21,7 +29,7 @@ def ripple(h):
         table = h(t, x, y, z)
         if len(table) != 4 or any(len(row) != 4 for row in table):
             raise ChemError("give the ripple as a symmetric four by four table")
-        if any(not (table[a][b] == table[b][a]) for a in _AXES for b in range(a)):
+        if not all(_same(table[a][b], table[b][a]) for a in _AXES for b in range(a)):
             raise ChemError("give the ripple as a symmetric four by four table")
         eta = _gravity.flat(t, x, y, z)
         return [[eta[a][b] + eps * table[a][b] for b in _AXES] for a in _AXES]
