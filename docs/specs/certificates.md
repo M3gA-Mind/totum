@@ -98,7 +98,8 @@ A `first_order` operation records its source and domain atoms. For a source buil
 partial derivatives, the `first_order_from` row refers to an earlier operation in the
 same residual. Replay uses
 that operation's checked value and requires its domain to be retained. Other sources
-are recorded as normalized polynomials. The operation also records
+are recorded as normalized polynomials, and must not contain a field derivative: that
+source would lose its link to the `partial` step that made it. The operation also records
 the selected real axis, exact zero, the specialized result, and a local proof
 with the specialization of each compound atom. Replay differentiates the source and evaluates the derivative,
 rebuilding compound atoms with the axis set to zero. A specialized jet must have the same field

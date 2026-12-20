@@ -27,11 +27,25 @@ metric in Cartesian coordinates with G = c = 1. Curvature needs two continuous d
 and the Bianchi identity needs three. The identity holds in any gauge. The coefficients are
 exact at ε = 0 and provide no finite-ε error bound.
 
-The proof compares the independent all-down Riemann components of the exact metric
-`η + ε h` with `linear_curvature` for ten arbitrary fields. Antisymmetry in each pair
-and exchange of the pairs give every component. At zero the exact Riemann tensor
-vanishes and the metric and inverse are both Minkowski, so the product rule gives
-the Ricci, scalar and Einstein coefficients by contraction with the flat metric.
+What is proved, for ten arbitrary fields with two continuous derivatives:
+
+- `linear_curvature` has the textbook second-derivative Riemann formula and all the Riemann
+  symmetries, in every one of its 256 entries.
+- The first-order part of the exact Riemann tensor of the metric `η + ε h` equals
+  `linear_curvature` in the 21 entries that are independent under those symmetries.
+- The divergence of the first-order Einstein tensor vanishes.
+
+What is assumed and not checked:
+
+- The Riemann symmetries of the exact tensor, which carry the 21 entries to the other 235.
+  They hold because the metric and its inverse are symmetric and mixed derivatives commute.
+- That the first-order parts of the exact Ricci, scalar and Einstein curvature are the
+  contractions that `linear_curvature` writes. At zero the exact Riemann tensor vanishes and
+  the metric and inverse are Minkowski, so a product rule gives them by contraction with the
+  flat metric. The program checks that product rule on abstract fields only. A test compares
+  the exact and linear Ricci, scalar and Einstein entries for one diagonal ripple.
+  A direct proof of one exact Ricci entry for all ten arbitrary fields took about 150 seconds,
+  so all ten entries, the scalar and the Einstein tensor are not in the program.
 
 ## Metric pull-back
 
