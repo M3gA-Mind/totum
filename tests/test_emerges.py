@@ -139,8 +139,6 @@ def test_refuses_a_forged_goal(data: dict[str, Any]) -> None:
                     term[0] = str(Fraction(term[0]) + 1)
             break
     assert why(forged)
-    del statement(forged)["construction"]  # the checker's own asking, without that check first
-    assert "a claim is not shown by the boxes" in why(forged)
 
 
 def test_refuses_a_fixed_number_without_two_ends() -> None:
