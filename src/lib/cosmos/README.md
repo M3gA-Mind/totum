@@ -28,6 +28,33 @@ Gravity and the universe: curved spacetime around a mass, Einstein's equations, 
 | [`rotating_black_holes`](rotating_black_holes.totum.py) | The energy minimum at the last equatorial timelike orbit, both equatorial light rings at subextremal spin, and the four laws of black holes, including Smarr's formula and the irreducible mass. The merger area comparison follows from focusing under generator transport assumptions. |
 | [`stationary_horizons`](stationary_horizons.totum.py) | A regular chart checks a stationary Killing generator. Kerr–Newman has constant surface gravity and horizon potential, and its first law includes electric work. |
 
+## Curvature on flat spacetime
+
+The linear gravity program computes the curvature of a ripple on flat spacetime to first order. Here the ripple changes
+only the time-time entry of the metric.
+
+```python totum
+gravity = use("linear_gravity")
+
+
+def h(t, x, y, z):
+    return [[x**2, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+
+
+event = tuple(unknown(axis) for axis in ("t", "x", "y", "z"))
+assert gravity.linear_curvature(h, event).ricci[1][1] == 1
+```
+
+## Curvature at a horizon
+
+The cosmos library checks how a metric changes coordinates. In the ingoing Schwarzschild chart, even the horizon has finite curvature.
+
+```python totum
+gravity = use("einstein_equations")
+ingoing = use("causal_structure").ingoing_schwarzschild(1)
+assert gravity.Curvature(ingoing, (0, 2, 0, 0)).strength == exact("3/4")
+```
+
 ## Free fall in a metric
 
 Use `geodesics.rates` to turn a metric into rates for the four coordinates and their
