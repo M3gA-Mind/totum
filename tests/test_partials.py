@@ -669,12 +669,8 @@ def test_first_order_refuses_a_forged_partial_source(forgery: str) -> None:
         row[1] = derivative[1]
         expected = "a first_order source row must use partial derivatives"
     elif forgery == "different partial":
-        # Move another formula's valid derivative ahead of the coefficient row.
-        alternate = next(step for step in rows[rows.index(row) + 1:] if step[0] == "partial")
-        stop = rows.index(alternate)
-        rows[stop + 1:stop + 1] = [copy.deepcopy(row)]
-        rows[stop + 1][1] = stop
-        expected = "first_order must specialize each compound and its domain"
+        row[1] = next(n for n, step in enumerate(rows) if step[0] == "partial")
+        expected = "a first_order derivative must retain its source domain"
     elif forgery == "partial axis":
         derivative[2] = eps
         expected = "the partial derivative does not match"
