@@ -43,9 +43,9 @@ def a_plus_ripple_is_a_vacuum_wave():
     ripple = _linear.vacuum_plane_wave(plus, (1, 0, 0, -1))
     curvature = _linear.linear_curvature(ripple, event)
     # A nonzero Riemann component at the origin distinguishes it from pure gauge.
-    origin = _linear.linear_curvature(ripple, event).riemann[0][1][0][1]
+    tidal = curvature.riemann[0][1][0][1]
     t, _, _, z = event
-    return _gravity.empty_space(curvature) and show(2 * origin == cos(t - z))
+    return _gravity.empty_space(curvature) and show(2 * tidal == cos(t - z))
 
 
 # Prints:
@@ -58,4 +58,6 @@ def predict_gravitational_waves():
     """Report the vacuum wave and the first two source moments."""
     print("Lorenz-gauge vacuum ripples obey a wave equation at speed c.")
     print("The two polarizations are plus and cross.")
-    print("For an isolated conserved source, mass monopole and dipole radiation vanish at this order.")
+    print(
+        "For an isolated conserved source, mass monopole and dipole radiation vanish at this order."
+    )
