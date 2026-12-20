@@ -138,6 +138,8 @@ def test_refuses_a_forged_goal(data: dict[str, Any]) -> None:
                 if not term[1]:  # the number alone: ask for more than was shown
                     term[0] = str(Fraction(term[0]) + 1)
             break
+    assert why(forged)
+    del statement(forged)["construction"]  # the checker's own asking, without that check first
     assert "a claim is not shown by the boxes" in why(forged)
 
 
