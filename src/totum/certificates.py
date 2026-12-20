@@ -3691,6 +3691,13 @@ class Statement:
       the motion exists and is the only one from the start, for the whole `time`. At every moment
       from 0 to `time`, all of `always` is true, and at the moment `time`, all of `goal` is. Each
       claim is `>` or `>=`.
+    - "handover": two statements in `links`, in order, each about a motion with rates of its own.
+      Every motion that obeys the rates of the first from `start` reaches the goal of the first,
+      and then obeys the rates of the second from there, as one that begins at that state, and
+      reaches `goal`. It has no rates of its own. Each claim of the second's `start` and `given`
+      follows from one fact at the moment of the hand-over: a claim of the first's `goal`, or one
+      of its `given` or `start` that is about nothing that moves in the first. `sure` is true if
+      both are. It does not say that the hand-over is the first moment at which that goal is met.
     - "repeats": `always` is true after any number of steps, if `given` is true, and `throughout`
       is true at each step.
     - "tells": there is one method, made of exact sums, products, divisions, and comparisons. Put in
@@ -3781,6 +3788,8 @@ class Statement:
     """The verified matrix and rank for a scalar statement with matrix products."""
     indexed: tuple[int, list[int], list[tuple[str, int, Polynomial]]] | None = None
     """The position, family values and verified folds of an indexed induction."""
+    handed: list[str] = field(default_factory=list)
+    """For "handover": the rates of each stage, in words, as the stage says them."""
 
 
 def _ask_unknowns(atoms: Sequence[Atom], numbers: Iterable[Json]) -> None:
@@ -3829,6 +3838,7 @@ _FIELDS = {
     "periodic_orbit": {*_MOTION, "many", "most", "bits", "when", "gaps", "steps", "section"},
     "encloses": {*_MOTION, "time", "steps"},
     "comes_back": {*_MOTION, "back"},
+    "handover": {"links"},
     "tells": {*_MOTION, "endings", "method"},
     "no_closed_orbit": {*_MOTION, "weight", "proofs"},
     "there_is": {"witness"},
@@ -3874,6 +3884,7 @@ _PARTS = {
     "reaches": ("steps", {"time", "grow", "tubes", "turned"}),
     "periodic_orbit": ("steps", {"time", "grow", "tubes", "turned"}),
     "encloses": ("steps", {"time", "box", "end"}),
+    "handover": ("links", {"statement", "into"}),
     "repeats": ("proofs", {"steps", "into"}),
 }
 """For a rule whose statement has a list of parts, the fields that it reads of each."""
@@ -4453,6 +4464,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "periodic_orbit": _check_periodic_orbit,
         "encloses": _check_encloses,
         "comes_back": _check_comes_back,
+        "handover": _check_handover,
         "tells": _check_tells,
         "no_closed_orbit": _check_no_closed_orbit,
         "there_is": _check_point,
@@ -6878,6 +6890,157 @@ def _says(claims: Sequence[Claim], kind: str, of: Polynomial) -> bool:
     return any(known == kind and here in sides for known, here in claims)
 
 
+_HANDED_FIRST = ("reaches",)
+"""The rules of the statement that a hand-over begins with. Its `given` and `start` are read as
+about what does not move in it, which a "handover" could not say of each of its stages."""
+_HANDED_SECOND = ("reaches", "handover")
+"""The rules of the statement that a hand-over goes on with, from a state that it names."""
+
+
+def _handed_claims(
+    s: Statement, other: Statement, into: Json, claims: Iterable[Claim]
+) -> list[Claim]:
+    """Claims of another statement, in the atoms of this one. Each atom is a plain unknown."""
+    found: list[Claim] = []
+    for kind, of in claims:
+        put: Polynomial = {}
+        for monomial, number in of.items():
+            pairs = []
+            for atom, power in monomial:
+                here = into[atom]
+                _ask(type(here) is int and 0 <= here < len(s.atoms), "a hand-over has no such atom")
+                one, there = other.atoms[atom], s.atoms[here]
+                _ask(
+                    one.kind == "unknown" and there.kind == "unknown",
+                    "a hand-over reads only plain unknowns",
+                )
+                _ask(
+                    (one.name, one.above, one.below, one.range)
+                    == (there.name, there.above, there.below, there.range),
+                    "an unknown is not the same unknown, with the same bounds, in both",
+                )
+                pairs.append((here, power))
+            monomial_here = tuple(sorted(pairs))
+            put[monomial_here] = put.get(monomial_here, Fraction(0)) + number
+        found.append((kind, {m: n for m, n in put.items() if n}))
+    return found
+
+
+def _follows_from_one(fact: Claim, claim: Claim) -> bool:
+    """Whether a claim follows from one fact: it is a positive multiple of it, and a number more.
+
+    With C = mu F + kappa: F > 0 gives C > kappa, F >= 0 gives C >= kappa, and F == 0 gives
+    C == kappa, whatever mu is but zero. Nothing is searched for, and no other fact is combined.
+    """
+    fact_kind, rest = fact
+    kind, of = claim
+    leading = sorted(m for m in rest if m)
+    if not leading:
+        return False
+    mu = of.get(leading[0], Fraction(0)) / rest[leading[0]]
+    if mu == 0:
+        return False
+    remainder = _add(of, rest, -mu)
+    if any(monomial for monomial in remainder):
+        return False
+    kappa = remainder.get((), Fraction(0))
+    if fact_kind == "==":
+        return {"==": kappa == 0, ">": kappa > 0, ">=": kappa >= 0, "!=": kappa != 0}[kind]
+    if fact_kind == "!=":
+        return kind == "!=" and kappa == 0
+    if mu < 0:
+        return False
+    if kind == ">":
+        return kappa > 0 or (fact_kind == ">" and kappa >= 0)
+    return kind == ">=" and kappa >= 0
+
+
+def _check_handover(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+    """Two motions, the second beginning where the first reached its goal. See `handed_over`.
+
+    The two have rates of their own and this has none. Their claims are put into the atoms of this
+    statement, which are plain unknowns that are the same in both: by name and by bound. At the
+    moment of the hand-over the first has met its `goal`, and what it has `given` or at `start`
+    about unknowns that do not move in it is still so. Each claim that the second takes for its
+    `start`, and each that it is `given`, has to follow from one of those facts (see
+    `_follows_from_one`), or else be a `given` about unknowns that the first has nothing to do
+    with: it is then taken as given here too. So there is a state at the moment of the hand-over
+    from which the second's motions are all followed, and each reaches its goal, as the second
+    says. Both have to be sure of their goals, as the motion would otherwise end first, and
+    neither has what is taken for true at every moment (`throughout`). Nothing is said of the
+    hand-over being the first moment at which the goal of the first is met, as `reaches` does not
+    say that either.
+    """
+    _ask(
+        not (s.rates or s.fixed or s.limits or s.always or s.throughout or s.at_once),
+        "not for this",
+    )
+    links = data["links"]
+    _ask(isinstance(links, list) and len(links) == 2, "a hand-over is of two statements")
+    placed: list[tuple[Statement, Json]] = []
+    for link, allowed in zip(links, (_HANDED_FIRST, _HANDED_SECOND), strict=True):
+        number = link["statement"]
+        _ask(type(number) is int and 0 <= number < len(before), "no such statement yet")
+        other = before[number]
+        _ask(other.rule in allowed, "a hand-over takes these motions, in this order only")
+        _ask(
+            other.sure and not other.throughout,
+            "a hand-over takes a motion that does not end first",
+        )
+        into = link["into"]
+        _ask(
+            isinstance(into, list) and len(into) == len(other.atoms),
+            "a hand-over says where each atom of a statement goes",
+        )
+        used = [here for here in into if here is not None]
+        _ask(len(set(used)) == len(used), "two atoms of a statement go to one")
+        placed.append((other, into))
+    (first, first_into), (second, second_into) = placed
+    moving = first.rates.keys()
+    fixed_claims = [
+        claim
+        for claim in [*first.given, *first.start]
+        if not _unknowns(first.atoms, claim[1]) & moving
+    ]
+    there = [
+        *_handed_claims(s, first, first_into, first.goal),
+        *_handed_claims(s, first, first_into, fixed_claims),
+    ]
+    names = {one.name for one in first.atoms if one.kind == "unknown"}
+    carried: list[Claim] = []
+    for word, claims in (("start", second.start), ("given", second.given)):
+        for original, claim in zip(
+            claims, _handed_claims(s, second, second_into, claims), strict=True
+        ):
+            if any(_follows_from_one(fact, claim) for fact in there):
+                continue
+            about = {second.atoms[atom].name for atom in _unknowns(second.atoms, original[1])}
+            _ask(
+                word == "given" and not about & names,
+                f"the second motion needs a claim of its {word} that nothing in the first gives",
+            )
+            carried.append(claim)
+    _ask(
+        s.start == _handed_claims(s, first, first_into, first.start),
+        "the start is not that of the first",
+    )
+    _ask(
+        s.given == [*_handed_claims(s, first, first_into, first.given), *carried],
+        "what is given is not what the first gives, and what the second needs apart from it",
+    )
+    _ask(
+        s.goal == _handed_claims(s, second, second_into, second.goal),
+        "the goal is not that of the second",
+    )
+    for when, (other, _) in zip(("first", "after the hand-over"), placed, strict=True):
+        s.handed += [
+            f"{when}, {other.atoms[atom].name} changes at the rate "
+            f"{_formula_in_words(other.atoms, rate)}"
+            for atom, rate in sorted(other.rates.items())
+        ]
+    s.sure = True
+
+
 def _check_comes_back(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     """A motion that is back where it began goes round for ever. See `comes_back` in `joins.py`.
 
@@ -8201,6 +8364,7 @@ def in_words(s: Statement) -> list[str]:
         f"{s.atoms[atom].name} changes at the rate {_formula_in_words(s.atoms, rate)}"
         for atom, rate in sorted(s.rates.items())
     ]
+    lines += s.handed
     if s.section is not None:
         axis, level, low, high = s.section
         along = 1 - axis
@@ -8304,6 +8468,8 @@ def in_words(s: Statement) -> list[str]:
     elif s.rule == "comes_back":
         # Its goal says that a clock is above 0, at which it was at first.
         goal = f"so, at some later moment{unless}"
+    elif s.rule == "handover":
+        goal = f"so, after the hand-over, at a later moment{unless}"
     else:
         goal = f"so, at the start or later{unless}"
     for word, found in (

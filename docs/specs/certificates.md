@@ -258,6 +258,7 @@ cases with the checker's lists of statement rules and primitive steps.
 | `joined` | Remove its links | — |
 | `reaches` | Reverse the rate | Constant and affine rates |
 | `encloses` | Reverse the rate | Constant and affine rates |
+| `handover` | Swap its two links, or splice in a second motion that starts from a tighter box ([test](../../tests/test_handover.py)) | — |
 | `comes_back` | Refer to a missing return statement | — |
 | `tells` | Remove the possible endings | — |
 | `root` | Change the lower bound | — |
