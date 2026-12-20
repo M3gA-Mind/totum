@@ -1,0 +1,337 @@
+"""`Book`: every theorem of a program, written down for `certificates.py` to check.
+
+A `Book` takes the theorems that a program proved, one at a time, and writes each with its proofs
+and the laws that it rests on, as the JSON that `certificates.check` reads. It looks up the
+writer of each kind of statement in `_WRITE`, and says that a theorem is `NotWritten` if there is
+none that can write it.
+"""
+
+from typing import TYPE_CHECKING
+from typing import Any
+from collections.abc import Callable
+from totum.certificates import FORMAT
+from totum.laws.derivations import LawApplication
+from totum.laws.derivations import LawDeclaration
+from totum.prover import Shown
+from totum.prover import Usable
+from totum.prover import _a_case
+from totum.certificates import _atom
+from totum.certificates import _atoms_in
+from totum.prover import _is_met
+from totum.prover import _names
+from totum.laws.derivations import law_placement
+from totum.prover.witness.motions import _motion, _write_eventually, _write_happens, _write_hits, _write_joined, _write_lasts, _write_no_closed_orbit, _write_repeats, _write_returns, _write_root, _write_settles, _write_settles_at
+from totum.prover.witness.paths import _placed_in, _stated, _write_comes_back, _write_emerges, _write_encloses, _write_handover, _write_reaches, _write_tells
+from totum.prover.witness.statements import _write_cases, _write_each_n, _write_finite_spectrum, _write_finite_states, _write_gene_reaction, _write_hopf, _write_linear_program, _write_numbers, _write_point, _write_production, _write_witness_terms
+from totum.prover.witness.table import NotWritten, _Table, _data
+from totum.prover.witness.writer import _Writer, _one_of, _runner_number, _witness_names, _write_witness
+
+if TYPE_CHECKING:
+    from totum.language import Law
+
+
+class Book:
+    """Statements with their proofs, each after those that it builds on."""
+
+    def __init__(self) -> None:
+        """Begin with none."""
+        self.statements: list[dict[str, Any]] = []
+        self.theorems: list[dict[str, Any]] = []
+        self.tables: list[_Table] = []
+        self._numbers: dict[int, int] = {}
+        self._keep: list[Shown] = []
+        self._theorem_numbers: dict[int, int] = {}
+        self._kept_theorems: list[Usable] = []
+        self.laws: list[dict[str, Any]] = []
+        self._law_numbers: dict[int, int] = {}
+        self._kept_laws: list[Law] = []
+        self._law_tables: dict[int, _Table] = {}
+
+    def data(self) -> dict[str, Any]:
+        """All of it, as `json` can write it."""
+        result = {"format": FORMAT, "theorems": self.theorems, "statements": self.statements}
+        if self.laws:
+            result["laws"] = self.laws
+        return result
+
+    def add_law(self, law: Law, place: str = "") -> int:
+        """Write a classified law and its dependencies before it."""
+        if id(law) in self._law_numbers:
+            return self._law_numbers[id(law)]
+        if law.standing not in ("core", "empirical", "derived"):
+            raise NotWritten("law has no standing")
+        declaration = law.declaration
+        file = place or getattr(getattr(law.test, "__code__", None), "co_filename", "")
+        if declaration is None:
+            return self._remember_law(
+                law,
+                {
+                    "name": law.name,
+                    "file": file,
+                    "standing": law.standing,
+                    "source": law.source,
+                    "atoms": [],
+                    "parameters": [],
+                    "range": [],
+                    "claim": None,
+                    "uses": [],
+                    "ranges": [],
+                    "proof": [],
+                },
+            )
+        table = _Table()
+        parameters = [table.name(_names[_runner_number(value)]) for value in declaration.parameters]
+        valid = [table.claim(claim) for claim in declaration.range]
+        claim = table.claim(declaration.claim)
+        uses: list[Any] = [
+            self._law_application(table, declaration, one) for one in declaration.applications
+        ]
+        for application in declaration.theorems:
+            self.add(application.theorem)
+            writer = _Writer(self, table, _one_of(declaration.range))
+            writer.use(application.use, declaration.range)
+            uses.append(
+                {
+                    "theorem": self._theorem_numbers[id(application.theorem)],
+                    "claim": table.claim(application.claim),
+                    "proof": writer.steps,
+                }
+            )
+        ranges = [
+            _Writer(self, table, _one_of(declaration.range)).end(proof)
+            for proof in declaration.range_proofs
+        ]
+        givens = [
+            *declaration.range,
+            *(one.claim for one in declaration.applications),
+            *(one.claim for one in declaration.theorems),
+        ]
+        proof = (
+            _Writer(self, table, _one_of(givens)).end(declaration.proof)
+            if declaration.proof is not None
+            else []
+        )
+        domains = []
+        if any(atom.kind != "unknown" for atom in table.atoms):
+            for formula, given in [
+                *((condition.of, ()) for condition in declaration.range),
+                (declaration.claim.of, declaration.range),
+            ]:
+                writer = _Writer(self, table, _one_of(given))
+                writer.let_exist(_atoms_in(table.formula(formula)), given)
+                domains.append(writer.steps)
+        self._law_tables[len(self.laws)] = table
+        return self._remember_law(
+            law,
+            {
+                "name": law.name,
+                "file": file,
+                "standing": law.standing,
+                "source": law.source,
+                "atoms": table.data(),
+                "parameters": parameters,
+                "arguments": declaration.argument_count,
+                "caller_ranges": declaration.caller_ranges,
+                "range": valid,
+                "claim": claim,
+                "uses": uses,
+                **({"domains": domains} if domains else {}),
+                "ranges": ranges,
+                "proof": proof,
+            },
+        )
+
+    def _law_application(
+        self, table: _Table, declaration: LawDeclaration, application: LawApplication
+    ) -> list[Any]:
+        number = self.add_law(application.law)
+        bindings = [table.formula(argument) for argument in application.arguments]
+        binding = [_data(formula) for formula in bindings]
+        premise = application.law.declaration
+        assert premise is not None
+        other = self._law_tables[number]
+        formulas = [one.of for one in (*premise.range, premise.claim)]
+        needed = [other.formula(formula) for formula in formulas]
+        if all(atom.kind == "unknown" for atom in other.atoms) and all(
+            table.atoms[n].kind == "unknown" for formula in bindings for n in _atoms_in(formula)
+        ):
+            return [number, binding]
+        writer = _Writer(self, table, _one_of(declaration.range))
+        by = dict(zip(map(_runner_number, premise.parameters), application.arguments, strict=True))
+        with writer.within(declaration.range):
+            by = law_placement(formulas, by)
+        into = writer.into(
+            other,
+            [*needed, *(_atom(n) for n in range(len(premise.parameters)))],
+            by,
+            declaration.range,
+        )
+        return [number, binding, into, writer.steps]
+
+    def _remember_law(self, law: Law, record: dict[str, Any]) -> int:
+        number = len(self.laws)
+        self.laws.append(record)
+        self._law_numbers[id(law)] = number
+        self._kept_laws.append(law)
+        return number
+
+    def add(self, theorem: Usable, place: str = "") -> bool:
+        """Write down what a theorem showed. Gives whether it showed anything for every case."""
+        previous = self._theorem_numbers.get(id(theorem))
+        if previous is not None:
+            if place and not self.theorems[previous]["file"]:
+                self.theorems[previous]["file"] = place
+            return True
+        shown = [one for one in theorem.shown if isinstance(one, Shown)]
+        if shown:
+            numbers = [self.number(one) for one in shown]
+            self._theorem_numbers[id(theorem)] = len(self.theorems)
+            self._kept_theorems.append(theorem)
+            self.theorems.append({"name": theorem.name, "file": place, "shows": numbers})
+        return bool(shown)
+
+    def number(self, shown: Shown) -> int:
+        """The number of a statement, which is written down if it was not."""
+        if id(shown) not in self._numbers:
+            table = _Table()
+            of = self.number(shown.refuted) if shown.refuted is not None else None
+            _say(table, shown)
+            if shown.open:
+                statement = {"rule": shown.rule, "open": shown.open, **_stated(table, shown)}
+            else:
+                statement = {
+                    "rule": shown.rule,
+                    **({"of": of} if of is not None else {}),
+                    **_WRITE[shown.rule](self, table, shown),
+                }
+            if "residuals" in statement or "given_residuals" in statement:
+                statement["rule"] = "partials"
+            words: tuple[str, ...] = ("given", "always", "start", "throughout", "goal")
+            for word in words:
+                statement[word] = [table.claim(claim) for claim in getattr(shown, word)]
+            if shown.rule == "each_n":
+                words += ("each", "large")
+            if any(
+                claim.of._has_partial
+                for word in words
+                for claim in getattr(shown, word)
+                if word not in ("given", "always") or statement["rule"] != "partials"
+            ):
+                raise NotWritten("partial derivatives must be shown in a claim about numbers")
+            statement["construction"] = [
+                [
+                    word,
+                    index,
+                    table.construction(
+                        claim.of,
+                        new_atoms=shown.rule in ("numbers", "cases"),
+                        variable_inverses=shown.rule == "numbers",
+                    )
+                    or [["normalized", _data(table.formula(claim.of))]],
+                ]
+                for word in words
+                for index, claim in enumerate(getattr(shown, word))
+            ]
+            if shown.witness_case is not None:
+                statement["witness"] = [
+                    [table.name(_names[n]), str(value)]
+                    for n, value in sorted(shown.witness_case.items())
+                ]
+            else:
+                given_names = _witness_names(shown.given)
+                witness = shown.given_case
+                required = {name.number for name in given_names}
+                if (
+                    witness is None
+                    or not required <= witness.keys()
+                    or not _is_met(shown.given, witness)
+                ):
+                    witness = _a_case(shown.given, 5000) if shown.given else {}
+                if witness is None:
+                    raise NotWritten("no exact case meets all the given claims")
+                statement["witness"] = _write_witness(table, given_names, witness)
+            if shown.limits:
+                statement["limits"] = [
+                    [table.name(_names[n]), _data(table.formula(of))]
+                    for n, of in shown.limits.items()
+                ]
+            statement["atoms"] = table.data()
+            # Atoms that were found later have no entry there.
+            placed = statement["proofs"] if shown.rule == "repeats" else []
+            if shown.rule == "tells" and not shown.open:
+                placed = _placed_in(statement["method"])
+            placed += [one for jump in statement.get("events", []) for one in jump["proofs"]]
+            for proof in placed:
+                proof["into"] += [None] * (len(table.atoms) - len(proof["into"]))
+            self.statements.append(statement)
+            self.tables.append(table)
+            self._numbers[id(shown)] = len(self.statements) - 1
+            self._keep.append(shown)
+        return self._numbers[id(shown)]
+
+
+def _say(table: _Table, shown: Shown) -> None:
+    """Give all that a statement says its atoms, before its proofs bring in what they need.
+
+    Two proofs of one statement then number them alike, so the checker prints one text for both.
+    """
+    if shown.rule in ("reaches", "periodic_orbit"):
+        return  # `atoms_to_follow` does this, in the order in which the motion was followed.
+    if shown.rates is not None:
+        _motion(table, shown)
+    if shown.weight is not None:
+        table.formula(shown.weight)
+    for formula in (shown.limits or {}).values():
+        table.formula(formula)
+    if shown.root is not None:
+        table.name(_names[_runner_number(shown.root.runner)])
+        table.name(_names[_runner_number(shown.root.at)])
+        for formula in (shown.root.of, shown.root.start, shown.root.end, shown.root.rise):
+            table.formula(formula)
+    for values in (shown.steps.first, shown.steps.after) if shown.steps is not None else ():
+        for number, formula in values.items():
+            table.name(_names[number])
+            table.formula(formula)
+    for jump in shown.events:
+        for formula in jump.steps.values():
+            table.formula(formula)
+    said = [*shown.given, *shown.each, *shown.large, *(one for j in shown.events for one in j.when)]
+    said += [*shown.throughout, *shown.start, *shown.goal, *shown.always]
+    for one in shown.endings:
+        said += [claim for part in one.parts for claim in (*part.once, *part.always)]
+    for claim in said if shown.on is None else [*said, shown.on]:
+        table.claim(claim)
+
+
+_WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
+    "finite_states": _write_finite_states,
+    "gene_reaction": _write_gene_reaction,
+    "linear_program": _write_linear_program,
+    "finite_spectrum": _write_finite_spectrum,
+    "hopf": _write_hopf,
+    "network_production": _write_production,
+    "numbers": _write_numbers,
+    "there_is": _write_point,
+    "there_is_by": _write_witness_terms,
+    "refutes": _write_point,
+    "cases": _write_cases,
+    "each_n": _write_each_n,
+    "eventually": _write_eventually,
+    "lasts": _write_lasts,
+    "happens": _write_happens,
+    "returns": _write_returns,
+    "hits": _write_hits,
+    "root": _write_root,
+    "settles": _write_settles,
+    "settles_at": _write_settles_at,
+    "repeats": _write_repeats,
+    "joined": _write_joined,
+    "reaches": _write_reaches,
+    "periodic_orbit": _write_reaches,
+    "encloses": _write_encloses,
+    "emerges": _write_emerges,
+    "comes_back": _write_comes_back,
+    "handover": _write_handover,
+    "tells": _write_tells,
+    "no_closed_orbit": _write_no_closed_orbit,
+}

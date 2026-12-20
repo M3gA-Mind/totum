@@ -1,0 +1,645 @@
+"""Turning the prover's formulas into the polynomials of the checker.
+
+The prover has formulas of one polynomial over a product of others, and `certificates.py` has
+polynomials in numbered atoms. `_Table` is the translation for one theorem: it gives each name an
+atom (the same one each time, whatever order the proof is written in), and writes down how
+each root, power, log, wave, integral, and jet was made, so that the checker can replay it with
+code of its own. `NotWritten` is what it raises for a proof that it cannot write down. It may
+still be right.
+"""
+
+import json
+from typing import Any
+from totum.certificates import Atom
+from totum.errors import ChemError
+from totum.prover import Claim
+from totum.prover import Field
+from fractions import Fraction
+from collections.abc import Iterable
+from totum.certificates import Jet
+from collections.abc import Mapping
+from totum.prover import Unknown
+from totum.prover import _Below
+from totum.certificates import _COMPLEX_GAMMA
+from totum.certificates import _GAMMA_INTEGRALS
+from totum.prover import _Name
+from totum.prover import _PLAIN
+from totum.certificates import _add
+from totum.prover import _all_names_in
+from totum.prover import _alone as _alone_in
+from totum.prover.core import _exact_wave
+from totum.prover import _is_unknown
+from totum.prover import _key
+from totum.prover import _names
+from totum.prover import _names_in
+from totum.certificates import _power
+from totum.prover import _replaced
+from totum.prover.core import _term_unknown
+from totum.certificates import _times
+from totum.certificates import _vanishes
+from totum.prover.core import _wave_atoms
+from totum.prover.core import _wave_base
+
+
+Polynomial = dict[tuple[tuple[int, int], ...], Fraction]
+
+
+Step = list[Any]
+
+
+_Place = tuple[Any, ...]
+"""What a name is sorted by, so that its number does not depend on when it was made."""
+
+
+_ONE: Polynomial = {(): Fraction(1)}
+
+
+class NotWritten(ChemError):
+    """A proof that could not be written down. It may still be right."""
+
+
+def _names_in_waves(*formulas: Mapping[Any, Fraction]) -> list[_Name]:
+    """Every sine and cosine in some polynomials of names."""
+    found = {x for a in formulas for m in a for x, _ in m if _names[x].trig is not None}
+    return [_names[x] for x in sorted(found)]
+
+
+def _data(a: Polynomial) -> list[Any]:
+    """A polynomial as `json` can write it."""
+    return [[str(number), [list(pair) for pair in m]] for m, number in sorted(a.items())]
+
+
+def _alone(atom: int) -> Polynomial:
+    return {((atom, 1),): Fraction(1)}
+
+
+class _Table:
+    """The atoms of one statement, and how the formulas of the prover are written in them.
+
+    The checker prints the terms of a formula in the order of the atoms. So that order may depend on
+    what is written alone, and not on how it was found or on who wrote it first. The atoms of a
+    formula that are not here yet get their numbers as `_place` sorts them, and `Book.number` writes
+    what a statement says before why it is so.
+    """
+
+    def __init__(self) -> None:
+        self.atoms: list[Atom] = []
+        self.made_of: list[Any] = []
+        """What the prover has for each: a name, or the polynomial that it is one over."""
+        self._names: dict[object, int] = {}
+        self._inverses: dict[Any, int] = {}
+        self._places: dict[int, _Place] = {}
+        self._fields: dict[Field, str] = {}
+        self._here: set[int] = set()
+
+    def _place(self, name: _Name) -> _Place:
+        """Where a name goes among others: unknowns as they were made, then what is made of them.
+
+        A root, say, is kept as the first formula that had it wrote it, perhaps in another theorem,
+        and numbered as it was made. So its place comes from what it is of, and from neither.
+        """
+        if name.number not in self._places:
+            self._places[name.number] = self._made(name)
+        return self._places[name.number]
+
+    def _made(self, name: _Name) -> _Place:
+        if name.box_root is not None or _is_unknown(name):
+            return (0, name.number)
+        if name.jet is not None:
+            return (1, "jet", name.number)
+        if name.complex_rule is not None:
+            rule = name.complex_rule
+            return (
+                1,
+                rule.kind,
+                rule.side,
+                rule.abel,
+                tuple(self._polynomial_place(arg) for arg in rule.arguments),
+            )
+        if name.analytic is not None:
+            return (1, name.analytic, self._polynomial_place(name.analytic_of or {}))
+        if name.trig is not None:
+            assert name.wave_angle is not None
+            return (1, name.trig, self._formula_place(name.wave_angle))
+        one = name.integral or name.opened
+        if one is not None:
+            ends = [
+                tuple((n, self._formula_place(at)) for n, at in sorted(end.items()))
+                for end in (one.at_from, one.at_to)
+            ]
+            return (1, "integral", self._place(one.by), self._polynomial_place(one.of), *ends)
+        if name.least is not None:
+            return (1, "least", *(self._polynomial_place(one) for one in name.least))
+        kinds = {
+            "exp": name.exp,
+            "inverse": name.inverse,
+            "log": name.log,
+            "root": name.square,
+            "whole turn": name.whole_turn_of,
+        }
+        for kind, of in kinds.items():
+            if of is not None:
+                return (1, kind, self._polynomial_place(of))
+        return (1, "pi")
+
+    def _polynomial_place(self, a: Mapping[Any, Fraction]) -> _Place:
+        return tuple(
+            sorted(
+                (tuple(sorted((self._place(_names[x]), n) for x, n in monomial)), number)
+                for monomial, number in a.items()
+            )
+        )
+
+    def _formula_place(self, one: Unknown) -> _Place:
+        below = sorted(
+            (self._polynomial_place(key.base), power) for key, power in one.below.items()
+        )
+        return (self._polynomial_place(one.top), tuple(below))
+
+    def _names_first(self, *polynomials: Mapping[Any, Fraction]) -> None:
+        """Give each name in these that is not here yet its number, in the order of `_place`."""
+        new = {x for a in polynomials for monomial in a for x, _ in monomial} - self._here
+        for name in sorted((_names[x] for x in new), key=self._place):
+            self.name(name)
+        self._here |= new
+
+    def _bases(self, keys: Iterable[_Below]) -> None:
+        """Number one over each of these, if it has no number, in the order of what it is over."""
+        new = (key.base for key in keys if _key(key.base) not in self._inverses)
+        for base in sorted(new, key=self._polynomial_place):
+            self.inverse(base)
+
+    def _new(self, atom: Atom, made_of: Any) -> int:
+        self.atoms.append(atom)
+        self.made_of.append(made_of)
+        return len(self.atoms) - 1
+
+    def _unique_name(self, text: str) -> str:
+        taken = {atom.name for atom in self.atoms}
+        label, index = text, 1
+        while label in taken:
+            index += 1
+            label = f"{text} #{index}"
+        return label
+
+    def name(self, name: _Name) -> int:
+        """The atom for a name: an unknown, a root, one over something, or an integral."""
+        if name.jet is not None:
+            if name.number not in self._names:
+                jet = name.jet
+                field = jet.field
+                coordinates = tuple(
+                    (self.name(coord), coord.dimension) for coord in field._coordinates
+                )
+                args = tuple(self.formula(arg) for arg in jet.arguments)
+                if field not in self._fields:
+                    self._fields[field] = self._unique_name(field._name)
+                record = Jet(coordinates, field._dimension, field._order, jet.index, name.dimension)
+                self._names[name.number] = self._new(
+                    Atom("jet", self._fields[field], members=args, jet=record), name
+                )
+            return self._names[name.number]
+        if name.box_root is not None:
+            if name.number not in self._names:
+                first = name.box_root.numbers[0]
+                if first != name.number:
+                    self.name(_names[first])
+                index = name.box_root.numbers.index(name.number)
+                label = self._unique_name(name.text)
+                self._names[name.number] = self._new(
+                    Atom("box_root", label, coordinate=index), name
+                )
+            return self._names[name.number]
+        if name.integral is not None:
+            return self.integral(name)
+        if name.opened is not None:
+            return self.opened(name)
+        if name.least is not None:
+            return self.least(name)
+        if name.inverse is not None:
+            return self.inverse(name.inverse, name.squared)
+        if name.exp is not None or name.log is not None:
+            if name.number not in self._names:
+                # What it is made of comes first, as the checker reads the atoms in order.
+                inside = self.polynomial(name.exp if name.exp is not None else name.log or {})
+                kind = "exp" if name.exp is not None else "log"
+                self._names[name.number] = self._new(Atom(kind, of=inside), name)
+            return self._names[name.number]
+        if name.complex_rule is not None:
+            if name.number not in self._names:
+                rule = name.complex_rule
+                args = tuple(self.polynomial(argument) for argument in rule.arguments)
+                self._names[name.number] = self._new(
+                    Atom(rule.kind, members=args, side=rule.side, abel=rule.abel), name
+                )
+            return self._names[name.number]
+        if name.analytic is not None:
+            if name.number not in self._names:
+                inside = self.polynomial(name.analytic_of or {})
+                self._names[name.number] = self._new(Atom(name.analytic, of=inside), name)
+            return self._names[name.number]
+        if name.trig is not None:
+            key: object = name.number
+            if key not in self._names:
+                wave_angle = name.wave_angle
+                assert wave_angle is not None
+                angle = self.formula(wave_angle)
+                atom = self._new(Atom(name.trig, of=angle), name)
+                self._names[key] = atom
+            return self._names[key]
+        if name.pi_symbol:
+            if "pi" not in self._names:
+                self._names["pi"] = self._new(Atom("pi"), name)
+            return self._names["pi"]
+        if name.whole:
+            key = ("whole", name.number)
+            if key not in self._names:
+                text = self._unique_name(name.text)
+                atom = self._new(Atom("whole", name=text), name)
+                self._names[key] = atom
+            return self._names[key]
+        if name.whole_turn:
+            key = ("whole_turn", name.number)
+            if key not in self._names:
+                of = self.polynomial(name.whole_turn_of or {})
+                atom = self._new(Atom("whole_turn", of=of), name)
+                self._names[key] = atom
+            return self._names[key]
+        if name.number not in self._names:
+            if name.square is not None:
+                atom = self._new(Atom("root", of=self.polynomial(name.square)), name)
+            else:
+                # The first free name: the display name itself, or one with a number no other has.
+                text = self._unique_name(name.text)
+                atom = self._new(
+                    Atom("unknown", text, above=name.above, below=name.below, range=name.between),
+                    name,
+                )
+            self._names[name.number] = atom
+        return self._names[name.number]
+
+    def least(self, name: _Name) -> int:
+        """The atom for the least of some polynomials, with the unknowns in them before it."""
+        if name.number not in self._names:
+            assert name.least is not None
+            members = tuple(self.polynomial(member) for member in name.least)
+            self._names[name.number] = self._new(Atom("least", members=members), name)
+        return self._names[name.number]
+
+    def integral(self, name: _Name) -> int:
+        """The atom for a definite integral, with every atom that it is made of before it."""
+        if name.number in self._names:
+            return self._names[name.number]
+        one = name.integral
+        assert one is not None
+        # Each atom that the integral is made of comes first, as the checker reads them in order.
+        by = self.name(one.by)
+        against = None if one.against is None else self.name(one.against)
+        of = self.polynomial(one.of)
+        antiderivative = self.polynomial(one.antiderivative)
+        rates = {
+            self.name(_names[number]): self.polynomial(rate.top)
+            for number, rate in sorted(one.rates.items())
+        }
+        at_from = {
+            self.name(_names[number]): self.polynomial(at.top)
+            for number, at in sorted(one.at_from.items())
+        }
+        at_to = {
+            self.name(_names[number]): self.polynomial(at.top)
+            for number, at in sorted(one.at_to.items())
+        }
+        # The checker rebuilds each wave of the antiderivative at both ends from atoms that are
+        # there already. They are written even where they cancel in the value, as at `start == end`.
+        # So it does each e to a power, which may be inside another.
+        with_e = any(name.exp is not None for name in _all_names_in(one.antiderivative))
+        if with_e or any(name.trig is not None for name in _names_in(one.antiderivative)):
+            wide = Unknown(one.antiderivative, {}, _PLAIN)
+            for ends in (one.at_from, one.at_to):
+                if ends:
+                    self.polynomial(_replaced(wide, ends, with_e).top)
+        for at_end in one.at_ends:
+            # Each log, root, and division at an end, also where they cancel in the value.
+            self.polynomial(at_end)
+        if one.between:
+            # The second checker's rate of a log is over what it is the log of, and its rate of a
+            # root is over the root. It looks for those atoms, however the integrand was written.
+            for part in _all_names_in(one.antiderivative, one.of):
+                if part.log is not None:
+                    self.inverse(part.log)
+                elif part.square is not None:
+                    self.inverse({((part.number, 1),): Fraction(1)})
+        value = self.polynomial(one.value)
+        for wave in _names_in_waves(one.antiderivative, one.of):
+            # The rate of a wave needs the other wave of its angle, and it has to come before.
+            if wave.partner is not None:
+                self.name(_names[wave.partner])
+        factor = self.polynomial(one.factor or {})
+        atom = self._new(
+            Atom(
+                "integral",
+                of=of,
+                value=value,
+                by=by,
+                antiderivative=antiderivative,
+                rates=rates,
+                at_from=at_from,
+                at_to=at_to,
+                against=against,
+                wave=one.wave,
+                factor=factor,
+                opaque=one.opaque,
+                between=one.between,
+            ),
+            name,
+        )
+        self._names[name.number] = atom
+        return atom
+
+    def opened(self, name: _Name) -> int:
+        """The atom for an open integral, with every atom that it is made of before it."""
+        if name.number in self._names:
+            return self._names[name.number]
+        one = name.opened
+        assert one is not None
+        by = self.name(one.by)
+        of = self.polynomial(one.of)
+        rates = {
+            self.name(_names[number]): self.polynomial(rate.top)
+            for number, rate in sorted(one.rates.items())
+        }
+        at_from = {
+            self.name(_names[number]): self.polynomial(at.top)
+            for number, at in sorted(one.at_from.items())
+        }
+        at_to = {
+            self.name(_names[number]): self.polynomial(at.top)
+            for number, at in sorted(one.at_to.items())
+        }
+        atom = self._new(
+            Atom("open", of=of, by=by, rates=rates, at_from=at_from, at_to=at_to), name
+        )
+        self._names[name.number] = atom
+        return atom
+
+    def inverse(self, base: Mapping[Any, Fraction], squared: Any = None) -> int:
+        """The atom for one over a polynomial of the prover."""
+        key = _key(base)
+        if key not in self._inverses:
+            of = self.polynomial(base)
+            self._inverses[key] = self._new(Atom("inverse", of=of), (dict(base), squared))
+        return self._inverses[key]
+
+    def polynomial(self, a: Mapping[Any, Fraction]) -> Polynomial:
+        """A polynomial in names, as one in atoms."""
+        self._names_first(a)
+        total: Polynomial = {}
+        for monomial, number in a.items():
+            pairs = sorted((self.name(_names[x]), n) for x, n in monomial)
+            total[tuple(pairs)] = total.get(tuple(pairs), Fraction(0)) + number
+        return total
+
+    def formula(self, one: Unknown) -> Polynomial:
+        """A formula as a polynomial: what it is divided by becomes a product of atoms."""
+        total = self.polynomial(one.top)
+        self._bases(one.below)
+        for key, power in one.below.items():
+            total = _times(total, _power(_alone(self.inverse(key.base)), power))
+        return total
+
+    def sum(self, one: Unknown) -> Polynomial:
+        """A formula as the sum that it was written as, which has smaller terms than one fraction.
+
+        It falls back on the fraction if the two are not seen to be the same.
+        """
+        self._names_first(*one.pieces.values())
+        self._bases(key for below in one.pieces for key, _ in below)
+        total: Polynomial = {}
+        for below, top in one.pieces.items():
+            part = self.polynomial(top)
+            for key, power in below:
+                part = _times(part, _power(_alone(self.inverse(key.base)), power))
+            total = _add(total, part)
+        whole = self.formula(one)
+        return total if _vanishes(self.atoms, _add(total, whole, -1)) else whole
+
+    def claim(self, claim: Claim) -> list[Any]:
+        """A claim as `json` can write it."""
+        return [claim.kind, _data(self.formula(claim.of))]
+
+    def construction(
+        self, formula: Unknown, *, new_atoms: bool, variable_inverses: bool
+    ) -> list[list[Any]]:
+        """Write the arithmetic operations retained from the construction of a polynomial."""
+        nodes: list[list[Any]] = []
+        known: dict[int, tuple[Unknown, int]] = {}
+        covers: dict[int, set[int]] = {}
+
+        def partial_atom(one: Unknown, kind: str) -> _Name | None:
+            names = _names_in(one.top)
+            if (
+                len(names) == 1
+                and one.top == {((names[0].number, 1),): Fraction(1)}
+                and not one.below
+                and (names[0].square is not None if kind == "sqrt" else names[0].log is not None)
+            ):
+                return names[0]
+            return None
+
+        def positive_unknown(one: Unknown) -> _Name | None:
+            name = _alone_in(one)
+            return name if name is not None and name.above is not None and name.above >= 0 else None
+
+        def visit(one: Unknown) -> int:
+            if id(one) in known:
+                return known[id(one)][1]
+            if one.below and not variable_inverses:
+                raise NotWritten("this construction has no positive bound for a divisor")
+            step: list[Any]
+            included: set[int] = set()
+
+            def child(value: Unknown) -> int:
+                index = visit(value)
+                included.update(covers[id(value)])
+                return index
+
+            def entries(values: tuple[object, ...]) -> list[int]:
+                written = []
+                for value in values:
+                    if not isinstance(value, Unknown):
+                        raise NotWritten("a construction entry must have an exact formula")
+                    written.append(child(value))
+                return written
+
+            match one._construction or one.shape:
+                case (("+" | "*") as op, Unknown() as a, Unknown() as b):
+                    step = [op, child(a), child(b)]
+                case ("neg", Unknown() as a):
+                    step = ["neg", child(a)]
+                case ("^", Unknown() as a, int() as power) if power >= 0:
+                    step = ["^", child(a), power]
+                case ("inv", Unknown() as a) if not a.below and set(a.top) <= {()}:
+                    step = ["inv", child(a)]
+                case ("inv", Unknown() as a) if (
+                    variable_inverses and positive_unknown(a) is not None
+                ):
+                    step = ["inv", child(a), self.inverse(a.top)]
+                case (("sqrt" | "log") as op, Unknown() as a):
+                    atom = partial_atom(one, op)
+                    step = [op, child(a), atom]
+                    if atom is not None:
+                        included.add(atom.number)
+                    elif op == "sqrt":
+                        step.append(str(one.top.get((), Fraction(0))))
+                case ("exp", Unknown() as a):
+                    step = ["exp", child(a), _alone_in(one)]
+                case ("wave", str() as kind, Unknown() as angle, tuple() as terms, bool() as apart):
+                    argument = child(angle)
+                    parts: list[list[Any]] = []
+                    for key, share in terms:
+                        if _exact_wave(kind, key, share) is not None:
+                            parts.append([child(_term_unknown(key, share))])
+                        else:
+                            base, multiple = _wave_base(share, apart, key == ("const",))
+                            sine, cosine = _wave_atoms(key, base)
+                            sine_name, cosine_name = _alone_in(sine), _alone_in(cosine)
+                            assert sine_name is not None and cosine_name is not None
+                            parts.append([multiple, sine_name, cosine_name])
+                    step = ["wave", kind, argument, parts]
+                case ("cross", axis, tuple() as left, tuple() as right):
+                    step = ["cross", axis, entries(left), entries(right)]
+                case ("det", tuple() as rows):
+                    step = ["det", [entries(row) for row in rows]]
+                case None if not one.below and (not one.top or set(one.top) == {()}):
+                    step = ["number", str(one.top.get((), Fraction(0)))]
+                case None if (name := _alone_in(one)) is not None and (
+                    _is_unknown(name) or name.pi_symbol or name.whole_turn
+                ):
+                    step = ["atom", name]
+                case _:
+                    raise NotWritten("this formula has no recorded polynomial construction")
+            if not one.needs <= included:
+                raise NotWritten(
+                    "this construction does not record every root or logarithm it uses"
+                )
+            index = len(nodes)
+            nodes.append(step)
+            known[id(one)] = (one, index)
+            covers[id(one)] = included
+            return index
+
+        try:
+            visit(formula)
+        except NotWritten:
+            return []
+        references = [(step, 1) for step in nodes if step[0] == "atom"]
+        references.extend(
+            (step, 2) for step in nodes if step[0] in ("exp", "sqrt", "log") and step[2] is not None
+        )
+        references.extend(
+            (part, index)
+            for step in nodes
+            if step[0] == "wave"
+            for part in step[3]
+            if len(part) == 3
+            for index in (1, 2)
+        )
+        if not new_atoms:
+            known_names = {name.number for name in self.made_of if isinstance(name, _Name)}
+            if any(step[index].number not in known_names for step, index in references):
+                return []
+        for step, index in references:
+            step[index] = self.name(step[index])
+        return nodes
+
+    def data(self) -> list[Any]:
+        """All atoms as `json` can write them."""
+        found: list[Any] = []
+        for atom in self.atoms:
+            if atom.kind == "unknown":
+                fields: dict[str, Any] = {"name": atom.name}
+                if atom.above is not None:
+                    fields["above"] = str(atom.above)
+                if atom.below is not None:
+                    fields["below"] = str(atom.below)
+                if atom.range is not None:
+                    fields["between"] = [str(bound) for bound in atom.range]
+                found.append(fields)
+            elif atom.jet is not None:
+                jet = atom.jet
+                found.append(
+                    {
+                        "jet": {
+                            "name": atom.name,
+                            "coordinates": [[axis, list(unit)] for axis, unit in jet.coordinates],
+                            "dimension": list(jet.dimension),
+                            "order": jet.order,
+                            "arguments": [
+                                [list(unit), _data(arg)]
+                                for (_, unit), arg in zip(
+                                    jet.coordinates, atom.members, strict=True
+                                )
+                            ],
+                            "index": list(jet.index),
+                            "result_dimension": list(jet.result_dimension),
+                        }
+                    }
+                )
+            elif atom.kind == "box_root":
+                name = self.made_of[len(found)]
+                root = name.box_root
+                assert root is not None
+                source = (
+                    self._names[root.numbers[0]]
+                    if atom.coordinate
+                    else json.loads(root.certificate)
+                )
+                found.append({"box_root": [atom.name, source, atom.coordinate]})
+            elif atom.kind == "least":
+                found.append({"least": [_data(member) for member in atom.members]})
+            elif atom.kind == "integral":
+                written: dict[str, Any] = {
+                    "of": _data(atom.of),
+                    "by": atom.by,
+                    "antiderivative": _data(atom.antiderivative),
+                    "rates": [[n, _data(of)] for n, of in sorted(atom.rates.items())],
+                    "at_from": [[n, _data(of)] for n, of in sorted(atom.at_from.items())],
+                    "at_to": (
+                        [[n, _data(of)] for n, of in sorted(atom.at_to.items())]
+                        if atom.at_to
+                        else None
+                    ),
+                }
+                if atom.against is not None:
+                    written["against"] = atom.against
+                if atom.wave:
+                    written |= {
+                        "wave": atom.wave,
+                        "factor": _data(atom.factor),
+                        "opaque": atom.opaque,
+                    }
+                found.append({"integral": written})
+            elif atom.kind == "open":
+                found.append(
+                    {
+                        "open_integral": {
+                            "of": _data(atom.of),
+                            "by": atom.by,
+                            "rates": [[n, _data(of)] for n, of in sorted(atom.rates.items())],
+                            "at_from": [[n, _data(of)] for n, of in sorted(atom.at_from.items())],
+                            "at_to": [[n, _data(of)] for n, of in sorted(atom.at_to.items())],
+                        }
+                    }
+                )
+            elif atom.kind in _COMPLEX_GAMMA:
+                args = [_data(arg) for arg in atom.members]
+                payload = [args, atom.side, atom.abel] if atom.kind in _GAMMA_INTEGRALS else args
+                found.append({atom.kind: payload})
+            elif atom.kind in ("pi", "whole", "whole_turn", "sin", "cos"):
+                if atom.kind == "whole":
+                    found.append({"whole": atom.name})
+                else:
+                    found.append({atom.kind: _data(atom.of)})
+            else:
+                found.append({atom.kind: _data(atom.of)})
+        return found
