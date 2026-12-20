@@ -63,7 +63,10 @@ def _four_matrices_of_four(matrices):
     )
 
 
-@law(when=_four_matrices_of_four)
+@law(when=_four_matrices_of_four, source=(
+        "D. Tong, Lectures on Quantum Field Theory (Cambridge Part III), section 4.1, "
+        "eqs (4.13)-(4.15), https://www.damtp.cam.ac.uk/user/tong/qft/qft.pdf"
+    ))
 def clifford_rule(matrices):
     """Any two of the four anticommute, and each squares to plus or minus one.
 

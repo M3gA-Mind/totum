@@ -90,7 +90,11 @@ def _a_whole_or_half_whole_spin(j):
     return j >= 0 and 2 * j == int(2 * j)
 
 
-@law(when=_a_whole_or_half_whole_spin)
+@law(when=_a_whole_or_half_whole_spin, source=(
+        "R. Fitzpatrick, Quantum Mechanics (2010), section 11.2 General Principles, eq "
+        "(787): J^2 psi = j(j+1) hbar^2 psi for integer or half-integer j, "
+        "https://farside.ph.utexas.edu/teaching/qmech/Quantum/node95.html"
+    ))
 def whole_is_j_times_j_plus_one(j):
     """The square of the whole is j (j + 1), which is more than the largest part squared."""
     size = int(2 * j) + 1

@@ -393,7 +393,11 @@ def _two_levels(temperature, lifetime, ground_sublevels):
     return ground_sublevels == 1 and not isinstance(ground_sublevels, bool)
 
 
-@law(when=_two_levels)
+@law(when=_two_levels, source=(
+        "D. A. Steck, Quantum and Atom Optics (rev. 0.16.11), "
+        "https://steck.us/teaching, section 1.4.3.1, eq (1.112): k_B T_D = hbar gamma / "
+        "2"
+    ))
 def doppler_floor(temperature, lifetime, ground_sublevels):
     """Light cannot cool two-level atoms below hbar / (2 k tau) (Doppler cooling).
 
