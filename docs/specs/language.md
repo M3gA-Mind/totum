@@ -289,6 +289,7 @@ Each page below is a part of this reference. Start with the one that matches wha
 - [Limits](language/limits.md): what the language does not do, in groups by topic, with a link to the page that
   explains each limit. It also states the `use` rule that a local program
   cannot hide a library program, and the limits of [linear programs](linear-programs.md) and the `statistics` program.
+  [ADR 105](../adr/0105-fields-of-unknown-shape-and-first-order-parts.md) proposes fields of unknown shape and first-order parts.
 
 - [Finite state graphs](finite-states.md) describes explicit Boolean states, paths, and attractors.
 - [Finite Markov processes](markov.md) describes exact finite transition matrices, two-state relaxation, and checked escape bounds.

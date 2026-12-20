@@ -174,6 +174,7 @@ claim that it cannot show, with a case if it finds one.
   comparison, add, subtract, multiply, or take nonnegative whole powers of derivatives. You
   can divide by a formula free of derivatives. There are no validated
   PDE enclosures or initial and boundary value proofs. See [partial derivatives](../language.md#partial-derivatives).
+  [ADR 105](../../adr/0105-fields-of-unknown-shape-and-first-order-parts.md) proposes arbitrary field jets and evaluation at zero.
 - `pulled_back(metric, to)` evaluates on symbolic events. It requires a source
   metric with one row and column per old coordinate and one distinct real unknown
   per new coordinate. It computes a tensor and leaves chart invertibility to a
