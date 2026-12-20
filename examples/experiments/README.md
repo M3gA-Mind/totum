@@ -32,6 +32,7 @@ program and fails if that comment is out of date.
 | [`glow_of_the_universe.totum.py`](glow_of_the_universe.totum.py) | The oldest light has the colours of a black body, as the COBE satellite found in 1990. |
 | [`hidden_magnet.totum.py`](hidden_magnet.totum.py) | Electrons notice a magnet that they never touch (Tonomura and others, 1986). |
 | [`hydrogen_spectrum.totum.py`](hydrogen_spectrum.totum.py) | The colours of glowing hydrogen, from the mass and charge of its electron. |
+| [`keio_glucose.totum.py`](keio_glucose.totum.py) | Which E. coli genes are needed to grow on glucose: the core model against the Keio knockout screen (Baba and others, 2006). |
 | [`mass_and_energy.totum.py`](mass_and_energy.totum.py) | E = mc^2, from the argument of Einstein and from three experiments. |
 | [`michelson_morley.totum.py`](michelson_morley.totum.py) | The search for the wind of the ether, and the most famous nothing in physics. |
 | [`muon_lifetime.totum.py`](muon_lifetime.totum.py) | Muons that should not reach the ground, but do, because moving clocks run slow. |
@@ -104,6 +105,3 @@ Both slits open, 3000 electrons
                   ######    #######   ########    #######    ######
      ######### ###########################################  ########## ########
 ```
-
-- [Keio glucose growth](keio_glucose.totum.py) compares E. coli core knockout predictions with
-  the published screen and prints agreements, missing readings, and each disagreement.

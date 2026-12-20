@@ -540,11 +540,17 @@ def test_crossing_refuses_more_than_one_tie_that_changes_sign(mending: Any) -> N
         thresholds.crossing(family, noise, 3)
 
 
-@pytest.mark.parametrize("value", ["0.1", None, True, quantity("1 m"), exact("3/4")])
+@pytest.mark.parametrize("value", ["0.1", None, quantity("1 m"), exact("3/4")])
 def test_crossing_refuses_non_chances(value: Any) -> None:
     thresholds = use("code_thresholds")
     with pytest.raises(ChemError, match="exact unitless chances from 0 to 1/2"):
         thresholds.crossing(thresholds.repetition_code, thresholds.repetition_counts, 3, high=value)
+
+
+def test_crossing_refuses_a_truth_value_for_a_chance() -> None:
+    thresholds = use("code_thresholds")
+    with pytest.raises(ChemError, match="`high` must be a number, not True"):
+        thresholds.crossing(thresholds.repetition_code, thresholds.repetition_counts, 3, high=True)
 
 
 def test_crossing_refuses_an_even_distance() -> None:

@@ -468,6 +468,7 @@ for it here. Tests require the programs in the library tables to be defined.
 | quantum eraser | `decoherence`, `matrices` |
 | three photons | `entanglement`, `mixed_states`, `matrices`, `errors` |
 | teleportation | `quantum_light`, `matrices`, `constants` |
+| Keio glucose | `ecoli_core`, `sources` |
 
 ## What is still missing
 

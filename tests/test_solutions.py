@@ -118,7 +118,10 @@ def test_a_born_exponent_of_one_and_an_unknown_salt_are_refused() -> None:
     _refused("from 5", lambda: i.allowed_gap(1))
     _refused("above 1", lambda: i.born_lande_energy(i.rock_salt_madelung, 1, 1, pm, 0))
     _refused("must be under", lambda: i.born_mayer_energy(i.rock_salt_madelung, 1, 1, pm, pm))
-    _refused("not one of the salts", lambda: i.radius_ratio_rule("NaI3"))
+    _refused(
+        "radius_ratio_rule.*does not cover this case.*one of those listed",
+        lambda: i.radius_ratio_rule("NaI3"),
+    )
     _refused("at least 1", lambda: i.naive_sum(0))
 
 
