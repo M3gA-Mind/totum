@@ -4,10 +4,19 @@ from collections.abc import Sequence
 
 from .atoms import Atom, _atoms_in
 from .core import Claim, Json, Polynomial, Refused, _ask, _only
-from .steps import Run, _lone_atom
-from .statements import Statement
 from .formulas import _SMOOTH, _change, _has_derivative_jet, _reachable, _wave_by_laws
-from .polynomials import _add, _ask_unknowns, _atom, _number, _polynomial, _power, _put_atoms, _times
+from .polynomials import (
+    _add,
+    _ask_unknowns,
+    _atom,
+    _number,
+    _polynomial,
+    _power,
+    _put_atoms,
+    _times,
+)
+from .statements import Statement
+from .steps import Run, _lone_atom
 from .witnesses import _allow, _run, _shows
 from .words import _formula_in_words
 

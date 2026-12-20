@@ -1,11 +1,8 @@
 """TODO."""
 
-from typing import Any
-from fractions import Fraction
 from collections.abc import Iterable
-
-
-
+from fractions import Fraction
+from typing import Any
 
 Monomial = tuple[tuple[int, int], ...]
 

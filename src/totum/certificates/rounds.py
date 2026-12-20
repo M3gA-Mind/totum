@@ -1,16 +1,15 @@
 """TODO."""
 
-from fractions import Fraction
 from collections.abc import Iterable, Sequence
+from fractions import Fraction
 
-from .core import Claim, Json, Polynomial, _MOTIONS, _ask
-from .statements import Statement
-from .polynomials import _add, _says
 from .atoms import _atoms_in
-from .words import _atoms_in_all, _clocks, _formula_in_words
-from .tubes import _check_periodic_continuation, _moved
+from .core import _MOTIONS, Claim, Json, Polynomial, _ask
 from .formulas import _unknowns
-
+from .polynomials import _add, _says
+from .statements import Statement
+from .tubes import _check_periodic_continuation, _moved
+from .words import _atoms_in_all, _clocks, _formula_in_words
 
 _HANDED_FIRST = ("reaches", "emerges")
 """The rules of the statement that a hand-over begins with. Its `given` and `start` are read as

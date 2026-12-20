@@ -1,10 +1,10 @@
 """TODO."""
 
-from fractions import Fraction
 from collections.abc import Sequence
+from fractions import Fraction
 from math import comb, isqrt
 
-from .atoms import Atom, _ANALYTIC, _COMPLEX_GAMMA, _atoms_in, _jet_dependencies
+from .atoms import _ANALYTIC, _COMPLEX_GAMMA, Atom, _atoms_in, _jet_dependencies
 from .core import Monomial, Polynomial, Refused, _ask
 from .polynomials import _add, _atom, _by_power, _number, _power, _put_atoms, _times
 

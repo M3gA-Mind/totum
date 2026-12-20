@@ -3,7 +3,14 @@
 from fractions import Fraction
 
 from .core import Refused, _ask
-from .rational import _determinant, _multiply_rational_matrices, _positive_definite, _read_rational_matrix, _symmetric, _transpose_rational_matrix
+from .rational import (
+    _determinant,
+    _multiply_rational_matrices,
+    _positive_definite,
+    _read_rational_matrix,
+    _symmetric,
+    _transpose_rational_matrix,
+)
 
 
 def check_crystallographic_certificate(data: object) -> bool:

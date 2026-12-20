@@ -1,17 +1,27 @@
 """TODO."""
 
-from fractions import Fraction
 from collections.abc import Sequence
+from fractions import Fraction
 from math import comb
 
 from .atoms import Atom
-from .core import Json, Polynomial, Refused, _ask
-from .statements import Statement
-from .polynomials import _add
-from .intervals import _derivative, _fraction
-from .rational import _determinant, _evaluate_box_polynomial, _evaluate_vector_field, _multiply_rational_matrices, _positive_definite, _read_rational_list, _read_rational_matrix, _symmetric, _transpose_rational_matrix
-from .words import _formula_in_words
 from .box_roots import _read_box_polynomial
+from .core import Json, Polynomial, Refused, _ask
+from .intervals import _derivative, _fraction
+from .polynomials import _add
+from .rational import (
+    _determinant,
+    _evaluate_box_polynomial,
+    _evaluate_vector_field,
+    _multiply_rational_matrices,
+    _positive_definite,
+    _read_rational_list,
+    _read_rational_matrix,
+    _symmetric,
+    _transpose_rational_matrix,
+)
+from .statements import Statement
+from .words import _formula_in_words
 
 
 def check_stability_certificate(data: object) -> bool:

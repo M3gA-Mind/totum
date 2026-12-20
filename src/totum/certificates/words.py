@@ -2,10 +2,10 @@
 
 from collections.abc import Iterable, Sequence
 
-from .atoms import Atom, _ANALYTIC, _COMPLEX_GAMMA, _atoms_in
+from .atoms import _ANALYTIC, _COMPLEX_GAMMA, Atom, _atoms_in
 from .core import Claim, Polynomial
-from .statements import Statement
 from .polynomials import _add, _atom, _number, _says
+from .statements import Statement
 
 
 def _witness_bound_claims(atom: Atom, term: Polynomial) -> Iterable[Claim]:

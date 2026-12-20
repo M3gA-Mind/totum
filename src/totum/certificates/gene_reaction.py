@@ -4,9 +4,8 @@ import re
 from collections.abc import Sequence
 
 from .core import Json, _ask
-from .statements import Statement
 from .names import _quoted
-
+from .statements import Statement
 
 _CODONS = tuple(a + b + c for a in "TCAG" for b in "TCAG" for c in "TCAG")
 """The 64 codons in the order of the NCBI tables of genetic codes: TTT, TTC, TTA, ..., GGG."""

@@ -1,17 +1,26 @@
 """TODO."""
 
-from fractions import Fraction
 from collections.abc import Mapping, Sequence
-from math import ceil, factorial
 from dataclasses import dataclass
+from fractions import Fraction
+from math import ceil, factorial
 
 from .atoms import Atom, _atoms_in
 from .core import Claim, Interval, Json, Polynomial, _ask
+from .formulas import _change, _unknowns
+from .intervals import (
+    _derivative,
+    _exp_point,
+    _fraction,
+    _interval_of,
+    _interval_sum,
+    _log_point,
+    _scaled,
+    _times_interval,
+)
+from .polynomials import _add, _atom, _number, _polynomial, _put_atoms, _says, _times
 from .statements import Statement
 from .stream import _StreamSteps
-from .polynomials import _add, _atom, _number, _polynomial, _put_atoms, _says, _times
-from .formulas import _change, _unknowns
-from .intervals import _derivative, _exp_point, _fraction, _interval_of, _interval_sum, _log_point, _scaled, _times_interval
 
 
 def _moved(a: Polynomial, to: Mapping[int, int]) -> Polynomial:

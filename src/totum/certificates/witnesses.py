@@ -6,10 +6,10 @@ from math import factorial, isqrt
 
 from .atoms import Atom, _atoms_in
 from .core import Claim, Interval, Json, Polynomial, _ask
-from .steps import Run, _total_integral
-from .statements import Statement
 from .formulas import _exact_square_root, _exact_wave, _reachable
 from .intervals import _exp_point, _interval_of, _rational_log_bounds, _times_interval
+from .statements import Statement
+from .steps import Run, _total_integral
 
 
 def _in_declared_bounds(atom: Atom, value: Fraction) -> bool:

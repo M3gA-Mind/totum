@@ -3,10 +3,10 @@
 from fractions import Fraction
 
 from .core import Refused, _ask
-from .rational import _determinant, _read_rational_list
 from .intervals import _fraction
-from .polynomials import _partial_derivative, _polynomial
 from .names import _plain_name
+from .polynomials import _partial_derivative, _polynomial
+from .rational import _determinant, _read_rational_list
 
 
 def check_rank_certificate(data: object) -> bool:

@@ -4,25 +4,37 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 from .core import FORMAT, Json, Refused, _ask, _only
-from .statements import Statement, _Cited, _pi_twice
-from .statement_reader import _CLAIM_FIELDS, _EXPLICIT_WORDS, _read_construction, _read_statement
-from .rules_cases import _check_cases, _check_each_n, _check_point, _check_witness_terms
-from .rounds import _check_comes_back, _check_handover
 from .emerges import _check_emerges
 from .encloses import _check_encloses
-from .rules_motion import _check_eventually, _check_happens, _check_hits, _check_joined, _check_lasts, _check_no_closed_orbit, _check_repeats, _check_returns, _check_root, _check_settles, _check_settles_at
 from .finite_states import _check_finite_statement
 from .gene_reaction import _check_gene_reaction_statement
-from .lyapunov import _check_hopf_statement
 from .laws import _check_laws
 from .linear_programs import _check_linear_statement
-from .rules_numbers import _check_numbers, _check_partials
-from .witnesses import _check_open, _check_witness
-from .tubes import _check_periodic_orbit, _check_reaches
-from .network_production import _check_production_statement
-from .spectral_certificates import _check_spectrum_statement
-from .rules_methods import _check_tells
+from .lyapunov import _check_hopf_statement
 from .names import _theorem_name
+from .network_production import _check_production_statement
+from .rounds import _check_comes_back, _check_handover
+from .rules_cases import _check_cases, _check_each_n, _check_point, _check_witness_terms
+from .rules_methods import _check_tells
+from .rules_motion import (
+    _check_eventually,
+    _check_happens,
+    _check_hits,
+    _check_joined,
+    _check_lasts,
+    _check_no_closed_orbit,
+    _check_repeats,
+    _check_returns,
+    _check_root,
+    _check_settles,
+    _check_settles_at,
+)
+from .rules_numbers import _check_numbers, _check_partials
+from .spectral_certificates import _check_spectrum_statement
+from .statement_reader import _CLAIM_FIELDS, _EXPLICIT_WORDS, _read_construction, _read_statement
+from .statements import Statement, _Cited, _pi_twice
+from .tubes import _check_periodic_orbit, _check_reaches
+from .witnesses import _check_open, _check_witness
 from .words import in_words
 
 

@@ -1,10 +1,10 @@
 """TODO."""
 
-from typing import Any
-from fractions import Fraction
 from collections.abc import Iterable, Sequence
-from itertools import chain
 from dataclasses import dataclass, field
+from fractions import Fraction
+from itertools import chain
+from typing import Any
 
 from .atoms import Atom
 from .core import Claim, Polynomial, _ask

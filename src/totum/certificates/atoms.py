@@ -1,7 +1,7 @@
 """TODO."""
 
-from fractions import Fraction
 from dataclasses import dataclass, field
+from fractions import Fraction
 
 from .core import Interval, Polynomial
 

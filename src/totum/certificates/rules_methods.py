@@ -4,15 +4,14 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 
 from .atoms import Atom, _atoms_in
-from .core import Claim, Json, Polynomial, _KINDS, _OPPOSITE, _ask, _only
+from .core import _KINDS, _OPPOSITE, Claim, Json, Polynomial, _ask, _only
+from .formulas import _reachable, _unknowns, _vanishes
+from .polynomials import _add, _ask_unknowns, _atom, _polynomial
+from .rules_motion import _check_joined
+from .statement_reader import _PARTS
 from .statements import Ending, Statement
 from .steps import Key, Placed, Run, _formula_key, _same_atom
-from .statement_reader import _PARTS
-from .polynomials import _add, _ask_unknowns, _atom, _polynomial
 from .witnesses import _allow, _shows
-from .rules_motion import _check_joined
-from .formulas import _reachable, _unknowns, _vanishes
-
 
 _OTHER_WAY = {"==": "!=", "!=": "==", **_OPPOSITE}
 

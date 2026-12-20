@@ -1,15 +1,15 @@
 """TODO."""
 
 from collections.abc import Container, Iterable, Mapping, Sequence
-from fractions import Fraction
 from dataclasses import dataclass
+from fractions import Fraction
 
 from .atoms import Atom, _atoms_in
 from .core import Claim, Interval, Json, Polynomial, _ask
-from .statements import Emergence, Statement
-from .polynomials import _add, _atom, _number, _power, _times
 from .formulas import _change, _unknowns
 from .intervals import _derivative, _interval_of, _power_interval, _times_interval
+from .polynomials import _add, _atom, _number, _power, _times
+from .statements import Emergence, Statement
 
 
 def _lowest(a: Polynomial, atom: int) -> int:

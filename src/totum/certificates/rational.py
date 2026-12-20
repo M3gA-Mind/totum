@@ -1,7 +1,7 @@
 """TODO."""
 
-from fractions import Fraction
 from collections.abc import Sequence
+from fractions import Fraction
 
 from .core import Polynomial, _ask
 from .intervals import _fraction, _interval_of

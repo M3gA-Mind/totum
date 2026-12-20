@@ -1,13 +1,13 @@
 """TODO."""
 
-from typing import Any
-from fractions import Fraction
 from collections.abc import Sequence
+from fractions import Fraction
 from math import comb
+from typing import Any
 
 from .core import Json, Refused, _ask
-from .statements import Statement
 from .rational import _determinant, _read_rational_matrix, _read_rationals, _symmetric
+from .statements import Statement
 
 
 def check_spectral_certificate(data: object) -> bool:

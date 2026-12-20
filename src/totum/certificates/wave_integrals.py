@@ -1,13 +1,12 @@
 """TODO."""
 
-from fractions import Fraction
 from collections.abc import Sequence
+from fractions import Fraction
 
 from .atoms import Atom, _atoms_in
 from .core import Polynomial, _ask
-from .polynomials import _add, _atom, _number, _power, _put_atoms, _times
 from .formulas import _exact_angle_wave, _settle_waves
-
+from .polynomials import _add, _atom, _number, _power, _put_atoms, _times
 
 _MOST_QUARTERS = 64
 """The most quarter turns that a sign-split integral may cross. The prover has the same."""

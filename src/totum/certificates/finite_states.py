@@ -1,14 +1,13 @@
 """TODO."""
 
-from graphlib import CycleError, TopologicalSorter
-from fractions import Fraction
 from collections.abc import Iterable, Mapping, Sequence
+from fractions import Fraction
+from graphlib import CycleError, TopologicalSorter
 
 from .core import Json, Refused, _ask
-from .statements import Statement
 from .intervals import _fraction
 from .rational import _read_rationals
-
+from .statements import Statement
 
 _FiniteState = tuple[bool, ...]
 

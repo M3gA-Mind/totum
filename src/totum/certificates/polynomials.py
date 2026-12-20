@@ -1,10 +1,10 @@
 """TODO."""
 
-from fractions import Fraction
 from collections.abc import Iterable, Sequence
+from fractions import Fraction
 from itertools import product
 
-from .atoms import Atom, _COMPLEX_GAMMA, _atoms_in
+from .atoms import _COMPLEX_GAMMA, Atom, _atoms_in
 from .core import Claim, Json, Polynomial, _ask
 
 

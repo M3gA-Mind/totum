@@ -1,15 +1,44 @@
 """TODO."""
 
-from fractions import Fraction
 from collections.abc import Sequence
+from fractions import Fraction
 
-from .atoms import Atom, Jet, _ANALYTIC, _COMPLEX_COMPONENTS, _COMPLEX_GAMMA, _FIELD_NAME_TAKEN, _FUNCTION_WORDS, _GAMMA_INTEGRALS, _atoms_in
-from .core import Json, Polynomial, _ask
-from .wave_integrals import _MOST_QUARTERS, _abs_atoms_ok, _end_wave_magnitude, _pi_units, _put_wave_end, _quarter_sign, _quarter_wave, _vanishing_part, _wave_atom
-from .polynomials import _add, _ask_unknowns, _atom, _made_of, _number, _polynomial, _put_atoms, _times
-from .formulas import _at, _change, _unknowns, _vanishes
+from .atoms import (
+    _ANALYTIC,
+    _COMPLEX_COMPONENTS,
+    _COMPLEX_GAMMA,
+    _FIELD_NAME_TAKEN,
+    _FUNCTION_WORDS,
+    _GAMMA_INTEGRALS,
+    Atom,
+    Jet,
+    _atoms_in,
+)
 from .box_roots import _check_krawczyk_certificate
+from .core import Json, Polynomial, _ask
+from .formulas import _at, _change, _unknowns, _vanishes
 from .names import _plain_name
+from .polynomials import (
+    _add,
+    _ask_unknowns,
+    _atom,
+    _made_of,
+    _number,
+    _polynomial,
+    _put_atoms,
+    _times,
+)
+from .wave_integrals import (
+    _MOST_QUARTERS,
+    _abs_atoms_ok,
+    _end_wave_magnitude,
+    _pi_units,
+    _put_wave_end,
+    _quarter_sign,
+    _quarter_wave,
+    _vanishing_part,
+    _wave_atom,
+)
 
 
 def _read_jet(data: Json, atoms: Sequence[Atom]) -> Atom:

@@ -1,14 +1,42 @@
 """TODO."""
 
-from fractions import Fraction
 from collections.abc import Iterable, Sequence
+from fractions import Fraction
 
-from .atoms import Atom, _ANALYTIC, _COMPLEX_COMPONENTS, _COMPLEX_GAMMA, _GAMMA, _GAMMA_INTEGRALS, _atoms_in, _jet_dependencies
-from .core import Claim, Json, Polynomial, Refused, _KINDS, _OPPOSITE, _UNIVERSAL_NUMBERS, _ask
-from .statements import Statement
-from .formulas import _VALUED, _at, _change, _is_smooth, _unknowns, _vanishes, _wave_by_laws, _window_parts
-from .polynomials import _add, _atom, _made_of, _number, _polynomial, _power, _put_atoms, _times, _whole_valued
+from .atoms import (
+    _ANALYTIC,
+    _COMPLEX_COMPONENTS,
+    _COMPLEX_GAMMA,
+    _GAMMA,
+    _GAMMA_INTEGRALS,
+    Atom,
+    _atoms_in,
+    _jet_dependencies,
+)
+from .core import _KINDS, _OPPOSITE, _UNIVERSAL_NUMBERS, Claim, Json, Polynomial, Refused, _ask
+from .formulas import (
+    _VALUED,
+    _at,
+    _change,
+    _is_smooth,
+    _unknowns,
+    _vanishes,
+    _wave_by_laws,
+    _window_parts,
+)
 from .intervals import _fraction, _rational_log_bounds
+from .polynomials import (
+    _add,
+    _atom,
+    _made_of,
+    _number,
+    _polynomial,
+    _power,
+    _put_atoms,
+    _times,
+    _whole_valued,
+)
+from .statements import Statement
 from .wave_integrals import _nonnegative_factor, _wave_angle_atoms
 
 

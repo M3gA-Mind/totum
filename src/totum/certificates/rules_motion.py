@@ -1,18 +1,18 @@
 """TODO."""
 
-from fractions import Fraction
 from collections.abc import Sequence
 from dataclasses import replace
+from fractions import Fraction
 
-from .core import Claim, Json, Polynomial, _KINDS, _MOTIONS, _OPPOSITE, _ask, _only
-from .steps import Placed, Run
-from .statements import Statement
-from .polynomials import _add, _ask_unknowns, _atom, _number, _polynomial, _put_atoms, _times
-from .witnesses import _allow, _check_witness, _run, _shows
-from .formulas import _ask_held_still, _at, _change, _has_a_value, _is_smooth, _unknowns, _vanishes
 from .atoms import _atoms_in
+from .core import _KINDS, _MOTIONS, _OPPOSITE, Claim, Json, Polynomial, _ask, _only
+from .formulas import _ask_held_still, _at, _change, _has_a_value, _is_smooth, _unknowns, _vanishes
+from .polynomials import _add, _ask_unknowns, _atom, _number, _polynomial, _put_atoms, _times
 from .rules_cases import _check_fixed
 from .statement_reader import _read_given_witness
+from .statements import Statement
+from .steps import Placed, Run
+from .witnesses import _allow, _check_witness, _run, _shows
 
 
 def _check_lasts(s: Statement, data: Json, before: Sequence[Statement]) -> None:

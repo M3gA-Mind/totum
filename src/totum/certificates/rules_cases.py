@@ -1,14 +1,14 @@
 """TODO."""
 
-from fractions import Fraction
 from collections.abc import Sequence
+from fractions import Fraction
 
-from .core import Claim, Json, Polynomial, _KINDS, _UNIVERSAL_NUMBERS, _ask
-from .statements import Statement, _Cited
-from .polynomials import _add, _atom, _by_power, _polynomial, _put_atoms
-from .witnesses import _allow, _in_declared_bounds, _run, _shows
 from .atoms import _atoms_in
+from .core import _KINDS, _UNIVERSAL_NUMBERS, Claim, Json, Polynomial, _ask
 from .formulas import _unknowns
+from .polynomials import _add, _atom, _by_power, _polynomial, _put_atoms
+from .statements import Statement, _Cited
+from .witnesses import _allow, _in_declared_bounds, _run, _shows
 from .words import _witness_bound_claims
 
 

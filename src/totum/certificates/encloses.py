@@ -1,15 +1,15 @@
 """TODO."""
 
-from fractions import Fraction
 from collections.abc import Sequence
+from fractions import Fraction
 
 from .atoms import Atom, _atoms_in
-from .core import Interval, Json, Polynomial, _MOST_POWER, _ask
-from .statements import Statement
-from .stream import _StreamSteps
+from .core import _MOST_POWER, Interval, Json, Polynomial, _ask
 from .formulas import _change
 from .intervals import _exp_point, _fraction, _interval_of, _log_point
 from .polynomials import _number
+from .statements import Statement
+from .stream import _StreamSteps
 
 
 def _flow_derivatives(

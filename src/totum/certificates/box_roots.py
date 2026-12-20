@@ -1,10 +1,10 @@
 """TODO."""
 
-from fractions import Fraction
 from collections.abc import Sequence
+from fractions import Fraction
 
-from .core import Interval, Polynomial, Refused, _MOST_POWER, _ask
 from .atoms import _CheckedBox
+from .core import _MOST_POWER, Interval, Polynomial, Refused, _ask
 from .intervals import _derivative, _fraction, _interval_of, _interval_sum, _scaled, _times_interval
 
 

@@ -1,20 +1,20 @@
 """TODO."""
 
 from collections.abc import Sequence
-from itertools import chain
 from dataclasses import dataclass
 from functools import partial
+from itertools import chain
 
-from .atoms import Atom, _ANALYTIC, _COMPLEX_GAMMA, _atoms_in
-from .core import Claim, Json, _KINDS, _ask, _only
-from .steps import Placed, Run
-from .statements import Statement, _Cited, _pi_twice
-from .witnesses import _allow, _shows
-from .polynomials import _atom, _polynomial, _put_atoms
-from .words import _formula_in_words, in_words
 from .atom_reader import _read_atoms
-from .names import _theorem_name
+from .atoms import _ANALYTIC, _COMPLEX_GAMMA, Atom, _atoms_in
+from .core import _KINDS, Claim, Json, _ask, _only
 from .formulas import _unknowns
+from .names import _theorem_name
+from .polynomials import _atom, _polynomial, _put_atoms
+from .statements import Statement, _Cited, _pi_twice
+from .steps import Placed, Run
+from .witnesses import _allow, _shows
+from .words import _formula_in_words, in_words
 
 
 @dataclass(frozen=True)

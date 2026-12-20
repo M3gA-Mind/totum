@@ -1,7 +1,7 @@
 """TODO."""
 
-from fractions import Fraction
 from collections.abc import Sequence
+from fractions import Fraction
 
 from .core import Json, Refused, _ask
 from .statements import Statement

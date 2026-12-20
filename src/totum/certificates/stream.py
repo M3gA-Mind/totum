@@ -2,10 +2,10 @@
 
 import gzip
 import json
-from typing import Any
 from collections.abc import Iterable
-from pathlib import Path
 from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
 
 from .core import Json, Refused
 from .names import _JSON_NUMBER

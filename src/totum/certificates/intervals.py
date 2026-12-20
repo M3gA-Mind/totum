@@ -4,7 +4,7 @@ import re
 from fractions import Fraction
 from math import ceil, floor
 
-from .core import Interval, Json, Polynomial, _MOST_POWER, _ask
+from .core import _MOST_POWER, Interval, Json, Polynomial, _ask
 
 
 def _interval_sum(a: Interval, b: Interval) -> Interval:

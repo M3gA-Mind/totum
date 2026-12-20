@@ -1,13 +1,13 @@
 """TODO."""
 
-from fractions import Fraction
 from collections.abc import Sequence
+from fractions import Fraction
 from itertools import pairwise
 
 from .core import Json, Refused, _ask
-from .statements import Statement
 from .linear_programs import _check_linear_program_certificate
 from .names import _quoted
+from .statements import Statement
 
 
 def _check_production_statement(s: Statement, data: Json, _before: Sequence[Statement]) -> None:

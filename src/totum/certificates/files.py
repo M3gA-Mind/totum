@@ -7,13 +7,14 @@ import json
 import os
 import sys
 import tempfile
-from typing import Any
 from contextlib import ExitStack, suppress
 from pathlib import Path
-from zlib import ZLIB_RUNTIME_VERSION, ZLIB_VERSION, error as ZlibError
+from typing import Any
+from zlib import ZLIB_RUNTIME_VERSION, ZLIB_VERSION
+from zlib import error as ZlibError
 
-from .driver import Checked, check
 from .core import FORMAT
+from .driver import Checked, check
 from .stream import _JsonStream
 
 

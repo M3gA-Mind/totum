@@ -6,14 +6,31 @@ from fractions import Fraction
 from functools import partial
 from itertools import permutations
 
-from .atoms import Atom, _atoms_in
-from .core import Claim, Json, Polynomial, Refused, _KINDS, _NUMBERS, _ask, _only
-from .statements import Emergence, Ending, Says, Statement
-from .polynomials import _add, _ask_unknowns, _atom, _number, _polynomial, _power, _put_atoms, _times
-from .formulas import _exact_angle_wave, _has_derivative_jet, _is_opaque, _reachable, _settle_waves, _unknowns, _vanishes, _waves_added
-from .intervals import _fraction
 from .atom_reader import _has_waves, _read_atoms
-
+from .atoms import Atom, _atoms_in
+from .core import _KINDS, _NUMBERS, Claim, Json, Polynomial, Refused, _ask, _only
+from .formulas import (
+    _exact_angle_wave,
+    _has_derivative_jet,
+    _is_opaque,
+    _reachable,
+    _settle_waves,
+    _unknowns,
+    _vanishes,
+    _waves_added,
+)
+from .intervals import _fraction
+from .polynomials import (
+    _add,
+    _ask_unknowns,
+    _atom,
+    _number,
+    _polynomial,
+    _power,
+    _put_atoms,
+    _times,
+)
+from .statements import Emergence, Ending, Says, Statement
 
 _CLAIM_FIELDS = ("given", "always", "start", "throughout", "goal")
 

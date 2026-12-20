@@ -5,7 +5,6 @@ import unicodedata
 
 from .core import _ask
 
-
 _NAME = re.compile(r"(?=[^A-Za-z]*[A-Za-z])[A-Za-z0-9_'^|#]+(?: [A-Za-z0-9_'^|#]+)*")
 
 
