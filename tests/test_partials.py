@@ -775,7 +775,9 @@ def test_first_order_arithmetic_replays_flat_and_nonflat_products() -> None:
     partial_proof(_FACTORED_FIRST_ORDER)
 
 
-@pytest.mark.parametrize("forgery", ["sum", "product", "value", "axis"])
+@pytest.mark.parametrize(
+    "forgery", ["sum", "product", "value", "axis", "plain operand", "plain value"]
+)
 def test_first_order_arithmetic_refuses_forged_operations(forgery: str) -> None:
     data = partial_proof(_FACTORED_FIRST_ORDER)
     statement = next(
@@ -789,6 +791,15 @@ def test_first_order_arithmetic_refuses_forged_operations(forgery: str) -> None:
         leaf = next(row for row in rows if row[0] == "first_order" and row[1] == [["2", []]])
         leaf[3] = next(n for n, atom in enumerate(statement["atoms"]) if atom.get("name") == "x")
         expected = "first_order arithmetic needs the same axis"
+    elif forgery == "plain operand":
+        # A formula row has a value but no coefficient, so it cannot be one side of a sum.
+        operation = next(row for row in rows if row[0] == "first_order_product")
+        operation[2] = next(n for n, row in enumerate(rows) if row[0] == "formula")
+        expected = "first_order arithmetic needs coefficients"
+    elif forgery == "plain value":
+        value = next(row for row in rows if row[0] == "first_order_value")
+        value[1] = next(n for n, row in enumerate(rows) if row[0] == "formula")
+        expected = "first_order value needs a coefficient"
     elif forgery == "value":
         value = next(row for row in rows if row[0] == "first_order_value")
         value[1] = next(n for n, row in enumerate(rows) if row[0] == "first_order")
