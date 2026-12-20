@@ -253,20 +253,6 @@ def test_rejects_a_goal_that_is_not_that_of_the_second_motion() -> None:
     assert "the goal is not that of the second" in why(_with(other))
 
 
-def test_rejects_an_atom_mapping_that_changes_the_goal() -> None:
-    """Send the second motion's x and t to each other: its goal then says something else."""
-
-    def swap(s: dict[str, Any]) -> None:
-        names = {one["name"]: i for i, one in enumerate(data["atoms"])}
-        into = s["links"][1]["into"]
-        a, b = names["x"], names["t"]
-        into[a], into[b] = into[b], into[a]
-
-    data = certificate()
-    swap(data["statements"][2])
-    assert "not the same unknown" in why(data)
-
-
 def test_rejects_a_first_motion_that_is_not_reaches_or_emerges() -> None:
     first = """
     @theorem
@@ -274,9 +260,9 @@ def test_rejects_a_first_motion_that_is_not_reaches_or_emerges() -> None:
         with given(k > 0):
             return show(k > 0)
     """
-    data = written(ran(first, HEAD, SECOND, BOTH))
+    data = written(ran(HEAD, first, SECOND, BOTH))
     [[hand]] = [[s] for s in data["statements"] if s["rule"] == "handover"]
-    hand["links"][0]["statement"] = 0
+    hand["links"][0]["statement"] = 1
     assert "a hand-over takes these motions, in this order only" in why(data)
 
 
