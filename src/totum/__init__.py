@@ -137,7 +137,8 @@ from totum.motions.linear_motions import (
     expm,
     linear_motion,
 )
-from totum.motions.methods import answers, asks, ending, goes_by, goes_on, says, tells
+from totum.motions.method_proofs import tells
+from totum.motions.methods import answers, asks, ending, goes_by, goes_on, says
 from totum.motions.orbits import arrival, reaches
 from totum.motions.periodic import periodic_orbit
 from totum.motions.stability import (

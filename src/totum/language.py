@@ -81,13 +81,13 @@ from totum.motions.flows import _check_motion_example
 from totum.motions.flows import encloses as encloses
 from totum.motions.flows import enclosure as enclosure
 from totum.motions.joins import handed_over as handed_over
+from totum.motions.method_proofs import tells as tells
 from totum.motions.methods import answers as answers
 from totum.motions.methods import asks as asks
 from totum.motions.methods import ending as ending
 from totum.motions.methods import goes_by as goes_by
 from totum.motions.methods import goes_on as goes_on
 from totum.motions.methods import says as says
-from totum.motions.methods import tells as tells
 from totum.numbers.fitting import fit as fit
 from totum.numbers.functions import atan as atan
 from totum.numbers.functions import cosh as cosh
