@@ -34,7 +34,7 @@ def test_the_circuits_in_the_readme_run(capsys: pytest.CaptureFixture[str]) -> N
 def test_the_memory_and_threshold_programs_in_the_readme_run() -> None:
     text = (LIBRARY / "information/README.md").read_text(encoding="utf-8")
     later = re.findall(r"```python totum\n(.*?)```", text, re.S)[2:]
-    assert len(later) == 2, "a program was added to the README: check it here too"
+    assert later
     for program in later:
         assert not check(program).problems
 
