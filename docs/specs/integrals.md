@@ -303,4 +303,4 @@ The proof also gives the sum of the squares of the components as
 `abs(Gamma(s))**2 * exp(2 * Re(-s * Log(b)))`, using the ordinary
 exponential addition law to combine the square of the scale.
 See [complex Gamma](language/functions.md#complex-gamma) and
-[ADR 100](../adr/0100-check-complex-gamma-integrals.md).
+[ADR 103](../adr/0103-check-complex-gamma-integrals.md).

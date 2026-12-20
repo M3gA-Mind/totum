@@ -1,4 +1,4 @@
-# ADR 100. Words name every premise a rule replays
+# ADR 104. Words name every premise a rule replays
 
 Someone who holds only a proof file trusts each theorem through the words that `certificates.check` returns.
 Six rules write those words themselves from data in the file: `finite_spectrum`, `finite_states`,

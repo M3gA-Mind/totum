@@ -1,4 +1,4 @@
-# 100. Check complex Gamma integrals by Abel limits
+# ADR 103. Check complex Gamma integrals by Abel limits
 
 Use an exact rule for the family x^(s−1) exp(−b x) on the positive real ray.
 The theorem has three parts.
