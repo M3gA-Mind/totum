@@ -115,8 +115,9 @@ def _slow(change, mass_a, mass_b, period, eccentricity):
 def orbits_shrink(change, mass_a, mass_b, period, eccentricity):
     """Check the decrease in orbital period per unit time from the radiated power.
 
-    The law uses Peters's leading quadrupole prediction. The masses move slowly: one orbit takes
-    over 10,000 times G M / c^3. The source-moment identities
+    Peters's leading quadrupole prediction assumes a bound binary in weak gravity with slow
+    motion throughout the orbit. The period guard requires one orbit to take over 10,000 times
+    G M / c^3. The source-moment identities
     `linear_gravity.source_mass_and_dipole_divergence_identities` explain why the mass monopole
     and dipole give no radiation. `linear_gravity.source_tensor_virial_divergence_identity`
     relates the second mass moment to the stress integral. The orbital decay law takes
@@ -152,7 +153,7 @@ def two_circling_masses_send_out_the_known_power():
 
 
 @theorem
-def a_spherical_pulsation_has_zero_quadrupole_power():
+def a_star_that_only_pulses_sends_out_nothing():
     """The quadrupole power of a round shape vanishes when its only change is in size."""
 
     def shape(time):

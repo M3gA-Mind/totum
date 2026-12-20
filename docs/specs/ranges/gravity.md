@@ -101,9 +101,10 @@ dipole as radiation terms at this order. The formula for the power uses the reta
 its energy flux, which are outside the moment proofs.
 [Einstein, Über Gravitationswellen (1918)](https://echo.mpiwg-berlin.mpg.de/MPIWG:8HSP60BU)
 
-`gravitational_waves.orbits_shrink` is a core law taken from Peters. The masses move slowly:
-one orbit takes over 10,000 times G M / c^3. The Hulse–Taylor system exercises the law in range
-and the fast pair of 30-solar-mass black holes exercises the refusal outside it.
+`gravitational_waves.orbits_shrink` is a core law taken from Peters for a bound binary in weak
+gravity with slow motion throughout the orbit. The period guard requires one orbit to take over
+10,000 times G M / c^3. The Hulse–Taylor system exercises the law in range and the fast pair of
+30-solar-mass black holes exercises the refusal outside it.
 [Peters, Gravitational Radiation and the Motion of Two Point Masses (1964)](https://doi.org/10.1103/PhysRev.136.B1224)
 
 ## Metric pull-back

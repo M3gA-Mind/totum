@@ -26,8 +26,9 @@ What the theorems prove, for every ripple of that kind:
 - The identity 2 G¹ + □h̄ = (divergence terms) for the Einstein tensor and the wave operator on
   the trace-reversed ripple, and the law that a gauge shift changes the divergence by -□ξ.
 
-- The pointwise mass, dipole and tensor virial balances for a symmetric stress tensor.
-  They give the source-moment relations for a conserved source that vanishes at the box boundary.
+For a symmetric stress tensor, the program checks the pointwise mass, dipole and tensor virial
+balances. Integrating them gives the source-moment relations for a conserved source that
+vanishes at the boundary of a fixed spatial box throughout the time interval.
 
 What they do not prove:
 
