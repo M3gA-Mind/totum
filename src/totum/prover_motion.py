@@ -141,8 +141,8 @@ class Shown:
         if self.rule != "numbers" and any(claim.of._has_partial for claim in self.given):
             raise ChemError(
                 "a premise about partial derivatives is allowed only in `show` of a claim about "
-                f"numbers, not under the rule '{self.rule}'; use `show` inside the `given`, "
-                "without `rates`, `there_is`, or `refutes`"
+                f"numbers, not under the rule '{self.rule}'; `there_is`, `refutes`, and motion "
+                "claims do not take one"
             )
 
     def witness_assignments(self) -> list[str]:

@@ -74,6 +74,10 @@ When a theorem's premise or conclusion uses `partial` or `first_order`, the proo
 `given_residuals`, alongside the proof steps for its domain. Replay allows those steps to
 use only earlier givens. It matches each residual to the corresponding comparison and
 checks the exact witness for the givens, including agreement of coincident jets.
+A residual may equal its premise only up to what the checker treats as zero, such as
+`sqrt(p)^2 - p`. So every atom of the premise polynomial must already have a value from the
+earlier givens, as every atom of a conclusion must. A premise cannot carry a root or an
+inverse that its printed residual does not build.
 Residual operations refer to earlier results in the list. Formula entries retain their domain atoms. A `partial` operation gives its source result, the real unknown
 selected as the axis, its expanded derivative, and its domain and root proof references.
 The checker differentiates the source independently, checks the domain and the expanded result,

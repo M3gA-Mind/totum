@@ -835,7 +835,10 @@ def _forged_premise(extra: str) -> dict[str, Any]:
     s["always"] = [[kind, goal]]
     s["proofs"] = [[["given", "==", premise, True], *steps]]
     s["residuals"] = [None]
-    s["construction"] = [["given", 0, [["normalized", premise]]], ["always", 0, [["normalized", goal]]]]
+    s["construction"] = [
+        ["given", 0, [["normalized", premise]]],
+        ["always", 0, [["normalized", goal]]],
+    ]
     s["witness"] = witness
     return data
 

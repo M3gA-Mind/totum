@@ -184,7 +184,10 @@ claim that it cannot show, with a case if it finds one.
   proofs, `given` can compare partial derivatives. Their domains must follow from earlier
   premises. An explicit example assigns exact values to coordinates and individual jet entries,
   with equal values for coincident entries. A comparison involving several jet entries belongs
-  in `given`. Name each entry separately in the example.
+  in `given`. Name each entry separately in the example, and only entries that some given
+  mentions. A premise about partial derivatives belongs to `show` of a claim about numbers.
+  `there_is`, `refutes`, and motion claims refuse it, and branches under one are not joined
+  into a `cases` statement.
   [ADR 105](../../adr/0105-fields-of-unknown-shape-and-first-order-parts.md) describes the jet rule
   and evaluation at zero.
 - `first_order(f, eps)` checks smoothness on the zero slice. Zero must be in the interior of
