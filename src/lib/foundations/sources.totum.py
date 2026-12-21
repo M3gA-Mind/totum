@@ -80,6 +80,14 @@ nubase_2020 = source(
     doi="10.1088/1674-1137/abddae",
 )
 
+source(
+    "raman-2001-be2",
+    "Raman, Nestor and Tikkanen, Transition probability from the ground to the first-excited 2+"
+    " state of even-even nuclides, Table I",
+    year=2001,
+    doi="10.1006/adnd.2001.0858",
+)
+
 
 source(
     "3b-helmholtz-d1000644",

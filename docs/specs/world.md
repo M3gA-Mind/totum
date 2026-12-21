@@ -129,7 +129,7 @@ Pass counts, indices and integer charges as integers, such as `0` or `1`. Librar
 | `decay` | unstable nuclei and particles, with a half-life | exponential survival halves after one half-life and obeys the first-order rate; alpha, beta, positron, capture, and double beta decay; energy released; chains | nonnegative time and positive half-life for the survival proof; there are many nuclei, or the answer is a chance | `interactions` | defined |
 | `alpha_tunnelling` | an alpha particle behind a wall of charge | half-life from the energy | heavy nuclei, to a factor of about 100 | `semiclassical`, `wells` | defined |
 | `beta_spectrum` | an electron and a neutrino that share energy | the shape of the spectrum; the lifetime of the neutron | allowed decays, with slow-electron corrections | `weak_force`, `sources` | defined |
-| `gamma_decay` | excited nuclei that give out light | which waves are allowed; rates for each kind; recoil | one nucleon moves; real rates can differ greatly | `light`, `sources` | defined |
+| `gamma_decay` | excited nuclei that give out light | which waves are allowed; rates for each kind from a reduced strength B(EL); recoil; quadrupole deformation beta, intrinsic Q0 and first-2+ mean life from B(E2) | one nucleon moves for the Weisskopf rates, which real rates can exceed greatly; beta for even-even nuclei with a charge spread evenly to a surface at R0 = 1.2 A^(1/3) fm | `light`, `sources` | defined |
 | `nuclear_reactions` | nuclei that collide | thresholds; fusion through the barrier; chain reactions | energies near the Gamow peak | `alpha_tunnelling` | defined |
 
 ## Atoms

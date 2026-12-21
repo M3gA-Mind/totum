@@ -13,6 +13,9 @@ description: Where the checked nuclear binding, decay, fission, capture, and sto
 | `geiger_nuttall` | `alpha_tunnelling` | The numbers of protons and neutrons are both even, and it nearly always emits alphas. |
 | `fermi_rule` | `beta_spectrum` | The nucleus has at most 10 protons, so that its pull on the electron is gentle. |
 | `weisskopf_estimate` | `gamma_decay` | The photon has over 10 keV; below that, electrons of the atom take the energy. |
+| `quadrupole_deformation` | `gamma_decay` | The nucleus has an even, positive number of protons and of neutrons, and the strength is above zero. |
+| `intrinsic_quadrupole` | `gamma_decay` | The strength is above zero. |
+| `first_2_lifetime` | `gamma_decay` | The energy and the strength are above zero. |
 | `quadrupole_stiffness` | `fission` | At least 40 nucleons, with a positive proton count at most the mass number. |
 | `absorption_pole` | `fission` | Positive rate coefficient, pole denominator and threshold normalization. |
 | `inverse_speed_capture` | `fission` | Positive rate and normalization. The pole denominator is within 1% of its threshold value. |
