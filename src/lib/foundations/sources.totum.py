@@ -131,6 +131,14 @@ source(
 )
 
 source(
+    "chin-2010",
+    "Chin, Grimm, Julienne and Tiesinga, Feshbach resonances in ultracold gases, Rev. Mod. Phys. "
+    "82, 1225 (2010), arXiv:0812.1496",
+    doi="10.1103/RevModPhys.82.1225",
+    year=2010,
+)
+
+source(
     "colvin-1952-lysozyme-transport-quoted",
     "Colvin's lysozyme transport coefficients as reproduced in Physical Chemistry of Food Process",
     edition="Vol. 2, Table 7-3",
@@ -941,6 +949,14 @@ source(
 )
 
 source("pietrzynski-2019", "Pietrzynski and others", year=2019)
+
+source(
+    "pollack-2009",
+    "Pollack et al., Extreme tunability of interactions in a 7Li Bose-Einstein condensate, "
+    "Phys. Rev. Lett. 102, 090402 (2009), arXiv:0811.4456",
+    doi="10.1103/PhysRevLett.102.090402",
+    year=2009,
+)
 
 source(
     "puchalski-2308-04907",
