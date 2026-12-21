@@ -5,7 +5,7 @@ capacitance C, resistance R, and conductance G. The guide and cavity are empty a
 have perfectly conducting walls. The Gaussian beam solves the scalar paraxial equation.
 """
 
-from totum.units import as_quantity as _as_quantity
+from totum.numbers.units import as_quantity as _as_quantity
 
 use("sources")
 _light_speed = use("constants").speed_of_light

@@ -11,87 +11,22 @@ built in. It is embedded in Python, and programs are `*.totum.py` files. Read
 ## Project Structure
 
 ```text
-src/totum/
+src/totum/          # the language and its checker; each folder has a README.md with a module table
 ├── __init__.py     # everything a program is given, without importing it
-├── language.py     # that vocabulary: molecule, reaction, theorem, mass, show_gene_reaction, ...
-├── law_derivations.py  # frozen law declarations and proofs from named premises
-├── law_values.py  # evaluates certified comparisons on bounded quantities
-├── chemistry.py    # Structure, Species, Mixture, Reaction, and what they conserve
-├── networks.py     # stoichiometry, rates, exchange bounds, and steady-state production and knockout proofs
-├── bonding.py      # drawing molecules with bonds, and which bonds atoms can form
-├── graphs.py       # molecules as graphs, and when two are the same
-├── drawings.py     # every standard way to draw one molecule, for mechanisms to look at
-├── mechanisms.py   # kinds of reactions: which atoms take part, and where electrons go
-├── matching.py     # pairs up atoms, to place double bonds
-├── smiles.py       # reading and writing SMILES
-├── inchi.py        # reading InChI
-├── sequences.py    # DNA, RNA, and proteins as letters, FASTA files, and annotated gene tables
-├── genotypes.py    # a person's genotypes, from the raw files of 23andMe and AncestryDNA
-├── atoms.py        # one variable for each element: H, He, Li, ...
-├── molecules.py    # common molecules, ready to use: water, methane, glucose, ...
-├── solver.py       # finds balancing coefficients
-├── elements.py     # the periodic table
-├── checker.py      # runs a program and collects its problems
-├── exact_limits.py # size checks for exact numeric results
-├── exactness.py    # keeps whole-number division exact, and floats out of comparisons
-├── units.py        # quantities with units, and bounds on their error
-├── fitting.py      # records the data an already fitted formula used
-├── tables.py       # reads tabular measurements and NIST ASD levels with units and sources
-├── prelude.pyi     # editor types for the names supplied to every program
-├── evidence.py     # what each claim rests on: measurements, agreement, steps in time, ...
-├── balls.py        # whole-number arithmetic on those bounds
-├── amplitudes.py   # complex quantum amplitudes
-├── turns.py        # exact amplitudes, made of turns around a circle
-├── functions.py    # roots, exponentials, logarithms, and waves
-├── prover.py       # imports for unknown numbers and their proof rules
-├── prover_core.py  # symbolic arithmetic, proof search, and the context shared by the rules
-├── prover_proofs.py # records of how a proof was found, used by the prover
-├── prover_events.py # events that interrupt a motion and proofs that claims survive each jump
-├── prover_finite_sets.py # least and greatest of finite sets of formulas
-├── complex_gamma.py # checked Euler integrals, Abel limits, and Gamma reflection
-├── prover_integrals.py # definite integrals, integration by parts, and interval proofs
-├── prover_iterations.py # proof from claims for each natural number and one large enough
-├── prover_motion.py # records of what a motion claim showed
-├── prover_motions.py # rates, invariants, timed goals, and convergence proofs
-├── branches.py     # taking cases: each way through an `if` on unknowns, run by itself
-├── outside.py      # what a claim can reach outside itself, and whether it changed it
-├── monotone.py     # bigger term by term: shows the parts of a claim, and gives them to its proof
-├── witness.py      # writes proofs down, step by step
-├── certificates.py # checks written proofs, and shares no code with what found them
-├── box_roots.py    # certifies and names the unique root of a rational polynomial system
-├── shells.py       # bounds radial shell matching and certifies complex elastic poles
-├── vectors.py     # exact vectors and matrices, with checked rank and kernel witnesses
-├── geometry.py    # Euclidean coordinates and checked planar and spatial lattice rotations
-├── linear_motions.py # checked symbolic matrix exponentials, Taylor bounds, and linear states
-├── linear_programs.py # finds and checks rational optimum and infeasibility witnesses
-├── spectral.py     # exact finite Hermitian ground energies and density certificates
-├── markov.py      # exact transition probabilities and rates on finite states
-├── stability.py   # checks a quadratic Lyapunov witness at an exact equilibrium
-├── states.py      # explicit Boolean transition graphs and checked graph claims
-├── sums.py        # checks identities and closed forms for indexed sums and products
-├── periodic.py     # proves a fixed point of a planar return map
-├── hopf.py         # checks local planar Hopf bifurcations
-├── joins.py        # puts theorems about one motion together, and says when it goes round
-├── methods.py      # shows that one method tells how a motion ends, for every exact start
-├── discovery.py    # looks for what a motion never changes, and for why something lasts
-├── orbits.py       # follows every motion from a box, for `certificates.py` to check each step
-├── gaps.py         # writes the rates of a motion with the gaps between unknowns, such as x - y
-├── flows.py        # follows one motion with elementary rates from an exact start in boxes
-├── centres.py      # `emerges`: the one motion that is regular at a singular point, from a series
-├── roots.py        # `root_between`: one root between two ends, from a sign change and a rise
-├── polynomials.py  # exact polynomials, and the search for proofs with them
-├── sos.py         # optional search for polynomial squares, checked by the prover
-├── reductions.py   # formulas that stand in for raw physics, once compared with it
-├── claims.py       # what a search may guess: comparisons that cannot run code
-├── questions.py    # cases that judge each guess, once they give the known answers
-├── records.py      # keeps every guess and its fate in a file, and judges it again
-├── worlds.py       # things with state, rules for how it changes, and a clock
-├── states.py       # finite Boolean state tables, reachability, and attractors
-├── library.py      # `use`: one program building on another
-├── library_inputs.py # refuses truth values in library arguments before numeric work
-├── program_cache.py # on-disk command verdicts for reproducible programs
+├── prelude.py, prelude.pyi  # explicit imports and editor types for those names
+├── language/       # the vocabulary: molecule, reaction, theorem, law, mass, ... by domain
+├── errors.py       # ChemError and TheoremError
 ├── cli.py          # the `totum` command
-└── errors.py       # ChemError and TheoremError
+├── numbers/        # exact numbers: Quantity and units, error balls, exactness, functions, amplitudes
+├── chemistry/      # elements, species, bonding, graphs, SMILES and InChI, mechanisms, balancing, networks
+├── biology/        # DNA, RNA and protein sequences, and genotype files
+├── prover/         # unknowns, proof search and its rules, and `witness`, which writes proofs down
+├── certificates/   # checks written proofs; imports only the standard library, and runs on its own
+├── motions/        # theorems about motion: joins, orbits, flows, methods, discovery, stability
+├── algebra/        # exact finite structures with checked witnesses: vectors, linear programs, Markov, states
+├── laws/           # law declarations and derivations, reductions, and worlds
+├── search/         # claims a search may guess, the questions that judge them, and their records
+└── checking/       # runs a program: checker, evidence, `use` and the library, verdict cache
 src/lib/            # the laws of nature, written in the language, one folder per layer
 tests/              # one file per area
 examples/           # complete programs, checked in CI; experiments/ runs the library
@@ -200,8 +135,9 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
   before returning it. Keep that check.
 - **Do not trust the search either.** `graphs.match` checks each pairing of atoms with `holds`,
   which does not rely on how the pairing was found. Keep it that way.
-- **Do not trust the prover either.** `certificates.py` imports nothing but the standard library and searches
-  for nothing. A new rule for proofs comes with its part there. Never make that file laxer so that a proof passes.
+- **Do not trust the prover either.** Every module of `certificates/` imports nothing but the standard library and its
+  siblings (relative imports), and searches for nothing. A new rule for proofs comes with its part there. Never make
+  those modules laxer so that a proof passes.
 - **Reject, do not guess.** Unreadable or unknown input raises `ChemError` with a
   message that says what to change.
 - **Declare Boolean inputs.** If an argument of a public library function takes truth values,
@@ -232,7 +168,7 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
    and say which observable and reading time the proof and the simulation share.
 - **No required runtime dependencies.** Adding a dependency needs an ADR. The `sos` extra finds
   candidates for exact checking, as described in [ADR 97](docs/adr/0097-search-for-sums-of-squares.md).
-- A new word in the language goes in `language.py`, `__init__.py`, and
+- A new word in the language goes in the module of `language/` for its domain, `__init__.py`, and
   `docs/specs/language.md` in the same change, with tests.
 
 ## Coding Style
@@ -241,6 +177,10 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
   rather than adding an ignore.
 - Public modules, classes, and functions have docstrings.
 - Prefer small frozen dataclasses and plain functions.
+- Put a module in the package of its domain, and list it in that package's `README.md`. Split a
+  module that grows past about 1,500 lines along its responsibilities, not into numbered parts.
+- Import a name from the module that defines it. Only `totum/__init__.py`, `totum/prover/__init__.py`,
+  `totum/language/__init__.py`, and `totum/certificates/__init__.py` gather names from other modules.
 - A function in the library that remembers its results takes its arguments by place only, without
   defaults: `def _solved(species, wide, /)`. To a cache, `f(x, True)` and `f(x, wide=True)` are two cases.
 
@@ -300,7 +240,7 @@ someone who has never seen the code can read what it does, how to use it, and wh
 | what the project can do | `README.md`, with a short example, and `ROADMAP.md` |
 | a kind of claim, or what claims rest on | how the site shows it, in `site/src/`; look at its pages and its playground |
 | a page that an agent should read, or a library program or law | nothing by hand for a program or a law: `llms-full.txt` is never checked in, and the site build, the wheel build, and `totum --llms` make it from the pages. `llms.txt` lists documents only; if you change the title or description of one it links to, run `uv run python site/scripts/llms.py`, and a test fails if it is old |
-| a module, a command, or a way of working | this file |
+| a module, a command, or a way of working | this file, and the `README.md` of the package it is in |
 | something that is hard to reverse | a new record in `docs/adr/`, with what was decided against and why |
 
 **How to write it.**

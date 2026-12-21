@@ -4,8 +4,8 @@ import json
 from textwrap import dedent
 
 from totum import certificates
-from totum.checker import check
-from totum.witness import Book
+from totum.checking.checker import check
+from totum.prover.witness.book import Book
 
 PROGRAM = """
 x, y = unknown("x"), unknown("y")

@@ -9,10 +9,10 @@ from typing import Any
 import pytest
 
 from totum import ChemError, certificates, given, root_between, unknown
-from totum.checker import check
-from totum.evidence import gather
+from totum.checking.checker import check
+from totum.checking.evidence import gather
 from totum.prover import nothing_given
-from totum.witness import Book
+from totum.prover.witness.book import Book
 
 u, r, s = unknown("u"), unknown("r"), unknown("s")
 m = unknown("m", above=0)

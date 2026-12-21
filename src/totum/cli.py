@@ -11,18 +11,20 @@ from pathlib import Path
 from runpy import run_path
 
 from totum import certificates
-from totum.checker import OLD_SUFFIX, SUFFIX, Problem, Result, run
+from totum.checking.checker import OLD_SUFFIX, SUFFIX, Problem, Result, run
+from totum.checking.evidence import Evidence, Sorry
+from totum.checking.library import check_once, forget
+from totum.checking.program_cache import ProgramCache, Verdict, read_verdict, write_verdict
 from totum.errors import ChemError
-from totum.evidence import Evidence, Sorry
-from totum.language import Law, Theorem
-from totum.library import check_once, forget
-from totum.program_cache import ProgramCache, Verdict, read_verdict, write_verdict
-from totum.prover_motion import Shown
-from totum.questions import REJECTED
-from totum.records import Record, frozen, take_written
-from totum.reductions import Reduction
-from totum.units import printed
-from totum.witness import Book, NotWritten
+from totum.language.laws import Law
+from totum.language.theorems import Theorem
+from totum.laws.reductions import Reduction
+from totum.numbers.printing import printed
+from totum.prover.motion import Shown
+from totum.prover.witness.book import Book
+from totum.prover.witness.table import NotWritten
+from totum.search.questions import REJECTED
+from totum.search.records import Record, frozen, take_written
 
 
 def guide() -> str:
@@ -209,9 +211,9 @@ def _check(options: argparse.Namespace) -> int:
                             step
                             for statement in theorem.shown
                             if isinstance(statement, Shown) and statement.gene_reaction is not None
-                            for step in certificates._check_gene_reaction(statement.gene_reaction)[
-                                1
-                            ]
+                            for step in certificates.gene_reaction._check_gene_reaction(
+                                statement.gene_reaction
+                            )[1]
                         ]
                         for theorem in result.theorems
                     }

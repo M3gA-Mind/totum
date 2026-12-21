@@ -8,7 +8,7 @@ import pytest
 
 import totum
 from totum import certificates
-from totum.checker import check, run
+from totum.checking.checker import check, run
 from totum.cli import main
 
 DOCS = Path(__file__).parent.parent / "docs"

@@ -7,7 +7,7 @@ is n! keeps every number a fraction, so the results are exact.
 
 from math import factorial as _factorial
 
-from totum.units import as_quantity
+from totum.numbers.units import as_quantity
 
 _constants = use("constants")
 _matrices = use("matrices")

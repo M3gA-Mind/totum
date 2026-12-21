@@ -18,7 +18,7 @@ rational numbers.
 
 ## Decision
 
-- **A rule `encloses`, in `certificates.py`.** The statement has the rates (polynomials in plain unknowns), one
+- **A rule `encloses`, in `certificates/`.** The statement has the rates (polynomials in plain unknowns), one
   `==` for each unknown in `start`, a `time`, and claims in `goal` (at the end) and `always` (at every moment).
   The file has steps: a time, a box, and an end, each with an interval for every unknown that moves.
 - **The checker works it out again.** For each step it computes an interval `F` for each rate over the box, and asks:
@@ -67,5 +67,5 @@ the start of the next step: the solution on the next step, from each place in `E
 one solution from the exact start is in the boxes for the whole time, and each claim is true of it, as an interval
 holds the range of a polynomial over a box.
 
-What is trusted is `_check_encloses`, `_end_of_step`, `_interval_of`, and `_derivative` of `certificates.py`, and that
-the formulas written down are those of the program (`witness.py`).
+What is trusted is `_check_encloses`, `_end_of_step`, `_interval_of`, and `_derivative` of `certificates/`, and that
+the formulas written down are those of the program (`witness/`).

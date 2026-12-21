@@ -1,0 +1,436 @@
+"""Writers of the statements about motions: `lasts`, `eventually`, `happens`, `settles`, and more.
+
+Each `_write_*` function takes a `Shown` record (see `totum.prover.motion`) and gives the statement
+for the checker: the rates, the unknown that runs, and the proofs at each moment. `_motion`,
+`_rate_of`, and `_in_proportion` are what they share. `book.py` looks the writers up by the name
+of the rule.
+"""
+
+from collections.abc import Mapping
+from fractions import Fraction
+from typing import TYPE_CHECKING, Any
+
+from totum.certificates.atoms import _COMPLEX_GAMMA, _atoms_in
+from totum.certificates.formulas import _change, _has_a_value, _window_parts
+from totum.certificates.polynomials import _times
+from totum.motions.joins import _method_initial_claims
+from totum.prover.core.placement import _itself
+from totum.prover.core.state import _Name, _names
+from totum.prover.core.unknowns import Unknown
+from totum.prover.core.unknowns import _alone as _alone_in
+from totum.prover.core.waves import _analytic_slope
+from totum.prover.motion import Shown
+from totum.prover.motions.eventually import InProportion
+from totum.prover.proofs import ByRates
+from totum.prover.witness.table import _ONE, NotWritten, Polynomial, Step, _alone, _data, _Table
+from totum.prover.witness.writer import (
+    _one_of,
+    _proofs,
+    _runner_number,
+    _witness_names,
+    _write_witness,
+    _Writer,
+)
+
+if TYPE_CHECKING:
+    from totum.prover.witness.book import Book
+
+
+def _motion(table: _Table, shown: Shown) -> tuple[dict[int, Polynomial], dict[str, Any]]:
+    """The rates as polynomials in atoms, and as `json` can write them, with what is fixed."""
+    written = table.sum if shown.rule in ("reaches", "periodic_orbit") else table.formula
+    rates = {
+        table.name(_names[number]): written(rate) for number, rate in (shown.rates or {}).items()
+    }
+    fixed = sorted(table.name(_names[number]) for number in sorted(shown.fixed))
+    return rates, {"rates": [[n, _data(rate)] for n, rate in rates.items()], "fixed": fixed}
+
+
+def _rate_of(
+    table: _Table, formula: Polynomial, rates: dict[int, Polynomial]
+) -> tuple[Polynomial, set[int]]:
+    """How fast a formula changes, as the checker works it out, and which atoms that needs."""
+    waiting, seen = list(_atoms_in(formula)), set()
+    while waiting:
+        atom = waiting.pop()
+        if atom not in seen:
+            seen.add(atom)
+            one = table.atoms[atom]
+            if one.kind == "integral":
+                waiting += [*_atoms_in(one.value), *(_window_parts(one) if one.opaque else [])]
+            elif one.kind in (*_COMPLEX_GAMMA, "jet"):
+                waiting += [part for arg in one.members for part in _atoms_in(arg)]
+            else:
+                waiting += _atoms_in(one.of)
+            if one.kind in ("sin", "cos"):
+                # The rate of a wave needs the other wave of its angle, which may not be used
+                # anywhere else in this statement. Put it in the table before the rate is read.
+                made = table.made_of[atom]
+                assert isinstance(made, _Name) and made.partner is not None
+                table.name(_names[made.partner])
+            if one.kind in ("atan", "erf_integral", "gamma"):
+                made = table.made_of[atom]
+                table.formula(_analytic_slope(made))
+            if table.atoms[atom].kind == "root":
+                # What the change of a root is divided by.
+                table.inverse({((table.made_of[atom].number, 1),): Fraction(1)})
+            if one.kind == "log":
+                # What the change of a log is divided by.
+                table.inverse(table.made_of[atom].log)
+    needed: set[int] = set()
+    return _change(table.atoms, formula, rates, needed), needed
+
+
+def _asked(shown: Shown, rates: dict[int, Polynomial]) -> set[int]:
+    """The atoms of the rates, if a proof was asked to lean on their values, and else none."""
+    proofs = [one.rest if isinstance(one, InProportion) else one for one in shown.proofs]
+    used = any(isinstance(claim.shown_by, ByRates) for one in proofs for claim in one.given)
+    return {atom for rate in rates.values() for atom in _atoms_in(rate)} if used else set()
+
+
+def _write_lasts(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """The proofs of what does not fall, of what lasts, of what follows, and for each event."""
+    rates, data = _motion(table, shown)
+    moving = frozenset(shown.rates or {})
+    lasting = shown.start
+    weak = [claim for claim in lasting if claim.kind == ">="]
+    asked = _asked(shown, rates)
+    proofs: list[Any] = []
+    for n, proof in enumerate(shown.proofs):
+        if isinstance(proof, InProportion):
+            proofs.append(_in_proportion(book, table, shown, proof, rates))
+        elif n < len(weak):
+            goal = table.formula(weak[n].of)
+            whole = _one_of([*shown.given, *shown.throughout, *lasting])
+            writer = _Writer(book, table, whole, moving, asked)
+            proofs.append(writer.end(proof, _rate_of(table, goal, rates)[1]))
+        elif n < len(lasting):
+            whole = _one_of([*shown.given, *shown.throughout])
+            proofs.append(_Writer(book, table, whole, moving, asked).end(proof))
+        else:
+            whole = _one_of([*shown.given, *shown.throughout, *lasting])
+            proofs.append(_Writer(book, table, whole, moving).end(proof))
+    values = _values(book, table, shown)
+    events = []
+    for jump in shown.events:
+        whole = _one_of([*shown.given, *shown.throughout, *lasting, *jump.when])
+        steps = {table.name(_names[n]): table.formula(one) for n, one in jump.steps.items()}
+        needed = {atom for one in steps.values() for atom in _atoms_in(one)}
+        written = []
+        for claim, proof in zip(lasting, jump.proofs, strict=True):
+            writer = _Writer(book, table, whole, moving)
+            into = writer.into(table, [table.formula(claim.of)], jump.steps, proof.given)
+            written.append({"into": into, "steps": writer.end(proof, needed)})
+        events.append(
+            {
+                "steps": [[atom, _data(one)] for atom, one in steps.items()],
+                "when": [table.claim(claim) for claim in jump.when],
+                "proofs": written,
+                "witness": _write_witness(
+                    table,
+                    _witness_names([*shown.given, *shown.throughout, *lasting, *jump.when]),
+                    jump.case,
+                ),
+            }
+        )
+    return {
+        **data,
+        "proofs": proofs,
+        "events": events,
+        **({"values": values} if any(values) else {}),
+    }
+
+
+def _values(book: Book, table: _Table, shown: Shown) -> list[list[Step]]:
+    """For each claim with > that lasts, in its order, why it has a value at every moment.
+
+    That is from `given`, `throughout`, and the claims with > before it, taken as they are. A claim
+    whose atoms have a value whatever is true has no steps, so that a file of polynomials is as it
+    was. An earlier claim with an atom of this one is taken first, as it gives that atom its value.
+    """
+    moving = frozenset(shown.rates or {})
+    strict = [claim for claim in shown.start if claim.kind == ">"]
+    found: list[list[Step]] = []
+    for n, claim in enumerate(strict):
+        before = [*shown.given, *shown.throughout, *strict[:n]]
+        writer = _Writer(book, table, _one_of(before), moving)
+        atoms = _atoms_in(table.formula(claim.of))
+        if not all(_has_a_value(table.atoms, atom) for atom in atoms):
+            mine = writer._closed(atoms)
+            for one in strict[:n]:
+                theirs = writer._closed(_atoms_in(table.formula(one.of)))
+                if any(not _has_a_value(table.atoms, atom) for atom in mine & theirs):
+                    writer.claim(one, before)
+            writer.let_exist(atoms, before)
+        found.append(writer.steps)
+    return found
+
+
+def _in_proportion(
+    book: Book, table: _Table, shown: Shown, proof: InProportion, rates: dict[int, Polynomial]
+) -> dict[str, Any]:
+    """That `p > 0` lasts as it changes in proportion to itself: the share, and why it may be used.
+
+    The rest is shown while all that lasts is true. That the share has a value is shown from what
+    is true where those are only just true, which the checker allows as `then`.
+    """
+    moving = frozenset(shown.rates or {})
+    share = table.formula(proof.share)
+    _, needed = _rate_of(table, table.formula(proof.claim.of), rates)
+    whole = _one_of([*shown.given, *shown.throughout, *shown.start])
+    asked = _asked(shown, rates)
+    rest = _Writer(book, table, whole, moving, asked).end(proof.rest, needed | _atoms_in(share))
+    value = _Writer(book, table, _one_of([*shown.given, *shown.throughout]), moving, asked)
+    value.let_exist(_atoms_in(share), proof.given)
+    return {
+        "lasts": table.claim(proof.claim),
+        "share": _data(share),
+        "rest": rest,
+        "value": value.steps,
+    }
+
+
+def _write_eventually(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """That the distance to the goal falls at a fixed rate, so the goal is reached and stays."""
+    rates, data = _motion(table, shown)
+    assert shown.counts is not None
+    gap, rate = (table.formula(one) for one in shown.counts)
+    _, needed = _rate_of(table, gap, rates)
+    whole, moving = _one_of([*shown.given, *shown.throughout]), frozenset(shown.rates or {})
+    proofs = [
+        _Writer(book, table, whole, moving).end(proof, atoms)
+        for proof, atoms in zip(_proofs(shown), (set(), needed), strict=True)
+    ]
+    return {**data, "counts": [_data(gap), _data(rate)], "proofs": proofs}
+
+
+def _write_happens(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    rates, data = _motion(table, shown)
+    assert shown.counts is not None
+    count, rate = (table.formula(one) for one in shown.counts)
+    _, needed = _rate_of(table, count, rates)
+    whole, moving = _one_of([*shown.given, *shown.throughout]), frozenset(shown.rates or {})
+    # The checker asks in each proof that what counts down has a value, so each one shows it.
+    valued = _atoms_in(count)
+    proofs = [
+        _Writer(book, table, whole, moving).end(proof, atoms)
+        for proof, atoms in zip(_proofs(shown), (valued, valued, needed), strict=True)
+    ]
+    return {**data, "counts": [_data(count), _data(rate)], "proofs": proofs}
+
+
+def _write_returns(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    rates, data = _motion(table, shown)
+    assert shown.counts is not None
+    cycle, by = (table.formula(one) for one in shown.counts)
+    whole, moving = _one_of([*shown.given, *shown.throughout]), frozenset(shown.rates or {})
+    # The one proof is that the net change over the cycle is zero. The checker works that
+    # integral out again from the rates, so it needs the cycle variable and its length.
+    _, goal = shown.goal
+    rate, needed = _rate_of(table, table.formula(goal.of), rates)
+    proofs = [
+        _Writer(book, table, whole, moving).end(proof, needed | _atoms_in(rate))
+        for proof in _proofs(shown)
+    ]
+    return {**data, "counts": [_data(cycle), _data(by)], "proofs": proofs}
+
+
+def _write_hits(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """That the rise is above zero, that the level rises that fast, and that it has a value."""
+    rates, data = _motion(table, shown)
+    assert shown.counts is not None
+    level, rise = (table.formula(one) for one in shown.counts)
+    _, needed = _rate_of(table, level, rates)
+    clocked = None
+    deadline: Polynomial = {}
+    if shown.clocked is not None:
+        clock, deadline = (table.formula(one) for one in shown.clocked)
+        clocked = [_data(clock), _data(deadline)]
+    whole, moving = _one_of([*shown.given, *shown.throughout]), frozenset(shown.rates or {})
+    proofs = [
+        _Writer(book, table, whole, moving).end(proof, atoms)
+        for proof, atoms in zip(
+            _proofs(shown),
+            (set(), needed, _atoms_in(level) | _atoms_in(deadline)),
+            strict=True,
+        )
+    ]
+    return {**data, "counts": [_data(level), _data(rise)], "clocked": clocked, "proofs": proofs}
+
+
+def _write_root(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """What the root is of, where it runs, the ends and the rise, and the five proofs."""
+    told = shown.root
+    if told is None:
+        raise NotWritten("a root does not say what it is the root of")
+    whole = _one_of(shown.given)
+    proofs = [_Writer(book, table, whole).end(proof) for proof in _proofs(shown)]
+    return {
+        "by": table.name(_names[_runner_number(told.runner)]),
+        "at": table.name(_names[_runner_number(told.at)]),
+        "of": _data(table.formula(told.of)),
+        "low": _data(table.formula(told.start)),
+        "high": _data(table.formula(told.end)),
+        "rise": _data(table.formula(told.rise)),
+        "proofs": proofs,
+    }
+
+
+def _write_settles(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """That the formula never passes its bound, and that it never turns back."""
+    rates, data = _motion(table, shown)
+    told = shown.settling
+    assert told is not None
+    [formula] = shown.limits.values()
+    of, bound = table.formula(formula), table.formula(told.bound)
+    _, needed = _rate_of(table, of, rates)
+    whole, moving = _one_of([*shown.given, *shown.throughout]), frozenset(shown.rates or {})
+    proofs = [
+        _Writer(book, table, whole, moving).end(proof, atoms)
+        for proof, atoms in zip(
+            _proofs(shown), (_atoms_in(of) | _atoms_in(bound), needed), strict=True
+        )
+    ]
+    margin = table.name(_names[told.margin])
+    return {**data, "margin": margin, "bound": _data(bound), "falls": told.falls, "proofs": proofs}
+
+
+def _write_settles_at(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """Write the closed-box invariant and the Lyapunov arguments in the same atom table."""
+    told = shown.convergence
+    assert told is not None
+    _, data = _motion(table, shown)
+    invariant = _write_lasts(book, table, told.invariant)
+    whole = _one_of(shown.given)
+    return {
+        **data,
+        "box": [
+            [table.name(_names[n]), _data(table.formula(low)), _data(table.formula(high))]
+            for n, (low, high) in told.box.items()
+        ],
+        "point": [
+            [table.name(_names[n]), _data(table.formula(value))] for n, value in told.point.items()
+        ],
+        "formula": _data(table.formula(told.formula)),
+        "margin": table.name(_names[told.margin]),
+        "lyapunov": _data(table.formula(told.lyapunov)),
+        "order": told.order,
+        "at_limit": [table.claim(claim) for claim in told.at_limit],
+        "invariant": invariant["proofs"],
+        "proofs": [
+            _Writer(book, table, whole, frozenset(shown.rates or {})).end(proof)
+            for proof in _proofs(shown)
+        ],
+    }
+
+
+def _write_repeats(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    steps = shown.steps
+    assert steps is not None
+    begins, half = _one_of(shown.given), len(shown.always)
+    whole = _one_of([*shown.given, *shown.always, *shown.throughout])
+    proofs = []
+    for n, proof in enumerate(_proofs(shown)):
+        by = steps.first if n < half else steps.after
+        writer = _Writer(book, table, begins if n < half else whole, frozenset(steps.after))
+        claim = shown.always[n % half]
+        into = writer.into(table, [table.formula(claim.of)], by, proof.given)
+        needed = {atom for one in by.values() for atom in _atoms_in(table.formula(one))}
+        proofs.append({"into": into, "steps": writer.end(proof, needed)})
+
+    def pairs(values: Mapping[int, Unknown]) -> list[Any]:
+        return [[table.name(_names[n]), _data(table.formula(one))] for n, one in values.items()]
+
+    first, after = pairs(steps.first), pairs(steps.after)
+    new = [table.name(_names[number]) for number in sorted(steps.fresh)]
+    data: dict[str, Any] = {"first": first, "after": after, "new": new, "proofs": proofs}
+    if steps.indexed is not None:
+        position, families, folds = steps.indexed
+
+        def atom(variable: Unknown) -> int:
+            return table.name(_names[_runner_number(variable)])
+
+        data["indexed"] = {
+            "position": atom(position),
+            "families": [
+                [atom(current), atom(seed), atom(next_one)] for current, seed, next_one in families
+            ],
+            "folds": [
+                [kind, atom(total), _data(table.formula(term))] for kind, total, term in folds
+            ],
+        }
+    return data
+
+
+def _write_no_closed_orbit(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """The rates and the weight, and the proof that the divergence keeps its sign in the region.
+
+    The checker works the divergence out itself, so the proof is written to end with it.
+    """
+    if shown.weight is None:
+        raise NotWritten("a proof that there is no closed orbit does not say its weight")
+    rates, data = _motion(table, shown)
+    weight = table.formula(shown.weight)
+    (x, p), (y, q) = sorted(rates.items())
+    needed: set[int] = {atom for formula in (weight, p, q) for atom in _atoms_in(formula)}
+    for place, rate in ((x, p), (y, q)):
+        needed |= _rate_of(table, _times(weight, rate), {place: _ONE})[1]
+    whole = _one_of([*shown.given, *shown.throughout])
+    [proof] = _proofs(shown)
+    writer = _Writer(book, table, whole, frozenset(rates))
+    return {**data, "weight": _data(weight), "proofs": [writer.end(proof, needed)]}
+
+
+def _write_joined(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    rates, data = _motion(table, shown)
+    moving = frozenset(shown.rates or {})
+    moves = {atom for rate in rates.values() for atom in _atoms_in(rate)}
+
+    def writer(moment: bool) -> _Writer:
+        whole = [*shown.given, *shown.throughout, *(shown.start if moment else ())]
+        return _Writer(book, table, _one_of(whole), moving, moves)
+
+    links = []
+    for link in shown.links:
+        number = book.number(link.shown)
+        there, other, fits = book.tables[number], link.shown, writer(False)
+        # All these proofs have the same given, up to what was shown on the way.
+        proofs = [*link.given, *link.throughout, *link.rates.values(), *link.bounds.values()]
+        given = max((proof.given for proof in proofs), key=len, default=link.known)
+        lasting = _method_initial_claims(other) if other.rule == "tells" else other.always
+        claims = (*other.given, *other.throughout, *other.start, *lasting, *other.goal)
+        followed = [_names[n] for n in (*(other.rates or {}), *sorted(other.fixed))]
+        needed = [
+            *(there.formula(claim.of) for claim in claims),
+            *(there.formula(rate) for rate in (other.rates or {}).values()),
+            *(_alone(there.name(name)) for name in followed),
+            *(there.formula(of) for of in other.limits.values()),
+        ]
+        for name in followed:
+            value = table.formula(link.by.get(name.number, _itself(name)))
+            fits.let_exist(_rate_of(table, value, rates)[1], given)
+        for limit in other.limits:
+            here = _alone_in(link.by.get(limit, _itself(_names[limit])))
+            assert here is not None
+            fits.let_exist(_atoms_in(table.formula(shown.limits[here.number])), given)
+        begins = writer(True)
+        links.append(
+            {
+                "statement": number,
+                "into": fits.into(there, needed, link.by, given),
+                "given": [fits.proof(one) for one in link.given],
+                "throughout": [fits.proof(one) for one in link.throughout],
+                "changes": [
+                    [there.name(_names[n]), fits.proof(one)] for n, one in link.rates.items()
+                ],
+                "bounds": fits.bounds(there, link.bounds),
+                "fits": fits.steps,
+                "start": [begins.proof(one) for one in link.start],
+                "begins": begins.steps,
+                "goal": [table.claim(claim) for claim in link.goal],
+                "always": [table.claim(claim) for claim in link.always],
+            }
+        )
+    many = len(shown.always)
+    proofs_of = [writer(n >= many).end(proof) for n, proof in enumerate(_proofs(shown))]
+    return {**data, "at_once": shown.at_once, "links": links, "proofs": proofs_of}

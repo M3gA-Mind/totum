@@ -1,6 +1,6 @@
 from totum import certificates
-from totum.library import LIBRARY, check_once
-from totum.witness import Book
+from totum.checking.library import LIBRARY, check_once
+from totum.prover.witness.book import Book
 
 
 def test_low_energy_nuclear_laws_replay_from_their_named_premises() -> None:

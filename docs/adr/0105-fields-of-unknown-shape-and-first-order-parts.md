@@ -63,7 +63,7 @@ declarations, axes, argument formulas and indices, and reconstructs
 the same transitions using exact arithmetic and only the standard library.
 
 Units are checked by the prover, as for every other certificate
-(see the module docstring of `certificates.py`). The prover refuses a field
+(see the module docstring of `certificates/`). The prover refuses a field
 applied at an argument of another unit than its coordinate's. The checker
 sees dimensions that the certificate declares for itself, so it only checks
 that they agree with each other: each argument with its slot, and each
@@ -124,7 +124,7 @@ Rebuild it with the axis set to zero through the expression, including
 arguments of compound atoms. Check the specialized value against the result
 used in the residual. Substituting in the outer polynomial alone would
 leave `eps` inside an atom such as
-`sqrt(1 - eps)`. The `substituted` helper in `certificates.py` checks
+`sqrt(1 - eps)`. The `substituted` helper in `certificates/` checks
 existential witness terms over plain polynomials. Its polynomial replacement
 primitive can serve that part of rebuilding an expression. Evaluation
 requires its own replay step and checks on the rebuilt atoms.

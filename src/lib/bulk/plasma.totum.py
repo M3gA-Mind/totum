@@ -6,7 +6,7 @@ electrons pulled back from their ions. Saha's equation says how hot a gas must b
 Lawson's condition when a fusion plasma holds its own heat.
 """
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 # The charge of an electron e, Boltzmann's k, and Planck's h; then the
 # permittivity and the permeability of empty space, which set how strong

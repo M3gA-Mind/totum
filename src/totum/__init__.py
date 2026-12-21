@@ -9,12 +9,49 @@ Python code that uses Totum imports them, as here:
 CH4 + 2 O2 -> CO2 + 2 H2O
 """
 
-from totum import atoms, molecules
-from totum.amplitudes import Amplitude, amplitude, phase
-from totum.atoms import *
-from totum.bonding import anticlockwise, bond, clockwise, double, ring, single, triple
-from totum.box_roots import RootBox, check_krawczyk_certificate, root_in
-from totum.centres import emerges
+from totum.algebra.box_roots import RootBox, check_krawczyk_certificate, root_in
+from totum.algebra.elimination import (
+    char_poly,
+    inverse,
+    left_kernel,
+    null_space,
+    rank,
+    rank_certificate,
+)
+from totum.algebra.geometry import (
+    CrystallographicRotation,
+    check_crystallographic_certificate,
+    cosine,
+    crystallographic_restriction,
+    distance_squared,
+    point,
+)
+from totum.algebra.linear_programs import FarkasCertificate, OptimumCertificate, infeasible, optimum
+from totum.algebra.markov import (
+    ContinuousMarkovChain,
+    MarkovChain,
+    check_markov_certificate,
+    continuous_markov_chain,
+    expectation,
+    finite_state_projection_bound,
+    finite_state_projection_certificate,
+    markov_chain,
+    two_state_relaxation,
+)
+from totum.algebra.states import FiniteStates, check_state_certificate, finite_states
+from totum.algebra.vectors import (
+    Matrix,
+    Vector,
+    cross,
+    det,
+    dot,
+    matrix,
+    norm_squared,
+    transpose,
+    vector,
+)
+from totum.biology.genotypes import Genotype, Genotypes, read_genotypes
+from totum.biology.sequences import Gene, Sequence, dna, protein, read_fasta, read_gene_set, rna
 from totum.certificates import (
     check_instability_certificate,
     check_linear_program_certificate,
@@ -22,12 +59,83 @@ from totum.certificates import (
     check_rank_certificate,
     check_routh_hurwitz_certificate,
 )
-from totum.chemistry import Mixture, Reaction, Species, Structure, electron
-from totum.complex_gamma import complex_gamma, gamma_axis_norm, gamma_integral
+from totum.checking.library import use
+from totum.chemistry import atoms, molecules
+from totum.chemistry.atoms import *
+from totum.chemistry.bonding import anticlockwise, bond, clockwise, double, ring, single, triple
+from totum.chemistry.inchi import read_inchi
+from totum.chemistry.mechanisms import Mechanism, arrow, mechanism, site
+from totum.chemistry.molecules import *
+from totum.chemistry.network_exchanges import Exchange, Medium, exchange, medium
+from totum.chemistry.network_fluxes import at_most, blocked, coupled
+from totum.chemistry.network_knockouts import essential, without
+from totum.chemistry.network_production import cannot_make, weakly_producible
+from totum.chemistry.networks import (
+    ReactionNetwork,
+    check_balance,
+    consistent,
+    network,
+    no_atp_cycle,
+)
+from totum.chemistry.smiles import read_smiles, write_smiles
+from totum.chemistry.species import Mixture, Reaction, Species, Structure, electron
 from totum.errors import ChemError, TheoremError
-from totum.fitting import fit
-from totum.flows import encloses, enclosure
-from totum.functions import (
+from totum.language.biology import show_gene_reaction
+from totum.language.chemistry import (
+    amount,
+    balance,
+    balanced,
+    charge,
+    conserved,
+    count,
+    describe,
+    formula,
+    ion,
+    mass,
+    molecule,
+    reaction,
+    same_bonds,
+    simulate,
+)
+from totum.language.laws import Law, law
+from totum.language.programs import Main, main
+from totum.language.theorems import Theorem, sorry, stated, theorem
+from totum.language.things import Thing, sample, thing
+from totum.language.values import exact, pulled_back
+from totum.laws.reductions import Reduction, reduction
+from totum.laws.worlds import Rule, World, rule, world
+from totum.motions.centres import emerges
+from totum.motions.comebacks import comes_back
+from totum.motions.discovery import kept, reasons, rising
+from totum.motions.flows import encloses, enclosure
+from totum.motions.hopf import hopf_at
+from totum.motions.joins import handed_over, joined
+from totum.motions.linear_motions import (
+    LinearMotion,
+    MatrixExponential,
+    MotionState,
+    check_exponential_certificate,
+    check_linear_motion_certificate,
+    expm,
+    linear_motion,
+)
+from totum.motions.method_proofs import tells
+from totum.motions.methods import answers, asks, ending, goes_by, goes_on, says
+from totum.motions.orbits import arrival, reaches
+from totum.motions.periodic import periodic_orbit
+from totum.motions.stability import (
+    RouthHurwitzEvidence,
+    StableEquilibrium,
+    UnstableEquilibrium,
+    check_stability_certificate,
+    stable_at,
+    unstable_at,
+)
+from totum.numbers.agreement import agrees
+from totum.numbers.amplitudes import Amplitude, amplitude, phase
+from totum.numbers.balls import digits
+from totum.numbers.fitting import fit
+from totum.numbers.functions import (
     atan,
     cos,
     cosh,
@@ -45,100 +153,14 @@ from totum.functions import (
     tan,
     tanh,
 )
-from totum.genotypes import Genotype, Genotypes, read_genotypes
-from totum.geometry import (
-    CrystallographicRotation,
-    check_crystallographic_certificate,
-    cosine,
-    crystallographic_restriction,
-    distance_squared,
-    point,
-)
-from totum.hopf import hopf_at
-from totum.inchi import read_inchi
-from totum.intervals import along_segment, increases, mean_value, taylor_bound
-from totum.joins import comes_back, handed_over, joined
-from totum.language import (
-    Field,
-    Law,
-    Main,
-    Theorem,
-    Thing,
-    amount,
-    at_most,
-    balance,
-    balanced,
-    blocked,
-    cannot_make,
-    charge,
-    conserved,
-    count,
-    coupled,
-    describe,
-    essential,
-    exact,
-    exchange,
-    field,
-    formula,
-    ion,
-    kept,
-    law,
-    main,
-    mass,
-    medium,
-    molecule,
-    pulled_back,
-    reaction,
-    reasons,
-    rising,
-    same_bonds,
-    sample,
-    show_gene_reaction,
-    simulate,
-    sorry,
-    stated,
-    theorem,
-    thing,
-    weakly_producible,
-    without,
-)
-from totum.library import use
-from totum.linear_motions import (
-    LinearMotion,
-    MatrixExponential,
-    MotionState,
-    check_exponential_certificate,
-    check_linear_motion_certificate,
-    expm,
-    linear_motion,
-)
-from totum.linear_programs import FarkasCertificate, OptimumCertificate, infeasible, optimum
-from totum.markov import (
-    ContinuousMarkovChain,
-    MarkovChain,
-    check_markov_certificate,
-    continuous_markov_chain,
-    expectation,
-    finite_state_projection_bound,
-    finite_state_projection_certificate,
-    markov_chain,
-    two_state_relaxation,
-)
-from totum.mechanisms import Mechanism, arrow, mechanism, site
-from totum.methods import answers, asks, ending, goes_by, goes_on, says, tells
-from totum.molecules import *
-from totum.networks import (
-    Exchange,
-    Medium,
-    ReactionNetwork,
-    check_balance,
-    consistent,
-    network,
-    no_atp_cycle,
-)
-from totum.orbits import arrival, reaches
-from totum.periodic import periodic_orbit
+from totum.numbers.readings import LogReading, TemperaturePoint, celsius, decibels, ph
+from totum.numbers.sources import MeasurementContext, Source, source
+from totum.numbers.tables import Column, Table, read_csv_table, read_nist_levels
+from totum.numbers.turns import Algebraic, turn
+from totum.numbers.unit_parsing import measured, quantity
+from totum.numbers.units import Quantity
 from totum.prover import (
+    Field,
     Motion,
     Unknown,
     abs_wave_integral,
@@ -148,6 +170,7 @@ from totum.prover import (
     event,
     eventually,
     exact_log,
+    field,
     first_order,
     for_each_n,
     given,
@@ -176,58 +199,13 @@ from totum.prover import (
     unknown,
     whole_turn,
 )
-from totum.questions import Question, Verdict, question
-from totum.records import Record, record
-from totum.reductions import Reduction, reduction
-from totum.roots import root_between
-from totum.sequences import Gene, Sequence, dna, protein, read_fasta, read_gene_set, rna
-from totum.series import counted_geometric_sum, geometric_sum, power_series_tail
-from totum.smiles import read_smiles, write_smiles
-from totum.stability import (
-    RouthHurwitzEvidence,
-    StableEquilibrium,
-    UnstableEquilibrium,
-    check_stability_certificate,
-    stable_at,
-    unstable_at,
-)
-from totum.states import FiniteStates, check_state_certificate, finite_states
-from totum.sums import indexed, product_prefix, sum_prefix
-from totum.tables import Column, Table, read_csv_table, read_nist_levels
-from totum.turns import Algebraic, turn
-from totum.units import (
-    LogReading,
-    MeasurementContext,
-    Quantity,
-    Source,
-    TemperaturePoint,
-    agrees,
-    celsius,
-    decibels,
-    digits,
-    measured,
-    ph,
-    quantity,
-    source,
-)
-from totum.vectors import (
-    Matrix,
-    Vector,
-    char_poly,
-    cross,
-    det,
-    dot,
-    inverse,
-    left_kernel,
-    matrix,
-    norm_squared,
-    null_space,
-    rank,
-    rank_certificate,
-    transpose,
-    vector,
-)
-from totum.worlds import Rule, World, rule, world
+from totum.prover.complex_gamma import complex_gamma, gamma_axis_norm, gamma_integral
+from totum.prover.intervals import along_segment, increases, mean_value, taylor_bound
+from totum.prover.roots import root_between
+from totum.prover.series import counted_geometric_sum, geometric_sum, power_series_tail
+from totum.prover.sums import indexed, product_prefix, sum_prefix
+from totum.search.questions import Question, Verdict, question
+from totum.search.records import Record, record
 
 __all__ = [
     "Algebraic",

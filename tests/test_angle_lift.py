@@ -13,8 +13,8 @@ from typing import Any, cast
 import pytest
 
 from totum import certificates
-from totum.checker import check
-from totum.witness import Book
+from totum.checking.checker import check
+from totum.prover.witness.book import Book
 
 HEAD = """
 from totum import *

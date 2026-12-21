@@ -20,11 +20,13 @@ cannot be written down, or is refused. The checker reads both forms and reports 
 alongside proofs that fail replay. It spools the steps of long motion certificates and replays them
 one at a time. Other certificate data remains in memory.
 
-The second reads only the file. To run no other part of Totum, copy `certificates.py` out of it and run
-`python certificates.py proofs.json`, which needs nothing but Python. It prints what each theorem says, made from
-the formulas that it checked:
+The second reads only the file. To run no other part of Totum, copy the folder `src/totum/certificates/` out of it
+and run `python -I -S certificates proofs.json` from the folder that holds the copy, which needs nothing but
+Python. Every module in the folder imports only the standard library and its siblings, with relative imports.
+[Its README](../../src/totum/certificates/README.md) says what is in each module. It prints what each theorem
+says, made from the formulas that it checked:
 
-The same file has `check_markov_certificate(data)`, a separate entry point for exact finite Markov-chain
+The same package has `check_markov_certificate(data)`, a separate entry point for exact finite Markov-chain
 solutions and finite-state projection bounds. It checks the stochastic matrix, target reachability,
 first-step equations, and stationary distributions without importing the chain solver. For a
 projection certificate, it checks the supplied per-state outward-rate bounds, initial distribution,
@@ -220,8 +222,8 @@ that proof needs its bound. The decision is [ADR 71](../adr/0071-one-statement-p
 
 ## Why there are two
 
-The prover has to be clever, as it searches. The checker does not search. It is one file,
-`src/totum/certificates.py`, it uses nothing else of Totum, and it can be read in one sitting. A mistake in the
+The prover has to be clever, as it searches. The checker does not search. It is one folder,
+`src/totum/certificates/`, it uses nothing else of Totum, and it can be read in a few sittings, one module at a time. A mistake in the
 prover gives a file that is refused, unless the checker has a mistake that fits it.
 
 This has paid off. A review found that `joined` forgot a bound: for `p` above 0, with `p` only in what is given, a
@@ -401,7 +403,7 @@ What the file says is printed, so the checker reads all of it first. It refuses:
   cannot print lines that look like a result. A letter of another alphabet that looks like a Latin one is taken,
   so two theorems may look as if they had one name.
 - a field that is not read, in the file, a theorem, a statement, an atom, or the parts of a statement: a reader
-  would take it to have been checked. Each rule reads its own fields, listed in `_FIELDS` in `certificates.py`.
+  would take it to have been checked. Each rule reads its own fields, listed in `_FIELDS` in `certificates/statement_reader.py`.
 - a statement that says nothing: each needs a claim, but `encloses`, which says that the motion goes on.
 - an unknown named `pi` in a file that has the angle `pi`, as the two print the same.
 
@@ -428,36 +430,36 @@ of a whole number of turns.
 
 ### Where formulas become certificate data
 
-- [`Unknown.__init__`](../../src/totum/prover_core.py#L390) reduces symbolic wave polynomials.
-  [`_settle_waves`](../../src/totum/certificates.py#L1468) independently reduces the circle and exact angles.
-- [`Unknown.__add__`](../../src/totum/prover_core.py#L466), [`__neg__`](../../src/totum/prover_core.py#L492),
-  [`__mul__`](../../src/totum/prover_core.py#L513), [`_to_whole`](../../src/totum/prover_core.py#L602),
-  and [the comparisons](../../src/totum/prover_core.py#L892) construct arithmetic and the difference
+- [`Unknown.__init__`](../../src/totum/prover/core/unknowns.py#L94) reduces symbolic wave polynomials.
+  [`_settle_waves`](../../src/totum/certificates/formulas.py#L185) independently reduces the circle and exact angles.
+- [`Unknown.__add__`](../../src/totum/prover/core/unknowns.py#L170), [`__neg__`](../../src/totum/prover/core/unknowns.py#L196),
+  [`__mul__`](../../src/totum/prover/core/unknowns.py#L217), [`_to_whole`](../../src/totum/prover/core/unknowns.py#L309),
+  and [the comparisons](../../src/totum/prover/core/unknowns.py#L635) construct arithmetic and the difference
   used in each claim. The trace preserves sums, products, negations, and powers even when they cancel.
-- [`Unknown._inverted`](../../src/totum/prover_core.py#L653) factors denominators, and
-  [`_root`](../../src/totum/prover_core.py#L699), [`exponential`](../../src/totum/prover_core.py#L736),
-  and [`_log_where_above_zero`](../../src/totum/prover_core.py#L773) can fold their arguments.
-  [`_in_parts`](../../src/totum/prover_core.py#L1299) gives the polynomial in function atoms.
+- [`Unknown._inverted`](../../src/totum/prover/core/unknowns.py#L360) factors denominators, and
+  [`_root`](../../src/totum/prover/core/unknowns.py#L409), [`exponential`](../../src/totum/prover/core/unknowns.py#L449),
+  and [`_log_where_above_zero`](../../src/totum/prover/core/unknowns.py#L486) can fold their arguments.
+  [`_in_parts`](../../src/totum/prover/core/unknowns.py#L954) gives the polynomial in function atoms.
   Records replay the supported cases, including `exp(0)` and `log(1)`. Compound or
   premise-only divisors and rewrites of partial functions over fractions can still be supplied as
   normalized polynomials, since their domain and denominator algebra belong to the proof.
-- [`_angle_of`](../../src/totum/prover_core.py#L3867) and [`wave`](../../src/totum/prover_core.py#L4081)
-  break up angles and expand the addition law. [`_construction_wave`](../../src/totum/certificates.py#L3416)
+- [`_angle_of`](../../src/totum/prover/core/waves.py#L70) and [`wave`](../../src/totum/prover/core/waves.py#L284)
+  break up angles and expand the addition law. [`_construction_wave`](../../src/totum/certificates/statement_reader.py#L230)
   checks the supplied split and redoes the expansion without search.
-- [`cross`](../../src/totum/vectors.py#L358) and [`det`](../../src/totum/vectors.py#L401) retain
+- [`cross`](../../src/totum/algebra/vectors.py#L353) and [`det`](../../src/totum/algebra/vectors.py#L396) retain
   operands for replay before their operations become scalar formulas.
-- [`_Table.formula`](../../src/totum/witness.py#L415) translates normalized formulas into certificate
-  polynomials. [`_Table.construction`](../../src/totum/witness.py#L443) writes the separate arithmetic
+- [`_Table.formula`](../../src/totum/prover/witness/table.py#L394) translates normalized formulas into certificate
+  polynomials. [`_Table.construction`](../../src/totum/prover/witness/table.py#L422) writes the separate arithmetic
   record. A normalized entry marks an operation outside the trace or a construction that would
   need to add atoms to a motion or an iteration. Those rules check their supplied formulas and
   may require a fixed atom table for state, rates, and substitutions.
-- [`_say`](../../src/totum/witness.py#L1637) collects the other formulas that a rule uses, such as
+- [`_say`](../../src/totum/prover/witness/book.py#L307) collects the other formulas that a rule uses, such as
   rates, iteration updates, and expressions in side conditions. These are normalized inputs to
   the respective proof rules. Partial derivative residuals
   have their own operation list, written by
-  [`_partial_residual`](../../src/totum/witness.py#L1690).
-- [`power_series_tail`](../../src/totum/series.py#L167) and
-  [`gronwall`](../../src/totum/prover_motions.py#L698) supply auxiliary state and its law of change.
+  [`_partial_residual`](../../src/totum/prover/witness/statements.py#L36).
+- [`power_series_tail`](../../src/totum/prover/series.py#L167) and
+  [`gronwall`](../../src/totum/prover/motions/lasting.py#L373) supply auxiliary state and its law of change.
   The checker verifies the resulting recurrences or rates. The interpretations of the starting
   powers and the exponential are described below.
 

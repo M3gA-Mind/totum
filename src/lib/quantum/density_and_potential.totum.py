@@ -22,7 +22,7 @@ see Penz and van Leeuwen, J. Chem. Phys. 155, 244111 (2021), https://arxiv.org/a
 
 from fractions import Fraction as _Fraction
 
-from totum.spectral import certify_density_chain as _certify_density_chain
+from totum.algebra.spectral import certify_density_chain as _certify_density_chain
 
 _particles = use("many_particles")
 _matrices = use("matrices")

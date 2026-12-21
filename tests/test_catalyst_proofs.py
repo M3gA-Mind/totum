@@ -4,8 +4,8 @@ from pathlib import Path
 import pytest
 
 from totum import certificates, exact
-from totum.library import LIBRARY, check_once
-from totum.witness import Book
+from totum.checking.library import LIBRARY, check_once
+from totum.prover.witness.book import Book
 
 pytestmark = pytest.mark.xdist_group("catalysts")
 

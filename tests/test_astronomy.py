@@ -7,8 +7,8 @@ from typing import Any
 import pytest
 
 from totum import ChemError, H, Quantity, exact, exp, quantity, use
-from totum.checker import check
-from totum.units import middle
+from totum.checking.checker import check
+from totum.numbers.units import middle
 
 
 # Programs are looked up inside the tests, so that `conftest.py` sees them being checked.

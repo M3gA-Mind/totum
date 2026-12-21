@@ -14,7 +14,7 @@ rotation, magnetic forces, and changes to the crust from accumulated matter.
 from bisect import bisect_right
 from itertools import pairwise
 
-from totum.units import Quantity, middle
+from totum.numbers.units import Quantity, middle
 
 _constants = use("constants")
 _follow = use("simulation").follow

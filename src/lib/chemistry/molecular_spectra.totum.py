@@ -15,7 +15,7 @@ table states none. Not covered here: Raman line strengths, band intensities, and
 much light a dissolved substance takes in is in `solutions`.
 """
 
-from totum.units import middle as _middle
+from totum.numbers.units import middle as _middle
 
 use("sources")
 

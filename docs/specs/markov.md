@@ -22,7 +22,7 @@ This prints `vector(0, 1/2, 1)`. `absorption(targets)` solves the first-step equ
 probability of reaching any target. `hitting_time(targets)` solves them for the expected number of
 steps. Every state must have a positive-probability path to a target; this makes the finite solution
 unique. Before returning either result, Totum checks the equations by substitution and asks the
-independent checker in `certificates.py` to check a rational certificate. A certificate can also be
+independent checker in `certificates/` to check a rational certificate. A certificate can also be
 made with `chain.certificate(kind, targets, values)` and checked with
 `check_markov_certificate(certificate)`.
 

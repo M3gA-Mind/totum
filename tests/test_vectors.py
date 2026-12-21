@@ -30,9 +30,10 @@ from totum import (
     unknown,
     vector,
 )
-from totum.checker import check
-from totum.units import Quantity, quantity
-from totum.witness import Book
+from totum.checking.checker import check
+from totum.numbers.unit_parsing import quantity
+from totum.numbers.units import Quantity
+from totum.prover.witness.book import Book
 
 U = [unknown(n) for n in "abc"]
 V = [unknown(n) for n in "def"]

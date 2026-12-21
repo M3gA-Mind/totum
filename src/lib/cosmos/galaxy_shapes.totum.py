@@ -10,7 +10,7 @@ The photometry check uses held-out rows from M 87 and NGC 4478.
 from math import factorial as _factorial
 
 from totum import *
-from totum.units import as_quantity
+from totum.numbers.units import as_quantity
 
 _HALF = exact("1/2")
 _LENGTH = quantity("1 m")

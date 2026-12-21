@@ -5,8 +5,8 @@ from textwrap import dedent
 from typing import Any
 
 from totum import certificates
-from totum.checker import Result, check
-from totum.witness import Book
+from totum.checking.checker import Result, check
+from totum.prover.witness.book import Book
 
 HEAD = """
 x, t, k = unknown("x"), unknown("t"), unknown("k")

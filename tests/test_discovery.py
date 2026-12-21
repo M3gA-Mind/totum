@@ -21,11 +21,11 @@ from totum import (
     use,
 )
 from totum import given as assuming
-from totum.checker import Result, check
-from totum.evidence import gather
-from totum.library import LIBRARY, check_once
+from totum.checking.checker import Result, check
+from totum.checking.evidence import gather
+from totum.checking.library import LIBRARY, check_once
 from totum.prover import Unknown, _is_plain_zero, _value, _written_out
-from totum.witness import Book
+from totum.prover.witness.book import Book
 
 x, v, k = unknown("x"), unknown("v"), unknown("k", above=0)
 a, b, c = unknown("a"), unknown("b"), unknown("c")

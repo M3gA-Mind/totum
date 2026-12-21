@@ -10,7 +10,7 @@ a program that uses this should run enough events, try half the step, or compare
 that were measured go in without their errors, as in `sample`.
 """
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 # The period of a weight on a spring, to check `follow` against.
 _counting = use("counting")

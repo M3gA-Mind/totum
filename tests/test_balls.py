@@ -8,7 +8,7 @@ from fractions import Fraction
 import pytest
 
 from totum import ChemError, Quantity, measured, quantity, source
-from totum.balls import PRECISION, Ball, rounded, scale
+from totum.numbers.balls import PRECISION, Ball, rounded, scale
 
 NONE = (0,) * 7
 Case = tuple[Quantity, list[Fraction]]
@@ -127,7 +127,7 @@ def test_a_quantity_minus_itself_is_exactly_zero() -> None:
 
 
 def test_an_untracked_bounded_quantity_minus_itself_is_exactly_zero() -> None:
-    from totum.functions import sqrt
+    from totum.numbers.functions import sqrt
 
     value = sqrt(2)
 
@@ -138,7 +138,7 @@ def test_an_untracked_bounded_quantity_minus_itself_is_exactly_zero() -> None:
 
 
 def test_multiplying_pi_by_an_exact_scalar_keeps_pi_center_and_error() -> None:
-    from totum.functions import pi
+    from totum.numbers.functions import pi
 
     result = 2 * pi
 

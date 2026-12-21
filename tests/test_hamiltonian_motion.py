@@ -6,9 +6,9 @@ import pytest
 
 from totum import ChemError, exact, show, unknown, use
 from totum.certificates import read
-from totum.checker import check
+from totum.checking.checker import check
+from totum.checking.library import LIBRARY
 from totum.cli import main as totum
-from totum.library import LIBRARY
 
 PROGRAM = LIBRARY / "motion/hamiltonian_motion.totum.py"
 

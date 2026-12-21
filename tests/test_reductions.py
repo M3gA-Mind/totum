@@ -25,10 +25,10 @@ from totum import (
     sqrt,
     use,
 )
-from totum.checker import check
+from totum.checking.checker import check
+from totum.checking.library import LIBRARY, check_once
 from totum.cli import main
-from totum.library import LIBRARY, check_once
-from totum.witness import Book
+from totum.prover.witness.book import Book
 
 PROGRAM = """from totum import *
 

@@ -9,11 +9,12 @@ from pathlib import PurePath
 
 sys.path.insert(0, "/totum/src")
 
-from totum import certificates, checker
-from totum.certificates import _check_gene_reaction
-from totum.evidence import Evidence
-from totum.prover_motion import Shown
-from totum.witness import Book
+from totum import certificates
+from totum.certificates.gene_reaction import _check_gene_reaction
+from totum.checking import checker
+from totum.checking.evidence import Evidence
+from totum.prover.motion import Shown
+from totum.prover.witness.book import Book
 
 FILENAME = "/programs/program.totum.py"
 # The paths of a claim that took cases are how it was shown, and nothing that it rests on.

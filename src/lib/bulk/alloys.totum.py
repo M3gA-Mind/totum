@@ -30,7 +30,7 @@ Everything is in `x`, the share of the second kind of atom, which is an exact fr
 # `comb(n, k)` counts the ways to choose k places out of n.
 from math import comb as _comb
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

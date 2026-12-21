@@ -40,7 +40,7 @@ The message is "theorem 'two_numbers_are_never_the_same' speaks of unknowns, or 
 nothing: no claim about unknowns was shown on any way through it. Show one, as in `return show(x != y)`, or say it
 with numbers".
 
-This is `_speaks_of_unknowns` in `language.py`. `certificates.py` does not change: a theorem that shows nothing
+This is `_speaks_of_unknowns` in `language/theorems.py`. `certificates/` does not change: a theorem that shows nothing
 writes nothing for it to check.
 
 ## What it was tried on

@@ -16,7 +16,7 @@ from pathlib import Path
 
 import totum
 import totum.prover as prover
-from totum.checker import check_file
+from totum.checking.checker import check_file
 from totum.errors import ChemError
 
 original = prover.show

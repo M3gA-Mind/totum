@@ -1,6 +1,6 @@
 """Measured quantities give proofs their exact, closed bounds and evidence."""
 
-from totum.checker import check
+from totum.checking.checker import check
 
 
 def test_a_measured_constant_is_an_unknown_inside_its_ball() -> None:

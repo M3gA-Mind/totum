@@ -13,12 +13,12 @@ from totum import (
     formula,
     mass,
     molecule,
-    molecules,
     oxygen,
     read_smiles,
     water,
     write_smiles,
 )
+from totum.chemistry import molecules
 
 # Molecular formulas from PubChem, written with carbon and hydrogen first.
 FORMULAS = {

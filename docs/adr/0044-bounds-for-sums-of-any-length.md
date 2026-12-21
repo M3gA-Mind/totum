@@ -24,7 +24,7 @@ with an index. Each needs its own argument. We did not add one.
 
 ## Decision
 
-Two words in `totum.series`, with no rule of their own:
+Two words in `totum.prover.series`, with no rule of their own:
 
 - `geometric_sum(ratio, first=1)` shows, after any number of steps, `T >= 0`, `S >= 0`,
   `(1 - ratio) S + T == first`, and `(1 - ratio) S <= first`, for the sum `S` of `first * ratio^k` and the
@@ -46,7 +46,7 @@ word, and does not make `repeats` stricter or laxer.
 
 It is `repeats`. Each claim is shown at the start, and for what one step makes of numbers that meet all of
 them and `each`. The second checker re-checks that, and it did, in a proof of each word. Nothing is new in the
-checker, so no part of `certificates.py` is added. A mistake in `series.py` can make a word refuse what is
+checker, so no part of `certificates/` is added. A mistake in `series.py` can make a word refuse what is
 true, or say something other than its docstring says. It cannot make a claim that `repeats` does not show.
 
 The one assumption is `each`: `-g <= a <= g`, with `g` starting at `m` and made `q g` by a step. It is the

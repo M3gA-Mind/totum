@@ -25,7 +25,7 @@ chosen.
   [`lasts`](0078-prove-what-never-runs-out.md) applies with the share `K`, and the rest is not below 0 from
   `throughout`. That is the proof of Gronwall, with `p e^(-K t)` that does not fall.
 - **The second checker is not changed.** It checks this as `lasts`, and works out the changes itself. A part of
-  `certificates.py` would be the same proof of `lasts` over again. It prints the rates of `E` and `W`, so that the
+  `certificates/` would be the same proof of `lasts` over again. It prints the rates of `E` and `W`, so that the
   reader sees what they are. Tests change the written proof in 19 ways, and each is refused.
 - **`E` and `W`, and not `exp`.** A bound that has `E` and `W` in it can be used as it is, with `E = 1` and `W = 0` from
   `joined`. Or `E` is kept small with `lasts`, as the example does: while `K t <= 1/2`, `E (1 - K t)` never rises above
@@ -43,7 +43,7 @@ chosen.
   any sign). To refuse them would lose true claims, with nothing gained. The tests show it for `K` of `0`, `1`, `-1`, and
   a `K` that is an unknown.
 - **The claim is strict.** `g < a` at the start gives `g < a E + W`. A rule of `lasts` for `p >= 0` that changes in
-  proportion to itself would give `<=`. It needs a part in `certificates.py` of its own, and is left for when something
+  proportion to itself would give `<=`. It needs a part in `certificates/` of its own, and is left for when something
   needs it. For `g <= a`, take `a` a little more.
 
 ## Consequences
@@ -67,7 +67,7 @@ chosen.
 
 ## What we decided against
 
-- **A new rule in `certificates.py`,** for a proof by `p e^(-K t)`. `lasts` has the proof already, and a second
+- **A new rule in `certificates/`,** for a proof by `p e^(-K t)`. `lasts` has the proof already, and a second
   copy that shares ideas with the first is more to trust and not less.
 - **An unknown `exp(K t)` with its own rules.** The prover would need to know its bounds and its rate, which is what
   `E` is. It would be a name that a claim can use before anything is shown of it.

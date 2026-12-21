@@ -19,11 +19,13 @@ from typing import Any
 import pytest
 from conftest import add_normalized_construction
 
-from totum import certificates, joins
+from totum import certificates
 from totum.certificates import Checked, main
-from totum.checker import check
+from totum.checking.checker import check
 from totum.cli import main as totum
-from totum.witness import Book, NotWritten
+from totum.motions import joins
+from totum.prover.witness.book import Book
+from totum.prover.witness.table import NotWritten
 
 HEAD = """
 from totum import *
@@ -1411,26 +1413,40 @@ def test_a_share_may_only_use_claims_that_were_shown_before_it() -> None:
 
 def test_shares_no_code_with_what_it_checks() -> None:
     """If it used the prover, a mistake there could be in both."""
-    tree = ast.parse(Path(certificates.__file__).read_text(encoding="utf-8"))
-    names = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            names |= {alias.name.split(".")[0] for alias in node.names}
-        elif isinstance(node, ast.ImportFrom):
-            names.add((node.module or "").split(".")[0])
-    assert names <= set(sys.stdlib_module_names)
+    package = Path(certificates.__file__).parent
+    sources = sorted(package.glob("*.py"))
+    assert {source.stem for source in sources} >= {"__init__", "__main__", "driver", "steps"}
+    for source in sources:
+        tree = ast.parse(source.read_text(encoding="utf-8"))
+        names = set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                names |= {alias.name.split(".")[0] for alias in node.names}
+            elif isinstance(node, ast.ImportFrom):
+                # A sibling is reached by a relative import, `from .steps import Run`, and no
+                # other Totum module may be named at all.
+                assert node.level <= 1, f"{source.name} reaches above the checker"
+                if node.level == 1:
+                    assert node.module is None or (package / f"{node.module}.py").is_file(), (
+                        f"{source.name} imports {node.module}, which is not in the checker"
+                    )
+                else:
+                    names.add((node.module or "").split(".")[0])
+        assert names <= set(sys.stdlib_module_names), source.name
 
 
 def test_runs_where_totum_is_not_installed(tmp_path: Path) -> None:
-    """One file is all that somebody who does not trust the rest has to take."""
-    proofs, alone = tmp_path / "proofs.json", tmp_path / "checker.py"
+    """The folder is all that somebody who does not trust the rest has to take."""
+    proofs, alone = tmp_path / "proofs.json", tmp_path / "certificates"
     proofs.write_text(json.dumps(one("show(x**2 >= 0)")), encoding="utf-8")
-    shutil.copy(certificates.__file__, alone)
-    run = [sys.executable, "-I", "-S", str(alone), str(proofs)]
-    done = subprocess.run(run, capture_output=True, text=True, check=True)
+    shutil.copytree(
+        Path(certificates.__file__).parent, alone, ignore=shutil.ignore_patterns("__pycache__")
+    )
+    run = [sys.executable, "-I", "-S", "certificates", str(proofs)]
+    done = subprocess.run(run, capture_output=True, text=True, check=True, cwd=tmp_path)
     assert "ok (1 theorems)" in done.stdout
     proofs.write_bytes(gzip.compress(json.dumps(one("show(x**2 >= 0)")).encode()))
-    done = subprocess.run(run, capture_output=True, text=True, check=True)
+    done = subprocess.run(run, capture_output=True, text=True, check=True, cwd=tmp_path)
     assert "ok (1 theorems)" in done.stdout
 
 
@@ -1462,30 +1478,30 @@ def test_verdict_cache_reuses_only_identical_bytes_and_checker_identity(
 
     first = certificates.check_file(proofs, cache_dir=cache)
     assert first.theorems
-    original = certificates._check_stream
+    original = certificates.files._check_stream
 
     def unexpected_replay(_: Any) -> Checked:
         pytest.fail("the unchanged certificate should use its stored verdict")
 
-    monkeypatch.setattr(certificates, "_check_stream", unexpected_replay)
+    monkeypatch.setattr(certificates.files, "_check_stream", unexpected_replay)
     cached = certificates.check_file(proofs, cache_dir=cache)
     assert cached.theorems == first.theorems
     assert cached.reused
 
     proofs.write_text(proofs.read_text(encoding="utf-8") + " ", encoding="utf-8")
     replayed: list[bool] = []
-    monkeypatch.setattr(certificates, "_check_stream", original)
+    monkeypatch.setattr(certificates.files, "_check_stream", original)
 
     def count_replay(source: Any) -> Checked:
         replayed.append(True)
         return original(source)
 
-    monkeypatch.setattr(certificates, "_check_stream", count_replay)
+    monkeypatch.setattr(certificates.files, "_check_stream", count_replay)
     assert certificates.check_file(proofs, cache_dir=cache).theorems
     assert replayed == [True]
 
     replayed.clear()
-    monkeypatch.setattr(certificates, "_cache_identity", lambda: "changed checker")
+    monkeypatch.setattr(certificates.files, "_cache_identity", lambda: "changed checker")
     assert certificates.check_file(proofs, cache_dir=cache).theorems
     assert replayed == [True]
 
@@ -1575,7 +1591,9 @@ def test_stream_parser_handles_chunked_tokens_and_rejects_bad_numbers_early() ->
             return super().read(1 if size is None or size < 0 else min(size, 1))
 
     with io.StringIO() as spool:
-        assert certificates._JsonStream(ShortReads("[1.25e+2, true, null]"), spool).read() == [
+        assert certificates.stream._JsonStream(
+            ShortReads("[1.25e+2, true, null]"), spool
+        ).read() == [
             125.0,
             True,
             None,
@@ -1583,7 +1601,7 @@ def test_stream_parser_handles_chunked_tokens_and_rejects_bad_numbers_early() ->
 
     source = ShortReads("[1e " + " " * 10_000 + "]")
     with io.StringIO() as spool, pytest.raises(ValueError, match="invalid JSON number"):
-        certificates._JsonStream(source, spool).read()
+        certificates.stream._JsonStream(source, spool).read()
     assert source.tell() < 10
 
 
@@ -2620,7 +2638,9 @@ everything else that a rule reads is a premise."""
 
 def _premises(rule: str, statement: dict[str, Any]) -> dict[str, Any]:
     """What a statement takes as given: what its rule reads, without the witnesses."""
-    kept = copy.deepcopy({field: statement[field] for field in certificates._FIELDS[rule]})
+    kept = copy.deepcopy(
+        {field: statement[field] for field in certificates.statement_reader._FIELDS[rule]}
+    )
     for path in _WITNESSES.get(rule, ()):
         inside = kept
         for key in path[:-1]:
@@ -2662,7 +2682,7 @@ def _changed(value: Any, path: tuple[Any, ...] = ()) -> Iterator[tuple[tuple[Any
 
 
 def test_every_rule_that_writes_its_own_words_has_programs_to_change() -> None:
-    assert set(_SAMPLES) == certificates._EXPLICIT_WORDS
+    assert set(_SAMPLES) == certificates.statement_reader._EXPLICIT_WORDS
 
 
 @pytest.mark.parametrize("rule", sorted(_SAMPLES))
@@ -2675,7 +2695,9 @@ def test_changing_any_premise_changes_the_words_or_is_refused(rule: str) -> None
         for number, statement in enumerate(data["statements"]):
             if statement["rule"] != rule:
                 continue
-            fields = {field: statement[field] for field in certificates._FIELDS[rule]}
+            fields = {
+                field: statement[field] for field in certificates.statement_reader._FIELDS[rule]
+            }
             for path, changed in _changed(fields):
                 if any(path[: len(witness)] == witness for witness in _WITNESSES.get(rule, ())):
                     continue

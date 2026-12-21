@@ -3,8 +3,8 @@ from fractions import Fraction
 import pytest
 
 from totum import ChemError, certificates, exact, measured, source, use
-from totum.library import LIBRARY, check_once
-from totum.witness import Book
+from totum.checking.library import LIBRARY, check_once
+from totum.prover.witness.book import Book
 
 REFERENCE = source("test-information-reading", "Zero-error measurement")
 

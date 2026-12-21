@@ -184,7 +184,7 @@ invariant. The result of `indexed` is a `repeats` theorem about every finite pre
 ## What it does not do
 
 - **The starting index of a power series tail.** `power`, `majorant`, and `power_size` are inputs standing for `x^n`,
-  `C q^n`, and `s^n`. The [`power_series_tail` constructor](../../src/totum/series.py#L167) puts recurrences
+  `C q^n`, and `s^n`. The [`power_series_tail` constructor](../../src/totum/prover/series.py#L167) puts recurrences
   in the certificate: the checker checks that each step
   updates `series_power` by multiplying by `point`, `series_power_size` by `size`, and `series_majorant` by
   `shrink`, and checks the tail and bound claims from those values. It does not check that the three starting

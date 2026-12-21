@@ -5,7 +5,7 @@ measure that product far better than either factor. This program supplies the no
 Earth, and Jupiter used in orbit calculations, as well as reference orbital elements and periods.
 """
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 _constants = use("constants")
 _c = _constants.speed_of_light

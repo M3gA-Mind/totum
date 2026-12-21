@@ -16,7 +16,7 @@ current-voltage curve of a real device was read, so the MOSFET is held against a
 three-dimensional bands, and glasses are not covered.
 """
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

@@ -16,7 +16,7 @@ temperature is checked against others, who used rockets, balloons, the South Pol
 the stars.
 """
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 # The library's constants, its rules for errors, the growth of space, and the
 # oldest light.

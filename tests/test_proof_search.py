@@ -10,22 +10,13 @@ from typing import Any
 
 import pytest
 
-from totum import (
-    ChemError,
-    certificates,
-    given,
-    polynomials,
-    prover,
-    prover_core,
-    quantity,
-    show,
-    unknown,
-)
-from totum.checker import check
-from totum.evidence import gather
-from totum.polynomials import Polynomial, solve_nonnegative
-from totum.prover import nothing_given
-from totum.witness import Book
+from totum import ChemError, certificates, given, prover, quantity, show, unknown
+from totum.checking.checker import check
+from totum.checking.evidence import gather
+from totum.prover import nothing_given, polynomials
+from totum.prover.core import search as prover_search
+from totum.prover.polynomials import Polynomial, solve_nonnegative
+from totum.prover.witness.book import Book
 
 
 @pytest.fixture(autouse=True)
@@ -211,7 +202,7 @@ def sizes_of_programs(monkeypatch: pytest.MonkeyPatch) -> list[int]:
         seen.append(len(columns))
         return solve(columns, target, preferred)
 
-    monkeypatch.setattr(prover_core, "solve_nonnegative", noted)
+    monkeypatch.setattr(prover_search, "solve_nonnegative", noted)
     return seen
 
 
@@ -225,7 +216,7 @@ def long_searches(monkeypatch: pytest.MonkeyPatch) -> list[Polynomial]:
             seen.append(goal)
         return searched(goal, *rest, **how)
 
-    monkeypatch.setattr(prover_core, "_searched", noted)
+    monkeypatch.setattr(prover_search, "_searched", noted)
     return seen
 
 

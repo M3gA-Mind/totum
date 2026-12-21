@@ -25,8 +25,8 @@ from totum import (
     sqrt,
     turn,
 )
-from totum.evidence import gather
-from totum.turns import _degree, _equation
+from totum.checking.evidence import gather
+from totum.numbers.turns import _degree, _equation
 
 I = turn(Fraction(1, 4))  # noqa: E741
 ROOT_2: Any = turn(Fraction(1, 8)) + turn(Fraction(-1, 8))

@@ -77,7 +77,7 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `emerges` | that the series and the boxes of what is left, put into the rates, map each box into itself and shrink distances, so there is one motion that is regular at the clock 0 in them, and that `goal` is true at `until`. See [singular points](../singular.md) |
 
 Each rule reads `rule`, `atoms`, `given`, `always`, `start`, `throughout`, and `goal`, and the fields of its own:
-`_FIELDS` in `certificates.py` lists them. A field that its rule does not read is refused, as are those of a link,
+`_FIELDS` in `certificates/statement_reader.py` lists them. A field that its rule does not read is refused, as are those of a link,
 an event, or a step. Each statement says something: a claim in `always` or `goal`, or, for `encloses`, that the
 motion goes on for its time, or, for `tells`, an ending.
 

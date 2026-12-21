@@ -1,6 +1,7 @@
 import ast
 import json
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -10,12 +11,12 @@ from types import ModuleType
 import pytest
 
 from totum import certificates
-from totum.checker import check, check_file, run
+from totum.checking.checker import check, check_file, run
+from totum.checking.library import check_once
 from totum.cli import _certified, main
-from totum.exactness import without_floats
-from totum.library import check_once
-from totum.records import frozen
-from totum.witness import Book
+from totum.numbers.exactness import without_floats
+from totum.prover.witness.book import Book
+from totum.search.records import frozen
 
 EXAMPLES = Path(__file__).parent.parent / "examples"
 HEADER = "from totum import *\n"
@@ -730,10 +731,13 @@ def test_five_cell_claims_pass_strict_certification_and_replay_without_totum(
     assert "a Farkas ray rules out steady state" in production[-1]
     assert "reaction 1 requires at least 1/1000 mol/s" in production[-1]
 
-    checker = tmp_path / "certificates.py"
-    checker.write_bytes(Path(certificates.__file__).read_bytes())
+    shutil.copytree(
+        Path(certificates.__file__).parent,
+        tmp_path / "certificates",
+        ignore=shutil.ignore_patterns("__pycache__"),
+    )
     replay = subprocess.run(
-        [sys.executable, "-I", "-S", checker.name, proofs.name],
+        [sys.executable, "-I", "-S", "certificates", proofs.name],
         cwd=tmp_path,
         capture_output=True,
         text=True,

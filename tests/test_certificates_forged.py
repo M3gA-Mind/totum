@@ -12,8 +12,8 @@ import pytest
 from conftest import add_normalized_construction
 
 from totum import certificates
-from totum.checker import check
-from totum.witness import Book
+from totum.checking.checker import check
+from totum.prover.witness.book import Book
 
 
 def _returns_certificate() -> dict[str, Any]:
@@ -353,7 +353,7 @@ _MOTION_RULES = ("lasts", "hits", "settles", "reaches", "encloses")
 
 def test_every_statement_rule_has_a_forgery_case() -> None:
     assert {rule for rule, *_ in _STATEMENT_CASES} | {*_MOTION_RULES, "returns"} == set(
-        certificates._FIELDS
+        certificates.statement_reader._FIELDS
     )
 
 
@@ -742,7 +742,7 @@ def test_refuses_a_forged_checker_only_proof_step(kind: str) -> None:
 
 def test_every_primitive_step_has_a_forgery_case() -> None:
     assert not _WRITER_STEPS.keys() & _CHECKER_STEPS.keys()
-    assert _WRITER_STEPS.keys() | _CHECKER_STEPS.keys() == certificates._STEPS
+    assert _WRITER_STEPS.keys() | _CHECKER_STEPS.keys() == certificates.steps._STEPS
 
 
 @pytest.mark.parametrize("field", ["each", "large"])

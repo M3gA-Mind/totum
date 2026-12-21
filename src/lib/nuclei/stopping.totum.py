@@ -3,7 +3,7 @@
 Multiply the mass stopping power by the water density to get the mean energy lost per length.
 """
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

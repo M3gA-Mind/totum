@@ -19,7 +19,7 @@ to turn one face to its planet. The orbit is a circle and the planet's spin is n
 Sun's tide on the Earth is not here.
 """
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

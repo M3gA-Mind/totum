@@ -97,7 +97,7 @@ CASES: list[tuple[str, str]] = [
 
 def answer(program: str) -> str:
     """What the checker says of a program, in a few words."""
-    from totum.checker import check
+    from totum.checking.checker import check
 
     result = check(dedent(HEAD) + dedent(program), "benchmark.totum.py")
     if result.ok:

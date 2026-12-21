@@ -6,10 +6,10 @@ from collections.abc import Iterator
 import pytest
 
 from totum import ChemError, certificates, given, lasts, sqrt, unknown
-from totum.checker import check
-from totum.evidence import gather
+from totum.checking.checker import check
+from totum.checking.evidence import gather
 from totum.prover import nothing_given
-from totum.witness import Book
+from totum.prover.witness.book import Book
 
 
 @pytest.fixture(autouse=True)

@@ -14,8 +14,8 @@ from totum import (
     point,
     use,
 )
-from totum.checker import check
-from totum.witness import Book
+from totum.checking.checker import check
+from totum.prover.witness.book import Book
 
 
 def test_exact_points_and_squared_distance() -> None:

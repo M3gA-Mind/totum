@@ -19,7 +19,7 @@ The last of `int cos u du = 0` already holds, with `whole_turn(1)` as the end. T
 step here has its own refusal tests, and the checker recomputes every value.
 
 The design read for this change was ADRs 33, 34, and 35, the integral and wave code of `prover.py` and
-`certificates.py`, and `docs/specs/integrals.md`. No outside paper was read. No float is used.
+`certificates/`, and `docs/specs/integrals.md`. No outside paper was read. No float is used.
 
 ## Decision
 

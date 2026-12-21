@@ -9,7 +9,7 @@ It looks for nothing else. How large a count may be, and whether it has to be a 
 each program to say.
 """
 
-from totum.library_inputs import check_numbers as _check_numbers
+from totum.checking.library_inputs import check_numbers as _check_numbers
 
 
 def no_truth_values(**numbers):

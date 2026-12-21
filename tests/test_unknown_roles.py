@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from totum import ChemError, unknown
-from totum.checker import check
+from totum.checking.checker import check
 from totum.cli import main
 
 

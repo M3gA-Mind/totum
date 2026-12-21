@@ -22,8 +22,8 @@ from totum import (
     sqrt,
     whole_turn,
 )
-from totum.checker import check
-from totum.witness import Book
+from totum.checking.checker import check
+from totum.prover.witness.book import Book
 
 
 def _sine_and_cosine_cases() -> list[tuple[Callable[[Any], Any], str, str, Callable[[Any], Any]]]:
@@ -354,7 +354,7 @@ def test_checker_recomputes_a_changed_symbolic_end_instead_of_keeping_its_value(
     data = _symbolic_sine_certificate()
     statement, n, one = _parts(data)
     one["at_to"][0][1] = []
-    atoms = certificates._read_atoms(statement["atoms"])
+    atoms = certificates.atom_reader._read_atoms(statement["atoms"])
     assert atoms[n].value == {}
     assert "the parts do not add up to the goal" in _why(data)
 

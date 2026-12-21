@@ -8,7 +8,7 @@ synchrotron loss, and the scattering of light by a free electron (Thomson).
 
 # `middle` is the middle of a quantity's error bound, for a range that must
 # never raise.
-from totum.units import middle
+from totum.numbers.units import middle
 
 # The constants of nature: the speed of light, the charge of a proton, and the
 # constants of empty space, eps0 for electric fields and mu0 for magnetic ones.

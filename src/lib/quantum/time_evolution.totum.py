@@ -7,7 +7,7 @@ a proven bound on what is left out, so a result can be trusted as far as its err
 Energies and times may have units, with `hbar` from `constants`. With plain numbers hbar is 1.
 """
 
-from totum.units import _provenance, middle
+from totum.numbers.units import _provenance, middle
 
 _constants = use("constants")
 _m = use("matrices")

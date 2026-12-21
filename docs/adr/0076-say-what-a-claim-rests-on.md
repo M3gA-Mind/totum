@@ -32,7 +32,7 @@ Every theorem claim receives one or more trust labels:
   certificate for the claim.
 - **outside**: its result depends on a module outside the documented standard-library
   allowlist. Such a package may be installed optionally and used to search, fit, or
-  simulate. It may not be imported by Totum core or `certificates.py`, and cannot by
+  simulate. It may not be imported by Totum core or `certificates/`, and cannot by
   itself establish a claim.
 - **law**: rests on a library law, reduction, or measured value. This label describes
   the premise, not a guarantee that nature follows it.

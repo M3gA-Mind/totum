@@ -13,7 +13,7 @@ Energies and ordering require interactions.
 
 from math import comb as _choose
 
-from totum.exactness import integer_product as _product
+from totum.numbers.exactness import integer_product as _product
 
 _angular = use("angular_momentum")
 _counting = use("counting")

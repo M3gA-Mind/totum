@@ -28,7 +28,7 @@ This is a picture and not a derivation. What it fits, and what it does not:
   about 2 fm. The flat well stands for all of them together.
 """
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

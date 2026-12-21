@@ -1,6 +1,6 @@
 """Motion, force, and gravity, for things much slower than light."""
 
-from totum.units import as_quantity
+from totum.numbers.units import as_quantity
 
 _constants = use("constants")
 _force = unknown("force", unit="N")

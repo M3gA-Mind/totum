@@ -6,8 +6,8 @@ for two single-site observables in a finite open chain, with site spacing and hb
 Exact states and probabilities use numbers without error bounds or measurement marks.
 """
 
-from totum.units import _provenance
-from totum.units import as_quantity as _as_quantity
+from totum.numbers.units import _provenance
+from totum.numbers.units import as_quantity as _as_quantity
 
 _m = use("matrices")
 _mixed = use("mixed_states")

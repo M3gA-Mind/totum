@@ -15,8 +15,8 @@ import pytest
 from conftest import add_normalized_construction
 
 from totum import certificates
-from totum.checker import check
-from totum.witness import Book
+from totum.checking.checker import check
+from totum.prover.witness.book import Book
 
 HEAD = """
 from totum import *
@@ -614,7 +614,7 @@ def test_an_integral_with_a_log_is_not_its_value_until_its_step() -> None:
     Were the integral rewritten as its value, as one of a polynomial is, the difference would be
     zero with no step at all, for any `b` above zero.
     """
-    run = certificates.Run(certificates._read_atoms(deepcopy(ATOMS)), [])
+    run = certificates.Run(certificates.atom_reader._read_atoms(deepcopy(ATOMS)), [])
     run.go(
         [
             ["given", ">=", THE_AREA, True],
@@ -628,7 +628,7 @@ def test_an_integral_with_a_log_is_not_its_value_until_its_step() -> None:
 
 def test_an_integral_with_a_log_that_is_given_gives_its_parts_no_value() -> None:
     """The integral of `1 / x` from -2 to -1 is a number, and the log of -1 is not."""
-    run = certificates.Run(certificates._read_atoms(deepcopy(ATOMS)), [])
+    run = certificates.Run(certificates.atom_reader._read_atoms(deepcopy(ATOMS)), [])
     run.go([["given", ">=", THE_AREA, True]])
     with pytest.raises(certificates.Refused, match="an atom may have no value"):
         run.go([["log_bound", LOG_B]])
@@ -691,16 +691,19 @@ def test_an_integral_with_a_log_takes_no_wave_inside() -> None:
 
 def test_an_integral_with_a_log_does_not_change_where_its_end_moves() -> None:
     """In a motion the rate of such an integral is not that of its value: it is refused."""
-    atoms = certificates._read_atoms(deepcopy(ATOMS))
-    area = certificates._atom(AREA)
-    assert certificates._change(atoms, area, {X: certificates._number(1)}, set()) == {}
+    atoms = certificates.atom_reader._read_atoms(deepcopy(ATOMS))
+    area = certificates.polynomials._atom(AREA)
+    assert (
+        certificates.formulas._change(atoms, area, {X: certificates.polynomials._number(1)}, set())
+        == {}
+    )
     with pytest.raises(certificates.Refused, match="depends on a name that changes"):
-        certificates._change(atoms, area, {B: certificates._number(1)}, set())
+        certificates.formulas._change(atoms, area, {B: certificates.polynomials._number(1)}, set())
 
 
 def test_an_integral_with_a_log_depends_on_all_that_it_is_made_of() -> None:
-    atoms = certificates._read_atoms(deepcopy(ATOMS))
-    assert certificates._unknowns(atoms, certificates._atom(AREA)) == {X, B}
+    atoms = certificates.atom_reader._read_atoms(deepcopy(ATOMS))
+    assert certificates.formulas._unknowns(atoms, certificates.polynomials._atom(AREA)) == {X, B}
 
 
 DECAY_TO_INFINITY = """

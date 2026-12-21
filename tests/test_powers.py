@@ -29,11 +29,11 @@ from totum import (
     sqrt,
     unknown,
 )
-from totum.checker import check
-from totum.evidence import gather
-from totum.exactness import power
+from totum.checking.checker import check
+from totum.checking.evidence import gather
+from totum.numbers.exactness import power
 from totum.prover import nothing_given
-from totum.witness import Book
+from totum.prover.witness.book import Book
 
 HEAD = """
 from totum import *

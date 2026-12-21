@@ -6,7 +6,7 @@ from typing import cast
 import pytest
 
 from totum import ChemError, Quantity, fit, source, theorem
-from totum.tables import read_csv_table
+from totum.numbers.tables import read_csv_table
 
 
 def test_a_fit_cannot_be_tested_on_its_own_data(tmp_path: Path) -> None:

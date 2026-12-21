@@ -11,9 +11,9 @@ from typing import Any
 import pytest
 
 from totum import certificates
-from totum.checker import check, check_file
-from totum.library import LIBRARY, check_once
-from totum.witness import Book
+from totum.checking.checker import check, check_file
+from totum.checking.library import LIBRARY, check_once
+from totum.prover.witness.book import Book
 
 
 def partial_proof(source: str) -> dict[str, Any]:
@@ -549,9 +549,9 @@ def test_every_function_word_that_a_formula_prints_is_a_reserved_field_name() ->
     from collections.abc import Callable
 
     sources: list[Callable[..., object]] = [
-        certificates._formula_in_words,
-        certificates._read_residual,
-        certificates._read_first_order,
+        certificates.words._formula_in_words,
+        certificates.rules_numbers._read_residual,
+        certificates.rules_numbers._read_first_order,
     ]
     printed: set[str] = set()
     for function in sources:
@@ -569,7 +569,7 @@ def test_every_function_word_that_a_formula_prints_is_a_reserved_field_name() ->
         "floor",
         "whole_turn",
     } <= printed
-    assert printed <= certificates._FUNCTION_WORDS
+    assert printed <= certificates.atoms._FUNCTION_WORDS
 
 
 def test_a_field_applied_at_an_argument_of_another_unit_is_refused_in_the_prover() -> None:

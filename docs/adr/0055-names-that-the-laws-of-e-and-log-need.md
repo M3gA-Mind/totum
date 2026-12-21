@@ -56,7 +56,7 @@ fact holds above zero is drawn there. Without that, three names given above zero
 tries, and what is given with an equality is met by almost none. `_a_case` is the first of `_cases` with no
 signs, and draws as it did.
 
-`certificates.py` is not changed. Every step that these proofs use was there: `exp_zero`, `exp_add`, `exp_log`,
+`certificates/` is not changed. Every step that these proofs use was there: `exp_zero`, `exp_add`, `exp_log`,
 `log_exp`, `exp_mono`, `log_mono`.
 
 ## Why it is sound

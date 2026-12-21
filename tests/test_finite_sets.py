@@ -13,8 +13,8 @@ import pytest
 from conftest import add_normalized_construction
 
 from totum import certificates
-from totum.checker import check, run
-from totum.witness import Book
+from totum.checking.checker import check, run
+from totum.prover.witness.book import Book
 
 DOCS = Path(__file__).parent.parent / "docs"
 
@@ -476,7 +476,9 @@ def test_refuses_the_rate_of_a_least() -> None:
         certificates.Atom("least", members=({((0, 1),): Fraction(1)}, {((1, 1),): Fraction(1)}))
     )
     with pytest.raises(certificates.Refused, match="has no rate"):
-        certificates._change(atoms, {((2, 1),): Fraction(1)}, {0: {(): Fraction(1)}}, set())
+        certificates.formulas._change(
+            atoms, {((2, 1),): Fraction(1)}, {0: {(): Fraction(1)}}, set()
+        )
 
 
 def test_refuses_a_least_that_another_statement_uses_as_an_atom() -> None:
@@ -845,8 +847,8 @@ def test_the_product_of_gaps_is_not_built_for_a_least_of_many_members(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Above the member limit the product is skipped before it is built, not only left out."""
-    from totum import prover_finite_sets
-    from totum.prover_core import _multiply
+    from totum.prover import finite_sets as prover_finite_sets
+    from totum.prover.core.arithmetic import _multiply
 
     names = [f"v{n}" for n in range(prover_finite_sets._ATTAINED + 6)]
     sizes: list[int] = []

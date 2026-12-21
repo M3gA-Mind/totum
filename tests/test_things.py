@@ -7,7 +7,7 @@ from fractions import Fraction
 import pytest
 
 from totum import ChemError, quantity, sample, sin, thing
-from totum.language import Thing
+from totum.language.things import Thing
 
 COIN = {"heads": Fraction(1, 2), "tails": Fraction(1, 2)}
 

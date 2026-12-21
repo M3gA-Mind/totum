@@ -19,7 +19,7 @@ from totum import (
     source,
     sqrt,
 )
-from totum.units import middle
+from totum.numbers.units import middle
 
 
 def test_units_are_exact() -> None:

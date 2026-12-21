@@ -40,11 +40,11 @@ from totum import (
     use,
 )
 from totum.certificates import check as replay
-from totum.checker import check
-from totum.evidence import gather
-from totum.polynomials import Polynomial
+from totum.checking.checker import check
+from totum.checking.evidence import gather
 from totum.prover import Claim, _adds_up, _Fact, nothing_given
-from totum.witness import Book
+from totum.prover.polynomials import Polynomial
+from totum.prover.witness.book import Book
 
 
 @pytest.fixture(autouse=True)
@@ -57,30 +57,14 @@ def _inside_a_claim(request: pytest.FixtureRequest) -> Iterator[None]:
 @pytest.mark.parametrize(
     ("module", "names"),
     [
-        (
-            "prover_motions",
-            (
-                "Motion",
-                "change",
-                "eventually",
-                "gronwall",
-                "happens",
-                "hits",
-                "lasts",
-                "lift_angle",
-                "motion",
-                "no_closed_orbit",
-                "returns",
-                "settles",
-                "settles_at",
-            ),
-        ),
-        (
-            "prover_integrals",
-            ("abs_wave_integral", "by_parts", "integral", "integral_substitution"),
-        ),
-        ("prover_events", ("event",)),
-        ("prover_finite_sets", ("greatest", "least")),
+        ("motions.system", ("Motion", "change", "motion")),
+        ("motions.eventually", ("eventually", "happens", "returns")),
+        ("motions.lasting", ("gronwall", "lasts", "lift_angle", "no_closed_orbit")),
+        ("motions.limits", ("hits", "settles", "settles_at")),
+        ("integrals.definite", ("by_parts", "integral", "integral_substitution")),
+        ("integrals.windows", ("abs_wave_integral",)),
+        ("events", ("event",)),
+        ("finite_sets", ("greatest", "least")),
     ],
 )
 def test_claim_rules_live_in_their_modules_and_keep_their_exports(
@@ -89,7 +73,7 @@ def test_claim_rules_live_in_their_modules_and_keep_their_exports(
     for name in names:
         public = getattr(totum, name)
         assert public is getattr(prover, name)
-        assert public.__module__ == f"totum.{module}"
+        assert public.__module__ == f"totum.prover.{module}"
         assert public is getattr(import_module(public.__module__), name)
 
 

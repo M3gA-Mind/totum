@@ -28,7 +28,7 @@ electrons are at the edge of degeneracy. The measured stars are bigger or smalle
 model by a few percent to several, and that is not hidden: see the theorems.
 """
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

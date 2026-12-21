@@ -9,7 +9,7 @@ from textwrap import dedent, indent
 
 import pytest
 
-from totum.checker import Result, check
+from totum.checking.checker import Result, check
 
 HEAD = """
 x, y = unknown("x"), unknown("y")

@@ -7,7 +7,7 @@ opaque-layer balance follows Pierrehumbert, *Principles of Planetary Climate* (2
 and the equal upward and downward longwave emission is the blackbody-layer energy balance.
 """
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 _counting = use("counting")
 _energy = use("energy_balance")

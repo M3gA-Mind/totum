@@ -20,10 +20,10 @@ from totum import (
     unknown,
     water,
 )
-from totum.checker import check, check_file
-from totum.chemistry import Mixture
-from totum.library import LIBRARY
-from totum.witness import Book
+from totum.checking.checker import check, check_file
+from totum.checking.library import LIBRARY
+from totum.chemistry.species import Mixture
+from totum.prover.witness.book import Book
 
 
 def test_a_formal_species_can_be_created_by_a_reaction() -> None:
@@ -838,7 +838,7 @@ def test_a_gene_whose_reaction_must_carry_flux_is_essential_despite_a_parallel_r
     """Deleting a column also drops its bounds, which once made the gene look dispensable."""
     data = _essentiality(FORCED_A)
     assert _proof(data)["knockout"] == {"kind": "flux_forced", "reaction": 0}
-    words = certificates._production_words(_proof(data))
+    words = certificates.network_production._production_words(_proof(data))
     assert "reaction 1 is deleted but must carry at least 1 mol/s" in words[-1]
     assert check(
         _ESSENTIALITY.replace("CLAIM", f"not {FORCED_A}").replace("OBJECTIVE", "1")

@@ -5,7 +5,7 @@ Every circuit here is a lumped one, with ideal parts. The formulas are held agai
 circuits followed step by step, with Kirchhoff's voltage law and Faraday's law at each step.
 """
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

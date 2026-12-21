@@ -6,7 +6,7 @@ lowers state 1 into state 0 at rate Γ. The optical Bloch model includes this de
 Ramsey interrogation uses two ideal, equal-phase π/2 pulses and a coherent dark time.
 """
 
-from totum.units import as_quantity, middle
+from totum.numbers.units import as_quantity, middle
 
 use("sources")
 

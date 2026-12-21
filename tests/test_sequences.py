@@ -12,7 +12,6 @@ from totum import (
     ChemError,
     Genotypes,
     Sequence,
-    checker,
     dna,
     protein,
     read_fasta,
@@ -20,7 +19,8 @@ from totum import (
     read_genotypes,
     rna,
 )
-from totum.checker import check_file
+from totum.checking import checker
+from totum.checking.checker import check_file
 from totum.cli import main
 
 TWENTY_THREE = """\

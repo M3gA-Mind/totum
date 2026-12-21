@@ -189,7 +189,7 @@ There, all that was given, kept, and answered is true of its numbers. The theore
 that start, what the answer says. A number in `some` is made of numbers that are there by then, and nothing that the
 theorems take for true is about a number in `for_each`. So the first is there before the second is chosen.
 
-`_check_tells` in `certificates.py` is the rule. For each answer it makes the statement that a `joined` would show, and has
+`_check_tells` in `certificates/rules_methods.py` is the rule. For each answer it makes the statement that a `joined` would show, and has
 it checked as any other. Beside that it asks only for proofs about the numbers of the method, each made without a motion:
 the method has to stop also where nothing moves.
 

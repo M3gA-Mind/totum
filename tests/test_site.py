@@ -12,7 +12,7 @@ from typing import Any
 
 import pytest
 
-from totum.evidence import Evidence
+from totum.checking.evidence import Evidence
 
 MARKS = [
     field.name
@@ -109,7 +109,7 @@ def test_says_everything_a_claim_rests_on(
     }
     relies = special.get(mark, f"note({mark}=True)")
     found = check_program(
-        "from totum.evidence import note\n"
+        "from totum.checking.evidence import note\n"
         f"@theorem\ndef it_holds():\n    {relies}\n    return True\n"
     )
     # What settles is always said to do so among what is assumed, too.

@@ -5,9 +5,9 @@ from fractions import Fraction
 import pytest
 
 from totum import certificates, check_linear_program_certificate
-from totum.checker import check
-from totum.linear_programs import FarkasCertificate, OptimumCertificate, infeasible, optimum
-from totum.witness import Book
+from totum.algebra.linear_programs import FarkasCertificate, OptimumCertificate, infeasible, optimum
+from totum.checking.checker import check
+from totum.prover.witness.book import Book
 
 
 def test_optimum_is_checked_by_its_dual() -> None:

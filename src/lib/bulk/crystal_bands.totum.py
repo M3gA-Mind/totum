@@ -50,7 +50,7 @@ Sources, all read for this program:
 
 from functools import cache as _cache
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

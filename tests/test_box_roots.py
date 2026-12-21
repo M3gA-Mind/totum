@@ -10,18 +10,17 @@ import pytest
 from totum import (
     ChemError,
     Unknown,
-    box_roots,
     certificates,
     check_krawczyk_certificate,
     exact,
     exp,
     quantity,
     root_in,
-    shells,
     unknown,
 )
-from totum.checker import check
-from totum.witness import Book
+from totum.algebra import box_roots, shells
+from totum.checking.checker import check
+from totum.prover.witness.book import Book
 
 
 def test_krawczyk_shows_the_only_root_of_x_cubed_minus_two_in_a_box() -> None:
@@ -169,12 +168,12 @@ def test_the_interval_newton_image_agrees_with_the_checker_on_random_witnesses()
             for _ in range(size)
         ]
         assert box_roots._newton_image(box, values, jacobian, inverse) == (
-            certificates._krawczyk_image(box, values, jacobian, inverse)
+            certificates.box_roots._krawczyk_image(box, values, jacobian, inverse)
         )
 
 
 def test_the_finders_of_poles_share_no_newton_kernel_with_the_checker() -> None:
-    assert box_roots._newton_image is not certificates._krawczyk_image
+    assert box_roots._newton_image is not certificates.box_roots._krawczyk_image
     assert not hasattr(box_roots, "_krawczyk_image")
     assert not hasattr(shells, "_krawczyk_image")
     assert vars(shells)["_newton_image"] is box_roots._newton_image

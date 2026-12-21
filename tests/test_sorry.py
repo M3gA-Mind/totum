@@ -7,7 +7,7 @@ from textwrap import dedent
 import pytest
 
 from totum import ChemError, sorry, theorem
-from totum.checker import Result, check, run
+from totum.checking.checker import Result, check, run
 from totum.cli import main
 
 HEADER = "from totum import *\n\n"

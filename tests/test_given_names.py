@@ -29,7 +29,7 @@ def test_editor_import_preserves_given_for_checked_theorems() -> None:
             dedent(
                 r'''
                 import totum.prelude
-                from totum.checker import check
+                from totum.checking.checker import check
 
                 program = """
                 x = unknown("x")

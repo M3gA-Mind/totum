@@ -25,7 +25,7 @@ claim in unknowns.
 
 ## Decision
 
-The second. `src/totum/vectors.py` adds `Vector` and `Matrix`, with `vector`, `matrix`, `dot`, `cross`,
+The second. `src/totum/algebra/vectors.py` adds `Vector` and `Matrix`, with `vector`, `matrix`, `dot`, `cross`,
 `norm_squared`, `det`, `transpose`, and the operators `+`, `-`, `*` by a number, `/` by a number, `==`,
 and `@`. The size is fixed when the object is made. Each operation checks sizes and units, and refuses what
 does not fit.
@@ -42,7 +42,7 @@ does not fit.
 - There is no `norm`. A length is `sqrt(norm_squared(u))`, which uses the root that the prover already
   knows.
 
-`certificates.py` is not changed. The prover is not changed. No checker is made laxer. No test was
+`certificates/` is not changed. The prover is not changed. No checker is made laxer. No test was
 changed.
 
 ## Why it is sound
@@ -87,7 +87,7 @@ spec. The tests narrow it:
 
 ## What was decided against
 
-- A checker atom for a dot product. It would be new code in `certificates.py` for no claim that scalar
+- A checker atom for a dot product. It would be new code in `certificates/` for no claim that scalar
   formulas cannot make.
 - A `norm` that is a root. It would hide where a square root is taken, and a root carries a bound that
   a reader should see.

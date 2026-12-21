@@ -22,7 +22,7 @@ a unit.
 from functools import cache as _cache
 
 # The middle of a bounded number, for estimates that say they are estimates.
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

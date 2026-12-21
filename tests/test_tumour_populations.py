@@ -1,13 +1,15 @@
 """Check the abstract tumour population model through the library and proof checker."""
 
+import shutil
 import subprocess
 import sys
+from pathlib import Path
 
 import pytest
 
 from totum import ChemError, certificates, use
+from totum.checking.library import LIBRARY
 from totum.cli import main
-from totum.library import LIBRARY
 
 
 @pytest.fixture(scope="module")
@@ -16,8 +18,14 @@ def checked_proofs(tmp_path_factory: pytest.TempPathFactory) -> str:
     model = LIBRARY / "cells" / "tumour_populations.totum.py"
     proof = tmp_path / "proof.json"
     assert main(["--no-sorry", "--proofs", str(proof), str(model)]) == 0
+    shutil.copytree(
+        Path(certificates.__file__).parent,
+        tmp_path / "certificates",
+        ignore=shutil.ignore_patterns("__pycache__"),
+    )
     checked = subprocess.run(
-        [sys.executable, "-I", certificates.__file__, str(proof)],
+        [sys.executable, "-I", "certificates", str(proof)],
+        cwd=tmp_path,
         capture_output=True,
         text=True,
         check=True,

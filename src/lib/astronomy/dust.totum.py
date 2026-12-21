@@ -17,7 +17,7 @@ theorems say where they agree with later measurements and where they do not (the
 curve of 1989 is 20% to 50% too high, so it is refused).
 """
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

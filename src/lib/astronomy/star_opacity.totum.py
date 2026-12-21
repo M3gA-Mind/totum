@@ -12,7 +12,7 @@ project, which computed them, between points a tenth apart in the logarithm of t
 
 from functools import lru_cache as _remembered
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 _constants = use("constants")
 _photons = use("photon_scattering")

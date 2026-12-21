@@ -17,8 +17,8 @@ form. Whirls smaller than a few cells are lost.
 from functools import cache as _cache
 from math import lcm as _lcm
 
-from totum.exactness import integer_sumprod as _sumprod
-from totum.units import middle as _middle
+from totum.numbers.exactness import integer_sumprod as _sumprod
+from totum.numbers.units import middle as _middle
 
 _fluids = use("fluids")
 _viscous = use("viscous_flow")

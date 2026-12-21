@@ -3,8 +3,8 @@ from fractions import Fraction
 import pytest
 
 from totum import ChemError, certificates, quantity
-from totum.library import LIBRARY, check_once
-from totum.witness import Book
+from totum.checking.library import LIBRARY, check_once
+from totum.prover.witness.book import Book
 
 
 def test_bernoulli_and_stagnation_temperature_replay_from_euler() -> None:

@@ -42,9 +42,9 @@ from totum import (
     triple,
     water,
 )
-from totum.bonding import electrons_outside_the_core
-from totum.elements import ELEMENTS
-from totum.graphs import Graph, holds, match
+from totum.chemistry.bonding import electrons_outside_the_core
+from totum.chemistry.elements import ELEMENTS
+from totum.chemistry.graphs import Graph, holds, match
 
 METHYL = C(H * 3)
 ETHANOL, ETHER = molecule(METHYL - C(H * 2) - O - H), molecule(METHYL - O - METHYL)

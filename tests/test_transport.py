@@ -3,7 +3,7 @@
 import pytest
 
 from totum import ChemError, agrees, exact, quantity, use
-from totum.library import LIBRARY, check_once
+from totum.checking.library import LIBRARY, check_once
 
 
 def test_boltzmann_relaxes_toward_equilibrium_and_requires_positive_time() -> None:

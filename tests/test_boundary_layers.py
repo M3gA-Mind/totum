@@ -3,8 +3,8 @@ from typing import Any
 import pytest
 
 from totum import ChemError, certificates, exact, use
-from totum.library import LIBRARY, check_once
-from totum.witness import Book
+from totum.checking.library import LIBRARY, check_once
+from totum.prover.witness.book import Book
 
 
 def test_blasius_wall_shear_uses_the_enclosed_shot_and_its_tail() -> None:

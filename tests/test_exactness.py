@@ -6,7 +6,7 @@ from fractions import Fraction
 import pytest
 
 from totum import ChemError
-from totum.exactness import integer_product, integer_sumprod, power
+from totum.numbers.exactness import integer_product, integer_sumprod, power
 
 
 class _IndexOnly:

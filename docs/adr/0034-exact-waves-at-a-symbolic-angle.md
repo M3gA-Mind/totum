@@ -131,7 +131,7 @@ exact wave with an inexact number is an error, as any other exact and inexact co
   `show(cos(whole_turn(k)) == 1)`, `show(sin(2 * pi_angle * k) == 0)`, and
   `show(cos(2 * pi_angle * k) == 1)` all pass, with `u = angle("u")` and `k = integer("k")`.
 - A theorem about a symbolic wave writes the atom kinds `whole`, `pi`, `whole_turn`, `sin`, and
-  `cos`, and `certificates.py` checks it without the prover. A tampered value or circle is
+  `cos`, and `certificates/` checks it without the prover. A tampered value or circle is
   refused.
 - `given(sin(u) == 1)` is refused, as no sampled rational angle has sine exactly 1. A sign or a
   bound, such as `given(sin(u) > 0)`, is found. So is the circle, as `given(s**2 + c**2 == 1)`

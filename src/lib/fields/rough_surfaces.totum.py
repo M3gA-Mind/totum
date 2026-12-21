@@ -15,7 +15,7 @@ from fractions import Fraction as _F
 from functools import cache as _cache
 
 from totum import *
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

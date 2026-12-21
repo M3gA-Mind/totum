@@ -24,7 +24,7 @@ from functools import cache as _cache
 from itertools import groupby as _groupby
 from math import factorial as _factorial
 
-from totum.units import middle as _middle
+from totum.numbers.units import middle as _middle
 
 _waves = use("plasma_waves")
 _PLAIN = int | type(exact(1))

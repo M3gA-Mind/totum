@@ -1,0 +1,311 @@
+"""The words that write a method that tells how a motion ends, for every exact start.
+
+`lasts`, `happens`, and `joined` say what follows from a start that something is known of. A
+question such as "does it come back?" is another one. The answer is not the same for every start,
+and what is asked is whether there is a way to find it: one method, for all starts, that always
+stops, and is never wrong.
+
+`ending` says what an answer means, with `says` for each thing that it says of the motion. `asks`,
+`goes_on`, `goes_by`, and `answers` are what a method is made of. `tells`, in `method_proofs.py`,
+shows that the method stops, and that each answer is true when it is given. The records that it
+returns, `Method` and the places in it, are here.
+"""
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
+
+from totum.errors import ChemError
+from totum.prover import (
+    Claim,
+    Placed,
+    Proof,
+    Shown,
+    Unknown,
+    Usable,
+    _alone,
+    _as_claims,
+    _is_ordinary_name,
+    _listed,
+    _mentions,
+    _names,
+    _pairs,
+)
+
+# --- What an answer means. ---
+
+
+@dataclass(frozen=True)
+class Says:
+    """One thing that an ending says of a motion. Make it with `says`."""
+
+    once: tuple[Claim, ...]
+    always: tuple[Claim, ...]
+    for_each: tuple[int, ...]
+
+
+@dataclass(frozen=True, eq=False)
+class Ending:
+    """One way in which a motion can go, as an answer of a method. Make it with `ending`."""
+
+    name: str
+    parts: tuple[Says, ...]
+    some: tuple[int, ...]
+
+    def __repr__(self) -> str:
+        return f"ending({self.name!r})"
+
+
+def _free_unknowns(found: object, word: str) -> tuple[int, ...]:
+    """The unknowns that stand for numbers of an ending: plain ones, with no bound."""
+    numbers = []
+    for one in _listed(found, word, "unknowns"):
+        name = _alone(one) if isinstance(one, Unknown) else None
+        if name is None or not _is_ordinary_name(name):
+            raise ChemError(f"`{word}` takes ordinary unknowns, as in {word}=[N], and not {one!r}")
+        if name.above is not None:
+            raise ChemError(
+                f"{name.text} is above {name.above} by its own bound. A number of an ending is "
+                "any number, or one that the method chooses, so make it without a bound"
+            )
+        if name.number in numbers:
+            raise ChemError(f"`{word}` has {name.text} twice")
+        numbers.append(name.number)
+    return tuple(numbers)
+
+
+def says(
+    once: Sequence[object] = (), always: Sequence[object] = (), for_each: Sequence[object] = ()
+) -> Says:
+    """One thing that an ending says of the motion from its start on.
+
+    All claims in `once` come true together, at the start or at a later moment, and all in `always`
+    are true from that moment on. Without `once`, they are true from the start on. Each unknown in
+    `for_each` may be any number, and it is said for each of them. So this says that `r` goes past
+    every number, and stays past it:
+
+        says(once=[r > N], always=[r > N], for_each=[N])
+
+    As with `happens`, the motion may end before the moment of `once` comes, as at a collision.
+    """
+    first, later = _as_claims(once, "once"), _as_claims(always, "always")
+    if not first and not later:
+        raise ChemError("say what is then so, as in says(always=[x > 0])")
+    numbers = _free_unknowns(for_each, "for_each")
+    for number in numbers:
+        if not any(_mentions(claim.of, {number}) for claim in (*first, *later)):
+            raise ChemError(
+                f"{_names[number].text} is in `for_each`, and nothing that is said is about it"
+            )
+    return Says(tuple(first), tuple(later), numbers)
+
+
+def ending(name: object, *parts: object, some: Sequence[object] = ()) -> Ending:
+    """One way in which a motion can go, which a method may give as its answer.
+
+    `name` is plain words, such as "it comes back". Each of `parts` is a `says`, and the ending says
+    all of them. An unknown in `some` is a number that there is, such as a size that a motion
+    never gets past. It is the same number in all parts, and it is there before any number in
+    `for_each` is chosen:
+
+        ending("it stays near", says(always=[r <= R]), some=[R])
+    """
+    plain = isinstance(name, str) and len(name) <= 80 and name.isascii()
+    if not (plain and isinstance(name, str) and name[:1].isalpha() and _is_plain_words(name)):
+        raise ChemError(
+            f"an ending has a name of plain words, such as 'it comes back', and not {name!r}"
+        )
+    if not parts or not all(isinstance(one, Says) for one in parts):
+        raise ChemError("say what an ending means, as in ending('it stays', says(always=[x > 0]))")
+    found = tuple(one for one in parts if isinstance(one, Says))
+    numbers = _free_unknowns(some, "some")
+    for number in numbers:
+        text = _names[number].text
+        if any(number in one.for_each for one in found):
+            raise ChemError(f"{text} cannot be both some number and any number")
+        if not any(_mentions(c.of, {number}) for one in found for c in (*one.once, *one.always)):
+            raise ChemError(f"{text} is in `some`, and nothing that is said is about it")
+    return Ending(name, found, numbers)
+
+
+def _is_plain_words(name: str) -> bool:
+    return all(word.isalnum() for word in name.split(" "))
+
+
+# --- What a method is made of. ---
+
+
+@dataclass(frozen=True, eq=False)
+class Asks:
+    """A question that a method asks of its numbers. Make it with `asks`."""
+
+    claim: Claim
+    yes: Step
+    no: Step
+
+
+@dataclass(frozen=True, eq=False)
+class GoesOn:
+    """A step that changes what a method keeps in mind. Make it with `goes_on`."""
+
+    after: Mapping[int, Unknown]
+    using: tuple[object, ...]
+
+
+@dataclass(frozen=True, eq=False)
+class Answers:
+    """The end of a method: an ending, and why it is true. Make it with `answers`."""
+
+    ending: Ending
+    because: tuple[object, ...]
+    some: Mapping[int, Unknown]
+    using: tuple[object, ...]
+
+
+@dataclass(frozen=True, eq=False)
+class GoesBy:
+    """A method that goes on as another theorem's method does. Make it with `goes_by`."""
+
+    theorem: Usable
+    using: tuple[object, ...]
+
+
+Step = Asks | GoesOn | GoesBy | Answers
+
+
+def _is_step(one: object) -> bool:
+    return isinstance(one, Asks | GoesOn | GoesBy | Answers)
+
+
+def asks(claim: object, yes: object, no: object) -> Asks:
+    """A method asks whether a comparison of its numbers is true, and takes one of two ways.
+
+    `yes` and `no` are each an `asks`, a `goes_on`, a `goes_by`, or an `answers`. What is shown on
+    each way may use the answer.
+    """
+    if not isinstance(claim, Claim):
+        raise ChemError(
+            f"a method asks for a comparison of unknowns, such as asks(x > 0, ...), not {claim!r}"
+        )
+    for one in (yes, no):
+        if not _is_step(one):
+            raise ChemError(
+                f"a method goes on with `asks`, `goes_on`, `goes_by`, or `answers` after a "
+                f"question, and not with {one!r}"
+            )
+    assert isinstance(yes, Asks | GoesOn | GoesBy | Answers)
+    assert isinstance(no, Asks | GoesOn | GoesBy | Answers)
+    return Asks(claim, yes, no)
+
+
+def goes_on(to: Sequence[object], using: Sequence[object] = ()) -> GoesOn:
+    """A method changes what it keeps in mind, all at once, and begins again at the top.
+
+    `to` has a pair for each number that changes, as in `goes_on([(n, n - 1)])`. `using` holds
+    claims and theorems about numbers that help to show what the step has to keep, as for `show`.
+    """
+    after = _pairs(to, "to")
+    if not after:
+        raise ChemError("say what the step changes, as in goes_on([(n, n - 1)])")
+    return GoesOn(after, tuple(_listed(using, "using", "claims and theorems")))
+
+
+def goes_by(theorem: object, using: Sequence[object] = ()) -> GoesBy:
+    """A method goes on as that of another theorem does, and gives what that one gives.
+
+    `theorem` is one that used `tells` about the same motion, from the same start, with the same
+    unknowns. What it was given has to follow from what is known by then. So a hard question can be
+    split by what a method can ask: one theorem for each side, and one that puts them together. Each
+    ending of that theorem has to be one here too. `using` is as for `answers`.
+    """
+    if isinstance(theorem, Placed):
+        raise ChemError("`goes_by` takes a theorem as it is, without `where`")
+    if not isinstance(theorem, Usable):
+        raise ChemError(f"`goes_by` takes a theorem by name, without calling it, not {theorem!r}")
+    return GoesBy(theorem, tuple(_listed(using, "using", "claims and theorems")))
+
+
+def answers(
+    which: object,
+    because: Sequence[object] = (),
+    some: Sequence[object] = (),
+    using: Sequence[object] = (),
+) -> Answers:
+    """A method stops, and says which ending it is.
+
+    `because` holds the theorems that show it, in the order in which `joined` would take them. If
+    the ending has several parts, it holds a list of theorems for each part. `some` has a pair for
+    each number that the ending says there is, as in `some=[(R, 2 * a)]`. `using` holds claims and
+    theorems about the numbers of the method, as for `show`. They are shown first, so they may say
+    why a number in `some` has a value, and then count for all of `because`.
+    """
+    if not isinstance(which, Ending):
+        raise ChemError(f"a method answers with an `ending`, and not with {which!r}")
+    return Answers(
+        which,
+        tuple(_listed(because, "because", "theorems")),
+        _pairs(some, "some"),
+        tuple(_listed(using, "using", "claims and theorems")),
+    )
+
+
+# --- A method with its proofs. ---
+
+
+@dataclass(frozen=True)
+class Asked:
+    """A question with what was known when it was asked, and what follows either answer."""
+
+    known: tuple[Claim, ...]
+    claim: Claim
+    yes: Place
+    no: Place
+
+
+@dataclass(frozen=True)
+class Went:
+    """A step with its proofs: that it keeps what it has to, and that what counts down falls."""
+
+    known: tuple[Claim, ...]
+    after: Mapping[int, Unknown]
+    keeps: tuple[Proof, ...]
+    count: Proof
+    falls: Proof
+
+
+@dataclass(frozen=True)
+class Answered:
+    """An answer with a theorem about the motion for each thing that it says."""
+
+    known: tuple[Claim, ...]
+    which: int
+    some: Mapping[int, Unknown]
+    named: tuple[Claim, ...]
+    """That each number in `some` is the one that was chosen for it, in the same order."""
+    parts: tuple[Shown, ...]
+
+
+@dataclass(frozen=True)
+class WentBy:
+    """The method of another theorem, and that what it was given is so."""
+
+    known: tuple[Claim, ...]
+    shown: Shown
+    given: tuple[Proof, ...]
+
+
+Place = Asked | Went | WentBy | Answered
+"""One place in a method, with all that can follow."""
+
+
+@dataclass(frozen=True)
+class Method:
+    """What `tells` was told of the method, with its proofs."""
+
+    begins: Mapping[int, Unknown]
+    keeps: tuple[Claim, ...]
+    first: tuple[Proof, ...]
+    """That what it keeps is so of the first numbers."""
+    count: tuple[Unknown, Unknown] | None
+    sure: Proof | None
+    """That what it counts down by is above zero."""
+    tree: Place

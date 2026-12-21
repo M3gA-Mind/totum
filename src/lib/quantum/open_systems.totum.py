@@ -9,7 +9,7 @@ States are matrices, as in `mixed_states`, and 0 is the state of lower energy.
 
 from itertools import product as _product
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 _m = use("matrices")
 _measurement = use("measurement")

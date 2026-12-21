@@ -1,0 +1,388 @@
+"""Writers of the statements that follow a motion through boxes: orbits, enclosures, emergence.
+
+`Stride` and `Path` are what `orbits.py` follows, `Enclosure` and `EmergencePath` what `flows.py`
+and `centres.py` follow. `atoms_to_follow`, `motion_unknowns`, `motion_denominators`, and
+`enclosure_rates` collect what they need from a motion. The `_write_*` functions here write
+`reaches` and `periodic_orbit`, `encloses`, `emerges`, `comes_back`, `handover`, and `tells`.
+"""
+
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
+from fractions import Fraction
+from typing import TYPE_CHECKING, Any
+
+from totum.certificates import Interval, Tube
+from totum.certificates.atoms import _atoms_in
+from totum.motions.methods import Asked, Method, Place, Went, WentBy
+from totum.prover.core.claims import Claim
+from totum.prover.core.state import _Name, _names
+from totum.prover.core.unknowns import Unknown, _all_names_in, _forgotten, _is_unknown, _unknowns_in
+from totum.prover.motion import Shown
+from totum.prover.proofs import Proof
+from totum.prover.witness.motions import _motion, _rate_of, _write_joined
+from totum.prover.witness.table import NotWritten, Polynomial, Step, _alone, _data, _Table
+from totum.prover.witness.writer import _one_of, _Writer
+
+if TYPE_CHECKING:
+    from totum.prover.witness.book import Book
+
+
+@dataclass(frozen=True)
+class Stride:
+    """One step of time in which a motion is followed."""
+
+    time: Fraction
+    start: list[Tube]
+    """What holds each atom, if its width were still that of the first moment."""
+    grow: list[int]
+    """How much wider each tube may get during the step."""
+    turned: list[list[int]] | None = None
+    """How to find the errors in these tubes from the end of the step before, if they are new."""
+
+    def tubes(self) -> list[Tube]:
+        """What holds each atom during all of the step."""
+        return [
+            Tube(tube.terms, tube.off + more, tube.one)
+            for tube, more in zip(self.start, self.grow, strict=True)
+        ]
+
+
+@dataclass(frozen=True)
+class Path:
+    """The steps in which a motion was followed, for the atoms that `atoms_to_follow` gives."""
+
+    many: int
+    """How many unknowns start anywhere between two numbers, and how many errors there are."""
+    most: tuple[int, int, int]
+    bits: int
+    steps: list[Stride]
+    when: Tube | None = None
+    """When the equality of the goal comes true in the last step, from 0 to 1."""
+    gaps: Sequence[Polynomial] = ()
+    """Sums of unknowns, such as x - y, that the formulas below are written with."""
+    changes: Sequence[Polynomial] = ()
+    """How fast each atom changes, where a gap is numbered after all atoms."""
+    of: Sequence[Polynomial] = ()
+    """What each root is of, and what each one over something is over."""
+
+
+def motion_denominators(formulas: Iterable[Unknown]) -> list[Polynomial]:
+    """Divisors whose domains are needed even if arithmetic removed their reciprocal."""
+    pending: list[object] = list(formulas)
+    seen: set[int] = set()
+    found: dict[tuple[tuple[Any, Fraction], ...], Polynomial] = {}
+    while pending:
+        part = pending.pop()
+        if isinstance(part, tuple):
+            pending.extend(part)
+        elif isinstance(part, Unknown) and id(part) not in seen:
+            seen.add(id(part))
+            for key in part.below:
+                found.setdefault(tuple(sorted(key.base.items())), dict(key.base))
+            construction = part._construction or part.shape
+            if construction is not None:
+                pending.extend(construction[1:])
+    return list(found.values())
+
+
+def motion_unknowns(formulas: Sequence[Unknown]) -> list[_Name]:
+    """The state variables of a motion including those in cancelled divisors."""
+    names = {name.number: name for name in _unknowns_in(formulas)}
+    for name in _all_names_in(*motion_denominators(formulas)):
+        if _is_unknown(name) and not name.whole:
+            names[name.number] = name
+    return list(names.values())
+
+
+def atoms_to_follow(
+    shown: Shown, more: Sequence[Unknown] = (), table: _Table | None = None
+) -> tuple[_Table, list[Polynomial]]:
+    """All atoms of a motion that is followed, always in one order, and how fast each changes."""
+    table = table or _Table()
+    rates, _ = _motion(table, shown)
+    for claim in [*shown.given, *shown.start, *shown.goal]:
+        table.formula(claim.of)
+    for formula in more:
+        table.formula(formula)
+    # A root that a rate or a claim was made of is followed too, even where it cancelled, as one
+    # over something is. So it has to have a value all the way, as it would if it were still there.
+    made = [*(shown.rates or {}).values(), *(c.of for c in [*shown.start, *shown.goal]), *more]
+    for one in made:
+        for part in _forgotten(one):
+            if part.square is not None or part.log is not None:
+                table.name(part)
+    for of in motion_denominators(made):
+        table.inverse(of)
+    changes: list[Polynomial] = []
+    while len(changes) < len(table.atoms):  # The change of a root needs one over it.
+        changes.append(_rate_of(table, _alone(len(changes)), rates)[0])
+    return table, changes
+
+
+def _write_reaches(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    path = shown.path
+    assert isinstance(path, Path)
+    atoms_to_follow(shown, table=table)
+
+    def written(tube: Tube) -> list[Any]:
+        return [[[list(powers), number] for powers, number in tube.terms.items()], tube.off]
+
+    steps = [
+        {
+            "time": str(step.time),
+            "grow": step.grow,
+            "tubes": [written(tube) for tube in step.start],
+            **({} if step.turned is None else {"turned": step.turned}),
+        }
+        for step in path.steps
+    ]
+    size: dict[str, Any] = {"many": path.many, "most": list(path.most), "bits": path.bits}
+    if shown.section is not None:
+        axis, level, low, high = shown.section
+        size["section"] = [table.name(_names[axis]), str(level), str(low), str(high)]
+    if path.when:
+        size["when"] = written(path.when)
+    if path.gaps:
+        size["gaps"] = {
+            "each": [_data(one) for one in path.gaps],
+            "rates": [_data(one) for one in path.changes],
+            "of": [_data(one) for one in path.of],
+        }
+    return {**_motion(table, shown)[1], **size, "steps": steps}
+
+
+@dataclass(frozen=True)
+class Enclosure:
+    """For "encloses": the steps of time, each with a box for every unknown that has a rate."""
+
+    time: Fraction
+    steps: tuple[tuple[Fraction, Mapping[int, Interval], Mapping[int, Interval]], ...]
+
+
+def enclosure_rates(
+    shown: Shown, table: _Table | None = None
+) -> tuple[_Table, dict[int, Polynomial]]:
+    """Write enclosure rates with domain obligations and atoms needed by their derivatives."""
+    table = table or _Table()
+    rates, _ = _motion(table, shown)
+    for rate in (shown.rates or {}).values():
+        for part in _forgotten(rate):
+            if part.log is not None:
+                table.name(part)
+    for of in motion_denominators((shown.rates or {}).values()):
+        table.inverse(of)
+    for polynomial in rates.values():
+        _rate_of(table, polynomial, rates)
+    return table, rates
+
+
+def _write_encloses(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    path = shown.path
+    if not isinstance(path, Enclosure):
+        raise NotWritten("an enclosure does not say in which boxes the motion is")
+    enclosure_rates(shown, table)
+    data = _motion(table, shown)[1]
+    atoms = {number: table.name(_names[number]) for number in shown.rates or {}}
+    # The checker reads the box of each unknown that moves in the order of its atom.
+    order = [number for number, _ in sorted(atoms.items(), key=lambda pair: pair[1])]
+    steps = [
+        {
+            "time": str(time),
+            "box": [[str(box[number][0]), str(box[number][1])] for number in order],
+            "end": [[str(end[number][0]), str(end[number][1])] for number in order],
+        }
+        for time, box, end in path.steps
+    ]
+    return {**data, "time": str(path.time), "steps": steps}
+
+
+@dataclass(frozen=True)
+class EmergencePath:
+    """For "emerges": the clock, the series, and a box of what is left of each unknown."""
+
+    clock: int
+    until: Fraction
+    series: Mapping[int, Unknown]
+    orders: Mapping[int, int]
+    boxes: Mapping[int, tuple[Fraction, Fraction]]
+    remainders: Mapping[int, int]
+
+
+def _write_emerges(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    path = shown.path
+    if not isinstance(path, EmergencePath):
+        raise NotWritten("a motion from a singular point does not say what its series are")
+    enclosure_rates(shown, table)
+    data = _motion(table, shown)[1]
+    atom = {number: table.name(_names[number]) for number in (*path.series, path.clock)}
+    series = [[atom[n], _data(table.formula(of))] for n, of in path.series.items()]
+    errors = [
+        [atom[n], path.orders[n], str(low), str(high)] for n, (low, high) in path.boxes.items()
+    ]
+    remainders = [[atom[n], table.name(_names[m])] for n, m in path.remainders.items()]
+    return {
+        **data,
+        "clock": atom[path.clock],
+        "until": str(path.until),
+        "series": sorted(series),
+        "errors": sorted(errors),
+        "remainders": sorted(remainders),
+    }
+
+
+def _write_comes_back(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    if shown.back is None:
+        raise NotWritten("a motion that goes round does not say what shows that it is back")
+    # That one is written first, so that this one can name it by its number.
+    return {"back": book.number(shown.back), **_motion(table, shown)[1]}
+
+
+def _write_handover(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """Name the two motions, and where each of their atoms is among those of this statement."""
+    links = []
+    for part in shown.parts:
+        number = book.number(part)  # Written first, so that this one can name it by its number.
+        other = book.tables[number]
+        into = [
+            table.name(made) if atom.kind == "unknown" and isinstance(made, _Name) else None
+            for atom, made in zip(other.atoms, other.made_of, strict=True)
+        ]
+        links.append({"statement": number, "into": into})
+    return {"links": links}
+
+
+def _write_tells(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    method = shown.method
+    assert isinstance(method, Method)
+    _, data = _motion(table, shown)
+    moving = frozenset(shown.rates or {})
+
+    def writer(known: Sequence[Claim]) -> _Writer:
+        # No motion is at hand where a method works out its numbers, so it has no rates to lean on.
+        return _Writer(book, table, _one_of(known), moving)
+
+    def pairs(values: Mapping[int, Unknown]) -> list[Any]:
+        return [[table.name(_names[n]), _data(table.formula(one))] for n, one in values.items()]
+
+    def values(known: Sequence[Claim], formulas: Iterable[Unknown]) -> list[Step]:
+        """That each of these formulas has a value."""
+        one = writer(known)
+        one.let_exist({atom for of in formulas for atom in _atoms_in(table.formula(of))}, known)
+        return one.steps
+
+    def put_in(
+        known: Sequence[Claim], of: Unknown, to: Mapping[int, Unknown], proof: Proof
+    ) -> dict[str, Any]:
+        """A proof about a formula, once each number is what a step makes it."""
+        one = writer(known)
+        into = one.into(table, [table.formula(of)], to, proof.given)
+        needed = {atom for new in to.values() for atom in _atoms_in(table.formula(new))}
+        needed |= _atoms_in(table.formula(proof.claim.of))
+        return {"into": into, "steps": one.end(proof, needed)}
+
+    def place(node: Place) -> dict[str, Any]:
+        known = node.known
+        if isinstance(node, Asked):
+            return {
+                "ask": table.claim(node.claim),
+                "value": values(known, [node.claim.of]),
+                "yes": place(node.yes),
+                "no": place(node.no),
+            }
+        if isinstance(node, Went):
+            assert method.count is not None
+            count, _ = method.count
+            kept = zip(method.keeps, node.keeps, strict=True)
+            return {
+                "go_on": pairs(node.after),
+                "value": values(known, node.after.values()),
+                "keeps": [put_in(known, claim.of, node.after, proof) for claim, proof in kept],
+                "count": writer(known).end(node.count),
+                "falls": put_in(known, count, node.after, node.falls),
+            }
+        if isinstance(node, WentBy):
+            number = book.number(node.shown)
+            there, one = book.tables[number], writer(known)
+            given = [one.proof(proof) for proof in node.given]
+            needed = [there.formula(claim.of) for claim in node.shown.given]
+            return {
+                "statement": number,
+                "into": one.into(there, needed, {}, known),
+                "given": given,
+                "bounds": one.bounds(there, {}),
+                "steps": one.steps,
+            }
+        parts = []
+        for part in node.parts:
+            joined = _write_joined(book, table, part)
+            limits = [
+                [table.name(_names[n]), _data(table.formula(of))] for n, of in part.limits.items()
+            ]
+            proof = {word: joined[word] for word in ("at_once", "links", "proofs")}
+            parts.append({**proof, "limits": limits})
+        less = [claim.of for claim in node.named]
+        some = zip(pairs(node.some), less, strict=True)
+        return {
+            "say": node.which,
+            "some": [[*pair, _data(table.formula(of))] for pair, of in some],
+            "value": values(known, [*node.some.values(), *less]),
+            "says": parts,
+        }
+
+    first = zip(method.keeps, method.first, strict=True)
+    count = None
+    if method.count is not None:
+        count = [_data(table.formula(one)) for one in method.count]
+    told = {
+        "starts": pairs(method.begins),
+        "value": values(shown.given, method.begins.values()),
+        "keeps": [table.claim(claim) for claim in method.keeps],
+        "first": [put_in(shown.given, claim.of, method.begins, proof) for claim, proof in first],
+        "count": count,
+        "sure": [] if method.sure is None else writer(shown.given).end(method.sure),
+        "tree": place(method.tree),
+    }
+    return {**data, "endings": _endings(table, shown), "method": told}
+
+
+def _endings(table: _Table, shown: Shown) -> list[dict[str, Any]]:
+    """The answers that a method may give, as `json` can write them."""
+    return [
+        {
+            "name": one.name,
+            "some": [table.name(_names[n]) for n in one.some],
+            "says": [
+                {
+                    "each": [table.name(_names[n]) for n in part.for_each],
+                    "goal": [table.claim(claim) for claim in part.once],
+                    "always": [table.claim(claim) for claim in part.always],
+                }
+                for part in one.parts
+            ],
+        }
+        for one in shown.endings
+    ]
+
+
+def _stated(table: _Table, shown: Shown) -> dict[str, Any]:
+    """What a statement that is open says beside its claims: its motion and its endings, if any.
+
+    It has no proof. Only "numbers" and "tells" can be stated (`stated`).
+    """
+    if shown.rule == "numbers":
+        return {}
+    assert shown.rule == "tells", shown.rule
+    _, data = _motion(table, shown)
+    return {**data, "endings": _endings(table, shown)}
+
+
+def _placed_in(method: dict[str, Any]) -> list[Any]:
+    """Every proof in a method that puts formulas in for its own unknowns."""
+    found, waiting = list(method["first"]), [method["tree"]]
+    while waiting:
+        node = waiting.pop()
+        if "ask" in node:
+            waiting += [node["yes"], node["no"]]
+        elif "go_on" in node:
+            found += [*node["keeps"], node["falls"]]
+    return found

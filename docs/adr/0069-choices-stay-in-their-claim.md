@@ -43,7 +43,7 @@ another.
   program that it `use`s defines. It goes through lists, tuples, dicts, sets, the attributes of objects and
   classes, functions with their cells, defaults and attributes, and iterators and generators that were begun. An
   imported module is looked at for the names that it holds. Each place is compared by identity, or by value for a
-  number or text, and never with `==`, which on unknowns asks a question. This is `src/totum/outside.py`.
+  number or text, and never with `==`, which on unknowns asks a question. This is `src/totum/prover/outside.py`.
 - **It is looked at again when the claim ends.** If something changed, each choice of the claim is asked again
   with nothing given. One that is not shown, or a side that was taken, rested on what ends with the claim. Then
   the claim is refused, with a message that names the choice, what was changed, and what to write instead:
@@ -63,7 +63,7 @@ another.
 - **A cache forgets.** A cache of `functools` (`cache`, `lru_cache`) that worked out something new while the
   claim ran is emptied when it ends, and so is a `cached_property` that was set then. The next claim works them
   out again, with what is given there. That refuses nothing, and costs only time.
-- **`certificates.py` does not change.** Which formula a program meant is not in the file of proofs.
+- **`certificates/` does not change.** Which formula a program meant is not in the file of proofs.
 
 Why this is enough: whatever the claim leaves for another claim has to be reached from the names of the program,
 from its own cells, or from a program that it uses. Anything new that is reached when it ends is reached

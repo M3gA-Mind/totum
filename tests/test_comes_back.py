@@ -14,10 +14,10 @@ from conftest import add_normalized_construction
 
 from totum import ChemError, certificates
 from totum.certificates import Atom, Polynomial, Refused, Statement
-from totum.checker import Result, check
-from totum.joins import _ask_that_it_is_back
+from totum.checking.checker import Result, check
+from totum.motions.comebacks import _ask_that_it_is_back
 from totum.prover import Shown, _alone, _rates
-from totum.witness import Book
+from totum.prover.witness.book import Book
 
 HEAD = """
 x, v, t = unknown("x"), unknown("v"), unknown("t")
@@ -593,13 +593,13 @@ def still(rule: str, **other: Any) -> Statement:
 
 def refusal(round_: Statement, back: Statement) -> str:
     with pytest.raises(Refused) as caught:
-        certificates._check_comes_back(round_, {"back": 0}, [back])
+        certificates.rounds._check_comes_back(round_, {"back": 0}, [back])
     return str(caught.value)
 
 
 def test_what_stays_where_it_is_goes_round() -> None:
     round_ = still("comes_back")
-    certificates._check_comes_back(round_, {"back": 0}, [still("joined", sure=True)])
+    certificates.rounds._check_comes_back(round_, {"back": 0}, [still("joined", sure=True)])
     assert certificates.in_words(round_)[-2:] == [
         "so, from that moment on: x is what it was one turn before, where a turn is as long as "
         "it took to that moment by the clock t",
@@ -610,7 +610,7 @@ def test_what_stays_where_it_is_goes_round() -> None:
 def test_it_may_end_first_if_it_takes_more_for_true_at_every_moment() -> None:
     """What it builds on gets there, but a claim at every moment that it adds may end it first."""
     round_ = still("comes_back", throughout=[(">=", {((X, 1),): Fraction(1)})])
-    certificates._check_comes_back(round_, {"back": 0}, [still("joined", sure=True)])
+    certificates.rounds._check_comes_back(round_, {"back": 0}, [still("joined", sure=True)])
     assert certificates.in_words(round_)[-1] == (
         "and if it gets there, nothing ends it: one motion from that start goes on for ever"
     )
@@ -618,7 +618,7 @@ def test_it_may_end_first_if_it_takes_more_for_true_at_every_moment() -> None:
 
 def test_it_goes_round_only_if_it_gets_there_unless_that_was_shown() -> None:
     round_ = still("comes_back")
-    certificates._check_comes_back(round_, {"back": 0}, [still("joined")])
+    certificates.rounds._check_comes_back(round_, {"back": 0}, [still("joined")])
     assert certificates.in_words(round_)[-3:] == [
         "so, at some later moment, unless the motion ends first: x - 2 == 0 and t > 0",
         "if it gets there, then from that moment on: x is what it was one turn before, where a "
@@ -630,7 +630,7 @@ def test_it_goes_round_only_if_it_gets_there_unless_that_was_shown() -> None:
 def test_a_claim_may_be_written_from_the_other_side() -> None:
     other_side = {monomial: -number for monomial, number in AT_TWO.items()}
     back = still("joined", goal=[("==", other_side), (">", CLOCK)])
-    certificates._check_comes_back(still("comes_back"), {"back": 0}, [back])
+    certificates.rounds._check_comes_back(still("comes_back"), {"back": 0}, [back])
 
 
 def test_without_a_clock_the_later_moment_may_be_the_first() -> None:
@@ -729,7 +729,7 @@ def test_an_unknown_without_a_rate_has_to_be_fixed() -> None:
     assert refusal(still("comes_back", **parts), still("joined", **parts)) == (
         "an unknown has no rate, and is not said to be fixed"
     )
-    certificates._check_comes_back(
+    certificates.rounds._check_comes_back(
         still("comes_back", **parts, fixed={2}), {"back": 0}, [still("joined", **parts, fixed={2})]
     )
 
@@ -738,5 +738,7 @@ def test_a_bound_that_was_used_there_is_given_here() -> None:
     atoms = [Atom("unknown", "x"), Atom("unknown", "t"), Atom("unknown", "a", Fraction(0))]
     parts: dict[str, Any] = {"atoms": atoms, "fixed": {2}}
     round_ = still("comes_back", **parts)
-    certificates._check_comes_back(round_, {"back": 0}, [still("joined", **parts, bounds={2})])
+    certificates.rounds._check_comes_back(
+        round_, {"back": 0}, [still("joined", **parts, bounds={2})]
+    )
     assert "given: a > 0" in certificates.in_words(round_)

@@ -8,11 +8,11 @@
 [ADR 51](0051-describe-the-chemistry-of-life.md) left out flux balance analysis (FBA)
 because it needs a linear programming solver and because its optimum depends on a chosen
 objective. Totum already has an exact rational simplex with Bland's rule in
-[`solve_nonnegative`](../../src/totum/polynomials.py). It can look for witnesses without
+[`solve_nonnegative`](../../src/totum/prover/polynomials.py). It can look for witnesses without
 adding a runtime dependency. As its docstring says, “Nobody has to trust it: whoever asks
 can add up the columns.” An infeasibility witness can also be checked by exact arithmetic
 with no search. The independent checker checks the contradiction in the supplied witness.
-[Linear programming certificates](../../src/totum/certificates.py).
+[Linear programming certificates](../../src/totum/certificates/).
 
 The reporter measured sparse stoichiometry-shaped systems on one machine:
 

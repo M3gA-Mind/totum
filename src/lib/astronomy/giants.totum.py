@@ -31,7 +31,7 @@ leave it out (Serenelli and others), and the part of the rate that does not go t
 state, which matters at low heat (Suda and others). Models differ in both.
 """
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

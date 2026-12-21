@@ -8,8 +8,8 @@ from textwrap import dedent
 import pytest
 
 from totum import ChemError, Unknown, event, given, lasts, show, sqrt, unknown
-from totum.checker import check
-from totum.evidence import gather
+from totum.checking.checker import check
+from totum.checking.evidence import gather
 from totum.prover import Event, nothing_given
 
 

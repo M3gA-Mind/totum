@@ -22,7 +22,7 @@ Steps in time have no bound on their error. Steps half as long move helium by 2 
 the traces by 1%.
 """
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 _constants = use("constants")
 _k = _constants.boltzmann

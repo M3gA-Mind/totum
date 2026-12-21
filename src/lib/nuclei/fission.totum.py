@@ -10,7 +10,7 @@ reference areas are for neutrons at 2200 m/s. The threshold law describes how an
 area changes with speed.
 """
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 use("sources")
 

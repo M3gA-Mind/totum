@@ -211,7 +211,7 @@ Covered in [`units-and-dimensions.md`](units-and-dimensions.md). In short: Kenne
 dimension types (1994) are the theory; F#, GNAT Ada, Boost.Units, mp-units and uom check at
 compile time; Pint, OpenFOAM, Frink and Totum check at run time. P3045, heading for C++29,
 adds quantity kinds, so that hertz and becquerel, both `s^-1`, stay distinct. Totum's
-`units.py` defines both as `s^-1` today.
+`numbers/dimensions.py` defines both as `s^-1` today.
 
 ### Sussman and Wisdom: classical mechanics as programs
 

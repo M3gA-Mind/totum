@@ -36,7 +36,6 @@ from totum import (
     formaldehyde,
     hydrogen,
     law,
-    library,
     markov_chain,
     measured,
     methane,
@@ -54,11 +53,12 @@ from totum import (
 from totum import (
     theorem as check_theorem,
 )
-from totum.checker import _allows_import, check, check_file
+from totum.checking import library
+from totum.checking.checker import _allows_import, check, check_file
+from totum.checking.library import LIBRARY, check_once
 from totum.cli import main
-from totum.library import LIBRARY, check_once
-from totum.tables import read_csv_table
-from totum.witness import Book
+from totum.numbers.tables import read_csv_table
+from totum.prover.witness.book import Book
 
 HEADER = "from totum import *\n"
 
@@ -95,7 +95,7 @@ def test_collection_groups_library_checks_without_running_programs() -> None:
 from unittest.mock import patch
 
 import pytest
-from totum import library
+from totum.checking import library
 
 
 def refuse(path):

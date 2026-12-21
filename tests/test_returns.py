@@ -7,10 +7,10 @@ from typing import Any
 import pytest
 
 from totum import ChemError, certificates, given, returns, unknown
-from totum.checker import Result, check
-from totum.evidence import gather
+from totum.checking.checker import Result, check
+from totum.checking.evidence import gather
 from totum.prover import nothing_given
-from totum.witness import Book
+from totum.prover.witness.book import Book
 
 q, x, k, Q = unknown("q"), unknown("x"), unknown("k"), unknown("Q")
 # x drifts one way then back as q runs from Q down to 0, so over the cycle it ends where it began.
@@ -85,7 +85,7 @@ def comes_back() -> bool:
 
 
 def _written(source: str = HEAD) -> dict[str, Any]:
-    """Write the proof of the cycle down, and check it as `certificates.py` would."""
+    """Write the proof of the cycle down, and check it as `certificates/` would."""
     result: Result = check(dedent(source), "returns.totum.py")
     assert result.ok, result.problems
     book = Book()

@@ -5,7 +5,7 @@ in `many_particles`. Photons are bosons, and that alone makes two of them leave 
 mirror together.
 """
 
-from totum.units import as_quantity
+from totum.numbers.units import as_quantity
 
 _evolution = use("time_evolution")
 _identical = use("identical_particles")

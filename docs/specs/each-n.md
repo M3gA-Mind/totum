@@ -6,7 +6,7 @@ description: Show a claim that holds for each n by taking one n that is large en
 
 Some proofs have a step that reads: "this holds for each n, so take one n that is large enough". A number `G` with
 `G 2^n <= c` for each n is at most 0, as `2^n` passes every number. This step used to be left to the reader.
-`for_each_n` says it, and `certificates.py` checks it again.
+`for_each_n` says it, and `certificates/` checks it again.
 
 ```python totum
 # A number G, a cap c, and 2^n, which passes every number as n grows.
@@ -74,5 +74,5 @@ other side of the `if` is its own claim. A claim of `large` with a constant `a` 
   zero when it proves continuation and convergence of the motion itself.
 - It needs no `n` as a whole number, only that `count` passes every number.
 
-The rule is checked by `_check_each_n` in [`certificates.py`](../../src/totum/certificates.py).
+The rule is checked by `_check_each_n` in [`certificates/rules_cases.py`](../../src/totum/certificates/rules_cases.py).
 [The checker's page](certificates.md) says what the file holds.

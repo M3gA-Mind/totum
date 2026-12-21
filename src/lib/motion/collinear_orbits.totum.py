@@ -19,7 +19,7 @@ This program shows that, and not only for one case:
 4. `there_is_one_balance_for_every_masses`: with that, `root_between` shows that there is one
    `ratio` between the two ends and no other, for every three masses above zero. It rests on the
    intermediate value theorem for the existence and on the rise for the uniqueness, and
-   `certificates.py` checks both. The ends are `0 < low < high`, and `low`, `high` are given by
+   `certificates/` checks both. The ends are `0 < low < high`, and `low`, `high` are given by
    a formula of the masses, so each three masses have such ends.
 
 The quintic, with the masses in the order of the line, is

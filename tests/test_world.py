@@ -7,7 +7,7 @@ from collections.abc import Iterator
 from graphlib import TopologicalSorter
 from pathlib import Path
 
-from totum.library import LIBRARY, check_once
+from totum.checking.library import LIBRARY, check_once
 
 EXPERIMENT_PROGRAMS = Path(__file__).parent.parent / "examples/experiments"
 DOCS = Path(__file__).parent.parent / "docs"

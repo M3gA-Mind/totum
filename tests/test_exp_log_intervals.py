@@ -14,8 +14,8 @@ import pytest
 from conftest import add_normalized_construction
 
 from totum import certificates
-from totum.checker import check
-from totum.witness import Book
+from totum.checking.checker import check
+from totum.prover.witness.book import Book
 
 HEAD = """
 from totum import *
@@ -67,7 +67,7 @@ def steps_in(node: Any) -> set[str]:
         for one in node.values():
             found |= steps_in(one)
     elif isinstance(node, list):
-        if node and isinstance(node[0], str) and node[0] in certificates._STEPS:
+        if node and isinstance(node[0], str) and node[0] in certificates.steps._STEPS:
             found.add(node[0])
         for one in node:
             found |= steps_in(one)

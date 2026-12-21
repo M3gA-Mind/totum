@@ -9,9 +9,9 @@ from typing import Any
 import pytest
 
 from totum import certificates
-from totum.checker import Result, check
+from totum.checking.checker import Result, check
 from totum.cli import main as totum
-from totum.witness import Book
+from totum.prover.witness.book import Book
 
 # The slide of `test_methods.py`, split in two: the fast side is stated, the slow side is shown.
 COMMON = """
@@ -395,6 +395,6 @@ def it():
     checked = certificates.check(data)
     assert checked.problems == []
     assert [name for name, _, _ in checked.resting] == ["it"]
-    one = certificates._read_statement(data["statements"][0])
-    certificates._check_open(one)
+    one = certificates.statement_reader._read_statement(data["statements"][0])
+    certificates.witnesses._check_open(one)
     assert {one.atoms[n].name for n in one.bounds} == {"a"}

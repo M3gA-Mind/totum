@@ -24,9 +24,9 @@ from totum import (
     turn,
     world,
 )
-from totum.checker import check
+from totum.checking.checker import check
 from totum.cli import main
-from totum.units import middle
+from totum.numbers.units import middle
 
 MS = quantity("1 ms")
 HEAD = """from totum import *

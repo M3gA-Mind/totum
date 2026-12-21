@@ -19,8 +19,8 @@ import time
 from fractions import Fraction
 
 from totum import given, show, unknown
+from totum.checking.evidence import gather
 from totum.errors import ChemError
-from totum.evidence import gather
 from totum.prover import nothing_given
 
 NAMES = ["x", "y", "z"]

@@ -13,7 +13,7 @@ So two claims that are true were refused before a search began:
 - the integral of `e^(-x)` from 0 to `b` is `1 - e^(-b)`,
 - the integral of `1 / x` from 1 to `b` is `log(b)`.
 
-The refusal started in the trusted reader. `_read_integral` in `certificates.py` asked that every atom of the
+The refusal started in the trusted reader. `_read_integral` in `certificates/atom_reader.py` asked that every atom of the
 integrand and the antiderivative is an unknown, and `integral` in `prover.py` copied it. It was that narrow on
 purpose. An integral atom is checked when it is **read**, before any fact is known, and its value is then put in
 for it everywhere, with no condition. That is sound only for a formula that has a value and a rate at every
@@ -83,7 +83,7 @@ The set-up of a proof between two ends was in `_increases`. It is now `Run._betw
   the word is called, the integrand is worked out for a point between the ends, and each part has to be shown to
   have a value there. The fact that the integral is its value is known only where all of that is shown from what
   is given, so a claim made elsewhere knows nothing of it.
-- `witness.py` writes e at each end before the atom, and for a `between` integral the order and the proof inside.
+- `witness/` writes e at each end before the atom, and for a `between` integral the order and the proof inside.
   `_Inside`, which wrote the proof inside `increases`, writes both.
 
 ## Why it is sound
@@ -126,7 +126,7 @@ of its parts.
   root has no rate at 0. `x log(x) - x` from 0 is an improper integral and refused. Ends in no known order are
   refused.
 - A `between` integral has no number in an example, and is refused in a motion that moves what it is made of.
-- `certificates.py` is longer by about 200 lines, with their comments. Each of the four places that treat an
+- `certificates/` is longer by about 200 lines, with their comments. Each of the four places that treat an
   integral as its value has a file changed by hand in the tests that has to be refused.
 
 ## What we decided against

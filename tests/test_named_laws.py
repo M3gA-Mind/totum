@@ -28,9 +28,9 @@ from totum import (
     use,
 )
 from totum.certificates import check, check_spectral_certificate
-from totum.library import LIBRARY, check_once
-from totum.prover_motion import Shown
-from totum.witness import Book
+from totum.checking.library import LIBRARY, check_once
+from totum.prover.motion import Shown
+from totum.prover.witness.book import Book
 
 G = quantity("9.81 m/s^2")
 

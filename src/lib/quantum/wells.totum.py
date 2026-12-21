@@ -7,7 +7,7 @@ depth times its width counts holds one level (a delta well).
 
 from math import isqrt as _isqrt
 
-from totum.units import middle
+from totum.numbers.units import middle
 
 _calculus = use("calculus")
 _constants = use("constants")
