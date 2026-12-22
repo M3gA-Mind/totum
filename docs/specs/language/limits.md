@@ -274,8 +274,8 @@ claim that it cannot show, with a case if it finds one.
   and [examples for unknowns](../language.md#examples-for-unknowns).
 - A whole unknown is a fixed number of a motion only by `lasts`, `happens`, `hits`, `settles`, `eventually`,
   `returns`, `joined`, `tells` and `goes`, and never has a rate. A number of a way of `goes` is a plain unknown,
-  and its formula may be made of whole numbers that are fixed. A list of `same_for_all`, and the rates of a
-  `tangent`, take none yet. A floor is in no motion. The prover uses one fact of whole
+  and its formula may be made of whole numbers that are fixed. A list of `same_for_all` may hold one. The rates of
+  a `tangent` take none yet. A floor is in no motion. The prover uses one fact of whole
   numbers by itself, `P - 1 >= 0` from `P > 0`; floors and divisors are written by hand. See
   [ADR 108](../../adr/0108-whole-numbers-in-motions.md).
 - A root or a log that cancels is still asked to have a value, as a division that cancels is. See
@@ -413,9 +413,11 @@ every other rule.
 [ADR 110](../../adr/0110-numbers-the-same-for-all.md) says why each of these is so.
 
 - A formula is made of the unknowns of its list by sums, products, and divisions, with exact numbers, so far. A root,
-  pi, `exp`, `log`, a wave, a field, a whole number, a floor, a least, or an integral in it is refused, as the
-  second checker works each number out exactly at the exact witness of the statement. In `tells` that stays so.
-- A list holds plain unknowns that do not move, and no number: write out what an earlier number is made of.
+  pi, `exp`, `log`, a wave, a field, a whole number not in its list, a floor, a least, or an integral in it is
+  refused, as the second checker works each number out exactly at the exact witness of the statement. In `tells`
+  that stays so.
+- A list holds plain unknowns and whole numbers that do not move, and no number: write out what an earlier number is
+  made of. A number is a plain unknown, never a whole number.
 - What is claimed of the numbers, and the bound of a number, is shown from what is given of the lists alone, with
   each number as a plain factor. What is taken for true at every moment, at first, or at an event, and names a
   number, has to name something that moves, and so does the comparison of `first`.

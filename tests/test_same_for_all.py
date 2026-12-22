@@ -648,8 +648,8 @@ def test_the_checker_takes_no_formula_with_an_atom_of_another_kind(
     statement["choice"][0][0] = alone(len(statement["atoms"]) - 1)
     assert why(data) == (
         "one_bound_for_every_start: a number is made of sums, products, and divisions of its list "
-        "alone, so far: not of a root, pi, e to a power, a log, a wave, a field, a whole number, a "
-        "floor, a least, or an integral"
+        "alone, so far: not of a root, pi, e to a power, a log, a wave, a field, a floor, a least, "
+        "or an integral"
     )
     data = copy.deepcopy(spring)
     statement = numbers_of(data, "one_bound_for_every_start")
@@ -1168,7 +1168,8 @@ def _says_nothing(statement: dict[str, Any]) -> None:
         (
             "spring",
             _set("chosen", 0, 0, to=lambda s: len(s["atoms"]) - 1),
-            "a number, and each unknown that it is made of, is a plain unknown",
+            "a number is a plain unknown, and each that it is made of is a plain unknown or a "
+            "whole number",
         ),
         (
             "spring",
@@ -1428,3 +1429,79 @@ def test_a_number_of_how_a_motion_goes_never_changes() -> None:
 def inner_of(data: dict[str, Any]) -> dict[str, Any]:
     """The statement around, whose atoms the statement inside has."""
     return numbers_of(data, "one_mark")
+
+
+# --- Whole numbers in the lists (ADR 108) --------------------------------------------------------
+
+WHOLE_LIST = """
+x, a, C = unknown("x"), unknown("a", above=0), unknown("C")
+n = unknown("n", whole=True)
+
+
+@theorem
+def decays():
+    with given(n > 0):
+        return lasts([(x, -n * a * x)], always=[], never_falls=[a**2 - x**2 >= 0])
+
+
+@theorem
+def one_bound_for_each_mode():
+    with given(n > 0):
+        return same_for_all(
+            [(C, n * a**2 + 1)],
+            of=[n, a],
+            show=lambda: joined(
+                [decays], [(x, -n * a * x)], start=[x == 0], always=[C - x**2 > 0]
+            ),
+        )
+"""
+
+
+def test_a_list_holds_a_whole_number() -> None:
+    """C is made of the whole n and of a. The whole number is fixed in the motion, as each is."""
+    assert said(written(WHOLE_LIST))["one_bound_for_each_mode"] == [
+        "a, n never change",
+        "given: n > 0 and a > 0",
+        "there is a number C, made of a, n alone, with which all that follows is so",
+        "n is a whole number",
+        "x changes at the rate -x * a * n",
+        "at first: x == 0",
+        "so, from then on: -x**2 + C > 0",
+    ]
+
+
+def test_a_whole_number_of_a_formula_is_in_its_list() -> None:
+    assert refused(WHOLE_LIST.replace("of=[n, a]", "of=[a]")) == (
+        "'1 + a^2 n', the formula of C, is made of n, which is not in its list"
+    )
+    data = written(WHOLE_LIST)
+    statement = numbers_of(data, "one_bound_for_each_mode")
+    n = next(i for i, one in enumerate(statement["atoms"]) if one.get("whole") == "n")
+    statement["chosen"][0][1].remove(n)
+    assert why(data) == (
+        "one_bound_for_each_mode: a formula of a number is made of what is not in its list"
+    )
+
+
+def test_a_whole_number_of_a_list_is_whole_at_the_witness() -> None:
+    data = written(WHOLE_LIST)
+    inner = numbers_of(data, "one_bound_for_each_mode")["inner"]
+    statement = numbers_of(data, "one_bound_for_each_mode")
+    n = next(i for i, one in enumerate(statement["atoms"]) if one.get("whole") == "n")
+    inner["witness"] = [
+        [atom_, "3/2" if atom_ == n else value] for atom_, value in inner["witness"]
+    ]
+    assert "the witness must give a whole number" in why(data)
+
+
+def test_a_number_is_no_whole_number() -> None:
+    program = """
+n, C = unknown("n", whole=True), unknown("C")
+
+
+@theorem
+def it():
+    with given(C > 0):
+        return same_for_all([(n, 1)], of=[], show=lambda: show(n * C > 0))
+"""
+    assert refused(program) == "n is not a plain unknown, so it is not a number here"

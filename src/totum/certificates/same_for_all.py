@@ -25,9 +25,10 @@ type Rule = Callable[[Statement, Json, Sequence[Statement]], None]
 """What checks one statement of a rule, as the table of `driver.py` holds it."""
 
 
-_KINDS_OF_FORMULA = ("unknown", "inverse")
+_KINDS_OF_FORMULA = ("unknown", "whole", "inverse")
 """What a formula of a number may be made of, so far: sums, products, and divisions of what its
-list holds, and exact numbers. Such a formula has an exact value at an exact point."""
+list holds, plain unknowns and whole numbers, and exact numbers. Such a formula has an exact value
+at an exact point, and a whole number is a fraction."""
 
 
 def _listed(s: Statement) -> set[int]:
@@ -39,10 +40,11 @@ def _ask_formula(s: Statement, number: int, formula: Polynomial) -> None:
     """A formula is made of the unknowns of its own list alone, by sums, products, and divisions.
 
     Every atom that it is made of, all the way down, is asked of, and not only its unknowns: a
-    field value, a whole number, a floor, an open integral, or a limit has another value in
-    another case for the same list. In `tells` this is so whatever other formulas may be later,
-    as a method reads the number as a fraction, and it is one only if it is made so of fractions.
-    The same holds of a "goes" with `exact`, whose words say that the fixed numbers are fractions.
+    field value, a whole number that is not in the list, a floor, an open integral, or a limit has
+    another value in another case for the same list. A whole number in the list is one of what the
+    list holds, and a fraction. In `tells` this is so whatever other formulas may be later, as a
+    method reads the number as a fraction, and it is one only if it is made so of fractions. The
+    same holds of a "goes" with `exact`, whose words say that the fixed numbers are fractions.
     """
     inner = s.inner
     assert inner is not None
@@ -63,11 +65,10 @@ def _ask_formula(s: Statement, number: int, formula: Polynomial) -> None:
         _ask(
             kind in _KINDS_OF_FORMULA,
             "a number is made of sums, products, and divisions of its list alone, so far: not of "
-            "a root, pi, e to a power, a log, a wave, a field, a whole number, a floor, a least, "
-            "or an integral",
+            "a root, pi, e to a power, a log, a wave, a field, a floor, a least, or an integral",
         )
         _ask(
-            kind != "unknown" or atom in s.chosen[number],
+            kind not in ("unknown", "whole") or atom in s.chosen[number],
             "a formula of a number is made of what is not in its list",
         )
 
@@ -192,7 +193,7 @@ def _value_at(s: Statement, formula: Polynomial, values: Mapping[int, Fraction])
 
     def value(atom: int) -> Fraction:
         one = s.atoms[atom]
-        if one.kind == "unknown":
+        if one.kind in ("unknown", "whole"):
             _ask(atom in values, "the witness gives no value to what a number is made of")
             return values[atom]
         assert one.kind == "inverse"

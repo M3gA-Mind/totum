@@ -386,13 +386,18 @@ def _lists_of(of: Sequence[object], order: Sequence[_Name]) -> dict[int, list[_N
     return {one.number: found[one.number] for one in order}
 
 
+def _plain_or_whole(name: _Name) -> bool:
+    """Whether a name is a plain unknown or a whole number, which may be in a list."""
+    return _is_ordinary_name(name) or (name.whole and _is_unknown(name))
+
+
 def _members(values: Sequence[object], order: Sequence[_Name]) -> list[_Name]:
-    """What one list holds: plain unknowns, each once, and no number."""
+    """What one list holds: plain unknowns and whole numbers, each once, and no number."""
     found: list[_Name] = []
     for value in values:
         name = _alone(value) if isinstance(value, Unknown) else None
-        if name is None or not _is_ordinary_name(name):
-            raise ChemError(f"a list of `of` holds plain unknowns, not {value!r}")
+        if name is None or not _plain_or_whole(name):
+            raise ChemError(f"a list of `of` holds plain unknowns and whole numbers, not {value!r}")
         if any(name.number == one.number for one in order):
             raise ChemError(
                 f"a list holds {name.text}, which is a number here, so far: list what it is "
@@ -408,7 +413,7 @@ def _ask_formula(name: _Name, formula: Unknown, members: Sequence[_Name]) -> Non
     """A formula is made of its list alone, by sums, products, and divisions, in its unit."""
     allowed = {one.number for one in members}
     for one in _all_names_in(*_parts_of(formula)):
-        if not _is_ordinary_name(one):
+        if not _plain_or_whole(one):
             raise ChemError(
                 f"{name.text} is made of sums, products, and divisions of its list, so far, and "
                 f"'{formula}' has {one.text} in it"

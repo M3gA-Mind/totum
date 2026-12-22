@@ -621,11 +621,11 @@ def _read_chosen(data: Json, atoms: Sequence[Atom]) -> dict[int, list[int]]:
         )
         number, members = pair
         _ask(
-            all(
-                type(atom) is int and 0 <= atom < len(atoms) and atoms[atom].kind == "unknown"
-                for atom in (number, *members)
-            ),
-            "a number, and each unknown that it is made of, is a plain unknown",
+            all(type(atom) is int and 0 <= atom < len(atoms) for atom in (number, *members))
+            and atoms[number].kind == "unknown"
+            and all(atoms[atom].kind in ("unknown", "whole") for atom in members),
+            "a number is a plain unknown, and each that it is made of is a plain unknown or a "
+            "whole number",
         )
         _ask(number not in chosen, "a number is named twice")
         _ask(len(set(members)) == len(members), "a list names an unknown twice")
