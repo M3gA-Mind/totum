@@ -145,6 +145,14 @@ A nilpotent matrix uses rate zero by default.
 [`two_state_relaxation`](../markov.md#two-state-relaxation) needs nonnegative rates whose sum is
 provably positive. Rates share a unit and are unitless or in inverse time.
 
+[`tangent`](../every-case/joining.md#derivatives-in-the-start) gives first derivatives in the start
+only, at a time held fixed: not second ones, and not the derivative at a return or a hit whose
+moment moves with the start. Its rates are made of sums, products, roots, one over, waves, e,
+logs, atan, erf and Gamma. An unknown that the start does not move may not lean on one that it
+does, nor be inside a root, a log, atan or Gamma. What the derivative divides by has to be in the motion's own
+rates: write `(1 + x**2) / sqrt(1 + x**2)` for `sqrt(1 + x**2)`. Only `joined` says what the tangents are. The
+rates of n unknowns have about n^2 terms, and nothing writes them more compactly.
+
 These limits are about what the prover can show for numbers that nobody has chosen. The prover also refuses a
 claim that it cannot show, with a case if it finds one.
 

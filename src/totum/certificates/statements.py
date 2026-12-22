@@ -183,6 +183,10 @@ class Statement:
     """For "emerges": the clock, the series, and the boxes of what is left over."""
     handed: list[str] = field(default_factory=list)
     """For "handover": the rates of each stage, in words, as the stage says them."""
+    tangent: list[tuple[int, int, Polynomial]] = field(default_factory=list)
+    """For "joined": each unknown x, its derivative vx in the start, and the direction there.
+    At each moment vx is the derivative at h = 0 of x at the same time after a start moved by h
+    times the direction, with all else as it was. `_check_tangent` argues why."""
 
 
 @dataclass

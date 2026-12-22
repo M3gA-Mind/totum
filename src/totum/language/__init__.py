@@ -120,6 +120,7 @@ from totum.prover import integral_substitution as integral_substitution
 from totum.prover import least as least
 from totum.prover import motion as motion
 from totum.prover import show as show
+from totum.prover import tangent as tangent
 from totum.prover.complex_gamma import complex_gamma as complex_gamma
 from totum.prover.complex_gamma import gamma_axis_norm as gamma_axis_norm
 from totum.prover.complex_gamma import gamma_integral as gamma_integral

@@ -81,7 +81,7 @@ These names are available to every program:
 
 `rna`, `rule`, `same_bonds`, `sample`, `says`, `settles`, `settles_at`, `show`, `show_gene_reaction`, `simulate`.
 
-`sin`, `single`, `site`, `sorry`, `sqrt`, `stated`, `taylor_bound`, `tells`.
+`sin`, `single`, `site`, `sorry`, `sqrt`, `stated`, `tangent`, `taylor_bound`, `tells`.
 
 `theorem`, `thing`, `transpose`, `triple`, `turn`, `two_state_relaxation`, `unknown`, `use`, `vector`.
 

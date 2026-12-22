@@ -39,6 +39,7 @@ from .polynomials import (
     _times,
 )
 from .statements import Emergence, Ending, Says, Statement
+from .tangents import _check_tangent, _read_tangent
 
 _CLAIM_FIELDS = ("given", "always", "start", "throughout", "goal")
 
@@ -101,7 +102,7 @@ _FIELDS = {
     },
     "root": {"by", "at", "of", "low", "high", "rise", "proofs"},
     "repeats": {"first", "after", "new", "proofs", "indexed"},
-    "joined": {*_MOTION, "limits", "at_once", "links", "proofs"},
+    "joined": {*_MOTION, "limits", "at_once", "links", "proofs", "tangent"},
     "reaches": {*_MOTION, "many", "most", "bits", "when", "gaps", "steps"},
     "periodic_orbit": {*_MOTION, "many", "most", "bits", "when", "gaps", "steps", "section"},
     "encloses": {*_MOTION, "time", "steps"},
@@ -605,6 +606,9 @@ def _read_statement(data: Json) -> Statement:
     )
     if statement.rule in _WHOLE_IN_MOTION:
         _ask_wholes_fixed(statement)
+    if "tangent" in data:
+        statement.tangent = _read_tangent(data["tangent"], atoms)
+        _check_tangent(statement)
     if statement.rule == "tells":
         _ask_what_it_tells(statement)
     if statement.rule == "emerges":
