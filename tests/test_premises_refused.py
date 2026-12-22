@@ -423,3 +423,14 @@ def decays():
         "what holds at every point is a polynomial in unknowns and fields, with no division, root "
         "or other function, and not 'n - F(y)^2'"
     )
+
+
+def test_a_point_of_a_premise_is_not_in_the_when_of_so() -> None:
+    """The `when` of `so` (ADR 117) is read by the rule of `lasts`, after the premises are, so they
+    read it from the file, as they read the events: a point y there would read as the y of the
+    premise, which is any number."""
+    data = _written(DECAY + DECAYS)
+    [statement] = data["statements"]
+    y = _number(statement, "y")
+    statement["when"] = [[">=", [["1", [[y, 1]]]]]]
+    assert _refused(data) == "decays: a point of a premise is in no other part of the statement"

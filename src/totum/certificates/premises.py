@@ -91,6 +91,12 @@ def _check_premises(s: Statement, data: Json, before: Sequence[Statement]) -> No
                     "an event is not written as its fields",
                 )
                 said.append(_polynomial(pair[1], len(atoms)))
+    # So is the `when` of `so` (ADR 117): a point of a premise is not one of its unknowns either.
+    when = data.get("when", [])
+    _ask(isinstance(when, list), "`when` is a list of claims")
+    for pair in when:
+        _ask(isinstance(pair, list) and len(pair) == 2, "a claim is of no known kind")
+        said.append(_polynomial(pair[1], len(atoms)))
     said += [of for one in s.endings for part in one.says for _, of in [*part.goal, *part.always]]
     elsewhere = _reachable(atoms, *said) | s.rates.keys() | s.fixed
     elsewhere |= {n for one in s.endings for part in one.says for n in (*one.some, *part.each)}
