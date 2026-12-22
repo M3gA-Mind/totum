@@ -1,0 +1,15 @@
+---
+description: Where the laws of flow on a turning planet hold.
+---
+# Earth ranges
+
+These laws are about the atmosphere and the ocean of a turning planet. The [range catalog](../ranges.md)
+describes how Totum checks their ranges. Both laws here are exact within the balance they assume: what
+they refuse is a place or a state where the balance has nothing to say, such as the equator, where the
+turning of the planet drops out of the horizontal momentum. How good the balance itself is, is a
+separate question, and `rotating_flow.rossby_number` is how to judge it.
+
+| Law | Program | Holds when |
+| --- | --- | --- |
+| `geostrophic_balance` | `rotating_flow` | The speed, the pressure gradient, the density and f are all above zero, so the place is away from the equator and the pressure does change across the flow. |
+| `thermal_wind` | `rotating_flow` | The shear, the temperature gradient, the temperature and f are all above zero. |

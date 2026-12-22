@@ -27,6 +27,7 @@ from totum.prover.core.unknowns import (
     _is_plain_zero,
     _mentions,
     _unknowns_in,
+    _wholes_in,
 )
 from totum.prover.polynomials import Monomial
 
@@ -283,6 +284,9 @@ def _taken_as_fixed(
     Any other is only in the rates, or in what is `seen` at one moment at a time. Each step of the
     proof is about one moment, and takes the unknown for any number that fits what is said of that
     moment. So it may be another number at the next, and the claim covers that.
+
+    A whole unknown is fixed wherever it is: it has no rate (`_rates` refuses one), so a proof takes
+    it for a number that does not change, and the words of the statement have to say so.
     """
     # An unknown may be in what is given and nowhere else, and still lend the proof its bound.
     given = [claim.of for claim in _now.given if not _mentions(claim.of, changing)]
@@ -293,7 +297,7 @@ def _taken_as_fixed(
         one
         for one in _unknowns_in(everything)
         if one.number not in changing and (one.number in matters or one.above is not None)
-    ]
+    ] + _wholes_in(everything)
 
 
 def _said_of_fixed(names: Iterable[_Name]) -> list[str]:
