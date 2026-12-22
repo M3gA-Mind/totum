@@ -13,6 +13,9 @@ The [range catalog](../ranges.md) describes how Totum checks these ranges. These
 | `curvature_growth` | `expansion` | Expansion decelerates at a positive scale factor with nonnegative matter and radiation. |
 | `radiation_bounds_expansion` | `expansion` | The scale factor and radiation share are positive, and matter and vacuum are nonnegative. |
 | `flat_friedmann` | `expansion` | Distances exceed a hundredth of today's, and the matter share is nonnegative. |
+| `equation_of_state` | `expansion` | The density is positive. |
+| `dilution` | `expansion` | Distances and the density are positive. |
+| `vacuum_density_is_constant` | `expansion` | Distances and the density are positive. |
 | `quadratic_potential` | `inflation` | The squared inflaton mass is positive. |
 | `potential_eta` | `inflation` | The potential energy density is positive. |
 | `quadratic_slow_roll` | `inflation` | The field is nonzero and its squared mass is positive. |
@@ -34,16 +37,17 @@ The [range catalog](../ranges.md) describes how Totum checks these ranges. These
 | `settled_cluster_weighs_what_its_galaxies_say` | `galaxies` | The velocity spread and the radius are above zero, and the range of masses is above zero and runs from low up to high. |
 | `jeans_collapse` | `galaxies` | The sound speed, the density, and the wavelength are above zero, and `grows` is true or false. |
 | `first_peak` | `oldest_light` | The angle is above zero, and the shift is a share from 0 to 1, not counting 1. |
+| `a_point_lens_makes_two_images` | `galaxies` | The ring is above zero, the source's offset is not below zero, the image is not on the lens, and both the image and the offset are under a hundredth of a radian, where an angle and its sine agree. |
 
 ## Schwarzschild scalar waves and ringing
 
-In [`black_hole_fields`](../world.md#the-cosmos), mass is positive, radius is strictly greater than twice the mass, and degree is nonnegative. The potential and peak bound also hold for real degrees. Separation uses one nonzero spherical harmonic of whole degree and a twice continuously differentiable radial profile, in the angular chart with the cosine of colatitude strictly between −1 and 1. The mode energy has a checked local flux balance. Conservation requires finite energy, passage of the time derivative through the integral, and flux tending to zero at both ends of the tortoise line. These conditions exclude exponential growth in energy for a nonzero mode. [The exponential-tail integral rule](../../adr/0093-check-exponential-tails-of-integrals.md) does not cover an arbitrary mode profile.
+In [`black_hole_fields`](../world/cosmos.md#the-cosmos), mass is positive, radius is strictly greater than twice the mass, and degree is nonnegative. The potential and peak bound also hold for real degrees. Separation uses one nonzero spherical harmonic of whole degree and a twice continuously differentiable radial profile, in the angular chart with the cosine of colatitude strictly between −1 and 1. The mode energy has a checked local flux balance. Conservation requires finite energy, passage of the time derivative through the integral, and flux tending to zero at both ends of the tortoise line. These conditions exclude exponential growth in energy for a nonzero mode. [The exponential-tail integral rule](../../adr/0093-check-exponential-tails-of-integrals.md) does not cover an arbitrary mode profile.
 
 Schutz–Will ringing uses a smooth single barrier and large harmonic degree at fixed low overtone. The frequency calculator accepts positive mass, whole harmonic degree at least two, and overtone index zero or one. Zero is the least-damped fundamental and one is the first overtone. The low-degree GW150914 scalar benchmark uses degree two and has no finite-degree WKB error bound. Kerr gravitational modes require the Teukolsky equation.
 
 ## Kerr mode bounds
 
-[`kerr_modes`](../world.md#the-cosmos) checks Fourier separation in the subextremal Kerr
+[`kerr_modes`](../world/cosmos.md#the-cosmos) checks Fourier separation in the subextremal Kerr
 exterior, away from the polar axis. Its mode certificate fixes spin weight −2, degree and
 azimuthal number 2, and a/M = 7/25. `certify_quadrupole()` bounds the dimensionless complex
 frequency Mω and angular separation constant A with radius 10⁻¹² each. Each returned real
@@ -61,7 +65,7 @@ the mode as the spin varies.
 
 ## Schwarzschild Hawking transmission
 
-In [`hawking_scattering`](../world.md#the-cosmos), give positive exact Schwarzschild mass and
+In [`hawking_scattering`](../world/cosmos.md#the-cosmos), give positive exact Schwarzschild mass and
 angular frequency in Planck units, and a nonnegative whole harmonic degree. Both ends of the exterior are included.
 The power bound uses the stationary Unruh state and ignores back-reaction. It covers the single
 angular mode at degree zero and 1/8 ≤ Mω ≤ 1/4 at future null infinity, in units with G = c = ℏ = k = 1.

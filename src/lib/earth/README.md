@@ -2,11 +2,12 @@
 
 Global mean planetary energy balance, and idealized radiative greenhouse layers. The model uses
 `constants` (`stefan_boltzmann`) and compares its Earth energy budget with independent CERES
-observations. It does not describe regional weather, circulation, clouds, or climate evolution.
+observations. `rotating_flow` adds the balance that sets the large-scale wind on a turning planet. Together they still do not describe regional weather, clouds, or climate evolution.
 
 | Program | What it covers |
 | --- | --- |
 | [`energy_balance`](energy_balance.totum.py) | Solar averaging over a sphere, albedo, blackbody emission, and the observed global mean budget. |
+| [`rotating_flow`](rotating_flow.totum.py) | The turning of the planet with latitude, the wind that balances a pressure gradient, the Rossby number that says when to trust it, and the thermal wind above a temperature contrast. |
 | [`greenhouse`](greenhouse.totum.py) | The grey one-layer bound and the exact n-layer flux recurrence for identical opaque longwave layers in a global radiative balance. |
 
 ## How to check

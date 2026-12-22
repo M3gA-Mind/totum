@@ -510,6 +510,49 @@ def test_the_core_network_proofs_replay_from_certificates() -> None:
     assert {name for name, _ in checked.theorems} == names
 
 
+@pytest.mark.library_program("earth/rotating_flow")
+def test_the_equator_has_no_geostrophic_balance() -> None:
+    """At the equator f is zero, and dividing by it would invent a wind out of nothing."""
+    flow = use("rotating_flow")
+    assert flow.coriolis_parameter(flow.earth_spin, 0 * pi) == quantity("0 s^-1")
+    with pytest.raises(ChemError, match="the turning must be above zero"):
+        flow.geostrophic_speed(quantity("1e-3 Pa/m"), quantity("1 kg m^-3"), quantity("0 s^-1"))
+    with pytest.raises(ChemError, match="the turning must be above zero"):
+        flow.rossby_number(quantity("10 m/s"), quantity("0 s^-1"), quantity("1e6 m"))
+    with pytest.raises(ChemError, match="the turning must be above zero"):
+        flow.thermal_wind_shear(quantity("1e-5 K/m"), quantity("273 K"), quantity("0 s^-1"))
+
+
+@pytest.mark.library_program("earth/rotating_flow")
+def test_a_southern_latitude_turns_the_other_way_and_is_refused_as_a_range() -> None:
+    """f is negative south of the equator, where the balance runs the other way round.
+
+    The laws here are written for a positive f, so the southern hemisphere is outside their range
+    rather than silently mirrored.
+    """
+    flow = use("rotating_flow")
+    south = flow.coriolis_parameter(flow.earth_spin, -pi / 4)
+    assert south < quantity("0 s^-1")
+    gradient, density = quantity("1e-3 Pa/m"), quantity("1 kg m^-3")
+    assert not flow.geostrophic_balance.applies(quantity("10 m/s"), gradient, density, south)
+    with pytest.raises(ChemError, match="the turning must be above zero"):
+        flow.geostrophic_speed(gradient, density, south)
+
+
+@pytest.mark.library_program("earth/rotating_flow")
+def test_the_balanced_wind_and_the_rossby_number_need_real_quantities() -> None:
+    flow = use("rotating_flow")
+    turning = quantity("1.0313e-4 s^-1")
+    with pytest.raises(ChemError, match="the pressure gradient must be above zero"):
+        flow.geostrophic_speed(quantity("-1e-3 Pa/m"), quantity("1 kg m^-3"), turning)
+    with pytest.raises(ChemError, match="the density must be above zero"):
+        flow.geostrophic_speed(quantity("1e-3 Pa/m"), quantity("0 kg m^-3"), turning)
+    with pytest.raises(ChemError, match="the length must be above zero"):
+        flow.rossby_number(quantity("10 m/s"), turning, quantity("0 m"))
+    with pytest.raises(ChemError, match="the temperature must be above zero"):
+        flow.thermal_wind_shear(quantity("1e-5 K/m"), quantity("0 K"), turning)
+
+
 def test_one_layer_greenhouse_at_most_doubles_t4() -> None:
     result = check_file(LIBRARY / "earth" / "greenhouse.totum.py")
     assert not result.problems
