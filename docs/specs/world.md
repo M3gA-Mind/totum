@@ -130,7 +130,7 @@ Pass counts, indices and integer charges as integers, such as `0` or `1`. Librar
 | `alpha_tunnelling` | an alpha particle behind a wall of charge | half-life from the energy | heavy nuclei, to a factor of about 100 | `semiclassical`, `wells` | defined |
 | `beta_spectrum` | an electron and a neutrino that share energy | the shape of the spectrum; the lifetime of the neutron | allowed decays, with slow-electron corrections | `weak_force`, `sources` | defined |
 | `gamma_decay` | excited nuclei that give out light | which waves are allowed; rates for each kind; recoil | one nucleon moves; real rates can differ greatly | `light`, `sources` | defined |
-| `nuclear_reactions` | nuclei that collide | thresholds; fusion through the barrier; chain reactions | energies near the Gamow peak | `alpha_tunnelling` | defined |
+| `nuclear_reactions` | nuclei that collide, and the compound nucleus they can form | thresholds; fusion through the barrier; chain reactions; the Hauser–Feshbach share of each exit of a compound nucleus | energies near the Gamow peak; for the compound nucleus, an average over many resonances with no width fluctuations or direct reactions | `alpha_tunnelling` | defined |
 
 ## Atoms
 
