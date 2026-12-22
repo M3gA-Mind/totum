@@ -29,7 +29,7 @@ A page that grows past about 250 lines becomes a short parent page with parts in
 - [`networks.md`](networks.md): formal reactions, mass-action rates, and conserved combinations.
 - [`command.md`](command.md): what the `totum` command does, its options, and how the Python in a program
   differs from Python elsewhere.
-- [`world.md`](world.md): the map of what the library covers.
+- [`world.md`](world.md): the map of what the library covers, with a page for each layer in `world/`.
 - [`ranges.md`](ranges.md): the ranges that its laws check, and the shortcuts that were compared with raw
   physics.
 - [`records.md`](records.md): how a search keeps its guesses.
