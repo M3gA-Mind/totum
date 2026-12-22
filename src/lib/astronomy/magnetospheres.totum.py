@@ -106,9 +106,9 @@ def nose_balances_the_wind(distance, field, radius, pressure):
     This is the balance itself and claims no band around it: it leaves out the plasma inside the
     cavity and the field and heat of the wind, and takes the boundary as flat. How far the real
     nose sits from it is reported, and not claimed, by
-    `the_balance_sits_within_a_tenth_of_the_fitted_crossings`: over the pushes Shue et al. fitted
-    it runs from 11% inside their nose to 7% outside it, and a single crossing can lie 1.2 Earth
-    radii from their fit.
+    `the_balance_sits_from_eleven_percent_inside_to_seven_outside_the_fit`: over the pushes that
+    Shue et al. fitted it runs from 11% inside their nose to 7% outside it, and a single crossing
+    can lie 1.2 Earth radii from their fit.
     """
     pushing = _plasma.magnetic_pressure(_COMPRESSION * field)
     return agrees(pushing * radius**6, pressure * distance**6)
@@ -143,7 +143,7 @@ def the_fitted_power_of_the_push_allows_a_sixth():
 
 
 @theorem
-def the_balance_sits_within_a_tenth_of_the_fitted_crossings():
+def the_balance_sits_from_eleven_percent_inside_to_seven_outside_the_fit():
     """At the centre of the fit, from 0.5 to 8.5 nPa and from 10 nT south to 10 nT north, the
     balance puts the nose from 11% closer to 7% further out.
 
