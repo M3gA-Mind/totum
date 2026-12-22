@@ -13,7 +13,7 @@ Nuclei: which kinds exist, what binds them, and how they decay, split, and fuse,
 | [`isotopes`](isotopes.totum.py) | Atoms of one element with different neutron numbers: mass number, and atomic weight from abundance. |
 | [`nuclear_force`](nuclear_force.totum.py) | The force between two nucleons: the reach of the pion, a flat well that binds the deuteron, and what it gets wrong. |
 | [`nuclear_matter`](nuclear_matter.totum.py) | Matter made only of nucleons: the pull and push between them, from measurements on nuclei, from soft to stiff. |
-| [`nuclear_reactions`](nuclear_reactions.totum.py) | Nuclei that meet: fusion in stars, fission in reactors, and neutrons slowing down; nucleons are kept. |
+| [`nuclear_reactions`](nuclear_reactions.totum.py) | Nuclei that meet: fusion in stars, fission in reactors, and neutrons slowing down; nucleons are kept; a compound nucleus leaves by each channel in proportion to its transmission (Hauser–Feshbach). |
 | [`nuclides`](nuclides.totum.py) | A table of the 3340 nuclides known in 2020, with mass, half-life, spin, and decays. |
 | [`shell_model`](shell_model.totum.py) | Protons and neutrons in shells: the magic numbers, and how one nucleon outside a shell sets spin and parity. |
 | [`stopping`](stopping.totum.py) | Electronic Bethe–Bloch stopping for protons in liquid water, compared with measured energy loss. |
