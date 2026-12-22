@@ -193,9 +193,18 @@ class _Ways(_Going):
     assumed: list[Ending] = field(default_factory=list)
 
     def _part(
-        self, part: Says, because: object, facts: list[Claim], what: str, some: frozenset[int]
+        self,
+        part: Says,
+        because: object,
+        facts: list[Claim],
+        what: str,
+        some: frozenset[int],
+        start: Sequence[Claim],
     ) -> Shown:
-        """Show one thing that a way says, from theorems, and from what is assumed."""
+        """Show one thing that a way says, from theorems, and from what is assumed.
+
+        `start` is that of the motion: a way has no `later` (`goes` refuses it).
+        """
         placed: list[Placed | Assumed] = []
         for one in _listed(because, "because", "theorems"):
             if isinstance(one, Says | Assumes | Ending):
@@ -213,7 +222,7 @@ class _Ways(_Going):
         with _given(facts):
             try:
                 shown, said = put_together(
-                    placed, self.changing, self.begun, self.throughout, part.always, part.once, []
+                    placed, self.changing, start, self.throughout, part.always, part.once, []
                 )
             except ChemError as error:
                 raise ChemError(f"{what}: {error}") from error
@@ -357,6 +366,11 @@ def goes(
         record: Answered | SplitFixed | Split
         if isinstance(by, Answers):
             some = {n for one in assumed for n in one.some}
+            if by.later:
+                raise ChemError(
+                    "a way of `goes` is shown of every motion from the start: `later` is for a "
+                    "method that follows the motion"
+                )
             going = _Ways(
                 changing,
                 begun,
@@ -367,8 +381,8 @@ def goes(
                 {*still, *some},
                 caller,
                 waits,
-                nature,
-                assumed,
+                throughout=nature,
+                assumed=assumed,
             )
             record = going._answered(by, fixed)
         elif isinstance(by, EitherFixed):

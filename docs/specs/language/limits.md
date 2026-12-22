@@ -234,7 +234,8 @@ claim that it cannot show, with a case if it finds one.
   point by point: nothing integrates it, so `|F'| <= L` gives no bound on `F(a) - F(b)`. A field is
   defined at every point. `goes` takes no field, in its rates or its ways, and no premise.
   `same_for_all` takes no premise in the statement inside it, and a premise takes no whole number. A
-  `tangent` takes a premise about a field that its rates are without. See
+  `tangent` takes a premise about a field that its rates are without. `lasts_for` takes no whole number and no
+  field, and a step that moves on takes no premise at every point and no field in its rates. See
   [ADR 113](../../adr/0113-what-holds-at-every-point.md) and
   [ADR 114](../../adr/0114-differentiate-an-identity-on-an-open-set.md).
 - `first_order(f, eps)` checks smoothness on the zero slice. Zero must be in the interior of

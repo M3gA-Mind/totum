@@ -72,6 +72,7 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `hopf` | zero trace, positive determinant, nonzero trace derivative along the equilibrium branch, and the first Lyapunov coefficient sign at an exact planar equilibrium |
 | `handover` | that two statements before it, of `reaches` and then of `reaches` or `handover`, are both sure of their goals and have no `throughout`; that their claims are those of this one when put into its atoms, which are plain unknowns of one name and one bound in both; and that each claim of the second's `start` and `given` follows from one fact at the hand-over (a claim of the first's `goal`, or of its `given` or `start` about what does not move in it) as a positive multiple and a number more, or is a `given` about unknowns the first never mentions, and then is in this one's `given`. It reads no proof. See [rates that change](../orbits.md#rates-that-change) |
 | `comes_back` | that a statement before it, about the same motion, says that each unknown but a clock is at a later moment what it was at the start. It reads no proof. See [going round](../rounds.md) |
+| `lasts_for` | that the time `until` is above zero, that each face of the closed `box` follows from `given` and `start` without the motion (`inside`), the `lasts` in `invariant` (and `values`) with `until - clock >= 0` at every moment, which keeps the state in the box, that `smooth` gives each atom of the rates a value from the box alone, without the motion, with each root or log of what is above zero, and each claim of `goal` when the clock is `until`. The clock has the rate the number 1, starts at 0, and is in no other rate. See [a method that follows the motion](../methods.md#a-method-that-follows-the-motion) |
 | `tells` | that a method divides by nothing that may be zero, keeps what it has to, and counts down where it goes on, each without a motion, and that what each answer says is true of the motion, as for `joined`. See [a method](#a-method) |
 | `goes` | for one way, what `tells` asks at an answer, with no method; or, for a split, that its two sides are earlier statements of `goes` about the same motion, of which the checker makes the side itself. See [how a motion goes](#how-a-motion-goes) |
 | `encloses` | that from an exact start there is one motion, for the `time`, that is in each step's box, and that `goal` is true at the end and `always` throughout. Replay bounds exp, log, and reciprocal atoms over each step box. See [boxes](../flows.md) |
@@ -284,9 +285,14 @@ The `method` is in no words. `starts` has what each number that it keeps in mind
 | `go_on` | what each number becomes, with `value`, a proof of each claim in `keeps` after that, that the `count` is not below zero, and that it `falls` |
 | `statement` | the number of a `tells` statement before it, whose method goes on from there, with what stands for its atoms in `into`, and facts for what it was `given` and for its `bounds`, from `steps` |
 | `say` | the number of an ending, with the number chosen for each in `some`, and for each part in `says` the `links`, `proofs`, and `limits` of a `joined` statement, which the checker writes itself |
+| `move_on` | as `go_on`, and the time `by`, the `clock` of the step (an unknown of nothing else), `stays` and `arrives`, a `lasts` and a `lasts_for` for that time, each with its `statement`, `into`, facts for its `given`, `bounds`, and `start` from `steps` (which lean on nothing of the motion), and `fits`, which reads each entry along this motion; each unknown that moves there is one here or the clock, whose rate is the number 1; a root or one over something there is the same one here; then a proof of each claim of the new `place` and two of each claim `so_far`, before the step and during it |
 
 Each in `some` is a list of three: the unknown, the formula for it, and the one less the other as the proofs have it. The
 checker asks that the last two fit.
+
+A method that follows the motion also has `place`, `so_far`, `tau`, and `placed`, a proof of each claim of the first two
+of the start. Then each `go_on` has proofs of the `place` and `so_far` with its new numbers. An answer with `later` is
+shown from the place, and each part of it without a goal has `before`: a proof from `so_far` of each claim.
 
 ## How a motion goes
 

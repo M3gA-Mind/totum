@@ -299,6 +299,17 @@ def forget_shown(after: int) -> None:
         del _open[-1].shown[after:]
 
 
+def assumed_here() -> int:
+    """How much the claim being checked takes for true so far, to forget what comes after."""
+    return len(_open[-1].evidence.assumed) if _open else 0
+
+
+def forget_assumed(after: int) -> None:
+    """Keep only the first `after` of what is taken for true, as a rule says it in other words."""
+    if _open:
+        del _open[-1].evidence.assumed[after:]
+
+
 def is_written_in(evidence: Evidence, code: CodeType) -> bool:
     """Whether this claim is the one being checked, and the code is written in it."""
     if not _open or _open[-1].evidence is not evidence:

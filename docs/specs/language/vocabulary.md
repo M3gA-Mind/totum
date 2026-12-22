@@ -188,6 +188,8 @@ Words that look for what a motion keeps, or follow a motion from a box. See [fin
 | `goes(rates, start, ways, assuming, throughout, by, exact)` | [shows](../goes.md) that each motion from a start, that goes as `assuming` says, goes one of `ways` for the rest of its life, with no method |
 | `either_fixed(claim, yes, no)`, `either(claim, yes, no, bounded, for_good, clock, after)` | [a split](../goes.md#splits) for `by` of `goes`: of the fixed numbers by a comparison, or of the motions by the whole life of a claim, each side a theorem that used `goes` |
 | `that_says.where([(N, f)])` | a part of what `goes` assumes, with a formula of what never changes for each number of its `for_each`, for `because` of a way |
+| `lasts_for(until, rates, clock, box, at_end, always, never_falls)` | [shows](../methods.md#a-method-that-follows-the-motion) that a motion goes on until its clock is `until`, as `lasts` keeps it in a closed box where its rates are smooth, and what is so then |
+| `moves_on(to, by, because)`, `answers(..., later=True)`, `tells(..., place, so_far, tau)` | [a method that follows the motion](../methods.md#a-method-that-follows-the-motion): a step that follows it for a time to a new place, and an answer from where it is |
 
 ## Laws and reductions
 

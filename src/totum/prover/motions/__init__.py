@@ -9,6 +9,7 @@ start in a box and for every case of the unknowns, and give each proof to `witne
 | `tangents.py` | `Tangent`, `tangent`: a motion with derivatives in its start |
 | `eventually.py` | `eventually`, `happens`, `returns`, and the claims in proportion |
 | `lasting.py` | `lasts`, `gronwall`, `lift_angle`, `no_closed_orbit` |
+| `stretch.py` | `lasts_for`: a motion goes on for a time, in a box where its rates are smooth |
 | `limits.py` | `hits`, `settles`, `settles_at` |
 
 Each module imports the ones above it in this list. `totum.prover.motion` (no s) has the records

@@ -401,6 +401,43 @@ def _write_settles_at(book: Book, table: _Table, shown: Shown) -> dict[str, Any]
     }
 
 
+def _write_lasts_for(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """The clock, the box, the `lasts` that keeps the state in it, and why the rates are smooth."""
+    told = shown.stretch
+    assert told is not None
+    rates, data = _motion(table, shown)
+    moving = frozenset(shown.rates or {})
+    moves = {atom for rate in rates.values() for atom in _atoms_in(rate)}
+    invariant = _write_lasts(book, table, told.invariant)
+    # Nothing moves in the proof that the rates are smooth: it may not lean on the motion.
+    smooth = _Writer(book, table, _one_of(told.smooth_given), moving)
+    for proof in told.smooth:
+        smooth.proof(proof)
+    smooth.let_exist(moves, told.smooth_given)
+    at_end = [
+        _Writer(book, table, _one_of(told.end_given), moving, moves).end(proof)
+        for proof in _proofs(shown)
+    ]
+    return {
+        **data,
+        "clock": table.name(_names[told.clock]),
+        "until": _data(table.formula(told.until)),
+        "box": [
+            [table.name(_names[n]), _data(table.formula(low)), _data(table.formula(high))]
+            for n, (low, high) in told.box.items()
+        ],
+        "long": _Writer(book, table, _one_of(shown.given), moving).end(told.long),
+        "inside": [
+            _Writer(book, table, _one_of([*shown.given, *shown.start]), moving).end(proof)
+            for proof in told.inside
+        ],
+        "invariant": invariant["proofs"],
+        **({"values": invariant["values"]} if "values" in invariant else {}),
+        "smooth": smooth.steps,
+        "proofs": at_end,
+    }
+
+
 def _write_repeats(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     steps = shown.steps
     assert steps is not None

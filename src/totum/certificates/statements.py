@@ -137,6 +137,10 @@ class Statement:
       long as the motion goes on, each unknown that comes back is what it was one turn before. And
       then nothing ends it: one motion from that start goes on for ever, and any other from there
       is a part of it.
+    - "lasts_for": `rates` has a clock, with the rate 1, which `start` says is 0, and `stretch`
+      names it and the time h. Each motion from a state that meets `start` goes on at least until
+      the clock is h, and at that moment all of `goal` is true. `sure` says that it gets there.
+      It says nothing of a later moment, and nothing builds on it but a method's step.
 
     `bounds` has the unknowns that also have to be above their bound.
     """
@@ -250,6 +254,8 @@ class Statement:
     examples: dict[str, Polynomial] = field(default_factory=dict)
     """For each field, by its name, a polynomial in its coordinates and in what never changes,
     with which every premise in `everywhere` is true: so the premises can be met."""
+    stretch: tuple[int, Polynomial] | None = None
+    """For "lasts_for": the clock, and the formula of fixed unknowns that it gets to."""
 
 
 @dataclass

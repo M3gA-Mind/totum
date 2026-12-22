@@ -728,8 +728,8 @@ def test_numbers_the_same_for_all_take_no_moment_of_so_about_them_alone() -> Non
     program = SAME_TRIP.replace("so=[t <= C],", "so=[t <= L + 1],\n            when=[C > 0],")
     assert refused(program) == (
         "'C > 0' is taken for true at every moment, at first, or at an event, and names a number "
-        "and nothing that moves: say it in a `given` around `same_for_all`, where it is claimed and "
-        "shown"
+        "and nothing that moves: say it in a `given` around `same_for_all`, where it is claimed "
+        "and shown"
     )
     data = written(SAME_TRIP)
     inner = data["statements"][-1]["inner"]

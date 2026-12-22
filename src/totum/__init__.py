@@ -121,7 +121,7 @@ from totum.motions.linear_motions import (
     linear_motion,
 )
 from totum.motions.method_proofs import tells
-from totum.motions.methods import answers, asks, ending, goes_by, goes_on, says
+from totum.motions.methods import answers, asks, ending, goes_by, goes_on, moves_on, says
 from totum.motions.orbits import arrival, reaches
 from totum.motions.periodic import periodic_orbit
 from totum.motions.stability import (
@@ -184,6 +184,7 @@ from totum.prover import (
     integral,
     integral_substitution,
     lasts,
+    lasts_for,
     least,
     lift_angle,
     measured_unknown,
@@ -373,6 +374,7 @@ __all__ = [
     "joined",
     "kept",
     "lasts",
+    "lasts_for",
     "law",
     "least",
     "left_kernel",
@@ -391,6 +393,7 @@ __all__ = [
     "medium",
     "molecule",
     "motion",
+    "moves_on",
     "network",
     "no_atp_cycle",
     "no_closed_orbit",

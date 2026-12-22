@@ -45,6 +45,7 @@ from .same_for_all import _check_open_same_for_all, _check_same_for_all
 from .spectral_certificates import _check_spectrum_statement
 from .statement_reader import _CLAIM_FIELDS, _EXPLICIT_WORDS, _read_construction, _read_statement
 from .statements import Statement, _Cited, _pi_twice
+from .stretches import _check_lasts_for
 from .tubes import _check_periodic_orbit, _check_reaches
 from .witnesses import _check_open, _check_witness
 from .words import in_words
@@ -64,6 +65,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "cases": _check_cases,
         "each_n": _check_each_n,
         "lasts": _check_lasts,
+        "lasts_for": _check_lasts_for,
         "eventually": _check_eventually,
         "happens": _check_happens,
         "returns": _check_returns,

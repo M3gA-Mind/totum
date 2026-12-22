@@ -502,6 +502,12 @@ def _words(s: Statement, leave: set[int]) -> list[str]:
                 f"at the moment {e.until}"
             )
         goal = f"so, at the moment {e.until}"
+    elif s.rule == "lasts_for" and s.stretch is not None:
+        tick, until = s.stretch
+        goal = (
+            f"so, the motion goes on at least until {s.atoms[tick].name} is "
+            f"{_formula_in_words(s.atoms, until)}, and at that moment"
+        )
     elif s.rule == "root":
         goal = f"so, there is exactly one number {s.atoms[s.root_at].name} with"
     elif s.rule == "joined" and s.by is not None:

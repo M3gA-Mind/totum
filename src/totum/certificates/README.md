@@ -91,7 +91,8 @@ A rule is one kind of statement. Its function is `_check_<rule>`, and `driver.py
 | `rules_motion.py` | 1,272 | `lasts`, `eventually`, `happens`, `returns`, `hits`, `root`, `settles`, `settles_at`, `no_closed_orbit`, `repeats`, `joined` |
 | `tubes.py` | 684 | `reaches`, `periodic_orbit`, with the `Tube` it follows |
 | `rounds.py` | 274 | `handover`, `comes_back` |
-| `rules_methods.py` | 320 | `tells` |
+| `rules_methods.py` | 320 | `tells`, with a method that follows the motion (`move_on`) |
+| `stretches.py` | 166 | `lasts_for` |
 | `rules_goes.py` | 222 | `goes` |
 | `same_for_all.py` | 299 | `same_for_all`, which checks the statement inside it by that one's rule, from the table |
 | `encloses.py` | 225 | `encloses` |
