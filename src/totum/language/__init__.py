@@ -9,7 +9,7 @@ that the language gives a program, including those defined elsewhere (`totum.pro
 | --- | --- |
 | `chemistry` | `molecule`, `ion`, `formula`, `reaction`, `balance`, `mass`, `describe`, ... |
 | `values` | `exact`, `pulled_back` |
-| `theorems` | `theorem`, `Theorem`, `sorry`, `stated` |
+| `theorems` | `theorem`, `Theorem`, `sorry`, `stated`, `same_for_all` |
 | `biology` | `show_gene_reaction` |
 | `programs` | `main`, `Main` |
 | `laws` | `law`, `Law`, `in_range` |
@@ -67,6 +67,7 @@ from totum.language.laws import law as law
 from totum.language.programs import Main as Main
 from totum.language.programs import main as main
 from totum.language.theorems import Theorem as Theorem
+from totum.language.theorems import same_for_all as same_for_all
 from totum.language.theorems import sorry as sorry
 from totum.language.theorems import stated as stated
 from totum.language.theorems import theorem as theorem

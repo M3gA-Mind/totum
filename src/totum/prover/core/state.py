@@ -172,6 +172,9 @@ class _Now(threading.local):
         self.proved: list[tuple[Claim, Proof]] | None = None
         """Each claim that `show` shows, with its proof, while something listens: a help that is a
         function shows what it returns where it is called, and that proof is kept for the claim."""
+        self.formulas: dict[int, Unknown] = {}
+        """While `same_for_all` runs what it says, each of its numbers with its formula, which is
+        given then. A case that is tried works each number out from its formula."""
 
 
 class _Watch(Protocol):

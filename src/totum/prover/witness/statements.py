@@ -21,6 +21,7 @@ from totum.prover.core.domains import (
     _zero_point,
 )
 from totum.prover.core.fields import _differentiate
+from totum.prover.core.placement import _numbers_givens
 from totum.prover.core.search import _shown
 from totum.prover.core.state import _Name, _names
 from totum.prover.core.substitution import _one_put_in, _put_in
@@ -233,6 +234,50 @@ def _write_witness_terms(book: Book, table: _Table, shown: Shown) -> dict[str, A
         for number, term in shown.witness_terms.items()
     ]
     return {"terms": terms, **_write_numbers(book, table, shown)}
+
+
+def _write_same_for_all(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """The statement inside, in the same atoms, and each number with its list. One that is shown
+    has the formula of each, and the proofs that each has a value and that what is claimed of the
+    numbers holds, from what is given of the lists alone (`_numbers_givens`).
+
+    The witness of the statement inside gives the numbers no value: the second checker works each
+    out from its formula there.
+    """
+    inner = shown.inner
+    assert inner is not None
+    record = book.record(table, inner)
+    numbers = {table.name(_names[number]) for number, _ in shown.chosen}
+    record["witness"] = [pair for pair in record["witness"] if pair[0] not in numbers]
+    chosen = [
+        [table.name(_names[number]), [table.name(_names[member]) for member in members]]
+        for number, members in shown.chosen
+    ]
+    if shown.open:
+        return {"inner": record, "chosen": chosen}
+    places = {id(claim): index for index, claim in enumerate(inner.given)}
+    choice = [[_data(table.formula(formula)), places[id(claim)]] for formula, claim in shown.choice]
+    about, _, _ = _numbers_givens(shown)
+
+    def valued(formula: Unknown, given: Claim) -> list[Step]:
+        """That the formula has a value, and so has each atom of the given that says it."""
+        writer = _Writer(book, table, _one_of(about))
+        written = table.formula(formula), table.formula(given.of)
+        writer.let_exist({atom for one in written for atom in _atoms_in(one)}, about)
+        return writer.steps
+
+    # The second checker puts each formula in as it is written, where the prover may have
+    # simplified it away, as in C k with C = 1/k. So each proof gives every formula a value too.
+    formulas = {atom for formula, _ in shown.choice for atom in _atoms_in(table.formula(formula))}
+    return {
+        "inner": record,
+        "chosen": chosen,
+        "choice": choice,
+        "defined": [valued(formula, given) for formula, given in shown.choice],
+        "claimed": [
+            _Writer(book, table, _one_of(about)).end(proof, formulas) for proof in _proofs(shown)
+        ],
+    }
 
 
 def _write_point(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:

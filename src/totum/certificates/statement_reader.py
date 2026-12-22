@@ -15,7 +15,17 @@ from itertools import permutations
 
 from .atom_reader import _has_waves, _read_atoms
 from .atoms import Atom, _atoms_in
-from .core import _KINDS, _NUMBERS, Claim, Json, Polynomial, Refused, _ask, _only
+from .core import (
+    _KINDS,
+    _NUMBERS,
+    _SAME_FOR_ALL,
+    Claim,
+    Json,
+    Polynomial,
+    Refused,
+    _ask,
+    _only,
+)
 from .formulas import (
     _exact_angle_wave,
     _has_derivative_jet,
@@ -94,6 +104,7 @@ _FIELDS = {
     "there_is": {"witness"},
     "there_is_by": {"terms", "proofs"},
     "refutes": {"witness", "of"},
+    "same_for_all": {"chosen", "inner", "choice", "defined", "claimed"},
 }
 """The fields of a statement that each rule reads, beside those in `_CLAIMS` and `_GATED`."""
 
@@ -114,9 +125,13 @@ the witnesses that only show how a claim holds. Two such statements in the same 
 the same data, and a file cannot hold two that seem to contradict each other."""
 
 
-_OPEN = {"numbers": frozenset({"proofs", "matrix_rank"}), "tells": frozenset({"method"})}
+_OPEN = {
+    "numbers": frozenset({"proofs", "matrix_rank"}),
+    "tells": frozenset({"method"}),
+    "same_for_all": frozenset({"choice", "defined", "claimed"}),
+}
 """The rules whose statements can be open (`stated`), with the fields of their proofs, which an
-open one is without."""
+open one is without. The statement inside an open "same_for_all" is open too."""
 
 
 _PARTS = {
@@ -156,7 +171,11 @@ def _read_fields(data: Json) -> None:
     gated = _GATED - _MOTION if rule == "repeats" else _GATED
     read = _CLAIMS | gated | _FIELDS[rule]
     if "open" in data:
-        _ask(rule in _OPEN, "only a claim about numbers or a method can be left open")
+        _ask(
+            rule in _OPEN,
+            "only a claim about numbers, a method, or numbers the same for all of one of them, "
+            "can be left open",
+        )
         why = data["open"]
         _ask(
             type(why) is str and bool(why.strip()),
@@ -476,15 +495,74 @@ def _determinant_construction(matrix: list[list[Polynomial]]) -> Polynomial:
 
 
 def _read_statement(data: Json) -> Statement:
+    """Read one statement of a file, and for "same_for_all" the statement inside it too."""
     _read_fields(data)
     atoms = _read_atoms(data["atoms"])
+    if data["rule"] != "same_for_all":
+        return _read_claims(data, atoms, data["rule"])
+    inner = data.get("inner")
+    _ask(isinstance(inner, dict), "numbers the same for all are said of one statement, in `inner`")
+    _ask("atoms" not in inner, "the statement inside has the atoms of the one around it")
+    _read_fields(inner)
+    _ask(
+        inner["rule"] in _SAME_FOR_ALL,
+        f"numbers the same for all are not said of what the rule {inner['rule']!r} shows",
+    )
+    _ask(
+        ("open" in inner) == ("open" in data),
+        "the statement inside is open if the one around it is, and only then",
+    )
+    # The atoms are those of the statement inside, so they are asked to fit its rule.
+    statement = _read_claims(data, atoms, inner["rule"])
+    statement.inner = _read_claims(inner, atoms, inner["rule"])
+    _ask("construction" in inner, "a claim is missing its construction")
+    statement.inner.bounds |= _read_construction(
+        atoms,
+        inner["construction"],
+        {field: getattr(statement.inner, field) for field in _CLAIM_FIELDS},
+        variable_inverses=inner["rule"] in ("numbers", "partials"),
+    )
+    statement.chosen = _read_chosen(data.get("chosen"), atoms)
+    return statement
+
+
+def _read_chosen(data: Json, atoms: Sequence[Atom]) -> dict[int, list[int]]:
+    """The numbers of "same_for_all", in order, each with the list of what it is made of."""
+    _ask(isinstance(data, list) and bool(data), "numbers the same for all name at least one")
+    chosen: dict[int, list[int]] = {}
+    for pair in data:
+        _ask(
+            isinstance(pair, list) and len(pair) == 2 and isinstance(pair[1], list),
+            "a number is named with the list of what it is made of",
+        )
+        number, members = pair
+        _ask(
+            all(
+                type(atom) is int and 0 <= atom < len(atoms) and atoms[atom].kind == "unknown"
+                for atom in (number, *members)
+            ),
+            "a number, and each unknown that it is made of, is a plain unknown",
+        )
+        _ask(number not in chosen, "a number is named twice")
+        _ask(len(set(members)) == len(members), "a list names an unknown twice")
+        chosen[number] = list(members)
+    _ask(
+        not any(set(members) & chosen.keys() for members in chosen.values()),
+        "a list holds a number, so far: list what that number is made of instead",
+    )
+    return chosen
+
+
+def _read_claims(data: Json, atoms: list[Atom], about: str) -> Statement:
+    """The claims and the motion of a statement, in atoms that are read. `about` is the rule
+    that the atoms are asked to fit: its own, or that of the statement inside "same_for_all"."""
     n = len(atoms)
     _ask(
-        data["rule"] in ("numbers", "partials") or all(atom.jet is None for atom in atoms),
+        about in ("numbers", "partials") or all(atom.jet is None for atom in atoms),
         "field applications are for pointwise comparisons",
     )
     _ask(
-        data["rule"] in _NUMBERS or all(atom.kind not in ("whole", "floor") for atom in atoms),
+        about in _NUMBERS or all(atom.kind not in ("whole", "floor") for atom in atoms),
         "whole numbers and floors are only for what is about numbers",
     )
 
@@ -503,7 +581,7 @@ def _read_statement(data: Json) -> Statement:
     rates = {atom: _polynomial(of, n) for atom, of in data.get("rates", [])}
     fixed = set(data.get("fixed", []))
     _ask(
-        data["rule"] in _NUMBERS or all(one.kind != "least" for one in atoms),
+        about in _NUMBERS or all(one.kind != "least" for one in atoms),
         "a least is only for claims about numbers, as it has no rate",
     )
     _ask_unknowns(atoms, {*rates, *fixed})

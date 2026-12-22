@@ -29,6 +29,8 @@ from totum.prover.core.unknowns import (
     _alone,
     _formula,
     _is_plain_zero,
+    _is_unknown,
+    _parts_of,
     _unknowns_in,
 )
 from totum.prover.motion import ABOUT_NUMBERS, Shown
@@ -186,9 +188,58 @@ class Placed:
     by: Mapping[int, Unknown] = dataclass_field(default_factory=dict)
 
 
+def _builds_on_none(name: str, statements: Iterable[object], word: str) -> None:
+    """Refuse to build on a theorem that says there are numbers the same for all of something.
+
+    Read as the statement inside it, a number would stand for any formula, and the theorem says
+    what it says of one only. `certificates/` refuses it too: no rule that reads another names it.
+    """
+    if any(isinstance(one, Shown) and one.rule == "same_for_all" for one in statements):
+        raise ChemError(
+            f"theorem '{name}' says that there are numbers the same for all of what it shows, and "
+            f"`{word}` cannot build on that yet: there, a number would stand for any formula"
+        )
+
+
+def _named(formula: Unknown) -> set[int]:
+    """The numbers of the unknowns that a formula names, also inside a root or below a line."""
+    return {name.number for name in _all_names_in(*_parts_of(formula)) if _is_unknown(name)}
+
+
+def _numbers_givens(shown: Shown) -> tuple[list[Claim], list[Claim], list[Claim]]:
+    """For `same_for_all`: what the statement inside is given of the lists alone, what it is given
+    that is claimed of the numbers, and the rest. The formulas of the numbers are in none of them.
+
+    It splits them as `certificates/` does: what names no number, and nothing outside the lists,
+    is of the lists; what names numbers, and nothing outside their lists, is claimed of them.
+    """
+    inner = shown.inner
+    assert inner is not None
+    witnessed = {id(claim) for _, claim in shown.choice}
+    lists = dict(shown.chosen)
+    listed = {member for members in lists.values() for member in members}
+    about: list[Claim] = []
+    claimed: list[Claim] = []
+    rest: list[Claim] = []
+    for claim in inner.given:
+        if id(claim) in witnessed:
+            continue
+        names = _named(claim.of)
+        numbers = names & lists.keys()
+        others = names - numbers
+        if not numbers:
+            (about if others <= listed else rest).append(claim)
+        elif others <= {member for number in numbers for member in lists[number]}:
+            claimed.append(claim)
+        else:
+            rest.append(claim)
+    return about, claimed, rest
+
+
 def _used(what: Usable | Placed, caller: CodeType) -> list[Claim]:
     """What a theorem about numbers says of the ones here, if all that it was given is so here."""
     placed = what if isinstance(what, Placed) else Placed(what)
+    _builds_on_none(placed.of.name, placed.of.shown, "using")
     use_theorem(placed.of.name, placed.of.evidence, caller, assumed=False)
     about = [one for one in placed.of.shown if isinstance(one, Shown)]
     if not about:

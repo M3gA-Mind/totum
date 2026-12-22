@@ -99,7 +99,7 @@ from totum.language.chemistry import (
 )
 from totum.language.laws import Law, law
 from totum.language.programs import Main, main
-from totum.language.theorems import Theorem, sorry, stated, theorem
+from totum.language.theorems import Theorem, same_for_all, sorry, stated, theorem
 from totum.language.things import Thing, sample, thing
 from totum.language.values import exact, pulled_back
 from totum.laws.reductions import Reduction, reduction
@@ -427,6 +427,7 @@ __all__ = [
     "root_in",
     "rule",
     "same_bonds",
+    "same_for_all",
     "sample",
     "says",
     "settles",

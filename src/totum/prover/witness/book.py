@@ -6,6 +6,7 @@ which function writes each kind of statement. A proof that cannot be written is 
 """
 
 from collections.abc import Callable
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from totum.certificates import FORMAT
@@ -51,6 +52,7 @@ from totum.prover.witness.statements import (
     _write_numbers,
     _write_point,
     _write_production,
+    _write_same_for_all,
     _write_witness_terms,
 )
 from totum.prover.witness.table import NotWritten, _data, _Table
@@ -230,87 +232,116 @@ class Book:
         """The number of a statement, which is written down if it was not."""
         if id(shown) not in self._numbers:
             table = _Table()
-            of = self.number(shown.refuted) if shown.refuted is not None else None
-            _say(table, shown)
-            if shown.open:
-                statement = {"rule": shown.rule, "open": shown.open, **_stated(table, shown)}
-            else:
-                statement = {
-                    "rule": shown.rule,
-                    **({"of": of} if of is not None else {}),
-                    **_WRITE[shown.rule](self, table, shown),
-                }
-            if "residuals" in statement or "given_residuals" in statement:
-                statement["rule"] = "partials"
-            words: tuple[str, ...] = ("given", "always", "start", "throughout", "goal")
-            for word in words:
-                statement[word] = [table.claim(claim) for claim in getattr(shown, word)]
-            if shown.rule == "each_n":
-                words += ("each", "large")
-            if any(
-                claim.of._has_partial
-                for word in words
-                for claim in getattr(shown, word)
-                if word not in ("given", "always") or statement["rule"] != "partials"
-            ):
-                raise NotWritten("partial derivatives must be shown in a claim about numbers")
-            statement["construction"] = [
-                [
-                    word,
-                    index,
-                    table.construction(
-                        claim.of,
-                        new_atoms=shown.rule in ("numbers", "cases"),
-                        variable_inverses=shown.rule == "numbers",
-                    )
-                    or [["normalized", _data(table.formula(claim.of))]],
-                ]
-                for word in words
-                for index, claim in enumerate(getattr(shown, word))
-            ]
-            if shown.witness_case is not None:
-                statement["witness"] = [
-                    [table.name(_names[n]), str(value)]
-                    for n, value in sorted(shown.witness_case.items())
-                ]
-            else:
-                given_names = _witness_names(shown.given)
-                witness = shown.given_case
-                required = {name.number for name in given_names}
-                if (
-                    witness is None
-                    or not required <= witness.keys()
-                    or not _is_met(shown.given, witness)
-                ):
-                    witness = _a_case(shown.given, 5000) if shown.given else {}
-                if witness is None:
-                    raise NotWritten("no exact case meets all the given claims")
-                statement["witness"] = _write_witness(table, given_names, witness)
-            if shown.limits:
-                statement["limits"] = [
-                    [table.name(_names[n]), _data(table.formula(of))]
-                    for n, of in shown.limits.items()
-                ]
+            statement = self.record(table, shown)
             statement["atoms"] = table.data()
             # Atoms that were found later have no entry there.
-            placed = statement["proofs"] if shown.rule == "repeats" else []
-            if shown.rule == "tells" and not shown.open:
-                placed = _placed_in(statement["method"])
-            placed += [one for jump in statement.get("events", []) for one in jump["proofs"]]
-            for proof in placed:
-                proof["into"] += [None] * (len(table.atoms) - len(proof["into"]))
+            _fill_places(statement, len(table.atoms))
             self.statements.append(statement)
             self.tables.append(table)
             self._numbers[id(shown)] = len(self.statements) - 1
             self._keep.append(shown)
         return self._numbers[id(shown)]
 
+    def record(self, table: _Table, shown: Shown) -> dict[str, Any]:
+        """One statement, written in the atoms of a table, but for the atoms themselves.
+
+        Numbers the same for all write the statement inside them with this, in their own table.
+        """
+        of = self.number(shown.refuted) if shown.refuted is not None else None
+        _say(table, shown)
+        statement: dict[str, Any]
+        if shown.open and shown.rule == "same_for_all":
+            statement = {"rule": shown.rule, "open": shown.open}
+            statement |= _write_same_for_all(self, table, shown)
+        elif shown.open:
+            statement = {"rule": shown.rule, "open": shown.open, **_stated(table, shown)}
+        else:
+            statement = {
+                "rule": shown.rule,
+                **({"of": of} if of is not None else {}),
+                **_WRITE[shown.rule](self, table, shown),
+            }
+        if "residuals" in statement or "given_residuals" in statement:
+            statement["rule"] = "partials"
+        words: tuple[str, ...] = ("given", "always", "start", "throughout", "goal")
+        for word in words:
+            statement[word] = [table.claim(claim) for claim in getattr(shown, word)]
+        if shown.rule == "each_n":
+            words += ("each", "large")
+        if any(
+            claim.of._has_partial
+            for word in words
+            for claim in getattr(shown, word)
+            if word not in ("given", "always") or statement["rule"] != "partials"
+        ):
+            raise NotWritten("partial derivatives must be shown in a claim about numbers")
+        statement["construction"] = [
+            [
+                word,
+                index,
+                table.construction(
+                    claim.of,
+                    new_atoms=shown.rule in ("numbers", "cases"),
+                    variable_inverses=shown.rule == "numbers",
+                )
+                or [["normalized", _data(table.formula(claim.of))]],
+            ]
+            for word in words
+            for index, claim in enumerate(getattr(shown, word))
+        ]
+        if shown.witness_case is not None:
+            statement["witness"] = [
+                [table.name(_names[n]), str(value)]
+                for n, value in sorted(shown.witness_case.items())
+            ]
+        else:
+            given_names = _witness_names(shown.given)
+            witness = shown.given_case
+            required = {name.number for name in given_names}
+            if (
+                witness is None
+                or not required <= witness.keys()
+                or not _is_met(shown.given, witness)
+            ):
+                witness = _a_case(shown.given, 5000) if shown.given else {}
+            if witness is None:
+                raise NotWritten("no exact case meets all the given claims")
+            statement["witness"] = _write_witness(table, given_names, witness)
+        if shown.limits:
+            statement["limits"] = [
+                [table.name(_names[n]), _data(table.formula(of))] for n, of in shown.limits.items()
+            ]
+        return statement
+
+
+def _fill_places(statement: dict[str, Any], size: int) -> None:
+    """Give each proof that puts formulas in for the atoms of a statement an entry for each."""
+    placed = statement["proofs"] if statement["rule"] == "repeats" else []
+    if statement["rule"] == "tells" and "open" not in statement:
+        placed = _placed_in(statement["method"])
+    placed += [one for jump in statement.get("events", []) for one in jump["proofs"]]
+    for proof in placed:
+        proof["into"] += [None] * (size - len(proof["into"]))
+    if "inner" in statement:
+        _fill_places(statement["inner"], size)
+
 
 def _say(table: _Table, shown: Shown) -> None:
     """Give all that a statement says its atoms, before its proofs bring in what they need.
 
     Two proofs of one statement then number them alike, so the checker prints one text for both.
+    Numbers the same for all say what the statement inside says, without the formulas, so that
+    two formulas do not number the atoms in two ways.
     """
+    if shown.inner is not None:
+        witnessed = {id(claim) for _, claim in shown.choice}
+        given = tuple(claim for claim in shown.inner.given if id(claim) not in witnessed)
+        _say(table, replace(shown.inner, given=given))
+        for number, members in shown.chosen:
+            table.name(_names[number])
+            for member in members:
+                table.name(_names[member])
+        return
     if shown.rule in ("reaches", "periodic_orbit"):
         return  # `atoms_to_follow` does this, in the order in which the motion was followed.
     if shown.rates is not None:
@@ -370,4 +401,5 @@ _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "handover": _write_handover,
     "tells": _write_tells,
     "no_closed_orbit": _write_no_closed_orbit,
+    "same_for_all": _write_same_for_all,
 }

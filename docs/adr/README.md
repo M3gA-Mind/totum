@@ -20,3 +20,5 @@ theorems and keeps the arguments of analytic atoms in their certificates.
 [ADR 105](0105-fields-of-unknown-shape-and-first-order-parts.md) records fields of unknown shape and proposes replayable first-order parts.
 
 [ADR 106](0106-hand-a-motion-over-by-one-claim.md) records `handed_over`, which puts two motions with different rates together by checking that each claim the second starts from follows from one claim of the first.
+
+[ADR 110](0110-numbers-the-same-for-all.md) records `same_for_all`: numbers, each made of its own list alone, whose formulas are in the proof file and not in the words.

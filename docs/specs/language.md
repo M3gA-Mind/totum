@@ -47,6 +47,16 @@ law names its source, fitted data, or the laws from which it follows.
 A numerical claim can exhibit a [witness or counterexample](language/claims.md#existential-claims-and-refutations).
 Use a polynomial term to choose a value for each admissible input to an existential claim.
 
+## Numbers the same for all
+
+`same_for_all(numbers, of=..., show=...)` shows that there are numbers, each made of the unknowns of its own list
+alone, with which what `show` says is so: one bound for every start of a spring, or for every eps a delta made of eps
+alone. `numbers` pairs each number with its formula, and `show` runs with each formula given. The formulas are in the
+file of proofs and not in the words, so two proofs with two formulas print one text, and a goal stated with the
+numbers alone prints it too. A formula is made of sums, products, and divisions, so far, and no theorem builds on
+the result yet. See [the claims page](language/claims.md#numbers-the-same-for-all), its
+[limits](language/limits.md#numbers-the-same-for-all), and [ADR 110](../adr/0110-numbers-the-same-for-all.md).
+
 ## Measurements in proofs
 
 `measured_unknown(name, value)` turns a measured `Quantity` into an unknown whose possible values

@@ -199,6 +199,23 @@ then each target's declared bounds in term order (strict lower, strict upper, cl
 where present), then the substituted claim. Proofs may assume only the givens that mention no target,
 along with declared domains. The checker rebuilds the obligations from the original polynomials and terms.
 
+## Numbers the same for all
+
+A `same_for_all` statement has `atoms`, and no claims of its own. `chosen` is a nonempty list of `[number, list]`,
+each a plain unknown and the list of the plain unknowns that it is made of, in the order of the numbers. `inner` is
+the statement that is so with the numbers, written as any other but without `atoms`: it is read with the atoms of
+the one around it, and its `construction` is read with them too. Its `witness` gives no number a value.
+
+A shown one has three more fields. `choice` has a `[formula, index]` for each number, in order: its formula, as a
+polynomial, and the place in the `given` of `inner` of the claim that the number is that formula, in any form whose
+difference from `number - formula` vanishes. `defined` has one proof for each number that its formula, and each atom
+of that given, has a value.
+`claimed` has one proof for each claim about the numbers: first the declared bounds of each number, in order, as
+for witness terms, then each claimed given of `inner`, in its order. Each is the claim with the formulas put in.
+The proofs of `defined` and `claimed` may take for true only the givens of `inner` that are of the lists, and the
+bounds of what the lists hold. An open one has `open`, as its `inner` does, and none of the three fields. See
+[the rule](rules.md#numbers-the-same-for-all).
+
 ## Whole numbers
 
 A formula is a whole number if each number in it is whole and each atom in it is a `whole` unknown or a `floor`.
