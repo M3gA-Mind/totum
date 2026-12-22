@@ -352,7 +352,11 @@ def _fill_places(statement: dict[str, Any], size: int) -> None:
     placed = statement["proofs"] if statement["rule"] == "repeats" else []
     if statement["rule"] == "tells" and "open" not in statement:
         placed = _placed_in(statement["method"])
-    placed += [one for jump in statement.get("events", []) for one in jump["proofs"]]
+    placed += [
+        one
+        for jump in statement.get("events", [])
+        for one in [*jump["proofs"], *jump.get("leaves", [])]
+    ]
     for proof in placed:
         proof["into"] += [None] * (size - len(proof["into"]))
     if "inner" in statement:
@@ -399,11 +403,13 @@ def _say(table: _Table, shown: Shown) -> None:
     for jump in shown.events:
         for formula in jump.steps.values():
             table.formula(formula)
+        if jump.level is not None:
+            table.formula(jump.level)
     for premise in shown.everywhere:
         for point in premise.at:
             table.name(point)
     said = [*shown.given, *shown.each, *shown.large, *(one for j in shown.events for one in j.when)]
-    said += [*shown.throughout, *shown.start, *shown.goal, *shown.always]
+    said += [*shown.throughout, *shown.start, *shown.goal, *shown.always, *shown.so_when]
     for one in (*shown.endings, *shown.assuming):
         said += [claim for part in one.parts for claim in (*part.once, *part.always)]
     said += [claim for premise in shown.everywhere for claim in (*premise.where, *premise.claims)]

@@ -264,13 +264,17 @@ def _ask_said(
     said += [one.of for ending in inner.endings for part in ending.parts for one in part.always]
     said += [one.of for ending in inner.endings for part in ending.parts for one in part.once]
     said += [one.of for jump in inner.events for one in jump.when]
+    said += [one.of for one in inner.so_when]
     named = set().union(*(_named(one) for one in said))
     unnamed = sorted(numbered - named)
     if unnamed:
         raise ChemError(
             f"what `show` says never names {_names[unnamed[0]].text}, beside its formula"
         )
-    for claim in [*inner.throughout, *inner.start, *(one for j in inner.events for one in j.when)]:
+    taken = [*inner.throughout, *inner.start, *(one for j in inner.events for one in j.when)]
+    # And the moments of `so` in `lasts`, and each flight before an event that has to happen.
+    taken += [*inner.so_when, *(j.below for j in inner.events if j.below is not None)]
+    for claim in taken:
         if _named(claim.of) & numbered and not _named(claim.of) & moving:
             raise ChemError(
                 f"'{claim}' is taken for true at every moment, at first, or at an event, and names "

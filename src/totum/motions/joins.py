@@ -909,8 +909,14 @@ def _about_this_motion(
         raise ChemError("an existential return cannot be used for every start")
     _ask_premises_here(placed, shown)
     _check_placement(placed, shown)
+    if any(jump.level is not None for jump in shown.events):
+        raise ChemError(
+            f"theorem '{placed.of.name}' is about a motion with an event that has to happen, and "
+            "`joined` follows the motion without it"
+        )
     rates, known = shown.rates or {}, tuple(told.known(False))
-    lasting: Sequence[Claim] = shown.always
+    # What follows only at some moments, by `when`, is not of every moment.
+    lasting: Sequence[Claim] = shown.always[: len(shown.start)] if shown.so_when else shown.always
     if shown.rule == "tells":
         lasting = _method_initial_claims(shown)
         if not lasting:

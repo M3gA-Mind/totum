@@ -101,7 +101,7 @@ _FIELDS = {
     "cases": {"on", "proofs"},
     "each_n": {"each", "large", "varies", "grows", "proofs"},
     "eventually": {*_MOTION, "counts", "proofs"},
-    "lasts": {*_MOTION, "events", "values", "proofs"},
+    "lasts": {*_MOTION, "events", "values", "proofs", "when"},
     "happens": {*_MOTION, "counts", "proofs"},
     "returns": {*_MOTION, "counts", "proofs"},
     "hits": {*_MOTION, "counts", "clocked", "proofs"},
@@ -170,7 +170,7 @@ part of one of its ways has such links (`_check_joined`)."""
 
 
 _PARTS = {
-    "lasts": ("events", {"steps", "when", "proofs", "witness"}),
+    "lasts": ("events", {"steps", "when", "proofs", "witness", "first", "value", "leaves"}),
     "joined": (
         "links",
         {
@@ -234,9 +234,10 @@ def _read_fields(data: Json) -> None:
             )
     if rule == "lasts" and isinstance(data.get("events"), list):
         for event in data["events"]:
-            if isinstance(event, dict) and isinstance(event.get("proofs"), list):
-                for proof in event["proofs"]:
-                    _only(proof, ("steps", "into"), "a proof has a field that is not read")
+            for word in ("proofs", "leaves"):
+                if isinstance(event, dict) and isinstance(event.get(word), list):
+                    for proof in event[word]:
+                        _only(proof, ("steps", "into"), "a proof has a field that is not read")
 
 
 _FIELDS_IN = ("numbers", "partials", *_FIELDS_IN_MOTION)

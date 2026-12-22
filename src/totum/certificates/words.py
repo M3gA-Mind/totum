@@ -201,6 +201,7 @@ def _said(s: Statement) -> list[Polynomial]:
     said += [of for _, of in [*s.given, *s.always, *s.start, *s.throughout, *s.goal]]
     said += [of for _, of in [*s.each, *s.large]]
     said += [of for steps, when in s.events for of in [*steps.values(), *(f for _, f in when)]]
+    said += [of for _, of in s.so_when]
     said += [of for pair in s.steps.values() for of in pair]
     said += [of for one in s.endings for part in one.says for _, of in [*part.goal, *part.always]]
     said += [of for one in s.assumed for part in one.says for _, of in [*part.goal, *part.always]]
@@ -441,6 +442,14 @@ def _words(s: Statement, leave: set[int]) -> list[str]:
             f"{s.atoms[atom].name} becomes {_formula_in_words(s.atoms, of)}"
             for atom, of in sorted(steps.items())
         ]
+        if s.must is not None:
+            # It has to happen, and `when` is what is then true, by the rule.
+            lines.append(
+                f"at the first moment after the start at which {claims([('>=', s.must)])}, and at"
+                f" the first after each event, an event happens, and at no other: {', '.join(made)}"
+            )
+            lines.append("if events pile up at a moment, nothing is said from that moment on")
+            continue
         before = f", if {claims(when)} just before it" if when else ""
         lines.append(f"at each event{before}: {', '.join(made)}")
     # A bound is taken for true as what is given is, so it is said also where no proof used it. Two
@@ -529,11 +538,15 @@ def _words(s: Statement, leave: set[int]) -> list[str]:
             else "at every moment",
             s.throughout,
         ),
-        ("at first", s.start),
+        ("at first", [*s.start, *([(">", _add({}, s.must, -1))] if s.must is not None else [])]),
         (goal, s.goal),
         (
             f"so, at every moment up to {s.time}" if encloses else words.get(s.rule, "so"),
-            s.always if s.matrix_rank is None else [],
+            s.always[: len(s.start)] if s.so_when else s.always if s.matrix_rank is None else [],
+        ),
+        (
+            f"so, from then on, at each moment at which {claims(s.so_when)}",
+            s.always[len(s.start) :] if s.so_when else [],
         ),
     ):
         if word == goal and s.rule == "settles_at":

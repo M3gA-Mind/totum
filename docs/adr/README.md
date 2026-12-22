@@ -36,3 +36,5 @@ theorems and keeps the arguments of analytic atoms in their certificates.
 [ADR 114](0114-differentiate-an-identity-on-an-open-set.md) records the step `differentiated`, which differentiates an identity of a premise that holds on an open set.
 
 [ADR 116](0116-derivatives-in-the-start.md) records `tangent`, derivatives of a motion's state at a time in its start, which `joined` says and the second checker differentiates again.
+
+[ADR 117](0117-clocks-that-restart-at-events.md) records events that have to happen, with `first`, so that a clock they start again is the time since the last one, and `so` with `when`, said only at some moments.

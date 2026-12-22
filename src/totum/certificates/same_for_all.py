@@ -273,9 +273,15 @@ def _check_same_for_all(
         _shows(_about_the_lists(s, steps, before, lists), kind, of)
     rules[inner.rule](inner, data["inner"], before)
     _ask(bool(inner.always or inner.goal or inner.endings), "it says nothing")
+    # What `lasts` takes for true at events, at the moments of `so`, and in each flight before an
+    # event that has to happen, is read by its rule, and so it is asked here, after it.
     for _, when in inner.events:
         for _, of in when:
             _ask_moves(s, of)
+    for _, of in inner.so_when:
+        _ask_moves(s, of)
+    if inner.must is not None:
+        _ask_moves(s, inner.must)
     values = dict(inner.witness)
     _ask(
         not values.keys() & formulas.keys(),
