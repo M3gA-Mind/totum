@@ -105,6 +105,10 @@ class Statement:
       then nothing ends it: one motion from that start goes on for ever, and any other from there
       is a part of it.
 
+    - "whether": a question, whether all of `always`, which is one claim, is true in every case in
+      which all of `given` is. It is answered by an earlier statement that it names, which shows
+      one side: that it is (yes), or a case in which it is not (no). See `_check_whether`.
+
     `bounds` has the unknowns that also have to be above their bound.
     """
 
@@ -183,6 +187,9 @@ class Statement:
     """For "emerges": the clock, the series, and the boxes of what is left over."""
     handed: list[str] = field(default_factory=list)
     """For "handover": the rates of each stage, in words, as the stage says them."""
+    answer: str = ""
+    """For "whether": the side that the statement it names shows, in words. It is the last line
+    that the question prints, and the only one that depends on the side. Empty while it is open."""
 
 
 @dataclass

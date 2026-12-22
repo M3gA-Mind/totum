@@ -41,6 +41,7 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `there_is` | one exact point that meets every given and the claim, evaluated directly |
 | `there_is_by` | polynomial terms for the bound unknowns, with proofs of the substituted givens, declared bounds, and claim |
 | `refutes` | one exact point that meets every given and makes its numerical claim false |
+| `whether` | a question: whether one claim holds in every case that meets what is given. It names the earlier statement of its side, with the same atoms, given and claim: for yes a `numbers` or `cases` statement whose bounds the question prints, for no a `there_is` of the other side of the claim, which the checker forms, or a `refutes` of the claim. The side is printed in a last line, `answer: ...` |
 | `numbers` | each claim, from what is given |
 | `partials` | each claim as for `numbers`, with the derivative sources, axes, domains, evaluation at zero, and residual operations independently checked |
 | `gene_reaction` | the checker redoes translation and evaluates the Boolean alternatives. The code, public coding sequences, and cited protein-to-reaction assignments are premises, and the words print each of them in full. Names, the organism, the reaction, and citations are quoted, and text that is not printable is refused. |

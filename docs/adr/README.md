@@ -22,3 +22,5 @@ theorems and keeps the arguments of analytic atoms in their certificates.
 [ADR 106](0106-hand-a-motion-over-by-one-claim.md) records `handed_over`, which puts two motions with different rates together by checking that each claim the second starts from follows from one claim of the first.
 
 [ADR 108](0108-whole-numbers-in-motions.md) lets a whole number be a fixed number of a motion, and has the prover take `k - 1 >= 0` from `k > 0` for a whole k.
+
+[ADR 118](0118-either-side-of-a-question.md) adds `whether`, a question about numbers that prints the same words whichever side is shown, with the side in a last line.

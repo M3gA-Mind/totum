@@ -51,6 +51,7 @@ from totum.prover.witness.statements import (
     _write_numbers,
     _write_point,
     _write_production,
+    _write_whether,
     _write_witness_terms,
 )
 from totum.prover.witness.table import NotWritten, _data, _Table
@@ -370,4 +371,5 @@ _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "handover": _write_handover,
     "tells": _write_tells,
     "no_closed_orbit": _write_no_closed_orbit,
+    "whether": _write_whether,
 }

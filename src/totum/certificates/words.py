@@ -173,6 +173,18 @@ def _free(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
     return found
 
 
+def _side_in_words(side: Statement, yes: bool, given: bool) -> str:
+    """The last line of a question: which side the statement `side` shows, and, for no, where."""
+    if yes:
+        return "answer: yes, in every case"
+    point = ", ".join(
+        f"{_shown_name(side.atoms[n].name)} = {value}"
+        for n, value in sorted(side.point_witness.items())
+    )
+    meets = ", which meets all that is given" if given else ""
+    return f"answer: no, as it fails at the point {point}{meets}"
+
+
 def in_words(s: Statement) -> list[str]:
     """What a statement says, made from the formulas that were checked and from nothing else."""
     if s.explicit_words:
@@ -324,6 +336,7 @@ def in_words(s: Statement) -> list[str]:
         "settles_at": "so, from that moment on",
         "eventually": "so, from that moment on",
         "joined": "so, from that moment on" if waits else "so, from then on",
+        "whether": "the question, whether in every case",
     }
     encloses = s.rule == "encloses"
     if encloses:
@@ -436,4 +449,7 @@ def in_words(s: Statement) -> list[str]:
             f"and {'then' if s.sure else 'if it gets there,'} nothing ends it: one motion from that"
             " start goes on for ever"
         )
+    if s.answer:
+        # A question's words are the same whichever side is shown; the side is this last line.
+        lines.append(s.answer)
     return lines

@@ -113,6 +113,7 @@ _FIELDS = {
     "there_is": {"witness"},
     "there_is_by": {"terms", "proofs"},
     "refutes": {"witness", "of"},
+    "whether": {"answer"},
 }
 """The fields of a statement that each rule reads, beside those in `_CLAIMS` and `_GATED`."""
 
@@ -133,9 +134,13 @@ the witnesses that only show how a claim holds. Two such statements in the same 
 the same data, and a file cannot hold two that seem to contradict each other."""
 
 
-_OPEN = {"numbers": frozenset({"proofs", "matrix_rank"}), "tells": frozenset({"method"})}
+_OPEN = {
+    "numbers": frozenset({"proofs", "matrix_rank"}),
+    "tells": frozenset({"method"}),
+    "whether": frozenset({"answer"}),
+}
 """The rules whose statements can be open (`stated`), with the fields of their proofs, which an
-open one is without."""
+open one is without. A question that is open has no answer yet."""
 
 
 _PARTS = {

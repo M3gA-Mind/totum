@@ -321,6 +321,13 @@ _STATEMENT_CASES = [
         "witness does not meet every given",
     ),
     (
+        "whether",
+        "x = unknown('x')\n@theorem\ndef it():\n    return whether(x**2 >= 0, yes=True)\n",
+        ("answer", "side"),
+        "no",
+        "a side no is an exact point",
+    ),
+    (
         "emerges",
         "x, th, u = unknown('x'), unknown('th'), unknown('u')\n@theorem\ndef it():\n"
         "    with given(x > 0):\n"

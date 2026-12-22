@@ -116,7 +116,8 @@ class Shown:
     back: Shown | None = None
     """For "comes_back": what says that the motion is where it began, at a later moment."""
     parts: tuple[Shown, ...] = ()
-    """For "handover": the motion that is followed first, and the one that goes on from its goal."""
+    """For "handover": the motion that is followed first, and the one that goes on from its goal.
+    For "whether": the statement that shows the side of the question."""
     endings: tuple[Any, ...] = ()
     """For "tells": the answers that the method may give, each an `Ending` of `methods.py`."""
     method: object = None
@@ -136,6 +137,9 @@ class Shown:
     """Simultaneous polynomial witnesses for the bound unknowns of an existential claim."""
     refuted: Shown | None = None
     """For a refutation, the earlier statement the point makes false."""
+    side: str = ""
+    """For "whether": "yes" or "no", the side of the question that the one statement in `parts`
+    shows. Empty for a question that is stated and open."""
 
     def __post_init__(self) -> None:
         """Refuse a premise about partial derivatives under a rule that cannot write it down.

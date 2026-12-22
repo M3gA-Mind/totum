@@ -367,9 +367,9 @@ def _endings(table: _Table, shown: Shown) -> list[dict[str, Any]]:
 def _stated(table: _Table, shown: Shown) -> dict[str, Any]:
     """What a statement that is open says beside its claims: its motion and its endings, if any.
 
-    It has no proof. Only "numbers" and "tells" can be stated (`stated`).
+    It has no proof. Only "numbers", "tells" and "whether" can be stated (`stated`).
     """
-    if shown.rule == "numbers":
+    if shown.rule in ("numbers", "whether"):
         return {}
     assert shown.rule == "tells", shown.rule
     _, data = _motion(table, shown)

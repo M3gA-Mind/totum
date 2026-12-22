@@ -353,3 +353,13 @@ Without a witness, `there_is` and `refutes` search finitely many exact points an
 if the search finds none. A `refutes` witness assigns an exact constant to every unknown in the
 target's givens and comparison. Point certificates support plain and whole unknowns.
 Existential claims and refutations cannot be used as universal comparisons in `show`.
+
+A question (`whether`) asks about one claim about numbers. It is not about a motion, and not about
+an unknown with a bound below or a range, whose bound the words could not say. Its side no is one
+exact point, as for `refutes`, so its claim and what is given are polynomials in plain or whole
+unknowns; its side yes is a claim that `show` proves with `using`, not with `sos=`. It takes no field,
+no partial derivative, no root of a box, and no unknown named pi, whose words would read as those of
+another question. A question is not a fact that `show`, `using`, a law, or `joined` may use, even
+one answered yes. `joined` builds only on claims about numbers and on the motion rules that the
+second checker takes as links; it refuses `there_is`, `there_is_by`, `refutes`, `root_between`, and
+every other rule.

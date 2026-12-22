@@ -77,6 +77,46 @@ bounds and make its comparison false. The theorem may be a goal recorded with `s
 
 See [the limits on witness terms and point search](limits.md#existential-claims).
 
+## Questions
+
+A question is posed before anyone knows its answer. `whether(claim, ...)` asks whether a claim holds
+in every case that meets what is given, and answers it on one side: `yes=True` shows the claim, as
+`show` does, and `no=[(x, 1)]` gives an exact point that meets what is given and every declared bound,
+at which the claim fails (`no=True` searches for one):
+
+```python totum
+x = unknown("x")
+
+
+@theorem
+def the_cubic_stays_above_zero():
+    with given(x >= 1):
+        return whether(x**3 - 3 * x + 3 >= 0, yes=True, using=[x - 1])
+
+
+@theorem
+def the_cubic_dips_below_zero():
+    with given(x >= 1):
+        return whether(x**3 - 3 * x + 1 >= 0, no=[(x, 1)])
+```
+
+The second checker prints the words of the question, which are the same whichever side is shown, and
+then the side, in one more line:
+
+```text
+the_cubic_dips_below_zero
+  given: x - 1 >= 0
+  the question, whether in every case: -3 * x + x**3 + 1 >= 0
+  answer: no, as it fails at the point x = 1, which meets all that is given
+```
+
+Inside `stated`, `whether(claim)` poses the question and answers nothing: it prints the same lines but
+the last, so they can be pinned, and either answer taken later. The second checker forms the other
+side of the claim itself, and takes only a proof of the claim, or a point at which it fails, as an
+answer. A question is not a fact that another proof may use; use the theorem that shows its side.
+It is about numbers, with one claim, and no unknown with a bound below or a range, so far
+([ADR 118](../../adr/0118-either-side-of-a-question.md)).
+
 ## What a result rests on
 
 Not every claim that passes is equally strong. `totum` counts the claims that rest on more than the numbers
