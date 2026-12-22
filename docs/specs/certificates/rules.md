@@ -76,11 +76,12 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `goes` | for one way, what `tells` asks at an answer, with no method; or, for a split, that its two sides are earlier statements of `goes` about the same motion, of which the checker makes the side itself. See [how a motion goes](#how-a-motion-goes) |
 | `encloses` | that from an exact start there is one motion, for the `time`, that is in each step's box, and that `goal` is true at the end and `always` throughout. Replay bounds exp, log, and reciprocal atoms over each step box. See [boxes](../flows.md) |
 | `emerges` | that the series and the boxes of what is left, put into the rates, map each box into itself and shrink distances, so there is one motion that is regular at the clock 0 in them, and that `goal` is true at `until`. See [singular points](../singular.md) |
+| [`same_for_all`](#numbers-the-same-for-all) | the statement in `inner` by its own rule, with the formula of each number among what it is given; that each formula is made of its list alone and has a value, and that what is claimed of the numbers holds with the formulas put in, each from what is given of the lists alone; and that what is given holds at the witness, with each number worked out there |
 
 Each rule reads `rule`, `atoms`, `given`, `always`, `start`, `throughout`, and `goal`, and the fields of its own:
 `_FIELDS` in `certificates/statement_reader.py` lists them. A field that its rule does not read is refused, as are those of a link,
 an event, or a step. Each statement says something: a claim in `always` or `goal`, or, for `encloses`, that the
-motion goes on for its time, or, for `tells`, an ending.
+motion goes on for its time, or, for `tells`, an ending, or, for `same_for_all`, what the statement inside says.
 
 The checker works out the other side of `on` itself: of `>` it is `<=`, of `>=` it is `<`, and `==` and `!=` are
 each the other's. A number is on one side or the other, so the two are every case. The file does not say which
@@ -96,6 +97,7 @@ Why each rule is enough:
 - `periodic_orbit` and `comes_back`, in [going round](../rounds.md),
 - `tells`, in [one method for every start](../methods.md#why-it-is-so).
 - `goes`, in [what a motion does for the rest of its life](../goes.md#why-it-is-so).
+- `same_for_all`, in [ADR 110](../../adr/0110-numbers-the-same-for-all.md#why-it-cannot-let-a-false-claim-be-checked).
 
 `reaches` has tubes in place of steps. `many`, `most`, and `bits` say how many places and errors there are, which
 powers are kept, and that all numbers are whole multiples of 1 / 2^`bits`. Each of its `steps` has its `time`, a
@@ -318,6 +320,36 @@ checker asks:
   divergence having a value.
 
 It is printed as `so, no path closes in the region, as their divergence, or minus it, is: ... > 0`.
+
+## Numbers the same for all
+
+A statement of `same_for_all` says that there are numbers, each made of the unknowns of its own list alone, with
+which the statement in `inner` is so. `inner` is a statement of `numbers`, `cases`, `lasts`, `happens`, `hits`,
+`eventually`, `settles`, `joined`, or `tells`, with the atoms of the one around it and no `atoms` of its own.
+`chosen` has each number, in order, with its list. The statement around it has no claim of its own.
+
+Its proof has `choice`, the formula of each number with the place of its given in `inner`, `defined`, a proof that
+each formula has a value, and `claimed`, a proof of each bound of a number and then of each claimed given. A given
+of `inner` that names no number, and nothing but what the lists hold, is given of the lists. One that names
+numbers, and nothing outside their lists, is claimed. Any other is taken for true with the rest. The checker asks:
+
+1. that each number, and what each list holds, is a plain unknown that is fixed in the motion, if there is one, and
+   is not a limit, nor a name that runs inside an integral, nor an axis of a field; that a list holds no number; and
+   that what `inner` says names each number beside its formula;
+2. that a formula is made of what its list holds by sums, products, and divisions, every atom of it all the way
+   down, and that its given, less the number less the formula, vanishes;
+3. that each formula, and each atom of its given, has a value, by a proof that takes for true only what is given of
+   the lists, with their bounds, so that the given says the formula and nothing more;
+4. that each bound of a number, and each claimed given, holds with the formulas put in, by a proof of the same kind;
+   each number is a plain factor of a claimed given;
+5. that `inner` holds by its own rule, and that what it takes for true at every moment, at first, or at an event,
+   if it names a number, names something that moves;
+6. that the witness of `inner` gives no number a value, and that, with each number its formula there, it meets every
+   given.
+
+An open one has no `choice`, `defined`, or `claimed`, and the statement inside is open too: the checks that are not
+about a proof are made. No rule reads a statement of `same_for_all`: each that reads another names the rules that it
+reads, and none names this one. See [ADR 110](../../adr/0110-numbers-the-same-for-all.md).
 
 ## Words with no rule of their own
 

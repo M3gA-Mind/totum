@@ -68,6 +68,7 @@ from totum.prover import (
     _use_if_defined,
     _written_out,
 )
+from totum.prover.core.placement import _builds_on_none
 from totum.prover.motions.lasting import _refuse_moving_integrals
 
 
@@ -544,6 +545,7 @@ def handed_over(first: object, second: object) -> bool:
     wanted = [(one, _HANDED_FIRST), (two, _HANDED_SECOND)]
     parts = []
     for placed, allowed in wanted:
+        _builds_on_none(placed.of.name, placed.of.shown, "handed_over")
         found = [item for item in placed.of.shown if isinstance(item, Shown)]
         bad = [item.rule for item in found if item.rule not in allowed]
         if not found or bad:
@@ -774,6 +776,7 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
         told.ever += always
         return [*goal, *always]
 
+    _builds_on_none(placed.of.name, placed.of.shown, "joined")
     about = [one for one in placed.of.shown if isinstance(one, Shown)]
     if not about:
         raise ChemError(

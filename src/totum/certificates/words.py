@@ -8,6 +8,7 @@ Trusts: the standard library, and the other modules of this folder. Nothing of t
 """
 
 from collections.abc import Iterable, Sequence
+from dataclasses import replace
 
 from .atoms import _ANALYTIC, _COMPLEX_GAMMA, Atom, _atoms_in
 from .core import Claim, Polynomial
@@ -194,8 +195,129 @@ def _tangent_in_words(s: Statement) -> str:
     )
 
 
+def _said(s: Statement) -> list[Polynomial]:
+    """Every formula that the words of a statement may name, but for those of a method's proof."""
+    said = [*s.rates.values(), *s.limits.values(), *([s.weight] if s.weight is not None else [])]
+    said += [of for _, of in [*s.given, *s.always, *s.start, *s.throughout, *s.goal]]
+    said += [of for _, of in [*s.each, *s.large]]
+    said += [of for steps, when in s.events for of in [*steps.values(), *(f for _, f in when)]]
+    said += [of for pair in s.steps.values() for of in pair]
+    said += [of for one in s.endings for part in one.says for _, of in [*part.goal, *part.always]]
+    said += [of for one in s.assumed for part in one.says for _, of in [*part.goal, *part.always]]
+    said += [_atom(atom) for atom in s.bounds]
+    if s.rule == "joined":
+        # The words of a moment by a deadline, or of the first moment of something, name these.
+        said += [*(s.by or ()), *([s.first[1]] if s.first is not None else [])]
+    if s.matrix_rank is not None:
+        source, _ = s.matrix_rank
+        said += [entry for row in source for entry in row]
+    return said
+
+
+def _numbers_givens(s: Statement) -> tuple[list[Claim], list[Claim], list[Claim]]:
+    """For "same_for_all": what is given of the lists alone, what is said of the numbers, and the
+    rest of what the statement inside is given, each in its order.
+
+    A given that names no number, and nothing but what the lists hold, is about the lists. It is
+    said before the numbers, and their formulas may rest on it. One that names numbers, and
+    nothing outside their lists, is said of the numbers: it is claimed, and shown. Any other is
+    taken for true with the rest. The formula of each number is in none of the three.
+    """
+    inner = s.inner
+    assert inner is not None
+    listed = {member for members in s.chosen.values() for member in members}
+    lists: list[Claim] = []
+    claimed: list[Claim] = []
+    rest: list[Claim] = []
+    for index, claim in enumerate(inner.given):
+        if index in s.witnessed:
+            continue
+        names = _free(inner.atoms, claim[1])
+        numbers = names & s.chosen.keys()
+        others = names - numbers
+        if not numbers:
+            (lists if others <= listed else rest).append(claim)
+        elif others <= {member for number in numbers for member in s.chosen[number]}:
+            claimed.append(claim)
+        else:
+            rest.append(claim)
+    return lists, claimed, rest
+
+
+def _same_for_all_words(s: Statement) -> list[str]:
+    """What numbers the same for all say: first what is given of their lists alone, then the
+    numbers with what is claimed of them, then all the rest that the statement inside says.
+
+    No formula of a number is in the words, so two proofs with two formulas print one text, and
+    a statement with no proof prints it too. The bounds of what a list holds are said as given,
+    and those of a number as claimed, whether or not a proof used them.
+    """
+    inner = s.inner
+    assert inner is not None
+    atoms = inner.atoms
+
+    def claims(found: Sequence[Claim]) -> str:
+        texts = [f"{_formula_in_words(atoms, of)} {kind} 0" for kind, of in found]
+        return " and ".join(dict.fromkeys(texts))
+
+    def names(found: Iterable[int]) -> str:
+        return ", ".join(atoms[atom].name for atom in found)
+
+    lists, claimed, rest = _numbers_givens(s)
+    listed = sorted({member for members in s.chosen.values() for member in members})
+    lines = []
+    if listed and inner.rates:
+        # Each of them is fixed in the motion: `_check_same_for_all` asks for that.
+        if inner.rule == "tells":
+            lines.append(
+                f"{names(listed)} "
+                + (
+                    "is an exact number, a fraction such as 3/7, and never changes"
+                    if len(listed) == 1
+                    else "are exact numbers, fractions such as 3/7, and never change"
+                )
+            )
+        else:
+            lines.append(f"{names(listed)} never change" + ("s" if len(listed) == 1 else ""))
+    bounds = [claim for atom in listed for claim in _witness_bound_claims(atoms[atom], _atom(atom))]
+    if lists or bounds:
+        lines.append(f"given: {claims([*lists, *bounds])}")
+    groups = [sorted(members) for members in s.chosen.values()]
+    made = [
+        f"made of {names(members)} alone" if members else "the same for all of this"
+        for members in groups
+    ]
+    numbers = list(s.chosen)
+    if len(numbers) == 1:
+        chosen = f"there is a number {names(numbers)}, {made[0]}"
+    elif all(group == groups[0] for group in groups):
+        chosen = f"there are numbers {names(numbers)}, {made[0]}"
+    else:
+        each = [f"{atoms[number].name}, {one}" for number, one in zip(numbers, made, strict=True)]
+        chosen = "there are numbers " + ", and ".join(each)
+    said = [
+        *(
+            claim
+            for number in numbers
+            for claim in _witness_bound_claims(atoms[number], _atom(number))
+        ),
+        *claimed,
+    ]
+    which = f"{claims(said)}, and " if said else ""
+    lines.append(f"{chosen}, with which {which}all that follows is so")
+    return lines + _words(replace(inner, given=rest), {*listed, *numbers})
+
+
 def in_words(s: Statement) -> list[str]:
     """What a statement says, made from the formulas that were checked and from nothing else."""
+    if s.inner is not None:
+        return _same_for_all_words(s)
+    return _words(s, set())
+
+
+def _words(s: Statement, leave: set[int]) -> list[str]:
+    """What a statement says. Nothing is said here of what never changes in `leave`, nor of its
+    bound: the words around it say that (see `_same_for_all_words`)."""
     if s.explicit_words:
         return s.explicit_words
 
@@ -263,22 +385,9 @@ def in_words(s: Statement) -> list[str]:
             f"a nonconstant motion from {s.atoms[axis].name} = {level} and "
             f"{low} < {s.atoms[along].name} < {high} {result}",
         ]
-    said = [*s.rates.values(), *s.limits.values(), *([s.weight] if s.weight is not None else [])]
-    said += [of for _, of in [*s.given, *s.always, *s.start, *s.throughout, *s.goal]]
-    said += [of for _, of in [*s.each, *s.large]]
-    said += [of for steps, when in s.events for of in [*steps.values(), *(f for _, f in when)]]
-    said += [of for pair in s.steps.values() for of in pair]
-    said += [of for one in s.endings for part in one.says for _, of in [*part.goal, *part.always]]
-    said += [of for one in s.assumed for part in one.says for _, of in [*part.goal, *part.always]]
-    said += [_atom(atom) for atom in s.bounds]
-    if s.rule == "joined":
-        # The words of a moment by a deadline, or of the first moment of something, name these.
-        said += [*(s.by or ()), *([s.first[1]] if s.first is not None else [])]
-    if s.matrix_rank is not None:
-        source, _ = s.matrix_rank
-        said += [entry for row in source for entry in row]
+    said = _said(s)
     # What never changes is said only of a name that stands for one number in what is printed.
-    still = (s.fixed - s.limits.keys()) & _free(s.atoms, *said)
+    still = (s.fixed - s.limits.keys() - leave) & _free(s.atoms, *said)
     if still and (s.rule == "tells" or s.exact):
         lines.append(
             f"{names(still)} "
@@ -330,7 +439,7 @@ def in_words(s: Statement) -> list[str]:
     held = {atom for atom in _free(s.atoms, *said) - moves if s.atoms[atom].above is not None}
     above = [
         (">", _add(_atom(atom), _number(s.atoms[atom].above or 0), -1))
-        for atom in sorted(s.bounds | held)
+        for atom in sorted((s.bounds | held) - leave)
     ]
     # A later moment comes only if the motion does not end first, unless that was shown.
     unless = "" if s.sure else ", unless the motion ends first"

@@ -10,6 +10,7 @@ Trusts: the standard library, and the other modules of this folder. Nothing of t
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from functools import partial
 
 from .core import FORMAT, Json, Refused, _ask, _only
 from .emerges import _check_emerges
@@ -39,6 +40,7 @@ from .rules_motion import (
     _check_settles_at,
 )
 from .rules_numbers import _check_numbers, _check_partials
+from .same_for_all import _check_open_same_for_all, _check_same_for_all
 from .spectral_certificates import _check_spectrum_statement
 from .statement_reader import _CLAIM_FIELDS, _EXPLICIT_WORDS, _read_construction, _read_statement
 from .statements import Statement, _Cited, _pi_twice
@@ -83,6 +85,8 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "there_is_by": _check_witness_terms,
         "refutes": _check_point,
     }
+    # It checks the statement inside it by that one's rule, from this table.
+    rules["same_for_all"] = partial(_check_same_for_all, rules=rules)
     _ask(statement.rule in rules, f"there is no rule {statement.rule!r}")
     if statement.rule not in ("there_is", "refutes") and (statement.given or statement.witness):
         _check_witness(statement.atoms, statement.given, statement.witness)
@@ -92,12 +96,14 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "only the rules that name every premise write their own words, and each of them does",
     )
     # The least that a statement says: a claim, or, for "encloses", that the motion goes on, or, for
-    # a rule that writes its own words, those words.
+    # a rule that writes its own words, those words. Numbers the same for all say what the
+    # statement inside them says, which `_check_same_for_all` asks.
     _ask(
         bool(statement.always or statement.goal or statement.endings)
         or statement.rule == "encloses"
         or bool(statement.explicit_words)
-        or statement.section is not None,
+        or statement.section is not None
+        or statement.inner is not None,
         "it says nothing",
     )
 
@@ -158,7 +164,10 @@ def check(data: Json) -> Checked:
             try:
                 statement = _read_statement(one)
                 if statement.open:
-                    _check_open(statement)
+                    if statement.inner is not None:
+                        _check_open_same_for_all(statement)
+                    else:
+                        _check_open(statement)
                     rest = frozenset({number})
                 else:
                     cited = _Cited(statements)

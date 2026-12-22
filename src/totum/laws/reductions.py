@@ -45,6 +45,7 @@ from totum.prover import (
     set_aside,
     show,
 )
+from totum.prover.core.placement import _builds_on_none
 from totum.prover.motion import Shown
 from totum.prover.witness.book import Book
 from totum.prover.witness.table import NotWritten
@@ -486,6 +487,7 @@ def _prove_bound(
     source = placed.of
     if not isinstance(source, Theorem) or source.evidence.sorry:
         raise ChemError("the proof must be a theorem with no open steps")
+    _builds_on_none(source.name, source.shown, "reduction")
     motion = tuple(
         statement
         for statement in source.shown

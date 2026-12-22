@@ -370,3 +370,20 @@ Without a witness, `there_is` and `refutes` search finitely many exact points an
 if the search finds none. A `refutes` witness assigns an exact constant to every unknown in the
 target's givens and comparison. Point certificates support plain and whole unknowns.
 Existential claims and refutations cannot be used as universal comparisons in `show`.
+
+## Numbers the same for all
+
+[`same_for_all`](claims.md#numbers-the-same-for-all) says that there are numbers, each made of its own list alone.
+[ADR 110](../../adr/0110-numbers-the-same-for-all.md) says why each of these is so.
+
+- A formula is made of the unknowns of its list by sums, products, and divisions, with exact numbers, so far. A root,
+  pi, `exp`, `log`, a wave, a field, a whole number, a floor, a least, or an integral in it is refused, as the
+  second checker works each number out exactly at the exact witness of the statement. In `tells` that stays so.
+- A list holds plain unknowns that do not move, and no number: write out what an earlier number is made of.
+- What is claimed of the numbers, and the bound of a number, is shown from what is given of the lists alone, with
+  each number as a plain factor. What is taken for true at every moment, at first, or at an event, and names a
+  number, has to name something that moves.
+- `show` says one claim, with `show`, `lasts`, `happens`, `hits`, `eventually`, `settles`, `joined`, or `tells`. It
+  takes no cases, and a comparison that it asks says a second claim, which is refused: ask it around the word.
+- No theorem can build on numbers the same for all yet, shown or stated. Only one around `show` or `tells` can be
+  stated, as with `stated` alone.

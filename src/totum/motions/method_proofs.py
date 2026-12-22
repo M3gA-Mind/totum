@@ -58,6 +58,7 @@ from totum.prover import (
     _unknowns_in,
     _wholes_in,
 )
+from totum.prover.core.placement import _builds_on_none
 
 
 @dataclass
@@ -136,6 +137,7 @@ class _Going:
 
     def _went_by(self, node: GoesBy, facts: list[Claim]) -> WentBy:
         name = node.theorem.name
+        _builds_on_none(name, node.theorem.shown, "goes_by")
         found = [one for one in node.theorem.shown if isinstance(one, Shown)]
         shown = next((one for one in found if one.rule == "tells"), None)
         if shown is None:

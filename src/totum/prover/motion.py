@@ -152,6 +152,15 @@ class Shown:
     """For a refutation, the earlier statement the point makes false."""
     tangent: tuple[tuple[int, int, Unknown], ...] = ()
     """For "joined" of a `tangent`: each unknown, its derivative in the start, and the direction."""
+    inner: Shown | None = None
+    """For `same_for_all`: the statement that its `show` made, with each formula given. Nothing
+    builds on it, and its own fields say nothing: what it says is in this one."""
+    chosen: tuple[tuple[int, tuple[int, ...]], ...] = ()
+    """For `same_for_all`: each number, in order, with the unknowns of its list."""
+    choice: tuple[tuple[Unknown, Claim], ...] = ()
+    """For `same_for_all` that is shown: the formula of each number, in the order of `chosen`,
+    with the claim `number == formula` that `inner` is given. `proofs` shows what is claimed of
+    the numbers, with the formulas put in."""
 
     def __post_init__(self) -> None:
         """Refuse a premise about partial derivatives under a rule that cannot write it down.

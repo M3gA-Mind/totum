@@ -55,7 +55,7 @@ earlier rows of the same table, so there are no cycles. The table is in the orde
 
 | Module | Lines | What it is |
 | --- | --- | --- |
-| `core.py` | 62 | Types of a formula (`Polynomial`, `Claim`, `Interval`), the file format, `Refused`, `_ask` |
+| `core.py` | 76 | Types of a formula (`Polynomial`, `Claim`, `Interval`), the file format, `Refused`, `_ask` |
 | `names.py` | 105 | Plain names for theorems and unknowns; refuses hidden and mixed-alphabet text |
 | `stream.py` | 221 | Reading plain or gzip JSON as a stream, spooling motion steps; `read` |
 | `atoms.py` | 140 | `Atom` and `Jet`: what an atom is, as data |
@@ -71,11 +71,11 @@ earlier rows of the same table, so there are no cycles. The table is in the orde
 | `wave_integrals.py` | 222 | Waves split where they change sign, and the end of a wave |
 | `box_roots.py` | 172 | The Krawczyk test that a box holds one root, for `box_root` atoms |
 | `atom_reader.py` | 880 | Reads atoms, jets, integrals, and motions from the file, and refuses what is not well formed |
-| `statements.py` | 261 | `Statement`, `Ending`, `Says`, `Emergence`, and `_Cited` (what a proof reads) |
+| `statements.py` | 273 | `Statement`, `Ending`, `Says`, `Emergence`, and `_Cited` (what a proof reads) |
 | `tangents.py` | 133 | Derivatives in the start: that each tangent of a `joined` is the derivative of its unknown in the start |
 | `steps.py` | 1,435 | The steps of a proof: `Run`, which goes through them, and `Placed`; the largest part to trust |
-| `words.py` | 499 | What a statement says, in words, from the checked data |
-| `statement_reader.py` | 912 | Reads a statement: its fields, claims, and construction |
+| `words.py` | 608 | What a statement says, in words, from the checked data |
+| `statement_reader.py` | 983 | Reads a statement: its fields, claims, and construction |
 | `witnesses.py` | 221 | What every rule shares: running a proof, bounds of unknowns, and witnesses |
 
 ### Rules
@@ -91,6 +91,7 @@ A rule is one kind of statement. Its function is `_check_<rule>`, and `driver.py
 | `rounds.py` | 274 | `handover`, `comes_back` |
 | `rules_methods.py` | 320 | `tells` |
 | `rules_goes.py` | 222 | `goes` |
+| `same_for_all.py` | 299 | `same_for_all`, which checks the statement inside it by that one's rule, from the table |
 | `encloses.py` | 225 | `encloses` |
 | `emerges.py` | 368 | `emerges` |
 | `laws.py` | 304 | Laws derived from other laws |
@@ -117,7 +118,7 @@ a JSON-safe record, and they replay it.
 
 | Module | Lines | What it is |
 | --- | --- | --- |
-| `driver.py` | 210 | `check`, which goes through a file in order, and `_check`, the table of rules; `Checked` |
+| `driver.py` | 219 | `check`, which goes through a file in order, and `_check`, the table of rules; `Checked` |
 | `files.py` | 177 | `check_file`: the bytes of a file, the on-disk cache of verdicts |
 | `cli.py` | 35 | `main`, which prints what each theorem says |
 | `__main__.py` | 5 | `python -m certificates` |

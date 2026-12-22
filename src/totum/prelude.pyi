@@ -377,6 +377,7 @@ from totum import root_between as root_between
 from totum import root_in as root_in
 from totum import rule as rule
 from totum import same_bonds as same_bonds
+from totum import same_for_all as same_for_all
 from totum import sample as sample
 from totum import says as says
 from totum import settles as settles

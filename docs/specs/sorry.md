@@ -109,7 +109,7 @@ nothing open.
 
 - A stated piece has the words of the same claim shown, so it can be pinned and answered by itself.
 - A stated method has no `method`, nor `begins`, `keeps`, `counts_down`, or `by`: it says only that there is one.
-- A stated claim uses nothing. Only `show`, `tells`, and `goes` can be stated, so far.
+- A stated claim uses nothing. Only `show`, `tells`, and `goes`, and [`same_for_all`](language/claims.md#numbers-the-same-for-all) around `show` or `tells`, can be stated, so far.
 - A claim is stated once: one `stated` holds all that it says.
 
 ## The command

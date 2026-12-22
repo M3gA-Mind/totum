@@ -185,6 +185,17 @@ def _cases(
     involved = _all_names_in(
         *(a for c in claims for a in (c.of.top, *(key.base for key in c.of.below))), *about
     )
+    # A number of `same_for_all` is worked out from its formula, so what that is made of is drawn.
+    # Once it is, the number is known: an equality such as `x == x0` can then settle x by it.
+    worked = [name.number for name in involved if name.number in _now.formulas]
+    known = frozenset(worked)
+    if worked:
+        formulas = [_now.formulas[number] for number in worked]
+        involved = _all_names_in(
+            *(a for c in claims for a in (c.of.top, *(key.base for key in c.of.below))),
+            *about,
+            *(a for one in formulas for a in (one.top, *(key.base for key in one.below))),
+        )
     if any(name.box_root is not None for name in involved):
         # Sampling rational coordinates does not produce a case of the certified system.
         return
@@ -203,6 +214,7 @@ def _cases(
         and not name.pi_symbol
         and not name.whole_turn
         and name.inverse is None
+        and name.number not in _now.formulas
     ]
     chance = random.Random(0)
 
@@ -227,22 +239,29 @@ def _cases(
 
     for _ in range(tries):
         case = {name.number: drawn(name) for name in names}
-        if all(_in_bounds(name, case[name.number]) for name in names) and _is_met(claims, case):
+        if (
+            all(_in_bounds(name, case[name.number]) for name in names)
+            and _worked_out(case, worked)
+            and _is_met(claims, case)
+        ):
             yield case
     between = {name.number: _left_open(name, claims) for name in names}
-    settled = _settled(claims, {name.number for name in names})
+    settled = _settled(claims, {name.number for name in names} | known, known)
     if settled or any(between.values()):
         for n in range(min(tries, 20)):
             case = {}
             for name in names:
                 points = between[name.number]
                 case[name.number] = points[n % len(points)] if points else drawn(name)
+            if not _worked_out(case, worked):
+                continue
             for x, by, rest in settled:
                 if share := _at(by, case):
                     case[x] = -_at(rest, case) / share
             if (
                 all(_in_bounds(name, case[name.number]) for name in names)
                 and _keeps_whole(case)
+                and _worked_out(case, worked)
                 and _is_met(claims, case)
             ):
                 yield case
@@ -250,21 +269,59 @@ def _cases(
     # names apart cannot meet claims that tie them together, and reading one name at a time cannot
     # either: `x + y == 5` with `x - y == 1` holds at one point, and brackets around the two leave a
     # thin band. Those are linear, so they are solved rather than searched for.
-    equations = _linear_equations(claims, {name.number for name in names})
+    equations = _linear_equations(claims, {name.number for name in names} | known)
     if not equations:
         return
     for _ in range(min(tries, 20)):
         drawn_now = {name.number: drawn(name) for name in names}
-        solved = _solved(equations, drawn_now)
-        if solved is None:
+        if not _worked_out(drawn_now, worked):
+            continue
+        these = _with_known(equations, drawn_now, known)
+        solved = None if these is None else _solved(these, drawn_now)
+        if solved is None and not known:
             return  # The equations disagree, so no draw of the free names will meet them.
+        if solved is None:
+            continue  # They may disagree only for the numbers that this draw gave.
         case = {**drawn_now, **solved}
         if (
             all(_in_bounds(name, case[name.number]) for name in names)
             and _keeps_whole(case)
+            and _worked_out(case, worked)
             and _is_met(claims, case)
         ):
             yield case
+
+
+def _with_known(
+    equations: Sequence[tuple[dict[int, Fraction], Fraction]], case: _Case, known: frozenset[int]
+) -> list[tuple[dict[int, Fraction], Fraction]] | None:
+    """The equations with the known numbers of a case put in, or None if one is then false."""
+    found = []
+    for coefficients, constant in equations:
+        rest = {x: c for x, c in coefficients.items() if x not in known}
+        constant += sum(c * case[x] for x, c in coefficients.items() if x in known)
+        if rest:
+            found.append((rest, constant))
+        elif constant:
+            return None
+    return found
+
+
+def _worked_out(case: _Case, numbers: Sequence[int]) -> bool:
+    """Put in these numbers of `same_for_all`, which runs now, as their formulas are in this case.
+
+    A formula is given while it runs, as `number == formula`, and no draw of the number apart
+    from what it is made of would meet that. A formula with no value here leaves no case.
+    """
+    for number in numbers:
+        try:
+            value = _value(_now.formulas[number], case)
+        except ChemError:
+            return False
+        if value.ball is not None:
+            return False
+        case[number] = value.value
+    return True
 
 
 def _keeps_whole(case: _Case) -> bool:
@@ -441,12 +498,15 @@ def _solved(
     return case
 
 
-def _settled(claims: Sequence[Claim], plain: set[int]) -> list[tuple[int, Polynomial, Polynomial]]:
+def _settled(
+    claims: Sequence[Claim], plain: set[int], known: frozenset[int] = frozenset()
+) -> list[tuple[int, Polynomial, Polynomial]]:
     """Names that follow from the others by what is claimed to be equal.
 
     Each comes with what it is times in its equality, and with the rest of it: in a x + b == 0,
     x is - b / a. An equality about fewer names goes first, and no name is settled that an
-    earlier one is about, as that one would then no longer hold.
+    earlier one is about, as that one would then no longer hold. A name in `known` has its value
+    before any is settled, so none is settled by an equality.
     """
     equal = []
     for claim in claims:
@@ -457,7 +517,7 @@ def _settled(claims: Sequence[Claim], plain: set[int]) -> list[tuple[int, Polyno
     found: list[tuple[int, Polynomial, Polynomial]] = []
     fixed: set[int] = set()
     for top, about in equal:
-        once = [x for x in about - fixed if all(dict(m).get(x, 0) <= 1 for m in top)]
+        once = [x for x in about - fixed - known if all(dict(m).get(x, 0) <= 1 for m in top)]
         if once:
             # The name that the fewest equalities are about leaves the most for the others.
             x = min(once, key=lambda x: (sum(x in other for _, other in equal), x))

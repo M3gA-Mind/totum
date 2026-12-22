@@ -77,6 +77,64 @@ bounds and make its comparison false. The theorem may be a goal recorded with `s
 
 See [the limits on witness terms and point search](limits.md#existential-claims).
 
+## Numbers the same for all
+
+`same_for_all` says that there are numbers, each made of the unknowns of its list alone, with which a claim is so.
+Here one bound holds for every start of a spring, with a number C that is made of k alone:
+
+```python totum
+x, v, x0, v0 = unknown("x"), unknown("v"), unknown("x0"), unknown("v0")
+k, C = unknown("k", above=0), unknown("C")
+spring = [(x, v), (v, -k * x)]
+
+
+@theorem
+def it_keeps_its_energy():
+    return lasts(spring, always=[], never_falls=[k * x0**2 + v0**2 - k * x**2 - v**2 >= 0])
+
+
+@theorem
+def one_bound_for_every_start():
+    return same_for_all(
+        [(C, 1 + 1 / k)],
+        of=[k],
+        show=lambda: joined(
+            [it_keeps_its_energy],
+            spring,
+            start=[x == x0, v == v0],
+            always=[C * (x0**2 + v0**2) - x**2 >= 0],
+        ),
+    )
+```
+
+With `--proofs`, the second checker prints:
+
+```text
+k never changes
+given: k > 0
+there is a number C, made of k alone, with which all that follows is so
+x changes at the rate v
+v changes at the rate -x * k
+x0, v0 never change
+at first: x - x0 == 0 and v - v0 == 0
+so, from then on: -x**2 + x0**2 * C + v0**2 * C >= 0
+```
+
+`numbers` pairs each number with its formula, and `of` is one list for all of them, or a pair of each number with
+its own list, as `of=[(delta, [eps, T]), (zeta, [eps, eta])]`. `show` is a function that says one claim, with
+`show`, `lasts`, `happens`, `hits`, `eventually`, `settles`, `joined`, or `tells`. It runs with each number given as
+its formula. The formula is in the file of proofs and not in the words, so a proof with C = 2 + 1/k prints the same
+text. Inside `stated`, `numbers` are the numbers alone, as `[C]`, and the stated goal prints that text too.
+
+- What is given of the lists alone, as `k > 0`, is printed first, and a formula has to have a value wherever it
+  holds.
+- What is given of the numbers and nothing outside their lists, as `delta > 0`, and the bound of a number, is
+  claimed: it is printed with the numbers, and shown with the formulas put in. Any other given is printed after them.
+- What is taken for true at every moment or at first, and names a number, has to name something that moves.
+- No other theorem can build on it yet: `using`, `where`, `joined`, `goes_by`, `refutes`, and laws refuse it.
+
+See [the limits](limits.md#numbers-the-same-for-all) and [ADR 110](../../adr/0110-numbers-the-same-for-all.md).
+
 ## What a result rests on
 
 Not every claim that passes is equally strong. `totum` counts the claims that rest on more than the numbers
