@@ -75,3 +75,6 @@ Decided against:
   `x' = 2 - sqrt(x**2)` from -1 has `dx' = -x dx / sqrt(x**2)`, which ends at x = 0, where x goes on.
 - **Size.** The tangent rates of n unknowns have about n^2 terms. Nothing writes the Jacobian once.
 - **Derivatives in a parameter.** Make it an unknown with rate 0, and give it a pair.
+- **Whole numbers in the rates.** `_is_smooth` refuses a whole number ([ADR 108](0108-whole-numbers-in-motions.md)),
+  so a rate such as `-n**2 * x` with a whole n has no tangent yet. A direction may be made of a whole number: it is
+  fixed, as each whole number of a motion is.
