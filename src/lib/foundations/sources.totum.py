@@ -22,6 +22,12 @@ source(
     year=2015,
 )
 source(
+    "ensdf",
+    "Evaluated Nuclear Structure Data File, level energies, via the IAEA Live Chart of Nuclides",
+    url="https://nds.iaea.org/relnsd/vcharthtml/VChartHTML.html",
+)
+
+source(
     "esquerre-2014-growth",
     "Esquerré et al., Dual role of transcription and transcript stability in E. coli",
     url="https://doi.org/10.1093/nar/gkt1150",
