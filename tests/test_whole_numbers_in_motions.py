@@ -520,3 +520,22 @@ def test_a_whole_number_that_only_a_link_is_put_in_with_is_fixed() -> None:
     statement = shown(data, "it_stays_within_one")
     statement["fixed"].remove(atom(statement, "n"))
     assert why(data) == "an unknown has no rate, and is not said to be fixed"
+
+
+def test_goes_takes_no_whole_number_in_the_prover_as_in_the_checker() -> None:
+    """The second checker reads no whole number in `goes` yet, so the prover says so first, and a
+    stated goal does not fail only when its file is checked again."""
+    program = """
+x, w = unknown("x"), unknown("w")
+n = unknown("n", whole=True)
+slide = [(x, n * w)]
+stays = ending("it stays", says(always=[x <= 1]))
+
+
+@theorem
+def st():
+    with stated("todo"):
+        return goes(slide, [x == 0], [stays])
+"""
+    result = check("from totum import *\n" + dedent(program), "whole.totum.py")
+    assert [one.message for one in result.problems] == ["n is a whole number, and " + REFUSED]

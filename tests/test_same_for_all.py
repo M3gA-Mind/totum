@@ -1279,3 +1279,26 @@ def test_a_first_moment_of_what_moves_is_said_with_a_number() -> None:
         "so, if at some moment, at the start or later, x - 5 >= 0, then at the first such moment: "
         "x - 5 == 0 and -c >= 0",
     ]
+
+
+def test_a_number_that_only_the_first_moment_names_is_named() -> None:
+    """The prover counts what the words of `first` name, as the second checker does (`_said`)."""
+    program = """
+x, c = unknown("x"), unknown("c")
+
+
+@theorem
+def it_meets():
+    return same_for_all(
+        [(c, 5)],
+        of=[],
+        show=lambda: joined([], [(x, 1)], once=[x == 5], start=[x == -1], first=x - c >= 0),
+    )
+"""
+    assert said(written(program))["it_meets"] == [
+        "there is a number c, the same for all of this, with which all that follows is so",
+        "x changes at the rate 1",
+        "at first: x + 1 == 0",
+        "so, if at some moment, at the start or later, x - c >= 0, then at the first such moment: "
+        "x - 5 == 0",
+    ]

@@ -273,7 +273,8 @@ claim that it cannot show, with a case if it finds one.
   `state.x is not state.y`, is not seen. See [ADR 67](../../adr/0067-a-theorem-has-to-show-what-it-speaks-of.md)
   and [examples for unknowns](../language.md#examples-for-unknowns).
 - A whole unknown is a fixed number of a motion only by `lasts`, `happens`, `hits`, `settles`, `eventually`,
-  `returns`, `joined` and `tells`, and never has a rate. A floor is in no motion. The prover uses one fact of whole
+  `returns`, `joined` and `tells`, and never has a rate. `goes`, a list of `same_for_all`, and the rates of a
+  `tangent` take none yet. A floor is in no motion. The prover uses one fact of whole
   numbers by itself, `P - 1 >= 0` from `P > 0`; floors and divisors are written by hand. See
   [ADR 108](../../adr/0108-whole-numbers-in-motions.md).
 - A root or a log that cancels is still asked to have a value, as a division that cancels is. See

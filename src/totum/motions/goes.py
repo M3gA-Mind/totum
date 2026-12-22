@@ -48,6 +48,7 @@ from totum.prover import (
     _said_of_fixed,
     _unknowns_in,
 )
+from totum.prover.core.unknowns import _wholes_in
 
 # --- How the motions are split. ---
 
@@ -485,6 +486,14 @@ def _fixed_numbers(
     """What never changes: every unknown that is spoken of and has no other part."""
     spoken = [*changing.values(), *(claim.of for claim in (*claims, *fixed))]
     spoken += [c.of for one in endings for part in one.parts for c in (*part.once, *part.always)]
+    wholes = _wholes_in(spoken)
+    if wholes:
+        # The second checker reads no whole number in `goes` yet (ADR 108), so say it here.
+        raise ChemError(
+            f"{wholes[0].text} is a whole number, and this rule takes no whole number. A whole "
+            "number may be in a claim about numbers, and a fixed number of a motion by these "
+            "rules: lasts, happens, hits, settles, eventually, returns, joined, tells"
+        )
     found = {one.number for one in _unknowns_in(spoken)} - not_fixed
     for number in sorted(found):
         if not _is_ordinary_name(_names[number]):

@@ -94,3 +94,8 @@ number, an event or a method step that changes one, or one method's number stand
   cannot be used in a `joined` yet. The second checker would take whole constants there.
 - `returns` takes no whole cycle length: its cycle is a plain unknown.
 - `repeats` with a step n -> n + 1, and the rules that follow numbers in boxes.
+- `goes` takes no whole number, and its prover says so as the second checker does. Its ways would need the whole
+  numbers counted as fixed where they are put in ([ADR 111](0111-what-a-motion-does-for-the-rest-of-its-life.md)).
+- A list of `same_for_all` holds no whole number, and a formula of a number is made of none
+  ([ADR 110](0110-numbers-the-same-for-all.md)).
+- `tangent` rates take no whole number ([ADR 116](0116-derivatives-in-the-start.md)).

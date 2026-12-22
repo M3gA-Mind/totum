@@ -266,6 +266,8 @@ def _ask_said(
     said += [one.of for ending in inner.endings for part in ending.parts for one in part.once]
     said += [one.of for jump in inner.events for one in jump.when]
     said += [one.of for one in inner.so_when]
+    # The words of a moment by a deadline, and of the first moment of something, name these too.
+    said += [*(inner.by or ()), *([inner.first[0].of] if inner.first is not None else [])]
     named = set().union(*(_named(one) for one in said))
     unnamed = sorted(numbered - named)
     if unnamed:
