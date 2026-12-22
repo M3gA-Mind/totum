@@ -46,7 +46,7 @@ large compared with the wavelength for physical use.
 
 ## Bounded refraction
 
-A [material model](../../../docs/specs/world.md#fields) can give an index
+A [material model](../../../docs/specs/world/fields.md#fields) can give an index
 of refraction with a bound. In fused silica, green light bends more than red light.
 
 ```python totum
