@@ -36,6 +36,23 @@ The whole guide, in one file for a model to read at once: [llms-full.txt](https:
 ## The library
 
 - [The world](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/world.md): The map of every program in the library: its laws, its range, and its status.
+- [The world: foundations](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/world/foundations.md): The foundations layer of the world map: what each program claims, where it holds, and what lies deeper.
+- [The world: particles](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/world/particles.md): The particles layer of the world map: what each program claims, where it holds, and what lies deeper.
+- [The world: quantum](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/world/quantum.md): The quantum layer of the world map: what each program claims, where it holds, and what lies deeper.
+- [The world: quantum information](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/world/information.md): The quantum information layer of the world map: what each program claims, where it holds, and what lies deeper.
+- [The world: nuclei](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/world/nuclei.md): The nuclei layer of the world map: what each program claims, where it holds, and what lies deeper.
+- [The world: atoms](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/world/atoms.md): The atoms layer of the world map: what each program claims, where it holds, and what lies deeper.
+- [The world: chemistry](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/world/chemistry.md): The chemistry layer of the world map: what each program claims, where it holds, and what lies deeper.
+- [The world: biochemistry](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/world/biochemistry.md): The biochemistry layer of the world map: what each program claims, where it holds, and what lies deeper.
+- [The world: genetics](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/world/genetics.md): The genetics layer of the world map: what each program claims, where it holds, and what lies deeper.
+- [The world: cells](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/world/cells.md): The cells layer of the world map: what each program claims, where it holds, and what lies deeper.
+- [The world: life](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/world/life.md): The life layer of the world map: what each program claims, where it holds, and what lies deeper.
+- [The world: matter in bulk](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/world/bulk.md): The matter in bulk layer of the world map: what each program claims, where it holds, and what lies deeper.
+- [The world: fields](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/world/fields.md): The fields layer of the world map: what each program claims, where it holds, and what lies deeper.
+- [The world: motion](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/world/motion.md): The motion layer of the world map: what each program claims, where it holds, and what lies deeper.
+- [The world: astronomy](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/world/astronomy.md): The astronomy layer of the world map: what each program claims, where it holds, and what lies deeper.
+- [The world: the cosmos](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/world/cosmos.md): The the cosmos layer of the world map: what each program claims, where it holds, and what lies deeper.
+- [The world: earth](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/world/earth.md): The earth layer of the world map: what each program claims, where it holds, and what lies deeper.
 - [Shortcuts and ranges](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/ranges.md): How far each formula and law in the library can be trusted, and how each was compared with the physics it replaces.
 - [Guided-wave ranges](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/ranges/fields.md): Ranges for transmission lines, waveguides, cavities, and Gaussian beams.
 - [Radiation and plasma ranges](https://raw.githubusercontent.com/tinyhumansai/totum/main/docs/specs/ranges/radiation-and-plasma.md): The checked ranges of radiation, electric multipoles, Maxwell stress, and plasma laws.
