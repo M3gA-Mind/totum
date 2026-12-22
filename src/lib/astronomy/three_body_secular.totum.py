@@ -186,7 +186,9 @@ def an_orbit_that_starts_round_is_most_stretched_at_the_kozai_angle():
             return False
 
     # Straight up from the outer plane the orbit stretches to a fall straight in, which is no
-    # longer a closed orbit, so the law will not take it.
-    return greatest_eccentricity_squared(0) == 1 and not (
-        a_round_start_fixes_the_greatest_stretch.applies(1, 0)
+    # longer a closed orbit, so neither law will take that moment.
+    return (
+        greatest_eccentricity_squared(0) == 1
+        and not a_round_start_fixes_the_greatest_stretch.applies(1, 0)
+        and not a_cycle_trades_tilt_for_stretch.applies(1, 0, 0, 0)
     )
