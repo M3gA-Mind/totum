@@ -286,6 +286,53 @@ def isothermal_ring_angle(spread, d_source, d_between):
     return 4 * pi * spread**2 * d_between / (_c**2 * d_source)
 
 
+# Weak lensing. Bartelmann and Schneider, Weak Gravitational Lensing, Phys. Rep. 340, 291 (2001),
+# doi:10.1016/S0370-1573(00)00082-X, arXiv:astro-ph/9912508: equation 3.7, the isothermal sphere in
+# equations 3.16 to 3.18, and footnote 5 of section 3.1.
+
+
+def critical_surface_density(d_lens, d_source, d_between):
+    """Sigma_cr = c^2 D_s / (4 pi G D_l D_ls), equation 3.7: the mass per area that makes a lens
+    strong. Somewhere above it, a lens can split a source into several images."""
+    _need_positive(_m, d_lens=d_lens, d_source=d_source, d_between=d_between)
+    return _c**2 * d_source / (4 * pi * _G * d_lens * d_between)
+
+
+def convergence(density, d_lens, d_source, d_between):
+    """kappa = Sigma / Sigma_cr, equation 3.7: the mass per area on the sky, in units of the
+    critical one."""
+    _need_positive(quantity("1 kg m^-2"), density=density)
+    return density / critical_surface_density(d_lens, d_source, d_between)
+
+
+def _two_convergences(shear, mean_inside, local):
+    """The shear and both convergences are plain numbers, and neither convergence is negative."""
+    for name, x in (("shear", shear), ("mean_inside", mean_inside), ("local", local)):
+        plain = isinstance(x, int | type(exact(1))) and not isinstance(x, bool)
+        if not (plain or (isinstance(x, Quantity) and x.dimension == pi.dimension)):
+            raise ChemError(f"the {name} must be a plain number: it is {x!r}")
+    return mean_inside >= 0 and local >= 0
+
+
+@law(
+    when=_two_convergences,
+    source=(
+        "Bartelmann and Schneider, Weak Gravitational Lensing, Phys. Rep. 340, 291 (2001), "
+        "doi:10.1016/S0370-1573(00)00082-X, section 3.1, footnote 5"
+    ),
+)
+def tangential_shear(shear, mean_inside, local):
+    """Around a lens that looks the same in every direction, the shear at an angle from its centre
+    is the mean convergence inside that angle less the convergence there: gamma_t = kappa_bar -
+    kappa.
+
+    It holds for any mass that is round on the sky, weak or strong, and it is what lets a cluster
+    be weighed from the shapes of the galaxies behind it: in the weak regime, kappa well below 1,
+    a galaxy's mean ellipticity measures gamma_t. It does not hold for a lens that is not round.
+    """
+    return agrees(shear, mean_inside - local)
+
+
 def jeans_length(sound_speed, density):
     """The size beyond which a lump of gas pulls itself in faster than pressure can push back."""
     _need_positive(_kms, sound_speed=sound_speed)
@@ -814,3 +861,50 @@ def the_share_of_matter_in_the_growth_equation_is_the_friedmann_one():
     rate = _expansion.expansion_rate(size, exact(1), _PLANCK_MATTER)
     w = _PLANCK_MATTER / (_PLANCK_MATTER + (1 - _PLANCK_MATTER) * size**3)
     return agrees(w, _PLANCK_MATTER / (size**3 * rate**2))
+
+
+@theorem
+def an_isothermal_galaxy_shears_light_by_its_mean_less_its_local_convergence():
+    """SDSS J0037-0942 as an isothermal sphere, Sigma = sigma^2 / (2 G xi) (equation 3.16). At two
+    and five ring radii its convergence is theta_E / (2 theta) (equation 3.17), and its shear,
+    theta_E / (2 theta) (equation 3.18), is the mean convergence inside less the local one. Twice
+    that shear is refused. The spread is taken at its middle, as the profile's parameter.
+    """
+    d_lens, d_source, d_between = distances("0.1955", "0.6322")
+    # Bolton et al. 2008, ApJ 682, 964, table 4. Only the middle: the spread is a parameter of the
+    # profile here, and its error would count twice in a difference of two convergences.
+    sigma = middle(measured("279(14) km/s", "bolton-2008"))
+    ring = isothermal_ring_angle(sigma, d_source, d_between)
+    for times in (2, 5):
+        reach = times * ring * d_lens
+        local = convergence(sigma**2 / (2 * _G * reach), d_lens, d_source, d_between)
+        # The mass inside the disc, pi sigma^2 xi / G, over its area.
+        mean = convergence(sigma**2 / (_G * reach), d_lens, d_source, d_between)
+        shear = 1 / (2 * times)
+        if not (
+            agrees(local, ring / (2 * times * ring))
+            and tangential_shear(shear, mean, local)
+            and not tangential_shear(2 * shear, mean, local)
+        ):
+            return False
+    return True
+
+
+@theorem
+def a_ring_holds_the_critical_density_on_average():
+    """Inside an Einstein ring the mean convergence is 1: the lens equation makes the mass in the
+    ring pi (theta_E D_l)^2 Sigma_cr. For SDSS J0037-0942 (1.53 arcseconds), from `ring_pull`.
+    This follows from the lens equation and cannot fail: it shows that Sigma_cr is the ring's
+    density, and that the law applies on one side of its range and not the other.
+    """
+    d_lens, d_source, d_between = distances("0.1955", "0.6322")
+    angle = exact("1.53") * _curved.arcsecond
+    mass = ring_pull(angle, d_lens, d_source, d_between) / _G
+    mean = convergence(mass / (pi * (angle * d_lens) ** 2), d_lens, d_source, d_between)
+    return (
+        agrees(mean, 1)
+        and not agrees(mean, 2)
+        and tangential_shear(exact("1/2"), mean, exact("1/2"))
+        and tangential_shear.applies(0, 0, 0)
+        and not tangential_shear.applies(exact("1/2"), mean, exact("-1/2"))
+    )
