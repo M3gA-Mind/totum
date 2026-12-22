@@ -273,6 +273,22 @@ def test_a_velocity_needs_three_components_and_a_ring_needs_a_moving_particle() 
         radiating.thomson_area_from_radiation(0 * quantity("1 V/m"), quantity("500 nm"))
 
 
+def test_synchrotron_power_and_cooling_refuse_a_slow_or_fieldless_electron() -> None:
+    radiating = use("radiating_charges")
+    field = quantity("1 uT")
+    with pytest.raises(ChemError, match="the Lorentz factor must be at least one: it is 1/2"):
+        radiating.synchrotron_mean_power(exact("1/2"), field)
+    with pytest.raises(ChemError, match="must be a number, not True"):
+        radiating.synchrotron_cooling_time(True, field)
+    with pytest.raises(ChemError, match="the field must be above zero"):
+        radiating.synchrotron_mean_power(2, 0 * field)
+    with pytest.raises(ChemError, match="the field_across must be a quantity in T"):
+        radiating.synchrotron_cooling_time(100, quantity("1 m"))
+    assert not radiating.synchrotron_spectral_index.applies(1, True)
+    assert not radiating.synchrotron_power.applies(quantity("1 W"), True, field)
+    assert not radiating.synchrotron_cooling.applies(quantity("1 s"), True, field)
+
+
 def test_an_antenna_cut_into_pieces_longer_than_a_fifth_of_a_wavelength_is_refused() -> None:
     radiating = use("radiating_charges")
     with pytest.raises(ChemError, match="each piece must be at most a fifth of a wavelength"):

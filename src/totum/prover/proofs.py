@@ -134,7 +134,18 @@ class FromWindow:
     premises: tuple[_Fact | None, ...]
 
 
-_Why = FromClaim | FromName | FromLaw | FromCircle | FromWindow | Sum | None
+@dataclass(frozen=True, eq=False)
+class FromWhole:
+    """`P - 1 >= 0` from the fact that P is above zero, where P is a whole number (ADR 39).
+
+    P has whole numbers for its coefficients and whole unknowns for its names, so it is a whole
+    number, and no whole number lies above 0 and below 1.
+    """
+
+    above: _Fact
+
+
+_Why = FromClaim | FromName | FromLaw | FromCircle | FromWindow | FromWhole | Sum | None
 
 
 @dataclass(frozen=True, eq=False)

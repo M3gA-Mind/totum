@@ -80,6 +80,14 @@ nubase_2020 = source(
     doi="10.1088/1674-1137/abddae",
 )
 
+source(
+    "raman-2001-be2",
+    "Raman, Nestor and Tikkanen, Transition probability from the ground to the first-excited 2+"
+    " state of even-even nuclides, Table I",
+    year=2001,
+    doi="10.1006/adnd.2001.0858",
+)
+
 
 source(
     "3b-helmholtz-d1000644",
@@ -167,6 +175,14 @@ source(
     edition="Journal of Biological Chemistry 237, 1109",
     year=1962,
     doi="10.1016/S0021-9258(18)60292-3",
+)
+
+source(
+    "bouchy-carrier-2002",
+    "Bouchy and Carrier, The acoustic spectrum of alpha Cen A, A&A 390, 205 (2002), "
+    "arXiv:astro-ph/0206051",
+    year=2002,
+    url="https://arxiv.org/abs/astro-ph/0206051",
 )
 
 source(
@@ -623,6 +639,14 @@ source(
 )
 
 source(
+    "huber-2011",
+    "Huber et al., Testing scaling relations for solar-like oscillations from the main sequence "
+    "to red giants using Kepler data, ApJ 743, 143 (2011), arXiv:1109.3460",
+    year=2011,
+    url="https://arxiv.org/abs/1109.3460",
+)
+
+source(
     "huber-herzberg-1979",
     "Huber and Herzberg, Constants of Diatomic Molecules (1979), via NIST Chemistry WebBook",
     year=1979,
@@ -706,6 +730,14 @@ source(
     "keilhacker-jet-p9836",
     "Keilhacker et al., JET-P(98)36",
     url="https://scipub.euro-fusion.org/wp-content/uploads/2014/11/JETP98036.pdf",
+)
+
+source(
+    "kervella-2017",
+    "Kervella et al., The radii and limb darkenings of alpha Centauri A and B, A&A 597, A137 "
+    "(2017), Table 3, arXiv:1610.06185",
+    year=2017,
+    url="https://arxiv.org/abs/1610.06185",
 )
 
 source("kibedi-2020", "Kibedi et al., Phys. Rev. Lett. 125, 182701", year=2020)
