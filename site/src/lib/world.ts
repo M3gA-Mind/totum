@@ -29,7 +29,27 @@ function rows(section: string): string[][] {
     )
 }
 
-const sections = source.split(/^## /m).slice(1)
+const layerPages = import.meta.glob<string>("../../../docs/specs/world/*.md", {
+  eager: true,
+  import: "default",
+  query: "?raw",
+})
+
+/** The page of each layer, in the order of the list in `world.md`. */
+const layerSources = [
+  ...source
+    .split("## Layers\n")[1]
+    .split(/^## /m)[0]
+    .matchAll(/^- \[[^\]]+\]\((world\/\w+\.md)\)$/gm),
+].map(([, link]) => {
+  const page = layerPages[`../../../docs/specs/${link}`]
+  if (!page) throw new Error(`docs/specs/world.md lists ${link}, which does not exist`)
+  return page
+})
+
+const sections = [source, ...layerSources].flatMap((text) =>
+  text.split(/^## /m).slice(1)
+)
 const all = [...sections, ...checked.split(/^## /m).slice(1)]
 const titled = (title: string) => {
   const section = all.find((s) => s.startsWith(`${title}\n`))
