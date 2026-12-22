@@ -52,6 +52,11 @@ for q = 1/2.
 - **The prover writes the step `whole`.** For each given `P > 0` in which P is a whole number (whole coefficients and
   whole unknowns, not the angle of a whole turn), it knows `P - 1 >= 0`, and writes the step that the checker has had
   since ADR 39.
+- **In `goes`** ([ADR 111](0111-what-a-motion-does-for-the-rest-of-its-life.md)), added later: a whole number is
+  fixed there too. Where `goes` asks what a formula is made of (its rates, start, `throughout`, ways and
+  assumptions, a split, the formula of a way's number, what is put in for an assumption's `for_each`), a whole number
+  counts as fixed, and has to be. The numbers of a way and of an assumption stay plain unknowns. With `exact`, a whole
+  number is a fraction, as the words say.
 - **Still refused:** floors in any motion (a floor of something that moves jumps), and whole numbers in `reaches`,
   `periodic_orbit`, `encloses`, `emerges`, `settles_at`, `no_closed_orbit`, `comes_back`, `handover`, `repeats`,
   `root` and `each_n`. These follow numbers in boxes, step, or read what they take in ways of their own, and are not
@@ -94,8 +99,6 @@ number, an event or a method step that changes one, or one method's number stand
   cannot be used in a `joined` yet. The second checker would take whole constants there.
 - `returns` takes no whole cycle length: its cycle is a plain unknown.
 - `repeats` with a step n -> n + 1, and the rules that follow numbers in boxes.
-- `goes` takes no whole number, and its prover says so as the second checker does. Its ways would need the whole
-  numbers counted as fixed where they are put in ([ADR 111](0111-what-a-motion-does-for-the-rest-of-its-life.md)).
 - A list of `same_for_all` holds no whole number, and a formula of a number is made of none
   ([ADR 110](0110-numbers-the-same-for-all.md)).
 - `tangent` rates take no whole number ([ADR 116](0116-derivatives-in-the-start.md)).

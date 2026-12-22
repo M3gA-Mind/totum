@@ -244,7 +244,7 @@ class _Method:
         _ask(len(chosen) == len(node["some"]), "a number of an ending is chosen twice")
         _ask(chosen.keys() == ending.some, "an ending needs a number that is not chosen")
         _ask(
-            _unknowns(s.atoms, *chosen.values()) <= self.known,
+            _unknowns_and_wholes(s.atoms, *chosen.values()) <= self.known,
             "a number of an ending is chosen from what is not known by then",
         )
         # That each is the number that was chosen for it, as the proofs below write it: it less that

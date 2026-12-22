@@ -34,6 +34,7 @@ from .formulas import (
     _reachable,
     _settle_waves,
     _unknowns,
+    _unknowns_and_wholes,
     _vanishes,
     _waves_added,
 )
@@ -69,11 +70,15 @@ _WHOLE_IN_MOTION = (
     "returns",
     "joined",
     "tells",
+    "goes",
 )
 """The rules about a motion in which a whole number may be one of the fixed numbers.
 
 Each reads `fixed`, works out changes with `_change`, which gives a whole number no rate, and puts
 formulas in for another statement's numbers only through `Placed`, which keeps a whole number whole.
+"goes" counts a whole number as fixed wherever it asks what a formula is made of
+(`_ask_how_it_goes`, its splits, the numbers of a way, and what a way assumes, `_assume`), and the
+numbers of its ways are plain unknowns.
 The others follow numbers in boxes, or step, or read what they take in their own ways, and are not
 argued for yet: `reaches`, `periodic_orbit`, `encloses`, `emerges`, `settles_at`, `no_closed_orbit`,
 `comes_back`, `handover`, `repeats`, `root` and `each_n`.
@@ -968,10 +973,13 @@ def _ask_how_it_goes(s: Statement) -> None:
     moving, fixed = s.rates.keys(), s.fixed
     _ask(bool(moving), "nothing moves")
     _ask(not (s.always or s.goal), "what a motion does is in its ways")
-    _ask(_unknowns(s.atoms, *s.rates.values()) <= fixed | moving, "a rate is not all of the start")
-    given = _unknowns(s.atoms, *(of for _, of in s.given))
+    _ask(
+        _unknowns_and_wholes(s.atoms, *s.rates.values()) <= fixed | moving,
+        "a rate is not all of the start",
+    )
+    given = _unknowns_and_wholes(s.atoms, *(of for _, of in s.given))
     _ask(given <= fixed, "what is given is not about the fixed numbers alone")
-    told = _unknowns(s.atoms, *(of for _, of in [*s.start, *s.throughout]))
+    told = _unknowns_and_wholes(s.atoms, *(of for _, of in [*s.start, *s.throughout]))
     _ask(told <= fixed | moving, "the start, or what holds at every moment, has a free unknown")
     way_some = {atom for way in s.endings for atom in way.some}
     way_each = {atom for way in s.endings for part in way.says for atom in part.each}
@@ -998,7 +1006,7 @@ def _ask_how_it_goes(s: Statement) -> None:
         spoken: set[int] = set()
         for part in one.says:
             _ask(bool(part.goal or part.always), "an ending says nothing")
-            inside = _unknowns(s.atoms, *(of for _, of in [*part.goal, *part.always]))
+            inside = _unknowns_and_wholes(s.atoms, *(of for _, of in [*part.goal, *part.always]))
             _ask(inside <= fixed | moving | one.some | part.each, "an ending has a free unknown")
             _ask(part.each <= inside, "an ending chooses a number that it does not speak of")
             spoken |= inside

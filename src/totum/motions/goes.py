@@ -237,7 +237,11 @@ class _Ways(_Going):
         put = [value for one in placed if isinstance(one, Assumed) for value in one.each.values()]
         loose = sorted(
             {_names[n].text for n in shown.fixed if n not in spoken}
-            | {one.text for one in _unknowns_in(put) if one.number not in spoken}
+            | {
+                one.text
+                for one in [*_unknowns_in(put), *_wholes_in(put)]
+                if one.number not in spoken
+            }
         )
         if loose:
             raise ChemError(
@@ -486,18 +490,13 @@ def _fixed_numbers(
     """What never changes: every unknown that is spoken of and has no other part."""
     spoken = [*changing.values(), *(claim.of for claim in (*claims, *fixed))]
     spoken += [c.of for one in endings for part in one.parts for c in (*part.once, *part.always)]
-    wholes = _wholes_in(spoken)
-    if wholes:
-        # The second checker reads no whole number in `goes` yet (ADR 108), so say it here.
-        raise ChemError(
-            f"{wholes[0].text} is a whole number, and this rule takes no whole number. A whole "
-            "number may be in a claim about numbers, and a fixed number of a motion by these "
-            "rules: lasts, happens, hits, settles, eventually, returns, joined, tells"
-        )
     found = {one.number for one in _unknowns_in(spoken)} - not_fixed
     for number in sorted(found):
         if not _is_ordinary_name(_names[number]):
             raise ChemError(f"{_names[number].text} is no plain unknown, so it cannot be fixed")
+    # A whole number is fixed wherever it is: it has no rate, and a number of a way or of an
+    # assumption is a plain unknown (`says`, `ending`). ADR 108.
+    found |= {one.number for one in _wholes_in(spoken)}
     for one in endings:
         what = f"the way '{one.name}'" if one.name else "an assumption"
         for part in one.parts:
@@ -574,7 +573,7 @@ def _same_endings(one: list[Ending], other: list[Ending]) -> bool:
 
 def _split_fixed(by: EitherFixed, here: _Here, still: set[int], caller: CodeType) -> SplitFixed:
     claim = by.claim
-    if any(one.number not in still for one in _unknowns_in([claim.of])):
+    if any(one.number not in still for one in [*_unknowns_in([claim.of]), *_wholes_in([claim.of])]):
         raise ChemError(
             f"`either_fixed` splits by '{claim}', which is not about fixed numbers alone"
         )
@@ -596,7 +595,7 @@ def _split(by: Either, here: _Here, still: set[int], spoken: set[int], caller: C
     _ask_unbounded(fresh)
     if by.after is not None and by.after == by.number:
         raise ChemError("`after` and `for_good` are two numbers")
-    inside = {one.number for one in _unknowns_in([claim.of])}
+    inside = {one.number for one in [*_unknowns_in([claim.of]), *_wholes_in([claim.of])]}
     if not inside <= {*here.rates, *still, *fresh[:1]} or (fresh and fresh[0] not in inside):
         raise ChemError(
             f"'{claim}' speaks of what neither moves nor is fixed, beside the number of the split"

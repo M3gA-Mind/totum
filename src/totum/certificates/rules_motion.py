@@ -1106,7 +1106,7 @@ def _assume(
     early = s.limits.keys() - settled.keys()
     each = [_polynomial(of, len(s.atoms)) for _, of in link["each"]]
     _ask(
-        _unknowns(s.atoms, *each) <= s.fixed - early,
+        _unknowns_and_wholes(s.atoms, *each) <= s.fixed - early,
         "a number of an assumption is put in for what may change",
     )
     run = at(link["value"], False)

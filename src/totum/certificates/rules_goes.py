@@ -12,7 +12,7 @@ from collections.abc import Sequence
 
 from .atoms import _atoms_in
 from .core import _KINDS, Claim, Json, _ask, _only
-from .formulas import _has_a_value, _unknowns
+from .formulas import _has_a_value, _unknowns_and_wholes
 from .polynomials import _add, _atom, _number, _polynomial
 from .rules_cases import _other_side
 from .rules_methods import _claim_keys, _ending_key, _Method, _moves_alike
@@ -75,7 +75,10 @@ def _check_either_fixed(s: Statement, by: Json, before: Sequence[Statement]) -> 
     """
     _only(by, ("either_fixed", "value", "sides"), "a split has a field that is not read")
     claim = _claim(s, by["either_fixed"])
-    _ask(_unknowns(s.atoms, claim[1]) <= s.fixed, "a split on fixed numbers is about them alone")
+    _ask(
+        _unknowns_and_wholes(s.atoms, claim[1]) <= s.fixed,
+        "a split on fixed numbers is about them alone",
+    )
     run = Run(s.atoms, before)
     run.go(by["value"])
     _allow(run, s.given)
@@ -153,7 +156,7 @@ def _sides(s: Statement, by: Json, claim: Claim) -> tuple[Ending, Ending]:
         return int(atom)
 
     other = _other_side(claim)
-    inside = _unknowns(s.atoms, claim[1])
+    inside = _unknowns_and_wholes(s.atoms, claim[1])
     if form == "always":
         _ask(number is None and clock is None and after is None, "a split is of another form")
         _ask(inside <= moving | fixed, "the claim of a split has a free unknown")

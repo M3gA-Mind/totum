@@ -1,9 +1,9 @@
 """Whole numbers that never change, in motions (ADR 108).
 
 A whole unknown may be a fixed number of `lasts`, `happens`, `hits`, `settles`, `eventually`,
-`returns`, `joined` and `tells`. It is fixed: it never changes, the words say so, and every step
-that puts formulas in for what a statement speaks of leaves it where it is, or puts in a whole
-formula.
+`returns`, `joined`, `tells` and `goes`. It is fixed: it never changes, the words say so, and
+every step that puts formulas in for what a statement speaks of leaves it where it is, or puts in a
+whole formula.
 The prover writes the step that only whole numbers have: from `P > 0`, `P - 1 >= 0`.
 """
 
@@ -401,7 +401,7 @@ def test_a_floor_is_in_no_motion() -> None:
 REFUSED = (
     "this rule takes no whole number. A whole number may be in a claim about numbers, and a "
     "fixed number of a motion by these rules: lasts, happens, hits, settles, eventually, returns, "
-    "joined, tells"
+    "joined, tells, goes"
 )
 
 
@@ -522,20 +522,75 @@ def test_a_whole_number_that_only_a_link_is_put_in_with_is_fixed() -> None:
     assert why(data) == "an unknown has no rate, and is not said to be fixed"
 
 
-def test_goes_takes_no_whole_number_in_the_prover_as_in_the_checker() -> None:
-    """The second checker reads no whole number in `goes` yet, so the prover says so first, and a
-    stated goal does not fail only when its file is checked again."""
+# --- In how a motion goes (`goes`) ---------------------------------------------------------------
+
+BEHIND = """
+x, w, a, R = unknown("x"), unknown("w"), unknown("a"), unknown("R")
+n = unknown("n", whole=True)
+slide = [(x, -(n**2) * w)]
+stays = ending("it stays behind a mark", says(always=[x <= R]), some=[R])
+
+
+@theorem
+def it_stays_behind():
+    with given(w >= 0):
+        return lasts(slide, always=[], never_falls=[x <= R])
+
+
+@theorem
+def when_it_stays():
+    with given(w >= 0):
+        return goes(
+            slide, [x == a], [stays], by=answers(stays, [it_stays_behind], some=[(R, a + n**2)])
+        )
+"""
+
+
+def test_a_whole_number_is_fixed_in_how_a_motion_goes() -> None:
+    data = written(BEHIND)
+    assert said(data)["when_it_stays"] == [
+        "n is a whole number",
+        "x changes at the rate -w * n**2",
+        "w, n, a never change",
+        "given: w >= 0",
+        "at first: x - a == 0",
+        "for each motion from such a start, it goes one of these ways, which is then true of it:",
+        "the way 'it stays behind a mark' says that there is a number R with which all of this is "
+        "so",
+        "from the start on: -x + R >= 0",
+    ]
+    statement = shown(data, "when_it_stays")
+    statement["fixed"].remove(atom(statement, "n"))
+    assert why(data) == "a whole number of a motion is fixed: it never changes"
+
+
+def test_a_number_of_a_way_is_made_of_whole_numbers_that_are_fixed() -> None:
+    """A whole m that the statement does not speak of need not be fixed, so it may be another
+    number at each moment, and R would not be one number for the motion."""
+    data = written(BEHIND)
+    statement = shown(data, "when_it_stays")
+    statement["atoms"].append({"whole": "m"})
+    m = len(statement["atoms"]) - 1
+    [[_, formula, _]] = statement["by"]["some"]
+    statement["by"]["some"][0][1] = [
+        [number, [[m if atom_ == atom(statement, "n") else atom_, power] for atom_, power in term]]
+        for number, term in formula
+    ]
+    assert why(data) == "a number of an ending is chosen from what is not known by then"
+
+
+def test_a_stated_goal_of_how_a_motion_goes_takes_a_whole_number() -> None:
     program = """
 x, w = unknown("x"), unknown("w")
 n = unknown("n", whole=True)
-slide = [(x, n * w)]
 stays = ending("it stays", says(always=[x <= 1]))
 
 
 @theorem
 def st():
     with stated("todo"):
-        return goes(slide, [x == 0], [stays])
+        return goes([(x, n * w)], [x == 0], [stays])
 """
-    result = check("from totum import *\n" + dedent(program), "whole.totum.py")
-    assert [one.message for one in result.problems] == ["n is a whole number, and " + REFUSED]
+    assert written(program) and certificates.check(written(program)).problems == []
+    [lines] = [lines for _, [lines], _ in certificates.check(written(program)).resting]
+    assert lines[:3] == ["n is a whole number", "x changes at the rate w * n", "w, n never change"]
