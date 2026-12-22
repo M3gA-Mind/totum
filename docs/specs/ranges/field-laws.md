@@ -9,6 +9,7 @@ These laws cover charges in fields, coils, magnetic circuits, lasers, light at s
 | --- | --- | --- |
 | `ohm` | `circuits` | The resistance has zero slope with respect to current throughout the current interval. |
 | `relativistic_cyclotron` | `charges_in_fields` | The mass and the field are above zero, and the charge is not zero. |
+| `stays_in_the_source` | `charges_in_fields` | The energy, the field, and the size are above zero, and the charge is not zero. |
 | `ideal_transformer` | `coils` | Both numbers of turns are above zero. |
 | `wave_obeys_maxwell` | `electromagnetism` | The wave gives its wave number, its turning, and the peaks of its two fields. |
 | `shot_noise` | `noise` | The Fano factor for the shot noise is 1 throughout the band. |

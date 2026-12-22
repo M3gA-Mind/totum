@@ -5,7 +5,7 @@ Electric and magnetic fields and light: Maxwell's equations, static fields, the 
 | Program | What it claims |
 | --- | --- |
 | [`attenuation`](attenuation.totum.py) | Light through a medium that takes it in, slab by slab: the share left is e to the minus the optical depth, depths and magnitudes add, and each slab removes the same share, for every depth. |
-| [`charges_in_fields`](charges_in_fields.totum.py) | Charges followed in time in electric and magnetic fields go round in 2 pi m / (q B) whatever their speed, drift at E / B across crossed fields, pass a filter only at E / B, and turn back in a magnetic bottle, as the formulas say. |
+| [`charges_in_fields`](charges_in_fields.totum.py) | Charges followed in time in electric and magnetic fields go round in 2 pi m / (q B) whatever their speed, drift at E / B across crossed fields, pass a filter only at E / B, and turn back in a magnetic bottle, as the formulas say; a place holds a charge only while that circle fits inside it, which is one exavolt per unit charge for a microgauss across a kiloparsec (Hillas). |
 | [`circuits`](circuits.totum.py) | Voltage, current, resistance, and capacitance: Ohm's law, the balance of currents and voltages, and Joule's heat. |
 | [`coils`](coils.totum.py) | A coil's inductance follows from its flux and its energy from its field, and in circuits it makes currents rise along an exponential, swing with a capacitor, resonate under alternating current, and (in pairs) step volts by the ratio of turns. |
 | [`guided_waves`](guided_waves.totum.py) | Distributed transmission lines, rectangular waveguide cutoff and cavity resonances, and the spread and phase of Gaussian beams. |
