@@ -5,7 +5,7 @@ Electric and magnetic fields and light: Maxwell's equations, static fields, the 
 | Program | What it claims |
 | --- | --- |
 | [`attenuation`](attenuation.totum.py) | Light through a medium that takes it in, slab by slab: the share left is e to the minus the optical depth, depths and magnitudes add, and each slab removes the same share, for every depth. |
-| [`charges_in_fields`](charges_in_fields.totum.py) | Charges followed in time in electric and magnetic fields go round in 2 pi m / (q B) whatever their speed, drift at E / B across crossed fields, pass a filter only at E / B, and turn back in a magnetic bottle, as the formulas say. |
+| [`charges_in_fields`](charges_in_fields.totum.py) | Charges followed in time in electric and magnetic fields go round in 2 pi m / (q B) whatever their speed, drift at E / B across crossed fields, pass a filter only at E / B, and turn back in a magnetic bottle, as the formulas say; a place holds a charge only while that circle fits inside it, which is one exavolt per unit charge for a microgauss across a kiloparsec (Hillas). |
 | [`circuits`](circuits.totum.py) | Voltage, current, resistance, and capacitance: Ohm's law, the balance of currents and voltages, and Joule's heat. |
 | [`coils`](coils.totum.py) | A coil's inductance follows from its flux and its energy from its field, and in circuits it makes currents rise along an exponential, swing with a capacitor, resonate under alternating current, and (in pairs) step volts by the ratio of turns. |
 | [`guided_waves`](guided_waves.totum.py) | Distributed transmission lines, rectangular waveguide cutoff and cavity resonances, and the spread and phase of Gaussian beams. |
@@ -24,6 +24,7 @@ Electric and magnetic fields and light: Maxwell's equations, static fields, the 
 | [`near_diffraction`](near_diffraction.totum.py) | Scalar wavelets on planar and tilted cells with bounds for quadrature and boundary cells, straight-edge fringes, round apertures and the on-axis Arago spot. |
 | [`noise`](noise.totum.py) | What makes readings tremble: thermal noise, shot noise, the luck of counting, and hum, which is not noise. |
 | [`optics`](optics.totum.py) | Light at surfaces, lenses, slits, and gratings: reflection, Snell's law, the thin lens, and gratings. Bounded fused silica indices and prism minimum deviation. |
+| [`nonlinear_optics`](nonlinear_optics.totum.py) | Light bright enough to change an index: the Kerr effect, its phase, and the power above which a beam focuses itself into collapse, compared with water. |
 | [`photocurrents`](photocurrents.totum.py) | The current that light frees from a metal goes with its power and its wavelength (Stoletov), stops below the threshold, and leaves the stopping voltage alone. Held against a calibrated silicon detector and Millikan's slope, and its space-charge limit against Poisson's equation. |
 | [`photon_scattering`](photon_scattering.totum.py) | A photon meets matter: Compton and Rayleigh scattering. |
 | [`polarization`](polarization.totum.py) | Polarization, filters, and plates, with tangential Maxwell jumps and certified Fresnel amplitudes, power balance, and Brewster tangent. |
