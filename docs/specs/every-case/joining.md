@@ -78,6 +78,100 @@ reached, and what was true only before it is forgotten. So the order matters, an
 - What a theorem showed is kept whole, whatever else the theorem says. If it showed several things, those that do
   not fit are left out, and at least one has to fit.
 
+## By a deadline, and the first moment of something
+
+A `joined` that waits says what is so at a moment "at the start or later, unless the motion ends first". Two words of
+`joined` say more of when. `by=(t, T)` says that the moment comes by a deadline, and `first=g >= 0` that it is the
+first at which `g >= 0`:
+
+```python totum
+# A ball falls from h at rest, pushed up by p, which is at most g / 2 while the window lasts.
+y, v, t, p = unknown("y"), unknown("v"), unknown("t"), unknown("p")
+g, h, T = unknown("g", above=0), unknown("h", above=0), unknown("T", above=0)
+pushed = [(y, v), (v, -g + p), (t, 1)]
+
+
+@theorem
+def it_falls_at_least_so_fast():
+    """While p is at most g / 2, the ball falls at least as fast as with g / 2."""
+    return lasts(
+        pushed,
+        always=[],
+        never_falls=[-v - g * t / 2 >= 0, h - y - g * t**2 / 4 >= 0],
+        throughout=[g - 2 * p >= 0],
+    )
+
+
+@theorem
+def the_window_ends():
+    """The clock gets to T."""
+    return hits(t - T, pushed, rising_by=1, clock=t, deadline=T)
+
+
+@theorem
+def it_is_down_by_the_end():
+    """If the window is long enough, the ball is at the floor by its end."""
+    with given(g * T**2 - 4 * h >= 0):
+        return joined(
+            [it_falls_at_least_so_fast, the_window_ends],
+            pushed,
+            once=[y <= 0],
+            start=[y == h, v == 0, t == 0],
+            throughout=[g - 2 * p >= 0],
+            by=(t, T),
+        )
+
+
+# A spring, let go at rest at a > 0.
+x, u = unknown("x"), unknown("u")
+a = unknown("a", above=0)
+spring = [(x, u), (u, -x)]
+
+
+@theorem
+def it_swings_in():
+    """While x is not below zero, it keeps its energy and moves in."""
+    return lasts(
+        spring,
+        always=[],
+        never_falls=[-u >= 0, a**2 - x**2 - u**2 >= 0, x**2 + u**2 - a**2 >= 0],
+        throughout=[x >= 0],
+    )
+
+
+@theorem
+def its_speed_in_the_middle():
+    """The first time it is in the middle, it is as fast as it was far out, and moves in."""
+    return joined(
+        [it_swings_in], spring, once=[u**2 == a**2, u <= 0], start=[x == a, u == 0], first=x <= 0
+    )
+```
+
+The [second checker](../certificates.md) prints, last for each of the two joins:
+
+```text
+so, if the motion is still going on at the moment t is T, then at a moment, at the start or later: t - T == 0 and -t + T >= 0 and -y >= 0
+so, if at some moment, at the start or later, -x >= 0, then at the first such moment: u**2 - a**2 == 0 and -u >= 0
+```
+
+**`by=(t, T)`.** `t` is a clock, an unknown whose rate is exactly 1, and `T` does not change. Each theorem that
+waits is a `hits` with a clock and a deadline, or a `joined` with `by`. Put in here, its clock is `t` itself, not
+`t + 1`, and its deadline is shown from what is given to be at most `T`. The goal gets `T - t >= 0` as its last
+claim. The moment may be the one at which `t` is `T`, as here. `throughout` is taken: the claim says nothing of a
+motion in which the push is more than `g / 2` before `T`, and each link's `throughout` has to follow from it. A
+`happens`, `settles`, `reaches`, `encloses`, `comes_back`, `hits` without a clock, or `joined` without `by` says no
+time, so it is refused, and so is `by` with no theorem that waits.
+
+**`first=g >= 0`**, or `g == 0`. `g` has to be at most 0 at the start, from what is given, `throughout`, and
+`start` alone, and to have a value at every moment, from what is given and `throughout`. No theorem may wait. A
+`lasts`, or a `joined` that waits for nothing, whose `throughout` is exactly `g <= 0` holds up to the first moment
+and at it, so that is not shown: `x >= 0` above, as `g` is `-x`. The claims of `once` are shown from what is true at
+every moment and from `g == 0`, and not from `start`, as the moment may be a later one. `>` is refused, as the
+moments at which `g > 0` may have no first one, and so is `always`. The words say "if", as nothing shows that the
+moment comes, and nothing builds on such a theorem. A theorem about numbers is used at every moment or at the
+start, and not at the first moment: claims in `using` help there. [ADR 109](../../adr/0109-moments-by-a-deadline-and-the-first-one.md)
+says why each check is needed.
+
 ## Formulas for unknowns
 
 `theorem.where([(x, formula)])` uses a theorem with a formula in place of an unknown.

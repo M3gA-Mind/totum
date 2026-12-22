@@ -343,6 +343,10 @@ def _check_hits(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     `level + rise * (deadline - clock) >= 0`. That makes `-level / rise` at most the time to the
     deadline, so `deadline - clock >= 0` is true at that moment too. The statement is made here
     from `counts` and `clocked`, and has to be the one that the file has.
+
+    So if the motion is still going on at the moment the clock is at the deadline, the hit has come
+    by then. The clock and the deadline are kept in `by`, so that a "joined" with `by` can wait
+    for it.
     """
     n = len(s.atoms)
     _ask(
@@ -368,6 +372,7 @@ def _check_hits(s: Statement, data: Json, before: Sequence[Statement]) -> None:
         left = _add(deadline, clock, -1)
         starts.append((">=", _add(level, _times(rise, left))))
         goals.append((">=", left))
+        s.by = clock, deadline
     for said, shown in ((s.start, starts), (s.goal, goals)):
         _ask(
             len(said) == len(shown)
@@ -914,6 +919,10 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
 
     A method only answers for rational starts. With constant rational parameters and its start
     shown, a claim that holds from the start in every ending is true from the current moment on.
+
+    No link may be a statement with `first`: its moment may never come, and nothing here would
+    say so. A statement with `by` may be a link, as what it says is more than "or the motion ends
+    first". See `_ask_by_a_deadline` and `_ask_the_first` for what a "joined" with one has to be.
     """
     whole = [*s.given, *s.throughout]
     ever: list[Claim] = []
@@ -924,6 +933,9 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
     sure = True
     settled: dict[int, Polynomial] = {}
     advanced = False
+    _ask(s.by is None or s.first is None, "a moment is by a deadline, or the first of something")
+    tick = _ask_by_a_deadline(s) if s.by is not None else None
+    cut = _ask_the_first(s) if s.first is not None else None
 
     def at(steps: Json, moment: bool) -> Run:
         run = _run(s, steps, before)
@@ -942,8 +954,22 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
             other.rule in (*_MOTIONS, "encloses", "comes_back", "tells"),
             "it is not about a motion",
         )
+        _ask(
+            other.first is None, "nothing builds on the first moment of something: it may not come"
+        )
         run = at(link["fits"], False)
         placed = Placed(run, other, link["into"])
+        moves = other.rule == "encloses" or (bool(other.goal) and not other.at_once)
+        _ask(cut is None or not moves, "with `first`, no link waits: the moment is the first one")
+        if tick is not None and moves:
+            _ask_its_deadline(s, link, other, placed, before, tick)
+        else:
+            _ask("deadline" not in link, "a link has a field that is not read")
+        held = link.get("first", False)
+        _ask(
+            type(held) is bool and (cut is not None or not held),
+            "a link has a field that is not read",
+        )
         always = other.always
         if other.rule == "tells":
             always = _common_starting_claims(other)
@@ -967,7 +993,20 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
                 kind, shown = run.fact(changes.get(atom, -1))
                 _ask(kind == "==" and run.same(shown, gap), "something moves in another way")
         placed.ask_for(other.given, link["given"])
-        placed.ask_for(other.throughout, link["throughout"])
+        if held:
+            # It holds up to the first moment, and at it, where `g <= 0` is still true. Its claims
+            # are known only then, which is all that this statement speaks of.
+            _ask(
+                other.rule in ("lasts", "joined")
+                and len(other.throughout) == 1
+                and other.throughout[0][0] == ">="
+                and placed.put(other.throughout[0][1]) == cut
+                and link["throughout"] == [],
+                "a link that holds up to the first moment takes for true at every moment only "
+                "that the formula is not above zero",
+            )
+        else:
+            placed.ask_for(other.throughout, link["throughout"])
         placed.ask_for_bounds(link["bounds"])
         placed.ask_for(other.start, link["start"], at(link["begins"], True))
         says: dict[str, list[Claim]] = {}
@@ -1006,15 +1045,144 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
     # If it does not say so, `always` would be read as true from the first moment on.
     _ask([*settled] == [*s.limits], "nothing shows that there is such a limit")
     later = bool(s.goal) and not s.at_once
-    _ask(waits == later, "it has to say what it waits for, and to wait for what it says")
+    _ask(tick is None or waits, "a moment by a deadline is one that a link waits for")
+    # The first moment of something may be a later one, and no link waits for it.
+    _ask(
+        waits == later or cut is not None,
+        "it has to say what it waits for, and to wait for what it says",
+    )
     proofs = data["proofs"]
-    _ask(len(proofs) == len(s.always) + len(s.goal), "each claim needs a proof")
-    for number, ((kind, wanted), steps) in enumerate(
-        zip([*s.always, *s.goal], proofs, strict=True)
-    ):
-        _shows(at(steps, number >= len(s.always)), kind, wanted)
-    _check_fixed(s, *followed)
+    more = 2 if s.first is not None else 0
+    _ask(len(proofs) == len(s.always) + len(s.goal) + more, "each claim needs a proof")
+    claims = [*s.always, *s.goal]
+    for number, ((kind, wanted), steps) in enumerate(zip(claims, proofs, strict=False)):
+        if s.first is None:
+            run = at(steps, number >= len(s.always))
+        else:
+            # At the first moment, `g == 0`. What is so at every moment is so there. What is so at
+            # the start alone, or at a moment that was reached, is not.
+            run = _run(s, steps, before)
+            _allow(run, [*whole, ("==", s.first[1])], ever)
+        _shows(run, kind, wanted)
+    if s.first is not None:
+        _ask_where_it_starts(s, proofs[len(claims) :], before)
+    # What has no rate in a deadline, or in what may not jump, has to be fixed too.
+    _check_fixed(s, *followed, *(s.by or ()), *([s.first[1]] if s.first is not None else []))
     # A claim at every moment may stop being true first, and the motion ends there. What is given
     # is about nothing that moves (`_check_fixed`), so it cannot. Nor can an unknown that no link
-    # follows: `_carried` asks for each link.
-    s.sure = waits and sure and not s.throughout
+    # follows: `_carried` asks for each link. With `by` or `first`, the words say when it comes.
+    s.sure = waits and sure and not s.throughout and s.by is None and s.first is None
+
+
+def _ask_by_a_deadline(s: Statement) -> int:
+    """What a "joined" with `by` has to be. Gives the clock.
+
+    The clock is one unknown whose rate is 1, and the deadline is made of what does not move. The
+    moment is a later one, nothing settles by then, and the last claim of `goal` is that the clock
+    is not past the deadline. `_ask_its_deadline` asks the rest of each link that waits.
+
+    **Why it is enough.** Take a motion that is still going on at the moment the clock is at the
+    deadline T, cut where a claim of `throughout` first fails. Each link that waits begins at a
+    moment of it, and what it takes for true at every moment is so there from then on. Its own
+    deadline D is on the same clock, and not after T. Its start puts D still ahead: a "hits" has
+    `level < 0`, `rise > 0`, and `level + rise (D - t) >= 0`, and a "joined" with `by` has the same
+    from its first link that waits. So the motion is still going on at the moment the clock is at
+    D, and then its moment comes, by D. At the moment of the last one, all of `goal` is
+    shown, and that moment is not after T. Nothing asks that the motion goes on as long as each
+    link: a link is about every motion that obeys its rates and meets what it takes for true at
+    every moment, and this one does, for as long as it goes on. So `_carried` is not asked.
+    """
+    assert s.by is not None
+    clock, deadline = s.by
+    ticks = _atoms_in(clock)
+    _ask(len(ticks) == 1 and clock == _atom(next(iter(ticks))), "a clock is one unknown")
+    (tick,) = ticks
+    _ask(s.rates.get(tick) == _number(1), "a clock has the rate 1")
+    _ask(not _unknowns(s.atoms, deadline) & s.rates.keys(), "the deadline has to be fixed")
+    _ask(not s.at_once and not s.limits, "a moment by a deadline is a later one, with no limit")
+    left = _add(deadline, clock, -1)
+    _ask(
+        bool(s.goal)
+        and s.goal[-1][0] == ">="
+        and _vanishes(s.atoms, _add(s.goal[-1][1], left, -1)),
+        "the last claim of a moment by a deadline is that the clock is not past it",
+    )
+    return tick
+
+
+def _ask_its_deadline(
+    s: Statement,
+    link: Json,
+    other: Statement,
+    placed: Placed,
+    before: Sequence[Statement],
+    tick: int,
+) -> None:
+    """A link that waits, in a "joined" with `by`, does so by a deadline that is not after it.
+
+    It is a first hit with a clock and a deadline, or a "joined" with `by`. Its clock is the clock
+    here itself, so that both deadlines are on one clock: not the clock and a number, nor another
+    clock. Its deadline is made of what does not move here, and the proof `deadline` shows from
+    what is given alone that it is not after the deadline here. A happening, a reach, an
+    enclosure, and what settles have no deadline, so they are refused.
+    """
+    assert s.by is not None
+    _ask(
+        other.by is not None,
+        "with `by`, a link that waits is a first hit with a clock and a deadline, or a join with "
+        "`by`",
+    )
+    assert other.by is not None
+    clock, deadline = other.by
+    _ask(placed.put(clock) == _atom(tick), "the clock of a link that waits is the clock itself")
+    due = placed.put(deadline)
+    _ask(not _unknowns(s.atoms, due) & s.rates.keys(), "the deadline of a link has to be fixed")
+    _ask("deadline" in link, "a link that waits by a deadline shows that it is not too late")
+    run = _run(s, link["deadline"], before)
+    _allow(run, s.given)
+    _shows(run, ">=", _add(s.by[1], due, -1))
+
+
+def _ask_the_first(s: Statement) -> Polynomial:
+    """What a "joined" with `first` has to be. Gives `-g`, which is what a link may be cut at.
+
+    `first` is `g >= 0` or `g == 0`: the moments at which `g > 0` may have no first one. It says
+    something of that moment alone, so it has no `always`, and its moment is not the start, as
+    with `at_once`. No link waits (`_check_joined`). `_ask_where_it_starts` asks the rest.
+
+    **Why it is enough.** At the start `g <= 0`. If `g >= 0` at some moment of the motion, cut
+    where a claim of `throughout` first fails, let t* be the first such moment: `g` has a value at
+    every moment and no jump, so the moments at which it is not below zero are closed, and have a
+    first one. Before t*, `g < 0`, and at t* `g == 0`, as `g` has no jump, and also if t* is the
+    start. No link waits, so each begins at the start. One that takes for true at every moment only
+    `g <= 0` is about the motion up to t*, which is one that it speaks of, so its claims hold at
+    t*. Each other link speaks of the motion as long as what it takes for true holds, and what that
+    rests on holds up to t* too. So all that is in `ever` is so at t*, and with `g == 0` and what is
+    given the claims of `goal` are shown. What is so at the start alone is not taken.
+    """
+    assert s.first is not None
+    kind, g = s.first
+    _ask(kind in (">=", "=="), "the first moment is of a claim with >= or ==")
+    _ask(not s.always and bool(s.goal), "the first moment of something says what is so then")
+    _ask(not s.at_once and not s.limits, "the first moment of something may be a later one")
+    return _add({}, g, -1)
+
+
+def _ask_where_it_starts(s: Statement, proofs: Json, before: Sequence[Statement]) -> None:
+    """With `first`: that `-g >= 0` at the start, and that `g` has a value and no jump.
+
+    The first is shown from what is given, at every moment, and at the start, and from no link:
+    one that is cut where `g <= 0` stops being true could say `-g >= 0` itself. The second is shown
+    from what is given and at every moment, as for `hits`: it may not take `g <= 0` for true, as it
+    has to hold where `g >= 0` first is. And no integral in `g` whose value is not known moves.
+    """
+    assert s.first is not None
+    _, g = s.first
+    sign, value = proofs
+    run = _run(s, sign, before)
+    _allow(run, [*s.given, *s.throughout, *s.start])
+    _shows(run, ">=", _add({}, g, -1))
+    run = _run(s, value, before)
+    _allow(run, [*s.given, *s.throughout])
+    _shows(run, ">=", _times(g, g), _atoms_in(g))
+    _ask_held_still(s.atoms, s.rates, g)

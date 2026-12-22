@@ -15,6 +15,7 @@ import sys
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from fractions import Fraction
 from types import CodeType
 
 from totum.certificates import check
@@ -22,7 +23,9 @@ from totum.certificates.rounds import _HANDED_FIRST, _HANDED_SECOND, _follows_fr
 from totum.checking.evidence import assume, keep_shown, settle, use_theorem
 from totum.errors import ChemError
 from totum.prover import (
+    _PLAIN,
     NUMBER_PREMISES,
+    ONE,
     Claim,
     Link,
     Placed,
@@ -40,6 +43,7 @@ from totum.prover import (
     _check_placement,
     _choices_hold,
     _fitted,
+    _formula,
     _has_a_case,
     _is_defined,
     _is_ordinary_name,
@@ -62,6 +66,7 @@ from totum.prover import (
     _use_if_defined,
     _written_out,
 )
+from totum.prover.motions.lasting import _refuse_moving_integrals
 
 
 @dataclass
@@ -105,11 +110,26 @@ class _Told:
     links: list[Link] = field(default_factory=list)
     later: bool = False
     """Whether the moment that we have come to is a later one than the first."""
+    by: tuple[Unknown, Unknown] | None = None
+    """With `by`: the clock, and the deadline that each theorem that waits has to keep."""
+    first: Claim | None = None
+    """With `first`: the comparison whose first moment the goal is about."""
+    given: list[Claim] = field(default_factory=list)
+    """What is given, about what does not move: a deadline is shown from that alone."""
 
     def need(self, claim: Claim, by: Placed, why: str, moment: bool = False) -> Proof:
         """Show what a theorem rests on, put in terms of this motion."""
         with self.at(moment):
             return _need(_put_into(claim, by.by), why, self.helpers)
+
+    def need_at_first(self, claim: Claim, zero: Claim, why: str) -> Proof:
+        """Show a claim at the first moment, from what is true at every moment and from `zero`.
+
+        What is true at the start alone is not taken: the first moment may be a later one.
+        """
+        with self.at(False):
+            _now.given.append(zero)
+            return _need(claim, why, self.helpers)
 
 
 def joined(
@@ -121,6 +141,8 @@ def joined(
     throughout: Sequence[object] = (),
     using: Sequence[object] = (),
     example: Sequence[object] = (),
+    by: object = None,
+    first: object = None,
 ) -> bool:
     """Put theorems together to one about a motion, and check that each builds on those before it.
 
@@ -164,9 +186,36 @@ def joined(
 
     As with `happens`, the motion may end before the moment comes. The evidence says what it waits
     for.
+
+    **By a deadline.** `by=(t, T)` says when the moment comes. `t` is a clock, an unknown whose
+    rate is exactly 1, and `T` does not change. Each theorem that waits is a `hits` with a clock
+    and a deadline, or a `joined` with `by`. Its clock is `t` itself, and its deadline is shown to
+    be at most `T` from what is given. The goal gets `T - t >= 0` as its last claim. Then this
+    says: if the motion is still going on at the moment `t` is `T`, there is a moment, at the start
+    or later, at which all of `once` is true and `t` is at most `T`. That may be the moment at
+    which `t` is `T`. `throughout` is taken, as always: the motion is cut where it first fails.
+
+    **The first moment of something.** `first=g >= 0`, or `g == 0`, says that `once` is true at
+    the first moment, at the start or later, at which `g >= 0`, if there is such a moment. No
+    theorem may wait. `g` has to be at most 0 at the start, from `given`, `throughout`, and
+    `start`, and to have a value at every moment, from `given` and `throughout`. A `lasts`, or a
+    `joined` that waits for nothing, whose `throughout` is exactly `g <= 0` is taken without that
+    being shown: it holds up to the first moment. The claims of `once` are shown from what is true
+    at every moment and from `g == 0`, and not from `start`, as the moment may be a later one.
+    `always` is not taken with `first`.
     """
     return _joined(
-        sys._getframe(1).f_code, theorems, rates, always, once, start, throughout, using, example
+        sys._getframe(1).f_code,
+        theorems,
+        rates,
+        always,
+        once,
+        start,
+        throughout,
+        using,
+        example,
+        by=by,
+        first=first,
     )
 
 
@@ -180,15 +229,25 @@ def _joined(
     throughout: Sequence[object],
     using: Sequence[object],
     example: Sequence[object],
+    *,
+    by: object = None,
+    first: object = None,
 ) -> bool:
     """Join a chain for the caller of either public proof word."""
     changing = _rates(rates)
     if not changing:
         raise ChemError("`joined` is about a motion; for numbers, use `show(..., using=[...])`")
+    deadline, moment = _by_the_deadline(by, changing), _the_first(first)
+    if deadline is not None and moment is not None:
+        raise ChemError("say `by` or `first`, and not both")
     placed = [_placed(one) for one in _listed(theorems, "theorems", "theorems")]
     wanted, at_last = _as_claims(always, "always"), _as_claims(once, "once")
     if not wanted and not at_last:
         raise ChemError("say what follows from all of it, as in always=[x > 0]")
+    if moment is not None and (wanted or not at_last):
+        raise ChemError(
+            "with `first`, say in `once` what is so at that moment, and nothing in `always`"
+        )
     begun, nature = _as_claims(start, "start"), _as_claims(throughout, "throughout")
     _choices_hold("joined", changing, nature)
     assume(
@@ -211,11 +270,52 @@ def _joined(
         at_last,
         _as_claims(using, "using"),
         _as_claims(example, "example"),
+        by=deadline,
+        first=moment,
     )
     assume(said, caller)
     settle(_as_limits(shown.limits))
     keep_shown(shown)
     return True
+
+
+def _by_the_deadline(by: object, changing: Mapping[int, Unknown]) -> tuple[Unknown, Unknown] | None:
+    """The clock and the deadline of `by`: one unknown whose rate is 1, and what does not change."""
+    if by is None:
+        return None
+    if not isinstance(by, tuple) or len(by) != 2:
+        raise ChemError("`by` takes a clock and a deadline, as in by=(t, T)")
+    clock, deadline = by
+    late = _formula(deadline)
+    name = _alone(clock) if isinstance(clock, Unknown) else None
+    if late is None or name is None:
+        raise ChemError("in `by`, the clock is one unknown, and the deadline a formula or a number")
+    ticks = changing.get(name.number)
+    if ticks is None or ticks.below or dict(ticks.top) != {ONE: Fraction(1)}:
+        raise ChemError(f"'{clock}' is a clock only if its rate is exactly 1")
+    if ticks.dimension != _PLAIN:
+        raise ChemError(f"the rate of the clock '{clock}' is a number without a unit")
+    if _mentions(late, changing):
+        raise ChemError(f"'{late}' changes with time, and the deadline has to be fixed")
+    timer = _itself(name)
+    if late.dimension != timer.dimension:
+        raise ChemError(f"the deadline has to have the unit of the clock '{clock}'")
+    return timer, late
+
+
+def _the_first(first: object) -> Claim | None:
+    """The comparison of `first`: with >= or ==, as the moments of one with > may have no first."""
+    if first is None:
+        return None
+    if not isinstance(first, Claim):
+        raise ChemError(f"`first` takes one comparison, as in first=x <= 0, and not {first!r}")
+    if first.kind not in (">=", "=="):
+        raise ChemError(
+            f"'{first}' may have no first moment at which it is true: the moments at which "
+            "something is above zero, or not zero, may come ever closer to one without it. Say >= "
+            "or ==, as in first=x >= 0"
+        )
+    return first
 
 
 def put_together(
@@ -227,6 +327,9 @@ def put_together(
     at_last: Sequence[Claim],
     helpers: list[Claim],
     example: list[Claim] | None = None,
+    *,
+    by: tuple[Unknown, Unknown] | None = None,
+    first: Claim | None = None,
 ) -> tuple[Shown, list[str]]:
     """What `joined` does once it has read what it was told: what is shown, and what that assumes.
 
@@ -234,21 +337,33 @@ def put_together(
     a method, and has no `example` then: what is known of the numbers by then may fit no start, if
     the method never gets there. Then what is shown is true of no motion, and harms nothing. It
     also has only the claims that the answer says, and not all that is known of their moment.
+    `tells` gives no `by` and no `first`.
     """
     before, was_moving = _now.given[:], _now.moving
     fixed = [claim for claim in before if not _mentions(claim.of, changing)]
     _now.moving = was_moving | changing.keys()
+    zero = None if first is None else Claim(first.of, "==")
     try:
         _now.given[:] = fixed
         _take(nature, "throughout")
         ever = _now.given[:]
+        # Both are shown before any theorem is used, so that none of what they say is taken.
+        value = None if first is None else _valued(first, changing, helpers)
         _take(begun, "start")
+        sign = None if first is None else _starts_below(first, helpers)
         if example is not None and not _has_a_case(example):
             raise ChemError(
                 "no state was found that meets all claims of `start` and `throughout`. If there is "
                 "one, name it with example=[x == 2, ...]"
             )
-        told = _Told(changing, ever, _now.given[len(ever) :], helpers)
+        told = _Told(
+            changing, ever, _now.given[len(ever) :], helpers, by=by, first=first, given=fixed
+        )
+        # What has no rate in these has to be fixed: a deadline, and what may not jump.
+        if by is not None:
+            told.followed.append(by[1])
+        if first is not None:
+            told.followed.append(first.of)
         told.waiting = {
             _limit_here(number, one).number
             for one in placed
@@ -268,26 +383,43 @@ def put_together(
         waited: list[Claim] = []
         for one in placed:
             waited += _follow(told, one)
+        if by is not None and not told.later:
+            raise ChemError(
+                "with `by`, a theorem has to wait for the moment, and say by when: a `hits` with a "
+                "clock and a deadline, or a `joined` with `by`"
+            )
         # What was reached by waiting is a goal too. It is known, so showing it again is quick.
         goal = [*told.now, *at_last] if told.later and example is not None else [*at_last]
+        if by is not None:
+            clock, late = by
+            goal.append(Claim(late - clock, ">="))
         if told.later and not goal:
             raise ChemError(
                 "that is shown only from a later moment on, and it has to be so from the start on"
             )
         if told.limits and said and example is not None:
             _ask_for_a_case(told, example)
-        proofs = [
-            told.need(claim, Placed(Usable()), "it is what is to be shown", moment)
-            for claims, moment in ((wanted, False), (goal, True))
-            for claim in claims
-        ]
+        why = "it is what is to be shown"
+        proofs = [told.need(claim, Placed(Usable()), why, False) for claim in wanted]
+        if zero is None:
+            proofs += [told.need(claim, Placed(Usable()), why, True) for claim in goal]
+        else:
+            assert sign is not None and value is not None
+            proofs += [told.need_at_first(claim, zero, why) for claim in goal]
+            proofs += [sign, value]
     finally:
         _now.given[:], _now.moving = before, was_moving
 
     # What was given is about every moment, and so is each bound that an unknown is `above`.
     seen = [claim.of for claim in (*begun, *nature, *wanted, *at_last, *fixed)]
     still = _taken_as_fixed(changing, told.followed, seen)
-    goes_on = [f"the motion goes on until: '{claim}'" for claim in waited]
+    if by is not None:
+        clock, late = by
+        goes_on = [f"the motion goes on until: '{Claim(clock - late, '==')}'"]
+    elif first is not None:
+        goes_on = [f"the motion goes on until: '{first}'"]
+    else:
+        goes_on = [f"the motion goes on until: '{claim}'" for claim in waited]
     unnamed = [name for name in still if name.number not in told.limits]
     shown = _about_motion(
         "joined",
@@ -298,12 +430,41 @@ def put_together(
         throughout=nature,
         always=wanted,
         goal=goal,
-        at_once=not told.later,
+        # The first moment at which something is so may be a later one.
+        at_once=not told.later and first is None,
         proofs=proofs,
         links=told.links,
         limits=told.limits,
+        by=by,
+        first=None if first is None or zero is None else (first, zero),
     )
     return shown, [*_said_of_fixed(unnamed), *goes_on, *_said_of_limits(told.limits)]
+
+
+def _valued(first: Claim, changing: Mapping[int, Unknown], helpers: Sequence[Claim]) -> Proof:
+    """That `g` has a value at every moment, from what is given and what is so at every moment.
+
+    So it has no jump, and the moments at which `g >= 0` have a first one, if there are any. That
+    `g` is not above zero is not taken: it has to hold at that moment, where `g` is zero. And no
+    integral in `g` whose value is not known may move, as it may jump.
+    """
+    if not _is_defined(first.of):
+        raise ChemError(
+            f"'{first.of}' may have no value at a moment, so say in `throughout` why it has. The "
+            f"moments at which '{first}' is true have a first one only if it has a value at each"
+        )
+    _refuse_moving_integrals(first.of, changing)
+    why = "it has to have a value at every moment, also where it is not below zero"
+    return _need(Claim(first.of * first.of, ">="), why, helpers)
+
+
+def _starts_below(first: Claim, helpers: Sequence[Claim]) -> Proof:
+    """That `-g >= 0` at the start, from what is given, at every moment, and at the start alone."""
+    why = (
+        f"the first moment at which '{first}' is true has to be one at which '{first.of}' comes to "
+        "zero, so it is not above zero at the start"
+    )
+    return _need(Claim(-first.of, ">="), why, helpers)
 
 
 def handed_over(first: object, second: object) -> bool:
@@ -529,13 +690,25 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
     def one(shown: Shown) -> list[Claim]:
         if shown.rule in NUMBER_PREMISES:
             return _about_numbers(told, placed, shown)
+        if shown.first is not None:
+            raise ChemError(
+                f"theorem '{placed.of.name}' is about the first moment at which "
+                f"'{shown.first[0]}', if there is one, and nothing builds on that: it may not come"
+            )
+        moves = shown.rule == "encloses" or (bool(shown.goal) and not shown.at_once)
+        if moves and told.first is not None:
+            raise ChemError(
+                f"theorem '{placed.of.name}' waits for a later moment, and with `first` none may: "
+                "the first moment is the first from the start of this motion"
+            )
+        deadline = _by_its_deadline(told, placed, shown) if moves and told.by is not None else None
         if shown.rule == "encloses" and told.later:
             raise ChemError(
                 f"theorem '{placed.of.name}' encloses a motion from its exact start, so put "
                 "it before any theorem that waits for a later moment"
             )
         try:
-            goal, always = _about_this_motion(told, placed, shown)
+            goal, always = _about_this_motion(told, placed, shown, deadline)
         except ChemError as error:
             raise ChemError(f"{error}{_why_so_early(told, placed, shown)}") from error
         if shown.rule == "encloses":
@@ -617,9 +790,12 @@ def _method_initial_claims(shown: Shown) -> list[Claim]:
 
 
 def _about_this_motion(
-    told: _Told, placed: Placed, shown: Shown
+    told: _Told, placed: Placed, shown: Shown, deadline: Proof | None = None
 ) -> tuple[list[Claim], list[Claim]]:
-    """What a theorem about a motion says of this one: its goal, and what is true from then on."""
+    """What a theorem about a motion says of this one: its goal, and what is true from then on.
+
+    `deadline` is the proof that its deadline is not after that of a join with `by`.
+    """
     if shown.rule == "periodic_orbit" or (
         shown.rule == "comes_back"
         and shown.back is not None
@@ -653,7 +829,9 @@ def _about_this_motion(
                     changes[number] = _need(_same(here, there, name), why, told.helpers)
     given = [told.need(claim, placed, "it was given") for claim in shown.given]
     every = "it is taken for true at every moment"
-    throughout = [told.need(claim, placed, every) for claim in shown.throughout]
+    # One that takes only `g <= 0` for true at every moment holds up to the first moment.
+    cut = _is_cut(told, placed, shown)
+    throughout = [] if cut else [told.need(claim, placed, every) for claim in shown.throughout]
     begins = "it has to be true when that begins"
     start = [told.need(claim, placed, begins, moment=True) for claim in shown.start]
     if shown.rule == "encloses":
@@ -681,9 +859,66 @@ def _about_this_motion(
             always=tuple(always),
             goal=tuple(goal),
             known=known,
+            first=cut,
+            deadline=deadline,
         )
     )
     return goal, always
+
+
+def _is_cut(told: _Told, placed: Placed, shown: Shown) -> bool:
+    """Whether a theorem takes for true at every moment only `g <= 0`, in a join with `first`.
+
+    That is so up to the first moment at which `g >= 0`, and at it, so what the theorem says holds
+    there too. It is a `lasts`, or a `joined` that waits for nothing: none in such a join waits.
+    """
+    if told.first is None or shown.rule not in ("lasts", "joined") or len(shown.throughout) != 1:
+        return False
+    [claim] = shown.throughout
+    here = _replaced(claim.of, placed.by, True)
+    return claim.kind == ">=" and _is_one_formula(here, -told.first.of)
+
+
+def _deadline_of(shown: Shown) -> tuple[Unknown, Unknown] | None:
+    """The clock and the deadline by which the moment of a theorem comes, if it says one."""
+    if shown.rule == "hits":
+        return shown.clocked
+    return shown.by if shown.rule == "joined" else None
+
+
+def _by_its_deadline(told: _Told, placed: Placed, shown: Shown) -> Proof:
+    """That a theorem that waits does so by a deadline that is not after that of `by`.
+
+    Its clock has to be the clock of `by` itself, and not that plus a number, nor another clock:
+    then the two deadlines are on one clock. Its deadline does not change, and is shown from what
+    is given alone to be at most that of `by`.
+    """
+    found = _deadline_of(shown)
+    if found is None or told.by is None:
+        raise ChemError(
+            f"theorem '{placed.of.name}' waits for a moment and does not say by when, and with "
+            "`by` each one that waits does: use `hits` with a clock and a deadline, or `joined` "
+            "with `by`"
+        )
+    clock, late = told.by
+    here = _replaced(found[0], placed.by, True)
+    if not _is_one_formula(here, clock):
+        raise ChemError(
+            f"the clock of theorem '{placed.of.name}' is '{here}' here, and it has to be the "
+            f"clock '{clock}' itself"
+        )
+    due = _replaced(found[1], placed.by, True)
+    if _mentions(due, told.rates):
+        raise ChemError(
+            f"the deadline of theorem '{placed.of.name}' is '{due}' here, which changes with time"
+        )
+    before = _now.given[:]
+    _now.given[:] = told.given
+    try:
+        why = f"the deadline of theorem '{placed.of.name}' has to be at most '{late}'"
+        return _need(Claim(late - due, ">="), why, told.helpers)
+    finally:
+        _now.given[:] = before
 
 
 def _in_place_of(name: _Name, placed: Placed) -> Unknown:
