@@ -20,7 +20,7 @@ Quantum mechanics: amplitudes, matter waves, the Schrödinger, Klein–Gordon an
 | [`many_particles`](many_particles.totum.py) | Particles of one kind, counted state by state: why fermions exclude each other, and how electrons become qubits. |
 | [`matter_waves`](matter_waves.totum.py) | Moving particles as waves: de Broglie wavelength and the uncertainty principle. |
 | [`measurement`](measurement.totum.py) | What a measurement finds and leaves behind: sharp and unsharp ones, uncertainty for any two observables, and watched spins. |
-| [`mixed_states`](mixed_states.totum.py) | Systems that are not fully known: mixtures, parts of something larger, and entropy in bits. |
+| [`mixed_states`](mixed_states.totum.py) | Systems that are not fully known: mixtures, parts of something larger, entropy in bits, and how alike two states are (fidelity) against how well they can be told apart. |
 | [`open_systems`](open_systems.totum.py) | Qubits touched by their surroundings: loss, blur, noise, how long energy and phase last, and the echo. |
 | [`paired_excitations`](paired_excitations.totum.py) | Bogoliubov mixing of bosonic modes, independent excitations of a dilute condensate, and sound compared with sodium pulse measurements. |
 | [`path_integrals`](path_integrals.totum.py) | Every way counts: sums over paths, why Newton's path stands out, and energies without a wave. |

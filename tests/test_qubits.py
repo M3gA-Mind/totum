@@ -177,6 +177,20 @@ def test_a_mixture_is_checked_before_it_is_used() -> None:
         mixed.none_negative(raising)
 
 
+def test_fidelity_and_trace_distance_refuse_what_they_cannot_compute() -> None:
+    mixed, m = use("mixed_states"), use("matrices")
+    up = m.column(turn(0), 0, 0, 0)
+    known = mixed.pure(up)
+    nothing = m.identity(4) / 4
+    assert mixed.fidelity(known, nothing) == exact("1/4")
+    with pytest.raises(ChemError, match="only for one qubit, or when one of them is fully known"):
+        mixed.fidelity(nothing, nothing)
+    with pytest.raises(ChemError, match="only for two states of one qubit"):
+        mixed.trace_distance(known, nothing)
+    with pytest.raises(ChemError, match="not a state"):
+        mixed.fidelity(m.identity(2), m.identity(2) / 2)
+
+
 def test_a_measurement_is_checked_before_it_is_used() -> None:
     measurement, m = use("measurement"), use("matrices")
     up, down = m.column(turn(0), 0), m.column(0, turn(0))
