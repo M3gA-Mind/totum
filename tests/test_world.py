@@ -12,6 +12,12 @@ from totum.checking.library import LIBRARY, check_once
 EXPERIMENT_PROGRAMS = Path(__file__).parent.parent / "examples/experiments"
 DOCS = Path(__file__).parent.parent / "docs"
 MAP = (DOCS / "specs/world.md").read_text(encoding="utf-8")
+LAYER_LIST = MAP.split("## Layers\n", 1)[1].split("\n## ", 1)[0]
+LAYER_PAGES = [
+    DOCS / "specs" / link
+    for link in re.findall(r"^- \[[^]]+\]\((world/\w+\.md)\)$", LAYER_LIST, re.M)
+]
+LAYERS = "".join(page.read_text(encoding="utf-8") for page in LAYER_PAGES)
 CHECKED = (DOCS / "specs/ranges.md").read_text(encoding="utf-8")
 AUDIT = DOCS / "research/coverage"
 NAME = re.compile(r"`(\w+)`")
@@ -28,6 +34,7 @@ def table_rows(text: str) -> list[list[str]]:
 
 
 THEORY_TEXT, EXPERIMENT_TEXT = MAP.split("## Experiments")
+THEORY_TEXT += LAYERS
 THEORIES = table_rows(THEORY_TEXT)
 EXPERIMENTS = table_rows(EXPERIMENT_TEXT)
 GAPS = (DOCS / "specs/world/gaps.md").read_text(encoding="utf-8")
@@ -56,6 +63,13 @@ def test_each_program_has_one_row_in_the_readme_of_its_folder() -> None:
         assert all(link == f"{name}.totum.py" for name, link in rows if "/" not in link), (
             folder.name
         )
+
+
+def test_the_map_lists_every_layer_page_once() -> None:
+    """A page left out of the list would hold programs that no test reads."""
+    pages = {page.name for page in (DOCS / "specs/world").glob("*.md")} - {"gaps.md"}
+    assert len(LAYER_PAGES) == len(set(LAYER_PAGES)) > 10
+    assert {page.name for page in LAYER_PAGES} == pages
 
 
 def test_each_program_has_one_complete_row() -> None:
@@ -88,15 +102,15 @@ def test_every_planned_row_names_its_layer_and_what_it_needs() -> None:
 
 
 def test_cells_map_links_its_claim_rule_and_planned_programs() -> None:
-    cells = MAP.split("## Cells\n", 1)[1].split("\n## ", 1)[0]
-    rule = re.search(r"\(\.\./adr/([^/#]+\.md)#objective-free-rule\)", cells)
+    cells = LAYERS.split("## Cells\n", 1)[1].split("\n## ", 1)[0]
+    rule = re.search(r"\(\.\./\.\./adr/([^/#]+\.md)#objective-free-rule\)", cells)
     assert rule is not None, "the Cells map must link to its objective-free rule"
     decision = (DOCS / "adr" / rule[1]).read_text(encoding="utf-8")
     assert "## Objective-free rule\n" in decision
     adr_51 = (DOCS / "adr/0051-describe-the-chemistry-of-life.md").read_text(encoding="utf-8")
     assert f"]({rule[1]})" in adr_51
 
-    assert "(world/gaps.md#planned-cell-programs)" in cells
+    assert "(gaps.md#planned-cell-programs)" in cells
     planned_cells = GAPS.split("## Planned cell programs\n", 1)[1].split("\n## ", 1)[0]
     programs = {row[0] for row in table_rows(cells) + table_rows(planned_cells)}
     assert {
