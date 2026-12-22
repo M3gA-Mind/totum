@@ -36,3 +36,4 @@ See [the range catalog](../ranges.md) for the two bounded path searches.
 | `griffith_fracture` | `elasticity` | Tensile stress, Young's modulus, crack half-length, and surface energy are positive. |
 | `hertz_contact` | `elasticity` | The force, the radius of the ball, and the modulus are above zero, and the circle of contact is above zero and smaller than the ball. |
 | `hooke` | `solids` | The strain has magnitude below one thousandth. |
+| `kicked_rotor_fixed_points` | `chaos` | The kick is above zero, and the side is 0 for the fixed point at theta = 0 or 1 for the one at theta = pi, where cos(theta) is (-1)^side. |

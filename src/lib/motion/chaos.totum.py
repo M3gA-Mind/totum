@@ -1,4 +1,4 @@
-"""Motion whose far future cannot be foretold: the logistic map and a double pendulum.
+"""Motion whose far future cannot be foretold: the logistic map, a double pendulum, a kicked rotor.
 
 The logistic map is the simplest rule that doubles its period on the way to chaos, and at r = 4 it
 can be solved. A double pendulum is the same story for a real swinging thing: tiny swings are
@@ -635,4 +635,133 @@ def a_pendulum_asked_for_nonsense_is_refused_with_a_message():
         and not grows_exponentially.applies(exact(0), exact("0.005"), 1, 1)
         and not grows_exponentially.applies(exact("0.001"), exact("0.005"), -1, 1)
         and double_pendulum(start, start, time, exact("0.05"))[2] != 0
+    )
+
+
+# A rotor kicked once a turn: the standard map of Chirikov. Between kicks the angle grows by the
+# momentum; each kick adds K sin(theta) to the momentum. The step keeps area, as every
+# frictionless motion does, so its fixed points are either saddles or centres, by the trace of
+# its matrix of derivatives. Each whole momentum 2 pi n is a resonance, around which the
+# rotor swings like a pendulum in a band 2 sqrt(K) wide on each side; when neighbouring bands
+# touch, at 4 sqrt(K) = 2 pi, a path can wander from one to the next (Chirikov's overlap).
+
+
+def standard_map(strength, angle, momentum):
+    """One kick and one turn: p' = p + K sin(theta), theta' = theta + p'."""
+    kicked = momentum + strength * sin(angle)
+    return angle + kicked, kicked
+
+
+def standard_map_slopes(strength, cosine):
+    """The matrix of derivatives of (theta', p') by (theta, p), at a point where cos(theta) is
+    `cosine`: ((1 + K c, 1), (K c, 1))."""
+    return ((1 + strength * cosine, 1), (strength * cosine, 1))
+
+
+def resonance_half_width(strength):
+    """How far the momentum swings from a resonance on its widest closed orbit: 2 sqrt(K), the
+    top of the separatrix of the pendulum p^2 / 2 - K cos(theta)."""
+    return 2 * sqrt(strength)
+
+
+def overlap_strength():
+    """The kick at which the bands of two neighbouring resonances, 2 pi apart, touch: pi^2 / 4."""
+    return pi**2 / 4
+
+
+def fixed_point_is_stable(trace):
+    """Whether a fixed point of a map that keeps area is stable: its two multipliers have
+    product 1 and sum `trace`, so they lie on the unit circle exactly when -2 < trace < 2."""
+    return -2 < trace < 2
+
+
+def _a_fixed_point(trace, strength, side):
+    """The kick is above zero, and the side is 0 for the fixed point at theta = 0 or 1 for the
+    one at theta = pi, where cos(theta) is (-1)^side."""
+    return strength > 0 and side in (0, 1)
+
+
+@law(
+    when=_a_fixed_point,
+    source=(
+        "Chirikov, A universal instability of many-dimensional oscillator systems, Phys. Rep. 52, "
+        "263 (1979), doi:10.1016/0370-1573(79)90023-1; Chirikov and Shepelyansky, Chirikov "
+        "standard map, Scholarpedia 3, 3550 (2008), doi:10.4249/scholarpedia.3550"
+    ),
+)
+def kicked_rotor_fixed_points(trace, strength, side):
+    """The trace of the matrix of derivatives of the standard map at its fixed point on `side`
+    is 2 + K cos(theta): 2 + K at theta = 0, 2 - K at theta = pi.
+
+    Exact. With `fixed_point_is_stable` it says that the point at 0 is never stable and the one
+    at pi is stable for K below 4.
+    """
+    (a, _), (_, d) = standard_map_slopes(strength, (-1) ** side)
+    return trace == a + d
+
+
+@theorem
+def the_standard_map_keeps_area():
+    """The determinant of its matrix of derivatives is 1 for every kick and every angle: here
+    for kicks 1/2, 1, and 5 and cosines -1, -1/3, 0, and 1."""
+    for strength in (exact("1/2"), exact(1), exact(5)):
+        for cosine in (exact(-1), exact("-1/3"), exact(0), exact(1)):
+            (a, b), (c, d) = standard_map_slopes(strength, cosine)
+            if a * d - b * c != 1:
+                return False
+    return True
+
+
+@theorem
+def the_rotor_at_rest_stays_and_the_upright_one_falls():
+    """theta = 0 with no momentum stays where it is. The fixed point at pi is stable for K = 1
+    and K = 3.9 and unstable at K = 4.1; the one at 0 is a saddle for any kick."""
+    law = kicked_rotor_fixed_points
+    angle, momentum = standard_map(exact(1), exact(0), exact(0))
+
+    def stable(strength, side):
+        (a, _), (_, d) = standard_map_slopes(strength, (-1) ** side)
+        return law(a + d, strength, side) and fixed_point_is_stable(a + d)
+
+    return (
+        agrees(angle, 0)
+        and agrees(momentum, 0)
+        and law(exact(-1), exact(3), 1)
+        and law(exact(5), exact(3), 0)
+        and stable(exact(1), 1)
+        and stable(exact("3.9"), 1)
+        and not stable(exact("4.1"), 1)
+        and not stable(exact("0.01"), 0)
+    )
+
+
+# The kick at which the last unbroken curve, the golden one, breaks (Greene 1979, MacKay 1983),
+# and a proof that no curve survives past 63/64 (MacKay and Percival 1985), as Chirikov and
+# Shepelyansky give them.
+_golden_border = measured("0.971635(1)", "chirikov-shepelyansky-2008")
+
+
+@theorem
+def overlapping_resonances_overestimate_the_border_two_and_a_half_times():
+    """Neighbouring bands touch at K = pi^2 / 4 = 2.47, where each reaches 2 sqrt(K) = pi to
+    each side, so the two together span the 2 pi between them;
+    the momentum is in fact free to wander from K = 0.971635, below the proven bound 63/64.
+    The simple overlap is 2.5 times too high."""
+    k = overlap_strength()
+    return (
+        agrees(2 * resonance_half_width(k), 2 * pi)
+        and exact("2.46") < k < exact("2.47")
+        and _golden_border < exact("63/64") < k
+        and exact("2.5") < k / _golden_border < exact("2.6")
+    )
+
+
+@theorem
+def a_fixed_point_needs_a_kick_and_a_side():
+    """With no kick nothing moves at all, and the fixed points are only at 0 and pi."""
+    law = kicked_rotor_fixed_points
+    return (
+        law.applies(exact(1), exact(1), 1)
+        and not law.applies(exact(2), exact(0), 1)
+        and not law.applies(exact(3), exact(1), 2)
     )
