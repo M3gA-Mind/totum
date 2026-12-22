@@ -1291,6 +1291,13 @@ source(
 )
 
 source(
+    "refsdal-1964",
+    "Refsdal, The gravitational lens effect, MNRAS 128, 295",
+    doi="10.1093/mnras/128.4.295",
+    year=1964,
+)
+
+source(
     "rinsland-1993",
     "Rinsland et al., J. Mol. Spectrosc. 159, 274-278",
     year=1993,
