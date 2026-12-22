@@ -88,6 +88,8 @@ holds of one function is used of another. A premise that no field meets is refus
 
 ## What is not done
 
+- A whole number in a premise ([ADR 108](0108-whole-numbers-in-motions.md)): a premise is a polynomial in plain
+  unknowns and fields. A whole number of a motion with a field is fixed, as in any motion.
 - A premise with a root, a division, or another function in it.
 - Integrating a premise about a derivative, so that `|F'| <= L` bounds `F(a) - F(b)`: `increases` takes no jet. A
   premise holds point by point, and is used only so.

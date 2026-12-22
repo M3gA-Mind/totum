@@ -263,3 +263,50 @@ def test_a_motion_that_goes_round_does_not_build_on_one_with_a_premise() -> None
         certificates.Refused, match=r"^it builds on what takes a premise at every point$"
     ):
         _check_comes_back(here, {"back": 0}, [other])
+
+
+# --- Whole numbers (ADR 108) ---------------------------------------------------------------------
+
+
+def test_a_premise_takes_no_whole_number_yet() -> None:
+    """A premise is a polynomial in plain unknowns and fields. A whole number of the motion is
+    fixed, and may be in its rates and claims, but not in what holds at every point, so far."""
+    from test_premises_at_every_point import _problem
+
+    program = """
+from totum import *
+x, y = unknown("x"), unknown("y")
+n = unknown("n", whole=True)
+F = field("F", "1", of=[y], order=1)
+
+@theorem
+def decays():
+    with given(n > 0):
+        with everywhere([F(y)**2 <= n], at=[y], example=[(F, 0)]):
+            return lasts([(x, -x + F(x))], [4 * n - x**2 > 0])
+"""
+    assert _problem(program) == (
+        "what holds at every point is a polynomial in unknowns and fields, with no division, root "
+        "or other function, and not 'n - F(y)^2'"
+    )
+
+
+def test_a_whole_number_of_a_motion_with_a_field_is_fixed() -> None:
+    program = """
+from totum import *
+x, y, eps = unknown("x"), unknown("y"), unknown("eps")
+n = unknown("n", whole=True)
+F = field("F", "1", of=[y], order=1)
+
+@theorem
+def decays():
+    with given(eps > 0, n > 0):
+        with everywhere([F(y)**2 <= eps**2], at=[y], example=[(F, 0)]):
+            return lasts([(x, -n * x + F(x))], [4 * eps**2 - x**2 > 0])
+"""
+    data = _written(program)
+    [statement] = data["statements"]
+    n = next(i for i, one in enumerate(statement["atoms"]) if one.get("whole") == "n")
+    assert n in statement["fixed"]
+    statement["fixed"].remove(n)
+    assert _refused(data) == "decays: a whole number of a motion is fixed: it never changes"
