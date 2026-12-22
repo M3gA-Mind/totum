@@ -307,6 +307,29 @@ def test_fluctuation_laws_refuse_stationarity_without_detailed_balance() -> None
         fluctuation.jarzynski(weights, (cycle,))
 
 
+def test_a_biased_walk_never_beats_the_uncertainty_relation() -> None:
+    fluctuation = use("markov_fluctuations")
+    for forward, backward in (("2", "1"), ("1", "5"), ("1000", "1")):
+        fast, slow = quantity(f"{forward} s^-1"), quantity(f"{backward} s^-1")
+        time = quantity("3 s")
+        cost = fluctuation.biased_walk_production(fast, slow) * time
+        spread = fluctuation.biased_walk_uncertainty(fast, slow, time)
+        assert fluctuation.thermodynamic_uncertainty_relation(cost, spread)
+
+
+def test_the_uncertainty_relation_refuses_walks_at_rest_and_wrong_units() -> None:
+    fluctuation = use("markov_fluctuations")
+    rate = quantity("1 s^-1")
+    with pytest.raises(ChemError, match="goes nowhere on average"):
+        fluctuation.biased_walk_uncertainty(rate, rate, quantity("1 s"))
+    with pytest.raises(ChemError, match="the backward rate must be above zero"):
+        fluctuation.biased_walk_production(rate, 0 * rate)
+    with pytest.raises(ChemError, match="the forward rate must be a quantity per time"):
+        fluctuation.biased_walk_production(exact(2), rate)
+    with pytest.raises(ChemError, match="the dissipation must be a plain number"):
+        fluctuation.thermodynamic_uncertainty_relation(quantity("1 J"), exact(1))
+
+
 @pytest.mark.xdist_group("library")
 @pytest.mark.library_program("biochemistry/enzymes")
 def test_an_enzyme_without_a_measured_turnover_gets_no_rate() -> None:
