@@ -91,6 +91,9 @@ proof.
   nonsingular. It refuses nonlinear rates or a matrix that may be singular. A zero rate at the
   derived point does not show that the motion approaches it or is stable. See
   [laws and worlds](laws.md#reusing-a-motion-in-proofs).
+- An [event that has to happen](../every-case/lasts.md#events-that-have-to-happen-and-clocks-that-start-again)
+  (`first=`) is the only event of its `lasts`, takes `>=` or `<=` only, and is refused where its level may come to zero
+  with no change and be left so. Nothing is said after events pile up, and `joined` does not take such a `lasts`.
 - [`settles_at`](../every-case/in-the-end.md#approach-a-named-equilibrium) takes autonomous
   polynomial rates with a closed bound on each moving coordinate. It checks the first Lyapunov
   derivative and up to four more derivatives. It gives no arrival time and takes no events or

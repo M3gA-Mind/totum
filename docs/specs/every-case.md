@@ -57,6 +57,7 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `change(formula, [(x, v), (v, a)])` | how fast a formula changes, if `x` changes at the rate `v`, and `v` at `a` |
 | `lasts(rates, always=[...], never_falls=[...])` | [what is true at the start is true at every later time](every-case/lasts.md) |
 | `event(steps, when=[...])` | [a sudden change](every-case/lasts.md#through-sudden-changes), such as a bounce, for `lasts` to take in `events=[...]` |
+| `event(steps, first=g >= 0)` | [an event that has to happen](every-case/lasts.md#events-that-have-to-happen-and-clocks-that-start-again), each time `g` comes up to 0, so that a clock it starts again is the time since the last one |
 | `reasons(rates, always=[...], start=[...])` | [looks for](discovery.md) what `lasts` needs in `never_falls` |
 | `reaches(rates, start=[...], goal=[...], within=2)` | [follows](orbits.md) every motion from a box, in steps with a bound on each error |
 | `encloses(rates, start=[...], time=1, always=[...])` | [holds](flows.md) the one motion from an exact start in boxes, for a stretch of time |

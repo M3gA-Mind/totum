@@ -296,7 +296,11 @@ class Book:
             placed = statement["proofs"] if shown.rule == "repeats" else []
             if shown.rule == "tells" and not shown.open:
                 placed = _placed_in(statement["method"])
-            placed += [one for jump in statement.get("events", []) for one in jump["proofs"]]
+            placed += [
+                one
+                for jump in statement.get("events", [])
+                for one in [*jump["proofs"], *jump.get("leaves", [])]
+            ]
             for proof in placed:
                 proof["into"] += [None] * (len(table.atoms) - len(proof["into"]))
             self.statements.append(statement)
@@ -331,8 +335,10 @@ def _say(table: _Table, shown: Shown) -> None:
     for jump in shown.events:
         for formula in jump.steps.values():
             table.formula(formula)
+        if jump.level is not None:
+            table.formula(jump.level)
     said = [*shown.given, *shown.each, *shown.large, *(one for j in shown.events for one in j.when)]
-    said += [*shown.throughout, *shown.start, *shown.goal, *shown.always]
+    said += [*shown.throughout, *shown.start, *shown.goal, *shown.always, *shown.so_when]
     for one in shown.endings:
         said += [claim for part in one.parts for claim in (*part.once, *part.always)]
     for claim in said if shown.on is None else [*said, shown.on]:
