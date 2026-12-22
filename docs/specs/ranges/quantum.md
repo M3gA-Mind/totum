@@ -19,7 +19,7 @@ print(atoms.ramsey_width(quantity("2 s")).show("Hz"))  # 0.25 Hz
 | `breit_wigner` | `scattering` | Within one full width of the center, with other poles and thresholds at least two full widths from the center. Both detuning and separation are in half-widths. |
 | `shell_breit_wigner` | `resonance_poles` | The incident energy is within one full width of a certified simple pole. No other pole or threshold is within two full widths. The background changes the fraction of the unitarity area by at most 1/20 throughout the window, as checked from the Jost derivative. The shell-series tail bounds are trusted, and `certificates.check` does not replay the pole. |
 | `levinson_square_well` | `scattering` | The well depth k0 a / pi is a positive rational number, including half-integer thresholds. |
-| `the_length_vanishes_a_width_from_the_resonance` | `feshbach_resonances` | The fields are above zero, the width is not zero, and the crossing lies on the side of the centre that the width points to. |
+| `length_follows_the_resonance` | `feshbach_resonances` | The fields are above zero, the field is not at the centre, and the width is not zero. |
 | `fermi_golden_rule` | `perturbation` | The state density per energy is positive and the proposed rate is nonnegative. |
 | `dyson_remainder` | `time_evolution` | Give a nonempty list or tuple of pairs of a Hermitian energy matrix and duration, in chronological order. The matrices have the same size, the durations are nonnegative, and hbar is positive. The centre of each segment turns by at most 400 radians. |
 | `follows_the_lower_level` | `time_evolution` | The link is positive, the sweep speed nonnegative, and the transition chance from zero to one. Use hbar = 1. |
