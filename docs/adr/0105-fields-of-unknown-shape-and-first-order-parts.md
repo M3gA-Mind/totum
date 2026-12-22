@@ -36,7 +36,11 @@ values under its givens. It applies to the corresponding jets of fields
 with the stated regularity. A given at one point can restrict that jet. To
 differentiate a given as an identity requires it to hold in a neighborhood.
 Claims of existence or uniqueness, initial or boundary values, and
-regularity above the declared order require other rules.
+regularity above the declared order require other rules. [ADR 112](0112-fields-in-motions.md)
+lets a field be in the rates of a motion, with one order more than its derivatives there, so that
+the motion from a start is one. [ADR 113](0113-what-holds-at-every-point.md) and
+[ADR 114](0114-differentiate-an-identity-on-an-open-set.md) give premises at every point, and
+their derivatives on an open set.
 
 ### Replay a derivative of a field
 

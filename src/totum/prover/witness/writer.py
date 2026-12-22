@@ -27,6 +27,7 @@ from totum.prover.integrals.records import _between_given, _ends_gap, _ordered_e
 from totum.prover.intervals import Increase
 from totum.prover.motion import Shown
 from totum.prover.proofs import (
+    AtPoint,
     ByLeast,
     ByRates,
     ByRoot,
@@ -352,11 +353,27 @@ class _Writer:
             fact = self.kept(claim, claim.shown_by, given)
         elif isinstance(claim.shown_by, ByRates):
             fact = self.by_rates(claim)
+        elif isinstance(claim.shown_by, AtPoint):
+            fact = self.at_point(claim.shown_by, given)
         else:
             fact = self._taken(claim, self._before(claim, given))
         self.claims[id(claim)] = fact
         self.keep.append(claim)
         return fact
+
+    def at_point(self, at: AtPoint, given: Sequence[Claim]) -> int:
+        """A premise at every point, at one point: with formulas for its points, all at once."""
+        number = next(n for n, one in enumerate(self.table.premises) if one is at.premise)
+        values = [self.table.formula(value) for value in at.at]
+        self.let_exist({atom for value in values for atom in _atoms_in(value)}, given)
+        whys = [self.proof(proof) for proof in at.where]
+        # The jets of the premise, differentiated, are atoms of the statement, as the checker asks.
+        self.table.formula(at.derived)
+        data = [_data(value) for value in values]
+        if at.axes:
+            axes = [self.table.name(axis) for axis in at.axes]
+            return self.add("differentiated", number, at.which, axes, data, whys)
+        return self.add("at_point", number, at.which, data, whys)
 
     def by_rates(self, claim: Claim) -> int:
         """That something is not zero, as it times one over it is 1, and a rate has the latter."""
@@ -797,8 +814,14 @@ class _Writer:
         needed: Sequence[Polynomial],
         by: Mapping[int, Unknown],
         given: Sequence[Claim],
+        *,
+        motion: bool = False,
     ) -> list[Any]:
-        """For each atom there, what stands for it here."""
+        """For each atom there, what stands for it here.
+
+        With `motion`, the statement there is about a motion, and a field's jet there stands for
+        the same jet at the arguments put in, as the checker asks (`Placed`).
+        """
         wanted: set[int] = set()
         waiting = [atom for one in needed for atom in _atoms_in(one)]
         waiting.extend(n for n, atom in enumerate(table.atoms) if atom.above is not None)
@@ -808,7 +831,7 @@ class _Writer:
                 continue
             wanted.add(atom)
             one = table.atoms[atom]
-            if one.kind in _COMPLEX_GAMMA:
+            if one.kind in _COMPLEX_GAMMA or (motion and one.jet is not None):
                 waiting.extend(part for arg in one.members for part in _atoms_in(arg))
             else:
                 parts = one.value if one.kind == "integral" and _total_integral(one) else one.of
@@ -826,7 +849,7 @@ class _Writer:
                 elif kind == "inverse":
                     value = 1 / _put_in(made_of[0], by)
                 else:
-                    value = _one_put_in(made_of, by, True)
+                    value = _one_put_in(made_of, by, True, specialize_jets=motion)
             if kind == "inverse" and value is of:
                 formula = _alone(self.table.inverse(*made_of))
             else:

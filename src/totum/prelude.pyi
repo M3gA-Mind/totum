@@ -252,6 +252,7 @@ from totum import ethanol as ethanol
 from totum import ethylene as ethylene
 from totum import event as event
 from totum import eventually as eventually
+from totum import everywhere as everywhere
 from totum import exact as exact
 from totum import exact_log as exact_log
 from totum import exchange as exchange

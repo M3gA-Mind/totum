@@ -74,6 +74,13 @@ def _events(events: Sequence[object], changing: Mapping[int, Unknown]) -> list[E
                 raise ChemError(f"{text} jumps at an event, so give it a rate, as in ({text}, 0)")
             if not _is_plain_zero(value) and value.dimension != _names[number].dimension:
                 raise ChemError(f"{text} would change its unit at an event")
+        if any(value.has_field for value in one.steps.values()) or any(
+            claim.of.has_field for claim in one.when
+        ):
+            raise ChemError(
+                f"the event '{one}' has a field in what it makes or in when it happens, which is "
+                "not taken yet; a field may be in the claims that it keeps"
+            )
         found.append(one)
     return found
 
@@ -138,7 +145,8 @@ def _keep_through(
 def _after(claim: Claim, one: Event, where: str) -> Claim:
     """The claim about what an event makes of a state, which has to have a value there."""
     try:
-        later = Claim(_replaced(claim.of, one.steps), claim.kind)
+        # A field is the same function after the event, at the state that the event makes.
+        later = Claim(_replaced(claim.of, one.steps, specialize_jets=True), claim.kind)
         defined = _is_defined(later.of)
     except ChemError as error:
         raise ChemError(

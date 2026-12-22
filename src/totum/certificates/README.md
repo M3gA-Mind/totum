@@ -55,7 +55,7 @@ earlier rows of the same table, so there are no cycles. The table is in the orde
 
 | Module | Lines | What it is |
 | --- | --- | --- |
-| `core.py` | 62 | Types of a formula (`Polynomial`, `Claim`, `Interval`), the file format, `Refused`, `_ask` |
+| `core.py` | 71 | Types of a formula (`Polynomial`, `Claim`, `Interval`), the file format, `Refused`, `_ask` |
 | `names.py` | 105 | Plain names for theorems and unknowns; refuses hidden and mixed-alphabet text |
 | `stream.py` | 221 | Reading plain or gzip JSON as a stream, spooling motion steps; `read` |
 | `atoms.py` | 140 | `Atom` and `Jet`: what an atom is, as data |
@@ -71,11 +71,13 @@ earlier rows of the same table, so there are no cycles. The table is in the orde
 | `wave_integrals.py` | 222 | Waves split where they change sign, and the end of a wave |
 | `box_roots.py` | 172 | The Krawczyk test that a box holds one root, for `box_root` atoms |
 | `atom_reader.py` | 880 | Reads atoms, jets, integrals, and motions from the file, and refuses what is not well formed |
-| `statements.py` | 235 | `Statement`, `Ending`, `Says`, `Emergence`, and `_Cited` (what a proof reads) |
-| `steps.py` | 1,435 | The steps of a proof: `Run`, which goes through them, and `Placed`; the largest part to trust |
-| `words.py` | 439 | What a statement says, in words, from the checked data |
-| `statement_reader.py` | 737 | Reads a statement: its fields, claims, and construction |
-| `witnesses.py` | 220 | What every rule shares: running a proof, bounds of unknowns, and witnesses |
+| `statements.py` | 254 | `Statement`, `Premise`, `Ending`, `Says`, `Emergence`, and `_Cited` (what a proof reads) |
+| `steps.py` | 1,500 | The steps of a proof: `Run`, which goes through them, and `Placed`; the largest part to trust |
+| `points.py` | 186 | A premise at every point, at one point: the steps `at_point` and `differentiated`, and what a statement that builds on one takes |
+| `premises.py` | 181 | What holds of fields at every point: reading it, and the example fields that meet it |
+| `words.py` | 449 | What a statement says, in words, from the checked data |
+| `statement_reader.py` | 781 | Reads a statement: its fields, claims, and construction |
+| `witnesses.py` | 221 | What every rule shares: running a proof, bounds of unknowns, and witnesses |
 
 ### Rules
 
@@ -85,10 +87,10 @@ A rule is one kind of statement. Its function is `_check_<rule>`, and `driver.py
 | --- | --- | --- |
 | `rules_numbers.py` | 504 | `numbers`, `partials` |
 | `rules_cases.py` | 217 | `there_is`, `there_is_by`, `refutes`, `cases`, `each_n` |
-| `rules_motion.py` | 1,005 | `lasts`, `eventually`, `happens`, `returns`, `hits`, `root`, `settles`, `settles_at`, `no_closed_orbit`, `repeats`, `joined` |
+| `rules_motion.py` | 1,022 | `lasts`, `eventually`, `happens`, `returns`, `hits`, `root`, `settles`, `settles_at`, `no_closed_orbit`, `repeats`, `joined` |
 | `tubes.py` | 684 | `reaches`, `periodic_orbit`, with the `Tube` it follows |
-| `rounds.py` | 272 | `handover`, `comes_back` |
-| `rules_methods.py` | 297 | `tells` |
+| `rounds.py` | 273 | `handover`, `comes_back` |
+| `rules_methods.py` | 301 | `tells` |
 | `encloses.py` | 225 | `encloses` |
 | `emerges.py` | 368 | `emerges` |
 | `laws.py` | 304 | Laws derived from other laws |
@@ -115,7 +117,7 @@ a JSON-safe record, and they replay it.
 
 | Module | Lines | What it is |
 | --- | --- | --- |
-| `driver.py` | 208 | `check`, which goes through a file in order, and `_check`, the table of rules; `Checked` |
+| `driver.py` | 211 | `check`, which goes through a file in order, and `_check`, the table of rules; `Checked` |
 | `files.py` | 177 | `check_file`: the bytes of a file, the on-disk cache of verdicts |
 | `cli.py` | 35 | `main`, which prints what each theorem says |
 | `__main__.py` | 5 | `python -m certificates` |

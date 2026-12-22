@@ -150,6 +150,11 @@ class _Going:
                 raise ChemError(
                     f"theorem '{name}' may answer {one!r}, which is not in `endings` here"
                 )
+        if not all(any(one is here for here in _now.everywhere) for one in shown.everywhere):
+            raise ChemError(
+                f"theorem '{name}' takes for true what holds at every point, which is not taken "
+                "here: put this claim in the same `everywhere` block"
+            )
         use_theorem(name, node.theorem.evidence, self.caller, assumed=False)
         with _given(facts):
             known = self._with_help(node.using)

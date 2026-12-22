@@ -194,11 +194,26 @@ claim that it cannot show, with a case if it finds one.
   premises. An explicit example assigns exact values to coordinates and individual jet entries,
   with equal values for coincident entries. A comparison involving several jet entries belongs
   in `given`. Name each entry separately in the example, and only entries that some given
-  mentions. A premise about partial derivatives belongs to `show` of a claim about numbers.
+  mentions. A `given` about partial derivatives belongs to `show` of a claim about numbers.
   `there_is`, `refutes`, and motion claims refuse it, and branches under one are not joined
   into a `cases` statement.
   [ADR 105](../../adr/0105-fields-of-unknown-shape-and-first-order-parts.md) describes the jet rule
   and evaluation at zero.
+- A field is in the rates and claims of `lasts`, `happens`, `hits`, `eventually`, `joined`, and
+  `tells` only. Every other motion word refuses it, and so does a `repeats` step, and what an event
+  makes or when it happens. A field in a rate needs one order more than its derivatives there. A
+  `joined` with a field in its rates never says that its goal is sure to come. `kept` and `rising`
+  do not differentiate fields. See [ADR 112](../../adr/0112-fields-in-motions.md).
+- `everywhere` takes polynomials in unknowns and fields only, with no division, root, or other
+  function, and points that the motion claim does not speak of. It needs an example for each field
+  in it, and refuses a `given` about a field beside it. A claim about numbers takes none: show it
+  outside the block. A stated method may take one, and its example is checked all the same. A
+  method that goes by another takes the other's premises word for word. The prover uses a premise only at the arguments of a field application in
+  what it proves, and only where `where` is quickly shown there. An equation is differentiated
+  only where `where` is `>` or `!=`, and an inequality never. A premise about a derivative holds
+  point by point: nothing integrates it, so `|F'| <= L` gives no bound on `F(a) - F(b)`. A field is
+  defined at every point. See [ADR 113](../../adr/0113-what-holds-at-every-point.md) and
+  [ADR 114](../../adr/0114-differentiate-an-identity-on-an-open-set.md).
 - `first_order(f, eps)` checks smoothness on the zero slice. Zero must be in the interior of
   the axis's declared range. Give any needed domain facts using inputs independent of `eps`.
   Denominators and root or log arguments are checked even when their terms cancel.

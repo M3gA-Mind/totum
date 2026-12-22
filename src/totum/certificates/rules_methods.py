@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from .atoms import Atom, _atoms_in
 from .core import _KINDS, _OPPOSITE, Claim, Json, Polynomial, _ask, _only
 from .formulas import _reachable, _unknowns, _unknowns_and_wholes, _vanishes
+from .points import _premise_formulas
 from .polynomials import _add, _ask_unknowns, _atom, _polynomial
 from .rules_motion import _check_joined
 from .statement_reader import _PARTS
@@ -44,6 +45,7 @@ class _Method:
     def about(self, steps: Json, facts: Sequence[Claim]) -> Run:
         """A proof about exact numbers. No motion is at hand, so it gives nothing a value."""
         run = Run(self.s.atoms, self.before)
+        run.premises = self.s.everywhere
         run.go(steps)
         _allow(run, facts)
         self.s.bounds |= run.bounds
@@ -144,16 +146,28 @@ class _Method:
         _ask(all(one in here for one in there), "that method gives an answer that is not one here")
         run = self.about(node["steps"], facts)
         placed = Placed(run, other, node["into"])
+        # The other method runs on these same numbers: its rates, start and endings are compared
+        # by name. So each unknown of what it was given, of its bounds, and of what it takes for
+        # true at every point, its points too, stands for itself here, and nothing is put in for
+        # it. Else a premise there would be another one here: eps put in as 2 eps would make
+        # `F(y)^2 <= eps^2` there out of `F(y)^2 <= 4 eps^2` here, and a claim shown for the
+        # smaller pushes would be said of the larger. (In `joined`, what is put in is what the
+        # link means, as the rates and claims there are put in by it too, and a premise put in by
+        # it is a premise of the motion here.)
+        premised = {point for premise in other.everywhere for point in premise.at}
+        premised |= _unknowns(
+            other.atoms, *(of for premise in other.everywhere for of in _premise_formulas(premise))
+        )
         # A whole number of the start too: `Placed` would take any whole formula for it, and the
         # other method was shown for its own number, not for another one.
-        for atom in (
-            _unknowns_and_wholes(other.atoms, *(of for _, of in other.given)) | other.bounds
-        ):
+        given = _unknowns_and_wholes(other.atoms, *(of for _, of in other.given))
+        for atom in given | other.bounds | premised:
             value = placed.by[atom]
             _ask(
                 value is not None and _same_atom(run, other, atom, value),
                 "an exact number of the start stands for another one",
             )
+        placed.ask_for_premises(s.everywhere)
         placed.ask_for(other.given, node["given"])
         placed.ask_for_bounds(node["bounds"])
 
@@ -205,6 +219,8 @@ class _Method:
                 fixed=fixed | limits.keys(),
                 at_once=proof["at_once"],
                 limits=limits,
+                everywhere=s.everywhere,
+                examples=s.examples,
             )
             _check_joined(one, proof, self.before)
             s.bounds |= one.bounds

@@ -14,6 +14,7 @@ from totum.certificates.polynomials import _atom
 from totum.laws.derivations import LawApplication, LawDeclaration, law_placement
 from totum.prover.core.cases import _a_case, _is_met
 from totum.prover.core.placement import Usable
+from totum.prover.core.premises import _example_proofs, _examples_of
 from totum.prover.core.state import _names
 from totum.prover.motion import Shown
 from totum.prover.witness.motions import (
@@ -204,6 +205,34 @@ class Book:
         )
         return [number, binding, into, writer.steps]
 
+    def _everywhere(self, table: _Table, shown: Shown) -> dict[str, Any]:
+        """What holds at every point, the example fields, and that they meet it (ADR 113).
+
+        A field that no premise speaks of meets each of them as 0 does, as well as any other.
+        """
+        premises = [
+            {
+                "at": [table.name(point) for point in premise.at],
+                "where": [table.claim(claim) for claim in premise.where],
+                "claims": [table.claim(claim) for claim in premise.claims],
+            }
+            for premise in shown.everywhere
+        ]
+        shown_by = []
+        for where, proofs in _example_proofs(shown.everywhere, shown.given):
+            whole = _one_of([*shown.given, *where])
+            shown_by.append([_Writer(self, table, whole).end(proof) for proof in proofs])
+        examples = _examples_of(shown.everywhere)
+        written = {
+            name: _data(table.formula(examples[id(field)])) if id(field) in examples else []
+            for field, name in table._fields.items()
+        }
+        return {
+            "everywhere": premises,
+            "examples": [[name, of] for name, of in written.items()],
+            "examples_shown": shown_by,
+        }
+
     def _remember_law(self, law: Law, record: dict[str, Any]) -> int:
         number = len(self.laws)
         self.laws.append(record)
@@ -230,6 +259,7 @@ class Book:
         """The number of a statement, which is written down if it was not."""
         if id(shown) not in self._numbers:
             table = _Table()
+            table.premises = shown.everywhere
             of = self.number(shown.refuted) if shown.refuted is not None else None
             _say(table, shown)
             if shown.open:
@@ -286,6 +316,8 @@ class Book:
                 if witness is None:
                     raise NotWritten("no exact case meets all the given claims")
                 statement["witness"] = _write_witness(table, given_names, witness)
+            if shown.everywhere:
+                statement.update(self._everywhere(table, shown))
             if shown.limits:
                 statement["limits"] = [
                     [table.name(_names[n]), _data(table.formula(of))]
@@ -331,10 +363,14 @@ def _say(table: _Table, shown: Shown) -> None:
     for jump in shown.events:
         for formula in jump.steps.values():
             table.formula(formula)
+    for premise in shown.everywhere:
+        for point in premise.at:
+            table.name(point)
     said = [*shown.given, *shown.each, *shown.large, *(one for j in shown.events for one in j.when)]
     said += [*shown.throughout, *shown.start, *shown.goal, *shown.always]
     for one in shown.endings:
         said += [claim for part in one.parts for claim in (*part.once, *part.always)]
+    said += [claim for premise in shown.everywhere for claim in (*premise.where, *premise.claims)]
     for claim in said if shown.on is None else [*said, shown.on]:
         table.claim(claim)
 

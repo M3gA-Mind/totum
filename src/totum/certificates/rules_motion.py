@@ -178,6 +178,13 @@ def _check_event(s: Statement, data: Json, before: Sequence[Statement]) -> None:
         all(s.atoms[atom].kind != "whole" or atom in s.fixed for atom in wholes),
         "a whole number of a motion is fixed: it never changes",
     )
+    _ask(
+        all(
+            s.atoms[atom].jet is None
+            for atom in _reachable(s.atoms, *steps.values(), *(f for _, f in when))
+        ),
+        "a field is not in what an event makes, or in when it happens, yet",
+    )
     _check_witness(
         s.atoms,
         [*s.given, *s.throughout, *s.start, *when],
@@ -944,6 +951,10 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
         )
         run = at(link["fits"], False)
         placed = Placed(run, other, link["into"])
+        # What is put in is what the link means: the rates, claims and premises there are all put
+        # in by it, and a fixed unknown there is fixed here. So a premise there, put in, is one of
+        # the motion here, and has to be one of its premises.
+        placed.ask_for_premises(s.everywhere)
         always = other.always
         if other.rule == "tells":
             always = _common_starting_claims(other)

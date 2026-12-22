@@ -38,7 +38,7 @@ from totum.prover.core.unknowns import (
 )
 from totum.prover.motion import Shown
 from totum.prover.polynomials import Polynomial, add
-from totum.prover.proofs import ByRates, FromClaim, Kept, Proof, Sum, Use, _Fact
+from totum.prover.proofs import AtPoint, ByRates, FromClaim, Kept, Proof, Sum, Use, _Fact
 
 
 class Claim:
@@ -56,7 +56,7 @@ class Claim:
         """Claim that `of` is `kind` zero. `sides` is for one that compares two formulas: the
         larger one, then the smaller. `monotone.py` reads them, and nothing else does."""
         self.of, self.kind, self.sides = of, kind, sides
-        self.shown_by: Proof | Use | Kept | ByRates | None = None
+        self.shown_by: Proof | Use | Kept | ByRates | AtPoint | None = None
         """Why it may be used, if it is not assumed but follows from what was given before it."""
         self.same_as: Claim | None = None
         self._parts: Polynomial | None = None
@@ -77,7 +77,7 @@ class Claim:
             facts.append(_Fact(add({}, top, -1), False, FromClaim(self, split, True)))
         return facts
 
-    def once_shown(self, by: Proof | Use | Kept | ByRates) -> Claim:
+    def once_shown(self, by: Proof | Use | Kept | ByRates | AtPoint) -> Claim:
         """The same claim, to be given to what comes next, with why it is so."""
         known = Claim(self.of, self.kind)
         known.shown_by, known.same_as = by, self
@@ -110,6 +110,20 @@ class Claim:
         return found
 
     def _proof(self, hints: Sequence[Polynomial], quickly: bool) -> Proof | None:
+        """A proof, with each premise at every point put in where the claim needs it."""
+        if not _now.everywhere or _now.instancing:
+            return self._proof_here(hints, quickly)
+        # Imported here, not at the top: `premises.py` imports this module.
+        from totum.prover.core.premises import _instances
+
+        added = _instances(self)
+        _now.given.extend(added)
+        try:
+            return self._proof_here(hints, quickly)
+        finally:
+            _now.given[:] = [one for one in _now.given if not any(one is a for a in added)]
+
+    def _proof_here(self, hints: Sequence[Polynomial], quickly: bool) -> Proof | None:
         names = _all_names_in(self.of.top, *(key.base for key in self.of.below))
         _note_measurements(names)
         if any(name.trig is not None or name.pi_symbol or name.whole_turn for name in names):

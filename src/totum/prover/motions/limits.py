@@ -148,7 +148,7 @@ def hits(
                 "no state was found that meets all claims of `throughout` with the level below "
                 "zero. If there is one, name it with example=[x == 2, ...]"
             )
-        rises = height.change(changing) if _is_defined(height) else None
+        rises = height.change(changing, _field_partial=True) if _is_defined(height) else None
         fits = rises is None or rises.dimension == rise.dimension
         if not fits and not any(_is_plain_zero(one) for one in (rises, rise) if one is not None):
             raise ChemError(

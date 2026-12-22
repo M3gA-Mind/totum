@@ -22,3 +22,9 @@ theorems and keeps the arguments of analytic atoms in their certificates.
 [ADR 106](0106-hand-a-motion-over-by-one-claim.md) records `handed_over`, which puts two motions with different rates together by checking that each claim the second starts from follows from one claim of the first.
 
 [ADR 108](0108-whole-numbers-in-motions.md) lets a whole number be a fixed number of a motion, and has the prover take `k - 1 >= 0` from `k > 0` for a whole k.
+
+[ADR 112](0112-fields-in-motions.md) lets a field of unknown shape be in the rates and claims of six motion rules, with a jet that stands only for itself where a statement is put in.
+
+[ADR 113](0113-what-holds-at-every-point.md) records `everywhere`, a premise about fields at every point, with an example that meets it and a step that uses it at a point.
+
+[ADR 114](0114-differentiate-an-identity-on-an-open-set.md) records the step `differentiated`, which differentiates an identity of a premise that holds on an open set.

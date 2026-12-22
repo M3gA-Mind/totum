@@ -211,7 +211,7 @@ def _lasts(
         _use_if_defined(nature)
         proofs: list[Proof | InProportion] = []
         for claim in weak:
-            rate = Claim(claim.of.change(changing), ">=")
+            rate = Claim(claim.of.change(changing, _field_partial=True), ">=")
             proof = _proof_with(rate, helpers) if _is_defined(claim.of) else None
             if not proof:
                 raise ChemError(

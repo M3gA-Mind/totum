@@ -17,10 +17,18 @@ if TYPE_CHECKING:
 
     from totum.prover.core.cases import _Case
     from totum.prover.core.claims import Claim
+    from totum.prover.core.premises import Premise
     from totum.prover.core.state import _Name
     from totum.prover.core.unknowns import Unknown
     from totum.prover.motions.eventually import InProportion
     from totum.prover.proofs import Proof
+
+
+def _everywhere_now() -> tuple[Premise, ...]:
+    """What the open `everywhere` blocks take for true at every point."""
+    from totum.prover.core.state import _now
+
+    return tuple(_now.everywhere)
 
 
 def _given_witness() -> _Case | None:
@@ -136,6 +144,8 @@ class Shown:
     """Simultaneous polynomial witnesses for the bound unknowns of an existential claim."""
     refuted: Shown | None = None
     """For a refutation, the earlier statement the point makes false."""
+    everywhere: tuple[Premise, ...] = field(default_factory=_everywhere_now, kw_only=True)
+    """What is taken for true at every point, of the fields of a motion (ADR 113)."""
 
     def __post_init__(self) -> None:
         """Refuse a premise about partial derivatives under a rule that cannot write it down.
@@ -150,6 +160,55 @@ class Shown:
                 "claims do not take one"
             )
 
+        if self.everywhere:
+            self._ask_premises()
+        if self.rule not in FIELDS_IN_MOTION and (self.rates is not None or self.rule == "repeats"):
+            said = [*self.given, *self.always, *self.start, *self.throughout, *self.goal]
+            formulas = [*(self.rates or {}).values(), *(claim.of for claim in said)]
+            if any(one.has_field for one in formulas):
+                raise ChemError(
+                    f"a field is not taken in a motion under the rule '{self.rule}' yet; only "
+                    f"{', '.join(FIELDS_IN_MOTION)} take one"
+                )
+
+    def _ask_premises(self) -> None:
+        """Refuse a premise at every point that this rule cannot write, or that is not fresh."""
+        from totum.prover.core.unknowns import _all_names_in, _parts_of
+
+        if self.rule not in FIELDS_IN_MOTION:
+            raise ChemError(
+                f"what holds at every point is for a motion of {', '.join(FIELDS_IN_MOTION)}, "
+                f"and not for the rule '{self.rule}'; show a claim about numbers outside the "
+                "`everywhere` block"
+            )
+        said = [*self.given, *self.always, *self.start, *self.throughout, *self.goal]
+        formulas = [*(self.rates or {}).values(), *(claim.of for claim in said)]
+        formulas += [
+            one
+            for jump in self.events
+            for one in (*jump.steps.values(), *(c.of for c in jump.when))
+        ]
+        named = {
+            name.number for name in _all_names_in(*(p for f in formulas for p in _parts_of(f)))
+        }
+        named |= set(self.rates or {})
+        if any(claim.of.has_field for claim in self.given):
+            raise ChemError(
+                "with what holds at every point, what is given is about no field: say it in "
+                "`everywhere`"
+            )
+        for premise in self.everywhere:
+            points = {name.number for name in premise.at}
+            if points & named:
+                raise ChemError(
+                    "a point of `everywhere` is an unknown that the motion claim does not speak of"
+                )
+            inside = {
+                name.number for one in premise.formulas() for name in _all_names_in(*_parts_of(one))
+            }
+            if (inside - points) & set(self.rates or {}):
+                raise ChemError("what holds at every point is about what never changes")
+
     def witness_assignments(self) -> list[str]:
         """Show each choice made by a witness, in the prover's notation."""
         from totum.prover.core.state import _names
@@ -157,6 +216,10 @@ class Shown:
         if self.witness_case is not None:
             return [f"{_names[n].text} = {value}" for n, value in self.witness_case.items()]
         return [f"{_names[n].text} = {term}" for n, term in self.witness_terms.items()]
+
+
+FIELDS_IN_MOTION = ("lasts", "happens", "hits", "eventually", "joined", "tells")
+"""The rules about a motion that take a field in their rates and claims, as `certificates/` does."""
 
 
 ABOUT_NUMBERS = ("numbers", "cases")
