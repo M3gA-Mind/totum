@@ -104,6 +104,9 @@ class Evidence:
     contexts: set[MeasurementContext] = field(default_factory=set)
     """Exact conditions, sample labels, and organisms from measurements used by the claim."""
 
+    answers: list[str] = field(default_factory=list)
+    """Each question that the claim answered with `whether`, and the side that it showed."""
+
     def __str__(self) -> str:
         relied = ["measurements"] * self.measured + ["agreement"] * self.agreement
         relied += ["reductions"] * self.reduction
@@ -116,8 +119,16 @@ class Evidence:
         text = f"{self.claim}: rests on {_listed(relied) or 'nothing but its own numbers'}"
         sources = [f"source: {one}" for one in sorted(self.sources, key=str)]
         contexts = [f"context: {one}" for one in sorted(self.contexts, key=str)]
+        answers = [f"answer: {one}" for one in self.answers]
         return "\n    ".join(
-            [text, *sources, *contexts, *self.assumed, *(f"path: {path}" for path in self.paths)]
+            [
+                text,
+                *sources,
+                *contexts,
+                *self.assumed,
+                *(f"path: {path}" for path in self.paths),
+                *answers,
+            ]
         )
 
 
@@ -201,6 +212,12 @@ def note(
         evidence.measured |= bool(sources)
 
 
+def note_answer(said: str) -> None:
+    """Record the side of a question that the claim being checked showed, if one is."""
+    if _open:
+        _open[-1].evidence.answers.append(said)
+
+
 def mark_fixed_unknown(name: str) -> None:
     """Remember that a given equation fixes one unknown in the current claim."""
     if _open:
@@ -242,7 +259,7 @@ def leave_out(why: object, caller: CodeType, line: int) -> None:
 
 
 STATED_ONLY = (
-    "only `show` and `tells` can be stated without a proof, so far; "
+    "only `show`, `tells`, and `whether` can be stated without a proof, so far; "
     "state what this needs with one of them"
 )
 

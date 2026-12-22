@@ -143,6 +143,7 @@ from totum.prover.core.search import _with_signs as _with_signs
 from totum.prover.core.show import refutes as refutes
 from totum.prover.core.show import show as show
 from totum.prover.core.show import there_is as there_is
+from totum.prover.core.show import whether as whether
 from totum.prover.core.state import _PLAIN as _PLAIN
 from totum.prover.core.state import _BoxRoot as _BoxRoot
 from totum.prover.core.state import _Choice as _Choice

@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from types import CodeType
 
 from totum.certificates import check
+from totum.certificates.core import _MOTIONS
 from totum.certificates.rounds import _HANDED_FIRST, _HANDED_SECOND, _follows_from_one
 from totum.checking.evidence import assume, keep_shown, settle, use_theorem
 from totum.errors import ChemError
@@ -522,6 +523,22 @@ def _take(claims: Sequence[Claim], word: str) -> None:
             raise ChemError(f"'{claim}' may divide by zero, so say in `{word}` why it does not")
 
 
+_NOT_FACTS = {
+    "whether": (
+        "asks a question, which is not a fact to build on; use the theorem that shows its side"
+    ),
+    "there_is": "shows a claim at one point, which is not a fact about every case",
+    "there_is_by": "shows that there are numbers for a claim, which is not a fact about every case",
+    "refutes": "shows that a claim fails at one point, which is not a fact about every case",
+}
+"""Some statements that `joined` refuses to build on, with why. The second checker takes none."""
+
+_JOINED_LINKS = (*_MOTIONS, "encloses", "comes_back", "tells")
+"""The statements about a motion that `joined` builds on: those the second checker takes as links
+(`_check_joined`). Beside them it takes only claims about numbers (`NUMBER_PREMISES`), and refuses
+the rest, so that a new rule is not followed until it is said to be a fact about a motion."""
+
+
 def _follow(told: _Told, placed: Placed) -> list[Claim]:
     """Add what one theorem says to what is known. Gives the goals that it waits for."""
     waited: list[Claim] = []
@@ -529,6 +546,18 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
     def one(shown: Shown) -> list[Claim]:
         if shown.rule in NUMBER_PREMISES:
             return _about_numbers(told, placed, shown)
+        if shown.rule in _NOT_FACTS:
+            # Their `always` is not true in every case: it holds at one point, for some numbers,
+            # fails at one, or is the claim of a question, which may be answered no.
+            raise ChemError(f"it {_NOT_FACTS[shown.rule]}")
+        if shown.rule == "periodic_orbit":
+            raise ChemError("an existential return cannot be used for every start")
+        if shown.rule not in _JOINED_LINKS:
+            raise ChemError(
+                f"it shows a statement of the rule '{shown.rule}', which is not a fact about every "
+                "motion or every case; `joined` builds on claims about numbers and on "
+                f"{', '.join(f'`{rule}`' for rule in _JOINED_LINKS)}"
+            )
         if shown.rule == "encloses" and told.later:
             raise ChemError(
                 f"theorem '{placed.of.name}' encloses a motion from its exact start, so put "

@@ -21,6 +21,7 @@ from .linear_programs import _check_linear_statement
 from .lyapunov import _check_hopf_statement
 from .names import _theorem_name
 from .network_production import _check_production_statement
+from .questions import _ask_question, _check_whether
 from .rounds import _check_comes_back, _check_handover
 from .rules_cases import _check_cases, _check_each_n, _check_point, _check_witness_terms
 from .rules_methods import _check_tells
@@ -80,6 +81,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "there_is": _check_point,
         "there_is_by": _check_witness_terms,
         "refutes": _check_point,
+        "whether": _check_whether,
     }
     _ask(statement.rule in rules, f"there is no rule {statement.rule!r}")
     if statement.rule not in ("there_is", "refutes") and (statement.given or statement.witness):
@@ -157,6 +159,8 @@ def check(data: Json) -> Checked:
                 statement = _read_statement(one)
                 if statement.open:
                     _check_open(statement)
+                    if statement.rule == "whether":
+                        _ask_question(statement)
                     rest = frozenset({number})
                 else:
                     cited = _Cited(statements)

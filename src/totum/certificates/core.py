@@ -33,7 +33,7 @@ _KINDS = (">", ">=", "==", "!=")
 _UNIVERSAL_NUMBERS = ("numbers", "cases", "partials")
 
 
-_NUMBERS = (*_UNIVERSAL_NUMBERS, "there_is", "there_is_by", "refutes")
+_NUMBERS = (*_UNIVERSAL_NUMBERS, "there_is", "there_is_by", "refutes", "whether")
 
 
 _OPPOSITE = {">": ">=", ">=": ">"}

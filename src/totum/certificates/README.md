@@ -71,10 +71,10 @@ earlier rows of the same table, so there are no cycles. The table is in the orde
 | `wave_integrals.py` | 222 | Waves split where they change sign, and the end of a wave |
 | `box_roots.py` | 172 | The Krawczyk test that a box holds one root, for `box_root` atoms |
 | `atom_reader.py` | 880 | Reads atoms, jets, integrals, and motions from the file, and refuses what is not well formed |
-| `statements.py` | 235 | `Statement`, `Ending`, `Says`, `Emergence`, and `_Cited` (what a proof reads) |
+| `statements.py` | 242 | `Statement`, `Ending`, `Says`, `Emergence`, and `_Cited` (what a proof reads) |
 | `steps.py` | 1,435 | The steps of a proof: `Run`, which goes through them, and `Placed`; the largest part to trust |
-| `words.py` | 439 | What a statement says, in words, from the checked data |
-| `statement_reader.py` | 737 | Reads a statement: its fields, claims, and construction |
+| `words.py` | 455 | What a statement says, in words, from the checked data |
+| `statement_reader.py` | 742 | Reads a statement: its fields, claims, and construction |
 | `witnesses.py` | 220 | What every rule shares: running a proof, bounds of unknowns, and witnesses |
 
 ### Rules
@@ -88,6 +88,7 @@ A rule is one kind of statement. Its function is `_check_<rule>`, and `driver.py
 | `rules_motion.py` | 1,005 | `lasts`, `eventually`, `happens`, `returns`, `hits`, `root`, `settles`, `settles_at`, `no_closed_orbit`, `repeats`, `joined` |
 | `tubes.py` | 684 | `reaches`, `periodic_orbit`, with the `Tube` it follows |
 | `rounds.py` | 272 | `handover`, `comes_back` |
+| `questions.py` | 122 | `whether`: a question about numbers, and the earlier statement that shows its side |
 | `rules_methods.py` | 297 | `tells` |
 | `encloses.py` | 225 | `encloses` |
 | `emerges.py` | 368 | `emerges` |
@@ -115,7 +116,7 @@ a JSON-safe record, and they replay it.
 
 | Module | Lines | What it is |
 | --- | --- | --- |
-| `driver.py` | 208 | `check`, which goes through a file in order, and `_check`, the table of rules; `Checked` |
+| `driver.py` | 212 | `check`, which goes through a file in order, and `_check`, the table of rules; `Checked` |
 | `files.py` | 177 | `check_file`: the bytes of a file, the on-disk cache of verdicts |
 | `cli.py` | 35 | `main`, which prints what each theorem says |
 | `__main__.py` | 5 | `python -m certificates` |

@@ -89,7 +89,8 @@ _STOPS = CO_GENERATOR | CO_COROUTINE | CO_ASYNC_GENERATOR
 class stated:  # A word of the language, written in lower case as the others are.
     """Say a claim for every case without showing it, so that other claims can be shown from it.
 
-    `show` and `tells` inside the block state what they say, and look for no proof. The claim is
+    `show`, `tells`, and `whether` inside the block state what they say, and look for no proof.
+    A stated `whether` poses a question with no side yet; nothing can be built on it. The claim is
     a gap, as with `sorry(why)`, and each claim that builds on it rests on it. Written down with
     `--proofs`, it is a statement that is open: the second checker shows the rest from it, and says
     which open statements each theorem rests on. So a plan can be checked to give its goal from its
@@ -201,6 +202,14 @@ def theorem(
                         raise ChemError(f"theorem '{name}' motion example: {error}") from error
                     ran_motion = checked = True
                     continue
+                if (
+                    isinstance(statement, Shown)
+                    and statement.rule == "whether"
+                    and statement.side != "yes"
+                ):
+                    # A question answered no, or still open, says nothing of each case: only that
+                    # one case fails, or nothing yet. So an example has no goal to check there.
+                    continue
                 givens = getattr(statement, "given", ())
                 goals = (*getattr(statement, "always", ()), *getattr(statement, "goal", ()))
                 motion = getattr(statement, "rates", None) is not None
@@ -252,8 +261,10 @@ def theorem(
         # A method that tells how a motion ends is about every start at once, and no exact-instance
         # checker follows one through time, so a theorem that shows nothing else cannot be given a
         # checked instance: it stays a gap, which the plan lists, as `stated` says.
+        # A question that is stated has no side yet, so no example can check it either.
         only_methods = bool(shown) and all(
-            isinstance(one, Shown) and one.rule == "tells" for one in shown
+            isinstance(one, Shown) and (one.rule == "tells" or (one.rule == "whether" and one.open))
+            for one in shown
         )
         if evidence.sorry and _speaks_of_unknowns(function) and not checked and not only_methods:
             raise ChemError(
@@ -272,6 +283,7 @@ _PROVING = (
     "measured_unknown",
     "there_is",
     "refutes",
+    "whether",
     "lasts",
     "happens",
     "hits",
