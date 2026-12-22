@@ -43,7 +43,23 @@ def _motion(table: _Table, shown: Shown) -> tuple[dict[int, Polynomial], dict[st
         table.name(_names[number]): written(rate) for number, rate in (shown.rates or {}).items()
     }
     fixed = sorted(table.name(_names[number]) for number in sorted(shown.fixed))
-    return rates, {"rates": [[n, _data(rate)] for n, rate in rates.items()], "fixed": fixed}
+    data: dict[str, Any] = {
+        "rates": [[n, _data(rate)] for n, rate in rates.items()],
+        "fixed": fixed,
+    }
+    if shown.tangent:
+        tangents = {table.name(_names[v]) for _, v, _ in shown.tangent}
+        moving = [n for n in rates if n not in tangents]
+        # The checker differentiates each rate of the motion along each unknown that moves in it.
+        # The other wave of an angle is put in the table here, as for any rate that is read.
+        for n in moving:
+            for y in moving:
+                _rate_of(table, rates[n], {y: _ONE})
+        data["tangent"] = [
+            [table.name(_names[x]), table.name(_names[v]), _data(table.formula(d))]
+            for x, v, d in shown.tangent
+        ]
+    return rates, data
 
 
 def _rate_of(

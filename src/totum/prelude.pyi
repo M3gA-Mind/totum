@@ -396,6 +396,7 @@ from totum import sulfur_trioxide as sulfur_trioxide
 from totum import sulfuric_acid as sulfuric_acid
 from totum import sum_prefix as sum_prefix
 from totum import tan as tan
+from totum import tangent as tangent
 from totum import tanh as tanh
 from totum import taylor_bound as taylor_bound
 from totum import tells as tells

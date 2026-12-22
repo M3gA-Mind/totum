@@ -225,6 +225,37 @@ def coefficient_of_a_factored_product():
     return show(product.value == 0) and show(product.coefficient == 6)
 ```
 
+## Derivatives in the start
+
+Use `tangent(rates, along=[(x, dx), ...], direction=[...])` to follow how a motion's state at a
+time changes with its start. Each `dx` gets the rate that the chain rule gives, the first
+variational equations, and `joined` starts it at its part of the direction:
+
+```python totum
+q, w, u, z, t = unknown("q"), unknown("w"), unknown("u"), unknown("z"), unknown("t")
+swing = tangent([(q, w), (w, -sin(q)), (t, 1)], along=[(q, u), (w, z)], direction=[1, 0])
+
+
+@theorem
+def it_grows_at_most_as_e_to_twice_the_time():
+    return lasts(swing, always=[], never_falls=[1 - (u**2 + z**2) * exp(-2 * t) >= 0])
+
+
+@theorem
+def a_pendulum_let_go_higher_swings_at_most_e_to_the_time_as_far():
+    return joined(
+        [it_grows_at_most_as_e_to_twice_the_time],
+        swing,
+        always=[exp(2 * t) - u**2 - z**2 >= 0],
+        start=[t == 0],
+    )
+```
+
+The written proof says that u and z are how q and w change with their start along (1, 0), at the
+same time after the start, and the second checker differentiates the rates again. This is first
+order, and the moment is held: see [joining theorems](every-case/joining.md#derivatives-in-the-start)
+and [ADR 116](../adr/0116-derivatives-in-the-start.md).
+
 ## Changing metric coordinates
 
 Use `pulled_back(metric, to)` to express a metric in new coordinates. If `x = to(y)`,

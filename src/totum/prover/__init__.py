@@ -222,6 +222,8 @@ from totum.prover.motions.system import _said_of_fixed as _said_of_fixed
 from totum.prover.motions.system import _taken_as_fixed as _taken_as_fixed
 from totum.prover.motions.system import change as change
 from totum.prover.motions.system import motion as motion
+from totum.prover.motions.tangents import Tangent as Tangent
+from totum.prover.motions.tangents import tangent as tangent
 from totum.prover.polynomials import ONE as ONE
 from totum.prover.polynomials import Monomial as Monomial
 from totum.prover.polynomials import Polynomial as Polynomial

@@ -173,6 +173,27 @@ def _free(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
     return found
 
 
+def _tangent_in_words(s: Statement) -> str:
+    """What the derivatives in the start are, as `_check_tangent` showed: one line, after the start.
+
+    The moment is held, and not moved with the start: "at the same time after the start".
+    """
+    xs = ", ".join(s.atoms[x].name for x, _, _ in s.tangent)
+    vs = ", ".join(s.atoms[v].name for _, v, _ in s.tangent)
+    direction = ", ".join(_formula_in_words(s.atoms, d) for _, _, d in s.tangent)
+    if len(s.tangent) == 1:
+        return (
+            f"so, at each moment, {vs} is how {xs} changes with its start along {direction}: the"
+            f" derivative of {xs}, at the same time after the start, as the start moves along"
+            f" {direction} from where it is, with all else as it was"
+        )
+    return (
+        f"so, at each moment, {vs} are how {xs} change with their start along ({direction}): the"
+        f" derivatives of {xs}, at the same time after the start, as the start moves along"
+        f" ({direction}) from where it is, with all else as it was"
+    )
+
+
 def in_words(s: Statement) -> list[str]:
     """What a statement says, made from the formulas that were checked and from nothing else."""
     if s.explicit_words:
@@ -388,6 +409,8 @@ def in_words(s: Statement) -> list[str]:
             if word == "given" and s.given_words:
                 text = " and ".join([*s.given_words, *([claims(above)] if above else [])])
             lines.append(f"{word}: {text}")
+        if word == "at first" and s.tangent:
+            lines.append(_tangent_in_words(s))
     if s.matrix_rank is not None:
         source, rank = s.matrix_rank
         rows = [", ".join(_formula_in_words(s.atoms, entry) for entry in row) for row in source]
