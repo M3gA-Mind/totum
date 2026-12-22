@@ -533,6 +533,20 @@ source(
 
 source("gravity-2021", "GRAVITY Collaboration, A&A 647, A59", year=2021)
 
+source(
+    "bell-1978",
+    "Bell, The acceleration of cosmic rays in shock fronts I, MNRAS 182, 147",
+    doi="10.1093/mnras/182.2.147",
+    year=1978,
+)
+
+source(
+    "green-2019-snrs",
+    "Green, A revised catalogue of 294 Galactic supernova remnants, JApA 40, 36 (VizieR VII/284)",
+    doi="10.1007/s12036-019-9601-6",
+    year=2019,
+)
+
 source("green-1990", "Green, J. Appl. Phys. 67, 2944", year=1990, doi="10.1063/1.345414")
 
 source("guver-ozel-2009", "Guver and Ozel, MNRAS 400, 2050 (2009), equation 1", year=2009)
