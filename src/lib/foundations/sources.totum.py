@@ -97,7 +97,23 @@ source(
 
 source("adelberger-2011", "Adelberger et al., Rev. Mod. Phys. 83, 195", year=2011)
 
+source(
+    "agrait-2003",
+    "Agrait, Levy Yeyati and van Ruitenbeek, Quantum properties of atomic-sized conductors, "
+    "Phys. Rep. 377, 81 (2003), arXiv:cond-mat/0208239",
+    doi="10.1016/S0370-1573(02)00633-6",
+    year=2003,
+)
+
 source("al-ramadhan-gidley-1994", "Al-Ramadhan and Gidley, PRL 72, 1632", year=1994)
+
+source(
+    "agiotis-2021",
+    "Agiotis and Meunier, Optical power limiter in the femtosecond filamentation regime, Sci. "
+    "Rep. 11, 14270 (2021), Table 1",
+    doi="10.1038/s41598-021-93683-x",
+    year=2021,
+)
 
 source(
     "anderson-1995",
@@ -131,6 +147,14 @@ source(
 )
 
 source(
+    "chin-2010",
+    "Chin, Grimm, Julienne and Tiesinga, Feshbach resonances in ultracold gases, Rev. Mod. Phys. "
+    "82, 1225 (2010), arXiv:0812.1496",
+    doi="10.1103/RevModPhys.82.1225",
+    year=2010,
+)
+
+source(
     "colvin-1952-lysozyme-transport-quoted",
     "Colvin's lysozyme transport coefficients as reproduced in Physical Chemistry of Food Process",
     edition="Vol. 2, Table 7-3",
@@ -159,6 +183,14 @@ source(
     edition="Zeitschrift für Physikalische Chemie 226, 919, Figure 2",
     year=2012,
     doi="10.1524/zpch.2012.0249",
+)
+
+source(
+    "goldsmith-2012",
+    "Goldsmith, Langer, Pineda and Velusamy, Collisional excitation of the [C II] fine structure "
+    "transition in interstellar clouds, Astrophys. J. Suppl. 203, 13 (2012), arXiv:1209.4536",
+    doi="10.1088/0067-0049/203/1/13",
+    year=2012,
 )
 
 source(
@@ -311,6 +343,14 @@ source(
     "Chen, Guo and Hao, Applied Optics 52, 3655, Table 1",
     year=2013,
     url="https://opg.optica.org/ao/abstract.cfm?uri=ao-52-16-3655",
+)
+
+source(
+    "chirikov-shepelyansky-2008",
+    "B. V. Chirikov and D. L. Shepelyansky, Chirikov standard map, Scholarpedia 3, 3550 (2008), "
+    "the golden curve breaks at K = 0.971635...",
+    year=2008,
+    doi="10.4249/scholarpedia.3550",
 )
 
 source("choudhury-2024", "Choudhury et al., ApJL 971, L20", year=2024)
@@ -967,6 +1007,14 @@ source(
 source("pietrzynski-2019", "Pietrzynski and others", year=2019)
 
 source(
+    "pollack-2009",
+    "Pollack et al., Extreme tunability of interactions in a 7Li Bose-Einstein condensate, "
+    "Phys. Rev. Lett. 102, 090402 (2009), arXiv:0811.4456",
+    doi="10.1103/PhysRevLett.102.090402",
+    year=2009,
+)
+
+source(
     "puchalski-2308-04907",
     "Puchalski et al., arXiv 2308.04907",
     url="https://arxiv.org/abs/2308.04907",
@@ -1044,6 +1092,14 @@ source(
 source(
     "serway-jewett",
     "Serway and Jewett, Physics for Scientists and Engineers, coefficients of friction",
+)
+
+source(
+    "shue-1997",
+    "Shue et al., A new functional form to study the solar wind control of the magnetopause "
+    "size and shape, J. Geophys. Res. 102, 9497 (1997), eq. 12 and Table 1",
+    doi="10.1029/97JA00196",
+    year=1997,
 )
 
 source("skomski-2001", "Skomski, Lecture Notes in Physics 569 (2001), pp. 204-231", year=2001)
@@ -1312,6 +1368,13 @@ source(
     "Paños and Pérez, calorimetric argon",
     year=2015,
     doi="10.1088/0143-0807/36/5/055033",
+)
+
+source(
+    "refsdal-1964",
+    "Refsdal, The gravitational lens effect, MNRAS 128, 295",
+    doi="10.1093/mnras/128.4.295",
+    year=1964,
 )
 
 source(

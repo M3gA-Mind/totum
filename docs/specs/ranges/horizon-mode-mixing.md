@@ -14,3 +14,4 @@ back-reaction. For the Unruh case, the observer has uniform proper acceleration 
 | --- | --- | --- |
 | `mode_mixing` | `hawking_quanta` | The ratio y = omega / kappa and the Fourier frequency nu are both positive. |
 | `unit_norm` | `hawking_quanta` | The beta square is nonnegative. |
+| `entropy_is_bounded_by_energy_and_size` | `hawking_quanta` | The entropy is not below zero, the energy is above zero, and the radius is at least that of a black hole of the same energy, 2 G E / c^4. |
