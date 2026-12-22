@@ -194,6 +194,10 @@ class Statement:
     first: Claim | None = None
     """For "joined" with `first`: `g >= 0` or `g == 0`. `goal` is about the first moment at which
     it is true, if there is one. Nothing builds on that, as the moment may never come."""
+    tangent: list[tuple[int, int, Polynomial]] = field(default_factory=list)
+    """For "joined": each unknown x, its derivative vx in the start, and the direction there.
+    At each moment vx is the derivative at h = 0 of x at the same time after a start moved by h
+    times the direction, with all else as it was. `_check_tangent` argues why."""
 
 
 @dataclass

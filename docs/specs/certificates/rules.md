@@ -202,6 +202,19 @@ so, if at some moment, at the start or later, g >= 0, then at the first such mom
 
 [ADR 109](../../adr/0109-moments-by-a-deadline-and-the-first-one.md) says why that is enough.
 
+## Derivatives in the start
+
+A `joined` statement may have `tangent`: a list of `[x, vx, d]`, an unknown that moves, a new unknown, and the
+direction, a polynomial of fixed unknowns that are not limits. The checker asks that no rate of the other unknowns
+leans on a vx, that every unknown in those rates moves or is fixed, that every rate is smooth (no floor, least,
+integral or field), and that an unknown with no pair does not lean on one with a pair. It works out the change of x's rate
+when each tracked y changes at vy, as for any rate, and asks that the rate of vx less it vanishes. It differentiates
+each of the other rates along each unknown that moves in them, and asks that every atom that needs is in those rates
+or has a value whatever is true, and that every atom of the tangent rates is too. So the motion of x and vx goes on
+exactly as long as that of x. And `start` has `vx - d == 0`. The words then say, after the start, that vx is
+how x at the same time after the start changes as the start moves along the direction. See
+[ADR 116](../../adr/0116-derivatives-in-the-start.md).
+
 ## One induction that rests on another
 
 A `kept` step names, for each atom of the earlier statement, the unknown here that it is. The checker asks that each

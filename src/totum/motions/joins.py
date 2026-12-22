@@ -14,7 +14,7 @@ each kind of theorem means.
 import sys
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from types import CodeType
 
@@ -31,6 +31,7 @@ from totum.prover import (
     Placed,
     Proof,
     Shown,
+    Tangent,
     Unknown,
     Usable,
     _about_motion,
@@ -203,6 +204,11 @@ def joined(
     being shown: it holds up to the first moment. The claims of `once` are shown from what is true
     at every moment and from `g == 0`, and not from `start`, as the moment may be a later one.
     `always` is not taken with `first`.
+
+    If `rates` is a `tangent`, each derivative in the start begins at its part of the direction,
+    and what the rates lean on without a rate of its own is fixed. The statement then says that at
+    each moment the tangents are how the state at the same time after the start changes as the start
+    moves along the direction, which the second checker shows again by differentiating the rates.
     """
     return _joined(
         sys._getframe(1).f_code,
@@ -249,6 +255,10 @@ def _joined(
             "with `first`, say in `once` what is so at that moment, and nothing in `always`"
         )
     begun, nature = _as_claims(start, "start"), _as_claims(throughout, "throughout")
+    turned = rates if isinstance(rates, Tangent) else None
+    if turned is not None:
+        # Each derivative in the start begins at its direction: that is what makes it one.
+        begun = [*turned.starts(), *begun]
     _choices_hold("joined", changing, nature)
     assume(
         [
@@ -272,7 +282,14 @@ def _joined(
         _as_claims(example, "example"),
         by=deadline,
         first=moment,
+        held=turned.held() if turned is not None else (),
     )
+    if turned is not None:
+        pairs = tuple(
+            (_alone_number(x), _alone_number(v), d)
+            for (x, v), d in zip(turned.along, turned.direction, strict=True)
+        )
+        shown = replace(shown, tangent=pairs)
     assume(said, caller)
     settle(_as_limits(shown.limits))
     keep_shown(shown)
@@ -318,6 +335,12 @@ def _the_first(first: object) -> Claim | None:
     return first
 
 
+def _alone_number(one: Unknown) -> int:
+    name = _alone(one)
+    assert name is not None
+    return name.number
+
+
 def put_together(
     placed: Sequence[Placed],
     changing: dict[int, Unknown],
@@ -330,6 +353,7 @@ def put_together(
     *,
     by: tuple[Unknown, Unknown] | None = None,
     first: Claim | None = None,
+    held: Sequence[Unknown] = (),
 ) -> tuple[Shown, list[str]]:
     """What `joined` does once it has read what it was told: what is shown, and what that assumes.
 
@@ -412,7 +436,8 @@ def put_together(
 
     # What was given is about every moment, and so is each bound that an unknown is `above`.
     seen = [claim.of for claim in (*begun, *nature, *wanted, *at_last, *fixed)]
-    still = _taken_as_fixed(changing, told.followed, seen)
+    # `held` has the rates of a motion with derivatives in its start: what they lean on is fixed.
+    still = _taken_as_fixed(changing, [*told.followed, *held], seen)
     if by is not None:
         clock, late = by
         goes_on = [f"the motion goes on until: '{Claim(clock - late, '==')}'"]

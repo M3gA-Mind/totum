@@ -144,6 +144,8 @@ class Shown:
     """Simultaneous polynomial witnesses for the bound unknowns of an existential claim."""
     refuted: Shown | None = None
     """For a refutation, the earlier statement the point makes false."""
+    tangent: tuple[tuple[int, int, Unknown], ...] = ()
+    """For "joined" of a `tangent`: each unknown, its derivative in the start, and the direction."""
 
     def __post_init__(self) -> None:
         """Refuse a premise about partial derivatives under a rule that cannot write it down.
