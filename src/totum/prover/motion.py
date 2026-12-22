@@ -89,6 +89,14 @@ class Shown:
     """What counts down to the goal, and by how much at least. For "hits": level and rise."""
     clocked: tuple[Unknown, Unknown] | None = None
     """For "hits", if it says when: the clock, and the deadline that it is not past at the hit."""
+    by: tuple[Unknown, Unknown] | None = None
+    """For "joined" with `by`: the clock, and the deadline. If the motion is still going on at the
+    moment the clock is at the deadline, the moment of `goal` has come by then."""
+    first: tuple[Claim, Claim] | None = None
+    """For "joined" with `first`: the comparison `g >= 0` or `g == 0`, and the claim `g == 0` that
+    the proofs of `goal` take for true. `goal` is about the first moment at which the comparison
+    is true, if there is one. Its last two proofs are that `-g >= 0` at the start, and that `g`
+    has a value at every moment."""
     steps: Steps | None = None
     links: tuple[Link, ...] = ()
     initial: tuple[Claim, ...] = ()
@@ -251,6 +259,11 @@ class Link:
     goal: tuple[Claim, ...]
     known: tuple[Claim, ...] = ()
     """What was true at every moment when it was reached."""
+    first: bool = False
+    """In a join with `first`: that what it takes for true at every moment is only that `g` is
+    not above zero, which is so up to the first moment. So that is not shown."""
+    deadline: Proof | None = None
+    """In a join with `by`, for a theorem that waits: that its deadline is not after that one."""
 
 
 def _about_motion(
@@ -273,6 +286,8 @@ def _about_motion(
     *,
     example_start: Iterable[Claim] = (),
     convergence: Convergence | None = None,
+    by: tuple[Unknown, Unknown] | None = None,
+    first: tuple[Claim, Claim] | None = None,
 ) -> Shown:
     """Build the common record for a theorem about a motion."""
     return Shown(
@@ -293,5 +308,7 @@ def _about_motion(
         limits=dict(limits or {}),
         settling=settling,
         clocked=clocked,
+        by=by,
+        first=first,
         convergence=convergence,
     )

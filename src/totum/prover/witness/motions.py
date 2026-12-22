@@ -13,7 +13,8 @@ from typing import TYPE_CHECKING, Any
 from totum.certificates.atoms import _COMPLEX_GAMMA, _atoms_in
 from totum.certificates.formulas import _change, _has_a_value, _window_parts
 from totum.certificates.polynomials import _times
-from totum.motions.joins import _method_initial_claims
+from totum.motions.joins import _deadline_of, _method_initial_claims
+from totum.prover.core.claims import Claim
 from totum.prover.core.placement import _itself
 from totum.prover.core.state import _Name, _names
 from totum.prover.core.unknowns import Unknown
@@ -382,12 +383,18 @@ def _write_no_closed_orbit(book: Book, table: _Table, shown: Shown) -> dict[str,
 
 
 def _write_joined(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """Each link, with why it fits, and the proofs of what is shown.
+
+    With `first`, the proofs of `goal` take `g == 0` for true, and not `start`, and the last two
+    are that `-g >= 0` at the start and that `g` has a value. With `by`, each link that waits has
+    the proof that its deadline is not after that of the join, from what is given alone.
+    """
     rates, data = _motion(table, shown)
     moving = frozenset(shown.rates or {})
     moves = {atom for rate in rates.values() for atom in _atoms_in(rate)}
 
-    def writer(moment: bool) -> _Writer:
-        whole = [*shown.given, *shown.throughout, *(shown.start if moment else ())]
+    def writer(moment: bool, *more: Claim) -> _Writer:
+        whole = [*shown.given, *shown.throughout, *(shown.start if moment else ()), *more]
         return _Writer(book, table, _one_of(whole), moving, moves)
 
     links = []
@@ -405,6 +412,7 @@ def _write_joined(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
             *(there.formula(rate) for rate in (other.rates or {}).values()),
             *(_alone(there.name(name)) for name in followed),
             *(there.formula(of) for of in other.limits.values()),
+            *(there.formula(of) for of in _deadline_of(other) or ()),
         ]
         for name in followed:
             value = table.formula(link.by.get(name.number, _itself(name)))
@@ -414,23 +422,38 @@ def _write_joined(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
             assert here is not None
             fits.let_exist(_atoms_in(table.formula(shown.limits[here.number])), given)
         begins = writer(True)
-        links.append(
-            {
-                "statement": number,
-                "into": fits.into(there, needed, link.by, given),
-                "given": [fits.proof(one) for one in link.given],
-                "throughout": [fits.proof(one) for one in link.throughout],
-                "changes": [
-                    [there.name(_names[n]), fits.proof(one)] for n, one in link.rates.items()
-                ],
-                "bounds": fits.bounds(there, link.bounds),
-                "fits": fits.steps,
-                "start": [begins.proof(one) for one in link.start],
-                "begins": begins.steps,
-                "goal": [table.claim(claim) for claim in link.goal],
-                "always": [table.claim(claim) for claim in link.always],
-            }
-        )
-    many = len(shown.always)
-    proofs_of = [writer(n >= many).end(proof) for n, proof in enumerate(_proofs(shown))]
-    return {**data, "at_once": shown.at_once, "links": links, "proofs": proofs_of}
+        written: dict[str, Any] = {
+            "statement": number,
+            "into": fits.into(there, needed, link.by, given),
+            "given": [fits.proof(one) for one in link.given],
+            "throughout": [fits.proof(one) for one in link.throughout],
+            "changes": [[there.name(_names[n]), fits.proof(one)] for n, one in link.rates.items()],
+            "bounds": fits.bounds(there, link.bounds),
+            "fits": fits.steps,
+            "start": [begins.proof(one) for one in link.start],
+            "begins": begins.steps,
+            "goal": [table.claim(claim) for claim in link.goal],
+            "always": [table.claim(claim) for claim in link.always],
+        }
+        if link.first:
+            written["first"] = True
+        if link.deadline is not None:
+            alone = _Writer(book, table, _one_of(shown.given), moving, moves)
+            written["deadline"] = alone.end(link.deadline)
+        links.append(written)
+    many, proofs = len(shown.always), _proofs(shown)
+    more: dict[str, Any] = {}
+    if shown.by is not None:
+        more["by"] = [_data(table.formula(one)) for one in shown.by]
+    if shown.first is None:
+        proofs_of = [writer(n >= many).end(proof) for n, proof in enumerate(proofs)]
+    else:
+        # `always` is empty. The moment may be a later one, so what is so at the start is not taken.
+        comparison, zero = shown.first
+        *said, sign, exists = proofs
+        proofs_of = [writer(False, zero).end(proof) for proof in said]
+        proofs_of.append(writer(True).end(sign))
+        level = table.formula(comparison.of)
+        proofs_of.append(writer(False).end(exists, _atoms_in(level)))
+        more["first"] = [comparison.kind, _data(level)]
+    return {**data, "at_once": shown.at_once, "links": links, "proofs": proofs_of, **more}
