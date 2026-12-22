@@ -1078,13 +1078,15 @@ def a_long_chain_turns_over_in_zeta_n2_b2_over_3_pi2_kt():
 def a_chain_twice_as_long_is_slower_by_four_by_three_or_by_eight():
     """Doubling a chain makes its slowest time 4 times longer if it moves as a Rouse chain,
     2 root 2 if the liquid carries its flow, and 8 if it reptates; and it spreads 2, root 2,
-    or 4 times more slowly."""
+    or 4 times more slowly. A chain crossing over from one kind of motion to the next has no
+    single power, so the law does not take it."""
     law = longer_chains_are_slower
     return (
         law(4, exact("1/2"), 2, "rouse")
         and law(2 * sqrt(2), 1 / sqrt(2), 2, "zimm")
         and law(8, exact("1/4"), 2, "reptation")
         and not law(4, exact("1/2"), 2, "reptation")
+        and not law.applies(4, exact("1/2"), 2, "crossover")
     )
 
 
