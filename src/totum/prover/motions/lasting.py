@@ -8,6 +8,7 @@ Dulac that a planar motion has none in a region.
 
 import sys
 from collections.abc import Container, Mapping, Sequence
+from dataclasses import replace
 from fractions import Fraction
 from types import CodeType
 
@@ -36,7 +37,7 @@ from totum.prover.core.unknowns import (
     _parts_of,
 )
 from totum.prover.core.waves import wave
-from totum.prover.events import _events, _keep_through
+from totum.prover.events import Event, _after, _events, _keep_through
 from totum.prover.motion import Jump, Shown, _about_motion
 from totum.prover.motions.eventually import InProportion, _in_proportion
 from totum.prover.motions.system import _rates, _said_of_fixed, _taken_as_fixed
@@ -52,6 +53,7 @@ def lasts(
     example: Sequence[object] = (),
     events: Sequence[object] = (),
     so: Sequence[object] = (),
+    when: Sequence[object] = (),
 ) -> bool:
     """Show that something true at the start stays true for as long as the motion goes on.
 
@@ -129,15 +131,44 @@ def lasts(
     they have all happened, and nothing is said of what comes after. An unknown that an event
     changes needs a rate, which can be 0.
 
+    An event made with `first=g >= 0` has to happen: at the first moment after the start at which
+    `g >= 0`, and again at the first moment after each event, and at no other moment. It is then
+    the only event. `g` is below zero at the start, which is assumed as `always` is. This shows:
+
+    4. `g` and its change have a value at every moment, from `given` and `throughout` alone.
+    5. If every claim is true just before the event, with `g == 0` and the change of `g` at least
+       zero, then of what the event makes of that state `g` is below zero, or it is not above zero
+       and its change is below zero.
+
+    **Why that is enough.** By 5 each flight starts with `g` below zero, or at zero and falling, so
+    `g` is below zero for a while, and by 4 it has no jump. So the first moment at which `g >= 0`
+    is a while after the start of the flight, and up to it `g <= 0`. So 1 to 3 may take `g <= 0` as
+    if it were in `throughout`, and they do. At that moment `g` is zero and was below zero just
+    before, so its change there is at least zero. That is what is true just before the event, and
+    the next flight starts as this one did. A clock that the event sets to 0 is then the time since
+    the last event. If the events pile up, as the bounces of a ball that comes to rest do, nothing
+    is said from that moment on. Each unknown in `g` and in its change has a rate or is fixed.
+
     `so` holds claims that follow from the others at every moment, such as a height that is at most
     what the energy allows. Each is shown from `always`, `never_falls`, and `throughout`, which are
-    true at every moment. It does not have to be true with room to spare, or to never fall.
+    true at every moment. It does not have to be true with room to spare, or to never fall. With
+    `when`, each is said only at the moments at which all of `when` is true, and shown from it too,
+    as in `so=[speed >= launch - pull * 2], when=[clock <= 2]`. It does not then help an event.
 
     The evidence of the theorem says what has to be true at the start, what is assumed, and which
     unknowns are taken to be fixed.
     """
     return _lasts(
-        sys._getframe(1).f_code, rates, always, never_falls, throughout, using, example, events, so
+        sys._getframe(1).f_code,
+        rates,
+        always,
+        never_falls,
+        throughout,
+        using,
+        example,
+        events,
+        so,
+        when,
     )
 
 
@@ -154,6 +185,7 @@ def _lasts(
     example: Sequence[object] = (),
     events: Sequence[object] = (),
     so: Sequence[object] = (),
+    when: Sequence[object] = (),
 ) -> bool:
     """`lasts`, for the theorem that `caller` is in: a rule that is built on it asks in its name."""
     changing = _rates(rates)
@@ -166,15 +198,26 @@ def _lasts(
     _choices_hold("lasts", changing, nature)
     helpers, divided_by = _not_zero_by_rates(helpers, changing)
     follows = _as_claims(so, "so")
-    _ask_for_a_start([*nature, *strict, *weak], _as_claims(example, "example"), changing, _LASTS)
-    starts = [f"at the start: '{claim}'" for claim in [*strict, *weak]]
-    starts += [f"at every moment: '{claim}'" for claim in nature]
+    moments = _as_claims(when, "when")
+    if moments and not follows:
+        raise ChemError("`when` says at which moments what is in `so` is true, so give `so` too")
     jumps = _events(events, changing)
+    level, jumps = _has_to_happen(jumps, changing, nature)
+    # What is true at every moment of a flight: `throughout`, and that the level is not above zero.
+    below = [] if level is None else [Claim(-level, ">=")]
+    flight = [*nature, *below]
+    started = [] if level is None else [Claim(-level, ">")]
+    _ask_for_a_start(
+        [*nature, *strict, *weak, *started], _as_claims(example, "example"), changing, _LASTS
+    )
+    starts = [f"at the start: '{claim}'" for claim in [*strict, *weak, *started]]
+    starts += [f"at every moment: '{claim}'" for claim in nature]
     event_claims = [
         *strict,
         *weak,
         *nature,
         *follows,
+        *moments,
         *helpers,
         *_now.given,
         *(claim for one in jumps for claim in one.when),
@@ -182,11 +225,25 @@ def _lasts(
     event_angles = _wave_angles_in(*event_claims, *changing.values(), *(one.steps for one in jumps))
     for one in jumps:
         _refuse_wave_placement(one.steps, event_angles, "events")
-    starts += [f"just before the event '{one}': '{claim}'" for one in jumps for claim in one.when]
+    starts += [
+        f"just before the event '{one}': '{claim}'"
+        for one in jumps
+        if one.first is None
+        for claim in one.when
+    ]
+    starts += [
+        f"the event '{one}' happens at the first moment at which '{one.first}', after the start and"
+        " after each event, and at no other moment"
+        for one in jumps
+        if one.first is not None
+    ]
     followed = [claim.of for claim in [*strict, *weak]]
+    if level is not None:
+        # The level has to change without a jump, and so has its change at the event.
+        followed += [level, *(claim.of for claim in jumps[0].when)]
     # What an event makes, and what holds just before it, is about one moment, as `throughout` is.
-    # So is what follows at each moment.
-    seen = [claim.of for claim in [*nature, *follows]]
+    # So is what follows at each moment, and when.
+    seen = [claim.of for claim in [*nature, *follows, *moments]]
     seen += [part for one in jumps for part in [*one.steps.values(), *(c.of for c in one.when)]]
     assume(starts, caller)
     was_moving = _now.moving
@@ -196,19 +253,22 @@ def _lasts(
     _now.moving = was_moving | changing.keys()
     both = (*strict, *weak)
     kept: list[Jump] = []
+    value = None
     try:
-        _now.given.extend([*nature, *strict, *weak])
+        if level is not None:
+            value = _has_a_level(level, jumps[0], fixed, nature, helpers)
+        _now.given.extend([*nature, *strict, *weak, *started])
         if not _has_a_case(_as_claims(example, "example")):
             raise ChemError(
                 "no state was found that meets all claims of `always`, `never_falls`, and "
                 "`throughout`. If there is one, name it with example=[x == 2, ...]"
             )
         # Each claim with > has a value from those before it, and they are written in that order.
-        strict = _in_order_of_values(strict, fixed, nature, changing)
+        strict = _in_order_of_values(strict, fixed, flight, changing)
         both = (*strict, *weak)
         _now.given[:] = [*fixed, *divided_by]
         _now.given.extend(strict)
-        _use_if_defined(nature)
+        _use_if_defined(flight)
         proofs: list[Proof | InProportion] = []
         for claim in weak:
             rate = Claim(claim.of.change(changing), ">=")
@@ -219,13 +279,13 @@ def _lasts(
                 )
             proofs.append(proof)
             _now.given.append(claim)
-            _use_if_defined(nature)
+            _use_if_defined(flight)
         while_true = _now.given[:]
         # At that one time, a formula may divide by what has just become zero. It says nothing then.
         _now.given[:] = [*fixed, *divided_by]
         just_true = [Claim(claim.of, ">=") for claim in strict]
-        for _ in range(len(strict) + len(weak) + len(nature)):
-            _use_if_defined([*just_true, *weak, *nature])
+        for _ in range(len(strict) + len(weak) + len(flight)):
+            _use_if_defined([*just_true, *weak, *flight])
         if not all(_is_defined(claim.of) for claim in strict):
             raise ChemError("a claim in `always` may come to divide by zero, so multiply it out")
         waiting = [*strict]
@@ -256,10 +316,20 @@ def _lasts(
             waiting = [claim for claim in waiting if not any(claim is one for one in done)]
         # All that is given now was shown from what is true at each moment of a flight, the last
         # one too. What follows is shown from that, as it is written down: from each claim, and
-        # from all of `throughout` that has a value.
+        # from all of `throughout` that has a value. With `when`, from that too, and then it is
+        # not true at each moment, so an event may not use it.
         _now.given[:] = fixed
         _now.given.extend([*strict, *weak])
-        _use_if_defined(nature)
+        _use_if_defined(flight)
+        at_each_moment = _now.given[:]
+        for _ in moments:
+            _use_if_defined(moments)
+        for claim in moments:
+            if not _is_defined(claim.of):
+                raise ChemError(
+                    f"'{claim}' in `when` may divide by zero, so say in `always` or `throughout` "
+                    "why not"
+                )
         for claim in follows:
             if not _is_defined(claim.of):
                 raise ChemError(
@@ -274,10 +344,15 @@ def _lasts(
                 )
             proofs.append(proof)
             _now.given.append(claim.once_shown(proof))
-        at_each_moment = _now.given[:]
+        if not moments:
+            at_each_moment = _now.given[:]
         for one in jumps:
             _now.given[:] = at_each_moment
-            kept.append(_keep_through(one, both, nature, helpers))
+            jump = _keep_through(one, both, flight, helpers)
+            if level is not None:
+                leaves = _leaves(one, level, helpers)
+                jump = replace(jump, level=level, below=below[0], value=value, leaves=leaves)
+            kept.append(jump)
     finally:
         _now.given[:], _now.moving = before, was_moving
     # A share is added up over time, so what is in it is followed as well. One that could be any
@@ -301,9 +376,109 @@ def _lasts(
             always=(*both, *follows),
             proofs=proofs,
             events=kept,
+            so_when=moments,
         )
     )
     return True
+
+
+def _has_to_happen(
+    jumps: Sequence[Event], changing: Mapping[int, Unknown], nature: Sequence[Claim]
+) -> tuple[Unknown | None, list[Event]]:
+    """The level of the event that has to happen, if there is one, and the events with its `when`.
+
+    Just before it, the level is zero, and its change is at least zero, as it was below zero just
+    before. That is what the event takes for true, and nothing more. The change is worked out
+    where what is given of what is fixed, and `throughout`, are true, as a root in the level may
+    need them. That it has a value there is shown later, by `_has_a_level`.
+    """
+    musts = [one for one in jumps if one.first is not None]
+    if not musts:
+        return None, list(jumps)
+    if len(jumps) > 1:
+        raise ChemError(
+            "an event with `first` has to be the only event of its motion: another one could take "
+            "its level above zero where nothing has happened"
+        )
+    [one] = musts
+    assert one.first is not None
+    level = one.first.of
+    _refuse_moving_integrals(level, changing)
+    before = _now.given[:]
+    _now.given[:] = [claim for claim in before if not _mentions(claim.of, changing)]
+    try:
+        for _ in nature:
+            _use_if_defined(nature)
+        rate = level.change(changing)
+    finally:
+        _now.given[:] = before
+    return level, [replace(one, when=(Claim(level, "=="), Claim(rate, ">=")))]
+
+
+def _has_a_level(
+    level: Unknown,
+    one: Event,
+    fixed: Sequence[Claim],
+    nature: Sequence[Claim],
+    helpers: Sequence[Claim],
+) -> Proof | None:
+    """Why the level of an event that has to happen, and its change, have a value at every moment.
+
+    That is shown from what is given of what is fixed, and from `throughout`, and not from what the
+    level is: it has to hold at the moment that the level comes to zero, and after it. None, if
+    they have a value with nothing known, such as a polynomial whose square is hard to show.
+    """
+    _now.given[:] = list(fixed)
+    for _ in nature:  # One may divide by what another says is not zero.
+        _use_if_defined(nature)
+    [_, rising] = one.when
+    if not _is_defined(level) or not _is_defined(rising.of):
+        raise ChemError(
+            f"'{level}' or its change may have no value at a moment of the motion, so say in "
+            "`throughout` why it has: the event happens at the first moment at which it is not "
+            "below zero, and that has to be a moment at which it comes to zero"
+        )
+    exists = _proof_with(Claim(level * level, ">="), helpers)
+    _now.given[:] = []
+    # With nothing known, each has a value: the file then needs no steps for it.
+    plain = _is_defined(level) and _is_defined(rising.of)
+    _now.given[:] = list(fixed)
+    if not exists and not plain:
+        raise ChemError(f"cannot show that '{level}' has a value at every moment")
+    return exists
+
+
+def _leaves(
+    one: Event, level: Unknown, helpers: Sequence[Claim]
+) -> tuple[tuple[Claim, Proof], ...]:
+    """Why the level is below zero just after the event: it is, or it is zero and falls.
+
+    What is given now is all that is true just before the event: each claim, all of `throughout`,
+    and its `when`, which `_keep_through` took.
+    """
+    plain = Claim(-level, ">")
+    later = _after(plain, one, "`always` or `throughout`")
+    proof = _proof_with(later, helpers)
+    if proof:
+        return ((plain, proof),)
+    # Not above zero, and falling: then it is below zero for a while.
+    rate = one.when[1].of
+    found = []
+    for claim in (Claim(-level, ">="), Claim(-rate, ">")):
+        later = _after(claim, one, "`always` or `throughout`")
+        shown = _proof_with(later, helpers)
+        if not shown:
+            case = _a_case([*_now.given, later.opposite()])
+            raise ChemError(
+                f"cannot show that '{level}' is below zero just after the event '{one}', as it has "
+                f"to be for the next flight: of what the event makes of the state, neither is it "
+                f"below zero, nor is it at most zero and falling"
+                + (f". It fails if the event happens at {_spoken(case)}" if case else "")
+                + ". If it comes to zero with no change, as a swing at rest does, the event would "
+                "happen at every moment"
+            )
+        found.append((claim, shown))
+    return tuple(found)
 
 
 def _not_zero_by_rates(

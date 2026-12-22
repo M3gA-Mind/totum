@@ -25,6 +25,8 @@ class Event:
     when: tuple[Claim, ...]
     example: tuple[Claim, ...]
     labels: Mapping[int, str] = field(default_factory=dict, compare=False, repr=False)
+    first: Claim | None = None
+    """If the event has to happen: at the first moment at which this is true, and at no other."""
 
     def __str__(self) -> str:
         """Show each changed state and the formula that replaces it."""
@@ -35,7 +37,10 @@ class Event:
 
 
 def event(
-    steps: Sequence[object], when: Sequence[object] = (), example: Sequence[object] = ()
+    steps: Sequence[object],
+    when: Sequence[object] = (),
+    example: Sequence[object] = (),
+    first: object = None,
 ) -> Event:
     """A sudden change in a motion, such as a bounce, for `lasts` to take in `events`.
 
@@ -48,17 +53,41 @@ def event(
     not say that the event happens, only what is so if it does. The evidence of the theorem lists
     it. With no `when`, the event may happen at any moment.
 
+    With `first`, a comparison with `>=` or `<=`, the event has to happen: at the first moment after
+    the start at which `first` is true, and again at the first moment after each event, and at no
+    other moment. So a clock that it sets to 0 is the time since the last such moment:
+
+        landing = event([(speed, -share * speed), (clock, 0)], first=height <= 0)
+
+    Write it as g >= 0. Then g is below zero at the start, and `lasts` shows that g is not above
+    zero in any flight, and below zero just after each event. See `lasts`.
+
     `example` names one state in which the event can happen, as it does for `given`, if none is
     found.
     """
     after = _pairs(steps, "steps")
     if not after:
         raise ChemError("say what the event does, as in event([(speed, -speed)])")
+    must = None
+    if first is not None:
+        found = _as_claims([first], "first")
+        must = found[0] if found else None
+        if must is None or must.kind != ">=":
+            raise ChemError(
+                "`first` takes one comparison with >= or <=, such as first=height <= 0: the first "
+                "moment at which a formula is above zero may never come, and one with == or != "
+                "does not say from which side it comes. A sign that the event turns round does"
+            )
+        if when:
+            raise ChemError(
+                "an event with `first` happens where its level comes to zero, so it takes no `when`"
+            )
     return Event(
         after,
         tuple(_as_claims(when, "when")),
         tuple(_as_claims(example, "example")),
         {number: _names[number].text for number in after},
+        must,
     )
 
 

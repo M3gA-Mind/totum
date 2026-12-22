@@ -99,6 +99,8 @@ class Shown:
     """Axis, level, and interval of a certified planar return."""
     events: tuple[Jump, ...] = ()
     """For `lasts`: the events that the motion may have, between its flights."""
+    so_when: tuple[Claim, ...] = ()
+    """For `lasts`: the claims of `always` after `start` are said only where all of these are."""
     limits: Mapping[int, Unknown] = field(default_factory=dict)
     """Each in terms of those before it."""
     settling: Settling | None = None
@@ -233,6 +235,16 @@ class Jump:
     when: tuple[Claim, ...]
     proofs: tuple[Proof, ...]
     case: _Case
+    level: Unknown | None = None
+    """If the event has to happen: g, for the first moment at which g >= 0."""
+    below: Claim | None = None
+    """For such an event: that g is not above zero, which each proof about a flight may take."""
+    value: Proof | None = None
+    """For such an event: that g and its change have a value at every moment of a flight."""
+    leaves: tuple[tuple[Claim, Proof], ...] = ()
+    """For such an event: that g is below zero just after it. Each claim is of the state before
+    the event, and its proof is of the claim about what the event makes of that state: g below
+    zero, or g not above zero and its change below zero."""
 
 
 @dataclass(frozen=True, eq=False)
@@ -273,6 +285,7 @@ def _about_motion(
     *,
     example_start: Iterable[Claim] = (),
     convergence: Convergence | None = None,
+    so_when: Iterable[Claim] = (),
 ) -> Shown:
     """Build the common record for a theorem about a motion."""
     return Shown(
@@ -294,4 +307,5 @@ def _about_motion(
         settling=settling,
         clocked=clocked,
         convergence=convergence,
+        so_when=tuple(so_when),
     )
