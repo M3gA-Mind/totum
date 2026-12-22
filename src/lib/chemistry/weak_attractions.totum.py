@@ -583,6 +583,36 @@ def lowest_point(sigma):
     return sigma * exp(log(2) / 6)
 
 
+# Many atoms at their least energy: how close two of them can come.
+
+_CROWD = (
+    "Yuhjtman, A sensible estimate for the stability constant of the Lennard-Jones potential,"
+    " J. Stat. Phys. 160, 1684 (2015), doi:10.1007/s10955-015-1300-3, arXiv:1501.05248,"
+    " Corollary 3.3"
+)
+
+# Yuhjtman's bound in units of the pair's lowest point: he writes the pair energy as
+# r^-12 - 2 r^-6, which is least at r = 1.
+closest_fraction = exact("0.684")
+
+
+def _a_cluster_with_a_size(closest, sigma):
+    """The size and the closest distance are above zero."""
+    return sigma > 0 * sigma and closest > 0 * closest
+
+
+@law(when=_a_cluster_with_a_size, source=_CROWD)
+def no_two_atoms_crowd(closest, sigma):
+    """In a least-energy cluster of Lennard-Jones atoms, no two are closer than 0.684 of the
+    pair's lowest point 2^(1/6) sigma, that is about 0.768 sigma.
+
+    It is proved, not computed, for any number of atoms in three dimensions, all of one kind,
+    whose energy is the sum of Lennard-Jones pair energies with no three-body term. It says
+    nothing about an arrangement that is not of least energy.
+    """
+    return closest > closest_fraction * lowest_point(sigma)
+
+
 # Measured. Argon pair, from a spectrum of the dimer: depth 99.2(10) per cm and distance 3.761(3) A,
 # Herman et al., quoted in arXiv:2304.14719, section 1. Its C6 of 64.2295 atomic units is a
 # calculation (same paper, section 3), not a measurement.
@@ -992,4 +1022,33 @@ def the_pair_has_a_depth_a_size_and_a_distance_above_zero():
     return lennard_jones.applies(0 * depth, depth, size, size) and not any(
         lennard_jones.applies(0 * depth, e, s, r)
         for e, s, r in ((0 * depth, size, size), (depth, 0 * size, size), (depth, size, 0 * size))
+    )
+
+
+@theorem
+def two_atoms_at_their_lowest_point_keep_the_bound():
+    """The least-energy cluster of two atoms is the pair at its lowest point, 2^(1/6) sigma,
+    which is further than the bound; the bound is about 0.768 sigma, so more than half a sigma,
+    and a pair at 0.6 of the lowest point breaks it."""
+    sigma = quantity("0.34 nm")
+    there = lowest_point(sigma)
+    bound = closest_fraction * there
+    return (
+        no_two_atoms_crowd(there, sigma)
+        and not no_two_atoms_crowd(exact("0.6") * there, sigma)
+        and bound < there
+        and 2 * bound > sigma
+        and exact("0.767") * sigma < bound < exact("0.768") * sigma
+        and not no_two_atoms_crowd.applies(there, 0 * sigma)
+    )
+
+
+@theorem
+def an_atom_closer_than_0_65_has_energy_to_spare():
+    """The step of the proof that Yuhjtman checks by hand: -a^-12 + 2 a^-6 + 26.95 a^-3 < 0 at
+    a = 0.65, that is 2 a^6 + 26.95 a^9 < 1, so a pair that close cannot be in a least-energy
+    cluster. It is in the pair's own units, where the lowest point is 1."""
+    a = exact("0.65")
+    return -(a**-12) + 2 * a**-6 + exact("26.95") * a**-3 < 0 and (
+        2 * a**6 + exact("26.95") * a**9 < 1
     )
