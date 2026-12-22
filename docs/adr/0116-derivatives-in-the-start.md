@@ -67,8 +67,11 @@ Decided against:
   derivatives are not done.
 - **Moments that move with the start.** At a return or a first hit, the time moves with the start, and the
   derivative of the state there adds the rate times how the moment moves. The words hold the time.
-- **Other rules.** `encloses` (a derivative at one time, by boxes) and `tells` would need the same check and words.
-  `lasts` has no exact start.
+- **Other rules.** `encloses` (a derivative at one time, by boxes) would need the same check and words. `lasts`
+  has no exact start. `tells` and `goes` take a tangent as `joined` does (added later): the start says where each
+  tangent begins, the second checker asks `_check_tangent` when it reads the statement, as all it needs is the rates,
+  `fixed` and the start, and the words say what the tangents are after the start. The joined that shows an answer
+  or a way needs no tangent, as its claims are shown by its links.
 - **Rates that are not smooth**, and a root, log, atan or Gamma of an unknown without a pair, whose derivative along
   it the rates do not have, even where the flow is differentiable, such as x' = x sqrt(t).
 - **A tangent whose motion ends before x's.** It is refused, though the claim would still be true while both go on:

@@ -65,6 +65,7 @@ from totum.prover import (
     _wholes_in,
 )
 from totum.prover.core.placement import _builds_on_none
+from totum.prover.motions.tangents import _in_the_start
 
 
 @dataclass
@@ -579,7 +580,8 @@ def tells(
     changing = _rates(rates)
     if not changing:
         raise ChemError("nothing moves; say how each unknown changes, such as [(place, speed)]")
-    begun = _as_claims(start, "start")
+    begins_along, tangent = _in_the_start(rates)
+    begun = [*begins_along, *_as_claims(start, "start")]
     ways = [one for one in _listed(endings, "endings", "endings") if isinstance(one, Ending)]
     if not ways or len(ways) != len(list(endings)):
         raise ChemError("`endings` takes what `ending` makes, as in endings=[it_falls, it_leaves]")
@@ -630,6 +632,7 @@ def tells(
                 start=tuple(begun),
                 endings=tuple(ways),
                 open=open_why,
+                tangent=tangent,
             )
         )
         return True
@@ -685,6 +688,7 @@ def tells(
             fixed=frozenset(exact),
             start=tuple(begun),
             endings=tuple(ways),
+            tangent=tangent,
             method=Method(
                 first,
                 tuple(kept),

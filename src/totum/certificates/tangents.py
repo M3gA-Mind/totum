@@ -1,8 +1,9 @@
 """Derivatives in the start: unknowns that say how the state at a time changes with the start.
 
-A statement of "joined" may name pairs (x, vx) and a direction d. Its words then say that at each
-moment vx is the derivative at h = 0 of x at the same time after a start moved by h times d, with
-all else as it was. `_read_tangent` reads the pairs, and `_check_tangent` asks what makes that true.
+A statement of "joined", "tells" or "goes" may name pairs (x, vx) and a direction d. Its words then
+say that at each moment vx is the derivative at h = 0 of x at the same time after a start moved by
+h times d, with all else as it was. `_read_tangent` reads the pairs, and `_check_tangent` asks what
+makes that true.
 
 Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
@@ -37,8 +38,8 @@ def _read_tangent(data: Json, atoms: Sequence[Atom]) -> list[tuple[int, int, Pol
 def _check_tangent(s: Statement) -> None:
     """Ask what makes each tangent the derivative of its unknown in the start, along the direction.
 
-    Only "joined" reads the field (`_FIELDS`). With T the tangents, B the other unknowns that move,
-    X those of B with a tangent, and O the rest of B, it asks:
+    "joined", "tells" and "goes" read the field (`_FIELDS`). With T the tangents, B the other
+    unknowns that move, X those of B with a tangent, and O the rest of B, it asks:
 
     1. each x and each vx has a rate, none is named twice, and no vx is an x;
     2. no rate of B has a tangent in it, at any depth;

@@ -239,7 +239,7 @@ derivative, a `dx` that starts elsewhere, and rates that may have no derivative 
 goes, or that have what the motion's own rates do not: write `(1 + x**2) / sqrt(1 + x**2)` for
 `sqrt(1 + x**2)`, so that one over the root is in the motion. Then the tangents go on exactly as long
 as the motion. An unknown not in `along`, such as a clock, starts where it did: its rate may not lean
-on one that is. Only `joined` says this; another word takes a tangent as rates. The moment is held, so at
+on one that is. Only `joined`, `tells` and `goes` say this; another word takes a tangent as rates. The moment is held, so at
 a return or a first hit, whose time moves with the start, this is not the derivative of the state
 there. See [ADR 116](../../adr/0116-derivatives-in-the-start.md).
 

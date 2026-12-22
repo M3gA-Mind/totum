@@ -655,3 +655,70 @@ def test_the_page_on_joining_shows_what_the_checker_prints() -> None:
     [shown] = re.findall(r"^```text\n(.*?)^```", part, re.M | re.S)
     lines = said(written(program))["a_spring_is_as_far_from_its_start_as_it_was"]
     assert shown.splitlines() == lines[-2:]
+
+
+# --- In how a motion goes, and in a method (`goes`, `tells`) ---------------------------------
+
+AROUND = (
+    SPRING.replace("@theorem\ndef it_swings_as_the_spring", "@theorem\ndef _unused")
+    + """
+a = unknown("a")
+size = ending("its derivative keeps its size", says(always=[k * dx**2 + dv**2 - k <= 0]))
+
+@theorem
+def how_it_goes():
+    return goes(spring, [x == a, v == 0], [size], by=answers(size, [kept]))
+
+@theorem
+def a_method_to_find():
+    with stated("a method that tells it"):
+        return tells(spring, [x == a, v == 0], [size])
+"""
+)
+
+TANGENT_LINE = (
+    "so, at each moment, dx, dv are how x, v change with their start along (1, 0): the derivatives "
+    "of x, v, at the same time after the start, as the start moves along (1, 0) from where it is, "
+    "with all else as it was"
+)
+
+
+def test_goes_and_tells_say_what_the_tangents_are() -> None:
+    """The start of each tangent is at its direction, and the words say what they are, after
+    the start, as `joined` does."""
+    data = written(AROUND)
+    checked = certificates.check(data)
+    assert not checked.problems, checked.problems
+    shown = {name: lines for name, [lines] in checked.theorems}
+    resting = {name: lines for name, [lines], _ in checked.resting}
+    assert shown["how_it_goes"][5:8] == [
+        "given: k > 0",
+        "at first: dx - 1 == 0 and dv == 0 and x - a == 0 and v == 0",
+        TANGENT_LINE,
+    ]
+    assert resting["a_method_to_find"][4:8] == [
+        "k, a are exact numbers, fractions such as 3/7, and never change",
+        "given: k > 0",
+        "at first: dx - 1 == 0 and dv == 0 and x - a == 0 and v == 0",
+        TANGENT_LINE,
+    ]
+
+
+@pytest.mark.parametrize("rule", ["goes", "tells"])
+def test_the_checker_asks_the_tangents_of_goes_and_tells_when_it_reads_them(rule: str) -> None:
+    """What makes a tangent the derivative is asked when the statement is read, as it rests on
+    the rates and the start alone, whether it is shown or stated."""
+    data = written(AROUND)
+    [statement] = [one for one in data["statements"] if one["rule"] == rule]
+    statement["tangent"][0][2] = [["2", []]]
+    assert why(data).endswith("a derivative in the start does not start at its direction")
+    data = written(AROUND)
+    [statement] = [one for one in data["statements"] if one["rule"] == rule]
+    dv = atom(statement, "dv")
+    statement["rates"] = [
+        [n, [["1", [[atom(statement, "dx"), 1]]]] if n == dv else one]
+        for n, one in statement["rates"]
+    ]
+    assert why(data).endswith(
+        "the rate of a derivative in the start is not the derivative of the rates along it"
+    )

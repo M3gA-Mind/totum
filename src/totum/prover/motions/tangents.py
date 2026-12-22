@@ -2,9 +2,9 @@
 
 The first variational equations of x' = f(x) are v' = Df(x) v, from v = d at the start. `tangent`
 works them out by the chain rule (`Unknown.change`) and gives a `Tangent`, a `Motion` with the
-rates of both. `joined` gives it its meaning: it starts each tangent at its direction, holds every
-unknown of the rates that has no rate, and writes the pairs into its statement, where the second
-checker differentiates the rates again (`certificates/tangents.py`).
+rates of both. `joined`, `tells` and `goes` give it its meaning: each starts each tangent at its
+direction, holds every unknown of the rates that has no rate, and writes the pairs into its
+statement, where the second checker differentiates the rates again (`certificates/tangents.py`).
 """
 
 from collections.abc import Sequence
@@ -48,6 +48,19 @@ class Tangent(Motion):
         return [rate for state, rate in self.rates if _number_of(state) not in tangents] + list(
             self.direction
         )
+
+
+def _in_the_start(rates: object) -> tuple[list[Claim], tuple[tuple[int, int, Unknown], ...]]:
+    """For rates that are a `Tangent`: that each tangent starts at its direction, and the pairs
+    that a statement writes. For any other rates, nothing. `tells` and `goes` take a tangent as
+    `joined` does: the start says where each tangent begins, and the words say what it is."""
+    if not isinstance(rates, Tangent):
+        return [], ()
+    pairs = tuple(
+        (_number_of(x), _number_of(v), d)
+        for (x, v), d in zip(rates.along, rates.direction, strict=True)
+    )
+    return rates.starts(), pairs
 
 
 def _number_of(one: Unknown) -> int:
