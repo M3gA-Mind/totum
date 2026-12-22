@@ -18,7 +18,7 @@ Gravity and the universe: curved spacetime around a mass, Einstein's equations, 
 | [`geodesics`](geodesics.totum.py) | Turn a metric into affine rates and prove what stays constant along free fall. |
 | [`gravitational_waves`](gravitational_waves.totum.py) | Ripples from masses circling each other: orbits shrink at the rate the waves carry off. |
 | [`kerr_modes`](kerr_modes.totum.py) | The spin-weighted Teukolsky equation separates on Kerr. One gravitational quadrupole is certified with common angular and radial eigenvalues and the quasinormal boundary conditions. |
-| [`hawking_quanta`](hawking_quanta.totum.py) | Mode mixing gives Hawking and Unruh temperatures. Together with the Kerr first law it fixes the entropy per unit area. |
+| [`hawking_quanta`](hawking_quanta.totum.py) | Mode mixing gives Hawking and Unruh temperatures. Together with the Kerr first law it fixes the entropy per unit area. Bekenstein's bound 2 pi k E R / (hbar c) caps the entropy of anything of a given energy and size, and a black hole meets it. |
 | [`hawking_scattering`](hawking_scattering.totum.py) | The exterior potential bounds massless scalar transmission and the s-wave Hawking power in a fixed frequency band. |
 | [`inflation`](inflation.totum.py) | The hypothesized quadratic inflaton, slow-roll conditions and growth measured in e-folds. |
 | [`kasner_evolution`](kasner_evolution.totum.py) | Check numerical vacuum expansion on a periodic three-torus against continuum residual, Hamiltonian constraint and temporal discretization bounds. |
