@@ -276,12 +276,8 @@ def tin_has_the_most_stable_isotopes():
 # and Mottelson). The band has only even spins, 0, 2, 4, and so on.
 
 # Spinning faster stretches the nucleus, which raises its moment of inertia and lowers each level
-# of the band below the rigid one. Among 31 even-even nuclei from gadolinium to plutonium whose
-# 4+ level is at least 3.25 times their 2+ (ENSDF), the 4+, 6+, and 8+ levels lie within 10% below
-# J (J + 1) / 6 times the 2+. None lies above it by more than its errors: plutonium-244 seems to,
-# by 1.7%, but its 2+ level is known only to 0.4 keV in 44.2.
-_DEFORMED = exact("3.25")
-_STRETCH = exact("0.10")
+# of the band below the rigid one. No law here says by how much: the theorems below report how far
+# some measured bands fall.
 
 
 def moment_of_inertia(first):
@@ -295,32 +291,6 @@ def moment_of_inertia(first):
 def rotor_level(spin, first):
     """The energy of the level of `spin` in a band that rotates rigidly from a 2+ at `first`."""
     return first * spin * (spin + 1) / 6
-
-
-def _a_deformed_band(spin, energy, first, second):
-    """The spin is 4, 6, or 8, the energies are above zero, and the 4+ level `second` is at
-    least 3.25 times the 2+ level `first`, as in a nucleus that is well deformed."""
-    zero = 0 * first
-    return spin in (4, 6, 8) and energy > zero and first > zero and second >= _DEFORMED * first
-
-
-@law(
-    when=_a_deformed_band,
-    source=(
-        "Bohr and Mottelson, Nuclear Structure, Vol. II (1975), ch. 4; the K = 0 rotor of Caprio, "
-        "Structure of collective modes in transitional and deformed nuclei (2003), App. A.4, "
-        "arXiv:nucl-ex/0502004"
-    ),
-)
-def the_band_turns_as_a_stretching_rotor(spin, energy, first, second):
-    """A level of the lowest band of a well-deformed even-even nucleus lies at or below the
-    rigid rotor's, `rotor_level`, by at most 10%.
-
-    Approximate: the 10% is the most that the measured bands fall below it up to spin 8. At
-    higher spin the band can bend back, as pairs of nucleons break and align their spins.
-    """
-    rigid = rotor_level(spin, first)
-    return rigid * (1 - _STRETCH) < energy <= rigid
 
 
 # Level energies of the lowest band, from ENSDF via the IAEA Live Chart of Nuclides.
@@ -344,19 +314,28 @@ _SAMARIUM_152 = {
 _PALLADIUM_106 = {2: measured("511.850(23) keV", "ensdf"), 4: measured("1229.30(4) keV", "ensdf")}
 
 
-def _band_turns(band):
-    """Whether the 4+, 6+, and 8+ levels of `band` lie as the law says."""
-    return all(
-        the_band_turns_as_a_stretching_rotor(spin, band[spin], band[2], band[4])
-        for spin in (4, 6, 8)
-    )
+def _drop(band, spin):
+    """How far the level of `spin` lies below the rigid rotor's, as a share of the rigid one."""
+    return 1 - band[spin] / rotor_level(spin, band[2])
 
 
 @theorem
-def uranium_238_and_ytterbium_170_turn_as_rotors():
-    """Their 4+ levels are 3.30 and 3.29 times their 2+, close to the rigid 10/3, and their 8+
-    levels lie 3.9% and 4.7% below the rigid rotor's."""
-    return _band_turns(_URANIUM_238) and _band_turns(_YTTERBIUM_170)
+def uranium_238_and_ytterbium_170_turn_nearly_as_rigid_rotors():
+    """Their 4+ levels are 3.30 and 3.29 times their 2+, close to the rigid 10/3. Their 4+, 6+,
+    and 8+ levels all lie below the rigid rotor's, the 8+ by 3.9% and 4.7%, as the nucleus
+    stretches."""
+    below = all(
+        _drop(band, spin) > 0 for band in (_URANIUM_238, _YTTERBIUM_170) for spin in (4, 6, 8)
+    )
+    return (
+        below
+        and exact("0.036") < _drop(_URANIUM_238, 8) < exact("0.042")
+        and exact("0.046") < _drop(_YTTERBIUM_170, 8) < exact("0.048")
+        and all(
+            exact("3.28") < band[4] / band[2] < exact("3.31")
+            for band in (_URANIUM_238, _YTTERBIUM_170)
+        )
+    )
 
 
 @theorem
@@ -368,22 +347,12 @@ def a_rotor_has_ten_thirds_and_a_vibrator_two():
 
 
 @theorem
-def a_band_that_is_not_well_deformed_is_refused():
-    """Samarium-152, at 3.01, and palladium-106 are outside the range; its 8+ level lies 23%
-    below the rigid rotor's. A level above the rigid rotor's would break the law."""
-    samarium = the_band_turns_as_a_stretching_rotor.applies(
-        8, _SAMARIUM_152[8], _SAMARIUM_152[2], _SAMARIUM_152[4]
-    )
-    palladium = the_band_turns_as_a_stretching_rotor.applies(
-        4, _PALLADIUM_106[4], _PALLADIUM_106[2], _PALLADIUM_106[4]
-    )
-    uranium = _URANIUM_238[2], _URANIUM_238[4]
-    above = rotor_level(8, uranium[0]) * exact("1.01")
-    inside = the_band_turns_as_a_stretching_rotor.applies(8, above, *uranium)
-    return (
-        not (samarium or palladium)
-        and inside
-        and not (the_band_turns_as_a_stretching_rotor(8, above, *uranium))
+def a_softer_nucleus_falls_further_below_the_rigid_rotor():
+    """Samarium-152, whose 4+ level is 3.01 times its 2+, is less deformed: its 8+ level lies 23%
+    below the rigid rotor's."""
+    ratio = _SAMARIUM_152[4] / _SAMARIUM_152[2]
+    return exact("3.0") < ratio < exact("3.02") and exact("0.22") < _drop(_SAMARIUM_152, 8) < exact(
+        "0.24"
     )
 
 
