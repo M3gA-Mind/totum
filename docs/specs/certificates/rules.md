@@ -221,6 +221,28 @@ exactly as long as that of x. And `start` has `vx - d == 0`. The words then say,
 how x at the same time after the start changes as the start moves along the direction. See
 [ADR 116](../../adr/0116-derivatives-in-the-start.md).
 
+## Numbers that a motion defines
+
+A `numbers` statement may have `follows`, a list of definitions: `name`, `unknowns`, `of` (the arguments),
+`rates` and `start` (one each, in the order of the unknowns), `clock`, `until`, and `timed` and `tangents` where
+they are used. An atom `{"follow": [definition, unknown, arguments, by]}` is one of its numbers at the arguments,
+or with `by` its derivative in that argument. Before any proof, the checker asks that each definition has a plain
+name of its own, distinct unknowns and arguments of no other definition with no bound, one clock (the rate 1, the
+start 0, in no other rate), rates and `until` made of its unknowns and arguments, of smooth kinds, whose
+derivatives along each of them need only what is in the rates, a start made of the arguments, and tangents that
+are the variational equations, and that no unknown of it is in another part of the statement, nor a number in
+`given`.
+
+Three steps give facts. `["ends", d, at, first, names, given, goes, names, given, start, below]` cites a `joined`
+with `first=g >= 0` and a `lasts_for`, each about the motion as written (the same rates, start and g, unknown by
+unknown), with the given of each shown at `at`, the start of the `lasts_for` and `g < 0` at the definition's start;
+`first` has the rate of g above zero among its claims. It gives the numbers at `at` a value, and the facts that the
+clock there is above 0 and at most the time of the `lasts_for`, and each claim of `first` with the numbers put in.
+`["at_end", d, at, first, names, given]` gives the claims of another such `joined`. `["jet", atom]` gives the
+derivative: `J (G . f) + G . w + dg/da == 0` for the clock, `J - w_x - f_x J_s == 0` for another unknown. In `use`,
+such an atom stands only for one of a definition with the same key. See
+[ADR 119](../../adr/0119-numbers-a-motion-defines.md).
+
 ## One induction that rests on another
 
 A `kept` step names, for each atom of the earlier statement, the unknown here that it is. The checker asks that each

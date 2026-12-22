@@ -78,6 +78,8 @@ class Atom:
     side: int = 0
     abel: bool = False
     jet: Jet | None = None
+    follow: Follow | None = None
+    """For a number that a motion defines (ADR 119): which definition, unknown and derivative."""
 
 
 _ANALYTIC = ("atan", "erf_integral", "gamma", "gamma_prime")
@@ -131,6 +133,23 @@ class Jet:
     order: int
     index: tuple[int, ...]
     result_dimension: tuple[int, ...]
+
+
+@dataclass(frozen=True)
+class Follow:
+    """A number that a motion of the statement defines, at the arguments in `members` (ADR 119).
+
+    `definition` is its place in the statement's list of definitions, and `unknown` the place of
+    the unknown in that definition: the number is what the unknown is at the moment at which the
+    motion from the start at the arguments ends. With `by`, it is the derivative of that number
+    in the argument at that place, with the moment moving too. `by_name` is the name of that
+    argument, for the words.
+    """
+
+    definition: int
+    unknown: int
+    by: int | None = None
+    by_name: str = ""
 
 
 def _jet_dependencies(atom: Atom) -> set[int]:

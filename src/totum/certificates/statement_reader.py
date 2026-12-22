@@ -27,6 +27,7 @@ from .core import (
     _ask,
     _only,
 )
+from .follows import _check_definitions, _read_definitions
 from .formulas import (
     _ask_held_still,
     _exact_angle_wave,
@@ -102,7 +103,7 @@ _FIELDS = {
     "finite_spectrum": {"finite_spectrum"},
     "hopf": {"hopf"},
     "network_production": {"production"},
-    "numbers": {"proofs", "matrix_rank"},
+    "numbers": {"proofs", "matrix_rank", "follows"},
     "partials": {"proofs", "matrix_rank", "residuals", "given_residuals"},
     "cases": {"on", "proofs"},
     "each_n": {"each", "large", "varies", "grows", "proofs"},
@@ -657,6 +658,16 @@ def _read_claims(data: Json, atoms: list[Atom], about: str) -> Statement:
         "fixed number of a motion by these rules: " + ", ".join(_WHOLE_IN_MOTION),
     )
 
+    _ask(
+        data["rule"] == "numbers" or all(atom.kind != "follow" for atom in atoms),
+        "a number that a motion defines is only for a claim about numbers, so far",
+    )
+    follows = _read_definitions(data["follows"], atoms) if "follows" in data else []
+    _ask(
+        bool(follows) or all(atom.kind != "follow" for atom in atoms),
+        "a number is defined by no motion of the statement",
+    )
+
     def claims(word: str) -> list[Claim]:
         found = [(kind, _polynomial(of, n)) for kind, of in data.get(word, [])]
         _ask(all(kind in _KINDS for kind, _ in found), "a claim is of no known kind")
@@ -765,6 +776,9 @@ def _read_claims(data: Json, atoms: list[Atom], about: str) -> Statement:
         by=by,
         first=first,
     )
+    if follows:
+        statement.follows = follows
+        _check_definitions(statement)
     if _EVERYWHERE & data.keys():
         _ask(
             data["rule"] in _FIELDS_IN_MOTION,

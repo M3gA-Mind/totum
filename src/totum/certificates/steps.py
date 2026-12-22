@@ -34,6 +34,7 @@ from .core import (
     Refused,
     _ask,
 )
+from .follows import _at_end, _ends, _jet, _placed_number
 from .formulas import (
     _VALUED,
     _at,
@@ -57,7 +58,7 @@ from .polynomials import (
     _times,
     _whole_valued,
 )
-from .statements import Premise, Statement
+from .statements import Definition, Premise, Statement
 from .wave_integrals import _nonnegative_factor, _wave_angle_atoms
 
 
@@ -99,6 +100,8 @@ class Run:
         """Each `increases` step of this proof: the unknown that runs, the ends, and the formula."""
         self.premises: Sequence[Premise] = ()
         """What the statement takes for true at every point, for `at_point` and `differentiated`."""
+        self.definitions: Sequence[Definition] = ()
+        """The motions of the statement that define numbers, for `ends`, `at_end` and `jet`."""
 
     def _waves_follow(self) -> None:
         """A wave has a value wherever its angle has one, so it is there with the angle.
@@ -128,6 +131,10 @@ class Run:
         """Take every step, or refuse."""
         for step in steps:
             word, *rest = step
+            if isinstance(word, str) and word in _FOLLOWS:
+                # A step about numbers that a motion defines (ADR 119): see `follows.py`.
+                _FOLLOWS[word](self, step)
+                continue
             act = getattr(self, f"_{word}", None)
             _ask(isinstance(word, str) and word in _STEPS and act is not None, f"unknown: {word!r}")
             assert act is not None
@@ -182,7 +189,7 @@ class Run:
             elif one.kind == "integral":
                 # What it is in the state is its value, not how that value was checked.
                 self._let_exist_with_parts(_atoms_in(one.value))
-            elif one.kind in ("least", *_COMPLEX_GAMMA, "jet"):
+            elif one.kind in ("least", *_COMPLEX_GAMMA, "jet", "follow"):
                 self._let_exist_with_parts({a for member in one.members for a in _atoms_in(member)})
             else:
                 self._let_exist_with_parts(_atoms_in(one.of))
@@ -1020,7 +1027,12 @@ class Run:
         placed.ask_for(needed, given)
         placed.ask_for_bounds(bounds)
         kind, shown = claims[which]
-        self.facts.append((kind, placed.put(shown)))
+        put = placed.put(shown)
+        # A claim there has a value wherever what it is given holds, and so has each number that a
+        # motion defines in it (ADR 119): its proof there showed that.
+        self.exist |= {atom for atom in _atoms_in(put) if self.atoms[atom].kind == "follow"}
+        self._waves_follow()
+        self.facts.append((kind, put))
 
     def _kept(
         self, number: Json, which: Json, at: Json, names: Json, given: Json, each: Json
@@ -1113,6 +1125,7 @@ _STEPS |= {"import", "increases", "floor", "whole", "multiple"}
 _STEPS |= {"exp", "exp_zero", "exp_add", "exp_log", "log_exp", "exp_mono", "log_mono"}
 _STEPS |= {"exp_bound", "exp_strict", "exp_quadratic", "exp_midpoint", "log_bound", "log_enclosure"}
 _STEPS |= {"box_bound", "box_equation", "at_point", "differentiated"}
+_FOLLOWS = {"ends": _ends, "at_end": _at_end, "jet": _jet}
 
 _STEPS |= {
     "pi_positive",
@@ -1310,7 +1323,10 @@ class Placed:
                 "an integral or a least is not put in for another value yet",
             )
             _ask(atom.kind != "floor", "a floor is not put in for another value yet")
-            if atom.jet is not None and other.rule not in _NUMBERS:
+            if atom.follow is not None:
+                _ask(not law, "a law takes no number that a motion defines, yet")
+                value = _placed_number(run, other, atom, entry, self.put)
+            elif atom.jet is not None and other.rule not in _NUMBERS:
                 value = run.read(entry)
                 self._ask_same_jet(atom, value)
             elif law and atom.kind in (*_COMPLEX_GAMMA, "sin", "cos"):

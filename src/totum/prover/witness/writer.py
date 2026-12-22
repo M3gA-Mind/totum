@@ -31,6 +31,7 @@ from totum.prover.proofs import (
     ByLeast,
     ByRates,
     ByRoot,
+    Ended,
     FromCircle,
     FromClaim,
     FromLaw,
@@ -103,6 +104,16 @@ class _Writer:
         one = self.table.atoms[atom]
         if one.kind in ("unknown", "open", "box_root") or atom in self.exist:
             return True
+        if one.kind == "follow":
+            # It has a value only by the step that gives it one, such as `ends` (ADR 119).
+            made_of = self.table.made_of[atom]
+            for claim in given:
+                step = claim.shown_by
+                used = isinstance(step, Use) and atom in _atoms_in(self.table.formula(claim.of))
+                if used or (isinstance(step, Ended) and made_of.number in step.valued):
+                    self.claim(claim, given)
+                    return atom in self.exist
+            return False
         if one.kind == "integral" and one.opaque:
             self.let_exist(set(_window_parts(one)), given)
             self.exist.add(atom)
@@ -184,7 +195,7 @@ class _Writer:
                 one = self.table.atoms[atom]
                 if one.kind == "integral":
                     waiting += [*_atoms_in(one.value), *(_window_parts(one) if one.opaque else [])]
-                elif one.kind in (*_COMPLEX_GAMMA, "jet"):
+                elif one.kind in (*_COMPLEX_GAMMA, "jet", "follow"):
                     waiting += [part for arg in one.members for part in _atoms_in(arg)]
                 else:
                     waiting += _atoms_in(one.of)
@@ -349,17 +360,88 @@ class _Writer:
             fact = self.proof(claim.shown_by)
         elif isinstance(claim.shown_by, Use):
             fact = self.use(claim.shown_by, self._before(claim, given))
+            # What it says has a value here, and so has each number that a motion defines in it.
+            formula = self.table.formula(claim.of)
+            self.exist |= {a for a in _atoms_in(formula) if self.table.atoms[a].kind == "follow"}
         elif isinstance(claim.shown_by, Kept):
             fact = self.kept(claim, claim.shown_by, given)
         elif isinstance(claim.shown_by, ByRates):
             fact = self.by_rates(claim)
         elif isinstance(claim.shown_by, AtPoint):
             fact = self.at_point(claim.shown_by, given)
+        elif isinstance(claim.shown_by, Ended):
+            fact = self.ended(claim.shown_by, given)
         else:
             fact = self._taken(claim, self._before(claim, given))
         self.claims[id(claim)] = fact
         self.keep.append(claim)
         return fact
+
+    def ended(self, why: Ended, given: Sequence[Claim]) -> int:
+        """A fact of `ends`, `at_end`, or of a derivative: the step is written once (ADR 119)."""
+        # Imported here: the steps are records of `motions/follows.py`, which uses the prover.
+        from totum.prover.motions.follows import AtEndStep, EndsStep, JetStep
+
+        step = why.step
+        if id(step) not in self.proofs:
+            if isinstance(step, JetStep):
+                for one in step.after:
+                    self.claim(one, given)
+                first = self.add("jet", self.table.name(step.name))
+                for claim in step.facts:
+                    self.table.formula(claim.of)
+                self.exist.add(self.table.name(step.name))
+            else:
+                assert isinstance(step, EndsStep | AtEndStep)
+                first = self.end_step(step, given)
+            self.proofs[id(step)] = first
+            self.keep.append(step)
+        return self.proofs[id(step)] + why.which
+
+    def end_step(self, step: Any, given: Sequence[Claim]) -> int:
+        """Write `ends` or `at_end`, after the facts that it needs, and give its first fact."""
+        from totum.prover.motions.follows import EndsStep
+
+        d = step.definition
+        index = self.table.definition(d)
+        at = [self.table.formula(one) for one in step.at]
+        self.let_exist({atom for one in at for atom in _atoms_in(one)}, given)
+
+        def names(shown: Shown) -> tuple[int, list[int | None]]:
+            number = self.book.number(shown)
+            table = self.book.tables[number]
+            own = (*d.unknowns, *d.arguments)
+            return number, [table._names.get(one.number) for one in own]
+
+        first, first_names = names(step.first)
+        first_given = [self.proof(one) for one in step.first_given]
+        if isinstance(step, EndsStep):
+            goes, goes_names = names(step.goes)
+            goes_given = [self.proof(one) for one in step.goes_given]
+            begins = [self.proof(one) for one in step.begins]
+            below = self.proof(step.below)
+        # Every number at the end is an atom here, and so is each atom of what is said of them.
+        for k in range(len(d.unknowns)):
+            self.table.formula(d._entry(k, None, step.at))
+        for claim in step.facts:
+            self.table.formula(claim.of)
+        data = [_data(one) for one in at]
+        if isinstance(step, EndsStep):
+            self.steps.append(
+                [
+                    *("ends", index, data, first, first_names, first_given),
+                    *(goes, goes_names, goes_given, begins, below),
+                ]
+            )
+        else:
+            self.steps.append(["at_end", index, data, first, first_names, first_given])
+        start = self.count
+        self.count += len(step.facts)
+        for k in range(len(d.unknowns)):
+            self.exist.add(self.table.name(_names[_alone_number(d._entry(k, None, step.at))]))
+        for claim in step.facts:
+            self.exist |= self._closed(_atoms_in(self.table.formula(claim.of)))
+        return start
 
     def at_point(self, at: AtPoint, given: Sequence[Claim]) -> int:
         """A premise at every point, at one point: with formulas for its points, all at once."""
@@ -854,6 +936,13 @@ class _Writer:
                 formula = _alone(self.table.inverse(*made_of))
             else:
                 formula = self.table.formula(value)
+            if kind == "follow":
+                # It stands for the same number here, which the use gives a value (ADR 119).
+                for n in _atoms_in(formula):
+                    for member in self.table.atoms[n].members:
+                        self.let_exist(_atoms_in(member), given)
+                found.append(_data(formula))
+                continue
             self.let_exist(_atoms_in(formula), given)
             if kind == "root":
                 with self.within(given):
@@ -907,6 +996,12 @@ class _Inside(_Writer):
         if claim.shown_by is None:
             raise NotWritten(f"'{claim}' is taken for true inside an interval")
         return super().claim(claim, given)
+
+
+def _alone_number(one: Unknown) -> int:
+    [(monomial, _)] = one.top.items()
+    [(number, _)] = monomial
+    return int(number)
 
 
 def _witness_names(claims: Sequence[Claim]) -> list[_Name]:

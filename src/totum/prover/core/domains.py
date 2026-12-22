@@ -44,6 +44,13 @@ def _is_defined_value(formula: Unknown, divisors_shown: set[_Below] | None = Non
         for arg in name.jet.arguments
         for key in arg.below
     )
+    divisors.extend(
+        key
+        for name in names
+        if name.follow is not None
+        for arg in name.follow.arguments
+        for key in arg.below
+    )
     for key in divisors:
         if divisors_shown is not None and key in divisors_shown:
             continue
@@ -67,7 +74,26 @@ def _is_defined_value(formula: Unknown, divisors_shown: set[_Below] | None = Non
             or _is_not_zero(name.inverse)
             or (name.squared is not None and _is_not_zero(name.squared))
         )
+        and (name.follow is None or _ended(name))
         for name in names
+    )
+
+
+def _ended(name: _Name) -> bool:
+    """Whether a number that a motion defines was given a value by a step such as `ends`.
+
+    A claim that another theorem shows of it, used here, gives it one too: that theorem showed
+    that it has a value wherever what it was given holds, and that was shown here.
+    """
+    from totum.prover.proofs import Ended, Use
+
+    return _now.reading or any(
+        (isinstance(claim.shown_by, Ended) and name.number in claim.shown_by.valued)
+        or (
+            isinstance(claim.shown_by, Use)
+            and name.number in {one.number for one in _all_names_in(*_parts_of(claim.of))}
+        )
+        for claim in _now.given
     )
 
 

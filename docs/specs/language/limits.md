@@ -150,6 +150,12 @@ A nilpotent matrix uses rate zero by default.
 [`two_state_relaxation`](../markov.md#two-state-relaxation) needs nonnegative rates whose sum is
 provably positive. Rates share a unit and are unitless or in inverse time.
 
+[`follow`](../every-case/numbers-a-motion-defines.md) defines numbers for claims of `show` alone, so far: not
+in what is given, not in the rates or claims of another motion, and not where something holds at every point. Its
+start and its `at_time` are sums of products of the arguments and pi, its rates and `until` are smooth, and only
+first derivatives in an argument are given. `ends` takes a `lasts_for` as what shows that the motion goes on, and
+not `reaches` or a `joined` with `by`. A motion that starts on its level (`leaving`) is not taken.
+
 [`tangent`](../every-case/joining.md#derivatives-in-the-start) gives first derivatives in the start
 only, at a time held fixed: not second ones, and not the derivative at a return or a hit whose
 moment moves with the start. Its rates are made of sums, products, roots, one over, waves, e,

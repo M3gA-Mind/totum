@@ -34,11 +34,12 @@ from totum.prover.core.unknowns import (
     _is_plain,
     _mentions,
     _note_measurements,
+    _parts_of,
     _said_of_forgotten,
 )
 from totum.prover.motion import Shown
 from totum.prover.polynomials import Polynomial, add
-from totum.prover.proofs import AtPoint, ByRates, FromClaim, Kept, Proof, Sum, Use, _Fact
+from totum.prover.proofs import AtPoint, ByRates, Ended, FromClaim, Kept, Proof, Sum, Use, _Fact
 
 
 class Claim:
@@ -56,7 +57,7 @@ class Claim:
         """Claim that `of` is `kind` zero. `sides` is for one that compares two formulas: the
         larger one, then the smaller. `monotone.py` reads them, and nothing else does."""
         self.of, self.kind, self.sides = of, kind, sides
-        self.shown_by: Proof | Use | Kept | ByRates | AtPoint | None = None
+        self.shown_by: Proof | Use | Kept | ByRates | AtPoint | Ended | None = None
         """Why it may be used, if it is not assumed but follows from what was given before it."""
         self.same_as: Claim | None = None
         self._parts: Polynomial | None = None
@@ -77,7 +78,7 @@ class Claim:
             facts.append(_Fact(add({}, top, -1), False, FromClaim(self, split, True)))
         return facts
 
-    def once_shown(self, by: Proof | Use | Kept | ByRates | AtPoint) -> Claim:
+    def once_shown(self, by: Proof | Use | Kept | ByRates | AtPoint | Ended) -> Claim:
         """The same claim, to be given to what comes next, with why it is so."""
         known = Claim(self.of, self.kind)
         known.shown_by, known.same_as = by, self
@@ -129,6 +130,19 @@ class Claim:
         if any(name.trig is not None or name.pi_symbol or name.whole_turn for name in names):
             note(trig=True)
         if not _is_defined(self.of):
+            from totum.prover.core.domains import _ended  # It imports this module.
+
+            waiting = [
+                one
+                for one in _all_names_in(*_parts_of(self.of))
+                if one.follow is not None and not _ended(one)
+            ]
+            if waiting:
+                raise ChemError(
+                    f"'{self}' speaks of {waiting[0].text}, a number that a motion defines, which "
+                    "has a value only where the motion gets to its end: show that with `ends` in "
+                    "`using` of `show`"
+                )
             lost = _forgotten(self.of)
             seen = Unknown(self.of.top, self.of.below, self.of.dimension)
             what = (

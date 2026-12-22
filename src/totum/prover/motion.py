@@ -195,6 +195,7 @@ class Shown:
 
         if self.everywhere:
             self._ask_premises()
+        self._ask_defined_numbers()
         if self.rule not in FIELDS_IN_MOTION and (self.rates is not None or self.rule == "repeats"):
             said = [*self.given, *self.always, *self.start, *self.throughout, *self.goal]
             # The ways of `goes`, and what it assumes, are what it says too.
@@ -210,6 +211,36 @@ class Shown:
                     f"a field is not taken in a motion under the rule '{self.rule}' yet; only "
                     f"{', '.join(FIELDS_IN_MOTION)} take one"
                 )
+
+    def _ask_defined_numbers(self) -> None:
+        """Refuse a number that a motion defines outside a claim about numbers, or in what is given.
+
+        `certificates/` asks the same (ADR 119): it is for claims about numbers alone, so far, and
+        the unknowns and arguments of its motion are in no other part of the statement.
+        """
+        from totum.prover.core.unknowns import _all_names_in, _parts_of
+
+        said = [*self.given, *self.always, *self.start, *self.throughout, *self.goal]
+        formulas = [*(self.rates or {}).values(), *(claim.of for claim in said)]
+        names = _all_names_in(*(part for one in formulas for part in _parts_of(one)))
+        defined = [name for name in names if name.follow is not None]
+        if not defined:
+            return
+        if self.rule != "numbers":
+            raise ChemError(
+                "a number that a motion defines is only for a claim about numbers, with `show`, "
+                f"so far, and not for the rule '{self.rule}'"
+            )
+        own = {
+            one.number
+            for name in defined
+            for one in (*name.follow.definition.unknowns, *name.follow.definition.arguments)  # type: ignore[union-attr]
+        }
+        if any(name.number in own for name in names):
+            raise ChemError(
+                "the unknowns and arguments of a motion that defines numbers are its own: speak of "
+                "its numbers at other formulas"
+            )
 
     def _ask_premises(self) -> None:
         """Refuse a premise at every point that this rule cannot write, or that is not fresh."""

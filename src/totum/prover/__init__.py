@@ -211,6 +211,10 @@ from totum.prover.motions.eventually import InProportion as InProportion
 from totum.prover.motions.eventually import eventually as eventually
 from totum.prover.motions.eventually import happens as happens
 from totum.prover.motions.eventually import returns as returns
+from totum.prover.motions.follows import Follow as Follow
+from totum.prover.motions.follows import at_end as at_end
+from totum.prover.motions.follows import ends as ends
+from totum.prover.motions.follows import follow as follow
 from totum.prover.motions.lasting import gronwall as gronwall
 from totum.prover.motions.lasting import lasts as lasts
 from totum.prover.motions.lasting import lift_angle as lift_angle

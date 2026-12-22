@@ -202,6 +202,19 @@ class AtPoint:
 
 
 @dataclass(frozen=True, eq=False)
+class Ended:
+    """A fact of a step about numbers that a motion defines: `ends`, `at_end`, or a derivative.
+
+    `step` is what the writer writes (`motions/follows.py`), `which` the place of this fact among
+    those that it gives, and `valued` the names that have a value once it is taken (ADR 119).
+    """
+
+    step: object
+    which: int
+    valued: frozenset[int]
+
+
+@dataclass(frozen=True, eq=False)
 class ByRates:
     """A claim is that something is not zero, and a rate of the motion divides by it."""
 

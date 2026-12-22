@@ -20,6 +20,7 @@ so does a test such as `isinstance(x, Quantity)`.
 | `Amplitude` | `amplitude`, `phase` | a complex number whose two parts are quantities |
 | `Unknown` | `unknown`, `angle`, `integer`, `integral`, indexed family members and prefixes, and arithmetic with them | a formula in numbers that nobody has chosen |
 | `Field` | `field` | a scalar profile of unknown shape, callable with one formula per coordinate |
+| `Follow` | `follow` | a motion that defines numbers: `end(x)` is its unknown x at the moment that it ends, a function of its arguments, `end(x, by=a)` its derivative in one; `motion`, `moving` and `starts()` write the theorems that `ends` cites |
 | `Motion` | `motion`, `+` | immutable state and rate pairs; addition sums rates of shared states; `model.equilibrium(state)` derives a coordinate of a nonsingular affine system of up to six states |
 | `Vector`, `Matrix` | `vector`, `matrix`, `cross`, `transpose`, `@` | a fixed list or grid of numbers or formulas; vectors also admit exact algebraic entries for Hermitian dot products |
 | `Structure` | `H * 2 + O` | a formula: which atoms, and not how they are joined |

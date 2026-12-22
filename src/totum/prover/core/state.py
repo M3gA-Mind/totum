@@ -28,6 +28,7 @@ if TYPE_CHECKING:
     from totum.prover.core.premises import Premise
     from totum.prover.core.unknowns import Unknown
     from totum.prover.integrals.records import _Integral, _Open
+    from totum.prover.motions.follows import _Applied
 
 
 _PLAIN: Dimension = parse_unit("").dimension
@@ -101,6 +102,8 @@ class _Name:
     """For the angle `2 * pi * k`, with `whole_turn_of` the whole number k."""
     whole_turn_of: Polynomial | None = None
     jet: _Jet | None = None
+    follow: _Applied | None = None
+    """For a number that a motion defines: which one, at which arguments (ADR 119)."""
 
 
 _names: list[_Name] = []
@@ -177,6 +180,9 @@ class _Now(threading.local):
         self.proved: list[tuple[Claim, Proof]] | None = None
         """Each claim that `show` shows, with its proof, while something listens: a help that is a
         function shows what it returns where it is called, and that proof is kept for the claim."""
+        self.reading = False
+        """While what another theorem shows is put in here: a number that a motion defines in it
+        has a value there, which that theorem showed (ADR 119)."""
         self.formulas: dict[int, Unknown] = {}
         """While `same_for_all` runs what it says, each of its numbers with its formula, which is
         given then. A case that is tried works each number out from its formula."""

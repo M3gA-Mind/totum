@@ -73,6 +73,7 @@ earlier rows of the same table, so there are no cycles. The table is in the orde
 | `atom_reader.py` | 880 | Reads atoms, jets, integrals, and motions from the file, and refuses what is not well formed |
 | `statements.py` | 273 | `Statement`, `Premise`, `Ending`, `Says`, `Emergence`, and `_Cited` (what a proof reads) |
 | `tangents.py` | 133 | Derivatives in the start: that each tangent of a `joined` is the derivative of its unknown in the start |
+| `follows.py` | 900 | Numbers that a motion defines: reading and checking definitions, the steps `ends`, `at_end` and `jet`, and what such an atom may stand for |
 | `steps.py` | 1,435 | The steps of a proof: `Run`, which goes through them, and `Placed`; the largest part to trust |
 | `points.py` | 186 | A premise at every point, at one point: the steps `at_point` and `differentiated`, and what a statement that builds on one takes |
 | `premises.py` | 181 | What holds of fields at every point: reading it, and the example fields that meet it |

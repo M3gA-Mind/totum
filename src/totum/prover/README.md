@@ -70,6 +70,7 @@ where it imports. A folder's `__init__.py` has its own table and a longer accoun
 | `motions/eventually.py` | `eventually`, `happens`, `returns`, and the claims in proportion |
 | `motions/lasting.py` | `lasts`, `gronwall`, `lift_angle`, `no_closed_orbit` |
 | `motions/stretch.py` | `lasts_for`: a motion goes on for a time, in a box where its rates are smooth |
+| `motions/follows.py` | `follow`, `ends`, `at_end`: numbers that a motion defines, at the moment that it ends |
 | `motions/limits.py` | `hits`, `settles`, `settles_at` |
 
 ### `integrals/`: definite integrals

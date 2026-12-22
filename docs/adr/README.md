@@ -37,6 +37,8 @@ theorems and keeps the arguments of analytic atoms in their certificates.
 
 [ADR 116](0116-derivatives-in-the-start.md) records `tangent`, derivatives of a motion's state at a time in its start, which `joined` says and the second checker differentiates again.
 
+[ADR 119](0119-numbers-a-motion-defines.md) records `follow`, numbers that a motion defines, such as how long a ball is in the air as a function of its throw, with the step `ends` that gives them a value and their derivatives in the arguments, with the moment moving.
+
 [ADR 117](0117-clocks-that-restart-at-events.md) records events that have to happen, with `first`, so that a clock they start again is the time since the last one, and `so` with `when`, said only at some moments.
 
 [ADR 118](0118-either-side-of-a-question.md) adds `whether`, a question about numbers that prints the same words whichever side is shown, with the side in a last line.
