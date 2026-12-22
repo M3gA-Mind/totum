@@ -634,3 +634,58 @@ def test_the_checker_asks_an_event_that_has_to_happen_for_all_it_shows(
     assert why(data) == (
         "trips: an event that has to happen shows that its level has a value, and what it leaves"
     )
+
+
+# --- Whole numbers (ADR 108) ---
+
+WHOLE_TRIP = """
+t, n = unknown("t"), unknown("n")
+k = unknown("k", whole=True)
+again = event([(t, 0), (n, n + 1)], first=t - k**2 - 1 >= 0)
+
+
+@theorem
+def trips():
+    return lasts(
+        [(t, 1), (n, 0)],
+        always=[],
+        never_falls=[n >= 0, t >= 0],
+        events=[again],
+        so=[t <= k**2 + 1],
+    )
+"""
+
+
+def test_a_whole_number_in_the_level_of_an_event_that_has_to_happen_is_fixed() -> None:
+    data = written(WHOLE_TRIP)
+    assert said(data)["trips"][:5] == [
+        "k is a whole number",
+        "t changes at the rate 1",
+        "n changes at the rate 0",
+        "k never changes",
+        "at the first moment after the start at which t - k**2 - 1 >= 0, and at the first after "
+        "each event, an event happens, and at no other: t becomes 0, n becomes n + 1",
+    ]
+    data["statements"][-1]["fixed"] = []
+    assert why(data) == "trips: a whole number of a motion is fixed: it never changes"
+
+
+WHEN_WHOLE = """
+x, k = unknown("x"), unknown("k", whole=True)
+
+
+@theorem
+def it():
+    return lasts([(x, 1)], [], never_falls=[x >= 0], so=[x + 1 >= 0], when=[x <= k])
+"""
+
+
+def test_a_whole_number_in_when_is_fixed() -> None:
+    """The words say that k never changes. A file that takes it out of `fixed` is refused, as
+    one that takes out a whole number that the claims speak of is."""
+    data = written(WHEN_WHOLE)
+    assert "k never changes" in said(data)["it"]
+    statement = data["statements"][-1]
+    k = next(i for i, one in enumerate(statement["atoms"]) if one.get("whole") == "k")
+    statement["fixed"] = [one for one in statement["fixed"] if one != k]
+    assert why(data) == "it: a whole number of a motion is fixed: it never changes"

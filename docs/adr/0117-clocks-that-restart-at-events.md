@@ -68,3 +68,10 @@ prover wrote and that was changed by hand.
 - `first` with `==`. It does not say from which side the level comes. A sign that the event turns round does.
 - A start at a crossing, with `g == 0`. Start just after it.
 - Saying how often the events come, or that they come at all. A `hits` from one event to the next says that.
+
+## Whole numbers
+
+A whole number ([ADR 108](0108-whole-numbers-in-motions.md)) in the level of an event that has to happen, in what
+it makes, or in a `when` of `so` is fixed, as every whole number of a motion is. The event's rule asks it of the
+level and of what the event makes (`_check_event`, from the `when` that it makes), and `_check_lasts` of `when`, as
+both are read after the statement is.
