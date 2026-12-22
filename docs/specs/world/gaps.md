@@ -101,7 +101,7 @@ See the longstanding [library gaps](../world-gaps.md) and the [December audit](.
 
 ## Planned cell programs
 
-The [Cells layer](../world.md#cells) covers conserved pools, an E. coli core network with yield
+The [Cells layer](../world/cells.md#cells) covers conserved pools, an E. coli core network with yield
 and feasibility proofs, and populations sharing a substrate.
 [ADR 89](../../adr/0089-state-what-a-cell-model-may-claim.md).
 
