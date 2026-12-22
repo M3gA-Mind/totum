@@ -70,6 +70,7 @@ from totum.prover import (
     _written_out,
 )
 from totum.prover.core.placement import _builds_on_none
+from totum.prover.core.premises import _taken_here
 from totum.prover.core.unknowns import _all_names_in, _parts_of
 from totum.prover.motions.lasting import _refuse_moving_integrals
 
@@ -913,7 +914,7 @@ def _ask_premises_here(placed: Placed, shown: Shown) -> None:
     Else what that theorem shows of the fields that meet it would be said here of every field.
     """
     for premise in shown.everywhere:
-        if not any(premise is here for here in _now.everywhere):
+        if not _taken_here(premise):
             raise ChemError(
                 f"'{placed.of.name}' takes for true what holds at every point, which is not taken "
                 "here: put this claim in the same `everywhere` block"

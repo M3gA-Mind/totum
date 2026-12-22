@@ -136,6 +136,66 @@ text. Inside `stated`, `numbers` are the numbers alone, as `[C]`, and the stated
 
 See [the limits](limits.md#numbers-the-same-for-all) and [ADR 110](../../adr/0110-numbers-the-same-for-all.md).
 
+## Fields that are known to exist
+
+`same_for_all` may choose a field too, paired with its witness: a polynomial in the field's coordinates and its
+list. Inside `show`, `claimed_everywhere(claims, at=[...], where=[...], show=...)` says what is claimed of it at
+every point. Here there is a function U, made of k alone, with U' = k y + 4 y^3 on the band |y| < 1, with which the
+energy never falls while the motion stays there:
+
+```python totum
+x, v, E, k, q, y = (unknown(n) for n in ("x", "v", "E", "k", "q", "y"))
+U = field("U", "1", of=[q], order=2)
+spring = [(x, v), (v, -k * x - 4 * x**3)]
+
+
+@theorem
+def an_energy_is_kept_on_the_band():
+    with given(k > 0):
+        return same_for_all(
+            [(U, k * q**2 / 2 + q**4)],
+            of=[k],
+            show=lambda: claimed_everywhere(
+                [partial(U(y), y) - k * y - 4 * y**3 == 0],
+                at=[y],
+                where=[1 - y**2 > 0],
+                show=lambda: lasts(
+                    spring, [], throughout=[1 - x**2 > 0], never_falls=[E - v**2 / 2 - U(x) >= 0]
+                ),
+            ),
+        )
+```
+
+With `--proofs`, the second checker prints:
+
+```text
+k never changes
+given: k > 0
+there is a field U of (q) through order 2, made of k alone besides (q), defined at every point, with which at every point y with -y**2 + 1 > 0: -k * y - 4 * y**3 + U(y) [jet q=1] == 0, and all that follows is so
+x changes at the rate v
+v changes at the rate -x * k - 4 * x**3
+E never changes
+at every moment: -x**2 + 1 > 0
+at first: -(1/2) * v**2 + E - U(x) >= 0
+so, from then on: -(1/2) * v**2 + E - U(x) >= 0
+```
+
+While `show` runs, the field is its witness at every point, so a proof inside may use that, and what is claimed.
+The witness is in the file of proofs and not in the words, so another witness prints the same text, and inside
+`stated` `numbers` takes the field alone, as `[U]`.
+
+- The witness is a polynomial in the coordinates and the list, with no division, root, or other function, so it is
+  a field defined at every point.
+- What is claimed names a field or a number that is chosen, and nothing but its own points, those numbers, and what
+  their lists hold. It is shown with the witness put in, from what is given of the lists alone.
+- A premise about another field is taken for true with `with everywhere(...)` around the word, with its example, and
+  is printed after the "there is" line. A premise around the word may not name a chosen field.
+- What is taken for true of the motion and names a chosen field names something that moves too.
+- No other theorem can build on it yet. A theorem that the statement inside builds on may take a claimed premise,
+  word for word at the same points.
+
+See [the limits](limits.md#numbers-the-same-for-all) and [ADR 121](../../adr/0121-fields-known-to-exist.md).
+
 ## Questions
 
 A question is posed before anyone knows its answer. `whether(claim, ...)` asks whether a claim holds

@@ -95,7 +95,8 @@ A rule is one kind of statement. Its function is `_check_<rule>`, and `driver.py
 | `rules_methods.py` | 320 | `tells`, with a method that follows the motion (`move_on`) |
 | `stretches.py` | 166 | `lasts_for` |
 | `rules_goes.py` | 222 | `goes` |
-| `same_for_all.py` | 299 | `same_for_all`, which checks the statement inside it by that one's rule, from the table |
+| `same_for_all.py` | 375 | `same_for_all`, which checks the statement inside it by that one's rule, from the table |
+| `fields_chosen.py` | 230 | a field in `same_for_all`: its witness, the premise that says it, and what is claimed of it |
 | `encloses.py` | 225 | `encloses` |
 | `emerges.py` | 368 | `emerges` |
 | `laws.py` | 304 | Laws derived from other laws |

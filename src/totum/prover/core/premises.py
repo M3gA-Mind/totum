@@ -44,6 +44,9 @@ class Premise:
     where: tuple[Claim, ...]
     claims: tuple[Claim, ...]
     examples: tuple[tuple[Field, Unknown], ...]
+    claimed: bool = False
+    """That it is claimed of what `same_for_all` chooses, by `claimed_everywhere` (ADR 121), and
+    not taken for true. In a stated one it has no example: it is what is still to be shown."""
 
     def formulas(self) -> list[Unknown]:
         """The formulas of `where` and of `claims`."""
@@ -84,24 +87,7 @@ class everywhere:
         example: Sequence[object] = (),
     ) -> None:
         """Read the claims, the points, where they hold, and the example fields."""
-        points: list[_Name] = []
-        for one in at:
-            name = _alone(one) if isinstance(one, Unknown) and one._construction is None else None
-            if (
-                name is None
-                or not _is_ordinary_name(name)
-                or name.measured
-                or any(bound is not None for bound in (name.above, name.below, name.between))
-                or name in points
-            ):
-                raise ChemError("the points of `everywhere` are distinct unknowns with no bound")
-            points.append(name)
-        if not points:
-            raise ChemError("say at which points it holds, as in everywhere([...], at=[y])")
-        said = tuple(_plain(claim) for claim in _as_claims(claims, "everywhere", partials=True))
-        if not said:
-            raise ChemError("say what holds at every point, as in everywhere([F(y) >= 0], at=[y])")
-        inside = tuple(_plain(claim) for claim in _as_claims(where, "where", partials=True))
+        points, inside, said = _read_premise(claims, at, where)
         examples: list[tuple[Field, Unknown]] = []
         for pair in example:
             if not (isinstance(pair, tuple) and len(pair) == 2 and isinstance(pair[0], Field)):
@@ -112,7 +98,7 @@ class everywhere:
             if any(field is pair[0] for field, _ in examples):
                 raise ChemError(f"field {pair[0]._name} has two examples")
             examples.append((pair[0], value))
-        self.premise = Premise(tuple(points), inside, said, tuple(examples))
+        self.premise = Premise(points, inside, said, tuple(examples))
         _ask_polynomial(self.premise)
 
     def __enter__(self) -> None:
@@ -138,13 +124,62 @@ class everywhere:
         _now.everywhere.remove(self.premise)
 
 
+def _read_premise(
+    claims: Sequence[object], at: Sequence[object], where: Sequence[object]
+) -> tuple[tuple[_Name, ...], tuple[Claim, ...], tuple[Claim, ...]]:
+    """The points of a premise at every point, where it holds, and what holds there."""
+    points: list[_Name] = []
+    for one in at:
+        name = _alone(one) if isinstance(one, Unknown) and one._construction is None else None
+        if (
+            name is None
+            or not _is_ordinary_name(name)
+            or name.measured
+            or any(bound is not None for bound in (name.above, name.below, name.between))
+            or name in points
+        ):
+            raise ChemError("the points of `everywhere` are distinct unknowns with no bound")
+        points.append(name)
+    if not points:
+        raise ChemError("say at which points it holds, as in everywhere([...], at=[y])")
+    said = tuple(_plain(claim) for claim in _as_claims(claims, "everywhere", partials=True))
+    if not said:
+        raise ChemError("say what holds at every point, as in everywhere([F(y) >= 0], at=[y])")
+    inside = tuple(_plain(claim) for claim in _as_claims(where, "where", partials=True))
+    return tuple(points), inside, said
+
+
+def _taken_here(premise: Premise) -> bool:
+    """Whether a premise of a theorem that this one builds on is taken for true here: by the same
+    `everywhere` block, or claimed here, word for word, at the same points, by
+    `claimed_everywhere` (ADR 121). `certificates/` asks the same, word for word."""
+    return any(
+        premise is here or (here.claimed and _same_premise(premise, here))
+        for here in _now.everywhere
+    )
+
+
+def _same_premise(one: Premise, other: Premise) -> bool:
+    if [name.number for name in one.at] != [name.number for name in other.at]:
+        return False
+    for mine, theirs in ((one.where, other.where), (one.claims, other.claims)):
+        if len(mine) != len(theirs) or any(
+            a.kind != b.kind or bool((a.of - b.of).top) or bool((a.of - b.of).below)
+            for a, b in zip(mine, theirs, strict=True)
+        ):
+            return False
+    return True
+
+
 def _plain(claim: Claim) -> Claim:
     """A claim made with `partial`, as the claim in jets that it is: see `_as_formula_in_jets`."""
     of = claim.of
     return Claim(Unknown(of.top, of.below, of.dimension, needs=of.needs), claim.kind)
 
 
-def _ask_polynomial(premise: Premise) -> None:
+def _ask_polynomial(premise: Premise, examples: bool = True) -> None:
+    """Each formula is a polynomial in unknowns and jets, and, with `examples`, each field in it
+    has an example."""
     for one in premise.formulas():
         names = _all_names_in(*_parts_of(one))
         if one.below or not all(
@@ -154,7 +189,7 @@ def _ask_polynomial(premise: Premise) -> None:
                 "what holds at every point is a polynomial in unknowns and fields, with no "
                 f"division, root or other function, and not '{one}'"
             )
-        for name in names:
+        for name in names if examples else ():
             if name.jet is not None and not any(
                 field is name.jet.field for field, _ in premise.examples
             ):

@@ -99,7 +99,14 @@ from totum.language.chemistry import (
 )
 from totum.language.laws import Law, law
 from totum.language.programs import Main, main
-from totum.language.theorems import Theorem, same_for_all, sorry, stated, theorem
+from totum.language.theorems import (
+    Theorem,
+    claimed_everywhere,
+    same_for_all,
+    sorry,
+    stated,
+    theorem,
+)
 from totum.language.things import Thing, sample, thing
 from totum.language.values import exact, pulled_back
 from totum.laws.reductions import Reduction, reduction
@@ -300,6 +307,7 @@ __all__ = [
     "check_routh_hurwitz_certificate",
     "check_stability_certificate",
     "check_state_certificate",
+    "claimed_everywhere",
     "clockwise",
     "comes_back",
     "complex_gamma",

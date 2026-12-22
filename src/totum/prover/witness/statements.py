@@ -247,6 +247,9 @@ def _write_same_for_all(book: Book, table: _Table, shown: Shown) -> dict[str, An
     """
     inner = shown.inner
     assert inner is not None
+    if shown.fields_chosen:
+        # Its proofs use what the statement inside takes for true at every point (ADR 121).
+        table.premises = inner.everywhere
     record = book.record(table, inner)
     numbers = {table.name(_names[number]) for number, _ in shown.chosen}
     record["witness"] = [pair for pair in record["witness"] if pair[0] not in numbers]
@@ -254,8 +257,13 @@ def _write_same_for_all(book: Book, table: _Table, shown: Shown) -> dict[str, An
         [table.name(_names[number]), [table.name(_names[member]) for member in members]]
         for number, members in shown.chosen
     ]
+    fields = [
+        [table._fields[one], [table.name(_names[member]) for member in members]]
+        for one, members in shown.fields_chosen
+    ]
+    picked: dict[str, Any] = {"chosen_fields": fields} if fields else {}
     if shown.open:
-        return {"inner": record, "chosen": chosen}
+        return {"inner": record, "chosen": chosen, **picked}
     places = {id(claim): index for index, claim in enumerate(inner.given)}
     choice = [[_data(table.formula(formula)), places[id(claim)]] for formula, claim in shown.choice]
     about, _, _ = _numbers_givens(shown)
@@ -270,6 +278,25 @@ def _write_same_for_all(book: Book, table: _Table, shown: Shown) -> dict[str, An
     # The second checker puts each formula in as it is written, where the prover may have
     # simplified it away, as in C k with C = 1/k. So each proof gives every formula a value too.
     formulas = {atom for formula, _ in shown.choice for atom in _atoms_in(table.formula(formula))}
+    if fields:
+        premises = list(inner.everywhere)
+        where_at = [
+            next(n for n, one in enumerate(premises) if one is premise)
+            for _, premise in shown.field_choice
+        ]
+        picked |= {
+            "field_choice": [
+                [_data(table.formula(witness)), place]
+                for (witness, _), place in zip(shown.field_choice, where_at, strict=True)
+            ],
+            "field_claimed": [
+                [
+                    _Writer(book, table, _one_of([*about, *where])).end(proof, formulas)
+                    for proof in proofs
+                ]
+                for where, proofs in shown.field_proofs
+            ],
+        }
     return {
         "inner": record,
         "chosen": chosen,
@@ -278,6 +305,7 @@ def _write_same_for_all(book: Book, table: _Table, shown: Shown) -> dict[str, An
         "claimed": [
             _Writer(book, table, _one_of(about)).end(proof, formulas) for proof in _proofs(shown)
         ],
+        **picked,
     }
 
 

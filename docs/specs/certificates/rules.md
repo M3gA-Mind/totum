@@ -78,7 +78,7 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `goes` | for one way, what `tells` asks at an answer, with no method; or, for a split, that its two sides are earlier statements of `goes` about the same motion, of which the checker makes the side itself. See [how a motion goes](#how-a-motion-goes) |
 | `encloses` | that from an exact start there is one motion, for the `time`, that is in each step's box, and that `goal` is true at the end and `always` throughout. Replay bounds exp, log, and reciprocal atoms over each step box. See [boxes](../flows.md) |
 | `emerges` | that the series and the boxes of what is left, put into the rates, map each box into itself and shrink distances, so there is one motion that is regular at the clock 0 in them, and that `goal` is true at `until`. See [singular points](../singular.md) |
-| [`same_for_all`](#numbers-the-same-for-all) | the statement in `inner` by its own rule, with the formula of each number among what it is given; that each formula is made of its list alone and has a value, and that what is claimed of the numbers holds with the formulas put in, each from what is given of the lists alone; and that what is given holds at the witness, with each number worked out there |
+| [`same_for_all`](#numbers-the-same-for-all) | the statement in `inner` by its own rule, with the formula of each number among what it is given; that each formula is made of its list alone and has a value, and that what is claimed of the numbers holds with the formulas put in, each from what is given of the lists alone; and that what is given holds at the witness, with each number worked out there; for a field, that its witness is a polynomial in its coordinates and list, that the premise of `inner` that says it is the witness, and that what is claimed of it holds with the witness put in |
 
 Each rule reads `rule`, `atoms`, `given`, `always`, `start`, `throughout`, and `goal`, and the fields of its own:
 `_FIELDS` in `certificates/statement_reader.py` lists them. A field that its rule does not read is refused, as are those of a link,
@@ -355,6 +355,15 @@ numbers, and nothing outside their lists, is claimed. Any other is taken for tru
    if it names a number, names something that moves;
 6. that the witness of `inner` gives no number a value, and that, with each number its formula there, it meets every
    given.
+
+It may say that there are fields too, in `chosen_fields`, each made of its coordinates and its own list alone
+([ADR 121](../../adr/0121-fields-known-to-exist.md)). The checker then asks that the witness of each, in
+`field_choice`, is a polynomial in its coordinates and its list; that the premise at its place in `inner` has no
+`where`, is at fresh points, one for each coordinate, and says that the field there less the witness there is 0; that
+the example of the field is the witness; that each premise that names a chosen field or number names nothing else
+but its points and their lists, and is shown in `field_claimed` with the witnesses and formulas put in, from what is
+given of the lists alone; that the premises of `inner` are met by their examples, as for any statement with
+`everywhere`; and that what `inner` takes for true of the motion, if it names a chosen field, names what moves.
 
 An open one has no `choice`, `defined`, or `claimed`, and the statement inside is open too: the checks that are not
 about a proof are made. No rule reads a statement of `same_for_all`: each that reads another names the rules that it

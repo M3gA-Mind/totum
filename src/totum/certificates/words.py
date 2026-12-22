@@ -7,13 +7,14 @@ by its role. The text is made here and not copied from the file.
 Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Container, Iterable, Sequence
 from dataclasses import replace
 
 from .atoms import _ANALYTIC, _COMPLEX_GAMMA, Atom, _atoms_in
 from .core import Claim, Polynomial
+from .formulas import _reachable
 from .polynomials import _add, _atom, _number, _says
-from .statements import Ending, Says, Statement
+from .statements import Ending, Premise, Says, Statement
 
 
 def _witness_bound_claims(atom: Atom, term: Polynomial) -> Iterable[Claim]:
@@ -234,7 +235,7 @@ def _numbers_givens(s: Statement) -> tuple[list[Claim], list[Claim], list[Claim]
     """
     inner = s.inner
     assert inner is not None
-    listed = {member for members in s.chosen.values() for member in members}
+    listed = _all_listed(s)
     lists: list[Claim] = []
     claimed: list[Claim] = []
     rest: list[Claim] = []
@@ -251,6 +252,54 @@ def _numbers_givens(s: Statement) -> tuple[list[Claim], list[Claim], list[Claim]
         else:
             rest.append(claim)
     return lists, claimed, rest
+
+
+def _all_listed(s: Statement) -> set[int]:
+    """For "same_for_all": all that the lists of its numbers and of its fields hold."""
+    found = {member for members in s.chosen.values() for member in members}
+    return found | {member for members in s.fields_chosen.values() for member in members}
+
+
+def _fields_named(atoms: Sequence[Atom], *formulas: Polynomial) -> set[str]:
+    """The fields that some formulas name, as a jet of each, also inside an argument."""
+    return {atoms[n].name for n in _reachable(atoms, *formulas) if atoms[n].jet is not None}
+
+
+def _premises_split(s: Statement) -> tuple[list[int], list[int]]:
+    """For "same_for_all": the premises at every point of the statement inside that are claimed of
+    what it says there is, and the rest, each by its place, in order (ADR 121).
+
+    A premise that names a field or a number that is chosen is claimed: it is part of what is said
+    to be there, and is shown with the witnesses put in. `_ask_premises_claimed` asks that it
+    names nothing else but their lists and its own points. Any other premise is taken for true
+    with the rest, and needs its example, as for one with no field chosen. The witness of a field
+    is in neither.
+    """
+    inner = s.inner
+    assert inner is not None
+    claimed: list[int] = []
+    rest: list[int] = []
+    for index, premise in enumerate(inner.everywhere):
+        if index in s.field_witnessed:
+            continue
+        formulas = [of for _, of in (*premise.where, *premise.claims)]
+        chosen = _fields_named(inner.atoms, *formulas) & s.fields_chosen.keys()
+        numbers = _free(inner.atoms, *formulas) & s.chosen.keys()
+        (claimed if chosen or numbers else rest).append(index)
+    return claimed, rest
+
+
+def _premise_in_words(atoms: Sequence[Atom], premise: Premise) -> str:
+    """At every point, where it holds: what holds there."""
+
+    def claims(found: Sequence[Claim]) -> str:
+        texts = [f"{_formula_in_words(atoms, of)} {kind} 0" for kind, of in found]
+        return " and ".join(dict.fromkeys(texts))
+
+    at = ", ".join(atoms[point].name for point in premise.at)
+    at = at if len(premise.at) == 1 else f"({at})"
+    where = f" with {claims(premise.where)}" if premise.where else ""
+    return f"at every point {at}{where}: {claims(premise.claims)}"
 
 
 def _same_for_all_words(s: Statement) -> list[str]:
@@ -273,7 +322,7 @@ def _same_for_all_words(s: Statement) -> list[str]:
         return ", ".join(atoms[atom].name for atom in found)
 
     lists, claimed, rest = _numbers_givens(s)
-    listed = sorted({member for members in s.chosen.values() for member in members})
+    listed = sorted(_all_listed(s))
     # A number may be made of a whole number of its list, and the words say so before they say
     # what it is made of. Where no list holds one, the line stays where it was, inside.
     first = any(atoms[atom].kind == "whole" for atom in listed)
@@ -300,13 +349,20 @@ def _same_for_all_words(s: Statement) -> list[str]:
         for members in groups
     ]
     numbers = list(s.chosen)
-    if len(numbers) == 1:
+    if not s.fields_chosen and len(numbers) == 1:
         chosen = f"there is a number {names(numbers)}, {made[0]}"
-    elif all(group == groups[0] for group in groups):
+    elif not s.fields_chosen and all(group == groups[0] for group in groups):
         chosen = f"there are numbers {names(numbers)}, {made[0]}"
-    else:
+    elif not s.fields_chosen:
         each = [f"{atoms[number].name}, {one}" for number, one in zip(numbers, made, strict=True)]
         chosen = "there are numbers " + ", and ".join(each)
+    else:
+        each = [
+            f"a number {atoms[number].name}, {one}"
+            for number, one in zip(numbers, made, strict=True)
+        ]
+        each += [_field_in_words(inner, name, members) for name, members in s.fields_chosen.items()]
+        chosen = ("there is " if len(each) == 1 else "there are ") + ", and ".join(each)
     said = [
         *(
             claim
@@ -315,9 +371,30 @@ def _same_for_all_words(s: Statement) -> list[str]:
         ),
         *claimed,
     ]
-    which = f"{claims(said)}, and " if said else ""
+    held, others = _premises_split(s)
+    parts = [claims(said)] if said else []
+    parts += [_premise_in_words(atoms, inner.everywhere[index]) for index in held]
+    which = "".join(f"{part}, and " for part in parts)
     lines.append(f"{chosen}, with which {which}all that follows is so")
-    return lines + _words(replace(inner, given=rest), {*listed, *numbers}, first)
+    rest_of = replace(inner, given=rest, everywhere=[inner.everywhere[n] for n in others])
+    return lines + _words(rest_of, {*listed, *numbers}, first, set(s.fields_chosen))
+
+
+def _field_in_words(inner: Statement, name: str, members: Sequence[int]) -> str:
+    """A field that "same_for_all" says there is: its coordinates, its order, and its list."""
+    atoms = inner.atoms
+    jet = next(one.jet for one in atoms if one.jet is not None and one.name == name)
+    coordinates = ", ".join(atoms[axis].name for axis, _ in jet.coordinates)
+    listed = ", ".join(atoms[member].name for member in sorted(members))
+    made = (
+        f"made of {listed} alone besides ({coordinates})"
+        if members
+        else f"made of ({coordinates}) alone"
+    )
+    return (
+        f"a field {_shown_name(name)} of ({coordinates}) through order {jet.order}, {made}, "
+        "defined at every point"
+    )
 
 
 def _side_in_words(side: Statement, yes: bool, given: bool) -> str:
@@ -350,9 +427,12 @@ def _wholes_in_words(atoms: Sequence[Atom]) -> list[str]:
     return [f"{', '.join(whole)} {'is a whole number' if len(whole) == 1 else 'are whole numbers'}"]
 
 
-def _words(s: Statement, leave: set[int], wholes_said: bool = False) -> list[str]:
+def _words(
+    s: Statement, leave: set[int], wholes_said: bool = False, fields: Container[str] = ()
+) -> list[str]:
     """What a statement says. Nothing is said here of what never changes in `leave`, nor of its
-    bound: the words around it say that (see `_same_for_all_words`)."""
+    bound, nor of the declaration of a field in `fields`: the words around it say that (see
+    `_same_for_all_words`)."""
     if s.explicit_words:
         return s.explicit_words
 
@@ -396,19 +476,17 @@ def _words(s: Statement, leave: set[int], wholes_said: bool = False) -> list[str
         return ", ".join(s.atoms[atom].name for atom in sorted(found))
 
     lines = []
-    fields = {one.name: one.jet for one in s.atoms if one.jet is not None}
-    for name, jet in fields.items():
+    declared = {one.name: one.jet for one in s.atoms if one.jet is not None}
+    for name, jet in declared.items():
+        if name in fields:
+            continue
         coordinates = ", ".join(s.atoms[axis].name for axis, _ in jet.coordinates)
         # In a motion it is at every point that the motion goes through, and so it says so.
         everywhere = ", defined at every point" if s.rates else ""
         lines.append(
             f"field {_shown_name(name)} of ({coordinates}) through order {jet.order}{everywhere}"
         )
-    for premise in s.everywhere:
-        at = ", ".join(s.atoms[point].name for point in premise.at)
-        at = at if len(premise.at) == 1 else f"({at})"
-        where = f" with {claims(premise.where)}" if premise.where else ""
-        lines.append(f"at every point {at}{where}: {claims(premise.claims)}")
+    lines += [_premise_in_words(s.atoms, premise) for premise in s.everywhere]
     if not wholes_said:
         lines += _wholes_in_words(s.atoms)
     lines += [
