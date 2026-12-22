@@ -237,6 +237,8 @@ See the [quantum law ranges](ranges/quantum-laws.md) for angular momentum, measu
 | `standard_quantum_limit` | `limits` | A nonempty list of exact probabilities for the 1 state of independent pure qubits. |
 | `heisenberg_limit` | `limits` | A positive integer probe count and exact probabilities on weights from zero to that count. |
 | `lieb_robinson_bound` | `limits` | Nonnegative plain norms and coupling, a positive integer distance, and signed plain time. |
+| `erasing_costs_kt_ln2_a_bit` | `limits` | The work is a plain number, a multiple of k T, and the bits are not below zero. |
+| `information_pays_for_work` | `limits` | The work, the free energy change, and the information are plain numbers, multiples of k T and nats, and the information is not below zero. |
 | `box_levels` | `wells` | The particle's energy is below a thousandth of its rest energy. |
 | `cold_star_has_two_crust_layers` | `neutron_star_crust` | The exact central mass density is from 6e17 to 1.2e18 kg per cubic metre. |
 | `displaced_levels` | `stripped_atoms` | A listed 3s through 4f configuration of a sodium-like spectrum with core charge 1 to 4. |
