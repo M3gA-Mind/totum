@@ -1022,6 +1022,14 @@ source(
     "Serway and Jewett, Physics for Scientists and Engineers, coefficients of friction",
 )
 
+source(
+    "shue-1997",
+    "Shue et al., A new functional form to study the solar wind control of the magnetopause "
+    "size and shape, J. Geophys. Res. 102, 9497 (1997), eq. 12 and Table 1",
+    doi="10.1029/97JA00196",
+    year=1997,
+)
+
 source("skomski-2001", "Skomski, Lecture Notes in Physics 569 (2001), pp. 204-231", year=2001)
 
 source("smith-harlow-1963", "Smith and Harlow 1963, via Wikipedia", year=1963)

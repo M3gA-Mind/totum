@@ -18,6 +18,21 @@ def solar_mass() -> Quantity:
     return mass
 
 
+def test_the_magnetopause_fit_is_refused_outside_the_crossings_it_was_made_from() -> None:
+    magnetospheres = use("magnetospheres")
+    push = quantity("2 nPa")
+    assert magnetospheres.shue_nose(push, quantity("0 nT")) > 5 * magnetospheres.earth_radius
+    for outside in ("0.3 nPa", "10 nPa"):
+        with pytest.raises(ChemError, match="the fit covers a push of"):
+            magnetospheres.shue_nose(quantity(outside), quantity("0 nT"))
+    # The law is the balance itself, so it holds where the balance puts the nose and nowhere else.
+    field, radius = magnetospheres.earth_field, magnetospheres.earth_radius
+    nose = magnetospheres.nose(field, radius, push)
+    assert magnetospheres.nose_balances_the_wind(nose, field, radius, push)
+    assert not magnetospheres.nose_balances_the_wind(2 * nose, field, radius, push)
+    assert not magnetospheres.nose_balances_the_wind.applies(nose, field, radius, 0 * push)
+
+
 def close(a: Quantity | Fraction | int, b: Quantity | Fraction | int, share: str) -> bool:
     """Whether two numbers differ by at most a share of the second, leaving out their bounds."""
     one, two = (x.value if isinstance(x, Quantity) else Fraction(x) for x in (a, b))
