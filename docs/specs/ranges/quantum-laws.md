@@ -38,3 +38,5 @@ These laws cover angular momentum, cold atoms, decoherence, the Dirac matrices, 
 | `state_is_complete` | `superposition` | The state lists at least one outcome. |
 | `averages_change_by_commutators` | `time_evolution` | The observable and the energy are matrices, the state is a matrix, and hbar is above zero. |
 | `stays_the_same` | `time_evolution` | The observable and the energy are square matrices of one size. |
+| `bertsch_chemical_potential` | `unitary_gas` | The Fermi energy is above zero. |
+| `superfluid_onset` | `unitary_gas` | The Fermi temperature is above zero. |

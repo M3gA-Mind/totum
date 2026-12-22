@@ -96,6 +96,7 @@ Pass counts, indices and integer charges as integers, such as `0` or `1`. Librar
 | `spin_chains` | spins in a ring, each linked to its neighbours | flips that travel as waves; the least energy of a ring in a field; the order that is lost where the field matches the link | rings of 3 to 7 spins for the least energy, and the gap of an endless chain; flips in a ring of any size | `angular_momentum` | defined |
 | `path_integrals` | a particle that takes every way there is, with time cut into slices | the sum over every way as steps in time; Newton's path as the one where the phase stands still; the lowest energy of a well | one particle in one dimension, with a potential that does not depend on its speed | `wells` | defined |
 | `quantum_light` | photons counted in each beam, and an atom alone with light | pairs that leave a mirror together; how often photons come together; an atom that trades a photon back and forth | mirrors and boxes that lose nothing | `many_particles` | defined |
+| `unitary_gas` | two-spin fermions at infinite scattering length, named by their Fermi wave number | mu = xi E_F with the measured Bertsch parameter xi = 0.376(5); energy (3/5) xi E_F per atom and sound speed sqrt(xi / 3) v_F at zero temperature; superfluid below T_c = 0.167(13) T_F | at a broad resonance with negligible interaction range; xi is measured, not computed | `constants` | defined |
 
 ## Quantum information
 

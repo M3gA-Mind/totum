@@ -695,6 +695,14 @@ source(
 
 source("kratsis-hefter-may-2001", "Kratsis, Hefter, and May 2001", year=2001)
 
+source(
+    "ku-2012",
+    "Ku, Sommer, Cheuk and Zwierlein, Revealing the superfluid lambda transition in the "
+    "universal thermodynamics of a unitary Fermi gas, Science 335, 563 (2012), arXiv:1110.3309",
+    doi="10.1126/science.1214987",
+    year=2012,
+)
+
 source("lancashire-hydration", "Lancashire, UC Davis Chem 124A")
 
 source(
