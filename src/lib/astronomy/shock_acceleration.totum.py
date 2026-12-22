@@ -126,7 +126,8 @@ def a_strong_shock_leaves_an_index_of_exactly_four():
     cold limit the upstream pressure vanishes and `normal_shocks.normal_shock_density` holds with a
     heat-capacity ratio of 5/3, a density ratio of 4, a speed ratio of a quarter and a scaled
     pressure of three quarters. A weaker shock is steeper: at Mach 5 in the same gas the gas is
-    compressed 25/7 times and the energy index is 13/6, not 2.
+    compressed 25/7 times and the energy index is 13/6, not 2. Gas that is not compressed at
+    all, a ratio of one, has no front to cross, and the law does not take it.
     """
     cold = _shocks.normal_shock_density(exact("5/3"), 0, _STRONG, exact("1/4"), exact("3/4"))
     weak = exact("25/7")
@@ -138,6 +139,8 @@ def a_strong_shock_leaves_an_index_of_exactly_four():
         and diffusive_shock_index(_STRONG, momentum_index(_STRONG))
         and energy_index(weak) == exact("13/6")
         and energy_index(weak) > energy_index(_STRONG)
+        and diffusive_shock_index.applies(_STRONG, momentum_index(_STRONG))
+        and not diffusive_shock_index.applies(1, _STRONG)
     )
 
 
