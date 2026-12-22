@@ -97,6 +97,14 @@ source(
 
 source("adelberger-2011", "Adelberger et al., Rev. Mod. Phys. 83, 195", year=2011)
 
+source(
+    "agrait-2003",
+    "Agrait, Levy Yeyati and van Ruitenbeek, Quantum properties of atomic-sized conductors, "
+    "Phys. Rep. 377, 81 (2003), arXiv:cond-mat/0208239",
+    doi="10.1016/S0370-1573(02)00633-6",
+    year=2003,
+)
+
 source("al-ramadhan-gidley-1994", "Al-Ramadhan and Gidley, PRL 72, 1632", year=1994)
 
 source(
