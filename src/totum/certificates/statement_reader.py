@@ -28,6 +28,7 @@ from .core import (
     _only,
 )
 from .formulas import (
+    _ask_held_still,
     _exact_angle_wave,
     _has_derivative_jet,
     _is_opaque,
@@ -876,8 +877,15 @@ def _read_says(data: Json, atoms: Sequence[Atom]) -> tuple[set[int], list[Says]]
 
     says = []
     for part in data["says"]:
-        _only(part, ("each", "goal", "always"), "an ending has a field that is not read")
-        says.append(Says(names(part["each"]), claims(part["goal"]), claims(part["always"])))
+        _only(
+            part,
+            ("each", "goal", "always", "by", "first"),
+            "an ending has a field that is not read",
+        )
+        by, first = _read_moment(part, len(atoms))
+        says.append(
+            Says(names(part["each"]), claims(part["goal"]), claims(part["always"]), by, first)
+        )
     return names(data["some"]), says
 
 
@@ -905,6 +913,11 @@ def _read_assumed(data: Json, atoms: Sequence[Atom]) -> list[Ending]:
     for one in data:
         _only(one, ("some", "says"), "an assumption has a field that is not read")
         some, says = _read_says(one, atoms)
+        # `_assume` has no argument for a moment by a deadline, or for the first one, yet.
+        _ask(
+            all(part.by is None and part.first is None for part in says),
+            "an assumption has no deadline and no first moment, so far",
+        )
         assumed.append(Ending("", some, says))
     return assumed
 
@@ -950,6 +963,7 @@ def _ask_what_it_tells(s: Statement) -> None:
         spoken: set[int] = set()
         for part in ending.says:
             _ask(bool(part.goal or part.always), "an ending says nothing")
+            _ask_its_moment(s, part, ending.some | part.each)
             inside = _unknowns(s.atoms, *(of for _, of in [*part.goal, *part.always]))
             _ask(inside <= exact | moving | ending.some | part.each, "an ending has a free unknown")
             _ask(part.each <= inside, "an ending chooses a number that it does not speak of")
@@ -1006,11 +1020,55 @@ def _ask_how_it_goes(s: Statement) -> None:
         spoken: set[int] = set()
         for part in one.says:
             _ask(bool(part.goal or part.always), "an ending says nothing")
+            _ask_its_moment(s, part, one.some | part.each)
             inside = _unknowns_and_wholes(s.atoms, *(of for _, of in [*part.goal, *part.always]))
             _ask(inside <= fixed | moving | one.some | part.each, "an ending has a free unknown")
             _ask(part.each <= inside, "an ending chooses a number that it does not speak of")
             spoken |= inside
         _ask(one.some <= spoken, "an ending chooses a number that it does not speak of")
+
+
+def _ask_its_moment(s: Statement, part: Says, own: set[int]) -> None:
+    """What `by` and `first` of one thing that an ending says have to be, whatever its proof is.
+
+    They are what `_ask_by_a_deadline` and `_ask_the_first` ask of a "joined" that is not about its
+    proof: the clock is one unknown with the rate 1, the deadline is made of what never changes
+    and of the ending's own numbers (`own`), and the last claim of `goal` is that the clock is not
+    past it. `first` is `>=` or `==`, with a `goal` and no `always`, and its formula has no jump.
+    The rest is asked of the "joined" that shows it (`_say`).
+    """
+    if part.by is None and part.first is None:
+        return
+    _ask(
+        part.by is None or part.first is None,
+        "a moment is by a deadline, or the first of something",
+    )
+    _ask(bool(part.goal), "the first moment of something says what is so then")
+    if part.by is not None:
+        clock, deadline = part.by
+        ticks = _atoms_in(clock)
+        _ask(len(ticks) == 1 and clock == _atom(next(iter(ticks))), "a clock is one unknown")
+        (tick,) = ticks
+        _ask(s.rates.get(tick) == _number(1), "a clock has the rate 1")
+        _ask(
+            _unknowns_and_wholes(s.atoms, deadline) <= s.fixed | own,
+            "the deadline has to be fixed",
+        )
+        last = part.goal[-1]
+        _ask(
+            last[0] == ">=" and _vanishes(s.atoms, _add(last[1], _add(deadline, clock, -1), -1)),
+            "the last claim of a moment by a deadline is that the clock is not past it",
+        )
+    else:
+        assert part.first is not None
+        kind, g = part.first
+        _ask(kind in (">=", "=="), "the first moment is of a claim with >= or ==")
+        _ask(not part.always, "the first moment of something says what is so then")
+        _ask(
+            _unknowns_and_wholes(s.atoms, g) <= s.fixed | s.rates.keys() | own,
+            "an ending has a free unknown",
+        )
+        _ask_held_still(s.atoms, s.rates, g)
 
 
 def _read_emergence(data: Json, atoms: Sequence[Atom]) -> Emergence:

@@ -16,7 +16,7 @@ from .points import _premise_formulas
 from .polynomials import _add, _ask_unknowns, _atom, _number, _polynomial
 from .rules_motion import _check_joined
 from .statement_reader import _PARTS
-from .statements import Ending, Statement
+from .statements import Ending, Says, Statement
 from .steps import Key, Placed, Run, _formula_key, _lone_atom, _same_atom
 from .witnesses import _allow, _shows
 
@@ -292,6 +292,8 @@ class _Method:
                 at_once=proof["at_once"],
                 limits=limits,
                 assumed=list(assumed),
+                by=part.by,
+                first=part.first,
                 everywhere=s.everywhere,
                 examples=s.examples,
             )
@@ -541,8 +543,18 @@ def _ending_key(atoms: Sequence[Atom], ending: Ending) -> Key:
     def names(found: Iterable[int]) -> Key:
         return tuple(sorted(atoms[atom].name for atom in found))
 
+    def moment(part: Says) -> Key:
+        """A deadline, or the first moment of something, is part of what is said."""
+        by = tuple(_formula_key(atoms, one) for one in part.by) if part.by is not None else None
+        first = tuple(_claim_keys(atoms, [part.first])) if part.first is not None else None
+        return by, first
+
     says = [
-        (names(part.each), *([tuple(_claim_keys(atoms, one)) for one in (part.goal, part.always)]))
+        (
+            names(part.each),
+            *([tuple(_claim_keys(atoms, one)) for one in (part.goal, part.always)]),
+            *((moment(part),) if part.by is not None or part.first is not None else ()),
+        )
         for part in ending.says
     ]
     return ending.name, names(ending.some), tuple(says)

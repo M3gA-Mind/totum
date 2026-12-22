@@ -26,6 +26,7 @@ from totum.prover import (
     _as_claims,
     _formula,
     _is_ordinary_name,
+    _itself,
     _listed,
     _mentions,
     _names,
@@ -42,6 +43,18 @@ class Says:
     once: tuple[Claim, ...]
     always: tuple[Claim, ...]
     for_each: tuple[int, ...]
+    by: tuple[Unknown, Unknown] | None = None
+    """With `by`: the clock and the deadline. The moment of `once` comes by the deadline, if the
+    motion is still going on then, and `once` does not have the claim that says so: the joined that
+    shows it adds that, as last of its goal, and so does what is written."""
+    first: Claim | None = None
+    """With `first`: `once` is so at the first moment at which this is, if there is one."""
+
+    def claims(self) -> tuple[Claim, ...]:
+        """All that it says, also of its moment: its deadline, or what it is the first moment of."""
+        moment = [Claim(self.by[1] - self.by[0], ">=")] if self.by is not None else []
+        moment += [self.first] if self.first is not None else []
+        return (*self.once, *self.always, *moment)
 
     def where(self, pairs: Sequence[object]) -> Assumes:
         """This, as an assumption of `goes`, with a formula put in for each number of `for_each`.
@@ -99,7 +112,11 @@ def _free_unknowns(found: object, word: str) -> tuple[int, ...]:
 
 
 def says(
-    once: Sequence[object] = (), always: Sequence[object] = (), for_each: Sequence[object] = ()
+    once: Sequence[object] = (),
+    always: Sequence[object] = (),
+    for_each: Sequence[object] = (),
+    by: object = None,
+    first: object = None,
 ) -> Says:
     """One thing that an ending says of the motion from its start on.
 
@@ -111,17 +128,64 @@ def says(
         says(once=[r > N], always=[r > N], for_each=[N])
 
     As with `happens`, the motion may end before the moment of `once` comes, as at a collision.
+
+    `by=(t, T)` says that the moment comes by the time T on the clock t, if the motion is still
+    going on then, as `joined` with `by` does, and `first=g >= 0` that `once` is so at the first
+    moment at which `g >= 0`, if there is one, as `joined` with `first` does. Each needs `once`, and
+    `first` takes no `always`. The answer or the way is shown by a `joined` with the same `by` or
+    `first`.
     """
-    first, later = _as_claims(once, "once"), _as_claims(always, "always")
-    if not first and not later:
+    soon, later = _as_claims(once, "once"), _as_claims(always, "always")
+    if not soon and not later:
         raise ChemError("say what is then so, as in says(always=[x > 0])")
     numbers = _free_unknowns(for_each, "for_each")
+    deadline = _a_deadline(by)
+    moment = _a_first_moment(first)
+    if deadline is not None and moment is not None:
+        raise ChemError("say `by` or `first`, and not both")
+    if (deadline is not None or moment is not None) and not soon:
+        raise ChemError("with `by` or `first`, say in `once` what is so at that moment")
+    if moment is not None and later:
+        raise ChemError(
+            "with `first`, say in `once` what is so at that moment, and nothing in `always`"
+        )
+    made = Says(tuple(soon), tuple(later), numbers, deadline, moment)
     for number in numbers:
-        if not any(_mentions(claim.of, {number}) for claim in (*first, *later)):
+        if not any(_mentions(claim.of, {number}) for claim in made.claims()):
             raise ChemError(
                 f"{_names[number].text} is in `for_each`, and nothing that is said is about it"
             )
-    return Says(tuple(first), tuple(later), numbers)
+    return made
+
+
+def _a_deadline(by: object) -> tuple[Unknown, Unknown] | None:
+    """The clock and the deadline of `by` in `says`. `tells` and `goes` ask that the clock has the
+    rate 1 and that the deadline is fixed, as `joined` does."""
+    if by is None:
+        return None
+    if not isinstance(by, tuple) or len(by) != 2:
+        raise ChemError("`by` takes a clock and a deadline, as in by=(t, T)")
+    clock, deadline = by
+    name = _alone(clock) if isinstance(clock, Unknown) else None
+    late = _formula(deadline)
+    if name is None or not _is_ordinary_name(name) or late is None:
+        raise ChemError("in `by`, the clock is one unknown, and the deadline a formula or a number")
+    return _itself(name), late
+
+
+def _a_first_moment(first: object) -> Claim | None:
+    """The comparison of `first` in `says`: with >= or ==, as for `joined`."""
+    if first is None:
+        return None
+    if not isinstance(first, Claim):
+        raise ChemError(f"`first` takes one comparison, as in first=x <= 0, and not {first!r}")
+    if first.kind not in (">=", "=="):
+        raise ChemError(
+            f"'{first}' may have no first moment at which it is true: the moments at which "
+            "something is above zero, or not zero, may come ever closer to one without it. Say >= "
+            "or ==, as in first=x >= 0"
+        )
+    return first
 
 
 def ending(name: object, *parts: object, some: Sequence[object] = ()) -> Ending:

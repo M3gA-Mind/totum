@@ -16,7 +16,7 @@ from types import CodeType
 
 from totum.checking.evidence import assume, keep_shown, stating, use_theorem
 from totum.errors import ChemError
-from totum.motions.joins import Assumed, _is_polynomial, _placed, put_together
+from totum.motions.joins import Assumed, _by_the_deadline, _is_polynomial, _placed, put_together
 from totum.motions.method_proofs import (
     _ask_for_one_part_each,
     _ask_unit,
@@ -224,7 +224,15 @@ class _Ways(_Going):
         with _given(facts):
             try:
                 shown, said = put_together(
-                    placed, self.changing, start, self.throughout, part.always, part.once, []
+                    placed,
+                    self.changing,
+                    start,
+                    self.throughout,
+                    part.always,
+                    part.once,
+                    [],
+                    by=_by_the_deadline(part.by, self.changing),
+                    first=part.first,
                 )
             except ChemError as error:
                 raise ChemError(f"{what}: {error}") from error
@@ -454,7 +462,11 @@ def _ask_unbounded(numbers: Sequence[int]) -> None:
 
 
 def _assumption(one: object) -> Ending:
-    """What is assumed, as an ending without a name."""
+    """What is assumed, as an ending without a name. It has no `by` and no `first`, yet: `_assume`
+    would need an argument of its own for a moment that it waits for by a deadline, or the first."""
+    parts = one.parts if isinstance(one, Ending) else (one,) if isinstance(one, Says) else ()
+    if any(part.by is not None or part.first is not None for part in parts):
+        raise ChemError("an assumption has no `by` and no `first`, so far")
     if isinstance(one, Says):
         return Ending("", (one,), ())
     if isinstance(one, Ending):
@@ -496,7 +508,7 @@ def _fixed_numbers(
 ) -> set[int]:
     """What never changes: every unknown that is spoken of and has no other part."""
     spoken = [*changing.values(), *(claim.of for claim in (*claims, *fixed))]
-    spoken += [c.of for one in endings for part in one.parts for c in (*part.once, *part.always)]
+    spoken += [c.of for one in endings for part in one.parts for c in part.claims()]
     found = {one.number for one in _unknowns_in(spoken)} - not_fixed
     for number in sorted(found):
         if not _is_ordinary_name(_names[number]):
@@ -507,7 +519,7 @@ def _fixed_numbers(
     for one in endings:
         what = f"the way '{one.name}'" if one.name else "an assumption"
         for part in one.parts:
-            for claim in (*part.once, *part.always):
+            for claim in part.claims():
                 for name in _unknowns_in([claim.of]):
                     free = name.number in not_fixed and name.number not in changing
                     if free and name.number not in (*part.for_each, *one.some):

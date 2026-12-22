@@ -13,7 +13,7 @@ from dataclasses import replace
 from .atoms import _ANALYTIC, _COMPLEX_GAMMA, Atom, _atoms_in
 from .core import Claim, Polynomial
 from .polynomials import _add, _atom, _number, _says
-from .statements import Ending, Statement
+from .statements import Ending, Says, Statement
 
 
 def _witness_bound_claims(atom: Atom, term: Polynomial) -> Iterable[Claim]:
@@ -205,6 +205,8 @@ def _said(s: Statement) -> list[Polynomial]:
     said += [of for pair in s.steps.values() for of in pair]
     said += [of for one in s.endings for part in one.says for _, of in [*part.goal, *part.always]]
     said += [of for one in s.assumed for part in one.says for _, of in [*part.goal, *part.always]]
+    # The words of a part with a deadline, or with a first moment, name these.
+    said += [of for one in s.endings for part in one.says for of in _moment_of(part)]
     said += [_atom(atom) for atom in s.bounds]
     said += [of for premise in s.everywhere for _, of in (*premise.where, *premise.claims)]
     if s.rule == "joined":
@@ -214,6 +216,11 @@ def _said(s: Statement) -> list[Polynomial]:
         source, _ = s.matrix_rank
         said += [entry for row in source for entry in row]
     return said
+
+
+def _moment_of(part: Says) -> list[Polynomial]:
+    """The clock and the deadline of a part with `by`, or the formula of its `first`."""
+    return [*(part.by or ()), *([part.first[1]] if part.first is not None else [])]
 
 
 def _numbers_givens(s: Statement) -> tuple[list[Claim], list[Claim], list[Claim]]:
@@ -599,7 +606,24 @@ def _words(s: Statement, leave: set[int]) -> list[str]:
             each = " and ".join(sorted(s.atoms[n].name for n in part.each))
             several = len(part.each) > 1
             every = f"for all numbers {each}" if several else f"for each number {each}"
-            if part.goal:
+            if part.goal and part.by is not None:
+                # As for a "joined" with `by`: the moment may be the one at the deadline.
+                clock, deadline = (_formula_in_words(s.atoms, one) for one in part.by)
+                before = f"{every}, " if part.each else ""
+                lines.append(
+                    f"{before}if the motion is still going on at the moment {clock} is {deadline}, "
+                    f"then at a moment, at the start or later: {claims(part.goal)}"
+                )
+            elif part.goal and part.first is not None:
+                # As for a "joined" with `first`: nothing shows that the moment comes.
+                kind, of = part.first
+                before = f"{every}, " if part.each else ""
+                lines.append(
+                    f"{before}if at some moment, at the start or later, "
+                    f"{_formula_in_words(s.atoms, of)} {kind} 0, then at the first such moment: "
+                    f"{claims(part.goal)}"
+                )
+            elif part.goal:
                 # The moment is another one for another N, so neither line may say one for all.
                 moment = f"{every} there is a moment, " if part.each else ""
                 lines.append(

@@ -1013,3 +1013,191 @@ def test_what_goes_round_on_a_join_by_a_deadline_keeps_its_if() -> None:
         "turn is as long as it took to that moment by the clock t",
         "and if it gets there, nothing ends it: one motion from that start goes on for ever",
     ]
+
+
+# --- In the endings of `tells` and the ways of `goes` ---------------------------------------------
+
+LANDS = """
+y, v, t = unknown("y"), unknown("v"), unknown("t")
+g, h, T = unknown("g", above=0), unknown("h", above=0), unknown("T", above=0)
+falls = [(y, v), (v, -g), (t, 1)]
+lands = ending("it lands by 2 T", says(once=[y <= 0], by=(t, 2 * T)))
+
+
+@theorem
+def it_keeps_its_energy():
+    return lasts(falls, always=[], never_falls=[2 * g * h - 2 * g * y - v**2 >= 0])
+
+
+@theorem
+def it_is_as_fast_as_g_T():
+    return hits(-v - g * T, falls, rising_by=g, clock=t, deadline=T)
+
+
+@theorem
+def it_lands():
+    with given(g * T**2 - 2 * h >= 0):
+        return goes(
+            falls,
+            [y == h, v == 0, t == 0],
+            [lands],
+            by=answers(lands, [it_keeps_its_energy, it_is_as_fast_as_g_T]),
+        )
+
+
+@theorem
+def a_method_to_find():
+    with given(g * T**2 - 2 * h >= 0):
+        with stated("a method that tells it"):
+            return tells(falls, [y == h, v == 0, t == 0], [lands])
+"""
+
+BY_LINE = (
+    "if the motion is still going on at the moment t is 2 * T, then at a moment, at the start or "
+    "later: -y >= 0 and -t + 2 * T >= 0"
+)
+
+MEETS = """
+x = unknown("x")
+meets = ending("it meets five", says(once=[x == 5], first=x - 5 >= 0))
+
+
+@theorem
+def at_five():
+    return goes([(x, 1)], [x == -1], [meets], by=answers(meets, []))
+"""
+
+
+def test_a_way_and_an_answer_say_a_moment_by_a_deadline() -> None:
+    data = written(LANDS)
+    checked = certificates.check(data)
+    assert not checked.problems, checked.problems
+    shown = {name: lines for name, [lines] in checked.theorems}
+    resting = {name: lines for name, [lines], _ in checked.resting}
+    assert shown["it_lands"][-2:] == [
+        "the way 'it lands by 2 T' says that all of this is so",
+        BY_LINE,
+    ]
+    assert resting["a_method_to_find"][-2:] == [
+        "the answer 'it lands by 2 T' says that all of this is so",
+        BY_LINE,
+    ]
+
+
+def test_a_way_says_what_is_so_at_the_first_moment_of_something() -> None:
+    assert said(written(MEETS))["at_five"] == [
+        "x changes at the rate 1",
+        "at first: x + 1 == 0",
+        "for each motion from such a start, it goes one of these ways, which is then true of it:",
+        "the way 'it meets five' says that all of this is so",
+        "if at some moment, at the start or later, x - 5 >= 0, then at the first such moment: "
+        "x - 5 == 0",
+    ]
+
+
+def _part(statement: Data) -> Data:
+    """The one thing that the one way, or answer, of a statement says."""
+    [ending] = statement["ways"] if "ways" in statement else statement["endings"]
+    [part] = ending["says"]
+    found: Data = part
+    return found
+
+
+def test_the_checker_asks_what_a_deadline_of_a_way_is() -> None:
+    data = written(LANDS)
+    t = atom(data["statements"][number_of(data, "it_lands")], "t")
+    y = atom(data["statements"][number_of(data, "it_lands")], "y")
+
+    def later(statement: Data, _: Data) -> None:
+        _part(statement)["by"][1] = [*_part(statement)["by"][1], ["1", []]]
+
+    def clock(statement: Data, _: Data) -> None:
+        _part(statement)["by"][0] = poly(("1", [[y, 1]]))
+
+    def moving(statement: Data, _: Data) -> None:
+        _part(statement)["by"][1] = poly(("1", [[y, 1]]))
+
+    def both(statement: Data, _: Data) -> None:
+        _part(statement)["first"] = [">=", poly(("1", [[t, 1]]))]
+
+    assert forged(data, "it_lands", later) == (
+        "it_lands: the last claim of a moment by a deadline is that the clock is not past it"
+    )
+    assert forged(data, "it_lands", clock) == "it_lands: a clock has the rate 1"
+    assert forged(data, "it_lands", moving) == "it_lands: the deadline has to be fixed"
+    assert forged(data, "it_lands", both) == (
+        "it_lands: a moment is by a deadline, or the first of something"
+    )
+
+
+def test_the_checker_asks_what_a_first_moment_of_a_way_is() -> None:
+    data = written(MEETS)
+    x = atom(data["statements"][number_of(data, "at_five")], "x")
+
+    def strict(statement: Data, _: Data) -> None:
+        _part(statement)["first"][0] = ">"
+
+    def always(statement: Data, _: Data) -> None:
+        _part(statement)["always"] = [[">=", poly(("1", [[x, 2]]))]]
+
+    def other(statement: Data, _: Data) -> None:
+        _part(statement)["first"][1] = poly(("1", [[x, 1]]), ("-4", []))
+
+    def assumed(statement: Data, _: Data) -> None:
+        statement["assuming"] = [{"some": [], "says": [copy.deepcopy(_part(statement))]}]
+
+    assert forged(data, "at_five", strict) == (
+        "at_five: the first moment is of a claim with >= or =="
+    )
+    assert forged(data, "at_five", always) == (
+        "at_five: the first moment of something says what is so then"
+    )
+    # Its joined is shown at the first moment of x - 5 >= 0, and not of x - 4 >= 0.
+    assert forged(data, "at_five", other) == "at_five: a proof assumes what it may not"
+    assert forged(data, "at_five", assumed) == (
+        "at_five: an assumption has no deadline and no first moment, so far"
+    )
+
+
+def test_a_way_with_a_deadline_is_not_one_without() -> None:
+    """`_ending_key` holds the deadline: a method or a side that goes by another one is matched
+    by it, and one without it says less."""
+    from totum.certificates.rules_methods import _ending_key
+    from totum.certificates.statement_reader import _read_statement
+
+    data = written(LANDS)
+    with_it = _read_statement(data["statements"][number_of(data, "it_lands")])
+    del _part(data["statements"][number_of(data, "it_lands")])["by"]
+    without = _read_statement(data["statements"][number_of(data, "it_lands")])
+    assert _ending_key(with_it.atoms, with_it.endings[0]) != _ending_key(
+        without.atoms, without.endings[0]
+    )
+
+
+def test_the_prover_asks_what_a_moment_of_an_ending_is() -> None:
+    assert problem('x = unknown("x")\nsays(once=[x == 5], always=[x >= 5], first=x - 5 >= 0)') == (
+        "with `first`, say in `once` what is so at that moment, and nothing in `always`"
+    )
+    assert problem('x, t = unknown("x"), unknown("t")\nsays(always=[x >= 5], by=(t, 1))') == (
+        "with `by` or `first`, say in `once` what is so at that moment"
+    )
+    assumed = MEETS.replace("[meets], by=answers(meets, [])", "[meets], assuming=[meets.parts[0]]")
+    assert problem(assumed) == "an assumption has no `by` and no `first`, so far"
+
+
+def test_numbers_the_same_for_all_take_no_first_moment_of_a_number_alone_in_a_way() -> None:
+    program = """
+x, c = unknown("x"), unknown("c")
+meets = ending("it meets", says(once=[x - 5 == 0, c <= 0], first=c >= 0))
+
+
+@theorem
+def never():
+    with stated("todo"):
+        return same_for_all([c], of=[], show=lambda: goes([(x, 1)], [x == -1], [meets]))
+"""
+    assert problem(program) == (
+        "'c >= 0' says which moment is the first, and names a number and nothing that moves, so "
+        "the moment may never come: say it in a `given` around `same_for_all`, where it is claimed "
+        "and shown"
+    )

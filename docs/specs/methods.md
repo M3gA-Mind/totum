@@ -94,6 +94,7 @@ from the start on: -x + R >= 0
 | --- | --- |
 | `ending(name, says(...), ...)` | one way in which a motion can go. All of its `says` are so. The name is plain words, and is printed |
 | `says(once=[...], always=[...], for_each=[N])` | all of `once` comes true together, at the start or later, and `always` is so from that moment on. Without `once`, it is so from the start on. It is said for each number `N` |
+| `says(once=[...], by=(t, T))`, `says(once=[...], first=g >= 0)` | as `joined` with [`by` or `first`](every-case/joining.md#by-a-deadline-and-the-first-moment-of-something): the moment comes by T on the clock t if the motion is still going on then, or `once` is so at the first moment at which `g >= 0`, if there is one. Not in what `goes` assumes |
 | `some=[R]` in `ending` | there is a number `R` with which all of the ending is so |
 
 `R` is one number for all of an ending, and it is there before any `N` is chosen. So these say different things:

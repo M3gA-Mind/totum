@@ -265,6 +265,7 @@ def _ask_said(
     said += [one.of for one in (*inner.always, *inner.start, *inner.throughout, *inner.goal)]
     said += [one.of for ending in inner.endings for part in ending.parts for one in part.always]
     said += [one.of for ending in inner.endings for part in ending.parts for one in part.once]
+    said += [one.of for ending in inner.endings for part in ending.parts for one in part.claims()]
     assumed = [one for ending in inner.assuming for part in ending.parts for one in part.always]
     assumed += [one for ending in inner.assuming for part in ending.parts for one in part.once]
     said += [one.of for one in assumed]
@@ -290,8 +291,11 @@ def _ask_said(
                 "a number and nothing that moves: say it in a `given` around `same_for_all`, "
                 "where it is claimed and shown"
             )
-    first = inner.first[0] if inner.first is not None else None
-    if first is not None and _named(first.of) & numbered and not _named(first.of) & moving:
+    firsts = [inner.first[0]] if inner.first is not None else []
+    firsts += [part.first for one in inner.endings for part in one.parts if part.first is not None]
+    for first in firsts:
+        if not _named(first.of) & numbered or _named(first.of) & moving:
+            continue
         raise ChemError(
             f"'{first}' says which moment is the first, and names a number and nothing that moves, "
             "so the moment may never come: say it in a `given` around `same_for_all`, where it is "

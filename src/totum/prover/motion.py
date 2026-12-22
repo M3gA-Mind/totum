@@ -202,7 +202,7 @@ class Shown:
                 claim
                 for one in (*self.endings, *self.assuming)
                 for part in one.parts
-                for claim in (*part.once, *part.always)
+                for claim in part.claims()
             ]
             formulas = [*(self.rates or {}).values(), *(claim.of for claim in said)]
             if any(one.has_field for one in formulas):

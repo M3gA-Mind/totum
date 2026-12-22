@@ -125,11 +125,13 @@ def _ask_numbers(s: Statement) -> None:
     assumed += [of for one in inner.assumed for part in one.says for _, of in part.always]
     for of in [*(of for _, of in [*inner.throughout, *inner.start]), *assumed]:
         _ask_moves(s, of)
-    if inner.first is not None:
+    firsts = [inner.first] if inner.first is not None else []
+    firsts += [part.first for one in inner.endings for part in one.says if part.first is not None]
+    for first in firsts:
         # The moment is taken to be one at which it is so. Of the numbers alone it is either so
         # at the start or never, and a bad choice of number would make the moment never come.
         _ask(
-            _moves(s, inner.first[1]),
+            _moves(s, first[1]),
             "the first moment of something that names a number and nothing that moves may never "
             "come: say it in `given`, where it is claimed and shown",
         )

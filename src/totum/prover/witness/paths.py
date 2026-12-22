@@ -506,17 +506,30 @@ def _endings(table: _Table, endings: Iterable[Any], named: bool = True) -> list[
         {
             **({"name": one.name} if named else {}),
             "some": [table.name(_names[n]) for n in one.some],
-            "says": [
-                {
-                    "each": [table.name(_names[n]) for n in part.for_each],
-                    "goal": [table.claim(claim) for claim in part.once],
-                    "always": [table.claim(claim) for claim in part.always],
-                }
-                for part in one.parts
-            ],
+            "says": [_part_of(table, part) for part in one.parts],
         }
         for one in endings
     ]
+
+
+def _part_of(table: _Table, part: Any) -> dict[str, Any]:
+    """One thing that an ending says. With `by`, its goal ends with the claim that the clock is not
+    past the deadline, as that of the joined that shows it does; and the clock and deadline are
+    written, and so is the comparison of `first`."""
+    goal = [table.claim(claim) for claim in part.once]
+    moment: dict[str, Any] = {}
+    if part.by is not None:
+        clock, late = part.by
+        goal.append(table.claim(Claim(late - clock, ">=")))
+        moment["by"] = [_data(table.formula(clock)), _data(table.formula(late))]
+    if part.first is not None:
+        moment["first"] = [part.first.kind, _data(table.formula(part.first.of))]
+    return {
+        "each": [table.name(_names[n]) for n in part.for_each],
+        "goal": goal,
+        "always": [table.claim(claim) for claim in part.always],
+        **moment,
+    }
 
 
 def _stated(table: _Table, shown: Shown) -> dict[str, Any]:

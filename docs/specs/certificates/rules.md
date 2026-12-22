@@ -273,8 +273,10 @@ interaction, and a site potential. The proof of the density claim is in the prog
 ## A method
 
 A `tells` statement has `endings`, and a `method`. `fixed` are the exact numbers of the start. Each ending has its `name`, the
-unknowns in `some`, and what it `says`: a list of parts with `each`, `goal`, and `always`. The words are made of these. The
-checker reads them also without a `method`, so a question can be put in words before it is answered.
+unknowns in `some`, and what it `says`: a list of parts with `each`, `goal`, and `always`, and perhaps `by` as
+`[clock, deadline]` or `first` as `[kind, g]`, as a `joined` has them. With `by`, the last claim of `goal` is that the
+clock is not past the deadline. The words are made of these. The checker reads them also without a `method`, so a
+question can be put in words before it is answered. The `joined` that shows a part has its `by` or `first`.
 
 The `method` is in no words. `starts` has what each number that it keeps in mind is at first, `value` that this has a value,
 `keeps` the claims that it keeps, and `first` that they are so at first. `count` is what counts down and by how much, and

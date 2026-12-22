@@ -14,7 +14,7 @@ from types import CodeType
 
 from totum.checking.evidence import assume, keep_shown, stating, use_theorem
 from totum.errors import ChemError
-from totum.motions.joins import _is_one_formula, _placed, put_together
+from totum.motions.joins import _by_the_deadline, _is_one_formula, _placed, put_together
 from totum.motions.methods import (
     Answered,
     Answers,
@@ -425,7 +425,15 @@ class _Going:
         with _given(facts):
             try:
                 shown, said = put_together(
-                    placed, self.changing, start, [], part.always, part.once, []
+                    placed,
+                    self.changing,
+                    start,
+                    [],
+                    part.always,
+                    part.once,
+                    [],
+                    by=_by_the_deadline(part.by, self.changing),
+                    first=part.first,
                 )
             except ChemError as error:
                 raise ChemError(f"{what}: {error}") from error
@@ -477,12 +485,21 @@ def _is_one_ending(one: Ending, other: Ending) -> bool:
     if one is other:
         return True
     parts = [
-        [(set(part.for_each), len(part.once), len(part.always)) for part in ending.parts]
+        [
+            (
+                set(part.for_each),
+                len(part.once),
+                len(part.always),
+                part.by is None,
+                part.first is None,
+            )
+            for part in ending.parts
+        ]
         for ending in (one, other)
     ]
     if one.name != other.name or set(one.some) != set(other.some) or parts[0] != parts[1]:
         return False
-    claims = [[c for part in e.parts for c in (*part.once, *part.always)] for e in (one, other)]
+    claims = [[c for part in e.parts for c in part.claims()] for e in (one, other)]
     return all(_is_one_claim(a, b) for a, b in zip(*claims, strict=True))
 
 
@@ -769,7 +786,7 @@ def _exact_numbers(
     A whole unknown is one too: a whole number is a fraction, and it never changes.
     """
     spoken = [*changing.values(), *(claim.of for claim in (*begun, *fixed))]
-    spoken += [c.of for one in ways for part in one.parts for c in (*part.once, *part.always)]
+    spoken += [c.of for one in ways for part in one.parts for c in part.claims()]
     found = {one.number for one in _unknowns_in(spoken)} - not_exact
     for number in sorted(found):
         if not _is_ordinary_name(_names[number]):
@@ -777,7 +794,7 @@ def _exact_numbers(
     found |= {one.number for one in _wholes_in(spoken)} - not_exact
     for one in ways:
         for part in one.parts:
-            for claim in (*part.once, *part.always):
+            for claim in part.claims():
                 for name in _unknowns_in([claim.of]):
                     free = name.number in not_exact and name.number not in changing
                     if free and name.number not in (*part.for_each, *one.some):

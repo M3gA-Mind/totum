@@ -106,9 +106,12 @@ that waits. A hit exactly at the deadline is taken: the moment `t = T` counts.
 
 ## What is not done
 
-- `by` and `first` in `says` of the endings of `tells`, and so in `_ending_key`, `goes_by`, and the words of an
-  ending. A `joined` with `by` may still be a link of a `joined` without it, as what it says is more than "unless
-  the motion ends first", and the words of that one say only that.
+- `by` and `first` in what `goes` assumes (`assuming`): `_assume` would need an argument of its own for a moment
+  that it waits for by a deadline, or for the first one. They are in the endings of `tells` and the ways of `goes`
+  (added later): `says(once=[...], by=(t, T))` and `says(once=[...], first=g >= 0)`. The statement-level parts of
+  the checks are asked when the statement is read (`_ask_its_moment`), the rest of the `joined` that shows the part,
+  and `_ending_key` holds both, so a method or a side that goes by another is matched with them. The words of the
+  part are those of the `joined`.
 - The first moment after a moment that was waited for, and the words without "if".
 - A theorem about numbers at the first moment. In a `joined` with `first`, one is used at every moment or at the
   start. Claims in `using` help instead.

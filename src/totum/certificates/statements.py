@@ -27,6 +27,13 @@ class Says:
     """True together at the start or at a later moment, unless the motion ends first."""
     always: list[Claim]
     """True from that moment on, or from the start on if there is no `goal`."""
+    by: tuple[Polynomial, Polynomial] | None = None
+    """With `by`, the clock and the deadline: the moment of `goal` comes by then if the motion is
+    still going on at it, and the last claim of `goal` is that the clock is not past it, as for a
+    "joined" with `by`."""
+    first: Claim | None = None
+    """With `first`, `g >= 0` or `g == 0`: `goal` is so at the first moment at which it is, if
+    there is one, as for a "joined" with `first`. There is no `always`."""
 
 
 @dataclass(frozen=True)
