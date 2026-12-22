@@ -18,7 +18,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`diffusion`](diffusion.totum.py) | Brownian motion (Einstein, 1905) and the diffusion equation. |
 | [`settling`](settling.totum.py) | Counted drift and diffusion with closed walls, Lamm transport, and molar mass from Svedberg's relation. |
 | [`equilibrium_diffusion`](equilibrium_diffusion.totum.py) | Einstein's diffusion relation from zero flux and the equilibrium Boltzmann gradient. |
-| [`elasticity`](elasticity.totum.py) | Symmetric stress, static equilibrium, and isotropic Hooke elasticity. The moduli give bending, buckling, torsion, elastic waves, and the Griffith crack criterion. |
+| [`elasticity`](elasticity.totum.py) | Symmetric stress, static equilibrium, and isotropic Hooke elasticity. The moduli give bending, buckling, torsion, elastic waves, the Griffith crack criterion, and the Hertz contact of two balls, which stiffens as it is pressed. |
 | [`electron_gas`](electron_gas.totum.py) | Electrons with the same density everywhere: their energy against simulations, and the density and low-temperature electronic heat capacity of sodium. |
 | [`flowing_fluid`](flowing_fluid.totum.py) | A flat sheet of fluid followed cell by cell from Navier and Stokes alone: whirls that fade, flow between plates, and a box under a sliding lid. An estimate, as the cells have a size. |
 | [`glasses`](glasses.totum.py) | Supercooled liquids: the Arrhenius and Vogel-Fulcher-Tammann fits with their ranges (silica, glycerol, o-terphenyl), fragility, how the glass transition moves with cooling rate, the Kauzmann temperature of o-terphenyl under its glass transition, and the Maxwell time that shows cathedral glass does not flow. |

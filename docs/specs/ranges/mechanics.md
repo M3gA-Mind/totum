@@ -34,4 +34,5 @@ See [the range catalog](../ranges.md) for the two bounded path searches.
 | `s_wave_speed` | `elasticity` | Speed, shear modulus, and density are positive. |
 | `rayleigh_wave_speed` | `elasticity` | Rayleigh speed is positive and sub-shear, and the inferred bulk modulus is positive. |
 | `griffith_fracture` | `elasticity` | Tensile stress, Young's modulus, crack half-length, and surface energy are positive. |
+| `hertz_contact` | `elasticity` | The force, the radius of the ball, and the modulus are above zero, and the circle of contact is above zero and smaller than the ball. |
 | `hooke` | `solids` | The strain has magnitude below one thousandth. |
