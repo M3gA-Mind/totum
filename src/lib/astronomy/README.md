@@ -10,6 +10,7 @@ Planets and their moons, here and at other stars, and stars, what they leave beh
 | [`distances`](distances.totum.py) | How far away things are: parallax, stars that pulse, exploding stars, and light in a universe that grows. |
 | [`dust`](dust.totum.py) | Dust between the stars: how much starlight a line of sight loses from its hydrogen, how much redder it leaves it, and why a dimmed star looks too far. The curve is held to 2019 measurements in the optical and refused in the infrared, where it is 20% to 50% too high. |
 | [`exoplanets`](exoplanets.totum.py) | Planets of other stars, from how their star comes and goes and how its light dips: mass, size, and warmth. |
+| [`planet_air`](planet_air.totum.py) | How a planet's air thins with height, over one scale height k T / (m g), and how deep the ring of it around a transiting planet makes the transit. |
 | [`giants`](giants.totum.py) | What a star does when its hydrogen is gone: three heliums make carbon at a rate that grows as the 41st power of the heat, a core that pushes with electrons cannot cool and so runs away, and the white dwarf that each star leaves. The tip and the horizontal branch are read from models. |
 | [`neutron_star_crust`](neutron_star_crust.totum.py) | A cold SLy4 star, with the radii of its core and neutron-drip boundary and the mass of its crust. |
 | [`neutron_stars`](neutron_stars.totum.py) | Neutron stars with the force between neutrons, taken from nuclei: how heavy and how large they are, next to pulsars. |

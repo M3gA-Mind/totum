@@ -357,6 +357,7 @@ See the [quantum law ranges](ranges/quantum-laws.md) for angular momentum, measu
 | `pressure_holds_the_weight` | `star_interiors` | Gravity is weak: the layer is over 1000 times further out than G M / c^2. |
 | `a_boiling_star_is_lit_by_protons` | `small_stars` | The star has 0.35 suns or less, and the electrons in its middle are not far above ideal. |
 | `a_planet_hides_its_share_of_the_star` | `exoplanets` | The planet is smaller than the star. |
+| `isothermal_air_thins_by_e_each_scale_height` | `planet_air` | The pressures, the temperature, the molecule's mass, and the pull are above zero. |
 | `birkhoff_static_vacuum` | `einstein_equations` | Exact rational static spherical profiles with positive radii and time and inverse radial factors, away from the polar axes, and zero Ricci curvature as an identity in radius. |
 | `edges_never_shrink` | `rotating_black_holes` | The early and carried areas and the margin are positive. If the carried area fell, the margin is at most the loss. The late cut contains at least the carried area. |
 | `orbits_shrink` | `gravitational_waves` | The masses move slowly: one orbit takes over 10,000 times G M / c^3. |
