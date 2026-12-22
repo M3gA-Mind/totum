@@ -1228,3 +1228,54 @@ def test_the_checker_takes_no_number_on_an_axis_of_a_field() -> None:
     statement = numbers_of(data, "it")
     statement["chosen"][0][1] = [atom(statement, "z")]
     assert why(data) == "it: a number, or what it is made of, is an axis of a field"
+
+
+# --- The first moment of something (ADR 109), with numbers the same for all ----------------------
+
+NEVER_COMES = """
+x, c = unknown("x"), unknown("c")
+
+
+@theorem
+def it_gets_to_five():
+    return same_for_all(
+        [(c, -1)],
+        of=[],
+        show=lambda: joined([], [(x, 1)], once=[x == 5, c <= 0], start=[x == -1], first=c >= 0),
+    )
+"""
+
+
+def test_a_first_moment_of_a_number_alone_is_refused_by_the_prover() -> None:
+    """With c = -1 hidden, the moment never comes, and the words read as if x got to 5."""
+    assert refused(NEVER_COMES) == (
+        "'c >= 0' says which moment is the first, and names a number and nothing that moves, so "
+        "the moment may never come: say it in a `given` around `same_for_all`, where it is claimed "
+        "and shown"
+    )
+
+
+def test_a_first_moment_of_a_number_alone_is_refused_by_the_checker(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The file that the prover wrote before it asked this, which the checker took."""
+    from totum.language import theorems
+
+    monkeypatch.setattr(theorems, "_ask_said", lambda *_: None)
+    data = written(NEVER_COMES)
+    monkeypatch.undo()
+    assert why(data) == (
+        "it_gets_to_five: the first moment of something that names a number and nothing that "
+        "moves may never come: say it in `given`, where it is claimed and shown"
+    )
+
+
+def test_a_first_moment_of_what_moves_is_said_with_a_number() -> None:
+    program = NEVER_COMES.replace("first=c >= 0", "first=x - 5 >= 0")
+    assert said(written(program))["it_gets_to_five"] == [
+        "there is a number c, the same for all of this, with which all that follows is so",
+        "x changes at the rate 1",
+        "at first: x + 1 == 0",
+        "so, if at some moment, at the start or later, x - 5 >= 0, then at the first such moment: "
+        "x - 5 == 0 and -c >= 0",
+    ]

@@ -64,7 +64,9 @@ The rule table of `driver.py` hands the rules to `_check_same_for_all`, which ch
 - Any other given is taken for true with the rest: `(x0 - y0)^2 < delta^2`.
 - What is taken for true of a motion outside `given` (`throughout`, `start`, the `when` of an event) and names a
   number has to name something that moves. Otherwise it is said of the numbers alone: with C = 0,
-  `throughout=[C k - 1 > 0]` would make the statement say nothing.
+  `throughout=[C k - 1 > 0]` would make the statement say nothing. So does the comparison of `first`
+  ([ADR 109](0109-moments-by-a-deadline-and-the-first-one.md)), as the moment is taken to be one at which it is so:
+  with c = -1 hidden, `first=c >= 0` names a moment that never comes.
 
 **The words.** First what the lists hold, and what is given of them; then the numbers, with what is claimed of them;
 then the rest, as the statement inside says it, without the formulas:

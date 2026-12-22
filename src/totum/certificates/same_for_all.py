@@ -113,6 +113,14 @@ def _ask_numbers(s: Statement) -> None:
     _ask(numbers <= named, "a number that the statement never names")
     for _, of in [*inner.throughout, *inner.start]:
         _ask_moves(s, of)
+    if inner.first is not None:
+        # The moment is taken to be one at which it is so. Of the numbers alone it is either so
+        # at the start or never, and a bad choice of number would make the moment never come.
+        _ask(
+            _moves(s, inner.first[1]),
+            "the first moment of something that names a number and nothing that moves may never "
+            "come: say it in `given`, where it is claimed and shown",
+        )
     _, claimed, _ = _numbers_givens(s)
     for _, of in claimed:
         _ask(
@@ -126,13 +134,18 @@ def _ask_numbers(s: Statement) -> None:
         )
 
 
-def _ask_moves(s: Statement, of: Polynomial) -> None:
-    """A claim that is taken for true of a motion, and names a number, names what moves too."""
+def _moves(s: Statement, of: Polynomial) -> bool:
+    """Whether a formula names no number, or names what moves too."""
     inner = s.inner
     assert inner is not None
     names = _free(inner.atoms, of)
+    return not names & s.chosen.keys() or bool(names & inner.rates.keys())
+
+
+def _ask_moves(s: Statement, of: Polynomial) -> None:
+    """A claim that is taken for true of a motion, and names a number, names what moves too."""
     _ask(
-        not names & s.chosen.keys() or bool(names & inner.rates.keys()),
+        _moves(s, of),
         "what is taken for true at every moment, at first, or at an event names a number and "
         "nothing that moves: say it in `given`, where it is claimed and shown",
     )

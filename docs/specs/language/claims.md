@@ -130,7 +130,8 @@ text. Inside `stated`, `numbers` are the numbers alone, as `[C]`, and the stated
   holds.
 - What is given of the numbers and nothing outside their lists, as `delta > 0`, and the bound of a number, is
   claimed: it is printed with the numbers, and shown with the formulas put in. Any other given is printed after them.
-- What is taken for true at every moment or at first, and names a number, has to name something that moves.
+- What is taken for true at every moment or at first, and names a number, has to name something that moves, and so
+  does the comparison of `first` in `joined`.
 - No other theorem can build on it yet: `using`, `where`, `joined`, `goes_by`, `refutes`, and laws refuse it.
 
 See [the limits](limits.md#numbers-the-same-for-all) and [ADR 110](../../adr/0110-numbers-the-same-for-all.md).

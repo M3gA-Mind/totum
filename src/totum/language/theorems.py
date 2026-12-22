@@ -244,7 +244,7 @@ def _ask_said(
     """What `show` said speaks of the numbers as `certificates/` asks. Each is one number for all
     of it: none moves or is where something settles, and in a motion each is fixed. Each number is
     named by more than its formula. And what is taken for true of the motion and names a number
-    names what moves too."""
+    names what moves too, and so does what `first` says the moment is of."""
     moving = set(inner.rates or ())
     top = numbered | listed
     wrong = sorted((top & (moving | set(inner.limits))) | (top - inner.fixed if moving else set()))
@@ -282,6 +282,13 @@ def _ask_said(
                 "a number and nothing that moves: say it in a `given` around `same_for_all`, "
                 "where it is claimed and shown"
             )
+    first = inner.first[0] if inner.first is not None else None
+    if first is not None and _named(first.of) & numbered and not _named(first.of) & moving:
+        raise ChemError(
+            f"'{first}' says which moment is the first, and names a number and nothing that moves, "
+            "so the moment may never come: say it in a `given` around `same_for_all`, where it is "
+            "claimed and shown"
+        )
 
 
 def _claimed(
