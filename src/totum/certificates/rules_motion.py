@@ -252,6 +252,13 @@ def _check_event(
         ),
         "a field is not in what an event makes, or in when it happens, yet",
     )
+    _ask(
+        all(
+            s.atoms[atom].kind != "follow"
+            for atom in _reachable(s.atoms, *steps.values(), *(f for _, f in when))
+        ),
+        "a number that a motion defines is not in what an event makes, or in when it happens, yet",
+    )
     _check_witness(
         s.atoms,
         [*s.given, *nature, *s.start, *when],

@@ -105,7 +105,12 @@ class _Writer:
         if one.kind in ("unknown", "open", "box_root") or atom in self.exist:
             return True
         if one.kind == "follow":
-            # It has a value only by the step that gives it one, such as `ends` (ADR 119).
+            # It has a value only by the step that gives it one, such as `ends` (ADR 119), or as
+            # it is in the rates of the motion, which has them at every moment.
+            if atom in self._closed(self.moves):
+                self.steps.append(["moving"])
+                self.exist |= self._closed(self.moves)
+                return True
             made_of = self.table.made_of[atom]
             for claim in given:
                 step = claim.shown_by

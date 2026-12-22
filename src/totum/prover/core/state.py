@@ -180,6 +180,9 @@ class _Now(threading.local):
         self.proved: list[tuple[Claim, Proof]] | None = None
         """Each claim that `show` shows, with its proof, while something listens: a help that is a
         function shows what it returns where it is called, and that proof is kept for the claim."""
+        self.rated: frozenset[int] = frozenset()
+        """The names in the rates of the motion whose proof at a moment runs now: each has a
+        value at every moment of it, as the motion obeys its rates (ADR 119)."""
         self.reading = False
         """While what another theorem shows is put in here: a number that a motion defines in it
         has a value there, which that theorem showed (ADR 119)."""

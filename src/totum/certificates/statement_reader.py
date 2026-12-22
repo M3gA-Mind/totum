@@ -88,6 +88,15 @@ argued for yet: `reaches`, `periodic_orbit`, `encloses`, `emerges`, `settles_at`
 _MOTION = frozenset(("rates", "fixed"))
 
 
+_IN_RATES = ("lasts", "happens", "hits", "eventually", "joined")
+"""The rules about a motion whose rates may have numbers that a motion defines (ADR 119).
+
+Each argues for every motion that obeys its rates, from one moment to the next, with facts about
+the numbers at that moment, as for a field (ADR 112). Such a number has a value and changes
+smoothly on an open set, so rates with it are C^1 where they have a value. The others are not
+argued for yet, and `tells` works its numbers out exactly, which these are not."""
+
+
 _EVERYWHERE = frozenset(("everywhere", "examples", "examples_shown"))
 """What holds at every point, and the example fields that meet it (ADR 113)."""
 
@@ -107,11 +116,11 @@ _FIELDS = {
     "partials": {"proofs", "matrix_rank", "residuals", "given_residuals"},
     "cases": {"on", "proofs"},
     "each_n": {"each", "large", "varies", "grows", "proofs"},
-    "eventually": {*_MOTION, "counts", "proofs"},
-    "lasts": {*_MOTION, "events", "values", "proofs", "when"},
-    "happens": {*_MOTION, "counts", "proofs"},
+    "eventually": {*_MOTION, "counts", "proofs", "follows"},
+    "lasts": {*_MOTION, "events", "values", "proofs", "when", "follows"},
+    "happens": {*_MOTION, "counts", "proofs", "follows"},
     "returns": {*_MOTION, "counts", "proofs"},
-    "hits": {*_MOTION, "counts", "clocked", "proofs"},
+    "hits": {*_MOTION, "counts", "clocked", "proofs", "follows"},
     "settles": {*_MOTION, "limits", "margin", "bound", "falls", "proofs"},
     "settles_at": {
         *_MOTION,
@@ -127,7 +136,17 @@ _FIELDS = {
     },
     "root": {"by", "at", "of", "low", "high", "rise", "proofs"},
     "repeats": {"first", "after", "new", "proofs", "indexed"},
-    "joined": {*_MOTION, "limits", "at_once", "links", "proofs", "by", "first", "tangent"},
+    "joined": {
+        *_MOTION,
+        "limits",
+        "at_once",
+        "links",
+        "proofs",
+        "by",
+        "first",
+        "tangent",
+        "follows",
+    },
     "reaches": {*_MOTION, "many", "most", "bits", "when", "gaps", "steps"},
     "periodic_orbit": {*_MOTION, "many", "most", "bits", "when", "gaps", "steps", "section"},
     "encloses": {*_MOTION, "time", "steps"},
@@ -659,8 +678,10 @@ def _read_claims(data: Json, atoms: list[Atom], about: str) -> Statement:
     )
 
     _ask(
-        data["rule"] == "numbers" or all(atom.kind != "follow" for atom in atoms),
-        "a number that a motion defines is only for a claim about numbers, so far",
+        data["rule"] in ("numbers", *_IN_RATES) or all(atom.kind != "follow" for atom in atoms),
+        "a number that a motion defines is only for a claim about numbers, and the rates of "
+        + ", ".join(_IN_RATES)
+        + ", so far",
     )
     follows = _read_definitions(data["follows"], atoms) if "follows" in data else []
     _ask(

@@ -135,7 +135,8 @@ Every statement without a definition prints as before.
 
 ## What is not done
 
-- **Decision 5**, these numbers in the rates and claims of another motion; **`leaving`** (Decision 3), for a
+- **Decision 5**, these numbers in the rates of another motion, is [ADR 120](0120-numbers-a-motion-defines-in-rates.md);
+  in its claims it is not done. **`leaving`** (Decision 3), for a
   motion that starts on its level; **Decision 6**, fields in a definition and these numbers in premises.
 - A start or a time with roots, divisions or other atoms: then `ends` would have to show at A that what their
   derivatives need has a value (M1). They are sums of products of the arguments and pi, so far.

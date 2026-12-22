@@ -87,13 +87,17 @@ def _ended(name: _Name) -> bool:
     """
     from totum.prover.proofs import Ended, Use
 
-    return _now.reading or any(
-        (isinstance(claim.shown_by, Ended) and name.number in claim.shown_by.valued)
-        or (
-            isinstance(claim.shown_by, Use)
-            and name.number in {one.number for one in _all_names_in(*_parts_of(claim.of))}
+    return (
+        _now.reading
+        or name.number in _now.rated
+        or any(
+            (isinstance(claim.shown_by, Ended) and name.number in claim.shown_by.valued)
+            or (
+                isinstance(claim.shown_by, Use)
+                and name.number in {one.number for one in _all_names_in(*_parts_of(claim.of))}
+            )
+            for claim in _now.given
         )
-        for claim in _now.given
     )
 
 

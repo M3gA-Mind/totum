@@ -182,7 +182,7 @@ def _check_definitions(s: Statement) -> None:
             "what is given",
         )
         _check_motion(atoms, definition)
-    outside = [of for _, of in (*s.given, *s.always)]
+    outside = [*_said(s), *s.rates.values()]
     outside += [member for atom in atoms if atom.follow is not None for member in atom.members]
     _ask(
         not _reachable(atoms, *outside) & seen,
@@ -193,6 +193,22 @@ def _check_definitions(s: Statement) -> None:
         all(atoms[atom].kind != "follow" for atom in _reachable(atoms, *(of for _, of in s.given))),
         "what is given speaks of no number that a motion defines: say it in the claim",
     )
+    if s.rule != "numbers":
+        # In a motion, only in its rates, by its value (Decision 5 of ADR 119).
+        said = _said(replace(s, rates={}))
+        _ask(
+            all(atoms[atom].kind != "follow" for atom in _reachable(atoms, *said)),
+            "a number that a motion defines is in the rates of a motion, and not in what is said "
+            "of it, so far",
+        )
+        _ask(
+            all(
+                atoms[atom].follow is None or atoms[atom].follow.by is None  # type: ignore[union-attr]
+                for atom in _reachable(atoms, *s.rates.values())
+            ),
+            "a derivative of a number that a motion defines is in no rate: it needs a motion of "
+            "order 2, so far",
+        )
     for atom in atoms:
         follow = atom.follow
         if follow is None or follow.by is None:

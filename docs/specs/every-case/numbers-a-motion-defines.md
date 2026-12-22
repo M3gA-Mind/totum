@@ -115,12 +115,20 @@ d x(t*)/d u1  = w_x + f_x * d t*/d u1
 For the ball the two terms cancel: every flight lands at 0, so `flight.y(u, h) [jet u1=1] == 0` is shown.
 With `at_time`, the moment moves only if tau is made of u1.
 
+## In the rates of another motion
+
+A rate of `lasts`, `happens`, `hits`, `eventually` or `joined` may be such a number at formulas of the state:
+`(z, flight.end(s)(w, h))` adds up the flight time of a throw at w. A proof at a moment gets facts about it from
+`ends` there, from what is so at that moment: `lasts` takes `ends(...)` in its `using`. It is a value there, not a
+derivative, and it is in no claim, start or event of the motion
+([ADR 120](../../adr/0120-numbers-a-motion-defines-in-rates.md)).
+
 ## Where they may be
 
-A number that a motion defines is only in the claims of `show`, so far, and in another theorem that `using` reads,
-where it stands only for the same number of a motion that is the same as written. Every other rule refuses it,
-also in what is given, as no exact case can work it out.
+A number that a motion defines is only in the claims of `show`, in the rates of those five rules, and in another
+theorem that `using` reads, where it stands only for the same number of a motion that is the same as written. Every
+other rule refuses it, also in what is given, as no exact case can work it out.
 
-Not done: rates of another motion with these numbers in them, `leaving` for a motion that starts on its level,
+Not done: these numbers in what a motion says, `leaving` for a motion that starts on its level,
 a start or a time with roots or divisions, derivatives of higher order, `reaches` or `by` as what shows that the
 motion goes on, and these numbers in what holds at every point.

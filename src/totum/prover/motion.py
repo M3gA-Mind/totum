@@ -226,11 +226,24 @@ class Shown:
         defined = [name for name in names if name.follow is not None]
         if not defined:
             return
-        if self.rule != "numbers":
+        if self.rule not in ("numbers", *NUMBERS_IN_RATES):
             raise ChemError(
                 "a number that a motion defines is only for a claim about numbers, with `show`, "
-                f"so far, and not for the rule '{self.rule}'"
+                f"and the rates of {', '.join(NUMBERS_IN_RATES)}, so far, and not for the rule "
+                f"'{self.rule}'"
             )
+        if self.rule != "numbers":
+            claims = [claim.of for claim in said] + [
+                one
+                for jump in self.events
+                for one in (*jump.steps.values(), *(c.of for c in jump.when))
+            ]
+            _refuse_numbers_said(claims)
+            if any(name.follow.by is not None for name in defined):  # type: ignore[union-attr]
+                raise ChemError(
+                    "a derivative of a number that a motion defines is in no rate: it needs a "
+                    "motion of order 2, so far"
+                )
         own = {
             one.number
             for name in defined
@@ -291,6 +304,31 @@ class Shown:
 
 FIELDS_IN_MOTION = ("lasts", "happens", "hits", "eventually", "joined", "tells")
 """The rules about a motion that take a field in their rates and claims, as `certificates/` does."""
+
+
+def _refuse_numbers_said(formulas: Iterable[object]) -> None:
+    """Refuse a number that a motion defines in what a motion statement says, as `certificates/`.
+
+    It may be in the rates (ADR 119, Decision 5), but not in a claim, a start, or an event: no
+    exact start can be worked out at which such a claim holds, and nothing argues for it yet.
+    """
+    from totum.prover.core.claims import Claim
+    from totum.prover.core.unknowns import _all_names_in, _parts_of
+
+    parts = [
+        part
+        for one in formulas
+        for part in _parts_of(one.of if isinstance(one, Claim) else one)  # type: ignore[arg-type]
+    ]
+    if any(name.follow is not None for name in _all_names_in(*parts)):
+        raise ChemError(
+            "a number that a motion defines is in the rates of a motion, and not in what is said "
+            "of it, so far"
+        )
+
+
+NUMBERS_IN_RATES = ("lasts", "happens", "hits", "eventually", "joined")
+"""The rules whose rates may have numbers that a motion defines, as `certificates/` takes them."""
 
 
 ABOUT_NUMBERS = ("numbers", "cases")

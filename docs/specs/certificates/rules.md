@@ -241,7 +241,9 @@ clock there is above 0 and at most the time of the `lasts_for`, and each claim o
 `["at_end", d, at, first, names, given]` gives the claims of another such `joined`. `["jet", atom]` gives the
 derivative: `J (G . f) + G . w + dg/da == 0` for the clock, `J - w_x - f_x J_s == 0` for another unknown. In `use`,
 such an atom stands only for one of a definition with the same key. See
-[ADR 119](../../adr/0119-numbers-a-motion-defines.md).
+[ADR 119](../../adr/0119-numbers-a-motion-defines.md). `lasts`, `happens`, `hits`, `eventually` and `joined` may have
+`follows` too, with such a number by its value in their rates alone, and the steps in their proofs at a moment
+([ADR 120](../../adr/0120-numbers-a-motion-defines-in-rates.md)).
 
 ## One induction that rests on another
 

@@ -297,9 +297,27 @@ def the_height_at_a_time_grows_with_the_throw():
 """
 
 
+# Decision 5: such a number in the rates of another motion, with facts at each moment from `ends`.
+ADDS_UP = """
+w, z = unknown("w"), unknown("z")
+
+
+@theorem
+def the_time_in_the_air_adds_up():
+    \"\"\"z adds up the flight time of a throw at w, as w grows: it never falls.\"\"\"
+    with given(h > 0):
+        return lasts(
+            [(w, 1), (z, flight.end(s)(w, h))],
+            always=[],
+            never_falls=[w >= 0, z >= 0],
+            using=[ends(flight, at=[w, h], first=where_it_lands, goes=it_is_down_in_time)],
+        )
+"""
+
+
 @pytest.fixture(scope="module")
 def ball() -> Data:
-    return written(BALL + RISE)
+    return written(BALL + RISE + ADDS_UP)
 
 
 DEFINITION = (
@@ -586,20 +604,25 @@ def test_the_second_checker_takes_nothing_given_of_the_numbers(ball: Data) -> No
     )
 
 
-def test_the_second_checker_takes_these_numbers_only_in_claims_about_numbers(ball: Data) -> None:
+def test_the_second_checker_takes_these_numbers_only_in_claims_and_some_rates(ball: Data) -> None:
     def change(statement: Data, data: Data) -> None:
         mine = numbers(data, "the_flight_time")
         statement["atoms"].append(copy.deepcopy(mine["atoms"][-1]))
 
-    problems = forged(ball, "it_keeps_its_speed_and_height", change)
-    assert why(problems, "it_keeps_its_speed_and_height") == (
-        "a number that a motion defines is only for a claim about numbers, so far"
+    problems = forged(ball, "it_is_down_in_time", change)
+    assert why(problems, "it_is_down_in_time") == (
+        "a number that a motion defines is only for a claim about numbers, and the rates of "
+        "lasts, happens, hits, eventually, joined, so far"
     )
     problems = forged(
-        ball, "it_keeps_its_speed_and_height", lambda statement, data: statement.update(follows=[])
+        ball, "it_is_down_in_time", lambda statement, data: statement.update(follows=[])
     )
-    assert why(problems, "it_keeps_its_speed_and_height") == (
+    assert why(problems, "it_is_down_in_time") == (
         "a statement has a field that its rule does not read"
+    )
+    problems = forged(ball, "it_keeps_its_speed_and_height", change)
+    assert why(problems, "it_keeps_its_speed_and_height") == (
+        "a number is defined by no motion of the statement"
     )
 
 
@@ -737,6 +760,100 @@ def test_the_second_checker_refuses_a_claim_of_a_kind_that_it_cannot_carry() -> 
         )
 
 
+# --- In the rates of another motion (Decision 5). ---
+
+
+def test_a_rate_may_be_a_number_that_a_motion_defines(ball: Data) -> None:
+    assert said(ball)["the_time_in_the_air_adds_up"] == [
+        DEFINITION,
+        TANGENTS,
+        VALUES,
+        "w changes at the rate 1",
+        "z changes at the rate flight.s(w, h)",
+        "h never changes",
+        "given: h > 0",
+        "at first: w >= 0 and z >= 0",
+        "so, from then on: w >= 0 and z >= 0",
+    ]
+
+
+def test_the_second_checker_compares_the_motion_as_written_at_each_moment(ball: Data) -> None:
+    """Review B2 at a moment: the rate is the flight time of a motion with v' = -2, here."""
+
+    def change(statement: Data, _: Data) -> None:
+        defined(statement)["rates"][1] = plain(("-2", []))
+
+    problems = forged(ball, "the_time_in_the_air_adds_up", change)
+    assert why(problems, "the_time_in_the_air_adds_up") == (
+        "what `ends` cites is about another motion, as written: the rate of v is another"
+    )
+
+
+def test_the_second_checker_takes_no_such_number_in_what_a_motion_says(ball: Data) -> None:
+    def change(statement: Data, _: Data) -> None:
+        number = next(n for n, one in enumerate(statement["atoms"]) if "follow" in one)
+        statement["start"].append([">=", plain(("1", [[number, 1]]))])
+
+    problems = forged(ball, "the_time_in_the_air_adds_up", change)
+    assert why(problems, "the_time_in_the_air_adds_up") == (
+        "a number that a motion defines is in the rates of a motion, and not in what is said of "
+        "it, so far"
+    )
+
+
+def test_the_second_checker_takes_no_derivative_in_a_rate(ball: Data) -> None:
+    """A derivative in a rate needs one more order, so that the motion from a start is one."""
+
+    def change(statement: Data, _: Data) -> None:
+        number = next(n for n, one in enumerate(statement["atoms"]) if "follow" in one)
+        statement["atoms"][number]["follow"][3] = 0
+
+    problems = forged(ball, "the_time_in_the_air_adds_up", change)
+    assert why(problems, "the_time_in_the_air_adds_up") == (
+        "a derivative of a number that a motion defines is in no rate: it needs a motion of "
+        "order 2, so far"
+    )
+
+
+def test_the_second_checker_asks_for_facts_at_the_moment(ball: Data) -> None:
+    """Without `ends` there, nothing says that the flight time is not below zero."""
+
+    def change(statement: Data, _: Data) -> None:
+        steps = statement["proofs"][1]
+        for n, step in enumerate(steps):
+            if step[0] == "ends":
+                steps[n] = ["sum", "==", [], []]
+
+    problems = forged(ball, "the_time_in_the_air_adds_up", change)
+    assert why(problems, "the_time_in_the_air_adds_up") == "it uses what may have no value"
+
+
+def test_refuses_such_a_number_in_what_a_motion_says() -> None:
+    program = (
+        BALL
+        + ADDS_UP
+        + dedent("""
+        @theorem
+        def it():
+            with given(h > 0):
+                return lasts([(w, 1)], always=[], never_falls=[T - w >= 0])
+        """)
+    )
+    assert problem(program) == (
+        "a number that a motion defines is in the rates of a motion, and not in what is said of "
+        "it, so far"
+    )
+
+
+def test_refuses_a_rate_without_facts_about_the_number() -> None:
+    program = BALL + ADDS_UP.replace(
+        "using=[ends(flight, at=[w, h], first=where_it_lands, goes=it_is_down_in_time)],", ""
+    )
+    assert problem(program) == (
+        "cannot show that 'z >= 0' does not fall: its change is flight.s(w, h)"
+    )
+
+
 # --- What the prover refuses. ---
 
 
@@ -757,15 +874,6 @@ def test_refuses_a_claim_about_the_numbers_without_ends() -> None:
         "has a value only where the motion gets to its end: show that with `ends` in `using` of "
         "`show`"
     )
-
-
-def test_refuses_the_numbers_in_a_motion_yet() -> None:
-    program = (
-        BALL
-        + "\nz = unknown('z')\n@theorem\ndef it():\n"
-        + "    return lasts([(z, T)], always=[], never_falls=[z >= 0])\n"
-    )
-    assert "a number that a motion defines" in problem(program)
 
 
 def test_refuses_the_motion_s_own_unknowns_in_a_claim() -> None:
