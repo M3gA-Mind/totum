@@ -178,6 +178,14 @@ source(
 )
 
 source(
+    "goldsmith-2012",
+    "Goldsmith, Langer, Pineda and Velusamy, Collisional excitation of the [C II] fine structure "
+    "transition in interstellar clouds, Astrophys. J. Suppl. 203, 13 (2012), arXiv:1209.4536",
+    doi="10.1088/0067-0049/203/1/13",
+    year=2012,
+)
+
+source(
     "hoth-2023-nist-f3",
     "Hoth et al., NIST-F3, a Cesium Fountain Frequency Reference",
     edition="PTTI, section II",
