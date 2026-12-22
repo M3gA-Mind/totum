@@ -34,3 +34,5 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | `carnot_limit` | `thermodynamics` | The cold side is above 0 K and colder than the hot side, and the heat in is not below zero. |
 | `nothing_piles_up` | `viscous_flow` | The flow is one that `Flow` made, with its slopes at a place and a time. |
 | `navier_stokes` | `viscous_flow` | The flow is one that `Flow` made, with its slopes at a place and a time. |
+| `rouse_modes` | `polymers` | The friction, bond, and temperature are above zero; the chain has at least two beads, and the mode is a whole number from 1 to one less than the number of beads. |
+| `longer_chains_are_slower` | `polymers` | The motion is rouse, zimm, or reptation, and the ratios are above zero. |

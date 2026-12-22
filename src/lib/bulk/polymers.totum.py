@@ -922,3 +922,177 @@ def flory_s_shares_add_up_and_mass_leans_to_longer_chains():
         and spread_of_lengths(exact("0.99")) == exact("1.99")
         and spread_of_lengths(0) == 1
     )
+
+
+# How a chain moves. A chain of beads joined by the entropic springs above, each bead dragged by
+# the liquid around it with friction zeta, relaxes mode by mode (Rouse 1953). Mode p bends the
+# chain into p half-waves; its stiffness falls as p^2 / N^2, so the slowest mode, the whole
+# chain turning over, takes a time that grows as N^2. When the liquid's flow carries the beads
+# along with one another (Zimm 1956) the coil moves as one ball and the time grows as R^3, that
+# is N^(3/2) for an ideal chain; and among long chains entangled with one another, which can
+# only slide along their own tube (de Gennes 1971), it grows as N^3.
+
+
+def _rouse_springs(beads):
+    """The springs of a free chain of `beads`, as a matrix in whole numbers: each bead is pulled
+    toward its neighbours, so a row reads -1, 2, -1, with 1 on the diagonal at the two ends."""
+    rows = []
+    for n in range(beads):
+        row = [0] * beads
+        for m in (n - 1, n + 1):
+            if 0 <= m < beads:
+                row[n] += 1
+                row[m] -= 1
+        rows.append(row)
+    return rows
+
+
+def rouse_time(friction_, beads, bond, temperature, mode):
+    """The relaxation time of mode `mode` of a Rouse chain of `beads`, each pair `bond` apart
+    on average: zeta b^2 / (3 k T lambda_p), with lambda_p = 4 sin^2(p pi / 2N) the p-th
+    stiffness of the chain's springs."""
+    stiffness = 4 * sin(pi * mode / (2 * beads)) ** 2
+    return friction_ * bond**2 / (3 * _k * temperature * stiffness)
+
+
+def longest_rouse_time(friction_, beads, bond, temperature):
+    """The Rouse time of a long chain, zeta N^2 b^2 / (3 pi^2 k T): the slowest mode, which
+    turns the whole chain over: `rouse_time` for mode 1 when 4 sin^2(pi / 2N) is (pi / N)^2."""
+    return friction_ * beads**2 * bond**2 / (3 * pi**2 * _k * temperature)
+
+
+def chain_spread_rate(friction_, beads, temperature):
+    """How fast the middle of a Rouse chain spreads: k T / (N zeta), the rate of one bead that
+    drags N times as much."""
+    return _diffusion.spread_rate(temperature, beads * friction_)
+
+
+def _a_rouse_chain(time, friction_, beads, bond, temperature, mode):
+    """The friction, bond, and temperature are above zero; the chain has at least two beads,
+    and the mode is a whole number from 1 to one less than the number of beads."""
+    return (
+        friction_ > quantity("0 kg/s")
+        and bond > quantity("0 m")
+        and temperature > quantity("0 K")
+        and isinstance(beads, int)
+        and beads >= 2
+        and isinstance(mode, int)
+        and 1 <= mode < beads
+    )
+
+
+@law(
+    when=_a_rouse_chain,
+    source=(
+        "Rouse, J. Chem. Phys. 21, 1272 (1953), doi:10.1063/1.1699180; in the form of Tamm and "
+        "Polovnikov, Dynamics of polymers: classic results and recent developments, eq. 42, "
+        "arXiv:1707.09885; Doi and Edwards, The Theory of Polymer Dynamics (1986), chapter 4"
+    ),
+)
+def rouse_modes(time, friction_, beads, bond, temperature, mode):
+    """The relaxation time of each bending mode of a chain of beads and springs, dragged by a
+    liquid that does not carry its flow from bead to bead, agrees with `rouse_time`.
+
+    Approximate: the liquid is still, so it holds for chains in a melt of short chains, or for
+    a dilute chain only when the flow between its beads is screened; and the chain may not be
+    tangled with others, which a melt of long chains is.
+    """
+    return agrees(time, rouse_time(friction_, beads, bond, temperature, mode))
+
+
+# How the slowest time and the spread of the whole chain grow with its length N, for each kind
+# of motion: (time exponent, spread exponent).
+_GROWTH = {
+    "rouse": (exact(2), exact(-1)),
+    "zimm": (exact("3/2"), exact("-1/2")),
+    "reptation": (exact(3), exact(-2)),
+}
+
+
+def _known_motion(time_ratio, spread_ratio, length_ratio, motion):
+    """The motion is rouse, zimm, or reptation, and the ratios are above zero."""
+    return motion in _GROWTH and time_ratio > 0 and spread_ratio > 0 and length_ratio > 0
+
+
+@law(
+    when=_known_motion,
+    source=(
+        "Tamm and Polovnikov, arXiv:1707.09885, eqs. 40, 99, and 128; Zimm, J. Chem. Phys. 24, "
+        "269 (1956), doi:10.1063/1.1742462; de Gennes, J. Chem. Phys. 55, 572 (1971), "
+        "doi:10.1063/1.1675789"
+    ),
+)
+def longer_chains_are_slower(time_ratio, spread_ratio, length_ratio, motion):
+    """When a chain is made `length_ratio` times longer, its slowest time grows and its spread
+    rate falls by the powers of the length for its kind of motion: N^2 and 1/N for a Rouse
+    chain, N^(3/2) and N^(-1/2) for a Zimm chain in a theta solvent, N^3 and N^(-2) for a
+    chain that reptates.
+
+    Approximate: only the powers are fixed, and each holds alone; real chains cross over from
+    one to the next; the chains must be long, and for reptation many times the length between
+    entanglements; and the measured viscosities of entangled melts grow nearer N^3.4 than N^3.
+    """
+    time_power, spread_power = _GROWTH[motion]
+    scale = log(length_ratio)
+    return agrees(time_ratio, exp(time_power * scale)) and agrees(
+        spread_ratio, exp(spread_power * scale)
+    )
+
+
+@theorem
+def a_three_bead_chain_bends_in_the_two_shapes_the_formula_gives():
+    """The springs of three beads have the shapes (1, 0, -1), with stiffness 1, and (1, -2, 1),
+    with stiffness 3; these are 4 sin^2(p pi / 6) for p = 1 and 2, so `rouse_time` gives each
+    mode the time its stiffness sets."""
+    springs = _rouse_springs(3)
+    shapes = {1: (1, 0, -1), 2: (1, -2, 1)}
+
+    def pulled(shape):
+        return tuple(sum(a * x for a, x in zip(row, shape, strict=True)) for row in springs)
+
+    zeta, b, t = quantity("1e-11 kg/s"), quantity("1 nm"), quantity("300 K")
+    unit = zeta * b**2 / (3 * _k * t)
+    return (
+        pulled(shapes[1]) == tuple(1 * x for x in shapes[1])
+        and pulled(shapes[2]) == tuple(3 * x for x in shapes[2])
+        and rouse_modes(unit, zeta, 3, b, t, 1)
+        and rouse_modes(unit / 3, zeta, 3, b, t, 2)
+    )
+
+
+@theorem
+def a_long_chain_turns_over_in_zeta_n2_b2_over_3_pi2_kt():
+    """For a hundred beads the slowest mode's time is the long-chain Rouse time to within a
+    ten-thousandth, and in that time the chain's middle spreads over its own size: D tau_1 is
+    N b^2 / (3 pi^2), the mean square size over 3 pi^2."""
+    zeta, b, t = quantity("1e-11 kg/s"), quantity("1 nm"), quantity("300 K")
+    slowest = rouse_time(zeta, 100, b, t, 1)
+    long = longest_rouse_time(zeta, 100, b, t)
+    spread = chain_spread_rate(zeta, 100, t) * long
+    return long < slowest < long * exact("1.0001") and agrees(
+        spread, ideal_size_squared(100, b) / (3 * pi**2)
+    )
+
+
+@theorem
+def a_chain_twice_as_long_is_slower_by_four_by_three_or_by_eight():
+    """Doubling a chain makes its slowest time 4 times longer if it moves as a Rouse chain,
+    2 root 2 if the liquid carries its flow, and 8 if it reptates; and it spreads 2, root 2,
+    or 4 times more slowly."""
+    law = longer_chains_are_slower
+    return (
+        law(4, exact("1/2"), 2, "rouse")
+        and law(2 * sqrt(2), 1 / sqrt(2), 2, "zimm")
+        and law(8, exact("1/4"), 2, "reptation")
+        and not law(4, exact("1/2"), 2, "reptation")
+    )
+
+
+@theorem
+def a_chain_has_no_mode_that_bends_it_into_n_half_waves():
+    """A chain of N beads has N - 1 bending modes; mode N, like mode 0, is refused."""
+    zeta, b, t = quantity("1e-11 kg/s"), quantity("1 nm"), quantity("300 K")
+    law = rouse_modes
+    return law.applies(quantity("1 s"), zeta, 3, b, t, 2) and not law.applies(
+        quantity("1 s"), zeta, 3, b, t, 3
+    )
