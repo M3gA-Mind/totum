@@ -205,6 +205,7 @@ def _said(s: Statement) -> list[Polynomial]:
     said += [of for one in s.endings for part in one.says for _, of in [*part.goal, *part.always]]
     said += [of for one in s.assumed for part in one.says for _, of in [*part.goal, *part.always]]
     said += [_atom(atom) for atom in s.bounds]
+    said += [of for premise in s.everywhere for _, of in (*premise.where, *premise.claims)]
     if s.rule == "joined":
         # The words of a moment by a deadline, or of the first moment of something, name these.
         said += [*(s.by or ()), *([s.first[1]] if s.first is not None else [])]
@@ -364,7 +365,16 @@ def _words(s: Statement, leave: set[int]) -> list[str]:
     fields = {one.name: one.jet for one in s.atoms if one.jet is not None}
     for name, jet in fields.items():
         coordinates = ", ".join(s.atoms[axis].name for axis, _ in jet.coordinates)
-        lines.append(f"field {_shown_name(name)} of ({coordinates}) through order {jet.order}")
+        # In a motion it is at every point that the motion goes through, and so it says so.
+        everywhere = ", defined at every point" if s.rates else ""
+        lines.append(
+            f"field {_shown_name(name)} of ({coordinates}) through order {jet.order}{everywhere}"
+        )
+    for premise in s.everywhere:
+        at = ", ".join(s.atoms[point].name for point in premise.at)
+        at = at if len(premise.at) == 1 else f"({at})"
+        where = f" with {claims(premise.where)}" if premise.where else ""
+        lines.append(f"at every point {at}{where}: {claims(premise.claims)}")
     whole = [one.name for one in s.atoms if one.kind == "whole"]
     if whole:
         # Without this line a claim about a whole number reads as a claim about every real number.

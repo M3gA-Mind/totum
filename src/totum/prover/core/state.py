@@ -25,6 +25,7 @@ if TYPE_CHECKING:
     from totum.prover.complex_gamma import _ComplexRule
     from totum.prover.core.claims import Claim
     from totum.prover.core.fields import _Jet
+    from totum.prover.core.premises import Premise
     from totum.prover.core.unknowns import Unknown
     from totum.prover.integrals.records import _Integral, _Open
 
@@ -169,6 +170,10 @@ class _Now(threading.local):
         self.refused: list[tuple[int, str]] = []
         """Claims of the program that runs now which were refused for what they changed, with
         their lines. They stay refused if the program catches the error."""
+        self.everywhere: list[Premise] = []
+        """What is taken for true at every point, in `with everywhere(...)` blocks (ADR 113)."""
+        self.instancing = False
+        """That the premises are being put in at points now, so that a proof does not ask again."""
         self.proved: list[tuple[Claim, Proof]] | None = None
         """Each claim that `show` shows, with its proof, while something listens: a help that is a
         function shows what it returns where it is called, and that proof is kept for the claim."""

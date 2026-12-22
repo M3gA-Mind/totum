@@ -29,4 +29,10 @@ theorems and keeps the arguments of analytic atoms in their certificates.
 
 [ADR 111](0111-what-a-motion-does-for-the-rest-of-its-life.md) records `goes`, which says that each motion goes one of some ways for the rest of its life, with assumptions about its whole life and splits, and no method.
 
+[ADR 112](0112-fields-in-motions.md) lets a field of unknown shape be in the rates and claims of six motion rules, with a jet that stands only for itself where a statement is put in.
+
+[ADR 113](0113-what-holds-at-every-point.md) records `everywhere`, a premise about fields at every point, with an example that meets it and a step that uses it at a point.
+
+[ADR 114](0114-differentiate-an-identity-on-an-open-set.md) records the step `differentiated`, which differentiates an identity of a premise that holds on an open set.
+
 [ADR 116](0116-derivatives-in-the-start.md) records `tangent`, derivatives of a motion's state at a time in its start, which `joined` says and the second checker differentiates again.

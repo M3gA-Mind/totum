@@ -77,6 +77,8 @@ class _Table:
         self._places: dict[int, _Place] = {}
         self._fields: dict[Field, str] = {}
         self._here: set[int] = set()
+        self.premises: tuple[object, ...] = ()
+        """What the statement takes for true at every point, which `at_point` names by number."""
 
     def _place(self, name: _Name) -> _Place:
         """Where a name goes among others: unknowns as they were made, then what is made of them.

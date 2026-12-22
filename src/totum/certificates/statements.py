@@ -29,6 +29,20 @@ class Says:
     """True from that moment on, or from the start on if there is no `goal`."""
 
 
+@dataclass(frozen=True)
+class Premise:
+    """What holds at every point: at each point `at` of which `where` is true, so is `claims`.
+
+    `at` are the point unknowns, which are any numbers, and in no other part of the statement. Each
+    formula is a polynomial in unknowns and in jets of fields, which have a value at every point.
+    The other unknowns in it never change in the motion that the statement is about.
+    """
+
+    at: tuple[int, ...]
+    where: tuple[Claim, ...]
+    claims: tuple[Claim, ...]
+
+
 @dataclass
 class Ending:
     """One of the answers that a method may give in "tells", and what it then says.
@@ -221,6 +235,11 @@ class Statement:
     witnessed: list[int] = field(default_factory=list)
     """For "same_for_all": where in the `given` of `inner` the formula of each number is, once
     that is checked. A stated one has none."""
+    everywhere: list[Premise] = field(default_factory=list)
+    """What is taken for true at every point, of the fields of the statement (ADR 113)."""
+    examples: dict[str, Polynomial] = field(default_factory=dict)
+    """For each field, by its name, a polynomial in its coordinates and in what never changes,
+    with which every premise in `everywhere` is true: so the premises can be met."""
 
 
 @dataclass

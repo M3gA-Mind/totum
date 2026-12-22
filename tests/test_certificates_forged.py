@@ -445,6 +445,28 @@ box = root_in([x * y - 2, x - 1], [y, x], [(19/10, 21/10), (9/10, 11/10)])
 r, s = box.coordinates
 """
 
+_EVERYWHERE = """\
+x, y, eps = unknown('x'), unknown('y'), unknown('eps')
+F = field('F', '1', of=[y], order=1)
+@theorem
+def it():
+    with given(eps > 0):
+        with everywhere([F(y)**2 <= eps**2], at=[y], example=[(F, 0)]):
+            return lasts([(x, -x + F(x))], [4 * eps**2 - x**2 > 0])
+"""
+_DIFFERENTIATED = """\
+q, p, J, s, a, b = (unknown(name) for name in ('q', 'p', 'J', 's', 'a', 'b'))
+H = field('H', '1', of=[a, b], order=2)
+K = field('K', '1', of=[s], order=2)
+P = field('P', '1', of=[a, b], order=2)
+@theorem
+def it():
+    rates = [(q, partial(H(q, p), p)), (p, -partial(H(q, p), q))]
+    with everywhere([H(a, b) == K(P(a, b))], at=[a, b],
+                    example=[(H, a**2 + b**2), (K, s), (P, a**2 + b**2)]):
+        return lasts(rates, [], never_falls=[J - P(q, p) >= 0, P(q, p) - J >= 0])
+"""
+
 # Source, path to the operand (empty removes the step), forged value, and replay error.
 _WRITER_STEPS: dict[str, tuple[str, tuple[int, ...], Any, str]] = {
     "whole": (
@@ -662,6 +684,18 @@ _WRITER_STEPS: dict[str, tuple[str, tuple[int, ...], Any, str]] = {
         (2,),
         5,
         "no such box equation",
+    ),
+    "at_point": (
+        _EVERYWHERE,
+        (3,),
+        [[["2", []]]],
+        "a premise at that point needs a jet that is not an atom here",
+    ),
+    "differentiated": (
+        _DIFFERENTIATED,
+        (3,),
+        [],
+        "an equation is differentiated by points of its premise",
     ),
 }
 

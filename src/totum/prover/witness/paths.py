@@ -277,7 +277,7 @@ def _write_tells(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     ) -> dict[str, Any]:
         """A proof about a formula, once each number is what a step makes it."""
         one = writer(known)
-        into = one.into(table, [table.formula(of)], to, proof.given)
+        into = one.into(table, [table.formula(of)], to, proof.given, motion=True)
         needed = {atom for new in to.values() for atom in _atoms_in(table.formula(new))}
         needed |= _atoms_in(table.formula(proof.claim.of))
         return {"into": into, "steps": one.end(proof, needed)}
@@ -307,9 +307,13 @@ def _write_tells(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
             there, one = book.tables[number], writer(known)
             given = [one.proof(proof) for proof in node.given]
             needed = [there.formula(claim.of) for claim in node.shown.given]
+            needed += [
+                *(there.formula(of) for p in node.shown.everywhere for of in p.formulas()),
+                *(_alone(there.name(point)) for p in node.shown.everywhere for point in p.at),
+            ]
             return {
                 "statement": number,
-                "into": one.into(there, needed, {}, known),
+                "into": one.into(there, needed, {}, known, motion=True),
                 "given": given,
                 "bounds": one.bounds(there, {}),
                 "steps": one.steps,

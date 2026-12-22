@@ -201,6 +201,7 @@ def _run(s: Statement, steps: Json, before: Sequence[Statement], phase: str = ""
     moves = {atom for rate in s.rates.values() for atom in _atoms_in(rate)}
     run = Run(s.atoms, before, moves)
     run.induction, run.phase = (s if phase else None), phase
+    run.premises = s.everywhere
     run.go(steps)
     s.bounds |= run.bounds
     return run

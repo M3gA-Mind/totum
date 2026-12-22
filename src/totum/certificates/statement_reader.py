@@ -16,6 +16,7 @@ from itertools import permutations
 from .atom_reader import _has_waves, _read_atoms
 from .atoms import Atom, _atoms_in
 from .core import (
+    _FIELDS_IN_MOTION,
     _KINDS,
     _NUMBERS,
     _SAME_FOR_ALL,
@@ -48,6 +49,7 @@ from .polynomials import (
     _put_atoms,
     _times,
 )
+from .premises import _read_examples, _read_premises
 from .statements import Emergence, Ending, Says, Statement
 from .tangents import _check_tangent, _read_tangent
 from .words import _said
@@ -79,7 +81,12 @@ argued for yet: `reaches`, `periodic_orbit`, `encloses`, `emerges`, `settles_at`
 _MOTION = frozenset(("rates", "fixed"))
 
 
-_GATED = _MOTION | {"at_once", "limits", "time", "back", "each", "large", "varies", "grows"}
+_EVERYWHERE = frozenset(("everywhere", "examples", "examples_shown"))
+"""What holds at every point, and the example fields that meet it (ADR 113)."""
+
+
+_GATED = _MOTION | _EVERYWHERE
+_GATED |= {"at_once", "limits", "time", "back", "each", "large", "varies", "grows"}
 
 
 _FIELDS = {
@@ -230,6 +237,24 @@ def _read_fields(data: Json) -> None:
             if isinstance(event, dict) and isinstance(event.get("proofs"), list):
                 for proof in event["proofs"]:
                     _only(proof, ("steps", "into"), "a proof has a field that is not read")
+
+
+_FIELDS_IN = ("numbers", "partials", *_FIELDS_IN_MOTION)
+
+
+def _ask_rates_have_one_motion(atoms: Sequence[Atom], rates: dict[int, Polynomial]) -> None:
+    """Each jet in the rates has a derivative more than it is, within its field's order.
+
+    Then the rates are continuously differentiable where they have a value, and there is one motion
+    from each start (Picard and Lindelof). A field of order 1 may be in a rate by its value alone,
+    and one of order 2 by its first derivatives.
+    """
+    for atom in _reachable(atoms, *rates.values()):
+        jet = atoms[atom].jet
+        _ask(
+            jet is None or sum(jet.index) + 1 <= jet.order,
+            "a field in a rate needs one order more than the derivatives of it there",
+        )
 
 
 def _read_given_witness(witness_data: Json) -> dict[int, Fraction]:
@@ -546,6 +571,13 @@ def _read_statement(data: Json) -> Statement:
     # The atoms are those of the statement inside, so they are asked to fit its rule.
     statement = _read_claims(data, atoms, inner["rule"])
     statement.inner = _read_claims(inner, atoms, inner["rule"])
+    # The driver checks what holds at every point of a statement that it is given, and not of
+    # one inside it, and the prover never writes one there: `with everywhere` is not in a lambda.
+    _ask(
+        not statement.inner.everywhere,
+        "numbers the same for all are not said of what takes something for true at every point, "
+        "yet",
+    )
     _ask("construction" in inner, "a claim is missing its construction")
     statement.inner.bounds |= _read_construction(
         atoms,
@@ -589,8 +621,9 @@ def _read_claims(data: Json, atoms: list[Atom], about: str) -> Statement:
     that the atoms are asked to fit: its own, or that of the statement inside "same_for_all"."""
     n = len(atoms)
     _ask(
-        about in ("numbers", "partials") or all(atom.jet is None for atom in atoms),
-        "field applications are for pointwise comparisons",
+        about in _FIELDS_IN or all(atom.jet is None for atom in atoms),
+        "a field is only for a claim about numbers or partials that `show` makes, and for the "
+        "motions of " + ", ".join(_FIELDS_IN_MOTION),
     )
     _ask(
         about in _NUMBERS or all(atom.kind != "floor" for atom in atoms),
@@ -629,6 +662,7 @@ def _read_claims(data: Json, atoms: list[Atom], about: str) -> Statement:
     )
     _ask_unknowns(atoms, rates)
     _ask_fixed(atoms, fixed)
+    _ask_rates_have_one_motion(atoms, rates)
     _ask(not fixed & rates.keys(), "an unknown cannot be fixed and have a rate")
     at_once = data.get("at_once", False)
     _ask(type(at_once) is bool, "a moment is neither the first one nor a later one")
@@ -706,6 +740,14 @@ def _read_claims(data: Json, atoms: list[Atom], about: str) -> Statement:
         by=by,
         first=first,
     )
+    if _EVERYWHERE & data.keys():
+        _ask(
+            data["rule"] in _FIELDS_IN_MOTION,
+            "only a motion with a field takes what holds at every point",
+        )
+        statement.everywhere = _read_premises(data.get("everywhere"), atoms)
+        statement.examples = _read_examples(data.get("examples"), atoms)
+        _ask(bool(statement.everywhere), "nothing holds at every point")
     if statement.rule in _WHOLE_IN_MOTION:
         _ask_wholes_fixed(statement)
     if "tangent" in data:

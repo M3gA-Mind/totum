@@ -69,6 +69,7 @@ from totum.prover import (
     _written_out,
 )
 from totum.prover.core.placement import _builds_on_none
+from totum.prover.core.unknowns import _all_names_in, _parts_of
 from totum.prover.motions.lasting import _refuse_moving_integrals
 
 
@@ -872,6 +873,27 @@ def _method_initial_claims(shown: Shown) -> list[Claim]:
     return [claim for key, claim in first.items() if all(key in other for other in others)]
 
 
+def _ask_premises_here(placed: Placed, shown: Shown) -> None:
+    """Each premise at every point of a theorem that this builds on is taken for true here too.
+
+    Else what that theorem shows of the fields that meet it would be said here of every field.
+    """
+    for premise in shown.everywhere:
+        if not any(premise is here for here in _now.everywhere):
+            raise ChemError(
+                f"'{placed.of.name}' takes for true what holds at every point, which is not taken "
+                "here: put this claim in the same `everywhere` block"
+            )
+        inside = {
+            name.number for one in premise.formulas() for name in _all_names_in(*_parts_of(one))
+        }
+        if inside & placed.by.keys():
+            raise ChemError(
+                f"'{placed.of.name}' takes for true what holds at every point, and the formulas "
+                "put in would change it"
+            )
+
+
 def _about_this_motion(
     told: _Told, placed: Placed, shown: Shown, deadline: Proof | None = None
 ) -> tuple[list[Claim], list[Claim]]:
@@ -885,6 +907,7 @@ def _about_this_motion(
         and shown.back.rule == "periodic_orbit"
     ):
         raise ChemError("an existential return cannot be used for every start")
+    _ask_premises_here(placed, shown)
     _check_placement(placed, shown)
     rates, known = shown.rates or {}, tuple(told.known(False))
     lasting: Sequence[Claim] = shown.always
@@ -905,7 +928,7 @@ def _about_this_motion(
             if number in rates or number in shown.fixed:
                 value = _in_place_of(name, placed)
                 followed.append(value)
-                here = value.change(told.rates)
+                here = value.change(told.rates, _field_partial=True)
                 there = _replaced(rates[number], placed.by, True) if number in rates else here * 0
                 if not _is_one_formula(here, there):
                     why = _why_the_rate(name, number in rates)

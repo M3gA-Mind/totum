@@ -116,6 +116,7 @@ from totum.numbers.tables import read_csv_table as read_csv_table
 from totum.numbers.tables import read_nist_levels as read_nist_levels
 from totum.prover import Field as Field
 from totum.prover import Motion as Motion
+from totum.prover import everywhere as everywhere
 from totum.prover import field as field
 from totum.prover import first_order as first_order
 from totum.prover import greatest as greatest
