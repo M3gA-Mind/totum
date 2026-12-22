@@ -9,7 +9,11 @@ it four times over, and then the index is exactly four, which is why so many sou
 size and kind shine with nearly the same spectrum.
 
 This is the test-particle result: the accelerated particles are taken to be too few to push back on
-the gas that carries them. Where they are not, the shock is modified and the spectrum bends.
+the gas that carries them. Where they are not, the shock is modified and the spectrum bends, and
+real remnants show it: the index a strong shock predicts is a half, and while the catalogue's shells
+sit at exactly that in the middle, Cassiopeia A and four others are steeper. The program states that
+ordering and claims no band around the prediction, because the only spread available to set one by
+is the spread of the very remnants a band would be tested on.
 """
 
 _BELL = "Bell, MNRAS 182, 147 (1978), doi:10.1093/mnras/182.2.147"
@@ -109,32 +113,6 @@ def acceleration_time(upstream_speed, downstream_speed, upstream_spread, downstr
     )
 
 
-def _a_shell_with_a_measured_index(compression, radio):
-    """The shock compresses the gas and the measured radio index is above zero."""
-    return compression > 1 and radio > 0
-
-
-@law(when=_a_shell_with_a_measured_index, source=_BELL)
-def shock_index_shows_in_the_radio(compression, radio):
-    """A shell remnant's integrated radio index is within a fifth of 3 / (2(r - 1)).
-
-    Approximate: a fifth is what the spread across the remnants themselves supports, and not a
-    per-remnant error. Of the 294 remnants in Green's catalogue, 111 are marked as shells and carry
-    an index with no uncertainty or variability flag; of those, counted here from the catalogue's
-    own data file, 83 lie within a tenth of a half and 106 within a fifth, with a median of exactly
-    a half and a mean of 0.513. So the fifth takes in 95% of them and the claim is a real one: three
-    remnants are steeper than 0.7 and two flatter than 0.3.
-
-    The catalogue quotes the index to two decimals and gives no error, so it is read here as
-    uncertain in its last place. Nothing turns on that: the band is twenty times wider.
-
-    The law speaks only of a shell, where a shock front runs into the surrounding gas. A
-    filled-centre remnant such as the Crab is lit by a wind from its pulsar instead, has no such
-    front, and is outside what this says, not a counter-example to it.
-    """
-    return abs(radio - radio_index(compression)) < exact("1/5")
-
-
 # Green's catalogue, VII/284: the integrated radio index of three shells and the strong-shock value.
 _STRONG = exact(4)
 
@@ -164,24 +142,38 @@ def a_strong_shock_leaves_an_index_of_exactly_four():
 
 
 @theorem
-def shell_remnants_shine_at_the_strong_shock_index_and_cassiopeia_a_does_not():
-    """Tycho at 0.58 and SN 1006 at 0.60 sit within a fifth of the half a strong shock predicts.
+def the_shell_remnants_sit_at_the_strong_shock_index_and_cassiopeia_a_above_it():
+    """Tycho 0.58, SN 1006 0.60 and Cassiopeia A 0.77, against a strong shock's half.
 
-    Both are from Green's catalogue of 294 Galactic supernova remnants (VII/284), which marks each
-    a shell. Cassiopeia A, the third and brightest, is at 0.77, a quarter above the prediction and
-    outside the band: the brightest shell in the sky is the one that departs most. A compression
-    that does not compress is refused, and so is an index of nothing.
+    All three are shells in Green's catalogue of 294 Galactic supernova remnants (VizieR VII/284).
+    The theorem claims no band: it states only that each index is at or above the half a strong
+    shock predicts, and that Cassiopeia A is the steepest of the three. That ordering is the
+    finding, and it is not something a tolerance could be chosen to make true.
+
+    For the population behind it: of the catalogue's 111 shells whose index carries no uncertainty
+    or variability flag, the median is exactly 0.50, the test-particle value, with a mean of 0.513.
+    That count was made here from the catalogue's own data file and is not a figure the paper
+    states. It is quoted as context, and nothing here is tested against it, because a band taken
+    from those 111 could not then be tested on three of them.
+
+    Cassiopeia A is steeper than the test-particle result allows, and so are four other shells in
+    that count. Nothing here explains them: once the accelerated particles are numerous enough to
+    push back on the gas, the shock is modified and the spectrum is no longer a single power law of
+    this index (Malkov and Drury, Rep. Prog. Phys. 64, 429 (2001),
+    doi:10.1088/0034-4885/64/4/201). The test-particle result does not cover those remnants, and
+    this program does not claim to.
     """
     tycho = measured("0.58(1)", "green-2019-snrs")
     sn1006 = measured("0.60(1)", "green-2019-snrs")
     cassiopeia = measured("0.77(1)", "green-2019-snrs")
+    predicted = radio_index(_STRONG)
     return (
-        shock_index_shows_in_the_radio(_STRONG, tycho)
-        and shock_index_shows_in_the_radio(_STRONG, sn1006)
-        and not shock_index_shows_in_the_radio(_STRONG, cassiopeia)
-        and shock_index_shows_in_the_radio.applies(_STRONG, tycho)
-        and not shock_index_shows_in_the_radio.applies(exact(1), tycho)
-        and not shock_index_shows_in_the_radio.applies(_STRONG, 0 * tycho)
+        predicted == exact("1/2")
+        and tycho.least > predicted
+        and sn1006.least > predicted
+        and cassiopeia.least > predicted
+        and cassiopeia.least > sn1006.most
+        and sn1006.least > tycho.least
     )
 
 

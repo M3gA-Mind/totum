@@ -8,6 +8,7 @@ These laws are about stars and their remains. The [range catalog](../ranges.md) 
 | Law | Program | Holds when |
 | --- | --- | --- |
 | `light_holds_gas_off` | `accretion` | The gas is fully ionized hydrogen (one free electron per nucleon) and the light is isotropic. |
+| `diffusive_shock_index` | `shock_acceleration` | The shock compresses the gas, so the ratio is above one, and the index is above zero. |
 | `nothing_smaller_stands` | `compact_stars` | The mass and the radius are above zero. |
 | `five_magnitudes_for_each_tenfold_distance` | `starlight` | The ratio of the distances is above zero. |
 | `star_is_a_blackbody` | `stars` | The radius and the temperature are above zero. |

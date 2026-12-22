@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from totum import ChemError, H, Quantity, exact, exp, measured, quantity, use
+from totum import ChemError, H, Quantity, exact, exp, quantity, use
 from totum.checking.checker import check
 from totum.numbers.units import middle
 
@@ -1079,14 +1079,6 @@ def test_the_acceleration_time_needs_the_gas_to_slow_across_the_front() -> None:
         shock.acceleration_time(fast, fast, spread, spread)
     with pytest.raises(ChemError, match="upstream spread must be above zero"):
         shock.acceleration_time(fast, slow, 0 * spread, spread)
-
-
-def test_the_radio_index_range_needs_a_compressing_shock_and_a_positive_index() -> None:
-    shock = use("shock_acceleration")
-    tycho = measured("0.58(1)", "green-2019-snrs")
-    assert shock.shock_index_shows_in_the_radio.applies(exact(4), tycho)
-    assert not shock.shock_index_shows_in_the_radio.applies(exact(1), tycho)
-    assert not shock.shock_index_shows_in_the_radio.applies(exact(4), -tycho)
 
 
 def test_a_weaker_shock_gives_a_steeper_spectrum_than_a_strong_one() -> None:
