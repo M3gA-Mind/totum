@@ -411,6 +411,7 @@ See the [quantum law ranges](ranges/quantum-laws.md) for angular momentum, measu
 | `acoustic_angle` | `oldest_light` | The angle, horizon, and distance are above zero, and the angle is under a tenth of a radian, where an angle and its sine agree. |
 | `sersic_law` | `galaxy_shapes` | The index is an exact dimensionless number from 1 to 20, both radii are positive numbers in the same angular unit, and both magnitudes are dimensionless numbers. |
 | `tully_fisher` | `galaxies` | The mass is above zero, the flat speed is 50 km/s or more, or its bounds reach it, and those bounds stay above zero. |
+| `oort_constants_set_the_circular_speed` | `galaxies` | The disc turns, so A is above B, and the speed and the radius are above zero. |
 | `einstein_ring` | `galaxies` | The angle and the distances are above zero, and the ring is under a hundredth of a radian across from its centre. |
 | `tight_binding` | `bands` | The wave number is within pi / a of zero, where each state is listed once. |
 | `effective_mass` | `bands` | The wave number is less than a quarter of one over the spacing. |

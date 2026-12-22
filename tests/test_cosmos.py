@@ -332,6 +332,31 @@ def test_the_free_fall_time_is_refused_for_negative_density() -> None:
     assert not g.free_fall_time.applies(quantity("-1e-18 kg/m^3"))
 
 
+def test_a_rotation_curve_slope_of_minus_one_or_below_is_refused() -> None:
+    """At -1 the rocking stops, and below it the square root has no answer."""
+    g = use("galaxies")
+    speed, radius = quantity("220 km/s"), quantity("2.4e20 m")
+    assert g.epicyclic_frequency(speed, radius, exact("-9/10")) > 0 * speed / radius
+    for slope in (exact(-1), exact("-3/2")):
+        with pytest.raises(ChemError, match="must be above -1"):
+            g.epicyclic_frequency(speed, radius, slope)
+    with pytest.raises(ChemError, match="must be a number"):
+        g.oort_a(speed, radius, True)
+    with pytest.raises(ChemError, match="exact number without units"):
+        g.oort_b(speed, radius, quantity("1 km/s"))
+
+
+def test_the_oort_range_needs_a_disk_that_turns() -> None:
+    g = use("galaxies")
+    speed, radius = quantity("229 km/s"), quantity("2.4e20 m")
+    a, b = g.oort_a(speed, radius, exact(0)), g.oort_b(speed, radius, exact(0))
+    assert g.oort_constants_set_the_circular_speed.applies(a, b, speed, radius)
+    assert not g.oort_constants_set_the_circular_speed.applies(b, a, speed, radius)
+    assert not g.oort_constants_set_the_circular_speed.applies(a, a, speed, radius)
+    assert g.oort_constants_set_the_circular_speed(a, b, speed, radius)
+    assert not g.oort_constants_set_the_circular_speed(a, b, speed / 2, radius)
+
+
 def test_a_round_mass_needs_a_positive_radius_and_pull() -> None:
     g = use("galaxies")
     with pytest.raises(ChemError, match="the radius must be above zero"):

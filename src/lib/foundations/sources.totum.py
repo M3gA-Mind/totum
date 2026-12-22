@@ -533,6 +533,21 @@ source(
 
 source("gravity-2021", "GRAVITY Collaboration, A&A 647, A59", year=2021)
 
+source(
+    "bovy-2017",
+    "Bovy, Galactic rotation in Gaia DR1, MNRAS 468, L63",
+    doi="10.1093/mnrasl/slx027",
+    year=2017,
+)
+
+source(
+    "eilers-2019",
+    "Eilers, Hogg, Rix and Ness, The Circular Velocity Curve of the Milky Way from 5 to 25 kpc, "
+    "ApJ 871, 120",
+    doi="10.3847/1538-4357/aaf648",
+    year=2019,
+)
+
 source("green-1990", "Green, J. Appl. Phys. 67, 2944", year=1990, doi="10.1063/1.345414")
 
 source("guver-ozel-2009", "Guver and Ozel, MNRAS 400, 2050 (2009), equation 1", year=2009)
