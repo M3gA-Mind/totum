@@ -20,6 +20,7 @@ These laws cover charges in fields, coils, magnetic circuits, lasers, light at s
 | `reflection` | `optics` | Each angle is from 0 to a right angle, measured from the line at right angles to the surface. |
 | `snell` | `optics` | Both indices are above zero, and each angle is from 0 to a right angle from the normal. |
 | `grating` | `optics` | The wavelength and the spacing are above zero, and the angle is within a right angle of straight ahead. |
+| `gaussian_pulse_spreads` | `short_pulses` | The half width is above zero, the dispersion is not zero, and the distance is not below zero. |
 | `compton` | `photon_scattering` | Both wavelengths are above zero, and the angle is from 0 to a half turn. |
 | `filters_only_take_away` | `polarization` | The filter is a matrix of two by two, and the state is a column of two amplitudes. |
 | `lienard` | `radiating_charges` | The velocity is below the speed of light, and it and the acceleration have three components. |
