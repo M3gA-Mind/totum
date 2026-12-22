@@ -26,6 +26,8 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | `critical_point` | `lined_up_spins` | The temperature is above zero. |
 | `latent_heat` | `phases` | The sample has a mass above zero. |
 | `radio_reflection` | `plasma` | The frequency and the peak density are above zero. |
+| `sheath_forms` | `plasma_sheaths` | The speed, the temperature and the mass are above zero. |
+| `space_charge_limit` | `plasma_sheaths` | The current, the gap, the voltage and the mass are above zero. |
 | `bragg` | `solids` | The order is a whole number from 1, and the wavelength and the spacing are above zero. |
 | `boltzmann_distribution` | `statistical_mechanics` | The temperature is above zero, and each chance is from 0 to 1. |
 | `stefan_boltzmann` | `statistical_mechanics` | The area and the temperature are above zero. |
