@@ -214,7 +214,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   inflation, the ordinary Sachs-Wolfe shift, Silk diffusion, and a BAO ruler checked against DESI
 - magnetism: currents of any shape, coils, charges steered by fields, weak and strong magnets, why
   spins line up, neighbours that point opposite ways, and magnets that remember (one grain, one wall)
-- [frequency-dependent permittivity](docs/specs/world.md#fields), bounded glass indices, and prism deviation
+- [frequency-dependent permittivity](docs/specs/world/fields.md#fields), bounded glass indices, and prism deviation
 - [planar electromagnetic interfaces](src/lib/fields/interfaces.totum.py), with Fresnel amplitudes, evanescent waves, thin films, etalons, skin depth, and grounded-plane images
 - turning bodies, dry and damped friction, strings and sound, flowing heat and convection, the
   largest heat flux of boiling, vapor gaps and lifetimes of hovering puddles, drops and bubbles, and chaos
@@ -286,7 +286,7 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   in the [chemistry library](src/lib/chemistry/README.md#heat-capacity-of-solid-compounds)
 
 - molecular dispersion with Tkatchenko-Scheffler pairs, D3(BJ), or finite coupled oscillators
-  in the [chemistry library](docs/specs/world.md#chemistry)
+  in the [chemistry library](docs/specs/world/chemistry.md#chemistry)
 - Shortcuts with proved error bounds against exact motion models, starting with Michaelis–Menten turnover.
 - [exact linear programs](docs/specs/linear-programs.md): `optimum` and `infeasible` return primal and dual
   or Farkas witnesses that `certificates/` checks again without the search
