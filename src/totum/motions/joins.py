@@ -529,6 +529,11 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
     def one(shown: Shown) -> list[Claim]:
         if shown.rule in NUMBER_PREMISES:
             return _about_numbers(told, placed, shown)
+        if shown.rule == "lasts_for":
+            raise ChemError(
+                f"theorem '{placed.of.name}' says how long a motion lasts, which only a method's "
+                "step builds on (`moves_on`); use `lasts` here"
+            )
         if shown.rule == "encloses" and told.later:
             raise ChemError(
                 f"theorem '{placed.of.name}' encloses a motion from its exact start, so put "

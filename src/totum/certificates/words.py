@@ -249,6 +249,7 @@ def in_words(s: Statement) -> list[str]:
     said += [of for pair in s.steps.values() for of in pair]
     said += [of for one in s.endings for part in one.says for _, of in [*part.goal, *part.always]]
     said += [_atom(atom) for atom in s.bounds]
+    said += [s.stretch[1]] if s.stretch is not None else []
     if s.matrix_rank is not None:
         source, _ = s.matrix_rank
         said += [entry for row in source for entry in row]
@@ -349,6 +350,12 @@ def in_words(s: Statement) -> list[str]:
                 f"at the moment {e.until}"
             )
         goal = f"so, at the moment {e.until}"
+    elif s.rule == "lasts_for" and s.stretch is not None:
+        tick, until = s.stretch
+        goal = (
+            f"so, the motion goes on at least until {s.atoms[tick].name} is "
+            f"{_formula_in_words(s.atoms, until)}, and at that moment"
+        )
     elif s.rule == "root":
         goal = f"so, there is exactly one number {s.atoms[s.root_at].name} with"
     elif s.at_once:

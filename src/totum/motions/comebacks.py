@@ -105,7 +105,11 @@ def comes_back(theorem: object, rates: object, clock: object = None) -> bool:
                 "same place at another time is another start, and nothing says that the motion "
                 "goes round"
             )
-    about = [one for one in theorem.shown if isinstance(one, Shown) and one.rates is not None]
+    about = [
+        one
+        for one in theorem.shown
+        if isinstance(one, Shown) and one.rates is not None and one.rule != "lasts_for"
+    ]
     if not about:
         raise ChemError(f"theorem '{theorem.name}' is not about a motion")
     why: ChemError | None = None

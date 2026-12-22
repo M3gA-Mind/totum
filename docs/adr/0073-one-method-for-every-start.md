@@ -1,6 +1,7 @@
 # 73. One method for every start
 
-- **Status:** Accepted
+- **Status:** Accepted. The first two items of "What is not done", a motion that goes on for a time and a
+  step that moves on, are done by [ADR 115](0115-methods-that-follow-the-motion.md).
 - **Date:** 2026-12-18
 
 ## Context

@@ -103,6 +103,8 @@ class Shown:
     """Each in terms of those before it."""
     settling: Settling | None = None
     convergence: Convergence | None = None
+    stretch: Stretch | None = None
+    """For "lasts_for": its clock, how long it lasts, its box, and what keeps it there."""
     on: Claim | None = None
     """For "cases": the comparison that the first proof takes for true, and the second for false."""
     each: tuple[Claim, ...] = ()
@@ -219,6 +221,27 @@ class Convergence:
     lyapunov: Unknown
     order: int
     at_limit: tuple[Claim, ...]
+
+
+@dataclass(frozen=True)
+class Stretch:
+    """What `lasts_for` was told: the clock, the time, the box, and the `lasts` that keeps it.
+
+    `smooth` shows from `given`, the box, and the clock between 0 and `until` that each root or
+    log in the rates is of what is above zero; `smooth_given` is what it was given.
+    """
+
+    clock: int
+    until: Unknown
+    box: Mapping[int, tuple[Unknown, Unknown]]
+    invariant: Shown
+    long: Proof
+    inside: tuple[Proof, ...]
+    """That each face of the box follows from `given` and the start, without the motion."""
+    smooth: tuple[Proof, ...]
+    smooth_given: tuple[Claim, ...]
+    end_given: tuple[Claim, ...]
+    """What the proofs of what is so at the end were given: the clock is `until` among it."""
 
 
 @dataclass(frozen=True)
