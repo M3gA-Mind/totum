@@ -36,6 +36,7 @@ from totum.prover.witness.paths import (
     _write_comes_back,
     _write_emerges,
     _write_encloses,
+    _write_goes,
     _write_handover,
     _write_reaches,
     _write_tells,
@@ -333,7 +334,7 @@ def _say(table: _Table, shown: Shown) -> None:
             table.formula(formula)
     said = [*shown.given, *shown.each, *shown.large, *(one for j in shown.events for one in j.when)]
     said += [*shown.throughout, *shown.start, *shown.goal, *shown.always]
-    for one in shown.endings:
+    for one in (*shown.endings, *shown.assuming):
         said += [claim for part in one.parts for claim in (*part.once, *part.always)]
     for claim in said if shown.on is None else [*said, shown.on]:
         table.claim(claim)
@@ -369,5 +370,6 @@ _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "comes_back": _write_comes_back,
     "handover": _write_handover,
     "tells": _write_tells,
+    "goes": _write_goes,
     "no_closed_orbit": _write_no_closed_orbit,
 }

@@ -83,6 +83,8 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   [nondegenerate Hopf bifurcations](docs/specs/hopf.md), checked for the Brusselator
 - [one method for every start](docs/specs/methods.md) that says how a motion ends, always stops, and is never wrong: for
   a ball thrown up from a planet, and for two bodies that pull on each other
+- [what each motion does for the rest of its life](docs/specs/goes.md), as one of some ways with no method (`goes`),
+  for the motions that go as assumed, split by a comparison (`either_fixed`) or by the whole life of a claim (`either`)
 - `src/lib/`: the physical world from particles to the cosmos, as laid out in the
   [map of the world](docs/specs/world.md)
 - [Sokolov–Ternov spin polarization](src/lib/quantum/self_polarizing_beams.totum.py) from certified two-state relaxation, with measured build-up times and their gaps

@@ -73,6 +73,7 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `handover` | that two statements before it, of `reaches` and then of `reaches` or `handover`, are both sure of their goals and have no `throughout`; that their claims are those of this one when put into its atoms, which are plain unknowns of one name and one bound in both; and that each claim of the second's `start` and `given` follows from one fact at the hand-over (a claim of the first's `goal`, or of its `given` or `start` about what does not move in it) as a positive multiple and a number more, or is a `given` about unknowns the first never mentions, and then is in this one's `given`. It reads no proof. See [rates that change](../orbits.md#rates-that-change) |
 | `comes_back` | that a statement before it, about the same motion, says that each unknown but a clock is at a later moment what it was at the start. It reads no proof. See [going round](../rounds.md) |
 | `tells` | that a method divides by nothing that may be zero, keeps what it has to, and counts down where it goes on, each without a motion, and that what each answer says is true of the motion, as for `joined`. See [a method](#a-method) |
+| `goes` | for one way, what `tells` asks at an answer, with no method; or, for a split, that its two sides are earlier statements of `goes` about the same motion, of which the checker makes the side itself. See [how a motion goes](#how-a-motion-goes) |
 | `encloses` | that from an exact start there is one motion, for the `time`, that is in each step's box, and that `goal` is true at the end and `always` throughout. Replay bounds exp, log, and reciprocal atoms over each step box. See [boxes](../flows.md) |
 | `emerges` | that the series and the boxes of what is left, put into the rates, map each box into itself and shrink distances, so there is one motion that is regular at the clock 0 in them, and that `goal` is true at `until`. See [singular points](../singular.md) |
 
@@ -94,6 +95,7 @@ Why each rule is enough:
 - `emerges`, in [singular points](../singular.md),
 - `periodic_orbit` and `comes_back`, in [going round](../rounds.md),
 - `tells`, in [one method for every start](../methods.md#why-it-is-so).
+- `goes`, in [what a motion does for the rest of its life](../goes.md#why-it-is-so).
 
 `reaches` has tubes in place of steps. `many`, `most`, and `bits` say how many places and errors there are, which
 powers are kept, and that all numbers are whole multiples of 1 / 2^`bits`. Each of its `steps` has its `time`, a
@@ -242,6 +244,21 @@ The `method` is in no words. `starts` has what each number that it keeps in mind
 
 Each in `some` is a list of three: the unknown, the formula for it, and the one less the other as the proofs have it. The
 checker asks that the last two fit.
+
+## How a motion goes
+
+A `goes` statement has `ways`, endings as `tells` has them, and `assuming`, each with `some` and `says` and no name.
+`exact` says that it speaks only of fractions for what is `fixed`. `by` is one of these:
+
+| Field | What the rest of it has |
+| --- | --- |
+| `way` | as `say` of a method, with `some` made of what is fixed and of the `some` numbers of the assumptions. Its joined may have links `{"assumed": [i, j], "each": [...], "value": [...]}`, which take part `j` of assumption `i` for true, with a formula of what never changes for each of its `each`, and steps that give each a value. No other joined has them |
+| `either_fixed` | a claim of the fixed numbers, `value` that it has one, and the numbers of two `goes` statements before it in `sides`, given the claim and its other side, each with the same assumptions as this one |
+| `either` | a claim, its `form` (`always`, `bounded`, or `for_good`), the `number`, `clock`, and `after` of the form or null, `value` that the claim has a value at every moment (empty for one of plain unknowns), and two `sides`, each of which assumes all of this one's assumptions and the one that the checker makes |
+
+A part of an assumption with `goal` may wait only while the joined has waited for nothing: after that it gives only
+its `always`, and what was so at the moment reached is forgotten. A forged file that puts such a part after a link that
+waits, to show `t >= 5` and `t <= 1` at one moment, is refused ([test](../../../tests/test_goes.py)).
 
 ## No closed orbit
 

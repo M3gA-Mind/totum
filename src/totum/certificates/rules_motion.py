@@ -8,7 +8,7 @@ polynomials, and every step is checked by `Run`.
 Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from fractions import Fraction
 
@@ -27,7 +27,7 @@ from .formulas import (
 )
 from .polynomials import _add, _ask_unknowns, _atom, _number, _polynomial, _put_atoms, _times
 from .rules_cases import _check_fixed
-from .statement_reader import _read_given_witness
+from .statement_reader import _ASSUMED_LINK, _PARTS, _read_given_witness
 from .statements import Statement
 from .steps import Placed, Run
 from .witnesses import _allow, _check_witness, _run, _shows
@@ -898,6 +898,78 @@ def _common_starting_claims(s: Statement) -> list[Claim]:
     return common
 
 
+def _assumed_claims(s: Statement, link: Json) -> tuple[list[Claim], list[Claim]]:
+    """What a link takes for true of one part of an assumption, with its numbers put in."""
+    which = link["assumed"]
+    _ask(bool(s.assumed), "only what says how a motion goes may assume how it goes")
+    _ask(
+        isinstance(which, list) and len(which) == 2 and all(type(n) is int for n in which),
+        "there is no such assumption",
+    )
+    first, second = which
+    _ask(0 <= first < len(s.assumed), "there is no such assumption")
+    _ask(0 <= second < len(s.assumed[first].says), "there is no such assumption")
+    part = s.assumed[first].says[second]
+    each = {atom: _polynomial(of, len(s.atoms)) for atom, of in link["each"]}
+    _ask(len(each) == len(link["each"]), "a number of an assumption is put in twice")
+    _ask(each.keys() == part.each, "each number of an assumption needs a value")
+    goal = [(kind, _put_atoms(of, each, keep=True)) for kind, of in part.goal]
+    always = [(kind, _put_atoms(of, each, keep=True)) for kind, of in part.always]
+    _ask(
+        not _unknowns(s.atoms, *(of for _, of in [*goal, *always])) & part.each,
+        "a number of an assumption is inside a formula that it cannot be put in for",
+    )
+    return goal, always
+
+
+def _assume(
+    s: Statement,
+    link: Json,
+    at: Callable[[Json, bool], Run],
+    settled: dict[int, Polynomial],
+    advanced: bool,
+) -> tuple[list[Claim] | None, list[Claim]]:
+    """A link that takes for true one part of what a "goes" assumes of its motion.
+
+    Each number of its `for_each` is a formula of what never changes here, as far as it is known
+    by then: what is fixed, the numbers of the way, those that the assumptions say there are, and
+    limits that were shown to be there. `value` shows that it has a value. The part is so with
+    those numbers, as it is with any.
+
+    A part with only `always` is true at every moment, so from the moment reached on. Each claim
+    is taken for true where all in it has a value, as for any other link. This adds nothing that
+    `throughout` would not, as each fact that a joined uses is true of each part of a motion: it
+    says the same of fewer motions.
+
+    A part with `once` holds for each motion that does not end first: there is a moment at which
+    all of `once` is so, and from which all of `always` is. Gives what is so at that moment, if the
+    joined then goes on from there, or None, and then what is so from the moment reached on. It
+    waits for that moment only while nothing has advanced: then the moment comes at the start or
+    later, and what was known from the start on is still so. Once a link has waited for a later
+    moment, the assumed moment may come before that one. The joined then goes on from the later
+    of the two, at which `always` is still so, and what was so only at the moment reached is
+    forgotten. For a motion that ends first, nothing that it adds is used: a joined that waits has
+    a goal, and that is met by the motion ending first. One that says only `always` cannot wait
+    (`_check_joined`).
+    """
+    _only(link, _ASSUMED_LINK, "a link has a field that is not read")
+    goal, always = _assumed_claims(s, link)
+    early = s.limits.keys() - settled.keys()
+    each = [_polynomial(of, len(s.atoms)) for _, of in link["each"]]
+    _ask(
+        _unknowns(s.atoms, *each) <= s.fixed - early,
+        "a number of an assumption is put in for what may change",
+    )
+    run = at(link["value"], False)
+    _ask(
+        all(_atoms_in(of) <= run.exist for of in each),
+        "a number of an assumption may have no value",
+    )
+    if not goal:
+        return None, always
+    return ([] if advanced else goal), always
+
+
 def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     """Statements about this motion, one after another. See `joined`.
 
@@ -914,6 +986,9 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
 
     A method only answers for rational starts. With constant rational parameters and its start
     shown, a claim that holds from the start in every ending is true from the current moment on.
+
+    A link may also take a part of what a "goes" assumes of its motion for true (`_assume`), but
+    only in the joined that `_check_goes` makes for one of its ways: no other has `assumed`.
     """
     whole = [*s.given, *s.throughout]
     ever: list[Claim] = []
@@ -934,6 +1009,15 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
         return run
 
     for link in data["links"]:
+        if "assumed" in link:
+            reached, always = _assume(s, link, at, settled, advanced)
+            if reached is not None:
+                begun, now = [], reached
+                waits = advanced = True
+                sure = False  # It comes only for a motion that goes on for ever.
+            ever += always
+            continue
+        _only(link, _PARTS["joined"][1] - _ASSUMED_LINK, "a link has a field that is not read")
         number = link["statement"]
         _ask(type(number) is int and 0 <= number < len(before), "no such statement yet")
         other = before[number]
