@@ -60,7 +60,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`fundamental_thermodynamics`](fundamental_thermodynamics.totum.py) | Gibbs–Duhem, the phase rule, four Maxwell relations, heat capacities, stability, and Joule–Thomson throttling. |
 | [`transport`](transport.totum.py) | The Boltzmann relaxation model, paths and transport coefficients in dilute gases, entropy decay on discrete velocities, independent collision rates, and thermoelectric response. |
 | [`uneven_flow`](uneven_flow.totum.py) | A small ball in slow, uneven flow feels the drag of the flow averaged over its surface (the speed at its centre plus a^2/6 of its curving) and a torque from half the curl (Faxén), shown from the Stokes flows around a moving and a turning ball, so a free ball in a pipe lags the water at its centre by 2/3 (a/R)^2. |
-| [`virial_coefficients`](virial_coefficients.totum.py) | The second virial coefficient of a classical Lennard-Jones gas, bounded by integrating the pair weight and compared with argon measurements. |
+| [`virial_coefficients`](virial_coefficients.totum.py) | The second virial coefficient of a classical Lennard-Jones gas, bounded by integrating the pair weight and compared with argon measurements.; hard spheres press as Carnahan and Starling's closed form says, up to freezing. |
 | [`boundary_layers`](boundary_layers.totum.py) | Prandtl's thin-layer equations and the Blasius wall shear enclosed between 0.3315 and 0.3325. |
 | [`turbulent_flow`](turbulent_flow.totum.py) | Kolmogorov's four-fifths law, inertial spectra, and vortex shedding from a cylinder. |
 | [`viscous_flow`](viscous_flow.totum.py) | Navier–Stokes, lubrication in a round gap, Stokes and Oseen drag, and dimensionless flow ratios. |

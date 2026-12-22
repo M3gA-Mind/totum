@@ -34,3 +34,4 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | `carnot_limit` | `thermodynamics` | The cold side is above 0 K and colder than the hot side, and the heat in is not below zero. |
 | `nothing_piles_up` | `viscous_flow` | The flow is one that `Flow` made, with its slopes at a place and a time. |
 | `navier_stokes` | `viscous_flow` | The flow is one that `Flow` made, with its slopes at a place and a time. |
+| `hard_spheres_press_as_carnahan_and_starling_say` | `virial_coefficients` | The packing is at least 0 and below that of the fluid where it freezes, pi / 6 over 1.06448. |
