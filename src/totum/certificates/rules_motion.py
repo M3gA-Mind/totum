@@ -14,7 +14,17 @@ from fractions import Fraction
 
 from .atoms import _atoms_in
 from .core import _KINDS, _MOTIONS, _OPPOSITE, Claim, Json, Polynomial, _ask, _only
-from .formulas import _ask_held_still, _at, _change, _has_a_value, _is_smooth, _unknowns, _vanishes
+from .formulas import (
+    _ask_held_still,
+    _at,
+    _change,
+    _has_a_value,
+    _is_smooth,
+    _reachable,
+    _unknowns,
+    _unknowns_and_wholes,
+    _vanishes,
+)
 from .polynomials import _add, _ask_unknowns, _atom, _number, _polynomial, _put_atoms, _times
 from .rules_cases import _check_fixed
 from .statement_reader import _read_given_witness
@@ -163,6 +173,11 @@ def _check_event(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     _ask(bool(steps) and steps.keys() <= s.rates.keys(), "only what has a rate jumps at an event")
     when = [(kind, _polynomial(of, n)) for kind, of in data["when"]]
     _ask(all(kind in _KINDS for kind, _ in when), "a claim is of no known kind")
+    wholes = _reachable(s.atoms, *steps.values(), *(of for _, of in when))
+    _ask(
+        all(s.atoms[atom].kind != "whole" or atom in s.fixed for atom in wholes),
+        "a whole number of a motion is fixed: it never changes",
+    )
     _check_witness(
         s.atoms,
         [*s.given, *s.throughout, *s.start, *when],
@@ -176,7 +191,7 @@ def _check_event(s: Statement, data: Json, before: Sequence[Statement]) -> None:
         run = _run(s, proof["steps"], before)
         _allow(run, [*s.given, *s.throughout, *s.start, *when])
         placed = Placed(run, s, proof["into"])
-        for atom in _unknowns(s.atoms, goal):
+        for atom in _unknowns_and_wholes(s.atoms, goal):
             _ask(placed.by[atom] == steps.get(atom, _atom(atom)), "an event makes another state")
         needed = {atom for one in steps.values() for atom in _atoms_in(one)}
         _shows(run, kind, placed.put(goal), needed)
