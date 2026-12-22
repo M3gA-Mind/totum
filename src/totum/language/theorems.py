@@ -154,6 +154,7 @@ _SAME_FOR_ALL = (
     "settles",
     "joined",
     "tells",
+    "goes",
 )
 """What `same_for_all` may say there are numbers for: the rules that its `show` may use."""
 
@@ -165,8 +166,8 @@ def same_for_all(
 
     `numbers` pairs each number with its formula. `of` is one list for all of them, or a pair of
     each number with its own list. `show` is a function that says one claim, with `show`,
-    `lasts`, `happens`, `hits`, `eventually`, `settles`, `joined`, or `tells`. It runs with each
-    number given as its formula:
+    `lasts`, `happens`, `hits`, `eventually`, `settles`, `joined`, `tells`, or `goes`. It runs
+    with each number given as its formula:
 
         @theorem
         def one_bound_for_every_start():
@@ -264,6 +265,9 @@ def _ask_said(
     said += [one.of for one in (*inner.always, *inner.start, *inner.throughout, *inner.goal)]
     said += [one.of for ending in inner.endings for part in ending.parts for one in part.always]
     said += [one.of for ending in inner.endings for part in ending.parts for one in part.once]
+    assumed = [one for ending in inner.assuming for part in ending.parts for one in part.always]
+    assumed += [one for ending in inner.assuming for part in ending.parts for one in part.once]
+    said += [one.of for one in assumed]
     said += [one.of for jump in inner.events for one in jump.when]
     said += [one.of for one in inner.so_when]
     # The words of a moment by a deadline, and of the first moment of something, name these too.
@@ -277,6 +281,8 @@ def _ask_said(
     taken = [*inner.throughout, *inner.start, *(one for j in inner.events for one in j.when)]
     # And the moments of `so` in `lasts`, and each flight before an event that has to happen.
     taken += [*inner.so_when, *(j.below for j in inner.events if j.below is not None)]
+    # And what `goes` assumes of each motion, which is taken for true of it as `throughout` is.
+    taken += assumed
     for claim in taken:
         if _named(claim.of) & numbered and not _named(claim.of) & moving:
             raise ChemError(
@@ -484,7 +490,8 @@ def _said_by(
     if inner.rule not in _SAME_FOR_ALL:
         raise ChemError(
             "numbers the same for all are said of what `show`, `lasts`, `happens`, `hits`, "
-            f"`eventually`, `settles`, `joined`, or `tells` says, so far, and not of '{inner.rule}'"
+            "`eventually`, `settles`, `joined`, `tells`, or `goes` says, so far, and not of "
+            f"'{inner.rule}'"
         )
     for made_then in (_now.choices or [])[chose:] if claims else ():
         moving = frozenset(inner.rates or ())

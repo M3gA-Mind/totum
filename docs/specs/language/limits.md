@@ -418,7 +418,9 @@ every other rule.
 - What is claimed of the numbers, and the bound of a number, is shown from what is given of the lists alone, with
   each number as a plain factor. What is taken for true at every moment, at first, or at an event, and names a
   number, has to name something that moves, and so does the comparison of `first`.
-- `show` says one claim, with `show`, `lasts`, `happens`, `hits`, `eventually`, `settles`, `joined`, or `tells`. It
-  takes no cases, and a comparison that it asks says a second claim, which is refused: ask it around the word.
-- No theorem can build on numbers the same for all yet, shown or stated. Only one around `show` or `tells` can be
-  stated, as with `stated` alone.
+- `show` says one claim, with `show`, `lasts`, `happens`, `hits`, `eventually`, `settles`, `joined`, `tells`, or
+  `goes`. It takes no cases, and a comparison that it asks says a second claim, which is refused: ask it around the
+  word. Around `goes`, what is assumed of each motion and names a number has to name something that moves, and with
+  `exact` a formula is made so that each number is a fraction, as in `tells`.
+- No theorem can build on numbers the same for all yet, shown or stated. Only one around `show`, `tells`, or `goes`
+  can be stated, as with `stated` alone.

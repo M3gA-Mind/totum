@@ -61,6 +61,7 @@ _SAME_FOR_ALL = (
     "settles",
     "joined",
     "tells",
+    "goes",
 )
 """The rules of what "same_for_all" may say there are numbers for: see `_check_same_for_all`."""
 

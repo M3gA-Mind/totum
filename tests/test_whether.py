@@ -817,7 +817,7 @@ def asked():
 """
     assert _refused_by_the_prover(program) == (
         "numbers the same for all are said of what `show`, `lasts`, `happens`, `hits`, "
-        "`eventually`, `settles`, `joined`, or `tells` says, so far, and not of 'whether'"
+        "`eventually`, `settles`, `joined`, `tells`, or `goes` says, so far, and not of 'whether'"
     )
 
 

@@ -872,7 +872,8 @@ def test_a_choice_made_while_the_formulas_are_given_is_asked_again() -> None:
         (
             "there_is(C * k > 0)",
             "numbers the same for all are said of what `show`, `lasts`, `happens`, `hits`, "
-            "`eventually`, `settles`, `joined`, or `tells` says, so far, and not of 'there_is'",
+            "`eventually`, `settles`, `joined`, `tells`, or `goes` says, so far, and not of "
+            "'there_is'",
         ),
         ("1", "the function in `show` gives what the word in it gives, True, not 1"),
         ("show(k > 0)", "what `show` says never names C, beside its formula"),
@@ -930,8 +931,8 @@ def test_only_a_claim_about_numbers_or_a_method_is_stated_inside() -> None:
         "same_for_all([C], of=[k], show=lambda: lasts([(x, C)], always=[], never_falls=[x >= 0]))\n"
     )
     assert refused(program) == (
-        "only `show`, `tells`, `goes`, and `whether`, and `same_for_all` around `show` or "
-        "`tells`, can be stated without a proof, so far; state what this needs with one of them"
+        "only `show`, `tells`, `goes`, and `whether`, and `same_for_all` around `show`, `tells`, "
+        "or `goes`, can be stated without a proof, so far; state what this needs with one of them"
     )
 
 
@@ -1302,3 +1303,128 @@ def it_meets():
         "so, if at some moment, at the start or later, x - c >= 0, then at the first such moment: "
         "x - 5 == 0",
     ]
+
+
+# --- Around how a motion goes (`goes`, ADR 111) ------------------------------------------------
+
+ONE_MARK = """
+x, w, a, C, R = unknown("x"), unknown("w"), unknown("a"), unknown("C"), unknown("R")
+slide = [(x, w)]
+stays = ending("it stays behind a mark", says(always=[x <= C]))
+
+
+@theorem
+def it_stays_behind():
+    with given(w <= 0):
+        return lasts(slide, always=[], never_falls=[x <= R])
+
+
+@theorem
+def one_mark():
+    with given(w <= 0):
+        return same_for_all(
+            [(C, a + 1)],
+            of=[a],
+            show=lambda: goes(
+                slide, [x == a], [stays], by=answers(stays, [it_stays_behind.where([(R, C)])])
+            ),
+        )
+"""
+
+ONE_MARK_WORDS = [
+    "a never changes",
+    "there is a number C, made of a alone, with which all that follows is so",
+    "x changes at the rate w",
+    "w never changes",
+    "given: -w >= 0",
+    "at first: x - a == 0",
+    "for each motion from such a start, it goes one of these ways, which is then true of it:",
+    "the way 'it stays behind a mark' says that all of this is so",
+    "from the start on: -x + C >= 0",
+]
+
+
+def test_numbers_the_same_for_all_of_how_a_motion_goes() -> None:
+    """One mark C, made of the start a alone, that each motion from a stays behind."""
+    assert said(written(ONE_MARK))["one_mark"] == ONE_MARK_WORDS
+
+
+def test_a_goal_of_how_a_motion_goes_is_stated_with_a_number() -> None:
+    program = """
+x, w, a, C = unknown("x"), unknown("w"), unknown("a"), unknown("C")
+slide = [(x, w)]
+stays = ending("it stays behind a mark", says(always=[x <= C]))
+
+
+@theorem
+def one_mark():
+    with given(w <= 0):
+        with stated("a mark for each start"):
+            return same_for_all([C], of=[a], show=lambda: goes(slide, [x == a], [stays]))
+"""
+    assert said(written(program))["one_mark"] == ONE_MARK_WORDS
+    exact = program.replace("[stays])", "[stays], exact=True)")
+    assert said(written(exact))["one_mark"][:4] == [
+        "a is an exact number, a fraction such as 3/7, and never changes",
+        "there is a number C, made of a alone, with which all that follows is so",
+        "x changes at the rate w",
+        "w is an exact number, a fraction such as 3/7, and never changes",
+    ]
+
+
+ASSUMED_NUMBER = """
+x, w, a, C = unknown("x"), unknown("w"), unknown("a"), unknown("C")
+slide = [(x, w)]
+stays = ending("it stays behind a mark", says(always=[x <= C + 1]))
+
+
+@theorem
+def one_mark():
+    with stated("a mark"):
+        return same_for_all(
+            [C],
+            of=[a],
+            show=lambda: goes(slide, [x == a], [stays], assuming=[says(always=[C <= 0])]),
+        )
+"""
+
+
+def test_an_assumption_of_how_a_motion_goes_names_what_moves(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """`always C <= 0` with a hidden C = 1 would leave no motion to speak of."""
+    assert refused(ASSUMED_NUMBER) == (
+        "'- C >= 0' is taken for true at every moment, at first, or at an event, and names a "
+        "number and nothing that moves: say it in a `given` around `same_for_all`, where it is "
+        "claimed and shown"
+    )
+    from totum.language import theorems
+
+    monkeypatch.setattr(theorems, "_ask_said", lambda *_: None)
+    data = written(ASSUMED_NUMBER)
+    monkeypatch.undo()
+    assert why(data) == (
+        "one_mark: what is taken for true at every moment, at first, or at an event names a "
+        "number and nothing that moves: say it in `given`, where it is claimed and shown"
+    )
+
+
+def test_a_formula_of_how_a_motion_goes_is_its_given() -> None:
+    data = written(ONE_MARK)
+    statement = numbers_of(data, "one_mark")
+    # C is a + 2 in the file, and its given still says a + 1.
+    statement["choice"][0][0] = [["1", [[atom(statement, "a"), 1]]], ["2", []]]
+    assert why(data) == "one_mark: a given is not the formula of its number"
+
+
+def test_a_number_of_how_a_motion_goes_never_changes() -> None:
+    data = written(ONE_MARK)
+    inner = numbers_of(data, "one_mark")["inner"]
+    inner["fixed"] = [one for one in inner["fixed"] if one != atom(inner_of(data), "C")]
+    # The formula of C, which is given, is then about what is not fixed.
+    assert why(data) == "one_mark: what is given is not about the fixed numbers alone"
+
+
+def inner_of(data: dict[str, Any]) -> dict[str, Any]:
+    """The statement around, whose atoms the statement inside has."""
+    return numbers_of(data, "one_mark")

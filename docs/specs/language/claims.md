@@ -122,7 +122,7 @@ so, from then on: -x**2 + x0**2 * C + v0**2 * C >= 0
 
 `numbers` pairs each number with its formula, and `of` is one list for all of them, or a pair of each number with
 its own list, as `of=[(delta, [eps, T]), (zeta, [eps, eta])]`. `show` is a function that says one claim, with
-`show`, `lasts`, `happens`, `hits`, `eventually`, `settles`, `joined`, or `tells`. It runs with each number given as
+`show`, `lasts`, `happens`, `hits`, `eventually`, `settles`, `joined`, `tells`, or `goes`. It runs with each number given as
 its formula. The formula is in the file of proofs and not in the words, so a proof with C = 2 + 1/k prints the same
 text. Inside `stated`, `numbers` are the numbers alone, as `[C]`, and the stated goal prints that text too.
 

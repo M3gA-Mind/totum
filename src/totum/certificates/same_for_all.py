@@ -42,11 +42,18 @@ def _ask_formula(s: Statement, number: int, formula: Polynomial) -> None:
     field value, a whole number, a floor, an open integral, or a limit has another value in
     another case for the same list. In `tells` this is so whatever other formulas may be later,
     as a method reads the number as a fraction, and it is one only if it is made so of fractions.
+    The same holds of a "goes" with `exact`, whose words say that the fixed numbers are fractions.
     """
     inner = s.inner
     assert inner is not None
     for atom in _reachable(inner.atoms, formula):
         kind = inner.atoms[atom].kind
+        if inner.rule == "goes" and inner.exact:
+            _ask(
+                kind in _KINDS_OF_FORMULA,
+                "with `exact`, a number is made of sums, products, and divisions of its list "
+                "alone, so that it is a fraction wherever they are",
+            )
         if inner.rule == "tells":
             _ask(
                 kind in _KINDS_OF_FORMULA,
@@ -111,7 +118,11 @@ def _ask_numbers(s: Statement) -> None:
     given = [claim for n, claim in enumerate(inner.given) if n not in s.witnessed]
     named = _free(inner.atoms, *_said(replace(inner, given=given, bounds=set())))
     _ask(numbers <= named, "a number that the statement never names")
-    for _, of in [*inner.throughout, *inner.start]:
+    # An assumption of "goes" is taken for true of each motion that it speaks of, as `throughout`
+    # is: with only numbers in it, `always c <= 0` with a hidden c = 1 would leave no motion.
+    assumed = [of for one in inner.assumed for part in one.says for _, of in part.goal]
+    assumed += [of for one in inner.assumed for part in one.says for _, of in part.always]
+    for of in [*(of for _, of in [*inner.throughout, *inner.start]), *assumed]:
         _ask_moves(s, of)
     if inner.first is not None:
         # The moment is taken to be one at which it is so. Of the numbers alone it is either so

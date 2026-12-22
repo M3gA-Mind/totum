@@ -332,7 +332,7 @@ It is printed as `so, no path closes in the region, as their divergence, or minu
 
 A statement of `same_for_all` says that there are numbers, each made of the unknowns of its own list alone, with
 which the statement in `inner` is so. `inner` is a statement of `numbers`, `cases`, `lasts`, `happens`, `hits`,
-`eventually`, `settles`, `joined`, or `tells`, with the atoms of the one around it and no `atoms` of its own.
+`eventually`, `settles`, `joined`, `tells`, or `goes`, with the atoms of the one around it and no `atoms` of its own.
 `chosen` has each number, in order, with its list. The statement around it has no claim of its own.
 
 Its proof has `choice`, the formula of each number with the place of its given in `inner`, `defined`, a proof that

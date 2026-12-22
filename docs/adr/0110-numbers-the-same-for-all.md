@@ -161,8 +161,15 @@ It does not guard against a goal that says little through a hypothesis: "there i
   of any of the lists. That is sound, as all of it is printed before the numbers. A proof that rests on less passes.
 - **No statement builds on one.** A later change may let a number stand only for itself, inside a reader that is
   itself numbers the same for all, with lists at least as large.
-- **Only `show` and `tells` can be stated,** as for `stated` without this word. So a goal about a motion can be
-  stated only as a `tells`, for exact starts, and a goal of `lasts`, `happens`, or `joined` cannot be stated yet.
+- **Only `show`, `tells`, and `goes` can be stated,** as for `stated` without this word. So a goal about a motion
+  can be stated only as a `tells`, for exact starts, or as a `goes`, and a goal of `lasts`, `happens`, or `joined`
+  cannot be stated yet.
+- **Around `goes`** ([ADR 111](0111-what-a-motion-does-for-the-rest-of-its-life.md)), added later. The argument is
+  the same: `goes` speaks of motions in which the fixed numbers never change, so a number made of the lists is one
+  number for every motion. What is assumed of each motion and names a number names what moves too, as `throughout`
+  does: `always C <= 0` with a hidden C = 1 would leave no motion. With `exact`, a formula is held as in `tells`. A
+  side of `either` or `either_fixed` stays a plain `goes`, with the formula among what it is given: it prints the
+  formula, but it is a step on the way.
 - **No cases are taken inside `show`,** and a comparison that a program asks there says a claim of its own, which
   is refused as a second one. A choice that rests on a formula, as a root written by its sign, is asked again
   without the formulas, and refused if it does not hold then. Take cases, and ask comparisons, around the word.

@@ -270,7 +270,7 @@ def _same_for_all_words(s: Statement) -> list[str]:
     lines = []
     if listed and inner.rates:
         # Each of them is fixed in the motion: `_check_same_for_all` asks for that.
-        if inner.rule == "tells":
+        if inner.rule == "tells" or inner.exact:
             lines.append(
                 f"{names(listed)} "
                 + (

@@ -263,8 +263,8 @@ def it():
     [
         (
             'with stated("it goes past"):\n        return lasts(slide, always=[x > N])',
-            "only `show`, `tells`, `goes`, and `whether`, and `same_for_all` around `show` or "
-            "`tells`, can be stated without a proof",
+            "only `show`, `tells`, `goes`, and `whether`, and `same_for_all` around `show`, "
+            "`tells`, or `goes`, can be stated without a proof",
         ),
         (
             'with stated("it goes past"):\n        '
