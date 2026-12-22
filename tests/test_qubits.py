@@ -215,6 +215,22 @@ def test_entanglement_is_judged_only_where_the_rule_holds() -> None:
         use("nonlocality").no_message(entanglement.singlet, use("qubits").flip(1), 1)
 
 
+def test_how_much_two_qubits_are_entangled_is_read_from_the_mirror() -> None:
+    entanglement, m = use("entanglement"), use("matrices")
+    # A Bell pair is worth a half, or one bit; three quarters of a singlet five sixteenths.
+    assert agrees(entanglement.negativity(entanglement.density(entanglement.singlet)), HALF)
+    assert agrees(entanglement.log_negativity(entanglement.density(entanglement.singlet)), 1)
+    assert agrees(entanglement.negativity(entanglement.noisy_singlet(exact("3/4"))), exact("5/16"))
+    assert entanglement.negativity(entanglement.noisy_singlet(exact("1/3"))) == 0
+    assert entanglement.log_negativity(entanglement.noisy_singlet(exact("1/3"))) == 0
+    assert entanglement.a_known_pair_mirrors_its_tangle(entanglement.singlet)
+    assert not entanglement.a_known_pair_mirrors_its_tangle.applies(entanglement.cat(3))
+    with pytest.raises(ChemError, match="for two qubits"):
+        entanglement.negativity(m.identity(8) / 8)
+    with pytest.raises(ChemError, match="not a state"):
+        entanglement.negativity(m.identity(4))
+
+
 def test_an_outcome_that_surely_cannot_happen_is_dropped_whatever_its_number(q: Any) -> None:
     """With a gate that has an error, the zeros are ordinary amplitudes and not exact ones."""
     m = use("matrices")

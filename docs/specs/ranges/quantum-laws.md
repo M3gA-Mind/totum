@@ -33,6 +33,7 @@ These laws cover angular momentum, cold atoms, decoherence, the Dirac matrices, 
 | `no_state_is_below_the_lowest` | `perturbation` | The strength is not below zero, and the state has some length. |
 | `klein_nishina` | `quantum_electrodynamics` | Both energies are above zero, and the cosine is from -1 to 1. |
 | `could_be_a_wave` | `quantum_light` | The chances are not below zero, they add up to 1, and some light is there. |
+| `dicke_ladder` | `quantum_light` | r is 0, 1/2, 1, ... and m runs from -r to r in whole steps. |
 | `optical_theorem` | `scattering` | The wave number is above zero. |
 | `amplitudes_add` | `superposition` | There is at least one amplitude. |
 | `recorded_chances_add` | `superposition` | There is at least one amplitude. |

@@ -163,6 +163,22 @@ def test_a_mirror_formula_is_not_claimed_for_a_shallow_pitch() -> None:
     assert not c.magnetic_mirror.applies(reached, length, exact("3/5"), -gyro)
 
 
+def test_a_place_holds_a_charge_only_while_its_circle_fits_inside() -> None:
+    """A microgauss across a kiloparsec holds one unit charge up to about an exavolt (Hillas)."""
+    c, constants = use("charges_in_fields"), use("constants")
+    charge_ = constants.elementary_charge
+    field, size = quantity("1e-10 T"), 1000 * constants.parsec
+    most = c.largest_energy(charge_, field, size)
+    assert exact("0.92") < most / quantity("1 EeV") < exact("0.93")
+    # A shock that moves at a hundredth of light's speed reaches a hundredth of that.
+    assert agrees(c.largest_energy(charge_, field, size, exact("1/100")) * 100, most)
+    assert c.stays_in_the_source(True, most / 2, charge_, field, size)
+    assert c.stays_in_the_source(False, 2 * most, charge_, field, size)
+    assert not c.stays_in_the_source.applies(True, most, 0 * charge_, field, size)
+    assert not c.stays_in_the_source.applies(True, most, charge_, field, 0 * size)
+    assert not c.stays_in_the_source.applies(True, 0 * most, charge_, field, size)
+
+
 def test_the_turn_of_a_charge_needs_a_mass_a_field_and_a_speed_above_zero() -> None:
     c = use("charges_in_fields")
     mass_, charge_ = quantity("1.67e-27 kg"), quantity("1.6e-19 C")
