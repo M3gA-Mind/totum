@@ -8,6 +8,7 @@ These laws cover qubits, entanglement, and circuits. The [range catalog](../rang
 | Law | Program | Holds when |
 | --- | --- | --- |
 | `stands_alone` | `entanglement` | The chances of the state add up to 1, and the places are different qubits of it. |
+| `a_known_pair_mirrors_its_tangle` | `entanglement` | Exactly two qubits, in a state whose chances add up to 1. |
 | `one_partner_at_a_time` | `entanglement` | Every tangle is from 0 to 1. |
 | `no_message` | `nonlocality` | The chances of the state add up to 1, and the gate leaves the far qubit alone. |
 | `is_a_fourier_sum` | `quantum_algorithms` | The number of qubits is a whole number, one or more. |
