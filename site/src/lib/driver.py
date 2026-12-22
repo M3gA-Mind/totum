@@ -30,6 +30,8 @@ MARKS = [
         "outside_modules",
         "sources",
         "contexts",
+        # The side a question was answered by is what was shown, and nothing that it rests on.
+        "answers",
     )
 ]
 
