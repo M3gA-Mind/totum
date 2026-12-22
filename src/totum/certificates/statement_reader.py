@@ -580,13 +580,14 @@ def _read_claims(data: Json, atoms: list[Atom], about: str) -> Statement:
         about in ("numbers", "partials") or all(atom.jet is None for atom in atoms),
         "field applications are for pointwise comparisons",
     )
+    # Asked of the rule that the atoms are to fit: around "same_for_all", that of the statement
+    # inside, which says all that is said of them.
     _ask(
-        data["rule"] in _NUMBERS or all(atom.kind != "floor" for atom in atoms),
+        about in _NUMBERS or all(atom.kind != "floor" for atom in atoms),
         "floors are only for what is about numbers: a floor of what moves jumps",
     )
     _ask(
-        data["rule"] in (*_NUMBERS, *_WHOLE_IN_MOTION)
-        or all(atom.kind != "whole" for atom in atoms),
+        about in (*_NUMBERS, *_WHOLE_IN_MOTION) or all(atom.kind != "whole" for atom in atoms),
         "this rule takes no whole number. A whole number may be in a claim about numbers, and a "
         "fixed number of a motion by these rules: " + ", ".join(_WHOLE_IN_MOTION),
     )

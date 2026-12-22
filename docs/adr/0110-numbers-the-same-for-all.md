@@ -151,6 +151,9 @@ It does not guard against a goal that says little through a hypothesis: "there i
   would have to enclose each formula at the point and check the other givens against the enclosures, and the
   prover's search of cases would have to do the same. In `tells` the rule stays as it is whatever is added, as a
   method reads its numbers as fractions.
+- **A list holds no whole number, so far.** A whole number may be a fixed number of the motion inside
+  ([ADR 108](0108-whole-numbers-in-motions.md)): the atoms are asked to fit the rule of the statement inside, and it
+  is fixed and said so. A formula is made of none.
 - **A list holds no number, so far.** A number cannot be made of an earlier one: write out what that is made of.
 - **What is claimed of the numbers is shown from what is given of the lists alone,** and not from what was claimed
   before it. Each number in it is a plain factor, outside a root, a division, or another atom, so that its formula

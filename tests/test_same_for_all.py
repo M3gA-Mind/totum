@@ -1228,3 +1228,52 @@ def test_the_checker_takes_no_number_on_an_axis_of_a_field() -> None:
     statement = numbers_of(data, "it")
     statement["chosen"][0][1] = [atom(statement, "z")]
     assert why(data) == "it: a number, or what it is made of, is an axis of a field"
+
+
+# --- Whole numbers (ADR 108) ---------------------------------------------------------------------
+
+WHOLE_REST = """
+n = unknown("n", whole=True)
+x, C, a = unknown("x"), unknown("C"), unknown("a", above=0)
+
+
+@theorem
+def decays():
+    return lasts([(x, -(n**2) * x)], always=[], never_falls=[a - x**2 >= 0])
+
+
+@theorem
+def s_whole_rest():
+    return same_for_all(
+        [(C, a + 1)],
+        of=[a],
+        show=lambda: joined([decays], [(x, -(n**2) * x)], start=[x == 0], always=[C - x**2 >= 0]),
+    )
+"""
+
+
+def test_a_whole_number_of_the_motion_inside_is_fixed_and_said_so() -> None:
+    """The atoms are asked to fit the rule of the statement inside, which takes a whole number as
+    a fixed number of its motion."""
+    data = written(WHOLE_REST)
+    lines = said(data)["s_whole_rest"]
+    assert "n is a whole number" in lines
+    assert "n never changes" in lines
+    inner = numbers_of(data, "s_whole_rest")["inner"]
+    statement = numbers_of(data, "s_whole_rest")
+    n = next(i for i, one in enumerate(statement["atoms"]) if one.get("whole") == "n")
+    inner["fixed"] = [one for one in inner["fixed"] if one != n]
+    assert why(data) == "s_whole_rest: a whole number of a motion is fixed: it never changes"
+
+
+def test_a_whole_number_is_in_no_list_yet() -> None:
+    data = written(WHOLE_REST)
+    statement = numbers_of(data, "s_whole_rest")
+    n = next(i for i, one in enumerate(statement["atoms"]) if one.get("whole") == "n")
+    statement["chosen"][0][1].append(n)
+    assert why(data) == (
+        "s_whole_rest: a number, and each unknown that it is made of, is a plain unknown"
+    )
+    assert refused(WHOLE_REST.replace("of=[a]", "of=[a, n]")) == (
+        "a list of `of` holds plain unknowns, not n"
+    )
