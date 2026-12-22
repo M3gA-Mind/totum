@@ -9,7 +9,7 @@ These laws are about stars and their remains, and about where a planet's field h
 | --- | --- | --- |
 | `light_holds_gas_off` | `accretion` | The gas is fully ionized hydrogen (one free electron per nucleon) and the light is isotropic. |
 | `nothing_smaller_stands` | `compact_stars` | The mass and the radius are above zero. |
-| `nose_balances_the_wind` | `magnetospheres` | The field, the radius, and the distance are above zero, and the wind pushes with 0.5 to 8.5 nPa, the range over which Shue et al. had crossings. |
+| `nose_balances_the_wind` | `magnetospheres` | The field, the radius, the distance, and the wind's push are above zero. |
 | `five_magnitudes_for_each_tenfold_distance` | `starlight` | The ratio of the distances is above zero. |
 | `star_is_a_blackbody` | `stars` | The radius and the temperature are above zero. |
 | `white_dwarfs_stay_below_the_limit` | `stars` | The mass is above zero, and each electron comes with 2 daltons, to a part in 1000. |

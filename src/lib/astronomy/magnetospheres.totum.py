@@ -61,26 +61,34 @@ def nose(field, radius, pressure):
 
 def shue_nose(pressure, northward_field):
     """Where Shue et al. (1997) put the nose for the wind's push and the northward part of its
-    field, from their fit to crossings, with the fit's uncertainties."""
+    field, from their fit to crossings, with the fit's uncertainties.
+
+    Only over the pushes they had crossings for, 0.5 to 8.5 nPa; outside that the fit is refused
+    rather than carried on.
+    """
+    if not _WEAKEST_WIND <= pressure <= _STRONGEST_WIND:
+        raise ChemError(
+            f"the fit covers a push of 0.5 to 8.5 nPa, the crossings it was made from, "
+            f"and not {pressure}"
+        )
     ratio = pressure / quantity("1 nPa")
     slope = _shue_north if northward_field >= quantity("0 nT") else _shue_south
     size = _shue_nose + slope * (northward_field / quantity("1 nT"))
     return size * exp(-log(ratio) / _shue_power) * earth_radius
 
 
-def _a_field_and_a_wind_that_crossings_cover(distance, field, radius, pressure):
-    """The field, the radius, and the distance are above zero, and the wind pushes with 0.5 to
-    8.5 nPa, the range over which Shue et al. had crossings."""
+def _a_field_and_a_wind(distance, field, radius, pressure):
+    """The field, the radius, the distance, and the wind's push are above zero."""
     return (
         field > quantity("0 T")
         and radius > quantity("0 m")
         and distance > quantity("0 m")
-        and _WEAKEST_WIND <= pressure <= _STRONGEST_WIND
+        and pressure > quantity("0 Pa")
     )
 
 
 @law(
-    when=_a_field_and_a_wind_that_crossings_cover,
+    when=_a_field_and_a_wind,
     source=(
         "Chapman and Ferraro, A new theory of magnetic storms, Terr. Magn. Atmos. Electr. 36, 77 "
         "(1931), doi:10.1029/te036i002p00077; in the form of Schrijver et al., Principles of "
@@ -88,36 +96,43 @@ def _a_field_and_a_wind_that_crossings_cover(distance, field, radius, pressure):
     ),
 )
 def nose_balances_the_wind(distance, field, radius, pressure):
-    """The nose of a magnetosphere sits on average where its field pushes as hard as the wind:
-    within 15% of `nose`, for a planet of `radius` whose dipole has `field` at its equator.
+    """The nose of a magnetosphere sits where its field pushes exactly as hard as the wind.
 
-    Approximate: it leaves out the plasma inside and the field and heat of the wind, and takes
-    the boundary as flat, so it puts the Earth's nose about 7% closer than Shue et al. find at
-    1 nPa. A single crossing of the magnetopause can lie further off than the average, by
-    1.2 Earth radii as a standard deviation. A southward field in the wind wears the field away,
-    by 1.4 Earth radii at 10 nT, and 15% holds from 10 nT south to 10 nT north.
+    The field just inside a flat boundary is twice the dipole's, and a dipole's pressure falls as
+    the sixth power of the distance, so the magnetic pressure at the planet's surface times the
+    sixth power of its `radius` is the wind's `pressure` times the sixth power of `distance`.
+    Stated that way it needs no root. `nose` solves it for the distance.
+
+    This is the balance itself and claims no band around it: it leaves out the plasma inside the
+    cavity and the field and heat of the wind, and takes the boundary as flat. How far the real
+    nose sits from it is reported, and not claimed, by
+    `the_balance_sits_within_a_tenth_of_the_fitted_crossings`: over the pushes Shue et al. fitted
+    it runs from 11% inside their nose to 7% outside it, and a single crossing can lie 1.2 Earth
+    radii from their fit.
     """
-    expected = nose(field, radius, pressure)
-    return abs(distance - expected) < expected * exact("0.15")
+    pushing = _plasma.magnetic_pressure(_COMPRESSION * field)
+    return agrees(pushing * radius**6, pressure * distance**6)
 
 
 @theorem
 def the_earths_nose_is_about_ten_earth_radii_out():
     """At a push of 1 nPa, the balance puts the nose 10.6 Earth radii out, and the crossings
-    11.4 +- 0.6 for no field and 10.0 for 10 nT south.
+    11.4 for no field in the wind and 10.0 for 10 nT south.
 
     At 1 nPa the fitted power of the pressure does not matter, so the whole uncertainty of the
-    fit is counted.
+    fit is counted. The distance the balance gives satisfies the law, which holds the closed form
+    and the law against each other; what the crossings say is only reported beside it.
     """
     push = quantity("1 nPa")
-    balance = nose(earth_field, earth_radius, push) / earth_radius
-    held = all(
-        nose_balances_the_wind(
-            shue_nose(push, quantity(f"{bz} nT")), earth_field, earth_radius, push
-        )
-        for bz in (-10, 0, 10)
+    balance = nose(earth_field, earth_radius, push)
+    fitted = shue_nose(push, quantity("0 nT")) / earth_radius
+    south = shue_nose(push, quantity("-10 nT")) / earth_radius
+    return (
+        exact("10.5") < balance / earth_radius < exact("10.7")
+        and nose_balances_the_wind(balance, earth_field, earth_radius, push)
+        and agrees(fitted, exact("11.4"))
+        and agrees(south, exact(10))
     )
-    return exact("10.5") < balance < exact("10.7") and held
 
 
 @theorem
@@ -128,12 +143,14 @@ def the_fitted_power_of_the_push_allows_a_sixth():
 
 
 @theorem
-def the_centre_of_the_fit_agrees_over_the_crossings():
+def the_balance_sits_within_a_tenth_of_the_fitted_crossings():
     """At the centre of the fit, from 0.5 to 8.5 nPa and from 10 nT south to 10 nT north, the
     balance puts the nose from 11% closer to 7% further out.
 
-    The fitted power has 0.8 of uncertainty, which away from 1 nPa is too much for any check:
-    so this uses its centre, 6.6, and the centres of the other coefficients.
+    This reports what the comparison comes to; no law here claims a band, and the numbers below
+    are read off the fit rather than chosen to cover it. The fitted power has 0.8 of uncertainty,
+    which away from 1 nPa is too much for any check, so this uses its centre, 6.6, and the centres
+    of the other coefficients.
     """
     found = []
     for push in ("0.5 nPa", "2 nPa", "8.5 nPa"):
@@ -147,21 +164,18 @@ def the_centre_of_the_fit_agrees_over_the_crossings():
 
 
 @theorem
-def the_balance_refuses_a_wind_outside_the_crossings():
-    """A push of 0.3 or 10 nPa is outside the crossings and refused; 2 nPa is inside. A nose
-    twice as far out as the balance puts it is not what the law says."""
-    inside = nose_balances_the_wind.applies(
-        10 * earth_radius, earth_field, earth_radius, quantity("2 nPa")
-    )
-    weak, strong = (
-        nose_balances_the_wind.applies(10 * earth_radius, earth_field, earth_radius, quantity(push))
-        for push in ("0.3 nPa", "10 nPa")
-    )
-    far = 2 * nose(earth_field, earth_radius, quantity("2 nPa"))
+def the_balance_needs_a_planet_a_field_and_a_wind_that_pushes():
+    """A wind that pushes with nothing, and a planet of no size, are outside the law's range; a
+    nose twice as far out as the balance puts it does not satisfy it."""
+    push = quantity("2 nPa")
+    inside = nose_balances_the_wind.applies(10 * earth_radius, earth_field, earth_radius, push)
+    nothing = nose_balances_the_wind.applies(10 * earth_radius, earth_field, earth_radius, 0 * push)
+    flat = nose_balances_the_wind.applies(10 * earth_radius, earth_field, 0 * earth_radius, push)
+    far = 2 * nose(earth_field, earth_radius, push)
     return (
         inside
-        and not (weak or strong)
-        and not nose_balances_the_wind(far, earth_field, earth_radius, quantity("2 nPa"))
+        and not (nothing or flat)
+        and not nose_balances_the_wind(far, earth_field, earth_radius, push)
     )
 
 
