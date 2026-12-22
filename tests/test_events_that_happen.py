@@ -739,3 +739,38 @@ def test_numbers_the_same_for_all_take_no_moment_of_so_about_them_alone() -> Non
         "one_bound: what is taken for true at every moment, at first, or at an event names a "
         "number and nothing that moves: say it in `given`, where it is claimed and shown"
     )
+
+
+PUSHED_TRIP = """
+x, t, y, eps = unknown("x"), unknown("t"), unknown("y"), unknown("eps")
+F = field("F", "1", of=[y], order=1)
+again = event([(t, 0)], first=t - 1 >= 0)
+
+
+@theorem
+def pushed():
+    with given(eps > 0):
+        with everywhere([F(y)**2 <= eps**2], at=[y], example=[(F, 0)]):
+            return lasts(
+                [(x, -x + F(x)), (t, 1)],
+                always=[4 * eps**2 - x**2 > 0],
+                never_falls=[t >= 0],
+                events=[again],
+            )
+"""
+
+
+def test_the_checker_refuses_a_field_in_the_level_of_an_event_that_has_to_happen() -> None:
+    """The level would need an argument of its own that it has no jump, as a field has none here.
+    The file puts F(x) into the level of an event that the prover wrote without one."""
+    data = written(PUSHED_TRIP)
+    statement = data["statements"][-1]
+    x = next(n for n, one in enumerate(statement["atoms"]) if one.get("name") == "x")
+    [jet] = [
+        n
+        for n, one in enumerate(statement["atoms"])
+        if "jet" in one and one["jet"]["arguments"][0][1] == [["1", [[x, 1]]]]
+    ]
+    [event] = statement["events"]
+    event["first"] = [*event["first"], ["1", [[jet, 1]]]]
+    assert why(data) == "pushed: a field is not in what an event makes, or in when it happens, yet"

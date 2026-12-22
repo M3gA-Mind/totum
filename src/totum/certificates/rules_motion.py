@@ -82,6 +82,11 @@ def _check_lasts(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     _ask(not musts or len(listed) == 1, "an event that has to happen is the only one of a motion")
     if musts:
         s.must = _polynomial(musts[0]["first"], len(s.atoms))
+        # A field in the level would need its own argument that the level has no jump.
+        _ask(
+            all(s.atoms[atom].jet is None for atom in _reachable(s.atoms, s.must)),
+            "a field is not in what an event makes, or in when it happens, yet",
+        )
         # Before any proof takes it for true: the level has no jump, and it has a change.
         _ask_held_still(s.atoms, s.rates, s.must)
         _change(s.atoms, s.must, s.rates, set())
