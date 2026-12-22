@@ -1,7 +1,8 @@
 """Writers of the statements about numbers, and of the facts that bring their own witness.
 
 `_write_numbers` writes a proof by sum of products, `_write_point` and `_write_witness_terms` an
-exact set of numbers, `_write_cases` a proof by cases, and `_write_each_n` a claim for each n.
+exact set of numbers, `_write_cases` a proof by cases, `_write_each_n` a claim for each n, and
+`_write_whether` a question, by the number of the statement that shows its side.
 `_partial_residual` records the residual of a partial derivative before it disappears into
 ordinary algebra. A finite-state table, a gene reaction, a network, a linear program, a finite
 spectrum, and a Hopf point are checked by their own modules, so their writers pass their witness on.
@@ -287,6 +288,13 @@ def _write_point(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     if shown.rule == "refutes" and shown.refuted is None:
         raise NotWritten("a refutation does not name the statement it refutes")
     return {}
+
+
+def _write_whether(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """A question names the statement of its side, which is written first, by its number."""
+    if len(shown.parts) != 1 or shown.side not in ("yes", "no"):
+        raise NotWritten("a question that is answered has one side, yes or no")
+    return {"answer": {"side": shown.side, "statement": book.number(shown.parts[0])}}
 
 
 def _write_each_n(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:

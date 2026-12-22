@@ -106,7 +106,7 @@ These names are available to every program:
 `expm`, `finite_state_projection_bound`, `finite_state_projection_certificate`, `finite_states`, `infeasible`, `inverse`, `left_kernel`, `linear_motion`.
 
 `markov_chain`, `null_space`, `optimum`, `point`, `rank`, `rank_certificate`, `refutes`, `root_in`, `stable_at`,
-`there_is`, `unstable_at`.
+`there_is`, `unstable_at`, `whether`.
 
 `indexed`, `sum_prefix`, `product_prefix`, `atan`, `tan`, `sinh`, `cosh`, `tanh`, `erf`, `gamma`,
 `lower_gamma`, `gamma_median`, `complex_gamma`, `gamma_axis_norm`, `gamma_integral`, `fresnel`.

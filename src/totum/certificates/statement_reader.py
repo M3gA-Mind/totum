@@ -146,6 +146,7 @@ _FIELDS = {
     "there_is_by": {"terms", "proofs"},
     "refutes": {"witness", "of"},
     "same_for_all": {"chosen", "inner", "choice", "defined", "claimed"},
+    "whether": {"answer"},
 }
 """The fields of a statement that each rule reads, beside those in `_CLAIMS` and `_GATED`."""
 
@@ -171,9 +172,11 @@ _OPEN = {
     "tells": frozenset({"method"}),
     "goes": frozenset({"by"}),
     "same_for_all": frozenset({"choice", "defined", "claimed"}),
+    "whether": frozenset({"answer"}),
 }
 """The rules whose statements can be open (`stated`), with the fields of their proofs, which an
-open one is without. The statement inside an open "same_for_all" is open too."""
+open one is without. The statement inside an open "same_for_all" is open too. A question that
+is open has no answer yet."""
 
 
 _ASSUMED_LINK = frozenset(("assumed", "each", "value"))
@@ -223,8 +226,8 @@ def _read_fields(data: Json) -> None:
     if "open" in data:
         _ask(
             rule in _OPEN,
-            "only a claim about numbers, a method, how a motion goes, or numbers the same for all "
-            "of one of them, can be left open",
+            "only a claim about numbers, a method, how a motion goes, a question, or numbers the "
+            "same for all of one of them, can be left open",
         )
         why = data["open"]
         _ask(

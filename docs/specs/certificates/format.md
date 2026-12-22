@@ -205,6 +205,13 @@ string. The checker requires one value for every atom in the givens and claim, t
 those values. `there_is` requires the claim to hold; `refutes` requires it to fail. Both check the declared
 bounds and whole-number domains. A refutation names the earlier statement in `of`.
 
+## Questions
+
+A `whether` statement has one claim in `always`, and `answer`: `{"side": "yes" | "no", "statement": n}`, where `n`
+is an earlier statement that shows the side. That statement's atoms begin with all of the question's. An open
+question (`stated`) has `open` and no `answer`. A question has no `rates`, `fixed`, `start`, `throughout`, or `goal`,
+and no atom with a bound below or a range.
+
 ## Witness terms
 
 A `there_is_by` statement carries `terms`, a nonempty list of `[atom, polynomial]` pairs. Targets are distinct

@@ -248,6 +248,11 @@ def _used(what: Usable | Placed, caller: CodeType) -> list[Claim]:
             "state what it shows with `show`, `lasts`, `happens`, or `settles`"
         )
     numbers = [one for one in about if one.rule in NUMBER_PREMISES]
+    if not numbers and any(one.rule == "whether" for one in about):
+        raise ChemError(
+            f"theorem '{placed.of.name}' asks a question, which is not a fact to build on; "
+            "use the theorem that shows its side"
+        )
     if not numbers:
         raise ChemError(
             f"theorem '{placed.of.name}' is about a motion; give `rates` to `show` or use `joined`"

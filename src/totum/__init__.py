@@ -201,6 +201,7 @@ from totum.prover import (
     tangent,
     there_is,
     unknown,
+    whether,
     whole_turn,
 )
 from totum.prover.complex_gamma import complex_gamma, gamma_axis_norm, gamma_integral
@@ -472,6 +473,7 @@ __all__ = [
     "use",
     "vector",
     "weakly_producible",
+    "whether",
     "whole_turn",
     "without",
     "world",

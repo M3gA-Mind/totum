@@ -930,8 +930,8 @@ def test_only_a_claim_about_numbers_or_a_method_is_stated_inside() -> None:
         "same_for_all([C], of=[k], show=lambda: lasts([(x, C)], always=[], never_falls=[x >= 0]))\n"
     )
     assert refused(program) == (
-        "only `show`, `tells`, and `goes`, and `same_for_all` around `show` or `tells`, "
-        "can be stated without a proof, so far; state what this needs with one of them"
+        "only `show`, `tells`, `goes`, and `whether`, and `same_for_all` around `show` or "
+        "`tells`, can be stated without a proof, so far; state what this needs with one of them"
     )
 
 

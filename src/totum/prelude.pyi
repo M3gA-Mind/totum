@@ -421,6 +421,7 @@ from totum import use as use
 from totum import vector as vector
 from totum import water as water
 from totum import weakly_producible as weakly_producible
+from totum import whether as whether
 from totum import whole_turn as whole_turn
 from totum import without as without
 from totum import world as world

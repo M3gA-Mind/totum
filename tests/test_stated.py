@@ -229,8 +229,8 @@ def test_only_a_claim_about_numbers_a_method_or_how_a_motion_goes_can_be_open(
     del lasting["proofs"]
     lasting["open"] = "it stays behind"
     assert (
-        "only a claim about numbers, a method, how a motion goes, or numbers the same for all "
-        "of one of them, can be left open"
+        "only a claim about numbers, a method, how a motion goes, a question, or numbers the "
+        "same for all of one of them, can be left open"
     ) in why(data)
 
 
@@ -263,8 +263,8 @@ def it():
     [
         (
             'with stated("it goes past"):\n        return lasts(slide, always=[x > N])',
-            "only `show`, `tells`, and `goes`, and `same_for_all` around `show` or `tells`, "
-            "can be stated",
+            "only `show`, `tells`, `goes`, and `whether`, and `same_for_all` around `show` or "
+            "`tells`, can be stated without a proof",
         ),
         (
             'with stated("it goes past"):\n        '

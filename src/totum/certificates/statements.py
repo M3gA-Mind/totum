@@ -142,6 +142,10 @@ class Statement:
       the clock is h, and at that moment all of `goal` is true. `sure` says that it gets there.
       It says nothing of a later moment, and nothing builds on it but a method's step.
 
+    - "whether": a question, whether all of `always`, which is one claim, is true in every case in
+      which all of `given` is. It is answered by an earlier statement that it names, which shows
+      one side: that it is (yes), or a case in which it is not (no). See `_check_whether`.
+
     `bounds` has the unknowns that also have to be above their bound.
     """
 
@@ -256,6 +260,9 @@ class Statement:
     with which every premise in `everywhere` is true: so the premises can be met."""
     stretch: tuple[int, Polynomial] | None = None
     """For "lasts_for": the clock, and the formula of fixed unknowns that it gets to."""
+    answer: str = ""
+    """For "whether": the side that the statement it names shows, in words. It is the last line
+    that the question prints, and the only one that depends on the side. Empty while it is open."""
 
 
 @dataclass

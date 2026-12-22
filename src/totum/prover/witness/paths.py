@@ -522,9 +522,9 @@ def _endings(table: _Table, endings: Iterable[Any], named: bool = True) -> list[
 def _stated(table: _Table, shown: Shown) -> dict[str, Any]:
     """What a statement that is open says beside its claims: its motion and its endings, if any.
 
-    It has no proof. Only "numbers", "tells", and "goes" can be stated (`stated`).
+    It has no proof. Only "numbers", "tells", "goes" and "whether" can be stated (`stated`).
     """
-    if shown.rule == "numbers":
+    if shown.rule in ("numbers", "whether"):
         return {}
     _, data = _motion(table, shown)
     if shown.rule == "goes":

@@ -23,6 +23,7 @@ from .lyapunov import _check_hopf_statement
 from .names import _theorem_name
 from .network_production import _check_production_statement
 from .premises import _check_premises
+from .questions import _ask_question, _check_whether
 from .rounds import _check_comes_back, _check_handover
 from .rules_cases import _check_cases, _check_each_n, _check_point, _check_witness_terms
 from .rules_goes import _check_goes
@@ -87,6 +88,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "there_is": _check_point,
         "there_is_by": _check_witness_terms,
         "refutes": _check_point,
+        "whether": _check_whether,
     }
     # It checks the statement inside it by that one's rule, from this table.
     rules["same_for_all"] = partial(_check_same_for_all, rules=rules)
@@ -173,6 +175,8 @@ def check(data: Json) -> Checked:
                         _check_open_same_for_all(statement)
                     else:
                         _check_open(statement)
+                    if statement.rule == "whether":
+                        _ask_question(statement)
                     rest = frozenset({number})
                     if statement.everywhere:
                         # What it takes for true at every point is checked as for one that is

@@ -29,7 +29,7 @@ above it in this list, except where a function says that it imports one below it
 | `given.py` | `given`, examples, and the start of a motion |
 | `fields.py` | `partial`, `first_order`, and fields with their jets |
 | `placement.py` | theorems used in other places: `Usable`, `Placed` |
-| `show.py` | `show`, `there_is`, `refutes` |
+| `show.py` | `show`, `there_is`, `refutes`, `whether` |
 | `repeats.py` | `repeats`, `for_each_n`: claims for each step and each n |
 
 The words about motions are in `totum.prover.motions`, and the proofs are written down in
