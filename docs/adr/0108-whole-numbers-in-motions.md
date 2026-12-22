@@ -36,12 +36,15 @@ That is `tests/test_whole_numbers_in_motions.py`: from x = a/q, with a and q who
 for q = 1/2.
 
 - **Fixed.** Every whole number that a motion statement speaks of, also in the events of `lasts`, is in its
-  `fixed`. What it speaks of is read from the one list that its words are made from (`_said`), so the deadline of
-  `by` and the comparison of `first` ([ADR 109](0109-moments-by-a-deadline-and-the-first-one.md)) count too. A list
-  kept by hand once missed `first`, and a forged file then let k jump at the first moment of `x - k**2 >= 0`. And as
-  for a plain unknown, a whole number in a formula whose change is worked out, such as one put in for a link's
-  fixed number, is fixed (`_check_fixed`). `fixed` used to hold plain unknowns only. A whole unknown with a rate is refused: "a whole number never
-  changes: only an unknown has a rate".
+  `fixed`. When a statement is read, what it speaks of is read from the list that its words are made from
+  (`_said`), so the deadline of `by` and the comparison of `first` ([ADR
+  109](0109-moments-by-a-deadline-and-the-first-one.md)) count too. A list kept by hand once missed `first`, and a
+  forged file then let k jump at the first moment of `x - k**2 >= 0`. What `lasts` reads with its rule is not read
+  yet then: its events, the `when` of `so`, and the level of an event that has to happen. Those are asked by the
+  rule, as each event is read (`_check_event`, and `_check_fixed` for the level). And as for a plain unknown, a whole
+  number in a formula whose change is worked out, such as one put in for a link's fixed number, is fixed
+  (`_check_fixed`). `fixed` used to hold plain unknowns only. A whole unknown with a rate is refused: "a whole
+  number never changes: only an unknown has a rate".
 - **Where it is put in for.** `Placed` already puts in for a whole unknown only a formula that is whole (ADR 39). That
   is right where another statement is used for other numbers: in a `joined` link, a `use`. It is wrong where the
   formulas say what a state becomes: an event of `lasts` and a step of a method leave a whole number of the start

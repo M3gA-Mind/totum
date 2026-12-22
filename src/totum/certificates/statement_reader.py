@@ -808,7 +808,9 @@ def _ask_wholes_fixed(s: Statement) -> None:
     What a statement speaks of is `_said`, the list that its words are made from, so that each
     part that a rule adds to the words is asked of here too: the deadline of `by`, the comparison
     of `first`, and what "goes" assumes. A list of its own here once missed `first`, and a whole
-    number in it could then jump.
+    number in it could then jump. What the rule of `lasts` reads is not read yet here: its events,
+    the `when` of `so`, and the level of an event that has to happen. The rule asks the same of
+    them as it reads them (`_check_event`, and `_check_fixed` for the level).
     """
     wholes = {atom for atom in _reachable(s.atoms, *_said(s)) if s.atoms[atom].kind == "whole"}
     _ask(wholes <= s.fixed, "a whole number of a motion is fixed: it never changes")
