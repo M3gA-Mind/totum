@@ -50,6 +50,7 @@ from .polynomials import (
 )
 from .statements import Emergence, Ending, Says, Statement
 from .tangents import _check_tangent, _read_tangent
+from .words import _said
 
 _CLAIM_FIELDS = ("given", "always", "start", "throughout", "goal")
 
@@ -736,11 +737,13 @@ def _ask_wholes_fixed(s: Statement) -> None:
     that reads `fixed` holds it so: `Placed` puts in for it only a formula that is whole, and an
     event or a method step leaves it where it is. The events of `lasts` are read with their rule,
     which asks the same of them (`_check_event`).
+
+    What a statement speaks of is `_said`, the list that its words are made from, so that each
+    part that a rule adds to the words is asked of here too: the deadline of `by`, the comparison
+    of `first`, and what "goes" assumes. A list of its own here once missed `first`, and a whole
+    number in it could then jump.
     """
-    said = [*s.rates.values(), *s.limits.values()]
-    said += [of for _, of in [*s.given, *s.always, *s.start, *s.throughout, *s.goal]]
-    said += [of for one in s.endings for part in one.says for _, of in [*part.goal, *part.always]]
-    wholes = {atom for atom in _reachable(s.atoms, *said) if s.atoms[atom].kind == "whole"}
+    wholes = {atom for atom in _reachable(s.atoms, *_said(s)) if s.atoms[atom].kind == "whole"}
     _ask(wholes <= s.fixed, "a whole number of a motion is fixed: it never changes")
 
 
