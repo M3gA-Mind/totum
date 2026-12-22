@@ -414,3 +414,109 @@ def test_a_whole_number_is_in_no_motion_of_other_rules() -> None:
     for rule in ("repeats", "root"):
         data = by_hand(rule, atoms=WHOLE, always=[])
         assert why(data) == REFUSED, rule
+
+
+# --- Whole numbers that only `first` speaks of (with ADR 109) ---------------------------
+
+FIRST = """
+x = unknown("x")
+k = unknown("k", whole=True)
+
+
+@theorem
+def it_meets():
+    return joined([], [(x, 1)], once=[x + 1 >= 0], start=[x == -1], first=x - k**2 + 1 >= 0)
+"""
+
+
+def test_a_whole_number_of_the_first_moment_is_fixed_and_said_so() -> None:
+    assert said(written(FIRST))["it_meets"] == [
+        "k is a whole number",
+        "x changes at the rate 1",
+        "k never changes",
+        "at first: x + 1 == 0",
+        "so, if at some moment, at the start or later, x - k**2 + 1 >= 0, then at the first such "
+        "moment: x + 1 >= 0",
+    ]
+
+
+def test_a_whole_number_of_the_first_moment_out_of_fixed_is_refused() -> None:
+    data = written(FIRST)
+    shown(data, "it_meets")["fixed"] = []
+    assert why(data) == "a whole number of a motion is fixed: it never changes"
+
+
+def test_a_plain_unknown_of_the_first_moment_out_of_fixed_is_refused() -> None:
+    data = written(FIRST.replace('unknown("k", whole=True)', 'unknown("k")'))
+    shown(data, "it_meets")["fixed"] = []
+    assert why(data) == "an unknown has no rate, and is not said to be fixed"
+
+
+JUMPS = """
+x = unknown("x")
+k = unknown("k", whole=True)
+
+
+@theorem
+def squares():
+    if k**2 > 0:
+        return show(k**4 - k**2 >= 0, using=[k**2 - 1 >= 0])
+    return show(k**4 - k**2 >= 0)
+
+
+@theorem
+def at_the_first_moment():
+    with given(k**4 - k**2 >= 0):
+        return joined([], [(x, 1)], once=[x**2 - x >= 0], start=[x == 0], first=x - k**2 >= 0)
+"""
+
+
+def test_a_first_moment_that_needs_its_whole_number_fixed_is_refused_without_it() -> None:
+    """The goal holds at the first moment only if k has no jump. With x = t, k = 1 before t = 1/2
+    and 0 after, the first moment at which x - k**2 >= 0 is t = 1/2, and there x**2 - x = -1/4.
+    The file takes the given away, uses `squares` instead, and takes k out of `fixed`."""
+    data = written(JUMPS)
+    names = {one["name"]: one["shows"][-1] for one in data["theorems"]}
+    joined = data["statements"][names["at_the_first_moment"]]
+    joined["given"], joined["witness"], joined["fixed"] = [], [], []
+    joined["construction"] = [one for one in joined["construction"] if one[0] != "given"]
+    proof = joined["proofs"][0]
+    at = next(n for n, step in enumerate(proof) if step[0] == "given" and step[1] == ">=")
+    proof[at] = ["use", names["squares"], 0, [[["1", [[1, 1]]]]], [], []]
+    assert why(data) == "a whole number of a motion is fixed: it never changes"
+
+
+LINKED = """
+x = unknown("x")
+m = unknown("m")
+n = unknown("n", whole=True)
+
+
+@theorem
+def it_shrinks():
+    with given(m > 0):
+        return lasts([(x, -x)], always=[], never_falls=[1 - x**2 >= 0])
+
+
+@theorem
+def it_stays_within_one():
+    return joined(
+        [it_shrinks.where([(m, n**2 + 1)])], [(x, -x)], start=[x == 0], always=[1 - x**2 >= 0]
+    )
+"""
+
+
+def test_a_whole_number_that_only_a_link_is_put_in_with_is_fixed() -> None:
+    """The join says nothing of n, but the fixed number of its link is put in as n**2 + 1, and the
+    change of that is worked out as if n never changed. So n is held to be fixed, as a plain
+    unknown there would be."""
+    data = written(LINKED)
+    assert said(data)["it_stays_within_one"] == [
+        "n is a whole number",
+        "x changes at the rate -x",
+        "at first: x == 0",
+        "so, from then on: -x**2 + 1 >= 0",
+    ]
+    statement = shown(data, "it_stays_within_one")
+    statement["fixed"].remove(atom(statement, "n"))
+    assert why(data) == "an unknown has no rate, and is not said to be fixed"

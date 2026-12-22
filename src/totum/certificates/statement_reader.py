@@ -634,10 +634,15 @@ def _ask_wholes_fixed(s: Statement) -> None:
     that reads `fixed` holds it so: `Placed` puts in for it only a formula that is whole, and an
     event or a method step leaves it where it is. The events of `lasts` are read with their rule,
     which asks the same of them (`_check_event`).
+
+    It reads what the words of the statement name (`in_words`), also the deadline of `by` and the
+    comparison of `first` of "joined": a whole number only there could else be left out of `fixed`,
+    and then jump at the first moment.
     """
     said = [*s.rates.values(), *s.limits.values()]
     said += [of for _, of in [*s.given, *s.always, *s.start, *s.throughout, *s.goal]]
     said += [of for one in s.endings for part in one.says for _, of in [*part.goal, *part.always]]
+    said += [*(s.by or ()), *([s.first[1]] if s.first is not None else [])]
     wholes = {atom for atom in _reachable(s.atoms, *said) if s.atoms[atom].kind == "whole"}
     _ask(wholes <= s.fixed, "a whole number of a motion is fixed: it never changes")
 
