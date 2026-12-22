@@ -203,6 +203,8 @@ the method has to stop also where nothing moves.
 - `start` has one claim for each unknown that moves, such as `x == a`, with no division. Name the number instead.
 - That the numbers of the start are fractions is in the words, and no proof can use it yet: one is for all real numbers.
 - It takes no `throughout`. What has to hold of the motion is shown, or is part of an ending.
+- `says` has no `by` and no `first`, as `joined` has: an ending cannot yet say that its moment comes by a deadline,
+  or that it is the first at which something is so.
 - A number in `some` may have a root in it, as it is there and the method need not work it out. What `asks` compares may not.
 - `joined` and motion `show` can use claims shared by every ending from the start onward. Put an
   exact rational constant in for each fixed unknown, and show the method's start and assumptions.

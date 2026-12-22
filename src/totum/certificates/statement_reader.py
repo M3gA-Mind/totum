@@ -82,7 +82,7 @@ _FIELDS = {
     },
     "root": {"by", "at", "of", "low", "high", "rise", "proofs"},
     "repeats": {"first", "after", "new", "proofs", "indexed"},
-    "joined": {*_MOTION, "limits", "at_once", "links", "proofs"},
+    "joined": {*_MOTION, "limits", "at_once", "links", "proofs", "by", "first"},
     "reaches": {*_MOTION, "many", "most", "bits", "when", "gaps", "steps"},
     "periodic_orbit": {*_MOTION, "many", "most", "bits", "when", "gaps", "steps", "section"},
     "encloses": {*_MOTION, "time", "steps"},
@@ -135,6 +135,8 @@ _PARTS = {
             "begins",
             "goal",
             "always",
+            "first",
+            "deadline",
         },
     ),
     "reaches": ("steps", {"time", "grow", "tubes", "turned"}),
@@ -543,6 +545,7 @@ def _read_statement(data: Json) -> Statement:
         _ask(type(grows) is int, "it is not said which number grows")
         _ask_unknowns(atoms, {*varies, grows})
         _ask(grows in varies, "the number that grows changes with n")
+    by, first = _read_moment(data, n) if data["rule"] == "joined" else (None, None)
     point_rule = data["rule"] in ("there_is", "refutes")
     serialized_witness = data.get("witness", [])
     statement = Statement(
@@ -569,6 +572,8 @@ def _read_statement(data: Json) -> Statement:
         weight=_polynomial(data["weight"], n) if data["rule"] == "no_closed_orbit" else None,
         point_witness=_read_point_witness(serialized_witness) if point_rule else {},
         refuted=data.get("of") if data["rule"] == "refutes" else None,
+        by=by,
+        first=first,
     )
     if statement.rule == "tells":
         _ask_what_it_tells(statement)
@@ -584,6 +589,24 @@ def _read_statement(data: Json) -> Statement:
     if statement.rule == "refutes":
         _ask(type(statement.refuted) is int, "a refutation names its statement")
     return statement
+
+
+def _read_moment(data: Json, n: int) -> tuple[tuple[Polynomial, Polynomial] | None, Claim | None]:
+    """For "joined": the clock and the deadline of `by`, and the comparison of `first`, if any.
+
+    `_check_joined` asks what each has to be. Here they are only read.
+    """
+    pair, claim = data.get("by"), data.get("first")
+    by: tuple[Polynomial, Polynomial] | None = None
+    first: Claim | None = None
+    if pair is not None:
+        _ask(isinstance(pair, list) and len(pair) == 2, "a deadline is a clock and a time")
+        by = (_polynomial(pair[0], n), _polynomial(pair[1], n))
+    if claim is not None:
+        _ask(isinstance(claim, list) and len(claim) == 2, "the first moment is of one claim")
+        _ask(claim[0] in _KINDS, "a claim is of no known kind")
+        first = (claim[0], _polynomial(claim[1], n))
+    return by, first
 
 
 def _read_witness_terms(data: Json, atoms: Sequence[Atom]) -> dict[int, Polynomial]:

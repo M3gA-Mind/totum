@@ -158,7 +158,10 @@ next theorem, which then showed it with nothing given. The four programs of that
   `settles_at` proves forward continuation and convergence without locating the solution at a specified time.
   `lasts` says what is so for as long as it goes on. `happens`, `hits`, `settles`, and a `joined` that waits for
   one of them say that the goal comes true, or the motion ends first: they do not show that it goes on until then,
-  and the second checker prints "unless the motion ends first". `lasts` also takes for granted that what moves
+  and the second checker prints "unless the motion ends first". A `joined` with `by` says instead that the goal has
+  come by a deadline if the motion is still going on then, and one with `first` what is so at the first moment of
+  something, if there is one ([ADR 109](../adr/0109-moments-by-a-deadline-and-the-first-one.md)). Neither shows
+  that the motion goes on. `lasts` also takes for granted that what moves
   does so without a jump, but for the events that it is given. It does not find what a collision does: that has to
   be given as an event. It does not take it that a claim keeps its value: each claim in `always` has to have one
   from those before it. [`comes_back`](rounds.md) also shows that a motion goes on for ever, for one that is
