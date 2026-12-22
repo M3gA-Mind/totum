@@ -27,6 +27,7 @@ These laws cover angular momentum, cold atoms, decoherence, the Dirac matrices, 
 | `no_two_sharp` | `measurement` | Both are observables and rho is a state, all of one size. |
 | `is_state` | `mixed_states` | The argument is a matrix. |
 | `whole_and_parts` | `mixed_states` | The three entropies are not below zero. |
+| `fidelity_bounds_the_distance` | `mixed_states` | Both are states of one qubit. |
 | `times_fit` | `open_systems` | Both times are above zero. |
 | `phase_stands_still` | `path_integrals` | The path has a place between its two ends. |
 | `no_state_is_below_the_lowest` | `perturbation` | The strength is not below zero, and the state has some length. |

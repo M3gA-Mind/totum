@@ -2309,3 +2309,28 @@ def test_plus_polarization_stretches_and_squeezes_a_ring(
         )
         >= 9
     )
+
+
+@pytest.mark.library_program("cosmos/gravitational_waves")
+def test_a_background_share_grows_as_the_square_of_frequency_and_strain() -> None:
+    waves, expansion = use("gravitational_waves"), use("expansion")
+    rate = expansion.hubble_constant
+    one = waves.background_share(quantity("1 Hz"), exact("1e-24"), rate)
+    double = waves.background_share(quantity("2 Hz"), exact("1e-24"), rate)
+    stronger = waves.background_share(quantity("1 Hz"), exact("3e-24"), rate)
+    assert agrees(double / one, 4)
+    assert agrees(stronger / one, 9)
+
+
+@pytest.mark.library_program("cosmos/gravitational_waves")
+def test_a_background_refuses_wrong_units_and_a_still_universe() -> None:
+    waves, expansion = use("gravitational_waves"), use("expansion")
+    rate = expansion.hubble_constant
+    with pytest.raises(ChemError, match="the frequency must be a quantity in Hz"):
+        waves.background_share(quantity("1 m"), exact("1e-24"), rate)
+    with pytest.raises(ChemError, match="the characteristic strain must be a plain number"):
+        waves.background_share(quantity("1 Hz"), quantity("1 m"), rate)
+    with pytest.raises(ChemError, match="above zero"):
+        waves.background_share(quantity("1 Hz"), exact("1e-24"), 0 * rate)
+    with pytest.raises(ChemError, match=r"spectral density must be a quantity in Hz\^-1"):
+        waves.strain_squared_from_spectral_density(quantity("1 Hz"), exact(1))

@@ -15,7 +15,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`ballistic_transport`](ballistic_transport.totum.py) | Electrons that cross a channel without colliding: each open mode conducts 2 e^2 / h, held to the three modes of a one-atom aluminium contact. |
 | [`crowd_correlations`](crowd_correlations.totum.py) | Why a crowd cannot be followed one particle at a time: how fast an average over s particles changes needs the distribution of s + 1 (the BBGKY hierarchy), shown exactly in made-up crowds of 3 to 5. Dropping the correlations is exact without any and wrong with them. Nothing measured is in it. |
 | [`fluctuations`](fluctuations.totum.py) | Overdamped Langevin and Fokker–Planck motion, stationary Boltzmann density, equilibrium response, and the high-barrier Kramers term. |
-| [`markov_fluctuations`](markov_fluctuations.totum.py) | Exact Jarzynski and Crooks relations for a finite sequence of detailed-balanced Markov steps. |
+| [`markov_fluctuations`](markov_fluctuations.totum.py) | Exact Jarzynski and Crooks relations for a finite sequence of detailed-balanced Markov steps, and the thermodynamic uncertainty relation for steady currents. |
 | [`diffusion`](diffusion.totum.py) | Brownian motion (Einstein, 1905) and the diffusion equation. |
 | [`settling`](settling.totum.py) | Counted drift and diffusion with closed walls, Lamm transport, and molar mass from Svedberg's relation. |
 | [`equilibrium_diffusion`](equilibrium_diffusion.totum.py) | Einstein's diffusion relation from zero flux and the equilibrium Boltzmann gradient. |
