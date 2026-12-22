@@ -241,7 +241,7 @@ def stretching_one_coordinate_changes_its_metric_entry():
 Pass one distinct real unknown per new coordinate and give the map and metric
 domains before evaluating the pull-back. The tensor formula works for a singular
 Jacobian too. To identify two coordinate charts, establish a smooth local inverse
-on their overlap. The [cosmos library](world.md#the-cosmos) uses the formula for
+on their overlap. The [cosmos library](world/cosmos.md#the-cosmos) uses the formula for
 Schwarzschild and for a plane wave with a Rosen coordinate singularity.
 
 ## Periodic motions and bifurcations
