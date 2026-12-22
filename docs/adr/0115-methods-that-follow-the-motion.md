@@ -150,3 +150,5 @@ stops, as before. No proof about numbers leans on the motion, so it stops also f
   for a link of `joined`, and nothing asks that yet. A way of `goes` has no `later`: only a method has a place.
 - An answer from later says no first moment of something (`first`, ADR 109), in the prover and the second checker:
   from the method's moment, the first one after it is shown, and one may have come before.
+- A step stays by what its `lasts` says at every moment: with `when` (ADR 117), not what it says only at those
+  moments, in the prover and the second checker, as `joined` does. A reduction takes its invariants so too.

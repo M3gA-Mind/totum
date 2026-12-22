@@ -202,7 +202,7 @@ class _Going:
         arrived = [_put_into(claim, arrives.by) for claim in arrives.shown.goal]
         then = [*facts, *arrived, Claim(tick - node.by, "==")]
         place = self._carried(self.place, then, node.after, "the place")
-        stayed = [_put_into(claim, stays.by) for claim in stays.shown.always]
+        stayed = [_put_into(claim, stays.by) for claim in _at_every_moment(stays.shown)]
         before, during = [*facts, *self.so_far], [*facts, *stayed]
         old = self._carried(self.so_far, before, node.after, "so far, before the step")
         new = self._carried(self.so_far, during, node.after, "so far, while it moves on")
@@ -490,6 +490,11 @@ def _ask_from_later(node: Answers, what: str) -> None:
             "be the first after the method's moment, and one may have come before it. Show it "
             "from the start"
         )
+
+
+def _at_every_moment(shown: Shown) -> tuple[Claim, ...]:
+    """What a `lasts` says at every moment: not what it says only at the moments of its `when`."""
+    return shown.always[: len(shown.start)] if shown.so_when else shown.always
 
 
 def _is_one_ending(one: Ending, other: Ending) -> bool:

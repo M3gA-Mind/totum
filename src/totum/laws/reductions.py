@@ -493,8 +493,14 @@ def _prove_bound(
         for statement in source.shown
         if isinstance(statement, Shown) and statement.rates is not None
     )
+    # What a `lasts` says only at the moments of its `when` is no invariant.
     invariants = tuple(
-        claim for statement in motion if not statement.goal for claim in statement.always
+        claim
+        for statement in motion
+        if not statement.goal
+        for claim in (
+            statement.always[: len(statement.start)] if statement.so_when else statement.always
+        )
     )
     if not invariants:
         raise ChemError("proof= must show invariants from the start of the motion")

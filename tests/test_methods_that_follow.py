@@ -1358,3 +1358,31 @@ def _the_file(result: Result) -> dict[str, Any]:
     assert all([book.add(one) for one in result.theorems])
     data: dict[str, Any] = json.loads(json.dumps(book.data()))
     return data
+
+
+# --- A step by a `lasts` whose claims hold only `when` (integration review 2, B3) ---------------
+
+AHEAD = (
+    LATE.replace('late = ending("it is late", ENDING)', 'late = ending("it stays ahead", ENDING)')
+    .replace("ENDING", "says(always=[x * w >= 0])")
+    .replace("WHEN", ", so=[x * w >= 0], when=[x * w >= 0]")
+    .replace("SO_FAR", "so_far=[x * w >= 0], ")
+)
+
+
+def test_a_step_takes_only_what_its_lasts_says_at_every_moment(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The `lasts` of the step says x w >= 0 only at the moments at which x w >= 0, which says
+    nothing. Taken at every moment, it kept `so_far` across each step, and the words said x w >= 0
+    from the start on, which is -1/4 at t = 3/2."""
+    assert problem(AHEAD) == (
+        "cannot show 'x w >= 0' here, and it is so far, while it moves on after the step; it fails "
+        "for x = 1/1000, w = -1/5, s = 0, t0 = 0"
+    )
+    from totum.motions import method_proofs
+
+    monkeypatch.setattr(method_proofs, "_at_every_moment", lambda shown: shown.always)
+    data = _the_file(ran(AHEAD))
+    monkeypatch.undo()
+    assert why(data) == "a proof assumes what it may not"

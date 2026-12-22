@@ -509,7 +509,8 @@ def _step(
             and _vanishes(s.atoms, _add(taken, left, -1)),
             "what a step stays by takes for true only that its clock is at most the time",
         )
-        said = other.always
+        # What a `lasts` says only at the moments of its `when` is not so at every moment.
+        said = other.always[: len(other.start)] if other.so_when else other.always
     else:
         _ask(other.stretch is not None and other.sure, "it arrives by lasts_for")
         assert other.stretch is not None
