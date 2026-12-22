@@ -34,6 +34,7 @@ The [range catalog](../ranges.md) describes how Totum checks these ranges. These
 | `settled_cluster_weighs_what_its_galaxies_say` | `galaxies` | The velocity spread and the radius are above zero, and the range of masses is above zero and runs from low up to high. |
 | `jeans_collapse` | `galaxies` | The sound speed, the density, and the wavelength are above zero, and `grows` is true or false. |
 | `first_peak` | `oldest_light` | The angle is above zero, and the shift is a share from 0 to 1, not counting 1. |
+| `a_point_lens_makes_two_images` | `galaxies` | The ring is above zero, the source's offset is not below zero, the image is not on the lens, and both the image and the offset are under a hundredth of a radian, where an angle and its sine agree. |
 
 ## Schwarzschild scalar waves and ringing
 
