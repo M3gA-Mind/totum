@@ -79,7 +79,8 @@ so, from then on: -(1/2) * v**2 + E - U(x) >= 0
   and is refused.
 - **What is taken for true of the motion** (`throughout`, `start`, an event's `when`, the moment of `first`) and
   names a chosen field also names something that moves, as for a number. Otherwise `throughout=[U(0) - 1 > 0]` with
-  U = 0 would make the statement say nothing.
+  U = 0 would make the statement say nothing. This guards only the plain case, as ADR 110's rule for numbers does:
+  `throughout=[U(x) - x**2 - 1 > 0]` with the witness 0 is still taken, and says nothing, which is true.
 - **The words.** First what is given of the lists alone, then the "there is" line, with what is claimed, then the
   rest, as ADR 110. The "there is a field" line takes the place of the plain line "field U of (q) through order 2,
   defined at every point", which is not printed beside it. The coordinates are always allowed; the list says what
@@ -101,7 +102,8 @@ motion of `lasts`, `happens`, `hits`, `eventually`, `joined`, or `tells`. With a
 the statement inside may have `everywhere`. A shown one has `field_choice`, a `[witness, index]` for each field (the
 witness as a polynomial, the place of its premise in the `everywhere` of `inner`), and `field_claimed`, for each
 claimed premise in order, a proof of each of its claims. The example of a chosen field in `inner` is its witness.
-An open one has neither, and each claimed premise has no proofs in `examples_shown`.
+An open one has neither. A claimed premise has no proofs in `examples_shown`, shown or open: in a shown one
+`field_claimed` shows it, which asks more than an example proof.
 
 ## What the second checker asks
 
@@ -116,12 +118,14 @@ An open one has neither, and each claimed premise has no proofs in `examples_sho
 4. **What is claimed,** as above: its shape, and a proof of each claim, which may take for true what is given of the
    lists, the bounds of what they hold, and the `where` of its premise with the witnesses put in, and nothing else.
 5. **The premises of the statement inside** are checked as ADR 113 checks them: each is a polynomial in unknowns and
-   jets, and the examples meet every one.
+   jets, and the examples meet every one but the claimed ones, which 4 shows from less.
 6. **The statement inside** is checked by its own rule, and what it takes for true of the motion, if it names a
    chosen field, names what moves.
 
-An open one has the checks that are not about a proof: 1, the shape of what is claimed, and 5 for each premise
-that is not claimed.
+An open one has the checks that are not about a proof: 1, the shape of what is claimed, and 5, `_check_premises`
+on every premise of the statement inside, the claimed ones too (each is a polynomial in unknowns and jets, at
+points of its own, about what is fixed), which skips only the example proofs of the claimed ones: those are what is
+still to be shown, and have none.
 
 ## Why it cannot let a false claim be checked
 

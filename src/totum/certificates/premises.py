@@ -76,8 +76,10 @@ def _check_premises(
        as `F(y)^2 + 1 <= 0`, would else make any claim follow. What is given is about no field,
        as the example says nothing of a value that is given.
 
-    `open_ones` are the places of premises that are claimed in an open statement of "same_for_all"
-    (ADR 121): they are what is still to be shown, and have no proofs. All else is asked of them.
+    `open_ones` are the places of premises that are claimed in a statement of "same_for_all" (ADR
+    121): in a shown one each is shown with the witness put in, from what is given of the lists
+    alone, and in an open one it is what is still to be shown. They have no example proofs here.
+    All else is asked of them.
     """
     _ask(s.rule in _FIELDS_IN_MOTION, "only a motion with a field takes what holds at every point")
     atoms = s.atoms
@@ -169,7 +171,11 @@ def _check_examples(
     )
     for place, (premise, proofs) in enumerate(zip(s.everywhere, shown, strict=True)):
         if place in open_ones:
-            _ask(proofs == [], "what is claimed at every point of an open statement has no proof")
+            _ask(
+                proofs == [],
+                "what is claimed at every point has no proof that an example meets it: it is shown "
+                "with the witness put in, or it is open",
+            )
             continue
         _ask(
             isinstance(proofs, list) and len(proofs) == len(premise.claims),

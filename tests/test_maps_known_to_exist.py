@@ -755,7 +755,8 @@ def test_the_checker_refuses_a_proof_of_what_is_claimed_in_what_is_stated(
     stated = statement_of(data, "a_stated_energy")
     stated["inner"]["examples_shown"] = [[[["sum", "==", [], []]]]]
     assert why(data) == (
-        "a_stated_energy: what is claimed at every point of an open statement has no proof"
+        "a_stated_energy: what is claimed at every point has no proof that an example meets it: "
+        "it is shown with the witness put in, or it is open"
     )
 
 

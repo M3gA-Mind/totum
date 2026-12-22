@@ -347,7 +347,10 @@ def _check_same_for_all(
         )
         # The premises of the statement inside, the witnesses among them, can be met: the example
         # of each chosen field is its witness, and of another field what the file gives.
-        _check_premises(inner, data["inner"], before)
+        # What is claimed was shown just now from what is given of the lists alone, which asks
+        # more than its example proof would, so it is not shown again.
+        claimed_here, _ = _premises_split(s)
+        _check_premises(inner, data["inner"], before, open_ones=set(claimed_here))
     else:
         _ask(
             "field_choice" not in data and "field_claimed" not in data,

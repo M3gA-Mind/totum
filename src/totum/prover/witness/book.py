@@ -224,12 +224,12 @@ class Book:
             for premise in shown.everywhere
         ]
         shown_by: list[list[list[Step]]] = []
-        # What is claimed at every point of a stated `same_for_all` is still to be shown, and has
-        # no example: it has no proofs (ADR 121).
-        held = [p for p in shown.everywhere if not (p.claimed and shown.open)]
+        # What is claimed at every point of `same_for_all` is shown with the witness put in, or is
+        # still to be shown in a stated one: it has no example proofs (ADR 121).
+        held = [p for p in shown.everywhere if not p.claimed]
         proved = iter(_example_proofs(held, shown.given))
         for premise in shown.everywhere:
-            if premise.claimed and shown.open:
+            if premise.claimed:
                 shown_by.append([])
                 continue
             where, proofs = next(proved)

@@ -249,8 +249,8 @@ each field, in order: the witness as a polynomial in the field's coordinates and
 `everywhere` of `inner` of the premise that says the field is the witness at every point. The example of the field in
 `inner` is its witness. `field_claimed` has, for each premise of `inner` that names a chosen field or number, in
 order, a proof of each of its claims with the witnesses and formulas put in, which may take for true only what is
-given of the lists, their bounds, and the `where` of that premise with the same put in. An open one has neither,
-and its claimed premises have no proofs in `examples_shown`.
+given of the lists, their bounds, and the `where` of that premise with the same put in. An open one has neither.
+A claimed premise has no proofs in `examples_shown`, shown or open.
 
 ## Whole numbers
 
