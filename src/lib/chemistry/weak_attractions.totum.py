@@ -1044,11 +1044,16 @@ def two_atoms_at_their_lowest_point_keep_the_bound():
 
 
 @theorem
-def an_atom_closer_than_0_65_has_energy_to_spare():
-    """The step of the proof that Yuhjtman checks by hand: -a^-12 + 2 a^-6 + 26.95 a^-3 < 0 at
-    a = 0.65, that is 2 a^6 + 26.95 a^9 < 1, so a pair that close cannot be in a least-energy
-    cluster. It is in the pair's own units, where the lowest point is 1."""
-    a = exact("0.65")
-    return -(a**-12) + 2 * a**-6 + exact("26.95") * a**-3 < 0 and (
-        2 * a**6 + exact("26.95") * a**9 < 1
-    )
+def every_pair_closer_than_0_65_passes_the_proof_s_hand_step():
+    """The step of Yuhjtman's proof that he checks by hand, for every distance a with
+    0 < a <= 0.65, in the pair's own units where the lowest point is 1:
+    -a^-12 + 2 a^-6 + 26.95 a^-3 < 0, that is 2 a^6 + 26.95 a^9 < 1.
+
+    Only this inequality is proved here. That an atom so placed has energy to spare, and the rest
+    of Corollary 3.3, are Yuhjtman's and not checked here.
+    """
+    a = unknown("closest distance in units of the lowest point")
+    with given(a > 0, a <= exact("0.65")):
+        energy_to_spare = show(-(a**-12) + 2 * a**-6 + exact("26.95") * a**-3 < 0)
+        cleared = show(2 * a**6 + exact("26.95") * a**9 < 1)
+        return energy_to_spare and cleared
