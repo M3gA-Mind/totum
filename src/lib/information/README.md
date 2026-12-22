@@ -10,6 +10,7 @@ algorithms, and the correction of errors. It builds on `foundations` (`constants
 | Program | What it claims |
 | --- | --- |
 | [`entanglement`](entanglement.totum.py) | When a whole is known and its parts are not: shared bits, a state as matched pairs, noisy pairs, cats, and swapping. |
+| [`erasure`](erasure.totum.py) | The least work to erase a bit, k T ln 2, as a rise in free energy, and the most work a measurement can pay for; checked on a bead in a feedback trap and a one-electron Szilard engine. |
 | [`error_correction`](error_correction.totum.py) | How checks mend a qubit without looking at it, in codes of three to nine qubits. |
 | [`faulty_mending`](faulty_mending.totum.py) | Mending when gates and readings fail too: the loss of a bit summed over every fault, and the size that a target asks for. |
 | [`fault_tolerant_surface_code`](fault_tolerant_surface_code.totum.py) | Logical bit and phase loss under Pauli faults and wrong readings, with exact sums or bounds for any one-qubit stabilizer code. |

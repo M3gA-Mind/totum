@@ -19,6 +19,9 @@ These laws continue the [ranges catalog](../ranges.md#ranges-that-are-checked).
 | `cherenkov_angle` | `radiating_charges` | The phase index exceeds one and the particle is subluminal but faster than the wave. |
 | `cherenkov_onset` | `radiating_charges` | The phase index exceeds one. |
 | `synchrotron_critical_frequency` | `radiating_charges` | The curvature radius is positive and the Lorentz factor is at least ten. |
+| `synchrotron_power` | `radiating_charges` | The Lorentz factor is at least one and the field is above zero. |
+| `synchrotron_cooling` | `radiating_charges` | The Lorentz factor is at least ten and the field across the motion is above zero. |
+| `synchrotron_spectral_index` | `radiating_charges` | The electron index p is above 1/3. |
 | `abraham_lorentz` | `radiating_charges` | Mass is positive, speed is below c/40, and the driving time exceeds 100 reaction times. |
 | `maxwell_stress_component` | `electromagnetism` | The diagonal energy term is nonnegative, or zero for an off-diagonal entry. |
 | `plane_wave_energy_flux` | `electromagnetism` | The cycle-averaged energy density is nonnegative. |
