@@ -105,6 +105,18 @@ _FIELDS = {
     "reaches": {*_MOTION, "many", "most", "bits", "when", "gaps", "steps"},
     "periodic_orbit": {*_MOTION, "many", "most", "bits", "when", "gaps", "steps", "section"},
     "encloses": {*_MOTION, "time", "steps"},
+    "lasts_for": {
+        *_MOTION,
+        "clock",
+        "until",
+        "box",
+        "long",
+        "inside",
+        "invariant",
+        "values",
+        "smooth",
+        "proofs",
+    },
     "emerges": {*_MOTION, "clock", "until", "series", "errors", "remainders"},
     "comes_back": {*_MOTION, "back"},
     "handover": {"links"},
@@ -558,7 +570,10 @@ def _read_statement(data: Json) -> Statement:
         data["rule"] == "comes_back" or "back" not in data,
         "only a motion that goes round builds on one that is back",
     )
-    _ask(data["rule"] == "lasts" or "values" not in data, "only what lasts has `values`")
+    _ask(
+        data["rule"] in ("lasts", "lasts_for") or "values" not in data,
+        "only what lasts has `values`",
+    )
     time = None
     if data["rule"] == "encloses":
         time = _fraction(data.get("time"), "the time is not an exact number")

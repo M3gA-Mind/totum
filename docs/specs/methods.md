@@ -179,6 +179,108 @@ def for_all_of_them():
 The other theorem has to be about the same motion from the same start, with the same unknowns. Each of its endings has to
 be one here, word for word. What it was given has to follow from what is known by then.
 
+## A method that follows the motion
+
+For most motions nothing tells how they end but to follow them: take steps of time, with a bound
+on the error, until the state shows the answer. A method can do that if it keeps in mind where the
+motion is. Here a body decays, `x' = -x`, from `x = a > 0`. The method follows it for one step of
+a tenth, and then says that it stays above zero:
+
+```python totum
+from fractions import Fraction
+
+x, s, a, h, t0 = unknown("x"), unknown("s"), unknown("a"), unknown("h"), unknown("t0")
+decay = [(x, -x)]
+timed = [*decay, (s, 1)]
+stays_up = ending("it stays above zero", says(always=[x > 0]))
+H = Fraction(1, 10)
+
+
+@theorem
+def it_stays_up_for_a_while():
+    with given(h > 0):
+        return lasts(timed, always=[x > 0], never_falls=[s >= 0], throughout=[s <= h])
+
+
+@theorem
+def it_gets_through_a_while():
+    with given(h > 0, a > 0):
+        return lasts_for(
+            h,
+            timed,
+            clock=s,
+            box=[(x, 0, a)],
+            always=[x > 0],
+            never_falls=[a - x >= 0],
+            at_end=[x > 0, x <= a],
+        )
+
+
+@theorem
+def it_stays_up():
+    return lasts(decay, always=[x > 0])
+
+
+@theorem
+def two_looks_tell():
+    with given(a > 0):
+        return tells(
+            decay,
+            start=[x == a],
+            endings=[stays_up],
+            begins=[(t0, 0)],
+            keeps=[t0 >= 0],
+            counts_down=2 * H - t0,
+            by=H,
+            place=[x > 0, x <= a],
+            so_far=[x > 0],
+            tau=t0,
+            method=asks(
+                t0 >= H,
+                answers(stays_up, [it_stays_up], later=True),
+                moves_on(
+                    [(t0, t0 + H)],
+                    by=H,
+                    because=[
+                        it_stays_up_for_a_while.where([(h, H)]),
+                        it_gets_through_a_while.where([(h, H)]),
+                    ],
+                ),
+            ),
+        )
+```
+
+The words of `two_looks_tell` are the same as those of a method that answers at once: how a
+method finds its answer is not in the words.
+
+| Write | What it does |
+| --- | --- |
+| `place=[...]` in `tells` | claims about where the motion is at the method's own moment, made of what moves, the exact numbers, and what the method keeps |
+| `so_far=[...]` | claims of the same kind that were so at every moment up to then |
+| `tau=t0` | the number that the method keeps for the time of its moment. It begins at 0 |
+| `lasts_for(h, rates, clock=s, box=[(x, low, high)], at_end=[...], always=..., never_falls=...)` | the motion goes on until the clock `s`, which starts at 0, is `h`, and then `at_end` is so. `lasts` shows, with `s <= h` at every moment, that the state stays in the box, and the rates are smooth there |
+| `moves_on(to, by=h, because=[stays, arrives])` | follows the motion for the time `h`, to a new place, and begins again at the top. `stays` used `lasts` with `throughout=[s <= h]` alone, and `arrives` used `lasts_for(h, ...)` |
+| `answers(ending, [theorems], later=True)` | the theorems are about the motion from the place. What the ending says from the start on comes from `so_far` before then |
+
+- **At first** the method's moment is the start. So the place and `so_far` are shown of the state
+  that `start` names, with the first numbers put in.
+- **A proof about the method's numbers may take the place for true**, as some state is in it.
+- **At `moves_on`** the step theorems are about every motion from a state in the place, with an
+  extra clock that is the time since then, and the rates of this motion. The new place follows
+  from where `arrives` says the motion is at the end, the new `so_far` from the old one before
+  then and from what `stays` says during the step, and `tau` becomes `tau + h`.
+- **At `goes_on`** the motion is where it was. If the place or `so_far` speaks of a number that
+  changes, the new claims are shown from the old ones. `tau` changes only at `moves_on`.
+- **Why `lasts_for` is right.** A motion that ends at a finite time leaves every closed and bounded
+  set on which its rates are smooth. The box is one: each claim of the start shows, without the
+  motion, that the state is in it, and the motion stays in it until the clock is `h`. So it goes on past then. A root or a log in the rates has to be of what is above zero in the
+  box, and a division of what is not zero there. Every unknown in the rates that does not move is
+  fixed. [ADR 115](../adr/0115-methods-that-follow-the-motion.md) has the argument.
+- An example with more in it: a damped spring with a cubic force, `x'' = -x^3 - c x'`, kicked hard
+  enough, swings past 1. The method keeps a box for the state, follows the motion in steps of a
+  hundredth with one `lasts_for` that bounds the force on a bigger box, and answers when the box
+  is past 1. `tests/test_methods_that_follow.py` has it; its proof takes about 30 seconds.
+
 ## Why it is so
 
 Take fractions of which all that is given is true. The method begins with fractions, and makes only fractions, as none of
@@ -195,10 +297,11 @@ the method has to stop also where nothing moves.
 
 ## Limits
 
-- **A method does not follow the motion.** What it knows is about its own numbers. It cannot yet say "by now the motion is
-  here", so a method that takes steps along the motion until it sees how it ends cannot be shown to be right. The question
-  can be written down, and a method that finds the answer from the numbers of the start can be shown. [ADR
-  73](../adr/0073-one-method-for-every-start.md) says what following would take. It would change no words.
+- **Following the motion needs a margin.** A method stops after so many steps, and each step has an error. So it can
+  tell only what is so with some room: "it gets closer than 101/100 d, or it stays farther than d", and not "it gets
+  to d, or it does not". A count cannot lean on the moment at which something happens: `happens` carries no time.
+- `lasts_for` is only for a method's step: `joined` does not build on it. Its box is made of fixed numbers, and each
+  root or log in its rates is of what is above zero there.
 - That *no* method can tell is not something that Totum can say.
 - `start` has one claim for each unknown that moves, such as `x == a`, with no division. Name the number instead.
 - That the numbers of the start are fractions is in the words, and no proof can use it yet: one is for all real numbers.

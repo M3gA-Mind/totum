@@ -302,6 +302,7 @@ from totum import isobutane as isobutane
 from totum import joined as joined
 from totum import kept as kept
 from totum import lasts as lasts
+from totum import lasts_for as lasts_for
 from totum import law as law
 from totum import least as least
 from totum import left_kernel as left_kernel
@@ -322,6 +323,7 @@ from totum import methane as methane
 from totum import methanol as methanol
 from totum import molecule as molecule
 from totum import motion as motion
+from totum import moves_on as moves_on
 from totum import network as network
 from totum import nitric_acid as nitric_acid
 from totum import nitric_oxide as nitric_oxide

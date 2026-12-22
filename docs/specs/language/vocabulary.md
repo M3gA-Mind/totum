@@ -182,6 +182,8 @@ Words that look for what a motion keeps, or follow a motion from a box. See [fin
 | `tells(rates, start, endings, method)` | [shows](../methods.md) that one method says how a motion ends, for every exact start, and always stops |
 | `ending(name, says(...), some)`, `says(once, always, for_each)` | [one way](../methods.md#what-an-ending-is) in which a motion can go, and what that means |
 | `asks(claim, yes, no)`, `goes_on(to)`, `goes_by(theorem)`, `answers(ending, because, some)` | [what a method is made of](../methods.md#what-a-method-is): a question, a step, the method of another theorem, and an answer |
+| `lasts_for(until, rates, clock, box, at_end, always, never_falls)` | [shows](../methods.md#a-method-that-follows-the-motion) that a motion goes on until its clock is `until`, as `lasts` keeps it in a closed box where its rates are smooth, and what is so then |
+| `moves_on(to, by, because)`, `answers(..., later=True)`, `tells(..., place, so_far, tau)` | [a method that follows the motion](../methods.md#a-method-that-follows-the-motion): a step that follows it for a time to a new place, and an answer from where it is |
 
 ## Laws and reductions
 

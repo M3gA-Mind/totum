@@ -273,6 +273,7 @@ _PROVING = (
     "there_is",
     "refutes",
     "lasts",
+    "lasts_for",
     "happens",
     "hits",
     "returns",

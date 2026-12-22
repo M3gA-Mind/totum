@@ -192,6 +192,16 @@ _STATEMENT_CASES = [
         "the box and point must cover each moving coordinate exactly once",
     ),
     (
+        "lasts_for",
+        "x, s, h = unknown('x'), unknown('s'), unknown('h')\n"
+        "@theorem\ndef it():\n    with given(h > 0):\n"
+        "        return lasts_for(h, [(x, -x), (s, 1)], clock=s, box=[(x, 0, 1)],"
+        " always=[x > 0], never_falls=[1 - x >= 0], at_end=[x > 0])\n",
+        "box",
+        [],
+        "a box bounds each unknown that moves, but the clock",
+    ),
+    (
         "periodic_orbit",
         "x, y = unknown('x'), unknown('y')\n"
         "radial = 1 - x**2 - y**2\n"

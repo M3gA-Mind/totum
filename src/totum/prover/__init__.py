@@ -217,6 +217,7 @@ from totum.prover.motions.limits import _said_of_limits as _said_of_limits
 from totum.prover.motions.limits import hits as hits
 from totum.prover.motions.limits import settles as settles
 from totum.prover.motions.limits import settles_at as settles_at
+from totum.prover.motions.stretch import lasts_for as lasts_for
 from totum.prover.motions.system import Motion as Motion
 from totum.prover.motions.system import _rates as _rates
 from totum.prover.motions.system import _said_of_fixed as _said_of_fixed

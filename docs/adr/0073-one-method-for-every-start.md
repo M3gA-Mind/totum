@@ -1,7 +1,8 @@
 # 73. One method for every start
 
 - **Status:** Accepted. A later change ([ADR 108](0108-whole-numbers-in-motions.md), 2026-12-22): a
-  whole number may be an exact number of the start, and a proof may use that it is whole.
+  whole number may be an exact number of the start, and a proof may use that it is whole. The first two items of "What is not done", a motion
+  that goes on for a time and a step that moves on, are done by [ADR 115](0115-methods-that-follow-the-motion.md).
 - **Date:** 2026-12-18
 
 ## Context
