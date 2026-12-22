@@ -240,6 +240,8 @@ from totum import distance_squared as distance_squared
 from totum import dna as dna
 from totum import dot as dot
 from totum import double as double
+from totum import either as either
+from totum import either_fixed as either_fixed
 from totum import electron as electron
 from totum import emerges as emerges
 from totum import encloses as encloses
@@ -276,6 +278,7 @@ from totum import gamma_median as gamma_median
 from totum import geometric_sum as geometric_sum
 from totum import given as given
 from totum import glucose as glucose
+from totum import goes as goes
 from totum import goes_by as goes_by
 from totum import goes_on as goes_on
 from totum import greatest as greatest

@@ -108,6 +108,7 @@ from totum.motions.centres import emerges
 from totum.motions.comebacks import comes_back
 from totum.motions.discovery import kept, reasons, rising
 from totum.motions.flows import encloses, enclosure
+from totum.motions.goes import either, either_fixed, goes
 from totum.motions.hopf import hopf_at
 from totum.motions.joins import handed_over, joined
 from totum.motions.linear_motions import (
@@ -318,6 +319,8 @@ __all__ = [
     "dna",
     "dot",
     "double",
+    "either",
+    "either_fixed",
     "electron",
     "emerges",
     "encloses",
@@ -348,6 +351,7 @@ __all__ = [
     "gamma_median",
     "geometric_sum",
     "given",
+    "goes",
     "goes_by",
     "goes_on",
     "greatest",

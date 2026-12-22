@@ -1,0 +1,158 @@
+---
+description: Show with goes what each motion from a start does for the rest of its life, as one of some ways, with no method.
+---
+
+# What a motion does for the rest of its life
+
+A puck slides at a steady speed. It goes past every mark, or it stays behind one. [`tells`](methods.md) says that with a
+method that tells the two apart. `goes` says less: each motion goes one of these ways, and nothing says how to find out
+which. That is what many texts say, and it needs no method.
+
+```python totum
+# A puck that slides at a steady speed w, from the place a.
+place, speed, begins_at = unknown("x"), unknown("w"), unknown("a")
+mark, size = unknown("N"), unknown("R")
+slide = [(place, speed)]
+gets_away = ending(
+    "it goes past every mark", says(once=[place > mark], always=[place > mark], for_each=[mark])
+)
+stays = ending("it stays behind a mark", says(always=[place <= size]), some=[size])
+
+
+@theorem
+def it_gets_past():
+    with given(speed > 0):
+        return happens(place > mark, slide, counts_down=mark + 1 - place, by=speed)
+
+
+@theorem
+def and_stays_past():
+    with given(speed > 0):
+        return lasts(slide, always=[place > mark])
+
+
+@theorem
+def it_stays_behind():
+    with given(speed <= 0):
+        return lasts(slide, always=[], never_falls=[place <= size])
+
+
+@theorem
+def when_it_leaves():
+    with given(speed > 0):
+        why = answers(gets_away, [it_gets_past, and_stays_past])
+        return goes(slide, [place == begins_at], [gets_away, stays], by=why)
+
+
+@theorem
+def when_it_stays():
+    with given(speed <= 0):
+        why = answers(stays, [it_stays_behind], some=[(size, begins_at)])
+        return goes(slide, [place == begins_at], [stays], by=why)
+
+
+@theorem
+def each_puck_goes_one_way():
+    """Split the speeds in two."""
+    split = either_fixed(speed > 0, when_it_leaves, when_it_stays)
+    return goes(slide, [place == begins_at], [gets_away, stays], by=split)
+```
+
+The checker prints, for the last theorem:
+
+```text
+x changes at the rate w
+w, a never change
+at first: x - a == 0
+for each motion from such a start, it goes one of these ways, which is then true of it:
+the way 'it goes past every mark' says that all of this is so
+for each number N there is a moment, at the start or later, unless the motion ends first: x - N > 0
+from that moment on, for that N: x - N > 0
+the way 'it stays behind a mark' says that there is a number R with which all of this is so
+from the start on: -x + R >= 0
+```
+
+## What it says
+
+`goes(rates, start, ways, assuming=[...], throughout=[...], by=..., exact=False)` says: for each motion that obeys the
+rates and begins as `start` says, and that goes as each of `assuming` says, one of `ways` is true of it.
+
+- `start` is any claims, as for [`joined`](every-case/joining.md). It need not be one state.
+- Each unknown with no rate, that is not a number of a way or of an assumption, never changes. With `exact=True`, it is
+  said only of fractions for them, as `tells` is, and the words say so.
+- `throughout` cuts the motion where one of its claims first fails, as for `joined`, and is printed as `at every
+  moment: ...`. What is assumed is assumed of the motion so cut.
+- A way is an [`ending`](methods.md#what-an-ending-is), printed as an answer of `tells` is. What it says of a later
+  moment is so unless the motion ends first.
+
+## What is assumed of each motion
+
+`assuming` holds a `says`, or an `ending` for an assumption with `some` numbers (its name is not part of the claim).
+The words list each before the ways:
+
+```text
+for each motion from such a start that goes as follows:
+assumed: there is a number R with which all of this is so
+from the start on: -x + R >= 0
+each such motion goes one of these ways, which is then true of it:
+```
+
+A proof takes a part of an assumption for true by naming it in `because`, as a theorem is named. One with `for_each`
+needs a formula for each of its numbers, of what never changes: `far.where([(M, N / 2)])`.
+
+- **Only `always`.** It is true at every moment, as what is in `throughout` is. So it lets a proof show nothing that
+  `throughout=[X]` would not: it says the same of fewer motions. That is its use: a text says "for each motion that
+  never comes within d", and with `throughout` the claim would also speak of motions that come within d later.
+- **With `once`.** It holds for each motion that does not end first: there is a moment at which `once` is so, and from
+  which `always` is. The proof waits for that moment, but only while it has waited for nothing else, as an
+  [enclosure](flows.md) must come first. After that, the moment may be an earlier one, so it gives only its `always`,
+  from the later of the two moments on, and what was so only at the moment reached is forgotten. A motion that ends
+  first is spoken of too, and gets nothing from it: a way that waits says what comes unless the motion ends first, and
+  one that says only `always` cannot wait.
+
+## Splits
+
+`by` is one of three things.
+
+- `answers(way, because, some=...)`: one way is so of every such motion, as an answer of a method is shown. A number
+  in `some` is a formula of what is fixed, and of the numbers that an assumption says there are.
+- `either_fixed(claim, yes, no)`: the fixed numbers are split by a comparison that has a value wherever what is given
+  is true. `yes` is a theorem that used `goes` with the claim among what it was given, and `no` one with its other side.
+- `either(claim, yes, no, ...)`: the motions are split by the whole life of one claim P. The checker makes what each
+  side assumes from P itself, and each side assumes that besides what is assumed here:
+
+| Form | `yes` assumes | `no` assumes |
+| --- | --- | --- |
+| `either(P, yes, no)` | P at every moment | `not P` at some moment |
+| `either(P, yes, no, bounded=R)` | there is R with P(R) at every moment | for each R, `not P(R)` at some moment |
+| `either(P, yes, no, for_good=N, clock=t, after=T)` | for each N, from some moment on P(N) | there is N such that for each T, `not P(N)` at a moment with t > T |
+
+`t` changes at the rate 1. P has a value at every moment: it is made of plain unknowns, or what is given and
+`throughout` give it one, which the proof shows. Then where P is not so, `not P` is. A motion that ends is on the
+second side at least, as what only comes unless it ends first says nothing of it. [`test_goes.py`](../../tests/test_goes.py)
+has a program for each form.
+
+Each side is about the same rates, `start`, and `throughout`, is given nothing that is not given here (or the side of
+`either_fixed`), and goes only ways that are here. A side that says `exact=True` is only for a `goes` that does too.
+Sides are matched strictly, word for word: a side assumes exactly these assumptions and its own side, in any order, so
+one that assumes less is refused too; it has the same `throughout`, not fewer claims; and each of its ways is one here
+with its claims in the same order.
+
+## Why it is so
+
+A way shown by `answers` is shown for all motions at once, by a [`joined`](every-case/joining.md) for each thing that
+it says. A split is the excluded middle: for numbers, of one comparison that has a value; for motions, of one claim in
+the two forms "there is R with P(R) at every moment, or for each R not at some moment" and "for each N, from some moment
+on P(N), or there is N with P(N) failing again and again". Each motion is on a side, and there what the side says is
+true of it. [ADR 111](../adr/0111-what-a-motion-does-for-the-rest-of-its-life.md) has the argument.
+
+## Limits
+
+- Nothing builds on a `goes` but another `goes`: no `joined`, `comes_back`, or `goes_by` takes it, as its ways are true
+  only of the motions that meet its assumptions.
+- A number of a way is a formula. It cannot be where something settles yet.
+- An assumed `always X` is refuted by nothing: a rule that a motion that is sure to fail X is not spoken of needs
+  `sure` as a proof step, and totum keeps that only as words ([ADR 68](../adr/0068-the-checker-prints-only-what-it-checked.md)).
+- A number of `for_each` of an assumption is put in for only where it is not inside a root, a division, or another
+  atom: the second checker refuses that. The prover asks more, that all of each such claim is made of plain unknowns.
+- No exact example checks a `goes`, as none follows a motion through time: a stated one stays a listed gap.

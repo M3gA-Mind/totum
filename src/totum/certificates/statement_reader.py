@@ -110,6 +110,7 @@ _FIELDS = {
     "comes_back": {*_MOTION, "back"},
     "handover": {"links"},
     "tells": {*_MOTION, "endings", "method"},
+    "goes": {*_MOTION, "ways", "assuming", "exact", "by"},
     "no_closed_orbit": {*_MOTION, "weight", "proofs"},
     "there_is": {"witness"},
     "there_is_by": {"terms", "proofs"},
@@ -134,9 +135,18 @@ the witnesses that only show how a claim holds. Two such statements in the same 
 the same data, and a file cannot hold two that seem to contradict each other."""
 
 
-_OPEN = {"numbers": frozenset({"proofs", "matrix_rank"}), "tells": frozenset({"method"})}
+_OPEN = {
+    "numbers": frozenset({"proofs", "matrix_rank"}),
+    "tells": frozenset({"method"}),
+    "goes": frozenset({"by"}),
+}
 """The rules whose statements can be open (`stated`), with the fields of their proofs, which an
 open one is without."""
+
+
+_ASSUMED_LINK = frozenset(("assumed", "each", "value"))
+"""The fields of a link that takes an assumption of "goes" for true. Only the "joined" that shows a
+part of one of its ways has such links (`_check_joined`)."""
 
 
 _PARTS = {
@@ -157,6 +167,7 @@ _PARTS = {
             "always",
             "first",
             "deadline",
+            *_ASSUMED_LINK,
         },
     ),
     "reaches": ("steps", {"time", "grow", "tubes", "turned"}),
@@ -178,7 +189,10 @@ def _read_fields(data: Json) -> None:
     gated = _GATED - _MOTION if rule == "repeats" else _GATED
     read = _CLAIMS | gated | _FIELDS[rule]
     if "open" in data:
-        _ask(rule in _OPEN, "only a claim about numbers or a method can be left open")
+        _ask(
+            rule in _OPEN,
+            "only a claim about numbers, a method, or how a motion goes can be left open",
+        )
         why = data["open"]
         _ask(
             type(why) is str and bool(why.strip()),
@@ -580,6 +594,9 @@ def _read_statement(data: Json) -> Statement:
         _ask_unknowns(atoms, {*varies, grows})
         _ask(grows in varies, "the number that grows changes with n")
     by, first = _read_moment(data, n) if data["rule"] == "joined" else (None, None)
+    exact = data.get("exact", False)
+    _ask(type(exact) is bool, "it is not said whether the fixed numbers are fractions")
+    goes = data["rule"] == "goes"
     point_rule = data["rule"] in ("there_is", "refutes")
     serialized_witness = data.get("witness", [])
     statement = Statement(
@@ -601,7 +618,15 @@ def _read_statement(data: Json) -> Statement:
         grows=grows if data["rule"] == "each_n" else None,
         time=time,
         root_at=data["at"] if data["rule"] == "root" and type(data.get("at")) is int else -1,
-        endings=_read_endings(data["endings"], atoms) if data["rule"] == "tells" else [],
+        endings=(
+            _read_endings(data["endings"], atoms)
+            if data["rule"] == "tells"
+            else _read_endings(data["ways"], atoms)
+            if goes
+            else []
+        ),
+        assumed=_read_assumed(data.get("assuming", []), atoms) if goes else [],
+        exact=exact,
         open=" ".join(data["open"].split()) if "open" in data else "",
         weight=_polynomial(data["weight"], n) if data["rule"] == "no_closed_orbit" else None,
         point_witness=_read_point_witness(serialized_witness) if point_rule else {},
@@ -616,6 +641,8 @@ def _read_statement(data: Json) -> Statement:
         _check_tangent(statement)
     if statement.rule == "tells":
         _ask_what_it_tells(statement)
+    if goes:
+        _ask_how_it_goes(statement)
     if statement.rule == "emerges":
         statement.emergence = _read_emergence(data, atoms)
     if statement.rule == "there_is_by":
@@ -693,8 +720,8 @@ _ENDING = re.compile(r"[A-Za-z][A-Za-z0-9]*( [A-Za-z0-9]+)*", re.ASCII)
 """The name of an ending: plain words. It is printed, so it has no sign, quote, or line break."""
 
 
-def _read_endings(data: Json, atoms: Sequence[Atom]) -> list[Ending]:
-    """What a method may answer, each with a name of its own."""
+def _read_says(data: Json, atoms: Sequence[Atom]) -> tuple[set[int], list[Says]]:
+    """The numbers that an ending says there are, and each thing that it says."""
 
     def claims(found: Json) -> list[Claim]:
         read = [(kind, _polynomial(of, len(atoms))) for kind, of in found]
@@ -707,6 +734,15 @@ def _read_endings(data: Json, atoms: Sequence[Atom]) -> list[Ending]:
         _ask(len(set(found)) == len(found), "an ending names a number twice")
         return set(found)
 
+    says = []
+    for part in data["says"]:
+        _only(part, ("each", "goal", "always"), "an ending has a field that is not read")
+        says.append(Says(names(part["each"]), claims(part["goal"]), claims(part["always"])))
+    return names(data["some"]), says
+
+
+def _read_endings(data: Json, atoms: Sequence[Atom]) -> list[Ending]:
+    """What a method may answer, or the ways a motion may go, each with a name of its own."""
     _ask(isinstance(data, list) and bool(data), "there is no ending to tell")
     endings = []
     for one in data:
@@ -716,13 +752,21 @@ def _read_endings(data: Json, atoms: Sequence[Atom]) -> list[Ending]:
             type(name) is str and len(name) <= 80 and _ENDING.fullmatch(name) is not None,
             "the name of an ending is plain words",
         )
-        says = []
-        for part in one["says"]:
-            _only(part, ("each", "goal", "always"), "an ending has a field that is not read")
-            says.append(Says(names(part["each"]), claims(part["goal"]), claims(part["always"])))
-        endings.append(Ending(name, names(one["some"]), says))
+        some, says = _read_says(one, atoms)
+        endings.append(Ending(name, some, says))
     _ask(len({one.name.lower() for one in endings}) == len(endings), "two endings have one name")
     return endings
+
+
+def _read_assumed(data: Json, atoms: Sequence[Atom]) -> list[Ending]:
+    """What "goes" assumes of each motion that it speaks of. An assumption has no name."""
+    _ask(isinstance(data, list), "the assumptions are not a list")
+    assumed = []
+    for one in data:
+        _only(one, ("some", "says"), "an assumption has a field that is not read")
+        some, says = _read_says(one, atoms)
+        assumed.append(Ending("", some, says))
+    return assumed
 
 
 def _ask_what_it_tells(s: Statement) -> None:
@@ -771,6 +815,59 @@ def _ask_what_it_tells(s: Statement) -> None:
             _ask(part.each <= inside, "an ending chooses a number that it does not speak of")
             spoken |= inside
         _ask(ending.some <= spoken, "an ending chooses a number that it does not speak of")
+
+
+def _ask_how_it_goes(s: Statement) -> None:
+    """The words of "goes" have to mean something, whatever its proof is.
+
+    - Each unknown has one part: it moves, it is fixed, or it is a number that a way or an
+      assumption speaks of. No other is in any formula.
+    - What is given is about the fixed numbers alone. The start and what holds at every moment are
+      about what moves and what is fixed.
+    - Each way and each assumption says something, and each number that it speaks of is in what it
+      says.
+    - No number of an assumption is a number of a way, so no way speaks of one: what a way says is
+      the same for each motion that meets the assumptions. Two assumptions have no `some` number in
+      common, as each is there for its own assumption, and may be another number for another.
+    """
+    moving, fixed = s.rates.keys(), s.fixed
+    _ask(bool(moving), "nothing moves")
+    _ask(not (s.always or s.goal), "what a motion does is in its ways")
+    _ask(_unknowns(s.atoms, *s.rates.values()) <= fixed | moving, "a rate is not all of the start")
+    given = _unknowns(s.atoms, *(of for _, of in s.given))
+    _ask(given <= fixed, "what is given is not about the fixed numbers alone")
+    told = _unknowns(s.atoms, *(of for _, of in [*s.start, *s.throughout]))
+    _ask(told <= fixed | moving, "the start, or what holds at every moment, has a free unknown")
+    way_some = {atom for way in s.endings for atom in way.some}
+    way_each = {atom for way in s.endings for part in way.says for atom in part.each}
+    own_some = [atom for one in s.assumed for atom in one.some]
+    own_each = {atom for one in s.assumed for part in one.says for atom in part.each}
+    numbers = way_some | way_each | set(own_some) | own_each
+    _ask(not numbers & (fixed | moving), "an ending chooses a number that is not free")
+    _ask(not way_some & way_each, "one unknown is both some number and any number")
+    _ask(
+        len(set(own_some)) == len(own_some) and not set(own_some) & own_each,
+        "two assumptions speak of one number",
+    )
+    _ask(
+        not (set(own_some) | own_each) & (way_some | way_each),
+        "an assumption and a way speak of one number",
+    )
+    _ask(
+        all(s.atoms[n].above is None and s.atoms[n].below is None for n in numbers)
+        and all(s.atoms[n].range is None for n in numbers),
+        "a number of an ending has a bound",
+    )
+    for one in [*s.endings, *s.assumed]:
+        _ask(bool(one.says), "an ending says nothing")
+        spoken: set[int] = set()
+        for part in one.says:
+            _ask(bool(part.goal or part.always), "an ending says nothing")
+            inside = _unknowns(s.atoms, *(of for _, of in [*part.goal, *part.always]))
+            _ask(inside <= fixed | moving | one.some | part.each, "an ending has a free unknown")
+            _ask(part.each <= inside, "an ending chooses a number that it does not speak of")
+            spoken |= inside
+        _ask(one.some <= spoken, "an ending chooses a number that it does not speak of")
 
 
 def _read_emergence(data: Json, atoms: Sequence[Atom]) -> Emergence:

@@ -74,6 +74,7 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `joined([a, b], rates, once=[...], by=(t, T))`, `joined([a], rates, once=[...], first=g >= 0)` | [a moment by a deadline, or the first moment of something](every-case/joining.md#by-a-deadline-and-the-first-moment-of-something) |
 | `comes_back(theorem, rates, clock=t)` | [a motion that is back where it began](rounds.md) goes round for ever |
 | `tells(rates, start=[...], endings=[...], method=...)` | [one method](methods.md) says how a motion ends, for every exact start, and always stops |
+| `goes(rates, start=[...], ways=[...], assuming=[...], by=...)` | [each motion goes one of some ways](goes.md) for the rest of its life, with no method |
 | `theorem.where([(x, 2 * y)])` | a theorem with [formulas in for its unknowns](every-case/joining.md#formulas-for-unknowns), for `joined` and for `using` |
 | `gronwall(g, rates, grows_by=K, adds=c, starts_below=a, growth=E, total=W)` | [how fast two motions drift apart](growth.md): if `g' <= K g + c`, then `g < a E + W` |
 | `lift_angle(x, z, rates, theta, throughout=[...])` | [an angle that moves with a point](angle-lift.md) that stays off the origin: a match `x = e cos theta`, `z = e sin theta` at the start lasts |

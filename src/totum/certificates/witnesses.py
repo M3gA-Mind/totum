@@ -190,9 +190,10 @@ def _check_open(s: Statement) -> None:
         if atom.kind == "unknown"
         and (atom.above is not None or atom.below is not None or atom.range is not None)
     }
-    if s.rule == "tells":
-        # A proof of a method takes only bounds of the exact numbers of the start (`_check_tells`):
-        # what moves, or what an ending speaks of, is not above its bound for being declared so.
+    if s.rule in ("tells", "goes"):
+        # A proof of a method takes only bounds of the exact numbers of the start (`_check_tells`),
+        # and one of "goes" only of what is fixed: what moves, or what an ending speaks of, is not
+        # above its bound for being declared so.
         s.bounds &= s.fixed
 
 

@@ -12,7 +12,7 @@ from collections.abc import Iterable, Sequence
 from .atoms import _ANALYTIC, _COMPLEX_GAMMA, Atom, _atoms_in
 from .core import Claim, Polynomial
 from .polynomials import _add, _atom, _number, _says
-from .statements import Statement
+from .statements import Ending, Statement
 
 
 def _witness_bound_claims(atom: Atom, term: Polynomial) -> Iterable[Claim]:
@@ -269,6 +269,7 @@ def in_words(s: Statement) -> list[str]:
     said += [of for steps, when in s.events for of in [*steps.values(), *(f for _, f in when)]]
     said += [of for pair in s.steps.values() for of in pair]
     said += [of for one in s.endings for part in one.says for _, of in [*part.goal, *part.always]]
+    said += [of for one in s.assumed for part in one.says for _, of in [*part.goal, *part.always]]
     said += [_atom(atom) for atom in s.bounds]
     if s.rule == "joined":
         # The words of a moment by a deadline, or of the first moment of something, name these.
@@ -278,7 +279,7 @@ def in_words(s: Statement) -> list[str]:
         said += [entry for row in source for entry in row]
     # What never changes is said only of a name that stands for one number in what is printed.
     still = (s.fixed - s.limits.keys()) & _free(s.atoms, *said)
-    if still and s.rule == "tells":
+    if still and (s.rule == "tells" or s.exact):
         lines.append(
             f"{names(still)} "
             + (
@@ -434,35 +435,53 @@ def in_words(s: Statement) -> list[str]:
         rows = [", ".join(_formula_in_words(s.atoms, entry) for entry in row) for row in source]
         matrix = ", ".join(f"[{row}]" for row in rows)
         lines.append(f"so, matrix({matrix}) has rank {rank}")
+
+    def told(head: str, ending: Ending) -> None:
+        """An ending, in a line that `head` begins, and each thing that it says."""
+        some = ""
+        if len(ending.some) == 1:
+            some = f"there is a number {names(ending.some)} with which "
+        elif ending.some:
+            some = f"there are numbers {names(ending.some)} with which "
+        lines.append(f"{head}{some}all of this is so")
+        for part in ending.says:
+            each = " and ".join(sorted(s.atoms[n].name for n in part.each))
+            several = len(part.each) > 1
+            every = f"for all numbers {each}" if several else f"for each number {each}"
+            if part.goal:
+                # The moment is another one for another N, so neither line may say one for all.
+                moment = f"{every} there is a moment, " if part.each else ""
+                lines.append(
+                    f"{moment}at the start or later, unless the motion ends first: "
+                    f"{claims(part.goal)}"
+                )
+            if part.always and part.goal:
+                those = f", for {'those' if several else 'that'} {each}" if part.each else ""
+                lines.append(f"from that moment on{those}: {claims(part.always)}")
+            elif part.always:
+                before = f"{every}, " if part.each else ""
+                lines.append(f"{before}from the start on: {claims(part.always)}")
+
     if s.rule == "tells":
         lines.append(
             "there is one method of exact steps, the same for every such start, that always stops"
             " and gives one of these answers, which is then true of each motion from that start"
         )
         for ending in s.endings:
-            some = ""
-            if len(ending.some) == 1:
-                some = f"there is a number {names(ending.some)} with which "
-            elif ending.some:
-                some = f"there are numbers {names(ending.some)} with which "
-            lines.append(f"the answer '{ending.name}' says that {some}all of this is so")
-            for part in ending.says:
-                each = " and ".join(sorted(s.atoms[n].name for n in part.each))
-                several = len(part.each) > 1
-                every = f"for all numbers {each}" if several else f"for each number {each}"
-                if part.goal:
-                    # The moment is another one for another N, so neither line may say one for all.
-                    moment = f"{every} there is a moment, " if part.each else ""
-                    lines.append(
-                        f"{moment}at the start or later, unless the motion ends first: "
-                        f"{claims(part.goal)}"
-                    )
-                if part.always and part.goal:
-                    those = f", for {'those' if several else 'that'} {each}" if part.each else ""
-                    lines.append(f"from that moment on{those}: {claims(part.always)}")
-                elif part.always:
-                    before = f"{every}, " if part.each else ""
-                    lines.append(f"{before}from the start on: {claims(part.always)}")
+            told(f"the answer '{ending.name}' says that ", ending)
+    if s.rule == "goes":
+        if s.assumed:
+            lines.append("for each motion from such a start that goes as follows:")
+            for one in s.assumed:
+                told("assumed: ", one)
+            lines.append("each such motion goes one of these ways, which is then true of it:")
+        else:
+            lines.append(
+                "for each motion from such a start, it goes one of these ways, which is then true "
+                "of it:"
+            )
+        for ending in s.endings:
+            told(f"the way '{ending.name}' says that ", ending)
     if s.rule == "comes_back":
         clocks = _clocks(s)
         back = [s.atoms[atom].name for atom in sorted(s.rates.keys() - clocks)]

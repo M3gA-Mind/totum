@@ -98,6 +98,12 @@ class Statement:
       one of `endings`. What that ending says is true of each motion that obeys `rates` and begins
       as `start` says, which is one state. The method is the same for all those fractions. It is
       in the file, and not in the words. `_check_tells` argues why its proof is enough.
+    - "goes": for each motion that obeys `rates` and begins as `start` says, cut where a claim of
+      `throughout` first fails, in which the unknowns in `fixed` never change, and that goes as
+      each of `assumed` says, one of `endings`, its ways, is true. An ending is true of a motion if
+      there are numbers for its `some` with which all of its `says` are. With `exact`, it is said
+      only where each unknown in `fixed` is a fraction. `_check_goes` argues why its proof is
+      enough. Nothing builds on it but another "goes": it is no link of any other rule.
     - "comes_back": all of it is made of plain unknowns, so `rates` are polynomials. Each unknown
       that changes is a clock or comes back. A clock changes at the rate 1 and is in no other rate;
       `start` says that it is 0, and `goal` that it is above 0. One that comes back begins at a
@@ -149,7 +155,12 @@ class Statement:
     time: Fraction | None = None
     """For "encloses": how long the motion is followed, from the start."""
     endings: list[Ending] = field(default_factory=list)
-    """For "tells": the answers that the method may give."""
+    """For "tells": the answers that the method may give. For "goes": its ways."""
+    assumed: list[Ending] = field(default_factory=list)
+    """For "goes": what each motion that it speaks of is assumed to do, each without a name. For the
+    "joined" that shows a part of one of its ways: the same, which an `assumed` link may take."""
+    exact: bool = False
+    """For "goes": that it speaks only of fractions for the unknowns in `fixed`."""
     open: str = ""
     """What is still to be shown, for a statement that is stated and not shown. It has no proof,
     and is not checked. What a proof reads of it rests on it: see `check`."""

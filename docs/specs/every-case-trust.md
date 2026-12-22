@@ -187,6 +187,9 @@ next theorem, which then showed it with nothing given. The four programs of that
 - The search stops at products of two given things, and at squares that completing the square finds.
 - `joined` takes theorems about one motion, or about numbers. It does not take what `repeats` showed, so joining a
   sum within a sum is still up to the reader. Nor does it know that a program computes the formulas in a theorem.
+- `joined` does not take what [`goes`](goes.md) showed either, as its ways hold only of the motions that meet its
+  assumptions. Only another `goes` builds on one, by a split. What it assumes with only `always` lets a proof show no
+  more than `throughout` would: it says the same of fewer motions.
 - It has no sets. The least and greatest of numbers that are written out are [words](finite-sets.md), but a family with
   a symbolic length, and an induction on the number of its members, are not.
 - It shows what follows from a law, and not that nature obeys it.

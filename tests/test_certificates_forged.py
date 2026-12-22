@@ -242,6 +242,18 @@ _STATEMENT_CASES = [
         "ending",
     ),
     (
+        "goes",
+        "x, a = unknown('x'), unknown('a')\nmotion = [(x, 1)]\n"
+        "far = ending('gets there', says(once=[x >= 0]))\n"
+        "@theorem\ndef arrives():\n"
+        "    return happens(x >= 0, motion, counts_down=-x, by=1)\n"
+        "@theorem\ndef it():\n"
+        "    return goes(motion, start=[x == a], ways=[far], by=answers(far, [arrives]))\n",
+        ("by", "says", 0, "links"),
+        [],
+        "it has to say what it waits for",
+    ),
+    (
         "no_closed_orbit",
         "x, y = unknown('x'), unknown('y')\n@theorem\ndef it():\n"
         "    return no_closed_orbit([(x, y), (y, -x - y)])\n",

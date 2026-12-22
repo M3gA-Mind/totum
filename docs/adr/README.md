@@ -25,4 +25,6 @@ theorems and keeps the arguments of analytic atoms in their certificates.
 
 [ADR 109](0109-moments-by-a-deadline-and-the-first-one.md) records `joined` with `by`, whose moment comes by a deadline, and with `first`, whose moment is the first at which something is so.
 
+[ADR 111](0111-what-a-motion-does-for-the-rest-of-its-life.md) records `goes`, which says that each motion goes one of some ways for the rest of its life, with assumptions about its whole life and splits, and no method.
+
 [ADR 116](0116-derivatives-in-the-start.md) records `tangent`, derivatives of a motion's state at a time in its start, which `joined` says and the second checker differentiates again.

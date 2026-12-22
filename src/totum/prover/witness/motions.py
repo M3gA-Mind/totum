@@ -20,7 +20,7 @@ from totum.prover.core.state import _Name, _names
 from totum.prover.core.unknowns import Unknown
 from totum.prover.core.unknowns import _alone as _alone_in
 from totum.prover.core.waves import _analytic_slope
-from totum.prover.motion import Shown
+from totum.prover.motion import Assumption, Shown
 from totum.prover.motions.eventually import InProportion
 from totum.prover.proofs import ByRates
 from totum.prover.witness.table import _ONE, NotWritten, Polynomial, Step, _alone, _data, _Table
@@ -413,8 +413,24 @@ def _write_joined(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         whole = [*shown.given, *shown.throughout, *(shown.start if moment else ()), *more]
         return _Writer(book, table, _one_of(whole), moving, moves)
 
-    links = []
+    links: list[dict[str, Any]] = []
     for link in shown.links:
+        if isinstance(link, Assumption):
+            # A part of what "goes" assumes, with what each number of its `for_each` is.
+            one = writer(False)
+            values = [table.formula(value) for value in link.each.values()]
+            one.let_exist({atom for value in values for atom in _atoms_in(value)}, link.known)
+            links.append(
+                {
+                    "assumed": list(link.which),
+                    "each": [
+                        [table.name(_names[n]), _data(value)]
+                        for n, value in zip(link.each, values, strict=True)
+                    ],
+                    "value": one.steps,
+                }
+            )
+            continue
         number = book.number(link.shown)
         there, other, fits = book.tables[number], link.shown, writer(False)
         # All these proofs have the same given, up to what was shown on the way.

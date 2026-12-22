@@ -34,13 +34,28 @@ from totum.prover import (
 # --- What an answer means. ---
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class Says:
     """One thing that an ending says of a motion. Make it with `says`."""
 
     once: tuple[Claim, ...]
     always: tuple[Claim, ...]
     for_each: tuple[int, ...]
+
+    def where(self, pairs: Sequence[object]) -> Assumes:
+        """This, as an assumption of `goes`, with a formula put in for each number of `for_each`.
+
+        It is for `because` of an answer of `goes`, as in `says_it_leaves.where([(M, 2 * k * N)])`.
+        """
+        return Assumes(self, _pairs(pairs, "where"))
+
+
+@dataclass(frozen=True, eq=False)
+class Assumes:
+    """A part of what `goes` assumes, with numbers in for its `for_each`. Make it with `where`."""
+
+    part: Says
+    each: Mapping[int, Unknown]
 
 
 @dataclass(frozen=True, eq=False)
@@ -53,6 +68,15 @@ class Ending:
 
     def __repr__(self) -> str:
         return f"ending({self.name!r})"
+
+    def where(self, pairs: Sequence[object]) -> Assumes:
+        """Its one part, as an assumption of `goes`, with numbers put in: see `Says.where`."""
+        if len(self.parts) != 1:
+            raise ChemError(
+                f"{self!r} says {len(self.parts)} things, so put numbers in for one of its parts, "
+                "as in it.parts[0].where([...])"
+            )
+        return self.parts[0].where(pairs)
 
 
 def _free_unknowns(found: object, word: str) -> tuple[int, ...]:
