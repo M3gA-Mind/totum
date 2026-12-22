@@ -34,3 +34,4 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | `carnot_limit` | `thermodynamics` | The cold side is above 0 K and colder than the hot side, and the heat in is not below zero. |
 | `nothing_piles_up` | `viscous_flow` | The flow is one that `Flow` made, with its slopes at a place and a time. |
 | `navier_stokes` | `viscous_flow` | The flow is one that `Flow` made, with its slopes at a place and a time. |
+| `linear_spin_waves` | `opposite_spins` | The coupling is above zero, the neighbours a whole number from 1 up, the spin 1/2, 1, 3/2, ..., and the neighbour average from -1 to 1. |
