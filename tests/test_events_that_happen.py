@@ -774,3 +774,24 @@ def test_the_checker_refuses_a_field_in_the_level_of_an_event_that_has_to_happen
     [event] = statement["events"]
     event["first"] = [*event["first"], ["1", [[jet, 1]]]]
     assert why(data) == "pushed: a field is not in what an event makes, or in when it happens, yet"
+
+
+WHEN_WHOLE = """
+x, k = unknown("x"), unknown("k", whole=True)
+
+
+@theorem
+def it():
+    return lasts([(x, 1)], [], never_falls=[x >= 0], so=[x + 1 >= 0], when=[x <= k])
+"""
+
+
+def test_a_whole_number_in_when_is_fixed() -> None:
+    """The words say that k never changes. A file that takes it out of `fixed` is refused, as
+    one that takes out a whole number that the claims speak of is."""
+    data = written(WHEN_WHOLE)
+    assert "k never changes" in said(data)["it"]
+    statement = data["statements"][-1]
+    k = next(i for i, one in enumerate(statement["atoms"]) if one.get("whole") == "k")
+    statement["fixed"] = [one for one in statement["fixed"] if one != k]
+    assert why(data) == "it: a whole number of a motion is fixed: it never changes"

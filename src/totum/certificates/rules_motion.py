@@ -76,6 +76,14 @@ def _check_lasts(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     _ask(len(proofs) == len(s.always), "each claim needs a proof")
     s.so_when = _claims_of(data.get("when", []), len(s.atoms), "`when`")
     _ask(not s.so_when or bool(follows), "`when` says when what follows is true, and nothing does")
+    # Read here, after `_ask_wholes_fixed`: a whole number in it is fixed, as in what is said.
+    _ask(
+        all(
+            s.atoms[atom].kind != "whole" or atom in s.fixed
+            for atom in _reachable(s.atoms, *(of for _, of in s.so_when))
+        ),
+        "a whole number of a motion is fixed: it never changes",
+    )
     events = data.get("events", [])
     listed = events if type(events) is list else []
     musts = [event for event in listed if isinstance(event, dict) and "first" in event]

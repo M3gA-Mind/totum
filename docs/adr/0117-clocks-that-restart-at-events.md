@@ -76,7 +76,8 @@ Merged into the branch that has whole numbers in motions (ADR 108), fields (ADR 
 
 - In the second checker the level is `Statement.must`, as `Statement.first` is the comparison of `joined` with
   `first` (ADR 109). The file still says `first`.
-- A whole number in the level or in what the event makes is fixed (`_check_event` and `_check_fixed`). A field in the
+- A whole number in the level, in what the event makes, or in a `when` of `so` is fixed (`_check_event`,
+  `_check_fixed`, and `_check_lasts` for `when`, which it reads after the statement). A field in the
   level is refused, as one in `when` is: it would need an argument that the level has no jump.
 - Around `same_for_all`, a `when` of `so`, and the level, name something that moves, as `throughout` must, by the
   prover and the second checker. What they say prints inside, after the numbers.
