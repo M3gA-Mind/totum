@@ -13,6 +13,9 @@ The [range catalog](../ranges.md) describes how Totum checks these ranges. These
 | `curvature_growth` | `expansion` | Expansion decelerates at a positive scale factor with nonnegative matter and radiation. |
 | `radiation_bounds_expansion` | `expansion` | The scale factor and radiation share are positive, and matter and vacuum are nonnegative. |
 | `flat_friedmann` | `expansion` | Distances exceed a hundredth of today's, and the matter share is nonnegative. |
+| `equation_of_state` | `expansion` | The density is positive. |
+| `dilution` | `expansion` | Distances and the density are positive. |
+| `vacuum_density_is_constant` | `expansion` | Distances and the density are positive. |
 | `quadratic_potential` | `inflation` | The squared inflaton mass is positive. |
 | `potential_eta` | `inflation` | The potential energy density is positive. |
 | `quadratic_slow_roll` | `inflation` | The field is nonzero and its squared mass is positive. |
