@@ -1458,12 +1458,13 @@ def one_bound_for_each_mode():
 
 
 def test_a_list_holds_a_whole_number() -> None:
-    """C is made of the whole n and of a. The whole number is fixed in the motion, as each is."""
+    """C is made of the whole n and of a. The whole number is fixed in the motion, as each is, and
+    the words say that n is whole before they say what C is made of."""
     assert said(written(WHOLE_LIST))["one_bound_for_each_mode"] == [
+        "n is a whole number",
         "a, n never change",
         "given: n > 0 and a > 0",
         "there is a number C, made of a, n alone, with which all that follows is so",
-        "n is a whole number",
         "x changes at the rate -x * a * n",
         "at first: x == 0",
         "so, from then on: -x**2 + C > 0",

@@ -274,7 +274,10 @@ def _same_for_all_words(s: Statement) -> list[str]:
 
     lists, claimed, rest = _numbers_givens(s)
     listed = sorted({member for members in s.chosen.values() for member in members})
-    lines = []
+    # A number may be made of a whole number of its list, and the words say so before they say
+    # what it is made of. Where no list holds one, the line stays where it was, inside.
+    first = any(atoms[atom].kind == "whole" for atom in listed)
+    lines = _wholes_in_words(atoms) if first else []
     if listed and inner.rates:
         # Each of them is fixed in the motion: `_check_same_for_all` asks for that.
         if inner.rule == "tells" or inner.exact:
@@ -314,7 +317,7 @@ def _same_for_all_words(s: Statement) -> list[str]:
     ]
     which = f"{claims(said)}, and " if said else ""
     lines.append(f"{chosen}, with which {which}all that follows is so")
-    return lines + _words(replace(inner, given=rest), {*listed, *numbers})
+    return lines + _words(replace(inner, given=rest), {*listed, *numbers}, first)
 
 
 def _side_in_words(side: Statement, yes: bool, given: bool) -> str:
@@ -336,7 +339,18 @@ def in_words(s: Statement) -> list[str]:
     return _words(s, set())
 
 
-def _words(s: Statement, leave: set[int]) -> list[str]:
+def _wholes_in_words(atoms: Sequence[Atom]) -> list[str]:
+    """The line that says which unknowns are whole numbers, if any are.
+
+    Without it a claim about a whole number reads as a claim about every real number.
+    """
+    whole = [one.name for one in atoms if one.kind == "whole"]
+    if not whole:
+        return []
+    return [f"{', '.join(whole)} {'is a whole number' if len(whole) == 1 else 'are whole numbers'}"]
+
+
+def _words(s: Statement, leave: set[int], wholes_said: bool = False) -> list[str]:
     """What a statement says. Nothing is said here of what never changes in `leave`, nor of its
     bound: the words around it say that (see `_same_for_all_words`)."""
     if s.explicit_words:
@@ -395,12 +409,8 @@ def _words(s: Statement, leave: set[int]) -> list[str]:
         at = at if len(premise.at) == 1 else f"({at})"
         where = f" with {claims(premise.where)}" if premise.where else ""
         lines.append(f"at every point {at}{where}: {claims(premise.claims)}")
-    whole = [one.name for one in s.atoms if one.kind == "whole"]
-    if whole:
-        # Without this line a claim about a whole number reads as a claim about every real number.
-        lines.append(
-            f"{', '.join(whole)} {'is a whole number' if len(whole) == 1 else 'are whole numbers'}"
-        )
+    if not wholes_said:
+        lines += _wholes_in_words(s.atoms)
     lines += [
         f"{s.atoms[atom].name} changes at the rate {_formula_in_words(s.atoms, rate)}"
         for atom, rate in sorted(s.rates.items())

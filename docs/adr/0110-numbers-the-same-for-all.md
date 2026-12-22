@@ -149,7 +149,9 @@ It does not guard against a goal that says little through a hypothesis: "there i
 - **A formula is made of sums, products, and divisions alone, so far.** No root, pi, `exp`, `log`, wave, field,
   floor, least, or integral, which are refused with a message, and no whole number that is not in its list. A whole
   number may be in a list (added later, with [ADR 108](0108-whole-numbers-in-motions.md)): it is one of what the list
-  holds, a fraction, and fixed in a motion. The number itself is a plain unknown. Each number is then exact at an exact
+  holds, a fraction, and fixed in a motion. The number itself is a plain unknown. Then the line that says which unknowns are whole
+  numbers is printed first, before what the numbers are made of. Where no list holds one, it stays inside, where
+  it was. Each number is then exact at an exact
   point, and the checker works it out exactly at the witness, and so does the prover in each case that it tries.
   For a root or `exp`, a point that met `C == exp(L T)` would need e to a rational power to be rational: the checker
   would have to enclose each formula at the point and check the other givens against the enclosures, and the
