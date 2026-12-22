@@ -11,7 +11,7 @@ from fractions import Fraction
 from typing import TYPE_CHECKING, Any
 
 from totum.certificates.atoms import _COMPLEX_GAMMA, _atoms_in
-from totum.certificates.formulas import _change, _has_a_value, _window_parts
+from totum.certificates.formulas import _change, _has_a_value, _reachable, _window_parts
 from totum.certificates.polynomials import _times
 from totum.motions.joins import _method_initial_claims
 from totum.prover.core.placement import _itself
@@ -60,6 +60,8 @@ def _rate_of(
                 waiting += [*_atoms_in(one.value), *(_window_parts(one) if one.opaque else [])]
             elif one.kind in (*_COMPLEX_GAMMA, "jet"):
                 waiting += [part for arg in one.members for part in _atoms_in(arg)]
+                if one.jet is not None:
+                    _next_jets(table, atom, rates)
             else:
                 waiting += _atoms_in(one.of)
             if one.kind in ("sin", "cos"):
@@ -79,6 +81,26 @@ def _rate_of(
                 table.inverse(table.made_of[atom].log)
     needed: set[int] = set()
     return _change(table.atoms, formula, rates, needed), needed
+
+
+def _next_jets(table: _Table, atom: int, rates: dict[int, Polynomial]) -> None:
+    """Put in the table the jets that the chain rule needs for a field at moving arguments.
+
+    For each argument that is made of something that moves, the checker multiplies its change by
+    the jet one order higher in that slot, at the same arguments (`_jet_change`). One above the
+    field's order is left out: the checker refuses that change, as it has to.
+    """
+    one, made = table.atoms[atom], table.made_of[atom]
+    assert one.jet is not None and isinstance(made, _Name) and made.jet is not None
+    jet = made.jet
+    for slot, argument in enumerate(one.members):
+        if not _reachable(table.atoms, argument) & rates.keys():
+            continue
+        index = tuple(count + (i == slot) for i, count in enumerate(jet.index))
+        if sum(index) <= jet.field._order:
+            higher = _alone_in(jet.field._entry(jet.arguments, index))
+            assert higher is not None
+            table.name(higher)
 
 
 def _asked(shown: Shown, rates: dict[int, Polynomial]) -> set[int]:
@@ -119,7 +141,9 @@ def _write_lasts(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         written = []
         for claim, proof in zip(lasting, jump.proofs, strict=True):
             writer = _Writer(book, table, whole, moving)
-            into = writer.into(table, [table.formula(claim.of)], jump.steps, proof.given)
+            into = writer.into(
+                table, [table.formula(claim.of)], jump.steps, proof.given, motion=True
+            )
             written.append({"into": into, "steps": writer.end(proof, needed)})
         events.append(
             {
@@ -405,6 +429,9 @@ def _write_joined(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
             *(there.formula(rate) for rate in (other.rates or {}).values()),
             *(_alone(there.name(name)) for name in followed),
             *(there.formula(of) for of in other.limits.values()),
+            # What it takes for true at every point is here too, at the same points.
+            *(there.formula(of) for premise in other.everywhere for of in premise.formulas()),
+            *(_alone(there.name(point)) for premise in other.everywhere for point in premise.at),
         ]
         for name in followed:
             value = table.formula(link.by.get(name.number, _itself(name)))
@@ -417,7 +444,7 @@ def _write_joined(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         links.append(
             {
                 "statement": number,
-                "into": fits.into(there, needed, link.by, given),
+                "into": fits.into(there, needed, link.by, given, motion=True),
                 "given": [fits.proof(one) for one in link.given],
                 "throughout": [fits.proof(one) for one in link.throughout],
                 "changes": [

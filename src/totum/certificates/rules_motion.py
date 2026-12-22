@@ -14,7 +14,16 @@ from fractions import Fraction
 
 from .atoms import _atoms_in
 from .core import _KINDS, _MOTIONS, _OPPOSITE, Claim, Json, Polynomial, _ask, _only
-from .formulas import _ask_held_still, _at, _change, _has_a_value, _is_smooth, _unknowns, _vanishes
+from .formulas import (
+    _ask_held_still,
+    _at,
+    _change,
+    _has_a_value,
+    _is_smooth,
+    _reachable,
+    _unknowns,
+    _vanishes,
+)
 from .polynomials import _add, _ask_unknowns, _atom, _number, _polynomial, _put_atoms, _times
 from .rules_cases import _check_fixed
 from .statement_reader import _read_given_witness
@@ -163,6 +172,13 @@ def _check_event(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     _ask(bool(steps) and steps.keys() <= s.rates.keys(), "only what has a rate jumps at an event")
     when = [(kind, _polynomial(of, n)) for kind, of in data["when"]]
     _ask(all(kind in _KINDS for kind, _ in when), "a claim is of no known kind")
+    _ask(
+        all(
+            s.atoms[atom].jet is None
+            for atom in _reachable(s.atoms, *steps.values(), *(f for _, f in when))
+        ),
+        "a field is not in what an event makes, or in when it happens, yet",
+    )
     _check_witness(
         s.atoms,
         [*s.given, *s.throughout, *s.start, *when],
@@ -929,6 +945,10 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
         )
         run = at(link["fits"], False)
         placed = Placed(run, other, link["into"])
+        # What is put in is what the link means: the rates, claims and premises there are all put
+        # in by it, and a fixed unknown there is fixed here. So a premise there, put in, is one of
+        # the motion here, and has to be one of its premises.
+        placed.ask_for_premises(s.everywhere)
         always = other.always
         if other.rule == "tells":
             always = _common_starting_claims(other)

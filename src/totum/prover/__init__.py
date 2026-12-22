@@ -114,6 +114,7 @@ from totum.prover.core.placement import _pairs as _pairs
 from totum.prover.core.placement import _put_into as _put_into
 from totum.prover.core.placement import _refuse_wave_placement as _refuse_wave_placement
 from totum.prover.core.placement import _wave_angles_in as _wave_angles_in
+from totum.prover.core.premises import everywhere as everywhere
 from totum.prover.core.repeats import _repeats as _repeats
 from totum.prover.core.repeats import for_each_n as for_each_n
 from totum.prover.core.repeats import repeats as repeats

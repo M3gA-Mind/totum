@@ -21,11 +21,13 @@ from totum.prover.core.state import _Name, _now
 from totum.prover.core.substitution import _replaced
 from totum.prover.core.unknowns import (
     Unknown,
+    _all_names_in,
     _alone,
     _formula,
     _is_plain,
     _is_plain_zero,
     _mentions,
+    _parts_of,
     _unknowns_in,
 )
 from totum.prover.polynomials import Monomial
@@ -247,8 +249,10 @@ def _rates(rates: object) -> dict[int, Unknown]:
     for pair in pairs:
         if not isinstance(pair, tuple) or len(pair) != 2 or not isinstance(pair[0], Unknown):
             raise ChemError("say how each unknown changes as pairs, such as [(place, speed)]")
-        one, rate = pair[0], _formula(pair[1])
+        one, rate = pair[0], _formula(pair[1], partials=True)
         one._without_partial("give a rate to")
+        if rate is not None and rate._has_partial:
+            rate = _as_formula_in_jets(rate)
         name = _alone(one)
         if rate is None or name is None:
             raise ChemError(f"only a single unknown has a rate of its own, and not {one}")
@@ -262,6 +266,7 @@ def _rates(rates: object) -> dict[int, Unknown]:
             raise ChemError(f"{one} is a fixed number, and has no rate")
         if name.number in found:
             raise ChemError(f"{one} has two rates")
+        _ask_one_motion(rate)
         if not _is_plain_zero(rate):
             unit = tuple(a - b for a, b in zip(one.dimension, rate.dimension, strict=True))
             if time not in (None, unit):
@@ -269,6 +274,40 @@ def _rates(rates: object) -> dict[int, Unknown]:
             time = unit
         found[name.number] = rate
     return found
+
+
+def _ask_one_motion(rate: Unknown) -> None:
+    """Refuse a field in a rate whose derivative there would be above its order.
+
+    With each jet in the rates one order below its field's, the rates are continuously
+    differentiable, and there is one motion from each start. `certificates/` asks the same.
+    """
+    for name in _all_names_in(*_parts_of(rate)):
+        jet = name.jet
+        if jet is not None and sum(jet.index) + 1 > jet.field._order:
+            raise ChemError(
+                f"field {jet.field._name} is in a rate with derivatives of order {sum(jet.index)}, "
+                f"so it needs order {sum(jet.index) + 1} for the motion from a start to be one: "
+                "declare it so"
+            )
+
+
+def _as_formula_in_jets(rate: Unknown) -> Unknown:
+    """A rate made with `partial`, as the formula in field jets that it is.
+
+    In a motion a jet is an atom of its own: its index says which derivative it is, at which
+    arguments. So a rate needs no record of how it was made, and none is kept: what it is made of,
+    and so what has to have a value for it to have one, is kept in `needs`.
+    """
+    return Unknown(
+        rate.top,
+        rate.below,
+        rate.dimension,
+        rate.never_negative,
+        rate.pieces,
+        rate.everywhere,
+        rate.needs,
+    )
 
 
 def _taken_as_fixed(
@@ -286,13 +325,19 @@ def _taken_as_fixed(
     """
     # An unknown may be in what is given and nowhere else, and still lend the proof its bound.
     given = [claim.of for claim in _now.given if not _mentions(claim.of, changing)]
-    everything = [*changing.values(), *followed, *seen, *given]
-    given_about = {one.number for one in _unknowns_in(given)}
+    # What holds at every point is one claim for all of the motion, so it is about what is fixed,
+    # beside its points, which are any numbers.
+    premises = [one for premise in _now.everywhere for one in premise.formulas()]
+    points = {name.number for premise in _now.everywhere for name in premise.at}
+    everything = [*changing.values(), *followed, *seen, *given, *premises]
+    given_about = {one.number for one in _unknowns_in([*given, *premises])}
     matters = {one.number for one in _unknowns_in(followed)} | given_about
     return [
         one
         for one in _unknowns_in(everything)
-        if one.number not in changing and (one.number in matters or one.above is not None)
+        if one.number not in changing
+        and one.number not in points
+        and (one.number in matters or one.above is not None)
     ]
 
 

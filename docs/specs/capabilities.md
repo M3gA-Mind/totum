@@ -26,7 +26,9 @@ inequalities, cases, induction, integrals, exponentials and logarithms, waves, T
 motions. Partial derivatives can be replayed in comparisons of closed-form expressions,
 including the Gaussian heat equation. [Fields of unknown shape](language.md#fields-of-unknown-shape)
 also let the prover check pointwise identities for arbitrary profiles, such as d'Alembert's
-solutions of the one-dimensional wave equation. The library also checks the two-species Turing
+solutions of the one-dimensional wave equation. A field can be in the rates of a motion, with
+[what holds at every point](language.md#what-holds-at-every-point) taken for true, as the energy
+kept in a potential of any shape. The library also checks the two-species Turing
 condition.
 Totum checks roots in rational polynomial boxes, explicit Boolean graphs, linear program
 witnesses, and exact numerical models of linear stability, finite Markov chains, and linear motions.
@@ -63,7 +65,7 @@ These names are available to every program:
 
 `describe`, `det`, `digits`, `dna`, `dot`, `double`, `electron`, `emerges`, `encloses`.
 
-`enclosure`, `ending`, `essential`, `event`, `eventually`, `exact`, `exact_log`, `exchange`, `exp`, `field`, `first_order`, `for_each_n`.
+`enclosure`, `ending`, `essential`, `event`, `eventually`, `everywhere`, `exact`, `exact_log`, `exchange`, `exp`, `field`, `first_order`, `for_each_n`.
 
 `formula`, `fresnel`, `geometric_sum`, `given`, `goes_by`, `goes_on`, `greatest`, `gronwall`, `happens`.
 

@@ -36,6 +36,15 @@ _UNIVERSAL_NUMBERS = ("numbers", "cases", "partials")
 _NUMBERS = (*_UNIVERSAL_NUMBERS, "there_is", "there_is_by", "refutes")
 
 
+_FIELDS_IN_MOTION = ("lasts", "happens", "hits", "eventually", "joined", "tells")
+"""The rules about a motion that take a field in their rates and claims (ADR 112), and what holds
+of a field at every point (ADR 113).
+
+Each argues for every motion of its rates, and a field in them is one function at every point, so
+the argument holds for every field of its declaration. Every other rule refuses a field until it
+has an argument of its own."""
+
+
 _OPPOSITE = {">": ">=", ">=": ">"}
 
 

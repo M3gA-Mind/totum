@@ -178,6 +178,25 @@ The Python `read()` function and `check(data)` still return and check ordinary i
 | `floor`, atom, `below` or `above` | that `P - f >= 0`, or that `f + 1 - P > 0`, for the floor `f` of P, where P has a value |
 | `whole`, P, fact | that `P - 1 >= 0`, from the fact that `P > 0`, where P is a whole number |
 | `multiple`, a, b, k, fact, fact | that `b - a >= 0`, from `a > 0` and `b > 0`, where `b` is `a * k` and all three are whole numbers |
+| `at_point`, premise, claim, formulas, facts | a claim of a premise in `everywhere`, with the formulas in for its points all at once. A fact for each claim of its `where` shows it there, and each atom of the claim then has a value |
+| `differentiated`, premise, claim, points, formulas, facts | an equation of a premise, differentiated by each of these points in turn, and then as `at_point`. Each claim of the premise's `where` is `>` or `!=` |
+
+## What holds at every point
+
+A jet may be in the rates and claims of `lasts`, `happens`, `hits`, `eventually`, `joined`, and `tells`
+([ADR 112](../../adr/0112-fields-in-motions.md)). Each jet in the rates has one order more than its index, so that
+there is one motion from each start. Its change along the motion is the chain rule, with the change of each argument.
+Where such a statement is used with formulas put in, a jet stands only for the jet of the same field at the arguments
+with the formulas in.
+
+A statement of `lasts`, `happens`, `hits`, `eventually`, `joined`, or `tells` may have `everywhere`: a list of
+premises `{"at": [atom, ...], "where": [claim, ...], "claims": [claim, ...]}`. Each says that at every point of its
+`at`, which are unknowns with no bound and in no other part of the statement, if all of `where` is true, so is all of
+`claims`. Each formula is a polynomial in unknowns and jets. The other unknowns are fixed. With it come `examples`, a
+list `[name, P]` with a polynomial P for each field of the statement, in its coordinates and in fixed unknowns, and
+`examples_shown`: for each premise, a proof of each of its claims with the jets of the examples put in, which may take
+`given` and `where` for true. What is given is about no field. See
+[ADR 113](../../adr/0113-what-holds-at-every-point.md).
 
 ## Point witnesses
 
