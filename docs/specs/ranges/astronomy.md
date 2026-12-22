@@ -12,3 +12,4 @@ These laws are about stars and their remains. The [range catalog](../ranges.md) 
 | `five_magnitudes_for_each_tenfold_distance` | `starlight` | The ratio of the distances is above zero. |
 | `star_is_a_blackbody` | `stars` | The radius and the temperature are above zero. |
 | `white_dwarfs_stay_below_the_limit` | `stars` | The mass is above zero, and each electron comes with 2 daltons, to a part in 1000. |
+| `isothermal_air_thins_by_e_each_scale_height` | `planet_air` | The pressures, the temperature, the molecule's mass, and the pull are above zero. |
