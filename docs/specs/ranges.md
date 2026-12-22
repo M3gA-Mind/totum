@@ -410,8 +410,6 @@ See the [quantum law ranges](ranges/quantum-laws.md) for angular momentum, measu
 | `saha` | `oldest_light` | The share is between 0 and 1, the temperature and atoms are above zero, and helium is under a hundredth ionised, so hydrogen gives nearly all the electrons. |
 | `acoustic_angle` | `oldest_light` | The angle, horizon, and distance are above zero, and the angle is under a tenth of a radian, where an angle and its sine agree. |
 | `sersic_law` | `galaxy_shapes` | The index is an exact dimensionless number from 1 to 20, both radii are positive numbers in the same angular unit, and both magnitudes are dimensionless numbers. |
-| `a_cycle_trades_tilt_for_stretch` | `three_body_secular` | Both eccentricities are those of a closed orbit, from 0 below 1, and both tilts are cosines, from -1 to 1. |
-| `a_round_start_fixes_the_greatest_stretch` | `three_body_secular` | The orbit is tilted far enough for the cycle to run, so the cosine of the starting tilt squared is under 3/5, and the greatest eccentricity is that of a closed orbit, from 0 below 1. |
 | `tully_fisher` | `galaxies` | The mass is above zero, the flat speed is 50 km/s or more, or its bounds reach it, and those bounds stay above zero. |
 | `einstein_ring` | `galaxies` | The angle and the distances are above zero, and the ring is under a hundredth of a radian across from its centre. |
 | `tight_binding` | `bands` | The wave number is within pi / a of zero, where each state is listed once. |

@@ -12,3 +12,5 @@ These laws are about stars and their remains. The [range catalog](../ranges.md) 
 | `five_magnitudes_for_each_tenfold_distance` | `starlight` | The ratio of the distances is above zero. |
 | `star_is_a_blackbody` | `stars` | The radius and the temperature are above zero. |
 | `white_dwarfs_stay_below_the_limit` | `stars` | The mass is above zero, and each electron comes with 2 daltons, to a part in 1000. |
+| `a_cycle_trades_tilt_for_stretch` | `three_body_secular` | Both eccentricities are those of a closed orbit, from 0 below 1, and both tilts are cosines, from -1 to 1. |
+| `a_round_start_fixes_the_greatest_stretch` | `three_body_secular` | The orbit is tilted far enough for the cycle to run, so the cosine of the starting tilt squared is under 3/5, and the greatest eccentricity is that of a closed orbit, from 0 below 1. |
