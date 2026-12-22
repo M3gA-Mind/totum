@@ -42,6 +42,20 @@ _OPPOSITE = {">": ">=", ">=": ">"}
 _MOTIONS = ("lasts", "happens", "hits", "settles", "settles_at", "joined", "reaches", "eventually")
 
 
+_SAME_FOR_ALL = (
+    "numbers",
+    "cases",
+    "lasts",
+    "happens",
+    "hits",
+    "eventually",
+    "settles",
+    "joined",
+    "tells",
+)
+"""The rules of what "same_for_all" may say there are numbers for: see `_check_same_for_all`."""
+
+
 class Refused(Exception):
     """A proof that does not show what it says, or that cannot be read."""
 

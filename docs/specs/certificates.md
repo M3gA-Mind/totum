@@ -278,6 +278,7 @@ cases with the checker's lists of statement rules and primitive steps.
 | `gene_reaction` | Mark the reaction disabled while its one gene is present | — |
 | `there_is` | Move the witness onto the excluded boundary | — |
 | `refutes` | Move the witness outside the givens | — |
+| `same_for_all` | Change the formula of a number, so that its given is another formula | — |
 
 The motion tests sample rational coefficients and initial states with fixed seeds. They solve the
 constant-rate paths directly and integrate affine rates exactly by the midpoint rule. The tube tests
@@ -326,10 +327,11 @@ handwrite and replay the valid starting records for those two checker steps.
 ## Open statements
 
 A statement may be open: it has `"open"`, the words of what is still to be shown, and no proof. `stated` writes
-them. Only one about numbers (no `proofs`) or a method (no `method`) can be open. The checker reads what it says,
-as for any other, and makes each check of its rule that is not about a proof: a claim about numbers is not about a
-motion, and the words of a method mean something. A proof may take an unknown to be above its bound, so an open
-statement takes every bound of its unknowns: whoever builds on it has to show each.
+them. Only one about numbers (no `proofs`), a method (no `method`), or numbers the same for all of one (no `choice`)
+can be open. The checker reads what it says, as for any other, and makes each check of its rule that is not about a
+proof: a claim about numbers is not about a motion, and the words of a method mean something. A proof may take an
+unknown to be above its bound, so an open statement takes every bound of its unknowns: whoever builds on it has to
+show each.
 
 A proof builds on an earlier statement only by reading it. So the checker notes, for each statement, every one
 that its proof read, and what those rest on. A statement rests on itself if it is open. A theorem that shows a
@@ -388,11 +390,11 @@ authors.
 
 ## Premises from other theorems
 
-A `use` step for `for_each_n` checks `given`, `each`, and `large` at the chosen values.
-For `repeats`, it reads the conclusion checked by the base proof after substituting the
-initial formulas. Motion `show` writes a `joined` statement. Replay checks which facts are
-available from each link, including the enclosure endpoint, the return goal of `comes_back`,
-and the claims that every ending of `tells` gives from an exact rational start.
+A `use` step for `for_each_n` checks `given`, `each`, and `large` at the chosen values. For `repeats`, it reads the
+conclusion checked by the base proof after substituting the initial formulas. Motion `show` writes a `joined`
+statement. Replay checks which facts are available from each link, including the enclosure endpoint, the return goal
+of `comes_back`, and the claims that every ending of `tells` gives from an exact rational start. No rule reads
+[numbers the same for all](certificates/rules.md#numbers-the-same-for-all), shown or open.
 
 ## What it refuses to print
 
@@ -493,7 +495,7 @@ Python writes text, so that a line break in it shows as `\n`.
   bounds. See the [witness term format](certificates/format.md#witness-terms).
 - Units are not in the file. The prover has checked them.
 - It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `hits`, `settles`, `settles_at`,
-  `repeats`, `joined`, and `reaches`, where they are used in a theorem. What a theorem does with them in Python is not in the
+  `repeats`, `joined`, `reaches`, and `same_for_all`, where they are used in a theorem. What a theorem does with them in Python is not in the
   file. Nor are comparisons of numbers, measurements, and claims in an `assert`.
 - What Totum asks itself is not in the file as something shown. `sqrt(k)` is only made where `k` is shown not to be
   below zero, and `log(k)` where it is above zero. That is a step, which each claim with that root or log proves

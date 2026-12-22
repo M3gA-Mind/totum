@@ -1,4 +1,5 @@
-"""The words that state and check a claim: `theorem`, `Theorem`, `sorry`, and `stated`.
+"""The words that state and check a claim: `theorem`, `Theorem`, `sorry`, `stated`, and
+`same_for_all`.
 
 `_speaks_of_unknowns` reads a theorem's code to refuse one that talks of unknowns but shows
 nothing. `_PROVING` lists the words that prove something about unknowns.
@@ -6,9 +7,10 @@ nothing. `_PROVING` lists the words that prove something about unknowns.
 
 import dis
 import sys
-from collections.abc import Callable, Iterable
-from dataclasses import dataclass
+from collections.abc import Callable, Iterable, Mapping, Sequence
+from dataclasses import dataclass, replace
 from dataclasses import field as dataclass_field
+from fractions import Fraction
 from inspect import CO_ASYNC_GENERATOR, CO_COROUTINE, CO_GENERATOR
 from types import CodeType, FunctionType
 from typing import overload
@@ -19,7 +21,9 @@ from totum.checking.evidence import (
     body_of,
     declarations_here,
     end_stating,
+    forget_shown,
     gather,
+    keep_shown,
     leave_out,
     shown_here,
     stating,
@@ -39,6 +43,22 @@ from totum.prover import (
     _unknown_evidence,
 )
 from totum.prover.branches import every_path, reached_by
+from totum.prover.core.cases import _a_case
+from totum.prover.core.domains import _is_defined
+from totum.prover.core.given import _listed
+from totum.prover.core.placement import _itself, _named, _need, _numbers_givens, _put_into
+from totum.prover.core.show import _witness_bounds
+from totum.prover.core.state import _Name, _names, _now
+from totum.prover.core.unknowns import (
+    _all_names_in,
+    _alone,
+    _formula,
+    _is_ordinary_name,
+    _is_plain_zero,
+    _is_unknown,
+    _names_in,
+    _parts_of,
+)
 from totum.prover.motion import Shown
 from totum.prover.proofs import Proof
 
@@ -123,6 +143,357 @@ class stated:  # A word of the language, written in lower case as the others are
         end_stating()
 
 
+_SAME_FOR_ALL = (
+    "numbers",
+    "cases",
+    "lasts",
+    "happens",
+    "hits",
+    "eventually",
+    "settles",
+    "joined",
+    "tells",
+)
+"""What `same_for_all` may say there are numbers for: the rules that its `show` may use."""
+
+
+def same_for_all(
+    numbers: Sequence[object], *, of: Sequence[object], show: Callable[[], object]
+) -> bool:
+    """Show that there are numbers, each made of its list alone, with which what `show` says is so.
+
+    `numbers` pairs each number with its formula. `of` is one list for all of them, or a pair of
+    each number with its own list. `show` is a function that says one claim, with `show`,
+    `lasts`, `happens`, `hits`, `eventually`, `settles`, `joined`, or `tells`. It runs with each
+    number given as its formula:
+
+        @theorem
+        def one_bound_for_every_start():
+            with given(k > 0):
+                return same_for_all(
+                    [(C, 1 + 1 / k)],
+                    of=[k],
+                    show=lambda: joined(
+                        [it_keeps_its_energy], spring, start=[x == x0, v == v0],
+                        always=[C * (x0**2 + v0**2) - x**2 >= 0],
+                    ),
+                )
+
+    What the theorem says has no formula in it. So two proofs with two formulas print one text,
+    and a goal can be stated before it is shown: inside `stated`, `numbers` are the numbers alone,
+    as in `[C]`, and `show` states its claim.
+
+    - A formula is made of the unknowns of its list by sums, products, and divisions, and has to
+      have a value wherever what is given of the lists alone holds.
+    - What is given that names numbers, and nothing outside their lists, is said of the numbers,
+      and so is the bound of a number. Each is shown with the formulas put in, from what is given
+      of the lists alone. Write each number in it as a plain factor.
+    - A number, and what a list holds, is a plain unknown that does not move. A list holds no
+      number: write out what an earlier one is made of.
+    - What the theorem says cannot be used by another theorem yet.
+    """
+    why = stating()
+    if not callable(show):
+        raise ChemError(
+            "`show` takes a function that says one claim, as in show=lambda: show(C * k >= 1)"
+        )
+    if _now.formulas:
+        raise ChemError("numbers the same for all are not said inside what others are said of")
+    order, formulas = _numbers_of(numbers, bool(why))
+    lists = _lists_of(of, order)
+    listed = {member.number for members in lists.values() for member in members}
+    for number in [*(one.number for one in order), *listed]:
+        if number in _now.moving:
+            raise ChemError(f"{_names[number].text} moves here, so it is not one number for all")
+    for one in order:
+        if one.number in formulas:
+            _ask_formula(one, formulas[one.number], lists[one.number])
+    _ask_values(order, formulas, listed)
+    inner, choice = _said_by(show, order, formulas)
+    _ask_said(inner, {one.number for one in order}, listed, choice)
+    chosen = tuple(
+        (one.number, tuple(member.number for member in lists[one.number])) for one in order
+    )
+    shown = Shown("same_for_all", (), inner=inner, chosen=chosen, choice=choice, open=why)
+    proofs = () if why else _claimed(shown, order, formulas, listed)
+    forget_shown(len(shown_here()) - 1)
+    keep_shown(replace(shown, proofs=proofs))
+    return True
+
+
+def _ask_values(order: Sequence[_Name], formulas: Mapping[int, Unknown], listed: set[int]) -> None:
+    """Each formula has a value wherever what is given of the lists alone holds."""
+    around = _now.given[:]
+    _now.given[:] = [claim for claim in around if _named(claim.of) <= listed]
+    try:
+        for one in order:
+            if one.number in formulas and not _is_defined(formulas[one.number]):
+                raise ChemError(
+                    f"'{formulas[one.number]}', the formula of {one.text}, may have no value where "
+                    "what is given of its list alone holds; give what rules that out in a "
+                    "`with given(...):` block around it"
+                )
+    finally:
+        _now.given[:] = around
+
+
+def _ask_said(
+    inner: Shown, numbered: set[int], listed: set[int], choice: Sequence[tuple[Unknown, Claim]]
+) -> None:
+    """What `show` said speaks of the numbers as `certificates/` asks. Each is one number for all
+    of it: none moves or is where something settles, and in a motion each is fixed. Each number is
+    named by more than its formula. And what is taken for true of the motion and names a number
+    names what moves too."""
+    moving = set(inner.rates or ())
+    top = numbered | listed
+    wrong = sorted((top & (moving | set(inner.limits))) | (top - inner.fixed if moving else set()))
+    if wrong:
+        raise ChemError(
+            f"{_names[wrong[0]].text} moves, or is where something settles, in what `show` says, "
+            "so it is not one number of `same_for_all`, nor what one is made of"
+        )
+    for _, claim in choice:
+        if not any(claim is given for given in inner.given):
+            raise ChemError(f"what `show` says does not take '{claim}' as given")
+    witnessed = {id(claim) for _, claim in choice}
+    said = [
+        *(inner.rates or {}).values(),
+        *(one.of for one in inner.given if id(one) not in witnessed),
+    ]
+    said += [one.of for one in (*inner.always, *inner.start, *inner.throughout, *inner.goal)]
+    said += [one.of for ending in inner.endings for part in ending.parts for one in part.always]
+    said += [one.of for ending in inner.endings for part in ending.parts for one in part.once]
+    said += [one.of for jump in inner.events for one in jump.when]
+    named = set().union(*(_named(one) for one in said))
+    unnamed = sorted(numbered - named)
+    if unnamed:
+        raise ChemError(
+            f"what `show` says never names {_names[unnamed[0]].text}, beside its formula"
+        )
+    for claim in [*inner.throughout, *inner.start, *(one for j in inner.events for one in j.when)]:
+        if _named(claim.of) & numbered and not _named(claim.of) & moving:
+            raise ChemError(
+                f"'{claim}' is taken for true at every moment, at first, or at an event, and names "
+                "a number and nothing that moves: say it in a `given` around `same_for_all`, "
+                "where it is claimed and shown"
+            )
+
+
+def _claimed(
+    shown: Shown, order: Sequence[_Name], formulas: Mapping[int, Unknown], listed: set[int]
+) -> tuple[Proof, ...]:
+    """Show the bound of each number, and what is claimed of the numbers, with the formulas in.
+
+    Each is shown from what is given of the lists alone, in the order that `certificates/` asks
+    for them: the bounds of the numbers in their order, then what is claimed, as it is given.
+    """
+    about, claimed, _ = _numbers_givens(shown)
+    numbered = {one.number for one in order}
+    for claim in claimed:
+        if any(name.number in numbered for name in _inside(claim.of)):
+            raise ChemError(
+                f"'{claim}' is claimed of the numbers, and one of them is inside a root, a "
+                "division, or another formula there, so far: write each as a plain factor"
+            )
+    wanted = [bound for one in order for bound in _witness_bounds(one, formulas[one.number])]
+    around = _now.given[:]
+    _now.given[:] = about
+    try:
+        wanted += [_put_into(claim, formulas) for claim in claimed]
+        names = ", ".join(sorted({_names[number].text for number in listed})) or "nothing"
+        why = f"it is claimed of the numbers, from what is given of {names} alone"
+        return tuple(_need(claim, why) for claim in wanted)
+    finally:
+        _now.given[:] = around
+
+
+def _numbers_of(numbers: Sequence[object], stated: bool) -> tuple[list[_Name], dict[int, Unknown]]:
+    """The numbers of `same_for_all` in their order, and the formula of each, if it is shown."""
+    order: list[_Name] = []
+    formulas: dict[int, Unknown] = {}
+    for one in _listed(numbers, "numbers", "numbers"):
+        if stated:
+            name = _alone(one) if isinstance(one, Unknown) else None
+            if name is None:
+                raise ChemError(
+                    f"inside `stated`, `numbers` takes the numbers alone, as in [C], not {one!r}"
+                )
+        else:
+            if not (isinstance(one, tuple) and len(one) == 2 and isinstance(one[0], Unknown)):
+                raise ChemError(
+                    "`numbers` takes pairs of a number and its formula, as in [(C, 1 + 1 / k)], "
+                    f"not {one!r}; the numbers alone are for `stated`"
+                )
+            name, formula = _alone(one[0]), _formula(one[1])
+            if name is None:
+                raise ChemError(f"a number of `same_for_all` is one unknown, not '{one[0]}'")
+            if formula is None:
+                raise ChemError(f"the formula of {name.text} is a formula, not {one[1]!r}")
+            formulas[name.number] = formula
+        if not _is_ordinary_name(name):
+            raise ChemError(f"{name.text} is not a plain unknown, so it is not a number here")
+        if any(name.number == other.number for other in order):
+            raise ChemError(f"{name.text} is named twice in `numbers`")
+        order.append(name)
+    if not order:
+        raise ChemError("`numbers` names at least one number")
+    return order, formulas
+
+
+def _lists_of(of: Sequence[object], order: Sequence[_Name]) -> dict[int, list[_Name]]:
+    """The list of each number: one for all, or one of its own for each."""
+    items = _listed(of, "of", "unknowns")
+    pairs = [one for one in items if isinstance(one, tuple)]
+    if not pairs:
+        members = _members(items, order)
+        return {one.number: members for one in order}
+    if len(pairs) != len(items):
+        raise ChemError(
+            "`of` is one list for all the numbers, as in [k, m], or a pair of each number with "
+            "its own list, as in [(C, [k]), (D, [k, m])], and not both"
+        )
+    found: dict[int, list[_Name]] = {}
+    for pair in pairs:
+        number = _alone(pair[0]) if len(pair) == 2 and isinstance(pair[0], Unknown) else None
+        if number is None or all(number.number != one.number for one in order):
+            raise ChemError(f"`of` gives a list for {pair[0]!r}, which is not a number here")
+        if number.number in found:
+            raise ChemError(f"`of` gives {number.text} two lists")
+        found[number.number] = _members(_listed(pair[1], "of", "unknowns"), order)
+    missing = [one.text for one in order if one.number not in found]
+    if missing:
+        raise ChemError(f"`of` gives no list for {', '.join(missing)}")
+    return {one.number: found[one.number] for one in order}
+
+
+def _members(values: Sequence[object], order: Sequence[_Name]) -> list[_Name]:
+    """What one list holds: plain unknowns, each once, and no number."""
+    found: list[_Name] = []
+    for value in values:
+        name = _alone(value) if isinstance(value, Unknown) else None
+        if name is None or not _is_ordinary_name(name):
+            raise ChemError(f"a list of `of` holds plain unknowns, not {value!r}")
+        if any(name.number == one.number for one in order):
+            raise ChemError(
+                f"a list holds {name.text}, which is a number here, so far: list what it is "
+                "made of instead"
+            )
+        if any(name.number == one.number for one in found):
+            raise ChemError(f"a list holds {name.text} twice")
+        found.append(name)
+    return found
+
+
+def _ask_formula(name: _Name, formula: Unknown, members: Sequence[_Name]) -> None:
+    """A formula is made of its list alone, by sums, products, and divisions, in its unit."""
+    allowed = {one.number for one in members}
+    for one in _all_names_in(*_parts_of(formula)):
+        if not _is_ordinary_name(one):
+            raise ChemError(
+                f"{name.text} is made of sums, products, and divisions of its list, so far, and "
+                f"'{formula}' has {one.text} in it"
+            )
+        if one.number not in allowed:
+            raise ChemError(
+                f"'{formula}', the formula of {name.text}, is made of {one.text}, which is not in "
+                "its list"
+            )
+    if formula.dimension != name.dimension and not _is_plain_zero(formula):
+        raise ChemError(f"{name.text} has another unit than its formula '{formula}'")
+
+
+def _inside(formula: Unknown) -> list[_Name]:
+    """The names inside a formula: below its line, in what its atoms are made of, and in each root
+    or log that it was made of. Not those that are plain factors of its top."""
+    atoms = [
+        *formula.needs,
+        *(one.number for one in _names_in(formula.top) if not _is_unknown(one)),
+    ]
+    parts = [key.base for key in formula.below]
+    parts += [{((number, 1),): Fraction(1)} for number in atoms]
+    return _all_names_in(*parts)
+
+
+def _said_by(
+    show: Callable[[], object], order: Sequence[_Name], formulas: Mapping[int, Unknown]
+) -> tuple[Shown, tuple[tuple[Unknown, Claim], ...]]:
+    """Run `show` with each formula given, and take the one claim that it says.
+
+    Each number is worked out from its formula in the cases that are tried meanwhile. Each choice
+    that was made then is asked again without the formulas, as the theorem says what it says
+    without them.
+    """
+    choice = tuple(
+        (formulas[one.number], Claim(_itself(one) - formulas[one.number], "=="))
+        for one in order
+        if one.number in formulas
+    )
+    claims = [claim for _, claim in choice]
+    before, path, case = len(shown_here()), _now.path[:], _now.given_case
+    chose = len(_now.choices) if _now.choices is not None else 0
+    _now.given.extend(claims)
+    _now.formulas = dict(formulas)
+    try:
+        if claims:
+            found = _a_case(_now.given, 5000)
+            if found is None:
+                raise ChemError(
+                    "no case was found in which all that is given holds with each number its "
+                    "formula, so what `show` says would be about nothing"
+                )
+            _now.given_case = found
+        said = show()
+    finally:
+        _now.formulas, _now.given_case = {}, case
+        first = len(_now.given) - len(claims)
+        if first >= 0 and all(a is b for a, b in zip(_now.given[first:], claims, strict=True)):
+            del _now.given[first:]
+        else:
+            _now.given.clear()
+    if len(_now.path) != len(path) or any(a is not b for a, b in zip(_now.path, path, strict=True)):
+        raise ChemError(
+            "the function in `show` of `same_for_all` takes no cases, as the formulas are given "
+            "there and a side could rest on them: take cases around `same_for_all`"
+        )
+    if said is not True:
+        raise ChemError(
+            f"the function in `show` gives what the word in it gives, True, not {said!r}"
+        )
+    made = list(shown_here()[before:])
+    if len(made) != 1 or not isinstance(made[0], Shown):
+        raise ChemError(
+            f"the function in `show` says one claim, with one word that proves, and it said "
+            f"{len(made)}. A comparison that it asks, as in `if` or `max`, says one too: ask it "
+            "around `same_for_all`"
+        )
+    inner = made[0]
+    if inner.rule not in _SAME_FOR_ALL:
+        raise ChemError(
+            "numbers the same for all are said of what `show`, `lasts`, `happens`, `hits`, "
+            f"`eventually`, `settles`, `joined`, or `tells` says, so far, and not of '{inner.rule}'"
+        )
+    for made_then in (_now.choices or [])[chose:] if claims else ():
+        moving = frozenset(inner.rates or ())
+        kept, was_moving = _now.given[:], _now.moving
+        _now.given[:] = [claim for claim in kept if not _mentions(claim.of, moving)]
+        _now.given.extend(inner.throughout)
+        _now.moving = was_moving | moving
+        try:
+            holds = made_then.shown.proof() is not None
+        except ChemError:
+            holds = False  # It has no value without the formulas.
+        finally:
+            _now.given[:], _now.moving = kept, was_moving
+        if not holds:
+            raise ChemError(
+                f"{made_then.what}. That may rest on the formula of a number, which is given "
+                "only while `show` runs, and what is said of the numbers leaves the formulas out. "
+                "Choose by what is given around `same_for_all`, or write a formula with no choice "
+                "in it"
+            )
+    return inner, choice
+
+
 @overload
 def theorem(
     claim: Callable[[], bool], *, example: Iterable[object] = (), example_time: object = None
@@ -185,7 +556,10 @@ def theorem(
         checked = False
         ran_motion = False
         if examples:
-            for statement in shown:
+            for said in shown:
+                # Numbers the same for all are checked at an example as what is said of them: the
+                # example gives the numbers values too.
+                statement = said.inner if isinstance(said, Shown) and said.inner else said
                 if isinstance(statement, Shown) and statement.rule in {"happens", "settles"}:
                     premises = (*statement.given, *statement.example_start, *statement.throughout)
                     case = _case_for_example(examples, premises)
@@ -253,7 +627,7 @@ def theorem(
         # checker follows one through time, so a theorem that shows nothing else cannot be given a
         # checked instance: it stays a gap, which the plan lists, as `stated` says.
         only_methods = bool(shown) and all(
-            isinstance(one, Shown) and one.rule == "tells" for one in shown
+            isinstance(one, Shown) and (one.inner or one).rule == "tells" for one in shown
         )
         if evidence.sorry and _speaks_of_unknowns(function) and not checked and not only_methods:
             raise ChemError(
@@ -267,6 +641,7 @@ def theorem(
 
 _PROVING = (
     "show",
+    "same_for_all",
     "partial",
     "first_order",
     "measured_unknown",

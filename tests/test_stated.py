@@ -226,7 +226,10 @@ def test_only_a_claim_about_numbers_or_a_method_can_be_open(plan: dict[str, Any]
     [lasting] = [one for one in data["statements"] if one["rule"] == "lasts"]
     del lasting["proofs"]
     lasting["open"] = "it stays behind"
-    assert "only a claim about numbers or a method can be left open" in why(data)
+    assert (
+        "only a claim about numbers, a method, or numbers the same for all of one of them, "
+        "can be left open"
+    ) in why(data)
 
 
 def test_a_theorem_that_shows_an_open_statement_is_not_a_theorem(plan: dict[str, Any]) -> None:
@@ -258,7 +261,7 @@ def it():
     [
         (
             'with stated("it goes past"):\n        return lasts(slide, always=[x > N])',
-            "only `show` and `tells` can be stated without a proof",
+            "only `show` and `tells`, and `same_for_all` around one of them, can be stated",
         ),
         (
             'with stated("it goes past"):\n        '

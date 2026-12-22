@@ -35,7 +35,9 @@ certificate checker rechecks written proofs using only the Python standard libra
 [use earlier proofs](every-case/joining.md#what-each-proof-contributes) about numbers, steps, and
 motions under the premises of each rule.
 The [optional sum-of-squares search](every-case.md#finding-a-sum-of-squares) finds candidates for
-polynomial nonnegativity proofs.
+polynomial nonnegativity proofs. A theorem can say that there are [numbers the same for
+all](language/claims.md#numbers-the-same-for-all), each made of its own list alone, with which a claim is so,
+such as one bound for every start of a motion.
 
 ## What remains outside the language
 
@@ -79,7 +81,7 @@ These names are available to every program:
 
 `read_smiles`, `reasons`, `record`, `reduction`, `repeats`, `returns`, `ring`, `rising`, `root_between`.
 
-`rna`, `rule`, `same_bonds`, `sample`, `says`, `settles`, `settles_at`, `show`, `show_gene_reaction`, `simulate`.
+`rna`, `rule`, `same_bonds`, `same_for_all`, `sample`, `says`, `settles`, `settles_at`, `show`, `show_gene_reaction`, `simulate`.
 
 `sin`, `single`, `site`, `sorry`, `sqrt`, `stated`, `taylor_bound`, `tells`.
 

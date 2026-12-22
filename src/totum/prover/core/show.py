@@ -19,7 +19,7 @@ from totum.prover.core.cases import _a_case, _Case, _in_bounds, _is_met
 from totum.prover.core.claims import Claim, _chose, _is_totum, _not_shown, _placed_in, may_be_caught
 from totum.prover.core.domains import _is_defined
 from totum.prover.core.given import _listed
-from totum.prover.core.placement import Usable, _help_from, _need, _put_into
+from totum.prover.core.placement import Usable, _builds_on_none, _help_from, _need, _put_into
 from totum.prover.core.state import _Choice, _Name, _names, _now
 from totum.prover.core.unknowns import (
     Unknown,
@@ -302,6 +302,7 @@ def refutes(theorem: Usable, *, witness: Sequence[object] | None = None) -> bool
         raise ChemError(f"refutes takes a theorem, not {theorem!r}")
     if stating():
         raise ChemError("`refutes` is proved by its witness, so it cannot be inside `stated`")
+    _builds_on_none(theorem.name, theorem.shown, "refutes")
     shown = [one for one in theorem.shown if isinstance(one, Shown) and one.always]
     if len(shown) != 1 or len(shown[0].always) != 1 or shown[0].rule not in ABOUT_NUMBERS:
         raise ChemError("refutes takes a theorem with one claim about every number")

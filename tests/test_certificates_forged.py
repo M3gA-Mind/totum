@@ -345,6 +345,14 @@ _STATEMENT_CASES = [
         "2",
         "no such statement yet",
     ),
+    (
+        "same_for_all",
+        "k, C = unknown('k', above=0), unknown('C')\n@theorem\ndef it():\n"
+        "    return same_for_all([(C, 1 / k)], of=[k], show=lambda: show(C * k - 1 >= 0))\n",
+        ("choice", 0, 0),
+        [["2", []]],
+        "a given is not the formula of its number",
+    ),
 ]
 
 
