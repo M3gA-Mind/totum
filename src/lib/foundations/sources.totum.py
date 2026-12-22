@@ -305,6 +305,14 @@ source(
     url="https://opg.optica.org/ao/abstract.cfm?uri=ao-52-16-3655",
 )
 
+source(
+    "chirikov-shepelyansky-2008",
+    "B. V. Chirikov and D. L. Shepelyansky, Chirikov standard map, Scholarpedia 3, 3550 (2008), "
+    "the golden curve breaks at K = 0.971635...",
+    year=2008,
+    doi="10.4249/scholarpedia.3550",
+)
+
 source("choudhury-2024", "Choudhury et al., ApJL 971, L20", year=2024)
 
 source("clemence-1947", "Clemence, Rev. Mod. Phys. 19, 361", year=1947)
