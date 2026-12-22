@@ -19,7 +19,7 @@ Classical motion for things much slower than light, plus relativistic energy and
 | [`rigid_bodies`](rigid_bodies.totum.py) | Inertia tensors, torque-free Euler equations, conservation of rotational energy and spatial angular momentum, and instability of steady spin about the intermediate axis. |
 | [`orbits`](orbits.totum.py) | Orbits of a light body around a heavy one: Kepler's third law and equal areas. |
 | [`collinear_orbits`](collinear_orbits.totum.py) | Three masses on a line that turn together and keep their shape (Euler): the pulls fit one turning exactly where Euler's quintic is zero, and for any three masses above zero there is one such ratio of gaps, shown with `root_between`. |
-| [`nonlinear_waves`](nonlinear_waves.totum.py) | A KdV soliton and viscous Burgers front checked by substitution, and shear and buoyancy growth at a fluid interface. |
+| [`nonlinear_waves`](nonlinear_waves.totum.py) | A KdV soliton, viscous Burgers front and bright nonlinear Schrodinger soliton checked by substitution, modulational instability, and shear and buoyancy growth at a fluid interface. |
 | [`oscillations`](oscillations.totum.py) | Springs and pendulums without friction: the small-pendulum period and where it stops holding. |
 | [`rubbing`](rubbing.totum.py) | Dry friction, and swings with drag: when a block slides, the three kinds of damping and Q, the steady swing under a push, resonance, its lag and its width. Two measured pairs of metals. |
 | [`relativity`](relativity.totum.py) | Energy and momentum at any speed, without gravity: mass and energy, Newtonian kinetic energy as the first-order coefficient in squared-speed scale, light aberration and Doppler shifts, and the Thomas–Wigner rotation of perpendicular boosts. |
