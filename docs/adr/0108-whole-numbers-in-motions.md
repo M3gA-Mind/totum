@@ -90,3 +90,5 @@ number, an event or a method step that changes one, or one method's number stand
   cannot be used in a `joined` yet. The second checker would take whole constants there.
 - `returns` takes no whole cycle length: its cycle is a plain unknown.
 - `repeats` with a step n -> n + 1, and the rules that follow numbers in boxes.
+- `goes` ([ADR 111](0111-what-a-motion-does-for-the-rest-of-its-life.md)) takes no whole number yet, and its prover
+  says so as the second checker does.

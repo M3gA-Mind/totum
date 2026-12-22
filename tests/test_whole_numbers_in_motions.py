@@ -414,3 +414,22 @@ def test_a_whole_number_is_in_no_motion_of_other_rules() -> None:
     for rule in ("repeats", "root"):
         data = by_hand(rule, atoms=WHOLE, always=[])
         assert why(data) == REFUSED, rule
+
+
+def test_goes_takes_no_whole_number_in_the_prover_as_in_the_checker() -> None:
+    """The second checker reads no whole number in `goes` yet, so the prover says so first, and a
+    stated goal does not fail only when its file is checked again."""
+    program = """
+x, w = unknown("x"), unknown("w")
+n = unknown("n", whole=True)
+slide = [(x, n * w)]
+stays = ending("it stays", says(always=[x <= 1]))
+
+
+@theorem
+def st():
+    with stated("todo"):
+        return goes(slide, [x == 0], [stays])
+"""
+    result = check("from totum import *\n" + dedent(program), "whole.totum.py")
+    assert [one.message for one in result.problems] == ["n is a whole number, and " + REFUSED]
