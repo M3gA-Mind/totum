@@ -320,8 +320,8 @@ rule. These are sampled checks of the certified claims for systems with exact tr
 | `whole` | Replace a whole number with half of it |
 | `multiple` | Change the quotient while keeping the divisor and multiple |
 
-The prover writes the starting certificates except for `floor`, `whole`, and `multiple`. The tests
-handwrite and replay the valid starting records for those three checker steps.
+The prover writes the starting certificates except for `floor` and `multiple`. The tests
+handwrite and replay the valid starting records for those two checker steps.
 
 ## Open statements
 

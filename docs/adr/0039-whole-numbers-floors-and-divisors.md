@@ -1,6 +1,8 @@
 # 39. Whole numbers, floors, and divisors in the checker
 
-- **Status:** Accepted for the checker. The prover and the language are not done.
+- **Status:** Accepted for the checker. The prover and the language are not done. A later change
+  ([ADR 108](0108-whole-numbers-in-motions.md), 2026-12-22): the prover writes the step `whole`, and a whole
+  unknown may be a fixed number of a motion by some rules.
 - **Date:** 2026-12-14
 
 ## Context

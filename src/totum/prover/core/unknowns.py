@@ -1043,6 +1043,16 @@ def _unknowns_in(formulas: Iterable[Unknown]) -> list[_Name]:
     return [one for one in _all_names_in(*parts) if _is_unknown(one) and not one.whole]
 
 
+def _wholes_in(formulas: Iterable[Unknown]) -> list[_Name]:
+    """Every whole unknown in some formulas, found as `_unknowns_in` finds the others.
+
+    A whole unknown has no rate (`_rates` refuses one), so in a motion it is a number that never
+    changes.
+    """
+    parts = (part for one in formulas for part in _parts_of(one))
+    return [one for one in _all_names_in(*parts) if _is_unknown(one) and one.whole]
+
+
 def _is_plain(formula: Unknown) -> bool:
     """Whether it is a polynomial in unknowns, with no other kind of atom in it, nor one that it was
     made of and that may have no value."""
