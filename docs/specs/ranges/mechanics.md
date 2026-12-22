@@ -35,3 +35,5 @@ See [the range catalog](../ranges.md) for the two bounded path searches.
 | `rayleigh_wave_speed` | `elasticity` | Rayleigh speed is positive and sub-shear, and the inferred bulk modulus is positive. |
 | `griffith_fracture` | `elasticity` | Tensile stress, Young's modulus, crack half-length, and surface energy are positive. |
 | `hooke` | `solids` | The strain has magnitude below one thousandth. |
+| `kuramoto_onset` | `coupled_oscillators` | The density of the natural frequencies at their mean is above zero. |
+| `lorentzian_synchrony` | `coupled_oscillators` | The half-width is above zero and the coupling is above twice it. |

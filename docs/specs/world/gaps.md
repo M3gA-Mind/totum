@@ -73,7 +73,7 @@ programs each proposal will need. Library tests do not require planned programs 
 | --- | --- | --- | --- | --- | --- |
 | `contact_mechanics` | wet, lubricated, and rolling contacts | measured friction and nonlinear drag | named materials and surface conditions | `mechanics` | planned |
 | `turbulent_fluids` | three-dimensional flows and buoyant matter | turbulence and effects of floating bodies | bounded domains and stated fluid properties | `flowing_fluid` | planned |
-| `driven_oscillators` | driven pendulums, the Lorenz system, and coupled oscillators | nonlinear response, period doubling, and synchronization | stated forces, damping, and coupling, with checks in the small-swing limit | `oscillations`, `chaos` | planned |
+| `driven_oscillators` | driven pendulums, the Lorenz system, and a finite number of coupled oscillators | nonlinear response, period doubling, and synchronization beyond the onset in `coupled_oscillators` | stated forces, damping, and coupling, with checks in the small-swing limit | `oscillations`, `chaos` | planned |
 
 ### `astronomy`
 
