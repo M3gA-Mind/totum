@@ -221,12 +221,16 @@ def test_an_open_statement_says_what_is_still_to_be_shown(
     assert "an open statement says what is still to be shown" in why(data)
 
 
-def test_only_a_claim_about_numbers_or_a_method_can_be_open(plan: dict[str, Any]) -> None:
+def test_only_a_claim_about_numbers_a_method_or_how_a_motion_goes_can_be_open(
+    plan: dict[str, Any],
+) -> None:
     data = copy.deepcopy(plan)
     [lasting] = [one for one in data["statements"] if one["rule"] == "lasts"]
     del lasting["proofs"]
     lasting["open"] = "it stays behind"
-    assert "only a claim about numbers or a method can be left open" in why(data)
+    assert "only a claim about numbers, a method, or how a motion goes can be left open" in why(
+        data
+    )
 
 
 def test_a_theorem_that_shows_an_open_statement_is_not_a_theorem(plan: dict[str, Any]) -> None:
@@ -258,7 +262,7 @@ def it():
     [
         (
             'with stated("it goes past"):\n        return lasts(slide, always=[x > N])',
-            "only `show` and `tells` can be stated without a proof",
+            "only `show`, `tells`, and `goes` can be stated without a proof",
         ),
         (
             'with stated("it goes past"):\n        '

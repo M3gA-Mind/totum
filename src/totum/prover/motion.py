@@ -90,7 +90,7 @@ class Shown:
     clocked: tuple[Unknown, Unknown] | None = None
     """For "hits", if it says when: the clock, and the deadline that it is not past at the hit."""
     steps: Steps | None = None
-    links: tuple[Link, ...] = ()
+    links: tuple[Link | Assumption, ...] = ()
     initial: tuple[Claim, ...] = ()
     """For "repeats": the claims proved at step zero, with the initial formulas substituted."""
     path: object = None
@@ -118,9 +118,15 @@ class Shown:
     parts: tuple[Shown, ...] = ()
     """For "handover": the motion that is followed first, and the one that goes on from its goal."""
     endings: tuple[Any, ...] = ()
-    """For "tells": the answers that the method may give, each an `Ending` of `methods.py`."""
+    """For "tells": the answers that the method may give, each an `Ending` of `methods.py`. For
+    "goes": the ways that the motion may go."""
     method: object = None
-    """For "tells": the `Method` of `methods.py`, with its proofs."""
+    """For "tells": the `Method` of `methods.py`, with its proofs. For "goes": how it is shown, a
+    record of `goes.py`."""
+    assuming: tuple[Any, ...] = ()
+    """For "goes": what it assumes of each motion, each an `Ending` of `methods.py`, unnamed."""
+    exact: bool = False
+    """For "goes": that it speaks only of fractions for what is fixed."""
     open: str = ""
     """What is still to be shown, if this was stated in `stated` and not shown. It has no proofs
     then, and what builds on it rests on it."""
@@ -253,6 +259,20 @@ class Link:
     """What was true at every moment when it was reached."""
 
 
+@dataclass(frozen=True, eq=False)
+class Assumption:
+    """A link of the `joined` that shows a part of a way of `goes`: one part of an assumption.
+
+    `which` is the assumption and its part, by their places. `each` has what is put in for each
+    number of its `for_each`, and `known` what was true at every moment when it was reached, which
+    may say why each has a value.
+    """
+
+    which: tuple[int, int]
+    each: Mapping[int, Unknown]
+    known: tuple[Claim, ...] = ()
+
+
 def _about_motion(
     rule: str,
     rates: Mapping[int, Unknown],
@@ -264,7 +284,7 @@ def _about_motion(
     goal: Iterable[Claim] = (),
     proofs: Iterable[Proof | InProportion] = (),
     counts: tuple[Unknown, Unknown] | None = None,
-    links: Iterable[Link] = (),
+    links: Iterable[Link | Assumption] = (),
     at_once: bool = False,
     events: Iterable[Jump] = (),
     limits: Mapping[int, Unknown] | None = None,

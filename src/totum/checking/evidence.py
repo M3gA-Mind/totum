@@ -242,7 +242,7 @@ def leave_out(why: object, caller: CodeType, line: int) -> None:
 
 
 STATED_ONLY = (
-    "only `show` and `tells` can be stated without a proof, so far; "
+    "only `show`, `tells`, and `goes` can be stated without a proof, so far; "
     "state what this needs with one of them"
 )
 

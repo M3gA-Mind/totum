@@ -23,6 +23,7 @@ from .names import _theorem_name
 from .network_production import _check_production_statement
 from .rounds import _check_comes_back, _check_handover
 from .rules_cases import _check_cases, _check_each_n, _check_point, _check_witness_terms
+from .rules_goes import _check_goes
 from .rules_methods import _check_tells
 from .rules_motion import (
     _check_eventually,
@@ -76,6 +77,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "comes_back": _check_comes_back,
         "handover": _check_handover,
         "tells": _check_tells,
+        "goes": _check_goes,
         "no_closed_orbit": _check_no_closed_orbit,
         "there_is": _check_point,
         "there_is_by": _check_witness_terms,

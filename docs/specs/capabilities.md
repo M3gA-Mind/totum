@@ -63,9 +63,9 @@ These names are available to every program:
 
 `describe`, `det`, `digits`, `dna`, `dot`, `double`, `electron`, `emerges`, `encloses`.
 
-`enclosure`, `ending`, `essential`, `event`, `eventually`, `exact`, `exact_log`, `exchange`, `exp`, `field`, `first_order`, `for_each_n`.
+`enclosure`, `ending`, `either`, `either_fixed`, `essential`, `event`, `eventually`, `exact`, `exact_log`, `exchange`, `exp`, `field`, `first_order`, `for_each_n`.
 
-`formula`, `fresnel`, `geometric_sum`, `given`, `goes_by`, `goes_on`, `greatest`, `gronwall`, `happens`.
+`formula`, `fresnel`, `geometric_sum`, `given`, `goes`, `goes_by`, `goes_on`, `greatest`, `gronwall`, `happens`.
 
 `handed_over`, `hits`, `hopf_at`, `increases`, `integer`, `integral`, `integral_substitution`, `ion`, `joined`, `kept`, `lasts`.
 

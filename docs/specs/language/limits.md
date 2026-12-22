@@ -217,13 +217,15 @@ claim that it cannot show, with a case if it finds one.
   metric and pass that metric to `Curvature`. See [changing metric coordinates](../language.md#changing-metric-coordinates).
 - `least` and `greatest` take written-out polynomials in unknowns. There is no set type.
   See [least and greatest](../finite-sets.md) for the limits on changes and substitutions.
+- [`goes`](../goes.md#limits) is no link of any rule but another `goes`. A number of one of its ways is a formula, never
+  where something settles. An assumed `always` is never refuted by a moment that is sure to come.
 - [Indexed sums and products](../series.md#indexed-families-sums-and-products) use one symbolic
   length and polynomial terms. The ranges start at zero and can include the next index. Arbitrary
   intervals, nested folds and symbolic extrema are outside this rule.
 - A theorem that speaks of unknowns has to show something about them on some path, or it is refused. An unproved
   theorem also needs `@theorem(example=[x == 2, ...])`; Totum checks the givens and goals at those exact values.
-  A theorem that shows only methods (`tells`) has no such check, since no exact instance follows a method
-  through time, so it needs no example.
+  A theorem that shows only methods (`tells`) or how motions go (`goes`) has no such check, since no exact
+  instance follows a method or a whole life through time, so it needs no example.
   This catches a false goal but does not prove it for every value. `encloses` also checks an exact start against
   its verified tube, and `reaches` checks a verified path from its starting box. With `example_time`,
   `happens` checks the endpoint goal and `settles` checks its bound and direction over a finite run.

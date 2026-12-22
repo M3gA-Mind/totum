@@ -82,6 +82,9 @@ from totum.motions.discovery import reasons as reasons
 from totum.motions.discovery import rising as rising
 from totum.motions.flows import encloses as encloses
 from totum.motions.flows import enclosure as enclosure
+from totum.motions.goes import either as either
+from totum.motions.goes import either_fixed as either_fixed
+from totum.motions.goes import goes as goes
 from totum.motions.joins import handed_over as handed_over
 from totum.motions.method_proofs import tells as tells
 from totum.motions.methods import answers as answers

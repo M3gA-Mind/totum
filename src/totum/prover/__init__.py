@@ -194,6 +194,7 @@ from totum.prover.integrals.records import _ends_gap as _ends_gap
 from totum.prover.integrals.records import _ordered_ends as _ordered_ends
 from totum.prover.integrals.windows import abs_wave_integral as abs_wave_integral
 from totum.prover.motion import ABOUT_NUMBERS as ABOUT_NUMBERS
+from totum.prover.motion import Assumption as Assumption
 from totum.prover.motion import Convergence as Convergence
 from totum.prover.motion import Indexed as Indexed
 from totum.prover.motion import Jump as Jump

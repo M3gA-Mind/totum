@@ -509,7 +509,7 @@ def _choices_hold(word: str, moving: Iterable[int], assumed: Sequence[Claim] | N
     with neither: if it is still shown, it holds at every moment, and the formula it made too.
     `assumed` holds what the word takes for true at every moment, its `throughout`.
     """
-    if word != "tells" and stating():
+    if word not in ("tells", "goes") and stating():
         raise ChemError(_STATED_ONLY)
     numbers = frozenset(moving)
     about = [one for one in _now.choices or () if _mentions(one.shown.of, numbers)]

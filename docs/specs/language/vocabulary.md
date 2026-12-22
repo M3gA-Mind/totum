@@ -116,7 +116,7 @@ The plainest claims, and the words that begin a proof for every case. See [claim
 | `@theorem`, `@theorem(example=[x == 2, ...], example_time=...)` | checks that a function returns `True`; a theorem can be called inside another claim. An example checks its stated goals at exact values or against a verified bounded motion path, but is not a proof for every value. For `happens` and `settles`, `example_time` asks for a verified finite run from those values |
 | `there_is(claim, witness=None)`, `refutes(theorem, witness=None)` | [exhibit a polynomial term](claims.md#existential-claims-and-refutations) meeting a claim, or exhibit an exact point where a numerical theorem fails. Either can search for an exact rational point when the witness is omitted; the certificate checker evaluates the point again |
 | `sorry(why)` | stands in for a step of a proof that is [still missing](../sorry.md) |
-| `with stated(why):` | `show` and `tells` inside it [state a piece](../sorry.md#stating-a-piece) for every case and show nothing; what is shown from it rests on it, also in the [certificate](../certificates.md#open-statements) |
+| `with stated(why):` | `show`, `tells`, and `goes` inside it [state a piece](../sorry.md#stating-a-piece) for every case and show nothing; what is shown from it rests on it, also in the [certificate](../certificates.md#open-statements) |
 | `unknown(name, unit, above=, below=, between=, whole=, role=, description=, definition=)` | an unknown with a role and meaning, and optional strict bounds, a closed interval, or whole-number kind; `definition` makes a derived name return its formula directly |
 | `measured_unknown(name, value)` | an unknown within a measured quantity's closed bounds; proofs that use it rest on the measurement |
 | `motion([(state, rate), ...])`, `motion_a + motion_b` | reusable state rates accepted by motion proofs; addition sums rates of shared states; `model.equilibrium(state)` derives a coordinate of a nonsingular affine system of up to six states |
@@ -182,6 +182,9 @@ Words that look for what a motion keeps, or follow a motion from a box. See [fin
 | `tells(rates, start, endings, method)` | [shows](../methods.md) that one method says how a motion ends, for every exact start, and always stops |
 | `ending(name, says(...), some)`, `says(once, always, for_each)` | [one way](../methods.md#what-an-ending-is) in which a motion can go, and what that means |
 | `asks(claim, yes, no)`, `goes_on(to)`, `goes_by(theorem)`, `answers(ending, because, some)` | [what a method is made of](../methods.md#what-a-method-is): a question, a step, the method of another theorem, and an answer |
+| `goes(rates, start, ways, assuming, throughout, by, exact)` | [shows](../goes.md) that each motion from a start, that goes as `assuming` says, goes one of `ways` for the rest of its life, with no method |
+| `either_fixed(claim, yes, no)`, `either(claim, yes, no, bounded, for_good, clock, after)` | [a split](../goes.md#splits) for `by` of `goes`: of the fixed numbers by a comparison, or of the motions by the whole life of a claim, each side a theorem that used `goes` |
+| `that_says.where([(N, f)])` | a part of what `goes` assumes, with a formula of what never changes for each number of its `for_each`, for `because` of a way |
 
 ## Laws and reductions
 

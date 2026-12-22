@@ -249,11 +249,12 @@ def theorem(
             )
         if examples and not checked and _speaks_of_unknowns(function):
             raise ChemError(f"theorem '{name}' gives an example but shows no goal to check there")
-        # A method that tells how a motion ends is about every start at once, and no exact-instance
-        # checker follows one through time, so a theorem that shows nothing else cannot be given a
-        # checked instance: it stays a gap, which the plan lists, as `stated` says.
+        # A method that tells how a motion ends is about every start at once, and so is how each
+        # motion goes for the rest of its life (`goes`). No exact-instance checker follows one
+        # through time, so a theorem that shows nothing else cannot be given a checked instance:
+        # it stays a gap, which the plan lists, as `stated` says.
         only_methods = bool(shown) and all(
-            isinstance(one, Shown) and one.rule == "tells" for one in shown
+            isinstance(one, Shown) and one.rule in ("tells", "goes") for one in shown
         )
         if evidence.sorry and _speaks_of_unknowns(function) and not checked and not only_methods:
             raise ChemError(
@@ -289,6 +290,7 @@ _PROVING = (
     "periodic_orbit",
     "hopf_at",
     "tells",
+    "goes",
     "gronwall",
     "lift_angle",
     "no_closed_orbit",

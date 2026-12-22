@@ -150,10 +150,21 @@ class _Method:
         placed.ask_for(other.given, node["given"])
         placed.ask_for_bounds(node["bounds"])
 
-    def _say(self, node: Json, facts: list[Claim]) -> None:
-        """The method stops with an answer, and what that says is shown of the motion."""
-        _only(node, ("say", "some", "value", "says"), "an answer has a field that is not read")
-        s, which = self.s, node["say"]
+    def _say(
+        self,
+        node: Json,
+        facts: list[Claim],
+        word: str = "say",
+        throughout: Sequence[Claim] = (),
+        assumed: Sequence[Ending] = (),
+    ) -> None:
+        """The method stops with an answer, and what that says is shown of the motion.
+
+        "goes" shows one of its ways so, with `word` "way", and with what holds at every moment and
+        what it assumes of the motion, which a `joined` of its own may take (`_check_joined`).
+        """
+        _only(node, (word, "some", "value", "says"), "an answer has a field that is not read")
+        s, which = self.s, node[word]
         _ask(type(which) is int and 0 <= which < len(s.endings), "there is no such ending")
         ending = s.endings[which]
         chosen = {atom: _polynomial(of, len(s.atoms)) for atom, of, _ in node["some"]}
@@ -184,7 +195,11 @@ class _Method:
             limits = {atom: _polynomial(of, len(s.atoms)) for atom, of in proof["limits"]}
             _ask_unknowns(s.atoms, limits)
             _ask(len(limits) == len(proof["limits"]), "one unknown stands for two limits")
-            _ask(not limits.keys() & (fixed | s.rates.keys()), "a limit is not any number")
+            # Nor is it a number of an assumption, which a link may put another formula in for.
+            assumes = {n for one in assumed for n in one.some.union(*(p.each for p in one.says))}
+            _ask(
+                not limits.keys() & (fixed | s.rates.keys() | assumes), "a limit is not any number"
+            )
             _ask(all(s.atoms[n].above is None for n in limits), "a limit has a bound")
             one = Statement(
                 "joined",
@@ -192,12 +207,13 @@ class _Method:
                 given=[*facts, *named],
                 always=part.always,
                 start=s.start,
-                throughout=[],
+                throughout=list(throughout),
                 goal=part.goal,
                 rates=s.rates,
                 fixed=fixed | limits.keys(),
                 at_once=proof["at_once"],
                 limits=limits,
+                assumed=list(assumed),
             )
             _check_joined(one, proof, self.before)
             s.bounds |= one.bounds

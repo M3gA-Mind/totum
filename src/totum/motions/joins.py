@@ -23,6 +23,7 @@ from totum.checking.evidence import assume, keep_shown, settle, use_theorem
 from totum.errors import ChemError
 from totum.prover import (
     NUMBER_PREMISES,
+    Assumption,
     Claim,
     Link,
     Placed,
@@ -102,7 +103,7 @@ class _Told:
         finally:
             _now.given[:] = before
 
-    links: list[Link] = field(default_factory=list)
+    links: list[Link | Assumption] = field(default_factory=list)
     later: bool = False
     """Whether the moment that we have come to is a later one than the first."""
 
@@ -218,8 +219,22 @@ def _joined(
     return True
 
 
+@dataclass(frozen=True)
+class Assumed:
+    """One part of what `goes` assumes of its motion, to be taken for true in a chain.
+
+    `which` is the assumption and its part, by their places, and `each` what is put in for each
+    number of its `for_each`. `goes` makes these, and only its chains take them.
+    """
+
+    which: tuple[int, int]
+    once: tuple[Claim, ...]
+    always: tuple[Claim, ...]
+    each: Mapping[int, Unknown]
+
+
 def put_together(
-    placed: Sequence[Placed],
+    placed: Sequence[Placed | Assumed],
     changing: dict[int, Unknown],
     begun: Sequence[Claim],
     nature: Sequence[Claim],
@@ -252,6 +267,7 @@ def put_together(
         told.waiting = {
             _limit_here(number, one).number
             for one in placed
+            if isinstance(one, Placed)
             for shown in one.of.shown
             if isinstance(shown, Shown)
             for number in shown.limits
@@ -267,7 +283,7 @@ def put_together(
                 )
         waited: list[Claim] = []
         for one in placed:
-            waited += _follow(told, one)
+            waited += _assume(told, one) if isinstance(one, Assumed) else _follow(told, one)
         # What was reached by waiting is a goal too. It is known, so showing it again is quick.
         goal = [*told.now, *at_last] if told.later and example is not None else [*at_last]
         if told.later and not goal:
@@ -529,6 +545,11 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
     def one(shown: Shown) -> list[Claim]:
         if shown.rule in NUMBER_PREMISES:
             return _about_numbers(told, placed, shown)
+        if shown.rule == "goes":
+            raise ChemError(
+                f"theorem '{placed.of.name}' says how each motion goes for the rest of its life, "
+                "and only another `goes` builds on that, with `either` or `either_fixed`"
+            )
         if shown.rule == "encloses" and told.later:
             raise ChemError(
                 f"theorem '{placed.of.name}' encloses a motion from its exact start, so put "
@@ -562,6 +583,40 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
             "state what it shows with `show`, `lasts`, `happens`, or `settles`"
         )
     _all_that_fit(placed, about, one)
+    return waited
+
+
+def _assume(told: _Told, one: Assumed) -> list[Claim]:
+    """Take for true a part of what `goes` assumes. Gives what it waits for, as `_follow` does.
+
+    Its `always` is true at every moment, so from here on. With `once`, it is so for a motion
+    that does not end first, from a moment at which `once` is true. While nothing has been waited
+    for, that is where the chain goes on. Once it has, that moment may be an earlier one: the chain
+    goes on from the later of the two, at which only `always` is known (`_assume` in
+    `certificates/rules_motion.py`).
+    """
+    with told.at(False):
+        for number, value in one.each.items():
+            text = _names[number].text
+            if _mentions(value, told.rates.keys() | told.waiting):
+                raise ChemError(
+                    f"{text} is put in as '{value}', which may change. An assumption is put in for "
+                    "with what never changes: the fixed numbers and those of the way"
+                )
+            if not _is_defined(value):
+                raise ChemError(f"{text} is put in as '{value}', which may have no value there")
+        known = tuple(told.known(False))
+        goal = [Claim(_replaced(claim.of, one.each), claim.kind) for claim in one.once]
+        always = [Claim(_replaced(claim.of, one.each), claim.kind) for claim in one.always]
+    told.links.append(Assumption(one.which, dict(one.each), known))
+    waited: list[Claim] = []
+    if goal:
+        told.now.clear()
+        if not told.later:
+            told.now += goal
+            told.later = True
+            waited = goal
+    told.ever += always
     return waited
 
 
