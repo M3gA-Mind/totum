@@ -19,6 +19,7 @@ The [range catalog](../ranges.md) describes how Totum checks these ranges.
 | `hawking_null_stress` | `causal_structure` | The radius is positive, the mass rate is negative, and the advanced-time rate is positive. |
 | `integrated_horizon_focusing_bound` | `causal_structure` | Both cut areas and the finite focusing margin are positive. |
 | `transported_horizon_area_never_shrinks` | `causal_structure` | Both cut areas and the margin are positive. If area fell, the margin is at most the loss. |
+| `background_spectrum` | `gravitational_waves` | The frequency and the expansion rate are above zero, and the share and the strain are not below zero. |
 
 ## Linearised curvature
 
