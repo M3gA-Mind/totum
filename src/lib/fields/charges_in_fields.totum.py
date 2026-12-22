@@ -443,6 +443,82 @@ def relativistic_cyclotron(period, mass_, charge_, field, momentum):
     return agrees(period, relativistic_period(mass_, charge_, field, momentum))
 
 
+_HILLAS = (
+    "A M Hillas, The origin of ultra-high-energy cosmic rays, Annual Review of Astronomy and "
+    "Astrophysics 22, 425 (1984), doi:10.1146/annurev.aa.22.090184.002233; in the form of Kotera "
+    "and Olinto, Annual Review of Astronomy and Astrophysics 49, 119 (2011), arXiv:1101.4256, "
+    "where it reads r_L <= R, that is E <= Z e B R c"
+)
+
+
+def largest_energy(charge_, field, size, moving=1):
+    """The most energy a place of this `size` and `field` can hold on to (Hillas).
+
+    The circle the charge follows must fit inside, which for one whose energy is far above its
+    rest energy means |q| B R c. `moving` is the speed of whatever scatters the charge, as a share
+    of light's: only that share of the limit is reached in practice, and left at 1 this is what
+    the field can hold rather than what a shock can give.
+    """
+    return abs(charge_) * field * size * _c * moving
+
+
+def _a_charge_held_in_a_place(held: bool, energy, charge_, field, size):
+    """The energy, the field, and the size are above zero, and the charge is not zero."""
+    return energy > 0 * energy and field > _zero and size > 0 * size and charge_ != 0 * charge_
+
+
+@law(when=_a_charge_held_in_a_place, source=_HILLAS)
+def stays_in_the_source(held: bool, energy, charge_, field, size):
+    """A place holds a charge only while the circle it follows fits inside it (Hillas).
+
+    That circle has the radius `magnetism.circle_radius` gives, and a charge far above its rest
+    energy carries a momentum of E / c, so the place holds it exactly while E <= |q| B R c. The
+    rest energy is left out, which costs nothing above a few times it.
+
+    Necessary and not sufficient: a place that can hold a charge still has to accelerate it, and
+    one that streams outwards faster than the charge turns leaves it less room than `size`.
+    """
+    radius = _magnetism.circle_radius(energy / _c, charge_, field)
+    return held == (radius <= size)
+
+
+# A microgauss and a kiloparsec, the units the criterion is usually quoted in, and an exavolt of
+# energy, which is what one of each holds a single charge up to.
+_MICROGAUSS, _KILOPARSEC = quantity("1e-10 T"), 1000 * _constants.parsec
+_EXAVOLT = quantity("1 EeV")
+
+
+@theorem
+def a_microgauss_across_a_kiloparsec_holds_about_an_exavolt():
+    """A charge of one stays inside such a place up to 0.93 EeV, the quoted one EeV per charge.
+
+    A hundred times that energy makes a circle 108 kiloparsecs across, far wider than the disc of
+    the Galaxy, which is why the highest-energy cosmic rays are looked for outside it.
+    """
+    most = largest_energy(_e, _MICROGAUSS, _KILOPARSEC) / _EXAVOLT
+    wide = _magnetism.circle_radius(100 * _EXAVOLT / _c, _e, _MICROGAUSS) / _KILOPARSEC
+    return exact("0.92") < most < exact("0.93") and abs(wide - 108) < 1
+
+
+@theorem
+def a_place_holds_a_charge_up_to_that_energy_and_no_further():
+    """It holds one at half the limit and not one at twice it, and a neutral body, a place of no
+    size, and no field at all are outside the law's range.
+
+    Half and twice, rather than the limit itself, because the parsec carries the bound of the
+    astronomical unit: at the limit the circle and the place are the same size to within that.
+    """
+    most = largest_energy(_e, _MICROGAUSS, _KILOPARSEC)
+    case = (_e, _MICROGAUSS, _KILOPARSEC)
+    return (
+        stays_in_the_source(True, most / 2, *case)
+        and stays_in_the_source(False, 2 * most, *case)
+        and not stays_in_the_source.applies(True, most, 0 * _e, _MICROGAUSS, _KILOPARSEC)
+        and not stays_in_the_source.applies(True, most, _e, _MICROGAUSS, 0 * _KILOPARSEC)
+        and not stays_in_the_source.applies(True, most, _e, _zero, _KILOPARSEC)
+    )
+
+
 @theorem
 def going_round_takes_the_time_of_the_formula_whatever_the_speed():
     """Ten times the speed gives a circle ten times as wide in the same time."""
