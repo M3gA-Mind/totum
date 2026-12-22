@@ -277,7 +277,8 @@ def _where_it_is(one: _Method, method: Json) -> None:
     for word in ("place", "so_far"):
         found = [(kind, _polynomial(of, n)) for kind, of in method.get(word, [])]
         _ask(all(kind in _KINDS for kind, _ in found), "a claim is of no known kind")
-        inside = _unknowns(s.atoms, *(of for _, of in found))
+        # A whole number too: one that the method does not have may be any number at each moment.
+        inside = _unknowns_and_wholes(s.atoms, *(of for _, of in found))
         _ask(inside <= one.known | s.rates.keys(), "where a method is, is made of what it has")
         setattr(one, word, found)
     tau = method.get("tau")
@@ -410,6 +411,15 @@ def _step(
                 "a root or one over something there is the same one here",
             )
             continue
+        if atom.kind == "whole":
+            # `Placed` put in a whole formula for it. It is a number that never changes there, so
+            # here it is made of the numbers of the method, which do not change during the step.
+            _ask(
+                _unknowns_and_wholes(s.atoms, value) <= one.known
+                and _atoms_in(value) <= plain.exist,
+                "what does not move there is made of the numbers of the method",
+            )
+            continue
         if atom.kind != "unknown":
             continue
         if there in other.rates:
@@ -430,7 +440,8 @@ def _step(
             # One that is fixed there never changes, and one that is neither may be any number at
             # each moment: a number that the method has is either.
             _ask(
-                _unknowns(s.atoms, value) <= one.known and _atoms_in(value) <= plain.exist,
+                _unknowns_and_wholes(s.atoms, value) <= one.known
+                and _atoms_in(value) <= plain.exist,
                 "what does not move there is made of the numbers of the method",
             )
     _ask(

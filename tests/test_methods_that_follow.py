@@ -1110,3 +1110,82 @@ def test_the_second_checker_asks_for_the_time_of_a_method_that_moves_on(
     data, _, method = method_of(follows)
     method["tau"] = None
     assert why(data) == "a method that moves on says which of its numbers is its time"
+
+
+# --- Whole numbers (ADR 108) ---
+
+
+def _move_on(node: Any) -> Any:
+    """The first step of a method that moves on."""
+    if isinstance(node, dict):
+        if "move_on" in node:
+            return node
+        found = [_move_on(one) for one in node.values()]
+    elif isinstance(node, list):
+        found = [_move_on(one) for one in node]
+    else:
+        return None
+    return next((one for one in found if one is not None), None)
+
+
+def _with_a_whole_number_there(value: Any) -> dict[str, Any]:
+    """The file of `FOLLOWS`, with a whole number k in the `lasts` that a step stays by, and one m
+    in the method, which is no number of the method: m is in nothing that the method says. The
+    step puts `value(m)` in for k."""
+    data = written(ran(DECAY + FOLLOWS))
+    names = {one["name"]: one["shows"][-1] for one in data["theorems"]}
+    stays = data["statements"][names["it_stays_up_for_a_while"]]
+    told = data["statements"][names["it"]]
+    size = len(told["atoms"])
+
+    def pad(node: Any) -> None:
+        """Each proof that puts formulas in for the method's own atoms gets an entry for m."""
+        if isinstance(node, dict):
+            into = node.get("into")
+            if isinstance(into, list) and len(into) == size and "statement" not in node:
+                into.append(None)
+            for one in node.values():
+                pad(one)
+        elif isinstance(node, list):
+            for one in node:
+                pad(one)
+
+    pad(told)
+    stays["atoms"].append({"whole": "k"})
+    told["atoms"].append({"whole": "m"})
+    _move_on(told["method"])["stays"]["into"].append(value(size))
+    return data
+
+
+def test_a_whole_number_there_is_made_of_the_numbers_of_the_method() -> None:
+    """m may be another whole number at each moment, so the step would use the `lasts` for a k
+    that jumps. A whole number of the step theorem is a number that never changes there."""
+    data = _with_a_whole_number_there(lambda m: [["1", [[m, 1]]]])
+    assert why(data) == "what does not move there is made of the numbers of the method"
+    fixed = _with_a_whole_number_there(lambda m: [["3", []]])
+    assert certificates.check(fixed).problems == []
+
+
+def test_lasts_for_takes_no_whole_number() -> None:
+    timed = """
+x, s, a, h = (unknown(name) for name in ("x", "s", "a", "h"))
+k = unknown("k", whole=True)
+
+
+@theorem
+def it_gets_through_a_while():
+    with given(h > 0, a > 0, k > 0):
+        return lasts_for(
+            h,
+            [(x, RATE), (s, 1)],
+            clock=s,
+            box=[(x, 0, a)],
+            always=[x > 0],
+            never_falls=[a - x >= 0],
+            at_end=[x > 0, x <= a],
+        )
+"""
+    assert problem(timed.replace("RATE", "-k * x")) == (
+        "the rates of `lasts_for` are made of unknowns, roots, one over, e, logs, and waves only, "
+        "and not of k"
+    )

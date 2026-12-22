@@ -143,3 +143,7 @@ stops, as before. No proof about numbers leans on the motion, so it stops also f
 - **`lasts_for` inside `joined`**, and a box whose ends move or are not polynomials of fixed unknowns.
 - **A step theorem whose root or division is another formula here** than the one it is of there. The prover writes
   the same atom, so this is only a limit on hand-written certificates.
+- **Whole numbers** ([ADR 108](0108-whole-numbers-in-motions.md)). `lasts_for` takes none, in the prover and the
+  second checker. A whole number of the `lasts` that a step stays by is put in only as a whole formula of the numbers
+  of the method, which do not change during the step (`_step`), and a place names a whole number only if the method
+  has it.
