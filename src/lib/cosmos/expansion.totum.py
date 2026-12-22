@@ -4,8 +4,11 @@
 in the past. The measured numbers depend on the standard model of cosmology, in which most
 matter is dark and most energy is dark energy. Nobody knows what either one is. Planck's matter
 and baryon parameters, today's expansion rate, and the redshift at last scattering carry
-their measured bounds. Fixsen's background temperature gives the temperature of the glow today.
+their measured bounds. Fixsen's background temperature gives the temperature of the glow today,
+and Planck's fitted equation of state says how nearly dark energy behaves as a constant.
 """
+
+from fractions import Fraction as _Fraction
 
 _constants = use("constants")
 _c = _constants.speed_of_light
@@ -140,6 +143,179 @@ def _flat_range(scaled_h2, size, matter):
 def flat_friedmann(scaled_h2, size, matter):
     """For flat space with matter and vacuum only, a^4 (H/H0)^2 is m a + (1 - m) a^4."""
     return scaled_h2 == _friedmann_terms(size, matter, 0, 0, 1 - matter)
+
+
+# Dark energy as a fluid: what it pushes with, and how it thins as space grows. Chevallier and
+# Polarski write the scaling solution as rho proportional to x^m with m = -3 (1 + w); Linder gives
+# the two-parameter form of w(a) that Planck fits.
+_FLUID_SOURCE = (
+    "Chevallier and Polarski (2001), doi:10.1142/S0218271801000822, and Linder (2003), "
+    "doi:10.1103/PhysRevLett.90.091301"
+)
+_pressure, _density, _density_slope, _state = (
+    unknown(name) for name in ("pressure", "density", "density slope", "w")
+)
+
+# Planck fits a constant equation of state, with the time-varying part held at zero, together with
+# baryon acoustic oscillations and type Ia supernovae.
+dark_energy_state = measured("-1.03(3)", _PLANCK)
+
+
+def _pressing(pressure, density, state):
+    """The density is positive."""
+    return (density > 0,)
+
+
+@law(when=_pressing, over=(_pressure, _density, _state), source=_FLUID_SOURCE)
+def equation_of_state(pressure, density, state):
+    """What a fluid pushes with, as a share of what it weighs: p = w rho.
+
+    The share is w. Pressureless matter has w = 0, radiation w = 1/3, and a cosmological
+    constant w = -1. What makes expansion speed up needs w below -1/3.
+    """
+    return pressure == state * density
+
+
+def _thinning(density_slope, density, size, state):
+    """Distances and the density are positive."""
+    return size > 0, density > 0
+
+
+@law(when=_thinning, over=(_density_slope, _density, _a, _state), source=_FLUID_SOURCE)
+def dilution(density_slope, density, size, state):
+    """How a fluid thins as space grows: a drho/da = -3 (1 + w) rho.
+
+    This is the other half of Friedmann's system, energy conservation for a fluid whose
+    pressure is `state` times its density. `density_slope` is the derivative of the density
+    with respect to `size`. For constant w it gives a density proportional to
+    size^(-3 (1 + w)), which is what `density_at` returns.
+    """
+    return size * density_slope == -3 * (1 + state) * density
+
+
+def _unchanging(density_slope, density, size):
+    """Distances and the density are positive."""
+    return size > 0, density > 0
+
+
+@law(
+    when=_unchanging,
+    over=(_density_slope, _density, _a),
+    from_=[(dilution, (_density_slope, _density, _a, -1))],
+    example=[_density_slope == 0, _density == 1, _a == 1],
+)
+def vacuum_density_is_constant(density_slope, density, size):
+    """A fluid that pushes as hard as it weighs, w = -1, keeps its density as space grows."""
+    return density_slope == 0
+
+
+def dilution_power(state=dark_energy_state):
+    """How fast a fluid with this equation of state thins: 3 (1 + w)."""
+    return 3 * (1 + state)
+
+
+def friedmann_power(state):
+    """The power of `size` that such a fluid adds to a^4 (H/H0)^2: 1 - 3 w."""
+    return 1 - 3 * state
+
+
+def _whole_power(power):
+    """That power as a whole number, refusing any other: only whole powers stay exact."""
+    if not isinstance(power, int | _Fraction) or power.denominator != 1:
+        raise ChemError(
+            f"a fluid thins as a whole power of distances only where 3 (1 + w) is a whole "
+            f"number, and here it is {power}: ask `dilution` about any other equation of state"
+        )
+    return int(power)
+
+
+def density_at(density_now, size, state):
+    """What such a fluid weighed when distances were `size` of today's.
+
+    The solution of `dilution` for constant w. Only whole powers of distance are exact, so an
+    equation of state away from a third of a whole number is refused rather than rounded; Planck's
+    own fitted value is one of those, and `dilution` is the way to ask about it.
+    """
+    if not size > 0:
+        raise ChemError(f"distances must be above zero: they are {size}")
+    return density_now / size ** _whole_power(dilution_power(state))
+
+
+def state_parameter_at(size, now, drift):
+    """Linder's two-parameter equation of state, w(a) = w0 + wa (1 - a).
+
+    `now` is w0, the value today, and `drift` is wa, how much larger w was when space was small.
+    A cosmological constant has w0 = -1 and wa = 0. Planck fits this form with wa free as well;
+    `dark_energy_state` is its fit with wa held at zero.
+    """
+    return now + drift * (1 - size)
+
+
+@theorem
+def a_constant_equation_of_state_thins_a_fluid_as_a_power_of_distances():
+    """Matter, radiation, and a fluid that thins like curvature each solve the fluid equation."""
+    with given(_a > 0):
+        return all(
+            dilution(change(density, [(_a, 1)]), density, _a, state)
+            for density, state in (
+                (1 / _a**3, 0),
+                (1 / _a**4, exact("1/3")),
+                (1 / _a**2, exact("-1/3")),
+            )
+        )
+
+
+@theorem
+def the_four_terms_of_the_friedmann_sum_are_four_equations_of_state():
+    """Radiation, matter, curvature and vacuum are w = 1/3, 0, -1/3 and -1.
+
+    Curvature is not a fluid, but it enters the sum exactly as one with w = -1/3 would.
+    """
+    powers = tuple(friedmann_power(state) for state in (exact("1/3"), 0, exact("-1/3"), -1))
+    return powers == (0, 1, 2, 4) and show(
+        _friedmann_terms(_a, _m, _r, _k, _dark)
+        == _r * _a ** powers[0]
+        + _m * _a ** powers[1]
+        + _k * _a ** powers[2]
+        + _dark * _a ** powers[3]
+    )
+
+
+@theorem
+def planck_measures_dark_energy_close_to_a_cosmological_constant():
+    """Planck 2018 VI, with supernovae and acoustic oscillations, gives w0 = -1.03 +- 0.03.
+
+    The reading agrees with -1, and it thins dark energy at under a sixth of the rate at which
+    matter thins. The bound here is the one that `measured` carries, which is wider than Planck's
+    own one-sigma error.
+    """
+    return agrees(dark_energy_state, exact(-1)) and abs(dilution_power()) * 6 < dilution_power(0)
+
+
+@theorem
+def matter_thins_with_the_volume_and_a_cosmological_constant_not_at_all():
+    """Halve every distance and matter is eight times denser, while vacuum energy is unchanged."""
+    half = exact("1/2")
+    return (
+        density_at(1, half, 0) == 8
+        and density_at(1, half, exact("1/3")) == 16
+        and density_at(1, half, -1) == 1
+        and state_parameter_at(1, exact("-9/10"), exact("-1/5")) == exact("-9/10")
+        and state_parameter_at(0, exact("-9/10"), exact("-1/5")) == exact("-11/10")
+    )
+
+
+@theorem
+def the_fluid_laws_refuse_a_universe_with_nothing_in_it():
+    """A fluid of no density, and distances of no size, are outside their ranges."""
+    return (
+        equation_of_state(-1, 1, -1)
+        and not equation_of_state.applies(0, 0, 0)
+        and dilution(0, 1, 1, -1)
+        and not dilution.applies(0, 1, 0, -1)
+        and vacuum_density_is_constant(0, 1, 1)
+        and not vacuum_density_is_constant.applies(0, 0, 1)
+    )
 
 
 def expansion_squared(size, matter, radiation, curvature):

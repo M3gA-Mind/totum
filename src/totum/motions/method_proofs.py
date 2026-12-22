@@ -56,6 +56,7 @@ from totum.prover import (
     _replaced,
     _said_of_fixed,
     _unknowns_in,
+    _wholes_in,
 )
 
 
@@ -240,8 +241,8 @@ class _Going:
         return shown
 
     def has(self, formulas: Sequence[Unknown], what: str) -> None:
-        """Refuse a formula with an unknown that the method knows nothing of."""
-        for one in _unknowns_in(formulas):
+        """Refuse a formula with an unknown, or a whole number, that the method knows nothing of."""
+        for one in [*_unknowns_in(formulas), *_wholes_in(formulas)]:
             if one.number not in self.known:
                 why = (
                     "moves, and the method has only its start"
@@ -291,12 +292,15 @@ def _given(facts: Iterable[Claim]) -> Iterator[None]:
 
 
 def _ask_computable(formulas: Sequence[Unknown], what: str) -> None:
-    """Refuse what cannot be worked out exactly with sums, products, and divisions."""
+    """Refuse what cannot be worked out exactly with sums, products, and divisions.
+
+    A whole number of the start can: it is a fraction that never changes.
+    """
     for formula in formulas:
         parts = [formula.top, *(key.base for key in formula.below)]
         names = [_names[n] for part in parts for monomial in part for n, _ in monomial]
         for name in names:
-            if not _is_ordinary_name(name):
+            if not (_is_ordinary_name(name) or (name.whole and not name.whole_turn)):
                 raise ChemError(
                     f"{what}, and a method cannot work out '{name.text}' exactly. It has only "
                     "sums, products, and divisions. Compare squares in place of a root"
@@ -411,7 +415,7 @@ def tells(
     going = _Going(changing, begun, ways, first, kept, count, {*exact, *first}, caller, waits=[])
     for number, value in first.items():
         text = f"{_names[number].text} is '{value}' at first"
-        for one in _unknowns_in([value]):
+        for one in [*_unknowns_in([value]), *_wholes_in([value])]:
             if one.number not in exact:
                 raise ChemError(f"{text}, but {one.text} is no exact number of the start")
         _ask_computable([value], text)
@@ -488,13 +492,17 @@ def _exact_numbers(
     fixed: Sequence[Claim],
     not_exact: set[int],
 ) -> set[int]:
-    """The exact numbers of the start: every unknown that is spoken of and has no other part."""
+    """The exact numbers of the start: every unknown that is spoken of and has no other part.
+
+    A whole unknown is one too: a whole number is a fraction, and it never changes.
+    """
     spoken = [*changing.values(), *(claim.of for claim in (*begun, *fixed))]
     spoken += [c.of for one in ways for part in one.parts for c in (*part.once, *part.always)]
     found = {one.number for one in _unknowns_in(spoken)} - not_exact
     for number in sorted(found):
         if not _is_ordinary_name(_names[number]):
             raise ChemError(f"{_names[number].text} is no plain unknown, so it is no exact number")
+    found |= {one.number for one in _wholes_in(spoken)} - not_exact
     for one in ways:
         for part in one.parts:
             for claim in (*part.once, *part.always):
