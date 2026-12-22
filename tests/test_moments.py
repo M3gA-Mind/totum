@@ -1201,3 +1201,84 @@ def never():
         "the moment may never come: say it in a `given` around `same_for_all`, where it is claimed "
         "and shown"
     )
+
+
+# --- A way with `by` or `first`, and what `goes` assumes (integration review 2, B2) -------------
+
+FIRST_AFTER_ASSUMED = """
+x, y = unknown("x"), unknown("y")
+moving = [(x, 1), (y, 1)]
+gets_on = says(once=[x >= 5], always=[y >= 0])
+early = ending("it is above zero at first", says(once=[y >= 0], first=x - 1 >= 0))
+
+
+@theorem
+def it():
+    return goes(
+        moving, [x == 0, y == -3], [early], assuming=[gets_on], by=answers(early, [gets_on])
+    )
+"""
+
+BY_AFTER_ASSUMED = """
+x, t = unknown("x"), unknown("t")
+moving = [(x, 1), (t, 1)]
+far = says(once=[x >= 5, 1 - t >= 0])
+soon = ending("it gets far soon", says(once=[x >= 5], by=(t, 1)))
+
+
+@theorem
+def it():
+    return goes(
+        moving,
+        [x == 0, t == 0],
+        [soon],
+        assuming=[far],
+        throughout=[x <= 3],
+        by=answers(soon, [far]),
+    )
+"""
+
+
+@pytest.mark.parametrize(
+    ("program", "way"),
+    [(FIRST_AFTER_ASSUMED, "it is above zero at first"), (BY_AFTER_ASSUMED, "it gets far soon")],
+)
+def test_a_way_with_a_moment_waits_for_nothing_that_is_assumed(
+    program: str, way: str, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """x = t and y = t - 3. The assumption that x gets to 5 and y >= 0 from then on is true of this
+    motion, but the first moment of x - 1 >= 0 is t = 1, where y = -2. And an assumed moment comes
+    only unless the motion ends first, with no deadline: cut at x = 3, x never gets to 5, though
+    the motion is still going on at t = 1. Both files are those the prover wrote before."""
+    assert problem(program) == (
+        f"for the answer '{way}', with `by` or `first`, no link waits for what is assumed, so far: "
+        "an assumed moment comes only unless the motion ends first, by no deadline, and the first "
+        "moment of something may come before it"
+    )
+    from totum.motions import goes
+
+    monkeypatch.setattr(goes, "_ask_no_wait_for_assumed", lambda *_: None)
+    data = written(program)
+    monkeypatch.undo()
+    assert certificates.check(data).problems == [
+        "it: with `by` or `first`, no link waits for what is assumed, so far"
+    ]
+
+
+def test_a_way_with_a_first_moment_takes_an_assumption_that_is_so_at_every_moment() -> None:
+    """An assumed part with only `always` is so at every moment, so at the first one too."""
+    program = """
+x, y = unknown("x"), unknown("y")
+moving = [(x, 1), (y, 1)]
+above = says(always=[y >= -5])
+early = ending("it is above minus five at first", says(once=[y >= -5], first=x - 1 >= 0))
+
+
+@theorem
+def it():
+    return goes(moving, [x == 0, y == -3], [early], assuming=[above], by=answers(early, [above]))
+"""
+    assert said(written(program))["it"][-1] == (
+        "if at some moment, at the start or later, x - 1 >= 0, then at the first such moment: "
+        "y + 5 >= 0"
+    )

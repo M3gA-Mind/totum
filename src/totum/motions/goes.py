@@ -218,6 +218,7 @@ class _Ways(_Going):
                     f"{what}, `because` takes theorems by name, and parts of what is assumed, and "
                     f"not {one!r}"
                 )
+        _ask_no_wait_for_assumed(part, placed, what)
         for one in placed:
             if isinstance(one, Placed):
                 use_theorem(one.of.name, one.of.evidence, self.caller, assumed=False)
@@ -290,6 +291,20 @@ class _Ways(_Going):
 
 
 # --- The word. ---
+
+
+def _ask_no_wait_for_assumed(part: Says, placed: Sequence[object], what: str) -> None:
+    """With `by` or `first`, no link of a way waits for what is assumed, so far. An assumed moment
+    comes only unless the motion ends first, by no deadline, and the first moment of something may
+    come before it. A part with only `always` is so at every moment, and may be taken."""
+    if (part.by is not None or part.first is not None) and any(
+        isinstance(one, Assumed) and one.once for one in placed
+    ):
+        raise ChemError(
+            f"{what}, with `by` or `first`, no link waits for what is assumed, so far: an "
+            "assumed moment comes only unless the motion ends first, by no deadline, and the "
+            "first moment of something may come before it"
+        )
 
 
 def goes(

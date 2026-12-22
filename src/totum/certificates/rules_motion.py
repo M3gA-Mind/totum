@@ -1173,6 +1173,13 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
         if "assumed" in link:
             reached, always = _assume(s, link, at, settled, advanced)
             if reached is not None:
+                # An assumed moment comes only unless the motion ends first, and has no deadline;
+                # and the first moment of something may come before it. ADR 109 argues for links
+                # that are theorems with a deadline, and for no link that waits with `first`.
+                _ask(
+                    cut is None and tick is None,
+                    "with `by` or `first`, no link waits for what is assumed, so far",
+                )
                 begun, now = [], reached
                 waits = advanced = True
                 sure = False  # It comes only for a motion that goes on for ever.
