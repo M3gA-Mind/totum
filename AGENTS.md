@@ -151,7 +151,8 @@ Do not hack things up, here or in the library. No hot fixes and no shortcuts.
   against known values, and says where measured numbers come from.
 - **Map first.** Give a proposed library program a row under its layer in
   [the planned-program map](docs/specs/world/gaps.md#planned-programs) before writing it.
-  Move the row to `docs/specs/world.md` and mark it `defined` in the change that writes it.
+  Move the row to its layer's page in `docs/specs/world/`, which `docs/specs/world.md` lists, and mark it
+  `defined` in the change that writes it.
   Experiments wait until every program they need is `defined`.
 - **A range is never optional.** Give a law its range with `@law(when=...)` if it can be
   computed. List it in `docs/specs/ranges.md` in the words of its docstring, and show the library
@@ -235,7 +236,7 @@ someone who has never seen the code can read what it does, how to use it, and wh
 | a word of the language, or what one does | `docs/specs/language.md`: its row under Vocabulary, its section, and Limits |
 | a kind of value, or what can be read from one | `docs/specs/values.md`; a test holds it to every class that `totum` gives |
 | an option of the command, what it prints, or the Python that a program may use | `docs/specs/command.md`; a test holds it to `totum --help` |
-| a program in `src/lib/` | its docstrings, which are its page on the site, its row in `docs/specs/world.md`, and its ranges and reductions in `docs/specs/ranges.md` |
+| a program in `src/lib/` | its docstrings, which are its page on the site, its row on its layer's page in `docs/specs/world/`, and its ranges and reductions in `docs/specs/ranges.md` |
 | something a newcomer should meet early | a section with a program in `docs/learn.md` |
 | what the project can do | `README.md`, with a short example, and `ROADMAP.md` |
 | a kind of claim, or what claims rest on | how the site shows it, in `site/src/`; look at its pages and its playground |
