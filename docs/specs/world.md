@@ -95,7 +95,7 @@ Pass counts, indices and integer charges as integers, such as `0` or `1`. Librar
 | `many_particles` | how many particles are in each one-particle state | adding and removing fermions and bosons; determinants; electrons written as qubits; two atoms that share a pair | any number of places, but every filling is written out | `identical_particles` | defined |
 | `spin_chains` | spins in a ring, each linked to its neighbours | flips that travel as waves; the least energy of a ring in a field; the order that is lost where the field matches the link | rings of 3 to 7 spins for the least energy, and the gap of an endless chain; flips in a ring of any size | `angular_momentum` | defined |
 | `path_integrals` | a particle that takes every way there is, with time cut into slices | the sum over every way as steps in time; Newton's path as the one where the phase stands still; the lowest energy of a well | one particle in one dimension, with a potential that does not depend on its speed | `wells` | defined |
-| `quantum_light` | photons counted in each beam, and an atom alone with light | pairs that leave a mirror together; how often photons come together; an atom that trades a photon back and forth | mirrors and boxes that lose nothing | `many_particles` | defined |
+| `quantum_light` | photons counted in each beam, an atom alone with light, and atoms that radiate together | pairs that leave a mirror together; how often photons come together; an atom that trades a photon back and forth; Dicke's rates (r + m)(r - m + 1), up to (n / 2)(n / 2 + 1) for n atoms | mirrors and boxes that lose nothing; Dicke's atoms within a wavelength of each other, with no shift of their levels | `many_particles`, `angular_momentum` | defined |
 
 ## Quantum information
 
