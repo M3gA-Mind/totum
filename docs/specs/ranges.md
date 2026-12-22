@@ -397,6 +397,7 @@ See the [quantum law ranges](ranges/quantum-laws.md) for angular momentum, measu
 | `curie_weiss_antiferromagnet` | `opposite_spins` | The Weiss temperature is above zero, and the sample is at five times it or warmer. |
 | `pauli_paramagnetism` | `opposite_spins` | The electrons are degenerate: kT is at most a hundredth of the Fermi energy. |
 | `landau_diamagnetism_of_free_electrons` | `opposite_spins` | The electrons are degenerate: kT is at most a hundredth of the Fermi energy. |
+| `linear_spin_waves` | `opposite_spins` | The coupling is above zero, the neighbours a whole number from 1 up, the spin 1/2, 1, 3/2, ..., and the neighbour average from -1 to 1. |
 | `lever_rule` | `alloys` | The overall composition lies strictly between those of the two phases, the first below. |
 | `miscibility_gap` | `alloys` | The heat of mixing and the temperature are above zero. |
 | `on_the_ideal_lens` | `alloys` | The metals are listed, the first melts lower, and T is between their melting points. |
