@@ -10,11 +10,12 @@ algorithms, and the correction of errors. It builds on `foundations` (`constants
 | Program | What it claims |
 | --- | --- |
 | [`entanglement`](entanglement.totum.py) | When a whole is known and its parts are not: shared bits, a state as matched pairs, noisy pairs, cats, and swapping. |
+| [`erasure`](erasure.totum.py) | The least work to erase a bit, k T ln 2, as a rise in free energy, and the most work a measurement can pay for; checked on a bead in a feedback trap and a one-electron Szilard engine. |
 | [`error_correction`](error_correction.totum.py) | How checks mend a qubit without looking at it, in codes of three to nine qubits. |
 | [`faulty_mending`](faulty_mending.totum.py) | Mending when gates and readings fail too: the loss of a bit summed over every fault, and the size that a target asks for. |
 | [`fault_tolerant_surface_code`](fault_tolerant_surface_code.totum.py) | Logical bit and phase loss under Pauli faults and wrong readings, with exact sums or bounds for any one-qubit stabilizer code. |
 | [`code_thresholds`](code_thresholds.totum.py) | Certified crossings of exact finite-size logical loss curves and a check of the Fowler sizing fit. |
-| [`limits`](limits.totum.py) | How much a measurement learns, how three parts share information, how precisely probes resolve a phase, how fast observables can spread along a chain, and the least work to erase a bit or the most a measurement can pay for. |
+| [`limits`](limits.totum.py) | How much a measurement learns, how three parts share information, how precisely probes resolve a phase, and how fast observables can spread along a chain. |
 | [`nonlocality`](nonlocality.totum.py) | The quantum limit on correlations, two proofs that answers are not waiting to be found, and why no message gets through. |
 | [`physical_qubits`](physical_qubits.totum.py) | Real things as qubits: levels from spin, charge, mass, and g, and the pulses that make each gate. |
 | [`quantum_algorithms`](quantum_algorithms.totum.py) | Asking once about everything: a hidden sum, a search, the Fourier circuit, phases, and the factors of 15. |

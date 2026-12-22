@@ -12,6 +12,8 @@ These laws cover qubits, entanglement, and circuits. The [range catalog](../rang
 | `no_message` | `nonlocality` | The chances of the state add up to 1, and the gate leaves the far qubit alone. |
 | `is_a_fourier_sum` | `quantum_algorithms` | The number of qubits is a whole number, one or more. |
 | `circuits_do_the_same` | `qubits` | The number of qubits is a whole number, one or more. |
+| `erasing_costs_kt_ln2_a_bit` | `erasure` | The work is a plain number, a multiple of k T, and the bits are not below zero. |
+| `information_pays_for_work` | `erasure` | The work, the free energy change, and the information are plain numbers, multiples of k T and nats, and the information is not below zero. |
 | `describes` | `stabilizers` | The checks are as many as the qubits, real, and commuting, and none follows from another. |
 
 ## Finite-size code crossings
