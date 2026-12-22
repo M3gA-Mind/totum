@@ -100,6 +100,14 @@ source("adelberger-2011", "Adelberger et al., Rev. Mod. Phys. 83, 195", year=201
 source("al-ramadhan-gidley-1994", "Al-Ramadhan and Gidley, PRL 72, 1632", year=1994)
 
 source(
+    "agiotis-2021",
+    "Agiotis and Meunier, Optical power limiter in the femtosecond filamentation regime, Sci. "
+    "Rep. 11, 14270 (2021), Table 1",
+    doi="10.1038/s41598-021-93683-x",
+    year=2021,
+)
+
+source(
     "anderson-1995",
     "Anderson et al., Science 269, 198",
     year=1995,
