@@ -722,3 +722,42 @@ def test_the_checker_asks_the_tangents_of_goes_and_tells_when_it_reads_them(rule
     assert why(data).endswith(
         "the rate of a derivative in the start is not the derivative of the rates along it"
     )
+
+
+# --- Whole numbers (ADR 108) ---------------------------------------------------------------------
+
+WHOLE_DIRECTION = """
+x, v, dx, dv = unknown("x"), unknown("v"), unknown("dx"), unknown("dv")
+n = unknown("n", whole=True)
+spring = tangent([(x, v), (v, -x)], along=[(x, dx), (v, dv)], direction=[n, 0])
+
+@theorem
+def kept():
+    with given(n > 0):
+        return lasts(spring, always=[], never_falls=[dx**2 + dv**2 - n**2 >= 0])
+
+@theorem
+def it():
+    with given(n > 0):
+        return joined([kept], spring, always=[dx**2 + dv**2 - n**2 >= 0])
+"""
+
+
+def test_a_direction_may_be_made_of_a_whole_number_that_is_fixed() -> None:
+    data = written(WHOLE_DIRECTION)
+    lines = said(data)["it"]
+    assert lines[0] == "n is a whole number"
+    assert "n never changes" in lines
+    assert "at first: dx - n == 0 and dv == 0" in lines
+    statement = data["statements"][-1]
+    n = next(i for i, one in enumerate(statement["atoms"]) if one.get("whole") == "n")
+    statement["fixed"] = [one for one in statement["fixed"] if one != n]
+    assert why(data) == "it: a whole number of a motion is fixed: it never changes"
+
+
+def test_a_tangent_takes_no_whole_number_in_its_rates() -> None:
+    program = WHOLE_DIRECTION.replace("(v, -x)", "(v, -(n**2) * x)")
+    assert refused(program)[0] == (
+        "a derivative in the start needs rates made of sums, products, roots, one over, waves, e, "
+        "logs, atan, erf, and Gamma"
+    )
