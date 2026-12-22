@@ -5,7 +5,7 @@ from typing import Any
 
 import pytest
 
-from totum import ChemError, agrees, exact, measured, pi, quantity, source, tan, use
+from totum import Ar, ChemError, agrees, exact, measured, pi, quantity, source, tan, use
 
 NM = quantity("1 nm")
 EV = quantity("1 eV")
@@ -123,6 +123,27 @@ def test_a_plasma_needs_a_density_and_a_temperature_above_zero() -> None:
     with pytest.raises(ChemError, match="the mass_density must be above zero"):
         plasma.alfven_speed(quantity("1 T"), 0 * quantity("1 kg m^-3"))
     assert not plasma.plasma_period.applies(-quantity("1e12 m^-3"))
+
+
+def test_a_sheath_needs_ions_that_are_fast_enough_and_a_gap_that_is_real() -> None:
+    sheaths, constants = use("plasma_sheaths"), use("constants")
+    argon = use("isotopes").isotope(Ar, 40).mass
+    hot = 3 * quantity("1 V") * constants.elementary_charge / constants.boltzmann
+    speed = sheaths.sound_speed(hot, argon)
+    assert abs(speed - quantity("2.7 km/s")) < quantity("50 m/s")
+    assert sheaths.sheath_forms(False, speed / 2, hot, argon)
+    assert sheaths.sheath_forms(True, 2 * speed, hot, argon)
+    assert not sheaths.sheath_forms.applies(True, 0 * speed, hot, argon)
+    gap, volt = quantity("1 mm"), quantity("1 V")
+    assert abs(sheaths.space_charge_current(gap, volt) - quantity("2.334 A/m^2")) < quantity(
+        "0.001 A/m^2"
+    )
+    with pytest.raises(ChemError, match="the gap must be above zero"):
+        sheaths.space_charge_current(0 * gap, volt)
+    with pytest.raises(ChemError, match="the voltage must be a quantity in V"):
+        sheaths.space_charge_current(gap, quantity("1 m"))
+    with pytest.raises(ChemError, match="the temperature must be above zero"):
+        sheaths.floating_potential(0 * hot, argon)
 
 
 def test_a_field_pointing_the_other_way_has_the_same_alfven_speed() -> None:
@@ -250,6 +271,22 @@ def test_a_velocity_needs_three_components_and_a_ring_needs_a_moving_particle() 
         radiating.energy_lost_per_turn(charge, -quantity("1 GeV"), rest, quantity("1 m"))
     with pytest.raises(ChemError, match="the field must be above zero"):
         radiating.thomson_area_from_radiation(0 * quantity("1 V/m"), quantity("500 nm"))
+
+
+def test_synchrotron_power_and_cooling_refuse_a_slow_or_fieldless_electron() -> None:
+    radiating = use("radiating_charges")
+    field = quantity("1 uT")
+    with pytest.raises(ChemError, match="the Lorentz factor must be at least one: it is 1/2"):
+        radiating.synchrotron_mean_power(exact("1/2"), field)
+    with pytest.raises(ChemError, match="must be a number, not True"):
+        radiating.synchrotron_cooling_time(True, field)
+    with pytest.raises(ChemError, match="the field must be above zero"):
+        radiating.synchrotron_mean_power(2, 0 * field)
+    with pytest.raises(ChemError, match="the field_across must be a quantity in T"):
+        radiating.synchrotron_cooling_time(100, quantity("1 m"))
+    assert not radiating.synchrotron_spectral_index.applies(1, True)
+    assert not radiating.synchrotron_power.applies(quantity("1 W"), True, field)
+    assert not radiating.synchrotron_cooling.applies(quantity("1 s"), True, field)
 
 
 def test_an_antenna_cut_into_pieces_longer_than_a_fifth_of_a_wavelength_is_refused() -> None:

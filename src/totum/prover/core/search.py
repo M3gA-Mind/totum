@@ -45,6 +45,7 @@ from totum.prover.proofs import (
     FromCircle,
     FromLaw,
     FromName,
+    FromWhole,
     NotZero,
     PolynomialProof,
     Sum,
@@ -70,6 +71,7 @@ def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> lis
     facts = []
     for claim in _now.given:
         facts += claim.facts(split)
+    facts += _whole_facts(facts)
     given_facts = facts[:]
     names = _all_names_in(*about, *(fact.of for fact in facts))
     if helped:
@@ -195,6 +197,33 @@ def _known(*about: Polynomial, split: bool = False, helped: bool = False) -> lis
         names, about[0] if about else {}, given_facts, _with_signs(facts) if helped else None
     )
     return facts + _window_facts(names, facts) + laws + _gamma_signs(names, facts)
+
+
+def _whole_facts(facts: Sequence[_Fact]) -> list[_Fact]:
+    """`P - 1 >= 0` for each fact `P > 0` in which P is a whole number.
+
+    P is one if each of its numbers is whole and each name in it is a whole unknown (not the angle
+    of a whole turn): sums and products of whole numbers are whole. The checker's step `whole` asks
+    the same of P (ADR 39), and works out `P - 1` itself.
+    """
+    found = []
+    for fact in facts:
+        if fact.strict and fact.of and _is_whole(fact.of):
+            found.append(_Fact(add(fact.of, constant(-1)), False, FromWhole(fact)))
+    return found
+
+
+def _is_whole(formula: Polynomial) -> bool:
+    """Whether a polynomial is a whole number at every value of its names.
+
+    The angle of a whole turn is not such a name, and is not marked whole; it is left out here in
+    case it ever is, as `2 pi k` is no whole number.
+    """
+    return all(number.denominator == 1 for number in formula.values()) and all(
+        _names[name].whole and not _names[name].whole_turn
+        for monomial in formula
+        for name, _ in monomial
+    )
 
 
 def _gamma_signs(names: Sequence[_Name], facts: list[_Fact]) -> list[_Fact]:
