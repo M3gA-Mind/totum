@@ -115,6 +115,9 @@ that waits. A hit exactly at the deadline is taken: the moment `t = T` counts.
   and `_ending_key` holds both, so a method or a side that goes by another is matched with them. The words of the
   part are those of the `joined`.
 - The first moment after a moment that was waited for, and the words without "if".
+- An answer of a method from later (`later=True`, ADR 115) with a part with `first`: it would show the first moment
+  after the method's own one, and one may have come before it. A `before` proof of `-g > 0` from `so_far` could
+  show that it did not.
 - A theorem about numbers at the first moment. In a `joined` with `first`, one is used at every moment or at the
   start. Claims in `using` help instead.
 - The least value of a formula over a window, as a number.

@@ -148,3 +148,5 @@ stops, as before. No proof about numbers leans on the motion, so it stops also f
   which do not change during the step (`_step`), and a place names a whole number only if the method has it. A step
   takes no `lasts` with a field in its rates or a premise at every point: its premise would have to be one here, as
   for a link of `joined`, and nothing asks that yet. A way of `goes` has no `later`: only a method has a place.
+- An answer from later says no first moment of something (`first`, ADR 109), in the prover and the second checker:
+  from the method's moment, the first one after it is shown, and one may have come before.

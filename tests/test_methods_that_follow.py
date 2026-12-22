@@ -1258,3 +1258,103 @@ def test_a_way_of_goes_is_shown_from_the_start() -> None:
     [entry] = [one for one in data["theorems"] if one["name"] == "when_it_stays"]
     data["statements"][entry["shows"][-1]]["by"]["later"] = True
     assert why(data) == "an answer has a field that is not read"
+
+
+# --- From later, and the first moment of something (integration review 2, B1) -------------------
+
+LATE = """
+x, w, s, a, h, t0 = (unknown(n) for n in ("x", "w", "s", "a", "h", "t0"))
+moving = [(x, 1), (w, 1)]
+timed = [*moving, (s, 1)]
+H = 1
+late = ending("it is late", ENDING)
+
+
+@theorem
+def it_moves_for_a_while():
+    with given(h > 0):
+        return lasts(timed, always=[], never_falls=[s >= 0], throughout=[s <= h]WHEN)
+
+
+@theorem
+def it_gets_there():
+    with given(h > 0):
+        return lasts_for(
+            h,
+            timed,
+            clock=s,
+            box=[(x, a - 1, a - 1 + h), (w, a - 2, a - 2 + h)],
+            never_falls=[
+                s >= 0,
+                x - s - a + 1 >= 0,
+                a - 1 + s - x >= 0,
+                w - s - a + 2 >= 0,
+                a - 2 + s - w >= 0,
+            ],
+            at_end=[x - a + 1 - h >= 0, a - 1 + h - x >= 0, w - a + 2 - h >= 0, a - 2 + h - w >= 0],
+        )
+
+
+@theorem
+def it_stays_late():
+    return lasts(moving, always=[], never_falls=[x - 2 >= 0, w - 1 >= 0])
+
+
+@theorem
+def it():
+    return tells(
+        moving,
+        start=[x == -1, w == -2],
+        endings=[late],
+        begins=[(t0, 0)],
+        keeps=[t0 >= 0],
+        counts_down=4 - t0,
+        by=H,
+        place=[x - t0 + 1 >= 0, t0 - 1 - x >= 0, w - t0 + 2 >= 0, t0 - 2 - w >= 0],
+        SO_FARtau=t0,
+        method=asks(
+            t0 >= 3,
+            answers(late, [it_stays_late], later=True),
+            moves_on(
+                [(t0, t0 + H)],
+                by=H,
+                because=[
+                    it_moves_for_a_while.where([(h, H)]),
+                    it_gets_there.where([(h, H), (a, t0)]),
+                ],
+            ),
+        ),
+    )
+"""
+
+FIRST_LATE = (
+    LATE.replace("ENDING", "says(once=[x - 2 >= 0], first=-x * w >= 0)")
+    .replace("WHEN", "")
+    .replace("SO_FAR", "")
+)
+
+
+def test_an_answer_from_later_says_no_first_moment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """x = t - 1 and w = t - 2. The first moment of -x w >= 0 is t = 1, where x - 2 = -2, but
+    from the method's moment, t = 3, the first one after it has x >= 2. The file is the one that
+    the prover wrote before it asked this."""
+    assert problem(FIRST_LATE) == (
+        "for the answer 'it is late', an answer from later says no first moment of something, so "
+        "far: it would be the first after the method's moment, and one may have come before it. "
+        "Show it from the start"
+    )
+    from totum.motions import method_proofs
+
+    monkeypatch.setattr(method_proofs, "_ask_from_later", lambda *_: None)
+    data = _the_file(ran(FIRST_LATE))
+    monkeypatch.undo()
+    assert why(data) == "an answer from later says no first moment of something, so far"
+
+
+def _the_file(result: Result) -> dict[str, Any]:
+    """The proofs that the prover wrote, which the second checker may refuse."""
+    assert result.ok, result.problems
+    book = Book()
+    assert all([book.add(one) for one in result.theorems])
+    data: dict[str, Any] = json.loads(json.dumps(book.data()))
+    return data

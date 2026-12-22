@@ -240,6 +240,12 @@ class _Method:
         s, which = self.s, node[word]
         _ask(type(which) is int and 0 <= which < len(s.endings), "there is no such ending")
         ending = s.endings[which]
+        # From later, the first moment after the method's own one is shown, and nothing says that
+        # the first from the start did not come before it.
+        _ask(
+            not later or all(part.first is None for part in ending.says),
+            "an answer from later says no first moment of something, so far",
+        )
         chosen = {atom: _polynomial(of, len(s.atoms)) for atom, of, _ in node["some"]}
         _ask(len(chosen) == len(node["some"]), "a number of an ending is chosen twice")
         _ask(chosen.keys() == ending.some, "an ending needs a number that is not chosen")

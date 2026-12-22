@@ -369,6 +369,7 @@ class _Going:
                 f"{what}, give `because` a list of theorems for each of its {len(parts)} parts"
             )
         each = node.because if any(nested) else (node.because,)
+        _ask_from_later(node, what)
         start = self.place if node.later else self.begun
         shown = [
             self._part(part, why, [*known, *named], what, frozenset(node.some), start)
@@ -478,6 +479,17 @@ def _is_one_motion(shown: Shown, changing: Mapping[int, Unknown], begun: Sequenc
         and all(_is_one_formula(rates[n], changing[n]) for n in changing)
         and all(any(_is_one_claim(one, other) for other in begun) for one in shown.start)
     )
+
+
+def _ask_from_later(node: Answers, what: str) -> None:
+    """An answer from later says no first moment of something, so far: it would be the first after
+    the method's own moment, and one may have come before it, from the start."""
+    if node.later and any(part.first is not None for part in node.ending.parts):
+        raise ChemError(
+            f"{what}, an answer from later says no first moment of something, so far: it would "
+            "be the first after the method's moment, and one may have come before it. Show it "
+            "from the start"
+        )
 
 
 def _is_one_ending(one: Ending, other: Ending) -> bool:
