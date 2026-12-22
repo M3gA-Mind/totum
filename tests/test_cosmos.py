@@ -1331,6 +1331,30 @@ def test_flat_friedmann_has_a_checked_derivation_and_keeps_the_old_rate() -> Non
     assert not expansion.friedmann.applies(expansion.hubble_constant, exact("1/100"))
 
 
+def test_dark_energy_thins_as_a_whole_power_or_is_refused() -> None:
+    expansion = use("expansion")
+    assert expansion.vacuum_density_is_constant.standing == "derived"
+    # A fluid with w = -1/3 thins as the square of distances, as curvature does.
+    assert expansion.dilution(-2 * exact(8), exact(4), exact("1/2"), exact("-1/3"))
+    assert not expansion.dilution.applies(0, exact(1), 0, -1)
+    assert not expansion.dilution.applies(0, 0, exact(1), -1)
+    assert expansion.equation_of_state(exact(-2), exact(2), -1)
+    assert not expansion.equation_of_state.applies(0, 0, 0)
+    assert expansion.density_at(exact(1), exact("1/2"), 0) == 8
+    assert expansion.density_at(exact(1), exact("1/2"), -1) == 1
+    assert expansion.dilution_power(0) == 3
+    assert expansion.friedmann_power(exact("-1/3")) == 2
+    assert expansion.state_parameter_at(1, exact("-1"), exact("1/2")) == -1
+    assert expansion.state_parameter_at(0, exact("-1"), exact("1/2")) == exact("-1/2")
+    assert agrees(expansion.dark_energy_state, exact(-1))
+    with pytest.raises(ChemError, match="whole power of distances"):
+        expansion.density_at(exact(1), exact("1/2"), exact("-1/2"))
+    with pytest.raises(ChemError, match="whole power of distances"):
+        expansion.density_at(exact(1), exact("1/2"), expansion.dark_energy_state)
+    with pytest.raises(ChemError, match="distances must be above zero"):
+        expansion.density_at(exact(1), 0, 0)
+
+
 def test_cmb_rulers_distinguish_last_scattering_from_drag() -> None:
     cmb = use("cmb_perturbations")
     assert cmb.drag_redshift < 1089
