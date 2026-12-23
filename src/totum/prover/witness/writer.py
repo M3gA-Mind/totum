@@ -34,6 +34,7 @@ from totum.prover.proofs import (
     FromClaim,
     FromLaw,
     FromName,
+    FromWhole,
     FromWindow,
     Kept,
     NotZero,
@@ -401,6 +402,8 @@ class _Writer:
             found = self._from_name(fact, why, given)
         elif isinstance(why, FromWindow):
             found = self._from_window(fact, why, given)
+        elif isinstance(why, FromWhole):
+            found = self._from_whole(why, given)
         elif isinstance(why, FromLaw):
             found = self._from_law(fact, why, given)
         else:
@@ -422,6 +425,13 @@ class _Writer:
         self.let_exist(_atoms_in(formula), given)
         kind = ">" if fact.strict else ">="
         return self.add("sum", kind, _data(formula), [["-1" if why.turned else "1", facts, []]])
+
+    def _from_whole(self, why: FromWhole, given: Sequence[Claim]) -> int:
+        """`P - 1 >= 0` from `P > 0`, for a whole number P: the checker's step `whole` (ADR 39)."""
+        above = self.fact(why.above, given)
+        formula = self.table.polynomial(why.above.of)
+        self.let_exist(_atoms_in(formula), given)
+        return self.add("whole", _data(formula), above)
 
     def _from_window(self, fact: _Fact, why: FromWindow, given: Sequence[Claim]) -> int:
         """The window rule: the three orders of the ends are facts, or the same formula twice."""

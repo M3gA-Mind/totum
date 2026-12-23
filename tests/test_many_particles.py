@@ -42,6 +42,17 @@ def test_light_refuses_what_makes_no_sense() -> None:
         light.companions({0: 1})
 
 
+def test_a_dicke_state_needs_a_step_of_its_ladder_and_atoms_to_count() -> None:
+    light = use("quantum_light")
+    with pytest.raises(ChemError, match="with r = 1 it cannot be 1/2"):
+        light.dicke_rate(exact(1), HALF)
+    with pytest.raises(ChemError, match="an angular momentum is 0, 1/2, 1"):
+        light.dicke_rate(exact("1/3"), exact("1/3"))
+    with pytest.raises(ChemError, match="a whole number of atoms, at least one: not 0"):
+        light.brightest(0)
+    assert not light.dicke_ladder.applies(1, True, HALF)
+
+
 def test_a_mirror_leaves_other_beams_alone() -> None:
     light = use("quantum_light")
     after = light.chances(light.mirror(light.photons(0, 2, 1), HALF, 1, 2))

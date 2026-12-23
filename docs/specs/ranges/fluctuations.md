@@ -19,6 +19,7 @@ description: Ranges for overdamped thermal motion, equilibrium linear response, 
 | `detailed_balance` | `markov_fluctuations` | Both weights are positive and both transition probabilities are in [0, 1]. |
 | `jarzynski` | `markov_fluctuations` | The rows have positive rational Boltzmann weights on one nonempty state set, with one detailed-balanced Markov step per switch at one bath temperature. |
 | `crooks` | `markov_fluctuations` | The protocol is in the Jarzynski range, with one valid state index per weight row. |
+| `thermodynamic_uncertainty_relation` | `markov_fluctuations` | The entropy produced and the squared relative spread are both above zero. |
 
 The Boltzmann density requires a finite normalizing integral and natural or
 reflecting boundaries for the zero-current proof to give a stationary

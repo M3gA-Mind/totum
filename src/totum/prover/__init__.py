@@ -173,6 +173,7 @@ from totum.prover.core.unknowns import _one_over as _one_over
 from totum.prover.core.unknowns import _parts_of as _parts_of
 from totum.prover.core.unknowns import _said_of_forgotten as _said_of_forgotten
 from totum.prover.core.unknowns import _unknowns_in as _unknowns_in
+from totum.prover.core.unknowns import _wholes_in as _wholes_in
 from totum.prover.core.waves import _analytic_slope as _analytic_slope
 from totum.prover.core.waves import analytic as analytic
 from totum.prover.core.waves import angle as angle
@@ -239,6 +240,7 @@ from totum.prover.proofs import FromCircle as FromCircle
 from totum.prover.proofs import FromClaim as FromClaim
 from totum.prover.proofs import FromLaw as FromLaw
 from totum.prover.proofs import FromName as FromName
+from totum.prover.proofs import FromWhole as FromWhole
 from totum.prover.proofs import FromWindow as FromWindow
 from totum.prover.proofs import Kept as Kept
 from totum.prover.proofs import NotZero as NotZero
