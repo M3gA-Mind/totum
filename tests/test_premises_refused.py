@@ -434,3 +434,24 @@ def test_a_point_of_a_premise_is_not_in_the_when_of_so() -> None:
     y = _number(statement, "y")
     statement["when"] = [[">=", [["1", [[y, 1]]]]]]
     assert _refused(data) == "decays: a point of a premise is in no other part of the statement"
+
+
+def test_a_whole_number_of_a_motion_with_a_field_is_fixed() -> None:
+    program = """
+from totum import *
+x, y, eps = unknown("x"), unknown("y"), unknown("eps")
+n = unknown("n", whole=True)
+F = field("F", "1", of=[y], order=1)
+
+@theorem
+def decays():
+    with given(eps > 0, n > 0):
+        with everywhere([F(y)**2 <= eps**2], at=[y], example=[(F, 0)]):
+            return lasts([(x, -n * x + F(x))], [4 * eps**2 - x**2 > 0])
+"""
+    data = _written(program)
+    [statement] = data["statements"]
+    n = next(i for i, one in enumerate(statement["atoms"]) if one.get("whole") == "n")
+    assert n in statement["fixed"]
+    statement["fixed"].remove(n)
+    assert _refused(data) == "decays: a whole number of a motion is fixed: it never changes"

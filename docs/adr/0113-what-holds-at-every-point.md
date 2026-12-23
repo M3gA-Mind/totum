@@ -99,5 +99,6 @@ holds of one function is used of another. A premise that no field meets is refus
   asks of its ways and assumptions what the checker asks. `same_for_all` takes no premise in the statement inside
   it: the driver checks the premises of the statement that the file gives it, and not of one inside, so a premise
   there would never be met by an example. The prover cannot write one there, as `with everywhere` is not in a
-  lambda. A whole number in a premise is refused, as a premise is a polynomial in plain unknowns and fields. A
+  lambda. A whole number in a premise is refused, as a premise is a polynomial in plain unknowns and fields. A whole
+  number of a motion with a field is fixed, as in any motion. A
   `tangent` may take a premise: its rates have no field (`_is_smooth`), so the derivatives rest on what they did.
