@@ -22,3 +22,4 @@ the unique wall curvature normalized to unit velocity at infinity.
 | `kolmogorov_four_fifths` | `turbulent_flow` | Homogeneous and isotropic incompressible turbulence in the stationary inertial limit. |
 | `inertial_spectrum` | `turbulent_flow` | Mid-layer longitudinal spectra for the two wind-tunnel runs in Figures 12-13. |
 | `cylinder_shedding` | `turbulent_flow` | The unheated circular-cylinder case in Hu and Koochesfahani (2011), nominal diameter Re 135. |
+| `kolmogorov_scales` | `turbulent_flow` | The viscosity and the dissipation are above zero. |
