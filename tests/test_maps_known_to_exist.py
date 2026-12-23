@@ -559,8 +559,8 @@ def test_the_checker_refuses_a_witness_made_of_what_is_not_in_its_list(
     statement = _band_statement(data)
     statement["field_choice"][0][0] = alone(atom(statement, name))
     assert why(data) == (
-        "an_energy_is_kept_on_the_band: a witness of a field is made of what is not its "
-        "coordinates or in its list"
+        "an_energy_is_kept_on_the_band: a witness of a field names something that is neither "
+        "its coordinates nor in its list"
     )
 
 

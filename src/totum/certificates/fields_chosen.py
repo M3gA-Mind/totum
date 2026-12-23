@@ -69,7 +69,7 @@ def _check_field_choice(s: Statement, data: Json) -> dict[str, Polynomial]:
         )
         _ask(
             _atoms_in(witness) <= {*axes, *members},
-            "a witness of a field is made of what is not its coordinates or in its list",
+            "a witness of a field names something that is neither its coordinates nor in its list",
         )
         _ask(
             type(index) is int

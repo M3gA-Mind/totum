@@ -41,11 +41,6 @@ list holds, plain unknowns and whole numbers, and exact numbers. Such a formula 
 at an exact point, and a whole number is a fraction."""
 
 
-def _listed(s: Statement) -> set[int]:
-    """All that the lists of the numbers, and of the fields, hold."""
-    return _all_listed(s)
-
-
 def _ask_formula(s: Statement, number: int, formula: Polynomial) -> None:
     """A formula is made of the unknowns of its own list alone, by sums, products, and divisions.
 
@@ -107,7 +102,7 @@ def _ask_numbers(s: Statement) -> None:
         "numbers the same for all say nothing but what the statement inside says",
     )
     numbers = s.chosen.keys()
-    top = numbers | _listed(s)
+    top = numbers | _all_listed(s)
     # What is fixed has no rate (`_read_statement`), so none of them moves, and without a motion
     # nothing has a rate.
     if inner.rates:
@@ -201,7 +196,7 @@ def _about_the_lists(
     run.go(steps)
     _allow(run, lists)
     _ask(
-        run.bounds <= _listed(s),
+        run.bounds <= _all_listed(s),
         "a proof about the numbers uses a bound of what is not in their lists",
     )
     return run
