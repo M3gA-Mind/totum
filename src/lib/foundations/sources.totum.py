@@ -41,6 +41,29 @@ source(
     year=2015,
 )
 source(
+    "katori-2003",
+    "Katori, Takamoto, Pal'chikov and Ovsiannikov, Ultrastable Optical Clock with Neutral Atoms "
+    "in an Engineered Light Shift Trap",
+    doi="10.1103/physrevlett.91.173005",
+    year=2003,
+)
+
+source(
+    "ludlow-2015",
+    "Ludlow, Boyd, Ye, Peik and Schmidt, Optical atomic clocks, Reviews of Modern Physics 87, 637",
+    doi="10.1103/revmodphys.87.637",
+    year=2015,
+)
+
+source(
+    "porsev-2006",
+    "Porsev and Derevianko, Multipolar theory of black-body radiation shift of atomic energy "
+    "levels and its implications for optical lattice clocks, Physical Review A 74, 020502",
+    doi="10.1103/physreva.74.020502",
+    year=2006,
+)
+
+source(
     "sauer-1999-growth",
     "Sauer et al., Metabolic flux ratio analysis of E. coli central carbon metabolism",
     url="https://doi.org/10.1128/JB.181.21.6679-6688.1999",
@@ -602,12 +625,20 @@ source(
 )
 
 source(
+    "grilli-di-cortona-2016",
+    "Grilli di Cortona, Hardy, Pardo Vega and Villadoro, JHEP 2016(1), 034",
+    year=2016,
+    doi="10.1007/JHEP01(2016)034",
+)
+
+source(
     "marquet-geleyn-2013",
     "Marquet and Geleyn, Q. J. R. Meteorol. Soc. 139(670), 85-100, the constants of dry air and "
     "water vapour",
     year=2013,
     doi="10.1002/qj.1957",
 )
+
 source("gravity-2021", "GRAVITY Collaboration, A&A 647, A59", year=2021)
 
 source(

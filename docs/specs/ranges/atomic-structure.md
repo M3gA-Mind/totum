@@ -22,3 +22,6 @@ These laws cover central-field levels, angular momentum coupling, and atomic spe
 | `predicts_ionization` | `many_electrons` | The atom is one from helium (2) to potassium (19), with the best functions in the table. |
 | `filling_rule` | `shells` | The structure is one element: the rule is for the atoms of the periodic table. |
 | `a_bound_from_above` | `two_electrons` | Both energies are below zero, so that a tenth of a percent above lies nearer zero. |
+| `a_field_shifts_a_level_by_its_polarizability` | `optical_clocks` | The mean square field is above zero. |
+| `blackbody_radiation_shifts_a_clock_by_the_fourth_power_of_the_temperature` | `optical_clocks` | The temperature is above zero and the longest line either clock level couples to is shorter than the blackbody peak. |
+| `the_recoil_shift_follows_the_photons_momentum` | `optical_clocks` | The frequency and the mass are above zero. |
