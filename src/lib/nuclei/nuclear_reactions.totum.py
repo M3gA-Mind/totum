@@ -256,3 +256,121 @@ def a_chain_reaction_turns_on_one_number():
     # Each neutron gives rise to 1% more, or 1% fewer, for 1000 generations.
     up, down = exact("1.01"), exact("0.99")
     return neutrons_after(1000, up) > 20_000 and neutrons_after(1000, down) < exact("0.0001")
+
+
+# A compound nucleus: a projectile that is caught shares its energy among all the nucleons, and
+# the nucleus that forms forgets how it was made (Bohr). It then leaves by any open channel c with
+# a chance in proportion to that channel's transmission coefficient T_c, the chance that the
+# channel would let the same particle in.
+
+
+def _transmissions(transmissions):
+    """Refuse anything but a list of one or more transmission coefficients."""
+    if not isinstance(transmissions, tuple | list) or not transmissions:
+        raise ChemError("give the transmission coefficients of the open channels as a list")
+    return tuple(transmissions)
+
+
+def hauser_feshbach(transmissions, entrance, exit):
+    """The share of the cross-section from channel `entrance` to channel `exit`, for one total
+    spin and parity: T_a T_b / sum of T_c over all open channels (Hauser and Feshbach 1952)."""
+    chances = _transmissions(transmissions)
+    return chances[entrance] * chances[exit] / sum(chances, exact(0))
+
+
+def compound_cross_section(wavenumber, spin_weight, transmissions, entrance, exit):
+    """The cross-section from channel `entrance` to channel `exit` through a compound nucleus:
+    pi / k^2 times the spin weight times `hauser_feshbach`, for a projectile of `wavenumber`."""
+    return pi / wavenumber**2 * spin_weight * hauser_feshbach(transmissions, entrance, exit)
+
+
+def _open_channels(cross_section, wavenumber, spin_weight, transmissions, entrance, exit):
+    """The wavenumber and the spin weight are above zero, each transmission coefficient is from
+    0 to 1 with at least one above zero, and the entrance and exit are among the channels."""
+    return (
+        isinstance(transmissions, tuple | list)
+        and len(transmissions) > 0
+        and all(0 <= chance <= 1 for chance in transmissions)
+        and any(chance > 0 for chance in transmissions)
+        and wavenumber > quantity("0 m^-1")
+        and spin_weight > 0
+        and entrance in range(len(transmissions))
+        and exit in range(len(transmissions))
+    )
+
+
+@law(
+    when=_open_channels,
+    source=(
+        "Hauser and Feshbach, The inelastic scattering of neutrons, Phys. Rev. 87, 366 (1952), "
+        "doi:10.1103/PhysRev.87.366; in the form of Carlson et al., Theoretical descriptions of "
+        "compound-nuclear reactions, eqs. 1 to 3, arXiv:1403.0923"
+    ),
+)
+def the_compound_nucleus_forgets_how_it_was_made(
+    cross_section, wavenumber, spin_weight, transmissions, entrance, exit
+):
+    """The cross-section from one channel to another through a compound nucleus, for one total
+    spin and parity, agrees with `compound_cross_section`: the chance of forming it times the
+    share of the exit among all open channels.
+
+    Approximate: it is an average over many overlapping or closely spaced resonances. It leaves
+    out how the widths of the channels fluctuate together, which raises the elastic channel and
+    lowers the others most when few channels are open, and it leaves out direct reactions that
+    skip the compound nucleus.
+    """
+    expected = compound_cross_section(wavenumber, spin_weight, transmissions, entrance, exit)
+    return agrees(cross_section, expected)
+
+
+_channels = (exact("0.9"), exact("0.5"), exact("0.1"))
+_k = quantity("1 fm^-1")
+
+
+@theorem
+def every_nucleus_that_forms_leaves_by_some_channel():
+    """Summed over every exit, the compound cross-section from a channel is the cross-section to
+    form the compound nucleus, pi / k^2 times its transmission coefficient: none is lost."""
+    for entrance, chance in enumerate(_channels):
+        total = sum(
+            (compound_cross_section(_k, 1, _channels, entrance, b) for b in range(3)),
+            0 * _k**-2,
+        )
+        if not agrees(total, pi / _k**2 * chance):
+            return False
+    return True
+
+
+@theorem
+def a_reaction_and_its_reverse_have_the_same_share():
+    """The share from channel a to b is the share from b to a, as the reverse reaction needs."""
+    return all(
+        hauser_feshbach(_channels, a, b) == hauser_feshbach(_channels, b, a)
+        for a in range(3)
+        for b in range(3)
+    )
+
+
+@theorem
+def how_it_leaves_does_not_depend_on_how_it_came():
+    """The ratio of the cross-sections to two exits is the ratio of their transmission
+    coefficients, whichever channel formed the compound nucleus: Bohr's independence."""
+    return all(
+        hauser_feshbach(_channels, a, 1) / hauser_feshbach(_channels, a, 2)
+        == _channels[1] / _channels[2]
+        for a in range(3)
+    )
+
+
+@theorem
+def with_one_open_channel_every_capture_comes_back_out():
+    """With a single open channel, fully open, all that the nucleus catches it sends back the
+    same way: pi / k^2 of elastic scattering through the compound nucleus. A channel that lets
+    in more than everything is refused."""
+    law = the_compound_nucleus_forgets_how_it_was_made
+    elastic = pi / _k**2
+    return (
+        law(elastic, _k, 1, [1], 0, 0)
+        and not law(elastic / 2, _k, 1, [1], 0, 0)
+        and not law.applies(elastic, _k, 1, [exact("1.2")], 0, 0)
+    )

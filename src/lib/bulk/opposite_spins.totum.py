@@ -7,6 +7,8 @@ gives a Neel temperature T_N = theta and above it a Curie-Weiss law C / (T + the
 sign where a ferromagnet has one. Real crystals have a theta larger than T_N: a sheet of Ising
 spins has 1.76, MnF2 about 1.7, and MnO about 5. Mean field leaves out that spins keep
 fluctuating, and for MnO that the neighbours of the second shell matter as much as the first.
+Below T_N the spins tip from the axis in waves, whose energy z J S sqrt(1 - gamma_k^2) goes
+to zero at the centre of the zone and at the wavevector of the order.
 
 A metal has no spins on its atoms, and is still weakly magnetic. A gas of free electrons has a
 spin susceptibility that comes from the few electrons near the Fermi energy that can turn
@@ -604,4 +606,119 @@ def free_electrons_have_a_third_as_much_diamagnetism_as_paramagnetism():
         and not landau_diamagnetism_of_free_electrons(-pauli, n, quantity("300 K"))
         and not landau_diamagnetism_of_free_electrons.applies(-pauli / 3, n, quantity("1e5 K"))
         and agrees(pauli + (-pauli / 3), pauli * 2 / 3)
+    )
+
+
+# Spin waves. Mean field lets each spin feel only the average of its neighbours; below T_N the
+# spins also tip a little from the axis, and the tips travel through the crystal as waves. For
+# the energy J S_i . S_j on each pair of neighbours, with every neighbour of a spin on the other
+# sublattice, a small tip is a boson on each sublattice (Holstein and Primakoff). Each wave mixes
+# a boson of one sublattice with one of the other, as a condensate pairs atoms of opposite
+# momenta (Bogoliubov), and its energy is z J S sqrt(1 - gamma_k^2) (Anderson 1952), where
+# gamma_k is the average over the z neighbours of cos(k . d).
+
+
+def neighbour_average(wavevector, neighbours):
+    """gamma_k: the average of cos(k . d) over the vectors d to the `neighbours`, for a
+    `wavevector` given as a tuple of the same length as each d, in the same units inverted."""
+    terms = [cos(sum(k * d for k, d in zip(wavevector, step, strict=True))) for step in neighbours]
+    return sum(terms) / len(terms)
+
+
+def spin_wave_energy(coupling, neighbours, spin, gamma):
+    """The energy of a spin wave with neighbour average `gamma`: z J S sqrt(1 - gamma^2)."""
+    return neighbours * coupling * spin * sqrt(1 - gamma**2)
+
+
+def _small_tips(energy, coupling, neighbours, spin, gamma):
+    """The coupling is above zero, the neighbours a whole number from 1 up, the spin 1/2, 1,
+    3/2, ..., and the neighbour average from -1 to 1."""
+    return (
+        coupling > 0 * coupling
+        and isinstance(neighbours, int)
+        and neighbours >= 1
+        and spin >= _half
+        and 2 * spin == int(2 * spin)
+        and -1 <= gamma <= 1
+    )
+
+
+@law(
+    when=_small_tips,
+    source=(
+        "Anderson, An approximate quantum theory of the antiferromagnetic ground state, Phys. "
+        "Rev. 86, 694 (1952), doi:10.1103/PhysRev.86.694; in the form of Igarashi and Nagao, "
+        "Phys. Rev. B 72, 014403 (2005), eqs. 2.13 to 2.16, arXiv:cond-mat/0502318"
+    ),
+)
+def linear_spin_waves(energy, coupling, neighbours, spin, gamma):
+    """The energy of a spin wave in an antiferromagnet whose every bond joins the two
+    sublattices agrees with `spin_wave_energy`, z J S sqrt(1 - gamma_k^2).
+
+    Approximate: it keeps the tips to first order in 1/S, so it is best for large spins and
+    for many neighbours. For spin 1/2 the waves of a square sheet are about 18% faster than
+    it says (Igarashi and Nagao, table II), and along a chain the true top of the band is pi/2
+    times its (des Cloizeaux and Pearson 1962). It leaves out any anisotropy, which opens a
+    gap at k = 0.
+    """
+    return agrees(energy, spin_wave_energy(coupling, neighbours, spin, gamma))
+
+
+_SQUARE = ((1, 0), (-1, 0), (0, 1), (0, -1))
+
+
+@theorem
+def a_spin_wave_is_a_bogoliubov_pair_of_the_two_sublattices():
+    """With z J S (1 - gamma) as the free energy and z J S gamma as the push between the two
+    sublattices, the energy is the Bogoliubov form sqrt(e (e + 2 g n)) of a condensate."""
+    j, spin = quantity("1 meV"), _half
+    pair = use("paired_excitations")
+    for gamma in (exact("1/4"), exact("1/2"), exact("9/10")):
+        scale = 4 * j * spin
+        mixed = pair.excitation_energy(scale * (1 - gamma), scale * gamma)
+        if not linear_spin_waves(mixed, j, 4, spin, gamma):
+            return False
+    return True
+
+
+@theorem
+def the_waves_cost_nothing_at_the_centre_and_at_the_ordering_wavevector():
+    """At k = 0 and at k = (pi, pi) on a square sheet, the neighbour average is 1 or -1 and a
+    spin wave costs nothing: turning every spin together, or each sublattice against the other,
+    is free. At (pi, 0) and at (pi/2, pi/2) it costs the most, z J S = 4 J S."""
+    j, spin = quantity("1 meV"), _half
+
+    def energy(kx, ky):
+        return spin_wave_energy(j, 4, spin, neighbour_average((kx, ky), _SQUARE))
+
+    top = 4 * j * spin
+    zero = 0 * j
+    return (
+        neighbour_average((0, 0), _SQUARE) == 1
+        and agrees(neighbour_average((pi, pi), _SQUARE), -1)
+        and agrees(spin_wave_energy(j, 4, spin, 1), zero)
+        and agrees(spin_wave_energy(j, 4, spin, -1), zero)
+        and agrees(energy(pi, 0), top)
+        and agrees(energy(pi / 2, pi / 2), top)
+    )
+
+
+@theorem
+def along_a_chain_the_waves_reach_two_thirds_of_the_true_top():
+    """For a chain of spins 1/2 the waves are J |sin k| here, with a top of J; the exact
+    answer of des Cloizeaux and Pearson is (pi/2) J |sin k|, so the top is 2/pi of the true one,
+    0.64."""
+    j, spin = quantity("1 meV"), _half
+    chain = ((1,), (-1,))
+    top = spin_wave_energy(j, 2, spin, neighbour_average((pi / 2,), chain))
+    return agrees(top, j) and exact("0.63") < top / (pi / 2 * j) < exact("0.64")
+
+
+@theorem
+def a_neighbour_average_past_one_is_refused():
+    """The average of cosines lies from -1 to 1; beyond that there is no wave."""
+    law = linear_spin_waves
+    j = quantity("1 meV")
+    return law.applies(j, j, 4, _half, exact("1/2")) and not law.applies(
+        j, j, 4, _half, exact("3/2")
     )

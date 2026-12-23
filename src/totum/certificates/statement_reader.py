@@ -29,6 +29,7 @@ from .formulas import (
 from .intervals import _fraction
 from .polynomials import (
     _add,
+    _ask_fixed,
     _ask_unknowns,
     _atom,
     _number,
@@ -45,6 +46,24 @@ _CLAIM_FIELDS = ("given", "always", "start", "throughout", "goal")
 _CLAIMS = frozenset(("rule", "atoms", "witness", "construction", *_CLAIM_FIELDS))
 
 
+_WHOLE_IN_MOTION = (
+    "lasts",
+    "happens",
+    "hits",
+    "settles",
+    "eventually",
+    "returns",
+    "joined",
+    "tells",
+)
+"""The rules about a motion in which a whole number may be one of the fixed numbers.
+
+Each reads `fixed`, works out changes with `_change`, which gives a whole number no rate, and puts
+formulas in for another statement's numbers only through `Placed`, which keeps a whole number whole.
+The others follow numbers in boxes, or step, or read what they take in their own ways, and are not
+argued for yet: `reaches`, `periodic_orbit`, `encloses`, `emerges`, `settles_at`, `no_closed_orbit`,
+`comes_back`, `handover`, `repeats`, `root` and `each_n`.
+"""
 _MOTION = frozenset(("rates", "fixed"))
 
 
@@ -484,8 +503,14 @@ def _read_statement(data: Json) -> Statement:
         "field applications are for pointwise comparisons",
     )
     _ask(
-        data["rule"] in _NUMBERS or all(atom.kind not in ("whole", "floor") for atom in atoms),
-        "whole numbers and floors are only for what is about numbers",
+        data["rule"] in _NUMBERS or all(atom.kind != "floor" for atom in atoms),
+        "floors are only for what is about numbers: a floor of what moves jumps",
+    )
+    _ask(
+        data["rule"] in (*_NUMBERS, *_WHOLE_IN_MOTION)
+        or all(atom.kind != "whole" for atom in atoms),
+        "this rule takes no whole number. A whole number may be in a claim about numbers, and a "
+        "fixed number of a motion by these rules: " + ", ".join(_WHOLE_IN_MOTION),
     )
 
     def claims(word: str) -> list[Claim]:
@@ -506,7 +531,15 @@ def _read_statement(data: Json) -> Statement:
         data["rule"] in _NUMBERS or all(one.kind != "least" for one in atoms),
         "a least is only for claims about numbers, as it has no rate",
     )
-    _ask_unknowns(atoms, {*rates, *fixed})
+    _ask(
+        all(
+            type(atom) is not int or not 0 <= atom < n or atoms[atom].kind != "whole"
+            for atom in rates
+        ),
+        "a whole number never changes: only an unknown has a rate",
+    )
+    _ask_unknowns(atoms, rates)
+    _ask_fixed(atoms, fixed)
     _ask(not fixed & rates.keys(), "an unknown cannot be fixed and have a rate")
     at_once = data.get("at_once", False)
     _ask(type(at_once) is bool, "a moment is neither the first one nor a later one")
@@ -570,6 +603,8 @@ def _read_statement(data: Json) -> Statement:
         point_witness=_read_point_witness(serialized_witness) if point_rule else {},
         refuted=data.get("of") if data["rule"] == "refutes" else None,
     )
+    if statement.rule in _WHOLE_IN_MOTION:
+        _ask_wholes_fixed(statement)
     if statement.rule == "tells":
         _ask_what_it_tells(statement)
     if statement.rule == "emerges":
@@ -584,6 +619,22 @@ def _read_statement(data: Json) -> Statement:
     if statement.rule == "refutes":
         _ask(type(statement.refuted) is int, "a refutation names its statement")
     return statement
+
+
+def _ask_wholes_fixed(s: Statement) -> None:
+    """Every whole number that a motion statement speaks of is one of its fixed numbers.
+
+    `_change` gives a whole atom no rate, so each proof takes it for a number that does not change,
+    and the words have to say so: a fixed number is printed as one that never changes. Each rule
+    that reads `fixed` holds it so: `Placed` puts in for it only a formula that is whole, and an
+    event or a method step leaves it where it is. The events of `lasts` are read with their rule,
+    which asks the same of them (`_check_event`).
+    """
+    said = [*s.rates.values(), *s.limits.values()]
+    said += [of for _, of in [*s.given, *s.always, *s.start, *s.throughout, *s.goal]]
+    said += [of for one in s.endings for part in one.says for _, of in [*part.goal, *part.always]]
+    wholes = {atom for atom in _reachable(s.atoms, *said) if s.atoms[atom].kind == "whole"}
+    _ask(wholes <= s.fixed, "a whole number of a motion is fixed: it never changes")
 
 
 def _read_witness_terms(data: Json, atoms: Sequence[Atom]) -> dict[int, Polynomial]:
