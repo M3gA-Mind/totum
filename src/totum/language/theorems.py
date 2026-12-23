@@ -212,6 +212,7 @@ def same_for_all(
             _ask_formula(one, formulas[one.number], lists[one.number])
     _ask_values(order, formulas, listed)
     inner, choice = _said_by(show, order, formulas)
+    _ask_no_defined_numbers(inner)
     _ask_said(inner, {one.number for one in order}, listed, choice)
     chosen = tuple(
         (one.number, tuple(member.number for member in lists[one.number])) for one in order
@@ -221,6 +222,22 @@ def same_for_all(
     forget_shown(len(shown_here()) - 1)
     keep_shown(replace(shown, proofs=proofs))
     return True
+
+
+def _ask_no_defined_numbers(inner: Shown) -> None:
+    """Refuse a number that a motion defines in what numbers the same for all are said of.
+
+    `certificates/` reads such a number in no statement of "same_for_all" (ADR 119): a number
+    that a list is made of would then rest on a motion, and nothing argues for that yet.
+    """
+    said = [*inner.given, *inner.always, *inner.start, *inner.throughout, *inner.goal]
+    formulas = [*(inner.rates or {}).values(), *(claim.of for claim in said)]
+    parts = [part for one in formulas for part in _parts_of(one)]
+    if any(name.follow is not None for name in _all_names_in(*parts)):
+        raise ChemError(
+            "numbers the same for all are not said of what speaks of a number that a motion "
+            "defines, yet"
+        )
 
 
 def _ask_values(order: Sequence[_Name], formulas: Mapping[int, Unknown], listed: set[int]) -> None:

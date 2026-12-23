@@ -211,6 +211,15 @@ def the_landing_height_does_not_change_with_the_throw():
         return show(flight.end(y, by=u1)(u, h) == 0, using=[down, along])
 
 
+C = unknown("C")
+
+
+@theorem
+def one_number_for_every_height():
+    with given(h > 0):
+        return same_for_all([(C, 1)], of=[h], show=lambda: show(C * h > 0))
+
+
 @theorem
 def it_is_longer_in_the_air_than_up():
     with given(u >= 0, h > 0):
@@ -988,6 +997,32 @@ def test_refuses_a_rate_without_facts_about_the_number() -> None:
     )
     assert problem(program) == (
         "cannot show that 'z >= 0' does not fall: its change is flight.s(w, h)"
+    )
+
+
+def test_the_second_checker_takes_no_such_number_in_numbers_the_same_for_all(ball: Data) -> None:
+    """Nor in `goes`, `tells` or any rule beside numbers and the five: the same refusal."""
+
+    def change(statement: Data, data: Data) -> None:
+        statement["atoms"].append(copy.deepcopy(numbers(data, "the_flight_time")["atoms"][-1]))
+
+    problems = forged(ball, "one_number_for_every_height", change)
+    assert why(problems, "one_number_for_every_height") == (
+        "a number that a motion defines is only for a claim about numbers, and the rates of "
+        "lasts, happens, hits, eventually, joined, so far"
+    )
+
+
+def test_refuses_such_a_number_in_numbers_the_same_for_all() -> None:
+    program = BALL + dedent("""
+        @theorem
+        def it():
+            with given(u >= 0, h > 0):
+                return same_for_all([(C, 1)], of=[h], show=lambda: show(T + C > 0, using=[down]))
+        """)
+    assert problem(program) == (
+        "numbers the same for all are not said of what speaks of a number that a motion defines, "
+        "yet"
     )
 
 
