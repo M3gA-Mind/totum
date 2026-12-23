@@ -86,3 +86,49 @@ def test_a_level_of_a_flat_well_is_a_whole_number(
     )
     with pytest.raises(ChemError, match=message):
         wells.well_energy(level, 10 * EV, NM, electron)
+
+
+def test_the_count_bound_is_reached_and_so_is_not_strict(
+    wells: SimpleNamespace, electron: Quantity
+) -> None:
+    """A spike has no pull at all and still holds one level, sitting exactly on the bound.
+
+    So the bound is `levels <= 1 + 2 m pull / hbar^2` and not `<`. A count is below two only when
+    the weighted integral is itself below one; reaching one is not enough.
+    """
+    hbar = use("constants").reduced_planck
+
+    # The pull whose weighted integral is one puts the bound exactly on two.
+    on_two = hbar**2 / (2 * electron)
+    assert agrees(wells.most_levels_on_a_line(on_two, electron), 2)
+
+    # Just above it two levels are allowed, just below it they are not. So a weighted integral
+    # that only reaches one does not force a count below two; it has to fall short of one.
+    assert wells.a_well_on_a_line_holds_no_more_than_its_pull_allows(
+        2, on_two * exact("1.01"), electron
+    )
+    assert not wells.a_well_on_a_line_holds_no_more_than_its_pull_allows(
+        2, on_two * exact("0.99"), electron
+    )
+    assert not wells.a_well_on_a_line_holds_no_more_than_its_pull_allows(
+        3, on_two * exact("1.01"), electron
+    )
+
+
+def test_a_well_of_no_shape_needs_a_pull_and_a_mass_above_zero(
+    wells: SimpleNamespace, electron: Quantity
+) -> None:
+    with pytest.raises(ChemError, match="the pull of a well must be above zero"):
+        wells.most_levels_on_a_line(0 * quantity("1 J m^2"), electron)
+    with pytest.raises(ChemError, match="the mass must be above zero"):
+        wells.most_levels_on_a_line(quantity("1 J m^2"), 0 * electron)
+
+
+def test_an_empty_potential_is_not_claimed_to_hold_a_level(wells: SimpleNamespace) -> None:
+    """Area zero is a borderline the sources do settle, but a potential that is zero everywhere
+    has area zero too, so the law claims nothing there.
+    """
+    area = quantity("1 J m")
+    assert wells.an_attractive_well_holds_a_level(0, 0 * area)
+    assert not wells.an_attractive_well_holds_a_level(0, -area)
+    assert wells.an_attractive_well_holds_a_level(1, -area)

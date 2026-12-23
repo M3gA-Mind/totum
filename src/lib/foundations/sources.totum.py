@@ -22,6 +22,12 @@ source(
     year=2015,
 )
 source(
+    "ensdf",
+    "Evaluated Nuclear Structure Data File, level energies, via the IAEA Live Chart of Nuclides",
+    url="https://nds.iaea.org/relnsd/vcharthtml/VChartHTML.html",
+)
+
+source(
     "esquerre-2014-growth",
     "Esquerré et al., Dual role of transcription and transcript stability in E. coli",
     url="https://doi.org/10.1093/nar/gkt1150",
@@ -372,6 +378,14 @@ source(
 )
 
 source(
+    "clisby-mccoy-2006",
+    "N. Clisby and B. M. McCoy, J. Stat. Phys. 122, 15 (2006), table 1, hard spheres in three "
+    "dimensions, arXiv:cond-mat/0503525",
+    year=2006,
+    doi="10.1007/s10955-005-8080-0",
+)
+
+source(
     "codata-key-values-1989",
     "Cox, Wagman and Medvedev, CODATA Key Values for Thermodynamics",
     year=1989,
@@ -589,6 +603,35 @@ source(
 
 source("gravity-2021", "GRAVITY Collaboration, A&A 647, A59", year=2021)
 
+source(
+    "bell-1978",
+    "Bell, The acceleration of cosmic rays in shock fronts I, MNRAS 182, 147",
+    doi="10.1093/mnras/182.2.147",
+    year=1978,
+)
+
+source(
+    "green-2019-snrs",
+    "Green, A revised catalogue of 294 Galactic supernova remnants, JApA 40, 36 (VizieR VII/284)",
+    doi="10.1007/s12036-019-9601-6",
+    year=2019,
+)
+
+source(
+    "bovy-2017",
+    "Bovy, Galactic rotation in Gaia DR1, MNRAS 468, L63",
+    doi="10.1093/mnrasl/slx027",
+    year=2017,
+)
+
+source(
+    "eilers-2019",
+    "Eilers, Hogg, Rix and Ness, The Circular Velocity Curve of the Milky Way from 5 to 25 kpc, "
+    "ApJ 871, 120",
+    doi="10.3847/1538-4357/aaf648",
+    year=2019,
+)
+
 source("green-1990", "Green, J. Appl. Phys. 67, 2944", year=1990, doi="10.1063/1.345414")
 
 source("guver-ozel-2009", "Guver and Ozel, MNRAS 400, 2050 (2009), equation 1", year=2009)
@@ -774,6 +817,14 @@ source(
 )
 
 source("kratsis-hefter-may-2001", "Kratsis, Hefter, and May 2001", year=2001)
+
+source(
+    "ku-2012",
+    "Ku, Sommer, Cheuk and Zwierlein, Revealing the superfluid lambda transition in the "
+    "universal thermodynamics of a unitary Fermi gas, Science 335, 563 (2012), arXiv:1110.3309",
+    doi="10.1126/science.1214987",
+    year=2012,
+)
 
 source("lancashire-hydration", "Lancashire, UC Davis Chem 124A")
 

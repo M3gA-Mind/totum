@@ -164,3 +164,137 @@ def pair_coefficient_refuses_absolute_zero():
         quantity("-1 cm^3/mol"),
         quantity("1 cm^3/mol"),
     )
+
+
+# Hard spheres: balls of diameter sigma that cannot overlap and do not otherwise touch. The
+# Mayer integrand above is then 1 inside sigma and 0 outside, so B = 2 pi N_A sigma^3 / 3: four
+# times the volume of the spheres. Every term of the series is known only as a number times a
+# power of the packing fraction eta, the share of space the spheres fill. Carnahan and Starling
+# (1969) noticed that the first coefficients of P / (n k T) in powers of eta lie near the whole
+# numbers n^2 + n - 2, and summed that series in closed form.
+
+
+def hard_sphere_second_virial(diameter):
+    """The molar second virial coefficient of hard spheres of `diameter`: 2 pi N_A sigma^3 / 3,
+    the pair integral above with 1 - exp(-u / k T) = 1 inside sigma and 0 outside."""
+    return 2 * pi * _constants.avogadro * diameter**3 / 3
+
+
+def packing(number_density, diameter):
+    """The share of space that spheres of `diameter` fill at `number_density`: pi n sigma^3 / 6."""
+    return pi * number_density * diameter**3 / 6
+
+
+def carnahan_starling(packing_):
+    """P / (n k T) of a fluid of hard spheres filling `packing_` of space:
+    (1 + eta + eta^2 - eta^3) / (1 - eta)^3."""
+    eta = packing_
+    return (1 + eta + eta**2 - eta**3) / (1 - eta) ** 3
+
+
+# Where hard spheres freeze (Fernandez et al. 2012, table I, the infinite system): the fluid and
+# the face-centred crystal coexist at a pressure of 11.5727(10) k T / sigma^3, the fluid with
+# 1.06448(10) sigma^3 for each sphere and the crystal with 0.96405(3).
+_coexistence_pressure = exact("11.5727")
+_fluid_volume = exact("1.06448")
+_crystal_volume = exact("0.96405")
+_freezing = pi / (6 * _fluid_volume)
+
+
+def _a_hard_sphere_fluid(compressibility, packing_):
+    """The packing is at least 0 and below that of the fluid where it freezes, pi / 6 over
+    1.06448."""
+    return 0 <= packing_ < _freezing
+
+
+@law(
+    when=_a_hard_sphere_fluid,
+    source=(
+        "Carnahan and Starling, Equation of state for nonattracting rigid spheres, J. Chem. "
+        "Phys. 51, 635 (1969), doi:10.1063/1.1672048; freezing from Fernandez, Martin-Mayor, "
+        "Seoane, and Verrocchio, Phys. Rev. Lett. 108, 165701 (2012), arXiv:1103.2599"
+    ),
+)
+def hard_spheres_press_as_carnahan_and_starling_say(compressibility, packing_):
+    """P / (n k T) of a fluid of hard spheres agrees with `carnahan_starling`.
+
+    Approximate: it sums whole numbers near the true coefficients, not the coefficients
+    themselves; at freezing its pressure is 0.08% below the simulated one. Above freezing the
+    fluid is not the stable phase.
+    """
+    return agrees(compressibility, carnahan_starling(packing_))
+
+
+@theorem
+def the_second_coefficient_is_four_times_the_volume_of_the_spheres():
+    """B / N_A for hard spheres is 4 times the volume of one sphere, so the series starts
+    1 + 4 eta; Carnahan and Starling's form starts the same way."""
+    sigma = quantity("0.34 nm")
+    sphere = pi * sigma**3 / 6
+    eta = exact("1/1000000")
+    return (
+        agrees(hard_sphere_second_virial(sigma), 4 * _constants.avogadro * sphere)
+        and abs(carnahan_starling(eta) - (1 + 4 * eta + 10 * eta**2)) < 19 * eta**3
+    )
+
+
+@theorem
+def carnahan_and_starling_sum_n2_plus_n_minus_2():
+    """Times (1 - eta)^3, the series 1 plus n^2 + n - 2 times eta^(n - 1), from n = 2 to 40, is
+    exactly 1 + eta + eta^2 - eta^3 up to the powers it leaves out."""
+    top = 40
+    series = [1] + [n * n + n - 2 for n in range(2, top + 1)]
+    cube = [1, -3, 3, -1]
+    product = [
+        sum(cube[j] * series[i - j] for j in range(4) if 0 <= i - j < len(series))
+        for i in range(len(series))
+    ]
+    return product[:4] == [1, 1, 1, -1] and all(c == 0 for c in product[4:])
+
+
+# The virial coefficients of hard spheres in three dimensions, B_k / B_2^(k - 1), from k = 4 to 8
+# (Clisby and McCoy 2006, table 1). Times 4^(k - 1) they are the coefficients of eta^(k - 1).
+_EXACT_RATIOS = {
+    4: measured("0.2869495(1)", "clisby-mccoy-2006"),
+    5: measured("0.110252(1)", "clisby-mccoy-2006"),
+    6: measured("0.03888198(91)", "clisby-mccoy-2006"),
+    7: measured("0.01302354(91)", "clisby-mccoy-2006"),
+    8: measured("0.0041832(11)", "clisby-mccoy-2006"),
+}
+
+
+@theorem
+def carnahan_and_starling_guess_low_then_high():
+    """The true coefficients of eta^3 to eta^7 are 18.36, 28.22, 39.82, 53.34, and 68.54;
+    Carnahan and Starling's whole numbers are 18, 28, 40, 54, and 70: low for the first two
+    and high for the rest."""
+    true = {k: 4 ** (k - 1) * ratio for k, ratio in _EXACT_RATIOS.items()}
+    guess = {k: k * k + k - 2 for k in _EXACT_RATIOS}
+    return (
+        all(guess[k] < true[k] for k in (4, 5))
+        and all(guess[k] > true[k] for k in (6, 7, 8))
+        and exact("18.36") < true[4] < exact("18.37")
+    )
+
+
+@theorem
+def at_freezing_carnahan_and_starling_give_the_simulated_pressure():
+    """At the packing where the fluid freezes, 0.4919, Carnahan and Starling give a pressure of
+    11.56 to 11.57 k T / sigma^3, against 11.5727 from simulation; the crystal it freezes into
+    packs 0.5431."""
+    eta = _freezing
+    pressure = carnahan_starling(eta) * eta * 6 / pi
+    return (
+        exact("0.4918") < eta < exact("0.4919")
+        and exact("11.56") < pressure < exact("11.57") < _coexistence_pressure
+        and exact("0.5431") < pi / (6 * _crystal_volume) < exact("0.5432")
+    )
+
+
+@theorem
+def a_hard_sphere_fluid_denser_than_freezing_is_refused():
+    """The law holds for the fluid up to where it freezes, and not beyond."""
+    law = hard_spheres_press_as_carnahan_and_starling_say
+    return law.applies(carnahan_starling(exact("0.49")), exact("0.49")) and not law.applies(
+        carnahan_starling(exact("0.5")), exact("0.5")
+    )

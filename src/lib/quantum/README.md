@@ -11,6 +11,7 @@ Quantum mechanics: amplitudes, matter waves, the Schrödinger, Klein–Gordon an
 | [`dirac`](dirac.totum.py) | The electron at any speed: the Clifford rule, the Dirac equation, antiparticles, spin, its certified free Schrödinger limit, and Klein step transmission. |
 | [`driven_atoms`](driven_atoms.totum.py) | Optical Bloch rates, steady scattering, power broadening, the light shift, and Ramsey fringes compared with a cesium fountain. |
 | [`feshbach_resonances`](feshbach_resonances.totum.py) | A magnetic field tunes how cold atoms scatter: the length runs to infinity at a resonance and vanishes a width away, compared with the crossings of lithium-6 and lithium-7. |
+| [`spin_orbit`](spin_orbit.totum.py) | The Rashba effect: electrons in a layer whose sides differ split into two spin bands, 2 alpha k apart, and their spins turn as they move. |
 | [`energy_slopes`](energy_slopes.totum.py) | The slope of a level with a setting of H is the average of the slope of H in its state (Hellmann and Feynman), shown for matrices, hydrogen, a swing, a box, and the force on a proton in H2+, with where it fails: a wrong state, crossing levels, and orbitals that move with the nuclei. |
 | [`geometric_phase`](geometric_phase.totum.py) | Phases that depend on the way taken: a spin led around a loop (Berry), and a charge that passes a hidden field (Aharonov and Bohm). |
 | [`identical_particles`](identical_particles.totum.py) | Fermions and bosons: exclusion, how many particles fill each state, and the area of two identical particles from their two waves. |
@@ -27,6 +28,7 @@ Quantum mechanics: amplitudes, matter waves, the Schrödinger, Klein–Gordon an
 | [`perturbation`](perturbation.totum.py) | Systems that cannot be solved exactly: small changes, and guaranteed bounds on the lowest level. |
 | [`quantum_electrodynamics`](quantum_electrodynamics.totum.py) | Light and charges as photon exchange: the magnetism of the electron, Klein-Nishina scattering, and muon pairs. |
 | [`quantum_light`](quantum_light.totum.py) | Photons counted one by one: pairs at a mirror, three kinds of light, an atom alone with light, and Dicke's superradiance of many atoms within a wavelength. |
+| [`unitary_gas`](unitary_gas.totum.py) | Fermions at infinite scattering length: the Bertsch parameter, the energy and speed of sound that follow from it, and the superfluid transition at T_c / T_F = 0.167. |
 | [`resonance_poles`](resonance_poles.totum.py) | Locate a complex elastic pole of constant radial shells, derive its width, and check the isolated line shape against matching and real-axis stepping. |
 | [`scattering`](scattering.totum.py) | Waves that bounce off a force: phase shifts of a hard ball and a square well, the low-energy area 4 pi a^2, the optical theorem, Born, Rutherford, Mott for identical charges, the Breit–Wigner pole and Levinson's square-well relation. |
 | [`schrodinger`](schrodinger.totum.py) | The equation for slow quantum particles, checked point by point: stationary states, motion, and the flow of probability. |

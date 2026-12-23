@@ -233,3 +233,99 @@ def interface_growth_requires_the_stated_density_and_flow():
             growth, density, density, speed, -speed, -wave_number, gravity
         )
     )
+
+
+# The focusing nonlinear Schrodinger equation in the units of optical fibres and deep water,
+# i psi_t + psi_xx / 2 + |psi|^2 psi = 0, with x, t and psi all pure numbers.
+_NLS = (
+    "Hasegawa and Tappert (1973), doi:10.1063/1.1654836; Zakharov and Shabat (1972); in the"
+    " scaled form of Alejo, Fanelli and Munoz, arXiv:2008.11590, eqs. 1.1, 2.1 and 2.4"
+)
+
+
+def _nls_height(amplitude, speed, centre, place, time, direction=1):
+    """|psi| = A sech(A (x - x0 - v t)), written with one decaying exponential."""
+    phase = amplitude * (place - centre - speed * time)
+    decay = exp(-_phase_direction(phase, direction) * phase)
+    return 2 * amplitude * decay / (1 + decay**2)
+
+
+def _nls_range(height, amplitude, speed, centre, place, time):
+    """The amplitude is above zero."""
+    return amplitude > 0
+
+
+@law(when=_nls_range, source=_NLS)
+def nls_soliton(height, amplitude, speed, centre, place, time):
+    """A bright soliton of i psi_t + psi_xx / 2 + |psi|^2 psi = 0 on the infinite line.
+
+    psi = A sech(A (x - x0 - v t)) exp(i (v x - (v^2 - A^2) t / 2)): the amplitude A fixes the
+    width 1 / A, and the speed v is free. This law gives the height |psi|; the substitution
+    theorem checks both the real and the imaginary part of the equation everywhere.
+    """
+    return agrees(height, _nls_height(amplitude, speed, centre, place, time))
+
+
+def modulational_growth_rate(background, wave_number):
+    """Gamma = (K / 2) sqrt(4 a^2 - K^2): how fast a ripple of wave number K grows on a flat
+    wave psi = a exp(i a^2 t) of the focusing equation."""
+    return wave_number / 2 * sqrt(4 * background**2 - wave_number**2)
+
+
+def _unstable_band(growth, background, wave_number):
+    """The background is above zero and the ripple's wave number lies between 0 and 2 a."""
+    return background > 0 and 0 < wave_number < 2 * background
+
+
+@law(when=_unstable_band, source=_NLS)
+def modulational_instability(growth, background, wave_number):
+    """A flat wave of the focusing equation is unstable to ripples longer than pi / a.
+
+    A small ripple of wave number K below 2 a grows as exp(Gamma t), with
+    Gamma = (K / 2) sqrt(4 a^2 - K^2), fastest at K = sqrt(2) a where Gamma = a^2. It is the
+    linear stage only; the grown ripple breaks into solitons and breathers.
+    """
+    return agrees(growth, modulational_growth_rate(background, wave_number))
+
+
+@theorem
+def nls_soliton_solves_the_focusing_equation():
+    """Put psi = u exp(i theta) into the equation with arbitrary A > 0, v and x0.
+
+    For a real u, the real part is -u theta_t + (u_xx - u theta_x^2) / 2 + u^3 = 0 and the
+    imaginary part is u_t + u_x theta_x + u theta_xx / 2 = 0; both hold.
+    """
+    amplitude = unknown("amplitude", above=0)
+    speed, centre = unknown("speed"), unknown("centre")
+    x, t = unknown("x"), unknown("t")
+    theta = speed * x - (speed**2 - amplitude**2) * t / 2
+    for direction in (1, -1):
+        u = _nls_height(amplitude, speed, centre, x, t, direction)
+        ux = partial(u, x)
+        real = -u * partial(theta, t) + (partial(ux, x) - u * partial(theta, x) ** 2) / 2 + u**3
+        imaginary = partial(u, t) + ux * partial(theta, x) + u * partial(partial(theta, x), x) / 2
+        assert show(real == 0)
+        assert show(imaginary == 0)
+    return True
+
+
+@theorem
+def ripples_grow_fastest_at_root_two_times_the_background():
+    """At K = sqrt(2) a the rate is a^2, and it vanishes at K = 2 a.
+
+    Scaling x by sqrt(2) turns the equation into i u_t + u_xx + |u|^2 u = 0 of Alejo, Fanelli
+    and Munoz, whose ripples on e^(it) grow at |k| sqrt(2 - k^2) (their eq. 2.4); with
+    K = sqrt(2) k and a = 1 the two rates are the same.
+    """
+    a = exact(3)
+    k = exact("1/2")
+    return (
+        agrees(modulational_growth_rate(a, sqrt(exact(2)) * a), a**2)
+        and modulational_growth_rate(a, 2 * a) == 0
+        and agrees(modulational_growth_rate(1, sqrt(exact(2)) * k), k * sqrt(2 - k**2))
+        and modulational_instability(a**2, a, sqrt(exact(2)) * a)
+        and not modulational_instability(2 * a**2, a, sqrt(exact(2)) * a)
+        and not modulational_instability.applies(0, a, 2 * a)
+        and nls_soliton(2, 2, 1, 0, 3, 3)
+        and not nls_soliton.applies(1, 0, 1, 0, 3, 3)
+    )

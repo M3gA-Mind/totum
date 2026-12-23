@@ -23,6 +23,10 @@ _half = exact("1/2")
 _identical = use("identical_particles")
 _isotopes = use("isotopes")
 _wells = use("wells")
+_constants = use("constants")
+
+# Where the measured level energies below come from.
+use("sources")
 
 # The strength of the spin-orbit link, and of a term that lowers levels with high l, as shares
 # of the spacing of the well. Both are chosen to fit, not derived. Typical values are 0.05 to
@@ -265,3 +269,96 @@ def tin_has_the_most_stable_isotopes():
     # Count the stable isotopes of tin, and of indium and antimony beside it.
     stable = {x: sum(i.stable for i in _isotopes.isotopes_of(x)) for x in (In, Sn, Sb)}
     return stable[Sn] >= 7 and stable[In] <= 2 and stable[Sb] <= 2
+
+
+# A nucleus between closed shells is not round. Its many nucleons then turn together, as one body
+# with a moment of inertia, and each spin J of its lowest band costs hbar^2 J (J + 1) / 2I (Bohr
+# and Mottelson). The band has only even spins, 0, 2, 4, and so on.
+
+# Spinning faster stretches the nucleus, which raises its moment of inertia and lowers each level
+# of the band below the rigid one. No law here says by how much: the theorems below report how far
+# some measured bands fall.
+
+
+def moment_of_inertia(first):
+    """The moment of inertia of a nucleus whose band starts with a 2+ level at `first`.
+
+    The 2+ level costs hbar^2 2 (2 + 1) / 2I, which is 3 hbar^2 / I.
+    """
+    return 3 * _constants.reduced_planck**2 / first
+
+
+def rotor_level(spin, first):
+    """The energy of the level of `spin` in a band that rotates rigidly from a 2+ at `first`."""
+    return first * spin * (spin + 1) / 6
+
+
+# Level energies of the lowest band, from ENSDF via the IAEA Live Chart of Nuclides.
+_URANIUM_238 = {
+    2: measured("44.916(13) keV", "ensdf"),
+    4: measured("148.38(3) keV", "ensdf"),
+    6: measured("307.18(8) keV", "ensdf"),
+    8: measured("518.1(3) keV", "ensdf"),
+}
+_YTTERBIUM_170 = {
+    2: measured("84.25468(8) keV", "ensdf"),
+    4: measured("277.43(4) keV", "ensdf"),
+    6: measured("573.30(8) keV", "ensdf"),
+    8: measured("963.32(10) keV", "ensdf"),
+}
+_SAMARIUM_152 = {
+    2: measured("121.7818(3) keV", "ensdf"),
+    4: measured("366.4793(9) keV", "ensdf"),
+    8: measured("1125.39(3) keV", "ensdf"),
+}
+_PALLADIUM_106 = {2: measured("511.850(23) keV", "ensdf"), 4: measured("1229.30(4) keV", "ensdf")}
+
+
+def _drop(band, spin):
+    """How far the level of `spin` lies below the rigid rotor's, as a share of the rigid one."""
+    return 1 - band[spin] / rotor_level(spin, band[2])
+
+
+@theorem
+def uranium_238_and_ytterbium_170_turn_nearly_as_rigid_rotors():
+    """Their 4+ levels are 3.30 and 3.29 times their 2+, close to the rigid 10/3. Their 4+, 6+,
+    and 8+ levels all lie below the rigid rotor's, the 8+ by 3.9% and 4.7%, as the nucleus
+    stretches."""
+    below = all(
+        _drop(band, spin) > 0 for band in (_URANIUM_238, _YTTERBIUM_170) for spin in (4, 6, 8)
+    )
+    return (
+        below
+        and exact("0.036") < _drop(_URANIUM_238, 8) < exact("0.042")
+        and exact("0.046") < _drop(_YTTERBIUM_170, 8) < exact("0.048")
+        and all(
+            exact("3.28") < band[4] / band[2] < exact("3.31")
+            for band in (_URANIUM_238, _YTTERBIUM_170)
+        )
+    )
+
+
+@theorem
+def a_rotor_has_ten_thirds_and_a_vibrator_two():
+    """A rigid rotor puts the 4+ level at 10/3 of the 2+. Palladium-106, which vibrates about a
+    round shape instead, has 2.40, nearer the vibrator's 2."""
+    ratio = _PALLADIUM_106[4] / _PALLADIUM_106[2]
+    return rotor_level(4, 1) / rotor_level(2, 1) == exact("10/3") and 2 < ratio < exact("2.5")
+
+
+@theorem
+def a_softer_nucleus_falls_further_below_the_rigid_rotor():
+    """Samarium-152, whose 4+ level is 3.01 times its 2+, is less deformed: its 8+ level lies 23%
+    below the rigid rotor's."""
+    ratio = _SAMARIUM_152[4] / _SAMARIUM_152[2]
+    return exact("3.0") < ratio < exact("3.02") and exact("0.22") < _drop(_SAMARIUM_152, 8) < exact(
+        "0.24"
+    )
+
+
+@theorem
+def a_heavier_deformed_nucleus_turns_more_slowly():
+    """Uranium-238 has nearly twice the moment of inertia of ytterbium-170, as its 2+ level is
+    nearly half as high."""
+    share = moment_of_inertia(_URANIUM_238[2]) / moment_of_inertia(_YTTERBIUM_170[2])
+    return exact("1.8") < share < exact("1.9")

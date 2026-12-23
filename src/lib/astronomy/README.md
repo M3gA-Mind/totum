@@ -16,6 +16,7 @@ Planets and their moons, here and at other stars, and the fields that shield pla
 | [`neutron_star_crust`](neutron_star_crust.totum.py) | A cold SLy4 star, with the radii of its core and neutron-drip boundary and the mass of its crust. |
 | [`neutron_stars`](neutron_stars.totum.py) | Neutron stars with the force between neutrons, taken from nuclei: how heavy and how large they are, next to pulsars. |
 | [`solar_system`](solar_system.totum.py) | The Sun, its eight planets, and the large moons: where they are, what they weigh, and how they pull on each other. |
+| [`shock_acceleration`](shock_acceleration.totum.py) | How a shock front turns a few particles into a power law, with the index set by how much it compresses the gas. |
 | [`small_stars`](small_stars.totum.py) | Red dwarfs that boil all through, held to eclipsing binaries; why burning by protons stops near 0.07 to 0.083 suns; and lifetimes that outlast the universe. |
 | [`star_fusion`](star_fusion.totum.py) | How stars burn: nuclei that tunnel together, the power that frees, and the neutrinos that reach us. |
 | [`star_interiors`](star_interiors.totum.py) | The inside of a star, built shell by shell: the squeeze and heat in its middle, and the energy that binds it. |

@@ -5,6 +5,8 @@ as a measurement, with Newton's law and the visible mass on one side and the spe
 It says that more mass is there, or that gravity differs. It does not say which. Clouds collapse
 when they are longer than the Jeans length, lumps in a matter universe grow in step with its size,
 brighter galaxies spin faster (an observed tendency), and a mass bends light into a ring.
+A star also rocks in and out about its circle, at a rate the shear and vorticity of the disc
+around it - Oort's constants - give.
 """
 
 from totum.numbers.units import middle
@@ -75,6 +77,93 @@ def round_mass_sets_the_speed(speed, radius, pull):
     Earth's is 0.017.
     """
     return abs(speed / circular_speed(pull, radius) - 1) < exact("1/50")
+
+
+# A turning rate in the units the Oort constants are reported in: km/s for each kiloparsec.
+_per_kiloparsec = _kms / kiloparsec
+
+
+def turning_rate(speed, radius):
+    """How fast a star on a circular orbit sweeps round: its speed over its radius."""
+    _need_positive(_kms, speed=speed)
+    _need_positive(_m, radius=radius)
+    return speed / radius
+
+
+def _need_a_held_curve(slope):
+    """Refuse a rotation-curve slope that is not an exact number, or that is -1 or below."""
+    if isinstance(slope, bool) or not isinstance(slope, (int, type(exact("1/2")))):
+        raise ChemError(f"the slope must be an exact number without units: it is {slope}")
+    if not slope > -1:
+        raise ChemError(
+            f"the slope must be above -1, where a circular orbit still holds: it is {slope}"
+        )
+
+
+def epicycle_squared(speed, radius, slope):
+    """The square of the rate a star rocks in and out, for a speed going as R^slope.
+
+    Kappa squared is 4 Omega squared times (1 + half of dln Omega / dln R), with Omega the turning
+    rate. A speed proportional to R^slope makes dln Omega / dln R the slope less one, so kappa
+    squared is 2 Omega squared times (1 + slope). It is the square that stays exact: 2, 1 and 4
+    times Omega squared for a flat, a Kepler and a solid-body curve. At slope -1 and below the
+    rocking stops and circular orbits no longer hold, so those are refused.
+    """
+    _need_a_held_curve(slope)
+    return 2 * turning_rate(speed, radius) ** 2 * (1 + slope)
+
+
+def epicyclic_frequency(speed, radius, slope):
+    """How fast a star rocks in and out about a circular orbit, for a speed going as R^slope.
+
+    The root of `epicycle_squared`, so kappa is Omega times the square root of 2(1 + slope): a flat
+    curve rocks sqrt(2) times faster than it turns, a Kepler curve (slope -1/2) rocks once an orbit,
+    which is why its orbits close, and a solid body (slope 1) twice. Taking the root makes the
+    answer inexact where the square is exact, so compare squares when the comparison must be exact.
+    """
+    return sqrt(epicycle_squared(speed, radius, slope))
+
+
+def oort_a(speed, radius, slope):
+    """Oort's A, the shear of the disc: half of V/R less dV/dR, or (1 - slope) V / 2R."""
+    _need_a_held_curve(slope)
+    return turning_rate(speed, radius) * (1 - slope) / 2
+
+
+def oort_b(speed, radius, slope):
+    """Oort's B, the vorticity of the disc: minus half of V/R plus dV/dR, or -(1 + slope) V / 2R."""
+    _need_a_held_curve(slope)
+    return -turning_rate(speed, radius) * (1 + slope) / 2
+
+
+def _a_disk_that_turns(a, b, speed, radius):
+    """The disc turns, so A is above B, and the speed and the radius are above zero."""
+    return a > b and speed > 0 * _kms and radius > 0 * _m
+
+
+@law(
+    when=_a_disk_that_turns,
+    source="Binney and Tremaine, Galactic Dynamics, 2nd edition (2008), section 3.2.3",
+)
+def oort_constants_set_the_circular_speed(a, b, speed, radius):
+    """A disc turns at A - B, so a star at a radius circles at that rate times the radius, to 10%.
+
+    Approximate: the 10% allows for a disc that is not quite round. Oort's A and B are the shear
+    and the vorticity of the velocity field close to the measuring point, and they give the turning
+    rate only where the disc turns in circles. The Milky Way's does not quite: Bovy (2017) measures
+    the two constants that vanish for a round disc, C and K, as -3.2(4) and -3.3(6) km/s/kpc, about
+    an eighth of A - B, so a tenth is the finest this can be held to near the Sun.
+
+    The ends of the two constants and of the radius are taken one by one, so that the rule keeps
+    both sides: the slowest speed it allows is nine tenths of the low end of A - B times the low end
+    of the radius, and the fastest is eleven tenths of the high ends. Measured constants make that
+    band wide. With Bovy's +-0.4 on each, which `measured` carries as a ball of +-1.3, A - B is
+    27.2 +- 2.5 km/s/kpc, 9% on its own, so the band at the Sun runs from 184 to 270 km/s and the
+    claim is only that a speed is not outside it, never that it is within a tenth.
+    """
+    lowest = (a - b).least * radius.least * exact("9/10")
+    highest = (a - b).most * radius.most * exact("11/10")
+    return speed.most >= lowest and speed.least <= highest
 
 
 def visible_speed(gas, disk, bulge):
@@ -359,6 +448,53 @@ def a_point_lens_makes_two_images(image, source_angle, ring):
     a galaxy or a cluster makes more than two images.
     """
     return agrees(image**2, source_angle * image + ring**2)
+
+
+# Weak lensing. Bartelmann and Schneider, Weak Gravitational Lensing, Phys. Rep. 340, 291 (2001),
+# doi:10.1016/S0370-1573(00)00082-X, arXiv:astro-ph/9912508: equation 3.7, the isothermal sphere in
+# equations 3.16 to 3.18, and footnote 5 of section 3.1.
+
+
+def critical_surface_density(d_lens, d_source, d_between):
+    """Sigma_cr = c^2 D_s / (4 pi G D_l D_ls), equation 3.7: the mass per area that makes a lens
+    strong. Somewhere above it, a lens can split a source into several images."""
+    _need_positive(_m, d_lens=d_lens, d_source=d_source, d_between=d_between)
+    return _c**2 * d_source / (4 * pi * _G * d_lens * d_between)
+
+
+def convergence(density, d_lens, d_source, d_between):
+    """kappa = Sigma / Sigma_cr, equation 3.7: the mass per area on the sky, in units of the
+    critical one."""
+    _need_positive(quantity("1 kg m^-2"), density=density)
+    return density / critical_surface_density(d_lens, d_source, d_between)
+
+
+def _two_convergences(shear, mean_inside, local):
+    """The shear and both convergences are plain numbers, and neither convergence is negative."""
+    for name, x in (("shear", shear), ("mean_inside", mean_inside), ("local", local)):
+        plain = isinstance(x, int | type(exact(1))) and not isinstance(x, bool)
+        if not (plain or (isinstance(x, Quantity) and x.dimension == pi.dimension)):
+            raise ChemError(f"the {name} must be a plain number: it is {x!r}")
+    return mean_inside >= 0 and local >= 0
+
+
+@law(
+    when=_two_convergences,
+    source=(
+        "Bartelmann and Schneider, Weak Gravitational Lensing, Phys. Rep. 340, 291 (2001), "
+        "doi:10.1016/S0370-1573(00)00082-X, section 3.1, footnote 5"
+    ),
+)
+def tangential_shear(shear, mean_inside, local):
+    """Around a lens that looks the same in every direction, the shear at an angle from its centre
+    is the mean convergence inside that angle less the convergence there: gamma_t = kappa_bar -
+    kappa.
+
+    It holds for any mass that is round on the sky, weak or strong, and it is what lets a cluster
+    be weighed from the shapes of the galaxies behind it: in the weak regime, kappa well below 1,
+    a galaxy's mean ellipticity measures gamma_t. It does not hold for a lens that is not round.
+    """
+    return agrees(shear, mean_inside - local)
 
 
 def jeans_length(sound_speed, density):
@@ -955,3 +1091,106 @@ def the_share_of_matter_in_the_growth_equation_is_the_friedmann_one():
     rate = _expansion.expansion_rate(size, exact(1), _PLANCK_MATTER)
     w = _PLANCK_MATTER / (_PLANCK_MATTER + (1 - _PLANCK_MATTER) * size**3)
     return agrees(w, _PLANCK_MATTER / (size**3 * rate**2))
+
+
+@theorem
+def an_isothermal_galaxy_shears_light_by_its_mean_less_its_local_convergence():
+    """SDSS J0037-0942 as an isothermal sphere, Sigma = sigma^2 / (2 G xi) (equation 3.16). At two
+    and five ring radii its convergence is theta_E / (2 theta) (equation 3.17), and its shear,
+    theta_E / (2 theta) (equation 3.18), is the mean convergence inside less the local one. Twice
+    that shear is refused. The spread is taken at its middle, as the profile's parameter.
+    """
+    d_lens, d_source, d_between = distances("0.1955", "0.6322")
+    # Bolton et al. 2008, ApJ 682, 964, table 4. Only the middle: the spread is a parameter of the
+    # profile here, and its error would count twice in a difference of two convergences.
+    sigma = middle(measured("279(14) km/s", "bolton-2008"))
+    ring = isothermal_ring_angle(sigma, d_source, d_between)
+    for times in (2, 5):
+        reach = times * ring * d_lens
+        local = convergence(sigma**2 / (2 * _G * reach), d_lens, d_source, d_between)
+        # The mass inside the disc, pi sigma^2 xi / G, over its area.
+        mean = convergence(sigma**2 / (_G * reach), d_lens, d_source, d_between)
+        shear = 1 / (2 * times)
+        if not (
+            agrees(local, ring / (2 * times * ring))
+            and tangential_shear(shear, mean, local)
+            and not tangential_shear(2 * shear, mean, local)
+        ):
+            return False
+    return True
+
+
+@theorem
+def a_ring_holds_the_critical_density_on_average():
+    """Inside an Einstein ring the mean convergence is 1: the lens equation makes the mass in the
+    ring pi (theta_E D_l)^2 Sigma_cr. For SDSS J0037-0942 (1.53 arcseconds), from `ring_pull`.
+    This follows from the lens equation and cannot fail: it shows that Sigma_cr is the ring's
+    density, and that the law applies on one side of its range and not the other.
+    """
+    d_lens, d_source, d_between = distances("0.1955", "0.6322")
+    angle = exact("1.53") * _curved.arcsecond
+    mass = ring_pull(angle, d_lens, d_source, d_between) / _G
+    mean = convergence(mass / (pi * (angle * d_lens) ** 2), d_lens, d_source, d_between)
+    return (
+        agrees(mean, 1)
+        and not agrees(mean, 2)
+        and tangential_shear(exact("1/2"), mean, exact("1/2"))
+        and tangential_shear.applies(0, 0, 0)
+        and not tangential_shear.applies(exact("1/2"), mean, exact("-1/2"))
+    )
+
+
+@theorem
+def a_flat_rotation_curve_rocks_root_two_times_faster_than_it_turns():
+    """A flat, a Kepler and a solid-body curve rock sqrt(2), 1 and 2 times as fast as they turn.
+
+    In each the rocking squared is exactly -4 B times A - B, which is Oort's way of writing it, and
+    A - B is the turning rate itself. The squares hold exactly, not to a tolerance: 2, 1 and 4 times
+    the turning rate squared. The rocking rate itself is the root of those, and a root of 2 carries
+    a bound, so the squares are what is compared here. The speed and the radius are exact round
+    figures, 220 km/s at 2.4e20 metres, about 7.8 kiloparsecs: the kiloparsec itself is measured,
+    and two measured quantities can never be told apart exactly, however the algebra goes.
+    """
+    speed, radius = quantity("220 km/s"), quantity("2.4e20 m")
+    rate = turning_rate(speed, radius)
+    flat, kepler, solid = exact(0), exact("-1/2"), exact(1)
+    oort = all(
+        epicycle_squared(speed, radius, slope)
+        == -4
+        * oort_b(speed, radius, slope)
+        * (oort_a(speed, radius, slope) - oort_b(speed, radius, slope))
+        and oort_a(speed, radius, slope) - oort_b(speed, radius, slope) == rate
+        for slope in (flat, kepler, solid)
+    )
+    return (
+        oort
+        and epicycle_squared(speed, radius, flat) == 2 * rate**2
+        and epicycle_squared(speed, radius, kepler) == rate**2
+        and epicycle_squared(speed, radius, solid) == 4 * rate**2
+    )
+
+
+@theorem
+def the_oort_constants_give_the_speed_the_milky_way_s_own_curve_shows():
+    """Gaia DR1 gives A = 15.3(4) and B = -11.9(4) km/s/kpc (Bovy 2017, abstract and table 1).
+
+    The Sun is 8274.9(93) parsecs out (GRAVITY 2021), so the disc turns at 27.2 +- 2.5 km/s for
+    each kiloparsec and carries the Sun at 225 km/s, with bounds from 204 to 246. The rotation curve
+    from APOGEE and Gaia gives 229.0(2) km/s there (Eilers, Hogg, Rix and Ness 2019, table 1), 1.7%
+    above the middle and well inside those bounds. The proper motions behind A and B and the spectra
+    behind the curve are separate measurements, and neither used this rule. Twice B would put the
+    turning rate at 39.1 km/s for each kiloparsec, so the slowest speed the rule would then allow is
+    263 km/s, above the 229.6 the measurement reaches: that is refused. A disc that does not turn,
+    or a radius of nothing, is outside the range.
+    """
+    a = measured("15.3(4)", "bovy-2017") * _per_kiloparsec
+    b = -measured("11.9(4)", "bovy-2017") * _per_kiloparsec
+    radius = measured("8274.9(93)", "gravity-2021") * _expansion.parsec
+    speed = measured("229.0(2) km/s", "eilers-2019")
+    return (
+        oort_constants_set_the_circular_speed(a, b, speed, radius)
+        and not oort_constants_set_the_circular_speed(a, 2 * b, speed, radius)
+        and oort_constants_set_the_circular_speed.applies(a, b, speed, radius)
+        and not oort_constants_set_the_circular_speed.applies(b, a, speed, radius)
+        and not oort_constants_set_the_circular_speed.applies(a, b, speed, 0 * radius)
+    )

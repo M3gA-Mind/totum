@@ -174,6 +174,107 @@ def levels_in_well(depth, width, mass_):
     return count
 
 
+# A well of no named shape is given by two integrals along the line: the area of its potential,
+# in joule metres, and the pull of its attractive part weighted by distance, in joule metre
+# squared.
+_AREA, _PULL = quantity("1 J m"), quantity("1 J m^2")
+
+
+def flat_well_area(depth, width):
+    """The area of a flat well's potential along the line: minus its depth times its width."""
+    if not (depth > 0 * depth and width > 0 * width):
+        raise ChemError("the depth and the width of a well must be above zero")
+    return -depth * width
+
+
+def flat_well_pull(depth, width):
+    """The integral of |x| times a flat well's attractive part, about its middle: V w^2 / 4.
+
+    Twice the integral of x V from the middle to an edge, which is V (w/2)^2 / 2 on each side.
+    """
+    if not (depth > 0 * depth and width > 0 * width):
+        raise ChemError("the depth and the width of a well must be above zero")
+    return depth * width**2 / 4
+
+
+def most_levels_on_a_line(pull, mass_):
+    """How many levels a well on a line can hold at most: 1 + 2 m pull / hbar^2.
+
+    The sources write the zero-energy equation as -psi'' + V psi = 0, that is in units where
+    hbar^2 / 2m is one, so their integral of |x| times the attractive part is 2 m pull / hbar^2
+    here.
+
+    The bound is not a strict one: the source states it as the count less one being at most the
+    integral. A spike shows that it can be met exactly, holding its one level with no pull at all,
+    and `narrow_well_binding` here is what a well comes to as it narrows towards one. A spike is
+    not itself a bounded potential, so this does not settle whether a bounded well can sit on the
+    bound; the claim is kept to what the source proves. The practical upshot is that a count is
+    below two only when 2 m pull / hbar^2 is itself below one, and not when it merely reaches one.
+    """
+    if not pull > 0 * _PULL:
+        raise ChemError(f"the pull of a well must be above zero, not {pull}")
+    if not mass_ > 0 * mass_:
+        raise ChemError("the mass must be above zero")
+    return 1 + 2 * mass_ * pull / _hbar**2
+
+
+def _a_well_of_any_shape(levels, area):
+    """The count of levels is a whole number from zero up."""
+    return isinstance(levels, int) and not isinstance(levels, bool) and levels >= 0
+
+
+@law(
+    when=_a_well_of_any_shape,
+    source=(
+        "Simon, The bound state of weakly coupled Schroedinger operators in one and two "
+        "dimensions (1976), doi:10.1016/0003-4916(76)90038-5"
+    ),
+)
+def an_attractive_well_holds_a_level(levels, area):
+    """A well on a line whose potential adds up to below zero holds at least one level.
+
+    For one dimension, and for a potential that is bounded, piecewise continuous and zero outside
+    some finite stretch, which is enough for Simon's condition that (1 + x^2) V can be integrated.
+    In three dimensions it is not so: `nuclear_force` has a round well that holds nothing.
+
+    The sources settle it for an area of zero too, so long as the well is really there, but a
+    potential that is zero everywhere also has an area of zero and holds nothing. The claim is made
+    only below zero, where no such case can creep in.
+    """
+    return area >= 0 * _AREA or levels >= 1
+
+
+def _a_well_with_a_pull(levels, pull, mass_):
+    """The count of levels is a whole number from zero up, and the pull and the mass are above
+    zero.
+    """
+    return (
+        isinstance(levels, int)
+        and not isinstance(levels, bool)
+        and levels >= 0
+        and pull > 0 * _PULL
+        and mass_ > 0 * mass_
+    )
+
+
+@law(
+    when=_a_well_with_a_pull,
+    source=(
+        "Breteaux, Faupin and Grasselli, On the number of bound states for fractional "
+        "Schroedinger operators with critical and super-critical exponent, eq. (1.2), after "
+        "Bargmann, arXiv:2405.01903"
+    ),
+)
+def a_well_on_a_line_holds_no_more_than_its_pull_allows(levels, pull, mass_):
+    """A well on a line holds at most 1 + 2 m pull / hbar^2 levels, counting each once.
+
+    The same one dimension and the same bounded, piecewise continuous potential of finite reach.
+    The pull is taken over the attractive part only, so a barrier beside the well does not raise
+    the bound; that is sound, because taking the barrier away can only add levels.
+    """
+    return levels <= most_levels_on_a_line(pull, mass_)
+
+
 _FINE = 10**30  # The raw physics counts in units of 1 / _FINE, rounding down.
 _INSIDE, _OUTSIDE = 500, 600  # Steps from the middle to the edge, and from there out.
 
@@ -552,6 +653,45 @@ def a_flat_well_always_holds_one_level():
     return [levels_in_well(*well) for well in wells] == [1, 1, 2] and (
         # So the energy of a second level is refused in the first two.
         [well_energy.applies(1, *well) for well in wells] == [False, False, True]
+    )
+
+
+@theorem
+def a_flat_wells_own_integrals_agree_with_the_levels_it_holds():
+    """The two integrals of a flat well, taken without using its shape, know what it holds.
+
+    A flat well's pull is V w^2 / 4, so 2 m pull / hbar^2 is exactly m V w^2 / (2 hbar^2), the
+    strength that `levels_in_well` counts quarter turns of. The bound is therefore 1 + that
+    strength, and it is loose: the well holds one level where the bound allows nearly two, and two
+    where it allows hundreds. Its area is below zero for every well, so the existence law gives at
+    least one level, which is what `levels_in_well` says for the shallowest well here.
+    """
+    mass_ = _electron.mass
+    lowest = box_energy(1, mass_, _nanometre)
+    wells = [(lowest * exact(share), _nanometre) for share in ("1e-6", "0.999", "1.001")]
+    for depth, width in wells:
+        held = levels_in_well(depth, width, mass_)
+        pull, area = flat_well_pull(depth, width), flat_well_area(depth, width)
+
+        # The bound from the integrals alone is the strength the shape-wise count uses, plus one.
+        if not agrees(most_levels_on_a_line(pull, mass_), 1 + _strength(depth, width, mass_)):
+            return False
+        if not a_well_on_a_line_holds_no_more_than_its_pull_allows(held, pull, mass_):
+            return False
+        if not an_attractive_well_holds_a_level(held, area):
+            return False
+        if not area < 0 * _AREA:
+            return False
+
+    # A potential with no area holds nothing, and the law does not claim otherwise. Below zero it
+    # does, so a count of none there is a failure. Neither law takes a count below zero.
+    return (
+        an_attractive_well_holds_a_level(0, 0 * _AREA)
+        and not an_attractive_well_holds_a_level(0, -quantity("1 J m"))
+        and not an_attractive_well_holds_a_level.applies(-1, -quantity("1 J m"))
+        and not a_well_on_a_line_holds_no_more_than_its_pull_allows.applies(
+            -1, quantity("1 J m^2"), mass_
+        )
     )
 
 

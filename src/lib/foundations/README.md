@@ -11,7 +11,7 @@ The tools every other layer reaches for: the exact constants, calculus with boun
 | [`crystals`](crystals.totum.py) | A rotation of a 2D or 3D periodic lattice has order 1, 2, 3, 4, or 6, checked by its exact trace. |
 | [`errors`](errors.totum.py) | How far off a result is likely to be: scatter that shrinks when repeated, offsets that do not, and errors passed through a formula. |
 | [`matrices`](matrices.totum.py) | Matrices as states and measurements: observables, unitary changes, Pauli matrices, and eigenvalues within bounds. A Rayleigh-Ritz certificate identifies the lowest energy of a finite Hermitian matrix with rational real and imaginary parts. |
-| [`probability`](probability.totum.py) | Chance: a distribution adds up to 1, independent chances multiply, and rare events follow Poisson. |
+| [`probability`](probability.totum.py) | Chance: a distribution adds up to 1, independent chances multiply, rare events follow Poisson, and the chance of at least one event is at most the sum of their chances, or the expected count. |
 | [`simulation`](simulation.totum.py) | Dice for single events and small time steps for smooth change, checked against exact answers. |
 | [`sources`](sources.totum.py) | The named editions used for physical measurements. |
 | [`spacetime`](spacetime.totum.py) | Special relativity without gravity: axial Lorentz boosts, the same interval in every frame, time dilation, and length contraction. |

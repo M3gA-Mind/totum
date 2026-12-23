@@ -58,3 +58,13 @@ def test_binomial_test_requires_an_exact_rational_null_chance() -> None:
     with pytest.raises(ChemError, match="null chance must be an exact rational number"):
         statistics.binomial_test(3, 4, "1/2")
     assert not statistics.binomial_test_is_a_chance.applies(3, 4, "1/2", "two-sided")
+
+
+def test_the_union_and_first_moment_bounds_hold_for_any_overlap() -> None:
+    probability = use("probability")
+    assert probability.at_most_the_sum(exact("1/2"), [exact("1/4"), exact("1/4")])
+    assert not probability.at_most_the_sum(exact("3/4"), [exact("1/4"), exact("1/4")])
+    two_flips = {0: exact("1/4"), 1: exact("1/2"), 2: exact("1/4")}
+    assert probability.at_most_the_expected_count(exact("3/4"), probability.mean(two_flips))
+    assert not probability.at_most_the_sum.applies(exact("1/2"), [exact("-1/4")])
+    assert not probability.at_most_the_expected_count.applies(exact("5/4"), 2)

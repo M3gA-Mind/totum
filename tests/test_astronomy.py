@@ -1103,3 +1103,36 @@ def test_the_radial_field_is_followed_only_outwards_from_the_source_surface() ->
         wind.radial_field(field, quantity("1 au"), wind.source_surface)
     with pytest.raises(ChemError, match="the field_at_source must be a quantity in T"):
         wind.radial_field(exact(1), wind.source_surface, quantity("1 au"))
+
+
+def test_a_shock_that_does_not_compress_has_no_power_law() -> None:
+    """At a compression of one the particles never gain, and the index would be infinite."""
+    shock = use("shock_acceleration")
+    for ratio in (exact(1), exact("1/2"), exact(-4)):
+        with pytest.raises(ChemError, match="must be above one"):
+            shock.momentum_index(ratio)
+    with pytest.raises(ChemError, match="exact number without units"):
+        shock.energy_index(quantity("4 m"))
+    with pytest.raises(ChemError, match="must be a number"):
+        shock.radio_index(True)
+
+
+def test_the_acceleration_time_needs_the_gas_to_slow_across_the_front() -> None:
+    shock = use("shock_acceleration")
+    fast, slow = quantity("5000 km/s"), quantity("1250 km/s")
+    spread = exact("1e22") * quantity("1 m^2/s")
+    assert shock.acceleration_time(fast, slow, spread, spread) > quantity("1 s")
+    with pytest.raises(ChemError, match="must slow down across the front"):
+        shock.acceleration_time(slow, fast, spread, spread)
+    with pytest.raises(ChemError, match="must slow down across the front"):
+        shock.acceleration_time(fast, fast, spread, spread)
+    with pytest.raises(ChemError, match="upstream spread must be above zero"):
+        shock.acceleration_time(fast, slow, 0 * spread, spread)
+
+
+def test_a_weaker_shock_gives_a_steeper_spectrum_than_a_strong_one() -> None:
+    """Mach 5 in a single-atom gas compresses 25/7 times, and 25/7 is steeper than 4."""
+    shock = use("shock_acceleration")
+    assert shock.energy_index(exact("25/7")) == exact("13/6")
+    assert shock.energy_index(exact("25/7")) > shock.energy_index(exact(4))
+    assert shock.radio_index(exact(4)) == exact("1/2")
