@@ -287,3 +287,123 @@ def there_is_no_disc_inside_its_edge():
     except ChemError:
         return True
     return False
+
+
+# How the disc creeps in: the alpha viscosity, the time the disc takes to change, and the steady
+# flow. And where a star's magnetic field stops the disc, against the radius where it would turn
+# with the star.
+
+_ARMITAGE = (
+    "Armitage, Physical processes in protoplanetary disks, arXiv:1509.06382 (2015), eqs. 69, 76,"
+    " 81, 85-86 and 187; Shakura and Sunyaev, Astron. Astrophys. 24, 337 (1973); Pringle, Annu."
+    " Rev. Astron. Astrophys. 19, 137 (1981)"
+)
+_mu0 = _constants.vacuum_permeability
+
+
+def alpha_viscosity(alpha, sound_speed, height):
+    """nu = alpha c_s H: the disc's turbulence written as a viscosity (Shakura and Sunyaev)."""
+    for name, value in (("alpha", alpha), ("sound speed", sound_speed), ("height", height)):
+        if not value > 0 * value:
+            raise ChemError(f"the {name} must be above zero: it is {value}")
+    return alpha * sound_speed * height
+
+
+def viscous_time(distance, viscosity):
+    """t_nu = r^2 / nu: how long the disc at a distance r takes to change."""
+    return distance**2 / viscosity
+
+
+def _a_disc_outside_its_star(surface_density, viscosity, rate, distance, star_radius):
+    """The viscosity, the rate and the star's radius are above zero, and the place is outside the
+    star."""
+    return (
+        viscosity > 0 * viscosity
+        and rate > 0 * rate
+        and star_radius > 0 * star_radius
+        and distance > star_radius
+    )
+
+
+@law(when=_a_disc_outside_its_star, source=_ARMITAGE)
+def steady_disc(surface_density, viscosity, rate, distance, star_radius):
+    """A disc that feeds its star at a steady rate Mdot has nu Sigma = (Mdot / 3 pi)
+    (1 - sqrt(R / r)) at a distance r (eq. 81): Mdot = 3 pi nu Sigma far out.
+
+    It assumes no torque at the star's edge, so it is good at r much larger than R and only
+    rough near it. Inside the star there is no disc, and the law refuses it.
+    """
+    expected = rate / (3 * pi) * (1 - sqrt(star_radius / distance))
+    return agrees(viscosity * surface_density, expected)
+
+
+def _root(volume, power):
+    """The length whose power is this, for a quantity in m^power."""
+    plain = volume / quantity(f"1 m^{power}")
+    return exp(log(plain) / power) * quantity("1 m")
+
+
+def magnetospheric_radius(field, radius, mass_, rate):
+    """Where a star's dipole stops the disc: (4 pi B^2 R^6 / (mu0 Mdot sqrt(G M)))^(2/7), with B
+    the field at the star's surface (eq. 85 with k = 1, in SI). It is an estimate: other ways of
+    working it out differ by a factor near 1."""
+    for name, value in (("field", field), ("radius", radius), ("mass", mass_), ("rate", rate)):
+        if not value > 0 * value:
+            raise ChemError(f"the {name} must be above zero: it is {value}")
+    # Squared first, so that no root is taken of G M, whose unit is not a square.
+    pushed = (4 * pi * field**2 * radius**6) ** 2 / (_mu0**2 * rate**2 * _gravity * mass_)
+    return _root(pushed, 7)
+
+
+def corotation_radius(mass_, period):
+    """Where a circular orbit takes as long as the star's turn: (G M P^2 / (4 pi^2))^(1/3)."""
+    return _root(_gravity * mass_ * period**2 / (4 * pi**2), 3)
+
+
+def propeller(field, radius, mass_, rate, period):
+    """Whether the field stops the disc outside corotation, where it would fling the gas off
+    rather than let it fall: r_m > r_co."""
+    return magnetospheric_radius(field, radius, mass_, rate) > corotation_radius(mass_, period)
+
+
+@theorem
+def the_viscous_time_is_one_over_alpha_omega_times_r_over_h_squared():
+    """With nu = alpha c_s H and H = c_s / Omega, r^2 / nu = (1 / (alpha Omega)) (H / r)^-2 for
+    every alpha, Omega, H and r above zero (eq. 187). Far out the steady disc carries
+    Mdot = 3 pi nu Sigma; at a hundred star radii it is 0.9 of that."""
+    alpha, omega = unknown("alpha"), unknown("turn", "s^-1")
+    height, distance = unknown("height", "m"), unknown("distance", "m")
+    with given(alpha > 0, omega > 0, height > 0, distance > 0):
+        nu = alpha * (height * omega) * height
+        timescale = show(distance**2 / nu == 1 / (alpha * omega) * (height / distance) ** -2)
+    rate, star = quantity("1e15 kg/s"), quantity("7e8 m")
+    nu_n = quantity("1e14 m^2/s")
+    far = 100 * star
+    sigma = rate / (3 * pi * nu_n) * exact("9/10")
+    return (
+        timescale
+        and steady_disc(sigma, nu_n, rate, far, star)
+        and not steady_disc(sigma * 10 / 9, nu_n, rate, far, star)
+        and steady_disc.applies(sigma, nu_n, rate, far, star)
+        # Inside the star there is no disc.
+        and not steady_disc.applies(sigma, nu_n, rate, star / 2, star)
+    )
+
+
+@theorem
+def a_young_suns_field_stops_its_disc_near_where_the_disc_turns_with_it():
+    """A star of one solar mass and two solar radii, with a kilogauss field, fed at 10^-8 suns a
+    year, stops its disc about 14 solar radii out (eq. 86); turning once in 7 days, it corotates
+    with the disc at about 15 solar radii, 0.07 au. The two are near, as the torque on the star
+    tends to make them; the field is not strong enough to be a propeller."""
+    sun_radius, field = _stars.sun.radius, quantity("0.1 T")
+    rate = quantity("1e-8 yr^-1") * _solar
+    stop = magnetospheric_radius(field, 2 * sun_radius, _solar, rate)
+    turn = corotation_radius(_solar, quantity("7 day"))
+    return (
+        13 * sun_radius < stop < 15 * sun_radius
+        and 15 * sun_radius < turn < 16 * sun_radius
+        and quantity("0.07 au") < turn < quantity("0.075 au")
+        and not propeller(field, 2 * sun_radius, _solar, rate, quantity("7 day"))
+        and propeller(10 * field, 2 * sun_radius, _solar, rate, quantity("7 day"))
+    )
