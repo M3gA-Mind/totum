@@ -13,6 +13,7 @@ description: Where the checked nuclear binding, decay, fission, capture, and sto
 | `decay_goes_downhill` | `decay` | This way to decay was measured, and so were the masses before and after. |
 | `geiger_nuttall` | `alpha_tunnelling` | The numbers of protons and neutrons are both even, and it nearly always emits alphas. |
 | `fermi_rule` | `beta_spectrum` | The nucleus has at most 10 protons, so that its pull on the electron is gentle. |
+| `ikeda_sum_rule` | `beta_spectrum` | The strengths are counted up to at least 50 MeV of excitation, past the 20 to 50 MeV where configuration mixing moves strength out of the giant resonance. |
 | `weisskopf_estimate` | `gamma_decay` | The photon has over 10 keV; below that, electrons of the atom take the energy. |
 | `quadrupole_deformation` | `gamma_decay` | The nucleus has an even, positive number of protons and of neutrons, and the strength is above zero. |
 | `intrinsic_quadrupole` | `gamma_decay` | The strength is above zero. |
