@@ -1879,6 +1879,14 @@ source(
 )
 
 source(
+    "hilborn-1982",
+    "Hilborn, Einstein coefficients, cross sections, f values, dipole moments, and all that, "
+    "Am. J. Phys. 50, 982 (1982), arXiv:physics/0202029",
+    doi="10.1119/1.12937",
+    year=1982,
+)
+
+source(
     "nist-asd-5.12",
     "Kramida, Ralchenko, Reader, and NIST ASD Team, NIST Atomic Spectra Database",
     edition="5.12",
