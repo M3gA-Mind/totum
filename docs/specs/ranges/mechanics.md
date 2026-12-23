@@ -39,3 +39,5 @@ See [the range catalog](../ranges.md) for the two bounded path searches.
 | `kicked_rotor_fixed_points` | `chaos` | The kick is above zero, and the side is 0 for the fixed point at theta = 0 or 1 for the one at theta = pi, where cos(theta) is (-1)^side. |
 | `kuramoto_onset` | `coupled_oscillators` | The density of the natural frequencies at their mean is above zero. |
 | `lorentzian_synchrony` | `coupled_oscillators` | The half-width is above zero and the coupling is above twice it. |
+| `cubic_spring_answers_a_push` | `oscillations` | The swing, the stiffness, the push and its frequency are above zero, and the damping is not below zero. |
+| `shaking_holds_a_pendulum_up` | `oscillations` | The length, gravity, the shake and its frequency are above zero, the shake is at most a tenth of the length, and it is at least ten times faster than the free swing. |
