@@ -132,6 +132,14 @@ source(
 )
 
 source("abbott-2016", "Abbott et al., PRL 116, 241102", year=2016)
+
+source(
+    "abbott-2018-gw170817",
+    "LIGO and Virgo, GW170817: measurements of neutron star radii and equation of state, PRL 121,"
+    " 161101 (2018), arXiv:1805.11581: Lambda of 1.4 suns 190 +390 -120 at 90%",
+    year=2018,
+    doi="10.1103/PhysRevLett.121.161101",
+)
 source(
     "abbott-2016-ringdown",
     "Abbott et al., PRL 116, 221101",
@@ -1893,6 +1901,13 @@ source(
     "operating in mixed convection regime",
     doi="10.1017/jfm.2011.313",
     year=2011,
+)
+source(
+    "bruno-carbone-2013-solar-wind",
+    "Bruno and Carbone, The Solar Wind as a Turbulence Laboratory, Living Reviews in Solar "
+    "Physics 10, 2, section 3.1.1 and Figure 43: spectral slopes of interplanetary fluctuations",
+    doi="10.12942/lrsp-2013-2",
+    year=2013,
 )
 source(
     "jhtdb-isotropic1024",

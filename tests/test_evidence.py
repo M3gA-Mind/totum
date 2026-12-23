@@ -208,6 +208,7 @@ REST_ON_MEASURED_TABLES = {
         "a_heavy_pulsar_rules_out_the_softest_matter",
         "a_heavier_pulsar_asks_for_still_stiffer_matter",
         "a_pulsar_nearby_has_the_size_that_nuclei_foretell",
+        "the_waves_of_gw170817_allow_the_stiff_star_of_1_4_suns_and_not_the_soft",
     ],
     "src/lib/astronomy/distances.totum.py": [
         "stars_that_pulse_more_slowly_are_brighter",

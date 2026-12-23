@@ -11,6 +11,8 @@ These laws are about stars and their remains, and about where a planet's field h
 | `diffusive_shock_index` | `shock_acceleration` | The shock compresses the gas, so the ratio is above one, and the index is above zero. |
 | `nothing_smaller_stands` | `compact_stars` | The mass and the radius are above zero. |
 | `nose_balances_the_wind` | `magnetospheres` | The field, the radius, the distance, and the wind's push are above zero. |
+| `dessler_parker_sckopke` | `magnetospheres` | The particles' energy is not below zero, and the field and the radius are above zero. |
+| `sweet_parker` | `magnetospheres` | The Alfven speed is above zero and S is above 1, so the sheet is thinner than it is long. |
 | `separation_follows_the_density` | `star_oscillations` | The mass and the radius are above zero, and the effective temperature is from 4000 to 7000 K, where solar-like oscillations have been seen. |
 | `five_magnitudes_for_each_tenfold_distance` | `starlight` | The ratio of the distances is above zero. |
 | `star_is_a_blackbody` | `stars` | The radius and the temperature are above zero. |

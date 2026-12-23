@@ -16,6 +16,7 @@ These laws continue the [ranges catalog](../ranges.md#ranges-that-are-checked).
 | `magnetic_dipole_radiation` | `radiating_charges` | The squared dipole acceleration is nonnegative and the vacuum coefficient is positive. Source size over reduced wavelength, reduced wavelength over distance, and source speed over c are each in [0, 1/40). |
 | `vacuum_dipole_spin_down` | `neutron_stars` | Spin, inertia, squared transverse moment, vacuum coefficient and radius are positive. Surface speed is below c/40, and the magnitude of spin acceleration is at most Ω²/40. Vacuum, fixed dipole and fixed inertia must each be 1. |
 | `vacuum_dipole_braking_index` | `neutron_stars` | The vacuum spin-down range holds and the spin rate is decreasing (Ω̇ < 0). |
+| `tidal_deformability` | `neutron_stars` | The compactness is above zero and below a half, and the Love number is not below zero. |
 | `cherenkov_angle` | `radiating_charges` | The phase index exceeds one and the particle is subluminal but faster than the wave. |
 | `cherenkov_onset` | `radiating_charges` | The phase index exceeds one. |
 | `synchrotron_critical_frequency` | `radiating_charges` | The curvature radius is positive and the Lorentz factor is at least ten. |
@@ -37,3 +38,6 @@ These laws continue the [ranges catalog](../ranges.md#ranges-that-are-checked).
 | `cylinder_safety_factor` | `magnetic_confinement` | The radii, the field, and the current are above zero, and the column is thinner than the ring is wide: a below R. |
 | `wave_breaking_caps_the_wake` | `laser_plasma` | The density of electrons and the field are above zero. |
 | `light_holds_an_electron_at_this_energy` | `laser_plasma` | The field and the frequency of the light are above zero, the energy is not below zero, and the normalized amplitude a_0 is below 1, so the electron quivers slower than light. |
+| `the_field_leads_below_a_beta_of_one` | `plasma` | The pressure is above zero and the field is not zero, so the ratio means something. |
+| `electrons_run_away_above_the_critical_field` | `plasma` | The field, the density and the Coulomb logarithm are above zero. |
+| `light_stops_above_the_critical_density` | `plasma` | The density and the wavelength are above zero. |
