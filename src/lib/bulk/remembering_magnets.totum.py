@@ -924,18 +924,19 @@ def chiral_walls_cost_less(energy, exchange, anisotropy, dmi):
     return agrees(energy, chiral_wall_energy(exchange, anisotropy, dmi))
 
 
-def _a_twist(period, exchange, dmi):
-    """A is above zero and D is not zero. With no D there is no twist: the magnet stays uniform,
-    and its period would be endless."""
-    return exchange > 0 * exchange and abs(dmi) > 0 * dmi
+def _a_twist(period, exchange, anisotropy, dmi):
+    """A is above zero, K is zero and D is not zero. With no D there is no twist: the magnet stays
+    uniform, and its period would be endless. With an easy axis the turn is no longer steady, and
+    below D_c the magnet does not twist at all but stays in domains."""
+    return exchange > 0 * exchange and anisotropy == 0 * anisotropy and abs(dmi) > 0 * dmi
 
 
 @law(when=_a_twist, source=_DM)
-def a_chiral_magnet_twists_into_a_cycloid(period, exchange, dmi):
+def a_chiral_magnet_twists_into_a_cycloid(period, exchange, anisotropy, dmi):
     """With no anisotropy, the interaction D turns the moment at a steady rate, one turn in
     4 pi A / |D|.
 
-    Approximate: no anisotropy and no field; either one deforms the steady turn."""
+    Approximate: no field, which also deforms the steady turn. The range asks for no anisotropy."""
     return agrees(period, spiral_period(exchange, dmi))
 
 
@@ -949,8 +950,11 @@ _A_FILM, _K_FILM = quantity("16e-12 J/m"), quantity("510e3 J/m^3")
 def a_cobalt_film_keeps_its_walls_up_to_3_6_millijoules_per_square_metre():
     """For Rohart and Thiaville's film, sqrt(A / K) is 5.6 nm and D_c is 3.6 mJ/m^2. At
     D = 3 mJ/m^2 a wall still costs 4 sqrt(A K) - 3 pi mJ/m^2, above zero, and the twist length is
-    xi = 10.67 nm, one turn in 67 nm. At 4 mJ/m^2 the walls give way to a cycloid, and the wall
-    law refuses; with no D at all there is no twist, and the twist law refuses."""
+    xi = 10.67 nm. At 4 mJ/m^2 the walls give way to a cycloid, and the wall law refuses.
+
+    The twist law is refused for this film, because its anisotropy holds it in domains below D_c.
+    Without anisotropy the same D would turn the moment once in 2 pi xi = 67 nm, and the twist law
+    holds for that magnet. With no D at all there is no twist, and the twist law refuses."""
     d = quantity("3e-3 J/m^2")
     stronger = quantity("4e-3 J/m^2")
     period = spiral_period(_A_FILM, d)
@@ -964,8 +968,10 @@ def a_cobalt_film_keeps_its_walls_up_to_3_6_millijoules_per_square_metre():
         and energy > quantity("0 J/m^2")
         and walls(energy, _A_FILM, _K_FILM, d)
         and not walls.applies(energy, _A_FILM, _K_FILM, stronger)
-        and twist(period, _A_FILM, d)
-        and not twist.applies(period, _A_FILM, 0 * d)
+        and not twist.applies(period, _A_FILM, _K_FILM, d)
+        and twist(period, _A_FILM, 0 * _K_FILM, d)
+        and twist.applies(period, _A_FILM, 0 * _K_FILM, d)
+        and not twist.applies(period, _A_FILM, 0 * _K_FILM, 0 * d)
     )
 
 

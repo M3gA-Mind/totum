@@ -44,4 +44,4 @@ These laws cover matter in bulk. The [range catalog](../ranges.md) describes how
 | `longer_chains_are_slower` | `polymers` | The motion is rouse, zimm, or reptation, and the ratios are above zero. |
 | `gilbert_damping` | `remembering_magnets` | The moment is a direction, of length 1; gamma is above zero; the damping is not negative. |
 | `chiral_walls_cost_less` | `remembering_magnets` | A and K are above zero, and abs(D) is below D_c. Above D_c walls pay for themselves, crowd together, and the magnet is a cycloid, not uniform domains with one wall between. |
-| `a_chiral_magnet_twists_into_a_cycloid` | `remembering_magnets` | A is above zero and D is not zero. With no D there is no twist: the magnet stays uniform, and its period would be endless. |
+| `a_chiral_magnet_twists_into_a_cycloid` | `remembering_magnets` | A is above zero, K is zero and D is not zero. With no D there is no twist: the magnet stays uniform, and its period would be endless. With an easy axis the turn is no longer steady, and below D_c the magnet does not twist at all but stays in domains. |
