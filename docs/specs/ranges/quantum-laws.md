@@ -21,6 +21,7 @@ These laws cover angular momentum, cold atoms, decoherence, the Dirac matrices, 
 | `uncertain` | `ladder_states` | The state has some length: it is not empty and not all zero. |
 | `levels_split_evenly` | `magnetic_moments` | The unit and the field are not below zero. |
 | `swapped_signs` | `many_particles` | The number of places is a whole number from 1, and the sign is 1 for fermions or -1 for bosons. |
+| `superexchange` | `many_particles` | Two electrons on one atom cost energy: the push is above zero. |
 | `de_broglie` | `matter_waves` | The wavelength and the momentum are above zero. |
 | `uncertainty` | `matter_waves` | Both spreads are not below zero. |
 | `results_are_complete` | `measurement` | There is at least one result, and each is a matrix with the same number of rows and columns. |

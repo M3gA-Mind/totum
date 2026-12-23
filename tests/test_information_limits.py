@@ -148,3 +148,15 @@ def test_lieb_robinson_bound_uses_site_distance_and_absolute_time() -> None:
     assert not limits.lieb_robinson_bound(1, 1, 1, 5, 1, 0)
     with pytest.raises(ChemError, match="positive integer distance"):
         limits.lieb_robinson_bound(0, 1, 1, 0, 1, 0)
+
+
+def test_fisher_information_needs_a_normalized_outcome_model() -> None:
+    limits = use("limits")
+    half = exact("1/2")
+    assert limits.fisher_information([half, half], [1, -1]) == 4
+    with pytest.raises(ChemError, match="add up to one"):
+        limits.fisher_information([half, half], [1, 0])
+    with pytest.raises(ChemError, match="add up to one"):
+        limits.fisher_information([half, exact("1/4")], [1, -1])
+    with pytest.raises(ChemError, match="add up to one"):
+        limits.fisher_information([1, 0], [0, 0])

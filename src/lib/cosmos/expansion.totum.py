@@ -10,6 +10,8 @@ and Planck's fitted equation of state says how nearly dark energy behaves as a c
 
 from fractions import Fraction as _Fraction
 
+from totum.numbers.units import middle
+
 _constants = use("constants")
 _c = _constants.speed_of_light
 _curved = use("curved_spacetime")
@@ -492,3 +494,83 @@ def the_oldest_light_comes_from_a_glowing_gas():
     return redshift(size) == 1089 and abs(temperature_at(size) - quantity("2971 K")) < quantity(
         "3 K"
     )
+
+
+# A particle that annihilates in pairs leaves equilibrium once it is rare, and what is left of it
+# today is set by its cross-section. Steigman, Dasgupta and Beacom solve the evolution analytically
+# and match the solution to a numerical one.
+_STEIGMAN = "steigman-2012"
+_RELIC_SOURCE = "Steigman, Dasgupta and Beacom, Phys. Rev. D 86, 023506 (2012), eq. 20"
+# Eq. 20 gives the coefficient without an error: one unit in its last digit.
+_relic_scale = measured("9.92(1)e-28 cm^3/s", _STEIGMAN)
+
+
+def _a_cold_relic(density_h2, cross_section, freeze_x, dof, relic_mass):
+    """The mass is 0.1 GeV to 10 TeV, m/T is over 3/2 at freeze-out, and the rest are positive."""
+    return (
+        quantity("0.1 GeV") <= relic_mass <= quantity("1e4 GeV")
+        and freeze_x > exact("3/2")
+        and density_h2 > 0
+        and cross_section > quantity("0 cm^3/s")
+        and dof > 0
+    )
+
+
+@law(when=_a_cold_relic, source=_RELIC_SOURCE)
+def thermal_relic(density_h2, cross_section, freeze_x, dof, relic_mass):
+    """Today's share of a relic, times its cross-section, is fixed where it leaves equilibrium.
+
+    `density_h2` is the relic's density parameter times h squared, `cross_section` its thermally
+    averaged annihilation rate factor, `freeze_x` the mass over the temperature x* where it leaves
+    equilibrium, and `dof` the relativistic degrees of freedom g* there. Eq. 20 gives
+    Omega h^2 <sigma v> = 9.92e-28 cm^3/s (x*/g*^(1/2)) F, and for 0.1 GeV to 10 TeV the late
+    annihilations make F between 0.97 and 1.07. That is checked squared, to keep it exact. Below
+    0.1 GeV the paper does not bound F, so the law refuses.
+    """
+    retained = density_h2 * cross_section / (_relic_scale * freeze_x)
+    return exact("0.97") ** 2 <= retained**2 * dof <= exact("1.07") ** 2
+
+
+def _steigman_weak_relic(cross_section, relic_mass="100 GeV"):
+    """The paper's 100 GeV example: x* = 22.2, and x*/g*^(1/2) = 2.4 above 10 GeV."""
+    freeze_x = exact("22.2")
+    return (
+        exact("0.11"),
+        quantity(cross_section),
+        freeze_x,
+        (freeze_x / exact("2.4")) ** 2,
+        quantity(relic_mass),
+    )
+
+
+@theorem
+def a_weak_cross_section_leaves_eleven_hundredths_of_the_critical_density():
+    """At 100 GeV, 2.2e-26 cm^3/s leaves Omega h^2 = 0.11, and a strong one far less.
+
+    Fig. 3 puts x* at 22.2 for this case, and eq. 24 gives x*/g*^(1/2) = 2.4 above 10 GeV. The
+    strong cross-section 2e-15 cm^3/s of fig. 1 would leave a hundred billion times less. A 1 MeV
+    relic is refused: it leaves equilibrium among the neutrinos, below the masses the paper bounds.
+    """
+    weak = _steigman_weak_relic("2.2e-26 cm^3/s")
+    strong = _steigman_weak_relic("2e-15 cm^3/s")
+    light = _steigman_weak_relic("2.2e-26 cm^3/s", "1e-3 GeV")
+    return (
+        thermal_relic(*weak)
+        and thermal_relic.applies(*strong)
+        and not thermal_relic(*strong)
+        and not thermal_relic.applies(*light)
+    )
+
+
+@theorem
+def planck_dark_matter_asks_for_2_0e_26_cubic_centimetres_a_second():
+    """Planck's cold dark matter, Omega_c h^2 near 0.12, needs <sigma v> near 2.0e-26 cm^3/s.
+
+    The dark matter share is the matter share less the baryons, both times h^2. Eq. 24 gives
+    Omega h^2 <sigma v> near 2.4e-27 cm^3/s above 10 GeV, and the middle of Planck's numbers is
+    used, as eq. 24 is accurate to 5% only.
+    """
+    h = middle(hubble_constant) / (quantity("100 km/s") / megaparsec)
+    dark = middle(matter_share) * h**2 - middle(baryon_density_parameter)
+    needed = quantity("2.4e-27 cm^3/s") / dark
+    return quantity("1.95e-26 cm^3/s") < needed < quantity("2.05e-26 cm^3/s")

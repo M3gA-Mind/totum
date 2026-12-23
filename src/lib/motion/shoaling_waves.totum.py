@@ -546,3 +546,86 @@ def a_steady_energy_flow_gives_height_to_the_fourth_power_times_width_squared_ti
         ],
     ):
         return show(_a2**4 * _b2**2 * _h2 == _a1**4 * _b1**2 * _h1)
+
+
+# A dam that breaks at once: water of depth h0 at rest on x < 0, a dry flat bed on x > 0.
+
+_RITTER = (
+    "Ritter (1892), as given by Delestre et al., SWASHES: a compilation of shallow water analytic"
+    " solutions, Int. J. Numer. Methods Fluids 72, 269 (2013), arXiv:1110.0288, section 4.1.2"
+)
+
+
+def _a_broken_dam(height, flow, depth, place, time):
+    """The water behind the dam is deeper than zero, and the time is after the break."""
+    return depth > quantity("0 m") and time > quantity("0 s")
+
+
+def dam_break(depth, place, time, gravity=_g):
+    """Ritter's depth and flow speed at a place and time after an ideal dam on a dry bed breaks.
+
+    Behind x = -c0 t the water has not yet moved; ahead of x = 2 c0 t the bed is still dry; in
+    between, h = (2 c0 - x / t)^2 / (9 g) and u = 2 (x / t + c0) / 3, with c0 = sqrt(g h0).
+    """
+    if not _a_broken_dam(depth, 0, depth, place, time):
+        raise ChemError("give a depth above zero and a time after the dam breaks")
+    c0 = sqrt(gravity * depth)
+    ratio = place / time
+    if ratio <= -c0:
+        return depth, 0 * c0
+    if ratio >= 2 * c0:
+        return 0 * depth, 0 * c0
+    return (2 * c0 - ratio) ** 2 / (9 * gravity), 2 * (ratio + c0) / 3
+
+
+@law(when=_a_broken_dam, source=_RITTER)
+def ritter_dam_break(height, flow, depth, place, time):
+    """After a dam of depth h0 breaks onto a dry, flat, frictionless bed, the water at x and t
+    has Ritter's depth and speed: a parabola from the still water to a front at 2 sqrt(g h0) t.
+
+    It is the long-wave shallow-water equations with nothing to slow the front, so real fronts,
+    which friction slows and rounds, lag behind it.
+    """
+    expected_height, expected_flow = dam_break(depth, place, time)
+    return agrees(height, expected_height) and agrees(flow, expected_flow)
+
+
+@theorem
+def the_breaking_dam_solves_the_shallow_water_equations_and_keeps_its_riemann_invariant():
+    """In the fan between -c0 t and 2 c0 t, Ritter's depth and speed satisfy
+    h_t + (h u)_x = 0 and u_t + u u_x + g h_x = 0 at every place and time, and the invariant
+    u + 2 sqrt(g h) carried from the still water stays 2 c0 there."""
+    x, t = unknown("place", "m"), unknown("time", "s")
+    c0, g = unknown("still wave speed", "m/s"), unknown("gravity", "m/s^2")
+    with given(t > 0, c0 > 0, g > 0, x > -c0 * t, x < 2 * c0 * t):
+        local = (2 * c0 - x / t) / 3
+        h = local**2 / g
+        u = 2 * (x / t + c0) / 3
+        mass = show(change(h, [(t, 1)]) + change(h * u, [(x, 1)]) == 0)
+        momentum = show(
+            change(u, [(t, 1)]) + u * change(u, [(x, 1)]) + g * change(h, [(x, 1)]) == 0
+        )
+        invariant = show(u + 2 * local == 2 * c0)
+        return mass and momentum and invariant
+
+
+@theorem
+def a_broken_dam_two_metres_deep_sends_its_front_at_twice_the_still_wave_speed():
+    """With h0 = 2 m the still-water wave speed is sqrt(2 g) m/s, about 4.43 m/s. The front runs
+    at twice that; at the dam itself the depth is 4/9 of h0 and the speed 2/3 of c0, the
+    critical flow, for all time."""
+    depth, time = quantity("2 m"), quantity("10 s")
+    c0 = sqrt(_g * depth)
+    at_dam = dam_break(depth, quantity("0 m"), time)
+    return (
+        agrees(at_dam[0], 4 * depth / 9)
+        and agrees(at_dam[1], 2 * c0 / 3)
+        and agrees(at_dam[1] ** 2, _g * at_dam[0])
+        and dam_break(depth, 2 * c0 * time * exact("1.001"), time)[0] == 0 * depth
+        and dam_break(depth, -c0 * time * exact("1.001"), time) == (depth, 0 * c0)
+        and ritter_dam_break(at_dam[0], at_dam[1], depth, quantity("0 m"), time)
+        and not ritter_dam_break(depth, 0 * c0, depth, quantity("0 m"), time)
+        and ritter_dam_break.applies(at_dam[0], at_dam[1], depth, quantity("0 m"), time)
+        # Before the dam breaks the water is simply at rest; Ritter's profile is not yet there.
+        and not ritter_dam_break.applies(depth, 0 * c0, depth, quantity("0 m"), quantity("0 s"))
+    )

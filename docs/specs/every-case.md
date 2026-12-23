@@ -71,6 +71,7 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `show(claim, using=[a, b], rates=..., start=[...])` | [a comparison at the last moment](every-case/joining.md#what-each-proof-contributes) of a chain of motion proofs |
 | `settles_at(formula, rates, at=[...], within=e, lyapunov=V, box=[...], always=[...])` | [a bounded polynomial motion approaches a named equilibrium](every-case/in-the-end.md#approach-a-named-equilibrium) |
 | `joined([a, b], rates, start=[...], always=[...])` | [theorems about one motion, put together](every-case/joining.md), with each join checked |
+| `joined([a, b], rates, once=[...], by=(t, T))`, `joined([a], rates, once=[...], first=g >= 0)` | [a moment by a deadline, or the first moment of something](every-case/joining.md#by-a-deadline-and-the-first-moment-of-something) |
 | `comes_back(theorem, rates, clock=t)` | [a motion that is back where it began](rounds.md) goes round for ever |
 | `tells(rates, start=[...], endings=[...], method=...)` | [one method](methods.md) says how a motion ends, for every exact start, and always stops |
 | `theorem.where([(x, 2 * y)])` | a theorem with [formulas in for its unknowns](every-case/joining.md#formulas-for-unknowns), for `joined` and for `using` |

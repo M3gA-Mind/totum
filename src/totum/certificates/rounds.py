@@ -209,6 +209,8 @@ def _check_comes_back(s: Statement, data: Json, before: Sequence[Statement]) -> 
         return
     waits = other.rule in _MOTIONS and bool(other.goal) and not other.at_once
     _ask(waits, "it builds on nothing that is so at a later moment")
+    # The first moment of something may never come, and these words say that it comes, or ends.
+    _ask(other.first is None, "nothing builds on the first moment of something: it may not come")
     _ask(not other.limits and not other.events, "it builds on what settles, or jumps")
     lone = not (s.always or s.limits or s.at_once or s.events or s.steps or s.each or s.large)
     _ask(lone, "it says only what is so at the later moment, and that it goes round")

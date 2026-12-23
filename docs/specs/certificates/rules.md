@@ -66,7 +66,7 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `settles_at` | replay the `lasts` proofs that supply a closed box and every comparison in `at_limit`. Check the equilibrium and Lyapunov minimum, differentiate the Lyapunov polynomial along the field, and check that the common zero set of the selected derivatives isolates the equilibrium. Derive the two margin inequalities and evaluate the closed comparisons at the limit. |
 | [`each_n`](../each-n.md) | each claim of `always` from `given`, `each`, and `large`, with no unknown of `varies` in `given` or `always`. Each claim of `large` is `grows * a + b >= 0`, with `a` and `b` of unknowns outside `varies`, and `a > 0` among `given`, or a constant above 0 |
 | `repeats` | each claim for what the unknowns start at, and for what one step makes of them |
-| `joined` | that each theorem speaks of this motion, and that what it needs is true at that moment |
+| `joined` | that each theorem speaks of this motion, and that what it needs is true at that moment. With `by`, that each that waits does so by a deadline not after this one, and with `first`, the sign at the start and that no link waits. See [a moment by a deadline, and the first one](#a-moment-by-a-deadline-and-the-first-one) |
 | `reaches` | that no motion from the box can leave a tube, step by step, and that the goal is true at the end. Replay checks the starting Taylor models of exp and log, reciprocal residuals, and log domains |
 | `periodic_orbit` | a positive-time transverse return with a checked Krawczyk inclusion on a planar section |
 | `hopf` | zero trace, positive determinant, nonzero trace derivative along the equilibrium branch, and the first Lyapunov coefficient sign at an exact planar equilibrium |
@@ -173,6 +173,34 @@ there, no proof may use what is taken for true of it.
 So `w is where v settles`, as the checker prints it, is part of what is said: the theorem is not about any other
 `w`. If a theorem shows several things, each is printed by itself, and `w` in one may be another number than `w` in
 the next. The prover refuses such a theorem.
+
+## A moment by a deadline, and the first one
+
+A `joined` statement may have `by`, a clock and a deadline, as `[clock, deadline]`. The clock is one unknown whose
+rate is exactly 1, and the deadline has no unknown that moves. The last claim of `goal` is `deadline - clock >= 0`.
+At least one link waits, and each link that waits is a `hits` with `clocked` or a `joined` with `by`. Put in, its
+clock is the clock here, the same atom, and its deadline has no unknown that moves here. The link has `deadline`: a
+proof, from what is given alone, that the deadline here less that one is not below zero. `_check_hits` keeps the
+clock and the deadline of a hit, for that. The checker prints:
+
+```text
+so, if the motion is still going on at the moment t is T, then at a moment, at the start or later: ...
+```
+
+A `joined` statement may instead have `first`, as `[kind, g]` with `kind` `>=` or `==`. It has no `always`, it is not
+`at_once`, and no link waits. A link with `first: true` is a `lasts`, or a `joined` that waits for nothing, whose one
+claim of `throughout`, put in, is exactly `-g >= 0`. Its list of `throughout` proofs is empty: it holds up to the first
+moment, as `g <= 0` does. Each proof of `goal` may take for true what is given, `throughout`, what the links say
+from the start on, and `g == 0`, and not `start`. Two more proofs come at the end of `proofs`: that `-g >= 0`, from
+what is given, `throughout`, and `start` alone, and that `g * g >= 0`, from what is given and `throughout` alone, as
+for `hits`. No integral in `g` whose value is not known may move. A statement with `first` is never a link, nor what
+`comes_back` builds on. The checker prints:
+
+```text
+so, if at some moment, at the start or later, g >= 0, then at the first such moment: ...
+```
+
+[ADR 109](../../adr/0109-moments-by-a-deadline-and-the-first-one.md) says why that is enough.
 
 ## One induction that rests on another
 
