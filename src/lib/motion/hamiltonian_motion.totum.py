@@ -187,12 +187,15 @@ def a_closed_orbit_encloses_two_pi_times_its_action(enclosed, energy, frequency)
 
 
 def _slowly(before, after, rate, frequency):
-    """The parameter changes far more slowly than the system turns: many orbits per change.
+    """The turn rate is above zero and rises no faster than a hundredth of its square per unit time.
 
     Tong's condition is that the particle performs many periods before the potential alters
-    appreciably, so the rate at which the turn rate itself changes is held to a hundredth of it.
+    appreciably. The rate at which the turn rate changes, over the turn rate, is set against the
+    turn rate itself: d omega/dt at most omega^2/100, so the turn rate moves by less than a
+    hundredth of itself in each radian of the swing. Held against the turn rate alone, a slow orbit
+    could change by its whole turn rate in one period and still pass.
     """
-    return frequency > 0 * frequency and rate >= 0 and rate * 100 <= frequency
+    return frequency > 0 * frequency and rate >= 0 * rate and rate * 100 <= frequency**2
 
 
 @law(
@@ -208,11 +211,13 @@ def an_action_stays_when_its_parameter_changes_slowly(before, after, rate, frequ
     turn rate: shorten a pendulum and it gains energy in exact proportion to how much faster it
     swings.
 
-    Only on average over an orbit, and only while the change is slow. Refused for a change as fast
-    as the motion itself, where the energy given to the system depends on when in the swing it
-    arrives and no combination of the two is kept.
+    Only on average over an orbit, and only while the change is slow; the action is kept to within a
+    hundredth, not exactly. The orbit averaging it rests on becomes exact only in the limit, and a
+    hundredth is what the theorem below finds against the followed motion across the range. Refused
+    for a change as fast as the motion itself, where the energy given to the system depends on when
+    in the swing it arrives and no combination of the two is kept.
     """
-    return agrees(after, before)
+    return abs(after - before) <= before / 100
 
 
 def _stretched_spring(rate, time):

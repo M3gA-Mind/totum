@@ -161,7 +161,7 @@ def test_the_action_scales_the_way_the_area_does() -> None:
 
 
 def test_the_slowness_boundary_is_one_orbit_in_a_hundred() -> None:
-    """The adiabatic law takes a change a hundredth of the turn rate and refuses a hair more.
+    """The adiabatic law takes a change of a hundredth of the turn rate squared, and no more.
 
     The program's own theorem shows a fast change refused; this pins the boundary itself, which is
     where a range is easiest to get wrong.
@@ -174,3 +174,13 @@ def test_the_slowness_boundary_is_one_orbit_in_a_hundred() -> None:
 
     # A change of nothing at all is as slow as it gets, and is inside.
     assert law.applies(half, half, exact(0), turn)
+
+    # Slowness is set against the square of the turn rate: an orbit turning ten times more slowly
+    # is refused the same hundredth, which would change it by a tenth of itself in each radian.
+    slow = turn / 10
+    assert law.applies(half, half, slow**2 / 100, slow)
+    assert not law.applies(half, half, slow / 100, slow)
+
+    # The action is kept to a hundredth, not exactly.
+    assert law(half, half * exact("1.009"), turn / 100, turn)
+    assert not law(half, half * exact("1.02"), turn / 100, turn)
