@@ -6,6 +6,7 @@ from textwrap import dedent
 from typing import Any
 
 import pytest
+from conftest import add_normalized_construction
 
 from totum import certificates
 from totum.checking.checker import Result, check
@@ -1388,14 +1389,14 @@ def test_a_step_takes_only_what_its_lasts_says_at_every_moment(
     assert why(data) == "a proof assumes what it may not"
 
 
-# --- OA start whose value nothing shows (a review of the combined pull request). ---
+# --- A start whose value nothing shows (a review of the combined pull request). ---
 
 OX, OA, OT, OINV = 0, 1, 2, 3
 START = [["1", [[OX, 1]]], ["-1", [[OINV, 1]]]]  # x - 1/a
 
 
 def one_over(given: bool, placed: list[Any]) -> dict[str, Any]:
-    """OA method for x' = x from x = 1 / a, written by hand, as the prover writes no such start."""
+    """A method for x' = x from x = 1 / a, written by hand, as the prover writes no such start."""
     statement = {
         "rule": "tells",
         "atoms": [{"name": "x"}, {"name": "a"}, {"name": "t0"}, {"inverse": [["1", [[OA, 1]]]]}],
@@ -1486,3 +1487,190 @@ def test_the_second_checker_refuses_where_a_method_is_written_wrongly(
     data = one_over(True, honest)
     data["statements"][0]["method"][field] = value
     assert why(data) == message
+
+
+# --- The same start in a tangent, and inside same_for_all (the review's two other routes). ---
+
+TX, TA, TT, TINV, TDX = 0, 1, 2, 3, 4
+DIRECTION = [["1", [[TINV, 1]]]]  # 1/a
+D_START = [["1", [[TDX, 1]]], ["-1", [[TINV, 1]]]]  # dx - 1/a
+X_START = [["1", [[TX, 1]]], ["-1", []]]  # x - 1
+
+
+def along_one_over(given: bool, placed: list[Any]) -> dict[str, Any]:
+    """A method for x' = x with a tangent dx in its start along 1 / a, written by hand.
+
+    `_check_tangent` asks that the direction is made of fixed numbers, and not that it has a
+    value: where it has none, no motion starts, and a joined says nothing there. A method has to
+    stop there too, so its place is shown as for any start (`_where_it_is`).
+    """
+    statement = {
+        "rule": "tells",
+        "atoms": [
+            {"name": "x"},
+            {"name": "a"},
+            {"name": "t0"},
+            {"inverse": [["1", [[TA, 1]]]]},
+            {"name": "dx"},
+        ],
+        "rates": [[TX, [["1", [[TX, 1]]]]], [TDX, [["1", [[TDX, 1]]]]]],
+        "fixed": [TA],
+        "tangent": [[TX, TDX, DIRECTION]],
+        "given": [["!=", [["1", [[TA, 1]]]]]] if given else [],
+        "start": [["==", X_START], ["==", D_START]],
+        "witness": [[TA, "1"]] if given else [],
+        "endings": [
+            {
+                "name": "its derivative starts at one over a",
+                "some": [],
+                "says": [{"each": [], "goal": [["==", D_START]], "always": []}],
+            }
+        ],
+        "method": {
+            "starts": [[TT, []]],
+            "value": [],
+            "keeps": [],
+            "first": [],
+            "count": None,
+            "sure": [],
+            "place": [["==", D_START]],
+            "so_far": [],
+            "tau": TT,
+            "placed": [
+                {
+                    "into": [
+                        [["1", [[TX, 1]]]],
+                        [["1", [[TA, 1]]]],
+                        None,
+                        DIRECTION,
+                        [["1", [[TDX, 1]]]],
+                    ],
+                    "steps": placed,
+                }
+            ],
+            "tree": {
+                "say": 0,
+                "some": [],
+                "value": [],
+                "later": True,
+                "says": [
+                    {
+                        "at_once": True,
+                        "links": [],
+                        "limits": [],
+                        "proofs": [[["given", "==", D_START, True]]],
+                    }
+                ],
+            },
+        },
+    }
+    return add_normalized_construction(
+        {"format": 2, "statements": [statement], "theorems": [{"name": "it", "shows": [0]}]}
+    )
+
+
+def test_a_tangent_start_along_one_over_a_is_taken_only_once_it_has_a_value() -> None:
+    honest = [
+        ["given", "!=", [["1", [[TA, 1]]]], True],
+        ["exists", TINV, 0],
+        ["given", "==", D_START, False],
+    ]
+    assert certificates.check(along_one_over(True, honest)).problems == []
+    whole = [["given", "==", D_START, True]]
+    assert why(along_one_over(False, whole)) == "a proof assumes what it may not"
+    assert why(along_one_over(True, whole)) == "a proof assumes what it may not"
+    taken = [["given", "==", D_START, False]]
+    assert why(along_one_over(False, taken)) == "what is given may have no value"
+
+
+SX, SK, ST, SINV, SC = 0, 1, 2, 3, 4
+K_START = [["1", [[SX, 1]]], ["-1", [[SINV, 1]]]]  # x - 1/k
+C_IS = [["1", [[SC, 1]]], ["-1", [[SK, 1]]], ["-1", []]]  # C - k - 1
+
+
+def numbers_around(given: bool, placed: list[Any]) -> dict[str, Any]:
+    """Numbers the same for all of a method from x = 1 / k, with k in the list, written by hand."""
+    inner = {
+        "rule": "tells",
+        "rates": [[SX, [["1", [[SX, 1]]]]]],
+        "fixed": [SK, SC],
+        "given": [*([["!=", [["1", [[SK, 1]]]]]] if given else []), ["==", C_IS]],
+        "start": [["==", K_START]],
+        "witness": [[SK, "1"]],
+        "endings": [
+            {
+                "name": "it starts at one over k",
+                "some": [],
+                "says": [{"each": [], "goal": [["==", K_START], ["==", C_IS]], "always": []}],
+            }
+        ],
+        "method": {
+            "starts": [[ST, []]],
+            "value": [],
+            "keeps": [],
+            "first": [],
+            "count": None,
+            "sure": [],
+            "place": [["==", K_START]],
+            "so_far": [],
+            "tau": ST,
+            "placed": [
+                {
+                    "into": [
+                        [["1", [[SX, 1]]]],
+                        [["1", [[SK, 1]]]],
+                        None,
+                        [["1", [[SINV, 1]]]],
+                        [["1", [[SC, 1]]]],
+                    ],
+                    "steps": placed,
+                }
+            ],
+            "tree": {
+                "say": 0,
+                "some": [],
+                "value": [],
+                "later": True,
+                "says": [
+                    {
+                        "at_once": True,
+                        "links": [],
+                        "limits": [],
+                        "proofs": [[["given", "==", K_START, True]], [["given", "==", C_IS, True]]],
+                    }
+                ],
+            },
+        },
+    }
+    add_normalized_construction({"statements": [inner]})
+    outer = {
+        "rule": "same_for_all",
+        "atoms": [
+            {"name": "x"},
+            {"name": "k"},
+            {"name": "t0"},
+            {"inverse": [["1", [[SK, 1]]]]},
+            {"name": "C"},
+        ],
+        "chosen": [[SC, [SK]]],
+        "choice": [[[["1", [[SK, 1]]], ["1", []]], 1 if given else 0]],
+        "defined": [[]],
+        "claimed": [],
+        "inner": inner,
+    }
+    return add_normalized_construction(
+        {"format": 2, "statements": [outer], "theorems": [{"name": "it", "shows": [0]}]}
+    )
+
+
+def test_a_method_inside_same_for_all_takes_its_start_only_once_it_has_a_value() -> None:
+    """The statement inside is checked by its own rule, so `_where_it_is` asks the same there."""
+    honest = [
+        ["given", "!=", [["1", [[SK, 1]]]], True],
+        ["exists", SINV, 0],
+        ["given", "==", K_START, False],
+    ]
+    assert certificates.check(numbers_around(True, honest)).problems == []
+    whole = [["given", "==", K_START, True]]
+    assert why(numbers_around(False, whole)) == "a proof assumes what it may not"
+    assert why(numbers_around(True, whole)) == "a proof assumes what it may not"

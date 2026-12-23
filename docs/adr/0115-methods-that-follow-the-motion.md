@@ -60,7 +60,9 @@ begins at 0. They are made of what moves, the exact numbers of the start, and th
 ending's numbers. At first both are shown of the state that `start` names, with the first numbers put in. The claims of `start` are
 taken for true there only once what is in them was shown to have a value from `given`: `x == 1 / a` has none at
 a = 0, and a place copied from it would give `1 / a` a value in every proof about the method's numbers. (A review of
-the combined pull request forged that certificate, and it was accepted before this was asked.) A proof about
+the combined pull request forged that certificate, and it was accepted before this was asked. The same check
+closes the two other ways to such a start: a tangent's start `dx == 1 / a`, and a method inside `same_for_all` that
+starts at `x == 1 / k` with k in the list, as the statement inside is checked by its own rule.) A proof about
 the method's numbers may take the place for true. Nothing about the motion does: the place is not in what is given to
 the `joined` statements that an answer is checked as.
 

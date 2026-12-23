@@ -59,6 +59,10 @@ Decided against:
   Only its meaning was missing, and that is one field and one check.
 - **Leaving every unknown that moves to be tracked.** A clock would need a tangent that is always 0. An unknown
   without a pair is allowed if it does not lean on one with a pair, and then it is not moved.
+- **Asking that a direction has a value.** It is made of fixed numbers, and may be `1 / a`. Where it has no value,
+  no state meets the start, so a `joined` or a `goes` says nothing there, and the words print the start as it is. A
+  method has to stop there too: its place is shown from what is given, and takes the start only once it has a value
+  ([ADR 115](0115-methods-that-follow-the-motion.md)).
 
 ## What is not done
 
