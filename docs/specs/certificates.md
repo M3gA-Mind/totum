@@ -242,94 +242,20 @@ theorem could be used for `p = -2`. So it was "shown" that a thing which falls s
   `increases`, and `encloses`.
 - [The rules](certificates/rules.md): what each kind of theorem has to show, and the words that have no rule of
   their own.
+- [Forgeries](certificates/forgeries.md): the forged files that the checker is tested with, and what it refused.
 
 ## Adversarial coverage
 
-The [forgery tests](../../tests/test_certificates_forged.py) first replay an accepted certificate. They
-then change a statement or a proof step and check why the checker refuses it. The tests compare their
-cases with the checker's lists of statement rules and primitive steps.
-
-| Statement rule | Forged-certificate test | Exact simulation |
-| --- | --- | --- |
-| `numbers` | Remove its proof | — |
-| `partials` | Change the derivative axis or field jet index, or remove the source domain. Change the evaluation point, axis, or result of a first-order part. | — |
-| `cases` | Change the split to leave out equality | — |
-| `each_n` | Remove the claim for large n or change either polynomial construction | — |
-| `eventually` | Replace its distance and rate with zero | — |
-| `lasts` | Reverse the rate | Constant rate |
-| `happens` | Replace its count and rate with zero | — |
-| `returns` | Change the rate or equality proof, or [give a fixed coefficient a rate](../../tests/test_returns.py#L119) | Affine rate, and quadratic rate for the moving-coefficient counterexample |
-| `hits` | Reverse the rate | Constant rate |
-| `settles` | Reverse the rate | Reciprocal of an affine path |
-| Indexed `repeats` | Change a recorded fold term while leaving its update alone, or identify two distinct family values | — |
-| `repeats` | Change the update from adding one to subtracting one | — |
-| `joined` | Remove its links | — |
-| `reaches` | Reverse the rate | Constant and affine rates |
-| `encloses` | Reverse the rate | Constant and affine rates |
-| `handover` | Swap its two links, or splice in a second motion that starts from a tighter box ([test](../../tests/test_handover.py)) | — |
-| `comes_back` | Refer to a missing return statement | — |
-| `tells` | Remove the possible endings | — |
-| `root` | Change the lower bound | — |
-| `no_closed_orbit` | Replace the weight with zero | — |
-| `finite_states` | Claim an unreachable state is reachable | — |
-| `linear_program` | Change a coordinate of the proposed optimum to violate the constraints | — |
-| `finite_spectrum` | Replace the characteristic polynomial, break the skew imaginary part, drop or repeat a filling, or set the particle number to 0, to every site, or to a non-integer | — |
-| `network_production` | Add a nutrient to the conserved pool that supposedly has no supply | — |
-| `gene_reaction` | Mark the reaction disabled while its one gene is present | — |
-| `there_is` | Move the witness onto the excluded boundary | — |
-| `refutes` | Move the witness outside the givens | — |
-
-The motion tests sample rational coefficients and initial states with fixed seeds. They solve the
-constant-rate paths directly and integrate affine rates exactly by the midpoint rule. The tube tests
-include a clock coupled to a second coordinate with a quadratic trajectory. The moving-coefficient
-counterexample has a quadratic rate and drifts by `2/3` over the cycle, computed exactly by Simpson's
-rule. These are sampled checks of the certified claims for systems with exact trajectories.
-
-| Primitive step | Forged-certificate test |
-| --- | --- |
-| `given` | Strengthen a nonnegative given to a strictly positive one |
-| `moving` | Remove the step that gives the rate's reciprocal a value |
-| `above` | Cite an unknown with no lower bound |
-| `below` | Cite an unknown with no upper bound |
-| `between_bound` | Cite the opposite end of the range |
-| `exists` | Use the radicand as the root atom |
-| `sum` | Flip the sign of the polynomial the parts must sum to |
-| `absurd` | Replace the contradiction with a positive constant |
-| `equal` | Double the formula that the two inequalities constrain |
-| `nonzero` | Change the multiplier |
-| `factors` | Drop the facts about the factors |
-| `square` | Use a nonnegativity fact where a nonzero fact is required |
-| `integral` | Use the running unknown as the integral atom |
-| `least` | Choose the other member |
-| `lower` | Use an unknown as the least atom |
-| `use` | Use a substitution that changes the exponent |
-| `kept` | Use the fact after an update where the proof needs it before the update |
-| `window` | Use the order of a different pair of ends |
-| `import` | Import the interval's length in place of the coefficient bound |
-| `increases` | Change the upper end and keep the old order proof |
-| `exp` | Use the exponent as the exponential atom |
-| `exp_zero` | Select an exponential with a nonzero power |
-| `exp_add` | Repeat one of the two factors |
-| `exp_log` | Use the log's argument as the log atom |
-| `log_exp` | Use the power as the exponential atom |
-| `exp_mono` | Repeat one exponential but keep the original comparison of powers |
-| `log_mono` | Repeat one logarithm but keep the original comparison of arguments |
-| `exp_bound` | Use the exponent as the exponential atom |
-| `log_bound` | Use the log's argument as the log atom |
-| `floor` | Swap which side of the floor is proved |
-| `whole` | Replace a whole number with half of it |
-| `multiple` | Change the quotient while keeping the divisor and multiple |
-
-The prover writes the starting certificates except for `floor` and `multiple`. The tests
-handwrite and replay the valid starting records for those two checker steps.
+The forgery tests, and how we tried to fool the checker, have [a page of their own](certificates/forgeries.md).
 
 ## Open statements
 
 A statement may be open: it has `"open"`, the words of what is still to be shown, and no proof. `stated` writes
-them. Only one about numbers (no `proofs`) or a method (no `method`) can be open. The checker reads what it says,
-as for any other, and makes each check of its rule that is not about a proof: a claim about numbers is not about a
-motion, and the words of a method mean something. A proof may take an unknown to be above its bound, so an open
-statement takes every bound of its unknowns: whoever builds on it has to show each.
+them. Only one about numbers (no `proofs`), a method (no `method`), how a motion goes (no `by`), a question (no
+`answer`), or numbers the same for all of one (no `choice`) can be open. The checker reads what it says, as for any
+other, and makes each check of its rule that is not about a proof: a claim about numbers is not about a motion, and
+the words of a method mean something. A proof may take an unknown to be above its bound, so an open statement takes
+every bound of its unknowns: whoever builds on it has to show each.
 
 A proof builds on an earlier statement only by reading it. So the checker notes, for each statement, every one
 that its proof read, and what those rest on. A statement rests on itself if it is open. A theorem that shows a
@@ -351,48 +277,13 @@ that does nearly all the work is `sum`, and it only asks whether two polynomials
 We have written no such program. Until someone does, what is checked twice is checked by two programs of the same
 authors.
 
-## How we tried to fool it
-
-- Every claim that our tests of the prover show was written down and accepted, 227 in all, and so were the 372
-  theorems of the research on three bodies. Those took 0.6 seconds to check, and finding them takes minutes.
-- We changed 480,000 of these files at random, in one or two places. It took 102,771 of them. That can be right, as
-  a theorem with one more or one less thing given may still follow. So we looked for a case in which such a
-  theorem is false, with random numbers, motions in small steps, and repeated steps. There was none. This does not try
-  out `happens`.
-- For `happens`, we changed another 1,000,000 files, from six theorems. It took 16,451, of which 9,193 said something
-  else than before. We tried 8,853 of those in 97,374 states where the goal is not met, with exact numbers, and in
-  each the count had a value and fell fast enough. The same test found false statements at once when we took a part
-  out of the checker.
-- A program with `1 / x` as what counts down showed that the checker asked too much: the proof about the fixed rate
-  had to show that the count has a value, too. It never does, so each such theorem was refused. Now only the proof
-  about the count has to.
-- For `reaches`, we changed another 196,000. It took 60,885, of which 6,077 said something else than before. We
-  followed motions from each of those boxes in small steps, and all came to the goal. The same test found false
-  statements among those that were refused.
-- Facts that are products of given facts ([ADR 32](../adr/0032-multiply-the-given-facts.md)) are written as a step
-  `sum` with one part. We broke 356 such steps in the proofs of eight claims, in six ways, and all were refused.
-- This caught an earlier version, which took `repeats` from a start that has no value, such as the root of a
-  number below zero.
-- A review found what these changes did not. A goal that `joined` took over from another theorem was not asked to
-  have a value, so one with the root of -1 in it was accepted. Now each goal needs a proof of its own.
-- A review found that `lasts` took a claim with `>` to have a value just after the first moment at which one
-  fails. Two claims could give each other a value, and `1 / x > 0` lasted for `x' = -1`. An open integral that
-  moves could jump. Each claim with `>` now needs [`values`](certificates/rules.md#a-value-at-every-moment).
-- For `hits`, the tests change the statement, the clock, the fixed names, and the proofs of a file, and each is
-  refused. Motions were also followed in small steps, 300 of them, as a guess and not a proof: each hit zero by its
-  deadline.
-- For `root`, the tests change the rise, the ends, the goal, the root, and the proofs of a file, and each is
-  refused: [roots](roots.md).
-- For `settles`, we changed 1,948,047 files with limits in them. It took 36,250. We tried 30,323 of those against
-  motions whose limits are known, in 528,108 runs, and none was false.
-
 ## Premises from other theorems
 
-A `use` step for `for_each_n` checks `given`, `each`, and `large` at the chosen values.
-For `repeats`, it reads the conclusion checked by the base proof after substituting the
-initial formulas. Motion `show` writes a `joined` statement. Replay checks which facts are
-available from each link, including the enclosure endpoint, the return goal of `comes_back`,
-and the claims that every ending of `tells` gives from an exact rational start.
+A `use` step for `for_each_n` checks `given`, `each`, and `large` at the chosen values. For `repeats`, it reads the
+conclusion checked by the base proof after substituting the initial formulas. Motion `show` writes a `joined`
+statement. Replay checks which facts are available from each link, including the enclosure endpoint, the return goal
+of `comes_back`, and the claims that every ending of `tells` gives from an exact rational start. No rule reads
+[numbers the same for all](certificates/rules.md#numbers-the-same-for-all), shown or open.
 
 ## What it refuses to print
 
@@ -493,7 +384,7 @@ Python writes text, so that a line break in it shows as `\n`.
   bounds. See the [witness term format](certificates/format.md#witness-terms).
 - Units are not in the file. The prover has checked them.
 - It covers comparisons with an unknown in them, `show`, `lasts`, `happens`, `hits`, `settles`, `settles_at`,
-  `repeats`, `joined`, and `reaches`, where they are used in a theorem. What a theorem does with them in Python is not in the
+  `repeats`, `joined`, `reaches`, and `same_for_all`, where they are used in a theorem. What a theorem does with them in Python is not in the
   file. Nor are comparisons of numbers, measurements, and claims in an `assert`.
 - What Totum asks itself is not in the file as something shown. `sqrt(k)` is only made where `k` is shown not to be
   below zero, and `log(k)` where it is above zero. That is a step, which each claim with that root or log proves

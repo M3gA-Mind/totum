@@ -41,6 +41,7 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `there_is` | one exact point that meets every given and the claim, evaluated directly |
 | `there_is_by` | polynomial terms for the bound unknowns, with proofs of the substituted givens, declared bounds, and claim |
 | `refutes` | one exact point that meets every given and makes its numerical claim false |
+| `whether` | a question: whether one claim holds in every case that meets what is given. It names the earlier statement of its side, with the same atoms, given and claim: for yes a `numbers` or `cases` statement whose bounds the question prints, for no a `there_is` of the other side of the claim, which the checker forms, or a `refutes` of the claim. The side is printed in a last line, `answer: ...` |
 | `numbers` | each claim, from what is given |
 | `partials` | each claim as for `numbers`, with the derivative sources, axes, domains, evaluation at zero, and residual operations independently checked |
 | `gene_reaction` | the checker redoes translation and evaluates the Boolean alternatives. The code, public coding sequences, and cited protein-to-reaction assignments are premises, and the words print each of them in full. Names, the organism, the reaction, and citations are quoted, and text that is not printable is refused. |
@@ -58,7 +59,7 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | Exponential certificate | a nilpotent matrix exponential or a rational Taylor sum with an independently checked norm bound. See [matrix exponentials](../linear-motions.md). |
 | Crystallographic certificate | an integer isometry of determinant one preserving a positive definite rational Gram matrix in 2D or 3D, with its matrix trace and finite rotation order. See [exact Euclidean geometry](../geometry.md). |
 | `cases` | one claim twice: once with `on` given too, and once with its other side. `on` is a comparison whose formula has a value where the rest is given |
-| `lasts` | that each claim with `>=` does not fall, and that each with `>` is not lost when it is only just true, and [has a value](#a-value-at-every-moment) from those before it. Each claim of `always` after those of `start` follows from them at each moment. For each of its `events`, that each claim of `start` is true of what the event makes of a state in which they are, with its `when` |
+| `lasts` | that each claim with `>=` does not fall, and that each with `>` is not lost when it is only just true, and [has a value](#a-value-at-every-moment) from those before it. Each claim of `always` after those of `start` follows from them at each moment. For each of its `events`, that each claim of `start` is true of what the event makes of a state in which they are, with its `when`. With `when`, what follows is shown at the moments at which that is true. An event with `first`, its level g, has to happen, and is the only one: `value` shows that g and its change have a value from `given` and `throughout`, `when` is g == 0 and change(g) >= 0, `leaves` shows that g is below zero just after it, and each proof about a flight may take g <= 0 ([ADR 117](../../adr/0117-clocks-that-restart-at-events.md)) |
 | `happens` | that the rate is above zero, that the count has a value and is not below zero until the goal is met, and that it falls at least at that rate until then. Each has a proof of its own, which shows that its own formula has a value |
 | `hits` | that the rise is above zero, that the level rises at least so fast while it is below zero, and that it has a value without that. The checker makes `start` and `goal` itself from the level, the rise, and the clock |
 | `returns` | that the rate is a polynomial in the countdown with fixed coefficients and integrates to zero over the cycle. The checker re-derives `start` and `goal` from the countdown, its length, and the equality to be shown. See [returning after a cycle](../returns.md) |
@@ -72,14 +73,17 @@ any monomial `m`, of either sign. That is written as a `sum` with two parts, `e 
 | `hopf` | zero trace, positive determinant, nonzero trace derivative along the equilibrium branch, and the first Lyapunov coefficient sign at an exact planar equilibrium |
 | `handover` | that two statements before it, of `reaches` and then of `reaches` or `handover`, are both sure of their goals and have no `throughout`; that their claims are those of this one when put into its atoms, which are plain unknowns of one name and one bound in both; and that each claim of the second's `start` and `given` follows from one fact at the hand-over (a claim of the first's `goal`, or of its `given` or `start` about what does not move in it) as a positive multiple and a number more, or is a `given` about unknowns the first never mentions, and then is in this one's `given`. It reads no proof. See [rates that change](../orbits.md#rates-that-change) |
 | `comes_back` | that a statement before it, about the same motion, says that each unknown but a clock is at a later moment what it was at the start. It reads no proof. See [going round](../rounds.md) |
+| `lasts_for` | that the time `until` is above zero, that each face of the closed `box` follows from `given` and `start` without the motion (`inside`), the `lasts` in `invariant` (and `values`) with `until - clock >= 0` at every moment, which keeps the state in the box, that `smooth` gives each atom of the rates a value from the box alone, without the motion, with each root or log of what is above zero, and each claim of `goal` when the clock is `until`. The clock has the rate the number 1, starts at 0, and is in no other rate. See [a method that follows the motion](../methods.md#a-method-that-follows-the-motion) |
 | `tells` | that a method divides by nothing that may be zero, keeps what it has to, and counts down where it goes on, each without a motion, and that what each answer says is true of the motion, as for `joined`. See [a method](#a-method) |
+| `goes` | for one way, what `tells` asks at an answer, with no method; or, for a split, that its two sides are earlier statements of `goes` about the same motion, of which the checker makes the side itself. See [how a motion goes](#how-a-motion-goes) |
 | `encloses` | that from an exact start there is one motion, for the `time`, that is in each step's box, and that `goal` is true at the end and `always` throughout. Replay bounds exp, log, and reciprocal atoms over each step box. See [boxes](../flows.md) |
 | `emerges` | that the series and the boxes of what is left, put into the rates, map each box into itself and shrink distances, so there is one motion that is regular at the clock 0 in them, and that `goal` is true at `until`. See [singular points](../singular.md) |
+| [`same_for_all`](#numbers-the-same-for-all) | the statement in `inner` by its own rule, with the formula of each number among what it is given; that each formula is made of its list alone and has a value, and that what is claimed of the numbers holds with the formulas put in, each from what is given of the lists alone; and that what is given holds at the witness, with each number worked out there; for a field, that its witness is a polynomial in its coordinates and list, that the premise of `inner` that says it is the witness, and that what is claimed of it holds with the witness put in |
 
 Each rule reads `rule`, `atoms`, `given`, `always`, `start`, `throughout`, and `goal`, and the fields of its own:
 `_FIELDS` in `certificates/statement_reader.py` lists them. A field that its rule does not read is refused, as are those of a link,
 an event, or a step. Each statement says something: a claim in `always` or `goal`, or, for `encloses`, that the
-motion goes on for its time, or, for `tells`, an ending.
+motion goes on for its time, or, for `tells`, an ending, or, for `same_for_all`, what the statement inside says.
 
 The checker works out the other side of `on` itself: of `>` it is `<=`, of `>=` it is `<`, and `==` and `!=` are
 each the other's. A number is on one side or the other, so the two are every case. The file does not say which
@@ -94,6 +98,8 @@ Why each rule is enough:
 - `emerges`, in [singular points](../singular.md),
 - `periodic_orbit` and `comes_back`, in [going round](../rounds.md),
 - `tells`, in [one method for every start](../methods.md#why-it-is-so).
+- `goes`, in [what a motion does for the rest of its life](../goes.md#why-it-is-so).
+- `same_for_all`, in [ADR 110](../../adr/0110-numbers-the-same-for-all.md#why-it-cannot-let-a-false-claim-be-checked).
 
 `reaches` has tubes in place of steps. `many`, `most`, and `bits` say how many places and errors there are, which
 powers are kept, and that all numbers are whole multiples of 1 / 2^`bits`. Each of its `steps` has its `time`, a
@@ -202,6 +208,43 @@ so, if at some moment, at the start or later, g >= 0, then at the first such mom
 
 [ADR 109](../../adr/0109-moments-by-a-deadline-and-the-first-one.md) says why that is enough.
 
+## Derivatives in the start
+
+A `joined` statement may have `tangent`: a list of `[x, vx, d]`, an unknown that moves, a new unknown, and the
+direction, a polynomial of fixed unknowns that are not limits. The checker asks that no rate of the other unknowns
+leans on a vx, that every unknown in those rates moves or is fixed, that every rate is smooth (no floor, least,
+integral or field), and that an unknown with no pair does not lean on one with a pair. It works out the change of x's rate
+when each tracked y changes at vy, as for any rate, and asks that the rate of vx less it vanishes. It differentiates
+each of the other rates along each unknown that moves in them, and asks that every atom that needs is in those rates
+or has a value whatever is true, and that every atom of the tangent rates is too. So the motion of x and vx goes on
+exactly as long as that of x. And `start` has `vx - d == 0`. The words then say, after the start, that vx is
+how x at the same time after the start changes as the start moves along the direction. See
+[ADR 116](../../adr/0116-derivatives-in-the-start.md).
+
+## Numbers that a motion defines
+
+A `numbers` statement may have `follows`, a list of definitions: `name`, `unknowns`, `of` (the arguments),
+`rates` and `start` (one each, in the order of the unknowns), `clock`, `until`, and `timed` and `tangents` where
+they are used. An atom `{"follow": [definition, unknown, arguments, by]}` is one of its numbers at the arguments,
+or with `by` its derivative in that argument. Before any proof, the checker asks that each definition has a plain
+name of its own, distinct unknowns and arguments of no other definition with no bound, one clock (the rate 1, the
+start 0, in no other rate), rates and `until` made of its unknowns and arguments, of smooth kinds, whose
+derivatives along each of them need only what is in the rates, a start made of the arguments, and tangents that
+are the variational equations, and that no unknown of it is in another part of the statement, nor a number in
+`given`.
+
+Three steps give facts. `["ends", d, at, first, names, given, goes, names, given, start, below]` cites a `joined`
+with `first=g >= 0` and a `lasts_for`, each about the motion as written (the same rates, start and g, unknown by
+unknown), with the given of each shown at `at`, the start of the `lasts_for` and `g < 0` at the definition's start;
+`first` has the rate of g above zero among its claims. It gives the numbers at `at` a value, and the facts that the
+clock there is above 0 and at most the time of the `lasts_for`, and each claim of `first` with the numbers put in.
+`["at_end", d, at, first, names, given]` gives the claims of another such `joined`. `["jet", atom]` gives the
+derivative: `J (G . f) + G . w + dg/da == 0` for the clock, `J - w_x - f_x J_s == 0` for another unknown. In `use`,
+such an atom stands only for one of a definition with the same key. See
+[ADR 119](../../adr/0119-numbers-a-motion-defines.md). `lasts`, `happens`, `hits`, `eventually` and `joined` may have
+`follows` too, with such a number by its value in their rates alone, and the steps in their proofs at a moment
+([ADR 120](../../adr/0120-numbers-a-motion-defines-in-rates.md)).
+
 ## One induction that rests on another
 
 A `kept` step names, for each atom of the earlier statement, the unknown here that it is. The checker asks that each
@@ -254,8 +297,10 @@ interaction, and a site potential. The proof of the density claim is in the prog
 ## A method
 
 A `tells` statement has `endings`, and a `method`. `fixed` are the exact numbers of the start. Each ending has its `name`, the
-unknowns in `some`, and what it `says`: a list of parts with `each`, `goal`, and `always`. The words are made of these. The
-checker reads them also without a `method`, so a question can be put in words before it is answered.
+unknowns in `some`, and what it `says`: a list of parts with `each`, `goal`, and `always`, and perhaps `by` as
+`[clock, deadline]` or `first` as `[kind, g]`, as a `joined` has them. With `by`, the last claim of `goal` is that the
+clock is not past the deadline. The words are made of these. The checker reads them also without a `method`, so a
+question can be put in words before it is answered. The `joined` that shows a part has its `by` or `first`.
 
 The `method` is in no words. `starts` has what each number that it keeps in mind is at first, `value` that this has a value,
 `keeps` the claims that it keeps, and `first` that they are so at first. `count` is what counts down and by how much, and
@@ -267,9 +312,29 @@ The `method` is in no words. `starts` has what each number that it keeps in mind
 | `go_on` | what each number becomes, with `value`, a proof of each claim in `keeps` after that, that the `count` is not below zero, and that it `falls` |
 | `statement` | the number of a `tells` statement before it, whose method goes on from there, with what stands for its atoms in `into`, and facts for what it was `given` and for its `bounds`, from `steps` |
 | `say` | the number of an ending, with the number chosen for each in `some`, and for each part in `says` the `links`, `proofs`, and `limits` of a `joined` statement, which the checker writes itself |
+| `move_on` | as `go_on`, and the time `by`, the `clock` of the step (an unknown of nothing else), `stays` and `arrives`, a `lasts` and a `lasts_for` for that time, each with its `statement`, `into`, facts for its `given`, `bounds`, and `start` from `steps` (which lean on nothing of the motion), and `fits`, which reads each entry along this motion; each unknown that moves there is one here or the clock, whose rate is the number 1; a root or one over something there is the same one here; then a proof of each claim of the new `place` and two of each claim `so_far`, before the step and during it |
 
 Each in `some` is a list of three: the unknown, the formula for it, and the one less the other as the proofs have it. The
 checker asks that the last two fit.
+
+A method that follows the motion also has `place`, `so_far`, `tau`, and `placed`, a proof of each claim of the first two
+of the start, which takes the claims of `start` for true only once what is in them has a value from `given`. Then each `go_on` has proofs of the `place` and `so_far` with its new numbers. An answer with `later` is
+shown from the place, and each part of it without a goal has `before`: a proof from `so_far` of each claim.
+
+## How a motion goes
+
+A `goes` statement has `ways`, endings as `tells` has them, and `assuming`, each with `some` and `says` and no name.
+`exact` says that it speaks only of fractions for what is `fixed`. `by` is one of these:
+
+| Field | What the rest of it has |
+| --- | --- |
+| `way` | as `say` of a method, with `some` made of what is fixed and of the `some` numbers of the assumptions. Its joined may have links `{"assumed": [i, j], "each": [...], "value": [...]}`, which take part `j` of assumption `i` for true, with a formula of what never changes for each of its `each`, and steps that give each a value. No other joined has them |
+| `either_fixed` | a claim of the fixed numbers, `value` that it has one, and the numbers of two `goes` statements before it in `sides`, given the claim and its other side, each with the same assumptions as this one |
+| `either` | a claim, its `form` (`always`, `bounded`, or `for_good`), the `number`, `clock`, and `after` of the form or null, `value` that the claim has a value at every moment (empty for one of plain unknowns), and two `sides`, each of which assumes all of this one's assumptions and the one that the checker makes |
+
+A part of an assumption with `goal` may wait only while the joined has waited for nothing: after that it gives only
+its `always`, and what was so at the moment reached is forgotten. A forged file that puts such a part after a link that
+waits, to show `t >= 5` and `t <= 1` at one moment, is refused ([test](../../../tests/test_goes.py)).
 
 ## No closed orbit
 
@@ -288,6 +353,45 @@ checker asks:
   divergence having a value.
 
 It is printed as `so, no path closes in the region, as their divergence, or minus it, is: ... > 0`.
+
+## Numbers the same for all
+
+A statement of `same_for_all` says that there are numbers, each made of the unknowns of its own list alone, with
+which the statement in `inner` is so. `inner` is a statement of `numbers`, `cases`, `lasts`, `happens`, `hits`,
+`eventually`, `settles`, `joined`, `tells`, or `goes`, with the atoms of the one around it and no `atoms` of its own.
+`chosen` has each number, in order, with its list. The statement around it has no claim of its own.
+
+Its proof has `choice`, the formula of each number with the place of its given in `inner`, `defined`, a proof that
+each formula has a value, and `claimed`, a proof of each bound of a number and then of each claimed given. A given
+of `inner` that names no number, and nothing but what the lists hold, is given of the lists. One that names
+numbers, and nothing outside their lists, is claimed. Any other is taken for true with the rest. The checker asks:
+
+1. that each number, and what each list holds, is a plain unknown that is fixed in the motion, if there is one, and
+   is not a limit, nor a name that runs inside an integral, nor an axis of a field; that a list holds no number; and
+   that what `inner` says names each number beside its formula;
+2. that a formula is made of what its list holds by sums, products, and divisions, every atom of it all the way
+   down, and that its given, less the number less the formula, vanishes;
+3. that each formula, and each atom of its given, has a value, by a proof that takes for true only what is given of
+   the lists, with their bounds, so that the given says the formula and nothing more;
+4. that each bound of a number, and each claimed given, holds with the formulas put in, by a proof of the same kind;
+   each number is a plain factor of a claimed given;
+5. that `inner` holds by its own rule, and that what it takes for true at every moment, at first, or at an event,
+   if it names a number, names something that moves;
+6. that the witness of `inner` gives no number a value, and that, with each number its formula there, it meets every
+   given.
+
+It may say that there are fields too, in `chosen_fields`, each made of its coordinates and its own list alone
+([ADR 121](../../adr/0121-fields-known-to-exist.md)). The checker then asks that the witness of each, in
+`field_choice`, is a polynomial in its coordinates and its list; that the premise at its place in `inner` has no
+`where`, is at fresh points, one for each coordinate, and says that the field there less the witness there is 0; that
+the example of the field is the witness; that each premise that names a chosen field or number names nothing else
+but its points and their lists, and is shown in `field_claimed` with the witnesses and formulas put in, from what is
+given of the lists alone; that the premises of `inner` are met by their examples, as for any statement with
+`everywhere`; and that what `inner` takes for true of the motion, if it names a chosen field, names what moves.
+
+An open one has no `choice`, `defined`, or `claimed`, and the statement inside is open too: the checks that are not
+about a proof are made. No rule reads a statement of `same_for_all`: each that reads another names the rules that it
+reads, and none names this one. See [ADR 110](../../adr/0110-numbers-the-same-for-all.md).
 
 ## Words with no rule of their own
 

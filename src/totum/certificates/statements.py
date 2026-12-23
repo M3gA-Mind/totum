@@ -27,6 +27,64 @@ class Says:
     """True together at the start or at a later moment, unless the motion ends first."""
     always: list[Claim]
     """True from that moment on, or from the start on if there is no `goal`."""
+    by: tuple[Polynomial, Polynomial] | None = None
+    """With `by`, the clock and the deadline: the moment of `goal` comes by then if the motion is
+    still going on at it, and the last claim of `goal` is that the clock is not past it, as for a
+    "joined" with `by`."""
+    first: Claim | None = None
+    """With `first`, `g >= 0` or `g == 0`: `goal` is so at the first moment at which it is, if
+    there is one, as for a "joined" with `first`. There is no `always`."""
+
+
+@dataclass(frozen=True)
+class Premise:
+    """What holds at every point: at each point `at` of which `where` is true, so is `claims`.
+
+    `at` are the point unknowns, which are any numbers, and in no other part of the statement. Each
+    formula is a polynomial in unknowns and in jets of fields, which have a value at every point.
+    The other unknowns in it never change in the motion that the statement is about.
+    """
+
+    at: tuple[int, ...]
+    where: tuple[Claim, ...]
+    claims: tuple[Claim, ...]
+
+
+@dataclass(frozen=True)
+class Definition:
+    """A motion that defines numbers: what its unknowns are at the moment that it ends (ADR 119).
+
+    Each unknown in `unknowns` has its rate in `rates` and its start in `start`, both at the same
+    place. The start is made of the `arguments`, and the rates of the unknowns and the arguments.
+    `clock` is one of the unknowns, with the rate 1 and the start 0. The motion ends at the first
+    moment at which `until` is not below zero; with `timed`, `until` is the clock less a formula
+    of the arguments, and it ends when the clock is that. Each of `tangents` is an unknown x, the
+    place of an argument, and the unknown w that is how x changes with that argument, at the same
+    time after the start. The unknowns that are no such w are the base of the motion.
+    """
+
+    name: str
+    unknowns: tuple[int, ...]
+    arguments: tuple[int, ...]
+    rates: tuple[Polynomial, ...]
+    start: tuple[Polynomial, ...]
+    clock: int
+    until: Polynomial
+    timed: bool = False
+    tangents: tuple[tuple[int, int, int], ...] = ()
+
+    def base(self) -> tuple[int, ...]:
+        """The unknowns of the motion itself, in their order: all but the tangents."""
+        tangents = {w for _, _, w in self.tangents}
+        return tuple(x for x in self.unknowns if x not in tangents)
+
+    def rate(self, x: int) -> Polynomial:
+        """The rate of one of the unknowns."""
+        return self.rates[self.unknowns.index(x)]
+
+    def begins(self, x: int) -> Polynomial:
+        """The start of one of the unknowns."""
+        return self.start[self.unknowns.index(x)]
 
 
 @dataclass
@@ -49,14 +107,20 @@ class Statement:
 
     See `Shown` in `prover_motion.py` for what each part means. Here it is read again by itself:
 
-    - "numbers", "cases": if all of `given` is true, so is all of `always`.
+    - "numbers", "cases": if all of `given` is true, so is all of `always`. A claim of
+      "numbers" may speak of the numbers that its `follows` define: then each of those in it has
+      a value there, and the claim is true (`Definition`, ADR 119).
     - "lasts", "happens", "hits", "settles", "settles_at", "joined": for each motion obeying
       `rates`, where the unknowns in `fixed` never change and `given` and `throughout` hold at each
       moment. If `start` is true at a moment, there is a later one, or the same, at which all of
       `goal` is true, or the motion ends first. From that moment on, `always` is true. Without a
       `goal`, it is the first moment.
       For "lasts", the motion may also jump at any of its `events`, at a moment at which the `when`
-      of that event is true. From there it goes on from what the event makes of the state.
+      of that event is true. From there it goes on from what the event makes of the state. With
+      `must`, its one event has to happen instead: at the first moment after the start, and after
+      each event, at which `must` is not below zero, and at no other moment. `must` is below zero
+      at the start. Nothing is said from a moment at which events pile up. With `so_when`, the
+      claims of `always` after `start` are said only at the moments at which all of it is true.
       For "settles" and "joined", an unknown in `limits` is not any number. It is the one at which
       its formula settles in this motion: the greatest floor of what never rises from some moment
       on, or the least ceiling of what never falls. That there is such a number rests on no claim
@@ -98,6 +162,19 @@ class Statement:
       one of `endings`. What that ending says is true of each motion that obeys `rates` and begins
       as `start` says, which is one state. The method is the same for all those fractions. It is
       in the file, and not in the words. `_check_tells` argues why its proof is enough.
+    - "goes": for each motion that obeys `rates` and begins as `start` says, cut where a claim of
+      `throughout` first fails, in which the unknowns in `fixed` never change, and that goes as
+      each of `assumed` says, one of `endings`, its ways, is true. An ending is true of a motion if
+      there are numbers for its `some` with which all of its `says` are. With `exact`, it is said
+      only where each unknown in `fixed` is a fraction. `_check_goes` argues why its proof is
+      enough. Nothing builds on it but another "goes": it is no link of any other rule.
+    - "same_for_all": there are numbers, one for each unknown in `chosen`, each made of the
+      unknowns of its own list alone, with which all of `inner` is so. `inner` is a statement of
+      another rule, read with the same atoms, which has the formula of each number among what it
+      is given (at the places in `witnessed`, once that is checked). Its words leave the formulas
+      out: see `_check_same_for_all` and `in_words`. It may say there are fields too, each made
+      of its coordinates and its own list alone, in `fields_chosen` (ADR 121): `inner` then holds
+      the witness of each as a premise at every point, at the place in `field_witnessed`.
     - "comes_back": all of it is made of plain unknowns, so `rates` are polynomials. Each unknown
       that changes is a clock or comes back. A clock changes at the rate 1 and is in no other rate;
       `start` says that it is 0, and `goal` that it is above 0. One that comes back begins at a
@@ -108,6 +185,14 @@ class Statement:
       long as the motion goes on, each unknown that comes back is what it was one turn before. And
       then nothing ends it: one motion from that start goes on for ever, and any other from there
       is a part of it.
+    - "lasts_for": `rates` has a clock, with the rate 1, which `start` says is 0, and `stretch`
+      names it and the time h. Each motion from a state that meets `start` goes on at least until
+      the clock is h, and at that moment all of `goal` is true. `sure` says that it gets there.
+      It says nothing of a later moment, and nothing builds on it but a method's step.
+
+    - "whether": a question, whether all of `always`, which is one claim, is true in every case in
+      which all of `given` is. It is answered by an earlier statement that it names, which shows
+      one side: that it is (yes), or a case in which it is not (no). See `_check_whether`.
 
     `bounds` has the unknowns that also have to be above their bound.
     """
@@ -134,6 +219,12 @@ class Statement:
     """For "repeats": the unknowns that are other numbers at each step."""
     events: list[tuple[dict[int, Polynomial], list[Claim]]] = field(default_factory=list)
     """For "lasts": what each event makes of the unknowns, and what is true just before it."""
+    must: Polynomial | None = None
+    """For "lasts": the level of its one event that has to happen (`first` in the file), which is
+    below zero at the start. The event happens at the first moment at which the level is not below
+    zero, after the start and after each event, and at no other moment."""
+    so_when: list[Claim] = field(default_factory=list)
+    """For "lasts": the claims of `always` after `start` are said only where all of these are."""
     limits: dict[int, Polynomial] = field(default_factory=dict)
     """For "settles" and "joined": what settles at each of these unknowns."""
     each: list[Claim] = field(default_factory=list)
@@ -149,7 +240,12 @@ class Statement:
     time: Fraction | None = None
     """For "encloses": how long the motion is followed, from the start."""
     endings: list[Ending] = field(default_factory=list)
-    """For "tells": the answers that the method may give."""
+    """For "tells": the answers that the method may give. For "goes": its ways."""
+    assumed: list[Ending] = field(default_factory=list)
+    """For "goes": what each motion that it speaks of is assumed to do, each without a name. For the
+    "joined" that shows a part of one of its ways: the same, which an `assumed` link may take."""
+    exact: bool = False
+    """For "goes": that it speaks only of fractions for the unknowns in `fixed`."""
     open: str = ""
     """What is still to be shown, for a statement that is stated and not shown. It has no proof,
     and is not checked. What a proof reads of it rests on it: see `check`."""
@@ -194,6 +290,36 @@ class Statement:
     first: Claim | None = None
     """For "joined" with `first`: `g >= 0` or `g == 0`. `goal` is about the first moment at which
     it is true, if there is one. Nothing builds on that, as the moment may never come."""
+    tangent: list[tuple[int, int, Polynomial]] = field(default_factory=list)
+    """For "joined": each unknown x, its derivative vx in the start, and the direction there.
+    At each moment vx is the derivative at h = 0 of x at the same time after a start moved by h
+    times the direction, with all else as it was. `_check_tangent` argues why."""
+    inner: Statement | None = None
+    """For "same_for_all": the statement that is so with the numbers, with the same atoms."""
+    chosen: dict[int, list[int]] = field(default_factory=dict)
+    """For "same_for_all": each number, in order, with the unknowns that it is made of."""
+    witnessed: list[int] = field(default_factory=list)
+    """For "same_for_all": where in the `given` of `inner` the formula of each number is, once
+    that is checked. A stated one has none."""
+    fields_chosen: dict[str, list[int]] = field(default_factory=dict)
+    """For "same_for_all": each field that it says there is, by its name, in order, with the
+    unknowns that it is made of beside its coordinates (ADR 121)."""
+    field_witnessed: list[int] = field(default_factory=list)
+    """For "same_for_all": where in the `everywhere` of `inner` the witness of each field is, once
+    that is checked. A stated one has none."""
+    everywhere: list[Premise] = field(default_factory=list)
+    """What is taken for true at every point, of the fields of the statement (ADR 113)."""
+    examples: dict[str, Polynomial] = field(default_factory=dict)
+    """For each field, by its name, a polynomial in its coordinates and in what never changes,
+    with which every premise in `everywhere` is true: so the premises can be met."""
+    stretch: tuple[int, Polynomial] | None = None
+    """For "lasts_for": the clock, and the formula of fixed unknowns that it gets to."""
+    answer: str = ""
+    """For "whether": the side that the statement it names shows, in words. It is the last line
+    that the question prints, and the only one that depends on the side. Empty while it is open."""
+    follows: list[Definition] = field(default_factory=list)
+    """The motions that define the numbers that its claims, or its rates, speak of: for "numbers"
+    (ADR 119), and for the rates of lasts, happens, hits, eventually and joined (ADR 120)."""
 
 
 @dataclass

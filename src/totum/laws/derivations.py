@@ -41,6 +41,7 @@ from totum.prover import (
     given,
     set_aside,
 )
+from totum.prover.core.placement import _builds_on_none
 
 if TYPE_CHECKING:
     from totum.language.laws import Law
@@ -292,6 +293,7 @@ def _law_formula(formula: Unknown, names: set[int], law: str, plain: bool = Fals
 def _theorem_applications(theorem: Theorem, names: set[int], law: str) -> list[TheoremApplication]:
     if theorem.evidence.sorry:
         raise ChemError(f"law '{law}' needs a proved theorem; '{theorem.name}' is unfinished")
+    _builds_on_none(theorem.name, theorem.shown, "law")
 
     placed = Placed(theorem)
 

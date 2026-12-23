@@ -24,6 +24,7 @@ their own docstrings.
 | `comebacks.py` | `comes_back`: from "it is back where it began" to "it goes round for ever". |
 | `methods.py` | The words of a method: `ending`, `says`, `asks`, `goes_on`, `goes_by`, `answers`, and the records `tells` returns. |
 | `method_proofs.py` | `tells`: shows that a method stops, and that each answer is true when it is given. |
+| `goes.py` | `goes`, `either`, `either_fixed`: what each motion does for the rest of its life, as one of some ways, with no method. |
 | `discovery.py` | `kept`, `rising`, `reasons`: look for what a motion never changes, what only rises, and why something lasts. |
 | `linear_motions.py` | `expm`, `linear_motion`: exact or bounded matrix exponentials for `x' = A x`. |
 | `stability.py` | `stable_at`, `unstable_at`: Lyapunov and Routh-Hurwitz witnesses, and an unstable eigenpair, at an equilibrium. |

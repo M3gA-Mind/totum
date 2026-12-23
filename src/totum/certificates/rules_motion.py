@@ -8,12 +8,13 @@ polynomials, and every step is checked by `Run`.
 Trusts: the standard library, and the other modules of this folder. Nothing of the prover.
 """
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import replace
 from fractions import Fraction
 
 from .atoms import _atoms_in
 from .core import _KINDS, _MOTIONS, _OPPOSITE, Claim, Json, Polynomial, _ask, _only
+from .follows import _ask_in_rates_alone
 from .formulas import (
     _ask_held_still,
     _at,
@@ -27,7 +28,7 @@ from .formulas import (
 )
 from .polynomials import _add, _ask_unknowns, _atom, _number, _polynomial, _put_atoms, _times
 from .rules_cases import _check_fixed
-from .statement_reader import _read_given_witness
+from .statement_reader import _ASSUMED_LINK, _PARTS, _read_given_witness
 from .statements import Statement
 from .steps import Placed, Run
 from .witnesses import _allow, _check_witness, _run, _shows
@@ -59,6 +60,11 @@ def _check_lasts(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     at T only, as `-x^2 >= 0` does. The same holds from the start of each flight after an event.
 
     The rest of `always`, after `start`, follows at each moment from `start`, without its proofs.
+    With `when`, it follows only at the moments at which all of `when` is true, and from it too.
+
+    An event with `first` has to happen, at the first moment at which its level is not below
+    zero: `_check_first` says what that adds. In each flight the level is then not above zero, so
+    each proof about a flight may take that for true, as it takes `throughout`.
     """
     lasting = s.start
     strict = [claim for claim in lasting if claim[0] == ">"]
@@ -69,7 +75,33 @@ def _check_lasts(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     follows = s.always[len(lasting) :]
     proofs = data["proofs"]
     _ask(len(proofs) == len(s.always), "each claim needs a proof")
-    always_so = [*s.given, *s.throughout]
+    s.so_when = _claims_of(data.get("when", []), len(s.atoms), "`when`")
+    _ask(not s.so_when or bool(follows), "`when` says when what follows is true, and nothing does")
+    # Read here, after `_ask_wholes_fixed`: a whole number in it is fixed, as in what is said.
+    _ask(
+        all(
+            s.atoms[atom].kind != "whole" or atom in s.fixed
+            for atom in _reachable(s.atoms, *(of for _, of in s.so_when))
+        ),
+        "a whole number of a motion is fixed: it never changes",
+    )
+    events = data.get("events", [])
+    listed = events if type(events) is list else []
+    musts = [event for event in listed if isinstance(event, dict) and "first" in event]
+    _ask(not musts or len(listed) == 1, "an event that has to happen is the only one of a motion")
+    if musts:
+        s.must = _polynomial(musts[0]["first"], len(s.atoms))
+        # A field in the level would need its own argument that the level has no jump.
+        _ask(
+            all(s.atoms[atom].jet is None for atom in _reachable(s.atoms, s.must)),
+            "a field is not in what an event makes, or in when it happens, yet",
+        )
+        _ask_in_rates_alone(s.atoms, s.must)
+        # Before any proof takes it for true: the level has no jump, and it has a change.
+        _ask_held_still(s.atoms, s.rates, s.must)
+        _change(s.atoms, s.must, s.rates, set())
+    nature = [*s.throughout, *_in_flight(s)]
+    always_so = [*s.given, *nature]
     for n, ((_, goal), steps) in enumerate(zip(weak, proofs[: len(weak)], strict=True)):
         run = _run(s, steps, before)
         _allow(run, [*always_so, *strict, *weak[:n]])
@@ -83,7 +115,7 @@ def _check_lasts(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     shares: list[Polynomial] = []
     for steps in proofs[len(weak) : len(lasting)]:
         if isinstance(steps, dict):
-            claim, share = _check_in_proportion(s, steps, before, [*shown, *just, *weak])
+            claim, share = _check_in_proportion(s, steps, before, [*shown, *just, *weak], nature)
             shares.append(share)
         else:
             run = _run(s, steps, before)
@@ -93,29 +125,52 @@ def _check_lasts(s: Statement, data: Json, before: Sequence[Statement]) -> None:
         waiting.remove(claim)
         shown.append(claim)
     _ask(not waiting, "each claim needs a proof")
-    _check_values(s, data, before, strict)
+    _check_values(s, data, before, strict, nature)
     for (kind, goal), steps in zip(follows, proofs[len(lasting) :], strict=True):
         run = _run(s, steps, before)
-        _allow(run, [*always_so, *lasting])
+        _allow(run, [*always_so, *lasting, *s.so_when])
         _shows(run, kind, goal)
-    for event in data.get("events", []):
-        _check_event(s, event, before)
+    for event in events:
+        _check_event(s, event, before, nature)
     _check_fixed(s, *(goal for _, goal in lasting), *shares)
 
 
+def _claims_of(data: Json, n: int, what: str) -> list[Claim]:
+    """Claims as a file writes them, each of a known kind."""
+    _ask(type(data) is list, f"{what} is a list of claims")
+    found = []
+    for one in data:
+        _ask(
+            type(one) is list and len(one) == 2 and one[0] in _KINDS, "a claim is of no known kind"
+        )
+        found.append((one[0], _polynomial(one[1], n)))
+    return found
+
+
+def _in_flight(s: Statement) -> list[Claim]:
+    """What is true at every moment of a flight, beside `throughout`: the level of an event that
+    has to happen is not above zero. See `_check_first`."""
+    return [] if s.must is None else [(">=", _add({}, s.must, -1))]
+
+
 def _check_values(
-    s: Statement, data: Json, before: Sequence[Statement], strict: Sequence[Claim]
+    s: Statement,
+    data: Json,
+    before: Sequence[Statement],
+    strict: Sequence[Claim],
+    nature: Sequence[Claim],
 ) -> None:
     """Each claim with `>` has a value at every moment at which those before it are true.
 
-    See 4 in `_check_lasts`. A file without `values` has no steps for any of them.
+    See 4 in `_check_lasts`. A file without `values` has no steps for any of them. `nature` is
+    what is true at every moment of a flight: `throughout`, and what `_in_flight` adds.
     """
     values = data.get("values", [[] for _ in strict])
     _ask(
         type(values) is list and len(values) == len(strict),
         "`values` has one proof for each claim with >",
     )
-    always_so = [*s.given, *s.throughout]
+    always_so = [*s.given, *nature]
     for n, ((_, goal), steps) in enumerate(zip(strict, values, strict=True)):
         _ask_held_still(s.atoms, s.rates, goal)
         run = _run(s, steps, before)
@@ -127,7 +182,11 @@ def _check_values(
 
 
 def _check_in_proportion(
-    s: Statement, data: Json, before: Sequence[Statement], then: Sequence[Claim]
+    s: Statement,
+    data: Json,
+    before: Sequence[Statement],
+    then: Sequence[Claim],
+    nature: Sequence[Claim],
 ) -> tuple[Claim, Polynomial]:
     """That `p > 0` lasts, as its change is at least g times p, with g the `share`. It gives both.
 
@@ -142,14 +201,15 @@ def _check_in_proportion(
     has p' = -d p for d = 2 / (1 - t). So `_check_lasts` asks that each in g has a rate or is fixed.
     And so would an integral in g whose value is not known, and that moves: it may jump, and grow
     without bound. That p itself has a value at that moment, and just after it, is asked by 4 in
-    `_check_lasts`, as for any claim with `>`.
+    `_check_lasts`, as for any claim with `>`. `nature` is what is true at every moment of a flight.
     """
     _ask(type(data.get("lasts")) is list and len(data["lasts"]) == 2, "it says not what lasts")
     kind, p = data["lasts"][0], _polynomial(data["lasts"][1], len(s.atoms))
     _ask(kind == ">", "only what is above zero lasts in proportion to itself")
     share = _polynomial(data["share"], len(s.atoms))
+    _ask_in_rates_alone(s.atoms, share)
     _ask_held_still(s.atoms, s.rates, share)
-    always_so = [*s.given, *s.throughout]
+    always_so = [*s.given, *nature]
     rest = _run(s, data["rest"], before)
     _allow(rest, [*always_so, *s.start])
     needed: set[int] = set()
@@ -161,26 +221,50 @@ def _check_in_proportion(
     return (kind, p), share
 
 
-def _check_event(s: Statement, data: Json, before: Sequence[Statement]) -> None:
+def _check_event(
+    s: Statement, data: Json, before: Sequence[Statement], nature: Sequence[Claim]
+) -> None:
     """At the last moment of a flight, all that holds at each moment holds, and the event's `when`.
 
     So, if each claim of `start` is shown of what the event makes of that state, the next flight
-    starts with all of them true, as the first one did.
+    starts with all of them true, as the first one did. `nature` is what holds at every moment of
+    a flight. An event with `first` has to happen: `_check_first` asks more of it.
     """
     n = len(s.atoms)
+    _ask(type(data) is dict, "an event is written as its fields")
     steps = {atom: _polynomial(of, n) for atom, of in data["steps"]}
     _ask_unknowns(s.atoms, steps)
     _ask(bool(steps) and steps.keys() <= s.rates.keys(), "only what has a rate jumps at an event")
     when = [(kind, _polynomial(of, n)) for kind, of in data["when"]]
     _ask(all(kind in _KINDS for kind, _ in when), "a claim is of no known kind")
+    if "first" in data:
+        # What the checker makes, and not what the file wrote: a term that is zero only where an
+        # atom has a value would give that atom one, and nothing prints it.
+        when = _check_first(s, data, before, steps, nature)
+    else:
+        _ask(not {"value", "leaves"} & data.keys(), "only an event that has to happen leaves")
     wholes = _reachable(s.atoms, *steps.values(), *(of for _, of in when))
     _ask(
         all(s.atoms[atom].kind != "whole" or atom in s.fixed for atom in wholes),
         "a whole number of a motion is fixed: it never changes",
     )
+    _ask(
+        all(
+            s.atoms[atom].jet is None
+            for atom in _reachable(s.atoms, *steps.values(), *(f for _, f in when))
+        ),
+        "a field is not in what an event makes, or in when it happens, yet",
+    )
+    _ask(
+        all(
+            s.atoms[atom].kind != "follow"
+            for atom in _reachable(s.atoms, *steps.values(), *(f for _, f in when))
+        ),
+        "a number that a motion defines is not in what an event makes, or in when it happens, yet",
+    )
     _check_witness(
         s.atoms,
-        [*s.given, *s.throughout, *s.start, *when],
+        [*s.given, *nature, *s.start, *when],
         _read_given_witness(data.get("witness", [])),
         s.rates,
     )
@@ -188,13 +272,96 @@ def _check_event(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     proofs = data["proofs"]
     _ask(len(proofs) == len(s.start), "each claim needs a proof that the event keeps it")
     for (kind, goal), proof in zip(s.start, proofs, strict=True):
-        run = _run(s, proof["steps"], before)
-        _allow(run, [*s.given, *s.throughout, *s.start, *when])
-        placed = Placed(run, s, proof["into"])
-        for atom in _unknowns_and_wholes(s.atoms, goal):
-            _ask(placed.by[atom] == steps.get(atom, _atom(atom)), "an event makes another state")
-        needed = {atom for one in steps.values() for atom in _atoms_in(one)}
-        _shows(run, kind, placed.put(goal), needed)
+        _shown_after(s, proof, before, steps, [*s.given, *nature, *s.start, *when], (kind, goal))
+
+
+def _shown_after(
+    s: Statement,
+    proof: Json,
+    before: Sequence[Statement],
+    steps: dict[int, Polynomial],
+    whole: Sequence[Claim],
+    claim: Claim,
+) -> None:
+    """A claim is true of what an event makes of a state in which all of `whole` is true."""
+    kind, goal = claim
+    _ask(type(proof) is dict, "a proof about an event is written as its fields")
+    run = _run(s, proof["steps"], before)
+    _allow(run, whole)
+    placed = Placed(run, s, proof["into"])
+    for atom in _unknowns_and_wholes(s.atoms, goal):
+        _ask(placed.by[atom] == steps.get(atom, _atom(atom)), "an event makes another state")
+    needed = {atom for one in steps.values() for atom in _atoms_in(one)}
+    _shows(run, kind, placed.put(goal), needed)
+
+
+def _check_first(
+    s: Statement,
+    data: Json,
+    before: Sequence[Statement],
+    steps: dict[int, Polynomial],
+    nature: Sequence[Claim],
+) -> list[Claim]:
+    """An event that has to happen: at the first moment at which its level g is not below zero,
+    after the start and after each event, and at no other moment. g is below zero at the start.
+
+    1. g has no jump, and a proof from `given` and `throughout` alone (`value`) shows that g and
+       its change have a value at every moment of every flight. If every atom of them has a value
+       whatever is true, as a plain unknown does, it has no steps.
+    2. Each unknown in g and in its change has a rate or is fixed (`_check_fixed`), so that g has
+       a derivative at each moment of a flight, and it is its change.
+    3. `when` is g == 0 and change(g) >= 0, made here, and nothing more. The file has to say the
+       same, and what is made here, and not what the file wrote, is what the event takes for true.
+    4. `leaves`: of what the event makes of the state, g is below zero; or it is not above zero
+       and its change is below zero. Each is shown from all that is true just before.
+
+    It gives the `when` that it made.
+
+    **Why that is enough.** Take a flight that starts with g below zero, or at zero with a change
+    below zero, as the first does by `start` and each later one does by 4. By 1 and 2, g is below
+    zero for a while after its start, and the moments of the flight at which g >= 0 are a closed
+    set. So if there are any, there is a first, a while after the start, at which g is 0, and g is
+    below zero before it. So g <= 0 at every moment of the flight up to that one, and what is
+    shown of a flight with g <= 0 in `throughout` holds there. At that moment g is 0 and was below
+    zero just before, so its derivative is not below zero, and `when` is true. Then the event keeps
+    each claim of `start`, and 4 starts the next flight as this one started. The events do not pile
+    up within one flight. If they pile up at a moment across flights, nothing is said from then on.
+    """
+    n = len(s.atoms)
+    level = s.must
+    assert level is not None
+    _ask(_polynomial(data["first"], n) == level, "a motion has one event that has to happen")
+    _ask(
+        "value" in data and "leaves" in data,
+        "an event that has to happen shows that its level has a value, and what it leaves",
+    )
+    needed: set[int] = set()
+    change = _change(s.atoms, level, s.rates, needed)
+    made: list[Claim] = [("==", level), (">=", change)]
+    when = [(kind, _polynomial(of, n)) for kind, of in data["when"]]
+    _ask(
+        len(when) == len(made)
+        and all(
+            a[0] == b[0] and _vanishes(s.atoms, _add(a[1], b[1], -1))
+            for a, b in zip(when, made, strict=True)
+        ),
+        "an event that has to happen happens where its level comes to zero, and nothing else is so",
+    )
+    valued = _atoms_in(level) | _atoms_in(change) | needed
+    # Atoms that have a value whatever is true need no steps, as in `values`.
+    if data["value"] != [] or not all(_has_a_value(s.atoms, atom) for atom in valued):
+        run = _run(s, data["value"], before)
+        _allow(run, [*s.given, *s.throughout])
+        _shows(run, ">=", _times(level, level), valued)
+    _check_fixed(s, level, change)
+    leaves = data["leaves"]
+    below, falls = _add({}, level, -1), _add({}, change, -1)
+    goals = {1: [(">", below)], 2: [(">=", below), (">", falls)]}
+    _ask(type(leaves) is list and len(leaves) in goals, "an event leaves its level below zero")
+    whole = [*s.given, *nature, *s.start, *made]
+    for proof, claim in zip(leaves, goals[len(leaves)], strict=True):
+        _shown_after(s, proof, before, steps, whole, claim)
+    return made
 
 
 def _check_eventually(s: Statement, data: Json, before: Sequence[Statement]) -> None:
@@ -218,6 +385,7 @@ def _check_eventually(s: Statement, data: Json, before: Sequence[Statement]) -> 
     else:
         _ask(False, f"eventually takes >=, <=, > or <, not {kind!r}")
     count, rate = (_polynomial(one, len(s.atoms)) for one in data["counts"])
+    _ask_in_rates_alone(s.atoms, count, rate)
     # The file names the distance it counts down, and it has to be the one the goal gives.
     _ask(not _add(count, gap, -1), "the distance to the goal is the one the goal gives")
     _ask(not _unknowns(s.atoms, rate) & s.rates.keys(), "the rate has to be fixed")
@@ -240,6 +408,7 @@ def _check_happens(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     """Until the goal is met, what counts down is not below zero, and falls at a fixed rate."""
     _ask(len(s.goal) == 1 and not s.always and not s.start, "one goal comes true in the end")
     count, rate = (_polynomial(one, len(s.atoms)) for one in data["counts"])
+    _ask_in_rates_alone(s.atoms, count, rate)
     _ask(not _unknowns(s.atoms, rate) & s.rates.keys(), "the rate has to be fixed")
     [(kind, goal)] = s.goal
     opposite = {"==": ("!=", goal), "!=": ("==", goal)}.get(
@@ -354,6 +523,7 @@ def _check_hits(s: Statement, data: Json, before: Sequence[Statement]) -> None:
         "a first hit is about a motion, and it says nothing from then on",
     )
     level, rise = (_polynomial(one, n) for one in data["counts"])
+    _ask_in_rates_alone(s.atoms, level, rise)
     _ask(not _unknowns(s.atoms, rise) & s.rates.keys(), "the rate has to be fixed")
     unmet: Claim = (">", _add({}, level, -1))
     starts: list[Claim] = [unmet]
@@ -903,6 +1073,78 @@ def _common_starting_claims(s: Statement) -> list[Claim]:
     return common
 
 
+def _assumed_claims(s: Statement, link: Json) -> tuple[list[Claim], list[Claim]]:
+    """What a link takes for true of one part of an assumption, with its numbers put in."""
+    which = link["assumed"]
+    _ask(bool(s.assumed), "only what says how a motion goes may assume how it goes")
+    _ask(
+        isinstance(which, list) and len(which) == 2 and all(type(n) is int for n in which),
+        "there is no such assumption",
+    )
+    first, second = which
+    _ask(0 <= first < len(s.assumed), "there is no such assumption")
+    _ask(0 <= second < len(s.assumed[first].says), "there is no such assumption")
+    part = s.assumed[first].says[second]
+    each = {atom: _polynomial(of, len(s.atoms)) for atom, of in link["each"]}
+    _ask(len(each) == len(link["each"]), "a number of an assumption is put in twice")
+    _ask(each.keys() == part.each, "each number of an assumption needs a value")
+    goal = [(kind, _put_atoms(of, each, keep=True)) for kind, of in part.goal]
+    always = [(kind, _put_atoms(of, each, keep=True)) for kind, of in part.always]
+    _ask(
+        not _unknowns(s.atoms, *(of for _, of in [*goal, *always])) & part.each,
+        "a number of an assumption is inside a formula that it cannot be put in for",
+    )
+    return goal, always
+
+
+def _assume(
+    s: Statement,
+    link: Json,
+    at: Callable[[Json, bool], Run],
+    settled: dict[int, Polynomial],
+    advanced: bool,
+) -> tuple[list[Claim] | None, list[Claim]]:
+    """A link that takes for true one part of what a "goes" assumes of its motion.
+
+    Each number of its `for_each` is a formula of what never changes here, as far as it is known
+    by then: what is fixed, the numbers of the way, those that the assumptions say there are, and
+    limits that were shown to be there. `value` shows that it has a value. The part is so with
+    those numbers, as it is with any.
+
+    A part with only `always` is true at every moment, so from the moment reached on. Each claim
+    is taken for true where all in it has a value, as for any other link. This adds nothing that
+    `throughout` would not, as each fact that a joined uses is true of each part of a motion: it
+    says the same of fewer motions.
+
+    A part with `once` holds for each motion that does not end first: there is a moment at which
+    all of `once` is so, and from which all of `always` is. Gives what is so at that moment, if the
+    joined then goes on from there, or None, and then what is so from the moment reached on. It
+    waits for that moment only while nothing has advanced: then the moment comes at the start or
+    later, and what was known from the start on is still so. Once a link has waited for a later
+    moment, the assumed moment may come before that one. The joined then goes on from the later
+    of the two, at which `always` is still so, and what was so only at the moment reached is
+    forgotten. For a motion that ends first, nothing that it adds is used: a joined that waits has
+    a goal, and that is met by the motion ending first. One that says only `always` cannot wait
+    (`_check_joined`).
+    """
+    _only(link, _ASSUMED_LINK, "a link has a field that is not read")
+    goal, always = _assumed_claims(s, link)
+    early = s.limits.keys() - settled.keys()
+    each = [_polynomial(of, len(s.atoms)) for _, of in link["each"]]
+    _ask(
+        _unknowns_and_wholes(s.atoms, *each) <= s.fixed - early,
+        "a number of an assumption is put in for what may change",
+    )
+    run = at(link["value"], False)
+    _ask(
+        all(_atoms_in(of) <= run.exist for of in each),
+        "a number of an assumption may have no value",
+    )
+    if not goal:
+        return None, always
+    return ([] if advanced else goal), always
+
+
 def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None:
     """Statements about this motion, one after another. See `joined`.
 
@@ -923,6 +1165,9 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
     No link may be a statement with `first`: its moment may never come, and nothing here would
     say so. A statement with `by` may be a link, as what it says is more than "or the motion ends
     first". See `_ask_by_a_deadline` and `_ask_the_first` for what a "joined" with one has to be.
+
+    A link may also take a part of what a "goes" assumes of its motion for true (`_assume`), but
+    only in the joined that `_check_goes` makes for one of its ways: no other has `assumed`.
     """
     whole = [*s.given, *s.throughout]
     ever: list[Claim] = []
@@ -946,6 +1191,22 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
         return run
 
     for link in data["links"]:
+        if "assumed" in link:
+            reached, always = _assume(s, link, at, settled, advanced)
+            if reached is not None:
+                # An assumed moment comes only unless the motion ends first, and has no deadline;
+                # and the first moment of something may come before it. ADR 109 argues for links
+                # that are theorems with a deadline, and for no link that waits with `first`.
+                _ask(
+                    cut is None and tick is None,
+                    "with `by` or `first`, no link waits for what is assumed, so far",
+                )
+                begun, now = [], reached
+                waits = advanced = True
+                sure = False  # It comes only for a motion that goes on for ever.
+            ever += always
+            continue
+        _only(link, _PARTS["joined"][1] - _ASSUMED_LINK, "a link has a field that is not read")
         number = link["statement"]
         _ask(type(number) is int and 0 <= number < len(before), "no such statement yet")
         other = before[number]
@@ -959,6 +1220,10 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
         )
         run = at(link["fits"], False)
         placed = Placed(run, other, link["into"])
+        # What is put in is what the link means: the rates, claims and premises there are all put
+        # in by it, and a fixed unknown there is fixed here. So a premise there, put in, is one of
+        # the motion here, and has to be one of its premises.
+        placed.ask_for_premises(s.everywhere)
         moves = other.rule == "encloses" or (bool(other.goal) and not other.at_once)
         _ask(cut is None or not moves, "with `first`, no link waits: the moment is the first one")
         if tick is not None and moves:
@@ -970,7 +1235,10 @@ def _check_joined(s: Statement, data: Json, before: Sequence[Statement]) -> None
             type(held) is bool and (cut is not None or not held),
             "a link has a field that is not read",
         )
-        always = other.always
+        # Its claims are of the motion with its events, which has to have them.
+        _ask(other.must is None, "it is about a motion with an event that this one does not have")
+        # What follows only at some moments is not of every moment.
+        always = other.always[: len(other.start)] if other.so_when else other.always
         if other.rule == "tells":
             always = _common_starting_claims(other)
             _ask(bool(always), "the endings share no claim from the start")

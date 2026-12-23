@@ -24,3 +24,25 @@ theorems and keeps the arguments of analytic atoms in their certificates.
 [ADR 108](0108-whole-numbers-in-motions.md) lets a whole number be a fixed number of a motion, and has the prover take `k - 1 >= 0` from `k > 0` for a whole k.
 
 [ADR 109](0109-moments-by-a-deadline-and-the-first-one.md) records `joined` with `by`, whose moment comes by a deadline, and with `first`, whose moment is the first at which something is so.
+
+[ADR 110](0110-numbers-the-same-for-all.md) records `same_for_all`: numbers, each made of its own list alone, whose formulas are in the proof file and not in the words.
+
+[ADR 111](0111-what-a-motion-does-for-the-rest-of-its-life.md) records `goes`, which says that each motion goes one of some ways for the rest of its life, with assumptions about its whole life and splits, and no method.
+
+[ADR 112](0112-fields-in-motions.md) lets a field of unknown shape be in the rates and claims of six motion rules, with a jet that stands only for itself where a statement is put in.
+
+[ADR 113](0113-what-holds-at-every-point.md) records `everywhere`, a premise about fields at every point, with an example that meets it and a step that uses it at a point.
+
+[ADR 114](0114-differentiate-an-identity-on-an-open-set.md) records the step `differentiated`, which differentiates an identity of a premise that holds on an open set.
+
+[ADR 116](0116-derivatives-in-the-start.md) records `tangent`, derivatives of a motion's state at a time in its start, which `joined` says and the second checker differentiates again.
+
+[ADR 119](0119-numbers-a-motion-defines.md) records `follow`, numbers that a motion defines, such as how long a ball is in the air as a function of its throw, with the step `ends` that gives them a value and their derivatives in the arguments, with the moment moving.
+
+[ADR 120](0120-numbers-a-motion-defines-in-rates.md) lets such a number be in the rates of `lasts`, `happens`, `hits`, `eventually` and `joined`, with facts at each moment from `ends` there.
+
+[ADR 117](0117-clocks-that-restart-at-events.md) records events that have to happen, with `first`, so that a clock they start again is the time since the last one, and `so` with `when`, said only at some moments.
+
+[ADR 118](0118-either-side-of-a-question.md) adds `whether`, a question about numbers that prints the same words whichever side is shown, with the side in a last line.
+
+[ADR 121](0121-fields-known-to-exist.md) lets `same_for_all` choose a field, with a polynomial witness in the proof file, and `claimed_everywhere` say what is claimed of it at every point.

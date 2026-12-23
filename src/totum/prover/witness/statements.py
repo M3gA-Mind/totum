@@ -1,7 +1,8 @@
 """Writers of the statements about numbers, and of the facts that bring their own witness.
 
 `_write_numbers` writes a proof by sum of products, `_write_point` and `_write_witness_terms` an
-exact set of numbers, `_write_cases` a proof by cases, and `_write_each_n` a claim for each n.
+exact set of numbers, `_write_cases` a proof by cases, `_write_each_n` a claim for each n, and
+`_write_whether` a question, by the number of the statement that shows its side.
 `_partial_residual` records the residual of a partial derivative before it disappears into
 ordinary algebra. A finite-state table, a gene reaction, a network, a linear program, a finite
 spectrum, and a Hopf point are checked by their own modules, so their writers pass their witness on.
@@ -21,6 +22,7 @@ from totum.prover.core.domains import (
     _zero_point,
 )
 from totum.prover.core.fields import _differentiate
+from totum.prover.core.placement import _numbers_givens
 from totum.prover.core.search import _shown
 from totum.prover.core.state import _Name, _names
 from totum.prover.core.substitution import _one_put_in, _put_in
@@ -235,6 +237,78 @@ def _write_witness_terms(book: Book, table: _Table, shown: Shown) -> dict[str, A
     return {"terms": terms, **_write_numbers(book, table, shown)}
 
 
+def _write_same_for_all(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """The statement inside, in the same atoms, and each number with its list. One that is shown
+    has the formula of each, and the proofs that each has a value and that what is claimed of the
+    numbers holds, from what is given of the lists alone (`_numbers_givens`).
+
+    The witness of the statement inside gives the numbers no value: the second checker works each
+    out from its formula there.
+    """
+    inner = shown.inner
+    assert inner is not None
+    if shown.fields_chosen:
+        # Its proofs use what the statement inside takes for true at every point (ADR 121).
+        table.premises = inner.everywhere
+    record = book.record(table, inner)
+    numbers = {table.name(_names[number]) for number, _ in shown.chosen}
+    record["witness"] = [pair for pair in record["witness"] if pair[0] not in numbers]
+    chosen = [
+        [table.name(_names[number]), [table.name(_names[member]) for member in members]]
+        for number, members in shown.chosen
+    ]
+    fields = [
+        [table._fields[one], [table.name(_names[member]) for member in members]]
+        for one, members in shown.fields_chosen
+    ]
+    picked: dict[str, Any] = {"chosen_fields": fields} if fields else {}
+    if shown.open:
+        return {"inner": record, "chosen": chosen, **picked}
+    places = {id(claim): index for index, claim in enumerate(inner.given)}
+    choice = [[_data(table.formula(formula)), places[id(claim)]] for formula, claim in shown.choice]
+    about, _, _ = _numbers_givens(shown)
+
+    def valued(formula: Unknown, given: Claim) -> list[Step]:
+        """That the formula has a value, and so has each atom of the given that says it."""
+        writer = _Writer(book, table, _one_of(about))
+        written = table.formula(formula), table.formula(given.of)
+        writer.let_exist({atom for one in written for atom in _atoms_in(one)}, about)
+        return writer.steps
+
+    # The second checker puts each formula in as it is written, where the prover may have
+    # simplified it away, as in C k with C = 1/k. So each proof gives every formula a value too.
+    formulas = {atom for formula, _ in shown.choice for atom in _atoms_in(table.formula(formula))}
+    if fields:
+        premises = list(inner.everywhere)
+        where_at = [
+            next(n for n, one in enumerate(premises) if one is premise)
+            for _, premise in shown.field_choice
+        ]
+        picked |= {
+            "field_choice": [
+                [_data(table.formula(witness)), place]
+                for (witness, _), place in zip(shown.field_choice, where_at, strict=True)
+            ],
+            "field_claimed": [
+                [
+                    _Writer(book, table, _one_of([*about, *where])).end(proof, formulas)
+                    for proof in proofs
+                ]
+                for where, proofs in shown.field_proofs
+            ],
+        }
+    return {
+        "inner": record,
+        "chosen": chosen,
+        "choice": choice,
+        "defined": [valued(formula, given) for formula, given in shown.choice],
+        "claimed": [
+            _Writer(book, table, _one_of(about)).end(proof, formulas) for proof in _proofs(shown)
+        ],
+        **picked,
+    }
+
+
 def _write_point(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     """A point witness is checked by evaluating its givens and goal again."""
     if shown.proofs:
@@ -242,6 +316,13 @@ def _write_point(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     if shown.rule == "refutes" and shown.refuted is None:
         raise NotWritten("a refutation does not name the statement it refutes")
     return {}
+
+
+def _write_whether(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """A question names the statement of its side, which is written first, by its number."""
+    if len(shown.parts) != 1 or shown.side not in ("yes", "no"):
+        raise NotWritten("a question that is answered has one side, yes or no")
+    return {"answer": {"side": shown.side, "statement": book.number(shown.parts[0])}}
 
 
 def _write_each_n(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:

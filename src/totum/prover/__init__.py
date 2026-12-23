@@ -114,6 +114,7 @@ from totum.prover.core.placement import _pairs as _pairs
 from totum.prover.core.placement import _put_into as _put_into
 from totum.prover.core.placement import _refuse_wave_placement as _refuse_wave_placement
 from totum.prover.core.placement import _wave_angles_in as _wave_angles_in
+from totum.prover.core.premises import everywhere as everywhere
 from totum.prover.core.repeats import _repeats as _repeats
 from totum.prover.core.repeats import for_each_n as for_each_n
 from totum.prover.core.repeats import repeats as repeats
@@ -143,6 +144,7 @@ from totum.prover.core.search import _with_signs as _with_signs
 from totum.prover.core.show import refutes as refutes
 from totum.prover.core.show import show as show
 from totum.prover.core.show import there_is as there_is
+from totum.prover.core.show import whether as whether
 from totum.prover.core.state import _PLAIN as _PLAIN
 from totum.prover.core.state import _BoxRoot as _BoxRoot
 from totum.prover.core.state import _Choice as _Choice
@@ -195,6 +197,7 @@ from totum.prover.integrals.records import _ends_gap as _ends_gap
 from totum.prover.integrals.records import _ordered_ends as _ordered_ends
 from totum.prover.integrals.windows import abs_wave_integral as abs_wave_integral
 from totum.prover.motion import ABOUT_NUMBERS as ABOUT_NUMBERS
+from totum.prover.motion import Assumption as Assumption
 from totum.prover.motion import Convergence as Convergence
 from totum.prover.motion import Indexed as Indexed
 from totum.prover.motion import Jump as Jump
@@ -208,6 +211,10 @@ from totum.prover.motions.eventually import InProportion as InProportion
 from totum.prover.motions.eventually import eventually as eventually
 from totum.prover.motions.eventually import happens as happens
 from totum.prover.motions.eventually import returns as returns
+from totum.prover.motions.follows import Follow as Follow
+from totum.prover.motions.follows import at_end as at_end
+from totum.prover.motions.follows import ends as ends
+from totum.prover.motions.follows import follow as follow
 from totum.prover.motions.lasting import gronwall as gronwall
 from totum.prover.motions.lasting import lasts as lasts
 from totum.prover.motions.lasting import lift_angle as lift_angle
@@ -217,12 +224,15 @@ from totum.prover.motions.limits import _said_of_limits as _said_of_limits
 from totum.prover.motions.limits import hits as hits
 from totum.prover.motions.limits import settles as settles
 from totum.prover.motions.limits import settles_at as settles_at
+from totum.prover.motions.stretch import lasts_for as lasts_for
 from totum.prover.motions.system import Motion as Motion
 from totum.prover.motions.system import _rates as _rates
 from totum.prover.motions.system import _said_of_fixed as _said_of_fixed
 from totum.prover.motions.system import _taken_as_fixed as _taken_as_fixed
 from totum.prover.motions.system import change as change
 from totum.prover.motions.system import motion as motion
+from totum.prover.motions.tangents import Tangent as Tangent
+from totum.prover.motions.tangents import tangent as tangent
 from totum.prover.polynomials import ONE as ONE
 from totum.prover.polynomials import Monomial as Monomial
 from totum.prover.polynomials import Polynomial as Polynomial

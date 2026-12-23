@@ -26,6 +26,8 @@ MARKS = [
         "outside_modules",
         "sources",
         "contexts",
+        # The side a question was answered by: what was shown, not something the claim rests on.
+        "answers",
     )
 ]
 DRIVER = Path(__file__).parent.parent / "site/src/lib/driver.py"

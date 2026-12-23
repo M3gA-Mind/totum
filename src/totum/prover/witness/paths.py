@@ -3,7 +3,8 @@
 `Stride` and `Path` are what `orbits.py` follows, `Enclosure` and `EmergencePath` what `flows.py`
 and `centres.py` follow. `atoms_to_follow`, `motion_unknowns`, `motion_denominators`, and
 `enclosure_rates` collect what they need from a motion. The `_write_*` functions here write
-`reaches` and `periodic_orbit`, `encloses`, `emerges`, `comes_back`, `handover`, and `tells`.
+`reaches` and `periodic_orbit`, `encloses`, `emerges`, `comes_back`, `handover`, `tells`, and
+`goes`.
 """
 
 from collections.abc import Iterable, Mapping, Sequence
@@ -13,9 +14,20 @@ from typing import TYPE_CHECKING, Any
 
 from totum.certificates import Interval, Tube
 from totum.certificates.atoms import _atoms_in
-from totum.motions.methods import Asked, Method, Place, Went, WentBy
+from totum.motions.goes import Split, SplitFixed
+from totum.motions.methods import (
+    Answered,
+    Asked,
+    Method,
+    MovedOn,
+    Place,
+    Stepped,
+    Went,
+    WentBy,
+)
 from totum.prover.core.claims import Claim
 from totum.prover.core.state import _Name, _names
+from totum.prover.core.substitution import _replaced
 from totum.prover.core.unknowns import Unknown, _all_names_in, _forgotten, _is_unknown, _unknowns_in
 from totum.prover.motion import Shown
 from totum.prover.proofs import Proof
@@ -254,7 +266,7 @@ def _write_handover(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
 def _write_tells(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
     method = shown.method
     assert isinstance(method, Method)
-    _, data = _motion(table, shown)
+    rates, data = _motion(table, shown)
     moving = frozenset(shown.rates or {})
 
     def writer(known: Sequence[Claim]) -> _Writer:
@@ -271,16 +283,94 @@ def _write_tells(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         return one.steps
 
     def put_in(
-        known: Sequence[Claim], of: Unknown, to: Mapping[int, Unknown], proof: Proof
+        known: Sequence[Claim],
+        of: Unknown,
+        to: Mapping[int, Unknown],
+        proof: Proof,
+        whole: Sequence[Claim] | None = None,
     ) -> dict[str, Any]:
-        """A proof about a formula, once each number is what a step makes it."""
-        one = writer(known)
-        into = one.into(table, [table.formula(of)], to, proof.given)
+        """A proof about a formula, once each number is what a step makes it.
+
+        Only what is in `whole`, if it is given, may be taken for true without its value shown.
+        """
+        one = writer(known if whole is None else whole)
+        into = one.into(table, [table.formula(of)], to, proof.given, motion=True)
         needed = {atom for new in to.values() for atom in _atoms_in(table.formula(new))}
         needed |= _atoms_in(table.formula(proof.claim.of))
         return {"into": into, "steps": one.end(proof, needed)}
 
+    def went(node: Went, word: str) -> dict[str, Any]:
+        """A step that makes new numbers: that they have a value, what it keeps, and the count."""
+        assert method.count is not None
+        count, _ = method.count
+        known = node.known
+        kept = zip(method.keeps, node.keeps, strict=True)
+        return {
+            word: pairs(node.after),
+            "value": values(known, node.after.values()),
+            "keeps": [put_in(known, claim.of, node.after, proof) for claim, proof in kept],
+            "count": writer(known).end(node.count),
+            "falls": put_in(known, count, node.after, node.falls),
+        }
+
+    def stepped(link: Stepped) -> dict[str, Any]:
+        """A theorem that a step which moves on cites, put in here."""
+        number = book.number(link.shown)
+        there, other, one = book.tables[number], link.shown, writer(link.known)
+        claims = (*other.given, *other.start, *other.throughout, *other.always, *other.goal)
+        needed = [there.formula(claim.of) for claim in claims]
+        needed += [there.formula(rate) for rate in (other.rates or {}).values()]
+        needed += [_alone(there.name(_names[n])) for n in (*(other.rates or {}), *other.fixed)]
+        if other.stretch is not None:
+            needed.append(there.formula(other.stretch.until))
+        given = [one.proof(proof) for proof in link.given]
+        start = [one.proof(proof) for proof in link.start]
+        bounds = one.bounds(there, {})
+        # The rates there have a value along this motion, which obeys its own rates.
+        moves = {atom for rate in rates.values() for atom in _atoms_in(rate)}
+        fits = _Writer(book, table, _one_of(link.facts), moving, moves)
+        into = fits.into(there, needed, link.by, link.facts)
+        for rate in (other.rates or {}).values():
+            here = table.formula(_replaced(rate, link.by, True))
+            fits.let_exist(_atoms_in(here), link.facts)
+        # What does not move there is made of the numbers here, which have a value by themselves.
+        for n, value in link.by.items():
+            if n not in (other.rates or {}):
+                one.let_exist(_atoms_in(table.formula(value)), link.known)
+        return {
+            "statement": number,
+            "into": into,
+            "given": given,
+            "bounds": bounds,
+            "start": start,
+            "steps": one.steps,
+            "fits": fits.steps,
+        }
+
+    def moved(node: MovedOn) -> dict[str, Any]:
+        """A step that follows the motion: as `go_on`, with the two theorems and the new place."""
+        step = node.went
+        found = went(step, "move_on")
+        found["by"] = _data(table.formula(node.by))
+        found["clock"] = table.name(_names[node.clock])
+        found["stays"] = stepped(node.stays)
+        found["arrives"] = stepped(node.arrives)
+        found["place"] = [
+            put_in(node.then, claim.of, step.after, proof)
+            for claim, proof in zip(method.place, step.place, strict=True)
+        ]
+        found["so_far"] = [
+            [
+                put_in(node.before, claim.of, step.after, old),
+                put_in(node.during, claim.of, step.after, new),
+            ]
+            for claim, (old, new) in zip(method.so_far, node.so_far, strict=True)
+        ]
+        return found
+
     def place(node: Place) -> dict[str, Any]:
+        if isinstance(node, MovedOn):
+            return moved(node)
         known = node.known
         if isinstance(node, Asked):
             return {
@@ -290,50 +380,41 @@ def _write_tells(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
                 "no": place(node.no),
             }
         if isinstance(node, Went):
-            assert method.count is not None
-            count, _ = method.count
-            kept = zip(method.keeps, node.keeps, strict=True)
-            return {
-                "go_on": pairs(node.after),
-                "value": values(known, node.after.values()),
-                "keeps": [put_in(known, claim.of, node.after, proof) for claim, proof in kept],
-                "count": writer(known).end(node.count),
-                "falls": put_in(known, count, node.after, node.falls),
-            }
+            found = went(node, "go_on")
+            if method.place or method.so_far:
+                found["place"] = [
+                    put_in(node.place_known, claim.of, node.after, proof)
+                    for claim, proof in zip(method.place, node.place, strict=True)
+                ]
+                found["so_far"] = [
+                    put_in(node.so_far_known, claim.of, node.after, proof)
+                    for claim, proof in zip(method.so_far, node.so_far, strict=True)
+                ]
+            return found
         if isinstance(node, WentBy):
             number = book.number(node.shown)
             there, one = book.tables[number], writer(known)
             given = [one.proof(proof) for proof in node.given]
             needed = [there.formula(claim.of) for claim in node.shown.given]
+            needed += [
+                *(there.formula(of) for p in node.shown.everywhere for of in p.formulas()),
+                *(_alone(there.name(point)) for p in node.shown.everywhere for point in p.at),
+            ]
             return {
                 "statement": number,
-                "into": one.into(there, needed, {}, known),
+                "into": one.into(there, needed, {}, known, motion=True),
                 "given": given,
                 "bounds": one.bounds(there, {}),
                 "steps": one.steps,
             }
-        parts = []
-        for part in node.parts:
-            joined = _write_joined(book, table, part)
-            limits = [
-                [table.name(_names[n]), _data(table.formula(of))] for n, of in part.limits.items()
-            ]
-            proof = {word: joined[word] for word in ("at_once", "links", "proofs")}
-            parts.append({**proof, "limits": limits})
-        less = [claim.of for claim in node.named]
-        some = zip(pairs(node.some), less, strict=True)
-        return {
-            "say": node.which,
-            "some": [[*pair, _data(table.formula(of))] for pair, of in some],
-            "value": values(known, [*node.some.values(), *less]),
-            "says": parts,
-        }
+        assert isinstance(node, Answered)
+        return _answered(book, table, moving, node, "say")
 
     first = zip(method.keeps, method.first, strict=True)
     count = None
     if method.count is not None:
         count = [_data(table.formula(one)) for one in method.count]
-    told = {
+    told: dict[str, Any] = {
         "starts": pairs(method.begins),
         "value": values(shown.given, method.begins.values()),
         "keeps": [table.claim(claim) for claim in method.keeps],
@@ -342,47 +423,148 @@ def _write_tells(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
         "sure": [] if method.sure is None else writer(shown.given).end(method.sure),
         "tree": place(method.tree),
     }
-    return {**data, "endings": _endings(table, shown), "method": told}
+    if method.place or method.so_far or method.tau is not None:
+        told["place"] = [table.claim(claim) for claim in method.place]
+        told["so_far"] = [table.claim(claim) for claim in method.so_far]
+        told["tau"] = None if method.tau is None else table.name(_names[method.tau])
+        told["placed"] = [
+            # The start gives nothing a value: what is in it is shown to have one from `given`.
+            put_in(method.placed_known, claim.of, method.begins, proof, shown.given)
+            for claim, proof in zip([*method.place, *method.so_far], method.placed, strict=True)
+        ]
+    return {**data, "endings": _endings(table, shown.endings), "method": told}
 
 
-def _endings(table: _Table, shown: Shown) -> list[dict[str, Any]]:
-    """The answers that a method may give, as `json` can write them."""
+def _answered(
+    book: Book, table: _Table, moving: frozenset[int], node: Answered, word: str
+) -> dict[str, Any]:
+    """An answer of a method, or a way of `goes` (`word` "way"), with the joined for each part."""
+    one = _Writer(book, table, _one_of(node.known), moving)
+    parts = []
+    for part in node.parts:
+        joined = _write_joined(book, table, part)
+        limits = [
+            [table.name(_names[n]), _data(table.formula(of))] for n, of in part.limits.items()
+        ]
+        proof = {name: joined[name] for name in ("at_once", "links", "proofs")}
+        parts.append({**proof, "limits": limits})
+    if node.later:
+        # What each part says from the start on, shown of the moments before from `so_far`.
+        known = _one_of(node.before_known)
+        for proof, steps in zip(parts, node.before, strict=True):
+            if steps:
+                proof["before"] = [_Writer(book, table, known, moving).end(one) for one in steps]
+    less = [claim.of for claim in node.named]
+    pairs = [[table.name(_names[n]), _data(table.formula(of))] for n, of in node.some.items()]
+    formulas = [*node.some.values(), *less]
+    one.let_exist({atom for of in formulas for atom in _atoms_in(table.formula(of))}, node.known)
+    return {
+        word: node.which,
+        "some": [[*pair, _data(table.formula(of))] for pair, of in zip(pairs, less, strict=True)],
+        "value": one.steps,
+        "says": parts,
+        **({"later": True} if node.later else {}),
+    }
+
+
+def _write_goes(book: Book, table: _Table, shown: Shown) -> dict[str, Any]:
+    """What a motion does for the rest of its life, and how that is shown: see `goes.py`."""
+    data = _stated(table, shown)
+    moving = frozenset(shown.rates or {})
+    record = shown.method
+    if isinstance(record, Answered):
+        return {**data, "by": _answered(book, table, moving, record, "way")}
+    assert isinstance(record, SplitFixed | Split)
+    sides = [book.number(side) for side in record.sides]
+    claim = record.claim
+    value: list[Step] = []
+    if isinstance(record, SplitFixed):
+        one = _Writer(book, table, _one_of(record.known), frozenset())
+        one.let_exist(_atoms_in(table.formula(claim.of)), record.known)
+        by: dict[str, Any] = {"either_fixed": table.claim(claim), "value": one.steps}
+        return {**data, "by": {**by, "sides": sides}}
+    formula = table.formula(claim.of)
+    if not all(table.atoms[atom].kind == "unknown" for atom in _atoms_in(formula)):
+        rates, _ = _motion(table, shown)
+        moves = {atom for rate in rates.values() for atom in _atoms_in(rate)}
+        one = _Writer(book, table, _one_of(record.known), moving, moves)
+        one.let_exist(_atoms_in(formula), record.known)
+        value = one.steps
+
+    def name(number: int | None) -> int | None:
+        return None if number is None else table.name(_names[number])
+
+    return {
+        **data,
+        "by": {
+            "either": table.claim(claim),
+            "form": record.form,
+            "number": name(record.number),
+            "clock": name(record.clock),
+            "after": name(record.after),
+            "value": value,
+            "sides": sides,
+        },
+    }
+
+
+def _endings(table: _Table, endings: Iterable[Any], named: bool = True) -> list[dict[str, Any]]:
+    """The answers that a method may give, or what `goes` assumes, as `json` can write them."""
     return [
         {
-            "name": one.name,
+            **({"name": one.name} if named else {}),
             "some": [table.name(_names[n]) for n in one.some],
-            "says": [
-                {
-                    "each": [table.name(_names[n]) for n in part.for_each],
-                    "goal": [table.claim(claim) for claim in part.once],
-                    "always": [table.claim(claim) for claim in part.always],
-                }
-                for part in one.parts
-            ],
+            "says": [_part_of(table, part) for part in one.parts],
         }
-        for one in shown.endings
+        for one in endings
     ]
+
+
+def _part_of(table: _Table, part: Any) -> dict[str, Any]:
+    """One thing that an ending says. With `by`, its goal ends with the claim that the clock is not
+    past the deadline, as that of the joined that shows it does; and the clock and deadline are
+    written, and so is the comparison of `first`."""
+    goal = [table.claim(claim) for claim in part.once]
+    moment: dict[str, Any] = {}
+    if part.by is not None:
+        clock, late = part.by
+        goal.append(table.claim(Claim(late - clock, ">=")))
+        moment["by"] = [_data(table.formula(clock)), _data(table.formula(late))]
+    if part.first is not None:
+        moment["first"] = [part.first.kind, _data(table.formula(part.first.of))]
+    return {
+        "each": [table.name(_names[n]) for n in part.for_each],
+        "goal": goal,
+        "always": [table.claim(claim) for claim in part.always],
+        **moment,
+    }
 
 
 def _stated(table: _Table, shown: Shown) -> dict[str, Any]:
     """What a statement that is open says beside its claims: its motion and its endings, if any.
 
-    It has no proof. Only "numbers" and "tells" can be stated (`stated`).
+    It has no proof. Only "numbers", "tells", "goes" and "whether" can be stated (`stated`).
     """
-    if shown.rule == "numbers":
+    if shown.rule in ("numbers", "whether"):
         return {}
-    assert shown.rule == "tells", shown.rule
     _, data = _motion(table, shown)
-    return {**data, "endings": _endings(table, shown)}
+    if shown.rule == "goes":
+        exact = {"exact": True} if shown.exact else {}
+        assumed = {"assuming": _endings(table, shown.assuming, False)} if shown.assuming else {}
+        return {**data, "ways": _endings(table, shown.endings), **assumed, **exact}
+    assert shown.rule == "tells", shown.rule
+    return {**data, "endings": _endings(table, shown.endings)}
 
 
 def _placed_in(method: dict[str, Any]) -> list[Any]:
     """Every proof in a method that puts formulas in for its own unknowns."""
-    found, waiting = list(method["first"]), [method["tree"]]
+    found, waiting = [*method["first"], *method.get("placed", [])], [method["tree"]]
     while waiting:
         node = waiting.pop()
         if "ask" in node:
             waiting += [node["yes"], node["no"]]
-        elif "go_on" in node:
-            found += [*node["keeps"], node["falls"]]
+        elif "go_on" in node or "move_on" in node:
+            found += [*node["keeps"], node["falls"], *node.get("place", [])]
+            for one in node.get("so_far", []):
+                found += one if "move_on" in node else [one]
     return found

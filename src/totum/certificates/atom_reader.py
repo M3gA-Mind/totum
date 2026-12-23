@@ -20,6 +20,7 @@ from .atoms import (
     _FUNCTION_WORDS,
     _GAMMA_INTEGRALS,
     Atom,
+    Follow,
     Jet,
     _atoms_in,
 )
@@ -214,6 +215,8 @@ def _read_atoms(data: Json) -> list[Atom]:
             _ask(key not in entries, "a field jet entry is written twice")
             entries.add(key)
             atoms.append(atom)
+        elif "follow" in one:
+            atoms.append(_read_follow(one["follow"], atoms))
         elif "box_root" in one:
             root = _read_box_root(one["box_root"], atoms)
             _ask(root.name not in names, "two atoms have the same name")
@@ -274,6 +277,28 @@ def _read_atoms(data: Json) -> list[Atom]:
             else:
                 atoms.append(Atom(kind, of=_polynomial(of, len(atoms))))
     return atoms
+
+
+def _read_follow(data: Json, atoms: Sequence[Atom]) -> Atom:
+    """A number that a motion of the statement defines: `[definition, unknown, arguments, by]`.
+
+    Only the places are read here. `_read_definitions` reads the definitions, and asks that each
+    place is one, and that there is one argument for each of the definition's (ADR 119).
+    """
+    _ask(
+        isinstance(data, list)
+        and len(data) == 4
+        and type(data[0]) is int
+        and type(data[1]) is int
+        and isinstance(data[2], list)
+        and (data[3] is None or type(data[3]) is int),
+        "a number that a motion defines names its motion, its unknown, its arguments, and the "
+        "argument of its derivative or null",
+    )
+    definition, unknown, arguments, by = data
+    _ask(definition >= 0 and unknown >= 0 and (by is None or by >= 0), "there is no such place")
+    members = tuple(_polynomial(argument, len(atoms)) for argument in arguments)
+    return Atom("follow", members=members, follow=Follow(definition, unknown, by))
 
 
 def _read_complex_gamma(kind: str, data: Json, count: int) -> Atom:

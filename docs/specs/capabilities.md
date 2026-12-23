@@ -26,7 +26,9 @@ inequalities, cases, induction, integrals, exponentials and logarithms, waves, T
 motions. Partial derivatives can be replayed in comparisons of closed-form expressions,
 including the Gaussian heat equation. [Fields of unknown shape](language.md#fields-of-unknown-shape)
 also let the prover check pointwise identities for arbitrary profiles, such as d'Alembert's
-solutions of the one-dimensional wave equation. The library also checks the two-species Turing
+solutions of the one-dimensional wave equation. A field can be in the rates of a motion, with
+[what holds at every point](language.md#what-holds-at-every-point) taken for true, as the energy
+kept in a potential of any shape. The library also checks the two-species Turing
 condition.
 Totum checks roots in rational polynomial boxes, explicit Boolean graphs, linear program
 witnesses, and exact numerical models of linear stability, finite Markov chains, and linear motions.
@@ -35,7 +37,9 @@ certificate checker rechecks written proofs using only the Python standard libra
 [use earlier proofs](every-case/joining.md#what-each-proof-contributes) about numbers, steps, and
 motions under the premises of each rule.
 The [optional sum-of-squares search](every-case.md#finding-a-sum-of-squares) finds candidates for
-polynomial nonnegativity proofs.
+polynomial nonnegativity proofs. A theorem can say that there are [numbers the same for
+all](language/claims.md#numbers-the-same-for-all), each made of its own list alone, with which a claim is so,
+such as one bound for every start of a motion.
 
 ## What remains outside the language
 
@@ -57,21 +61,21 @@ These names are available to every program:
 
 `abs_wave_integral`, `agrees`, `along_segment`, `amount`, `amplitude`, `angle`, `answers`, `anticlockwise`.
 
-`arrival`, `arrow`, `asks`, `balance`, `balanced`, `bond`, `by_parts`, `change`.
+`arrival`, `arrow`, `asks`, `at_end`, `balance`, `balanced`, `bond`, `by_parts`, `change`.
 
-`charge`, `clockwise`, `comes_back`, `conserved`, `cos`, `count`, `counted_geometric_sum`, `cross`.
+`charge`, `claimed_everywhere`, `clockwise`, `comes_back`, `conserved`, `cos`, `count`, `counted_geometric_sum`, `cross`.
 
 `describe`, `det`, `digits`, `dna`, `dot`, `double`, `electron`, `emerges`, `encloses`.
 
-`enclosure`, `ending`, `essential`, `event`, `eventually`, `exact`, `exact_log`, `exchange`, `exp`, `field`, `first_order`, `for_each_n`.
+`enclosure`, `ending`, `ends`, `either`, `either_fixed`, `essential`, `event`, `eventually`, `everywhere`, `exact`, `exact_log`, `exchange`, `exp`, `field`, `first_order`, `follow`, `for_each_n`.
 
-`formula`, `fresnel`, `geometric_sum`, `given`, `goes_by`, `goes_on`, `greatest`, `gronwall`, `happens`.
+`formula`, `fresnel`, `geometric_sum`, `given`, `goes`, `goes_by`, `goes_on`, `greatest`, `gronwall`, `happens`.
 
-`handed_over`, `hits`, `hopf_at`, `increases`, `integer`, `integral`, `integral_substitution`, `ion`, `joined`, `kept`, `lasts`.
+`handed_over`, `hits`, `hopf_at`, `increases`, `integer`, `integral`, `integral_substitution`, `ion`, `joined`, `kept`, `lasts`, `lasts_for`.
 
 `law`, `least`, `lift_angle`, `log`, `main`, `mass`, `matrix`, `mean_value`.
 
-`measured`, `measured_unknown`, `mechanism`, `medium`, `molecule`, `motion`, `no_closed_orbit`, `norm_squared`, `partial`, `phase`, `pulled_back`.
+`measured`, `measured_unknown`, `mechanism`, `medium`, `molecule`, `motion`, `moves_on`, `no_closed_orbit`, `norm_squared`, `partial`, `phase`, `pulled_back`.
 
 `pi`, `pi_angle`, `power_series_tail`.
 
@@ -79,9 +83,9 @@ These names are available to every program:
 
 `read_smiles`, `reasons`, `record`, `reduction`, `repeats`, `returns`, `ring`, `rising`, `root_between`.
 
-`rna`, `rule`, `same_bonds`, `sample`, `says`, `settles`, `settles_at`, `show`, `show_gene_reaction`, `simulate`.
+`rna`, `rule`, `same_bonds`, `same_for_all`, `sample`, `says`, `settles`, `settles_at`, `show`, `show_gene_reaction`, `simulate`.
 
-`sin`, `single`, `site`, `sorry`, `sqrt`, `stated`, `taylor_bound`, `tells`.
+`sin`, `single`, `site`, `sorry`, `sqrt`, `stated`, `tangent`, `taylor_bound`, `tells`.
 
 `theorem`, `thing`, `transpose`, `triple`, `turn`, `two_state_relaxation`, `unknown`, `use`, `vector`.
 
@@ -102,7 +106,7 @@ These names are available to every program:
 `expm`, `finite_state_projection_bound`, `finite_state_projection_certificate`, `finite_states`, `infeasible`, `inverse`, `left_kernel`, `linear_motion`.
 
 `markov_chain`, `null_space`, `optimum`, `point`, `rank`, `rank_certificate`, `refutes`, `root_in`, `stable_at`,
-`there_is`, `unstable_at`.
+`there_is`, `unstable_at`, `whether`.
 
 `indexed`, `sum_prefix`, `product_prefix`, `atan`, `tan`, `sinh`, `cosh`, `tanh`, `erf`, `gamma`,
 `lower_gamma`, `gamma_median`, `complex_gamma`, `gamma_axis_norm`, `gamma_integral`, `fresnel`.
@@ -125,7 +129,7 @@ These names are available to every program:
 
 `Exchange`, `Medium`.
 
-`Algebraic`, `Amplitude`, `ChemError`, `Field`, `Gene`, `Genotype`, `Genotypes`, `Law`, `Main`, `Matrix`,
+`Algebraic`, `Amplitude`, `ChemError`, `Field`, `Follow`, `Gene`, `Genotype`, `Genotypes`, `Law`, `Main`, `Matrix`,
 `Mechanism`, `Mixture`, `Motion`, `Quantity`, `Question`, `Reaction`, `Record`, `Reduction`, `Rule`,
 `Exchange`, `Medium`, `Sequence`, `Species`, `Structure`, `Theorem`, `TheoremError`, `Thing`, `Unknown`, `Vector`,
 `Verdict`, `World`.

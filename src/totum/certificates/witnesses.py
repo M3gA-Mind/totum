@@ -190,9 +190,10 @@ def _check_open(s: Statement) -> None:
         if atom.kind == "unknown"
         and (atom.above is not None or atom.below is not None or atom.range is not None)
     }
-    if s.rule == "tells":
-        # A proof of a method takes only bounds of the exact numbers of the start (`_check_tells`):
-        # what moves, or what an ending speaks of, is not above its bound for being declared so.
+    if s.rule in ("tells", "goes"):
+        # A proof of a method takes only bounds of the exact numbers of the start (`_check_tells`),
+        # and one of "goes" only of what is fixed: what moves, or what an ending speaks of, is not
+        # above its bound for being declared so.
         s.bounds &= s.fixed
 
 
@@ -200,6 +201,8 @@ def _run(s: Statement, steps: Json, before: Sequence[Statement], phase: str = ""
     moves = {atom for rate in s.rates.values() for atom in _atoms_in(rate)}
     run = Run(s.atoms, before, moves)
     run.induction, run.phase = (s if phase else None), phase
+    run.premises = s.everywhere
+    run.definitions = s.follows
     run.go(steps)
     s.bounds |= run.bounds
     return run

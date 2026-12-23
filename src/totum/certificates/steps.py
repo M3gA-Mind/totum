@@ -23,7 +23,18 @@ from .atoms import (
     _atoms_in,
     _jet_dependencies,
 )
-from .core import _KINDS, _OPPOSITE, _UNIVERSAL_NUMBERS, Claim, Json, Polynomial, Refused, _ask
+from .core import (
+    _KINDS,
+    _NUMBERS,
+    _OPPOSITE,
+    _UNIVERSAL_NUMBERS,
+    Claim,
+    Json,
+    Polynomial,
+    Refused,
+    _ask,
+)
+from .follows import _at_end, _ends, _jet, _placed_number
 from .formulas import (
     _VALUED,
     _at,
@@ -35,6 +46,7 @@ from .formulas import (
     _window_parts,
 )
 from .intervals import _fraction, _rational_log_bounds
+from .points import _ask_inherited, _at_point, _differentiated
 from .polynomials import (
     _add,
     _atom,
@@ -46,7 +58,7 @@ from .polynomials import (
     _times,
     _whole_valued,
 )
-from .statements import Statement
+from .statements import Definition, Premise, Statement
 from .wave_integrals import _nonnegative_factor, _wave_angle_atoms
 
 
@@ -86,6 +98,10 @@ class Run:
         """For the proof inside `increases`: the unknown that runs over the interval."""
         self.increased: list[tuple[int, Polynomial, Polynomial, Polynomial]] = []
         """Each `increases` step of this proof: the unknown that runs, the ends, and the formula."""
+        self.premises: Sequence[Premise] = ()
+        """What the statement takes for true at every point, for `at_point` and `differentiated`."""
+        self.definitions: Sequence[Definition] = ()
+        """The motions of the statement that define numbers, for `ends`, `at_end` and `jet`."""
 
     def _waves_follow(self) -> None:
         """A wave has a value wherever its angle has one, so it is there with the angle.
@@ -115,6 +131,10 @@ class Run:
         """Take every step, or refuse."""
         for step in steps:
             word, *rest = step
+            if isinstance(word, str) and word in _FOLLOWS:
+                # A step about numbers that a motion defines (ADR 119): see `follows.py`.
+                _FOLLOWS[word](self, step)
+                continue
             act = getattr(self, f"_{word}", None)
             _ask(isinstance(word, str) and word in _STEPS and act is not None, f"unknown: {word!r}")
             assert act is not None
@@ -169,7 +189,7 @@ class Run:
             elif one.kind == "integral":
                 # What it is in the state is its value, not how that value was checked.
                 self._let_exist_with_parts(_atoms_in(one.value))
-            elif one.kind in ("least", *_COMPLEX_GAMMA, "jet"):
+            elif one.kind in ("least", *_COMPLEX_GAMMA, "jet", "follow"):
                 self._let_exist_with_parts({a for member in one.members for a in _atoms_in(member)})
             else:
                 self._let_exist_with_parts(_atoms_in(one.of))
@@ -793,6 +813,7 @@ class Run:
         """
         inside = Run(self.atoms, self.statements)
         inside.outer, inside.outer_exist, inside.free = list(self.facts), set(self.exist), by
+        inside.premises = self.premises
         inside._let_exist(_atoms_in(low) | _atoms_in(high))
         inside.facts = [
             (">=", _add(_atom(by), low, -1)),
@@ -979,6 +1000,16 @@ class Run:
         self.facts.append((">" if strict else ">=", gap))
         self.increased.append((by, low, high, poly))
 
+    def _at_point(self, premise: Json, which: Json, values: Json, whys: Json) -> None:
+        """A claim of a premise at every point, at a point: see `points._at_point`."""
+        self.facts.append(_at_point(self, premise, which, values, whys))
+
+    def _differentiated(
+        self, premise: Json, which: Json, axes: Json, values: Json, whys: Json
+    ) -> None:
+        """An equation of a premise, differentiated, at a point: see `points._differentiated`."""
+        self.facts.append(_differentiated(self, premise, which, axes, values, whys))
+
     def _use(self, number: Json, which: Json, into: Json, given: Json, bounds: Json) -> None:
         """What another statement shows about numbers, a row member, or an initial state."""
         _ask(type(number) is int and 0 <= number < len(self.statements), "no such statement yet")
@@ -996,7 +1027,12 @@ class Run:
         placed.ask_for(needed, given)
         placed.ask_for_bounds(bounds)
         kind, shown = claims[which]
-        self.facts.append((kind, placed.put(shown)))
+        put = placed.put(shown)
+        # A claim there has a value wherever what it is given holds, and so has each number that a
+        # motion defines in it (ADR 119): its proof there showed that.
+        self.exist |= {atom for atom in _atoms_in(put) if self.atoms[atom].kind == "follow"}
+        self._waves_follow()
+        self.facts.append((kind, put))
 
     def _kept(
         self, number: Json, which: Json, at: Json, names: Json, given: Json, each: Json
@@ -1088,7 +1124,8 @@ _STEPS |= {"square", "integral", "least", "lower", "use", "kept", "window"}
 _STEPS |= {"import", "increases", "floor", "whole", "multiple"}
 _STEPS |= {"exp", "exp_zero", "exp_add", "exp_log", "log_exp", "exp_mono", "log_mono"}
 _STEPS |= {"exp_bound", "exp_strict", "exp_quadratic", "exp_midpoint", "log_bound", "log_enclosure"}
-_STEPS |= {"box_bound", "box_equation"}
+_STEPS |= {"box_bound", "box_equation", "at_point", "differentiated"}
+_FOLLOWS = {"ends": _ends, "at_end": _at_end, "jet": _jet}
 
 _STEPS |= {
     "pi_positive",
@@ -1149,6 +1186,17 @@ def _atom_key(atoms: Sequence[Atom], atom: int, known: dict[int, Key] | None = N
             jet.order,
             jet.index,
             tuple((_atom_key(atoms, axis, known), unit) for axis, unit in jet.coordinates),
+            tuple(_formula_key(atoms, arg, known) for arg in one.members),
+        )
+    elif one.follow is not None:
+        # A number that a motion defines is one of the whole definition, as written (ADR 119).
+        follow = one.follow
+        _ask(bool(follow.key), "a number that a motion defines has no definition yet")
+        found = (
+            one.kind,
+            follow.key,
+            follow.unknown,
+            follow.by,
             tuple(_formula_key(atoms, arg, known) for arg in one.members),
         )
     elif one.kind == "integral":
@@ -1286,7 +1334,13 @@ class Placed:
                 "an integral or a least is not put in for another value yet",
             )
             _ask(atom.kind != "floor", "a floor is not put in for another value yet")
-            if law and atom.kind in (*_COMPLEX_GAMMA, "sin", "cos"):
+            if atom.follow is not None:
+                _ask(not law, "a law takes no number that a motion defines, yet")
+                value = _placed_number(run, other, atom, entry, self.put)
+            elif atom.jet is not None and other.rule not in _NUMBERS:
+                value = run.read(entry)
+                self._ask_same_jet(atom, value)
+            elif law and atom.kind in (*_COMPLEX_GAMMA, "sin", "cos"):
                 value = run.read(entry)
                 if atom.kind in _COMPLEX_GAMMA:
                     self._ask_complex_gamma_arguments(atom, value)
@@ -1379,6 +1433,40 @@ class Placed:
                     "an angle of a wave may stand only for itself",
                 )
 
+    def _ask_same_jet(self, atom: Atom, value: Polynomial) -> None:
+        """In a motion, a field's jet stands only for the same jet, at the arguments put in.
+
+        A statement about a motion speaks of one function, the field, at every point that the
+        motion goes through. Its proofs lean on the chain rule from one moment to the next, so the
+        jet at the state is not any number: put another formula in for it, and the motion that
+        the statement spoke of is not this one. An event that makes x of x + 1 makes F(x) of
+        F(x + 1), and nothing else. A claim about numbers says nothing of other points, and its
+        jets may stand for any formula, as its proof holds for every value of each.
+        """
+        lone = _lone_atom(value)
+        here = None if lone is None else self.run.atoms[lone]
+        _ask(
+            here is not None and here.jet is not None,
+            "a field in a motion may stand only for the same field",
+        )
+        assert here is not None and here.jet is not None and atom.jet is not None
+        mine, there = here.jet, atom.jet
+        _ask(
+            here.name == atom.name
+            and (mine.dimension, mine.order, mine.index)
+            == (there.dimension, there.order, there.index)
+            and [unit for _, unit in mine.coordinates] == [unit for _, unit in there.coordinates],
+            "a field in a motion may stand only for the same field",
+        )
+        _ask(
+            len(here.members) == len(atom.members)
+            and all(
+                self.run.same(mine_at, self.put(there_at))
+                for mine_at, there_at in zip(here.members, atom.members, strict=True)
+            ),
+            "a field in a motion is put in at other arguments",
+        )
+
     def _ask_complex_gamma_arguments(self, atom: Atom, value: Polynomial) -> None:
         """A complex Gamma atom stands for the one at its arguments with the formulas put in.
 
@@ -1423,6 +1511,10 @@ class Placed:
             known, here = (run or self.run).fact(number)
             good = known == kind or (known, kind) in ((">", ">="), ("==", ">="), (">", "!="))
             _ask(good and self.run.same(self.put(shown), here), "a claim that is needed is missing")
+
+    def ask_for_premises(self, here: Sequence[Premise]) -> None:
+        """Each premise at every point there is one here, with the formulas put in."""
+        _ask_inherited(self.other.everywhere, here, self.put, self.run.same)
 
     def ask_for_bounds(self, facts: Json) -> None:
         """For each unknown whose bound was used there, its formula has to be above that here."""

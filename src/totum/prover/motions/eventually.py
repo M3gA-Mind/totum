@@ -28,6 +28,7 @@ from totum.prover.core.given import (
     _use_if_shown,
 )
 from totum.prover.core.placement import _itself
+from totum.prover.core.premises import _instances
 from totum.prover.core.search import _found_but_for
 from totum.prover.core.state import _PLAIN, _names, _now
 from totum.prover.core.substitution import _put_in
@@ -91,7 +92,7 @@ def _in_proportion(
         or name.log is not None
     ):
         return _in_proportion_of_many(claim, changing, while_true, helpers)
-    change = claim.of.change(changing)
+    change = claim.of.change(changing, _field_partial=True)
     share: dict[frozenset[tuple[_Below, int]], Polynomial] = {}
     rest: dict[frozenset[tuple[_Below, int]], Polynomial] = {}
     for under, top in change.pieces.items():
@@ -145,12 +146,15 @@ def _in_proportion_of_many(
     has a value wherever D has one, so 2b asks that the change has one where the claims are only
     just true.
     """
-    change = claim.of.change(changing)
+    change = claim.of.change(changing, _field_partial=True)
     p = claim.of.top
     under = frozenset(change.below.items())
     now = _now.given[:]
     _now.given[:] = while_true
     try:
+        if _now.everywhere:
+            # The share is looked for with the facts at hand, and not by a proof of a claim.
+            _now.given.extend(_instances(Claim(change, ">=")))
         _use_if_shown(helpers)
         _use_if_shown(helpers, quickly=False)
         h = _found_but_for(change.top, p)
@@ -286,7 +290,7 @@ def eventually(
             raise ChemError(
                 f"eventually takes a comparison such as x <= 0 or x >= 0, not '{goal.kind}'"
             )
-        falls = gap.change(changing) if _is_defined(gap) else None
+        falls = gap.change(changing, _field_partial=True) if _is_defined(gap) else None
         fits = falls is None or falls.dimension == rate.dimension
         if not fits and not any(_is_plain_zero(one) for one in (falls, rate) if one is not None):
             raise ChemError(
@@ -395,7 +399,7 @@ def happens(
                 "If there is one, name it with example=[x == 2, ...]. If the goal is always true, "
                 "`show` it"
             )
-        falls = count.change(changing) if _is_defined(count) else None
+        falls = count.change(changing, _field_partial=True) if _is_defined(count) else None
         fits = falls is None or falls.dimension == rate.dimension
         if not fits and not any(_is_plain_zero(one) for one in (falls, rate) if one is not None):
             raise ChemError(

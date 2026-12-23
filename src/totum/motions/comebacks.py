@@ -27,6 +27,7 @@ from totum.prover import (
     _rates,
     _unknowns_in,
 )
+from totum.prover.core.placement import _builds_on_none
 
 _WAITS = ("happens", "hits", "joined", "reaches", "eventually")
 """The rules that say that something is so at a later moment, and nothing of where it settles."""
@@ -70,6 +71,7 @@ def comes_back(theorem: object, rates: object, clock: object = None) -> bool:
         raise ChemError(
             f"`comes_back` takes a theorem by name, without calling it, and not {theorem!r}"
         )
+    _builds_on_none(theorem.name, theorem.shown, "comes_back")
     changing = _rates(rates)
     if not changing:
         raise ChemError("nothing moves; say how each unknown changes, such as [(place, speed)]")
@@ -105,7 +107,11 @@ def comes_back(theorem: object, rates: object, clock: object = None) -> bool:
                 "same place at another time is another start, and nothing says that the motion "
                 "goes round"
             )
-    about = [one for one in theorem.shown if isinstance(one, Shown) and one.rates is not None]
+    about = [
+        one
+        for one in theorem.shown
+        if isinstance(one, Shown) and one.rates is not None and one.rule != "lasts_for"
+    ]
     if not about:
         raise ChemError(f"theorem '{theorem.name}' is not about a motion")
     why: ChemError | None = None

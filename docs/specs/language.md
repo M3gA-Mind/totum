@@ -47,6 +47,22 @@ law names its source, fitted data, or the laws from which it follows.
 A numerical claim can exhibit a [witness or counterexample](language/claims.md#existential-claims-and-refutations).
 Use a polynomial term to choose a value for each admissible input to an existential claim.
 
+## Numbers the same for all
+
+`same_for_all(numbers, of=..., show=...)` shows that there are numbers, each made of the unknowns of its own list
+alone, with which what `show` says is so: one bound for every start of a spring, or for every eps a delta made of eps
+alone. `numbers` pairs each number with its formula, and `show` runs with each formula given. The formulas are in the
+file of proofs and not in the words, so two proofs with two formulas print one text, and a goal stated with the
+numbers alone prints it too. A formula is made of sums, products, and divisions, so far, and no theorem builds on
+the result yet. See [the claims page](language/claims.md#numbers-the-same-for-all), its
+[limits](language/limits.md#numbers-the-same-for-all), and [ADR 110](../adr/0110-numbers-the-same-for-all.md).
+
+It may choose a field too, with a witness that is a polynomial in the field's coordinates and its list: "there is a
+field U, made of k alone besides (q), with which at every point y: U'(y) == k y, and ...". Inside `show`,
+`claimed_everywhere(claims, at=[...], show=...)` says what is claimed of it at every point, which is shown with the
+witness put in. See [the claims page](language/claims.md#fields-that-are-known-to-exist) and
+[ADR 121](../adr/0121-fields-known-to-exist.md).
+
 ## Measurements in proofs
 
 `measured_unknown(name, value)` turns a measured `Quantity` into an unknown whose possible values
@@ -88,7 +104,8 @@ checker reads each as an unknown and its exact value, the same assignment format
 rational witnesses in a [proof file](certificates.md). It checks the givens and then the goals.
 An unproved theorem about unknowns needs a checked example. Its proof still has to cover every
 value that the theorem claims to cover. The one exception is a theorem that shows only methods
-(`tells`): no exact instance follows a method through time, so it stays a listed gap with no example.
+(`tells`, `goes`): no exact instance follows a method, or a whole life, through time, so it stays a listed
+gap with no example.
 
 ### Examples of motion
 
@@ -181,6 +198,50 @@ Applications of the same field at the same evaluated point share every jet entry
 profile slope vanishes on a neighborhood, the theorem applies at every phase in that
 neighborhood. A premise about one point supplies only the jet at that point.
 
+### Fields in motions
+
+A field may be in the rates and claims of `lasts`, `happens`, `hits`, `eventually`, `joined`, and
+`tells`. The claim is then about every motion, for every field of the declaration. Here the energy
+is kept in a potential `V` of any shape:
+
+```python totum
+@theorem
+def the_energy_in_any_potential_is_kept():
+    x, v, E, q = unknown("x"), unknown("v"), unknown("E"), unknown("q")
+    V = field("V", "1", of=[q], order=2)
+    falls = [(x, v), (v, -partial(V(x), x))]
+    return lasts(falls, [], never_falls=[E - v**2 / 2 - V(x) >= 0])
+```
+
+The proof says "field V of (q) through order 2, defined at every point". A field in a rate needs
+one order more than its derivatives there, so that there is one motion from each start: `V'` in a
+rate needs order 2. See [ADR 112](../adr/0112-fields-in-motions.md).
+
+### What holds at every point
+
+`with everywhere(claims, at=[y], where=[...], example=[(F, polynomial)]):` takes for true that
+the claims hold at every point `y` at which `where` holds, for the fields of the motion claims in
+the block. A decay with any push `F` that is never more than `eps` stays below `2 eps`:
+
+```python totum
+@theorem
+def a_decay_with_any_small_push_stays_small():
+    x, y, eps = unknown("x"), unknown("y"), unknown("eps")
+    F = field("F", "1", of=[y], order=1)
+    with given(eps > 0):
+        with everywhere([F(y) ** 2 <= eps**2], at=[y], example=[(F, 0)]):
+            return lasts([(x, -x + F(x))], [4 * eps**2 - x**2 > 0])
+```
+
+Each claim is a polynomial in unknowns and fields. The points are unknowns with no bound that the
+motion claim does not speak of; the other unknowns are fixed. The example gives each field a
+polynomial with which every claim holds, as `given` needs an example, so that the premise can be
+met. A proof uses a claim at the arguments of each application of the same field, such as `F(x)`.
+An equation where `where` is `>` or `!=` only is also used differentiated, so `H(a, b) ==
+K(P(a, b))` gives the slopes of `H` from those of `K` and `P`. A theorem that builds on one takes
+its premises too. See [ADR 113](../adr/0113-what-holds-at-every-point.md) and
+[ADR 114](../adr/0114-differentiate-an-identity-on-an-open-set.md).
+
 ## First-order parts
 
 Use `first_order(f, eps)` for the coefficient of a small parameter `eps` about zero.
@@ -224,6 +285,48 @@ def coefficient_of_a_factored_product():
     product = left * right
     return show(product.value == 0) and show(product.coefficient == 6)
 ```
+
+## Derivatives in the start
+
+Use `tangent(rates, along=[(x, dx), ...], direction=[...])` to follow how a motion's state at a
+time changes with its start. Each `dx` gets the rate that the chain rule gives, the first
+variational equations, and `joined` starts it at its part of the direction:
+
+```python totum
+q, w, u, z, t = unknown("q"), unknown("w"), unknown("u"), unknown("z"), unknown("t")
+swing = tangent([(q, w), (w, -sin(q)), (t, 1)], along=[(q, u), (w, z)], direction=[1, 0])
+
+
+@theorem
+def it_grows_at_most_as_e_to_twice_the_time():
+    return lasts(swing, always=[], never_falls=[1 - (u**2 + z**2) * exp(-2 * t) >= 0])
+
+
+@theorem
+def a_pendulum_let_go_higher_swings_at_most_e_to_the_time_as_far():
+    return joined(
+        [it_grows_at_most_as_e_to_twice_the_time],
+        swing,
+        always=[exp(2 * t) - u**2 - z**2 >= 0],
+        start=[t == 0],
+    )
+```
+
+The written proof says that u and z are how q and w change with their start along (1, 0), at the
+same time after the start, and the second checker differentiates the rates again. This is first
+order, and the moment is held: see [joining theorems](every-case/joining.md#derivatives-in-the-start)
+and [ADR 116](../adr/0116-derivatives-in-the-start.md).
+
+## Numbers that a motion defines
+
+`follow(name, rates, of=[...], start=[(x, X), ...], clock=s, until=g >= 0)` names a motion whose unknowns, at the
+first moment at which g >= 0, are numbers of its arguments: `flight.end(s)(u, h)` is how long a ball thrown at u
+from the height h is in the air. A claim of `show` may speak of them, with `ends(flight, at=[u, h], first=...,
+goes=...)` in `using`, which gives them a value from a `joined` with `first` and a `lasts_for` about the motion, as
+it is written. `along=[(u1, [(y, dy), ...])]` adds derivatives in an argument, and `flight.end(y, by=u1)(u, h)` is
+the derivative of the landing height, with the moment moving too. See
+[numbers that a motion defines](every-case/numbers-a-motion-defines.md) and
+[ADR 119](../adr/0119-numbers-a-motion-defines.md).
 
 ## Changing metric coordinates
 
@@ -382,6 +485,8 @@ Each page below is a part of this reference. Start with the one that matches wha
   explains each limit. It also states the `use` rule that a local program
   cannot hide a library program, and the limits of [linear programs](linear-programs.md) and the `statistics` program.
   [ADR 105](../adr/0105-fields-of-unknown-shape-and-first-order-parts.md) records fields of unknown shape and the design for first-order parts.
+  [ADR 112](../adr/0112-fields-in-motions.md) to [ADR 114](../adr/0114-differentiate-an-identity-on-an-open-set.md)
+  record fields in motions, what holds at every point, and its derivatives.
 
 - [Finite state graphs](finite-states.md) describes explicit Boolean states, paths, and attractors.
 - [Finite Markov processes](markov.md) describes exact finite transition matrices, two-state relaxation, and checked escape bounds.

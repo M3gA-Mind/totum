@@ -29,6 +29,8 @@ from totum.prover.core.unknowns import (
     _alone,
     _formula,
     _is_plain_zero,
+    _is_unknown,
+    _parts_of,
     _unknowns_in,
 )
 from totum.prover.motion import ABOUT_NUMBERS, Shown
@@ -141,10 +143,21 @@ def _refuse_wave_placement(by: Mapping[int, Unknown], angles: Container[int], wo
             )
 
 
+class Help:
+    """Facts that a word gives `show` by a rule of its own, such as `ends` (ADR 119)."""
+
+    def facts(self, caller: CodeType) -> list[Claim]:
+        """The facts, each with why it is so. They are given until the caller ends."""
+        raise NotImplementedError
+
+
 def _help_from(using: Sequence[object], caller: CodeType) -> list[Polynomial]:
     """Formulas whose squares may help. Claims are shown, and then given until the caller ends."""
     helpers = []
     for hint in _listed(using, "using", "claims, formulas, and theorems"):
+        if isinstance(hint, Help):
+            _now.given.extend(hint.facts(caller))
+            continue
         if isinstance(hint, Usable | Placed):
             _now.given.extend(_used(hint, caller))
             continue
@@ -186,9 +199,60 @@ class Placed:
     by: Mapping[int, Unknown] = dataclass_field(default_factory=dict)
 
 
+def _builds_on_none(name: str, statements: Iterable[object], word: str) -> None:
+    """Refuse to build on a theorem that says there are numbers the same for all of something.
+
+    Read as the statement inside it, a number would stand for any formula, and the theorem says
+    what it says of one only. `certificates/` refuses it too: no rule that reads another names it.
+    """
+    if any(isinstance(one, Shown) and one.rule == "same_for_all" for one in statements):
+        raise ChemError(
+            f"theorem '{name}' says that there are numbers the same for all of what it shows, and "
+            f"`{word}` cannot build on that yet: there, a number would stand for any formula"
+        )
+
+
+def _named(formula: Unknown) -> set[int]:
+    """The numbers of the unknowns that a formula names, also inside a root or below a line."""
+    return {name.number for name in _all_names_in(*_parts_of(formula)) if _is_unknown(name)}
+
+
+def _numbers_givens(shown: Shown) -> tuple[list[Claim], list[Claim], list[Claim]]:
+    """For `same_for_all`: what the statement inside is given of the lists alone, what it is given
+    that is claimed of the numbers, and the rest. The formulas of the numbers are in none of them.
+
+    It splits them as `certificates/` does: what names no number, and nothing outside the lists,
+    is of the lists; what names numbers, and nothing outside their lists, is claimed of them.
+    """
+    inner = shown.inner
+    assert inner is not None
+    witnessed = {id(claim) for _, claim in shown.choice}
+    lists = dict(shown.chosen)
+    listed = {member for members in lists.values() for member in members}
+    # And what the lists of the fields hold (ADR 121).
+    listed |= {member for _, members in shown.fields_chosen for member in members}
+    about: list[Claim] = []
+    claimed: list[Claim] = []
+    rest: list[Claim] = []
+    for claim in inner.given:
+        if id(claim) in witnessed:
+            continue
+        names = _named(claim.of)
+        numbers = names & lists.keys()
+        others = names - numbers
+        if not numbers:
+            (about if others <= listed else rest).append(claim)
+        elif others <= {member for number in numbers for member in lists[number]}:
+            claimed.append(claim)
+        else:
+            rest.append(claim)
+    return about, claimed, rest
+
+
 def _used(what: Usable | Placed, caller: CodeType) -> list[Claim]:
     """What a theorem about numbers says of the ones here, if all that it was given is so here."""
     placed = what if isinstance(what, Placed) else Placed(what)
+    _builds_on_none(placed.of.name, placed.of.shown, "using")
     use_theorem(placed.of.name, placed.of.evidence, caller, assumed=False)
     about = [one for one in placed.of.shown if isinstance(one, Shown)]
     if not about:
@@ -197,6 +261,11 @@ def _used(what: Usable | Placed, caller: CodeType) -> list[Claim]:
             "state what it shows with `show`, `lasts`, `happens`, or `settles`"
         )
     numbers = [one for one in about if one.rule in NUMBER_PREMISES]
+    if not numbers and any(one.rule == "whether" for one in about):
+        raise ChemError(
+            f"theorem '{placed.of.name}' asks a question, which is not a fact to build on; "
+            "use the theorem that shows its side"
+        )
     if not numbers:
         raise ChemError(
             f"theorem '{placed.of.name}' is about a motion; give `rates` to `show` or use `joined`"
@@ -255,9 +324,14 @@ def _fitted(placed: Placed, shown: Shown, helpers: Sequence[Claim] = ()) -> list
     names = _unknowns_in(claim.of for claim in (*premises, *conclusions))
     bounds = _check_formulas(placed, names)
     needs = tuple(_need(_put_into(claim, placed.by), "it was given", helpers) for claim in premises)
+    reading, _now.reading = _now.reading, True
+    try:
+        put = [_put_into(claim, placed.by) for claim in conclusions]
+    finally:
+        _now.reading = reading
     return [
-        _put_into(claim, placed.by).once_shown(Use(shown, which, placed.by, needs, bounds))
-        for which, claim in enumerate(conclusions)
+        claim.once_shown(Use(shown, which, placed.by, needs, bounds))
+        for which, claim in enumerate(put)
     ]
 
 

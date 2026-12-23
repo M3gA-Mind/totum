@@ -24,9 +24,11 @@ from totum.prover.proofs import Proof
 if TYPE_CHECKING:
     from totum.prover.complex_gamma import _ComplexRule
     from totum.prover.core.claims import Claim
-    from totum.prover.core.fields import _Jet
+    from totum.prover.core.fields import Field, _Jet
+    from totum.prover.core.premises import Premise
     from totum.prover.core.unknowns import Unknown
     from totum.prover.integrals.records import _Integral, _Open
+    from totum.prover.motions.follows import _Applied
 
 
 _PLAIN: Dimension = parse_unit("").dimension
@@ -100,6 +102,8 @@ class _Name:
     """For the angle `2 * pi * k`, with `whole_turn_of` the whole number k."""
     whole_turn_of: Polynomial | None = None
     jet: _Jet | None = None
+    follow: _Applied | None = None
+    """For a number that a motion defines: which one, at which arguments (ADR 119)."""
 
 
 _names: list[_Name] = []
@@ -169,9 +173,28 @@ class _Now(threading.local):
         self.refused: list[tuple[int, str]] = []
         """Claims of the program that runs now which were refused for what they changed, with
         their lines. They stay refused if the program catches the error."""
+        self.everywhere: list[Premise] = []
+        """What is taken for true at every point, in `with everywhere(...)` blocks (ADR 113)."""
+        self.instancing = False
+        """That the premises are being put in at points now, so that a proof does not ask again."""
         self.proved: list[tuple[Claim, Proof]] | None = None
         """Each claim that `show` shows, with its proof, while something listens: a help that is a
         function shows what it returns where it is called, and that proof is kept for the claim."""
+        self.chosen_fields: dict[int, tuple[Field, Unknown | None, frozenset[int]]] = {}
+        """While `same_for_all` runs what it says, each field that it chooses, by `id`, with its
+        witness (None in `stated`) and the unknowns of its list (ADR 121)."""
+        self.chosen_lists: dict[int, frozenset[int]] = {}
+        """While `same_for_all` runs what it says, each of its numbers with the unknowns of its
+        list, also in `stated` (ADR 121)."""
+        self.rated: frozenset[int] = frozenset()
+        """The names in the rates of the motion whose proof at a moment runs now: each has a
+        value at every moment of it, as the motion obeys its rates (ADR 119)."""
+        self.reading = False
+        """While what another theorem shows is put in here: a number that a motion defines in it
+        has a value there, which that theorem showed (ADR 119)."""
+        self.formulas: dict[int, Unknown] = {}
+        """While `same_for_all` runs what it says, each of its numbers with its formula, which is
+        given then. A case that is tried works each number out from its formula."""
 
 
 class _Watch(Protocol):

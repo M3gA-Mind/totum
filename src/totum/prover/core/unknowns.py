@@ -548,6 +548,18 @@ class Unknown(OwnArithmetic):
                 # Keep the rate if it carries obligations from a cancelled derivative.
                 if _is_plain_zero(rate) and not rate.needs:
                     continue
+            elif name.follow is not None:
+                # A number that a motion defines is a function of its arguments, and how it
+                # changes as they move is not worked out yet (ADR 119).
+                if any(
+                    arg.change(rates, formal=formal, _field_partial=_field_partial).top
+                    for arg in name.follow.arguments
+                ):
+                    raise ChemError(
+                        f"{name.text} is a number that a motion defines, and has no rate yet, so "
+                        "what it is at may not move"
+                    )
+                rate = None
             elif name.trig is not None:
                 rate = _wave_change(name, rates, formal=formal, field_partial=_field_partial)
             elif name.square is not None:
@@ -726,6 +738,7 @@ def _is_unknown(name: _Name) -> bool:
         and not name.whole_turn
         and name.box_root is None
         and name.jet is None
+        and name.follow is None
     )
 
 
@@ -819,6 +832,8 @@ def _all_names_in(*polynomials: Polynomial) -> list[_Name]:
                     waiting += list(name.least)
                 elif name.jet is not None:
                     waiting.extend(part for arg in name.jet.arguments for part in _parts_of(arg))
+                elif name.follow is not None:
+                    waiting.extend(part for arg in name.follow.arguments for part in _parts_of(arg))
                 else:
                     inside = (name.square, name.inverse, name.exp, name.log, name.analytic_of)
                     waiting += [a for a in inside if a is not None]
@@ -1108,6 +1123,7 @@ def _is_ordinary_name(name: _Name) -> bool:
         and not name.whole_turn
         and name.box_root is None
         and name.jet is None
+        and name.follow is None
     )
 
 

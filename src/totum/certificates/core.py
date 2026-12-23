@@ -33,13 +33,37 @@ _KINDS = (">", ">=", "==", "!=")
 _UNIVERSAL_NUMBERS = ("numbers", "cases", "partials")
 
 
-_NUMBERS = (*_UNIVERSAL_NUMBERS, "there_is", "there_is_by", "refutes")
+_NUMBERS = (*_UNIVERSAL_NUMBERS, "there_is", "there_is_by", "refutes", "whether")
+
+
+_FIELDS_IN_MOTION = ("lasts", "happens", "hits", "eventually", "joined", "tells")
+"""The rules about a motion that take a field in their rates and claims (ADR 112), and what holds
+of a field at every point (ADR 113).
+
+Each argues for every motion of its rates, and a field in them is one function at every point, so
+the argument holds for every field of its declaration. Every other rule refuses a field until it
+has an argument of its own."""
 
 
 _OPPOSITE = {">": ">=", ">=": ">"}
 
 
 _MOTIONS = ("lasts", "happens", "hits", "settles", "settles_at", "joined", "reaches", "eventually")
+
+
+_SAME_FOR_ALL = (
+    "numbers",
+    "cases",
+    "lasts",
+    "happens",
+    "hits",
+    "eventually",
+    "settles",
+    "joined",
+    "tells",
+    "goes",
+)
+"""The rules of what "same_for_all" may say there are numbers for: see `_check_same_for_all`."""
 
 
 class Refused(Exception):

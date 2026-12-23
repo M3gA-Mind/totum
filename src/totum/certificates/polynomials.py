@@ -109,7 +109,7 @@ def _made_of(atoms: Sequence[Atom], *formulas: Polynomial) -> set[int]:
             found.add(atom)
             one = atoms[atom]
             waiting += _atoms_in(one.of)
-            if one.kind in (*_COMPLEX_GAMMA, "jet"):
+            if one.kind in (*_COMPLEX_GAMMA, "jet", "follow"):
                 waiting += [part for arg in one.members for part in _atoms_in(arg)]
     return found
 

@@ -201,6 +201,48 @@ def for_any_q():
 
 `for_any_q` rests on nothing but its own numbers, because `q^2 + 2 > 1` was shown on the way.
 
+## Derivatives in the start
+
+`tangent(rates, along=[(x, dx), ...], direction=[...])` adds to a motion how its state at a time
+changes with its start: for each pair, `dx` changes at the rate at which x's rate changes when each
+tracked y changes at `dy`. These are the first variational equations, worked out by the chain rule.
+Pass the result as the rates of `joined` and of the theorems it joins:
+
+```python totum
+x, v, dx, dv = unknown("x"), unknown("v"), unknown("dx"), unknown("dv")
+k = unknown("k", above=0)
+spring = tangent([(x, v), (v, -k * x)], along=[(x, dx), (v, dv)], direction=[1, 0])
+
+
+@theorem
+def kept():
+    return lasts(
+        spring, always=[], never_falls=[k * dx**2 + dv**2 - k >= 0, k - k * dx**2 - dv**2 >= 0]
+    )
+
+
+@theorem
+def a_spring_is_as_far_from_its_start_as_it_was():
+    return joined([kept], spring, always=[k * dx**2 + dv**2 - k == 0])
+```
+
+`joined` starts each `dx` at its part of the direction, takes every unknown of the rates that has
+no rate as fixed, and its words say, after the start:
+
+```text
+so, at each moment, dx, dv are how x, v change with their start along (1, 0): the derivatives of x, v, at the same time after the start, as the start moves along (1, 0) from where it is, with all else as it was
+so, from then on: -k + k * dx**2 + dv**2 == 0
+```
+
+The second checker differentiates the rates again and refuses a rate of `dx` that is not the
+derivative, a `dx` that starts elsewhere, and rates that may have no derivative where the motion
+goes, or that have what the motion's own rates do not: write `(1 + x**2) / sqrt(1 + x**2)` for
+`sqrt(1 + x**2)`, so that one over the root is in the motion. Then the tangents go on exactly as long
+as the motion. An unknown not in `along`, such as a clock, starts where it did: its rate may not lean
+on one that is. Only `joined`, `tells` and `goes` say this; another word takes a tangent as rates. The moment is held, so at
+a return or a first hit, whose time moves with the start, this is not the derivative of the state
+there. See [ADR 116](../../adr/0116-derivatives-in-the-start.md).
+
 ## What each proof contributes
 
 For one comparison at the last moment of a chain, write `show` with the same rates and

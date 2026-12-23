@@ -1024,6 +1024,8 @@ _WITHOUT_ATOMS = frozenset(
         "side",
         "abel",
         "jet",
+        # Places in the statement's list of definitions, not atoms: the arguments are in `members`.
+        "follow",
     }
 )
 """The fields of an atom that hold no other atom."""

@@ -210,9 +210,11 @@ def _check_fixed(s: Statement, *followed: Polynomial) -> None:
     Any other unknown without a rate was only used at one moment at a time. What is given, and each
     bound, is said of every moment. Neither may be about what moves, as a reader of `given` would
     take it to be about the start.
+
+    A whole number is counted too. It never has a rate, so `_change` takes it for one that does not
+    change, as it does a plain one, and it is held to that in the same way.
     """
     held = _unknowns(s.atoms, *(of for _, of in s.given)) | s.bounds
     _ask(not held & s.rates.keys(), "what is given is about something that moves")
-    # A whole number too: it never has a rate, so `_change` takes it for one that does not change.
     still = _unknowns_and_wholes(s.atoms, *followed) - s.rates.keys()
     _ask(still <= s.fixed, "an unknown has no rate, and is not said to be fixed")

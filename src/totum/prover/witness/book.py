@@ -6,6 +6,7 @@ which function writes each kind of statement. A proof that cannot be written is 
 """
 
 from collections.abc import Callable
+from dataclasses import replace
 from typing import TYPE_CHECKING, Any
 
 from totum.certificates import FORMAT
@@ -14,6 +15,7 @@ from totum.certificates.polynomials import _atom
 from totum.laws.derivations import LawApplication, LawDeclaration, law_placement
 from totum.prover.core.cases import _a_case, _is_met
 from totum.prover.core.placement import Usable
+from totum.prover.core.premises import _example_proofs, _examples_of
 from totum.prover.core.state import _names
 from totum.prover.motion import Shown
 from totum.prover.witness.motions import (
@@ -23,6 +25,7 @@ from totum.prover.witness.motions import (
     _write_hits,
     _write_joined,
     _write_lasts,
+    _write_lasts_for,
     _write_no_closed_orbit,
     _write_repeats,
     _write_returns,
@@ -36,6 +39,7 @@ from totum.prover.witness.paths import (
     _write_comes_back,
     _write_emerges,
     _write_encloses,
+    _write_goes,
     _write_handover,
     _write_reaches,
     _write_tells,
@@ -51,9 +55,11 @@ from totum.prover.witness.statements import (
     _write_numbers,
     _write_point,
     _write_production,
+    _write_same_for_all,
+    _write_whether,
     _write_witness_terms,
 )
-from totum.prover.witness.table import NotWritten, _data, _Table
+from totum.prover.witness.table import NotWritten, Step, _data, _Table
 from totum.prover.witness.writer import (
     _one_of,
     _runner_number,
@@ -204,6 +210,42 @@ class Book:
         )
         return [number, binding, into, writer.steps]
 
+    def _everywhere(self, table: _Table, shown: Shown) -> dict[str, Any]:
+        """What holds at every point, the example fields, and that they meet it (ADR 113).
+
+        A field that no premise speaks of meets each of them as 0 does, as well as any other.
+        """
+        premises = [
+            {
+                "at": [table.name(point) for point in premise.at],
+                "where": [table.claim(claim) for claim in premise.where],
+                "claims": [table.claim(claim) for claim in premise.claims],
+            }
+            for premise in shown.everywhere
+        ]
+        shown_by: list[list[list[Step]]] = []
+        # What is claimed at every point of `same_for_all` is shown with the witness put in, or is
+        # still to be shown in a stated one: it has no example proofs (ADR 121).
+        held = [p for p in shown.everywhere if not p.claimed]
+        proved = iter(_example_proofs(held, shown.given))
+        for premise in shown.everywhere:
+            if premise.claimed:
+                shown_by.append([])
+                continue
+            where, proofs = next(proved)
+            whole = _one_of([*shown.given, *where])
+            shown_by.append([_Writer(self, table, whole).end(proof) for proof in proofs])
+        examples = _examples_of(shown.everywhere)
+        written = {
+            name: _data(table.formula(examples[id(field)])) if id(field) in examples else []
+            for field, name in table._fields.items()
+        }
+        return {
+            "everywhere": premises,
+            "examples": [[name, of] for name, of in written.items()],
+            "examples_shown": shown_by,
+        }
+
     def _remember_law(self, law: Law, record: dict[str, Any]) -> int:
         number = len(self.laws)
         self.laws.append(record)
@@ -230,87 +272,128 @@ class Book:
         """The number of a statement, which is written down if it was not."""
         if id(shown) not in self._numbers:
             table = _Table()
-            of = self.number(shown.refuted) if shown.refuted is not None else None
-            _say(table, shown)
-            if shown.open:
-                statement = {"rule": shown.rule, "open": shown.open, **_stated(table, shown)}
-            else:
-                statement = {
-                    "rule": shown.rule,
-                    **({"of": of} if of is not None else {}),
-                    **_WRITE[shown.rule](self, table, shown),
-                }
-            if "residuals" in statement or "given_residuals" in statement:
-                statement["rule"] = "partials"
-            words: tuple[str, ...] = ("given", "always", "start", "throughout", "goal")
-            for word in words:
-                statement[word] = [table.claim(claim) for claim in getattr(shown, word)]
-            if shown.rule == "each_n":
-                words += ("each", "large")
-            if any(
-                claim.of._has_partial
-                for word in words
-                for claim in getattr(shown, word)
-                if word not in ("given", "always") or statement["rule"] != "partials"
-            ):
-                raise NotWritten("partial derivatives must be shown in a claim about numbers")
-            statement["construction"] = [
-                [
-                    word,
-                    index,
-                    table.construction(
-                        claim.of,
-                        new_atoms=shown.rule in ("numbers", "cases"),
-                        variable_inverses=shown.rule == "numbers",
-                    )
-                    or [["normalized", _data(table.formula(claim.of))]],
-                ]
-                for word in words
-                for index, claim in enumerate(getattr(shown, word))
-            ]
-            if shown.witness_case is not None:
-                statement["witness"] = [
-                    [table.name(_names[n]), str(value)]
-                    for n, value in sorted(shown.witness_case.items())
-                ]
-            else:
-                given_names = _witness_names(shown.given)
-                witness = shown.given_case
-                required = {name.number for name in given_names}
-                if (
-                    witness is None
-                    or not required <= witness.keys()
-                    or not _is_met(shown.given, witness)
-                ):
-                    witness = _a_case(shown.given, 5000) if shown.given else {}
-                if witness is None:
-                    raise NotWritten("no exact case meets all the given claims")
-                statement["witness"] = _write_witness(table, given_names, witness)
-            if shown.limits:
-                statement["limits"] = [
-                    [table.name(_names[n]), _data(table.formula(of))]
-                    for n, of in shown.limits.items()
-                ]
+            table.premises = shown.everywhere
+            statement = self.record(table, shown)
+            if table.definitions:
+                statement["follows"] = table.follows()
             statement["atoms"] = table.data()
             # Atoms that were found later have no entry there.
-            placed = statement["proofs"] if shown.rule == "repeats" else []
-            if shown.rule == "tells" and not shown.open:
-                placed = _placed_in(statement["method"])
-            placed += [one for jump in statement.get("events", []) for one in jump["proofs"]]
-            for proof in placed:
-                proof["into"] += [None] * (len(table.atoms) - len(proof["into"]))
+            _fill_places(statement, len(table.atoms))
             self.statements.append(statement)
             self.tables.append(table)
             self._numbers[id(shown)] = len(self.statements) - 1
             self._keep.append(shown)
         return self._numbers[id(shown)]
 
+    def record(self, table: _Table, shown: Shown) -> dict[str, Any]:
+        """One statement, written in the atoms of a table, but for the atoms themselves.
+
+        Numbers the same for all write the statement inside them with this, in their own table.
+        """
+        of = self.number(shown.refuted) if shown.refuted is not None else None
+        _say(table, shown)
+        statement: dict[str, Any]
+        if shown.open and shown.rule == "same_for_all":
+            statement = {"rule": shown.rule, "open": shown.open}
+            statement |= _write_same_for_all(self, table, shown)
+        elif shown.open:
+            statement = {"rule": shown.rule, "open": shown.open, **_stated(table, shown)}
+        else:
+            statement = {
+                "rule": shown.rule,
+                **({"of": of} if of is not None else {}),
+                **_WRITE[shown.rule](self, table, shown),
+            }
+        if "residuals" in statement or "given_residuals" in statement:
+            statement["rule"] = "partials"
+        words: tuple[str, ...] = ("given", "always", "start", "throughout", "goal")
+        for word in words:
+            statement[word] = [table.claim(claim) for claim in getattr(shown, word)]
+        if shown.rule == "each_n":
+            words += ("each", "large")
+        if any(
+            claim.of._has_partial
+            for word in words
+            for claim in getattr(shown, word)
+            if word not in ("given", "always") or statement["rule"] != "partials"
+        ):
+            raise NotWritten("partial derivatives must be shown in a claim about numbers")
+        statement["construction"] = [
+            [
+                word,
+                index,
+                table.construction(
+                    claim.of,
+                    new_atoms=shown.rule in ("numbers", "cases"),
+                    variable_inverses=shown.rule == "numbers",
+                )
+                or [["normalized", _data(table.formula(claim.of))]],
+            ]
+            for word in words
+            for index, claim in enumerate(getattr(shown, word))
+        ]
+        if shown.witness_case is not None:
+            statement["witness"] = [
+                [table.name(_names[n]), str(value)]
+                for n, value in sorted(shown.witness_case.items())
+            ]
+        else:
+            given_names = _witness_names(shown.given)
+            witness = shown.given_case
+            required = {name.number for name in given_names}
+            if (
+                witness is None
+                or not required <= witness.keys()
+                or not _is_met(shown.given, witness)
+            ):
+                witness = _a_case(shown.given, 5000) if shown.given else {}
+            if witness is None:
+                raise NotWritten("no exact case meets all the given claims")
+            statement["witness"] = _write_witness(table, given_names, witness)
+        if shown.everywhere:
+            statement.update(self._everywhere(table, shown))
+        if shown.limits:
+            statement["limits"] = [
+                [table.name(_names[n]), _data(table.formula(of))] for n, of in shown.limits.items()
+            ]
+        return statement
+
+
+def _fill_places(statement: dict[str, Any], size: int) -> None:
+    """Give each proof that puts formulas in for the atoms of a statement an entry for each."""
+    placed = statement["proofs"] if statement["rule"] == "repeats" else []
+    if statement["rule"] == "tells" and "open" not in statement:
+        placed = _placed_in(statement["method"])
+    placed += [
+        one
+        for jump in statement.get("events", [])
+        for one in [*jump["proofs"], *jump.get("leaves", [])]
+    ]
+    for proof in placed:
+        proof["into"] += [None] * (size - len(proof["into"]))
+    if "inner" in statement:
+        _fill_places(statement["inner"], size)
+
 
 def _say(table: _Table, shown: Shown) -> None:
     """Give all that a statement says its atoms, before its proofs bring in what they need.
 
     Two proofs of one statement then number them alike, so the checker prints one text for both.
+    Numbers the same for all say what the statement inside says, without the formulas, so that
+    two formulas do not number the atoms in two ways.
     """
+    if shown.inner is not None:
+        witnessed = {id(claim) for _, claim in shown.choice}
+        given = tuple(claim for claim in shown.inner.given if id(claim) not in witnessed)
+        # Nor the premise that says the witness of a field, which is not printed either.
+        premises = {id(premise) for _, premise in shown.field_choice}
+        everywhere = tuple(p for p in shown.inner.everywhere if id(p) not in premises)
+        _say(table, replace(shown.inner, given=given, everywhere=everywhere))
+        for number, members in shown.chosen:
+            table.name(_names[number])
+            for member in members:
+                table.name(_names[member])
+        return
     if shown.rule in ("reaches", "periodic_orbit"):
         return  # `atoms_to_follow` does this, in the order in which the motion was followed.
     if shown.rates is not None:
@@ -335,10 +418,16 @@ def _say(table: _Table, shown: Shown) -> None:
     for jump in shown.events:
         for formula in jump.steps.values():
             table.formula(formula)
+        if jump.level is not None:
+            table.formula(jump.level)
+    for premise in shown.everywhere:
+        for point in premise.at:
+            table.name(point)
     said = [*shown.given, *shown.each, *shown.large, *(one for j in shown.events for one in j.when)]
-    said += [*shown.throughout, *shown.start, *shown.goal, *shown.always]
-    for one in shown.endings:
-        said += [claim for part in one.parts for claim in (*part.once, *part.always)]
+    said += [*shown.throughout, *shown.start, *shown.goal, *shown.always, *shown.so_when]
+    for one in (*shown.endings, *shown.assuming):
+        said += [claim for part in one.parts for claim in part.claims()]
+    said += [claim for premise in shown.everywhere for claim in (*premise.where, *premise.claims)]
     for claim in said if shown.on is None else [*said, shown.on]:
         table.claim(claim)
 
@@ -358,6 +447,7 @@ _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "each_n": _write_each_n,
     "eventually": _write_eventually,
     "lasts": _write_lasts,
+    "lasts_for": _write_lasts_for,
     "happens": _write_happens,
     "returns": _write_returns,
     "hits": _write_hits,
@@ -373,5 +463,8 @@ _WRITE: dict[str, Callable[[Book, _Table, Shown], dict[str, Any]]] = {
     "comes_back": _write_comes_back,
     "handover": _write_handover,
     "tells": _write_tells,
+    "goes": _write_goes,
     "no_closed_orbit": _write_no_closed_orbit,
+    "same_for_all": _write_same_for_all,
+    "whether": _write_whether,
 }

@@ -14,11 +14,12 @@ each kind of theorem means.
 import sys
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from types import CodeType
 
 from totum.certificates import check
+from totum.certificates.core import _MOTIONS
 from totum.certificates.rounds import _HANDED_FIRST, _HANDED_SECOND, _follows_from_one
 from totum.checking.evidence import assume, keep_shown, settle, use_theorem
 from totum.errors import ChemError
@@ -26,11 +27,13 @@ from totum.prover import (
     _PLAIN,
     NUMBER_PREMISES,
     ONE,
+    Assumption,
     Claim,
     Link,
     Placed,
     Proof,
     Shown,
+    Tangent,
     Unknown,
     Usable,
     _about_motion,
@@ -66,6 +69,9 @@ from totum.prover import (
     _use_if_defined,
     _written_out,
 )
+from totum.prover.core.placement import _builds_on_none
+from totum.prover.core.premises import _taken_here
+from totum.prover.core.unknowns import _all_names_in, _parts_of
 from totum.prover.motions.lasting import _refuse_moving_integrals
 
 
@@ -107,7 +113,7 @@ class _Told:
         finally:
             _now.given[:] = before
 
-    links: list[Link] = field(default_factory=list)
+    links: list[Link | Assumption] = field(default_factory=list)
     later: bool = False
     """Whether the moment that we have come to is a later one than the first."""
     by: tuple[Unknown, Unknown] | None = None
@@ -203,6 +209,11 @@ def joined(
     being shown: it holds up to the first moment. The claims of `once` are shown from what is true
     at every moment and from `g == 0`, and not from `start`, as the moment may be a later one.
     `always` is not taken with `first`.
+
+    If `rates` is a `tangent`, each derivative in the start begins at its part of the direction,
+    and what the rates lean on without a rate of its own is fixed. The statement then says that at
+    each moment the tangents are how the state at the same time after the start changes as the start
+    moves along the direction, which the second checker shows again by differentiating the rates.
     """
     return _joined(
         sys._getframe(1).f_code,
@@ -249,6 +260,10 @@ def _joined(
             "with `first`, say in `once` what is so at that moment, and nothing in `always`"
         )
     begun, nature = _as_claims(start, "start"), _as_claims(throughout, "throughout")
+    turned = rates if isinstance(rates, Tangent) else None
+    if turned is not None:
+        # Each derivative in the start begins at its direction: that is what makes it one.
+        begun = [*turned.starts(), *begun]
     _choices_hold("joined", changing, nature)
     assume(
         [
@@ -272,7 +287,14 @@ def _joined(
         _as_claims(example, "example"),
         by=deadline,
         first=moment,
+        held=turned.held() if turned is not None else (),
     )
+    if turned is not None:
+        pairs = tuple(
+            (_alone_number(x), _alone_number(v), d)
+            for (x, v), d in zip(turned.along, turned.direction, strict=True)
+        )
+        shown = replace(shown, tangent=pairs)
     assume(said, caller)
     settle(_as_limits(shown.limits))
     keep_shown(shown)
@@ -318,8 +340,28 @@ def _the_first(first: object) -> Claim | None:
     return first
 
 
+def _alone_number(one: Unknown) -> int:
+    name = _alone(one)
+    assert name is not None
+    return name.number
+
+
+@dataclass(frozen=True)
+class Assumed:
+    """One part of what `goes` assumes of its motion, to be taken for true in a chain.
+
+    `which` is the assumption and its part, by their places, and `each` what is put in for each
+    number of its `for_each`. `goes` makes these, and only its chains take them.
+    """
+
+    which: tuple[int, int]
+    once: tuple[Claim, ...]
+    always: tuple[Claim, ...]
+    each: Mapping[int, Unknown]
+
+
 def put_together(
-    placed: Sequence[Placed],
+    placed: Sequence[Placed | Assumed],
     changing: dict[int, Unknown],
     begun: Sequence[Claim],
     nature: Sequence[Claim],
@@ -330,6 +372,7 @@ def put_together(
     *,
     by: tuple[Unknown, Unknown] | None = None,
     first: Claim | None = None,
+    held: Sequence[Unknown] = (),
 ) -> tuple[Shown, list[str]]:
     """What `joined` does once it has read what it was told: what is shown, and what that assumes.
 
@@ -367,6 +410,7 @@ def put_together(
         told.waiting = {
             _limit_here(number, one).number
             for one in placed
+            if isinstance(one, Placed)
             for shown in one.of.shown
             if isinstance(shown, Shown)
             for number in shown.limits
@@ -382,7 +426,7 @@ def put_together(
                 )
         waited: list[Claim] = []
         for one in placed:
-            waited += _follow(told, one)
+            waited += _assume(told, one) if isinstance(one, Assumed) else _follow(told, one)
         if by is not None and not told.later:
             raise ChemError(
                 "with `by`, a theorem has to wait for the moment, and say by when: a `hits` with a "
@@ -412,7 +456,8 @@ def put_together(
 
     # What was given is about every moment, and so is each bound that an unknown is `above`.
     seen = [claim.of for claim in (*begun, *nature, *wanted, *at_last, *fixed)]
-    still = _taken_as_fixed(changing, told.followed, seen)
+    # `held` has the rates of a motion with derivatives in its start: what they lean on is fixed.
+    still = _taken_as_fixed(changing, [*told.followed, *held], seen)
     if by is not None:
         clock, late = by
         goes_on = [f"the motion goes on until: '{Claim(clock - late, '==')}'"]
@@ -503,6 +548,7 @@ def handed_over(first: object, second: object) -> bool:
     wanted = [(one, _HANDED_FIRST), (two, _HANDED_SECOND)]
     parts = []
     for placed, allowed in wanted:
+        _builds_on_none(placed.of.name, placed.of.shown, "handed_over")
         found = [item for item in placed.of.shown if isinstance(item, Shown)]
         bad = [item.rule for item in found if item.rule not in allowed]
         if not found or bad:
@@ -683,6 +729,22 @@ def _take(claims: Sequence[Claim], word: str) -> None:
             raise ChemError(f"'{claim}' may divide by zero, so say in `{word}` why it does not")
 
 
+_NOT_FACTS = {
+    "whether": (
+        "asks a question, which is not a fact to build on; use the theorem that shows its side"
+    ),
+    "there_is": "shows a claim at one point, which is not a fact about every case",
+    "there_is_by": "shows that there are numbers for a claim, which is not a fact about every case",
+    "refutes": "shows that a claim fails at one point, which is not a fact about every case",
+}
+"""Some statements that `joined` refuses to build on, with why. The second checker takes none."""
+
+_JOINED_LINKS = (*_MOTIONS, "encloses", "comes_back", "tells")
+"""The statements about a motion that `joined` builds on: those the second checker takes as links
+(`_check_joined`). Beside them it takes only claims about numbers (`NUMBER_PREMISES`), and refuses
+the rest, so that a new rule is not followed until it is said to be a fact about a motion."""
+
+
 def _follow(told: _Told, placed: Placed) -> list[Claim]:
     """Add what one theorem says to what is known. Gives the goals that it waits for."""
     waited: list[Claim] = []
@@ -690,6 +752,28 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
     def one(shown: Shown) -> list[Claim]:
         if shown.rule in NUMBER_PREMISES:
             return _about_numbers(told, placed, shown)
+        if shown.rule == "lasts_for":
+            raise ChemError(
+                f"theorem '{placed.of.name}' says how long a motion lasts, which only a method's "
+                "step builds on (`moves_on`); use `lasts` here"
+            )
+        if shown.rule == "goes":
+            raise ChemError(
+                f"theorem '{placed.of.name}' says how each motion goes for the rest of its life, "
+                "and only another `goes` builds on that, with `either` or `either_fixed`"
+            )
+        if shown.rule in _NOT_FACTS:
+            # Their `always` is not true in every case: it holds at one point, for some numbers,
+            # fails at one, or is the claim of a question, which may be answered no.
+            raise ChemError(f"it {_NOT_FACTS[shown.rule]}")
+        if shown.rule == "periodic_orbit":
+            raise ChemError("an existential return cannot be used for every start")
+        if shown.rule not in _JOINED_LINKS:
+            raise ChemError(
+                f"it shows a statement of the rule '{shown.rule}', which is not a fact about every "
+                "motion or every case; `joined` builds on claims about numbers and on "
+                f"{', '.join(f'`{rule}`' for rule in _JOINED_LINKS)}"
+            )
         if shown.first is not None:
             raise ChemError(
                 f"theorem '{placed.of.name}' is about the first moment at which "
@@ -728,6 +812,7 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
         told.ever += always
         return [*goal, *always]
 
+    _builds_on_none(placed.of.name, placed.of.shown, "joined")
     about = [one for one in placed.of.shown if isinstance(one, Shown)]
     if not about:
         raise ChemError(
@@ -735,6 +820,40 @@ def _follow(told: _Told, placed: Placed) -> list[Claim]:
             "state what it shows with `show`, `lasts`, `happens`, or `settles`"
         )
     _all_that_fit(placed, about, one)
+    return waited
+
+
+def _assume(told: _Told, one: Assumed) -> list[Claim]:
+    """Take for true a part of what `goes` assumes. Gives what it waits for, as `_follow` does.
+
+    Its `always` is true at every moment, so from here on. With `once`, it is so for a motion
+    that does not end first, from a moment at which `once` is true. While nothing has been waited
+    for, that is where the chain goes on. Once it has, that moment may be an earlier one: the chain
+    goes on from the later of the two, at which only `always` is known (`_assume` in
+    `certificates/rules_motion.py`).
+    """
+    with told.at(False):
+        for number, value in one.each.items():
+            text = _names[number].text
+            if _mentions(value, told.rates.keys() | told.waiting):
+                raise ChemError(
+                    f"{text} is put in as '{value}', which may change. An assumption is put in for "
+                    "with what never changes: the fixed numbers and those of the way"
+                )
+            if not _is_defined(value):
+                raise ChemError(f"{text} is put in as '{value}', which may have no value there")
+        known = tuple(told.known(False))
+        goal = [Claim(_replaced(claim.of, one.each), claim.kind) for claim in one.once]
+        always = [Claim(_replaced(claim.of, one.each), claim.kind) for claim in one.always]
+    told.links.append(Assumption(one.which, dict(one.each), known))
+    waited: list[Claim] = []
+    if goal:
+        told.now.clear()
+        if not told.later:
+            told.now += goal
+            told.later = True
+            waited = goal
+    told.ever += always
     return waited
 
 
@@ -789,6 +908,27 @@ def _method_initial_claims(shown: Shown) -> list[Claim]:
     return [claim for key, claim in first.items() if all(key in other for other in others)]
 
 
+def _ask_premises_here(placed: Placed, shown: Shown) -> None:
+    """Each premise at every point of a theorem that this builds on is taken for true here too.
+
+    Else what that theorem shows of the fields that meet it would be said here of every field.
+    """
+    for premise in shown.everywhere:
+        if not _taken_here(premise):
+            raise ChemError(
+                f"'{placed.of.name}' takes for true what holds at every point, which is not taken "
+                "here: put this claim in the same `everywhere` block"
+            )
+        inside = {
+            name.number for one in premise.formulas() for name in _all_names_in(*_parts_of(one))
+        }
+        if inside & placed.by.keys():
+            raise ChemError(
+                f"'{placed.of.name}' takes for true what holds at every point, and the formulas "
+                "put in would change it"
+            )
+
+
 def _about_this_motion(
     told: _Told, placed: Placed, shown: Shown, deadline: Proof | None = None
 ) -> tuple[list[Claim], list[Claim]]:
@@ -802,9 +942,16 @@ def _about_this_motion(
         and shown.back.rule == "periodic_orbit"
     ):
         raise ChemError("an existential return cannot be used for every start")
+    _ask_premises_here(placed, shown)
     _check_placement(placed, shown)
+    if any(jump.level is not None for jump in shown.events):
+        raise ChemError(
+            f"theorem '{placed.of.name}' is about a motion with an event that has to happen, and "
+            "`joined` follows the motion without it"
+        )
     rates, known = shown.rates or {}, tuple(told.known(False))
-    lasting: Sequence[Claim] = shown.always
+    # What follows only at some moments, by `when`, is not of every moment.
+    lasting: Sequence[Claim] = shown.always[: len(shown.start)] if shown.so_when else shown.always
     if shown.rule == "tells":
         lasting = _method_initial_claims(shown)
         if not lasting:
@@ -822,7 +969,7 @@ def _about_this_motion(
             if number in rates or number in shown.fixed:
                 value = _in_place_of(name, placed)
                 followed.append(value)
-                here = value.change(told.rates)
+                here = value.change(told.rates, _field_partial=True)
                 there = _replaced(rates[number], placed.by, True) if number in rates else here * 0
                 if not _is_one_formula(here, there):
                     why = _why_the_rate(name, number in rates)

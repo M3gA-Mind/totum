@@ -28,6 +28,7 @@ from totum.prover.core.unknowns import (
     _mentions,
     _names_in,
     _note_measurements,
+    _parts_of,
     _unknowns_in,
 )
 from totum.prover.polynomials import ONE
@@ -73,6 +74,11 @@ class given:
             # It can stop inside the block, and what is given would then hold for whoever goes on.
             raise ChemError("`given` cannot be used in a generator or a coroutine")
         for claim in self._claims:
+            if any(name.follow is not None for name in _all_names_in(*_parts_of(claim.of))):
+                raise ChemError(
+                    f"'{claim}' cannot be given: what is given speaks of no number that a motion "
+                    "defines, so say it in the claim, with `ends` in `using`"
+                )
             if not _is_defined(claim.of):
                 raise ChemError(
                     f"'{claim}' cannot be given, as it may divide by zero; give what rules that "

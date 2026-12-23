@@ -9,7 +9,7 @@ that the language gives a program, including those defined elsewhere (`totum.pro
 | --- | --- |
 | `chemistry` | `molecule`, `ion`, `formula`, `reaction`, `balance`, `mass`, `describe`, ... |
 | `values` | `exact`, `pulled_back` |
-| `theorems` | `theorem`, `Theorem`, `sorry`, `stated` |
+| `theorems` | `theorem`, `Theorem`, `sorry`, `stated`, `same_for_all`, `claimed_everywhere` |
 | `biology` | `show_gene_reaction` |
 | `programs` | `main`, `Main` |
 | `laws` | `law`, `Law`, `in_range` |
@@ -67,6 +67,8 @@ from totum.language.laws import law as law
 from totum.language.programs import Main as Main
 from totum.language.programs import main as main
 from totum.language.theorems import Theorem as Theorem
+from totum.language.theorems import claimed_everywhere as claimed_everywhere
+from totum.language.theorems import same_for_all as same_for_all
 from totum.language.theorems import sorry as sorry
 from totum.language.theorems import stated as stated
 from totum.language.theorems import theorem as theorem
@@ -82,6 +84,9 @@ from totum.motions.discovery import reasons as reasons
 from totum.motions.discovery import rising as rising
 from totum.motions.flows import encloses as encloses
 from totum.motions.flows import enclosure as enclosure
+from totum.motions.goes import either as either
+from totum.motions.goes import either_fixed as either_fixed
+from totum.motions.goes import goes as goes
 from totum.motions.joins import handed_over as handed_over
 from totum.motions.method_proofs import tells as tells
 from totum.motions.methods import answers as answers
@@ -112,14 +117,20 @@ from totum.numbers.tables import read_csv_table as read_csv_table
 from totum.numbers.tables import read_nist_levels as read_nist_levels
 from totum.prover import Field as Field
 from totum.prover import Motion as Motion
+from totum.prover import at_end as at_end
+from totum.prover import ends as ends
+from totum.prover import everywhere as everywhere
 from totum.prover import field as field
 from totum.prover import first_order as first_order
+from totum.prover import follow as follow
 from totum.prover import greatest as greatest
 from totum.prover import integral as integral
 from totum.prover import integral_substitution as integral_substitution
 from totum.prover import least as least
 from totum.prover import motion as motion
 from totum.prover import show as show
+from totum.prover import tangent as tangent
+from totum.prover import whether as whether
 from totum.prover.complex_gamma import complex_gamma as complex_gamma
 from totum.prover.complex_gamma import gamma_axis_norm as gamma_axis_norm
 from totum.prover.complex_gamma import gamma_integral as gamma_integral

@@ -36,12 +36,15 @@ That is `tests/test_whole_numbers_in_motions.py`: from x = a/q, with a and q who
 for q = 1/2.
 
 - **Fixed.** Every whole number that a motion statement speaks of, also in the events of `lasts`, is in its
-  `fixed`. With `joined` by a deadline or at the first moment of something
-  ([ADR 109](0109-moments-by-a-deadline-and-the-first-one.md)), the deadline and the comparison of `first` count too:
-  a whole k only there could else jump at the first moment of `x - k**2 >= 0`. And as for a plain unknown, a whole
+  `fixed`. When a statement is read, what it speaks of is read from the list that its words are made from
+  (`_said`), so the deadline of `by` and the comparison of `first` ([ADR
+  109](0109-moments-by-a-deadline-and-the-first-one.md)) count too. A list kept by hand once missed `first`, and a
+  forged file then let k jump at the first moment of `x - k**2 >= 0`. What `lasts` reads with its rule is not read
+  yet then: its events, the `when` of `so`, and the level of an event that has to happen. Those are asked by the
+  rule, as each event is read (`_check_event`, and `_check_fixed` for the level). And as for a plain unknown, a whole
   number in a formula whose change is worked out, such as one put in for a link's fixed number, is fixed
-  (`_check_fixed`). `fixed` used to hold plain unknowns only. A whole unknown with a rate is refused: "a whole number never
-  changes: only an unknown has a rate".
+  (`_check_fixed`). `fixed` used to hold plain unknowns only. A whole unknown with a rate is refused: "a whole
+  number never changes: only an unknown has a rate".
 - **Where it is put in for.** `Placed` already puts in for a whole unknown only a formula that is whole (ADR 39). That
   is right where another statement is used for other numbers: in a `joined` link, a `use`. It is wrong where the
   formulas say what a state becomes: an event of `lasts` and a step of a method leave a whole number of the start
@@ -52,6 +55,11 @@ for q = 1/2.
 - **The prover writes the step `whole`.** For each given `P > 0` in which P is a whole number (whole coefficients and
   whole unknowns, not the angle of a whole turn), it knows `P - 1 >= 0`, and writes the step that the checker has had
   since ADR 39.
+- **In `goes`** ([ADR 111](0111-what-a-motion-does-for-the-rest-of-its-life.md)), added later: a whole number is
+  fixed there too. Where `goes` asks what a formula is made of (its rates, start, `throughout`, ways and
+  assumptions, a split, the formula of a way's number, what is put in for an assumption's `for_each`), a whole number
+  counts as fixed, and has to be. The numbers of a way and of an assumption stay plain unknowns. With `exact`, a whole
+  number is a fraction, as the words say.
 - **Still refused:** floors in any motion (a floor of something that moves jumps), and whole numbers in `reaches`,
   `periodic_orbit`, `encloses`, `emerges`, `settles_at`, `no_closed_orbit`, `comes_back`, `handover`, `repeats`,
   `root` and `each_n`. These follow numbers in boxes, step, or read what they take in ways of their own, and are not
@@ -94,3 +102,6 @@ number, an event or a method step that changes one, or one method's number stand
   cannot be used in a `joined` yet. The second checker would take whole constants there.
 - `returns` takes no whole cycle length: its cycle is a plain unknown.
 - `repeats` with a step n -> n + 1, and the rules that follow numbers in boxes.
+- A number of `same_for_all` is no whole number ("there is a whole number C" is not designed), though a list may
+  hold one ([ADR 110](0110-numbers-the-same-for-all.md)).
+- `tangent` rates take no whole number ([ADR 116](0116-derivatives-in-the-start.md)).

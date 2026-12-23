@@ -77,6 +77,165 @@ bounds and make its comparison false. The theorem may be a goal recorded with `s
 
 See [the limits on witness terms and point search](limits.md#existential-claims).
 
+## Numbers the same for all
+
+`same_for_all` says that there are numbers, each made of the unknowns of its list alone, with which a claim is so.
+Here one bound holds for every start of a spring, with a number C that is made of k alone:
+
+```python totum
+x, v, x0, v0 = unknown("x"), unknown("v"), unknown("x0"), unknown("v0")
+k, C = unknown("k", above=0), unknown("C")
+spring = [(x, v), (v, -k * x)]
+
+
+@theorem
+def it_keeps_its_energy():
+    return lasts(spring, always=[], never_falls=[k * x0**2 + v0**2 - k * x**2 - v**2 >= 0])
+
+
+@theorem
+def one_bound_for_every_start():
+    return same_for_all(
+        [(C, 1 + 1 / k)],
+        of=[k],
+        show=lambda: joined(
+            [it_keeps_its_energy],
+            spring,
+            start=[x == x0, v == v0],
+            always=[C * (x0**2 + v0**2) - x**2 >= 0],
+        ),
+    )
+```
+
+With `--proofs`, the second checker prints:
+
+```text
+k never changes
+given: k > 0
+there is a number C, made of k alone, with which all that follows is so
+x changes at the rate v
+v changes at the rate -x * k
+x0, v0 never change
+at first: x - x0 == 0 and v - v0 == 0
+so, from then on: -x**2 + x0**2 * C + v0**2 * C >= 0
+```
+
+`numbers` pairs each number with its formula, and `of` is one list for all of them, or a pair of each number with
+its own list, as `of=[(delta, [eps, T]), (zeta, [eps, eta])]`. `show` is a function that says one claim, with
+`show`, `lasts`, `happens`, `hits`, `eventually`, `settles`, `joined`, `tells`, or `goes`. It runs with each number given as
+its formula. The formula is in the file of proofs and not in the words, so a proof with C = 2 + 1/k prints the same
+text. Inside `stated`, `numbers` are the numbers alone, as `[C]`, and the stated goal prints that text too.
+
+- What is given of the lists alone, as `k > 0`, is printed first, and a formula has to have a value wherever it
+  holds.
+- What is given of the numbers and nothing outside their lists, as `delta > 0`, and the bound of a number, is
+  claimed: it is printed with the numbers, and shown with the formulas put in. Any other given is printed after them.
+- What is taken for true at every moment or at first, and names a number, has to name something that moves, and so
+  does the comparison of `first` in `joined`.
+- No other theorem can build on it yet: `using`, `where`, `joined`, `goes_by`, `refutes`, and laws refuse it.
+
+See [the limits](limits.md#numbers-the-same-for-all) and [ADR 110](../../adr/0110-numbers-the-same-for-all.md).
+
+## Fields that are known to exist
+
+`same_for_all` may choose a field too, paired with its witness: a polynomial in the field's coordinates and its
+list. Inside `show`, `claimed_everywhere(claims, at=[...], where=[...], show=...)` says what is claimed of it at
+every point. Here there is a function U, made of k alone, with U' = k y + 4 y^3 on the band |y| < 1, with which the
+energy never falls while the motion stays there:
+
+```python totum
+x, v, E, k, q, y = (unknown(n) for n in ("x", "v", "E", "k", "q", "y"))
+U = field("U", "1", of=[q], order=2)
+spring = [(x, v), (v, -k * x - 4 * x**3)]
+
+
+@theorem
+def an_energy_is_kept_on_the_band():
+    with given(k > 0):
+        return same_for_all(
+            [(U, k * q**2 / 2 + q**4)],
+            of=[k],
+            show=lambda: claimed_everywhere(
+                [partial(U(y), y) - k * y - 4 * y**3 == 0],
+                at=[y],
+                where=[1 - y**2 > 0],
+                show=lambda: lasts(
+                    spring, [], throughout=[1 - x**2 > 0], never_falls=[E - v**2 / 2 - U(x) >= 0]
+                ),
+            ),
+        )
+```
+
+With `--proofs`, the second checker prints:
+
+```text
+k never changes
+given: k > 0
+there is a field U of (q) through order 2, made of k alone besides (q), defined at every point, with which at every point y with -y**2 + 1 > 0: -k * y - 4 * y**3 + U(y) [jet q=1] == 0, and all that follows is so
+x changes at the rate v
+v changes at the rate -x * k - 4 * x**3
+E never changes
+at every moment: -x**2 + 1 > 0
+at first: -(1/2) * v**2 + E - U(x) >= 0
+so, from then on: -(1/2) * v**2 + E - U(x) >= 0
+```
+
+While `show` runs, the field is its witness at every point, so a proof inside may use that, and what is claimed.
+The witness is in the file of proofs and not in the words, so another witness prints the same text, and inside
+`stated` `numbers` takes the field alone, as `[U]`.
+
+- The witness is a polynomial in the coordinates and the list, with no division, root, or other function, so it is
+  a field defined at every point.
+- What is claimed names a field or a number that is chosen, and nothing but its own points, those numbers, and what
+  their lists hold. It is shown with the witness put in, from what is given of the lists alone.
+- A premise about another field is taken for true with `with everywhere(...)` around the word, with its example, and
+  is printed after the "there is" line. A premise around the word may not name a chosen field.
+- What is taken for true of the motion and names a chosen field names something that moves too.
+- No other theorem can build on it yet. A theorem that the statement inside builds on may take a claimed premise,
+  word for word at the same points.
+
+See [the limits](limits.md#numbers-the-same-for-all) and [ADR 121](../../adr/0121-fields-known-to-exist.md).
+
+## Questions
+
+A question is posed before anyone knows its answer. `whether(claim, ...)` asks whether a claim holds
+in every case that meets what is given, and answers it on one side: `yes=True` shows the claim, as
+`show` does, and `no=[(x, 1)]` gives an exact point that meets what is given and every declared bound,
+at which the claim fails (`no=True` searches for one):
+
+```python totum
+x = unknown("x")
+
+
+@theorem
+def the_cubic_stays_above_zero():
+    with given(x >= 1):
+        return whether(x**3 - 3 * x + 3 >= 0, yes=True, using=[x - 1])
+
+
+@theorem
+def the_cubic_dips_below_zero():
+    with given(x >= 1):
+        return whether(x**3 - 3 * x + 1 >= 0, no=[(x, 1)])
+```
+
+The second checker prints the words of the question, which are the same whichever side is shown, and
+then the side, in one more line:
+
+```text
+the_cubic_dips_below_zero
+  given: x - 1 >= 0
+  the question, whether in every case: -3 * x + x**3 + 1 >= 0
+  answer: no, as it fails at the point x = 1, which meets all that is given
+```
+
+Inside `stated`, `whether(claim)` poses the question and answers nothing: it prints the same lines but
+the last, so they can be pinned, and either answer taken later. The second checker forms the other
+side of the claim itself, and takes only a proof of the claim, or a point at which it fails, as an
+answer. A question is not a fact that another proof may use; use the theorem that shows its side.
+It is about numbers, with one claim, and no unknown with a bound below or a range, so far
+([ADR 118](../../adr/0118-either-side-of-a-question.md)).
+
 ## What a result rests on
 
 Not every claim that passes is equally strong. `totum` counts the claims that rest on more than the numbers

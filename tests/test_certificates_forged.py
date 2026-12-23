@@ -192,6 +192,16 @@ _STATEMENT_CASES = [
         "the box and point must cover each moving coordinate exactly once",
     ),
     (
+        "lasts_for",
+        "x, s, h = unknown('x'), unknown('s'), unknown('h')\n"
+        "@theorem\ndef it():\n    with given(h > 0):\n"
+        "        return lasts_for(h, [(x, -x), (s, 1)], clock=s, box=[(x, 0, 1)],"
+        " always=[x > 0], never_falls=[1 - x >= 0], at_end=[x > 0])\n",
+        "box",
+        [],
+        "a box bounds each unknown that moves, but the clock",
+    ),
+    (
         "periodic_orbit",
         "x, y = unknown('x'), unknown('y')\n"
         "radial = 1 - x**2 - y**2\n"
@@ -240,6 +250,18 @@ _STATEMENT_CASES = [
         "endings",
         [],
         "ending",
+    ),
+    (
+        "goes",
+        "x, a = unknown('x'), unknown('a')\nmotion = [(x, 1)]\n"
+        "far = ending('gets there', says(once=[x >= 0]))\n"
+        "@theorem\ndef arrives():\n"
+        "    return happens(x >= 0, motion, counts_down=-x, by=1)\n"
+        "@theorem\ndef it():\n"
+        "    return goes(motion, start=[x == a], ways=[far], by=answers(far, [arrives]))\n",
+        ("by", "says", 0, "links"),
+        [],
+        "it has to say what it waits for",
     ),
     (
         "no_closed_orbit",
@@ -321,6 +343,13 @@ _STATEMENT_CASES = [
         "witness does not meet every given",
     ),
     (
+        "whether",
+        "x = unknown('x')\n@theorem\ndef it():\n    return whether(x**2 >= 0, yes=True)\n",
+        ("answer", "side"),
+        "no",
+        "a side no is an exact point",
+    ),
+    (
         "emerges",
         "x, th, u = unknown('x'), unknown('th'), unknown('u')\n@theorem\ndef it():\n"
         "    with given(x > 0):\n"
@@ -344,6 +373,14 @@ _STATEMENT_CASES = [
         ("links", 1, "statement"),
         "2",
         "no such statement yet",
+    ),
+    (
+        "same_for_all",
+        "k, C = unknown('k', above=0), unknown('C')\n@theorem\ndef it():\n"
+        "    return same_for_all([(C, 1 / k)], of=[k], show=lambda: show(C * k - 1 >= 0))\n",
+        ("choice", 0, 0),
+        [["2", []]],
+        "a given is not the formula of its number",
     ),
 ]
 
@@ -423,6 +460,28 @@ _BOX_ROOT = """\
 x, y = unknown("x"), unknown("y")
 box = root_in([x * y - 2, x - 1], [y, x], [(19/10, 21/10), (9/10, 11/10)])
 r, s = box.coordinates
+"""
+
+_EVERYWHERE = """\
+x, y, eps = unknown('x'), unknown('y'), unknown('eps')
+F = field('F', '1', of=[y], order=1)
+@theorem
+def it():
+    with given(eps > 0):
+        with everywhere([F(y)**2 <= eps**2], at=[y], example=[(F, 0)]):
+            return lasts([(x, -x + F(x))], [4 * eps**2 - x**2 > 0])
+"""
+_DIFFERENTIATED = """\
+q, p, J, s, a, b = (unknown(name) for name in ('q', 'p', 'J', 's', 'a', 'b'))
+H = field('H', '1', of=[a, b], order=2)
+K = field('K', '1', of=[s], order=2)
+P = field('P', '1', of=[a, b], order=2)
+@theorem
+def it():
+    rates = [(q, partial(H(q, p), p)), (p, -partial(H(q, p), q))]
+    with everywhere([H(a, b) == K(P(a, b))], at=[a, b],
+                    example=[(H, a**2 + b**2), (K, s), (P, a**2 + b**2)]):
+        return lasts(rates, [], never_falls=[J - P(q, p) >= 0, P(q, p) - J >= 0])
 """
 
 # Source, path to the operand (empty removes the step), forged value, and replay error.
@@ -642,6 +701,18 @@ _WRITER_STEPS: dict[str, tuple[str, tuple[int, ...], Any, str]] = {
         (2,),
         5,
         "no such box equation",
+    ),
+    "at_point": (
+        _EVERYWHERE,
+        (3,),
+        [[["2", []]]],
+        "a premise at that point needs a jet that is not an atom here",
+    ),
+    "differentiated": (
+        _DIFFERENTIATED,
+        (3,),
+        [],
+        "an equation is differentiated by points of its premise",
     ),
 }
 

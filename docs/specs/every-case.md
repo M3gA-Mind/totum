@@ -61,6 +61,7 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `change(formula, [(x, v), (v, a)])` | how fast a formula changes, if `x` changes at the rate `v`, and `v` at `a` |
 | `lasts(rates, always=[...], never_falls=[...])` | [what is true at the start is true at every later time](every-case/lasts.md) |
 | `event(steps, when=[...])` | [a sudden change](every-case/lasts.md#through-sudden-changes), such as a bounce, for `lasts` to take in `events=[...]` |
+| `event(steps, first=g >= 0)` | [an event that has to happen](every-case/lasts.md#events-that-have-to-happen-and-clocks-that-start-again), each time `g` comes up to 0, so that a clock it starts again is the time since the last one |
 | `reasons(rates, always=[...], start=[...])` | [looks for](discovery.md) what `lasts` needs in `never_falls` |
 | `reaches(rates, start=[...], goal=[...], within=2)` | [follows](orbits.md) every motion from a box, in steps with a bound on each error |
 | `encloses(rates, start=[...], time=1, always=[...])` | [holds](flows.md) the one motion from an exact start in boxes, for a stretch of time |
@@ -71,9 +72,11 @@ bodies keep their energy, whatever they weigh and wherever they are.
 | `show(claim, using=[a, b], rates=..., start=[...])` | [a comparison at the last moment](every-case/joining.md#what-each-proof-contributes) of a chain of motion proofs |
 | `settles_at(formula, rates, at=[...], within=e, lyapunov=V, box=[...], always=[...])` | [a bounded polynomial motion approaches a named equilibrium](every-case/in-the-end.md#approach-a-named-equilibrium) |
 | `joined([a, b], rates, start=[...], always=[...])` | [theorems about one motion, put together](every-case/joining.md), with each join checked |
+| `follow(name, rates, of=[...], start=[...], clock=s, until=g >= 0)`, `ends(...)` | [numbers that a motion defines](every-case/numbers-a-motion-defines.md), such as how long a ball is in the air, as functions of the start, with their derivatives |
 | `joined([a, b], rates, once=[...], by=(t, T))`, `joined([a], rates, once=[...], first=g >= 0)` | [a moment by a deadline, or the first moment of something](every-case/joining.md#by-a-deadline-and-the-first-moment-of-something) |
 | `comes_back(theorem, rates, clock=t)` | [a motion that is back where it began](rounds.md) goes round for ever |
 | `tells(rates, start=[...], endings=[...], method=...)` | [one method](methods.md) says how a motion ends, for every exact start, and always stops |
+| `goes(rates, start=[...], ways=[...], assuming=[...], by=...)` | [each motion goes one of some ways](goes.md) for the rest of its life, with no method |
 | `theorem.where([(x, 2 * y)])` | a theorem with [formulas in for its unknowns](every-case/joining.md#formulas-for-unknowns), for `joined` and for `using` |
 | `gronwall(g, rates, grows_by=K, adds=c, starts_below=a, growth=E, total=W)` | [how fast two motions drift apart](growth.md): if `g' <= K g + c`, then `g < a E + W` |
 | `lift_angle(x, z, rates, theta, throughout=[...])` | [an angle that moves with a point](angle-lift.md) that stays off the origin: a match `x = e cos theta`, `z = e sin theta` at the start lasts |

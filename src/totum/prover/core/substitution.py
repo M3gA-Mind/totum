@@ -124,6 +124,11 @@ def _one_put_in(
         return Unknown(
             one.top, one.below, _PLAIN, one.never_negative, one.pieces, one.everywhere, one.needs
         )
+    if name.follow is not None:
+        applied = name.follow
+        arguments = tuple(_replaced(arg, by, with_e) for arg in applied.arguments)
+        value = applied.definition._entry(applied.unknown, applied.by, arguments)
+        return Unknown(value.top, {}, _PLAIN, needs=value.needs)
     if name.jet is not None and specialize_jets:
         jet = name.jet
         arguments = tuple(_replaced(arg, by, with_e, specialize_jets=True) for arg in jet.arguments)

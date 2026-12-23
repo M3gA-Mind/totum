@@ -17,10 +17,19 @@ if TYPE_CHECKING:
 
     from totum.prover.core.cases import _Case
     from totum.prover.core.claims import Claim
+    from totum.prover.core.fields import Field
+    from totum.prover.core.premises import Premise
     from totum.prover.core.state import _Name
     from totum.prover.core.unknowns import Unknown
     from totum.prover.motions.eventually import InProportion
     from totum.prover.proofs import Proof
+
+
+def _everywhere_now() -> tuple[Premise, ...]:
+    """What the open `everywhere` blocks take for true at every point."""
+    from totum.prover.core.state import _now
+
+    return tuple(_now.everywhere)
 
 
 def _given_witness() -> _Case | None:
@@ -98,7 +107,7 @@ class Shown:
     is true, if there is one. Its last two proofs are that `-g >= 0` at the start, and that `g`
     has a value at every moment."""
     steps: Steps | None = None
-    links: tuple[Link, ...] = ()
+    links: tuple[Link | Assumption, ...] = ()
     initial: tuple[Claim, ...] = ()
     """For "repeats": the claims proved at step zero, with the initial formulas substituted."""
     path: object = None
@@ -107,10 +116,14 @@ class Shown:
     """Axis, level, and interval of a certified planar return."""
     events: tuple[Jump, ...] = ()
     """For `lasts`: the events that the motion may have, between its flights."""
+    so_when: tuple[Claim, ...] = ()
+    """For `lasts`: the claims of `always` after `start` are said only where all of these are."""
     limits: Mapping[int, Unknown] = field(default_factory=dict)
     """Each in terms of those before it."""
     settling: Settling | None = None
     convergence: Convergence | None = None
+    stretch: Stretch | None = None
+    """For "lasts_for": its clock, how long it lasts, its box, and what keeps it there."""
     on: Claim | None = None
     """For "cases": the comparison that the first proof takes for true, and the second for false."""
     each: tuple[Claim, ...] = ()
@@ -124,11 +137,18 @@ class Shown:
     back: Shown | None = None
     """For "comes_back": what says that the motion is where it began, at a later moment."""
     parts: tuple[Shown, ...] = ()
-    """For "handover": the motion that is followed first, and the one that goes on from its goal."""
+    """For "handover": the motion that is followed first, and the one that goes on from its goal.
+    For "whether": the statement that shows the side of the question."""
     endings: tuple[Any, ...] = ()
-    """For "tells": the answers that the method may give, each an `Ending` of `methods.py`."""
+    """For "tells": the answers that the method may give, each an `Ending` of `methods.py`. For
+    "goes": the ways that the motion may go."""
     method: object = None
-    """For "tells": the `Method` of `methods.py`, with its proofs."""
+    """For "tells": the `Method` of `methods.py`, with its proofs. For "goes": how it is shown, a
+    record of `goes.py`."""
+    assuming: tuple[Any, ...] = ()
+    """For "goes": what it assumes of each motion, each an `Ending` of `methods.py`, unnamed."""
+    exact: bool = False
+    """For "goes": that it speaks only of fractions for what is fixed."""
     open: str = ""
     """What is still to be shown, if this was stated in `stated` and not shown. It has no proofs
     then, and what builds on it rests on it."""
@@ -144,6 +164,32 @@ class Shown:
     """Simultaneous polynomial witnesses for the bound unknowns of an existential claim."""
     refuted: Shown | None = None
     """For a refutation, the earlier statement the point makes false."""
+    tangent: tuple[tuple[int, int, Unknown], ...] = ()
+    """For "joined" of a `tangent`: each unknown, its derivative in the start, and the direction."""
+    inner: Shown | None = None
+    """For `same_for_all`: the statement that its `show` made, with each formula given. Nothing
+    builds on it, and its own fields say nothing: what it says is in this one."""
+    chosen: tuple[tuple[int, tuple[int, ...]], ...] = ()
+    """For `same_for_all`: each number, in order, with the unknowns of its list."""
+    choice: tuple[tuple[Unknown, Claim], ...] = ()
+    """For `same_for_all` that is shown: the formula of each number, in the order of `chosen`,
+    with the claim `number == formula` that `inner` is given. `proofs` shows what is claimed of
+    the numbers, with the formulas put in."""
+    fields_chosen: tuple[tuple[Field, tuple[int, ...]], ...] = ()
+    """For `same_for_all`: each field that it says there is, in order, with the unknowns of its
+    list, beside its coordinates (ADR 121)."""
+    field_choice: tuple[tuple[Unknown, Premise], ...] = ()
+    """For `same_for_all` that is shown: the witness of each field, in the order of
+    `fields_chosen`, with the premise `F(y) == W(y)` at every point that `inner` takes for true."""
+    field_proofs: tuple[tuple[tuple[Claim, ...], tuple[Proof, ...]], ...] = ()
+    """For `same_for_all` that is shown: for each premise of `inner` that is claimed of what is
+    chosen, in order, where it holds with the witnesses put in, and a proof of each of its claims
+    so, from what is given of the lists alone and that."""
+    everywhere: tuple[Premise, ...] = field(default_factory=_everywhere_now, kw_only=True)
+    """What is taken for true at every point, of the fields of a motion (ADR 113)."""
+    side: str = ""
+    """For "whether": "yes" or "no", the side of the question that the one statement in `parts`
+    shows. Empty for a question that is stated and open."""
 
     def __post_init__(self) -> None:
         """Refuse a premise about partial derivatives under a rule that cannot write it down.
@@ -158,6 +204,106 @@ class Shown:
                 "claims do not take one"
             )
 
+        if self.everywhere:
+            self._ask_premises()
+        self._ask_defined_numbers()
+        if self.rule not in FIELDS_IN_MOTION and (self.rates is not None or self.rule == "repeats"):
+            said = [*self.given, *self.always, *self.start, *self.throughout, *self.goal]
+            # The ways of `goes`, and what it assumes, are what it says too.
+            said += [
+                claim
+                for one in (*self.endings, *self.assuming)
+                for part in one.parts
+                for claim in part.claims()
+            ]
+            formulas = [*(self.rates or {}).values(), *(claim.of for claim in said)]
+            if any(one.has_field for one in formulas):
+                raise ChemError(
+                    f"a field is not taken in a motion under the rule '{self.rule}' yet; only "
+                    f"{', '.join(FIELDS_IN_MOTION)} take one"
+                )
+
+    def _ask_defined_numbers(self) -> None:
+        """Refuse a number that a motion defines outside a claim about numbers, or in what is given.
+
+        `certificates/` asks the same (ADR 119): it is for claims about numbers alone, so far, and
+        the unknowns and arguments of its motion are in no other part of the statement.
+        """
+        from totum.prover.core.unknowns import _all_names_in, _parts_of
+
+        said = [*self.given, *self.always, *self.start, *self.throughout, *self.goal]
+        formulas = [*(self.rates or {}).values(), *(claim.of for claim in said)]
+        names = _all_names_in(*(part for one in formulas for part in _parts_of(one)))
+        defined = [name for name in names if name.follow is not None]
+        if not defined:
+            return
+        if self.rule not in ("numbers", *NUMBERS_IN_RATES):
+            raise ChemError(
+                "a number that a motion defines is only for a claim about numbers, with `show`, "
+                f"and the rates of {', '.join(NUMBERS_IN_RATES)}, so far, and not for the rule "
+                f"'{self.rule}'"
+            )
+        if self.rule != "numbers":
+            claims = [claim.of for claim in said] + [
+                one
+                for jump in self.events
+                for one in (*jump.steps.values(), *(c.of for c in jump.when))
+            ]
+            _refuse_numbers_said(claims)
+            if any(name.follow.by is not None for name in defined):  # type: ignore[union-attr]
+                raise ChemError(
+                    "a derivative of a number that a motion defines is in no rate: it needs a "
+                    "motion of order 2, so far"
+                )
+        own = {
+            one.number
+            for name in defined
+            for one in (*name.follow.definition.unknowns, *name.follow.definition.arguments)  # type: ignore[union-attr]
+        }
+        if any(name.number in own for name in names):
+            raise ChemError(
+                "the unknowns and arguments of a motion that defines numbers are its own: speak of "
+                "its numbers at other formulas"
+            )
+
+    def _ask_premises(self) -> None:
+        """Refuse a premise at every point that this rule cannot write, or that is not fresh."""
+        from totum.prover.core.unknowns import _all_names_in, _parts_of
+
+        if self.rule not in FIELDS_IN_MOTION:
+            raise ChemError(
+                f"what holds at every point is for a motion of {', '.join(FIELDS_IN_MOTION)}, "
+                f"and not for the rule '{self.rule}'; show a claim about numbers outside the "
+                "`everywhere` block"
+            )
+        said = [*self.given, *self.always, *self.start, *self.throughout, *self.goal]
+        formulas = [*(self.rates or {}).values(), *(claim.of for claim in said)]
+        formulas += [
+            one
+            for jump in self.events
+            for one in (*jump.steps.values(), *(c.of for c in jump.when))
+        ]
+        named = {
+            name.number for name in _all_names_in(*(p for f in formulas for p in _parts_of(f)))
+        }
+        named |= set(self.rates or {})
+        if any(claim.of.has_field for claim in self.given):
+            raise ChemError(
+                "with what holds at every point, what is given is about no field: say it in "
+                "`everywhere`"
+            )
+        for premise in self.everywhere:
+            points = {name.number for name in premise.at}
+            if points & named:
+                raise ChemError(
+                    "a point of `everywhere` is an unknown that the motion claim does not speak of"
+                )
+            inside = {
+                name.number for one in premise.formulas() for name in _all_names_in(*_parts_of(one))
+            }
+            if (inside - points) & set(self.rates or {}):
+                raise ChemError("what holds at every point is about what never changes")
+
     def witness_assignments(self) -> list[str]:
         """Show each choice made by a witness, in the prover's notation."""
         from totum.prover.core.state import _names
@@ -165,6 +311,35 @@ class Shown:
         if self.witness_case is not None:
             return [f"{_names[n].text} = {value}" for n, value in self.witness_case.items()]
         return [f"{_names[n].text} = {term}" for n, term in self.witness_terms.items()]
+
+
+FIELDS_IN_MOTION = ("lasts", "happens", "hits", "eventually", "joined", "tells")
+"""The rules about a motion that take a field in their rates and claims, as `certificates/` does."""
+
+
+def _refuse_numbers_said(formulas: Iterable[object]) -> None:
+    """Refuse a number that a motion defines in what a motion statement says, as `certificates/`.
+
+    It may be in the rates (ADR 119, Decision 5), but not in a claim, a start, or an event: no
+    exact start can be worked out at which such a claim holds, and nothing argues for it yet.
+    """
+    from totum.prover.core.claims import Claim
+    from totum.prover.core.unknowns import _all_names_in, _parts_of
+
+    parts = [
+        part
+        for one in formulas
+        for part in _parts_of(one.of if isinstance(one, Claim) else one)  # type: ignore[arg-type]
+    ]
+    if any(name.follow is not None for name in _all_names_in(*parts)):
+        raise ChemError(
+            "a number that a motion defines is in the rates of a motion, and not in what is said "
+            "of it, so far"
+        )
+
+
+NUMBERS_IN_RATES = ("lasts", "happens", "hits", "eventually", "joined")
+"""The rules whose rates may have numbers that a motion defines, as `certificates/` takes them."""
 
 
 ABOUT_NUMBERS = ("numbers", "cases")
@@ -230,6 +405,27 @@ class Convergence:
 
 
 @dataclass(frozen=True)
+class Stretch:
+    """What `lasts_for` was told: the clock, the time, the box, and the `lasts` that keeps it.
+
+    `smooth` shows from `given`, the box, and the clock between 0 and `until` that each root or
+    log in the rates is of what is above zero; `smooth_given` is what it was given.
+    """
+
+    clock: int
+    until: Unknown
+    box: Mapping[int, tuple[Unknown, Unknown]]
+    invariant: Shown
+    long: Proof
+    inside: tuple[Proof, ...]
+    """That each face of the box follows from `given` and the start, without the motion."""
+    smooth: tuple[Proof, ...]
+    smooth_given: tuple[Claim, ...]
+    end_given: tuple[Claim, ...]
+    """What the proofs of what is so at the end were given: the clock is `until` among it."""
+
+
+@dataclass(frozen=True)
 class Jump:
     """An event that `lasts` was given: what it makes of the unknowns, and what holds before it.
 
@@ -241,6 +437,16 @@ class Jump:
     when: tuple[Claim, ...]
     proofs: tuple[Proof, ...]
     case: _Case
+    level: Unknown | None = None
+    """If the event has to happen: g, for the first moment at which g >= 0."""
+    below: Claim | None = None
+    """For such an event: that g is not above zero, which each proof about a flight may take."""
+    value: Proof | None = None
+    """For such an event: that g and its change have a value at every moment of a flight."""
+    leaves: tuple[tuple[Claim, Proof], ...] = ()
+    """For such an event: that g is below zero just after it. Each claim is of the state before
+    the event, and its proof is of the claim about what the event makes of that state: g below
+    zero, or g not above zero and its change below zero."""
 
 
 @dataclass(frozen=True, eq=False)
@@ -266,6 +472,20 @@ class Link:
     """In a join with `by`, for a theorem that waits: that its deadline is not after that one."""
 
 
+@dataclass(frozen=True, eq=False)
+class Assumption:
+    """A link of the `joined` that shows a part of a way of `goes`: one part of an assumption.
+
+    `which` is the assumption and its part, by their places. `each` has what is put in for each
+    number of its `for_each`, and `known` what was true at every moment when it was reached, which
+    may say why each has a value.
+    """
+
+    which: tuple[int, int]
+    each: Mapping[int, Unknown]
+    known: tuple[Claim, ...] = ()
+
+
 def _about_motion(
     rule: str,
     rates: Mapping[int, Unknown],
@@ -277,7 +497,7 @@ def _about_motion(
     goal: Iterable[Claim] = (),
     proofs: Iterable[Proof | InProportion] = (),
     counts: tuple[Unknown, Unknown] | None = None,
-    links: Iterable[Link] = (),
+    links: Iterable[Link | Assumption] = (),
     at_once: bool = False,
     events: Iterable[Jump] = (),
     limits: Mapping[int, Unknown] | None = None,
@@ -288,6 +508,7 @@ def _about_motion(
     convergence: Convergence | None = None,
     by: tuple[Unknown, Unknown] | None = None,
     first: tuple[Claim, Claim] | None = None,
+    so_when: Iterable[Claim] = (),
 ) -> Shown:
     """Build the common record for a theorem about a motion."""
     return Shown(
@@ -311,4 +532,5 @@ def _about_motion(
         by=by,
         first=first,
         convergence=convergence,
+        so_when=tuple(so_when),
     )

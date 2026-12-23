@@ -185,6 +185,36 @@ class Kept:
 
 
 @dataclass(frozen=True, eq=False)
+class AtPoint:
+    """A claim of a premise that holds at every point, at one point (ADR 113).
+
+    `at` has a formula for each point of the premise, and `where` a proof that each claim of where
+    it holds is true there. With `axes`, it is an equation of the premise differentiated by those
+    points first (ADR 114), which is `derived`, before the formulas are put in.
+    """
+
+    premise: object
+    which: int
+    axes: tuple[_Name, ...]
+    at: tuple[Unknown, ...]
+    where: tuple[Proof, ...]
+    derived: Unknown
+
+
+@dataclass(frozen=True, eq=False)
+class Ended:
+    """A fact of a step about numbers that a motion defines: `ends`, `at_end`, or a derivative.
+
+    `step` is what the writer writes (`motions/follows.py`), `which` the place of this fact among
+    those that it gives, and `valued` the names that have a value once it is taken (ADR 119).
+    """
+
+    step: object
+    which: int
+    valued: frozenset[int]
+
+
+@dataclass(frozen=True, eq=False)
 class ByRates:
     """A claim is that something is not zero, and a rate of the motion divides by it."""
 

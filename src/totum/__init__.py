@@ -99,7 +99,14 @@ from totum.language.chemistry import (
 )
 from totum.language.laws import Law, law
 from totum.language.programs import Main, main
-from totum.language.theorems import Theorem, sorry, stated, theorem
+from totum.language.theorems import (
+    Theorem,
+    claimed_everywhere,
+    same_for_all,
+    sorry,
+    stated,
+    theorem,
+)
 from totum.language.things import Thing, sample, thing
 from totum.language.values import exact, pulled_back
 from totum.laws.reductions import Reduction, reduction
@@ -108,6 +115,7 @@ from totum.motions.centres import emerges
 from totum.motions.comebacks import comes_back
 from totum.motions.discovery import kept, reasons, rising
 from totum.motions.flows import encloses, enclosure
+from totum.motions.goes import either, either_fixed, goes
 from totum.motions.hopf import hopf_at
 from totum.motions.joins import handed_over, joined
 from totum.motions.linear_motions import (
@@ -120,7 +128,7 @@ from totum.motions.linear_motions import (
     linear_motion,
 )
 from totum.motions.method_proofs import tells
-from totum.motions.methods import answers, asks, ending, goes_by, goes_on, says
+from totum.motions.methods import answers, asks, ending, goes_by, goes_on, moves_on, says
 from totum.motions.orbits import arrival, reaches
 from totum.motions.periodic import periodic_orbit
 from totum.motions.stability import (
@@ -161,17 +169,22 @@ from totum.numbers.unit_parsing import measured, quantity
 from totum.numbers.units import Quantity
 from totum.prover import (
     Field,
+    Follow,
     Motion,
     Unknown,
     abs_wave_integral,
     angle,
+    at_end,
     by_parts,
     change,
+    ends,
     event,
     eventually,
+    everywhere,
     exact_log,
     field,
     first_order,
+    follow,
     for_each_n,
     given,
     greatest,
@@ -182,6 +195,7 @@ from totum.prover import (
     integral,
     integral_substitution,
     lasts,
+    lasts_for,
     least,
     lift_angle,
     measured_unknown,
@@ -195,8 +209,10 @@ from totum.prover import (
     settles,
     settles_at,
     show,
+    tangent,
     there_is,
     unknown,
+    whether,
     whole_turn,
 )
 from totum.prover.complex_gamma import complex_gamma, gamma_axis_norm, gamma_integral
@@ -218,6 +234,7 @@ __all__ = [
     "FarkasCertificate",
     "Field",
     "FiniteStates",
+    "Follow",
     "Gene",
     "Genotype",
     "Genotypes",
@@ -270,6 +287,7 @@ __all__ = [
     "arrival",
     "arrow",
     "asks",
+    "at_end",
     "at_most",
     "atan",
     "balance",
@@ -295,6 +313,7 @@ __all__ = [
     "check_routh_hurwitz_certificate",
     "check_stability_certificate",
     "check_state_certificate",
+    "claimed_everywhere",
     "clockwise",
     "comes_back",
     "complex_gamma",
@@ -317,15 +336,19 @@ __all__ = [
     "dna",
     "dot",
     "double",
+    "either",
+    "either_fixed",
     "electron",
     "emerges",
     "encloses",
     "enclosure",
     "ending",
+    "ends",
     "erf",
     "essential",
     "event",
     "eventually",
+    "everywhere",
     "exact",
     "exact_log",
     "exchange",
@@ -338,6 +361,7 @@ __all__ = [
     "finite_states",
     "first_order",
     "fit",
+    "follow",
     "for_each_n",
     "formula",
     "fresnel",
@@ -347,6 +371,7 @@ __all__ = [
     "gamma_median",
     "geometric_sum",
     "given",
+    "goes",
     "goes_by",
     "goes_on",
     "greatest",
@@ -366,6 +391,7 @@ __all__ = [
     "joined",
     "kept",
     "lasts",
+    "lasts_for",
     "law",
     "least",
     "left_kernel",
@@ -384,6 +410,7 @@ __all__ = [
     "medium",
     "molecule",
     "motion",
+    "moves_on",
     "network",
     "no_atp_cycle",
     "no_closed_orbit",
@@ -427,6 +454,7 @@ __all__ = [
     "root_in",
     "rule",
     "same_bonds",
+    "same_for_all",
     "sample",
     "says",
     "settles",
@@ -445,6 +473,7 @@ __all__ = [
     "stated",
     "sum_prefix",
     "tan",
+    "tangent",
     "tanh",
     "taylor_bound",
     "tells",
@@ -460,6 +489,7 @@ __all__ = [
     "use",
     "vector",
     "weakly_producible",
+    "whether",
     "whole_turn",
     "without",
     "world",

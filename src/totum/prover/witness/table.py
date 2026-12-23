@@ -15,6 +15,7 @@ from typing import Any
 
 from totum.certificates import Atom, Jet
 from totum.certificates.atoms import _COMPLEX_GAMMA, _GAMMA_INTEGRALS
+from totum.certificates.atoms import Follow as FollowAtom
 from totum.certificates.formulas import _vanishes
 from totum.certificates.polynomials import _add, _power, _times
 from totum.errors import ChemError
@@ -77,6 +78,11 @@ class _Table:
         self._places: dict[int, _Place] = {}
         self._fields: dict[Field, str] = {}
         self._here: set[int] = set()
+        self.premises: tuple[object, ...] = ()
+        """What the statement takes for true at every point, which `at_point` names by number."""
+        self.definitions: list[Any] = []
+        """The motions that define the numbers of the statement, as `follow` made them."""
+        self._follows: list[dict[str, Any]] = []
 
     def _place(self, name: _Name) -> _Place:
         """Where a name goes among others: unknowns as they were made, then what is made of them.
@@ -93,6 +99,8 @@ class _Table:
             return (0, name.number)
         if name.jet is not None:
             return (1, "jet", name.number)
+        if name.follow is not None:
+            return (1, "follow", name.number)
         if name.complex_rule is not None:
             rule = name.complex_rule
             return (
@@ -168,8 +176,50 @@ class _Table:
             label = f"{text} #{index}"
         return label
 
+    def definition(self, definition: Any) -> int:
+        """The place of a motion that defines numbers, which is written down if it was not."""
+        for index, one in enumerate(self.definitions):
+            if one is definition:
+                return index
+        unknowns = [self.name(one) for one in definition.unknowns]
+        arguments = [self.name(one) for one in definition.arguments]
+        record = {
+            "name": definition.name,
+            "unknowns": unknowns,
+            "of": arguments,
+            "rates": [_data(self.formula(definition.rates[n])) for n in definition.rates],
+            "start": [_data(self.formula(definition.start[n])) for n in definition.rates],
+            "clock": self.name(definition.clock),
+            "until": _data(self.formula(definition.until)),
+        }
+        if definition.timed:
+            record["timed"] = True
+        if definition.tangents:
+            record["tangents"] = [
+                [self.name(_names[x]), i, self.name(_names[w])] for x, i, w in definition.tangents
+            ]
+        self.definitions.append(definition)
+        self._follows.append(record)
+        return len(self.definitions) - 1
+
+    def follows(self) -> list[dict[str, Any]]:
+        """The motions that define numbers, as `json` can write them."""
+        return self._follows
+
     def name(self, name: _Name) -> int:
         """The atom for a name: an unknown, a root, one over something, or an integral."""
+        if name.follow is not None:
+            if name.number not in self._names:
+                applied = name.follow
+                index = self.definition(applied.definition)
+                args = tuple(self.formula(arg) for arg in applied.arguments)
+                x = applied.definition.unknowns[applied.unknown]
+                place = FollowAtom(index, applied.unknown, applied.by)
+                label = f"{applied.definition.name}.{x.text}"
+                self._names[name.number] = self._new(
+                    Atom("follow", label, members=args, follow=place), name
+                )
+            return self._names[name.number]
         if name.jet is not None:
             if name.number not in self._names:
                 jet = name.jet
@@ -569,6 +619,18 @@ class _Table:
                             "index": list(jet.index),
                             "result_dimension": list(jet.result_dimension),
                         }
+                    }
+                )
+            elif atom.follow is not None:
+                follow = atom.follow
+                found.append(
+                    {
+                        "follow": [
+                            follow.definition,
+                            follow.unknown,
+                            [_data(arg) for arg in atom.members],
+                            follow.by,
+                        ]
                     }
                 )
             elif atom.kind == "box_root":

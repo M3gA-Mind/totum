@@ -45,6 +45,7 @@ from totum.prover import (
     set_aside,
     show,
 )
+from totum.prover.core.placement import _builds_on_none
 from totum.prover.motion import Shown
 from totum.prover.witness.book import Book
 from totum.prover.witness.table import NotWritten
@@ -486,13 +487,20 @@ def _prove_bound(
     source = placed.of
     if not isinstance(source, Theorem) or source.evidence.sorry:
         raise ChemError("the proof must be a theorem with no open steps")
+    _builds_on_none(source.name, source.shown, "reduction")
     motion = tuple(
         statement
         for statement in source.shown
         if isinstance(statement, Shown) and statement.rates is not None
     )
+    # What a `lasts` says only at the moments of its `when` is no invariant.
     invariants = tuple(
-        claim for statement in motion if not statement.goal for claim in statement.always
+        claim
+        for statement in motion
+        if not statement.goal
+        for claim in (
+            statement.always[: len(statement.start)] if statement.so_when else statement.always
+        )
     )
     if not invariants:
         raise ChemError("proof= must show invariants from the start of the motion")

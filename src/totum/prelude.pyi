@@ -47,6 +47,7 @@ from totum import Field as Field
 from totum import FiniteStates as FiniteStates
 from totum import Fl as Fl
 from totum import Fm as Fm
+from totum import Follow as Follow
 from totum import Fr as Fr
 from totum import Ga as Ga
 from totum import Gd as Gd
@@ -185,6 +186,7 @@ from totum import arrival as arrival
 from totum import arrow as arrow
 from totum import asks as asks
 from totum import aspirin as aspirin
+from totum import at_end as at_end
 from totum import at_most as at_most
 from totum import atan as atan
 from totum import balance as balance
@@ -218,6 +220,7 @@ from totum import check_routh_hurwitz_certificate as check_routh_hurwitz_certifi
 from totum import check_stability_certificate as check_stability_certificate
 from totum import check_state_certificate as check_state_certificate
 from totum import chlorine as chlorine
+from totum import claimed_everywhere as claimed_everywhere
 from totum import clockwise as clockwise
 from totum import comes_back as comes_back
 from totum import complex_gamma as complex_gamma
@@ -240,11 +243,14 @@ from totum import distance_squared as distance_squared
 from totum import dna as dna
 from totum import dot as dot
 from totum import double as double
+from totum import either as either
+from totum import either_fixed as either_fixed
 from totum import electron as electron
 from totum import emerges as emerges
 from totum import encloses as encloses
 from totum import enclosure as enclosure
 from totum import ending as ending
+from totum import ends as ends
 from totum import erf as erf
 from totum import essential as essential
 from totum import ethane as ethane
@@ -252,6 +258,7 @@ from totum import ethanol as ethanol
 from totum import ethylene as ethylene
 from totum import event as event
 from totum import eventually as eventually
+from totum import everywhere as everywhere
 from totum import exact as exact
 from totum import exact_log as exact_log
 from totum import exchange as exchange
@@ -265,6 +272,7 @@ from totum import finite_states as finite_states
 from totum import first_order as first_order
 from totum import fit as fit
 from totum import fluorine as fluorine
+from totum import follow as follow
 from totum import for_each_n as for_each_n
 from totum import formaldehyde as formaldehyde
 from totum import formula as formula
@@ -276,6 +284,7 @@ from totum import gamma_median as gamma_median
 from totum import geometric_sum as geometric_sum
 from totum import given as given
 from totum import glucose as glucose
+from totum import goes as goes
 from totum import goes_by as goes_by
 from totum import goes_on as goes_on
 from totum import greatest as greatest
@@ -302,6 +311,7 @@ from totum import isobutane as isobutane
 from totum import joined as joined
 from totum import kept as kept
 from totum import lasts as lasts
+from totum import lasts_for as lasts_for
 from totum import law as law
 from totum import least as least
 from totum import left_kernel as left_kernel
@@ -322,6 +332,7 @@ from totum import methane as methane
 from totum import methanol as methanol
 from totum import molecule as molecule
 from totum import motion as motion
+from totum import moves_on as moves_on
 from totum import network as network
 from totum import nitric_acid as nitric_acid
 from totum import nitric_oxide as nitric_oxide
@@ -374,6 +385,7 @@ from totum import root_between as root_between
 from totum import root_in as root_in
 from totum import rule as rule
 from totum import same_bonds as same_bonds
+from totum import same_for_all as same_for_all
 from totum import sample as sample
 from totum import says as says
 from totum import settles as settles
@@ -396,6 +408,7 @@ from totum import sulfur_trioxide as sulfur_trioxide
 from totum import sulfuric_acid as sulfuric_acid
 from totum import sum_prefix as sum_prefix
 from totum import tan as tan
+from totum import tangent as tangent
 from totum import tanh as tanh
 from totum import taylor_bound as taylor_bound
 from totum import tells as tells
@@ -413,6 +426,7 @@ from totum import use as use
 from totum import vector as vector
 from totum import water as water
 from totum import weakly_producible as weakly_producible
+from totum import whether as whether
 from totum import whole_turn as whole_turn
 from totum import without as without
 from totum import world as world

@@ -178,6 +178,25 @@ The Python `read()` function and `check(data)` still return and check ordinary i
 | `floor`, atom, `below` or `above` | that `P - f >= 0`, or that `f + 1 - P > 0`, for the floor `f` of P, where P has a value |
 | `whole`, P, fact | that `P - 1 >= 0`, from the fact that `P > 0`, where P is a whole number |
 | `multiple`, a, b, k, fact, fact | that `b - a >= 0`, from `a > 0` and `b > 0`, where `b` is `a * k` and all three are whole numbers |
+| `at_point`, premise, claim, formulas, facts | a claim of a premise in `everywhere`, with the formulas in for its points all at once. A fact for each claim of its `where` shows it there, and each atom of the claim then has a value |
+| `differentiated`, premise, claim, points, formulas, facts | an equation of a premise, differentiated by each of these points in turn, and then as `at_point`. Each claim of the premise's `where` is `>` or `!=` |
+
+## What holds at every point
+
+A jet may be in the rates and claims of `lasts`, `happens`, `hits`, `eventually`, `joined`, and `tells`
+([ADR 112](../../adr/0112-fields-in-motions.md)). Each jet in the rates has one order more than its index, so that
+there is one motion from each start. Its change along the motion is the chain rule, with the change of each argument.
+Where such a statement is used with formulas put in, a jet stands only for the jet of the same field at the arguments
+with the formulas in.
+
+A statement of `lasts`, `happens`, `hits`, `eventually`, `joined`, or `tells` may have `everywhere`: a list of
+premises `{"at": [atom, ...], "where": [claim, ...], "claims": [claim, ...]}`. Each says that at every point of its
+`at`, which are unknowns with no bound and in no other part of the statement, if all of `where` is true, so is all of
+`claims`. Each formula is a polynomial in unknowns and jets. The other unknowns are fixed. With it come `examples`, a
+list `[name, P]` with a polynomial P for each field of the statement, in its coordinates and in fixed unknowns, and
+`examples_shown`: for each premise, a proof of each of its claims with the jets of the examples put in, which may take
+`given` and `where` for true. What is given is about no field. See
+[ADR 113](../../adr/0113-what-holds-at-every-point.md).
 
 ## Point witnesses
 
@@ -185,6 +204,13 @@ The Python `read()` function and `check(data)` still return and check ordinary i
 string. The checker requires one value for every atom in the givens and claim, then evaluates the polynomials at
 those values. `there_is` requires the claim to hold; `refutes` requires it to fail. Both check the declared
 bounds and whole-number domains. A refutation names the earlier statement in `of`.
+
+## Questions
+
+A `whether` statement has one claim in `always`, and `answer`: `{"side": "yes" | "no", "statement": n}`, where `n`
+is an earlier statement that shows the side. That statement's atoms begin with all of the question's. An open
+question (`stated`) has `open` and no `answer`. A question has no `rates`, `fixed`, `start`, `throughout`, or `goal`,
+and no atom with a bound below or a range.
 
 ## Witness terms
 
@@ -198,6 +224,33 @@ field contains one proof per obligation. In order, these are the substituted giv
 then each target's declared bounds in term order (strict lower, strict upper, closed lower, closed upper
 where present), then the substituted claim. Proofs may assume only the givens that mention no target,
 along with declared domains. The checker rebuilds the obligations from the original polynomials and terms.
+
+## Numbers the same for all
+
+A `same_for_all` statement has `atoms`, and no claims of its own. `chosen` is a nonempty list of `[number, list]`,
+each a plain unknown and the list of the plain unknowns that it is made of, in the order of the numbers. `inner` is
+the statement that is so with the numbers, written as any other but without `atoms`: it is read with the atoms of
+the one around it, and its `construction` is read with them too. Its `witness` gives no number a value.
+
+A shown one has three more fields. `choice` has a `[formula, index]` for each number, in order: its formula, as a
+polynomial, and the place in the `given` of `inner` of the claim that the number is that formula, in any form whose
+difference from `number - formula` vanishes. `defined` has one proof for each number that its formula, and each atom
+of that given, has a value.
+`claimed` has one proof for each claim about the numbers: first the declared bounds of each number, in order, as
+for witness terms, then each claimed given of `inner`, in its order. Each is the claim with the formulas put in.
+The proofs of `defined` and `claimed` may take for true only the givens of `inner` that are of the lists, and the
+bounds of what the lists hold. An open one has `open`, as its `inner` does, and none of the three fields. See
+[the rule](rules.md#numbers-the-same-for-all).
+
+It may have `chosen_fields`, a list of `[name, list]`: each a field of `inner`, which is about a motion, with the plain
+unknowns that it is made of beside its coordinates ([ADR 121](../../adr/0121-fields-known-to-exist.md)). With one,
+`chosen` may be empty and `inner` may have `everywhere`. A shown one then has `field_choice`, a `[witness, index]` for
+each field, in order: the witness as a polynomial in the field's coordinates and its list, and the place in the
+`everywhere` of `inner` of the premise that says the field is the witness at every point. The example of the field in
+`inner` is its witness. `field_claimed` has, for each premise of `inner` that names a chosen field or number, in
+order, a proof of each of its claims with the witnesses and formulas put in, which may take for true only what is
+given of the lists, their bounds, and the `where` of that premise with the same put in. An open one has neither.
+A claimed premise has no proofs in `examples_shown`, shown or open.
 
 ## Whole numbers
 

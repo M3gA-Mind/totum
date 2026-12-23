@@ -24,7 +24,9 @@ from totum.prover import (
     Usable,
     _alone,
     _as_claims,
+    _formula,
     _is_ordinary_name,
+    _itself,
     _listed,
     _mentions,
     _names,
@@ -34,13 +36,40 @@ from totum.prover import (
 # --- What an answer means. ---
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, eq=False)
 class Says:
     """One thing that an ending says of a motion. Make it with `says`."""
 
     once: tuple[Claim, ...]
     always: tuple[Claim, ...]
     for_each: tuple[int, ...]
+    by: tuple[Unknown, Unknown] | None = None
+    """With `by`: the clock and the deadline. The moment of `once` comes by the deadline, if the
+    motion is still going on then, and `once` does not have the claim that says so: the joined that
+    shows it adds that, as last of its goal, and so does what is written."""
+    first: Claim | None = None
+    """With `first`: `once` is so at the first moment at which this is, if there is one."""
+
+    def claims(self) -> tuple[Claim, ...]:
+        """All that it says, also of its moment: its deadline, or what it is the first moment of."""
+        moment = [Claim(self.by[1] - self.by[0], ">=")] if self.by is not None else []
+        moment += [self.first] if self.first is not None else []
+        return (*self.once, *self.always, *moment)
+
+    def where(self, pairs: Sequence[object]) -> Assumes:
+        """This, as an assumption of `goes`, with a formula put in for each number of `for_each`.
+
+        It is for `because` of an answer of `goes`, as in `says_it_leaves.where([(M, 2 * k * N)])`.
+        """
+        return Assumes(self, _pairs(pairs, "where"))
+
+
+@dataclass(frozen=True, eq=False)
+class Assumes:
+    """A part of what `goes` assumes, with numbers in for its `for_each`. Make it with `where`."""
+
+    part: Says
+    each: Mapping[int, Unknown]
 
 
 @dataclass(frozen=True, eq=False)
@@ -53,6 +82,15 @@ class Ending:
 
     def __repr__(self) -> str:
         return f"ending({self.name!r})"
+
+    def where(self, pairs: Sequence[object]) -> Assumes:
+        """Its one part, as an assumption of `goes`, with numbers put in: see `Says.where`."""
+        if len(self.parts) != 1:
+            raise ChemError(
+                f"{self!r} says {len(self.parts)} things, so put numbers in for one of its parts, "
+                "as in it.parts[0].where([...])"
+            )
+        return self.parts[0].where(pairs)
 
 
 def _free_unknowns(found: object, word: str) -> tuple[int, ...]:
@@ -74,7 +112,11 @@ def _free_unknowns(found: object, word: str) -> tuple[int, ...]:
 
 
 def says(
-    once: Sequence[object] = (), always: Sequence[object] = (), for_each: Sequence[object] = ()
+    once: Sequence[object] = (),
+    always: Sequence[object] = (),
+    for_each: Sequence[object] = (),
+    by: object = None,
+    first: object = None,
 ) -> Says:
     """One thing that an ending says of the motion from its start on.
 
@@ -86,17 +128,64 @@ def says(
         says(once=[r > N], always=[r > N], for_each=[N])
 
     As with `happens`, the motion may end before the moment of `once` comes, as at a collision.
+
+    `by=(t, T)` says that the moment comes by the time T on the clock t, if the motion is still
+    going on then, as `joined` with `by` does, and `first=g >= 0` that `once` is so at the first
+    moment at which `g >= 0`, if there is one, as `joined` with `first` does. Each needs `once`, and
+    `first` takes no `always`. The answer or the way is shown by a `joined` with the same `by` or
+    `first`.
     """
-    first, later = _as_claims(once, "once"), _as_claims(always, "always")
-    if not first and not later:
+    soon, later = _as_claims(once, "once"), _as_claims(always, "always")
+    if not soon and not later:
         raise ChemError("say what is then so, as in says(always=[x > 0])")
     numbers = _free_unknowns(for_each, "for_each")
+    deadline = _a_deadline(by)
+    moment = _a_first_moment(first)
+    if deadline is not None and moment is not None:
+        raise ChemError("say `by` or `first`, and not both")
+    if (deadline is not None or moment is not None) and not soon:
+        raise ChemError("with `by` or `first`, say in `once` what is so at that moment")
+    if moment is not None and later:
+        raise ChemError(
+            "with `first`, say in `once` what is so at that moment, and nothing in `always`"
+        )
+    made = Says(tuple(soon), tuple(later), numbers, deadline, moment)
     for number in numbers:
-        if not any(_mentions(claim.of, {number}) for claim in (*first, *later)):
+        if not any(_mentions(claim.of, {number}) for claim in made.claims()):
             raise ChemError(
                 f"{_names[number].text} is in `for_each`, and nothing that is said is about it"
             )
-    return Says(tuple(first), tuple(later), numbers)
+    return made
+
+
+def _a_deadline(by: object) -> tuple[Unknown, Unknown] | None:
+    """The clock and the deadline of `by` in `says`. `tells` and `goes` ask that the clock has the
+    rate 1 and that the deadline is fixed, as `joined` does."""
+    if by is None:
+        return None
+    if not isinstance(by, tuple) or len(by) != 2:
+        raise ChemError("`by` takes a clock and a deadline, as in by=(t, T)")
+    clock, deadline = by
+    name = _alone(clock) if isinstance(clock, Unknown) else None
+    late = _formula(deadline)
+    if name is None or not _is_ordinary_name(name) or late is None:
+        raise ChemError("in `by`, the clock is one unknown, and the deadline a formula or a number")
+    return _itself(name), late
+
+
+def _a_first_moment(first: object) -> Claim | None:
+    """The comparison of `first` in `says`: with >= or ==, as for `joined`."""
+    if first is None:
+        return None
+    if not isinstance(first, Claim):
+        raise ChemError(f"`first` takes one comparison, as in first=x <= 0, and not {first!r}")
+    if first.kind not in (">=", "=="):
+        raise ChemError(
+            f"'{first}' may have no first moment at which it is true: the moments at which "
+            "something is above zero, or not zero, may come ever closer to one without it. Say >= "
+            "or ==, as in first=x >= 0"
+        )
+    return first
 
 
 def ending(name: object, *parts: object, some: Sequence[object] = ()) -> Ending:
@@ -159,6 +248,19 @@ class Answers:
     because: tuple[object, ...]
     some: Mapping[int, Unknown]
     using: tuple[object, ...]
+    later: bool = False
+    """That the theorems are about the motion from the place, and not from the start."""
+
+
+@dataclass(frozen=True, eq=False)
+class MovesOn:
+    """A step that follows the motion for a time, to a new place. Make it with `moves_on`."""
+
+    after: Mapping[int, Unknown]
+    by: Unknown
+    stays: object
+    arrives: object
+    using: tuple[object, ...]
 
 
 @dataclass(frozen=True, eq=False)
@@ -169,18 +271,18 @@ class GoesBy:
     using: tuple[object, ...]
 
 
-Step = Asks | GoesOn | GoesBy | Answers
+Step = Asks | GoesOn | MovesOn | GoesBy | Answers
 
 
 def _is_step(one: object) -> bool:
-    return isinstance(one, Asks | GoesOn | GoesBy | Answers)
+    return isinstance(one, Asks | GoesOn | MovesOn | GoesBy | Answers)
 
 
 def asks(claim: object, yes: object, no: object) -> Asks:
     """A method asks whether a comparison of its numbers is true, and takes one of two ways.
 
-    `yes` and `no` are each an `asks`, a `goes_on`, a `goes_by`, or an `answers`. What is shown on
-    each way may use the answer.
+    `yes` and `no` are each an `asks`, a `goes_on`, a `moves_on`, a `goes_by`, or an `answers`.
+    What is shown on each way may use the answer.
     """
     if not isinstance(claim, Claim):
         raise ChemError(
@@ -192,8 +294,8 @@ def asks(claim: object, yes: object, no: object) -> Asks:
                 f"a method goes on with `asks`, `goes_on`, `goes_by`, or `answers` after a "
                 f"question, and not with {one!r}"
             )
-    assert isinstance(yes, Asks | GoesOn | GoesBy | Answers)
-    assert isinstance(no, Asks | GoesOn | GoesBy | Answers)
+    assert isinstance(yes, Asks | GoesOn | MovesOn | GoesBy | Answers)
+    assert isinstance(no, Asks | GoesOn | MovesOn | GoesBy | Answers)
     return Asks(claim, yes, no)
 
 
@@ -207,6 +309,38 @@ def goes_on(to: Sequence[object], using: Sequence[object] = ()) -> GoesOn:
     if not after:
         raise ChemError("say what the step changes, as in goes_on([(n, n - 1)])")
     return GoesOn(after, tuple(_listed(using, "using", "claims and theorems")))
+
+
+def moves_on(
+    to: Sequence[object], by: object, because: Sequence[object], using: Sequence[object] = ()
+) -> MovesOn:
+    """A method follows the motion for the time `by`, to a new place, and begins again at the top.
+
+    It is for a method that keeps a `place` (see `tells`). `to` changes what it keeps in mind, as
+    for `goes_on`, and the time `tau` of the method has to become `tau + by` with it. `because`
+    has two theorems about every motion from a state in the place, with a clock `s` beside the
+    unknowns that move: one that used `lasts`, with `throughout=[s <= by]` and nothing else, which
+    says what is so at every moment of that time; and one that used `lasts_for(by, ...)`, which
+    says that the motion goes on that long, and where it is then. Use `theorem.where(...)` to put
+    the method's numbers in for theirs. The new place follows from where the second says the
+    motion is, and the new `so_far` from the old one and from what the first says.
+    """
+    after = _pairs(to, "to")
+    if not after:
+        raise ChemError("say what the step changes, as in moves_on([(tau, tau + h)], by=h, ...)")
+    time = _formula(by)
+    if time is None:
+        raise ChemError("say for how long the step follows the motion, as in by=h")
+    pair = _listed(because, "because", "theorems")
+    if len(pair) != 2:
+        raise ChemError(
+            "`because` takes two theorems: one that used `lasts` for the stretch, and one that "
+            "used `lasts_for` to its end"
+        )
+    stays, arrives = pair
+    return MovesOn(
+        after, time, stays, arrives, tuple(_listed(using, "using", "claims and theorems"))
+    )
 
 
 def goes_by(theorem: object, using: Sequence[object] = ()) -> GoesBy:
@@ -229,6 +363,7 @@ def answers(
     because: Sequence[object] = (),
     some: Sequence[object] = (),
     using: Sequence[object] = (),
+    later: bool = False,
 ) -> Answers:
     """A method stops, and says which ending it is.
 
@@ -237,14 +372,21 @@ def answers(
     each number that the ending says there is, as in `some=[(R, 2 * a)]`. `using` holds claims and
     theorems about the numbers of the method, as for `show`. They are shown first, so they may say
     why a number in `some` has a value, and then count for all of `because`.
+
+    With `later=True`, `because` is about the motion from the method's `place`, where it is by
+    now. What the ending says from the start on is then shown of the moments before from
+    `so_far`, and of the moments after by the theorems.
     """
     if not isinstance(which, Ending):
         raise ChemError(f"a method answers with an `ending`, and not with {which!r}")
+    if type(later) is not bool:
+        raise ChemError("`later` is True or False")
     return Answers(
         which,
         tuple(_listed(because, "because", "theorems")),
         _pairs(some, "some"),
         tuple(_listed(using, "using", "claims and theorems")),
+        later,
     )
 
 
@@ -270,6 +412,43 @@ class Went:
     keeps: tuple[Proof, ...]
     count: Proof
     falls: Proof
+    place: tuple[Proof, ...] = ()
+    """That the place is kept, once the numbers are what the step makes them."""
+    so_far: tuple[Proof, ...] = ()
+    """That `so_far` is kept, once the numbers are what the step makes them."""
+    place_known: tuple[Claim, ...] = ()
+    so_far_known: tuple[Claim, ...] = ()
+
+
+@dataclass(frozen=True)
+class Stepped:
+    """A theorem that a step which moves on cites, with what it was given and where it starts."""
+
+    shown: Shown
+    by: Mapping[int, Unknown]
+    known: tuple[Claim, ...]
+    """What its `given` and `start` are shown from: the numbers, the place, the clock at 0."""
+    given: tuple[Proof, ...]
+    start: tuple[Proof, ...]
+    facts: tuple[Claim, ...] = ()
+    """What is known of the numbers alone, from which its rates are shown to have a value."""
+
+
+@dataclass(frozen=True)
+class MovedOn:
+    """A step that follows the motion, with its proofs. The time is `by`, the clock `clock`."""
+
+    went: Went
+    by: Unknown
+    clock: int
+    stays: Stepped
+    arrives: Stepped
+    then: tuple[Claim, ...]
+    """What the new place is shown from: the numbers, where `arrives` says it is, the clock."""
+    so_far: tuple[tuple[Proof, Proof], ...]
+    """For each claim so far: from the old ones, and from what `stays` says."""
+    before: tuple[Claim, ...]
+    during: tuple[Claim, ...]
 
 
 @dataclass(frozen=True)
@@ -282,6 +461,10 @@ class Answered:
     named: tuple[Claim, ...]
     """That each number in `some` is the one that was chosen for it, in the same order."""
     parts: tuple[Shown, ...]
+    later: bool = False
+    before: tuple[tuple[Proof, ...], ...] = ()
+    """With `later`, for each part, what it says from the start on, shown from `so_far`."""
+    before_known: tuple[Claim, ...] = ()
 
 
 @dataclass(frozen=True)
@@ -293,7 +476,7 @@ class WentBy:
     given: tuple[Proof, ...]
 
 
-Place = Asked | Went | WentBy | Answered
+Place = Asked | Went | MovedOn | WentBy | Answered
 """One place in a method, with all that can follow."""
 
 
@@ -309,3 +492,9 @@ class Method:
     sure: Proof | None
     """That what it counts down by is above zero."""
     tree: Place
+    place: tuple[Claim, ...] = ()
+    so_far: tuple[Claim, ...] = ()
+    tau: int | None = None
+    placed: tuple[Proof, ...] = ()
+    """That the place and `so_far` are so of the start, with the first numbers."""
+    placed_known: tuple[Claim, ...] = ()

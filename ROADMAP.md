@@ -85,6 +85,19 @@ See the [gap audit](docs/research/gaps/README.md) for the dated capability audit
   [nondegenerate Hopf bifurcations](docs/specs/hopf.md), checked for the Brusselator
 - [one method for every start](docs/specs/methods.md) that says how a motion ends, always stops, and is never wrong: for
   a ball thrown up from a planet, and for two bodies that pull on each other
+- [what each motion does for the rest of its life](docs/specs/goes.md), as one of some ways with no method (`goes`),
+  for the motions that go as assumed, split by a comparison (`either_fixed`) or by the whole life of a claim (`either`)
+- [methods that follow the motion](docs/specs/methods.md#a-method-that-follows-the-motion): a method keeps a place for
+  the state, `lasts_for` shows that a motion goes on for a time in a closed box where its rates are smooth, and
+  `moves_on` follows it there, as a damped spring with a cubic force is followed in steps until it swings past 1
+- [numbers the same for all](docs/specs/language.md#numbers-the-same-for-all) cases (`same_for_all`),
+  [derivatives in the start](docs/specs/language.md#derivatives-in-the-start) of a motion (`tangent`), and
+  [numbers that a motion defines](docs/specs/every-case/numbers-a-motion-defines.md) (`follow`)
+- [fields in motions](docs/specs/language.md#fields-in-motions), [what holds at every point](docs/specs/language.md#what-holds-at-every-point),
+  and [fields that are known to exist](docs/specs/language/claims.md#fields-that-are-known-to-exist)
+- [events that have to happen, and clocks that start again](docs/specs/every-case/lasts.md#events-that-have-to-happen-and-clocks-that-start-again),
+  [whole numbers in motions](docs/adr/0108-whole-numbers-in-motions.md), and [questions answered by either
+  side](docs/specs/language/claims.md#questions) (`whether`)
 - `src/lib/`: the physical world from particles to the cosmos, as laid out in the
   [map of the world](docs/specs/world.md)
 - [Sokolov–Ternov spin polarization](src/lib/quantum/self_polarizing_beams.totum.py) from certified two-state relaxation, with measured build-up times and their gaps

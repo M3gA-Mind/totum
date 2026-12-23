@@ -15,14 +15,28 @@ from itertools import permutations
 
 from .atom_reader import _has_waves, _read_atoms
 from .atoms import Atom, _atoms_in
-from .core import _KINDS, _NUMBERS, Claim, Json, Polynomial, Refused, _ask, _only
+from .core import (
+    _FIELDS_IN_MOTION,
+    _KINDS,
+    _NUMBERS,
+    _SAME_FOR_ALL,
+    Claim,
+    Json,
+    Polynomial,
+    Refused,
+    _ask,
+    _only,
+)
+from .follows import _check_definitions, _read_definitions
 from .formulas import (
+    _ask_held_still,
     _exact_angle_wave,
     _has_derivative_jet,
     _is_opaque,
     _reachable,
     _settle_waves,
     _unknowns,
+    _unknowns_and_wholes,
     _vanishes,
     _waves_added,
 )
@@ -38,7 +52,10 @@ from .polynomials import (
     _put_atoms,
     _times,
 )
+from .premises import _read_examples, _read_premises
 from .statements import Emergence, Ending, Says, Statement
+from .tangents import _check_tangent, _read_tangent
+from .words import _said
 
 _CLAIM_FIELDS = ("given", "always", "start", "throughout", "goal")
 
@@ -55,11 +72,15 @@ _WHOLE_IN_MOTION = (
     "returns",
     "joined",
     "tells",
+    "goes",
 )
 """The rules about a motion in which a whole number may be one of the fixed numbers.
 
 Each reads `fixed`, works out changes with `_change`, which gives a whole number no rate, and puts
 formulas in for another statement's numbers only through `Placed`, which keeps a whole number whole.
+"goes" counts a whole number as fixed wherever it asks what a formula is made of
+(`_ask_how_it_goes`, its splits, the numbers of a way, and what a way assumes, `_assume`), and the
+numbers of its ways are plain unknowns.
 The others follow numbers in boxes, or step, or read what they take in their own ways, and are not
 argued for yet: `reaches`, `periodic_orbit`, `encloses`, `emerges`, `settles_at`, `no_closed_orbit`,
 `comes_back`, `handover`, `repeats`, `root` and `each_n`.
@@ -67,7 +88,21 @@ argued for yet: `reaches`, `periodic_orbit`, `encloses`, `emerges`, `settles_at`
 _MOTION = frozenset(("rates", "fixed"))
 
 
-_GATED = _MOTION | {"at_once", "limits", "time", "back", "each", "large", "varies", "grows"}
+_IN_RATES = ("lasts", "happens", "hits", "eventually", "joined")
+"""The rules about a motion whose rates may have numbers that a motion defines (ADR 119).
+
+Each argues for every motion that obeys its rates, from one moment to the next, with facts about
+the numbers at that moment, as for a field (ADR 112). Such a number has a value and changes
+smoothly on an open set, so rates with it are C^1 where they have a value. The others are not
+argued for yet, and `tells` works its numbers out exactly, which these are not."""
+
+
+_EVERYWHERE = frozenset(("everywhere", "examples", "examples_shown"))
+"""What holds at every point, and the example fields that meet it (ADR 113)."""
+
+
+_GATED = _MOTION | _EVERYWHERE
+_GATED |= {"at_once", "limits", "time", "back", "each", "large", "varies", "grows"}
 
 
 _FIELDS = {
@@ -77,15 +112,15 @@ _FIELDS = {
     "finite_spectrum": {"finite_spectrum"},
     "hopf": {"hopf"},
     "network_production": {"production"},
-    "numbers": {"proofs", "matrix_rank"},
+    "numbers": {"proofs", "matrix_rank", "follows"},
     "partials": {"proofs", "matrix_rank", "residuals", "given_residuals"},
     "cases": {"on", "proofs"},
     "each_n": {"each", "large", "varies", "grows", "proofs"},
-    "eventually": {*_MOTION, "counts", "proofs"},
-    "lasts": {*_MOTION, "events", "values", "proofs"},
-    "happens": {*_MOTION, "counts", "proofs"},
+    "eventually": {*_MOTION, "counts", "proofs", "follows"},
+    "lasts": {*_MOTION, "events", "values", "proofs", "when", "follows"},
+    "happens": {*_MOTION, "counts", "proofs", "follows"},
     "returns": {*_MOTION, "counts", "proofs"},
-    "hits": {*_MOTION, "counts", "clocked", "proofs"},
+    "hits": {*_MOTION, "counts", "clocked", "proofs", "follows"},
     "settles": {*_MOTION, "limits", "margin", "bound", "falls", "proofs"},
     "settles_at": {
         *_MOTION,
@@ -101,18 +136,52 @@ _FIELDS = {
     },
     "root": {"by", "at", "of", "low", "high", "rise", "proofs"},
     "repeats": {"first", "after", "new", "proofs", "indexed"},
-    "joined": {*_MOTION, "limits", "at_once", "links", "proofs", "by", "first"},
+    "joined": {
+        *_MOTION,
+        "limits",
+        "at_once",
+        "links",
+        "proofs",
+        "by",
+        "first",
+        "tangent",
+        "follows",
+    },
     "reaches": {*_MOTION, "many", "most", "bits", "when", "gaps", "steps"},
     "periodic_orbit": {*_MOTION, "many", "most", "bits", "when", "gaps", "steps", "section"},
     "encloses": {*_MOTION, "time", "steps"},
+    "lasts_for": {
+        *_MOTION,
+        "clock",
+        "until",
+        "box",
+        "long",
+        "inside",
+        "invariant",
+        "values",
+        "smooth",
+        "proofs",
+    },
     "emerges": {*_MOTION, "clock", "until", "series", "errors", "remainders"},
     "comes_back": {*_MOTION, "back"},
     "handover": {"links"},
-    "tells": {*_MOTION, "endings", "method"},
+    "tells": {*_MOTION, "endings", "method", "tangent"},
+    "goes": {*_MOTION, "ways", "assuming", "exact", "by", "tangent"},
     "no_closed_orbit": {*_MOTION, "weight", "proofs"},
     "there_is": {"witness"},
     "there_is_by": {"terms", "proofs"},
     "refutes": {"witness", "of"},
+    "same_for_all": {
+        "chosen",
+        "chosen_fields",
+        "inner",
+        "choice",
+        "defined",
+        "claimed",
+        "field_choice",
+        "field_claimed",
+    },
+    "whether": {"answer"},
 }
 """The fields of a statement that each rule reads, beside those in `_CLAIMS` and `_GATED`."""
 
@@ -133,13 +202,25 @@ the witnesses that only show how a claim holds. Two such statements in the same 
 the same data, and a file cannot hold two that seem to contradict each other."""
 
 
-_OPEN = {"numbers": frozenset({"proofs", "matrix_rank"}), "tells": frozenset({"method"})}
+_OPEN = {
+    "numbers": frozenset({"proofs", "matrix_rank"}),
+    "tells": frozenset({"method"}),
+    "goes": frozenset({"by"}),
+    "same_for_all": frozenset({"choice", "defined", "claimed", "field_choice", "field_claimed"}),
+    "whether": frozenset({"answer"}),
+}
 """The rules whose statements can be open (`stated`), with the fields of their proofs, which an
-open one is without."""
+open one is without. The statement inside an open "same_for_all" is open too. A question that
+is open has no answer yet."""
+
+
+_ASSUMED_LINK = frozenset(("assumed", "each", "value"))
+"""The fields of a link that takes an assumption of "goes" for true. Only the "joined" that shows a
+part of one of its ways has such links (`_check_joined`)."""
 
 
 _PARTS = {
-    "lasts": ("events", {"steps", "when", "proofs", "witness"}),
+    "lasts": ("events", {"steps", "when", "proofs", "witness", "first", "value", "leaves"}),
     "joined": (
         "links",
         {
@@ -156,6 +237,7 @@ _PARTS = {
             "always",
             "first",
             "deadline",
+            *_ASSUMED_LINK,
         },
     ),
     "reaches": ("steps", {"time", "grow", "tubes", "turned"}),
@@ -177,7 +259,11 @@ def _read_fields(data: Json) -> None:
     gated = _GATED - _MOTION if rule == "repeats" else _GATED
     read = _CLAIMS | gated | _FIELDS[rule]
     if "open" in data:
-        _ask(rule in _OPEN, "only a claim about numbers or a method can be left open")
+        _ask(
+            rule in _OPEN,
+            "only a claim about numbers, a method, how a motion goes, a question, or numbers the "
+            "same for all of one of them, can be left open",
+        )
         why = data["open"]
         _ask(
             type(why) is str and bool(why.strip()),
@@ -198,9 +284,28 @@ def _read_fields(data: Json) -> None:
             )
     if rule == "lasts" and isinstance(data.get("events"), list):
         for event in data["events"]:
-            if isinstance(event, dict) and isinstance(event.get("proofs"), list):
-                for proof in event["proofs"]:
-                    _only(proof, ("steps", "into"), "a proof has a field that is not read")
+            for word in ("proofs", "leaves"):
+                if isinstance(event, dict) and isinstance(event.get(word), list):
+                    for proof in event[word]:
+                        _only(proof, ("steps", "into"), "a proof has a field that is not read")
+
+
+_FIELDS_IN = ("numbers", "partials", *_FIELDS_IN_MOTION)
+
+
+def _ask_rates_have_one_motion(atoms: Sequence[Atom], rates: dict[int, Polynomial]) -> None:
+    """Each jet in the rates has a derivative more than it is, within its field's order.
+
+    Then the rates are continuously differentiable where they have a value, and there is one motion
+    from each start (Picard and Lindelof). A field of order 1 may be in a rate by its value alone,
+    and one of order 2 by its first derivatives.
+    """
+    for atom in _reachable(atoms, *rates.values()):
+        jet = atoms[atom].jet
+        _ask(
+            jet is None or sum(jet.index) + 1 <= jet.order,
+            "a field in a rate needs one order more than the derivatives of it there",
+        )
 
 
 def _read_given_witness(witness_data: Json) -> dict[int, Fraction]:
@@ -497,22 +602,142 @@ def _determinant_construction(matrix: list[list[Polynomial]]) -> Polynomial:
 
 
 def _read_statement(data: Json) -> Statement:
+    """Read one statement of a file, and for "same_for_all" the statement inside it too."""
     _read_fields(data)
     atoms = _read_atoms(data["atoms"])
-    n = len(atoms)
+    if data["rule"] != "same_for_all":
+        return _read_claims(data, atoms, data["rule"])
+    inner = data.get("inner")
+    _ask(isinstance(inner, dict), "numbers the same for all are said of one statement, in `inner`")
+    _ask("atoms" not in inner, "the statement inside has the atoms of the one around it")
+    _read_fields(inner)
     _ask(
-        data["rule"] in ("numbers", "partials") or all(atom.jet is None for atom in atoms),
-        "field applications are for pointwise comparisons",
+        inner["rule"] in _SAME_FOR_ALL,
+        f"numbers the same for all are not said of what the rule {inner['rule']!r} shows",
     )
     _ask(
-        data["rule"] in _NUMBERS or all(atom.kind != "floor" for atom in atoms),
+        ("open" in inner) == ("open" in data),
+        "the statement inside is open if the one around it is, and only then",
+    )
+    # The atoms are those of the statement inside, so they are asked to fit its rule.
+    statement = _read_claims(data, atoms, inner["rule"])
+    statement.inner = _read_claims(inner, atoms, inner["rule"])
+    statement.chosen = _read_chosen(data.get("chosen"), atoms)
+    statement.fields_chosen = _read_chosen_fields(data.get("chosen_fields", []), atoms, statement)
+    # The driver checks what holds at every point of a statement that it is given, and not of
+    # one inside it. `_check_same_for_all` checks it of one inside that says there is a field,
+    # as the witness of the field is such a premise there (ADR 121), and only then.
+    _ask(
+        not statement.inner.everywhere or bool(statement.fields_chosen),
+        "numbers the same for all are not said of what takes something for true at every point, "
+        "yet",
+    )
+    _ask("construction" in inner, "a claim is missing its construction")
+    statement.inner.bounds |= _read_construction(
+        atoms,
+        inner["construction"],
+        {field: getattr(statement.inner, field) for field in _CLAIM_FIELDS},
+        variable_inverses=inner["rule"] in ("numbers", "partials"),
+    )
+    return statement
+
+
+def _read_chosen(data: Json, atoms: Sequence[Atom]) -> dict[int, list[int]]:
+    """The numbers of "same_for_all", in order, each with the list of what it is made of."""
+    _ask(isinstance(data, list), "numbers the same for all name at least one")
+    chosen: dict[int, list[int]] = {}
+    for pair in data:
+        _ask(
+            isinstance(pair, list) and len(pair) == 2 and isinstance(pair[1], list),
+            "a number is named with the list of what it is made of",
+        )
+        number, members = pair
+        _ask(
+            all(type(atom) is int and 0 <= atom < len(atoms) for atom in (number, *members))
+            and atoms[number].kind == "unknown"
+            and all(atoms[atom].kind in ("unknown", "whole") for atom in members),
+            "a number is a plain unknown, and each that it is made of is a plain unknown or a "
+            "whole number",
+        )
+        _ask(number not in chosen, "a number is named twice")
+        _ask(len(set(members)) == len(members), "a list names an unknown twice")
+        chosen[number] = list(members)
+    _ask(
+        not any(set(members) & chosen.keys() for members in chosen.values()),
+        "a list holds a number, so far: list what that number is made of instead",
+    )
+    return chosen
+
+
+def _read_chosen_fields(
+    data: Json, atoms: Sequence[Atom], statement: Statement
+) -> dict[str, list[int]]:
+    """The fields of "same_for_all", in order, each with the list of what it is made of beside
+    its coordinates (ADR 121). Each is a field of the statement inside, which is about a motion.
+    With no number, there is at least one field."""
+    _ask(isinstance(data, list), "the fields of numbers the same for all are not a list")
+    inner = statement.inner
+    assert inner is not None
+    names = {atom.name for atom in atoms if atom.jet is not None}
+    fields: dict[str, list[int]] = {}
+    for pair in data:
+        _ask(
+            isinstance(pair, list) and len(pair) == 2 and isinstance(pair[1], list),
+            "a field is named with the list of what it is made of",
+        )
+        name, members = pair
+        _ask(type(name) is str and name in names, "a field that is chosen is not a field here")
+        _ask(name not in fields, "a field is named twice")
+        _ask(
+            all(
+                type(atom) is int and 0 <= atom < len(atoms) and atoms[atom].kind == "unknown"
+                for atom in members
+            ),
+            "each unknown that a field is made of is a plain unknown",
+        )
+        _ask(len(set(members)) == len(members), "a list names an unknown twice")
+        _ask(
+            not set(members) & statement.chosen.keys(),
+            "a list holds a number, so far: list what that number is made of instead",
+        )
+        fields[name] = list(members)
+    _ask(bool(statement.chosen or fields), "numbers the same for all name at least one")
+    _ask(
+        not fields or (inner.rule in _FIELDS_IN_MOTION and bool(inner.rates)),
+        "a field is said to be there only for a motion, so far",
+    )
+    return fields
+
+
+def _read_claims(data: Json, atoms: list[Atom], about: str) -> Statement:
+    """The claims and the motion of a statement, in atoms that are read. `about` is the rule
+    that the atoms are asked to fit: its own, or that of the statement inside "same_for_all"."""
+    n = len(atoms)
+    _ask(
+        about in _FIELDS_IN or all(atom.jet is None for atom in atoms),
+        "a field is only for a claim about numbers or partials that `show` makes, and for the "
+        "motions of " + ", ".join(_FIELDS_IN_MOTION),
+    )
+    _ask(
+        about in _NUMBERS or all(atom.kind != "floor" for atom in atoms),
         "floors are only for what is about numbers: a floor of what moves jumps",
     )
     _ask(
-        data["rule"] in (*_NUMBERS, *_WHOLE_IN_MOTION)
-        or all(atom.kind != "whole" for atom in atoms),
+        about in (*_NUMBERS, *_WHOLE_IN_MOTION) or all(atom.kind != "whole" for atom in atoms),
         "this rule takes no whole number. A whole number may be in a claim about numbers, and a "
         "fixed number of a motion by these rules: " + ", ".join(_WHOLE_IN_MOTION),
+    )
+
+    _ask(
+        data["rule"] in ("numbers", *_IN_RATES) or all(atom.kind != "follow" for atom in atoms),
+        "a number that a motion defines is only for a claim about numbers, and the rates of "
+        + ", ".join(_IN_RATES)
+        + ", so far",
+    )
+    follows = _read_definitions(data["follows"], atoms) if "follows" in data else []
+    _ask(
+        bool(follows) or all(atom.kind != "follow" for atom in atoms),
+        "a number is defined by no motion of the statement",
     )
 
     def claims(word: str) -> list[Claim]:
@@ -530,7 +755,7 @@ def _read_statement(data: Json) -> Statement:
     rates = {atom: _polynomial(of, n) for atom, of in data.get("rates", [])}
     fixed = set(data.get("fixed", []))
     _ask(
-        data["rule"] in _NUMBERS or all(one.kind != "least" for one in atoms),
+        about in _NUMBERS or all(one.kind != "least" for one in atoms),
         "a least is only for claims about numbers, as it has no rate",
     )
     _ask(
@@ -542,6 +767,7 @@ def _read_statement(data: Json) -> Statement:
     )
     _ask_unknowns(atoms, rates)
     _ask_fixed(atoms, fixed)
+    _ask_rates_have_one_motion(atoms, rates)
     _ask(not fixed & rates.keys(), "an unknown cannot be fixed and have a rate")
     at_once = data.get("at_once", False)
     _ask(type(at_once) is bool, "a moment is neither the first one nor a later one")
@@ -560,7 +786,10 @@ def _read_statement(data: Json) -> Statement:
         data["rule"] == "comes_back" or "back" not in data,
         "only a motion that goes round builds on one that is back",
     )
-    _ask(data["rule"] == "lasts" or "values" not in data, "only what lasts has `values`")
+    _ask(
+        data["rule"] in ("lasts", "lasts_for") or "values" not in data,
+        "only what lasts has `values`",
+    )
     time = None
     if data["rule"] == "encloses":
         time = _fraction(data.get("time"), "the time is not an exact number")
@@ -579,6 +808,9 @@ def _read_statement(data: Json) -> Statement:
         _ask_unknowns(atoms, {*varies, grows})
         _ask(grows in varies, "the number that grows changes with n")
     by, first = _read_moment(data, n) if data["rule"] == "joined" else (None, None)
+    exact = data.get("exact", False)
+    _ask(type(exact) is bool, "it is not said whether the fixed numbers are fractions")
+    goes = data["rule"] == "goes"
     point_rule = data["rule"] in ("there_is", "refutes")
     serialized_witness = data.get("witness", [])
     statement = Statement(
@@ -600,7 +832,15 @@ def _read_statement(data: Json) -> Statement:
         grows=grows if data["rule"] == "each_n" else None,
         time=time,
         root_at=data["at"] if data["rule"] == "root" and type(data.get("at")) is int else -1,
-        endings=_read_endings(data["endings"], atoms) if data["rule"] == "tells" else [],
+        endings=(
+            _read_endings(data["endings"], atoms)
+            if data["rule"] == "tells"
+            else _read_endings(data["ways"], atoms)
+            if goes
+            else []
+        ),
+        assumed=_read_assumed(data.get("assuming", []), atoms) if goes else [],
+        exact=exact,
         open=" ".join(data["open"].split()) if "open" in data else "",
         weight=_polynomial(data["weight"], n) if data["rule"] == "no_closed_orbit" else None,
         point_witness=_read_point_witness(serialized_witness) if point_rule else {},
@@ -608,10 +848,26 @@ def _read_statement(data: Json) -> Statement:
         by=by,
         first=first,
     )
+    if follows:
+        statement.follows = follows
+        _check_definitions(statement)
+    if _EVERYWHERE & data.keys():
+        _ask(
+            data["rule"] in _FIELDS_IN_MOTION,
+            "only a motion with a field takes what holds at every point",
+        )
+        statement.everywhere = _read_premises(data.get("everywhere"), atoms)
+        statement.examples = _read_examples(data.get("examples"), atoms)
+        _ask(bool(statement.everywhere), "nothing holds at every point")
     if statement.rule in _WHOLE_IN_MOTION:
         _ask_wholes_fixed(statement)
+    if "tangent" in data:
+        statement.tangent = _read_tangent(data["tangent"], atoms)
+        _check_tangent(statement)
     if statement.rule == "tells":
         _ask_what_it_tells(statement)
+    if goes:
+        _ask_how_it_goes(statement)
     if statement.rule == "emerges":
         statement.emergence = _read_emergence(data, atoms)
     if statement.rule == "there_is_by":
@@ -635,15 +891,14 @@ def _ask_wholes_fixed(s: Statement) -> None:
     event or a method step leaves it where it is. The events of `lasts` are read with their rule,
     which asks the same of them (`_check_event`).
 
-    It reads what the words of the statement name (`in_words`), also the deadline of `by` and the
-    comparison of `first` of "joined": a whole number only there could else be left out of `fixed`,
-    and then jump at the first moment.
+    What a statement speaks of is `_said`, the list that its words are made from, so that each
+    part that a rule adds to the words is asked of here too: the deadline of `by`, the comparison
+    of `first`, and what "goes" assumes. A list of its own here once missed `first`, and a whole
+    number in it could then jump. What the rule of `lasts` reads is not read yet here: its events,
+    the `when` of `so`, and the level of an event that has to happen. The rule asks the same of
+    them as it reads them (`_check_event`, and `_check_fixed` for the level).
     """
-    said = [*s.rates.values(), *s.limits.values()]
-    said += [of for _, of in [*s.given, *s.always, *s.start, *s.throughout, *s.goal]]
-    said += [of for one in s.endings for part in one.says for _, of in [*part.goal, *part.always]]
-    said += [*(s.by or ()), *([s.first[1]] if s.first is not None else [])]
-    wholes = {atom for atom in _reachable(s.atoms, *said) if s.atoms[atom].kind == "whole"}
+    wholes = {atom for atom in _reachable(s.atoms, *_said(s)) if s.atoms[atom].kind == "whole"}
     _ask(wholes <= s.fixed, "a whole number of a motion is fixed: it never changes")
 
 
@@ -694,8 +949,8 @@ _ENDING = re.compile(r"[A-Za-z][A-Za-z0-9]*( [A-Za-z0-9]+)*", re.ASCII)
 """The name of an ending: plain words. It is printed, so it has no sign, quote, or line break."""
 
 
-def _read_endings(data: Json, atoms: Sequence[Atom]) -> list[Ending]:
-    """What a method may answer, each with a name of its own."""
+def _read_says(data: Json, atoms: Sequence[Atom]) -> tuple[set[int], list[Says]]:
+    """The numbers that an ending says there are, and each thing that it says."""
 
     def claims(found: Json) -> list[Claim]:
         read = [(kind, _polynomial(of, len(atoms))) for kind, of in found]
@@ -708,6 +963,22 @@ def _read_endings(data: Json, atoms: Sequence[Atom]) -> list[Ending]:
         _ask(len(set(found)) == len(found), "an ending names a number twice")
         return set(found)
 
+    says = []
+    for part in data["says"]:
+        _only(
+            part,
+            ("each", "goal", "always", "by", "first"),
+            "an ending has a field that is not read",
+        )
+        by, first = _read_moment(part, len(atoms))
+        says.append(
+            Says(names(part["each"]), claims(part["goal"]), claims(part["always"]), by, first)
+        )
+    return names(data["some"]), says
+
+
+def _read_endings(data: Json, atoms: Sequence[Atom]) -> list[Ending]:
+    """What a method may answer, or the ways a motion may go, each with a name of its own."""
     _ask(isinstance(data, list) and bool(data), "there is no ending to tell")
     endings = []
     for one in data:
@@ -717,13 +988,26 @@ def _read_endings(data: Json, atoms: Sequence[Atom]) -> list[Ending]:
             type(name) is str and len(name) <= 80 and _ENDING.fullmatch(name) is not None,
             "the name of an ending is plain words",
         )
-        says = []
-        for part in one["says"]:
-            _only(part, ("each", "goal", "always"), "an ending has a field that is not read")
-            says.append(Says(names(part["each"]), claims(part["goal"]), claims(part["always"])))
-        endings.append(Ending(name, names(one["some"]), says))
+        some, says = _read_says(one, atoms)
+        endings.append(Ending(name, some, says))
     _ask(len({one.name.lower() for one in endings}) == len(endings), "two endings have one name")
     return endings
+
+
+def _read_assumed(data: Json, atoms: Sequence[Atom]) -> list[Ending]:
+    """What "goes" assumes of each motion that it speaks of. An assumption has no name."""
+    _ask(isinstance(data, list), "the assumptions are not a list")
+    assumed = []
+    for one in data:
+        _only(one, ("some", "says"), "an assumption has a field that is not read")
+        some, says = _read_says(one, atoms)
+        # `_assume` has no argument for a moment by a deadline, or for the first one, yet.
+        _ask(
+            all(part.by is None and part.first is None for part in says),
+            "an assumption has no deadline and no first moment, so far",
+        )
+        assumed.append(Ending("", some, says))
+    return assumed
 
 
 def _ask_what_it_tells(s: Statement) -> None:
@@ -767,11 +1051,112 @@ def _ask_what_it_tells(s: Statement) -> None:
         spoken: set[int] = set()
         for part in ending.says:
             _ask(bool(part.goal or part.always), "an ending says nothing")
+            _ask_its_moment(s, part, ending.some | part.each)
             inside = _unknowns(s.atoms, *(of for _, of in [*part.goal, *part.always]))
             _ask(inside <= exact | moving | ending.some | part.each, "an ending has a free unknown")
             _ask(part.each <= inside, "an ending chooses a number that it does not speak of")
             spoken |= inside
         _ask(ending.some <= spoken, "an ending chooses a number that it does not speak of")
+
+
+def _ask_how_it_goes(s: Statement) -> None:
+    """The words of "goes" have to mean something, whatever its proof is.
+
+    - Each unknown has one part: it moves, it is fixed, or it is a number that a way or an
+      assumption speaks of. No other is in any formula.
+    - What is given is about the fixed numbers alone. The start and what holds at every moment are
+      about what moves and what is fixed.
+    - Each way and each assumption says something, and each number that it speaks of is in what it
+      says.
+    - No number of an assumption is a number of a way, so no way speaks of one: what a way says is
+      the same for each motion that meets the assumptions. Two assumptions have no `some` number in
+      common, as each is there for its own assumption, and may be another number for another.
+    """
+    moving, fixed = s.rates.keys(), s.fixed
+    _ask(bool(moving), "nothing moves")
+    _ask(not (s.always or s.goal), "what a motion does is in its ways")
+    _ask(
+        _unknowns_and_wholes(s.atoms, *s.rates.values()) <= fixed | moving,
+        "a rate is not all of the start",
+    )
+    given = _unknowns_and_wholes(s.atoms, *(of for _, of in s.given))
+    _ask(given <= fixed, "what is given is not about the fixed numbers alone")
+    told = _unknowns_and_wholes(s.atoms, *(of for _, of in [*s.start, *s.throughout]))
+    _ask(told <= fixed | moving, "the start, or what holds at every moment, has a free unknown")
+    way_some = {atom for way in s.endings for atom in way.some}
+    way_each = {atom for way in s.endings for part in way.says for atom in part.each}
+    own_some = [atom for one in s.assumed for atom in one.some]
+    own_each = {atom for one in s.assumed for part in one.says for atom in part.each}
+    numbers = way_some | way_each | set(own_some) | own_each
+    _ask(not numbers & (fixed | moving), "an ending chooses a number that is not free")
+    _ask(not way_some & way_each, "one unknown is both some number and any number")
+    _ask(
+        len(set(own_some)) == len(own_some) and not set(own_some) & own_each,
+        "two assumptions speak of one number",
+    )
+    _ask(
+        not (set(own_some) | own_each) & (way_some | way_each),
+        "an assumption and a way speak of one number",
+    )
+    _ask(
+        all(s.atoms[n].above is None and s.atoms[n].below is None for n in numbers)
+        and all(s.atoms[n].range is None for n in numbers),
+        "a number of an ending has a bound",
+    )
+    for one in [*s.endings, *s.assumed]:
+        _ask(bool(one.says), "an ending says nothing")
+        spoken: set[int] = set()
+        for part in one.says:
+            _ask(bool(part.goal or part.always), "an ending says nothing")
+            _ask_its_moment(s, part, one.some | part.each)
+            inside = _unknowns_and_wholes(s.atoms, *(of for _, of in [*part.goal, *part.always]))
+            _ask(inside <= fixed | moving | one.some | part.each, "an ending has a free unknown")
+            _ask(part.each <= inside, "an ending chooses a number that it does not speak of")
+            spoken |= inside
+        _ask(one.some <= spoken, "an ending chooses a number that it does not speak of")
+
+
+def _ask_its_moment(s: Statement, part: Says, own: set[int]) -> None:
+    """What `by` and `first` of one thing that an ending says have to be, whatever its proof is.
+
+    They are what `_ask_by_a_deadline` and `_ask_the_first` ask of a "joined" that is not about its
+    proof: the clock is one unknown with the rate 1, the deadline is made of what never changes
+    and of the ending's own numbers (`own`), and the last claim of `goal` is that the clock is not
+    past it. `first` is `>=` or `==`, with a `goal` and no `always`, and its formula has no jump.
+    The rest is asked of the "joined" that shows it (`_say`).
+    """
+    if part.by is None and part.first is None:
+        return
+    _ask(
+        part.by is None or part.first is None,
+        "a moment is by a deadline, or the first of something",
+    )
+    _ask(bool(part.goal), "the first moment of something says what is so then")
+    if part.by is not None:
+        clock, deadline = part.by
+        ticks = _atoms_in(clock)
+        _ask(len(ticks) == 1 and clock == _atom(next(iter(ticks))), "a clock is one unknown")
+        (tick,) = ticks
+        _ask(s.rates.get(tick) == _number(1), "a clock has the rate 1")
+        _ask(
+            _unknowns_and_wholes(s.atoms, deadline) <= s.fixed | own,
+            "the deadline has to be fixed",
+        )
+        last = part.goal[-1]
+        _ask(
+            last[0] == ">=" and _vanishes(s.atoms, _add(last[1], _add(deadline, clock, -1), -1)),
+            "the last claim of a moment by a deadline is that the clock is not past it",
+        )
+    else:
+        assert part.first is not None
+        kind, g = part.first
+        _ask(kind in (">=", "=="), "the first moment is of a claim with >= or ==")
+        _ask(not part.always, "the first moment of something says what is so then")
+        _ask(
+            _unknowns_and_wholes(s.atoms, g) <= s.fixed | s.rates.keys() | own,
+            "an ending has a free unknown",
+        )
+        _ask_held_still(s.atoms, s.rates, g)
 
 
 def _read_emergence(data: Json, atoms: Sequence[Atom]) -> Emergence:

@@ -10,6 +10,7 @@ Trusts: the standard library, and the other modules of this folder. Nothing of t
 
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
+from functools import partial
 
 from .core import FORMAT, Json, Refused, _ask, _only
 from .emerges import _check_emerges
@@ -21,8 +22,11 @@ from .linear_programs import _check_linear_statement
 from .lyapunov import _check_hopf_statement
 from .names import _theorem_name
 from .network_production import _check_production_statement
+from .premises import _check_premises
+from .questions import _ask_question, _check_whether
 from .rounds import _check_comes_back, _check_handover
 from .rules_cases import _check_cases, _check_each_n, _check_point, _check_witness_terms
+from .rules_goes import _check_goes
 from .rules_methods import _check_tells
 from .rules_motion import (
     _check_eventually,
@@ -38,9 +42,11 @@ from .rules_motion import (
     _check_settles_at,
 )
 from .rules_numbers import _check_numbers, _check_partials
+from .same_for_all import _check_open_same_for_all, _check_same_for_all
 from .spectral_certificates import _check_spectrum_statement
 from .statement_reader import _CLAIM_FIELDS, _EXPLICIT_WORDS, _read_construction, _read_statement
 from .statements import Statement, _Cited, _pi_twice
+from .stretches import _check_lasts_for
 from .tubes import _check_periodic_orbit, _check_reaches
 from .witnesses import _check_open, _check_witness
 from .words import in_words
@@ -60,6 +66,7 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "cases": _check_cases,
         "each_n": _check_each_n,
         "lasts": _check_lasts,
+        "lasts_for": _check_lasts_for,
         "eventually": _check_eventually,
         "happens": _check_happens,
         "returns": _check_returns,
@@ -76,26 +83,34 @@ def _check(statement: Statement, data: Json, before: Sequence[Statement]) -> Non
         "comes_back": _check_comes_back,
         "handover": _check_handover,
         "tells": _check_tells,
+        "goes": _check_goes,
         "no_closed_orbit": _check_no_closed_orbit,
         "there_is": _check_point,
         "there_is_by": _check_witness_terms,
         "refutes": _check_point,
+        "whether": _check_whether,
     }
+    # It checks the statement inside it by that one's rule, from this table.
+    rules["same_for_all"] = partial(_check_same_for_all, rules=rules)
     _ask(statement.rule in rules, f"there is no rule {statement.rule!r}")
     if statement.rule not in ("there_is", "refutes") and (statement.given or statement.witness):
         _check_witness(statement.atoms, statement.given, statement.witness)
+    if statement.everywhere:
+        _check_premises(statement, data, before)
     rules[statement.rule](statement, data, before)
     _ask(
         bool(statement.explicit_words) == (statement.rule in _EXPLICIT_WORDS),
         "only the rules that name every premise write their own words, and each of them does",
     )
     # The least that a statement says: a claim, or, for "encloses", that the motion goes on, or, for
-    # a rule that writes its own words, those words.
+    # a rule that writes its own words, those words. Numbers the same for all say what the
+    # statement inside them says, which `_check_same_for_all` asks.
     _ask(
         bool(statement.always or statement.goal or statement.endings)
         or statement.rule == "encloses"
         or bool(statement.explicit_words)
-        or statement.section is not None,
+        or statement.section is not None
+        or statement.inner is not None,
         "it says nothing",
     )
 
@@ -156,8 +171,23 @@ def check(data: Json) -> Checked:
             try:
                 statement = _read_statement(one)
                 if statement.open:
-                    _check_open(statement)
                     rest = frozenset({number})
+                    if statement.inner is not None:
+                        # What the statement inside takes for true at every point is checked
+                        # with its example, as for one that is shown (ADR 121).
+                        cited = _Cited(statements)
+                        _check_open_same_for_all(statement, one["inner"], cited)
+                        rest = rest.union(*(rests[n] for n in cited.read))
+                    else:
+                        _check_open(statement)
+                    if statement.rule == "whether":
+                        _ask_question(statement)
+                    if statement.everywhere:
+                        # What it takes for true at every point is checked as for one that is
+                        # shown, with its example: so it can be met, though the rest is open.
+                        cited = _Cited(statements)
+                        _check_premises(statement, one, cited)
+                        rest = rest.union(*(rests[n] for n in cited.read))
                 else:
                     cited = _Cited(statements)
                     _check(statement, one, cited)
