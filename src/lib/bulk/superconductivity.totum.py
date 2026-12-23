@@ -534,6 +534,37 @@ def volts_can_be_counted():
     return quantity("483.597 MHz") < swings < quantity("483.598 MHz")
 
 
+def shapiro_step(order, frequency):
+    """The voltage of step `order` of a junction driven by microwaves at `frequency`:
+    order times the flux quantum times the frequency, V = n h f / 2e."""
+    if not isinstance(order, int) or isinstance(order, bool):
+        raise ChemError(f"the step is a whole number, not {order!r}")
+    return order * flux_quantum * frequency
+
+
+def _a_driven_junction(voltage, order, frequency):
+    """Microwaves drive the junction: the frequency is above zero. Without them there are no
+    steps, only the current that flows at no voltage."""
+    return frequency > quantity("0 Hz")
+
+
+@law(
+    when=_a_driven_junction,
+    source=(
+        "Shapiro, Phys. Rev. Lett. 11, 80 (1963); measured as V_m = Phi_0 f m by Shaikhaidarov "
+        "et al., Appl. Phys. Lett. 125, 122602 (2024), arXiv:2410.11018"
+    ),
+)
+def shapiro_steps(voltage, order, frequency):
+    """A junction driven by microwaves locks its swing to theirs, so its voltage sits on steps
+    `shapiro_step`, a whole number of flux quanta times the frequency, in any metal.
+
+    It is the swinging of `volts_can_be_counted` run backwards, and on it rests the volt. A
+    voltage between two steps is not one.
+    """
+    return agrees(voltage, shapiro_step(order, frequency))
+
+
 @theorem
 def a_current_flows_without_any_voltage():
     """It follows the sine of the phase between the two sides (Josephson, 1962)."""
@@ -834,4 +865,27 @@ def a_linear_depth_shows_nodes_in_the_gap():
         and whole(s_change, full, cold, critical)
         and not line.applies(d_change, nodal, critical / 2, critical)
         and not whole.applies(s_change, full, critical / 2, critical)
+    )
+
+
+@theorem
+def a_junction_driven_at_10_gigahertz_steps_by_20_67_microvolts():
+    """Shaikhaidarov et al. saw steps at 10 GHz of about 20.67 uV, as h f / 2e gives: 20.678.
+    Half a step, 10.34 uV, is not one."""
+    ten = quantity("10 GHz")
+    first = shapiro_step(1, ten)
+    return (
+        quantity("20.67 uV") < first < quantity("20.68 uV")
+        and shapiro_steps(first, 1, ten)
+        and shapiro_steps(3 * first, 3, ten)
+        and not shapiro_steps(first / 2, 1, ten)
+    )
+
+
+@theorem
+def without_microwaves_there_are_no_steps():
+    """Driven at 6.695 GHz the junction has steps; with the microwaves off it has none."""
+    voltage = shapiro_step(1, quantity("6.695 GHz"))
+    return shapiro_steps.applies(voltage, 1, quantity("6.695 GHz")) and not shapiro_steps.applies(
+        voltage, 1, quantity("0 Hz")
     )
