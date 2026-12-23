@@ -14,7 +14,7 @@ Planets and their moons, here and at other stars, and the fields that shield pla
 | [`giants`](giants.totum.py) | What a star does when its hydrogen is gone: three heliums make carbon at a rate that grows as the 41st power of the heat, a core that pushes with electrons cannot cool and so runs away, and the white dwarf that each star leaves. The tip and the horizontal branch are read from models. |
 | [`magnetospheres`](magnetospheres.totum.py) | Where a planet's field holds off the solar wind: the nose sits at the exact balance of the two pushes, which puts the Earth's about ten Earth radii out, from 11% inside to 7% outside a fit to 553 crossings of the magnetopause. |
 | [`neutron_star_crust`](neutron_star_crust.totum.py) | A cold SLy4 star, with the radii of its core and neutron-drip boundary and the mass of its crust. |
-| [`neutron_stars`](neutron_stars.totum.py) | Neutron stars with the force between neutrons, taken from nuclei: how heavy and how large they are, next to pulsars. |
+| [`neutron_stars`](neutron_stars.totum.py) | Neutron stars with the force between neutrons, taken from nuclei: how heavy and how large they are, next to pulsars, and how much a star of 1.4 suns stretches, next to GW170817. |
 | [`solar_system`](solar_system.totum.py) | The Sun, its eight planets, and the large moons: where they are, what they weigh, and how they pull on each other. |
 | [`shock_acceleration`](shock_acceleration.totum.py) | How a shock front turns a few particles into a power law, with the index set by how much it compresses the gas. |
 | [`small_stars`](small_stars.totum.py) | Red dwarfs that boil all through, held to eclipsing binaries; why burning by protons stops near 0.07 to 0.083 suns; and lifetimes that outlast the universe. |

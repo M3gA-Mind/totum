@@ -132,6 +132,14 @@ source(
 )
 
 source("abbott-2016", "Abbott et al., PRL 116, 241102", year=2016)
+
+source(
+    "abbott-2018-gw170817",
+    "LIGO and Virgo, GW170817: measurements of neutron star radii and equation of state, PRL 121,"
+    " 161101 (2018), arXiv:1805.11581: Lambda of 1.4 suns 190 +390 -120 at 90%",
+    year=2018,
+    doi="10.1103/PhysRevLett.121.161101",
+)
 source(
     "abbott-2016-ringdown",
     "Abbott et al., PRL 116, 221101",
