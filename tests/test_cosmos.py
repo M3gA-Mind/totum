@@ -2410,3 +2410,17 @@ def test_a_thermal_relic_holds_only_with_a_weak_cross_section_and_a_cold_mass() 
     assert e.thermal_relic.applies(exact("0.11"), weak, x, dof, quantity("1e4 GeV"))
     assert not e.thermal_relic.applies(exact("0.11"), weak, x, dof, quantity("2e4 GeV"))
     assert not e.thermal_relic.applies(exact("0.11"), weak, exact(1), dof, heavy)
+
+
+def test_toomre_and_the_isothermal_delay_refuse_a_still_sheet_and_a_lone_image() -> None:
+    g = use("galaxies")
+    kappa_squared = 1000 * (quantity("1 km/s") / g.kiloparsec) ** 2
+    density = 50 * g.solar_mass / (g.kiloparsec / 1000) ** 2
+    assert g.toomre_stars_steady_a_disc(True, quantity("30 km/s"), kappa_squared, density)
+    assert not g.toomre_stars_steady_a_disc(False, quantity("30 km/s"), kappa_squared, density)
+    assert not g.toomre_stars_steady_a_disc.applies(
+        True, quantity("30 km/s"), 0 * kappa_squared, density
+    )
+    d = g.distances("0.5", "2")
+    assert g.isothermal_time_delay.applies(quantity("1 s"), exact("1e-6"), exact("2e-6"), 0, *d)
+    assert not g.isothermal_time_delay.applies(quantity("1 s"), exact("2e-6"), exact("1e-6"), 0, *d)

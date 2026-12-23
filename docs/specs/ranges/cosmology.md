@@ -42,6 +42,8 @@ The [range catalog](../ranges.md) describes how Totum checks these ranges. These
 | `first_peak` | `oldest_light` | The angle is above zero, and the shift is a share from 0 to 1, not counting 1. |
 | `a_point_lens_makes_two_images` | `galaxies` | The ring is above zero, the source's offset is not below zero, the image is not on the lens, and both the image and the offset are under a hundredth of a radian, where an angle and its sine agree. |
 | `oort_constants_set_the_circular_speed` | `galaxies` | The disc turns, so A is above B, and the speed and the radius are above zero. |
+| `toomre_stars_steady_a_disc` | `galaxies` | The disc turns, kappa^2 above zero, its spread and density are positive, and `stable` is true or false. |
+| `isothermal_time_delay` | `galaxies` | Two images on opposite sides of the lens, the nearer above zero, at plain-number angles. |
 | `jouguet_front` | `phase_transitions` | The strength is above zero, the wall runs slower than light, and the plasma ahead of it is at rest: the wall meets it before any shock does. |
 
 ## Schwarzschild scalar waves and ringing
