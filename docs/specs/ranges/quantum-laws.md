@@ -40,5 +40,7 @@ These laws cover angular momentum, cold atoms, decoherence, the Dirac matrices, 
 | `state_is_complete` | `superposition` | The state lists at least one outcome. |
 | `averages_change_by_commutators` | `time_evolution` | The observable and the energy are matrices, the state is a matrix, and hbar is above zero. |
 | `stays_the_same` | `time_evolution` | The observable and the energy are square matrices of one size. |
+| `an_attractive_well_holds_a_level` | `wells` | The count of levels is a whole number from zero up. |
+| `a_well_on_a_line_holds_no_more_than_its_pull_allows` | `wells` | The count of levels is a whole number from zero up, and the pull and the mass are above zero. |
 | `bertsch_chemical_potential` | `unitary_gas` | The Fermi energy is above zero. |
 | `superfluid_onset` | `unitary_gas` | The Fermi temperature is above zero. |

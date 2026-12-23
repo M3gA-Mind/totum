@@ -358,3 +358,12 @@ def test_dispersion_choices_use_the_same_counterpoise_fragments() -> None:
     assert many_body.error < exact("1e-11")
     with pytest.raises(ChemError, match="choose dispersion"):
         pull.hold(pair, 2, functionals.sloped, dispersion="unknown")
+
+
+def test_a_least_energy_cluster_keeps_its_closest_pair_apart_at_any_size() -> None:
+    weak = use("weak_attractions")
+    for sigma in (quantity("0.34 nm"), quantity("3.4 nm"), quantity("1 m")):
+        bound = weak.closest_fraction * weak.lowest_point(sigma)
+        assert not weak.no_two_atoms_crowd(bound * exact("0.999"), sigma)
+        assert weak.no_two_atoms_crowd(bound * exact("1.001"), sigma)
+        assert not weak.no_two_atoms_crowd.applies(-bound, sigma)
