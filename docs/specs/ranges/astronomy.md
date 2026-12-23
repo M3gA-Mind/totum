@@ -17,8 +17,11 @@ These laws are about stars and their remains, and about where a planet's field h
 | `separation_follows_the_density` | `star_oscillations` | The mass and the radius are above zero, and the effective temperature is from 4000 to 7000 K, where solar-like oscillations have been seen. |
 | `fundamental_period_follows_the_density` | `star_oscillations` | The mass is 1.5 to 2.5 solar masses, the span of Fitch's models, and the period and the radius are above zero. |
 | `five_magnitudes_for_each_tenfold_distance` | `starlight` | The ratio of the distances is above zero. |
+| `a_darkened_disc_averages_a_third_and_a_sixth` | `starlight` | A pair of coefficients summing to less than one, so the very edge of the star still shines. |
+| `recombinations_spend_the_ionising_photons` | `starlight` | A round cloud of hydrogen of one density around one source, with its edge no longer moving. |
 | `star_is_a_blackbody` | `stars` | The radius and the temperature are above zero. |
 | `white_dwarfs_stay_below_the_limit` | `stars` | The mass is above zero, and each electron comes with 2 daltons, to a part in 1000. |
+| `poynting_robertson_drag` | `solar_system` | Light pushes less than gravity pulls (beta from 0 below 1), and the orbit is slow: G M / a is below a ten thousandth of c^2, so the grain goes below a hundredth of the speed of light. |
 | `a_turning_star_sits_on_one_level_surface` | `stars` | The star turns below break-up, and its equator is no closer in than its pole. |
 | `a_radiative_surface_darkens_with_its_gravity` | `stars` | It turns below break-up, and both surface temperatures are above zero. |
 | `parker_spiral` | `solar_wind` | The wind and the turning are above zero, the colatitude is from 0 to pi, and the distance is at least 2.5 solar radii, past the source surface. |

@@ -1177,6 +1177,40 @@ def test_the_pulsation_constant_fixes_the_density_only_for_delta_scuti_masses() 
         oscillations.pulsation_constant(period, exact(-2), exact(3))
 
 
+@pytest.mark.library_program("astronomy/starlight")
+def test_the_quadratic_law_dims_the_disc_from_the_middle_out() -> None:
+    """A pair of 0.93 and -0.23 leaves the edge at 0.30 of the middle, as the arithmetic says."""
+    light = use("starlight")
+    first, second = exact("0.93"), exact("-0.23")
+    assert light.limb_brightness(exact(1), first, second) == exact(1)
+    assert light.limb_brightness(exact(0), first, second) == exact("0.30")
+    assert light.disc_brightness(first, second) == 1 - exact("0.31") + exact("0.23") / 6
+    assert light.a_darkened_disc_averages_a_third_and_a_sixth(first, second)
+
+
+@pytest.mark.library_program("astronomy/starlight")
+def test_a_disc_whose_edge_would_go_dark_is_refused() -> None:
+    """One is the limit: the law is refused at it and beyond, and holds just below it."""
+    light = use("starlight")
+    assert light.a_darkened_disc_averages_a_third_and_a_sixth.applies(exact("0.99"), exact(0))
+    for pair in ((exact(1), exact(0)), (exact("0.7"), exact("0.4"))):
+        assert not light.a_darkened_disc_averages_a_third_and_a_sixth.applies(*pair)
+        with pytest.raises(ChemError, match="the very edge of the star still shines"):
+            light.a_darkened_disc_averages_a_third_and_a_sixth(*pair)
+
+
+@pytest.mark.library_program("astronomy/starlight")
+def test_a_cloud_still_growing_has_no_stromgren_radius() -> None:
+    """The balance needs a settled edge, and a time between captures needs gas to capture in."""
+    light = use("starlight")
+    radius, rate = quantity("3e19 m"), quantity("1e49 s^-1")
+    gas, rate_of_capture = quantity("1e8 m^-3"), quantity("2.59e-19 m^3/s")
+    with pytest.raises(ChemError, match="its edge no longer moving"):
+        light.recombinations_spend_the_ionising_photons(radius, rate, gas, rate_of_capture, False)
+    with pytest.raises(ChemError, match="a density and a recombination coefficient above zero"):
+        light.recombination_time(0 * gas, rate_of_capture)
+
+
 def test_a_sun_like_star_that_barely_turns_is_hardly_flattened_or_darkened() -> None:
     """The Sun turns once in 25.4 days, which flattens it by a part in 100,000 and leaves its
     poles 3 mK hotter, so a sphere at one temperature still sits on its level surface."""

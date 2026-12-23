@@ -157,6 +157,23 @@ source(
     year=2003,
 )
 
+source(
+    "adhikari-2021-prex-2",
+    "PREX Collaboration, Adhikari et al., Accurate determination of the neutron skin thickness of"
+    " 208Pb through parity-violation in electron scattering, PRL 126, 172502 (2021),"
+    " arXiv:2102.10767: Rn - Rp = 0.283 +- 0.071 fm",
+    year=2021,
+    doi="10.1103/PhysRevLett.126.172502",
+)
+source(
+    "adhikari-2022-crex",
+    "CREX Collaboration, Adhikari et al., Precision determination of the neutral weak form factor"
+    " of 48Ca, PRL 129, 042501 (2022), arXiv:2205.11593: Rn - Rp = 0.121 +- 0.026 (exp) +- 0.024"
+    " (model) fm",
+    year=2022,
+    doi="10.1103/PhysRevLett.129.042501",
+)
+
 source("al-ramadhan-gidley-1994", "Al-Ramadhan and Gidley, PRL 72, 1632", year=1994)
 
 source(
@@ -1582,6 +1599,14 @@ source(
 )
 
 source(
+    "xie-2005",
+    "Xie and Pfister, Low-frequency measurements of electro-optic coefficients of Na:KTP and RTA,"
+    " arXiv:physics/0507123, the KTP value it quotes",
+    year=2005,
+    url="https://arxiv.org/abs/physics/0507123",
+)
+
+source(
     "solaro-2020",
     "Solaro et al., Phys. Rev. Lett. 125, 123003, Table I, arXiv:2005.00529",
     year=2020,
@@ -1862,6 +1887,14 @@ source(
 )
 
 source(
+    "hilborn-1982",
+    "Hilborn, Einstein coefficients, cross sections, f values, dipole moments, and all that, "
+    "Am. J. Phys. 50, 982 (1982), arXiv:physics/0202029",
+    doi="10.1119/1.12937",
+    year=1982,
+)
+
+source(
     "nist-asd-5.12",
     "Kramida, Ralchenko, Reader, and NIST ASD Team, NIST Atomic Spectra Database",
     edition="5.12",
@@ -1983,6 +2016,22 @@ source(
     "arXiv:2204.12532",
     year=2022,
     doi="10.1093/mnras/stac1197",
+)
+
+source(
+    "mandel-agol-2002-transits",
+    "Mandel and Agol, Analytic Light Curves for Planetary Transit Searches, ApJ 580, L171 "
+    "(2002), section 6: quadratic limb-darkening coefficients fitted to the HST light curve of "
+    "the transit of HD 209458 b",
+    doi="10.1086/345520",
+    year=2002,
+)
+source(
+    "iliev-2006-codes-comparison",
+    "Iliev et al., Cosmological radiative transfer codes comparison project - I, MNRAS 371, 1057 "
+    "(2006), test 1: the case B recombination coefficient of hydrogen at 10,000 K",
+    doi="10.1111/j.1365-2966.2006.10775.x",
+    year=2006,
 )
 
 source(
