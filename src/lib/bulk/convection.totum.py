@@ -211,6 +211,119 @@ def rigid_plates_need_no_more_than_1707_7627_which_is_the_published_number():
 
 
 # ---------------------------------------------------------------------------------------------
+# When the flow between two turning cylinders breaks into vortices
+# ---------------------------------------------------------------------------------------------
+
+_TAYLOR_SOURCE = "Taylor, Phil. Trans. R. Soc. A 223, 289 (1923), eqs. 5.43 and 7.11"
+
+
+def _taylor_root(ratio, inner_radius, outer_radius):
+    """Taylor's eq. 7.11: the greatest root P of his determinant, to about 1 per cent."""
+    main = (1 + ratio) / (1 - ratio) - exact("0.652") * (outer_radius - inner_radius) / inner_radius
+    return exact("0.0571") * main + exact("0.00056") / main
+
+
+def taylor_onset_squared(ratio, inner_radius, outer_radius, viscosity):
+    """The square of the inner cylinder's turning rate at which vortices appear.
+
+    `ratio` is the outer rate over the inner, mu. Taylor's eq. 5.43 defines
+    P = pi^4 nu^2 (R1 + R2) / (2 Omega1^2 d^3 R1^2 (1 - R2^2 mu / R1^2) (1 - mu)); the flow is
+    unstable once P falls to the root of eq. 7.11, and this solves that for Omega1^2.
+    """
+    gap = outer_radius - inner_radius
+    turning = (1 - outer_radius**2 * ratio / inner_radius**2) * (1 - ratio)
+    root = _taylor_root(ratio, inner_radius, outer_radius)
+    return (
+        pi**4
+        * viscosity**2
+        * (inner_radius + outer_radius)
+        / (2 * gap**3 * inner_radius**2 * turning * root)
+    )
+
+
+def _taylor_range(onset_rate, ratio, inner_radius, outer_radius, viscosity):
+    """The cylinders turn one way, mu below R1^2/R2^2, and the gap is at most a quarter of R1."""
+    return (
+        0 <= ratio < inner_radius** 2 / outer_radius** 2
+        and inner_radius < outer_radius <= inner_radius * exact("5/4")
+    )
+
+
+@law(when=_taylor_range, source=_TAYLOR_SOURCE)
+def taylor_onset(onset_rate, ratio, inner_radius, outer_radius, viscosity):
+    """The inner cylinder's rate where vortices appear is Taylor's, to his 1 per cent.
+
+    Fluid between an inner cylinder turning at Omega1 and an outer one at mu Omega1 flows in
+    circles until the inner rate passes `taylor_onset_squared`'s root. Taylor solved his
+    determinant to 1 per cent, and checked the d/R1 correction up to a quarter. Past
+    mu = R1^2/R2^2 the angular momentum grows outwards and the flow never breaks (Rayleigh), so
+    the law refuses; turning the other way it needs more of the determinant than eq. 7.11 holds.
+    The rate is checked squared, to keep it exact.
+    """
+    onset = taylor_onset_squared(ratio, inner_radius, outer_radius, viscosity)
+    return exact("0.99") ** 2 <= onset_rate**2 / onset <= exact("1.01") ** 2
+
+
+def _rate(value):
+    """A turning rate over a viscosity of 1 cm^2/s, so it reads as Taylor's Omega/nu."""
+    return quantity(f"{value} s^-1")
+
+
+def _cylinders(inner):
+    """Taylor's apparatus: the outer radius was 4.035 cm, and speeds were divided by nu."""
+    return quantity(inner), quantity("4.035 cm"), quantity("1 cm^2/s")
+
+
+@theorem
+def taylor_calculated_the_rates_at_which_his_cylinders_broke_into_vortices():
+    """Tables X and XI print the rates of eq. 7.11, and these are they, to 1 per cent.
+
+    Omega1/nu is in cm^-2. With the outer cylinder still, his readings for R1 = 3.80 cm were 190.8,
+    189.2 and 193.1, and for 3.55 cm, 70.7: each within the 2 per cent he gives for repeating a
+    reading. With R1 = 3.00 cm the gap is a third of R1, and the law refuses; Taylor found his
+    approximation there "getting appreciably inaccurate".
+    """
+    wide, narrow = _cylinders("3.80 cm"), _cylinders("3.55 cm")
+    printed = [
+        (wide, "0", "191.5"),
+        (wide, "0.274", "203"),
+        (wide, "0.666", "294"),
+        (narrow, "0", "69.8"),
+        (narrow, "0.569", "105.3"),
+    ]
+    seen = [(wide, "190.8"), (wide, "189.2"), (wide, "193.1"), (narrow, "70.7")]
+    within_two = all(
+        exact("0.98") ** 2
+        <= _rate(r) ** 2 / taylor_onset_squared(exact(0), *c)
+        <= exact("1.02") ** 2
+        for c, r in seen
+    )
+    wider_than_a_quarter = _cylinders("3.00 cm")
+    return (
+        all(taylor_onset(_rate(r), exact(mu), *c) for c, mu, r in printed)
+        and within_two
+        and not taylor_onset.applies(_rate("27.6"), exact(0), *wider_than_a_quarter)
+    )
+
+
+@theorem
+def nearly_equal_rotation_is_the_rigid_layer_that_churns():
+    """As mu nears 1, Taylor's root 0.0571 is pi^4 over the rigid-plate Rayleigh number.
+
+    Taylor notes that as mu tends to 1 his root is that of the first term alone, P' = 0.0571, and
+    pi^4 / 0.0571 is within his 1 per cent of 1707.762, the number for a layer warmed from below.
+    Spinning the outer cylinder at R1^2/R2^2 of the inner one is refused: by Rayleigh's criterion
+    that flow is stable at every speed.
+    """
+    churn = pi**4 / exact("0.0571")
+    wide = _cylinders("3.80 cm")
+    still = (wide[0] / wide[1]) ** 2
+    return abs(churn / rigid_published_rayleigh - 1) < exact("0.01") and not taylor_onset.applies(
+        quantity("1000 s^-1"), still, *wide
+    )
+
+
+# ---------------------------------------------------------------------------------------------
 # A body in a flow
 # ---------------------------------------------------------------------------------------------
 
