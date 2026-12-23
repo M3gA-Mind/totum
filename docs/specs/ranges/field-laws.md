@@ -28,3 +28,4 @@ These laws cover charges in fields, coils, magnetic circuits, lasers, light at s
 | `lienard` | `radiating_charges` | The velocity is below the speed of light, and it and the acceleration have three components. |
 | `lambert_total` | `rough_surfaces` | The exitance and the radiance are numbers or quantities with the same unit, and the radiance is not below zero. |
 | `lambert_ball` | `rough_surfaces` | The geometric albedo and the Bond albedo are plain numbers, and not below zero. |
+| `comb_lines` | `frequency_combs` | The number is a whole number above zero, the spacing is above zero, and the offset is from zero up to, and not including, one spacing. |
