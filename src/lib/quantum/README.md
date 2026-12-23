@@ -5,7 +5,7 @@ Quantum mechanics: amplitudes, matter waves, the Schrödinger, Klein–Gordon an
 | Program | What it claims |
 | --- | --- |
 | [`angular_momentum`](angular_momentum.totum.py) | Angular momentum in steps: the turning algebra for spins of any size, and how two of them add. |
-| [`cold_atoms`](cold_atoms.totum.py) | Cold bosons condense when counted levels run out, laser cooling has a Doppler and a recoil floor, red-tuned beams drag atoms like syrup and a field gradient turns the drag into a trap, and a fluid whose excitations cost more than speed times momentum flows without friction, with whirls in steps of h / m. |
+| [`cold_atoms`](cold_atoms.totum.py) | Cold bosons condense when counted levels run out, laser cooling has a Doppler and a recoil floor, red-tuned beams drag atoms like syrup and a field gradient turns the drag into a trap, and a fluid whose excitations cost more than speed times momentum flows without friction, with whirls in steps of h / m, 2 m Omega / h of them to the square metre once it is spun; and one Rydberg atom shifts its neighbours out of the laser's reach inside a blockade radius, inside which the atoms are driven together as one. |
 | [`decoherence`](decoherence.totum.py) | Interference that fades: records in the surroundings, stripes against knowledge of the path, and a trembling phase. |
 | [`density_and_potential`](density_and_potential.totum.py) | The ground density fixes the potential up to a constant for spinless fermions on a partly filled open chain. |
 | [`dirac`](dirac.totum.py) | The electron at any speed: the Clifford rule, the Dirac equation, antiparticles, spin, its certified free Schrödinger limit, and Klein step transmission. |

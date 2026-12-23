@@ -977,3 +977,223 @@ def a_field_gradient_turns_the_drag_into_a_trap():
         and law(kappa, alpha, _NA_WAVELENGTH, moment, gradient)
         and not law.applies(kappa, alpha, _NA_WAVELENGTH, moment, 0 * gradient)
     )
+
+
+# Two sizes that a cold gas sets for itself. One Rydberg atom shifts its
+# neighbours' levels so far that the laser can no longer reach them, which fixes
+# a radius; a rotating superfluid can only turn by making whirls, which fixes
+# how many of them a square metre holds.
+_BLOCKADE = (
+    "Low, Weimer, Nipper, Balewski, Butscher, Buchler and Pfau, An experimental and theoretical "
+    "guide to strongly interacting Rydberg gases, arXiv:1202.2871, section 2.4: equating the van "
+    "der Waals energy with hbar Omega_R, and the collective sqrt(N) form; the sqrt(N) enhancement "
+    "and the superatom are as in Saffman, Walker and Molmer, Rev. Mod. Phys. 82, 2313 (2010), "
+    "arXiv:0909.4777, section I.B"
+)
+_VORTEX_DENSITY = (
+    "Fetter, Rotating trapped Bose-Einstein condensates, Rev. Mod. Phys. 81, 647 (2009), "
+    "arXiv:0801.2952, section IV.A: matching the circulation h/M of each whirl to the classical "
+    "value 2 Omega A gives the areal density n_v = M Omega/(pi hbar), and the area per vortex "
+    "pi hbar/(M Omega) = pi l^2"
+)
+
+# The van der Waals coefficient of two rubidium atoms both in the 43S state,
+# quoted as h times 2441 MHz um^6; the sign is negative, the size is what sets
+# the blockade.
+_RB_43S_C6 = _h * quantity("2441 MHz") * quantity("1 um") ** 6
+
+
+def blockade_energy(coefficient, radius):
+    """C6/R^6: how far one Rydberg atom shifts its neighbour's level at that distance."""
+    _need(coefficient=coefficient, radius=radius)
+    return coefficient / radius**6
+
+
+def _a_pair_at_a_distance(coefficient, drive, radius):
+    """The coefficient, the drive and the distance are above zero, so a radius at which the shift
+    matches the drive exists and is unique.
+    """
+    return (
+        _like(radius, "m")
+        and _above_zero(radius)
+        and _above_zero(coefficient)
+        and _above_zero(drive)
+    )
+
+
+@law(when=_a_pair_at_a_distance, source=_BLOCKADE)
+def the_blockade_radius_is_where_the_shift_matches_the_drive(coefficient, drive, radius):
+    """A second atom within the blockade radius cannot be excited: the radius is where the van der
+    Waals shift C6/R^6 equals the energy hbar Omega the laser can bridge, so C6 = hbar Omega R^6.
+
+    Stated as the sixth power, because the radius itself is a sixth root and not an exact quantity.
+    It is a scale, not a wall: the suppression is strong well inside the radius and weak well
+    outside, and the shift is only spherical for a pair of s-state atoms. A coefficient, a drive or
+    a distance of zero is refused, there being nothing to compare.
+    """
+    return agrees(coefficient, drive * radius**6)
+
+
+def _a_driven_ensemble(collective, single, count):
+    """The drive is above zero and the atoms are a whole number of at least one."""
+    plain = isinstance(count, int | type(exact(1))) and not isinstance(count, bool)
+    return (
+        _above_zero(single)
+        and plain
+        and count == int(count)
+        and int(count) >= 1
+        and _like(collective, "J")
+        and _like(single, "J")
+    )
+
+
+@law(when=_a_driven_ensemble, source=_BLOCKADE)
+def a_blockaded_ensemble_is_driven_faster_by_the_root_of_its_count(collective, single, count):
+    """Inside one blockade sphere the atoms share a single excitation, so the laser drives that
+    superatom at sqrt(N) times the single-atom rate: Omega_N^2 = N Omega^2.
+
+    Squared, to keep it exact. The enhancement is in the amplitude, not the energy: it is the one
+    symmetric singly excited state the light couples to, and the other N - 1 states are dark.
+    """
+    return agrees(collective**2, exact(count) * single**2)
+
+
+def vortex_density(atom_mass, rotation):
+    """2 m Omega/h: the whirls a rotating superfluid holds per unit area (Feynman).
+
+    A superfluid cannot rotate like a solid body, so it mimics rigid rotation by filling itself
+    with whirls, each carrying one quantum of circulation. The rate alone fixes their density: not
+    the atom count, not the trap, not the interactions.
+    """
+    _need(atom_mass=atom_mass)
+    _in("rad/s", rotation=rotation)
+    return 2 * atom_mass * rotation / _h
+
+
+def vortex_spacing_squared(atom_mass, rotation):
+    """hbar/(m Omega) = l^2, the square of the length that the area per vortex, pi l^2, defines."""
+    return _hbar / (atom_mass * rotation)
+
+
+def _a_rotating_superfluid(density, atom_mass, rotation):
+    """The mass and the rotation rate are above zero, so the superfluid turns at all."""
+    return _like(atom_mass, "kg") and _like(rotation, "rad/s") and _above_zero(atom_mass, rotation)
+
+
+@law(when=_a_rotating_superfluid, source=_VORTEX_DENSITY)
+def rotation_sets_the_vortex_density(density, atom_mass, rotation):
+    """A superfluid turning at Omega holds 2 m Omega / h whirls per unit area, arranged in a
+    triangular lattice.
+
+    Matching the circulation h/m of each whirl around a loop to the classical 2 Omega A gives the
+    density; the lattice is Abrikosov's and Tkachenko's, the same one the flux lines of a type II
+    superconductor take. A mass or a rotation of zero is refused: a fluid that does not turn makes
+    no whirls, and the density is then zero rather than a ratio.
+    """
+    return agrees(density, vortex_density(atom_mass, rotation))
+
+
+@theorem
+def the_blockade_radius_of_rubidium_in_the_43s_state_is_under_four_microns():
+    """Two rubidium atoms in the 43S state, with C6 = h x 2441 MHz um^6, are blockaded out to
+    3.67 um by a drive of h x 1 MHz, which caps the Rydberg density at 2e10 atoms a cubic
+    centimetre - far below the 1e12 a cubic centimetre of the cloud they sit in.
+
+    So only one atom in about fifty can be excited, which is the blockade seen as a number.
+    """
+    drive = _h * quantity("1 MHz")
+    radius = quantity("3.67 um")
+    capped = 1 / radius**3
+    return (
+        abs(blockade_energy(_RB_43S_C6, radius) - drive) < drive / 500
+        and abs(capped - quantity("2e10 cm^-3")) < quantity("0.1e10 cm^-3")
+        and the_blockade_radius_is_where_the_shift_matches_the_drive.applies(
+            _RB_43S_C6, drive, radius
+        )
+        and not the_blockade_radius_is_where_the_shift_matches_the_drive.applies(
+            _RB_43S_C6, drive, 0 * radius
+        )
+    )
+
+
+@theorem
+def a_superatom_of_a_hundred_atoms_is_driven_ten_times_as_fast():
+    """One blockade sphere holding 100 atoms is driven at ten times the single-atom rate, and one
+    holding 10,000 at a hundred times; the enhancement is the square root of the count, so it takes
+    a hundredfold ensemble to double it twice over.
+    """
+    single = _h * quantity("1 MHz")
+    return (
+        a_blockaded_ensemble_is_driven_faster_by_the_root_of_its_count(10 * single, single, 100)
+        and a_blockaded_ensemble_is_driven_faster_by_the_root_of_its_count(
+            100 * single, single, 10_000
+        )
+        and not a_blockaded_ensemble_is_driven_faster_by_the_root_of_its_count(
+            10 * single, single, 101
+        )
+        and not a_blockaded_ensemble_is_driven_faster_by_the_root_of_its_count.applies(
+            10 * single, single, 0
+        )
+    )
+
+
+@theorem
+def the_vortex_density_follows_from_the_circulation_of_one_whirl():
+    """Take a patch of area A holding N whirls. Each carries one h/m of circulation, so the patch
+    carries N h/m; a solid body turning at Omega would carry 2 Omega A around the same loop. Setting
+    the two equal gives N/A = 2 m Omega / h, which is what the law says.
+    """
+    mass = _rubidium
+    rotation = 2 * pi * quantity("100 Hz") / turn(1)
+    area = quantity("1 mm^2")
+    whirls = vortex_density(mass, rotation) * area
+    return (
+        agrees(whirls * circulation_quantum(mass), 2 * rotation * area * turn(1))
+        and rotation_sets_the_vortex_density(whirls / area, mass, rotation)
+        and not rotation_sets_the_vortex_density(2 * whirls / area, mass, rotation)
+    )
+
+
+@theorem
+def a_rubidium_condensate_spun_at_a_hundred_turns_a_second_is_filled_with_whirls():
+    """Rubidium 87 turning at 100 revolutions a second holds 27 whirls in a hundred square microns,
+    about one every 1.08 microns, so a cloud 25 microns across carries some five hundred of them.
+
+    That is the dense triangular array the rotating condensates were imaged in: the whirls are then
+    far closer together than the cloud is wide, and far further apart than each whirl's own core.
+    """
+    mass = _rubidium
+    rotation = 2 * pi * quantity("100 Hz") / turn(1)
+    density = vortex_density(mass, rotation)
+    patch = quantity("100 um^2")
+    radius = quantity("25 um")
+    spacing_squared = vortex_spacing_squared(mass, rotation)
+    return (
+        abs(density * patch - exact(27)) < exact(1)
+        and abs(spacing_squared - quantity("1.08 um") ** 2) < quantity("0.02 um^2")
+        and abs(density * pi * radius**2 - exact(537)) < exact(10)
+        and agrees(density * pi * spacing_squared, exact(1))
+    )
+
+
+@theorem
+def a_fluid_that_does_not_turn_and_a_pair_at_no_distance_are_refused():
+    """A superfluid at rest makes no whirls, so its density is zero rather than a ratio, and two
+    atoms at no distance have no shift to compare with the drive.
+    """
+    mass = _rubidium
+    rotation = 2 * pi * quantity("100 Hz") / turn(1)
+    density = vortex_density(mass, rotation)
+    drive = _h * quantity("1 MHz")
+    radius = quantity("3.67 um")
+    return (
+        rotation_sets_the_vortex_density.applies(density, mass, rotation)
+        and not rotation_sets_the_vortex_density.applies(density, mass, 0 * rotation)
+        and not rotation_sets_the_vortex_density.applies(density, 0 * mass, rotation)
+        and the_blockade_radius_is_where_the_shift_matches_the_drive.applies(
+            _RB_43S_C6, drive, radius
+        )
+        and not the_blockade_radius_is_where_the_shift_matches_the_drive.applies(
+            _RB_43S_C6, 0 * drive, radius
+        )
+    )
