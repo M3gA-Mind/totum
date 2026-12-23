@@ -660,6 +660,22 @@ def test_bent_metals_compares_only_held_out_rows_as_independent_data(tmp_path: P
         metal.within_relative_error(curve(4), points[1][1], exact("0.01"))
 
 
+def test_exchange_transfer_stops_where_the_orbitals_do() -> None:
+    """Dexter's exponential holds while the two molecules nearly touch, and not beyond."""
+    glow = use("glowing_molecules")
+    law = glow.exchange_transfer_falls_off_exponentially
+    radii, strength = quantity("400 pm"), quantity("1e9 s^-1")
+    rate = glow.dexter_rate(strength, radii, radii)
+    assert law.applies(rate, strength, radii, radii)
+    assert law(rate, strength, radii, radii)
+    # Past a nanometre nothing overlaps, and neither a separation nor a strength of zero means
+    # anything; the dipole law is what holds out there.
+    assert not law.applies(rate, strength, quantity("2 nm"), radii)
+    assert not law.applies(rate, strength, quantity("0 nm"), radii)
+    assert not law.applies(rate, 0 * strength, radii, radii)
+    assert glow.forster_transfer.applies(exact("1/2"), quantity("5 nm"), quantity("5 nm"))
+
+
 def test_ladder_absorption_from_an_interior_rung() -> None:
     glow = use("glowing_molecules")
     per_second = quantity("1 s^-1")

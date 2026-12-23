@@ -185,3 +185,121 @@ def a_typical_wind_pushes_with_about_one_nanopascal():
     density = 5 * quantity("1 cm^-3") * _proton.mass
     push = wind_pressure(density, quantity("400 km/s"))
     return abs(push - quantity("1.338 nPa")) < quantity("0.001 nPa")
+
+
+# A storm: hot ions drifting round the Earth make a ring of current that weakens the field at the
+# ground (Dst). And the merging of the wind's field with the Earth's, which feeds it.
+
+_DPS = (
+    "Dessler and Parker, J. Geophys. Res. 64, 2239 (1959); Sckopke, J. Geophys. Res. 71, 3125"
+    " (1966); in modern form as given by Vasyliunas, Ann. Geophys. 24, 1085 (2006), eq. 1"
+)
+_SWEET_PARKER = (
+    "Sweet (1958) and Parker, J. Geophys. Res. 62, 509 (1957), as given by Loureiro and Uzdensky,"
+    " Magnetic reconnection: from the Sweet-Parker model to stochastic plasmoid chains,"
+    " arXiv:1507.07756 (2015), section 1.2"
+)
+_mu0 = _constants.vacuum_permeability
+
+
+def ring_current_depression(energy, field=None, radius=None):
+    """How much the field at the ground drops for trapped particles of total energy U:
+    mu0 U / (2 pi B0 R^3), with B0 the dipole's field at the equator and R the planet's radius.
+    The Earth's, unless given."""
+    field = earth_field if field is None else field
+    radius = earth_radius if radius is None else radius
+    if not energy >= 0 * energy:
+        raise ChemError(f"the energy of the trapped particles cannot be below zero: {energy}")
+    return _mu0 * energy / (2 * pi * field * radius**3)
+
+
+def _particles_in_a_dipole(depression, energy, field, radius):
+    """The particles' energy is not below zero, and the field and the radius are above zero."""
+    return energy >= 0 * energy and field > 0 * field and radius > 0 * radius
+
+
+@law(when=_particles_in_a_dipole, source=_DPS)
+def dessler_parker_sckopke(depression, energy, field, radius):
+    """Particles trapped in a dipole, of total kinetic energy U, weaken the field at its centre by
+    mu0 U / (2 pi B0 R^3): mu . b = 2 U, with mu the dipole moment.
+
+    It sums the drift currents of the particles in the unperturbed dipole, so it holds while the
+    ring's own field is small beside the dipole's, and the pressure falls to zero inside the
+    region counted; the currents of the magnetopause and the ionosphere add their own parts to
+    the measured Dst. A negative energy is refused: a kinetic energy cannot be below zero.
+    """
+    return agrees(depression, _mu0 * energy / (2 * pi * field * radius**3))
+
+
+def lundquist_number(length, alfven_speed, diffusivity):
+    """S = L v_A / eta: how much slower the field leaks through a sheet of length L than it is
+    carried along it."""
+    for name, value in (("length", length), ("speed", alfven_speed), ("diffusivity", diffusivity)):
+        if not value > 0 * value:
+            raise ChemError(f"the {name} must be above zero: it is {value}")
+    return length * alfven_speed / diffusivity
+
+
+def _a_thin_sheet(inflow, alfven_speed, lundquist):
+    """The Alfven speed is above zero and S is above 1, so the sheet is thinner than it is long."""
+    return alfven_speed > 0 * alfven_speed and lundquist > 1
+
+
+@law(when=_a_thin_sheet, source=_SWEET_PARKER)
+def sweet_parker(inflow, alfven_speed, lundquist):
+    """In Sweet and Parker's steady sheet the field flows in at v_A / sqrt(S): (u_in / v_A)^2 S = 1.
+
+    It is the steady, resistive model, with the plasma leaving at v_A. Below S = 1 the sheet would
+    be thicker than its length, and the field simply diffuses; the law refuses it. Measured
+    rates in space are near a tenth of v_A, far faster than this at the S of the magnetotail.
+    """
+    return agrees(inflow**2 * lundquist, alfven_speed**2)
+
+
+@theorem
+def a_storm_of_minus_one_hundred_nanotesla_holds_four_petajoules():
+    """For every B0, R > 0, mu . b = 2 U with mu = 4 pi B0 R^3 / mu0 is the depression above.
+    At the Earth 10^15 J of ring current lowers the field by about 25.6 nT, so a storm of
+    -100 nT holds about 4 10^15 J."""
+    field, radius, energy = unknown("field", "T"), unknown("radius", "m"), unknown("energy", "J")
+    mu0, circle = unknown("mu0", "N A^-2"), unknown("pi")
+    with given(field > 0, radius > 0, mu0 > 0, circle > 0):
+        moment = 4 * circle * field * radius**3 / mu0
+        depression = mu0 * energy / (2 * circle * field * radius**3)
+        dps = show(moment * depression == 2 * energy)
+    peta = quantity("1e15 J")
+    drop = ring_current_depression(peta)
+    storm = quantity("100 nT") / drop * peta
+    return (
+        dps
+        and quantity("25 nT") < drop < quantity("26.5 nT")
+        and quantity("3.7e15 J") < storm < quantity("4.1e15 J")
+        and dessler_parker_sckopke(drop, peta, earth_field, earth_radius)
+        and not dessler_parker_sckopke(2 * drop, peta, earth_field, earth_radius)
+        and dessler_parker_sckopke.applies(drop, peta, earth_field, earth_radius)
+        and not dessler_parker_sckopke.applies(drop, -peta, earth_field, earth_radius)
+    )
+
+
+@theorem
+def sweet_parker_reconnection_is_too_slow_for_the_magnetotail():
+    """Mass in, u_in L = v_A delta, and the field leaking through the sheet, u_in delta = eta,
+    give (u_in / v_A)^2 S = 1 for every such sheet. At S = 10^15, as in the Earth's tail, that is
+    a rate of about 3 10^-8 v_A, against the tenth seen."""
+    u, va, length = unknown("inflow", "m/s"), unknown("alfven speed", "m/s"), unknown("length", "m")
+    eta = unknown("diffusivity", "m^2/s")
+    with given(u > 0, va > 0, length > 0, eta > 0):
+        delta = u * length / va
+        sweet = show(u**2 * (length * va / (u * delta)) == va**2)
+    speed = quantity("1000 km/s")
+    tail = exact(10) ** 15
+    inflow = speed / sqrt(tail)
+    return (
+        sweet
+        and inflow < speed * exact("1e-7")
+        and sweet_parker(inflow, speed, tail)
+        and not sweet_parker(speed / 10, speed, tail)
+        and sweet_parker.applies(inflow, speed, tail)
+        # A sheet thicker than its length is no sheet: the field just diffuses.
+        and not sweet_parker.applies(speed, speed, exact("1/2"))
+    )

@@ -461,3 +461,136 @@ def all_excited_atoms_radiate_n_times_one_and_half_excited_reach_n_squared_over_
         and not dicke_ladder.applies(1, exact(1), exact(2))
         and not dicke_ladder.applies(1, exact("-1/2"), exact("-1/2"))
     )
+
+
+# A cavity and its emitters: the Purcell factor of weak coupling, and the split that N emitters
+# share in strong coupling.
+
+_PURCELL = (
+    "Sauvan, Hugonin, Maksymov and Lalanne, Theory of the spontaneous emission in photonic and"
+    " plasmonic nanoresonators, Phys. Rev. Lett. 110, 237401 (2013), arXiv:1304.8110,"
+    " introduction; Purcell, Phys. Rev. 69, 681 (1946)"
+)
+_TAVIS = (
+    "Torma and Barnes, Strong coupling between surface plasmon polaritons and emitters: a review,"
+    " Rep. Prog. Phys. 78, 013901 (2015), arXiv:1405.1661, eqs. 40 and 80-82"
+)
+
+
+def purcell_factor(wavelength, index, quality, volume):
+    """F = (3 / (4 pi^2)) (lambda / n)^3 (Q / V): how much faster a cavity can make an emitter
+    give out its light, at best, when it is tuned, placed and turned to match the mode."""
+    for name, value in (("wavelength", wavelength), ("quality", quality), ("volume", volume)):
+        if not value > 0 * value:
+            raise ChemError(f"the {name} must be above zero: it is {value}")
+    if not index > 0:
+        raise ChemError(f"the index must be above zero: it is {index}")
+    return 3 / (4 * pi**2) * (wavelength / index) ** 3 * quality / volume
+
+
+def _a_cavity_with_a_mode(rate, free_rate, wavelength, index, quality, volume):
+    """The rates, the wavelength, the index, the quality and the mode volume are above zero."""
+    return all(x > 0 * x for x in (rate, free_rate, wavelength, quality, volume)) and index > 0
+
+
+@law(when=_a_cavity_with_a_mode, source=_PURCELL)
+def purcell_enhancement(rate, free_rate, wavelength, index, quality, volume):
+    """An emitter in a cavity gives its light to the mode at most F_P times faster than it gives
+    it out in the open material: Gamma <= F_P Gamma_0, F_P = (3 / (4 pi^2)) (lambda / n)^3 (Q / V).
+
+    This is weak coupling: the emitter loses its light to the mode before the mode can give it
+    back. F_P is the best case, reached only with the emitter on resonance, at the field's peak and
+    turned along it; any mismatch in frequency, place or direction gives less, so the law claims
+    the ceiling and not the rate. A mode with no volume is refused: there is no mode to couple to.
+    """
+    ceiling = purcell_factor(wavelength, index, quality, volume) * free_rate
+    return agrees(rate, ceiling) or rate < ceiling
+
+
+def emitters_in_a_box(link, number):
+    """The energy, as a matrix, of a cavity mode and `number` emitters tuned alike, with one
+    quantum shared among them (Tavis and Cummings): the photon in the mode, or one emitter
+    excited. Each emitter trades the quantum with the mode at the same link g."""
+    if not isinstance(number, int) or isinstance(number, bool) or number < 1:
+        raise ChemError(f"the box holds a whole number of emitters from 1 up, and not {number}")
+    names = ["photon"] + [f"emitter {k}" for k in range(1, number + 1)]
+
+    def entry(a, b):
+        """The mode and an emitter are linked by g; nothing else is."""
+        return link if (a == 0) != (b == 0) else 0
+
+    size = number + 1
+    return names, _m.Matrix([entry(a, b) for b in range(size)] for a in range(size))
+
+
+def _emitters_that_split(splitting, link, number):
+    """A whole number of emitters from 1 up, and a link above zero."""
+    return isinstance(number, int) and not isinstance(number, bool) and number >= 1 and link > 0
+
+
+@law(when=_emitters_that_split, source=_TAVIS)
+def collective_splitting(splitting, link, number):
+    """N emitters tuned to a cavity mode, each linked to it by g, split it in two, 2 g sqrt(N)
+    apart: (splitting)^2 = 4 g^2 N.
+
+    Only the even mixture of the emitters, the bright state, couples to the mode, and it does so
+    with g sqrt(N); the other N - 1 mixtures stay dark. It holds while few of the emitters are
+    excited. With no emitters there is nothing to split the mode, and the law refuses it. The
+    split is seen only when it is larger than the lines are wide, about (kappa + gamma) / 2;
+    `strongly_coupled` asks that.
+    """
+    return agrees(splitting**2, 4 * link**2 * number)
+
+
+def strongly_coupled(splitting, cavity_width, emitter_width):
+    """Whether the split is larger than the mean width of the two lines, (kappa + gamma) / 2: the
+    rule of thumb for when the two new lines can be told apart (Torma and Barnes, eq. 40)."""
+    return splitting > (cavity_width + emitter_width) / 2
+
+
+@theorem
+def a_wavelength_cubed_cavity_of_quality_ten_thousand_speeds_light_up_760_fold():
+    """A cavity of Q = 10^4 whose mode fills (lambda / n)^3 has F_P = 3 10^4 / (4 pi^2), about
+    760. A matched emitter reaches that rate and a mismatched one stays below it, but none goes
+    past it; a mode of no volume is refused."""
+    wavelength, index, quality = quantity("1 um"), exact(1), exact(10000)
+    volume = (wavelength / index) ** 3
+    factor = purcell_factor(wavelength, index, quality, volume)
+    free = quantity("1e8 s^-1")
+    return (
+        exact(759) < factor < exact(760)
+        and purcell_enhancement(factor * free, free, wavelength, index, quality, volume)
+        and purcell_enhancement(free, free, wavelength, index, quality, volume)
+        and not purcell_enhancement(2 * factor * free, free, wavelength, index, quality, volume)
+        and purcell_enhancement.applies(factor * free, free, wavelength, index, quality, volume)
+        and not purcell_enhancement.applies(free, free, wavelength, index, quality, 0 * volume)
+    )
+
+
+@theorem
+def many_emitters_share_one_photon_and_split_by_the_root_of_their_number():
+    """With N = 1 to 5 emitters, the even mixture of mode and emitters is a state of energy
+    g sqrt(N), and its opposite of -g sqrt(N): the split is 2 g sqrt(N). A difference of two
+    emitters is dark, of energy 0. One emitter is Jaynes and Cummings' split of 2 g."""
+    link = exact(1)
+    found = True
+    for number in range(1, 6):
+        _names, energy = emitters_in_a_box(link, number)
+        half = _m.root(1 / 2)
+        share = half * _m.root(1 / number)
+        for sign in (1, -1):
+            bright = _m.column(half, *(sign * share for _ in range(number)))
+            found = found and _m.is_eigenstate(energy, bright, sign * link * _m.root(number))
+        if number >= 2:
+            dark = _m.column(0, 1, -1, *(0 for _ in range(number - 2)))
+            found = found and _m.is_eigenstate(energy, dark, 0)
+    split = 2 * link * _m.root(4)
+    return (
+        found
+        and collective_splitting(split, link, 4)
+        and not collective_splitting(2 * link, link, 4)
+        and strongly_coupled(split, exact(1), exact(1))
+        and collective_splitting.applies(split, link, 4)
+        # No emitters: the mode is alone, and nothing splits it.
+        and not collective_splitting.applies(split, link, 0)
+    )
