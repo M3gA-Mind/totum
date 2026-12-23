@@ -2010,6 +2010,22 @@ keio_glucose_2006 = source(
 )
 
 source(
+    "mandel-agol-2002-transits",
+    "Mandel and Agol, Analytic Light Curves for Planetary Transit Searches, ApJ 580, L171 "
+    "(2002), section 6: quadratic limb-darkening coefficients fitted to the HST light curve of "
+    "the transit of HD 209458 b",
+    doi="10.1086/345520",
+    year=2002,
+)
+source(
+    "iliev-2006-codes-comparison",
+    "Iliev et al., Cosmological radiative transfer codes comparison project - I, MNRAS 371, 1057 "
+    "(2006), test 1: the case B recombination coefficient of hydrogen at 10,000 K",
+    doi="10.1111/j.1365-2966.2006.10775.x",
+    year=2006,
+)
+
+source(
     "yako-2005",
     "Yako et al., Determination of the Gamow-Teller quenching factor from charge exchange "
     "reactions on 90Zr, Phys. Lett. B 615, 193 (2005), arXiv:nucl-ex/0411011",
