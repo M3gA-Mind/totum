@@ -1590,6 +1590,21 @@ source(
 )
 
 source(
+    "solaro-2020",
+    "Solaro et al., Phys. Rev. Lett. 125, 123003, Table I, arXiv:2005.00529",
+    year=2020,
+    doi="10.1103/PhysRevLett.125.123003",
+)
+
+source(
+    "bai-2023",
+    "Bai et al., Quantum defects of nF levels of Cs Rydberg atoms, Phys. Rev. A 108, 022804,"
+    " arXiv:2304.07974",
+    year=2023,
+    doi="10.1103/PhysRevA.108.022804",
+)
+
+source(
     "ciocca-1992",
     "Ciocca et al., Phys. Rev. A 45, 4720, as tabulated by Sansonetti",
     year=1992,
@@ -1943,6 +1958,23 @@ source(
     "Johns Hopkins Turbulence Databases, forced isotropic turbulence on a 1024^3 grid (Wan, "
     "Chen, Eyink, Meneveau), README-isotropic: statistics averaged from t = 0 to 10.056",
     url="https://turbulence.idies.jhu.edu/docs/isotropic/README-isotropic.pdf",
+)
+
+source(
+    "peterson-2006",
+    "Peterson, Hummel, Pauls, Armstrong, Benson, Gilbreath, Hindsley, Hutter, Johnston, "
+    "Mozurkewich and Schmitt, Astrophys. J. 636, 1087, Table 2: Altair as a turning star, "
+    "resolved with long-baseline interferometry",
+    year=2006,
+    doi="10.1086/497981",
+)
+source(
+    "monnier-2007",
+    "Monnier, Zhao, Pedretti, Thureau, Ireland, Muirhead, Berger, Millan-Gabet, Van Belle, ten "
+    "Brummelaar, McAlister, Ridgway, Turner, Sturmann, Sturmann and Berger, Science 317, 342, "
+    "Table 1: an image of Altair's surface, and the turning star fitted to it",
+    year=2007,
+    doi="10.1126/science.1143205",
 )
 
 keio_glucose_2006 = source(

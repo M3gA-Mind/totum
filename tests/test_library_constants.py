@@ -100,3 +100,17 @@ def test_no_constant_is_typed_twice_in_the_library() -> None:
         if len(locations := found[number]) != 1 or locations[0].rsplit(":", 1)[0] != owner
     ]
     assert not problems, "\n".join(problems)
+
+
+def test_no_library_unknown_is_named_pi() -> None:
+    """The certificate checker refuses a proofs file in which an unknown is named pi while the
+    angle pi also appears, and it reads the proofs of a whole partition at once. An unknown named
+    pi in one program therefore breaks whichever partition it lands in beside a proof that uses
+    the angle, so it is refused here, in every program, before the partitions are drawn."""
+    named = [
+        f"{path.relative_to(LIBRARY)}:{number}"
+        for path in sorted(LIBRARY.rglob("*.totum.py"))
+        for number, line in enumerate(path.read_text().splitlines(), 1)
+        if re.search(r"""unknown\(\s*["']pi["']""", line)
+    ]
+    assert not named, f"name the circle constant something other than pi: {named}"
