@@ -18,6 +18,8 @@ These laws are about stars and their remains, and about where a planet's field h
 | `star_is_a_blackbody` | `stars` | The radius and the temperature are above zero. |
 | `white_dwarfs_stay_below_the_limit` | `stars` | The mass is above zero, and each electron comes with 2 daltons, to a part in 1000. |
 | `parker_spiral` | `solar_wind` | The wind and the turning are above zero, the colatitude is from 0 to pi, and the distance is at least 2.5 solar radii, past the source surface. |
+| `drag_carries_the_cloud` | `solar_wind` | The wind, the drag and the start are above zero, the time is not below zero, and the ejection left faster than the wind, so the wind holds it back rather than pushing it. |
+| `the_wind_shifts_the_cosmic_ray_spectrum` | `solar_wind` | The energy and the rest energy are above zero and the potential is not below zero. |
 | `isothermal_air_thins_by_e_each_scale_height` | `planet_air` | The pressures, the temperature, the molecule's mass, and the pull are above zero. |
 | `a_cycle_trades_tilt_for_stretch` | `three_body_secular` | Both eccentricities are those of a closed orbit, from 0 below 1, and both tilts are cosines, from -1 to 1. |
 | `a_round_start_fixes_the_greatest_stretch` | `three_body_secular` | The orbit is tilted far enough for the cycle to run, so the cosine of the starting tilt squared is under 3/5, and the greatest eccentricity is that of a closed orbit, from 0 below 1. |

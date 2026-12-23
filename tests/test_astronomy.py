@@ -18,6 +18,30 @@ def solar_mass() -> Quantity:
     return mass
 
 
+def test_an_ejection_slower_than_the_wind_and_a_ray_at_the_wrong_energy_are_refused() -> None:
+    """The drag-based model holds for a cloud the wind holds back, not one it pushes, and the
+    force-field spectrum needs a particle with an energy."""
+    wind_lib = use("solar_wind")
+    wind, drag = quantity("400 km/s"), quantity("0.2e-7 km^-1")
+    start, elapsed = wind_lib.source_surface, 40 * quantity("3600 s")
+    carries = wind_lib.drag_carries_the_cloud
+    fast = quantity("1000 km/s")
+    far = wind_lib.drag_distance(start, fast, wind, drag, elapsed)
+    assert carries.applies(far, start, fast, wind, drag, elapsed)
+    assert carries(far, start, fast, wind, drag, elapsed)
+    assert not carries(2 * far, start, fast, wind, drag, elapsed)
+    assert not carries.applies(far, start, quantity("300 km/s"), wind, drag, elapsed)
+    assert not carries.applies(far, 0 * start, fast, wind, drag, elapsed)
+    shifts = wind_lib.the_wind_shifts_the_cosmic_ray_spectrum
+    rest, kinetic = quantity("938.272 MeV"), quantity("1 GeV")
+    potential = middle(wind_lib.modulation_energy)
+    flux = wind_lib.force_field_flux(exact(1), kinetic, potential, rest)
+    assert shifts.applies(flux, exact(1), kinetic, potential, rest)
+    assert shifts(flux, exact(1), kinetic, potential, rest)
+    assert not shifts.applies(flux, exact(1), kinetic, -potential, rest)
+    assert flux < exact(1)
+
+
 def test_the_magnetopause_fit_is_refused_outside_the_crossings_it_was_made_from() -> None:
     magnetospheres = use("magnetospheres")
     push = quantity("2 nPa")
