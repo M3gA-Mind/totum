@@ -68,7 +68,7 @@ Matter in bulk: gases, fluids, solids, phases, thermodynamics, statistical mecha
 | [`virial_coefficients`](virial_coefficients.totum.py) | The second virial coefficient of a classical Lennard-Jones gas, bounded by integrating the pair weight and compared with argon measurements. |
 | [`boundary_layers`](boundary_layers.totum.py) | Prandtl's thin-layer equations and the Blasius wall shear enclosed between 0.3315 and 0.3325. |
 | [`turbulent_flow`](turbulent_flow.totum.py) | Kolmogorov's four-fifths law, inertial spectra, and vortex shedding from a cylinder. |
-| [`viscous_flow`](viscous_flow.totum.py) | Navier–Stokes, lubrication in a round gap, Stokes and Oseen drag, and dimensionless flow ratios. |
+| [`viscous_flow`](viscous_flow.totum.py) | Navier–Stokes, lubrication in a round gap, Stokes and Oseen drag, Purcell's scallop theorem for swimming without inertia, and dimensionless flow ratios. |
 | [`waves_of_atoms`](waves_of_atoms.totum.py) | Waves along atoms on springs give the speed of sound, a gap between two kinds of atoms, the Debye heat capacity of a solid (T^3 when cold, 3R when warm), and thermal expansion from lopsided bonds. |
 
 ## How to check
