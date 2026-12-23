@@ -143,13 +143,14 @@ def a_field_shifts_a_level_by_its_polarizability(shift, polarizability, field_sq
 
 
 def _a_clock_shorter_than_the_blackbody_peak(
-    shift, polarizability_difference, temperature, transition_wavelength
+    shift, polarizability_difference, temperature, longest_line
 ):
-    """The temperature is above zero and the transition is shorter than the blackbody peak."""
+    """The temperature is above zero and the longest line either clock level couples to is shorter
+    than the blackbody peak."""
     return (
         temperature > 0 * _KELVIN
-        and transition_wavelength > 0 * _METRE
-        and transition_wavelength < _thermal.peak_wavelength(temperature)
+        and longest_line > 0 * _METRE
+        and longest_line < _thermal.peak_wavelength(temperature)
     )
 
 
@@ -162,17 +163,20 @@ def _a_clock_shorter_than_the_blackbody_peak(
     ),
 )
 def blackbody_radiation_shifts_a_clock_by_the_fourth_power_of_the_temperature(
-    shift, polarizability_difference, temperature, transition_wavelength
+    shift, polarizability_difference, temperature, longest_line
 ):
     """The walls move a clock by -(alpha_upper - alpha_lower) <E^2> / (2 h), and <E^2> goes as T^4.
 
-    Only where the transition is far to the short side of the blackbody peak, which is 9.7 um at
-    300 K. There the atom cannot follow the field and only its static polarizability matters. The
-    range asks merely that the transition be shorter than that peak; the source asks for
-    significantly shorter, and what is left over is its correction eta, which grows as a level's
-    own transitions come down towards the peak. It is refused outright for a clock on the far side
-    of the peak, such as the caesium microwave standard at 3.26 cm, where the atom follows the
-    field and a static polarizability says nothing.
+    Only where the lines that give each clock level its polarizability lie far to the short side
+    of the blackbody peak, which is 9.7 um at 300 K. The clock transition itself does not matter
+    here: what matters is the longest line either level couples to. Past those lines the thermal
+    field is too slow to drive them, and only the static polarizability counts. The range asks
+    only that this longest line be shorter than the peak. The source asks for significantly
+    shorter, and what is left over is its correction eta, which grows as a level's own lines come
+    down towards the peak. A caesium microwave clock is inside, because its levels couple through
+    the D lines near 0.9 um. A level whose nearest line is past the peak, as a Rydberg level's
+    neighbours are, is refused: the atom then follows the field, and a static polarizability says
+    nothing.
     """
     return agrees(
         shift,
@@ -363,19 +367,30 @@ def a_free_strontium_atom_loses_four_point_seven_kilohertz_to_the_photon():
 
 
 @theorem
-def a_microwave_clock_is_outside_the_static_blackbody_range():
-    """The static blackbody law is refused for caesium, whose transition is far past the peak.
+def a_clock_s_own_lines_set_the_static_blackbody_range():
+    """The static blackbody law asks where the clock levels' own lines are, not the clock's.
 
-    Its 9.19 GHz line is 3.26 cm, three thousand times the 9.7 um peak at room temperature, so the
-    atom follows the thermal field rather than feeling a static one, and a static polarizability
-    cannot say what the shift is. An optical clock sits on the other side: strontium's 698 nm is
-    well inside.
+    Strontium's upper clock level couples most slowly to 5s4d 3D1, at 2.6 um, still shorter than
+    the 9.7 um peak at room temperature. The caesium microwave clock, whose own line is 3.26 cm,
+    is inside too, because its two levels couple through the D lines near 0.9 um. A level whose
+    nearest line is past the peak is refused. A Rydberg level near n = 40 is one: its neighbouring
+    levels are about 3 mm away, so the atom follows the thermal field.
     """
     # The caesium frequency is exact: it is what defines the second.
-    caesium = _c / quantity("9192631770 Hz")
-    strontium = quantity("698 nm")
+    caesium_clock = _c / quantity("9192631770 Hz")
+    caesium_d_line = quantity("895 nm")
+    strontium_slowest = quantity("2.6 um")
+    rydberg_neighbour = quantity("3 mm")
     difference = polarizability_in_si(
         measured("458.3(36)", _PORSEV) - measured("197.2(2)", _PORSEV)
+    )
+    shift = field_shift(difference, blackbody_field_squared(_ROOM))
+    law = blackbody_radiation_shifts_a_clock_by_the_fourth_power_of_the_temperature
+    return (
+        caesium_clock > _thermal.peak_wavelength(_ROOM)
+        and law.applies(shift, difference, _ROOM, strontium_slowest)
+        and law.applies(shift, difference, _ROOM, caesium_d_line)
+        and not law.applies(shift, difference, _ROOM, rydberg_neighbour)
     )
     shift = field_shift(difference, blackbody_field_squared(_ROOM))
     return (

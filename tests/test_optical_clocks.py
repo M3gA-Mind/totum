@@ -115,7 +115,7 @@ def test_a_truth_value_is_not_a_number(clocks: SimpleNamespace, call: str) -> No
 def test_the_blackbody_law_is_refused_past_the_peak(
     clocks: SimpleNamespace, room_field: Quantity
 ) -> None:
-    """A transition longer than the blackbody peak is outside the static range.
+    """A level whose longest line is past the blackbody peak is outside the static range.
 
     Ten micrometres is just past the 9.66 um peak at 300 K, so it is refused, while nine is
     inside. This is the boundary itself, not a far-off case.
