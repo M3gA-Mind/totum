@@ -264,11 +264,16 @@ def _a_gapped_wire(unpaired, hop, pairing, chemical):
 
 @law(when=_a_gapped_wire, source=_KITAEV)
 def the_ends_keep_an_operator_free(unpaired: bool, hop, pairing, chemical):
-    """A paired wire leaves one Majorana operator free at each end exactly while |mu| < 2 w.
+    """A long paired wire leaves one Majorana operator free at each end exactly while |mu| < 2 w.
 
     Above that the two operators of each site pair with each other and nothing is left over;
     below it they pair across sites, and the one at each far end has no partner. The ends
     then carry a state that costs nothing, which is why the wire is said to remember a bit.
+
+    The wire is taken long, as in Kitaev's phases. Only at mu = 0 and |Delta| = w are the end
+    operators free in a wire of any length. Elsewhere in the phase each end mode leaks into
+    the wire, with a tail that falls off exponentially, so a finite wire's end state costs an
+    energy that vanishes only as the wire grows.
 
     A wire with no pairing is refused: it is a plain metal, whose ends keep nothing, and so
     is one at |mu| = 2 w, where the band closes and no end mode is localized.
