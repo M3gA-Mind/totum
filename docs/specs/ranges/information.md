@@ -15,6 +15,7 @@ These laws cover qubits, entanglement, and circuits. The [range catalog](../rang
 | `circuits_do_the_same` | `qubits` | The number of qubits is a whole number, one or more. |
 | `erasing_costs_kt_ln2_a_bit` | `erasure` | The work is a plain number, a multiple of k T, and the bits are not below zero. |
 | `information_pays_for_work` | `erasure` | The work, the free energy change, and the information are plain numbers, multiples of k T and nats, and the information is not below zero. |
+| `cramer_rao` | `limits` | A whole number of measurements, at least one, and Fisher information above zero. |
 | `describes` | `stabilizers` | The checks are as many as the qubits, real, and commuting, and none follows from another. |
 
 ## Finite-size code crossings

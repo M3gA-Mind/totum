@@ -427,6 +427,106 @@ def _nonnegative_plain(number):
     return value is not None and value.least >= 0
 
 
+_PARIS = (
+    "Cramer (1946) and Rao (1945), as stated by Paris, Quantum estimation for quantum"
+    " technology, Int. J. Quantum Inf. 7, 125 (2009), arXiv:0804.2981, eqs. 1 and 2;"
+    " Braunstein and Caves (1994), https://doi.org/10.1103/PhysRevLett.72.3439"
+)
+
+
+def _outcome_model(chances, slopes):
+    """Exact chances above zero that add up to one, and as many exact slopes that add up to
+    zero, as the slopes of chances that stay normalized must."""
+    return (
+        isinstance(chances, list | tuple)
+        and isinstance(slopes, list | tuple)
+        and len(chances) == len(slopes) > 0
+        and all(_chance(p) and p > 0 for p in chances)
+        and sum(chances) == 1
+        and all(_exact_plain(d) is not None for d in slopes)
+        and sum(slopes) == 0
+    )
+
+
+def fisher_information(chances, slopes):
+    """F = sum of (dp/dtheta)^2 / p over the outcomes: what one measurement tells of theta.
+
+    `chances` are the outcome probabilities p at theta and `slopes` their derivatives in theta.
+    """
+    if not _outcome_model(chances, slopes):
+        raise ChemError(
+            "give exact chances above zero that add up to one, and slopes that add up to zero"
+        )
+    return sum(d**2 / p for p, d in zip(chances, slopes, strict=True))
+
+
+def _repeated_measurements(variance, measurements, information):
+    """A whole number of measurements, at least one, and Fisher information above zero."""
+    return (
+        type(measurements) is int
+        and measurements >= 1
+        and _nonnegative_plain(information)
+        and information > 0
+    )
+
+
+@law(when=_repeated_measurements, source=_PARIS)
+def cramer_rao(variance, measurements, information):
+    """An unbiased estimate of theta from M independent measurements, each with Fisher
+    information F, has variance at least 1 / (M F).
+
+    It holds for any estimator whose mean is theta near the true value, and for any outcome
+    model whose chances are smooth in theta. It says nothing when F is zero, when theta cannot
+    be told from the outcomes at all, or with no measurement.
+    """
+    return variance >= 1 / (measurements * information)
+
+
+@theorem
+def cauchy_schwarz_bounds_the_spread_by_the_information():
+    """The step behind the bound, for three outcomes: for chances p_i > 0, any a_i and any d_i,
+    (sum a_i d_i)^2 <= (sum p_i a_i^2)(sum d_i^2 / p_i).
+
+    With a_i = t_i - theta for an estimate t and d_i = dp_i/dtheta, unbiasedness makes the left
+    side one, the first factor is the variance, and the second is F: so variance >= 1 / F.
+    """
+    p1, p2, p3 = unknown("chance one"), unknown("chance two"), unknown("chance three")
+    a1, a2, a3 = unknown("miss one"), unknown("miss two"), unknown("miss three")
+    d1, d2, d3 = unknown("slope one"), unknown("slope two"), unknown("slope three")
+    with given(p1 > 0, p2 > 0, p3 > 0):
+        spread = p1 * a1**2 + p2 * a2**2 + p3 * a3**2
+        information = d1**2 / p1 + d2**2 / p2 + d3**2 / p3
+        return show((a1 * d1 + a2 * d2 + a3 * d3) ** 2 <= spread * information)
+
+
+@theorem
+def a_coin_s_frequency_meets_the_bound():
+    """A coin that shows heads with chance theta has F = 1 / (theta (1 - theta)) for every
+    0 < theta < 1, and the fraction of heads in M tosses, with variance theta (1 - theta) / M,
+    meets the bound exactly. At theta = 1/4 and M = 100 that is 3/1600.
+    """
+    theta = unknown("chance of heads")
+    with given(theta > 0, theta < 1):
+        exact_for_every_coin = show(1 / theta + 1 / (1 - theta) == 1 / (theta * (1 - theta)))
+    quarter = exact("1/4")
+    information = fisher_information([quarter, 1 - quarter], [1, -1])
+    frequency = quarter * (1 - quarter) / 100
+    return (
+        exact_for_every_coin
+        and information == exact("16/3")
+        and frequency == exact("3/1600")
+        and cramer_rao(frequency, 100, information)
+        and not cramer_rao(frequency / 2, 100, information)
+        and cramer_rao.applies(frequency, 100, information)
+        # With no measurement there is nothing to estimate from.
+        and not cramer_rao.applies(frequency, 0, information)
+        # A model whose chances do not move with theta tells nothing of it.
+        and not cramer_rao.applies(
+            frequency, 100, fisher_information([quarter, 1 - quarter], [0, 0])
+        )
+    )
+
+
 def lieb_robinson_velocity(coupling):
     """The Lieb-Robinson velocity 6 e J, in sites per time unit, for bond norm at most J."""
     if not _nonnegative_plain(coupling):
