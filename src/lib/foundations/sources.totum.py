@@ -1943,3 +1943,11 @@ keio_glucose_2006 = source(
     url="https://doi.org/10.1038/msb4100050",
     year=2006,
 )
+
+source(
+    "yako-2005",
+    "Yako et al., Determination of the Gamow-Teller quenching factor from charge exchange "
+    "reactions on 90Zr, Phys. Lett. B 615, 193 (2005), arXiv:nucl-ex/0411011",
+    year=2005,
+    doi="10.1016/j.physletb.2005.04.032",
+)
