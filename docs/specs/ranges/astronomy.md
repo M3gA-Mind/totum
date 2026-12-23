@@ -18,6 +18,7 @@ These laws are about stars and their remains, and about where a planet's field h
 | `five_magnitudes_for_each_tenfold_distance` | `starlight` | The ratio of the distances is above zero. |
 | `star_is_a_blackbody` | `stars` | The radius and the temperature are above zero. |
 | `white_dwarfs_stay_below_the_limit` | `stars` | The mass is above zero, and each electron comes with 2 daltons, to a part in 1000. |
+| `poynting_robertson_drag` | `solar_system` | Light pushes less than gravity pulls (beta from 0 below 1), and the orbit is slow: G M / a is below a ten thousandth of c^2, so the grain goes below a hundredth of the speed of light. |
 | `parker_spiral` | `solar_wind` | The wind and the turning are above zero, the colatitude is from 0 to pi, and the distance is at least 2.5 solar radii, past the source surface. |
 | `drag_carries_the_cloud` | `solar_wind` | The wind, the drag and the start are above zero, the time is not below zero, and the ejection left faster than the wind, so the wind holds it back rather than pushing it. |
 | `the_wind_shifts_the_cosmic_ray_spectrum` | `solar_wind` | The energy and the rest energy are above zero and the potential is not below zero. |
