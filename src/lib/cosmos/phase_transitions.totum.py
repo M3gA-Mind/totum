@@ -3,9 +3,11 @@
 When the universe cools past a first-order transition, the new phase appears as bubbles that grow
 and collide. Two numbers decide what that leaves behind: how much energy the old phase was holding,
 as a share of the energy already in the plasma, and how fast the bubble walls run. The first is the
-strength, alpha; for a wall that runs as a detonation, the second follows from the first alone,
-because a spherical detonation in the early universe must satisfy the Chapman-Jouguet condition,
-which fixes the fluid behind the front to leave it at the speed of sound.
+strength, alpha. The second is not fixed by the first: it depends on how hard the plasma rubs
+against the wall. But the first sets a floor under it for a detonation, a wall that meets the
+plasma at rest: such a wall runs no slower than the Jouguet speed, the case in which the fluid
+leaves the wall at exactly the speed of sound. Older work took every detonation to run at that
+speed; it is the slowest one, not the only one.
 
 The third number usually quoted with these, the inverse duration beta/H, is the temperature
 derivative of a bounce action and is only available by solving for the bounce in a given model, so
@@ -20,6 +22,11 @@ _KKT = (
     "M. Kamionkowski, A. Kosowsky and M. S. Turner, Gravitational radiation from first-order phase "
     "transitions, Phys. Rev. D 49, 2837 (1994), arXiv:astro-ph/9310044, equation 13, following "
     "P. J. Steinhardt, Phys. Rev. D 25, 2074 (1982), doi:10.1103/PhysRevD.25.2074"
+)
+_EKNS = (
+    "J. R. Espinosa, T. Konstandin, J. M. No and G. Servant, Energy budget of cosmological "
+    "first-order phase transitions, J. Cosmol. Astropart. Phys. 2010(06), 028, arXiv:1004.4187: "
+    "detonations exist only for walls faster than the Jouguet speed"
 )
 _ELISA = (
     "C. Caprini et al., Science with the space-based interferometer eLISA. II: Gravitational waves "
@@ -53,27 +60,31 @@ def strength(vacuum_density, temperature, species):
     return vacuum_density / radiation_density(temperature, species)
 
 
-def _a_detonation(speed, strength_):
-    """The strength is above zero, and the front runs between the speed of sound and light."""
-    return strength_ > 0 and sound_share < speed < 1
+def _a_detonation(speed, ahead, strength_):
+    """The strength is above zero, the wall runs slower than light, and the plasma ahead of it is
+    at rest: the wall meets it before any shock does."""
+    return strength_ > 0 and 0 < speed < 1 and ahead == 0
 
 
-@law(when=_a_detonation, source=_KKT)
-def jouguet_front(speed, strength_):
-    """A bubble wall that runs as a detonation runs at (1/sqrt(3) + sqrt(alpha^2 + 2 alpha/3))
-    over (1 + alpha), and so is fixed by the strength alone.
+@law(when=_a_detonation, source=_EKNS)
+def jouguet_front(speed, ahead, strength_):
+    """A bubble wall that meets the plasma at rest runs no slower than the Jouguet speed,
+    (1/sqrt(3) + sqrt(alpha^2 + 2 alpha/3))/(1 + alpha), which the strength alone fixes.
 
-    The condition behind it is Chapman-Jouguet: a spherical detonation in the early universe only
-    has a solution if the fluid leaves the front at exactly the speed of sound, which takes one
-    number out of the problem. A front slower than sound is refused, because that is a deflagration,
-    which has a shock running ahead of it and is not fixed by the strength; so is a strength of
-    zero, where there is no transition to drive anything.
+    At the Jouguet speed the fluid leaves the wall at exactly the speed of sound, the
+    Chapman-Jouguet case (Kamionkowski, Kosowsky and Turner, equation 13, after Steinhardt). A wall
+    that the plasma rubs against less runs faster, as a weak detonation; how much faster depends on
+    that friction, which the strength does not give, so the law claims only the floor. A wall below
+    the floor cannot meet the plasma at rest: it pushes a shock ahead of itself, as a deflagration
+    or a hybrid does, and plasma that is already moving ahead of the wall is refused, as is a
+    strength of zero, where there is no transition to drive anything.
     """
-    return agrees(speed * (1 + strength_), sound_share + sqrt(strength_**2 + 2 * strength_ / 3))
+    run, floor = speed * (1 + strength_), sound_share + sqrt(strength_**2 + 2 * strength_ / 3)
+    return agrees(run, floor) or run > floor
 
 
 def jouguet_speed(strength_):
-    """That speed, for a given strength."""
+    """The Jouguet speed, the slowest a detonation can run, for a given strength."""
     return (sound_share + sqrt(strength_**2 + 2 * strength_ / 3)) / (1 + strength_)
 
 
@@ -101,7 +112,7 @@ def a_stronger_change_drives_a_faster_front():
         rising
         and all(sound_share < speed < 1 for speed in speeds)
         and abs(speeds[2] - exact("0.934")) < exact("0.001")
-        and all(jouguet_front(jouguet_speed(a), a) for a in strengths)
+        and all(jouguet_front(jouguet_speed(a), 0, a) for a in strengths)
     )
 
 
@@ -128,8 +139,8 @@ def a_weak_change_leaves_the_front_at_the_speed_of_sound():
 
 @theorem
 def the_strength_of_the_missions_benchmark_runs_its_wall_at_nine_tenths_of_light():
-    """The mission paper's benchmark transition has a strength of 1.46, which drives a Jouguet
-    front at 0.951 of light.
+    """The mission paper's benchmark transition has a strength of 1.46, under which a detonation
+    runs at 0.951 of light or faster.
 
     Its plasma is counted as 100 relativistic species, so at a temperature of 100 GeV a strength of
     1.46 means the old phase was holding 1.46 times the energy of the plasma, which is what makes
@@ -140,17 +151,23 @@ def the_strength_of_the_missions_benchmark_runs_its_wall_at_nine_tenths_of_light
     return (
         abs(jouguet_speed(benchmark) - exact("0.951")) < exact("0.001")
         and agrees(strength(held, quantity("100 GeV"), 100), benchmark)
-        and jouguet_front(jouguet_speed(benchmark), benchmark)
+        and jouguet_front(jouguet_speed(benchmark), 0, benchmark)
+        and jouguet_front(exact("0.99"), 0, benchmark)
+        and not jouguet_front(exact("0.9"), 0, benchmark)
     )
 
 
 @theorem
-def a_front_below_the_speed_of_sound_or_a_change_of_no_strength_is_refused():
-    """A wall slower than sound is a deflagration, which drives a shock ahead of itself and is not
-    fixed by the strength; a strength of zero is no transition at all.
+def a_front_with_moving_plasma_ahead_or_a_change_of_no_strength_is_refused():
+    """A wall with the plasma already moving ahead of it has a shock in front, as a deflagration or
+    a hybrid does, and the floor says nothing about it; a strength of zero is no transition at all.
+    A wall at half of light, below the floor, cannot meet the plasma at rest.
     """
+    one = exact(1)
     return (
-        jouguet_front.applies(jouguet_speed(exact(1)), exact(1))
-        and not jouguet_front.applies(exact("1/2"), exact(1))
-        and not jouguet_front.applies(jouguet_speed(exact(1)), exact(0))
+        jouguet_front.applies(jouguet_speed(one), 0, one)
+        and jouguet_front.applies(exact("1/2"), 0, one)
+        and not jouguet_front(exact("1/2"), 0, one)
+        and not jouguet_front.applies(exact("1/2"), exact("1/10"), one)
+        and not jouguet_front.applies(jouguet_speed(one), 0, exact(0))
     )
