@@ -638,6 +638,14 @@ source(
     doi="10.1007/JHEP01(2016)034",
 )
 
+source(
+    "marquet-geleyn-2013",
+    "Marquet and Geleyn, Q. J. R. Meteorol. Soc. 139(670), 85-100, the constants of dry air and "
+    "water vapour",
+    year=2013,
+    doi="10.1002/qj.1957",
+)
+
 source("gravity-2021", "GRAVITY Collaboration, A&A 647, A59", year=2021)
 
 source(

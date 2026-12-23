@@ -234,3 +234,149 @@ def earth_emission_temperature_is_about_255_kelvin():
     measured_outgoing = middle(_energy.observed_outgoing_flux)
     temperature_fourth_power = _energy.blackbody_temperature_fourth_power(measured_outgoing)
     return abs(sqrt(sqrt(temperature_fourth_power)) - quantity("255 K")) < quantity("2 K")
+
+
+# The convective part: how fast a lifted parcel cools, and when a column stays
+# put. Marquet, "Moist-entropic vertical adiabatic lapse rates", arXiv:1401.2383,
+# equations (1) and (5); the constants of dry air and of water vapour are the
+# table of its companion paper, arXiv:1401.2379.
+_LAPSE = (
+    "P. Marquet, Moist-entropic vertical adiabatic lapse rates: the standard cases and some lead "
+    "towards inhomogeneous conditions, arXiv:1401.2383, the unsaturated and saturated adiabatic "
+    "lapse rates"
+)
+
+_constants = use("constants")
+_g = _constants.standard_gravity
+
+# Dry air carries 1004.7 J of heat per kelvin per kilogram and has a gas
+# constant of 287.06; water vapour's is 461.53, and boiling takes 2.501 MJ/kg.
+# These are table values, so the last digit quoted is taken as the uncertain one.
+dry_air_heat = measured("1004.7(1) J/kg/K", "marquet-geleyn-2013")
+dry_air_gas = measured("287.06(1) J/kg/K", "marquet-geleyn-2013")
+vapour_gas = measured("461.53(1) J/kg/K", "marquet-geleyn-2013")
+boiling_heat = measured("2.5010(1)e6 J/kg", "marquet-geleyn-2013")
+
+
+def _a_lifted_parcel(rate, heat_capacity):
+    """The heat a kilogram of the air carries per kelvin is above zero."""
+    return heat_capacity > 0 * heat_capacity
+
+
+@law(when=_a_lifted_parcel, source=_LAPSE)
+def unsaturated_air_cools_at_gravity_over_its_heat(rate, heat_capacity):
+    """A parcel of air lifted without condensing anything cools at g/c_p, whatever its temperature
+    or the pressure around it: it does the work of expanding out of its own heat.
+
+    The heat capacity is the parcel's own, so it depends on how much water vapour the parcel
+    carries; dry air gives 9.8 K per kilometre. Air with no heat capacity is not air, so it is
+    refused.
+    """
+    return agrees(rate, _g / heat_capacity)
+
+
+def saturated_lapse_rate(temperature, mixing, heat_capacity, gas_constant_):
+    """The same parcel once it is saturated, which cools more slowly because condensing water gives
+    its heat back: g/c_p times (1 + L r/(R_d T))/(1 + (R/c_p)(L/(R_v T))(L r/(R_d T))).
+
+    `mixing` is the saturation mixing ratio, the kilograms of vapour a kilogram of dry air holds.
+    """
+    warming = boiling_heat * mixing / (dry_air_gas * temperature)
+    return (
+        _g
+        / heat_capacity
+        * (1 + warming)
+        / (
+            1
+            + gas_constant_ / heat_capacity * (boiling_heat / (vapour_gas * temperature)) * warming
+        )
+    )
+
+
+def potential_temperature(temperature, pressure, reference):
+    """T (p_0/p)^(R_d/c_pd): the temperature a parcel would have brought down to the reference
+    pressure without condensing anything. It is constant through a dry adiabatic column.
+    """
+    power = middle(dry_air_gas) / middle(dry_air_heat)
+    return temperature * exp(power * log(reference / pressure))
+
+
+def stability_frequency_squared(potential, slope):
+    """N^2 = (g/theta) dtheta/dz, which is positive where a displaced parcel swings back.
+
+    `slope` is the rise of the potential temperature with height. Where N^2 is positive the column
+    is statically stable and a parcel pushed up sinks again, at a rate of N radians a second; where
+    it is negative the parcel keeps going, and the column overturns.
+    """
+    return _g * slope / potential
+
+
+@theorem
+def dry_air_cools_at_nine_point_eight_kelvin_a_kilometre():
+    """g over the heat capacity of dry air is 9.76 K per kilometre, the figure quoted as 9.8, and
+    air carrying water cools more slowly still because water holds more heat per kilogram.
+    """
+    rate = _g / dry_air_heat
+    return (
+        abs(rate - quantity("9.8 K/km")) < quantity("0.05 K/km")
+        and unsaturated_air_cools_at_gravity_over_its_heat(rate, dry_air_heat)
+        and _g / (dry_air_heat * exact("11/10")) < rate
+    )
+
+
+@theorem
+def condensing_water_halves_the_rate_at_which_a_lifted_parcel_cools():
+    """At 280 K a saturated parcel holding 6 grams of vapour a kilogram cools at 5.70 K/km, a
+    little over half the dry rate, because the water it condenses on the way up gives its heat
+    back.
+
+    With no water to condense the formula returns the dry rate exactly, which is the property its
+    author claims for it over the classical forms, and a parcel holding more vapour cools more
+    slowly again: at twice the mixing ratio the rate falls to 4.37 K/km.
+    """
+    temperature = quantity("280 K")
+    moist = saturated_lapse_rate(temperature, exact("0.006"), dry_air_heat, dry_air_gas)
+    wetter = saturated_lapse_rate(temperature, exact("0.012"), dry_air_heat, dry_air_gas)
+    dry = saturated_lapse_rate(temperature, exact(0), dry_air_heat, dry_air_gas)
+    return (
+        abs(moist - quantity("5.70 K/km")) < quantity("0.05 K/km")
+        and abs(wetter - quantity("4.37 K/km")) < quantity("0.05 K/km")
+        and agrees(dry, _g / dry_air_heat)
+        and wetter < moist < dry
+    )
+
+
+@theorem
+def a_column_that_cools_faster_than_the_dry_rate_overturns():
+    """Take two kilometres of air from 1000 hPa and 288 K. Cooling at 6.5 K/km, the troposphere's
+    own average, the potential temperature rises with height and N^2 is positive, so the column
+    stays put and a parcel pushed up swings back every ten minutes or so. Cooling at 11 K/km,
+    faster than the dry adiabatic rate, the potential temperature falls, N^2 is negative, and the
+    column overturns instead.
+    """
+    ground, top_pressure = quantity("288 K"), quantity("79500 Pa")
+    reference, height = quantity("100000 Pa"), quantity("2 km")
+    stable_top = ground - quantity("6.5 K/km") * height
+    unstable_top = ground - quantity("11 K/km") * height
+    base = potential_temperature(ground, reference, reference)
+    stable = stability_frequency_squared(
+        base, (potential_temperature(stable_top, top_pressure, reference) - base) / height
+    )
+    unstable = stability_frequency_squared(
+        base, (potential_temperature(unstable_top, top_pressure, reference) - base) / height
+    )
+    swing = 2 * pi / sqrt(stable)
+    return (
+        stable > 0 * stable
+        and unstable < 0 * stable
+        and quantity("5 min") < swing < quantity("15 min")
+    )
+
+
+@theorem
+def air_with_no_heat_capacity_is_refused():
+    """A parcel that holds no heat has no temperature to lose, so the rate says nothing."""
+    rate = _g / dry_air_heat
+    return unsaturated_air_cools_at_gravity_over_its_heat.applies(
+        rate, dry_air_heat
+    ) and not unsaturated_air_cools_at_gravity_over_its_heat.applies(rate, 0 * dry_air_heat)

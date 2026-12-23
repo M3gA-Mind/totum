@@ -18,6 +18,20 @@ def _path(rounds: str, eccentricity: str) -> object:
     return thing("a path", half_length=exact(rounds) * radius, eccentricity=exact(eccentricity))
 
 
+def test_a_lifted_parcel_needs_a_heat_capacity() -> None:
+    """Air that holds no heat has no temperature to lose on the way up."""
+    air = use("greenhouse")
+    cools = air.unsaturated_air_cools_at_gravity_over_its_heat
+    heat = air.dry_air_heat
+    rate = quantity("9.80665 m s^-2") / heat
+    assert cools.applies(rate, heat)
+    assert cools(rate, heat)
+    assert not cools.applies(rate, 0 * heat)
+    # Condensing water slows the cooling, and no water leaves it unchanged.
+    moist = air.saturated_lapse_rate(quantity("280 K"), exact("0.006"), heat, air.dry_air_gas)
+    assert moist < rate
+
+
 def test_geodesic_turns_with_different_step_counts_agree_in_strong_gravity() -> None:
     """The sum over steps leaves out a quadrature error, which the bound must include."""
     curved, gravity = _setting()
