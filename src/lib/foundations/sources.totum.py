@@ -646,6 +646,20 @@ source(
     doi="10.1002/qj.1957",
 )
 
+source(
+    "napoletano-2018",
+    "Napoletano, Forte, Del Moro, Pietropaolo, Giovannelli and Berrilli, J. Space Weather Space "
+    "Clim. 8, A11, a probabilistic approach to the drag-based model",
+    year=2018,
+    doi="10.1051/swsc/2018003",
+)
+source(
+    "loparco-2013",
+    "Loparco and Mazziotta, Astropart. Phys. 46, 77, a simple local interstellar spectrum model "
+    "fitted to AMS and PAMELA proton fluxes",
+    year=2013,
+    doi="10.1016/j.astropartphys.2013.04.007",
+)
 source("gravity-2021", "GRAVITY Collaboration, A&A 647, A59", year=2021)
 
 source(
