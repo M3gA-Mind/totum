@@ -28,6 +28,13 @@ fixes where the states switch and not how fast, and it leaves out heat, which ca
 grain
 over the barrier before the field does.
 
+How fast a moment moves is Gilbert's equation, dm/dt = -gamma m x B + alpha m x dm/dt: it turns
+round the field as a spin does in resonance, and its damping alpha leans it in. And in a crystal
+or a film without a centre of symmetry the Dzyaloshinskii-Moriya interaction D favours one
+handedness of twist: it lowers a wall of that handedness to 4 sqrt(A K) - pi |D|, until above
+D_c = 4 sqrt(A K) / pi walls pay for themselves and the magnet becomes a cycloid of period
+4 pi A / |D| (Rohart and Thiaville, 2013).
+
 Where the numbers come from: J. M. D. Coey, "Materials for Spin Electronics", Lecture Notes in
 Physics 569 (Springer, 2001), pp. 277-297, Tables 12.1 and 12.2 (Ms, K1, A of Fe and Co at room
 temperature); R. Skomski, "Micromagnetic Spin Structure", same volume, pp. 204-231 (the
@@ -771,4 +778,208 @@ def inside_a_domain_every_spin_is_lined_up_so_the_saturation_is_n_times_the_mome
         agrees(predicted, seen)
         and exact("1.00") < middle(predicted / seen).value < exact("1.05")
         and _materials.brillouin(exact(1), exact(30)) > exact("0.999")
+    )
+
+
+# ---------------------------------------------------------------------------------------------
+# How a moment moves: Gilbert's equation.
+# ---------------------------------------------------------------------------------------------
+
+_cross = use("magnetism").cross
+_hbar = _constants.reduced_planck
+
+_GILBERT = (
+    "Gilbert, IEEE Trans. Magn. 40, 3443 (2004), doi:10.1109/TMAG.2004.836740; its "
+    "Landau-Lifshitz form as in the Wikipedia article Landau-Lifshitz-Gilbert equation, eq. 2a"
+)
+
+electron_gyromagnetic_ratio = abs(_moments.electron_g) * _moments.bohr_magneton / _hbar
+"""gamma = |g| mu_B / hbar: how many radians a second the spin of a free electron turns about a
+field of one tesla."""
+
+
+def gilbert_rate(moment, field, gyromagnetic, damping):
+    """dm/dt of a unit moment m in the effective field B, in tesla, from Gilbert's equation:
+    -gamma / (1 + alpha^2) (m x B + alpha m x (m x B)).
+
+    The first term turns the moment round the field, as Larmor's precession does; the second
+    leans it toward the field, so it spirals in. `alpha` is Gilbert's damping, a pure number."""
+    turn = _cross(moment, field)
+    lean = _cross(moment, turn)
+    scale = -gyromagnetic / (1 + damping**2)
+    return tuple(scale * (t + damping * n) for t, n in zip(turn, lean, strict=True))
+
+
+def _a_unit_moment(rate, moment, field, gyromagnetic, damping):
+    """The moment is a direction, of length 1; gamma is above zero; the damping is not negative.
+
+    The equation moves a direction: the size of the magnetisation stays the saturation, so a
+    moment of another length is not one it describes. A negative damping would feed the
+    precession with energy from nowhere."""
+    return (
+        sum(part * part for part in moment) == 1
+        and gyromagnetic > 0 * gyromagnetic
+        and damping >= 0
+    )
+
+
+@law(when=_a_unit_moment, source=_GILBERT)
+def gilbert_damping(rate, moment, field, gyromagnetic, damping):
+    """A moment moves as dm/dt = -gamma m x B + alpha m x dm/dt (Gilbert).
+
+    The drag is against the moment's own motion. Approximate: one damping constant for a
+    whole magnet, and a moment that moves as one, without spin waves inside it."""
+    drive = _cross(moment, field)
+    drag = _cross(moment, rate)
+    return all(
+        agrees(r, -gyromagnetic * d + damping * g)
+        for r, d, g in zip(rate, drive, drag, strict=True)
+    )
+
+
+@theorem
+def a_damped_moment_spirals_into_the_field_without_changing_its_length():
+    """A moment across a field turns round it at gamma B / (1 + alpha^2), and leans toward it at
+    alpha times that: the explicit form solves Gilbert's equation. Its rate is at right angles to
+    it, so its length stays 1. A moment twice too long, and a negative damping, are refused."""
+    gamma = quantity("2e11 Hz") / quantity("1 T")
+    b = quantity("1 T")
+    alpha = exact("1/10")
+    across = (1, 0, 0)
+    rate = gilbert_rate(across, (0 * b, 0 * b, b), gamma, alpha)
+    speed = gamma * b / (1 + alpha**2)
+    tilted = (exact("3/5"), 0, exact("4/5"))
+    tilted_rate = gilbert_rate(tilted, (0 * b, b, b), gamma, alpha)
+    law = gilbert_damping
+    return (
+        agrees(rate[1], speed)
+        and agrees(rate[2], alpha * speed)
+        and agrees(rate[0], 0 * speed)
+        and agrees(sum(m * r for m, r in zip(tilted, tilted_rate, strict=True)), 0 * speed)
+        and law(rate, across, (0 * b, 0 * b, b), gamma, alpha)
+        and law(tilted_rate, tilted, (0 * b, b, b), gamma, alpha)
+        and not law.applies(rate, (2, 0, 0), (0 * b, 0 * b, b), gamma, alpha)
+        and not law.applies(rate, across, (0 * b, 0 * b, b), gamma, -alpha)
+    )
+
+
+@theorem
+def an_undamped_moment_turns_at_the_spin_resonance_frequency():
+    """With no damping a moment turns round a field of one tesla at gamma B, 28.02 GHz times
+    2 pi for a free electron: the frequency at which its spin flips in resonance. A damping of
+    1/100 slows it by one part in 10,000."""
+    gamma = electron_gyromagnetic_ratio
+    b = quantity("1 T")
+    still = gilbert_rate((1, 0, 0), (0 * b, 0 * b, b), gamma, 0)
+    damped = gilbert_rate((1, 0, 0), (0 * b, 0 * b, b), gamma, exact("1/100"))
+    flip = _moments.resonance(_moments.electron_g, _moments.bohr_magneton, b)
+    return (
+        agrees(still[1], 2 * pi * flip)
+        and quantity("28.02 GHz") < still[1] / (2 * pi) < quantity("28.03 GHz")
+        and agrees(damped[1] / still[1], 1 / (1 + exact("1/10000")))
+    )
+
+
+# ---------------------------------------------------------------------------------------------
+# A chiral twist: the Dzyaloshinskii-Moriya interaction.
+# ---------------------------------------------------------------------------------------------
+
+_DM = (
+    "Dzyaloshinsky, J. Phys. Chem. Solids 4, 241 (1958), doi:10.1016/0022-3697(58)90076-3; "
+    "Moriya, Phys. Rev. 120, 91 (1960), doi:10.1103/PhysRev.120.91; in the form of Rohart and "
+    "Thiaville, Phys. Rev. B 88, 184422 (2013), doi:10.1103/PhysRevB.88.184422, eqs. 10 and 11"
+)
+
+
+def spiral_period(exchange, dmi):
+    """The period of the cycloid that the interaction D twists a magnet with no anisotropy into:
+    4 pi A / |D|, that is 2 pi xi with xi = 2 A / |D|."""
+    return 4 * pi * exchange / abs(dmi)
+
+
+def chiral_wall_energy(exchange, anisotropy, dmi):
+    """The energy per area of a wall of the favoured handedness: 4 sqrt(A K) - pi |D|. The wall
+    turns by pi, and the interaction pays D for each radian of the turn."""
+    return wall_energy(exchange, anisotropy) - pi * abs(dmi)
+
+
+def critical_dmi(exchange, anisotropy):
+    """D_c = 4 sqrt(A K) / pi: above it a wall costs less than nothing, so walls fill the magnet
+    and it becomes a cycloid."""
+    return wall_energy(exchange, anisotropy) / pi
+
+
+def _a_wall_that_holds(energy, exchange, anisotropy, dmi):
+    """A and K are above zero, and abs(D) is below D_c. Above D_c walls pay for themselves, crowd
+    together, and the magnet is a cycloid, not uniform domains with one wall between."""
+    return _positive(exchange, anisotropy) and abs(dmi) < critical_dmi(exchange, anisotropy)
+
+
+@law(when=_a_wall_that_holds, source=_DM)
+def chiral_walls_cost_less(energy, exchange, anisotropy, dmi):
+    """A wall of the handedness that D favours costs 4 sqrt(A K) - pi |D| per area.
+
+    Approximate: a film thin enough for the interface interaction to act through it, one easy
+    axis across the film, and no stray field."""
+    return agrees(energy, chiral_wall_energy(exchange, anisotropy, dmi))
+
+
+def _a_twist(period, exchange, anisotropy, dmi):
+    """A is above zero, K is zero and D is not zero. With no D there is no twist: the magnet stays
+    uniform, and its period would be endless. With an easy axis the turn is no longer steady, and
+    below D_c the magnet does not twist at all but stays in domains."""
+    return exchange > 0 * exchange and anisotropy == 0 * anisotropy and abs(dmi) > 0 * dmi
+
+
+@law(when=_a_twist, source=_DM)
+def a_chiral_magnet_twists_into_a_cycloid(period, exchange, anisotropy, dmi):
+    """With no anisotropy, the interaction D turns the moment at a steady rate, one turn in
+    4 pi A / |D|.
+
+    Approximate: no field, which also deforms the steady turn. The range asks for no anisotropy."""
+    return agrees(period, spiral_period(exchange, dmi))
+
+
+# Rohart and Thiaville's parameters for a Pt/Co/AlOx film, printed without errors, and the
+# lengths they give for them: Delta = 5.6 nm, D_c = 3.6 mJ/m^2, and xi = 10.67 nm at
+# D = 3 mJ/m^2.
+_A_FILM, _K_FILM = quantity("16e-12 J/m"), quantity("510e3 J/m^3")
+
+
+@theorem
+def a_cobalt_film_keeps_its_walls_up_to_3_6_millijoules_per_square_metre():
+    """For Rohart and Thiaville's film, sqrt(A / K) is 5.6 nm and D_c is 3.6 mJ/m^2. At
+    D = 3 mJ/m^2 a wall still costs 4 sqrt(A K) - 3 pi mJ/m^2, above zero, and the twist length is
+    xi = 10.67 nm. At 4 mJ/m^2 the walls give way to a cycloid, and the wall law refuses.
+
+    The twist law is refused for this film, because its anisotropy holds it in domains below D_c.
+    Without anisotropy the same D would turn the moment once in 2 pi xi = 67 nm, and the twist law
+    holds for that magnet. With no D at all there is no twist, and the twist law refuses."""
+    d = quantity("3e-3 J/m^2")
+    stronger = quantity("4e-3 J/m^2")
+    period = spiral_period(_A_FILM, d)
+    energy = chiral_wall_energy(_A_FILM, _K_FILM, d)
+    walls, twist = chiral_walls_cost_less, a_chiral_magnet_twists_into_a_cycloid
+    return (
+        quantity("5.6 nm") < sqrt(_A_FILM / _K_FILM) < quantity("5.61 nm")
+        and quantity("3.6e-3 J/m^2") < critical_dmi(_A_FILM, _K_FILM) < quantity("3.7e-3 J/m^2")
+        and quantity("10.66 nm") < period / (2 * pi) < quantity("10.67 nm")
+        and quantity("67 nm") < period < quantity("68 nm")
+        and energy > quantity("0 J/m^2")
+        and walls(energy, _A_FILM, _K_FILM, d)
+        and not walls.applies(energy, _A_FILM, _K_FILM, stronger)
+        and not twist.applies(period, _A_FILM, _K_FILM, d)
+        and twist(period, _A_FILM, 0 * _K_FILM, d)
+        and twist.applies(period, _A_FILM, 0 * _K_FILM, d)
+        and not twist.applies(period, _A_FILM, 0 * _K_FILM, 0 * d)
+    )
+
+
+@theorem
+def at_the_critical_strength_a_wall_costs_nothing():
+    """At D = D_c the chiral wall's energy is zero: the interaction pays for all of the wall that
+    exchange and anisotropy charge. Shown for cobalt's A and K."""
+    dc = critical_dmi(_A_CO, _K_CO)
+    return agrees(chiral_wall_energy(_A_CO, _K_CO, dc), 0 * dc) and agrees(
+        pi * dc, wall_energy(_A_CO, _K_CO)
     )
