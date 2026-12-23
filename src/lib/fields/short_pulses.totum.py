@@ -10,6 +10,11 @@ T0 sqrt(1 + (z / L_D)^2) over a distance z, where L_D = T0^2 / |beta_2|. It does
 whether beta_2 is positive or negative; only the sign of the chirp it leaves differs.
 
 The glass here is fused silica, from Malitson's index fit that `optics` holds.
+
+Bright light also shifts the phase by gamma P per metre, the Kerr effect of `nonlinear_optics`
+in a fibre, over the nonlinear length L_NL = 1 / (gamma P0). Where beta_2 is negative the chirp
+it leaves undoes the one from dispersion: the soliton order N^2 = L_D / L_NL = gamma P0 T0^2 /
+abs(beta_2) says which wins, and at N = 1 a sech pulse goes on unchanged.
 """
 
 _constants = use("constants")
@@ -144,4 +149,125 @@ def a_pulse_of_no_width_is_refused():
         law.applies(t0, t0, beta, quantity("0 m"))
         and not law.applies(t0, quantity("0 fs"), beta, quantity("1 m"))
         and not law.applies(t0, t0, 0 * beta, quantity("1 m"))
+    )
+
+
+_SOLITONS = (
+    "Travers, Optical solitons in hollow-core fibres, arXiv:2311.17550, eqs. 3, 6 and 7 and the"
+    " text after eq. 3; Hasegawa and Tappert, Appl. Phys. Lett. 23, 142 (1973),"
+    " doi:10.1063/1.1654836; Agrawal, Nonlinear Fiber Optics (2019), chapter 5"
+)
+
+
+def fibre_nonlinearity(wavelength, nonlinear, area):
+    """gamma = 2 pi n_2 / (lambda A_eff): the Kerr phase per metre per watt of a guided mode."""
+    return 2 * pi * nonlinear / (wavelength * area)
+
+
+def nonlinear_length(nonlinearity, power):
+    """L_NL = 1 / (gamma P0): how far a pulse of peak power P0 goes before the Kerr effect turns
+    its peak by a radian."""
+    return 1 / (nonlinearity * power)
+
+
+def soliton_order_squared(nonlinearity, power, width, dispersion):
+    """N^2 = L_D / L_NL = gamma P0 T0^2 / abs(beta_2)."""
+    return dispersion_length(width, dispersion) / nonlinear_length(nonlinearity, power)
+
+
+def fission_length(nonlinearity, power, width, dispersion):
+    """L_fiss = L_D / N = sqrt(L_D L_NL): about where a pulse of order N above one has squeezed
+    itself shortest and breaks into solitons."""
+    return sqrt(dispersion_length(width, dispersion) * nonlinear_length(nonlinearity, power))
+
+
+def _a_bright_pulse_in_anomalous_dispersion(order, nonlinearity, power, width, dispersion):
+    """The dispersion is negative, and the nonlinearity, the peak power and the half width are
+    above zero.
+
+    With beta_2 below zero blue light runs faster, while the Kerr effect reddens the front of a
+    pulse and blues its back: the back catches up and the two can balance. Where beta_2 is above
+    zero, as in a gas or in silica in the visible, red runs faster and both spread the pulse, so
+    there is no bright soliton."""
+    return (
+        dispersion < 0 * dispersion
+        and nonlinearity > 0 * nonlinearity
+        and power > 0 * power
+        and width > 0 * width
+    )
+
+
+@law(when=_a_bright_pulse_in_anomalous_dispersion, source=_SOLITONS)
+def soliton_order(order, nonlinearity, power, width, dispersion):
+    """A pulse of peak power P0 and half width T0 has soliton order N with
+    N^2 = gamma P0 T0^2 / abs(beta_2): N = 1 is the fundamental soliton, N above one squeezes and
+    then breaks up near L_D / N."""
+    return agrees(order**2, soliton_order_squared(nonlinearity, power, width, dispersion))
+
+
+@theorem
+def a_sech_pulse_of_order_one_keeps_its_shape():
+    """A = sqrt(P0) sech(T / T0) exp(i z / (2 L_D)) solves the nonlinear Schrodinger equation
+    i A_z - (beta_2 / 2) A_TT + gamma abs(A)^2 A = 0 for beta_2 = -b below zero when gamma P0 =
+    b / T0^2: when N = 1. The phase turns by -z / (2 L_D) A, which leaves the profile u with
+    -(b / (2 T0^2)) u + (b / 2) u'' + gamma u^3 = 0, shown here for every T, T0, b and amplitude,
+    in any consistent units."""
+    time = unknown("T")
+    width = unknown("T0", above=0)
+    b = unknown("b", above=0)
+    amplitude = unknown("amplitude", above=0)
+    profile = amplitude * 2 / (exp(time / width) + exp(-time / width))
+    gamma = b / (width**2 * amplitude**2)
+    turn = b / (2 * width**2)
+    bend = partial(partial(profile, time), time)
+    return show(-turn * profile + b / 2 * bend + gamma * profile**3 == 0) and show(
+        gamma * amplitude**2 * width**2 / b == 1
+    )
+
+
+@theorem
+def a_sech_pulse_is_1_763_half_widths_across_at_half_power():
+    """The power sech^2(T / T0) falls to half at T = T0 ln(1 + sqrt(2)), so the full width at half
+    power is 2 ln(1 + sqrt(2)) T0 = 1.763 T0, the factor Travers gives. And the fission length
+    L_D / N is sqrt(L_D L_NL) for every pulse."""
+    edge = log(1 + sqrt(exact(2)))
+    sech = 2 / (exp(edge) + exp(-edge))
+    g, p0 = unknown("gamma", "W^-1 m^-1", above=0), unknown("P0", "W", above=0)
+    t0, b = unknown("T0", "s", above=0), unknown("b", "s^2/m", above=0)
+    order_squared = g * p0 * t0**2 / b
+    return (
+        agrees(sech**2, exact("1/2"))
+        and exact("1.762") < 2 * edge < exact("1.763")
+        and show(((t0**2 / b) / (1 / (g * p0))) == order_squared)
+    )
+
+
+@theorem
+def a_silica_fibre_pulse_of_four_picoseconds_holds_together_near_a_watt():
+    """Over one nonlinear length the Kerr phase of `nonlinear_optics` turns the peak by exactly a
+    radian, whatever n_2 and the area are. In silica at 1550 nm, beta_2 = -27.9 ps^2/km from
+    Malitson's fit; taking, for illustration, gamma = 1.3 per watt per km, a pulse of half width
+    4 ps is a fundamental soliton at a peak of 1.3 W. Four times that power gives N = 2, which
+    breaks up near half of L_D. The same pulse in light of positive beta_2, 800 nm, is refused."""
+    kerr = use("nonlinear_optics")
+    wavelength, area = quantity("1550 nm"), quantity("80 um^2")
+    nonlinear = quantity("2.6e-20 m^2/W")
+    gamma_here = fibre_nonlinearity(wavelength, nonlinear, area)
+    peak = quantity("1 W")
+    turn = kerr.nonlinear_phase(
+        wavelength, nonlinear, peak / area, nonlinear_length(gamma_here, peak)
+    )
+    gamma = quantity("1.3 W^-1 km^-1")
+    beta = silica_dispersion(wavelength)
+    width = quantity("4 ps")
+    one = abs(beta) / (gamma * width**2)
+    law = soliton_order
+    return (
+        agrees(turn, 1)
+        and quantity("1.3 W") < one < quantity("1.4 W")
+        and law(1, gamma, one, width, beta)
+        and law(2, gamma, 4 * one, width, beta)
+        and not law(2, gamma, one, width, beta)
+        and agrees(fission_length(gamma, 4 * one, width, beta), dispersion_length(width, beta) / 2)
+        and not law.applies(1, gamma, one, width, silica_dispersion(quantity("800 nm")))
     )
