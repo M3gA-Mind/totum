@@ -47,7 +47,10 @@ The second checker asks:
 - the statement is of one of the five rules, and has the definitions of its numbers (`follows`), checked as in
   ADR 119, with no unknown of a definition in another part of the statement;
 - such a number is in the rates alone: not in what is given, the start, what holds at every moment, the claims, the
-  moment of `first` or `by`, an event, or what holds at every point;
+  moment of `first` or `by`, an event, or what holds at every point, nor in what a rule reads beside its words,
+  such as what counts down in `happens` and `eventually`, the level and rise of `hits`, a share that `lasts` adds
+  up, or the level of an event that has to happen;
+- no unknown or argument of a definition moves in the motion or is fixed in it;
 - in a rate it is a value, not a derivative: a rate with a derivative of order j needs a motion of order j + 1 for
   the motion from a start to be one, and a definition has order 1 so far;
 - where a statement with one is read with formulas put in (a link of `joined`, an event that keeps a claim),

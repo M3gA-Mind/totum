@@ -14,6 +14,7 @@ from fractions import Fraction
 
 from .atoms import _atoms_in
 from .core import _KINDS, _MOTIONS, _OPPOSITE, Claim, Json, Polynomial, _ask, _only
+from .follows import _ask_in_rates_alone
 from .formulas import (
     _ask_held_still,
     _at,
@@ -95,6 +96,7 @@ def _check_lasts(s: Statement, data: Json, before: Sequence[Statement]) -> None:
             all(s.atoms[atom].jet is None for atom in _reachable(s.atoms, s.must)),
             "a field is not in what an event makes, or in when it happens, yet",
         )
+        _ask_in_rates_alone(s.atoms, s.must)
         # Before any proof takes it for true: the level has no jump, and it has a change.
         _ask_held_still(s.atoms, s.rates, s.must)
         _change(s.atoms, s.must, s.rates, set())
@@ -205,6 +207,7 @@ def _check_in_proportion(
     kind, p = data["lasts"][0], _polynomial(data["lasts"][1], len(s.atoms))
     _ask(kind == ">", "only what is above zero lasts in proportion to itself")
     share = _polynomial(data["share"], len(s.atoms))
+    _ask_in_rates_alone(s.atoms, share)
     _ask_held_still(s.atoms, s.rates, share)
     always_so = [*s.given, *nature]
     rest = _run(s, data["rest"], before)
@@ -382,6 +385,7 @@ def _check_eventually(s: Statement, data: Json, before: Sequence[Statement]) -> 
     else:
         _ask(False, f"eventually takes >=, <=, > or <, not {kind!r}")
     count, rate = (_polynomial(one, len(s.atoms)) for one in data["counts"])
+    _ask_in_rates_alone(s.atoms, count, rate)
     # The file names the distance it counts down, and it has to be the one the goal gives.
     _ask(not _add(count, gap, -1), "the distance to the goal is the one the goal gives")
     _ask(not _unknowns(s.atoms, rate) & s.rates.keys(), "the rate has to be fixed")
@@ -404,6 +408,7 @@ def _check_happens(s: Statement, data: Json, before: Sequence[Statement]) -> Non
     """Until the goal is met, what counts down is not below zero, and falls at a fixed rate."""
     _ask(len(s.goal) == 1 and not s.always and not s.start, "one goal comes true in the end")
     count, rate = (_polynomial(one, len(s.atoms)) for one in data["counts"])
+    _ask_in_rates_alone(s.atoms, count, rate)
     _ask(not _unknowns(s.atoms, rate) & s.rates.keys(), "the rate has to be fixed")
     [(kind, goal)] = s.goal
     opposite = {"==": ("!=", goal), "!=": ("==", goal)}.get(
@@ -518,6 +523,7 @@ def _check_hits(s: Statement, data: Json, before: Sequence[Statement]) -> None:
         "a first hit is about a motion, and it says nothing from then on",
     )
     level, rise = (_polynomial(one, n) for one in data["counts"])
+    _ask_in_rates_alone(s.atoms, level, rise)
     _ask(not _unknowns(s.atoms, rise) & s.rates.keys(), "the rate has to be fixed")
     unmet: Claim = (">", _add({}, level, -1))
     starts: list[Claim] = [unmet]

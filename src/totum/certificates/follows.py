@@ -116,7 +116,11 @@ def _read_definitions(data: Json, atoms: list[Atom]) -> list[Definition]:
         )
         x = definition.unknowns[follow.unknown]
         _ask(
-            0 <= x < n and atoms[x].kind == "unknown", "a motion that defines numbers has unknowns"
+            all(
+                type(atom) is int and 0 <= atom < n and atoms[atom].kind == "unknown"
+                for atom in (x, *definition.arguments)
+            ),
+            "the unknowns and arguments of a motion that defines numbers are unknowns",
         )
         by = "" if follow.by is None else atoms[definition.arguments[follow.by]].name
         atoms[number] = replace(
@@ -182,7 +186,7 @@ def _check_definitions(s: Statement) -> None:
             "what is given",
         )
         _check_motion(atoms, definition)
-    outside = [*_said(s), *s.rates.values()]
+    outside = [*_said(s), *s.rates.values(), *(_atom(x) for x in (*s.rates, *s.fixed))]
     outside += [member for atom in atoms if atom.follow is not None for member in atom.members]
     _ask(
         not _reachable(atoms, *outside) & seen,
@@ -227,6 +231,15 @@ def _check_definitions(s: Statement) -> None:
             any(i == follow.by for _, i, _ in definition.tangents),
             "a derivative in an argument needs the derivatives of the motion in it: give them",
         )
+
+
+def _ask_in_rates_alone(atoms: Sequence[Atom], *formulas: Polynomial) -> None:
+    """A number that a motion defines is in no formula that a rule of a motion reads beside its
+    rates, such as what counts down, a share, or the level of an event (ADR 120)."""
+    _ask(
+        all(atoms[atom].kind != "follow" for atom in _reachable(atoms, *formulas)),
+        "a number that a motion defines is in the rates of a motion alone, so far",
+    )
 
 
 def _check_motion(atoms: Sequence[Atom], d: Definition) -> None:

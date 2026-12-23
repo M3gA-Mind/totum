@@ -922,6 +922,49 @@ def test_the_second_checker_takes_a_wave_in_a_link_only_for_one_of_the_same(ball
     assert why(problems, "it_adds_up_from_nothing") == "a cosine may stand only for itself"
 
 
+def test_the_second_checker_takes_no_unknown_of_a_definition_that_moves_or_is_fixed(
+    ball: Data,
+) -> None:
+    """Review m1: a motion that moved y would print y with two rates."""
+
+    def moves(statement: Data, _: Data) -> None:
+        statement["rates"].append([defined(statement)["unknowns"][0], plain(("1", []))])
+
+    def fixed(statement: Data, _: Data) -> None:
+        statement["fixed"].append(defined(statement)["of"][0])
+
+    for change in (moves, fixed):
+        problems = forged(ball, "the_time_in_the_air_adds_up", change)
+        assert why(problems, "the_time_in_the_air_adds_up") == (
+            "an unknown or an argument of a motion that defines numbers is in another part of the "
+            "statement"
+        )
+
+
+def test_the_second_checker_takes_no_such_number_in_the_level_of_an_event(ball: Data) -> None:
+    """Review m2: what a rule reads beside its rates and words, such as a level, takes none."""
+
+    def change(statement: Data, _: Data) -> None:
+        statement["events"] = [{"first": plain(("1", [[a_number(statement, 2), 1]]))}]
+
+    problems = forged(ball, "the_time_in_the_air_adds_up", change)
+    assert why(problems, "the_time_in_the_air_adds_up") == (
+        "a number that a motion defines is in the rates of a motion alone, so far"
+    )
+
+
+def test_the_second_checker_reads_an_argument_out_of_range_with_a_message(ball: Data) -> None:
+    """Review m4."""
+
+    def change(statement: Data, _: Data) -> None:
+        defined(statement)["of"][0] = 999
+
+    problems = forged(ball, "how_the_flight_time_changes_with_the_throw", change)
+    assert why(problems, "how_the_flight_time_changes_with_the_throw") == (
+        "the unknowns and arguments of a motion that defines numbers are unknowns"
+    )
+
+
 def test_refuses_such_a_number_in_what_a_motion_says() -> None:
     program = (
         BALL
