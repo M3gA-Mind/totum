@@ -1207,6 +1207,13 @@ source(
     year=2016,
 )
 
+source(
+    "steigman-2012",
+    "Steigman, Dasgupta and Beacom, Phys. Rev. D 86, 023506 (2012), arXiv:1204.3622",
+    year=2012,
+    doi="10.1103/PhysRevD.86.023506",
+)
+
 source("straumanis-yu-1969", "Straumanis and Yu 1969, a(25 C) = 3.61491 A", year=1969)
 
 source("supermagnete-curie", "supermagnete.de, Curie temperature table")
