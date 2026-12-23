@@ -20,6 +20,8 @@ The [range catalog](../ranges.md) describes how Totum checks these ranges.
 | `integrated_horizon_focusing_bound` | `causal_structure` | Both cut areas and the finite focusing margin are positive. |
 | `transported_horizon_area_never_shrinks` | `causal_structure` | Both cut areas and the margin are positive. If area fell, the margin is at most the loss. |
 | `background_spectrum` | `gravitational_waves` | The frequency and the expansion rate are above zero, and the share and the strain are not below zero. |
+| `memory_sits_on_the_sky` | `gravitational_waves` | Two views of one pair on a nearly circular orbit, from the same distance. |
+| `memory_builds_as_the_meeting_nears` | `gravitational_waves` | A pair still spiralling in, seen twice, with less time left to the meeting at the second. |
 
 ## Linearised curvature
 
