@@ -262,7 +262,7 @@ def a_storm_of_minus_one_hundred_nanotesla_holds_four_petajoules():
     At the Earth 10^15 J of ring current lowers the field by about 25.6 nT, so a storm of
     -100 nT holds about 4 10^15 J."""
     field, radius, energy = unknown("field", "T"), unknown("radius", "m"), unknown("energy", "J")
-    mu0, circle = unknown("mu0", "N A^-2"), unknown("pi")
+    mu0, circle = unknown("mu0", "N A^-2"), unknown("circle constant")
     with given(field > 0, radius > 0, mu0 > 0, circle > 0):
         moment = 4 * circle * field * radius**3 / mu0
         depression = mu0 * energy / (2 * circle * field * radius**3)
