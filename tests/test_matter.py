@@ -12,6 +12,24 @@ EV = quantity("1 eV")
 ROOM = quantity("300 K")
 
 
+def test_a_wake_needs_electrons_and_the_push_needs_a_frequency() -> None:
+    """No electrons, no wave to break; no frequency, no light to push with."""
+    laser = use("laser_plasma")
+    wake, push = laser.wave_breaking_caps_the_wake, laser.light_holds_an_electron_at_this_energy
+    density = quantity("1e18 cm^-3")
+    field = laser.wave_breaking_field(density)
+    frequency = 2 * pi * quantity("299792458 m/s") / quantity("800 nm")
+    energy = laser.ponderomotive_energy(field, frequency)
+    assert wake.applies(field, density)
+    assert wake(field, density)
+    assert not wake.applies(field, 0 * density)
+    assert not wake.applies(0 * field, density)
+    assert push.applies(energy, field, frequency)
+    assert push(energy, field, frequency)
+    assert not push.applies(energy, field, 0 * frequency)
+    assert not push.applies(-energy, field, frequency)
+
+
 def test_stationary_energy_shares_are_counted_exactly() -> None:
     raw = use("statistical_mechanics").chance_of_quanta.raw
     assert raw(0, 1) == exact("499/999")
