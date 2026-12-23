@@ -29,5 +29,6 @@ description: Where the checked nuclear binding, decay, fission, capture, and sto
 | `mass_number_counts_nucleons` | `isotopes` | The nucleus has a mass number, protons, and neutrons. |
 | `isotopes_give_the_atomic_weight` | `isotopes` | The atom is one element whose natural isotopes make up all of it, to a part in 1000, and the weight is above zero. |
 | `sound_is_slower_than_light` | `nuclear_matter` | The matter is made by `matter`, or is `soft`, `usual`, or `stiff`, and the density is above zero. |
+| `droplet_neutron_skin` | `nuclear_matter` | The nucleus has from 40 to 238 nucleons and no fewer neutrons than protons, and its symmetry energy is above zero and below that of matter. |
 | `nucleons_are_kept` | `nuclear_reactions` | Every particle on each side is a nucleus, with a mass number and protons. |
 | `the_compound_nucleus_forgets_how_it_was_made` | `nuclear_reactions` | The wavenumber and the spin weight are above zero, each transmission coefficient is from 0 to 1 with at least one above zero, and the entrance and exit are among the channels. |
