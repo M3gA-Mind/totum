@@ -25,6 +25,8 @@ These laws cover charges in fields, coils, magnetic circuits, lasers, light at s
 | `second_harmonic_coherence` | `nonlinear_optics` | The wavelength is above zero and the two indices are different. |
 | `manley_rowe` | `nonlinear_optics` | Three frequencies above zero, the highest the sum of the other two. |
 | `lugiato_lefever_steady_state` | `nonlinear_optics` | The intensity held is not below zero. |
+| `negative_energy_collapses` | `nonlinear_optics` | The beam has a width, V0 above zero, and its energy H is below zero. |
+| `pockels_effect` | `nonlinear_optics` | The index is above one and the coefficient is above zero: the crystal has no centre of symmetry. |
 | `grating` | `optics` | The wavelength and the spacing are above zero, and the angle is within a right angle of straight ahead. |
 | `gaussian_pulse_spreads` | `short_pulses` | The half width is above zero, the dispersion is not zero, and the distance is not below zero. |
 | `soliton_order` | `short_pulses` | The dispersion is negative, and the nonlinearity, the peak power and the half width are above zero. |
