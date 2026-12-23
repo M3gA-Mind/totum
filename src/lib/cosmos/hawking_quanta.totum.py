@@ -509,3 +509,365 @@ def the_box_holds_a_hole_above_one_over_pi_l():
         and law(middle, exact("4/5") * size, size)
         and not law.applies(edge, size / 2, size)
     )
+
+
+# The three-dimensional hole, where the counting can be done exactly.
+_BTZ = (
+    "Banados, Teitelboim and Zanelli, The black hole in three dimensional space time,"
+    " Phys. Rev. Lett. 69, 1849 (1992), equations (2) and (6), doi:10.1103/PhysRevLett.69.1849"
+)
+_BROWN_HENNEAUX = (
+    "Brown and Henneaux, Central charges in the canonical realization of asymptotic symmetries,"
+    " Commun. Math. Phys. 104, 207 (1986), doi:10.1007/BF01211590"
+)
+_CARDY = (
+    "Cardy, Operator content of two-dimensional conformally invariant theories, Nucl. Phys. B"
+    " 270, 186 (1986), doi:10.1016/0550-3213(86)90552-3, in the form of Strominger, Black hole"
+    " entropy from near-horizon microstates, JHEP 1998(02):009, sections 2, 3 and 5,"
+    " doi:10.1088/1126-6708/1998/02/009"
+)
+_GIBBONS_HAWKING = (
+    "Gibbons and Hawking, Action integrals and partition functions in quantum gravity,"
+    " Phys. Rev. D 15, 2752 (1977), doi:10.1103/PhysRevD.15.2752"
+)
+
+
+def _check_hole(mass_, spin, length, newton):
+    """Refuse a hole outside the subextremal family, or a length or constant not above zero."""
+    if not length > 0:
+        raise ChemError(f"the curvature radius must be above zero: it is {length}")
+    if not newton > 0:
+        raise ChemError(f"Newton's constant must be above zero: it is {newton}")
+    if not mass_ > 0:
+        raise ChemError(f"the mass must be above zero: it is {mass_}")
+    if abs(spin) > mass_ * length:
+        raise ChemError(
+            f"a hole turns no faster than |J| = M l, so {abs(spin)} is beyond {mass_ * length}"
+        )
+
+
+def btz_lapse_squared(mass_, spin, radius, length, newton):
+    """The squared lapse of the three-dimensional hole, as a function of the radius.
+
+    Banados, Teitelboim and Zanelli write it as N^2 = -M + r^2/l^2 + J^2/(4 r^2) with a mass and
+    a turn that are dimensionless because their action carries the prefactor 1/(2 pi), which is
+    1/(16 pi G) at 8 G = 1. This program keeps Newton's constant, as Strominger does, so their M
+    becomes 8 G M and their J becomes 8 G J:
+
+        N^2 = -8 G M + r^2/l^2 + 16 G^2 J^2 / r^2
+
+    since their J^2/4 becomes (8 G J)^2/4. The lapse vanishes at the two horizons.
+    """
+    _check_hole(mass_, spin, length, newton)
+    if not radius > 0:
+        raise ChemError(f"the radius must be above zero: it is {radius}")
+    return -8 * newton * mass_ + radius**2 / length**2 + 16 * newton**2 * spin**2 / radius**2
+
+
+def btz_horizon_squares(mass_, spin, length, newton):
+    """The squares of the two horizon radii, the roots of the lapse as a quadratic in r^2.
+
+    Their sum is 8 G M l^2 and their product is (4 G J l)^2, so the pair is fixed without any
+    root at all; the individual squares need the discriminant sqrt(1 - (J/(M l))^2).
+    """
+    _check_hole(mass_, spin, length, newton)
+    spread = sqrt(1 - (spin / (mass_ * length)) ** 2)
+    scale = 4 * newton * mass_ * length**2
+    return scale * (1 + spread), scale * (1 - spread)
+
+
+def btz_entropy(outer_radius, newton):
+    """The Bekenstein-Hawking entropy of the three-dimensional hole, 2 pi r_+ / (4 G).
+
+    In the authors' own units, where 8 G = 1, this is their equation (6), S = 4 pi r_+: "the
+    entropy is equal to twice the perimeter length of the horizon".
+    """
+    if not outer_radius > 0:
+        raise ChemError(f"the horizon radius must be above zero: it is {outer_radius}")
+    if not newton > 0:
+        raise ChemError(f"Newton's constant must be above zero: it is {newton}")
+    return 2 * pi * outer_radius / (4 * newton)
+
+
+def brown_henneaux_charge(length, newton):
+    """The central charge of the asymptotic symmetry algebra of three-dimensional anti-de Sitter
+    space, c = 3 l / (2 G).
+
+    Brown and Henneaux found that the algebra of asymptotic symmetries is two copies of the
+    Virasoro algebra with this central charge. The relation itself is all this program states;
+    the derivation needs the canonical realization of the symmetries, which the library has no
+    notion of.
+    """
+    if not length > 0:
+        raise ChemError(f"the curvature radius must be above zero: it is {length}")
+    if not newton > 0:
+        raise ChemError(f"Newton's constant must be above zero: it is {newton}")
+    return 3 * length / (2 * newton)
+
+
+def virasoro_levels(mass_, spin, length):
+    """The two Virasoro zero modes of a hole of this mass and turn, ((l M + J)/2, (l M - J)/2).
+
+    Strominger fixes them by M = (L_0 + L_0bar) / l and J = L_0 - L_0bar, with the additive
+    constants chosen so that both vanish for the M = J = 0 hole.
+    """
+    if not length > 0:
+        raise ChemError(f"the curvature radius must be above zero: it is {length}")
+    return (length * mass_ + spin) / 2, (length * mass_ - spin) / 2
+
+
+def cardy_entropy(charge, right_level, left_level):
+    """The asymptotic count of states of a two-dimensional conformal theory,
+    2 pi sqrt(c L_0 / 6) + 2 pi sqrt(c L_0bar / 6).
+
+    Cardy obtained it from modular invariance, which the library has no notion of either; what is
+    stated here is the formula. It is asymptotic, so it holds when the levels are far above the
+    central charge.
+    """
+    if not charge > 0:
+        raise ChemError(f"the central charge must be above zero: it is {charge}")
+    if right_level < 0 or left_level < 0:
+        raise ChemError(f"a Virasoro level is not below zero: they are {right_level}, {left_level}")
+    return 2 * pi * sqrt(charge * right_level / 6) + 2 * pi * sqrt(charge * left_level / 6)
+
+
+def euclidean_period(pull, circle):
+    """The period of imaginary time that makes the Euclidean section smooth, 2 pi / kappa.
+
+    Near a horizon the Euclidean metric is rho^2 kappa^2 dtau^2 + drho^2, a plane in polar
+    coordinates whose angle is kappa tau. A plane closes without a cone only if that angle runs
+    through 2 pi, so tau has period 2 pi / kappa, which is one over the temperature kappa / 2 pi.
+    """
+    if not pull > 0:
+        raise ChemError(f"the pull must be above zero: it is {pull}")
+    return 2 * circle / pull
+
+
+def conical_deficit(period, pull, circle):
+    """How far the Euclidean section falls short of closing smoothly, 2 pi - beta kappa.
+
+    Zero is a smooth section; a positive deficit leaves a cone at the horizon, and a negative one
+    leaves an excess angle. Either way the curvature has a delta function there, so the section is
+    not a solution of the field equations.
+    """
+    return 2 * circle - period * pull
+
+
+def _a_turning_hole(lapse, mass_, spin, radius, length, newton):
+    """The hole is subextremal with a positive mass, and the radius, curvature radius and
+    Newton's constant are all above zero."""
+    return (
+        not isinstance(spin, bool)
+        and mass_ > 0
+        and length > 0
+        and newton > 0
+        and radius > 0
+        and abs(spin) <= mass_ * length
+    )
+
+
+@law(when=_a_turning_hole, source=_BTZ)
+def a_three_dimensional_hole_has_the_lapse_banados_teitelboim_and_zanelli_found(
+    lapse, mass_, spin, radius, length, newton
+):
+    """The squared lapse of a hole in three dimensions with a negative cosmological constant is
+    -8 G M + r^2/l^2 + 16 G^2 J^2/r^2, with l the curvature radius, -Lambda = 1/l^2.
+
+    It holds for the subextremal family, |J| <= M l with M above zero; beyond that bound the
+    lapse never vanishes and there is no horizon, so the solution is not a hole. The charged
+    solution of the same paper is refused, because its authors withdrew it in a note added.
+    """
+    return agrees(lapse, btz_lapse_squared(mass_, spin, radius, length, newton))
+
+
+def _a_hole_and_a_count(entropy, mass_, spin, length, newton):
+    """The hole is subextremal with a positive mass, and the curvature radius and Newton's
+    constant are above zero."""
+    return (
+        not isinstance(spin, bool)
+        and mass_ > 0
+        and length > 0
+        and newton > 0
+        and abs(spin) <= mass_ * length
+    )
+
+
+@law(when=_a_hole_and_a_count, source=_CARDY)
+def cardy_counts_the_entropy_the_horizon_carries(entropy, mass_, spin, length, newton):
+    """The Cardy formula, fed the Brown-Henneaux central charge and the Virasoro levels of a
+    three-dimensional hole, returns exactly the Bekenstein-Hawking entropy of its horizon.
+
+    This is the celebrated check: a count of states in a two-dimensional conformal theory on the
+    boundary against an area in the bulk, with no free parameter left over. It is an identity, not
+    an approximation, so it holds throughout the subextremal family; what is approximate is
+    Cardy's formula itself, which is asymptotic and needs levels far above the central charge, so
+    the agreement is meaningful only for a hole far heavier than the Planck scale. An extremal
+    hole, |J| = M l, is still inside the range: one of its two levels vanishes and the formula
+    keeps the other.
+    """
+    charge = brown_henneaux_charge(length, newton)
+    right, left = virasoro_levels(mass_, spin, length)
+    return agrees(entropy, cardy_entropy(charge, right, left))
+
+
+def _a_pull_and_a_period(period, pull, circle):
+    """The pull is above zero and the circle constant is above three."""
+    return pull > 0 and circle > 3
+
+
+@law(when=_a_pull_and_a_period, source=_GIBBONS_HAWKING)
+def a_smooth_euclidean_section_fixes_the_period_of_imaginary_time(period, pull, circle):
+    """Imaginary time runs in a circle of period 2 pi / kappa, because any other period leaves a
+    cone at the horizon of the Euclidean section.
+
+    This is the other route to the temperature of a horizon: not the mixing of frequencies that
+    the rest of this program follows, but a demand that the Euclidean geometry be smooth. The two
+    agree, since 1 / beta is kappa / 2 pi. It holds for a horizon with a non-zero pull; an
+    extremal horizon, whose pull vanishes, is refused, and indeed its Euclidean section has an
+    infinite throat rather than a cone and no period is fixed.
+    """
+    return agrees(period, euclidean_period(pull, circle))
+
+
+# Holes whose horizons, levels and entropies are all rational multiples of pi. Taking
+# M = a^2 + b^2 and J = a^2 - b^2 at l = G = 1 makes the discriminant 2 a b / (a^2 + b^2), so
+# r_+ = 2 (a + b) and r_- = 2 |a - b| exactly, the levels are a^2 and b^2, and both entropies are
+# pi (a + b). Nothing here needs a root that is not a perfect square.
+_EXACT_HOLES = ((2, 1), (3, 1), (3, 2), (5, 3), (4, 3), (1, 1))
+
+
+@theorem
+def the_cardy_count_and_the_horizon_area_give_one_entropy():
+    """For holes whose numbers come out rational, the Cardy formula fed the Brown-Henneaux charge
+    returns the horizon entropy with nothing approximate anywhere in the chain. With a curvature
+    radius and Newton's constant of one, a hole of mass a^2 + b^2 and turn a^2 - b^2 has its outer
+    horizon at exactly 2 (a + b), its Virasoro levels at exactly a^2 and b^2, and each of Cardy's
+    two square roots at exactly a/2 and b/2, so both entropies come to pi (a + b).
+
+    The two entropies are compared with `agrees` and not with `==` for one reason only: each is a
+    different sum of multiples of pi, and pi carries a bound of its own, about one part in 1e48, so
+    the two expressions cannot be told apart by equality. Every rational step is checked exactly,
+    which is where the content of the identity sits.
+
+    An over-spinning solution, |J| > M l, is refused: its lapse never vanishes, so it has no
+    horizon whose area could be counted.
+    """
+    one = exact(1)
+    charge = brown_henneaux_charge(one, one)
+    for a, b in _EXACT_HOLES:
+        mass_, spin = a**2 + b**2, a**2 - b**2
+        outer, inner = btz_horizon_squares(mass_, spin, one, one)
+        right, left = virasoro_levels(mass_, spin, one)
+        counted = cardy_entropy(charge, right, left)
+        if not (
+            charge == exact("3/2")
+            and outer == 4 * (a + b) ** 2
+            and inner == 4 * (a - b) ** 2
+            and (right, left) == (a**2, b**2)
+            and sqrt(charge * right / 6) == exact(a) / 2
+            and sqrt(charge * left / 6) == exact(b) / 2
+            and agrees(counted, pi * (a + b))
+            and agrees(btz_entropy(2 * (a + b), one), pi * (a + b))
+            and agrees(counted, btz_entropy(2 * (a + b), one))
+        ):
+            return False
+    return cardy_counts_the_entropy_the_horizon_carries(
+        pi * 3, exact(5), exact(3), one, one
+    ) and not cardy_counts_the_entropy_the_horizon_carries.applies(
+        pi * 3, exact(5), exact(6), one, one
+    )
+
+
+@theorem
+def the_lapse_vanishes_at_both_horizons_and_nowhere_between_them():
+    """The horizon radii are the roots of the lapse, so the lapse is zero at each of them; it is
+    negative in between, which is what makes that region a hole, and positive outside.
+
+    A hole turning faster than M l is refused, and a radius of zero with it.
+    """
+    one = exact(1)
+    for a, b in _EXACT_HOLES:
+        mass_, spin = a**2 + b**2, a**2 - b**2
+        outer, inner = 2 * (a + b), 2 * abs(a - b)
+        lapse = btz_lapse_squared(mass_, spin, outer, one, one)
+        if not agrees(lapse, 0 * lapse):
+            return False
+        if inner > 0 and not agrees(btz_lapse_squared(mass_, spin, inner, one, one), 0 * lapse):
+            return False
+        if inner > 0 and not btz_lapse_squared(mass_, spin, (outer + inner) / 2, one, one) < 0:
+            return False
+        if not btz_lapse_squared(mass_, spin, 2 * outer, one, one) > 0:
+            return False
+    law = a_three_dimensional_hole_has_the_lapse_banados_teitelboim_and_zanelli_found
+    return (
+        law(0 * pi, exact(5), exact(3), exact(6), one, one)
+        and not law(one, exact(5), exact(3), exact(6), one, one)
+        and not law.applies(0 * pi, exact(5), exact(6), exact(6), one, one)
+        and not law.applies(0 * pi, exact(0), exact(0), exact(6), one, one)
+    )
+
+
+@theorem
+def the_two_horizons_sum_and_multiply_to_the_mass_and_the_turn():
+    """Reading the lapse as a quadratic in r^2, the sum of its roots is 8 G M l^2 and their
+    product is (4 G J l)^2. So the pair of horizons is fixed by the mass and the turn with no
+    square root taken anywhere, which is the sense in which this hole is solvable exactly.
+    """
+    length, newton = exact(3), exact("1/4")
+    for a, b in _EXACT_HOLES:
+        mass_, spin = a**2 + b**2, a**2 - b**2
+        outer, inner = btz_horizon_squares(mass_, spin, length, newton)
+        if not agrees(outer + inner, 8 * newton * mass_ * length**2):
+            return False
+        if not agrees(outer * inner, (4 * newton * spin * length) ** 2):
+            return False
+    return True
+
+
+@theorem
+def a_still_hole_shares_its_levels_and_an_extremal_one_keeps_only_one():
+    """The two Virasoro levels are equal when the hole does not turn and the inner one vanishes
+    when it turns as fast as it can, at which point the two horizons meet. The Cardy count then
+    comes from a single chiral sector.
+    """
+    one = exact(1)
+    still_right, still_left = virasoro_levels(exact(4), exact(0), one)
+    extremal_right, extremal_left = virasoro_levels(exact(4), exact(4), one)
+    outer, inner = btz_horizon_squares(exact(4), exact(4), one, one)
+    return (
+        still_right == still_left == 2
+        and extremal_left == 0
+        and extremal_right == 4
+        and agrees(outer, inner)
+        and sqrt(brown_henneaux_charge(one, one) * extremal_right / 6) == 1
+        and agrees(
+            cardy_entropy(brown_henneaux_charge(one, one), extremal_right, extremal_left), 2 * pi
+        )
+    )
+
+
+@theorem
+def the_euclidean_period_is_one_over_the_temperature_the_mixing_gives():
+    """The two routes to the temperature of a horizon meet. Demanding that the Euclidean section
+    close without a cone fixes the period of imaginary time at 2 pi / kappa, and the mixing of
+    frequencies earlier in this program gives the temperature kappa / 2 pi: each is the reciprocal
+    of the other, for every pull. The deficit angle is zero at that period and nowhere else.
+
+    An extremal horizon, with no pull at all, is refused.
+    """
+    law = a_smooth_euclidean_section_fixes_the_period_of_imaginary_time
+    for pull in (exact(1), exact("1/2"), exact(7), exact("3/10")):
+        period = euclidean_period(pull, pi)
+        if not agrees(period * hawking_temperature(pull, pi), exact(1)):
+            return False
+        if not agrees(conical_deficit(period, pull, pi), 0 * pi):
+            return False
+        if not conical_deficit(period / 2, pull, pi) > 0:
+            return False
+        if not conical_deficit(2 * period, pull, pi) < 0:
+            return False
+        if not law(period, pull, pi):
+            return False
+    return not law(euclidean_period(exact(1), pi) * 2, exact(1), pi) and not law.applies(
+        euclidean_period(exact(1), pi), exact(0), pi
+    )

@@ -132,6 +132,14 @@ source(
 )
 
 source("abbott-2016", "Abbott et al., PRL 116, 241102", year=2016)
+
+source(
+    "abbott-2018-gw170817",
+    "LIGO and Virgo, GW170817: measurements of neutron star radii and equation of state, PRL 121,"
+    " 161101 (2018), arXiv:1805.11581: Lambda of 1.4 suns 190 +390 -120 at 90%",
+    year=2018,
+    doi="10.1103/PhysRevLett.121.161101",
+)
 source(
     "abbott-2016-ringdown",
     "Abbott et al., PRL 116, 221101",
@@ -652,6 +660,20 @@ source(
     "sensitive Faraday rotation setup using triple modulation",
     year=2015,
     doi="10.1063/1.4923356",
+)
+source(
+    "napoletano-2018",
+    "Napoletano, Forte, Del Moro, Pietropaolo, Giovannelli and Berrilli, J. Space Weather Space "
+    "Clim. 8, A11, a probabilistic approach to the drag-based model",
+    year=2018,
+    doi="10.1051/swsc/2018003",
+)
+source(
+    "loparco-2013",
+    "Loparco and Mazziotta, Astropart. Phys. 46, 77, a simple local interstellar spectrum model "
+    "fitted to AMS and PAMELA proton fluxes",
+    year=2013,
+    doi="10.1016/j.astropartphys.2013.04.007",
 )
 source("gravity-2021", "GRAVITY Collaboration, A&A 647, A59", year=2021)
 
@@ -1900,6 +1922,13 @@ source(
     "operating in mixed convection regime",
     doi="10.1017/jfm.2011.313",
     year=2011,
+)
+source(
+    "bruno-carbone-2013-solar-wind",
+    "Bruno and Carbone, The Solar Wind as a Turbulence Laboratory, Living Reviews in Solar "
+    "Physics 10, 2, section 3.1.1 and Figure 43: spectral slopes of interplanetary fluctuations",
+    doi="10.12942/lrsp-2013-2",
+    year=2013,
 )
 source(
     "jhtdb-isotropic1024",

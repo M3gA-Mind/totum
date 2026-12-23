@@ -23,3 +23,5 @@ the unique wall curvature normalized to unit velocity at infinity.
 | `inertial_spectrum` | `turbulent_flow` | Mid-layer longitudinal spectra for the two wind-tunnel runs in Figures 12-13. |
 | `cylinder_shedding` | `turbulent_flow` | The unheated circular-cylinder case in Hu and Koochesfahani (2011), nominal diameter Re 135. |
 | `kolmogorov_scales` | `turbulent_flow` | The viscosity and the dissipation are above zero. |
+| `critical_balance` | `turbulent_flow` | An Alfvénic cascade in the inertial limit, turning over no faster than the field carries it. |
+| `iroshnikov_kraichnan_increment` | `turbulent_flow` | An Alfvénically slowed cascade taken to stay isotropic, in the inertial limit. |

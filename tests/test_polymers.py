@@ -48,3 +48,12 @@ def test_flory_refuses_a_dimension_that_is_not_whole() -> None:
     polymers = use("polymers")
     with pytest.raises(ChemError, match="dimension must be a whole number"):
         polymers.flory_exponent(exact("5/2"))
+
+
+def test_a_worm_like_chain_cannot_be_held_at_its_full_length() -> None:
+    polymers = use("polymers")
+    um, nm, kelvin = quantity("1 um"), quantity("1 nm"), quantity("300 K")
+    with pytest.raises(ChemError, match="short of its length"):
+        polymers.worm_force(16 * um, 16 * um, 50 * nm, kelvin)
+    with pytest.raises(ChemError, match="persistence length must be above zero"):
+        polymers.worm_force(um, 16 * um, 0 * nm, kelvin)

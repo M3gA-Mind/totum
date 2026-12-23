@@ -32,3 +32,4 @@ print(atoms.ramsey_width(quantity("2 s")).show("Hz"))  # 0.25 Hz
 | `ramsey_linewidth` | `driven_atoms` | The dark time is positive. |
 | `rashba_bands` | `spin_orbit` | The wavenumber and alpha are not below zero, the mass is above zero, and the branch is +1 or -1. |
 | `the_ends_keep_an_operator_free` | `spin_chains` | The hop and the pairing are above zero, and the chemical potential is not twice the hop, where the band closes. |
+| `transfer_matrices_commute` | `spin_chains` | Both weight sets have a and b nonzero, so that Delta is defined, and they share it. |
