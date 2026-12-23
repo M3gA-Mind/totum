@@ -80,6 +80,23 @@ def test_strong_coupling_error_holds_the_true_solution() -> None:
     assert found.least <= low and high <= found.most
 
 
+def test_a_light_boson_needs_a_scale_and_an_anomaly_that_mean_something() -> None:
+    """Its mass times its scale is fixed, so neither may be zero, and E/N carries its own sign."""
+    axions = use("axions")
+    scale = quantity("1e12 GeV")
+    mass = axions.mass_at(scale)
+    assert axions.mass_from_the_scale.applies(mass, scale)
+    assert axions.mass_from_the_scale(mass, scale)
+    assert not axions.mass_from_the_scale.applies(mass, quantity("0 GeV"))
+    assert not axions.mass_from_the_scale.applies(0 * mass, scale)
+    # Ten times the scale is a tenth of the mass, so the first mass no longer fits the second scale.
+    assert not axions.mass_from_the_scale(mass, 10 * scale)
+    coupling = axions.coupling_at(scale, 0)
+    assert axions.photon_coupling.applies(coupling, scale, 0)
+    assert not axions.photon_coupling.applies(coupling, scale, -1)
+    assert not axions.photon_coupling.applies(coupling, quantity("0 GeV"), 0)
+
+
 def test_strong_coupling_refuses_energies_beyond_the_searched_range() -> None:
     with pytest.raises(ChemError, match=r"too weak here"):
         use("strong_force").strength(
