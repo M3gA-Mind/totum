@@ -350,7 +350,7 @@ VALUES = (
 )
 JETS = (
     "[jet u1=1] after a number of flight is its derivative in its argument u1, with the moment at "
-    "which the motion ends moving too"
+    "which the motion ends moving too, and it has a value wherever the number does"
 )
 
 
@@ -406,7 +406,7 @@ def test_the_height_at_a_time_grows_with_the_throw_and_the_moment_holds(ball: Da
         "rise.z, rise.w, rise.c, rise.dz, rise.dw of (u2, t2) are z, w, c, dz, dw at that moment; "
         "each has a value only where t2 is above 0, and the motion goes on until that moment",
         "[jet u2=1] after a number of rise is its derivative in its argument u2, with the moment "
-        "at which the motion ends moving too",
+        "at which the motion ends moving too, and it has a value wherever the number does",
         "given: u >= 0 and t > 0",
         "so: -t + rise.z(u, t) [jet u2=1] == 0",
     ]

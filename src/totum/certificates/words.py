@@ -268,7 +268,8 @@ def _definitions_in_words(s: Statement) -> list[str]:
             name = atoms[definition.arguments[by]].name
             lines.append(
                 f"[jet {name}=1] after a number of {definition.name} is its derivative in its "
-                f"argument {name}, with the moment at which the motion ends moving too"
+                f"argument {name}, with the moment at which the motion ends moving too, and it has "
+                "a value wherever the number does"
             )
     return lines
 

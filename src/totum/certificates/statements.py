@@ -310,7 +310,8 @@ class Statement:
     """For "whether": the side that the statement it names shows, in words. It is the last line
     that the question prints, and the only one that depends on the side. Empty while it is open."""
     follows: list[Definition] = field(default_factory=list)
-    """For "numbers": the motions that define the numbers that its claims speak of (ADR 119)."""
+    """The motions that define the numbers that its claims, or its rates, speak of: for "numbers"
+    (ADR 119), and for the rates of lasts, happens, hits, eventually and joined (ADR 120)."""
 
 
 @dataclass

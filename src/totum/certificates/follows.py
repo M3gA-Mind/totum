@@ -198,7 +198,7 @@ def _check_definitions(s: Statement) -> None:
         "what is given speaks of no number that a motion defines: say it in the claim",
     )
     if s.rule != "numbers":
-        # In a motion, only in its rates, by its value (Decision 5 of ADR 119).
+        # In a motion, only in its rates, by its value (ADR 120).
         said = _said(replace(s, rates={}))
         _ask(
             all(atoms[atom].kind != "follow" for atom in _reachable(atoms, *said)),
