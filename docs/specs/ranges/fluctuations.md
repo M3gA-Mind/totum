@@ -11,6 +11,8 @@ description: Ranges for overdamped thermal motion, equilibrium linear response, 
 | `fokker_planck` | `fluctuations` | Nonnegative smooth density and differentiable force, with positive constant mobility and nonnegative constant diffusion. |
 | `stationary_boltzmann` | `fluctuations` | Positive density, mobility, and thermal energy with diffusion equal to mobility times thermal energy. |
 | `classical_voltage_fluctuation` | `fluctuations` | The highest frequency is so low that h f is below a fiftieth of k T. |
+| `ou_stationary_variance` | `fluctuations` | The pull back toward the middle and the diffusion are both above zero. |
+| `interval_escape` | `fluctuations` | The interval and the diffusion are above zero, and the walker starts inside it. |
 | `kramers_escape` | `fluctuations` | Positive mobility, thermal energy and curvature magnitudes, with the barrier above the thermal energy. |
 | `fluctuation_dissipation` | `fluctuations` | Positive time lag and thermal energy in classical equilibrium linear response. |
 | `green_kubo` | `fluctuations` | Positive thermal energy for a stationary equilibrium state in the linear response limit. |
